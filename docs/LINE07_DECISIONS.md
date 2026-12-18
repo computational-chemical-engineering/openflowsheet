@@ -5033,3 +5033,18 @@ a3b4ff61; skipped on CI, P0 archive absent); `registry_builtin --check` clean. L
 an identity change; run the pin tests before pushing it. Fix (orchestrator, mechanical): PERF count pilot at
 07146909 vs 35c5a203 (detached worktree `.claude/worktrees/prisma-ci2-base`), then re-take both pins with the
 FIX2 evidence form, push, CI again.
+
+## 2026-12-18 ~17:00Z: W3-WO3b-1 judged: partial, STOP W3-WO3b-S1 valid; ruling W3-S2 briefed
+
+W3-WO3b-1 (opus-engineer, wp/W3 2f248180, tree clean, not pushed; 272k subagent tokens, context cap reached).
+Row 5: item (4) PASS (`split_top` without VC refused `parameter_missing`); (1), (5), (6) not reached; (2), (3) and
+E-F6-4's VERIFIED rows blocked by **STOP W3-WO3b-S1**: `certify` raises `LinAlgError` on the claimed path at a β edge
+(`claimed_face` gives no incipient slot; `multiphase.implicit_rows`), C = 1 and C = 2 alike. Judged a valid STOP
+(phase logic and certificate policy: design lane). Spot-check T11 246.71306226037422 K vs registered
+246.71306226037426 (rel 1.6e-16): PASS. Q-R5-2 measured (x[β] bitwise β*), not yet asserted. Q-S1-2: T-100 12.65 s
+(87 TP flashes), T-101 0.92 s. DECISION W3-WO3b-1 (`_separator_start`, b03870cf, revertible), W3-WO3b-2 (codehealth
+218.90 -> 222.90 in `v2_compiled_run.py`; for the reviewer batch). 10 pins counting std units left for the next step.
+Finding W3-WO3b-F1: `test_perf2_reconstruct` certificate pin stale on wp/W3 since 6c910e65 (F1 3abb3a52, F5D
+0e746e9f); re-take at W3's merge of main (the PERF chain, as PRISMA-CI-3). Next: ruling W3-S2 (specifier, brief
+`docs/briefs/LINE07-W3-S2.md`), then W3-WO3b-2 (Opus) for the ruling's WO and items (1), (5), (6), the coverage
+step, the 10 pins, a Q-R5-2 assertion, the battery and F0.

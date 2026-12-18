@@ -79,12 +79,14 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~16:45Z): **W3-WO3b-1** (opus-engineer, launched ~15:55Z, wp/W3 from d5a58172,
-brief `docs/briefs/LINE07-W3-WO3b-1.md`: ADR 0065 Am. 9 row 5 items (1)-(7), Q-R5-2 asserted (STOP on miss), Q-S1-2
-quoted). When it reports: judge on the brief's acceptance; spot-check one row-5 number (e.g. T11 246.71306226037426 K);
-`git status` in the w3 worktree and ListAgents. Then W3 close-out (manifest), W3 reviewer (batch below), W3 card
-(batch below), merge main into wp/W3 (after PrISMa lands: x04_reference.json and builtin-sha256 regenerate), push,
-CI, merge.
+Running at this write (12-18 ~17:00Z): **no agent.** **First after the reset: launch ruling W3-S2** (specifier,
+brief `docs/briefs/LINE07-W3-S2.md`, wp/W3 2f248180): STOP W3-WO3b-S1, the verifier's claimed path at a β edge
+(`LinAlgError` in `implicit_rows`, no incipient slot). W3-WO3b-1 judged partial (item (4) PASS; (1), (5), (6) not
+reached; (2), (3) blocked), log 12-18 ~17:00Z. When the ruling reports: judge it; then write W3-WO3b-2 (Opus) for the
+ruling's WO plus row 5 items (1), (5), (6), the coverage bases and matrix, the 10 std-count pins, a Q-R5-2 assertion,
+the full battery and F0 (handoff under `## W3-WO3b` in `docs/W3_DECISIONS.md`). Reviewer batch adds W3-WO3b-1, -2
+(codehealth +4.0 in v2_compiled_run.py). At W3's merge of main re-take the stale perf2 pin (Finding W3-WO3b-F1).
+Then W3-WO6 (the case), WO7 (run, ledger), close-out, reviewer, card, merge main, push, CI, merge.
 **PrISMa CI 50335781544** at wp/PRISMA 65e3326d (PRISMA-CI-3: CI 50299518602 failed only the compiler pin, moved by
 CI-2's annotation edit of material/model.py; pins re-taken with count-pilot evidence, `docs/PRISMA_DECISIONS.md`
 "PRISMA-CI-3 identity"; F0 PASS; mypy 524 clean). After a reset, check `gh run view 50335781544 --json
