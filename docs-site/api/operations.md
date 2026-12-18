@@ -36,6 +36,7 @@ repository's `schemas/` directory.
 | `search_records` | read | python, cli, http, mcp | `POST /v1/records/search` | `search_records` |
 | `get_record` | read | python, cli, http, mcp | `GET /v1/records/{record_sha256}` | `get_record` |
 | `register_record` | draft | python, cli, http, mcp | `POST /v1/records` | `register_record` |
+| `fit_record` | draft | python, cli, http, mcp | `POST /v1/records/fit` | `fit_record` |
 | `validate_record` | read | python, cli, http, mcp | `POST /v1/records/validate` | `validate_record` |
 | `assess_rights` | policy | python, cli, http, mcp | `POST /v1/records/rights` | `assess_rights` |
 | `list_branches` | read | python, cli, http, mcp | `GET /v1/branches` | `list_branches` |

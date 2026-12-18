@@ -299,11 +299,11 @@ axes:
     title: Interfaces
     statement: >-
       Python (`LocalApplication`), CLI, HTTP (`/v1`), and MCP over stdio and over streamable HTTP at
-      `/mcp` of `serve-http` (ADR 0078 D1); the thirty-nine operations
+      `/mcp` of `serve-http` (ADR 0078 D1); the forty operations
       of `OPERATIONS`, each on the transports listed (`explain`, ADR 0058 D7, reads the message catalogue
       only; `get_stream_table`, ADR 0068, computes a finished run's stream table from its bundle and
       stores nothing; `list_capabilities` and `check_admission`, ADR 0060 D11, read the extension
-      registry only; the protocol `Records`, ADR 0061 D13, reads and writes the project's record
+      registry only; the protocol `Records`, ADR 0061 D13 and X11 (`fit_record`), reads and writes the project's record
       store and rights register over the read-only legacy store; the protocol `Branches`, ADR 0078
       D2, names refs of the project store and moves only them; the protocol `SolvePolicies`, ADR
       0078 D4, registers immutable `user.` solve policies as job-less artifacts; the protocol
@@ -324,6 +324,7 @@ axes:
       delete_branch: [python, cli, http, mcp]
       diff_revisions: [python, cli, http, mcp]
       explain: [python, cli, http, mcp]
+      fit_record: [python, cli, http, mcp]
       get_artifact: [python, cli, http, mcp]
       get_job: [python, cli, http, mcp]
       get_job_result: [python, cli, http, mcp]
@@ -11399,6 +11400,48 @@ harvest:
   class: P
   to: []
   note: "process note: E0 registry_sha256 re-take (E0-3, pre-1.0 policy; bundles recorded before E0 with legacy-yaml differ), for the E0 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[0]
+  sha256: fd4a92df2e4a4533db036e344475a44a1fa8539023782a10ff81fffc6182881c
+  class: P
+  to: []
+  note: "process note: X11 evidence scope (tested not reviewed, no reviewer pass yet, no numerical sign-off), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[1]
+  sha256: 9bef14370edacd9e606d43b0cf6375a666dcb09b82da25b82cd433e35d749eb8
+  class: P
+  to: []
+  note: "process note: X11 two held reds (V17-c3 effect-class row for fit_record; fit_record description review pending), merge conditions for the design lane"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[2]
+  sha256: 88606ca35f49fc3db2abeaac9adf5995e526e75878f224eba7382671fd05bcc0
+  class: P
+  to: []
+  note: "process note: X11 E4 released-codes half is REL070's (the list exists; X11's four codes enter it at the release freeze), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[3]
+  sha256: 4ca8fd5c95c54948877b289cfaad69c922f41f92e6e32ef5998248667fbfa56c
+  class: P
+  to: []
+  note: "process note: X11 WO4 not run (W3 not merged), for the W3 close-out"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[4]
+  sha256: e7760e016dd728b08fc025bc07a156088cce34945f6b18b3ce815e5353939812
+  class: P
+  to: []
+  note: "process note: X11 what the registration section 11 does not establish (no validation against experiment, no estimated value in 0.7, Constants not flagged), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[5]
+  sha256: 91cf53801f4d0ca9615866dd3e9917bbaa54c1cc412c4e8fbed0f2248654d9d8
+  class: P
+  to: []
+  note: "process note: X11 moved pins (catalogue sha256 twice, served digest D_18, search_records snapshot), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[6]
+  sha256: 9a06a779b4603e57af16e9d275dc30896f97b5ca115394d056ccb0d1cdf49fbb
+  class: P
+  to: []
+  note: "process note: X11 code health debt rise from the frozen fit_record signature, for the X11 reviewer"
 - manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
   item: limitations[0]
   sha256: 41dd9a359d35158e0f2d901a26c8116485d039f176213edc0b66f938ed4739ea

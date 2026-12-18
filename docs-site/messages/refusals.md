@@ -1805,6 +1805,84 @@ The feed of substream liquid on connection C1 is not electroneutral.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#feed_not_electroneutral
 ```
 
+<a id="fit_data_insufficient"></a>
+
+## `fit_data_insufficient`: A table has too few distinct temperatures to fit
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The table has &lt;distinct&gt; distinct temperatures; the fit needs at least &lt;required&gt;.
+- **Why:** A fit determines at most one coefficient per distinct temperature: with fewer distinct temperatures than coefficients, many sets of coefficients fit the table equally well and none is the fit. Repeated points at one temperature count once.
+- **Do:** Add points at further temperatures, so that the table has at least as many distinct temperatures as the form has coefficients.
+- **Parameters:** `distinct` (number), `required` (number)
+
+Example:
+
+```text
+The table has 4.000 distinct temperatures; the fit needs at least 5.000.
+  Why:     A fit determines at most one coefficient per distinct temperature: with fewer distinct temperatures than coefficients, many sets of coefficients fit the table equally well and none is the fit. Repeated points at one temperature count once.
+  Do:      Add points at further temperatures, so that the table has at least as many distinct temperatures as the form has coefficients.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fit_data_insufficient (openflowsheet explain fit_data_insufficient)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_data_insufficient
+```
+
+<a id="fit_form_unsupported"></a>
+
+## `fit_form_unsupported`: Fitting this correlation form is not supported yet
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Fitting the correlation form &lt;form&gt; to a table is not supported.
+- **Why:** This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another.
+- **Do:** Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8.
+- **Parameters:** `form` (text)
+- **Not supported:** missing capability: fits of correlation forms other than cp_ig_poly4_theta
+
+Example:
+
+```text
+Fitting the correlation form ln_psat_abcd_theta to a table is not supported.
+  Why:     This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another.
+  Do:      Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    fit_form_unsupported (openflowsheet explain fit_form_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_form_unsupported
+```
+
+<a id="fit_table_invalid"></a>
+
+## `fit_table_invalid`: A table to fit is not a valid table
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The table to fit is not valid at &lt;pointer&gt;.
+- **Why:** A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+- **Do:** Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
+- **Parameters:** `pointer` (text)
+
+Example:
+
+```text
+The table to fit is not valid at /points/2/1.
+  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+  Do:      Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fit_table_invalid (openflowsheet explain fit_table_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_table_invalid
+```
+
+Example:
+
+```text
+The table to fit is not valid at /result/unit.
+  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+  Do:      Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fit_table_invalid (openflowsheet explain fit_table_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_table_invalid
+```
+
 <a id="flash_failed"></a>
 
 ## `flash_failed`: The phase split of a stream could not be computed

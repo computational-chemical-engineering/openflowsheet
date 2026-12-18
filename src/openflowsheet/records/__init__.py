@@ -19,6 +19,8 @@ user-file adapter (F3-WO5a). The operations are `application.records_service` (F
 - `lock`: the data lock, its builder and `data_lock_sha256` (D10); the lock's shape is
   `schemas/data-lock.schema.json`.
 - `rights`: the rights register, its seed rows and the effective assessment (D11).
+- `fit`: the exact fit of `ideal_gas_cp` to a table and the record it builds (X11 registration
+  1.3; ADR 0061 Amendment 1); the operation `fit_record` calls it.
 """
 
 from __future__ import annotations

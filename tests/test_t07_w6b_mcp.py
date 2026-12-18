@@ -56,6 +56,7 @@ from x06_schema_support import (
     branches_requests,
     solve_policies_requests,
 )
+from x11_schema_support import fit_request
 
 from openflowsheet.application.authz import revoke
 from openflowsheet.application.documents import validate_inline
@@ -259,6 +260,7 @@ async def _scenario(session: Session, direct: LocalApplication, record: Transcri
         relation = "registered" if name == "register_record" else "equal"
         label = "no policy" if name == "assess_rights" else name
         await pair(label, name, request, relation)
+    await pair("fit", "fit_record", fit_request(sha), "registered")  # X11 (Amendment 19)
     document = CORPUS[NOMINAL]()
     first = {
         "edits": [{"operation": "set", "path": [k], "value": v} for k, v in document.items()],
@@ -533,6 +535,8 @@ def test_every_effect_is_the_session_principals(transcript: Transcript) -> None:
     assert [row["operation"] for row in effects] == [
         "register_record",
         "register_record",
+        "fit_record",
+        "fit_record",
         "commit_change",
         "commit_change",
         "create_branch",

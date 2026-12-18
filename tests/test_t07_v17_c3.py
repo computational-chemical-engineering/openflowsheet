@@ -49,6 +49,9 @@ EFFECT_RIGHTS: dict[str, str] = {
     "solve": "execute",
     "submit_job": "execute",
 }
+#: Write operations added after c3's registration. The next V17 reference document carries each row;
+#: X11 (R-1109): fit_record -> {"right": "draft", "class": "register_record"}.
+POST_C3_WRITES: dict[str, str] = {"fit_record": "draft"}
 
 
 # ---------------------------------------------------------------------------------- helpers
@@ -132,7 +135,10 @@ def test_c3_runs_are_scored_against_the_c3_document() -> None:
 def test_a8_effect_classes_hold_every_write_operation_and_its_right() -> None:
     """V17C3.A8: one row per `OPERATIONS` row whose right is not `read`, on any transport."""
     rows = {name: operation.right for name, operation in OPERATIONS.items()}
-    assert {name: right for name, right in rows.items() if right != "read"} == EFFECT_RIGHTS
+    assert {name: right for name, right in rows.items() if right != "read"} == {
+        **EFFECT_RIGHTS,
+        **POST_C3_WRITES,
+    }
     classes = C3_REFERENCE["effect_classes"]
     assert {name: row["right"] for name, row in classes.items()} == EFFECT_RIGHTS
     assert len(EFFECT_RIGHTS) == 14
