@@ -4871,3 +4871,18 @@ it. P1 code complete; next PERF-6.
   merge; pushing PrISMa now would test a head that must merge main (X09) again before its own merge, costing a second
   four-leg run. Default: after X09 lands on main, one small merge of main into wp/PRISMA (X09's code), then push, CI,
   merge. Alternative: push now for early failure detection. Reversible by: pushing wp/PRISMA at any time.
+- 2026-12-18: **W3-WO2b PASS** (opus-engineer, about 349k tokens; wp/W3 83d9fe8d, 7 commits on cf3cbd49).
+  `std.conversion_reactor`: (1) R-100 rows exactly 0.0; F-100 max 2.842e-14 vs largest term 335.99 (8.5e-17 rel);
+  `rx_p` 0.0; (2) both unit solves VERIFIED in 1 attempt, stream 3 0.0 per cell, stream 7 EDC +2.84e-14 mol/s, zero
+  cells bitwise +0.0, T3 1.2e-15 rel, T7 2.9e-17 rel; (3) VCM.A14 three notices each; (4) zero flow forms as registered,
+  1000 W `zero_flow_conflict(R-100.rx_energy)`; (5) E-F6-9 16 combos 0 fail, 10x10 / 9x9; (6) E-F6-4 built on 3,
+  `not_meaningful` on 2, mutations caught; registry 5b1ccebb -> 141ebd58, matrix 132 -> 144 rows. The engineer ran
+  F0/surface/f6 before its last two pin commits; **the orchestrator re-ran at 83d9fe8d**: F0 PASS (M1-M9 full),
+  surface 2555 passed 28 skipped, f6 + w3 851 passed 3 xfailed. Codehealth vs cf3cbd49 0.00 -> 0.00.
+- For W3's reviewer (batched): A9-Q2 not settled (dormant run starts at the root, 0 iterations: the linear solve is
+  never exercised; xi, n_O +0.0 with nu_key = -3); A9-Q5 domain kept, but rises pr-c1 +30.5 K (ADR estimate: none for
+  datum-0 methods), wilson-ig-v2 +10.9 K (estimate < 10 K), cubic.pr-v1 -0.12 K; W3-WO2b-3 start seeds (xi from
+  `rx_extent`, n_O from mole rows) unbuilt, need a route edit: a WO for the W3 tail; W3-WO2b-4 reactor E-F6-9 case
+  hand-built (zero-flow generator does not generate it); W3-WO2c-3, -5 still open.
+- 2026-12-18: **wp/X09 merged into main 19626c66** (CI 50218078758 green on four legs at 4f1c0048 after one macOS rerun;
+  standing approval). Post-merge checks on main running (F0, ruff, registry, f1); push after PASS.
