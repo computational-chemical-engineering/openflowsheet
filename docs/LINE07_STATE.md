@@ -10,20 +10,16 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-17, about 07:00Z, clock `date -u`)
+## Position (2026-12-18, 02:20Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- **wp/E0 (POL + E0) at 575d709b, pushed; CI 49981808796 running** (watch shell: completion notice prints `SUMMARY
-  pole0 ci 49981808796 ...`; log `~/.cache/line07/pole0-ci-49981808796.watch`; if no notice, `gh run view 49981808796
-  --json status,conclusion` at most every 300 s). Earlier runs red on 9 (+1 Windows CRLF) tests, all fixed
-  (POLE0-CI1-1..4 in docs/POL_DECISIONS.md). On green: `git merge --no-ff wp/E0` on main citing the standing approval,
-  F0 + pre-push checks (harvest test in a clean detached worktree), push main (`git -c credential.helper= -c
-  credential.helper='!gh auth git-credential' push`), remove worktrees e0, pol, w3-mainref. Then merge main into the X
-  branches and wp/W3 (E0 touches only records/importers/legacy.py, records/stack.py, run/compare.py,
-  studies/surrogate/conformal.py; low conflict risk).
+- **wp/E0 (POL + E0) merged into main 7a3d3afb and pushed (12-17 ~09:05Z)**; F0 PASS. main merged into wp/X11 e03fca43,
+  wp/X17 ec3569d7, wp/PRISMA 8fca10ed. wp/W3: merge of main conflicts only in `tests/fixtures/registry/builtin-sha256.txt`
+  (generated pin; W3's next WO merges main and regenerates it with `scripts/registry_builtin.py`). wp/X09, wp/X10G get
+  main after their running WOs.
 - **wp/X09** c91a576c (X09-WO3 judged: Part 1 PASS, Part 2 PASS except A13 as registered MISS, strict xfail
   X09-WO3-1; fix brief LINE07-X09-WO3b): WO1, WO4 (design `docs/design/X09-reactor-start.md`, profile M01-S123C-v1, runner
   child_cont.py), WO2 (saturation route, tests/x09 31 passed) PASS; ruling X09-FL1 (ADR 0064 **Amendment 7** Proposed,
@@ -40,7 +36,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   W3 also holds ADR 0064 Am. 6 (W3-A2) for card U-2; X11-FD1 pending.
 - **wp/X17** 692663e2 (card x17-adr open), **wp/X11** 639427ba (card x11-adr open; WO1 Opus may start: no option
   changes it), **wp/PRISMA** ab9ae46e (card prisma-adr open; Zenodo download waits for the user).
-- Worktrees: e0, pol, w3, w3-mainref (stale, remove), x09, x10g, x17, x11, prisma, k0, k1p (0.8), codex-review-20261212.
+- Worktrees: w3, x09, x10g, x17, x11, prisma, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -80,25 +76,39 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-At most 2 agents. Running at this write: no agent. CI 49981808796 (wp/E0) watched by a background shell from the previous segment;
-its notice prints `SUMMARY pole0 ci 49981808796 ...`.
+**Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
+context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-1. Judge each report on its brief's acceptance alone; log in LINE07_DECISIONS.
-2. When CI 49981808796 is green: the E0 merge in Position, then main into the branches.
-3. Next slots, in order: **X09-WO3b** (`docs/briefs/LINE07-X09-WO3b.md`: std.flash T-spec KeyError at
-   v2_compiled_run.py:577; X09.A13 as registered is a MISS until it passes), **X09-WO5** (`docs/briefs/LINE07-X09-WO5.md`;
-   after WO3b, same tree), X10G-WO3 (after the am8 ADR write), X11-WO1, W3-WO3a after X09's route is on wp/W3. Cards
-   signed later unlock: X10G-WO3 (am8), W3-WO2a/2c (w3-s1), X17 WO2-4, X11/PrISMa WOs, X09 merge (x09-fl1).
-4. Then per-branch reviewer, close-out, CI, merge; exit harvest; line items; REL070.
+Running at this write (12-18 02:20Z): **no agent.** Only:
+- **X11 CI 50185692528** at wp/X11 6a995129: ubuntu, macos, arm, default-install green; windows in progress at 02:15Z.
+  An orchestrator poll shell from the previous context may notify; if not: `gh run view 50185692528`, poll <= 300 s.
+  The first run 50159229878 (c5a28525) went red on 3 tests, fixed in 6a995129.
 
+Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
+1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50185692528
+   is green on four legs: merge wp/X11 into main (merge commit, standing approval), F0 on main, whole-tree ruff,
+   registry --check, f1 identity, push main, remove the x11 worktree. If X17 merges first, X11 renumbers c_18 -> c_19.
+2. **X09**: all WOs, review (1 must-fix) and X09-FIX PASS (head 8f0f01e6; manifest at 74ec881e tested; ADR 0064
+   Am. 7 Accepted). Next: after X11 is on main, merge main into wp/X09 (regenerate pins, harvest, support matrix; never
+   hand-merge; Sonnet or Opus WO), run the snapshot tests + doc_pages --check, push, CI, merge (standing approval).
+3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
+   merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
+4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. Next: write
+   `docs/briefs/LINE07-PRISMA-WO2b.md` (opus, fresh: part 2 of LINE07-PRISMA-WO2.md = R1-0 wiring, A22, A23, A27's
+   equality clause, finding WO2-F1 sorbent_cp x M_s; start from the handoff list at the end of docs/PRISMA_DECISIONS.md;
+   compiler re-pin with proof, WO2-5) and launch. Then reviewer (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
+   state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
+5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
+   route is on main.
+6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
+   REL070 (add: `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
 
-**Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
-ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
+Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
+`ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards open at hub: none. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
-`executed` is written when wp/CH07 merges.
-Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
-ADR 0080 D7.9 question.
+Cards open at hub: none of LINE07's. prisma-r1 executed 01:02Z. x17-routing executed 02:10Z. Executed today: x09-n7,
+x11-desc-human, codehealth (executed at CH07 merge). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8:
+K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 

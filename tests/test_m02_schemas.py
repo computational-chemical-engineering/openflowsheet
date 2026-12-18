@@ -34,6 +34,7 @@ from st_schema_support import ST_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
+from x11_schema_support import X11_OPERATIONS
 
 from openflowsheet.application.documents import published_schemas
 from openflowsheet.schema_check import SCHEMA_BASE, schema_errors
@@ -272,9 +273,17 @@ def test_g1c_without_m02s_additions_every_response_is_its_pre_m02_snapshot() -> 
     before = {**r4.SNAPSHOT_AT_B13D556, **r4.SNAPSHOT_AMENDMENT_2, **r4.SNAPSHOT_AMENDMENT_3}
     moved = []
     for name, operation in OPERATIONS.items():
-        # MSG's `explain` row (ADR 0058 D7), ST's `get_stream_table` row (ADR 0068) and F1's, F3's
-        # and X06's (ADR 0078) rows postdate the snapshot.
-        if name in MSG_OPERATIONS | ST_OPERATIONS | F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS:
+        # MSG's `explain` row (ADR 0058 D7), ST's `get_stream_table` row (ADR 0068) and F1's, F3's,
+        # X06's (ADR 0078) and X11's (`fit_record`, ADR 0019 Amendment 19) rows postdate
+        # the snapshot.
+        if name in (
+            MSG_OPERATIONS
+            | ST_OPERATIONS
+            | F1_OPERATIONS
+            | F3_OPERATIONS
+            | X06_OPERATIONS
+            | X11_OPERATIONS
+        ):
             continue
         # M04's (ADR 0037 D6), MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071, ADR 0019
         # Amendment 16), X04's (ADR 0075, Amendment 17), F2's (ADR 0062 D1), X06's (ADR 0078,

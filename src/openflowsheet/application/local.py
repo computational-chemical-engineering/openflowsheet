@@ -801,6 +801,32 @@ class LocalApplication:
         committed legacy index is `reserved_namespace(legacy)` (D11)."""
         return self._records.register_record(record=record, file=file, defaults=defaults)
 
+    def fit_record(
+        self,
+        *,
+        record_sha256: str,
+        property: str,  # noqa: A002 (the request member's name)
+        form: str,
+        table: Mapping[str, Any],
+        origin: Sequence[str],
+        source: Mapping[str, Any],
+        rounding: Mapping[str, Any] | None = None,
+    ) -> RecordRegistrationResult:
+        """X11 (ADR 0019 Amendment 19): fit the `form` correlation of `property` to `table` (SI
+        units, `openflowsheet-fit-table-v1`), write the entry onto the component
+        `record_sha256` with `origin` and `source`, and store the new record as `register_record`
+        does (idempotent by content). `draft`; audited. The fit is exact (registration 1.3);
+        `rounding` is null or `{decimals}`."""
+        return self._records.fit_record(
+            record_sha256=record_sha256,
+            property=property,
+            form=form,
+            table=table,
+            origin=origin,
+            source=source,
+            rounding=rounding,
+        )
+
     def validate_record(
         self,
         *,

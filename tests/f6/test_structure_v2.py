@@ -195,6 +195,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `phase/multiphase.py`); no later order edits a hashed module (the three decisions logs).
 #: -> b85bace6 (wp/STAB1F, the STAB1 review's should-fix 3: `material/model.py`'s `open_claimed`
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
+#: -> a5f4c18f (wp/X10G, WO3: `registry/capability.py`, step 0b of ADR 0065 Amendment 8;
+#: `docs/X10G_DECISIONS.md` S1, ruling S1-R).
+#: -> 23b7d596 (main, X10G-FIX S1: `registry/__init__.py` validates `max_components`; the pin
+#: main carries at ccaee322).
+#: wp/PRISMA's own history from b85bace6 (the base 1698d8b9's pin):
 #: -> 5bff6cc6 (wp/PRISMA, PRISMA-WO3: `units/__init__.py` registers ADR 0062 Amendment PRISMA-A2's
 #: three quantity kinds; x, state values, check values, reasons and outcomes bitwise equal to
 #: b2467c1e, `docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity").
@@ -212,6 +217,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: and drops a non-held NaN partial from an output row, `phase/multiphase.py` (`carries` public),
 #: `methods/isotherm.py` (N2, N3); x, checks, outcomes and the 15 count files equal to e3fa7781,
 #: `docs/PRISMA_DECISIONS.md` "PRISMA-FIX2 identity").
+#: -> 65cca388 (the merge of main ccaee322 into wp/PRISMA: the union of both parents' modules,
+#: no hashed module edited on both sides; x, values, checks, reasons and outcomes equal to main's
+#: and PRISMA's own counts as at 43548594, `docs/PRISMA_DECISIONS.md` "PRISMA-MM identity").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -222,7 +230,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "bf5e58a7fe10c709d99240b265ccf139904d6b434849b54016f1b2b905fb6a76"
+COMPILER_SHA256_PIN = "65cca3889c5d32215a69b1ad93c1c2ceaa91d3ab89e76f27acb8c61bc740f8d0"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

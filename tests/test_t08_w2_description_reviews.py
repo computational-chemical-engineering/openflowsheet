@@ -35,7 +35,7 @@ def test_every_description_is_reviewed_by_both_lanes() -> None:
     # `create_branch` and `delete_branch`; D4.5: two more, `register_solve_policy` and
     # `get_solve_policy`; D5.2: four more, `get_policy`, `grant_capability`, `revoke_capability`
     # and `set_ambient_pressure`
-    assert len(MCP_OPERATIONS) == 35
+    assert len(MCP_OPERATIONS) == 36
     assert sorted(record["operations"]) == MCP_OPERATIONS
 
     open_items: list[str] = []

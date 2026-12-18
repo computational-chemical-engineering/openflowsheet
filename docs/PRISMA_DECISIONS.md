@@ -513,3 +513,70 @@ User page, anchors, manifest, harvest, changelog. No `src/` file changed.
   are already excluded). `HARVEST_SIZE` (132, 1346, 193) -> (133, 1355, 194): one manifest, 9 limitations, 1 non-pass
   check (A21). Rows are class P (process or provenance notes), none an envelope claim. Reversible by: the manifest's
   rows and the three edits.
+
+## PRISMA-mergemain (build lane, opus-engineer, 2026-12-18; wp/PRISMA 43548594 + main ccaee322, base 1698d8b9)
+
+Brief `docs/briefs/LINE07-PRISMA-mergemain.md`. 17 conflicted paths; generated and pinned values regenerated, never
+hand-merged.
+
+- **DECISION PRISMA-MM-1** Text conflicts are unions in append-only order, main's side first (it reached `main`
+  first), then PrISMa's: CHANGELOG (X11's restrictions, then PrISMa's section), ADR 0061 (Amendment 1, X11, then
+  Amendment 2, PrISMa), the decision register (R-1105..R-1110 and R-1096..R-1099, then R-1111..R-1116; no heading
+  number twice), `support_envelope.yaml` rows (X11's and X10G's, then PrISMa's). Alternative: PrISMa first (breaks
+  the amendment numbering). Reversible by: reordering text only.
+- **DECISION PRISMA-MM-2** Surface chain: X11 keeps `c_18` exactly as on main (`D_18` eff1f10a, register R-1109);
+  PrISMa's link becomes `c_19` (label `PRISMA-A2` kept) and decomposes onto X11's: `D_19` = 9724cb2a (68933ab5 before,
+  onto SL-18d). Measured on the merged tree: served 9724cb2a; minus `without_prisma` eff1f10a (= main's `D_18`); minus
+  both 46ab5311 (= `D_17`); minus `without_x11` alone 68933ab5 (PrISMa's old `D_18`), so the two strips commute.
+  Every `_before_*` helper and strip chain takes PrISMa's kinds out first (`test_t08_w2_surface_digest.py`,
+  `test_m07a_surface_chain.py`, `test_x06_mcp_http.py`, `scripts/m07a_rc.py`). The chain test's "rows before the
+  failing link" counts are each one more than main's (one more link; PrISMa's side had left four of them at the
+  pre-c_18 value, which still passed as a prefix). `SNAPSHOT_PRISMA` (`list_models` 7e52d1e4) is unmoved: X11 does
+  not touch `list_models`.
+- **DECISION PRISMA-MM-3** Identity re-pin, once: `COMPILER_SHA256_PIN` bf5e58a7 (wp/PRISMA) and 23b7d596 (main) ->
+  **65cca388**; the hashed-module sets each parent edited are disjoint (main: `registry/__init__.py`,
+  `registry/capability.py`, `units_v2/manifest.py`; PrISMa: `compile/structure_v2.py`, `material/model.py`,
+  `methods/cubic_pr.py`, `methods/isotherm.py`, `methods/native.py`, `phase/multiphase.py`, `units/__init__.py`).
+  `PRISMA_MOVED` holds the merged tree's values and is looked up first, before `X10GF_MOVED` and `X10G_MOVED`
+  (main's, kept with their history): F1 cold/replay -> fbcc545b, F5D -> a49b3065. Registry regenerated
+  (`scripts/registry_builtin.py --write`): `methods` table 323e4f3e, `registry_sha256` **41226551** (8c580e4a on
+  wp/PRISMA, eec7b884 on main); `methods.json` itself came out of git's merge exactly as the generator writes it.
+  Message-fixture catalogue sha256 recomputed from the merged catalogue: `CATALOGUE.sha256()` = efbf4d1e.
+  Support matrix re-emitted (`t08_support_matrix.py --emit`, `--check` 0 problems).
+
+### PRISMA-MM identity
+
+PERF count pilot (`benchmarks.perf.run --mode count --pilot`, thread pins 1), 43 samples each, at main ccaee322
+(detached worktree `.claude/worktrees/prisma-mm-main`), at wp/PRISMA 43548594 (`prisma-mm-head`) and on the merged
+tree. Merged vs main: 1887 equal leaves, 915 timing/host/path leaves, 102 differing: `certificate_sha256` (22),
+`certificate_canonical_sha256` (22), `bundle_certificate_sha256` (21), `structural_sha256` (20), the legacy runner's
+wall times and record directory (16), and `boundary_calls.store` on F1 warm-discard (1, FINDING PRISMA-MM-F1).
+x_sha256, checks_sha256 (values and reasons), outcomes, verification status and every Newton counter equal in all 43;
+`--compare-counts` "PASS count identity files=15 differing=-". Merged vs 43548594: the same digest fields, plus host
+`load` flags on F3 (the head run saw load; merged equals main there); counts "PASS ... files=15 differing=-". Cause of
+every digest move: `compiler_sha256` through `model_version` (and the bundle certificate that carries it). F4
+(legacy_eo) unmoved: de76bd51 in all three runs.
+
+- **FINDING PRISMA-MM-F1** (not from the merge; no numeric field) F1's warm-discard sample has a `store` boundary call
+  at the base 1698d8b9 and at main, none at 43548594 and on the merged tree (reproduced with an F1-only pilot at each).
+  PrISMa's admission (`application/confinement.py` `with_confined`, registration 14.6) reads the records stack first,
+  so the legacy store's one fill moves into an enclosing boundary (`compile`/`topology` rise, `material` falls by
+  about the store's time; cause inferred from the moved times, not traced). Attribution only; introduced on
+  wp/PRISMA between 1698d8b9 and 43548594 and carried by the merge unchanged. For PERF's next timing protocol, not a
+  gate.
+- **DECISION PRISMA-MM-4** `test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot` gains
+  `SNAPSHOT_X11` in its "before" union (after `SNAPSHOT_F3`, as main's SL-18d test has it): without it the merged
+  tree's `fit_record` has no pre-PrISMa snapshot (the one t07 failure of the first run). No snapshot value moves.
+
+### PRISMA-mergemain gates (merged tree, before the merge commit)
+
+tests/prisma 119 passed (119 at 43548594); tests/f5 665 passed, 1 skipped, 13 xfailed; tests/f6 633 passed, 1 xfailed
+(14 xfailed as before). Surface: tests/test_t07_*.py 2357 passed, 28 skipped (after MM-4; w5e 52 passed);
+tests/test_t08_w2_*.py 147 passed; test_m07a_surface_chain + test_x06_mcp_http 79 passed. test_m07a_harvest,
+test_doc_pages, test_m02_schemas, test_m04_study_job, test_f1_builtin_identity, tests/x11, test_msg_*: 319 passed,
+3 xfailed; `HARVEST_SIZE` measured (135, 1365, 194) = base (132, 1346, 193) + main (2, 10, 0) + PrISMa (1, 9, 1).
+test_perf2_reconstruct 32 passed, 8 skipped ("pack absent", as before; the fresh-sample certificate pins ran and
+passed). F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42).
+registry_builtin --check clean (95, 41226551); doc_pages --check up to date; support matrix --check 0 problems;
+mkdocs build --strict rc 0 (scratch venv from requirements.lock + requirements-docs.txt); whole-tree ruff check and
+ruff format --check clean (1652 files).

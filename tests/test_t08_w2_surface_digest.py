@@ -129,11 +129,17 @@ additively** — the route value `v2_compiled` and its sentence in `get_job_resu
 additions removed first (`without_f8_route`, `tests/f8_route_schema_support.py`) the list is F6's
 served digest `046edf69…` exactly (`test_f8_routes_surface_move_decomposes_onto_f6s`), and every
 decomposition below holds as before.
+**X11 (ADR 0061 Amendment 1 item 3, ADR 0019 Amendment 19; R-1109) widens it once more,
+additively** — the tool `fit_record`, after `register_record` — so the served digest moves to
+`X11_SERVED_SHA256`. With X11's tool removed first (`without_x11`, `tests/x11_schema_support.py`)
+the list is SL-18d's served digest `46ab5311…` exactly
+(`test_x11s_surface_move_decomposes_onto_sl18ds`), and every decomposition below holds as before.
+
 **PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2) widens it once more, additively** — three quantity
 kinds and one sentence in the kind enum `list_models`' `outputSchema` embeds — so the served digest
 moves to `PRISMA_SERVED_SHA256`. With them removed first (`without_prisma`,
-`tests/prisma_schema_support.py`) the list is SL-18d's served digest `46ab5311…` exactly
-(`test_prisma_surface_move_decomposes_onto_sl18ds`), and every decomposition below holds as before.
+`tests/prisma_schema_support.py`) the list is X11's served digest `eff1f10a…` exactly
+(`test_prisma_surface_move_decomposes_onto_x11s`), and every decomposition below holds as before.
 """
 
 from __future__ import annotations
@@ -163,6 +169,7 @@ from st_schema_support import ST_OPERATIONS, without_st
 from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
 from x06_schema_support import X06_DESCRIPTIONS, X06_OPERATIONS, pre_x06_text, without_x06
+from x11_schema_support import X11_OPERATIONS, without_x11
 
 from openflowsheet.application.operations import OPERATIONS
 from openflowsheet.canonical import canonical_json
@@ -178,6 +185,7 @@ PRE_MSG_MCP_OPERATIONS = sorted(
     - F1_OPERATIONS
     - F3_OPERATIONS
     - X06_OPERATIONS
+    - X11_OPERATIONS
 )
 
 #: R-133: the served descriptions' digest after N1 and N2 (`harness.tool_descriptions_sha256`).
@@ -256,11 +264,17 @@ F6_SERVED_SHA256 = "046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f
 #: measured at SL-18d on `wp/F8` over F6's list (`scripts/m07a_rc.py`'s `D_17`). Without them it is
 #: `F6_SERVED_SHA256` (c_17 onto c_16).
 F8_ROUTE_SERVED_SHA256 = "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab"
+#: X11 (ADR 0061 Amendment 1 items 3 and 4, R-1108, R-1109): the served digest with the tool
+#: `fit_record` (X11-WO2; `1b78c8a8…` alone) and the `origins` member of each `search_records` item
+#: (X11-WO3), measured on `wp/X11` over SL-18d's list (`scripts/m07a_rc.py`'s `D_18`). Without
+#: both it is `F8_ROUTE_SERVED_SHA256` (c_18 onto c_17).
+X11_SERVED_SHA256 = "eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6"
 #: PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2; registration 14.3): the served digest with the three
 #: isotherm kinds and one sentence appended to the kind enum that `list_models`' `outputSchema`
-#: embeds, measured at PRISMA-WO3 on `wp/PRISMA` over SL-18d's list (`scripts/m07a_rc.py`'s
-#: `D_18`). Without them it is `F8_ROUTE_SERVED_SHA256` (c_18 onto c_17).
-PRISMA_SERVED_SHA256 = "68933ab5f9081a8d3b0e3e511be725d31fcd52f57bdaebee55fb698927bd9369"
+#: embeds, measured at PRISMA-WO3 on `wp/PRISMA` over SL-18d's list (`68933ab5…`) and re-taken at
+#: the merge of `main` over X11's list (`scripts/m07a_rc.py`'s `D_19`). Without them it is
+#: `X11_SERVED_SHA256` (c_19 onto c_18).
+PRISMA_SERVED_SHA256 = "9724cb2ad9e08040b7ceaab086fddba59e3ed710d477dd8f06f457fe00741938"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -298,16 +312,24 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
 
 def _before_prisma(mcp: ModuleType) -> list[dict[str, Any]]:
     """The served tool list without the three isotherm kinds and their sentence
-    (`without_prisma`), SL-18d's list."""
+    (`without_prisma`), X11's list."""
     stripped = without_prisma(_tools(mcp))
     assert isinstance(stripped, list)
     return stripped
 
 
+def _before_x11(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without PRISMA's isotherm kinds and X11's `fit_record` (`without_x11`),
+    SL-18d's list."""
+    stripped = without_x11(_before_prisma(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f8_route(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without SL-18d's route value and its sentence (`without_f8_route`),
-    F6's list."""
-    stripped = without_f8_route(_before_prisma(mcp))
+    """The served tool list without PRISMA's kinds, X11's tool, SL-18d's route value and its
+    sentence (`without_f8_route`), F6's list."""
+    stripped = without_f8_route(_before_x11(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -882,7 +904,7 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
     one tool that moved is `get_job_result`, in exactly its output schema's `solve_path`: the value
     `v2_compiled` appended to the enum and one sentence appended to its description, nothing
     else. No served schema lists the offered policies, so `F6-compiled-v1` appears nowhere."""
-    served = _before_prisma(mcp)
+    served = _before_x11(mcp)  # X11's tool and PRISMA's kinds postdate SL-18d
     stripped = without_f8_route(served)
     assert _digest(served) == F8_ROUTE_SERVED_SHA256
     assert _digest(stripped) == F6_SERVED_SHA256
@@ -903,16 +925,43 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
     assert json.dumps(served).count(F8_ROUTE) == 2  # the enum value and the sentence
 
 
-def test_prisma_surface_move_decomposes_onto_sl18ds(mcp: ModuleType) -> None:
+def test_x11s_surface_move_decomposes_onto_sl18ds(mcp: ModuleType) -> None:
+    """X11 (ADR 0061 Amendment 1 items 3 and 4, R-1108, R-1109; X11.E3, X11.E6): the served list is
+    `X11_SERVED_SHA256`; minus `fit_record` and the `origins` member of `search_records`' items it
+    is SL-18d's (`F8_ROUTE_SERVED_SHA256`, which decomposes onto F6's and the earlier lists above).
+    X11 added the one tool, served from its file, after `register_record`, and moved no other
+    tool: name, description, input or output schema, `search_records`' output schema by the one
+    member."""
+    served = _before_prisma(mcp)  # PRISMA's c_19 postdates X11
+    stripped = without_x11(served)
+    assert _digest(served) == X11_SERVED_SHA256
+    assert _digest(stripped) == F8_ROUTE_SERVED_SHA256
+    names = [t["name"] for t in served]
+    assert names.index("fit_record") == names.index("register_record") + 1
+    (added,) = [t for t in served if t["name"] == "fit_record"]
+    others = [t for t in served if t is not added]
+    assert [t for t in others if t["name"] != "search_records"] == [
+        t for t in stripped if t["name"] != "search_records"
+    ]
+    (search,) = [t for t in others if t["name"] == "search_records"]
+    (before,) = [t for t in stripped if t["name"] == "search_records"]
+    assert search != before
+    assert {k: v for k, v in search.items() if k != "outputSchema"} == {
+        k: v for k, v in before.items() if k != "outputSchema"
+    }
+    assert added["description"] == (DESCRIPTIONS / "fit_record.md").read_text("utf-8")
+
+
+def test_prisma_surface_move_decomposes_onto_x11s(mcp: ModuleType) -> None:
     """PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2; registration A26): the served list is
-    `PRISMA_SERVED_SHA256`; minus the three isotherm kinds and their sentence it is SL-18d's
-    (`F8_ROUTE_SERVED_SHA256`). No tool was added and no tool's name or description text changed;
+    `PRISMA_SERVED_SHA256`; minus the three isotherm kinds and their sentence it is X11's
+    (`X11_SERVED_SHA256`). No tool was added and no tool's name or description text changed;
     the one tool that moved is `list_models`, in exactly its output schema's two kind enums, each
     by the three kinds at its end and one appended sentence."""
     served = _tools(mcp)
     stripped = without_prisma(served)
     assert _digest(served) == PRISMA_SERVED_SHA256
-    assert _digest(stripped) == F8_ROUTE_SERVED_SHA256
+    assert _digest(stripped) == X11_SERVED_SHA256
     assert [(t["name"], t["description"]) for t in served] == [
         (t["name"], t["description"]) for t in stripped
     ]

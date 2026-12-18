@@ -4251,3 +4251,10 @@ skipped, 0 failed, 0 errors (no `/tmp/.git`: Q-D5-7 did not arise), 0 firings.
 (7) `ruff check`, `ruff format --check` clean on the touched files; `mypy` (pyproject's file list) no issues in
 506 source files.
 Not done here: the push and CI run (the orchestrator's); macOS's `[k+4]` case is judged there (Q-D5-2).
+
+## Closing line on E-F6-4 (X10G-WO4, 2026-12-17)
+
+Every "standing miss" line above on E-F6-4 (matrix 26/55, 11/50 and the like) is closed: X08 built the 50 admitted
+cases (50/50 VERIFIED) and X10G (ADR 0065 Amendment 8; R-1098) made `coverage_matrix.py --check` the complete matrix
+(132 triples, classes 50/3/13/44/22, 0 unclassified rows, 0 rule-admission disagreements). Evidence:
+`evidence/X10g/` (X10G.C1-C15, M1-M6); the lines above are history and are not edited.

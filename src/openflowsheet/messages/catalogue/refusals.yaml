@@ -2479,6 +2479,25 @@ entries:
     examples:
       - params: {unit: std.pump, method: composed.pr-c1-v1}
 
+  # ADR 0065 Amendment 8 (1) (card ofs-line07-adr0065-am8, 2026-12-17; X10G-WO3): admission step 0b,
+  # `registry/capability.py`.
+  - code: too_few_components
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The unit model needs more components than the property method represents
+    args: [unit, method]
+    params:
+      unit:   {type: text, label: unit model}
+      method: {type: text, label: property method}
+    summary: "Unit model {unit!raw} is not admitted with property method {method!raw}: the method represents fewer components than the unit's equations need."
+    why: "A unit model declares the fewest distinct components its equations can be posed on (its coverage `min_components`); a conversion reaction, for example, needs two, since with one component no stoichiometry conserves mass. The property method declares the most components it can represent (`max_components`; a single-substance method such as composed.iapws95-v1 represents one). With fewer components than the unit needs, the unit cannot be operated on the method at all, so it is refused at admission."
+    action: "Choose a property method that represents a mixture of the components the unit needs (for example cubic.pr-v1), or a unit model that can be posed on one component."
+    gap: {limitation: null, capability: "a property method that represents at least as many components as the unit model needs"}
+    see_also: [capability_missing, liquid_components_excluded]
+    examples:
+      - params: {unit: std.conversion_reactor, method: composed.iapws95-v1}
+
   # ADR 0081 D1 (VS1): the claim the verifier checks, captured from the solver model at x.
   # Emitter: `verify/v2_certificate.py` (reason of the failed `state_point.<point>` row; the
   # point's `phase_admissibility` rows are unsupported with the same code).

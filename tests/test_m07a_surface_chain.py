@@ -42,7 +42,7 @@ ALPHA_SURFACE = (
     REPO_ROOT / "evidence" / "M07a" / C_ALPHA_2 / "rc" / "surface" / "rc-alpha-surface.json"
 )
 REGISTER = REPO_ROOT / "docs" / "decision-register.md"
-L0, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17 = m07a_rc.LINKS
+L0, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18 = m07a_rc.LINKS
 
 
 @pytest.fixture
@@ -59,7 +59,8 @@ def assert_the_unmodified_list_passes(served: list[dict[str, Any]]) -> None:
 def test_m07a_a37_the_chain_holds_on_the_served_list(served: list[dict[str, Any]]) -> None:
     rows = m07a_rc.chain(served)
     assert [(r["item"], r["link"]) for r in rows] == [
-        (1, "c_18"),
+        (1, "c_19"),
+        (2, "c_19"),
         (2, "c_18"),
         (2, "c_17"),
         (2, "c_16"),
@@ -103,8 +104,8 @@ def test_m07a_a37_control_i_a_member_added_to_another_tools_output_schema(
     (tool,) = [t for t in served if t["name"] == "get_project"]
     tool["outputSchema"]["properties"]["probe"] = {"type": "string"}
     rows = m07a_rc.chain(served)
-    assert m07a_rc.first_failure(rows) == "c_18 (PRISMA-A2)"
-    assert [r["pass"] for r in rows[:17]] == [False] * 17
+    assert m07a_rc.first_failure(rows) == "c_19 (PRISMA-A2)"
+    assert [r["pass"] for r in rows[:18]] == [False] * 18
 
 
 def one_member_too_many(strip: Any) -> Any:
@@ -143,9 +144,10 @@ def test_m07a_a37_control_ii_s_m_strips_one_member_too_many(
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
-    assert all(row["pass"] for row in rows[:15])
+    assert all(row["pass"] for row in rows[:17])
     assert m07a_rc.first_failure(rows) == "c_3 (R-295)"
 
 
@@ -173,9 +175,10 @@ def test_m07a_a37_control_ii_prime_an_inner_link_strips_one_member_too_many(
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
-    assert all(row["pass"] for row in rows[:16])
+    assert all(row["pass"] for row in rows[:18])
     assert m07a_rc.first_failure(rows) == "c_2 (R-234)"
 
 
@@ -191,10 +194,10 @@ def test_m07a_a37_control_iv_elements_left_in_place(served: list[dict[str, Any]]
     assert_the_unmodified_list_passes(served)
     links = (
         m07a_rc.Link("c_1", "R-192", lambda tools: tools, L0.digest),
-        *(L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17),
+        *(L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18),
     )
     rows = m07a_rc.chain(served, links)
-    assert [r["pass"] for r in rows[:17]] == [True] * 17
+    assert [r["pass"] for r in rows[:19]] == [True] * 19
     assert m07a_rc.first_failure(rows) == "c_1 (R-192)"
 
 
@@ -298,10 +301,10 @@ def test_msg_g10_control_c_4_left_in_place(served: list[dict[str, Any]]) -> None
     links = (
         *(L0, L1, L2),
         m07a_rc.Link("c_4", "R-934", lambda tools: tools, L3.digest),
-        *(L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17),
+        *(L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18),
     )
     rows = m07a_rc.chain(served, links)
-    assert all(row["pass"] for row in rows[:14])
+    assert all(row["pass"] for row in rows[:16])
     assert m07a_rc.first_failure(rows) == "c_4 (R-934)"
 
 
@@ -327,10 +330,10 @@ def test_x02_control_c_5_left_in_place(served: list[dict[str, Any]]) -> None:
     links = (
         *(L0, L1, L2, L3),
         m07a_rc.Link("c_5", "R-950", lambda tools: tools, L4.digest),
-        *(L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17),
+        *(L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18),
     )
     rows = m07a_rc.chain(served, links)
-    assert all(row["pass"] for row in rows[:13])
+    assert all(row["pass"] for row in rows[:15])
     assert m07a_rc.first_failure(rows) == "c_5 (R-950)"
 
 
@@ -357,7 +360,7 @@ def test_opt_control_c_6_left_in_place(served: list[dict[str, Any]]) -> None:
     links = (
         *(L0, L1, L2, L3, L4),
         m07a_rc.Link("c_6", "R-960", lambda tools: tools, L5.digest),
-        *(L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17),
+        *(L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18),
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:3])
@@ -395,6 +398,7 @@ def test_opt_control_c_6_restores_the_texts_only_with_the_strip(
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:3])
@@ -424,7 +428,9 @@ def test_st_g12_link_c_7_is_sts_strip_and_digest(served: list[dict[str, Any]]) -
             m07a_rc.strip_f8(
                 m07a_rc.strip_f5(
                     m07a_rc.strip_f4(
-                        m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served)))
+                        m07a_rc.strip_f6(
+                            m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+                        )
                     )
                 )
             )
@@ -470,6 +476,7 @@ def test_st_g12_control_c_7_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"] and rows[1]["pass"]
@@ -485,7 +492,11 @@ def test_x04_link_c_8_is_x04s_strip_and_digest(served: list[dict[str, Any]]) -> 
 
     # F1's c_9, F3's c_10, F2's c_11, X06's c_12, F8's c_13 and F5's c_14 postdate X04
     before_f5 = m07a_rc.strip_f5(
-        m07a_rc.strip_f4(m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served))))
+        m07a_rc.strip_f4(
+            m07a_rc.strip_f6(
+                m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+            )
+        )
     )
     before_x06 = m07a_rc.strip_x06(m07a_rc.strip_f8(before_f5))
     before_f1 = m07a_rc.strip_f1(m07a_rc.strip_f3(m07a_rc.strip_f2(before_x06)))
@@ -537,6 +548,7 @@ def test_x04_control_c_8_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -568,6 +580,7 @@ def test_x04_control_c_8_restores_the_texts_only_with_the_strip(
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -596,7 +609,11 @@ def test_f1_link_c_9_is_f1s_strip_and_digest(served: list[dict[str, Any]]) -> No
                 m07a_rc.strip_f8(
                     m07a_rc.strip_f5(
                         m07a_rc.strip_f4(
-                            m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served)))
+                            m07a_rc.strip_f6(
+                                m07a_rc.strip_f8_route(
+                                    m07a_rc.strip_x11(m07a_rc.strip_prisma(served))
+                                )
+                            )
                         )
                     )
                 )
@@ -647,6 +664,7 @@ def test_f1_control_c_9_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -666,7 +684,9 @@ def test_f3_link_c_10_is_f3s_strip_and_digest(served: list[dict[str, Any]]) -> N
             m07a_rc.strip_f8(
                 m07a_rc.strip_f5(
                     m07a_rc.strip_f4(
-                        m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served)))
+                        m07a_rc.strip_f6(
+                            m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+                        )
                     )
                 )
             )
@@ -709,6 +729,7 @@ def test_f3_control_c_10_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -727,7 +748,9 @@ def test_f2_link_c_11_is_f2s_strip_and_digest(served: list[dict[str, Any]]) -> N
         m07a_rc.strip_f8(
             m07a_rc.strip_f5(
                 m07a_rc.strip_f4(
-                    m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served)))
+                    m07a_rc.strip_f6(
+                        m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+                    )
                 )
             )
         )
@@ -755,6 +778,7 @@ def test_f2_control_c_11_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -796,6 +820,7 @@ def test_f2_control_c_11_restores_the_text_only_with_the_strip(
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -820,7 +845,11 @@ def test_x06_link_c_12_is_x06s_strip_and_digest(served: list[dict[str, Any]]) ->
 
     before_f8 = m07a_rc.strip_f8(
         m07a_rc.strip_f5(
-            m07a_rc.strip_f4(m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served))))
+            m07a_rc.strip_f4(
+                m07a_rc.strip_f6(
+                    m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+                )
+            )
         )
     )  # F5's c_14 and F8's c_13 postdates X06
     assert (L10.name, L11.name, L11.register) == ("c_11", "c_12", "R-1073")
@@ -860,6 +889,7 @@ def test_x06_control_c_12_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -876,7 +906,11 @@ def test_f8_link_c_13_is_f8s_strip_and_digest(served: list[dict[str, Any]]) -> N
 
     # F5's c_14, F4's c_15 and F6's c_16 postdate F8
     before_f5 = m07a_rc.strip_f5(
-        m07a_rc.strip_f4(m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served))))
+        m07a_rc.strip_f4(
+            m07a_rc.strip_f6(
+                m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+            )
+        )
     )
     assert (L11.name, L12.name, L12.register) == ("c_12", "c_13", "R-1076")
     assert m07a_rc.strip_f8(before_f5) == without_f8(copy.deepcopy(before_f5))
@@ -900,6 +934,7 @@ def test_f8_control_c_13_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -914,7 +949,7 @@ def test_f5_link_c_14_is_f5s_strip_and_digest(served: list[dict[str, Any]]) -> N
     from f5_schema_support import without_f5
 
     before_f4 = m07a_rc.strip_f4(
-        m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served)))
+        m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served))))
     )
     assert (L12.name, L13.name, L13.register) == ("c_13", "c_14", "R-1077")
     assert m07a_rc.strip_f5(before_f4) == without_f5(copy.deepcopy(before_f4))
@@ -937,6 +972,7 @@ def test_f5_control_c_14_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -950,7 +986,9 @@ def test_f4_link_c_15_is_f4s_strip_and_digest(served: list[dict[str, Any]]) -> N
     import test_t08_w2_surface_digest as surface
     from f4_schema_support import without_f4
 
-    before_f6 = m07a_rc.strip_f6(m07a_rc.strip_f8_route(m07a_rc.strip_prisma(served)))
+    before_f6 = m07a_rc.strip_f6(
+        m07a_rc.strip_f8_route(m07a_rc.strip_x11(m07a_rc.strip_prisma(served)))
+    )
     assert (L13.name, L14.name, L14.register) == ("c_14", "c_15", "R-1078")
     assert m07a_rc.strip_f4(before_f6) == without_f4(copy.deepcopy(before_f6))
     assert L14.digest == surface.F4_SERVED_SHA256 == m07a_rc.digest(before_f6)
@@ -971,6 +1009,7 @@ def test_f4_control_c_15_left_in_place(served: list[dict[str, Any]]) -> None:
         L15,
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -986,7 +1025,7 @@ def test_f6_link_c_16_is_f6s_strip_and_digest(served: list[dict[str, Any]]) -> N
 
     assert (L14.name, L15.name, L15.register) == ("c_15", "c_16", "R-1079")
     before_f8_route = m07a_rc.strip_f8_route(
-        m07a_rc.strip_prisma(served)
+        m07a_rc.strip_x11(m07a_rc.strip_prisma(served))
     )  # SL-18d's c_17 postdates F6
     assert m07a_rc.strip_f6(before_f8_route) == without_f6(copy.deepcopy(before_f8_route))
     assert L15.digest == surface.F6_SERVED_SHA256 == m07a_rc.digest(before_f8_route)
@@ -1008,6 +1047,7 @@ def test_f6_control_c_16_left_in_place(served: list[dict[str, Any]]) -> None:
         m07a_rc.Link("c_16", "R-1079", lambda tools: tools, L15.digest),
         L16,
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1017,15 +1057,17 @@ def test_f6_control_c_16_left_in_place(served: list[dict[str, Any]]) -> None:
 def test_f8_route_link_c_17_is_sl18ds_strip_and_digest(served: list[dict[str, Any]]) -> None:
     """c_17 (R-1081, LINE07-SL-18-R ruling 1, ADR 0065 Amendment 10 part 2): `without_f8_route` is
     the strip, `D_17` the served digest the surface-digest test registers (F8-SL-18d), `D_16`
-    (F6's) is what the strip leaves, and R-1081's register entry carries both (R-457's form)."""
+    (F6's) is what the strip leaves, and R-1081's register entry carries both (R-457's form).
+    X11's c_18 and PRISMA's c_19 postdate SL-18d."""
     import test_t08_w2_surface_digest as surface
     from f8_route_schema_support import without_f8_route
 
+    before_x11 = m07a_rc.strip_x11(m07a_rc.strip_prisma(served))
     assert (L15.name, L16.name, L16.register) == ("c_16", "c_17", "R-1081")
-    before_prisma = m07a_rc.strip_prisma(served)  # PRISMA's c_18 postdates SL-18d
-    assert m07a_rc.strip_f8_route(before_prisma) == without_f8_route(copy.deepcopy(before_prisma))
-    assert L16.digest == surface.F8_ROUTE_SERVED_SHA256 == m07a_rc.digest(before_prisma)
-    assert m07a_rc.digest(m07a_rc.strip_f8_route(before_prisma)) == L15.digest
+    assert m07a_rc.strip_f8_route(before_x11) == without_f8_route(copy.deepcopy(before_x11))
+    assert L16.digest == surface.F8_ROUTE_SERVED_SHA256 == m07a_rc.digest(before_x11)
+    stripped = m07a_rc.strip_f8_route(before_x11)
+    assert m07a_rc.digest(stripped) == L15.digest == surface.F6_SERVED_SHA256
     register = REGISTER.read_text(encoding="utf-8")
     start = register.index("\n## R-1081")
     end = register.find("\n## R-", start + 1)
@@ -1040,36 +1082,82 @@ def test_f8_route_control_c_17_left_in_place(served: list[dict[str, Any]]) -> No
         *m07a_rc.LINKS[:16],
         m07a_rc.Link("c_17", "R-1081", lambda tools: tools, L16.digest),
         L17,
+        L18,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_17 (R-1081)"
 
 
-def test_prisma_link_c_18_is_the_isotherm_kinds_strip_and_digest(
-    served: list[dict[str, Any]],
-) -> None:
-    """c_18 (ADR 0062 Amendment PRISMA-A2, PRISMA-WO3; register label `PRISMA-A2`, its entry
-    written with the amendment's card): `without_prisma` is the strip, `D_18` the served digest
-    the surface-digest test registers, `D_17` (SL-18d's) is what the strip leaves."""
+def test_x11_link_c_18_is_x11s_strip_and_digest(served: list[dict[str, Any]]) -> None:
+    """c_18 (R-1109, ADR 0019 Amendment 19; X11.E6): `without_x11` is the strip, `D_18` the served
+    digest the surface-digest test registers (X11-WO2), `D_17` (SL-18d's) is what the strip leaves
+    exactly, and R-1109's register entry carries both (R-457's form)."""
     import test_t08_w2_surface_digest as surface
-    from prisma_schema_support import without_prisma
+    from x11_schema_support import without_x11
 
-    assert (L16.name, L17.name, L17.register) == ("c_17", "c_18", "PRISMA-A2")
-    assert m07a_rc.strip_prisma(served) == without_prisma(copy.deepcopy(served))
-    assert L17.digest == surface.PRISMA_SERVED_SHA256 == m07a_rc.digest(served)
+    assert (L16.name, L17.name, L17.register) == ("c_17", "c_18", "R-1109")
+    before_prisma = m07a_rc.strip_prisma(served)  # PRISMA's c_19 postdates X11
+    assert m07a_rc.strip_x11(before_prisma) == without_x11(copy.deepcopy(before_prisma))
+    assert L17.digest == surface.X11_SERVED_SHA256 == m07a_rc.digest(before_prisma)
     assert (
-        m07a_rc.digest(m07a_rc.strip_prisma(served)) == L16.digest == surface.F8_ROUTE_SERVED_SHA256
+        m07a_rc.digest(m07a_rc.strip_x11(before_prisma))
+        == L16.digest
+        == surface.F8_ROUTE_SERVED_SHA256
     )
+    register = REGISTER.read_text(encoding="utf-8")
+    start = register.index("\n## R-1109")
+    end = register.find("\n## R-", start + 1)
+    entry = register[start : end if end != -1 else None]
+    assert L17.digest in entry and L16.digest in entry
 
 
-def test_prisma_control_c_18_left_in_place(served: list[dict[str, Any]]) -> None:
-    """A c_18 whose strip takes nothing out fails at c_18: the isotherm kinds reach SL-18d's
-    digest."""
+def test_x11_the_added_description_is_pinned_at_its_recorded_hash() -> None:
+    """§5.3 item 4 with c_18 (R-1109): X11's `fit_record` text is pinned at the hash `REVIEW.json`
+    records, and one byte of it changed is caught as X11's."""
+    review = json.loads((m07a_rc.DESCRIPTIONS / "REVIEW.json").read_text("utf-8"))
+    for name, sha256 in m07a_rc.X11_FILE_SHA256.items():
+        assert review["operations"][name]["sha256"] == sha256
+        texts = m07a_rc.texts_before_links(m07a_rc.description_texts())
+        texts[name] = texts[name].replace(".", ",", 1)
+        (problem,) = m07a_rc.description_problems(texts)
+        assert problem.startswith(f"{name}.md: ") and " is not X11's " in problem
+
+
+def test_x11_control_c_18_left_in_place(served: list[dict[str, Any]]) -> None:
+    """A c_18 whose strip takes nothing out fails at c_18: X11's tool reaches SL-18d's digest."""
     assert_the_unmodified_list_passes(served)
     links = (
         *m07a_rc.LINKS[:17],
-        m07a_rc.Link("c_18", "PRISMA-A2", lambda tools: tools, L17.digest),
+        m07a_rc.Link("c_18", "R-1109", lambda tools: tools, L17.digest),
+        L18,
+    )
+    rows = m07a_rc.chain(served, links)
+    assert m07a_rc.first_failure(rows) == "c_18 (R-1109)"
+
+
+def test_prisma_link_c_19_is_the_isotherm_kinds_strip_and_digest(
+    served: list[dict[str, Any]],
+) -> None:
+    """c_19 (ADR 0062 Amendment PRISMA-A2, PRISMA-WO3; register label `PRISMA-A2`, its entry
+    written with the amendment's card): `without_prisma` is the strip, `D_19` the served digest
+    the surface-digest test registers, `D_18` (X11's) is what the strip leaves."""
+    import test_t08_w2_surface_digest as surface
+    from prisma_schema_support import without_prisma
+
+    assert (L17.name, L18.name, L18.register) == ("c_18", "c_19", "PRISMA-A2")
+    assert m07a_rc.strip_prisma(served) == without_prisma(copy.deepcopy(served))
+    assert L18.digest == surface.PRISMA_SERVED_SHA256 == m07a_rc.digest(served)
+    assert m07a_rc.digest(m07a_rc.strip_prisma(served)) == L17.digest == surface.X11_SERVED_SHA256
+
+
+def test_prisma_control_c_19_left_in_place(served: list[dict[str, Any]]) -> None:
+    """A c_19 whose strip takes nothing out fails at c_19: the isotherm kinds reach X11's
+    digest."""
+    assert_the_unmodified_list_passes(served)
+    links = (
+        *m07a_rc.LINKS[:18],
+        m07a_rc.Link("c_19", "PRISMA-A2", lambda tools: tools, L18.digest),
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
-    assert m07a_rc.first_failure(rows) == "c_18 (PRISMA-A2)"
+    assert m07a_rc.first_failure(rows) == "c_19 (PRISMA-A2)"

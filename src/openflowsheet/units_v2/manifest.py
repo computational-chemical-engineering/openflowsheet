@@ -22,6 +22,11 @@ state, in the ADR's order:
 - every `holdup_balance` row names a declared control volume;
 - control-volume ids and state-point ids are disjoint.
 
+The D16 `coverage` block (Amendment 8 (2)) is the schema's alone: its optional `min_components`
+(an integer >= 1; absent, `registry.capability.MIN_COMPONENTS_DEFAULT`, 1) is what admission step
+0b reads, and a coverage parameter given as `{from: bases}` is resolved by the coverage matrix's
+generator from the method's bases entry; neither is a rule here.
+
 Validation is typed and happens at registration: a refused manifest is refused
 `extension_invalid(<entry point>, <pointer>)` (ADR 0060 D7's code, the pointer into the package
 document; `manifest_refusal`), and a built-in that fails is a build failure. D2's `out_min <=

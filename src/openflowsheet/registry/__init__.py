@@ -230,6 +230,20 @@ def _payload_schema_problem(document: Mapping[str, Any], root: Path | None) -> s
     return None if found == named["sha256"] else "/payload/payload_schema/sha256"
 
 
+def _method_problem(document: Mapping[str, Any]) -> str | None:
+    """ADR 0065 Amendment 8 (2), review X10G S1: `/payload/max_components` when a
+    `property_method` payload declares it as anything but an integer >= 1 (not a `bool`), the
+    way the manifest schema takes `min_components`; `None` otherwise. A schema-valid
+    descriptor only."""
+    if document["kind"] != "property_method":
+        return None
+    if "max_components" not in document["payload"]:
+        return None
+    bound = document["payload"]["max_components"]
+    valid = isinstance(bound, int) and not isinstance(bound, bool) and bound >= 1
+    return None if valid else "/payload/max_components"
+
+
 def _manifest_problem(document: Mapping[str, Any], legacy_form: bool) -> str | None:
     """F6 decision WO1-4's switch (S18a-4): the `/payload` pointer of the first ADR 0065 D2
     problem of a `unit_model` descriptor's v2 payload (`units_v2.manifest.manifest_problem`), or
@@ -237,7 +251,10 @@ def _manifest_problem(document: Mapping[str, Any], legacy_form: bool) -> str | N
     here, not in `descriptor_problem`, whose module is in the composed methods' implementation
     sets (ADR 0060 D3), so their identity does not move. A schema-valid descriptor only. D2's
     `coverage` row: a v2 payload at `status` `implemented` or above without `coverage` is
-    `/payload/coverage` (ruling LINE07-W5b6a-Q2 (a); DECISION F6-W5b6b-4)."""
+    `/payload/coverage` (ruling LINE07-W5b6a-Q2 (a); DECISION F6-W5b6b-4). A `property_method`
+    is checked by `_method_problem` (review X10G S1)."""
+    if document["kind"] == "property_method":
+        return _method_problem(document)
     if document["kind"] != "unit_model" or legacy_form:
         return None
     from openflowsheet.units_v2.manifest import manifest_problem  # noqa: PLC0415

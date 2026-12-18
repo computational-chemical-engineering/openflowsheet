@@ -54,6 +54,7 @@
         "domain": "delegate"
       },
       "family": "helmholtz",
+      "max_components": 1,
       "phase_models": [
         {
           "phase": "LIQUID"
@@ -145,6 +146,7 @@
         "domain": "delegate"
       },
       "family": "helmholtz",
+      "max_components": 1,
       "phase_models": [
         {
           "phase": "LIQUID"

@@ -50,6 +50,7 @@ from st_schema_support import ST_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
+from x11_schema_support import X11_MOVED_OPERATIONS, X11_OPERATIONS, without_x11
 
 from openflowsheet.application.operations import OPERATIONS, Operation
 from openflowsheet.canonical import canonical_json
@@ -84,6 +85,7 @@ DEF_OF_OPERATION: dict[str, str] = {
     "search_records": "record_page",
     "get_record": "record_view",
     "register_record": "record_registration_result",
+    "fit_record": "record_registration_result",
     "validate_record": "record_validation_report",
     "assess_rights": "rights_assessment_result",
     # ADR 0078 D2.5 (X06, ADR 0019 Amendment 18)
@@ -349,6 +351,14 @@ SNAPSHOT_F3: dict[str, str | None] = {
     "validate_record": "eb6a1cfac1228e68222dea0d162a130ffd885746a821d28e74c89252863b5ac0",
     "assess_rights": "75d3f1093dd2a4e564d3e77763f5e2c4487f4f29bf147a0e68be192d524364ee",
 }
+#: X11 (ADR 0019 Amendment 19; R-1108, R-1109): `fit_record` answers F3's
+#: `record_registration_result`, so its row is `register_record`'s value; `search_records` moved by
+#: the one member `origins` of each page item (X11-WO3: `e52240dd…` -> `95a2e5a1…`, which
+#: `without_x11` restores exactly); no other snapshot moves (`x11_schema_support`).
+SNAPSHOT_X11: dict[str, str | None] = {
+    "fit_record": "59785fe388c3f7a54885c7c761e1c2909aca2c649289a385d3a008219e9d4f94",
+    "search_records": "95a2e5a1906a063250231d9156390ff4e63deddf65ec49b856854488e712a02e",
+}
 #: F2 (ADR 0062 D1, F2-WO2b): WO1's 14 quantity kinds widen `quantity.schema.json`'s kind enum (and
 #: its description), which `model_registry_view`'s `specifications` reach. `list_models`' snapshot
 #: is re-taken over Amendment 2's `12d88245…`; with F2's additions removed
@@ -442,8 +452,9 @@ SNAPSHOT_F8_ROUTE: dict[str, str | None] = {
 SNAPSHOT_PRISMA: dict[str, str | None] = {
     "list_models": "7e52d1e449d48dd4aea7ae34b77d016df13320b19ea63c722ce1d543cf6c3d04",
 }
-#: The rows later than X04, each with its own snapshot (F1's, F3's and X06's; F2 adds no row).
-LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS
+#: The rows later than X04, each with its own snapshot (F1's, F3's, X06's and X11's; F2 adds no
+#: row).
+LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS
 
 
 def _without_specifications(schema: Any) -> Any:
@@ -463,7 +474,7 @@ def _without_specifications(schema: Any) -> Any:
 
 def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
     measured = {name: _digest(resolved_response(op)) for name, op in OPERATIONS.items()}
-    assert len(measured) == 39
+    assert len(measured) == 40
     assert measured == {
         **SNAPSHOT_AT_B13D556,
         **SNAPSHOT_AMENDMENT_2,
@@ -478,6 +489,7 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
@@ -495,6 +507,11 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
     assert set(SNAPSHOT_F2) == F2_MOVED_OPERATIONS
     assert set(SNAPSHOT_F8) == F8_MOVED_OPERATIONS
     assert set(SNAPSHOT_F3) == F3_OPERATIONS
+    assert set(SNAPSHOT_X11) == X11_OPERATIONS | X11_MOVED_OPERATIONS
+    assert SNAPSHOT_X11["fit_record"] == SNAPSHOT_F3["register_record"]
+    search = resolved_response(OPERATIONS["search_records"])
+    assert _digest(without_x11(search)) == SNAPSHOT_F3["search_records"]
+    assert _digest(search) == SNAPSHOT_X11["search_records"]
     assert SNAPSHOT_ST["get_stream_table"] == SNAPSHOT_AT_B13D556["get_artifact"]
     for operation in OPERATIONS.values():
         assert "$ref" not in canonical_json(resolved_response(operation)).decode("utf-8")
@@ -518,6 +535,7 @@ def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> N
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,  # F2 merges before X06 (R-1072/R-1073)
     }
     assert set(before) == set(OPERATIONS) - X06_OPERATIONS
@@ -688,6 +706,7 @@ def test_f8_without_its_additions_every_response_is_its_pre_f8_snapshot() -> Non
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,  # F2 and X06 merge before F8 (R-1072/R-1073; F8-FR1)
     }
@@ -727,6 +746,7 @@ def test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot() -> Non
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
@@ -768,6 +788,7 @@ def test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot() -> Non
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
@@ -809,6 +830,7 @@ def test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
@@ -836,9 +858,9 @@ def test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot
 
 def test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot() -> None:
     """R4-G3 for PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2): with the three isotherm kinds and
-    their sentence removed, every resolved response is its snapshot before PRISMA (SL-18d's
-    included), exactly the operations of `SNAPSHOT_PRISMA` moved, and in `list_models` every kind
-    enum that moved gained exactly the three kinds at its end."""
+    their sentence removed, every resolved response is its snapshot before PRISMA (SL-18d's and
+    X11's included), exactly the operations of `SNAPSHOT_PRISMA` moved, and in `list_models` every
+    kind enum that moved gained exactly the three kinds at its end."""
     before = {
         **SNAPSHOT_AT_B13D556,
         **SNAPSHOT_AMENDMENT_2,
@@ -853,6 +875,7 @@ def test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot(
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
@@ -906,6 +929,7 @@ def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> Non
         **SNAPSHOT_X04,
         **SNAPSHOT_F1,
         **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
     }
     # F2 adds no operation; X06's rows postdate F2 (R-1072/R-1073), each with its own snapshot.
     assert set(before) == set(OPERATIONS) - X06_OPERATIONS
@@ -992,6 +1016,7 @@ def test_g_r6_6_list_models_moved_only_by_the_approved_additive_member() -> None
         ["check_admission", "explain", "get_stream_table", "list_audit", "list_capabilities"]
         + sorted(F3_OPERATIONS)
         + sorted(X06_OPERATIONS)
+        + sorted(X11_OPERATIONS)
     )
     # ADR 0019 Amendment 3 (A3.2) moves `diff_revisions` too; its own test below.
     assert moved == ["list_models", "diff_revisions"]
