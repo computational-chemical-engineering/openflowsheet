@@ -21,7 +21,9 @@ Its checks, each with id `phase_admissibility.<point>.<name>`, in this order:
   root, `LIQUID_LIKE_ABOVE`) is `vapour_like`, within the caller's tolerance (the certificate's
   `KIND_TOLERANCE["molar_flow"]`); a face naming no β phase is `unsupported`;
 - `stability`: the claim is `exact` (the scalar test, ADR 0064 D2), tm* = ln φ_trial − ln φ_ref
-  of every inactive candidate the method answers at (T, P) is ≥ 0, and the entry's result agrees;
+  of every inactive candidate the method answers at (T, P) is ≥ −τ_tm (Q5.R3's witness rule, W3
+  rulings §19), and the entry's result agrees; a pass with a negative value is flagged
+  `near_threshold` (§19.3);
 - `saturation`, at a βP point with β* ∈ {0, 1} only (W3 rulings §17.7, finding S1-F1): tm* ≤
   `TAU_TM` and the trial attaining it of the incipient's character (`vapour_like` at 0,
   `liquid_like` at 1), so that with `stability` |tm*| ≤ τ_tm fixes T at saturation. At C = 1
@@ -387,7 +389,7 @@ def phase_check(
             )
         )
     # stability
-    stability = _near(entry, _stability(prefix, name, entry, reference, trials, lnphi))
+    stability = _band(_near(entry, _stability(prefix, name, entry, reference, trials, lnphi)))
     results.append(stability)
     return (*results, *_saturation_one(face, single, point, component, stability))
 
@@ -914,6 +916,18 @@ def _near(entry: PointPhaseReport, check: CheckResult) -> CheckResult:
     return replace(check, near_threshold=True, margin=(tm_min, TAU_TM))
 
 
+def _band(check: CheckResult) -> CheckResult:
+    """W3 rulings §19.3 (F1-b), at C = 1: an evaluated `stability` pass whose own value is < 0.0
+    and which the claim did not flag carries `near_threshold`, `margin` (value, τ_tm), so the band
+    Q5.R3's witness rule admits is never silent."""
+    value = check.value
+    if check.scope != "evaluated" or check.result != "pass" or check.near_threshold:
+        return check
+    if value is None or value >= 0.0:
+        return check
+    return replace(check, near_threshold=True, margin=(value, TAU_TM))
+
+
 def _stability_many(
     prefix: str,
     name: str,
@@ -1142,7 +1156,8 @@ def _stability(
     lnphi: str,
 ) -> CheckResult:
     """The scalar test re-run over the inactive candidates (`trials`: each with its answer at
-    (T, P) or the method's refusal), and the entry's claim judged by it."""
+    (T, P) or the method's refusal), and the entry's claim judged by it. A witness iff the least
+    tm* is < −τ_tm (Q5.R3's rule at every C = 1 point; W3 rulings §19.2, F1-a)."""
     claimed = entry.phase_stability
     identifier = f"{prefix}.stability"
     if claimed.result == "unsupported":
@@ -1163,7 +1178,7 @@ def _stability(
         tm = found[lnphi] - reference
         if tm_min is None or tm < tm_min:
             tm_min, trial = tm, family
-    witness = trial if tm_min is not None and tm_min < 0.0 else None
+    witness = trial if tm_min is not None and tm_min < -TAU_TM else None
     reported = claimed.witness.trial if claimed.witness is not None else None
     if witness is not None or reported is not None:
         reason = f"witness {witness} (tm* = {tm_min!r}); reported {reported}"
