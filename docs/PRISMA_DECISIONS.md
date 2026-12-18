@@ -384,3 +384,20 @@ calls split over provider instances #6/#7 (60532 + 1396 calls) where every other
 runs, and with it "PASS count identity files=15 differing=-". FINDING PRISMA-FIX-F1 (left): F6's per-instance call
 split is not run-to-run stable at 84230a4c. F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7
 52/52, M8 105/105, M9 42/42), unmoved.
+
+### PRISMA-FIX gates (head e66c1f0a)
+
+tests/prisma, tests/f5, tests/f6: 1367 passed, 1 skipped, 14 xfailed. Surface suites (t07, t08_w2, m07a surface
+chain): 2549 passed, 28 skipped. test_doc_pages, test_m02_schemas, test_m04_study_job, test_perf2_reconstruct (the
+fresh certificate pin included), test_f1_builtin_identity, test_msg_*, test_m07a_harvest: 265 passed, 8 skipped, 3
+xfailed. prisma_reference --check PASS (61 claims); F0 PASS; registry_builtin --check clean (95, f3a479da);
+doc_pages --check up to date; whole-tree ruff and ruff format clean (1641 files); codehealth "DIFF PASS ... 14 touched
+files, debt 728.30 -> 725.60" (native.py 17.3 -> 14.6; S1's rise to 22.6 paid in the package by `_fluid_sets`).
+
+**Left (handoff):** WO5's manifest names the case A27's equality clause ran: WO3's X08 decanter case with S1 added to
+the decanter's substream (DECISION PRISMA-WO2-8), not the registered {CO2, N2} `std.flash` (review Q5). WO5's compiled
+example asserts A13 through `std.heater` (review N5, DECISION WO2-4). The compiled route's direct calls
+(`material/model.py`, `material.point_eval`) still raise `IsothermRefusedError` untyped (DECISION PRISMA-FIX-2, with
+its QUESTION on backtracking). Notes N2 (`spreading_pressure`'s unflagged 100th iterate), N3 (`records_not_delegable`
+wording for a bound set with no adsorbate), N4 (13 drifted doc anchors) are not one-line fixes and stay open. FINDING
+PRISMA-FIX-F1 (F6 count split). WO4 (A21), the generator's claim C12 (§14.9).
