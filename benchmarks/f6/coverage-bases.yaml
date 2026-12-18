@@ -20,6 +20,12 @@ methods:
       supercritical: {T: 400.0, P: 5000000.0, z: [1.0], phase_set: [VAPOR]}
     omitted:
       two_phase: one component; at fixed (T, P) off saturation the method has one phase
+    units:
+      # X10G registration §5.3: `split_top` 1 for every component lighter than the entry's heaviest,
+      # 0 for the heaviest; a single-component method 1 (DECISION W3-WO3b-4)
+      std.component_separator:
+        parameters:
+          split_top: {R134a: {unit: "1", value: 1.0}}
   composed.iapws95-v1:
     convention: ELEMENTAL-ref-v1
     components:
@@ -32,6 +38,12 @@ methods:
       supercritical: {T: 700.0, P: 25000000.0, z: [1.0], phase_set: [VAPOR]}
     omitted:
       two_phase: one component; at fixed (T, P) off saturation the method has one phase
+    units:
+      # X10G registration §5.3: `split_top` 1 for every component lighter than the entry's heaviest,
+      # 0 for the heaviest; a single-component method 1 (DECISION W3-WO3b-4)
+      std.component_separator:
+        parameters:
+          split_top: {H2O: {unit: "1", value: 1.0}}
   composed.pr-c1-v1:
     convention: ELEMENTAL-ref-v1
     components:
@@ -56,6 +68,11 @@ methods:
         std.decanter) is refused at admission, liquid_components_excluded (ADR 0065 D5 amendment,
         card ofs-line07-prc1-liquid-2)
     units:
+      # X10G registration §5.3: `split_top` 1 for every component lighter than the entry's heaviest,
+      # 0 for the heaviest; a single-component method 1 (DECISION W3-WO3b-4)
+      std.component_separator:
+        parameters:
+          split_top: {H2: {unit: "1", value: 1.0}, N2: {unit: "1", value: 1.0}, NH3: {unit: "1", value: 0.0}, Ar: {unit: "1", value: 1.0}, CH4: {unit: "1", value: 1.0}}
       # X10G registration §5.3 (key first); ADR 0065 Amendment 9-8
       std.conversion_reactor:
         reaction: {N2: [-1, 1], H2: [-3, 1], NH3: [2, 1]}
@@ -77,6 +94,11 @@ methods:
         the method's domain is 300 K to 400 K (its flash: out_of_domain at 600 K and 700 K), below
         every component's critical temperature
     units:
+      # X10G registration §5.3: `split_top` 1 for every component lighter than the entry's heaviest,
+      # 0 for the heaviest; a single-component method 1 (DECISION W3-WO3b-4)
+      std.component_separator:
+        parameters:
+          split_top: {CH3OH: {unit: "1", value: 1.0}, C2H5OH: {unit: "1", value: 1.0}, H2O: {unit: "1", value: 0.0}}
       # X10G registration §5.3 (key first); ADR 0065 Amendment 9-8
       std.conversion_reactor:
         reaction: {CH3OH: [-2, 1], C2H5OH: [1, 1], H2O: [1, 1]}
@@ -95,6 +117,11 @@ methods:
       two_phase: {T: 370.0, P: 100000.0, z: [0.001, 0.5, 0.499], phase_set: [FLUID, FLUID.2]}
       supercritical: {T: 900.0, P: 30000000.0, z: [0.3, 0.3, 0.4], phase_set: [FLUID]}
     units:
+      # X10G registration §5.3: `split_top` 1 for every component lighter than the entry's heaviest,
+      # 0 for the heaviest; a single-component method 1 (DECISION W3-WO3b-4)
+      std.component_separator:
+        parameters:
+          split_top: {W: {unit: "1", value: 1.0}, H: {unit: "1", value: 1.0}, HO: {unit: "1", value: 0.0}}
       # X10G registration §5.3: on W3's records (profile `w3`, no parameter set: k_ij = 0); ADR
       # 0065 Amendment 9-8
       std.conversion_reactor:
