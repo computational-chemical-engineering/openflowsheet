@@ -1925,6 +1925,48 @@ E-F6-9 (hand-built T-100 case as the reactor's `_e_f6_9_case`; spec ids `S_top`,
 VERIFIED rows wait for S1), the 10 pins above, Q-R5-2 as an assertion (the `q.py` hook: wrap `MaterialModel.evaluate`,
 `open`, `settle` for `*#xp`, x[β] = inputs[-2]), then the full row 5 battery and F0.
 
+### W3-S2-WO (step 1b; engineer of LINE07-W3-WO3b-2), commit 268e1c4a
+
+- **Built** (W3 rulings §20.2, §20.3): `phase/flash.py` `claimed_flash` + `_claimed_incipient` (closed form at
+  C_active = 1; at more `trials._minimise` from x_b·K (β* 0) / x_b/K (β* 1), every iterate on the β*-keyed root,
+  plane d = ln x_b + ln φ(x_b, root_b)); refusals `claimed_incipient(<p>: unsolved | trivial)`, `claimed_rows(<p>:
+  singular)`. `COMPILER_SHA256_PIN` 3fceeeca -> **9facce4f** (registered, §20.5); no other pin moved.
+- **DECISION W3-WO3b-3** *A claim with more than one slot at a β edge* refuses `claimed_incipient(<p>: unsolved)`
+  instead of an unpacking `ValueError` out of `certify` (§20.2 item 3: an edge has one slot; S2-b's "no `LinAlgError`
+  leaves `certify`" read for every exception). Alternative: let it raise. Reversible: the `len(found.slots)` guard.
+- **W3S2.A1** (material layer): C 1, streams 11, 14, 15: incipient and rows bitwise, β column of FLUID.h
+  13776.884885900106 / 19778.76483793413 / 28644.28295157093 against h_V − h_L, rel 1.32e-16 / 0 / 0, dT/dβ 0.0;
+  C > 1: 12 root 2, max|ΔW| 1.388e-17, worst column ratio 5.41e-16; 7 root 0, 6.717e-14, 4.411e-13 (bounds 1e-12, 1e-10).
+- **A2** T-101 VERIFIED, NO_RANK_LOSS_DETECTED, 1.31 s; edges −6.415701303552623e-14, 5.906386491005833e-14 (bitwise
+  stability = saturation); T14 rel 8.23e-15, T15 7.18e-15; Q 3697145.1844835114 (τ_E 0.1406). **A3** T-100 VERIFIED,
+  13.04 s; 4.996003610813204e-16, −1.2212453270876722e-15; T11 rel 1.81e-16, T12 2.14e-16; Q 5581743.446595042 (τ_E
+  0.1888). **A4** duty-bottom VERIFIED, 12.92 s; bottom as A3. All equal §20.1.
+- **A5** (4 edge points): 1e-6 K two-phase side `stability` fail tm* −2.7223e-8 (11), −1.5511e-8 (12), −2.5508e-8
+  (14), −1.9870e-8 (15); one-phase side `saturation` fail +2.7223e-8, +1.5511e-8, +2.5507e-8, +1.9870e-8; 1e-7 K
+  `residual.<S>#xform` fail |r| 6.941e-4, 4.025e-3, 1.165e-3, 1.949e-3 W (tolerance 1e-6), phase rows pass; other
+  root: `claimed_incipient(<p>: trivial)`, `spec` fail 201.5966 / −335.9943 / 201.5966 / −134.3977. **A6** FAILED,
+  `claimed_rows(S_top#xp: singular)`, no exception.
+- **A7** (at 268e1c4a's tree): f5 689/1s/13x; f6 + w3 + f1 identity/legacy 931 passed, 2 xfailed, 10 failed (the same
+  10 std-count pins as at 6bfe882c; +13 new tests); x09 + x08 160; surface 2555/28s; F0 PASS (M1 50/50 ... M9 42/42);
+  `registry_builtin`, `doc_pages --check` clean; `coverage_matrix --check` FAIL (separator rows not yet written: the
+  coverage step); whole-tree ruff clean; codehealth vs 10ffca69 PASS 46.00 -> 46.00 (flash.py), vs 6c910e65 495.20 ->
+  499.20 (W3-WO3b-2's +4.0 only). Logs `~/.cache/line07/s2b-*.log`.
+- **Mutations** (not committed; logs in the session scratchpad, numbers here): (i) completion removed: A1 ×5, A2, A3,
+  A4 fail (8 failed) - caught. (ii) start x_b: **only A1[7] fails** (`trivial`); A1[12], A3, A4 pass: at the bubble
+  edge the x_b start held on root 2 reaches the solver's W, so the prediction of §20.7 holds at the dew edge only.
+  **FINDING W3-S2-F1** to the design lane: (ii) is caught, but not at 12; a test that catches it there would need a
+  new assertion (e.g. on the start), which is the design lane's to set. (iii) root keyed on the claim: A5's
+  `state_point` clause fails at all four points (12 too) - caught. (iv) guard removed with (i): `LinAlgError` (in the
+  module fixture's own certify) - caught.
+
+### Where WO3b-2 stopped (context cap), resume at head 8e3d3b50 (+ this log)
+
+Done: step 1b (268e1c4a); row 5 item (1) (8e3d3b50: 24 residuals exactly 0.0); item (2)'s VERIFIED numbers (A2 to A4
+above, `test_2_the_unit_solves_are_verified`). Left, in this order: Q-R5-2 as an assertion in `test_2` (wrap
+`MaterialModel.evaluate`/`open`/`settle` for `*#xp`, x[β] = inputs[-2], in the `runs` fixture; a miss is a STOP);
+item (3) zero flow; item (5) `tests/w3/test_w3_heaters.py`; item (6) E-F6-9 and E-F6-4's VERIFIED rows; the bases
+sub-entries; `coverage_matrix.py --write`; the 10 std-count pins; then the full row 5 battery and F0.
+
 ### Where WO3b stopped before step 1 (context cap; superseded by the entry above)
 
 Step 1 (row 5) is untouched: no file of it exists. Q-R5-2 and Q-S1-2 need the separator and are not measured.
