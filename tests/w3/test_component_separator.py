@@ -41,6 +41,8 @@ sys.path.insert(0, str(ROOT / "tests" / "f4"))
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
+import zero_flow_coverage as generator  # type: ignore[import-not-found]  # noqa: E402
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
 from test_w3_pr_states import (  # noqa: E402
     IDS,
@@ -65,6 +67,7 @@ from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E
 from openflowsheet.registry import Coded  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.std import component_separator  # noqa: E402
+from openflowsheet.units_v2.compile import PointOpening, compile_units  # noqa: E402
 
 MODEL: Final = component_separator.MODEL_ID
 #: VCM.A6, A7, A12: relative tolerances (A12 plus τ_E, the certificate's).
@@ -198,6 +201,7 @@ RUNS: Final[dict[str, dict[str, Any]]] = {
     "T-101": {},
     "T-100": {},
     "T-100-duty-bottom": {"outlets": ("bottom",), "duty": float(DUTIES["T-100"])},
+    "T-100-duty-top": {"outlets": ("top",), "duty": float(DUTIES["T-100"])},
 }
 
 
@@ -351,3 +355,143 @@ def test_4_split_top_without_vc_is_refused() -> None:
     found = refused.value.refusals
     print(f"\nsplit_top without VC: {found}")
     assert Coded("parameter_missing", {"instance": "T-100", "parameter": "split_top[VC]"}) in found
+
+
+# -- (6) E-F6-9 on T-100 (DECISION W3-WO3b-5) ---------------------------------------------------
+
+#: The square specification sets (W3 registration §2.2) and the item (2) run each is solved by.
+SETS: Final = {"top+bottom": "T-100", "Q+top": "T-100-duty-top", "Q+bottom": "T-100-duty-bottom"}
+#: W3-S1's adopted configurations (`docs/derivations/scripts/w3_s1_zero_flow.py`).
+BENCHMARK: Final[dict[str, Any]] = json.loads(
+    (ROOT / "benchmarks/w3/zero_flow_forms.json").read_text(encoding="utf-8")
+)
+
+
+def _e_f6_9_case(runs: dict[str, tuple[V2CompiledRun, float]]) -> generator.Case:
+    """T-100 with every pattern of S10, S11, S12: the route's topology on W3.1a's records,
+    compiled at the solved state of the set with the dormant connections' amounts at +0.0;
+    columns the outlets' (n, ĥ, P), Q and each specified outlet's X input."""
+
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        run = runs[SETS[spec_set]][0]
+        parsed = parse(separator_revision("T-100", **RUNS[SETS[spec_set]]))
+        material = route._material(
+            parsed, stack(), route.energy_scales(F6_COMPILED_V1.as_document())
+        )
+        topology = route._topology(parsed, material)
+        model, provider = material.fresh()
+        x = dict(run.state())
+        for connection in dormant:
+            for c in IDS:
+                x[f"{connection}@mixed~n[{c}]"] = 0.0
+            if connection == "S10":
+                x["S10~h"] = 0.0  # a dormant feed's ĥ is its form's label `zero`
+        if dormant == {"S10", "S11", "S12"} and spec_set == "top+bottom":
+            # every row but `sep_energy` and the labels holds; start at their solution (Q 0, ĥ
+            # the labels' +0.0), as the reactor's ξ (DECISION W3-WO3b-5): a Newton step from the
+            # flowing Q leaves 1e-13 roundoff on the dormant amounts (FINDING W3-WO3b-F1)
+            x.update({"T-100~Q[duty]": 0.0, "S11~h": 0.0, "S12~h": 0.0})
+        # the route's openings (`v2_compiled_run._compile`) of the units' own points (the feed's;
+        # the separator has none), compiled at the pattern's state
+        candidates = tuple(phase.phase for phase in provider.describe_method().phase_models)
+        opening = PointOpening(candidates, frozenset(candidates), "equilibrium")
+        points = {
+            f"{u.binding.instance}#{p[0]}": opening
+            for u in topology.units
+            for p in u.model.declare(u.binding).state_points
+        }
+        compiled = compile_units(
+            topology.units, list(topology.layouts.values()), model, points,
+            configuration_sha256="c" * 64, data_lock_sha256="a" * 64, state=x,
+            specifications=topology.specifications,
+        )  # fmt: skip
+        for pid, bound in compiled.points.items():
+            model.open(pid, tuple(x.get(v, 0.0) for v in (*bound.amounts, *bound.spec_inputs)))
+        outlets = RUNS[SETS[spec_set]].get("outlets", ("top", "bottom"))
+        columns = (
+            *(f"S{s}@mixed~n[{c}]" for s in (11, 12) for c in IDS),
+            *(f"S{s}~{f}" for s in (11, 12) for f in ("h", "P")),
+            "T-100~Q[duty]",
+            *(f"{SPECS[port][0]}~x[vapor_fraction]" for port in outlets),
+        )
+        triggers = {"top_dormant": "S11", "bottom_dormant": "S12"}
+        return generator.Built(compiled, x, "T-100", columns, triggers, model)
+
+    return generator.Case(
+        "T-100 (std.component_separator)", ("S10", "S11", "S12"), tuple(SETS), build
+    )
+
+
+def _block(built: generator.Built) -> list[str]:
+    entries, _ = generator._jacobian(built)
+    return [r.removeprefix("T-100.") for r in generator._block_rows(built, entries)]
+
+
+def test_6_e_f6_9_on_t_100(runs: dict[str, tuple[V2CompiledRun, float]]) -> None:
+    """Row 5 item (6): every pattern of the three square sets judged without a failure; at the
+    registered (adopted) configurations the block is square and regular, 17 x 17 with both
+    outlets specified and 16 x 16 with the duty and one, its rows the JSON's."""
+    case = _e_f6_9_case(runs)
+    report = generator.run([case])
+    print(
+        f"\nE-F6-9 {case.name}: judged {report.judged} ({report.unbalanced} with failing mole "
+        f"rows), infeasible {report.infeasible}, failures {report.failures}"
+    )
+    assert report.failures == []
+    registered = {
+        (c["mode"], c["pattern"]["top"], c["pattern"]["bottom"]): c
+        for c in BENCHMARK["configurations"]
+        if (c["unit"], c["case"], c["variant"]) == (MODEL, "T-100", "adopted") and c["mode"] in SETS
+    }
+    assert len(registered) == 12
+    for (mode, top, bottom), entry in sorted(registered.items()):
+        pattern = frozenset(s for s, state in (("S11", top), ("S12", bottom)) if state == "dormant")
+        built = case.build(pattern, mode)
+        rows = _block(built)
+        print(f"  {mode} top {top} bottom {bottom}: {len(rows)} x {len(built.columns)}: {rows}")
+        assert entry["regular"] and entry["square"]
+        assert (len(rows), len(built.columns)) == (entry["rows"], entry["columns"])
+        assert sorted(rows) == sorted(entry["row_ids"])
+    assert {(m, registered[(m, "flowing", "flowing")]["rows"]) for m in SETS} == {
+        ("top+bottom", 17), ("Q+top", 16), ("Q+bottom", 16),
+    }  # fmt: skip
+
+
+# -- (6) E-F6-4: the coverage matrix's separator rows --------------------------------------------
+
+#: X10G registration §5.4: the separator `built` on all five v2 methods.
+V2_METHODS: Final = (
+    "composed.coolprop-heos-v1", "composed.iapws95-v1", "composed.pr-c1-v1",
+    "composed.wilson-ig-v2", "cubic.pr-v1",
+)  # fmt: skip
+
+
+def _matrix_rows() -> dict[str, dict[str, Any]]:
+    table = json.loads(cm.TABLE.read_text(encoding="utf-8"))
+    return {
+        r["method"]: r for r in table["rows"] if r["unit"] == MODEL and r["definition"] == "mat-v1"
+    }
+
+
+def test_6_the_separator_rows_of_the_matrix() -> None:
+    """Row 5 item (6), E-F6-4: the committed table's separator rows `built` on all five v2
+    methods; the native `cubic.pr-v1` case VERIFIED."""
+    rows = _matrix_rows()
+    found = {m: (rows[m]["class"], (rows[m]["case"] or {}).get("status")) for m in V2_METHODS}
+    print(f"\nE-F6-4 {MODEL}: {found}")
+    assert {m: c for m, (c, _) in found.items()} == dict.fromkeys(V2_METHODS, "built")
+    assert found["cubic.pr-v1"] == ("built", "VERIFIED")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="STOP W3-WO3b-S2 (X10G Q1): a delegating method refuses the βP point "
+    "construct_unavailable(state_point_spec:beta/P, design-lane); no flash token names it",
+)
+@pytest.mark.parametrize("method", V2_METHODS[:4])
+def test_6_the_delegating_rows_are_verified(method: str) -> None:
+    """Row 5 item (6), E-F6-4 (X10G §5.4 projected, Q1): the separator's case VERIFIED on each
+    delegating v2 method."""
+    case = _matrix_rows()[method]["case"] or {}
+    print(f"\nE-F6-4 {MODEL}@{method}: {case}")
+    assert case.get("status") == "VERIFIED"
