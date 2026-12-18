@@ -5,17 +5,23 @@ non-dormant point and per sourced connection; this module holds the two that com
 
 - `audit.rediscovery.<point>` (category `phase_admissibility`, `rediscovery_check`): the point
   opened by ADR 0064 D1's unrestricted flash at x against the claim. It passes iff the slots
-  match one to one **by model, root and composition within τ_comp** (`match`; labels are not
-  used), |T − T_claim| ≤ 1e-9 T_claim and each matched slot's amounts are within
-  `KIND_TOLERANCE["molar_flow"]`. A differential test of the discovery path, not a proof.
+  match one to one **by model, read branch and composition within τ_comp** (`match` on both
+  states mapped by `on_branches`; labels are not used), |T − T_claim| ≤ 1e-9 T_claim and each
+  matched slot's amounts are within `KIND_TOLERANCE["molar_flow"]`. A differential test of the
+  discovery path, not a proof.
 - `audit.stream_point.<connection>` (category `bounds_and_domain`, `stream_check`): a source-(a)
   or (b) connection re-flashed (`verify.stream_point.reflash`) against its derived state (the
-  source's members at the claim's T). It passes iff the slots match by model, root and
+  source's members at the claim's T). It passes iff the slots match by model, read branch and
   composition within τ_comp and T is within 1e-9 relative; it is
   `unsupported(saturation_ambiguous(<connection>))` iff every derived slot is matched, every
   unmatched re-flashed slot matches a sibling phase of the source point (a claimed slot that is
   not a member) and T is within the band (N3's ill-posedness, classified apart from a
   disagreement); else it fails.
+
+A held root names a density branch (W3 rulings §12), and its stored integer depends on the path
+that produced it (rules 3 and 5), so two separately produced states compare the branch each slot
+reads at its own state (W3 rulings §16.3): `read_branch` on one evaluation, `on_branches` on a
+state (−1 where the held root reads nothing).
 
 The row's value is (T − T_claim)/T_claim against the tolerance 1e-9; its reason names the cause
 of a failure. A state the flash refuses fails the row with the refusal's message.
@@ -27,7 +33,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Final
 
+import numpy as np
+
 from openflowsheet.material.model import ClaimedSlot, ClaimedState, PointEvaluation
+from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
 from openflowsheet.verify import CheckCategory, CheckOutcome, CheckResult
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.tpd_search import TAU_COMP
@@ -35,6 +44,8 @@ from openflowsheet.verify.tpd_search import TAU_COMP
 __all__ = [
     "TAU_T",
     "match",
+    "on_branches",
+    "read_branch",
     "rediscovery_check",
     "state_of",
     "stream_check",
@@ -64,6 +75,38 @@ def _composition(n: Sequence[float]) -> tuple[float, ...]:
     for amount in n:
         total += amount
     return tuple(amount / total for amount in n)
+
+
+def read_branch(values: PhaseModelValues, root: int, k: int = 0) -> int | None:
+    """The density branch a slot holding `root` reads at point `k` of `values` (W3 rulings
+    §16.3): the declared branch of `held_root`'s index where the face declares branches, the
+    index itself where it does not; None where the held root reads nothing."""
+    read = held_root(values, root, k)
+    if read is None or values.branch is None:
+        return read
+    return int(values.branch[read, k])
+
+
+def on_branches(face: PhaseModelEvaluator | None, state: ClaimedState) -> ClaimedState:
+    """`state` with each held root replaced by the branch it reads (`read_branch`) on its model
+    at the state's own (T, P, n/Σn), −1 where it reads nothing; a slot without a root and a
+    faceless state (`face` None) are returned unchanged."""
+    if face is None:
+        return state
+    slots: list[ClaimedSlot] = []
+    for slot in state.slots:
+        if slot.root is None:
+            slots.append(slot)
+            continue
+        values = face.evaluate(
+            slot.model,
+            np.array([state.temperature]),
+            np.array([state.pressure]),
+            np.array([_composition(slot.n)], dtype=float),
+        )
+        branch = read_branch(values, slot.root)
+        slots.append(ClaimedSlot(slot.model, -1 if branch is None else branch, slot.n))
+    return ClaimedState(state.signature, state.temperature, state.pressure, tuple(slots))
 
 
 def _same(a: ClaimedSlot, b: ClaimedSlot) -> bool:

@@ -52,6 +52,7 @@ from openflowsheet.phase.stability import (  # noqa: E402
 )
 from openflowsheet.phase.trials import TRIAL_SET_V1, evaluate_point  # noqa: E402
 from openflowsheet.phase.types import FlashError  # noqa: E402
+from openflowsheet.verify.audit import read_branch  # noqa: E402
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 SCRIPTS: Final = ROOT / "docs" / "derivations" / "scripts"
@@ -248,10 +249,27 @@ def _same(a: Any, b: Any, path: str = "") -> None:
         assert a == b, (path, a, b)
 
 
-def _gamma(new: FaceFlash, base: FaceFlash) -> None:
-    """(γ) (ADR 0080 D4.2(d); F6-X08 round 4 §4), with every discrete field equal."""
+def _branches(face: Any, found: FaceFlash) -> list[int | None]:
+    """The density branch each slot of `found` reads at `found`'s own T, P and composition."""
+    return [
+        read_branch(
+            face.evaluate(
+                s.model, np.array([found.temperature]), np.array([found.pressure]), _x(s)[None]
+            ),
+            s.root,
+        )
+        for s in found.slots
+    ]
+
+
+def _gamma(new: FaceFlash, base: FaceFlash, face: Any) -> None:
+    """(γ) (ADR 0080 D4.2(d); F6-X08 round 4 §4), with every discrete field equal; roots compare
+    by the branch each answer's slot reads at its own state, not by the stored integer (W3
+    rulings §16.3)."""
     assert [s.phase for s in new.slots] == [s.phase for s in base.slots]
-    assert [(s.model, s.root) for s in new.slots] == [(s.model, s.root) for s in base.slots]
+    assert [s.model for s in new.slots] == [s.model for s in base.slots]
+    got, want = _branches(face, new), _branches(face, base)
+    assert None not in got and None not in want and got == want, (got, want)
     assert new.signature == base.signature
     assert new.stability.result == base.stability.result
     assert new.stability.claim_level == base.stability.claim_level
@@ -323,7 +341,7 @@ def test_fl1_a2_fallback_then_parity(feed: str, theta: str) -> None:
     _check_theta(off, feed, theta)  # judged on its own first
     assert not any(r.startswith(EARLY) for r in off.records)
     on = _theta_flash(feed, theta, True)
-    _gamma(on, off)
+    _gamma(on, off, WH)
     print(f"\nA2 {feed} {theta}: dT {on.temperature - off.temperature!r}")
 
 
@@ -750,12 +768,12 @@ def test_fl1_a9_pure_w(theta: float) -> None:
     off = _flash("W", (100.0,), "PH", h, False, route=False)
     _check_pure(on, theta)
     assert len(_accepted(on)) == 1, on.records
-    _gamma(on, off)
+    _gamma(on, off, W1)
     # (b) production at the defaults: the saturation route
     prod = _flash("W", (100.0,), "PH", h, True)
     _check_pure(prod, theta)
     _on_route(prod)
-    _gamma(prod, on)
+    _gamma(prod, on, W1)
 
 
 def test_fl1_a10_ps() -> None:
@@ -771,7 +789,7 @@ def test_fl1_a10_ps() -> None:
     prod = _flash("W", (100.0,), "PS", s, True)
     _check_pure(prod, 0.5)
     _on_route(prod)
-    _gamma(prod, mech)
+    _gamma(prod, mech, W1)
 
 
 # -- FL1.A11: derivatives -----------------------------------------------------------------------
@@ -913,7 +931,7 @@ def test_fl1_a13_cost(monkeypatch: pytest.MonkeyPatch, case: str, predicted: int
     if case != "hexane_side":  # the hexane side is reported, not predicted
         assert counts_new["tp"] <= predicted + 4
         assert (measured_k, counts_new["tp"]) == (k, predicted)
-    _gamma(new, old)
+    _gamma(new, old, WH if which == "WH" else W1)
 
 
 def test_fl1_a13_b_pure_w_on_the_route(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -978,7 +996,7 @@ def test_fl1_a16_wh340(monkeypatch: pytest.MonkeyPatch) -> None:
     _check_wh340(off)
     on = _flash("WH", WH340, "PH", H340, True)
     _check_wh340(on)
-    _gamma(on, off)
+    _gamma(on, off, WH)
     assert not _accepted(on)
     print(f"\nA16 v2: T {on.temperature!r}, early {_early_records(on)}")
     forced_off = _flash("WH", WH340, "PH", H340, False, True)
