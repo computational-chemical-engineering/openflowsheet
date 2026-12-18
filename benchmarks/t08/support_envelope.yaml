@@ -11447,3 +11447,45 @@ harvest:
   class: P
   to: []
   note: "process note: X09 reactor box W1 by explicit v4 choice, hot-side points on the round-2 trigger, a regression not validation, for the X09 reviewer"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[0]
+  sha256: 30a66276c071d154f4d88ab3d3eb40d579e1d8efe42f2bd3b277a2d76c89162d
+  class: P
+  to: []
+  note: "process note: X09 evidence scope after the fix round (tested not reviewed, the review's must-fix answered, no re-review, no numerical sign-off; thermo wall_s null)"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[1]
+  sha256: 78c9fbc7ad0f1875528df6884e9f755c4c3922ebc9e4f19b82e4752e3fc490e4
+  class: P
+  to: []
+  note: "process note: X09 v4 timeout_s 7560 kept by the review's ruling Q4, the next variant's rate rule recorded"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[2]
+  sha256: d6992ce90f584b178837847ae034d8fbc6e09119b014630b2e59702ff8ec9b05
+  class: P
+  to: []
+  note: "process note: X09 code health rise after the fix round (multiphase.py +25.0, v2_compiled_run.py +0.1), paydown item CH07"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[3]
+  sha256: ac439941ff95d35661d5ffc0192e9d21049fcc7dc0908603d50bd9ec03c49a37
+  class: P
+  to: []
+  note: "process note: X09 what registration section 14 does not establish (PR accuracy for ammonia, liquid volume, critical region, reactor correctness, M05 wider box)"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[4]
+  sha256: 9eb3f1b46d93507050b0dcaf7650aa35b3b0fdaa9fd6dc2170043fec173b8c4e
+  class: P
+  to: []
+  note: "process note: X09 moved pins (WO2-6 and the X09-FIX re-take of the compiler digest and PERF certificates, catalogue digest, v4 registry row)"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[5]
+  sha256: 25cc736e5f1313008825e9179ee8d4d15d1a6e1d3c43e96f7cd26346aee8088a
+  class: P
+  to: []
+  note: "process note: X09 main defect (derived T target on the public route) fixed only on wp/X09, a merge condition note for the design lane"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[6]
+  sha256: 67071af239c6605f9d92bc6695e6374da8f4884c9523694cd8c9b0a30eb2d728
+  class: P
+  to: []
+  note: "process note: X09 reactor box W1 by explicit v4 choice, hot-side points on the round-2 trigger, a regression not validation"
