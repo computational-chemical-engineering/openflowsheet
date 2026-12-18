@@ -4956,3 +4956,12 @@ it. P1 code complete; next PERF-6.
   Open design question R-5 (no `dimensionless` nominal in F6_COMPILED_V1; blocks WO3b's βP case): ruling brief
   docs/briefs/LINE07-W3-R5.md. Next: W3-WO3c (brief docs/briefs/LINE07-W3-WO3c.md) and W3-R5, both on W3's critical
   path, launched after the reset. Brief MG-TBETA 6.75e-9 was stale (prints 1.01e-08 at c8080768, unmoved).
+
+## PRISMA-CI-2 (2026-12-18 ~13:05Z)
+
+CI 50283279375 at wp/PRISMA 07146909: ubuntu leg FAILED on mypy only (pytest 24683 passed, node 105 passed):
+`material/model.py:1164` `_chained` got `carries()`'s `NDArray[np.bool_]` where `Sequence[bool]` was declared.
+Orchestrator fix 35c5a203: `_chained` and `_held_terms` take `Sequence[bool] | NDArray[np.bool_]` (annotation only;
+local mypy 524 files clean, whole-tree ruff check + format clean). Pushed; new CI 50299518602. Old run left to finish
+its other legs (no concurrency cancel) for platform information. W3-WO3c (opus-engineer) and W3-R5 (specifier)
+launched on wp/W3 62c68f7a, both on W3's critical path.
