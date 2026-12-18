@@ -269,7 +269,7 @@ def _mutated_check(
 
 #: W3-WO2b: the base and `std.conversion_reactor`'s 12 rows by registration section 6's closed
 #: forms (built 3, not_meaningful 2, limitation 1, built_as 4, internal 2); W3-WO3b's separator
-#: brings the 0.7.0 counts.
+#: brings the 0.7.0 counts (X10G registration §6: 58, 5, 15, 52, 26 of 156).
 REACTOR_COUNTS: Final = {
     "built": 3,
     "not_meaningful": 2,
@@ -277,12 +277,24 @@ REACTOR_COUNTS: Final = {
     "built_as": 4,
     "internal": 2,
 }
+#: W3-WO3b: `std.component_separator`'s 12 rows (built on the five v2 methods, X10G §5.4;
+#: limitation syn001; built_as 4, internal 2). STOP W3-WO3b-S2 may move four built -> limitation.
+SEPARATOR_COUNTS: Final = {
+    "built": 5,
+    "not_meaningful": 0,
+    "limitation": 1,
+    "built_as": 4,
+    "internal": 2,
+}
 
 
 def test_x10g_c13_class_counts_are_pinned() -> None:
-    counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] for k in BASE_COUNTS}
+    counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] + SEPARATOR_COUNTS[k] for k in BASE_COUNTS}
     assert cm.class_counts(TABLE["rows"]) == counts
-    assert len(TABLE["rows"]) == sum(counts.values()) == 144
+    assert counts == {
+        "built": 58, "not_meaningful": 5, "limitation": 15, "built_as": 52, "internal": 26,
+    }  # fmt: skip
+    assert len(TABLE["rows"]) == sum(counts.values()) == 156
 
 
 def test_x10g_c14_the_base_built_triples_are_built() -> None:
