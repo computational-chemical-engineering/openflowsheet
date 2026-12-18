@@ -235,3 +235,84 @@ tests/prisma: 2717 passed, 36 skipped; prisma_reference --check PASS (61 claims)
 binding of an isotherm set, A22, A23, A27's equality clause; then FINDING WO2-F1's `sorbent_cp` fix, the
 removal of `sorbent_h_ref`/`sorbent_s_ref`, `isotherm:<kind>` foundation `design-lane` per §14.9, a second
 `compiler_sha256` re-pin with its own PERF proof as above, and A13 optionally through `std.heater`).
+
+## PRISMA-WO2 part 2 (build lane, opus-engineer, 2026-12-18; base 9430faae, registration §14.1, §14.7, §14.9)
+
+R1-0's binding in `native.compose_native`, A22, A23, A27's equality clause, FINDING WO2-F1.
+
+- **DECISION PRISMA-WO2-6** (where §14.1 is silent) An isotherm set whose `isotherm_t_ref` key matches no
+  component of the substream is not that substream's: it is passed over (no slot; `_kij` skips every isotherm
+  set), and "at most one set" counts the sets whose sorbent the substream holds. An adsorbate key no substream
+  component matches is passed over likewise (its entries are not this substream's), as `_kij` passes over a pair
+  off the substream. Alternative: refuse `records_not_delegable` (what any isotherm set reaching `_kij` got
+  before). Reason: a gas-only substream beside the adsorber's would be refused for a set that is not its.
+  Reversible by: `_isotherm_set`'s `in ids` filter and `isotherm_parameters`' adsorbate filter.
+- **DECISION PRISMA-WO2-7** A22's M1-M8 compose the set each state names (A8, EQ, NE, built as records from
+  `reference.json`'s `parameter_sets`; CO2 and N2 are l01's records, D5-matched by their InChIKeys), since
+  NE's support needs N2 > 0, absent at M1-M3. The shifted H goes through `material.point_eval.evaluate_state`
+  and `extensive` (the production `shift_flow` route). Alternative: NE at every state (M1-M5 absent or out of
+  Σθ < 1). Reversible by: the test's set choice.
+- **DECISION PRISMA-WO2-8** A27's equality clause runs on WO3's X08 case (DECISION PRISMA-WO3-4) with S1 added to
+  the decanter's substream, the lock built as `v2_compiled_run._material` builds it; the revision is admitted
+  (`compiled`) without A16 or A17 and `confined == set(confined_components(...)) == {S1}`. Alternative: a new
+  `std.flash` revision over {CO2, N2, S1}. Reversible by: swapping the fixture.
+- **DECISION PRISMA-WO2-9** Where the code lives. `methods/isotherm.py` reads the set and the sorbent record
+  (`isotherm_parameters`, `has_isotherm`) and answers the convention for the sorbent (`AdsorbedAnchors`,
+  `LangmuirIast.sorbent_anchor`, which evaluates `_fields`' pure-framework formulas at (T°, P°): (0.0, 0.0)); its
+  four property names are restated from `records/isotherm_rules.py` (importing `records` would put
+  `records/__init__.py` and its imports into `COMPILER_MODULES`). `NativeMethod` gains `adsorbed`
+  (`cubic_pr.adsorbed_face`), so `isotherm.py` (and `description.py`, which it imports) join `cubic.pr-v1`'s
+  implementation modules by its import closure, as §14.1's Identity orders; `isotherm.py` joins
+  `COMPILER_MODULES`. `compose_native` builds the face once (it built the pure `CubicPR` twice).
+- **DECISION PRISMA-WO2-10** §14.9 (registration line 664): `check_kind`'s foundation `F5` -> `design-lane`;
+  §14.1 (line 489): `IsothermParameters.sorbent_h_ref`, `sorbent_s_ref` removed with their two test arguments
+  (both 0.0 in `reference.json`; the test now asserts that). FINDING WO2-F1 resolved as its reading:
+  `sorbent_cp` is J/(mol K) per formula unit (the record's `solid_cp`), `_fields` takes `cp_s = sorbent_cp`, and
+  the tests pass M_s · cp_mass (0.125 · 900 = 112.5, 1.25 · 900 = 1125, exact), the same product `_fields`
+  formed before, so every slot value is bitwise unchanged (tests/prisma as before).
+- **DECISION PRISMA-WO2-11** `tests/test_perf2_reconstruct.py::test_without_perf2_reproduces_the_prior_registry_pin`
+  failed (restored 305729f5 against the prior pin 1b705c14): PERF-2's reconstruction restores only `cubic.pr-v1`'s
+  `self_sha256`, and part 2 also changed its declared module set, so its `descriptor_sha256`. `reconstruct.py`
+  (`Sources.method_modules`, `_at_p0`) now restores P0's module set and the digest of that document when a later
+  package changed it, as `moved` restores another package's `self_sha256`; with no module change the entry is
+  as before. The test passes unchanged (32 passed, 8 skipped: the pack-bound tests, skipped before too; `prove`'s
+  `descriptor_sha256` STOP at `reconstruct.py:511` is not exercised here). Alternative: re-pin the prior
+  registry pin (it is a historical fact, so no). Reversible by: the two functions.
+- **DECISION PRISMA-WO2-4** stands: A13 through `std.heater` is not attempted in part 2 (context budget). Not
+  established here: whether the compiled route (`MaterialModel` over a `NativeProvider` whose face is the
+  `AdsorbedMethod`) runs the heater; the face lacks `CubicPR`'s `critical_constants` (Wilson K, read by
+  `getattr` with a skip) and its FLUID rows carry NaN in the sorbent's n-column.
+
+### PRISMA-WO2 part 2 measured (tests/prisma/test_prisma_composition.py, test_isotherm_admission.py)
+
+A22: anchors `("s:crystal", AnchorValue(0.0, 0.0))` exact; shifts 0.0 / 0.0 with `entropy_datum(S1)`; with
+formation −1.0e6 J/mol, 200 J/(mol K): shifts exactly those; M1-M8 H(formation) − H(none) against n_S·Δf h°:
+worst 1.16e-16 relative [1e-12] (the replica floor of §14.7 is 1.2e-16; this is the implementation's worst, the
+generator's claim C12 at its next change, §14.9). A23: partition, confinement {S1}, T box (200, 1000) K with the
+set's validity (273.15, 473.15) on the model, the CO2-N2 k_ij set read (FLUID ln φ bitwise the {CO2, N2}
+composition's), the four refusals. A27: `confined == set(confined_components(...)) == {S1}`, admission
+`compiled` without A16/A17. A9-A15, A20 unchanged (tests/prisma).
+
+### PRISMA-WO2 identity (part 2)
+
+`compiler_sha256` 5c333187 -> **530eb2dd** (`native.py` edited, `isotherm.py` joins `COMPILER_MODULES`).
+`cubic.pr-v1`'s implementation modules gain `methods/description.py` and `methods/isotherm.py` (import closure of
+`cubic_pr.py`); `registry_sha256` 84ab0c02 -> 72564565 (`tests/fixtures/registry/builtin-sha256.txt`,
+`tables.sha256`); `cubic.pr-v1` is in no released registry (§14.1). PERF count pilot (thread pins 1) at
+9430faae (detached worktree) and at the part-2 tree, 43 samples each: 1928 equal leaves; x_sha256, checks_sha256,
+outcomes, Newton and boundary counters equal everywhere, and `--compare-counts`: "PASS count identity files=15
+differing=-". Differing apart from timings, load and paths: `structural_sha256` (20) and the certificate digests
+that carry `model_version` (22): F1 cold/replay a6608b8d -> 99735123, F5D 9b971b01 -> 82aa6775 (both in
+`PRISMA_MOVED`), F5 cold 7d0777f4 -> 66f54057 (not pinned), F1 c1, c2 likewise; F4 (legacy_eo) unmoved.
+F0 PASS (M1 50/50 ... M9 42/42), unmoved.
+
+### PRISMA-WO2 part 2 gates (head b2b92d15)
+
+tests/prisma, tests/f5, tests/f6, test_perf2_reconstruct, test_f1_builtin_identity: 1390 passed, 9 skipped,
+14 xfailed, 1 failed (WO2-11's reconstruction, fixed and re-run: 32 passed, 8 skipped; tests/prisma and the
+structure pin re-run 107 passed). Surface suites (t07, t08_w2, m07a surface chain) with test_doc_pages,
+test_m02_schemas, test_m04_study_job, test_f1_builtin_identity: 2591 passed, 28 skipped. prisma_reference --check
+PASS (61 claims); F0 PASS; registry_builtin --check clean (95); doc_pages --check up to date; whole-tree ruff and
+ruff format clean; codehealth "DIFF PASS ... 14 touched files, debt 728.30 -> 727.60" (native.py 17.3 -> 16.6,
+no rise). **Left:** A13 through `std.heater` (DECISION WO2-4); DECISION WO2-3's question; WO1-F1 (A3 margin);
+WO4, WO5; the generator's claim C12 for A22's floor (§14.9).
