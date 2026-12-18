@@ -4920,3 +4920,15 @@ it. P1 code complete; next PERF-6.
   clean). Pre-fix controls fail as registered (A4 claim_unbound(root); A5/A6 unsupported vs pass). Orchestrator
   spot-check: tests/x09 118 passed at 7be63753. HR1-Q2: 0 differing-integer/agreeing-branch cases; 21 G2 pairs the
   other way round go to W3's reviewer. Next: W3-WO3a.
+
+## 2026-12-18 ~11:30Z: PRISMA-CI-1 (CI 50263715362 red) and W3-WO3a launched
+
+- CI 50263715362 at wp/PRISMA a9163c04: default-install, macos, ubuntu-arm red on the same two tests,
+  `tests/test_x04_display_core.py::test_a1_display_table_equals_the_reference` and `::test_a8_generator_check`
+  (2 failed of ~21-24k per leg). Cause: main's X04 display reference (`docs/derivations/scripts/x04_reference.json`,
+  arrived with PRISMA-mergemain2) predates PrISMa-WO3's kinds `mass_density`, `reciprocal_pressure`,
+  `specific_amount` in `schemas/units.json`. The generator reads the kinds from units.json; C01-C15 PASS; only the
+  byte-identity failed. Fix 07146909: `x04_reference.py --emit` adds exactly those three kinds (39 lines, source
+  schemas/units.json); `tests/test_x04*.py` 627 passed; whole-tree ruff clean. Old run cancelled; CI 50283279375 at
+  07146909 (waiter polls 300 s).
+- W3-WO3a launched (opus-engineer, brief docs/briefs/LINE07-W3-WO3a.md, wp/W3 7be63753).

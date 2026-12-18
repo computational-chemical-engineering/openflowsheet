@@ -79,12 +79,15 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 11:10Z): **no agent.** Only **PRISMA CI 50263715362** at wp/PRISMA a9163c04 (still
-in_progress at 11:07Z; a background waiter shell may notify; if not: `gh run view 50263715362`, poll <= 300 s). Green on
-four legs: merge wp/PRISMA into main (merge commit, standing approval), then on main F0, whole-tree ruff + format,
-`scripts/registry_builtin.py --check`, f1 tests; push main with
-`git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma worktree
-(PrISMa WO4/A21 waits for the user's Zenodo approval: a later small branch). Red: read failing lines only, Opus fix.
+Running at this write (12-18 11:35Z): **W3-WO3a** (opus-engineer, brief `docs/briefs/LINE07-W3-WO3a.md`, wp/W3
+7be63753; judge on its acceptance, spot-check T at stream 12's β = 0 point). **PRISMA CI 50283279375** at wp/PRISMA
+07146909 (fix PRISMA-CI-1 for the x04 reference; the red run 50263715362 cancelled). A background waiter may notify;
+if not: `gh run view 50283279375`, poll <= 300 s. Green on four legs: merge wp/PRISMA into main (merge commit,
+standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py --check`, f1 tests,
+`tests/test_x04_display_core.py`; push main with
+`git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma
+worktree (PrISMa WO4/A21 waits for the user's Zenodo approval: a later small branch). Then wp/W3 merges main (expect
+the x04 reference and builtin-sha256 pins to need regeneration). Red: read failing lines only, Opus fix.
 - X09 DONE (main 19626c66, pushed 7b81bc6a). W3-WO2b PASS (83d9fe8d).
 - W3-mergemain STOP resolved: **W3-HR1 PASS** (specifier, rulings §16, a0e193cf) and **W3-HR1-WO PASS** (Opus,
   wp/W3 7be63753: x09 118, w3+f6 855/3x, f5 689/1s/13x, x08 42, surface 2555/28s, F0 PASS, pins unmoved; spot-check
@@ -92,7 +95,7 @@ four legs: merge wp/PRISMA into main (merge commit, standing approval), then on 
   but different branches; no answer change shown), DECISION W3-HR1-WO-2 (phase_check `_claimed` debt +3.0, paydown
   item), ADR 0081 sentence §16.4 joins card U-2 (a) (HR1-Q1 default).
 
-**First after the reset:** write and launch **W3-WO3a** (Opus; brief `docs/briefs/LINE07-W3-WO3a.md` from ADR 0065
+**Done:** W3-WO3a launched 11:35Z. Formerly: write and launch **W3-WO3a** (Opus; brief `docs/briefs/LINE07-W3-WO3a.md` from ADR 0065
 Am. 9 "Work orders" row 3, form of LINE07-W3-WO2c.md; wp/W3 head 7be63753, X09's code is in wp/W3). Then WO3b. If
 wp/PRISMA lands on main first, wp/W3 merges main once more before its push.
 
