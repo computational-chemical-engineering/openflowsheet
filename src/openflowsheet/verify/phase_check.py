@@ -213,36 +213,7 @@ def phase_check(
     context: EvaluationContext,
 ) -> tuple[CheckResult, ...]:
     """D-S6 (5) on one point: the six checks of the module's table, in that order, and
-    `saturation` at a β edge (W3 rulings §17.7): where the point's six were refused before it was
-    reached, `unsupported` with the `stability` row's reason."""
-    results = _checks(method, point, entry, context)
-    if not _edge(point) or results[-1].id.endswith(".saturation"):
-        return results
-    stability = next(r for r in results if r.id.endswith(".stability"))
-    reason = stability.reason
-    if stability.result != "unsupported":
-        reason = f"phase_check: saturation not judged: stability {stability.result}: {reason}"
-    saturation = unsupported(
-        id=f"{CATEGORY}.{point.point_id}.saturation",
-        category=CATEGORY,
-        subject=point.point_id,
-        reason=reason,
-    )
-    return (*results, saturation)
-
-
-def _edge(point: PhasePoint) -> bool:
-    """A βP point at β* ∈ {0, 1}, whose `saturation` row applies (W3 rulings §17.7)."""
-    return point.spec is not None and point.spec[0] == "beta" and point.spec[1] in (0.0, 1.0)
-
-
-def _checks(
-    method: ComposedProvider | NativeProvider,
-    point: PhasePoint,
-    entry: PointPhaseReport,
-    context: EvaluationContext,
-) -> tuple[CheckResult, ...]:
-    """`phase_check`'s rows as far as the point lets them run."""
+    `saturation` at a β edge (W3 rulings §17.7)."""
     name = point.point_id
     prefix = f"{CATEGORY}.{name}"
     components = method.describe().components
@@ -267,7 +238,7 @@ def _checks(
         reason = f"phase_check: C = {len(support)}, {description.fluid_model}, labels {labels}"
         return tuple(
             unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-            for check in ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
+            for check in _rows(point)
         )
     (component,) = support
     lnphi = f"lnphi_{component}"
@@ -362,7 +333,7 @@ def _checks(
                         id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason
                     )
                 )
-            return tuple(results)
+            return (*results, *_edge_rows(point, prefix, reason))
         active[label] = found
     reference = active[labels[0]][lnphi]
 
@@ -387,9 +358,8 @@ def _checks(
             dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
         )
     elif point.spec[0] == "beta":
-        fluid = _fluid_values(face, point) if single else None
-        counted = _counted_one(fluid, point, families, candidates)
-        results.append(_beta_spec(prefix, name, point, counted))
+        counted = _counted_one(face, point, families, candidates, single)
+        results.append(_beta_spec(prefix, point, counted))
     elif point.spec_tolerance is None:
         results.append(
             unsupported(
@@ -419,11 +389,7 @@ def _checks(
     # stability
     stability = _near(entry, _stability(prefix, name, entry, reference, trials, lnphi))
     results.append(stability)
-    if _edge(point):
-        fluid = _fluid_values(face, point) if single else None
-        k = face.components.index(component) if face is not None and fluid is not None else -1
-        results.append(_saturation_one(prefix, name, point, fluid, k, stability))
-    return tuple(results)
+    return (*results, *_saturation_one(face, single, point, component, stability))
 
 
 CHECKS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
@@ -435,6 +401,25 @@ CHECKS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stab
 _SPLIT_EDGE: Final = (
     "phase_check: saturation on a split face is not built (state_point:PBETA:split_edge)"
 )
+
+
+def _edge(point: PhasePoint) -> bool:
+    """A βP point at β* ∈ {0, 1}, whose `saturation` row applies (W3 rulings §17.7)."""
+    return point.spec is not None and point.spec[0] == "beta" and point.spec[1] in (0.0, 1.0)
+
+
+def _rows(point: PhasePoint) -> tuple[str, ...]:
+    """The point's row names: `CHECKS`, and `saturation` at a β edge."""
+    return (*CHECKS, "saturation") if _edge(point) else CHECKS
+
+
+def _edge_rows(point: PhasePoint, prefix: str, reason: str) -> tuple[CheckResult, ...]:
+    """A β edge's `saturation` row where its point was refused before `stability` was judged
+    (`unsupported`, the refusal's reason); nothing at any other point."""
+    if not _edge(point):
+        return ()
+    name = point.point_id
+    return (unsupported(id=f"{prefix}.saturation", category=CATEGORY, subject=name, reason=reason),)
 
 
 def _character(values: Any, root: int) -> str:
@@ -453,25 +438,39 @@ def _fluid_values(face: Any, point: PhasePoint) -> Any:
 
 
 def _counted_one(
-    fluid: Any, point: PhasePoint, families: Sequence[str | None], candidates: Sequence[str]
+    face: Any,
+    point: PhasePoint,
+    families: Sequence[str | None],
+    candidates: Sequence[str],
+    single: bool,
 ) -> list[bool] | None:
-    """Which active phases β counts at C = 1: on a `single` face (`fluid` its answers) the slots
-    whose held root is `vapour_like`, else the phases of model VAPOR; `None` where the face names
-    no β phase."""
-    if fluid is not None:
-        reads = [held_root(fluid, root) for root in point.roots]
-        return [read is not None and _character(fluid, read) == "vapour_like" for read in reads]
-    if "VAPOR" in candidates:
-        return [family == "VAPOR" for family in families]
-    return None
+    """Which active phases β counts at C = 1: on a `single` face the slots whose held root is
+    `vapour_like`, else the phases of model VAPOR (`_counted_many`)."""
+    if not single:
+        return _counted_many([], families, candidates, single)
+    fluid = _fluid_values(face, point)
+    reads = [held_root(fluid, root) for root in point.roots]
+    return [read is not None and _character(fluid, read) == "vapour_like" for read in reads]
 
 
-def _beta_spec(
-    prefix: str, name: str, point: PhasePoint, counted: Sequence[bool] | None
-) -> CheckResult:
+def _counted_many(
+    active: Sequence[tuple[Any, int]],
+    families: Sequence[str | None],
+    candidates: Sequence[str],
+    single: bool,
+) -> list[bool] | None:
+    """Which active phases β counts: on a `single` face (`active`: each slot's answers and root)
+    the `vapour_like` slots, on a face with a VAPOR model its phases; `None` where the face
+    names no β phase (a `split` method without VAPOR: its points are refused at registration)."""
+    if single:
+        return [_character(values, root) == "vapour_like" for values, root in active]
+    return [family == "VAPOR" for family in families] if "VAPOR" in candidates else None
+
+
+def _beta_spec(prefix: str, point: PhasePoint, counted: Sequence[bool] | None) -> CheckResult:
     """The spec row at a βP point: β* n − Σ_counted n_p (mol/s), n summed from +0.0 in
     component order, the counted amounts from +0.0 in signature order."""
-    identifier = f"{prefix}.spec"
+    identifier, name = f"{prefix}.spec", point.point_id
     if counted is None:
         reason = "phase_check: no phase of the method names beta (no VAPOR model, not single)"
         return unsupported(id=identifier, category=CATEGORY, subject=name, reason=reason)
@@ -494,7 +493,7 @@ def _beta_spec(
     )
 
 
-def _saturated(identifier: str, name: str, point: PhasePoint, tm: float, found: str) -> CheckResult:
+def _saturated(identifier: str, point: PhasePoint, tm: float, found: str) -> CheckResult:
     """The saturation row's judgement: tm* ≤ τ_tm and the trial's character `found` the
     incipient's (`vapour_like` at β* = 0, `liquid_like` at 1)."""
     incipient = "vapour_like" if point.spec == ("beta", 0.0) else "liquid_like"
@@ -502,7 +501,7 @@ def _saturated(identifier: str, name: str, point: PhasePoint, tm: float, found: 
     return CheckResult(
         id=identifier,
         category=CATEGORY,
-        subject=name,
+        subject=point.point_id,
         result="pass" if passed else "fail",
         value=tm,
         tolerance=TAU_TM,
@@ -510,82 +509,89 @@ def _saturated(identifier: str, name: str, point: PhasePoint, tm: float, found: 
     )
 
 
-def _saturation_one(
-    prefix: str,
-    name: str,
-    point: PhasePoint,
-    fluid: Any,
-    k: int,
-    stability: CheckResult,
-) -> CheckResult:
-    """C = 1: D2's scalar test against the face's other root (module docstring); `k` the
-    support's component in the face's order."""
-    identifier = f"{prefix}.saturation"
+def _unjudged(stability: CheckResult, single: bool) -> str | None:
+    """Why a β edge's `saturation` row is `unsupported` before it is judged, else `None`."""
     if stability.result == "unsupported":
-        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=stability.reason)
-    if fluid is None:
-        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=_SPLIT_EDGE)
+        return stability.reason
+    return None if single else _SPLIT_EDGE
+
+
+def _saturation_one(
+    face: Any,
+    single: bool,
+    point: PhasePoint,
+    component: str,
+    stability: CheckResult,
+) -> tuple[CheckResult, ...]:
+    """C = 1: D2's scalar test against the `single` face's other root at a β edge (module
+    docstring); nothing at any other point."""
+    if not _edge(point):
+        return ()
+    name = point.point_id
+    identifier = f"{CATEGORY}.{name}.saturation"
+    reason = _unjudged(stability, single)
+    if reason is not None:
+        return (unsupported(id=identifier, category=CATEGORY, subject=name, reason=reason),)
+    fluid = _fluid_values(face, point)
     claimed = held_root(fluid, point.roots[0])
-    others = [
-        root for root, here in enumerate(fluid.present[:, 0]) if bool(here) and root != claimed
-    ]
+    others = [r for r, here in enumerate(fluid.present[:, 0]) if bool(here) and r != claimed]
     if claimed is None or not others:
-        return CheckResult(
-            id=identifier,
-            category=CATEGORY,
-            subject=name,
-            result="fail",
-            reason=f"no root other than the claimed at T={point.temperature!r}, "
-            f"P={point.pressure!r}",
+        reason = f"no root other than the claimed at T={point.temperature!r}, P={point.pressure!r}"
+        return (
+            CheckResult(
+                id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+            ),
         )
     other = max(others) if point.spec == ("beta", 0.0) else min(others)
-    lnphi = fluid.ln_phi.value[:, 0, k]
+    lnphi = fluid.ln_phi.value[:, 0, face.components.index(component)]
     tm = float(lnphi[other]) - float(lnphi[claimed])
-    return _saturated(identifier, name, point, tm, _character(fluid, other))
+    return (_saturated(identifier, point, tm, _character(fluid, other)),)
 
 
 def _saturation_many(
-    prefix: str,
-    name: str,
     face: Any,
-    point: PhasePoint,
     single: bool,
+    point: PhasePoint,
     stability: CheckResult,
     found: SearchResult | None,
-) -> CheckResult:
-    """C > 1: the `stability` row's search's value and the trial attaining it, its stationary
-    end (or its witness) evaluated at its W on its root (module docstring)."""
-    identifier = f"{prefix}.saturation"
-    reason = None
-    if stability.result == "unsupported":
-        reason = stability.reason
-    elif not single:
-        reason = _SPLIT_EDGE
-    elif found is None:
+) -> tuple[CheckResult, ...]:
+    """C > 1 on a `single` face: the `stability` row's search's value and the trial attaining
+    it, its stationary end (or its witness) evaluated at its W on its root, at a β edge (module
+    docstring); nothing at any other point."""
+    if not _edge(point):
+        return ()
+    name = point.point_id
+    identifier = f"{CATEGORY}.{name}.saturation"
+    reason = _unjudged(stability, single)
+    if reason is None and found is None:
         reason = "phase_check: saturation: no search ran (a stated witness or a refused level)"
-    if reason is not None:
-        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=reason)
-    assert found is not None  # the refusals above
-    if found.witness is not None:
-        model, w, root, tm = (
-            found.witness.model,
-            found.witness.w,
-            found.witness.root,
-            found.witness.tm,
-        )
-    else:
-        end = next((e for e in found.ends if e.end == "stationary" and e.tm == found.value), None)
-        if end is None:
-            reason = "phase_check: saturation: the search ended at no non-trivial stationary point"
-            return unsupported(id=identifier, category=CATEGORY, subject=name, reason=reason)
-        model, w, root, tm = end.model, end.w, end.root, end.tm
+    end = _attaining(found)
+    if reason is None and end is None:
+        reason = "phase_check: saturation: the search ended at no non-trivial stationary point"
+    if reason is not None or end is None:
+        return (unsupported(id=identifier, category=CATEGORY, subject=name, reason=str(reason)),)
+    model, w, root, tm = end
     values = face.evaluate(
         model,
         np.array([point.temperature]),
         np.array([point.pressure]),
         np.array([w], dtype=float),
     )
-    return _saturated(identifier, name, point, tm, _character(values, root))
+    return (_saturated(identifier, point, tm, _character(values, root)),)
+
+
+def _attaining(found: SearchResult | None) -> tuple[str, tuple[float, ...], int, float] | None:
+    """The trial attaining a search's value: its witness, else its stationary end of least tm*
+    (model, W in the face's order, root, tm*); `None` without either."""
+    if found is None:
+        return None
+    if found.witness is not None:
+        witness = found.witness
+        return witness.model, witness.w, witness.root, witness.tm
+    for end in found.ends:
+        if end.end == "stationary" and end.tm == found.value:
+            return end.model, end.w, end.root, end.tm
+    return None
 
 
 def _slot_family(label: str, candidates: Sequence[str]) -> str | None:
@@ -620,7 +626,7 @@ def _many(
         reason = f"phase_check: C = {count}, {description.fluid_model}, labels {labels}: {why}"
         return tuple(
             unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-            for check in CHECKS
+            for check in _rows(point)
         )
 
     found = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
@@ -729,7 +735,7 @@ def _many(
             unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=absent)
             for check in ("equilibrium", "spec", "stability")
         ]
-        return tuple(results)
+        return (*results, *_edge_rows(point, prefix, absent))
 
     # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
     # i within each phase's support only; a component of p's support present in the point
@@ -772,12 +778,8 @@ def _many(
             dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
         )
     elif point.spec[0] == "beta":
-        if single:
-            counted = [_character(values, root) == "vapour_like" for values, root in active]
-            results.append(_beta_spec(prefix, name, point, counted))
-        else:
-            vapour = [family == "VAPOR" for family in families] if "VAPOR" in candidates else None
-            results.append(_beta_spec(prefix, name, point, vapour))
+        counted = _counted_many(active, families, candidates, single)
+        results.append(_beta_spec(prefix, point, counted))
     elif point.spec_tolerance is None:
         results.append(
             unsupported(
@@ -820,7 +822,7 @@ def _many(
         results.append(
             unsupported(id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason)
         )
-        return tuple(results)
+        return (*results, *_edge_rows(point, prefix, reason))
     claimed = [ClaimedPhase(label, family, root, x) for label, family, root, x in phases]
     phases.insert(0, phases.pop(reference))
     trials = list(_closed_forms(face, point, phases))
@@ -828,9 +830,7 @@ def _many(
         prefix, name, entry, face, point, phases, trials, order, single, (claimed, reference)
     )
     results.append(_near(entry, stability))
-    if _edge(point):
-        results.append(_saturation_many(prefix, name, face, point, single, stability, search))
-    return tuple(results)
+    return (*results, *_saturation_many(face, single, point, stability, search))
 
 
 def _not_canonical(
