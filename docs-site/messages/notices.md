@@ -137,6 +137,28 @@ Component H2O has no third-law entropy in its record, so its entropy is zero in 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#entropy_datum
 ```
 
+<a id="estimated_data_read"></a>
+
+## `estimated_data_read`: A run read an estimated property value
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The run read the estimated entry &lt;entry&gt; of &lt;component&gt;.
+- **Why:** An estimated value comes from a method that predicts a property rather than from a measurement or a reference calculation, so its validation is weaker. The result is not wrong for that reason, and no verification verdict or identity changes; the notice records which entries carry this weaker validation.
+- **Do:** Check the entry's provenance in the run evidence, and replace it with a measured or reference-computed value where the result needs that confidence.
+- **Parameters:** `component` (text), `entry` (text)
+
+Example:
+
+```text
+The run read the estimated entry cp_ig:ig of water.
+  Why:     An estimated value comes from a method that predicts a property rather than from a measurement or a reference calculation, so its validation is weaker. The result is not wrong for that reason, and no verification verdict or identity changes; the notice records which entries carry this weaker validation.
+  Do:      Check the entry's provenance in the run evidence, and replace it with a measured or reference-computed value where the result needs that confidence.
+  Kind:    Notice: not a failure.
+  Code:    estimated_data_read (openflowsheet explain estimated_data_read)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#estimated_data_read
+```
+
 <a id="extension_unreviewed"></a>
 
 ## `extension_unreviewed`: A result used an extension nobody has reviewed

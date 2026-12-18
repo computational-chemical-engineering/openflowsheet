@@ -37,6 +37,7 @@ from x06_schema_support import (
     solve_policies_requests,
     solve_policy_document,
 )
+from x11_schema_support import fit_request
 
 from openflowsheet.application.authz import OPERATION_RIGHTS, grant, set_administration
 from openflowsheet.application.contract import (
@@ -127,6 +128,8 @@ TABLE: dict[str, tuple[str, tuple[str, str] | None, str | None, tuple[str, ...]]
     "search_records": ("read", ("POST", "/v1/records/search"), "search_records", ALL),
     "get_record": ("read", ("GET", "/v1/records/{record_sha256}"), "get_record", ALL),
     "register_record": ("draft", ("POST", "/v1/records"), "register_record", ALL),
+    # ADR 0061 Amendment 1 item 3 (X11, ADR 0019 Amendment 19): the fit of a correlation
+    "fit_record": ("draft", ("POST", "/v1/records/fit"), "fit_record", ALL),
     "validate_record": ("read", ("POST", "/v1/records/validate"), "validate_record", ALL),
     "assess_rights": ("policy", ("POST", "/v1/records/rights"), "assess_rights", ALL),
     # ADR 0078 D2.5 (X06, ADR 0019 Amendment 18): branches
@@ -199,9 +202,10 @@ def test_every_protocol_method_is_exactly_one_row() -> None:
     ]
     # Inspection's ninth is `list_audit` (ADR 0019 Amendment 3), its tenth `explain` (ADR 0058 D7),
     # its eleventh `get_stream_table` (ADR 0068), its twelfth and thirteenth `list_capabilities`
-    # and `check_admission` (ADR 0060 D11); Records' five are ADR 0061 D13's; Branches' three are
-    # ADR 0078 D2.5's; SolvePolicies' two D4.5's; Administration's four D5.2's.
-    assert len(methods) == len(set(methods)) == 4 + 7 + 13 + 5 + 3 + 2 + 4
+    # and `check_admission` (ADR 0060 D11); Records' five are ADR 0061 D13's, its sixth
+    # `fit_record` X11's; Branches' three are ADR 0078 D2.5's; SolvePolicies' two D4.5's;
+    # Administration's four D5.2's.
+    assert len(methods) == len(set(methods)) == 4 + 7 + 13 + 6 + 3 + 2 + 4
     rows = [operation.method for operation in OPERATIONS.values()]
     assert sorted(rows) == sorted([*methods, "artifact_bytes"])
     for name, operation in OPERATIONS.items():
@@ -222,9 +226,10 @@ def test_the_table_is_section_4_3s() -> None:
     tools = [op.mcp_tool for op in OPERATIONS.values() if op.mcp_tool is not None]
     # 19 routes with ADR 0019 Amendment 3's `list_audit`, which has no MCP tool (17 stay); ADR 0058
     # D7's `explain` adds one of each, ADR 0068's `get_stream_table` one more, and ADR 0060
-    # D11's `list_capabilities` and `check_admission` two more, ADR 0061 D13's Records five,
-    # ADR 0078 D2.5's Branches three, D4.5's SolvePolicies two, D5.2's Administration four.
-    assert len(http) == len(set(http)) == 37 and len(tools) == len(set(tools)) == 35
+    # D11's `list_capabilities` and `check_admission` two more, ADR 0061 D13's Records five (X11's
+    # `fit_record` a sixth), ADR 0078 D2.5's Branches three, D4.5's SolvePolicies two, D5.2's
+    # Administration four.
+    assert len(http) == len(set(http)) == 38 and len(tools) == len(set(tools)) == 36
     for operation in OPERATIONS.values():
         assert ("http" in operation.transports) == (operation.http is not None)
         assert ("mcp" in operation.transports) == (operation.mcp_tool is not None)
@@ -452,6 +457,7 @@ def _success_path(app: LocalApplication, tmp_path: Path) -> list[tuple[str, dict
         ("list_capabilities", {"kind": "unit_model", "id_prefix": "thermal.", "limit": 2}),
         ("check_admission", {"pair": {"unit": "thermal.heater", "method": "coolprop-heos-v1"}}),
         *records_requests(record),
+        ("fit_record", fit_request(record)),  # ADR 0019 Amendment 19 (X11)
         # ADR 0078 D2.5 (X06): a branch created at the revision, listed and deleted.
         ("create_branch", {"name": "w", "revision_id": revision_id, "idempotency_key": "b1"}),
         ("list_branches", {"limit": 2}),
@@ -488,6 +494,7 @@ def test_every_operation_succeeds_through_dispatch_and_meets_its_response_schema
             "cancel_job",
             "artifact_bytes",
             "register_record",
+            "fit_record",
             "assess_rights",
             "create_branch",
             "delete_branch",
@@ -573,6 +580,10 @@ def _probe(name: str, text: str, other_job: str) -> dict[str, Any]:
         "get_record": missing_record,
         "register_record": {"record": {"name": text}},
         "validate_record": {"record": {"name": text}},
+        "fit_record": {
+            **fit_request(missing_record["record_sha256"]),
+            "origin": ["measured", text],
+        },
         "assess_rights": {
             **missing_record,
             "source_id": "user.lab",
@@ -636,9 +647,9 @@ def test_g11_every_subset_and_every_operation_through_dispatch(app: LocalApplica
                     assert refused.code != "unauthenticated", (rights, name)
                 assert allowed == (needed <= set(rights)), (rights, name, text)
                 cells += 1
-    # with ADR 0068's `get_stream_table`, ADR 0060 D11's two, ADR 0061 D13's five and ADR 0078
-    # D2.5's three, D4.5's two and D5.2's four
-    assert cells == 64 * 39
+    # with ADR 0068's `get_stream_table`, ADR 0060 D11's two, ADR 0061 D13's five (X11's
+    # `fit_record` a sixth) and ADR 0078 D2.5's three, D4.5's two and D5.2's four
+    assert cells == 64 * 40
     assert app.get_job(others_job).status == "completed", "the probes changed nothing"
 
 
@@ -764,6 +775,10 @@ def test_g13_every_response_is_bounded_and_the_raw_export_is_exact(
     call("search_records", {"key": HOSTILE})
     call("search_records", {"key": "xenonol"})
     call("get_record", {"record_sha256": record})
+    # ADR 0019 Amendment 19 (X11): hostile text in a fit's source citation, stored.
+    hostile_fit = fit_request(record)
+    hostile_fit["source"]["citation"] = HOSTILE.replace("\x00", "")
+    call("fit_record", hostile_fit)
     call(
         "assess_rights",
         {

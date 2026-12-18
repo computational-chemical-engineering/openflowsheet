@@ -504,3 +504,35 @@ split), 028a2851 (M1, N1), 1ccb0bb0 (S1), 5fd68f99 (Q2, N2, N4, N5), 74ec881e (r
   PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean;
   whole-tree `ruff check .` and `ruff format --check .` clean (1642 files); `x09_fl1_probe.py` `claims OK`. No served
   digest or F0 row moved. Admission: no `coverage.feed` or capability input was edited.
+
+## X09-MM (merge of main at ccaee322 into wp/X09 by regeneration, `opus-engineer`, 2026-12-18)
+
+- **X09-MM-1** *Compiler digest and PERF pins.* `compiler_sha256()` 23b7d596 (main) / 0c8e9186 (wp/X09) ->
+  **6fb51d62** (`tests/f6/test_structure_v2.py`; the merged tree differs from main among `COMPILER_MODULES` only in
+  X09's `phase/multiphase.py`). Both parents' history kept in the pin comment. Proof: PERF count pilot
+  (`benchmarks.perf.run --mode count --pilot`, thread pins 1) at a detached ccaee322 and at the merged tree, 43
+  samples each: 1936 equal sample leaves; `x_sha256`, `checks_sha256`, outcome, verification status, refusal code,
+  Newton and boundary counters equal in 43 of 43; the count files equal leaf by leaf except `wall_s` and the flash
+  `caller` line numbers (`v2_compiled_run.py` 814->828, 1109->1124, 1173->1188: X09's edits shift lines). Over the 600
+  JSON artifacts of the two work trees, 325407 leaves equal; differing only timings, paths, `caller`,
+  `/model_version` (44, `FSR2-4dc08514026c@314ef961... -> @81f933e8...`), `structural_sha256` (42) and the digests
+  that carry them (certificate, canonical and bundle certificate, run-manifest and optimization-manifest hashes). No
+  x, value, check, reason or outcome differs. `--compare-counts`: differing host.json (pinned core 2 vs 5, my choice)
+  and summary.json (git sha, digests, timings) only. New table `MERGE_X09_MOVED` (F1 cold/replay f346e153 (main) /
+  8e3d6af0 (X09) -> 134716c1, F5D 19b2d87d / 0a68b70d -> 74063f7b), first in the chain; `X09_MOVED` folded into the
+  chain after `X10G_MOVED`. F4 (legacy) de76bd51 unmoved; x_sha256 F1 c57f3626, F5D 89227638 unchanged.
+- **X09-MM-2** *Unions* (main's text first, X09's appended): CHANGELOG Unreleased, decision register (R-1089..R-1091,
+  R-1096..R-1099, R-1105..R-1110 then R-1092..R-1095, R-1121; no number twice), `refusals.yaml`
+  (`too_few_components` then `saturation_absent`), `support_envelope.yaml` rows.
+- **X09-MM-3** *Regenerated.* Message-fixture catalogue sha256 = `CATALOGUE.sha256()` of the merged catalogue,
+  a900a7ff (two fixtures); `HARVEST_SIZE` base (132, 1346, 193) + main (2, 10) + X09 (2, 15) = (136, 1371, 193),
+  confirmed by the harvest test; `docs/support-matrix.md` re-emitted (`t08_support_matrix.py --emit`, 1564 items, 89
+  manifests; `--check` 0 problems); `registry_builtin.py --check` clean without regeneration (registry_sha256
+  eec7b884, unchanged from main); `doc_pages.py --check` up to date.
+- **X09-MM-4** *Acceptance* (merged tree, thread pins 1, `.claude/skills/line07/run.sh`, logs
+  `~/.cache/line07/x09mm-*.log`): `tests/f6` + `tests/x09` + `tests/x11` 834 passed, 1 xfailed (x09 115, x11 86, f6
+  634 collected); `tests/f5` 667 passed, 1 skipped, 13 xfailed; surface suites 2554 passed, 28 skipped; harvest,
+  doc_pages, m02 schemas, m04 study job, f1 identity, msg tests 233 passed, 3 xfailed; `test_perf2_reconstruct` 32
+  passed, 8 skipped (the pinned-digest test ran and passed on x86_64/Haswell); F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); whole-tree `ruff check .` and `ruff format --check .` clean (1651 files);
+  no conflict marker (`git grep -n '^<<<<<<<'` empty).

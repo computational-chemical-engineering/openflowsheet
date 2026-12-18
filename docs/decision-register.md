@@ -20922,6 +20922,165 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
 
+## R-1105: X11 rest in 0.7 is regression and the estimated flag; estimation and fetchers wait for 0.8 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.1; generator
+`docs/derivations/scripts/x11_reference.py --check`, 19 claims; base d9afa91f. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A); the scope narrows
+card `ofs-line07-scope` B's "X11 rest" (registration 10.3).)
+
+**Chosen.** 0.7: `fit_record` for the ideal-gas c_p correlation `cp_ig_poly4_theta`, and the estimated flag (search
+`origins`, run-evidence notice). 0.8: group-contribution estimation, web fetchers, X17's core record ids, other fit
+forms and objectives, fits from records, k_ij regression.
+
+**Rejected.** Joback in 0.7 (no consumer: W3's data are CoolProp-derived, none estimated); a web fetcher in 0.7 (no
+consumer; X17 defers fetchers to 0.8); operations that could only answer "unsupported".
+
+**What would reopen it.** The user choosing B or C on the card; a 0.7 consumer that needs an estimate or a fetch.
+
+## R-1106: "Derived" is a derivation, not an origin; c_p^0 fitted to a reference EOS is {measured} (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.2, 1.2a, 9
+(X11-FD1); ADR 0061 D12 as written. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** No origin `derived`. W3's values map onto D4 per value: M and T_c, P_c {measured} direct; ω {measured}
+generated; b_k {measured} fitted. Origin classifies the cited source (a reference EOS: {measured}, D12, W1 P1 ruling 1);
+how the EOS's ideal-gas part was obtained is inside the source and belongs in `note`. Profile `w3`'s `ideal_gas_cp`
+row changes from {computed} to {measured} (W3-WO5-1 asked for this ruling); five W3 record SHAs move on `wp/W3`.
+
+**Rejected.** {computed} for c_p^0 from an EOS (W3-WO5-1; it would give a fit to one CoolProp EOS a different origin
+from s10's fit to another); a new origin value.
+
+**What would reopen it.** A ruling that origin should trace the data inside a source (it would reclassify s10 and m01
+too).
+
+## R-1107: A fit is the correctly rounded exact least-squares solution, identified by its table's SHA (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.3, 4, 5;
+ADR 0061 Amendment 1 item 1. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** Table `openflowsheet-fit-table-v1`, normalised by sorting, identified by `document_sha256`; inputs `{file,
+sha, path: null}`; exact rational OLS on c_p/R with R the exact decimal and θ = T/1000 exact; one correctly rounded
+conversion (optional half-even decimals first); residual statistics with the stored coefficients; validity the data's
+T span; fit description as canonical JSON in `transformation`. Coefficients judged bitwise; the same request gives one
+record SHA on every IEEE-754 platform. A legacy base is refused `reserved_namespace(legacy)`.
+
+**Rejected.** Binary64 least squares with a tolerance (98 to 42 400 ulps off on the registered tables, so
+platform-dependent record SHAs); a repository path in identity; a `record-v2` schema member for the statistics.
+
+**What would reopen it.** A form whose fit is not linear in its coefficients, or a table size at which exact
+arithmetic is too slow (measured 0.51 s at 10 000 points).
+
+## R-1108: Estimated data is flagged in search and in the run evidence, never in a verdict (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.4; ADR 0061
+Amendment 1 items 3 and 4 (item 4 amends ADR 0067 D6 by pointer). Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** `search_records` items gain `origins` (union over entries and Constants); `run-evidence.json` notices gain
+`estimated_data_read(<component>, <entry>)` per validation row of origin `estimated`. Certificate, verdict, identity and
+`RunResult` unchanged (ADR 0067 D14, Q9.A4). Estimated Constants in run evidence and the v2 stream table are named
+obligations of the 0.8 estimator and of the v2 stream table amendment.
+
+**Rejected.** A `RunResult` warning; a refusal of estimated data.
+
+**What would reopen it.** The 0.8 estimator (Constants), or a user who needs the flag at a surface not listed.
+
+## R-1109: One new records operation, `fit_record` (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.5; ADR 0019
+Amendment 19. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** `fit_record` (right `draft`, `POST /v1/records/fit`, MCP tool, CLI `records fit --request`), returning the
+existing `RecordRegistrationResult`, audited, idempotent by content.
+
+**Rejected.** A fit mode of `register_record` (a computing verb hidden in a storing one); `estimate_record` and
+`fetch_record` without an implementation behind them.
+
+**What would reopen it.** The 0.8 estimator and fetchers, each adding its operation by the same pattern.
+
+**Served surface (X11-WO2, chain link c_18).** The served MCP tool list gains the one tool `fit_record` (one request
+schema; the response is F3's `record_registration_result`, so no existing `$def` moves) and its text
+(`bindings/descriptions/fit_record.md`, reviews pending in `REVIEW.json`). The served digest moves from SL-18d's
+`D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` to `D_18` = `eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6`
+(`X11_SERVED_SHA256`, `scripts/m07a_rc.py` link c_18; WO2's tool alone gave `1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06`,
+and WO3's `origins` member of `search_records` items (R-1108) moved it to the value above); `without_x11`
+(`tests/x11_schema_support.py`) restores `D_17` exactly. The HTTP route list gains `POST /v1/records/fit`. No record, index or registry SHA moves.
+
+## R-1110: Fetched records are identified by content and replay never fetches (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.6. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A); binding on the 0.8 fetcher package.)
+
+**Chosen.** Network facts only in D2's volatile set; replay resolves by SHA from the store stack, a miss is
+`data_unavailable`; CI never opens a connection (injected transport, recorded responses with their request and SHA);
+a failed fetch is a typed result; a web source gets a rights row before any of its records is embedded.
+
+**Rejected.** Re-fetching on a store miss; network tests in CI.
+
+**What would reopen it.** A source whose terms forbid storing its responses (then recorded-response tests need another
+form, decided with that source's rights row).
+## R-1096: X10G's meaningful-pair rule: a triple is meaningful iff its inlet state exists in the method's model (MP-1) and its equations can be posed on the method's component set (MP-2); every coverage row is in one of five classes (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 2 and 4;
+generator `docs/derivations/scripts/x10g_reference.py --check`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** MP-1: the D16 coverage feed's phase is one the method models, and a liquid feed can hold the method's
+components (today's step 0a, `liquid_components_excluded`). MP-2: `coverage.min_components` ≤ the method's
+`max_components` (proposed step 0b, `too_few_components`; the conversion reactor needs two). Classes, by the first
+failing admission step: `built` (must be `VERIFIED`), `not_meaningful`, `limitation` (a capability not provided, stated
+in `benchmarks/f6/coverage-limitations.yaml` with remedy and owner), `built_as` (a legacy method whose delegating v2
+counterpart is registered), `internal` (a legacy method not selectable). `composed.pr-c1-v1` at the compressor and
+turbine is a `limitation` (no entropy; remedy `cubic.pr-v1` on the m01 records); at the pump, flash and decanter
+`not_meaningful`. Structural modes are not an axis; the incompressible pump on Wilson is a typed run refusal (measured).
+
+**Rejected.** "A decanter needs two liquid phases" (single-liquid operation is a registered valid state; two-liquid
+formation depends on components and state, which admission does not see); a hand list; a physics token space; refusing
+at case time.
+
+**What would reopen it.** A unit whose need is neither an inlet phase nor a component count, or a user need for a mode
+axis.
+
+## R-1097: The 77 legacy-method rows stay refused `capability_missing(conn:mat-v1)`; four are `built_as`, two `internal`, `syn001` a stated limitation (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 3. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** `coolprop-heos-v1`, `iapws95-v1`, `pr-c1-v1`, `wilson-ig-v2`: `built_as` their `composed.*` delegates.
+`pr-lib-v1`, `wilson-ig-v1`: `internal` (`selectable: false`). `syn001`: `limitation`, remedy `composed.syn001-v1`
+(ADR 0065 D17 A4-a), owner the package that retires `syn001`, not 0.7. No new refusal code.
+
+**Rejected.** `conn:mat-v1` on the released legacy descriptors (moves frozen bytes to duplicate ADR 0063 D2); D17's v1
+adapter (it wraps legacy units, not methods); a new legacy-method refusal code (moves served admission responses).
+
+**What would reopen it.** `composed.syn001-v1` being scheduled, or a user need for a non-selectable legacy method.
+
+## R-1098: "A complete coverage matrix" is `coverage_matrix.py --check` with X10G.C1-C15: 0 unclassified rows and 0 rule-admission disagreements over 132 rows at the base and 156 at 0.7.0 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 6 to 8.
+Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** Class counts built/not_meaningful/limitation/built_as/internal: base 50/3/13/44/22 (agreement with the
+committed table executed over all 132 rows by the reference); 0.7.0 projected 58/5/15/52/26 with W3's two units; a
+projected W3 row may move built to limitation one for one with a stated entry. The 50 base-built triples stay built.
+Mutation controls M1-M6. E-F6-4's case half closed at X08-DA; E-F6-4 closes when C1-C15 pass at the release head.
+
+**Rejected.** "Complete" as "every refusal typed" alone (a matrix of refusals would pass); a count without the
+no-regression floor.
+
+**What would reopen it.** W3's rows failing Q1 beyond the move rule, or a change to the axes.
+
+## R-1099: ADR 0065 Amendment 8 accepted: D5 step 0b (`too_few_components`), `coverage.min_components`, method `max_components`, bases `units` sub-entries, table v3 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 9. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** The amendment text of section 9; `max_components: 1` on `composed.iapws95-v1` and
+`composed.coolprop-heos-v1`. No legacy byte moves; registry and catalogue digests re-pinned in the same commit.
+
+**Rejected.** Deriving the component bound inside `admit` from the factory (admission reads three descriptors only);
+a "multicomponent" capability token (would read as a buildable limitation).
+
+**What would reopen it.** A delegating method whose component bound is not 1, or a unit whose need is not a count.
+
 ## R-1092: X09's PR liquid regime is lifted on the v2 route with `cubic.pr-v1`; the legacy C1 refusals and `liquid_components_excluded` stay (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 1;

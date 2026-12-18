@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Current restrictions (X11, tested, not yet reviewed)
+
+- Fit is available: `fit_record` fits the ideal-gas heat-capacity correlation `cp_ig_poly4_theta` to a table of
+  (T, c_p) points (Python, HTTP `POST /v1/records/fit`, MCP and `records fit --request`), and a record search shows
+  each record's origins; a run that reads an estimated entry carries an `estimated_data_read` notice.
+- Estimation (group contribution) and the web fetchers are in 0.8; no estimated value is produced in this line, and no
+  other correlation form can be fitted.
+
 ### X09 — the PR liquid regime, pure-ammonia flash and the wider reactor box (registration `docs/derivations/X09-registration.md`)
 
 - **Pure ammonia on `cubic.pr-v1`.** PH, PS, PBETA and TBETA at one active component (C_active = 1) take a saturation

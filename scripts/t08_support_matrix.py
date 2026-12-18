@@ -274,14 +274,15 @@ def check_a20(envelope: Mapping[str, Any], facts: Mapping[str, Any] | None = Non
     syn001 = [model for model in claimed["models"] if model.startswith("syn001.")]
     thermal = [model for model in claimed["models"] if model.startswith("thermal.")]
     if (
-        len(claimed["operations"]) != 39
+        len(claimed["operations"]) != 40
         or len(syn001) != 14
         or len(thermal) != 7
         or len(claimed["models"]) != 30
     ):
         problems.append(
-            "A20: spec §9 registers 20 operations (39 with ADR 0019 A3.3, ADR 0058 D7, ADR 0068, "
-            "ADR 0060 D11, ADR 0061 D13 and ADR 0078 D2.5, D4.5, D5.2) and 13 models "
+            "A20: spec §9 registers 20 operations (40 with ADR 0019 A3.3, ADR 0058 D7, ADR 0068, "
+            "ADR 0060 D11, ADR 0061 D13, ADR 0078 D2.5, D4.5, D5.2 and X11's fit_record) and 13 "
+            "models "
             "(30 with S11's column and seven "
             "thermal.* models, M02's eight C1 models and M04's surrogate)"
         )

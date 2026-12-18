@@ -55,6 +55,7 @@ from x06_schema_support import (
     solve_policies_requests,
     stable_administration,
 )
+from x11_schema_support import fit_request
 
 from openflowsheet.application.authz import set_administration
 from openflowsheet.application.cli import API_EXIT_CODES, TOKEN_FILE_VARIABLE, main
@@ -424,6 +425,7 @@ def scenario(revision_id: str, job_id: str, bundle: Path) -> list[tuple[str, dic
         ("list_capabilities", {"kind": "unit_model", "limit": 3}),  # ADR 0060 D11 (F1)
         ("check_admission", {"pair": {"unit": "thermal.heater", "method": "coolprop-heos-v1"}}),
         *records_requests(user_record_sha256()),  # ADR 0061 D13 (F3)
+        ("fit_record", fit_request(user_record_sha256())),  # ADR 0019 Amendment 19 (X11)
         *branches_requests(revision_id),  # ADR 0078 D2.5 (X06)
         *solve_policies_requests(),  # ADR 0078 D4.5 (X06)
         *administration_requests(),  # ADR 0078 D5.2 (X06); the test switches it on

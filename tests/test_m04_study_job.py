@@ -36,6 +36,7 @@ from t07_jobs_support import lifecycle_violations, response_schema_violations
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
+from x11_schema_support import X11_OPERATIONS
 
 from openflowsheet.adapters import variants
 from openflowsheet.application.errors import ApplicationError
@@ -293,9 +294,16 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
     }
     moved = []
     for name, operation in OPERATIONS.items():
-        # MSG's `explain` row (ADR 0058 D7), ST's `get_stream_table` row (ADR 0068) and F1's, F3's
-        # and X06's (ADR 0078) rows postdate M04.
-        if name in MSG_OPERATIONS | ST_OPERATIONS | F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS:
+        # MSG's `explain` row (ADR 0058 D7), ST's `get_stream_table` row (ADR 0068) and F1's, F3's,
+        # X06's (ADR 0078) and X11's (`fit_record`, ADR 0019 Amendment 19) rows postdate M04.
+        if name in (
+            MSG_OPERATIONS
+            | ST_OPERATIONS
+            | F1_OPERATIONS
+            | F3_OPERATIONS
+            | X06_OPERATIONS
+            | X11_OPERATIONS
+        ):
             continue
         # MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062
         # D1), X06's (ADR 0078), F8's (ADR 0067 D3, D5) and SL-18d's v2-compiled route (ADR 0065

@@ -18,7 +18,8 @@ separation; Q9.R6; ADR 0060 D9):
 - **extensions** and **notices**: one row per `extensions_used` entry with ADR 0060 D9's evidence
   fields from the run's registry snapshot, and D9's flag, `extension_unreviewed(<id>, <origin>)`
   per `unreviewed` descriptor and `preview_kind(<kind>, <id>)` per `preview` one, sorted by
-  (code, params) and each once.
+  (code, params) and each once; with X11's `estimated_data_read(<component>, <entry>)` per
+  validation row whose origin contains `estimated`.
 
 **Outside every identity.** The document is an artifact: the manifest's `artifacts` index is
 `NON_STRUCTURAL`, `run.identity.r0_projection` drops it by name (`R0_EXCLUDED`), and no certificate
@@ -77,15 +78,16 @@ def run_evidence(
     takes no `converged` state. Raises `ValueError` for inputs that do not describe one run."""
     if model is None and converged:
         raise ValueError("converged states were given for a run without a material model")
+    validation = {"entries": [] if model is None else validation_entries(model, converged, records)}
     return {
         "evidence_format": EVIDENCE_FORMAT,
         "verification": _verification(artifacts),
-        "validation": {
-            "entries": [] if model is None else validation_entries(model, converged, records)
-        },
+        "validation": validation,
         "optimality": dict(optimality),
         "extensions": (rows := extension_rows(manifest.extensions_used, snapshot)),
-        "notices": [notice.as_document() for notice in evidence_notices(rows)],
+        "notices": [
+            notice.as_document() for notice in evidence_notices(rows, validation["entries"])
+        ],
     }
 
 
@@ -229,15 +231,24 @@ def extension_rows(
     return found
 
 
-def evidence_notices(rows: Iterable[Mapping[str, Any]]) -> tuple[Coded, ...]:
+def evidence_notices(
+    rows: Iterable[Mapping[str, Any]], entries: Iterable[Mapping[str, Any]] = ()
+) -> tuple[Coded, ...]:
     """ADR 0060 D9's flag over D6's `extensions` rows, as `registry.ExtensionsUsed.notices` gives
     it: `extension_unreviewed(<id>, <origin>)` per `unreviewed` row, `preview_kind(<kind>, <id>)`
-    per `preview` row, sorted by (code, params), each once."""
+    per `preview` row; and X11's `estimated_data_read(<component>, <entry>)` per validation row
+    of `entries` whose origin contains `estimated` (registration 1.4). Sorted by (code, params),
+    each once. Evidence only: no verification verdict or identity reads it."""
     found = []
     for row in rows:
         if row["evidence_class"] == "unreviewed":
             found.append(Coded("extension_unreviewed", {"id": row["id"], "origin": row["origin"]}))
         if row["stability"] == "preview":
             found.append(Coded("preview_kind", {"kind": row["kind"], "id": row["id"]}))
+    found.extend(
+        Coded("estimated_data_read", {"component": row["component"], "entry": row["entry"]})
+        for row in entries
+        if "estimated" in row["origin"]
+    )
     unique = {notice.sort_key(): notice for notice in found}
     return tuple(unique[key] for key in sorted(unique))

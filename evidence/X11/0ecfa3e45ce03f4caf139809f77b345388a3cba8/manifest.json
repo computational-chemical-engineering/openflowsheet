@@ -1,0 +1,180 @@
+{
+  "work_package": "X11",
+  "commit": "0ecfa3e45ce03f4caf139809f77b345388a3cba8",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 X11 on wp/X11 (fit_record and the estimated flag; WO1 fit core a9d585f2..972bc0fd, WO2 four transports 478a1e7a, WO3 the estimated flag d2fa7e80..0ecfa3e4; docs/derivations/X11-registration.md section 7, close-out docs/briefs/LINE07-X11-WO5.md)",
+    "case_hash": "e0991a634a68f9ef6085e773dbf4d68c9ca09660f9e99ada44f872af949c7d8c",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x11: 80 passed (at 0ecfa3e4; WO1 65, WO2 and WO3 the rest)",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at 0ecfa3e4): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 95 descriptors in 8 tables; registry_sha256 84ab0c02d6ab1a06b67972e59f12f472eabb8ce5199548d560bc8688b9e5da54",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py: 6 passed",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/records_legacy_index.py --check: clean, 153 records in 8 files",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check: generated pages: up to date",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check . : All checks passed; ruff format --check . : 1635 files already formatted (before the close-out files)",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    },
+    {
+      "cmd": "orchestrator run of the LINE07 surface suites (tests/test_t07_*.py, tests/test_t08_w2_*.py, tests/test_m07a_surface_chain.py) and the X11 tests at 0ecfa3e4 (docs/LINE07_DECISIONS.md, X11-WO3 reported): 2801 passed; two held reds, see limitations (cited, not re-run here)",
+      "cwd": ".claude/worktrees/x11",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "X11.F1",
+      "description": "S1 known answer: 6-decimal fit (3.5, -1.25, 2.0, 0.75, -0.5) and the unrounded fit equal the registered reference (tests/x11/test_x11_fit.py, bitwise)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.F2",
+      "description": "S2 and the five Seider tables, both roundings, bitwise equal to benchmarks/x11/reference.json; all 14 registered fits equal on the first run",
+      "result": "pass"
+    },
+    {
+      "id": "X11.F3",
+      "description": "Seider 6-decimal coefficients equal float() of W3's printed b_k (all 25); max_rel at 3 s.f. equal",
+      "result": "pass"
+    },
+    {
+      "id": "X11.F4",
+      "description": "table_sha256 of each registered table and committed file; reversed and permuted tables give the same table SHA, coefficients and record SHA",
+      "result": "pass"
+    },
+    {
+      "id": "X11.F5",
+      "description": "Record identity at operation level: one record_sha256 for a repeated request, created false the second time, three further distinct SHAs for rounding, origin, source.citation (tests/x11/test_x11_fit_record_op.py)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.F6",
+      "description": "The written entry: members, inputs, no fit_inputs_unhashed, sources gains the request's source, every other base member deep-equal; replacement on a base with a c_p entry",
+      "result": "pass"
+    },
+    {
+      "id": "X11.F7",
+      "description": "Q9.A7 through the fit: origin estimated gives an estimated entry with derivation fitted",
+      "result": "pass"
+    },
+    {
+      "id": "X11.R1",
+      "description": "R1 (8 points, 4 distinct T): fit_data_insufficient distinct 4 required 5; no record written",
+      "result": "pass"
+    },
+    {
+      "id": "X11.R2",
+      "description": "Unsupported form: fit_form_unsupported before any table check",
+      "result": "pass"
+    },
+    {
+      "id": "X11.R3",
+      "description": "fit_table_invalid pointers /points/2/1, /result/unit, /points/0/0 and /points (10001 points); no record",
+      "result": "pass"
+    },
+    {
+      "id": "X11.R4",
+      "description": "Request refusals at operation level: not_found, invalid_request cases, forbidden for a read-only principal",
+      "result": "pass"
+    },
+    {
+      "id": "X11.R5",
+      "description": "Legacy base: reserved_namespace(legacy); no record",
+      "result": "pass"
+    },
+    {
+      "id": "X11.R6",
+      "description": "10001-point refusal within 1 s (measured 1.9 ms) and the 10000-point fit within 2 s (measured 0.92 s)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.E1",
+      "description": "Q9.A4 pattern: estimated vs measured run on cubic.pr-v1 differ by exactly one estimated_data_read notice; every solution-state-v2 float and the R0 projections bitwise equal (tests/f4/test_q9_route.py)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.E2",
+      "description": "Writer level: rows of origins estimated, computed+estimated and computed+measured give exactly two notices, once each, sorted, with extension_unreviewed (tests/test_f8_run_evidence.py)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.E3",
+      "description": "search_records origins is the sorted union over entries and Constants; formation[0].h estimated listed; m01 N2 legacy record lists computed, measured; no other item member changes (tests/x11/test_x11_origins.py)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.E4",
+      "description": "The four section-6 codes are complete catalogue entries and explain renders estimated_data_read; the released-codes half is REL070's step (the list exists, messages/catalogue/released-codes.txt; its freeze is at the release, X11-FIX-3; see limitations)",
+      "result": "pass"
+    },
+    {
+      "id": "X11.E5",
+      "description": "The S2 request on the Python API, HTTP POST /v1/records/fit, MCP fit_record and CLI records fit --request returns the same record_sha256",
+      "result": "pass"
+    },
+    {
+      "id": "X11.E6",
+      "description": "F0 --check, records_legacy_index --check, registry_builtin --check and test_f1_builtin_identity pass; served MCP list moves by fit_record and search_records' origins member (WO3) and the without_x11 link restores D_17 exactly; HTTP routes 37 -> 38",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/X11_DECISIONS.md",
+      "sha256": "abfdb2773e817765eeb8ebe916375edbcbe1e942d74cf6258606ba5a5e4289be",
+      "description": "X11-WO1-1 to X11-WO5-5, measured timings and gates"
+    },
+    {
+      "path": "docs/derivations/X11-registration.md",
+      "sha256": "98279c179639bf08a27875316fe838f34cac0dc5c5dc791d1f80a74d6cba1b89",
+      "description": "the registration: scope, assertions, work orders"
+    },
+    {
+      "path": "benchmarks/x11/reference.json",
+      "sha256": "95badd371cb27b025d53e9f120c8e5c87ecd9aad865544d8f235afc427049f18",
+      "description": "registered reference fits and refusals"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: no reviewer pass of X11 has run yet (registration section 12: WO1 Opus with reviewer); no human numerical or process-modelling sign-off.",
+    "Two surface tests are red by design and are merge conditions: tests/test_t07_v17_c3.py::test_a8_effect_classes_hold_every_write_operation_and_its_right (fit_record, right draft, is a 15th effect-class row; the registered V17-c3 reference and its scorer are not edited here, X11-WO2 OPEN) and tests/test_t08_w2_description_reviews.py::test_every_description_is_reviewed_by_both_lanes (fit_record.md is pending_design_review, X11-WO2-4; no agent marks a review done). After the review round (X11-FIX-4, ruling 4a) the first is a post-c3 write row (POST_C3_WRITES) and passes; the second stays red, now on fit_record.md at ca6f9fde (X11-FIX-5, review M1 applied), until the design-lane check of that hash and the user's review.",
+    "E4's released-codes half is REL070's: the list exists (messages/catalogue/released-codes.txt, 365 codes, frozen at MSG WO-2) and is written at a release (review ruling 4b); X11's four codes enter it at REL070's freeze (X11-FIX-3). Only the catalogue entries' completeness and the explain rendering are tested here.",
+    "X11-WO4 (re-pinning the W3 tests) is not run: W3 is not merged (registration section 12 row 4).",
+    "Section 11 stands: no correlation is validated against experiment; the registered tables are synthetic or derived fixtures, not data; no estimated value is produced in 0.7 (the flag is tested with records labelled estimated); estimated Constants are not flagged in run evidence (entries_read lists entries only); the stream table does not carry the flag; determinism is claimed for IEEE-754 binary64 platforms (CPython on the four CI legs); other forms, weights, record inputs, k_ij regression and coefficient uncertainty are not specified; no rights decision on any web source.",
+    "Moved pins, all intended and re-taken in the WO commits under the pre-1.0 policy: catalogue sha256 0b8dac28 -> e0620199 (WO1, three fit codes added) and e0620199 -> 1bfe9f63 (WO3, estimated_data_read added) -> 0800d54f (X11-FIX, fit_table_invalid why-text), re-pinned in the two message fixtures; served MCP digest D_17 46ab5311 -> D_18 1b78c8a8 (WO2) -> fea0824d (WO3, c_18 also strips origins) -> eff1f10a (X11-FIX, new fit_record.md text), without_x11 restoring D_17 exactly; search_records response snapshot e52240dd -> 95a2e5a1 (X11-WO3-2); no record, index or registry SHA moved.",
+    "Code health (codehealth diff --base main): debt rose 26.00 -> 32.00 (WO2) and 29.00 -> 35.00 (WO3, of which WO3's own change adds 0) over the touched files, by the frozen seven-parameter fit_record signature in contract.py, local.py and records_service.py (X11-WO2-5, X11-WO3-5); paydown item: request-object signatures by a later ADR, listed for CH07's review (X11-FIX-6)."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

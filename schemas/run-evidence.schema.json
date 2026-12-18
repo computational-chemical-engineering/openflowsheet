@@ -243,7 +243,7 @@
       }
     },
     "notices": {
-      "description": "Evidence notices (`extension_unreviewed`, `preview_kind`), as catalogued codes and their params.",
+      "description": "Evidence notices (`extension_unreviewed`, `preview_kind`, and X11's `estimated_data_read(<component>, <entry>)` once per validation row whose origin contains `estimated`), as catalogued codes and their params.",
       "type": "array",
       "items": {
         "type": "object",

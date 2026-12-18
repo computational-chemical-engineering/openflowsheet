@@ -792,3 +792,24 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
 
 Item 7 supersedes the review's last line ("E-F6-4's case half not met"). Reviewed text: `docs/reviews/X08-review.md` lines 274-320.
 
+## Amendment 8 (Accepted 2026-12-17, LINE07-X10G): the meaningful-pair rule in admission and the coverage matrix
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A, signed
+2026-12-17T07:31:53Z; proposed 2026-12-17). Design lane (`specifier`), registration
+`docs/derivations/X10G-registration.md` (sections 2 to 7 the rule, the classes and "complete"; section 9 this text;
+section 13 the work orders X10G-WO1 to WO4). Register: R-1096 to R-1099.
+
+(1) **D5, step 0b** after step 0a: a unit whose D16 `coverage` declares
+`min_components: k` is refused on a method whose payload declares `max_components: m` with m < k, as
+`too_few_components(<unit>, <method>)` (catalogued, ADR 0058 C3). `max_components` is declared by a method whose
+composition admits a bounded component count: `composed.iapws95-v1` and `composed.coolprop-heos-v1`, 1 (ADR 0063 D2
+rules `identity`, `record`). (2) **D2**: the manifest's `coverage` block gains optional `min_components` (integer ≥
+1, default 1); a coverage parameter may be `{from: bases}`. (3) **D16**: a bases method entry gains optional `units`
+(per-unit parameters and optional own component set and states); the table becomes
+`openflowsheet-coverage-matrix-v3`, each row gaining `class` and, for `built_as`, `counterpart`; "complete" in
+E-F6-4 is X10G-registration section 6 (C1-C15, M1-M6). (4) The legacy methods stay refused
+`capability_missing(conn:mat-v1)` on `std.*`; D17's adapter is not their path. No legacy byte moves; the registry
+and catalogue digests move by (1) and are re-pinned in the same commit (pre-1.0 policy).
+
+Alternatives rejected: deriving `max_components` inside `admit` from the factory (admission reads three descriptors
+and nothing else, ADR 0060 D5); a token for "multicomponent" (would read as a buildable limitation).
