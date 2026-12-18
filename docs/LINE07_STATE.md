@@ -79,8 +79,8 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18): **PRISMA-mergemain2** (opus-engineer, wp/PRISMA from e61e4f4b, merge main 19626c66,
-code conflict multiphase.py; brief docs/briefs/LINE07-PRISMA-mergemain2.md) and **W3-mergemain** (opus-engineer, wp/W3
+Running at this write (12-18): **PRISMA CI 50263715362** at wp/PRISMA a9163c04 (PRISMA-mergemain2 PASS; waiter shell;
+lost: `gh run view 50263715362`, poll <= 300 s) and **W3-mergemain** (opus-engineer, wp/W3
 from 83d9fe8d, merge main 19626c66, code conflicts multiphase.py and v2_compiled_run.py; brief
 docs/briefs/LINE07-W3-mergemain.md). Judge each on its brief (spot-check HARVEST_SIZE: PrISMa (137, 1380, 194), W3
 (136, 1371, 193); tests/x09 count equal to main's).

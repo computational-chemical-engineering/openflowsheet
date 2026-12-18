@@ -4886,3 +4886,13 @@ it. P1 code complete; next PERF-6.
   hand-built (zero-flow generator does not generate it); W3-WO2c-3, -5 still open.
 - 2026-12-18: **wp/X09 merged into main 19626c66** (CI 50218078758 green on four legs at 4f1c0048 after one macOS rerun;
   standing approval). Post-merge checks on main running (F0, ruff, registry, f1); push after PASS.
+- 2026-12-18: **PRISMA-mergemain2 PASS** (opus-engineer, about 185k tokens; wp/PRISMA a9e4a864 merge of main 19626c66,
+  f9cb0b5c docs anchors). multiphase.py: both sides kept (PRISMA-MM2-1: imports union; PrISMa's `@_typed`,
+  `_ADSORBED_FORMS` refusal, `_adsorbed_box` around X09's `_pure` branch, which admits FLUID-only faces so the adsorbed
+  path never fires there; X09's `_carries` call -> PrISMa's public `carries`, same function). HARVEST_SIZE (137, 1380,
+  194) as predicted (orchestrator checked). Compiler 65cca388 / 6fb51d62 -> c7f787fd; `PRISMA_MM2_MOVED` F1 e0b1c2b9,
+  F5D 20a05f38; count pilot vs 19626c66: x, checks, outcomes, status, Newton counters equal 42/42, only digests and the
+  known `boundary_calls.store` (PRISMA-MM-F1) differ. tests/x09 115 (= main), prisma 119, f5 666/13 xf, f6 633/1 xf,
+  surface 2583/28 skipped (serial: xdist collects `test_t07_w2d_noncanonical` ids differently per worker; a note for
+  whoever runs it with -n), F0 PASS, ruff clean, codehealth 930.00 -> 923.90. Orchestrator fixed the CHANGELOG's
+  `c_18` -> `c_19` (a9163c04, docs). **wp/PRISMA pushed a9163c04; CI 50263715362 running** (background waiter).
