@@ -2141,3 +2141,68 @@ where the refusal is expected); A1 fails C6 ("1 admitted case not VERIFIED: sepa
 entries" at cubic: 53 admitted, 20 limitation). (iii) separator's `requires` without the clause: A1 fails C6 four times ("4
 admitted cases not VERIFIED") plus four C7 stale. (iv) one entry removed: A1 fails C7 "matched by 0 entries" (wilson-ig-v2);
 A9 refuses ("one limitations entry for composed.wilson-ig-v2/flash:PBETA").
+
+## W3-WO6 (the case, steps 0 and 1; Opus; brief `docs/briefs/LINE07-W3-WO6.md`), 2026-12-18
+
+**Step 0, typed refusals** (3e4d7449, one commit). Both failures reproduced first (scratch probe at d6738078):
+- FINDING W3-WO3b-F1: a βP point opened dormant takes the signature `('FLUID',)` with no face; `evaluate` at a flowing
+  state (the generator's (9.07e-14, 1.80e-13, -1.14e-13, 0, 0), and also (1e-13, 2e-13, 0, 0, 0)) went to the
+  declared-phase path and raised `KeyError: 's'` (`_evaluate_native`). Now `_evaluate_open` raises
+  `DomainError("<pid>: state_outside_domain(<pid>)")` for a PBETA point at a one-family opening without a face.
+  **DECISION W3-WO6-1**: code `state_outside_domain` (catalogued, `refusals.yaml`; SYN-001's form `code(<where>)`): the
+  state is outside the domain where the point's dormant opening holds. Alternative: `out_of_domain` (that one is the
+  property method's T/P range with a detail pattern; it does not fit). Reversible by: the one line in `_evaluate_open`.
+- FINDING W3-S3-F1 / **Q-S3-3 measured**: `std.heater`'s coverage case with `{derived: T}` on `O1` through
+  `coverage_matrix.run_case` on `composed.wilson-ig-v2`: **VERIFIED, CONVERGED, 1 attempt** at T_out 361 K (residual
+  htr_energy 2.9e-11), and also at 350 K and 320 K (the bases feed has three components, so the delegated flash runs);
+  `cubic.pr-v1` at 701 K VERIFIED. So the heater does not reach it; the failure is the C = 1 `phase.flash` path (one
+  component present), which reads every outlet's `v`. Reproduced on a direct TP point (0, 0, 0.4) mol/s, 330 K, 9e4
+  Pa: `DomainError q#tp: LIQUID: unknown_property: ['v']`. Now `_plain_flash` (new module helper, so `_flash` keeps
+  its cognitive score) turns a `FlashError` of that path on a method without `v` into
+  `construct_unavailable(property:v:composed.wilson-ig-v2, F4-WO4)`; the three-component point still opens (LIQUID).
+- Tests `tests/w3/test_w3_typed_refusals.py` (3 pass). `COMPILER_SHA256_PIN` f120257c -> **0245b67b**
+  (0245b67b0364d269c1e5d79fe9125b20afef5e3b6ec6e4b00a4332a85c9c8705, measured at 3e4d7449; source bytes of
+  `material/model.py`). Codehealth vs d6738078: `DIFF PASS ... debt 187.60 -> 187.60` (a first form with a nested try
+  in `_flash` rose to 188.6, cognitive 13 -> 16; the helper took it back).
+
+**Step 1, the case files** (b5f5673d): `scripts/w3/vcm_case.py --write|--check` generates `benchmarks/w3/revision.json`
+and `changeset.json` (X08's one-`set`-per-member form): connections S1-S16 in stream order (mixer inlets 3 then 16),
+16 instances in PFD order, T specifications `T_3, T_6, T_7, T_8, T_9, T_16` and β specifications `beta_11, beta_12,
+beta_14, beta_15`, feeds' amounts only (n_F on C2H4/Cl2, others 0), reaction sets `chlorination`, `pyrolysis`, the S16
+hint (EDC 201.59660888888889 mol/s, 363.15 K, 486360 Pa, `role: free`). `--check` PASS (also the five record SHAs equal
+the profile-w3 import of `components.yaml`). The change set commits to an in-memory project READY_FOR_SIMULATION with
+`revision.json`'s content hash. **DECISION W3-WO6-2**: instance ids `feed-1`, `feed-2`, `mixer`, `valve-10`, `valve-13`,
+`product-11`, `product-14` beside the PFD tags; spec ids as above. Alternative: the tests' `f<n>`/`k<n>`. Reversible by:
+the generator's tables.
+
+**Step 1, the Q7 probe** (`scripts/w3/q7_probe.py`, b8f79ff7; log `~/.cache/line07/w3-q7-probe.log`, numbers
+`~/.cache/line07/w3-q7-probe.json`). Summary line: `P1 FAIL P2 FAIL P3 FAIL P4 missed | LINE_SEARCH_FAILED None,
+attempts 2, iterations [0, 0], wall 16.7 s | untyped LinAlgError in the run`.
+- **P1 FAIL (start-rule defect, W4-F3).** x0 zero cells 49 vs the reference's 54. Both reactors start with ξ = 0 and
+  the outlet equal to the inlet (`_unit_code_start`, as W4-F3 predicted): S3 = (n_F, n_F, 0, 0, 0) (total 2.0 x the
+  reference), S4 to S10 carry C2H4 and Cl2 and no VC/HCl, S14 is empty (0.0 x), S12/S13 0.6 x; S15, S16 1.5 x (the seed).
+  The heaters in T mode (E-101, V-100, E-103) and the reactor seed ĥ_out = ĥ_in (S4 to S10 all ĥ -135083.59275029294 J/kg). Worst mole-fraction difference 1.0;
+  worst total ratio vs 1.2 (1.5 at 16): 1.0. Signatures: equal at x0 and at the run's end for all 14 points (but the
+  end is not a converged state). W4-F3's default is the fix: a `std.conversion_reactor` branch in `_start` (WO2) and
+  the heater T mode's reseed (WO3); neither is in `_start` at d6738078. Per §6's rule the probe reruns after them.
+- **P2 FAIL**: `LINE_SEARCH_FAILED`, "the initial point could not be evaluated: out_of_domain" (CasADi residual), 2
+  attempts, 0 iterations each. Walls: solve 9.5 s, run_v2_compiled 16.7 s up to the failure below.
+- **FINDING W3-WO6-F1** (build lane; not fixed): `run_v2_compiled` then certifies the failed result and raises an
+  untyped `numpy.linalg.LinAlgError: Singular matrix` from `v2_certificate.capture` -> `MaterialModel.evaluate` ->
+  `_evaluate_face` -> `multiphase.solve_set` -> `_newton` (`np.linalg.solve`, multiphase.py:936) at `P-100#isen` (PS,
+  signature FLUID + FLUID.2, inputs (0, 0, 335.99434814814810, 0, 0) mol/s, s -6270.753925114128, P 2634450). Default:
+  `_newton` (or `_face_solve`) maps `LinAlgError` to `DomainError`, which `capture` already catches. So no run result,
+  no certificate, no notices: the six `reaction_heat_datum` notices were not emitted (the run raised before returning).
+- **P3 FAIL** (no converged run; the end state's n_EDC at 7, 15, 16 is 134.39773925925925/…25/…28, which is not a P3
+  pass without convergence). **P4 missed** (2 attempts).
+- **Q-S2-2 not answered by this run**: the registered case has no C_active > 1 dew edge. Stream 7 is F-100's
+  T-specified outlet (`T_7#xp`, TP, C_active 3), not a βP point; the βP points are beta_11 (C_active 1), beta_12 (2,
+  bubble), beta_14 (1), beta_15 (1). Answering it needs a variant (e.g. a T-100 with a C_active > 1 top), a
+  design-lane choice.
+- **Suites at 3e4d7449** (step 0; detached worktree, run.sh `w3-wo6-s0-suites`): tests/f5 689 passed, 1 skipped, 13
+  xfailed; tests/f6 + tests/w3 + f1 identity/legacy/registry_core 1038 passed, 2 xfailed (1035 + the 3 new); tests/x09 +
+  tests/x08 160 passed; surface (t07, t08_w2, m07a_surface_chain) 2555 passed, 28 skipped; F0 PASS (M1 50/50, M2 61/61,
+  M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check` clean (97);
+  `coverage_matrix --check` clean (156, 54/54 VERIFIED, classes 54/5/19/52/26); `doc_pages --check` up to date; ruff check
+  and format clean over the whole tree. No table digest, registry digest or F0 row moved.
+- **Decision rule (§6)**: P1 FAIL -> a start-rule defect, fixed in WO2/WO3, probe reruns. Not a Q7 result. Stopped here.
