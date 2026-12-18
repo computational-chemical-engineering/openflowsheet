@@ -155,7 +155,7 @@ rows follow every unit row, and specification parameters every unit parameter, b
 
 **Ids.** `p` with one index is a unit parameter (`<U>~p[<name>]`); without an index it is a specification's value,
 owned by the specification id, as `Q` and `W` without an index are a connection's and with one a unit's. Revision ids
-are unique per kind only (`revision_v2/validate.py:164`), so an instance and a specification may share an id; the
+are unique per kind only (`revision_v2/validate.py:165`), so an instance and a specification may share an id; the
 index count keeps `<U>~p[x]` and `<S>~p` distinct strings. A row `<S>#spec` cannot equal a unit row `<instance>.<row>`
 (an instance path and a row name hold no `#`). A specification sink (D10, WO7) later replaces `<S>~p` by the signal's
 `~s`; C3's XP point and its X input reserve the shapes `<S>#xp` and `<S>~x` (W5b rules them).

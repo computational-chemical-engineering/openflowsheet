@@ -128,13 +128,23 @@ def _resolved(stack: StoreStack, sha: str, record_type: str) -> Mapping[str, Any
     return record
 
 
+def matches(match: Mapping[str, Any], sha: str, inchikey: str | None) -> bool:
+    """D5: a parameter set's component `match` names the record `sha` (by its SHA, `record`) or
+    one that carries the InChIKey (`inchikey`; a record without one is matched by SHA only)."""
+    return match.get("record") == sha or (
+        inchikey is not None and match.get("inchikey") == inchikey
+    )
+
+
 def _matched(parameter_set: Mapping[str, Any], bound: Mapping[str, Mapping[str, Any]]) -> None:
     """D5: each of the set's components matches a bound record, by its SHA (`match.record`) or
     by an InChIKey the record carries (`match.inchikey`)."""
-    keys = {record.get("identifiers", {}).get("inchikey") for record in bound.values()}
     for component in parameter_set.get("components", ()):
         match = component["match"]
-        if match.get("record") in bound or match.get("inchikey") in keys - {None}:
+        if any(
+            matches(match, sha, record.get("identifiers", {}).get("inchikey"))
+            for sha, record in bound.items()
+        ):
             continue
         coded = Coded(
             "parameter_set_component_missing",

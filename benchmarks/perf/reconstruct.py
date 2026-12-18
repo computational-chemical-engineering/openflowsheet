@@ -63,7 +63,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from openflowsheet.canonical import canonical_json, document_sha256, file_sha256  # noqa: E402
 from openflowsheet.compile.structure_v2 import compiler_sha256, v2_model_version  # noqa: E402
 from openflowsheet.records.lock import data_lock_sha256  # noqa: E402
-from openflowsheet.registry.descriptor import Registered  # noqa: E402
+from openflowsheet.registry.descriptor import Registered, descriptor_sha256  # noqa: E402
 from openflowsheet.registry.selfhash import implementation_sha256, self_sha256  # noqa: E402
 from openflowsheet.registry.snapshot import (  # noqa: E402
     Quarantine,
@@ -138,11 +138,13 @@ def load_samples(path: Path) -> dict[str, dict[str, Any]]:
 
 @dataclass(frozen=True)
 class Sources:
-    """What a SHA's sources give: the v2 compiler's and `cubic.pr-v1`'s self-hashes."""
+    """What a SHA's sources give: the v2 compiler's and `cubic.pr-v1`'s self-hashes, and the
+    method's declared module set."""
 
     sha: str
     compiler: str
     method_self: str
+    method_modules: tuple[str, ...] = ()
 
 
 def sources_at(sha: str, into: Path) -> Sources:
@@ -166,9 +168,9 @@ def sources_at(sha: str, into: Path) -> Sources:
     assert modules, f"no COMPILER_MODULES at {sha}"
     methods = json.loads((root / "openflowsheet/registry/builtin/methods.json").read_text("utf-8"))
     (method,) = [m for m in methods if (m["kind"], m["id"], m["version"]) == METHOD]
-    return Sources(
-        sha, compiler_sha256(modules, root), self_sha256(root, method["implementation"]["modules"])
-    )
+    declared = method["implementation"]["modules"]
+    compiler = compiler_sha256(modules, root)
+    return Sources(sha, compiler, self_sha256(root, declared), tuple(declared))
 
 
 # == leaves ======================================================================================
@@ -954,16 +956,37 @@ def self_at(into: Path, keys: Iterable[tuple[str, str, str]]) -> dict[tuple[str,
     return found
 
 
+def _at_p0(entry: Registered, old: Sources, modules_moved_by: str | None) -> Registered:
+    """`entry` (the method) with P0's `self_sha256` and, when `modules_moved_by` names the package
+    that changed its declared modules after PERF-2, P0's modules and the descriptor digest of that
+    document (asserting that they differ)."""
+    restored = replace(entry, self_sha256=old.method_self)
+    if modules_moved_by is None:
+        return restored
+    modules = list(entry.document["implementation"]["modules"])
+    assert old.method_modules and modules != list(old.method_modules), (
+        f"{modules_moved_by}: the method's declared module set did not move"
+    )
+    document = copy.deepcopy(dict(entry.document))
+    document["implementation"]["modules"] = list(old.method_modules)
+    return replace(restored, document=document, descriptor_sha256=descriptor_sha256(document))
+
+
 def without_perf2(
     old: Sources,
     added: frozenset[tuple[str, str, str]] = frozenset(),
     moved: Mapping[tuple[str, str, str], str] | None = None,
+    modules_moved_by: str | None = None,
 ) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
     sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
     names (kind, id, version) descriptors registered after PERF-2 by another package, left out;
     `moved` maps descriptors whose implementation another package changed after PERF-2 to their
-    P0 `self_sha256` (`self_at`), restored with the method's."""
+    P0 `self_sha256` (`self_at`), restored with the method's. `modules_moved_by` names the package
+    that changed the method's declared module set after PERF-2 (PRISMA-WO2 part 2: its import
+    closure gained `methods/isotherm.py` and `methods/description.py`): P0's set is restored with
+    its `descriptor_sha256`; without it the head's set stays, explicit and load-bearing as `moved`
+    (PrISMa review S3)."""
     from openflowsheet.registry import Registry, discovery
 
     moved = moved or {}
@@ -971,7 +994,7 @@ def without_perf2(
     held = {(e.kind, e.id, e.version) for e in registry.descriptors()}
     assert set(moved) <= held - {METHOD}, "a `moved` id is not held, or is the method"
     entries = [
-        replace(e, self_sha256=old.method_self)
+        _at_p0(e, old, modules_moved_by)
         if (e.kind, e.id, e.version) == METHOD
         else replace(e, self_sha256=moved[(e.kind, e.id, e.version)])
         if (e.kind, e.id, e.version) in moved
@@ -1057,7 +1080,7 @@ def main(argv: list[str] | None = None) -> int:
     status = 0 if verdict.ok else 1
     with tempfile.TemporaryDirectory() as tmp:
         sources = (sources_at(P0_SHA, Path(tmp) / "p0"), sources_at(HEAD_SHA, Path(tmp) / "head"))
-    restored = without_perf2(sources[0])
+    restored = without_perf2(sources[0], modules_moved_by="PRISMA-WO2")
     snapshot = hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest()
     print(
         f"without_PERF2 registry_sha256 {restored['head_registry_sha256'][:12]} -> "

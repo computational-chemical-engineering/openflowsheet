@@ -147,7 +147,7 @@ Consequences for the design (amended by the fix round, from the derivation check
   the settling of a key pair. For an exact test these decide cost only.
 - *The premises are checkable, and the acceptance checks them explicitly:* the converged fixed-set solve, recomputed
   at the returned state (equal fugacities, balances, spec: `_newton` may stop on a tiny full step without its
-  residual test, `multiphase.py:899`), finite amounts above τ_β n after the final update (`_newton` tests β before
+  residual test, `multiphase.py:921`), finite amounts above τ_β n after the final update (`_newton` tests β before
   its last step, `:849`-`:853`), no collapse, and one call to D2's trial set at the converged (T, P) whose result is
   `pass` with an answered job on every candidate model.
 - *The shipped test is not exact, and it has two gaps.* (1) **τ_tm:** it passes at tm* ≥ −τ_tm, not tm* ≥ 0, so a

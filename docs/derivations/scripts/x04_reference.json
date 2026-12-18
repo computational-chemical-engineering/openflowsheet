@@ -44,6 +44,19 @@
    ],
    "source": "schemas/units.json"
   },
+  "mass_density": {
+   "si_unit": "kg/m3",
+   "dimension": [
+    -3,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
   "mass_flow": {
    "si_unit": "kg/s",
    "dimension": [
@@ -200,6 +213,19 @@
    ],
    "source": "schemas/units.json"
   },
+  "reciprocal_pressure": {
+   "si_unit": "1/Pa",
+   "dimension": [
+    1,
+    -1,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
   "segment_molar_enthalpy": {
    "si_unit": "J/mol",
    "dimension": [
@@ -273,6 +299,19 @@
     0,
     0,
     -1,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "specific_amount": {
+   "si_unit": "mol/kg",
+   "dimension": [
+    0,
+    -1,
+    0,
+    0,
+    1,
     0,
     0
    ],

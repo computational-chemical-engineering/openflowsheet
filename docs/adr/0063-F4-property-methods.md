@@ -299,3 +299,12 @@ by the record's M, so a record with another M moves every ĥ by M_kernel/M_rec �
 `l01`'s wrong M admitted and gives two records one key); moving FB-04 to `l01` (ĥ moves by the M ratio, not by a
 constant). Ruling 1: D2 is a decision clause and M2 (i) a proof obligation written before S11's fill rule; `flashes`
 equals the legacy `("TP",)` anyway.
+
+## Amendment PRISMA-A3 (Accepted 2026-12-17, LINE07-PRISMA): composition of an isotherm phase model
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* A method may compose a `SOLID(model=<id>)` phase model of kind `langmuir-iast-v1` whose parameters are one
+`parameter_set` (ADR 0061:10); the model reads the method's ideal-gas `h_ig`, `s_ig` of each adsorbate (Q2.R9 (b))
+and the sorbent record's constants. Other isotherm kinds are `construct_unavailable(isotherm:<kind>)`. *Migration:*
+none. *Evidence:* A1-A8, A18.

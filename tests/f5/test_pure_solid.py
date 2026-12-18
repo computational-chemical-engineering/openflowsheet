@@ -4,7 +4,7 @@
 A pure solid is a phase model of the family `SOLID` holding one component k (`labels.pure_solid`):
 its slot's amounts are +0.0 outside k and never unknowns there, its fugacity is the face's, and its
 trial is the scalar test tm_S = ln φ_k^S − d_k (`stability.tangent_plane`, claim `exact`). The
-flash carries it by the confined-chain arithmetic (Q4.R8; `multiphase._carries`), so the checks
+flash carries it by the confined-chain arithmetic (Q4.R8; `multiphase.carries`), so the checks
 here are the registered numbers:
 
 - SL at 300 K, 1e5 Pa, n_S = 1 mol/s (X08 §3 `SL_DILUTION`): at n_SW = 1.5 the set {LIQUID,

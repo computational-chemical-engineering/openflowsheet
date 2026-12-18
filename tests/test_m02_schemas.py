@@ -29,6 +29,7 @@ from m02_schema_support import without_m02
 from m04_schema_support import without_m04
 from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import without_opt
+from prisma_schema_support import without_prisma
 from st_schema_support import ST_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
@@ -295,7 +296,11 @@ def test_g1c_without_m02s_additions_every_response_is_its_pre_m02_snapshot() -> 
                         without_x04(
                             without_f2(
                                 without_x06(
-                                    without_f8(without_f8_route(r4.resolved_response(operation)))
+                                    without_f8(
+                                        without_f8_route(
+                                            without_prisma(r4.resolved_response(operation))
+                                        )
+                                    )
                                 )
                             )
                         )

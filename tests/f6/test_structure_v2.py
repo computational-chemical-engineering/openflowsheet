@@ -203,6 +203,31 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: unchanged; `docs/X09_DECISIONS.md` X09-FIX-6).
 #: -> 6fb51d62 (wp/X09's merge of main at ccaee322: main's `registry/` edits and X09's
 #: `phase/multiphase.py` together; `docs/X09_DECISIONS.md` X09-MM-1).
+#: wp/PRISMA's own history from b85bace6 (the base 1698d8b9's pin):
+#: -> 5bff6cc6 (wp/PRISMA, PRISMA-WO3: `units/__init__.py` registers ADR 0062 Amendment PRISMA-A2's
+#: three quantity kinds; x, state values, check values, reasons and outcomes bitwise equal to
+#: b2467c1e, `docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity").
+#: -> 5c333187 (wp/PRISMA, PRISMA-WO2 part 1: `phase/multiphase.py` admits PH with an active
+#: adsorbed slot; x, check values and reasons, outcomes bitwise equal to a705632b on F1 cold and
+#: replay, F4 cold, F5 cold, F5D cold, `docs/PRISMA_DECISIONS.md` "PRISMA-WO2 identity").
+#: -> 530eb2dd (wp/PRISMA, PRISMA-WO2 part 2: `methods/native.py` binds an isotherm set and
+#: `methods/isotherm.py` joins the closure; x, checks, outcomes and the 15 count files equal to
+#: 9430faae, `docs/PRISMA_DECISIONS.md` "PRISMA-WO2 identity (part 2)").
+#: -> d1a99170 (wp/PRISMA, PRISMA-FIX: `phase/multiphase.py` types isotherm refusals and takes PH's
+#: box within the active sets' validity, `methods/isotherm.py` (validity, N1), `methods/native.py`
+#: (S1); x, checks, outcomes and the count files equal to 84230a4c, `docs/PRISMA_DECISIONS.md`
+#: "PRISMA-FIX identity").
+#: -> bf5e58a7 (wp/PRISMA, PRISMA-FIX2: `material/model.py` types isotherm refusals off the flash
+#: and drops a non-held NaN partial from an output row, `phase/multiphase.py` (`carries` public),
+#: `methods/isotherm.py` (N2, N3); x, checks, outcomes and the 15 count files equal to e3fa7781,
+#: `docs/PRISMA_DECISIONS.md` "PRISMA-FIX2 identity").
+#: -> 65cca388 (the merge of main ccaee322 into wp/PRISMA: the union of both parents' modules,
+#: no hashed module edited on both sides; x, values, checks, reasons and outcomes equal to main's
+#: and PRISMA's own counts as at 43548594, `docs/PRISMA_DECISIONS.md` "PRISMA-MM identity").
+#: -> c7f787fd (the merge of main 19626c66 (wp/X09) into wp/PRISMA: `phase/multiphase.py` edited
+#: on both sides, X09's saturation route and PrISMa's adsorbed phase taken together,
+#: `docs/PRISMA_DECISIONS.md` PRISMA-MM2-1; x, values, checks, reasons, outcomes and Newton
+#: counters equal to main's at 19626c66, `docs/PRISMA_DECISIONS.md` "PRISMA-MM2 identity").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -213,7 +238,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "6fb51d6257a521cb3eb843dca31336d524869ca42ad89f873d7fc3c2c951339a"
+#: 35c5a203 (PRISMA-CI-2, FINDING PRISMA-CI-3): annotation-only edit to `material/model.py`
+#: (`NDArray[np.bool_]` on `_chained`, `_held_terms`); old c7f787fd58e8bcfb7a10b1d199dd63b0afe7593b
+#: f08a055cb71c911231c81045; identity evidence `docs/PRISMA_DECISIONS.md` "PRISMA-CI-3 identity".
+COMPILER_SHA256_PIN = "1a46d3aec2d04fd5ab98092139cd514d4fe37ae1e727d9b8b228e9d16f5a6e37"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

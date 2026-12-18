@@ -31,6 +31,7 @@ from f8_schema_support import without_f8
 from m04_schema_support import without_m04
 from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import without_opt
+from prisma_schema_support import without_prisma
 from st_schema_support import ST_OPERATIONS
 from t07_jobs_support import lifecycle_violations, response_schema_violations
 from x02_schema_support import without_x02
@@ -314,7 +315,11 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
                     without_x04(
                         without_f2(
                             without_x06(
-                                without_f8(without_f8_route(r4.resolved_response(operation)))
+                                without_f8(
+                                    without_f8_route(
+                                        without_prisma(r4.resolved_response(operation))
+                                    )
+                                )
                             )
                         )
                     )

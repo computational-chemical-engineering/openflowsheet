@@ -974,3 +974,22 @@ other FL1 assertion unchanged. X09.A1 to A11 and A17 pass in `tests/x09/test_x09
 `claims OK`, and its route-off digest equals the one it prints on a 00ee594c tree. Two mutations are each caught,
 reported in `docs/X09_DECISIONS.md` and not committed: the route forced off in the (b) calls fails each (b), and the
 route left on in the (a) calls fails each (a) at its record line.
+
+## Amendment 8 (Accepted 2026-12-17, LINE07-PRISMA): the adsorbed phase model
+
+*Numbered after Amendment 6 (wp/W3) and Amendment 7 (wp/X09).*
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* D1 gains: "An active adsorbed slot `SOLID(model=<id>)` takes TP and PH; PS, TV, PBETA and TBETA stay
+refused `construct_unavailable`. Its phase model gives ln f for every component of its support: for an adsorbate the
+fugacity of the gas in equilibrium with its loadings; for the confined sorbent ln f_s = v̂_s (P − P°)/(RT) − M_s ψ,
+ψ the reduced spreading pressure, so that Σ n ln f is the slot's Gibbs energy over RT and Gibbs-Duhem holds over the
+whole support. Outside the isotherm's domain the root is absent." D2 is unchanged (Q8.R7: no trial). *Alternatives
+rejected:* the sorbent's ln f constant (breaks Gibbs-Duhem, so the TP Gibbs descent minimises the wrong function);
+extended Langmuir at unequal capacities (no Gibbs energy); refusing PH (no heater or flash energy balance with a
+sorbent, which every TSA step needs). *Affected requirements:* Q8.R7, Q8.A7 (now also on the production model).
+*Migration:* the `construct_unavailable` refusal for PH with an adsorbed slot is lifted (`multiphase.py:957, :1424`;
+`tests/f5/test_adsorbed.py`'s refusal parametrisation loses PH); no released number, hash or replay moves (no released
+case carries a sorbent); F0 unchanged. *Acceptance evidence:* exit test E-F5-13 = PRISMA.A1-A15, A18, A20 on
+`wp/PRISMA`, CI green, F0.

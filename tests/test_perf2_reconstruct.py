@@ -231,13 +231,19 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
     # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
-    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}), e0)
+    # PRISMA-WO2 part 2 changed `cubic.pr-v1`'s declared module set (DECISION PRISMA-WO2-11):
+    # P0's set is restored, named (review S3).
+    trials, wo2 = frozenset({STAB1_TRIAL_SET}), "PRISMA-WO2"
+    restored = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    assert reconstruct.without_perf2(old, moved=e0)["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}))
+    with_stab1 = reconstruct.without_perf2(old, moved=e0, modules_moved_by=wo2)
+    assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
+    unrestored = reconstruct.without_perf2(old, trials, modules_moved_by=wo2)
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
+    unnamed = reconstruct.without_perf2(old, trials, e0)
+    assert unnamed["registry_sha256"] != PRIOR_REGISTRY_PIN  # PRISMA-WO2's move is load-bearing
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
@@ -440,6 +446,48 @@ MERGE_X09_MOVED: Final = {
     "F1-replay-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
     "F5D-cold-1": "74063f7bcce6810af78901ee80ca61b7bdfdb689ca1a8f5cb3d147f89ae4f6ed",
 }
+#: Re-taken on wp/PRISMA (PRISMA-WO3: `units/__init__.py`, a `COMPILER_MODULES` file, registers the
+#: three isotherm quantity kinds): `model_version` follows `compiler_sha256` (b85bace6 -> 5bff6cc6),
+#: nothing else; x, (id, result), `checks_sha256` (values and reasons) and outcomes equal to
+#: b2467c1e's in 4 of 4 samples (`docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity"). F4 (legacy_eo)
+#: is unmoved. Re-taken again by PRISMA-WO2 part 1 (`phase/multiphase.py` admits PH with an
+#: adsorbed slot; 5bff6cc6 -> 5c333187): F1 2fc83c8f -> a6608b8d, F5D a85d7e16 -> 9b971b01, the same
+#: cause and the same equalities against a705632b ("PRISMA-WO2 identity"); and by part 2
+#: (`methods/native.py`, `methods/isotherm.py`; 5c333187 -> 530eb2dd): F1 a6608b8d -> 99735123, F5D
+#: 9b971b01 -> 82aa6775, against 9430faae ("PRISMA-WO2 identity (part 2)"); and by PRISMA-FIX
+#: (`phase/multiphase.py`, `methods/isotherm.py`, `methods/native.py`; 530eb2dd -> d1a99170): F1
+#: 99735123 -> aea92107, F5D 82aa6775 -> 611db16b, against 84230a4c ("PRISMA-FIX identity"); and by
+#: PRISMA-FIX2 (`material/model.py`, `phase/multiphase.py`, `methods/isotherm.py`; d1a99170 ->
+#: bf5e58a7): F1 aea92107 -> f1387559, F5D 611db16b -> ad142c84, against e3fa7781 ("PRISMA-FIX2
+#: identity"); and by the merge of main ccaee322 (X10G's and X11's history above; both parents'
+#: `COMPILER_MODULES` united, no hashed file edited on both sides; bf5e58a7 and 23b7d596 ->
+#: 65cca388): F1 f1387559 (wp/PRISMA) and f346e153 (main) -> fbcc545b, F5D ad142c84 and 19b2d87d
+#: -> a49b3065, against main ccaee322 ("PRISMA-MM identity"). Each key resolves here first, to the
+#: merged tree's value.
+PRISMA_MOVED: Final = {
+    "F1-cold-1": "fbcc545b44ba92ba5ff3db4879046fa0d563846adb60bb674acd33cd5c340eb1",
+    "F1-replay-1": "fbcc545b44ba92ba5ff3db4879046fa0d563846adb60bb674acd33cd5c340eb1",
+    "F5D-cold-1": "a49b30654ba2517153586c0a36c7619c33ac7ee4ba2e8fc41c84eb1f3467c5c4",
+}
+#: Re-taken on the merge of main 19626c66 (wp/X09) into wp/PRISMA (PRISMA-MM2-1): `model_version`
+#: follows `compiler_sha256` (65cca388 on wp/PRISMA, 6fb51d62 on main -> c7f787fd: X09's saturation
+#: route and PrISMa's adsorbed phase together in `phase/multiphase.py`): F1 fbcc545b (wp/PRISMA) and
+#: 134716c1 (main) -> e0b1c2b9, F5D a49b3065 and 74063f7b -> 20a05f38, against main 19626c66
+#: ("PRISMA-MM2 identity"). Each key resolves here first, to the merged tree's value.
+PRISMA_MM2_MOVED: Final = {
+    "F1-cold-1": "e0b1c2b97957de399665c8f69f0b2b1af94320420eb35f91d285543fc1357f2d",
+    "F1-replay-1": "e0b1c2b97957de399665c8f69f0b2b1af94320420eb35f91d285543fc1357f2d",
+    "F5D-cold-1": "20a05f38f8d20fa118258a22e2c054af0807820189a2d586a78d9a6ebe4a50bc",
+}
+#: Re-taken after PRISMA-CI-2 (35c5a203, FINDING PRISMA-CI-3): an annotation-only edit to
+#: `material/model.py` moves `compiler_sha256` c7f787fd -> 1a46d3ae and with it `model_version`:
+#: F1 e0b1c2b9 -> a3b4ff61, F5D 20a05f38 -> f649dfb7, against 07146909 ("PRISMA-CI-3 identity").
+#: Each key resolves here first.
+PRISMA_CI3_MOVED: Final = {
+    "F1-cold-1": "a3b4ff610a39a5f448beeea62c89a5e4aafefd7063e3f446a02a9a85d28fa767",
+    "F1-replay-1": "a3b4ff610a39a5f448beeea62c89a5e4aafefd7063e3f446a02a9a85d28fa767",
+    "F5D-cold-1": "f649dfb7f66ae88c40c1f41a591b6b04461e80cc2d7ce5241b94d827c229a965",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -464,24 +512,31 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = MERGE_X09_MOVED.get(
+        expected = PRISMA_MM2_MOVED.get(
             key,
-            X10GF_MOVED.get(
+            PRISMA_MOVED.get(
                 key,
-                X10G_MOVED.get(
+                MERGE_X09_MOVED.get(
                     key,
-                    X09_MOVED.get(
+                    X10GF_MOVED.get(
                         key,
-                        STAB1F_MOVED.get(
+                        X10G_MOVED.get(
                             key,
-                            STAB1_MOVED.get(
-                                key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
+                            X09_MOVED.get(
+                                key,
+                                STAB1F_MOVED.get(
+                                    key,
+                                    STAB1_MOVED.get(
+                                        key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
+                                    ),
+                                ),
                             ),
                         ),
                     ),
                 ),
             ),
         )
+        expected = PRISMA_CI3_MOVED.get(key, expected)
         x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])
         if here == PINNED_ON:
             assert sample["certificate_sha256"] == expected

@@ -11550,3 +11550,64 @@ harvest:
   class: P
   to: []
   note: "process note: X09 reactor box W1 by explicit v4 choice, hot-side points on the round-2 trigger, a regression not validation"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[0]
+  sha256: 6be1eeed3237950e72a6c68beda902f653de51f57d1eaadbd8dbcb75e4922576
+  class: P
+  to: []
+  note: "provenance note: status tested not reviewed; review pending; no requirement id; for the design-lane reviewer"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[1]
+  sha256: 9a3e2e1b18dbecb49cf583f824a8e23f378b7377b2008b0eda06c7624853826c
+  class: P
+  to: []
+  note: "provenance note: registration section 10, numerical verification on synthetic sets, nothing validated against PrISMa or experiment"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[2]
+  sha256: dc68b0e7230ce6f1c6c2b2b60458be598eaf2e61afd7d0bf2b1d2403877a1bfe
+  class: P
+  to: []
+  note: "process note: A21 blocked, WO4 (Zenodo extract) waits for the user's download approval"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[3]
+  sha256: 552d4c6cad3f52e7e1792e41aef8e7961e0dfeaaa823540f7a77001cacff62d5
+  class: P
+  to: []
+  note: "provenance note: A27's equality clause ran on the X08 decanter case, not the registered std.flash (review Q5); no std.flash runs the adsorbed phase"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[4]
+  sha256: 81fbb1240e77f31ec0712ed726d5f95ff2f0ec96e8e5487a3996499beb4592f6
+  class: P
+  to: []
+  note: "provenance note: A13 through std.heater forms no certificate; no other unit or recycle exercised with the adsorbed phase"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[5]
+  sha256: e88065309e9cc32ee5a3c9cee5b7f62135918f1af5c3c6c92029cbfda6c22ae8
+  class: P
+  to: []
+  note: "process note: FIX-2 QUESTION (backtrack or refuse) open for the design lane; N2 typed failure not a proof; claim C12 left"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[6]
+  sha256: bb75600d4426bae2789a8467ef7dab5feb27a5c61218bdfa50cab7325ef9298c
+  class: P
+  to: []
+  note: "process note: FINDING PRISMA-FIX-F1 left; PERF-2 pack-gated proofs skip on TR09"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[7]
+  sha256: 942d9d7c639e26ffa8ca8e37b0539d373c9c3d93fe886cc2506415652f3ca3a5
+  class: P
+  to: []
+  note: "provenance note: moved pins listed with causes (compiler, registry, PERF certificates, served D_18)"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[8]
+  sha256: 2a30524f05c326b3f82f550bed37470e3fc14eb8be611bb077fe33c1df0ac9e2
+  class: P
+  to: []
+  note: "process note: code health, no file rose; the 20 drifted doc anchors re-pointed"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: checks[20]
+  check_id: PRISMA.A21
+  sha256: 929af96e4940b7344a6d61acba581f7b5a1c0c260c3484fd5b96bf4af05185d6
+  class: P
+  to: []
+  note: "process note: A21 blocked on WO4, the user's download approval"

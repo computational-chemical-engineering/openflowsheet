@@ -297,7 +297,7 @@ def test_dimension_order_is_the_adr_order() -> None:
 
 def test_unknown_kind_is_not_defaulted() -> None:
     with pytest.raises(UnknownKindError):
-        dimension_of("mass_density")
+        dimension_of("magnetic_flux_density")
 
 
 def test_temperature_and_temperature_difference_share_a_dimension_and_differ_as_kinds() -> None:

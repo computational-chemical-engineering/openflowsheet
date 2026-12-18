@@ -2230,6 +2230,28 @@ The solve stopped before its first iteration: unit 'T' could not compute its out
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#isentropic_state_two_phase
 ```
 
+<a id="isotherm_parameter_invalid"></a>
+
+## `isotherm_parameter_invalid`: An isotherm parameter set has an entry that breaks its rule
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The isotherm parameter set &lt;set&gt; has an invalid &lt;property&gt; entry for the component &lt;key&gt;.
+- **Why:** An isotherm parameter set states, for each adsorbate on the sorbent, a saturation loading and an affinity that must be above zero, a heat of adsorption, and a reference temperature above zero. An entry indexed on the sorbent alone as if it were an adsorbate, or a value outside these rules, describes no isotherm.
+- **Do:** Correct the entry for that component and property so that it is above zero (the heat of adsorption may have either sign) and indexed on the sorbent and one adsorbate, then select the set again.
+- **Parameters:** `set` (text), `key` (text), `property` (text)
+
+Example:
+
+```text
+The isotherm parameter set S-iast-eq has an invalid isotherm_q_sat entry for the component CO2.
+  Why:     An isotherm parameter set states, for each adsorbate on the sorbent, a saturation loading and an affinity that must be above zero, a heat of adsorption, and a reference temperature above zero. An entry indexed on the sorbent alone as if it were an adsorbate, or a value outside these rules, describes no isotherm.
+  Do:      Correct the entry for that component and property so that it is above zero (the heat of adsorption may have either sign) and indexed on the sorbent and one adsorbate, then select the set again.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    isotherm_parameter_invalid (openflowsheet explain isotherm_parameter_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#isotherm_parameter_invalid
+```
+
 <a id="kernel_disagrees"></a>
 
 ## `kernel_disagrees`: Kernel disagrees

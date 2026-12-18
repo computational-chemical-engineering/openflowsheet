@@ -378,6 +378,8 @@
       "modules": [
         "openflowsheet/methods/convention.py",
         "openflowsheet/methods/cubic_pr.py",
+        "openflowsheet/methods/description.py",
+        "openflowsheet/methods/isotherm.py",
         "openflowsheet/methods/phase_model.py",
         "openflowsheet/methods/vocabulary.py",
         "openflowsheet/registry/tokens.py"

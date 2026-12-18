@@ -145,6 +145,14 @@ function, a registered digest and Frank's carry extended to name it):
   `tests/test_t08_w2_surface_digest.py`'s `X11_SERVED_SHA256`, which decomposes onto SL-18d's c_17
   (`D_17` = `46ab5311…`). Its one new file is pinned at its own hash (`X11_FILE_SHA256`); X11
   changes no existing text.
+- c_19, PRISMA-A2 (ADR 0062 Amendment PRISMA-A2; PRISMA-WO3): the three isotherm quantity kinds
+  (`specific_amount`, `reciprocal_pressure`, `mass_density`) and one sentence, appended to the
+  kind enum of `quantity.schema.json` that `list_models`' `outputSchema` embeds, stripped by
+  `tests/prisma_schema_support.py`'s `without_prisma`; `D_19` = `9724cb2a…`
+  (`tests/test_t08_w2_surface_digest.py`'s `PRISMA_SERVED_SHA256`), re-taken at the merge of
+  `main` into `wp/PRISMA` (`68933ab5…` before, onto SL-18d's c_17). X11 merges first, so c_19
+  decomposes onto X11's c_18 (`D_18` = `eff1f10a…`). It adds no tool and changes no description
+  text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -467,6 +475,17 @@ def strip_x11(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_prisma(tools: Tools) -> Tools:
+    """s_19 (PRISMA-A2): `tools` without the three isotherm kinds and their sentence in the kind
+    enum (`prisma_schema_support.without_prisma`)."""
+    t08_rc._tests_on_path()
+    from prisma_schema_support import without_prisma  # noqa: PLC0415
+
+    stripped = without_prisma(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -587,6 +606,12 @@ LINKS: Final = (
         strip_x11,
         "eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6",
     ),
+    Link(
+        "c_19",
+        "PRISMA-A2",
+        strip_prisma,
+        "9724cb2ad9e08040b7ceaab086fddba59e3ed710d477dd8f06f457fe00741938",
+    ),
 )
 
 
@@ -679,7 +704,7 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16 and F8's c_17 changed no file and added none)."""
+    c_16, F8's c_17 and PRISMA's c_19 changed no file and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415

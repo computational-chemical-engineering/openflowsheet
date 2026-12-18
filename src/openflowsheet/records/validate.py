@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from jsonschema import Draft202012Validator
 
+from openflowsheet.records.isotherm_rules import has_isotherm, isotherm_errors
 from openflowsheet.records.model import (
     ADMITTED_BASES,
     ANCHOR,
@@ -27,9 +28,11 @@ from openflowsheet.records.model import (
     CORE_PROPERTIES,
     FORMATION_KINDS,
     MOLAR_MASS_KINDS,
+    PHASE_CLASSES,
     VOLATILE,
     CoreProperty,
     element_symbols,
+    phase_class,
     pointer,
     record_schema,
 )
@@ -334,11 +337,18 @@ def _core_errors(
         return [schema_invalid(pointer(at, "property"))]
     if entry["form"] != row.form:
         return [schema_invalid(pointer(at, "form"))]
-    if entry.get("phase") != row.phase:
+    if not _phase_matches(entry.get("phase"), row.phase):
         return [schema_invalid(pointer(at, "phase"))]
     if entry["form"] == "constant" and entry["kind"] != row.kind:
         return [_unit_invalid(at)]
     return []
+
+
+def _phase_matches(phase: str | None, wanted: str | None) -> bool:
+    """A core row's phase: the same token, or for the class `s:` any `s:<form>` token."""
+    if wanted == PHASE_CLASSES[-1]:
+        return phase_class(phase) == phase_class(wanted)
+    return phase == wanted
 
 
 def _form_errors(at: str, entry: Mapping[str, Any], form: Mapping[str, Any] | None) -> list[Coded]:
@@ -374,13 +384,16 @@ def _validity_errors(
 def _set_errors(record: Mapping[str, Any]) -> list[Coded]:
     """D5: component keys unique; every entry index a component key; a `wilson_lambda` entry with
     two distinct indices and a value above 0; the set's domain in `T` and `P`. A broken rule is
-    `record_schema_invalid` at the member, the domain's `validity_range_invalid`."""
+    `record_schema_invalid` at the member, the domain's `validity_range_invalid`; an isotherm set's
+    own rules (`isotherm_rules`) are `isotherm_parameter_invalid`."""
     found = _duplicates(record["components"], "components", lambda item: item["key"])
     keys = {item["key"] for item in record["components"]}
     for index, entry in enumerate(record["entries"]):
         found += _indices_errors(pointer("/entries", index), entry, keys)
-    found += _validity_errors("/validity", record.get("validity"), CONSTANT_VARIABLES)
-    return found
+    # PrISMa 14.4 (vi): an isotherm set's domain is its temperature range alone.
+    variables = ("T",) if has_isotherm(record) else CONSTANT_VARIABLES
+    found += _validity_errors("/validity", record.get("validity"), variables)
+    return found + isotherm_errors(record)
 
 
 def _indices_errors(at: str, entry: Mapping[str, Any], keys: set[str]) -> list[Coded]:
