@@ -580,3 +580,7 @@ passed). F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7
 registry_builtin --check clean (95, 41226551); doc_pages --check up to date; support matrix --check 0 problems;
 mkdocs build --strict rc 0 (scratch venv from requirements.lock + requirements-docs.txt); whole-tree ruff check and
 ruff format --check clean (1652 files).
+- **N-MM** 10 doc anchors re-pointed after the merge (codehealth `diff --base main`): nine `CHANGELOG.md:N` in
+  `docs/roadmap/1.0-contract-draft.md` (+16, PrISMa's section above main's text; each target line checked equal to
+  ccaee322's) and `docs/derivations/S05-IAPWS95-spec.md:471` -> `test_t08_w2_support_envelope.py:331` (+2, WO5's
+  exclusion). Codehealth after: see the report line in the orchestrator's log.
