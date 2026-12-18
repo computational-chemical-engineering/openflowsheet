@@ -81,8 +81,6 @@ context; launch only critical-path agents, one at a time unless two are both on 
 
 Running at this write (12-18 ~01:40Z):
 - **PRISMA-WO2** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-WO2.md`, wp/PRISMA from a705632b).
-- **X17-FIX2** (opus-engineer, brief `docs/briefs/LINE07-X17-FIX2.md`, wp/X17 from dc6b5284): M2 routing per card
-  `ofs-line07-x17-routing` A (VERIFIED 01:05Z; write `executed` when FIX2 is judged).
 - **X11 CI 50185692528** at wp/X11 6a995129 (orchestrator poll shell; if lost: `gh run view 50185692528`, poll
   <= 300 s). The first run 50159229878 at c5a28525 went red on 3 tests (fixed in 6a995129; LINE07_DECISIONS 23:50Z).
 
@@ -93,7 +91,8 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
 2. **X09**: all WOs, review (1 must-fix) and X09-FIX PASS (head 8f0f01e6; manifest at 74ec881e tested; ADR 0064
    Am. 7 Accepted). Next: after X11 is on main, merge main into wp/X09 (regenerate pins, harvest, support matrix; never
    hand-merge; Sonnet or Opus WO), run the snapshot tests + doc_pages --check, push, CI, merge (standing approval).
-3. **X17**: WO1-WO5 and FIX part 1 PASS (wp/X17 dc6b5284). Part 2 running (card A VERIFIED); then merge main (c_18 -> c_19 after X11), CI, merge.
+3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
+   merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
 4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b PASS (6332eb02); card `ofs-line07-prisma-r1` A executed (sentences on
    a705632b). WO2 running (part 1 A9-A15, A20; part 2 R1-0 wiring, A22, A23, A27 =); then reviewer (WO1-F1 A3
    margin), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
@@ -105,7 +104,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
 `ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards open at hub: none of LINE07's. prisma-r1 executed 01:02Z. x17-routing signed A (executed pending FIX2). Executed today: x09-n7,
+Cards open at hub: none of LINE07's. prisma-r1 executed 01:02Z. x17-routing executed 02:10Z. Executed today: x09-n7,
 x11-desc-human, codehealth (executed at CH07 merge). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8:
 K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 

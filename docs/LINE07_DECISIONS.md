@@ -4721,3 +4721,13 @@ it. P1 code complete; next PERF-6.
 - 2026-12-18 ~01:35Z: launched PRISMA-WO2 (opus-engineer, `docs/briefs/LINE07-PRISMA-WO2.md`, wp/PRISMA a705632b):
   part 1 §11 WO2 (A9-A15, A20, PH/TP timing), part 2 R1-0 wiring (A22, A23, A27 equality). Beside X17-FIX2 (two agents,
   both on the 0.7 merge path).
+- 2026-12-18 ~02:10Z: **X17-FIX2 PASS** (opus-engineer, ~147k tokens, wp/X17 59e389f7; code 93f58df0). ADR 0068 X17-A3
+  sentence verbatim + ADR 0019 Am. 20 corrected (5f5272eb). Routing: D of VAPOR/FLUID -> S-KG (LIQUID/SOLID none);
+  mu, lambda of a >1-component VAPOR/FLUID -> S-KG; of a one-component VAPOR/LIQUID/FLUID -> S-CP; LIQUID mixture ->
+  S-CP refused `transport_mixture_unsupported` (X17-FIX-6, reading: the card is silent); unknown pure fluid
+  `transport_component_unsupported`, no fallback; ASSIGN removed. x17 123; f4 150; F0 PASS; registry 43a889ee clean;
+  f1 6; doc_pages + M02/M04 36; surface/ST/manifest/harvest 3641; ruff, mypy clean. No digest moved; HARVEST_SIZE
+  (135, 1370, 195); codehealth 67.20 -> 67.30 (X17-WO4-6). Manifest at 93f58df0 tested. Orchestrator rerun: x17 123
+  passed; the sentence present once. Card `ofs-line07-x17-routing` executed (v5). Left: registration decision 4's
+  "(one input schema)" wording (same omission as ruling 5; docs, ride along at the merge-main WO). Next for X17: after
+  X11 (and X09?) land, merge main into wp/X17 (c_18 -> c_19 renumber), CI, merge.
