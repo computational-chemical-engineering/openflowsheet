@@ -4937,3 +4937,12 @@ it. P1 code complete; next PERF-6.
   face; the sheet split-face interior β is refused (F5-W2c2-F3); multicomponent single face has no β token. The
   solver answers with hand-given roots (stream 12 366.7224269750448 K, rel 0.0 vs VCM.A7; stream 7 rel 1.3e-16 with
   a liquid-rich seed). Ruling brief docs/briefs/LINE07-W3-WO3a-S1.md (specifier; probes beside it), launched.
+- 12-18 ~12:20Z: **W3-WO3a-S1 ruling judged PASS** (specifier, wp/W3 c8080768; rulings §17, DECISION W3-WO3a-S1-1).
+  S1-a single face: β counts `vapour_like` slots, edges only at C_active > 1, incipient from the bracket's own side
+  (stream 12 rel 1.55e-16 vs VCM.A7, stream 7 rel 0.0); S1-b split face interior β at C_active = 1 (pure B 0.25 ->
+  360.0 K); S1-c mapping VAPOR/vapour_like, one-sided β rows on single-face edges (without them the X-form β column
+  is off 13.5 % and 53.6 %), split edges refused typed; S1-d X09-WO2-1 extended, nothing existing moves except
+  compiler_sha256/model_version by construction. Finding S1-F1: certificate would read a βP point as TP: interim
+  `unsupported` in WO3a-R, real rows in new W3-WO3c (before WO3b). ADR texts (0064 Am. 6, 0065 Am. 9 erratum rows 3,
+  5) go to the W3 card (Q-S1-1 default; Q-S1-5 split-face edge deferred, default). W3-WO3a-R launched (Opus, brief
+  docs/briefs/LINE07-W3-WO3a-R.md).
