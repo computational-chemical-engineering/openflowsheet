@@ -1339,3 +1339,56 @@ Commits 22b07355 (code), 3a0f4595 (code health, no behaviour change), 412f7b99 (
   661 passed, 2 xfailed; `tests/w3` + `tests/x11` + `test_f2_vid_layout` 271 passed, 1 xfailed; f1 identity, msg,
   harvest, perf2, fr1, `tests/f5` 942 passed, 9 skipped, 16 xfailed; `registry_builtin.py --check` clean;
   `doc_pages.py --check` up to date; whole-tree `ruff check .` and `ruff format --check .` clean (1656 files).
+
+## W3-WO2c (reacting units in the certificate and the evidence, ADR 0065 Amendment 9-5, 9-6, row 2; Opus; brief `docs/briefs/LINE07-W3-WO2c.md`), 2026-12-18
+
+Commits e646a5a0 (9-5), cf3b2d45 (9-6), 8e1d337a (code health, no behaviour change).
+
+- **DECISION W3-WO2c-1** *`UnitTerms.reactions`* is `tuple[(ξ id, {c: ν})]`, built by
+  `v2_instances.reaction_terms` from the instance's `referenced_reactions` (the revision's sets, never the unit's
+  declaration); ν the double `p / q`; the ξ id rendered by D4's `VariableId` (`<U>~xi[<r>]`). Alternative: a named
+  dataclass. Reversible by changing the type in one module and its builder.
+- **DECISION W3-WO2c-2** *Terms of check (3).* −ν_c,r ξ_r only for a component with a coefficient (an inert gets
+  no `−0·ξ` term, so its value and sign of zero are today's), after the slot terms (`math.fsum`, exact). An extent id
+  absent from x makes the unit's check (3) rows `unsupported("no extent <id>")`, not a crash (a check that cannot run).
+- **DECISION W3-WO2c-3 (question for the `reviewer`, certificates)** *Check (7) and its grade.* Own method
+  `_Verifier.outlet_checks`, after `unit_checks` (a run without reactions adds no row). 9-5 says a miss "grades the
+  run UNVERIFIED"; under `verify/verdict.grade` a `fail` in `bounds_and_domain` (a FAILING category, as the turbine's
+  rows) grades **FAILED**, and `false_success_detected` is then true for a CONVERGED run. Taken: the existing grade
+  (no byte of `verdict.py` moves; acceptance (3) asks only "the check fails"). If 9-5 means UNVERIFIED literally, the
+  row needs a non-failing category or a grade rule: design lane.
+- **DECISION W3-WO2c-4** *Notices on the route.* `run_v2_compiled` computes them (`V2CompiledRun.notices`, default
+  `()`) from the parsed revision, the data lock's records (normalised, `anchor_phase` derived) and the composition's
+  `describe_method().convention` (the flowsheet's, else the method's native one); `run_v2_compiled_session` passes
+  them to `run_evidence(..., notices=)` (Am. 9 interface delta); `evidence_notices` gains `given`. The formation test
+  restates `methods.convention._formation_entry` in two lines instead of editing `methods/convention.py` (in
+  `COMPILER_MODULES` and the composed methods' self-hash closure: it would move `compiler_sha256`, the registry pin
+  and every certificate). `schemas/run-evidence.schema.json`'s prose description of the notice codes is not edited
+  (its items are open code + params; editing prose would move a schema digest).
+- **DECISION W3-WO2c-5** *The probe's run.* `tests/w3/probe_reactor.py` gains `reactivation` (std.valve's
+  `copy_inlet`, already in its descriptor) so the route's start seeds it. Its run at stream 6, X = 0.6, CONVERGES with
+  check (3) 0.0 on all five, check (7) 0.0, and grades FAILED on check (4) only: `energy_balance.R` 3.8685 W > τ_E
+  0.1330 W, because the probe's `vlv_h` is isenthalpic on mass-specific ĥ and the records' molar masses do not
+  conserve mass over EDC -> VC + HCl (M_VC + M_HCl − M_EDC = 1.2e-7 kg/mol; 201.6 mol/s × 1.2e-7 × 159911 J/kg).
+  A test-unit property; acceptance (5) asks the evidence, not VERIFIED. `std.conversion_reactor` (W3-WO2b) owns Q.
+- **W3-WO2c-6** *Moved digests.* Message catalogue 5ebddda4 -> **03270600** (`reaction_heat_datum`; two
+  `message_entry` fixtures re-pinned; `docs-site/messages/notices.md` regenerated). No `COMPILER_MODULES` file
+  touched: `compiler_sha256` 61ed3a07, `registry_sha256` 5b1ccebb, PERF chain and served digests unmoved (no existing
+  check row changes: surface suites, `test_perf2_reconstruct`, f1 identity pass unchanged).
+- **W3-WO2c-7** *Code health.* `codehealth diff --base 027dd083 --head 8e1d337a`, 5 touched files: 483.80 -> 485.10
+  (after the refactor commit; 495.40 before it). Rises: `run/evidence.py` 3.0 -> 4.0 (`run_evidence` gains the
+  `notices` parameter Am. 9's interface delta names; params 7 -> 8), `v2_compiled_run.py` 222.7 -> 222.9 (`_topology`,
+  `run_v2_compiled` one line each), `revision_run.py` 43.3 -> 43.4 (one argument line). `v2_certificate.py` 214.8 and
+  `v2_instances.py` 0.0 unchanged. Paydown: the CH07 items for `v2_compiled_run.py` and `revision_run.py`.
+- **W3-WO2c-8** *Acceptance* (at 8e1d337a, thread pins 1, `run.sh`, logs `~/.cache/line07/w3wo2c-g-*.log`): (1)
+  check (3) at R-100: five values exactly 0.0; at F-100: max |v| 2.842e-14 mol/s (EDC; the rest 0.0); ν ξ dropped:
+  C2H4, Cl2, EDC |v| = 201.59660888888889, VC, HCl 0.0, the three fail; (2) non-reacting: values `fsum(out − in)`
+  bitwise, no check (7) row; surface suites 2555 passed, 28 skipped; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7
+  52/52, M8 105/105, M9 42/42); (3) check (7) 0.0 at R-100; Cl2 at 100.798304444444445: value 100.79830444444444
+  (relative error 0.0), `fail`; (4) six cases exact (`tests/w3/test_w3s1_notice.py`, 14 tests); (5) through
+  `run_v2_compiled_session`: `notices` sorted, unique, the three `reaction_heat_datum` of `R`; none in the certificate;
+  without them `artifact_r0_sha256`, certificate, outcome and status equal. `tests/f6` 661 passed, 2 xfailed;
+  `tests/w3` + `tests/x11` 258 passed, 1 xfailed; f1 identity, perf2, msg, harvest, f8 run evidence, fr1, bundle v2:
+  290 passed, 8 skipped, 3 xfailed; `registry_builtin.py --check` clean; `doc_pages.py --check` up to date; whole-tree
+  `ruff check .`, `ruff format --check .` clean (1658 files).
+- **Not done here:** `docs/interfaces-frozen.md`'s F2 sentence (Am. 9 deltas; not in row 2's files: package close).
