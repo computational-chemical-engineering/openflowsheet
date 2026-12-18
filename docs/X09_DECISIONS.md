@@ -536,3 +536,9 @@ split), 028a2851 (M1, N1), 1ccb0bb0 (S1), 5fd68f99 (Q2, N2, N4, N5), 74ec881e (r
   passed, 8 skipped (the pinned-digest test ran and passed on x86_64/Haswell); F0 PASS (M1 50/50, M2-M5 61/61, M6
   85/85, M7 52/52, M8 105/105, M9 42/42); whole-tree `ruff check .` and `ruff format --check .` clean (1651 files);
   no conflict marker (`git grep -n '^<<<<<<<'` empty).
+- **X09-MM-5** *Code health.* `codehealth diff --base main --head HEAD` at ca196c2e: `DIFF FAIL ... 4 touched files,
+  debt 711.50 -> 737.60, 1 failure(s)`, the same line and the same files as wp/X09 before the merge (`--base df7879d6
+  --head 8f0f01e6`: 711.50 -> 737.60; `multiphase.py` 517.8 -> 542.8, `v2_compiled_run.py` 191.9 -> 192.0,
+  `child_cont.py` 0.0 -> 1.0). The merge adds no debt over main; the rise is X09's own, logged as X09-FIX-4 (rule
+  LINE07-CH-1). Seen from wp/X09 (`--base 8f0f01e6`), main brings 52.00 -> 58.00 over 12 files (X11's
+  `contract.py`, `local.py`, `records_service.py` +2.0 each), which is main's, not this merge's.
