@@ -1392,3 +1392,67 @@ Commits e646a5a0 (9-5), cf3b2d45 (9-6), 8e1d337a (code health, no behaviour chan
   290 passed, 8 skipped, 3 xfailed; `registry_builtin.py --check` clean; `doc_pages.py --check` up to date; whole-tree
   `ruff check .`, `ruff format --check .` clean (1658 files).
 - **Not done here:** `docs/interfaces-frozen.md`'s F2 sentence (Am. 9 deltas; not in row 2's files: package close).
+
+## W3-WO2b (`std.conversion_reactor`, ADR 0065 Amendment 9-7, 9-8, row 4; Opus; brief `docs/briefs/LINE07-W3-WO2b.md`), 2026-12-18
+
+Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77ec5 (tests), 2e6c9234
+(repo-layers fix), 59e297d0 (re-pins) and this log.
+
+- **DECISION W3-WO2b-1** *ν reaches `contribute`.* `contribute` reads the declaration only and the declaration carries no
+  coefficient: `declare` keeps ν (the binding's one reaction, p / q) on the unit instance, which the route builds per
+  instance (as the test probe `probe_reactor.py`); `contribute` refuses a call before `declare`. Alternative: ν in the
+  declaration document (a D3 interface change). Reversible in one module.
+- **DECISION W3-WO2b-2** *Silent points, no-byte readings.* Row `rx_extent` carries no index (multiplicity 1; the
+  registration and `zero_flow_forms.json` name it so; the extent variable carries `index: reaction`). `key` is a
+  structural parameter in `structural_parameters` (as `std.pump`'s `work_model`), never a parameter id; parameter ids
+  `p[conversion]`, `p[p_spec]`; none manipulable; `p_spec` domain min 0. Q only with the `duty` port unconnected (as
+  `std.heater`). Inlet sums from +0.0 over the connections carrying c. Coverage block per X10G §5.1 (`min_components`
+  2) and the brief (X = 0.05, duty 0 W, p ratio 1 of `feed.P`, `key {from: bases}`).
+- **DECISION W3-WO2b-3** *Seeds.* `reseed` is (ṁ_I ĥ_I + Q)/ṁ_O in every mode, the label ĥ_1 at a dormant outlet; the
+  X-form seed Ḣ^TP(n_O, T_spec, P_O)/ṁ_O is not built (as DECISION F6-W5b2b-5). §2.1's start seeds (ξ from
+  `rx_extent`, n_O from the mole rows) need a route edit (`_unit_code_start` seeds n_O = Σ inlets, ξ from its
+  specification or 0): not made (no existing byte moves); measured R-100 and F-100 converge in one attempt, cells exact.
+- **DECISION W3-WO2b-4** *E-F6-9 [gen].* `zero_flow_coverage --check` generates no case for a unit whose
+  `coverage.min_components` exceeds the probe material's components (`NOT_GENERATED`, named in the summary line); the
+  reactor's registration row joins `REGISTRATION_ROWS`. Its E-F6-9 case is hand-built on R-100
+  (`tests/w3/test_conversion_reactor.py`, columns with `S~x[T]` so `S#spec` enters the block as the benchmark counts
+  it). Alternative: a multi-component probe material in the generator. Reversible in the script.
+- **DECISION W3-WO2b-5** *Bases.* Sub-entries `units.std.conversion_reactor`: pr-c1 N2 + 3 H2 -> 2 NH3 (key N2),
+  wilson-ig-v2 2 CH3OH -> C2H5OH + H2O (key CH3OH), cubic.pr-v1 on the five W3 records (no parameter set), vapour
+  500 K, 1e5 Pa, z 0.2 each (measured [FLUID]), C2H4 + Cl2 -> EDC (key C2H4). The generated case writes set
+  `coverage`, reaction `r`, scope `mixed`, `references: [coverage]`. C11: imbalances 6.37e-18 (pr-c1; X10G table 0.0 is
+  the binary64 sum), 2.71e-17, 3.84e-6.
+- **W3-WO2b-6** *Moved digests and pins, each with cause.* `registry_sha256` 5b1ccebb -> 9794b64b (std table d059678d
+  -> 733e6be5, the new descriptor) -> **141ebd58** (the module's self_sha256 after the repo-layers fix); re-pinned in
+  `tests/fixtures/registry/builtin-sha256.txt`; `without_PERF2` leaves the unit out (`W3_REACTOR`, as STAB1's set).
+  Coverage matrix 132 -> 144 rows, 53 admitted, 53 VERIFIED, classes 53/5/14/48/24 (base + reactor 3/2/1/4/2 by X10G
+  §6's closed forms; pins in `test_coverage_ci`), zero-flow line (12 of 12 units, registration rows 2 of 2), unit-set
+  and count pins in `test_admission_sides`, `test_binding`, `test_coverage_cases`, `test_vr2`, `test_vr3`,
+  `test_w3s1_grammar`, M3's misses 3 -> 5 (the reactor's two single-component rows). `compiler_sha256` unmoved (no
+  `COMPILER_MODULES` file); served digests unmoved (surface suites unchanged); message catalogue unmoved.
+- **W3-WO2b-7** *Code health.* `codehealth diff --base cf3cbd49 --head 59e297d0`: `DIFF PASS ... 1 touched files, debt
+  0.00 -> 0.00`. The first head failed on a new repo-layers edge `std.conversion_reactor -> material.layout`, removed.
+  Against main: 1662.30 -> 1731.40 over 24 files, all wp/W3's earlier rises (WO2a, WO2c, W3-MM3); none from this WO.
+- **W3-WO2b-8** *Acceptance* (thread pins 1, `run.sh`, logs `~/.cache/line07/w3wo2b-*.log`): (1) R-100 every
+  `rx_extent`, `mole[c]`, `rx_p` 0.0; F-100 0.0 except `mole[EDC]` -2.842e-14 against 335.99 (8.5e-17 relative);
+  (2) both CONVERGED VERIFIED in one attempt: stream 3 deviations all 0.0, stream 7 EDC +2.842e-14 mol/s, rest 0.0;
+  zero cells bitwise +0.0 (R-100: C2H4, Cl2, VC, HCl; F-100: C2H4, Cl2); T3 363.15000000000043 K (rel 1.19e-15), T7
+  773.15 K (rel 2.9e-17); (3) notices exactly VCM.A14's three each; (4) dormant T mode: form present, `S#xform`
+  `not_applicable(zero_flow)`, ĥ_O = ĥ_1 = +0.0 bitwise, Q 0.0 (τ_E 1e-5), VERIFIED; duty 0 W: `rx_energy` swapped
+  VERIFIED; 1000 W: SPECIFICATION_CONFLICT `zero_flow_conflict(R-100.rx_energy)`; (5) E-F6-9 judged 16 (12 with failing
+  mole rows), 0 failures; blocks 10x10 (T), 9x9 (duty) at both outlet patterns, rows equal to the benchmark's adopted
+  configurations; (6) reactor rows built VERIFIED on pr-c1, wilson-ig-v2, cubic.pr-v1, not_meaningful on iapws95 and
+  coolprop; both mutation controls `missing`. F0 PASS (M1 50/50 ... M9 42/42); surface 2555 passed, 28 skipped (both
+  at f7f77ec5); `tests/f6` at f7f77ec5 651 passed, 2 xfailed, 10 failed, all count or unit-set pins re-taken in
+  59e297d0 and the next commit; at the head the seven affected f6 files, `tests/w3`, f1 identity, perf2, msg, harvest:
+  501 passed, 8 skipped, 4 xfailed; `registry_builtin.py --check` clean; `doc_pages.py --check` up to date;
+  `zero_flow_coverage --check` PASS; mypy on the module clean; whole-tree `ruff check .`, `ruff format --check .`
+  clean (1660 files).
+- **Not done here:** §2.1's start seeds (W3-WO2b-3, a route edit); the separator (W3-WO3b) and the 0.7.0 counts.
+- **Findings (A9-Q2, A9-Q5; no DECISION needed).** A9-Q2: at ν_key = -3 the dormant solve's start is already the
+  root (0 iterations), ξ and n_O +0.0 bitwise: the route's start never exercises the scaled linear solve the question
+  asks about. A9-Q5: every generated stream inside the domain; outlet - feed T: pr-c1 +30.53 K (formation data on the
+  m01 records: the ADR's "datum-0 methods none" does not hold for it), wilson-ig-v2 +10.92 K (estimate "below 10 K"
+  slightly exceeded; 370.92 K in [300, 400]), cubic.pr-v1 -0.12 K.
+- **Admission is public (rules):** new admitted triples (std.conversion_reactor, composed.pr-c1-v1 | composed.wilson-ig-v2
+  | cubic.pr-v1, mat-v1); no method's `coverage.feed` changed.
