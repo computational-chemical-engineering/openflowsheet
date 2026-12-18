@@ -160,3 +160,66 @@ F4 cold, F5D cold): `x_sha256`, outcome and `checks_sha256` equal in 4 of 4; F1 
 (F1 `ad0e2180 -> 2fc83c8f`, F5D `5ee0b9cf -> a85d7e16`, via `model_version`; `PRISMA_MOVED` in
 `tests/test_perf2_reconstruct.py`), F4 (legacy_eo) unmoved. Cause of every move: `compiler_sha256` through
 `model_version`. No numeric field, reason or outcome differs.
+
+## PRISMA-WO2 (build lane, opus-engineer, 2026-12-18; base a705632b, registration §2, §3.4, §7, §11, §14)
+
+Part 1 (§11's WO2 row): PH with an active adsorbed slot, assertions A9-A15, A20, on the test face
+`tests/prisma/prisma_face.py` (registration 3.2's ideal gas beside the production `LangmuirIast`).
+
+- **DECISION PRISMA-WO2-1** (a premise of the TP flash the code did not meet; no existing byte moves)
+  `_check_heads` refused every face whose gas holds more than one component beside a sorbent
+  (`confined_support:VAPOR:several`): it counted the fluid family's support against all components,
+  the sorbent included. Q8.R7 puts the sorbent in no fluid model, and registration A23 expects `FLUID`
+  over {CO2, N2} beside the adsorbed model, so the support now counts against the components no
+  adsorbed model confines (`_confinement`, split out of `_adsorbed`, which still refuses a solid
+  solution). Without an adsorbed model the count is `len(components)`, as before; Q8.A7's one-gas face
+  is unchanged. Alternative: a test face that declares the gas over every component (false: the gas
+  would hold the sorbent). Reversible by: `_check_heads`'s count line.
+- **DECISION PRISMA-WO2-2** PH joins TP in `_ADSORBED_FORMS` (the admitted specs) at both refusal sites,
+  `flash_face` and `implicit_rows` (A14 needs the rows); PS, TV, PBETA, TBETA keep their bytes (A15,
+  `tests/f5/test_adsorbed.py`'s refusal test without PH). `_newton`'s PH row multiplies a NaN partial
+  of a component outside a slot's support by its zero amount and then drops it by `carry` before the
+  sum, so WO1-5's caution holds without a change.
+- **DECISION PRISMA-WO2-3** (QUESTION for the design lane) When the sorbent takes the whole gas (TP of
+  the registered feed at 150 K: Newton drives the gas to amount fraction 1.05e-13 and removes it), no
+  fluid slot is left to reference the stability test, which raised `IndexError`. Now
+  `construct_unavailable(flash_face:adsorbed_alone, design-lane)` in `tested`. PH's bracket evaluates
+  TP at the box ends, so at the default box (150, 1500) K F4 is refused; the tests take
+  `BOX = (200, 1500)` K (production passes the method's `domain["T"]`, the fluid records' `ideal_gas_cp`
+  box). Question: is an adsorbed-only state a TP outcome (gas absent, its formation tested against the
+  slot's fugacities, for an ideal gas Σ_i f_i < P) and should the PH bracket accept it? Default: the
+  typed refusal (no number for an unruled state). Reversible by: the `tested` guard.
+- **DECISION PRISMA-WO2-4** A13 runs as two TP flashes (`std.heater` on this face needs the compiled
+  route, which needs part 2's wiring). Reversible by: re-running A13 through `std.heater` after part 2.
+- **DECISION PRISMA-WO2-5** Re-pin per part: part 1 moves `compiler_sha256` (multiphase.py is a
+  `COMPILER_MODULES` file) and its commit carries the pin so the commit's own tests pass; part 2 moves
+  it again with its own proof. Alternative: one re-pin at the end (a part-1 commit with a red pin).
+- **FINDING PRISMA-WO2-F1** (for part 2) `IsothermParameters.sorbent_cp` is documented "J/(mol K) per
+  formula unit" (`isotherm.py:116`) but `_fields` multiplies it by M_s (`isotherm.py:295`), so it acts as
+  J/(kg K); the tests pass `cp_mass` 900 J/(kg K). WO3-1 maps `solid_cp` (per formula unit) onto it:
+  wired as is, the sorbent heat capacity would be M_s times too large. Part 2 must make the field and
+  the arithmetic agree (reading that moves no reference value: per formula unit, `cp_s = sorbent_cp`,
+  tests pass M_s · cp_mass, exact for 0.125 · 900 and 1.25 · 900).
+
+### PRISMA-WO2 part 1 measured (tests/prisma/test_prisma_flash.py; tolerance in brackets)
+
+A9 amounts 5.78e-16, A10 1.50e-15 [1e-9]; A11 amounts 8.23e-16 (against F2's references), 8.78e-16 (own
+F2), H 2.09e-15 [1e-9]; A12 T 5.68e-14 K [1e-6 K], amounts 9.56e-16 [1e-9], H 1.30e-15 (the spec met);
+A13 duty 2.81e-16 [1e-9], outlet amounts 3.75e-15 [1e-9]; A14 rows against Richardson differences in z,
+H, P 2.52e-08 [`DERIVATIVE_TOL` 1e-6], 0 vanishing; A15 four specs refused with unchanged bytes; A20 at
+TP (gas holds the feed bitwise) and PH (2.21e-16), no SOLID record. F1, F2's H (not gated) 4.68e-15,
+1.97e-15. Wall time (best of five after a warm-up, one core, no gate): PH F4 32.3 ms, TP F2 10.3 ms,
+ratio 3.15 (the bracket's two box-end TP flashes and one fixed-set PH solve, "bracket [200.0, 1500.0] K,
+one set").
+
+### PRISMA-WO2 identity (part 1)
+
+`compiler_sha256` 5bff6cc6 -> **5c333187** (`tests/f6/test_structure_v2.py`). PERF count pilot
+(`benchmarks.perf.run --mode count --pilot`, thread pins 1) at a705632b (detached worktree) and at the
+part-1 tree: F1 cold and replay, F4 cold, F5 cold, F5D cold: `x_sha256`, `checks_sha256` (values and
+reasons), outcome, verification status, Newton counters, boundary calls and every flash count equal
+(112 equal fields, wall times aside); differing only `structural_sha256` and the certificate digests
+that carry `model_version`: F1 `certificate_sha256` 2fc83c8f -> a6608b8d, F5D a85d7e16 -> 9b971b01
+(`PRISMA_MOVED` in `tests/test_perf2_reconstruct.py`), F5 cold 7a07dc72 -> 7d0777f4 (not pinned), F4
+(legacy_eo) unmoved. The count runner emits F5 cold only (no c1, c2 in count mode); FB-04 was not
+re-run. Cause of every move: `compiler_sha256` through `model_version`.

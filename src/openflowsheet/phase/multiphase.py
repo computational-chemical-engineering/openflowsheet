@@ -26,9 +26,10 @@ the fluid models on the feed without the sorbent, and an active adsorbed slot is
 with the whole sorbent and a small share of each adsorbate (`_adsorbed_start`); the sorbent has
 no equality row (one slot holds it) and the adsorbates' equal-fugacity rows close the isotherm.
 The stability test sees the other slots and models only, and the set takes no successive
-substitution. A dormant sorbent (feed amount 0.0) leaves the model out of the attempt. The other
-specs with an active adsorbed slot are refused (no adsorbed-phase enthalpy is ruled), owner the
-design lane.
+substitution. A dormant sorbent (feed amount 0.0) leaves the model out of the attempt. PH takes
+D1's bisection on T over that TP flash and the slot's enthalpy (PrISMa registration 1.3); PS, TV,
+PBETA and TBETA with an active adsorbed slot are refused (no flash-level entropy or volume case is
+registered), owner the design lane.
 
 **Equilibrium at a fixed set** (`solve_set`). Unknowns u = ln n_{p,i} for every slot p and every
 component i of the support, plus T for PH and PS. Rows: ln f_{p,i} − ln f_{1,i} (p ≥ 2), the
@@ -166,6 +167,9 @@ _LN_F_TARGET: Final = 1e-10  # D1's ln-fugacity residual target (O-2)
 #: The specs whose free variable is T, and those whose free variable is P (ADR 0064 D1).
 _FREE_T: Final = ("PH", "PS", "PBETA")
 _FREE_P: Final = ("TV", "TBETA")
+#: The specs admitted with an active adsorbed slot (PrISMa registration 1.3: h is ruled, so PH
+#: joins TP; PS, TV, PBETA, TBETA stay refused, A15).
+_ADSORBED_FORMS: Final = ("TP", "PH")
 #: ADR 0064 Amendment 4 (64-i): PH and PS attempt the early union; False restores today's
 #: `_bracketed` bit for bit (E-F5-11's EU switch).
 _EARLY_UNION = True
@@ -297,16 +301,19 @@ def _check_heads(face: PhaseModelEvaluator) -> None:
     family's first model whose declared support is proper takes the scalar test
     (`stability.scalar_component`) and must hold one component: with several it is refused
     `construct_unavailable(confined_support:<family>:several)`, `chain_head`'s code (F5-WO2b
-    design note 5.3)."""
+    design note 5.3). A sorbent an adsorbed model confines (Q8.R7) is outside every fluid
+    model, so the support counts against the components no adsorbed model confines."""
     unconfined: dict[str, tuple[str, ...]] = {}
     heads: set[PhaseId] = set()
+    sorbents, no = _confinement(face).values(), np.zeros(len(face.components), dtype=bool)
+    fluid = len(face.components) - int(np.logical_or.reduce([*sorbents, no]).sum())
     for model in face.phase_models:
         family = model.partition("(")[0]
         if family not in FLUID_FAMILIES:
             continue
         mask = _carries(face, model)
         support = tuple(c for c, held in zip(face.components, mask, strict=True) if held)
-        if family not in unconfined and 1 < len(support) < len(face.components):
+        if family not in unconfined and 1 < len(support) < fluid:
             raise FlashRefusedError(
                 Coded(
                     "construct_unavailable",
@@ -329,6 +336,21 @@ def _adsorbed(face: PhaseModelEvaluator) -> dict[str, NDArray[np.bool_]]:
     """The adsorbed models `SOLID(model=<id>)` (Q8.R7), each with its confined components (C,):
     those it holds and no other model holds. One without a confined component is a solid
     solution, refused (owner the design lane)."""
+    out = _confinement(face)
+    for model, confined in out.items():
+        if not confined.any():
+            raise FlashRefusedError(
+                Coded(
+                    "construct_unavailable",
+                    {"construct": f"phase_model:{model}", "foundation": "design-lane"},
+                )
+            )
+    return out
+
+
+def _confinement(face: PhaseModelEvaluator) -> dict[str, NDArray[np.bool_]]:
+    """Each adsorbed model with the components it holds and no other model holds (C,), empty
+    for a solid solution (`_adsorbed` refuses that)."""
     out: dict[str, NDArray[np.bool_]] = {}
     for model in face.phase_models:
         if adsorbed(model) is None:
@@ -337,15 +359,7 @@ def _adsorbed(face: PhaseModelEvaluator) -> dict[str, NDArray[np.bool_]]:
         for other in face.phase_models:
             if other != model:
                 others |= _carries(face, other)
-        confined = _carries(face, model) & ~others
-        if not confined.any():
-            raise FlashRefusedError(
-                Coded(
-                    "construct_unavailable",
-                    {"construct": f"phase_model:{model}", "foundation": "design-lane"},
-                )
-            )
-        out[model] = confined
+        out[model] = _carries(face, model) & ~others
     return out
 
 
@@ -954,7 +968,7 @@ def implicit_rows(
     supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for the components it holds and each
     equality row pairs (p, i) with the first slot holding i (`_newton`'s layout, F5-W2a5-2);
     with every support full this is the old arithmetic operation for operation."""
-    if form != "TP" and any(adsorbed(s.model) is not None for s in slots):
+    if form not in _ADSORBED_FORMS and any(adsorbed(s.model) is not None for s in slots):
         raise FlashRefusedError(
             Coded(
                 "construct_unavailable",
@@ -1179,6 +1193,13 @@ def tested(
     # take no part (Q8.R7: its activity is no stability decision)
     held = _adsorbed(face)
     kept = [s for s in slots if s.model not in held]
+    if not kept:  # the adsorbed slots hold the whole feed: no reference (DECISION PRISMA-WO2-3)
+        raise FlashRefusedError(
+            Coded(
+                "construct_unavailable",
+                {"construct": "flash_face:adsorbed_alone", "foundation": "design-lane"},
+            )
+        )
     ordered = sorted(kept, key=lambda s: not bool(_carries(face, s.model).all()))
     active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in ordered]
     models = tuple(m for m in face.phase_models if m not in held)
@@ -1421,7 +1442,7 @@ def flash_face(
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
     _check_heads(face)
-    if form != "TP" and _active_adsorbed(face, feed):
+    if form not in _ADSORBED_FORMS and _active_adsorbed(face, feed):
         raise FlashRefusedError(
             Coded(
                 "construct_unavailable",

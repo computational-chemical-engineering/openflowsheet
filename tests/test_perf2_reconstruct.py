@@ -396,11 +396,13 @@ STAB1F_MOVED: Final = {
 #: three isotherm quantity kinds): `model_version` follows `compiler_sha256` (b85bace6 -> 5bff6cc6),
 #: nothing else; x, (id, result), `checks_sha256` (values and reasons) and outcomes equal to
 #: b2467c1e's in 4 of 4 samples (`docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity"). F4 (legacy_eo)
-#: is unmoved.
+#: is unmoved. Re-taken again by PRISMA-WO2 part 1 (`phase/multiphase.py` admits PH with an
+#: adsorbed slot; 5bff6cc6 -> 5c333187): F1 2fc83c8f -> a6608b8d, F5D a85d7e16 -> 9b971b01, the same
+#: cause and the same equalities against a705632b ("PRISMA-WO2 identity").
 PRISMA_MOVED: Final = {
-    "F1-cold-1": "2fc83c8f5a5409c2e5eeb60a00e02b25cf610ddf01ebbbece7ec2a9ca8b66c5f",
-    "F1-replay-1": "2fc83c8f5a5409c2e5eeb60a00e02b25cf610ddf01ebbbece7ec2a9ca8b66c5f",
-    "F5D-cold-1": "a85d7e162c961ad92af70aa756bac5bc4d02d74bab58274cd699b8477581177c",
+    "F1-cold-1": "a6608b8daeee4ab41264b999604492202bc76bad3323f8984b3e3cecccff9ee2",
+    "F1-replay-1": "a6608b8daeee4ab41264b999604492202bc76bad3323f8984b3e3cecccff9ee2",
+    "F5D-cold-1": "9b971b0101adb126eaf98903272f145344e55eba2591a848dcbde9fba64f806c",
 }
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
