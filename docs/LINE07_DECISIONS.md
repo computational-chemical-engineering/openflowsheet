@@ -4703,3 +4703,6 @@ it. P1 code complete; next PERF-6.
   on the card's own A action text. Launched X17-FIX part 2 (opus-engineer, fresh; `docs/briefs/LINE07-X17-FIX2.md`) on
   wp/X17 dc6b5284, beside X09-FIX: both on the merge path to 0.7 (two agents, budget rule). `executed` is written when
   FIX2 is judged. ofs-line07-prisma-r1 still open.
+- 2026-12-18 01:02Z: card `ofs-line07-prisma-r1` signed A 01:00:37Z; orchestrator VERIFIED on A's action text; both
+  sentences appended verbatim (ADR 0062 PRISMA-A2, ADR 0061 Am. 2) on wp/PRISMA a705632b; `executed` written (card v5).
+  PrISMa next: WO2 (opus), after a slot frees (X09-FIX and X17-FIX2 running).
