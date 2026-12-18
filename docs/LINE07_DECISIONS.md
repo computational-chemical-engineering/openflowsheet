@@ -5003,3 +5003,10 @@ Card batch adds: Am. 6 new item (C = 1 witness rule and flag), Am. 6 decision 1 
 (faceless solver rule to −τ_tm; default no), Q-F1-3 (F1-b flag at C > 1; default no).
 W3-WO3b (opus-engineer, brief docs/briefs/LINE07-W3-WO3b.md, wp/W3 6c910e65) launched: step 0 R5-WO, step 0b F1-WO,
 then ADR 0065 Am. 9 row 5; measures Q-R5-2 (STOP on miss) and Q-S1-2.
+
+## PRISMA-CI-2 follow-up (2026-12-18 ~16:00Z)
+
+Old run 50283279375 finished `failure` on all four check legs and `identity`. Every check leg failed on the same mypy
+line only (model.py:1164, fixed in 35c5a203); pytest passed on each (windows 21189/3600s, macos 21396/3393s, arm
+24653/136s, ubuntu 24683/138s, 17 xfailed each). `identity` failed with "G05 needs two platforms; found 0": no leg
+uploaded its artifacts after the failed check, so a consequence, not a finding. New run 50299518602 judges the fix.
