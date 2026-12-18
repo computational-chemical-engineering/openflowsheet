@@ -5048,3 +5048,12 @@ Finding W3-WO3b-F1: `test_perf2_reconstruct` certificate pin stale on wp/W3 sinc
 0e746e9f); re-take at W3's merge of main (the PERF chain, as PRISMA-CI-3). Next: ruling W3-S2 (specifier, brief
 `docs/briefs/LINE07-W3-S2.md`), then W3-WO3b-2 (Opus) for the ruling's WO and items (1), (5), (6), the coverage
 step, the 10 pins, a Q-R5-2 assertion, the battery and F0.
+
+- 2026-12-18 ~17:00Z **W3-S2 judged PASS** (specifier, wp/W3 10ffca69; W3 rulings §20; DECISION W3-S2-1..-4). Ruling:
+  option (b) narrowed: at a PBETA edge on a `single` face the claimed opening completes the incipient slot W from the
+  claim (closed form at C_active 1, TPD stationary point at the claim's (T, P) at C_active > 1); typed refusals
+  `claimed_incipient(unsolved|trivial)`, `claimed_rows(singular)`. (c) rejected (specification and regularity checks
+  read the rows); (a) rejected (D1, D2.3). Brief deliverables all present: T-100, T-101, stream 12 duty case VERIFIED
+  (prototype), perturbed claims fail (W3S2.A5), F0 unchanged (A7). Spot-check: §20.7 table and A1..A7 at
+  W3-round1-rulings.md:1922-1948, commit 10ffca69, tree clean. Identity: only `COMPILER_SHA256_PIN`. Card batch adds
+  Q-S2-1..3 and §20.6 texts (default U-2 (a)). Next: W3-WO3b-2 (Opus), brief `docs/briefs/LINE07-W3-WO3b-2.md`.
