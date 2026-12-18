@@ -28,7 +28,7 @@ from compose_support import (  # type: ignore[import-not-found]  # noqa: E402
     method,
     stack,
 )
-from test_isotherm_model import REFERENCE  # noqa: E402
+from test_isotherm_model import COMPONENTS, REFERENCE, STATES, TOL, _d_ln_f  # noqa: E402
 from test_isotherm_records import PROVENANCE, _entry, _sorbent  # noqa: E402
 
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
@@ -36,8 +36,9 @@ from openflowsheet.material.point_eval import evaluate_state, extensive  # noqa:
 from openflowsheet.methods.compose import CompositionRefusedError  # noqa: E402
 from openflowsheet.methods.convention import ELEMENTAL, AnchorValue  # noqa: E402
 from openflowsheet.methods.description import PhaseModel  # noqa: E402
-from openflowsheet.methods.isotherm import AdsorbedMethod  # noqa: E402
+from openflowsheet.methods.isotherm import AdsorbedMethod, R  # noqa: E402
 from openflowsheet.methods.native import PR_KIJ, NativeProvider, compose_method  # noqa: E402
+from openflowsheet.methods.phase_model import ln_fugacity  # noqa: E402
 from openflowsheet.phase.labels import confined_components  # noqa: E402
 from openflowsheet.records import identify  # noqa: E402
 from openflowsheet.records.stack import StoreStack  # noqa: E402
@@ -153,6 +154,11 @@ def _kij_entry(pair: tuple[str, str], value: float) -> dict[str, Any]:
 @pytest.fixture
 def project() -> Project:
     return Project()
+
+
+def _record(name: str, error: float) -> float:
+    WORST[name] = max(WORST.get(name, 0.0), error)
+    return error
 
 
 def _refusal(call: Any) -> Coded:
@@ -291,3 +297,69 @@ def test_s1_a_mixed_isotherm_set_is_refused_where_it_does_not_bind(project: Proj
     assert _refusal(lambda: project.compose(s1, [mixed])) == refused
     # control: the set without the k_ij entry is passed over there (DECISION PRISMA-WO2-6)
     assert isinstance(gas_only([project.register(isotherm_set(project, "NE", s1))]), NativeProvider)
+
+
+# -- S2: the composed route's values ---------------------------------------------------------
+
+
+def _composed_slot(project: Project, state: str) -> tuple[Any, Any, Any, Any]:
+    """The slot of the set state `state` names, through `project.compose` (registration 3.3)."""
+    case = STATES[state]
+    s1 = project.register(sorbent())
+    provider = project.compose(s1, [project.register(isotherm_set(project, case["set"], s1))])
+    n = np.array([[float(case["n"].get(c, 0.0)) for c in COMPONENTS]])
+    p = np.array([float(case["P"])])
+    phase = f"SOLID(model={case['set']})"
+    return provider, provider.face.evaluate(phase, np.array([float(case["T"])]), p, n), n, p
+
+
+@pytest.mark.parametrize("state", [f"M{i}" for i in range(4, 9)])
+def test_s2_a1_a2_through_the_composition(project: Project, state: str) -> None:
+    """Review S2: A1 and A2 at M4-M8 through `project.compose` (the records, `isotherm_parameters`
+    and `_IsothermSet`; ln f and its derivatives do not depend on h_ig, so l01's gas changes
+    nothing): ln f within 1e-11, ∂ln f within 1e-9 of the generator's values. A permutation
+    of q_sat, b_ref or Q between the adsorbates fails it."""
+    case = STATES[state]
+    _, values, n, p = _composed_slot(project, state)
+    ln_f = ln_fugacity(values, p, n)[0, 0]
+    d_n, d_t, d_p = _d_ln_f(values, n, p)
+    t = float(case["T"])
+    for k, c in enumerate(COMPONENTS):
+        error = abs(ln_f[k] - case["ln_f"][c])
+        assert _record("S2 A1 ln f abs", error) <= TOL["ln_f_abs"], (state, c, ln_f[k])
+        assert (
+            _record("S2 A2 T abs", abs(d_t[k] - case["d_ln_f_d_T"][c]) * t) <= TOL["deriv_row_rel"]
+        )
+        assert (
+            _record("S2 A2 P abs", abs(d_p[k] - case["d_ln_f_d_P"][c]) * p[0])
+            <= TOL["deriv_row_rel"]
+        )
+    for j, cj in enumerate(COMPONENTS):
+        ref = case["d_ln_f_d_n"][cj]
+        scale = max(abs(ref[c]) for c in COMPONENTS)
+        error = max(abs(d_n[k, j] - ref[c]) for k, c in enumerate(COMPONENTS)) / scale
+        assert _record("S2 A2 d/dn row-rel", error) <= TOL["deriv_row_rel"], (state, cj)
+
+
+def test_s2_heat_capacity_and_density_through_the_composition(project: Project) -> None:
+    """Review S2 (claim C11's form, A6's ρ): at M6 through `project.compose`, n_tot ∂h/∂T of the
+    slot within 1e-9 relative of n_S·`solid_cp` (S1's record, 112.5 J/(mol K) per formula unit)
+    plus Σ n_i c_p,i of l01's `ideal_gas_cp` polynomial (c_p/R = Σ b_k (T/1000 K)^k), and ρ
+    within 1e-14 relative of (n_S M_S + Σ n_i M_i)/V with l01's M_i. `solid_cp` taken per kg
+    (times M_s) fails the first, adsorbate masses out of line with the adsorbates the second."""
+    case = STATES["M6"]
+    _, values, n, _ = _composed_slot(project, "M6")
+    t = float(case["T"])
+    (solid_cp,) = [e["value"] for e in sorbent()["entries"] if e["property"] == "solid_cp"]
+    assert solid_cp == 112.5
+    heat, mass = n[0, 2] * solid_cp, n[0, 2] * float(sorbent()["molar_mass"]["value"])
+    for k, g in enumerate(GASES):
+        record = project.store.record(project.gas[g])
+        (b,) = [e["coefficients"] for e in record["entries"] if e["property"] == "ideal_gas_cp"]
+        heat += n[0, k] * R * sum(b[f"b{i}"] * (t / 1000.0) ** i for i in range(5))
+        mass += n[0, k] * float(record["molar_mass"]["value"])
+    got = n[0].sum() * float(values.h.d_t[0, 0])
+    assert _record("S2 Cp rel", abs(got - heat) / heat) <= TOL["deriv_row_rel"], (got, heat)
+    rho = mass / (n[0].sum() * float(values.v.value[0, 0]))
+    error = abs(float(values.rho.value[0, 0]) - rho) / rho
+    assert _record("S2 rho rel", error) <= 1e-14, (values.rho.value, rho)
