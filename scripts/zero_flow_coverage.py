@@ -126,7 +126,9 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
 }
 #: Rows E-F6-9 adds beside §4.10's, which stays byte-unchanged: X08 registration §4's decanter
 #: row (`docs/derivations/X08-decanter-registration.md` §4, `DEC-*` with the routed ports {vapor,
-#: light, heavy}; one inlet connection, as the flash's, DECISION F6-W5b4a-1), in the same words.
+#: light, heavy}; one inlet connection, as the flash's, DECISION F6-W5b4a-1), and W3
+#: registration §2.1's reactor row (`docs/derivations/W3-seider-vcm-registration.md`, as amended
+#: by W3-S1), in the same words.
 REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] = {
     "std.decanter": (
         (
@@ -136,6 +138,11 @@ REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], 
             "heavy -> dec_h_heavy (label first_inlet)",
         ),
         {"vapor": "phase_outlet", "light": "phase_outlet", "heavy": "phase_outlet"},
+        "T_spec",
+    ),
+    "std.conversion_reactor": (
+        ("outlet -> rx_energy (label first_inlet)",),
+        {"outlet": "unit_code"},
         "T_spec",
     ),
 }
@@ -450,6 +457,11 @@ METHOD: Final = "composed.iapws95-v1"
 INSTANCE: Final = "unit"
 #: Sheet §4.10 rows with no registered unit here.
 OUT_OF_SCOPE: Final = {"pid": "std.pid is F6-WO7's: not registered, no row generated"}
+#: Units whose `coverage.min_components` exceeds the components of `METHOD`'s bases entry are not
+#: meaningful on the probe material (ADR 0065 Amendment 8, MP-2): no case is generated for them
+#: here; their E-F6-9 case is hand-built on their own registration's components (DECISION
+#: W3-WO2b-4: `std.conversion_reactor` on W3.1a's R-100, `tests/w3/test_conversion_reactor.py`).
+NOT_GENERATED: Final = "min_components above the probe material's components"
 
 
 def _probe() -> tuple[Any, Any]:
@@ -640,6 +652,24 @@ def _generated(
     return Case(name, tuple(n for _, n in (*inlets, *outlets)), ("coverage",), build)
 
 
+def _too_few(coverage: Mapping[str, Any], entry: Mapping[str, Any]) -> bool:
+    """`NOT_GENERATED`: the unit needs more components than the probe material's entry has."""
+    return int(coverage.get("min_components", 1)) > len(entry["components"])
+
+
+def not_generated(registry: Any, bases: Mapping[str, Any]) -> list[str]:
+    """The registered v2 `std.*` units `generated_cases` leaves out (`NOT_GENERATED`)."""
+    entry = bases.get(METHOD)
+    return sorted(
+        unit.id
+        for unit in registry.descriptors(("unit_model",))
+        if unit.id.startswith("std.")
+        and entry is not None
+        and unit.payload.get("coverage") is not None
+        and _too_few(unit.payload["coverage"], entry)
+    )
+
+
 def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case], list[str]]:
     """Every registered v2 `std.*` unit's generated cases, and the problems found building them
     (no `coverage`, no `METHOD` bases entry or no such state: failures, never skips)."""
@@ -657,6 +687,8 @@ def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case]
             problems.append(f"{unit.id}: no bases entry {METHOD}")
         elif coverage["feed"] not in entry["states"]:
             problems.append(f"{unit.id}: bases entry {METHOD} lacks state {coverage['feed']}")
+        elif _too_few(coverage, entry):
+            continue  # NOT_GENERATED: not meaningful on the probe material
         else:
             state = entry["states"][coverage["feed"]]
             cases.extend(
@@ -672,7 +704,9 @@ def check(log: Path) -> int:
     import coverage_matrix
 
     registry = coverage_matrix._builtin_registry()
-    cases, problems = generated_cases(registry, coverage_matrix.load_bases(BASES))
+    bases = coverage_matrix.load_bases(BASES)
+    cases, problems = generated_cases(registry, bases)
+    skipped = not_generated(registry, bases)
     lines, judged, unbalanced, infeasible, failed = [], 0, 0, 0, 0
     for case in cases:
         report = run([case])
@@ -704,6 +738,8 @@ def check(log: Path) -> int:
     log.write_text("\n".join([*lines, *problems]) + "\n", encoding="utf-8")
     verdict = "FAIL" if problems else "PASS"
     scope = "; ".join(f"§4.10 {row} out of scope: {why}" for row, why in OUT_OF_SCOPE.items())
+    if skipped:
+        scope += f"; not generated ({NOT_GENERATED}): {', '.join(skipped)}"
     detail = f"; {len(problems)} problems: {' | '.join(problems)}" if problems else ""
     print(
         f"zero_flow_coverage --check: {verdict}, {len(cases)} cases of {len(manifests)} std units, "

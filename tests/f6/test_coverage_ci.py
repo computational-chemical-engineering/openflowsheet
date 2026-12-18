@@ -116,13 +116,18 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     print(f"\n{line}")
     assert code == 0, line
     # X08-WO2: `std.decanter`'s case (16 patterns, 14 with failing mole rows) and its
-    # registration row (X08 registration §4) joined.
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 11 std units, ")
+    # registration row (X08 registration §4) joined. W3-WO2b: `std.conversion_reactor`'s
+    # registration row (W3 registration §2.1) joined; its case is not generated on the
+    # one-component probe material (`min_components` 2, DECISION W3-WO2b-4) but hand-built on
+    # R-100 (`tests/w3/test_conversion_reactor.py`).
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 12 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 10 of 10 rows matched; registration rows 1 of 1 matched; "
+        "sheet §4.10 10 of 10 rows matched; registration rows 2 of 2 matched; "
     ) in line
     assert "§4.10 pid out of scope: std.pid is F6-WO7's" in line
+    assert "not generated (min_components above the probe material's components): " in line
+    assert line.split("components): ", 1)[1].startswith("std.conversion_reactor; log ")
 
 
 def test_e_f6_9_gen_names_a_missing_form(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -256,9 +261,22 @@ def _mutated_check(
     return code, summary
 
 
+#: W3-WO2b: the base and `std.conversion_reactor`'s 12 rows by registration section 6's closed
+#: forms (built 3, not_meaningful 2, limitation 1, built_as 4, internal 2); W3-WO3b's separator
+#: brings the 0.7.0 counts.
+REACTOR_COUNTS: Final = {
+    "built": 3,
+    "not_meaningful": 2,
+    "limitation": 1,
+    "built_as": 4,
+    "internal": 2,
+}
+
+
 def test_x10g_c13_class_counts_are_pinned() -> None:
-    assert cm.class_counts(TABLE["rows"]) == BASE_COUNTS
-    assert len(TABLE["rows"]) == sum(BASE_COUNTS.values()) == 132
+    counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] for k in BASE_COUNTS}
+    assert cm.class_counts(TABLE["rows"]) == counts
+    assert len(TABLE["rows"]) == sum(counts.values()) == 144
 
 
 def test_x10g_c14_the_base_built_triples_are_built() -> None:

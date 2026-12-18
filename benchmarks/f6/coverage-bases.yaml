@@ -55,6 +55,11 @@ methods:
         y_NH3 0.0344 (X08-R13); so a unit whose coverage feed is liquid (std.pump, std.flash,
         std.decanter) is refused at admission, liquid_components_excluded (ADR 0065 D5 amendment,
         card ofs-line07-prc1-liquid-2)
+    units:
+      # X10G registration §5.3 (key first); ADR 0065 Amendment 9-8
+      std.conversion_reactor:
+        reaction: {N2: [-1, 1], H2: [-3, 1], NH3: [2, 1]}
+        parameters: {key: N2}
   composed.wilson-ig-v2:
     convention: WILSON-IG-ref-v1
     components:
@@ -71,6 +76,11 @@ methods:
       supercritical: >-
         the method's domain is 300 K to 400 K (its flash: out_of_domain at 600 K and 700 K), below
         every component's critical temperature
+    units:
+      # X10G registration §5.3 (key first); ADR 0065 Amendment 9-8
+      std.conversion_reactor:
+        reaction: {CH3OH: [-2, 1], C2H5OH: [1, 1], H2O: [1, 1]}
+        parameters: {key: CH3OH}
   cubic.pr-v1:
     convention: ELEMENTAL-ref-v1
     components:
@@ -84,3 +94,18 @@ methods:
       vapour: {T: 700.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [FLUID]}
       two_phase: {T: 370.0, P: 100000.0, z: [0.001, 0.5, 0.499], phase_set: [FLUID, FLUID.2]}
       supercritical: {T: 900.0, P: 30000000.0, z: [0.3, 0.3, 0.4], phase_set: [FLUID]}
+    units:
+      # X10G registration §5.3: on W3's records (profile `w3`, no parameter set: k_ij = 0); ADR
+      # 0065 Amendment 9-8
+      std.conversion_reactor:
+        components:
+          - {id: C2H4, record: e0deaeb69b2227639dd4718aaa46f6cd26246323d6310735680386df4c197353, source: benchmarks/w3/components.yaml}
+          - {id: Cl2, record: a1cd2c3ec28e4880e7d056751a99e99f8979fe7bc6cf858b1d785588096e993e, source: benchmarks/w3/components.yaml}
+          - {id: EDC, record: 55dbd8e0343bbc76c255ec0181d3c59fc53e4790ce9055ae51438a0ce0464acc, source: benchmarks/w3/components.yaml}
+          - {id: VC, record: 609b5cfe65f773cb429ee6d81f0ac8df028e3127d1d30a6ec70e0f7b398116b0, source: benchmarks/w3/components.yaml}
+          - {id: HCl, record: fb2c3a0ef7910631371aa531a1ff864fef100ee1cdcb8a0dc38c68ceac97a12a, source: benchmarks/w3/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 500.0, P: 100000.0, z: [0.2, 0.2, 0.2, 0.2, 0.2], phase_set: [FLUID]}
+        reaction: {C2H4: [-1, 1], Cl2: [-1, 1], EDC: [1, 1]}
+        parameters: {key: C2H4}

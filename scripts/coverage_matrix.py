@@ -58,7 +58,9 @@ C12 (each component-indexed bases parameter names exactly its components).
 parameters, Amendment 8 (2); absent, the case is `missing`), optionally its own `components`,
 `parameter_sets`, `total_flow` and `states` (used for that unit's case only; its states are
 re-measured like the entry's) and `reaction` (`{<component>: [p, q]}`, Amendment 9-8: checked by
-C11 and C12 here; the case does not write it yet).
+C11 and C12 here). The case writes a sub-entry's `reaction` as the generated revision's one
+reaction set `REACTION_SET` (one reaction `REACTION`, scope the definition's substream) and the
+unit instance's `references: [REACTION_SET]` (Amendment 9-8).
 """
 
 from __future__ import annotations
@@ -114,6 +116,10 @@ TEMPLATE: Final = ROOT / "benchmarks" / "f5" / "fb04" / "revision.json"
 UNIT: Final = "unit"
 DEFINITION_ID: Final = "mat"
 SUBSTREAM: Final = "mixed"
+#: Amendment 9-8: the generated revision's reaction set and its one reaction, from a bases
+#: sub-entry's `reaction`.
+REACTION_SET: Final = "coverage"
+REACTION: Final = "r"
 FEED: Final = "std.feed"
 SINK: Final = "std.sink"
 VERIFIED: Final = "VERIFIED"
@@ -528,7 +534,8 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
     unit's `coverage.feed` -> the unit (instance `unit`, its `coverage` parameters and
     specifications) -> sink(s), as a v2 revision on FB-04's header (DECISION F6-W5b6a-3). The
     entry is the method's; the unit's sub-entry, where it has one, is applied here
-    (`unit_entry`, `bases_parameters`)."""
+    (`unit_entry`, `bases_parameters`), its `reaction` as the revision's reaction set (Amendment
+    9-8)."""
     from openflowsheet.registry import default_registry
 
     coverage = unit.payload["coverage"]
@@ -552,6 +559,9 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
         connections.append(_connection(f"F{index}", (f"feed{index}", "outlet"), (UNIT, port)))
         fed.append(f"F{index}")
     instances.append(_instance(UNIT, unit, parameters))
+    reaction = ((entry.get("units") or {}).get(unit.id) or {}).get("reaction")
+    if reaction:
+        instances[-1]["references"] = [REACTION_SET]
     for index, port in enumerate(outlets, 1):
         instances.append(_instance(f"sink{index}", sink_unit, {}))
         connections.append(_connection(f"O{index}", (UNIT, port), (f"sink{index}", "inlet")))
@@ -586,6 +596,16 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
         connections=connections,
         specifications=[*amounts, *coverage["specifications"]],
     )
+    if reaction:
+        stoichiometry = {c: list(pq) for c, pq in reaction.items()}
+        document["reaction_sets"] = [
+            {
+                "id": REACTION_SET,
+                "reactions": [
+                    {"id": REACTION, "stoichiometry": stoichiometry, "scope": [SUBSTREAM]}
+                ],
+            }
+        ]
     document["materials"]["definitions"] = [
         {
             "id": DEFINITION_ID,
