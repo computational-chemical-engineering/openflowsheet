@@ -477,11 +477,7 @@ def _kij(sets: Sequence[_Matched], sorbent: str | None) -> dict[tuple[str, str],
     `isotherm_*`, bound here or not (registration 14.1; PrISMa review S1)."""
     seen: set[frozenset[str]] = set()
     found: dict[tuple[str, str], float] = {}
-    for record, ids in sets:
-        if has_isotherm(record):
-            if any(e["property"] not in ISOTHERM_PROPERTIES for e in record.get("entries", ())):
-                raise ValueError(f"parameter set {record['id']}: an entry that is not isotherm_*")
-            continue
+    for record, ids in _fluid_sets(sets):
         for entry in record.get("entries", ()):
             if entry["property"] != PR_KIJ or len(entry["indices"]) != 2:
                 raise ValueError(f"parameter set {record['id']}: {entry['property']} is not read")
@@ -496,6 +492,16 @@ def _kij(sets: Sequence[_Matched], sorbent: str | None) -> dict[tuple[str, str],
             seen.add(pair)
             found[i, j] = float(entry["value"])
     return found
+
+
+def _fluid_sets(sets: Sequence[_Matched]) -> list[_Matched]:
+    """The matched sets that are not isotherm sets. Raises `ValueError` for an isotherm set with
+    an entry that is not `isotherm_*`, bound here or not (registration 14.1; review S1)."""
+    for record, _ in sets:
+        entries = record.get("entries", ()) if has_isotherm(record) else ()
+        if any(entry["property"] not in ISOTHERM_PROPERTIES for entry in entries):
+            raise ValueError(f"parameter set {record['id']}: an entry that is not isotherm_*")
+    return [(record, ids) for record, ids in sets if not has_isotherm(record)]
 
 
 def _temperature_box(
