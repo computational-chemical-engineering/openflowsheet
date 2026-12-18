@@ -194,6 +194,10 @@ _PURE_SATURATION = True
 #: and of the one-phase leg, and Edmister's constant (the seed's only approximation).
 _SAT_TARGET: Final = 1e-12
 _SAT_STEPS: Final = 100
+#: X09 review S1: the relative margin about the record's critical value of the fixed variable
+#: (P_c, or T_c for TBETA) inside which the saturation's bisection runs as before; beyond it a
+#: no-saturation case exits early (`_sat_start`).
+_SAT_MARGIN: Final = 1e-2
 _EDMISTER: Final = 5.373
 #: §4's PBETA and TBETA phase on a `single` face: β is the amount fraction on the roots of this
 #: character (DECISION X09-WO2-1).
@@ -1821,18 +1825,10 @@ def _saturation(
     in T at fixed P (f' = ∂f/∂T > 0) or in ln P at fixed T (∂f/∂ln P = Z^L − Z^V < 0) from
     Edmister's seed, until |f| ≤ 1e-12. Safeguarded: every evaluation narrows a bracket inside
     `box` (with three roots by the sign of f, `_three_root_step`; with one by its character,
-    `_one_root_below`), and a step leaving the bracket is a bisection. A bracket that
-    collapses (1e-12 relative) is classified by `_unsaturated`."""
+    `_one_root_below`), and a step leaving the bracket is a bisection. The start is
+    `_sat_start`'s. A bracket that collapses (1e-12 relative) is classified by `_unsaturated`."""
     model = face.phase_models[0]
-    if free == "T":
-        lo, hi = box
-        x = _edmister_t(face, k, fixed)
-    else:
-        tc, pc, omega = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
-        lo, hi = math.log(box[0]), math.log(box[1])
-        x = math.log(pc) + _EDMISTER * (1.0 + omega) * (1.0 - tc / fixed)
-    if not lo < x < hi:
-        x = 0.5 * (lo + hi)
+    lo, hi, x = _sat_start(face, k, free, fixed, box)
     three = False
     moved = [False, False]  # lo, hi: set by an evaluation
     for step in range(1, _SAT_STEPS + 1):
@@ -1861,6 +1857,42 @@ def _saturation(
     return _unsaturated(face, k, free, fixed, box, three, moved, where)
 
 
+def _sat_start(
+    face: PhaseModelEvaluator,
+    k: int,
+    free: Literal["T", "P"],
+    fixed: float,
+    box: tuple[float, float],
+) -> tuple[float, float, float]:
+    """`_saturation`'s bracket and start in its variable (T, or ln P): Edmister's seed inside
+    the box. Review S1: the fixed variable above the record's critical value by more than
+    `_SAT_MARGIN` (relative) is `saturation_absent` without an evaluation; outside that margin
+    a seed beyond the box starts at the box end it lies beyond, so one evaluation classifies a
+    saturation outside the box; inside the margin the seed beyond the box starts at the middle
+    (the bisection, as before)."""
+    tc, pc, omega = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
+    if free == "T":
+        lo, hi = box
+        x = _edmister_t(face, k, fixed)
+    else:
+        lo, hi = math.log(box[0]), math.log(box[1])
+        x = math.log(pc) + _EDMISTER * (1.0 + omega) * (1.0 - tc / fixed)
+    critical = pc if free == "T" else tc
+    if fixed > critical * (1.0 + _SAT_MARGIN):
+        raise _absent(face, k, free)
+    if not lo < x < hi:
+        x = 0.5 * (lo + hi) if fixed >= critical * (1.0 - _SAT_MARGIN) else (lo if x <= lo else hi)
+    return lo, hi, x
+
+
+def _absent(face: PhaseModelEvaluator, k: int, free: Literal["T", "P"]) -> FlashRefusedError:
+    """§4's refusal: no saturation of the component at the fixed variable."""
+    variable = "P" if free == "T" else "T"
+    return FlashRefusedError(
+        Coded("saturation_absent", {"component": face.components[k], "variable": variable})
+    )
+
+
 def _unsaturated(
     face: PhaseModelEvaluator,
     k: int,
@@ -1885,9 +1917,7 @@ def _unsaturated(
                               f"{face.components[k]} at {variable} = {fixed!r} lies "
                               f"{'above' if above else 'below'} it")  # fmt: skip
     if not three:
-        raise FlashRefusedError(
-            Coded("saturation_absent", {"component": face.components[k], "variable": variable})
-        )
+        raise _absent(face, k, free)
     raise FlashError(f"saturation of {face.components[k]} at {variable} = {fixed!r}: no "
                      f"convergence {where}")  # fmt: skip
 

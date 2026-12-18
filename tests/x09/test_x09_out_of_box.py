@@ -144,3 +144,18 @@ def test_x09_n1_one_phase_target_outside_the_box_is_an_error(
         monkeypatch.setattr(multiphase, "_PURE_SATURATION", route)
         with pytest.raises(FlashError):
             flash_face(face, _feed(face, component), "PH", 1e5, target, face.molar_masses)
+
+
+@pytest.mark.parametrize(("component", "p"), [("N2", 1e6), ("Ar", 4e6), ("NH3", 1.5e7)])
+def test_x09_s1_no_saturation_exits_early(
+    face, component, p, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review S1: T_sat below the box (N2, Ar) or P above 1.01 P_c (NH3): the route's answer is
+    the core's within (γ), at most 20 face evaluations (§4's budget; 53, 54, 57 before S1)."""
+    route, by_route = _spec(face, component, "PH", p, p)
+    monkeypatch.setattr(multiphase, "_PURE_SATURATION", False)
+    core, by_core = _spec(face, component, "PH", p, p)
+    print(f"\n{component} PH {p!r} Pa: route {by_route} evaluations, core {by_core}")
+    _on_route(route)
+    _gamma(route, core)
+    assert by_route <= 20
