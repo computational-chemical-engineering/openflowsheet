@@ -4765,3 +4765,12 @@ it. P1 code complete; next PERF-6.
   passed. Note: PERF-2 pack-gated proofs skip on TR09 (pack absent), so WO2-11 is exercised by the history test only;
   put to the reviewer. Left: A13 via std.heater (WO2-4 stands), WO2-3, WO1-F1, WO4 (Zenodo), WO5.
 - Launched the PrISMa reviewer (`docs/briefs/LINE07-PRISMA-review.md`, wp/PRISMA 4cf4deb7), beside X09-mergemain.
+- 2026-12-18 ~04:45Z: **X09-mergemain PASS** (opus-engineer, wp/X09 ca196c2e merge + 4f1c0048 docs). 10 conflicts:
+  unions (CHANGELOG, register (no R number twice), refusals.yaml, support_envelope rows); regenerated (message
+  fixtures catalogue sha a900a7ff, HARVEST_SIZE (136, 1371, 193), support matrix --emit 1564 items, --check 0);
+  registry unchanged (eec7b884 = main). compiler 23b7d596 (main) / 0c8e9186 (X09) -> 6fb51d62 (only multiphase.py
+  differs from main); PERF count proof vs ccaee322 1936 sample fields equal, 600 artifacts 325407 fields equal, no x,
+  value, check, reason, outcome differs. MERGE_X09_MOVED: F1 134716c1, F5D 74063f7b; F4 unmoved. f6+x09+x11 834 passed;
+  f5 667; surface 2554; F0 PASS; ruff clean. Codehealth 711.50 -> 737.60 = X09's own rise (X09-FIX-4, for CH07).
+  Orchestrator: no conflict markers; compiler_sha256() = pin 6fb51d62; pre-push ruff, format, registry --check, f1
+  identity, msg corpus, harvest 79 passed. Pushed wp/X09 (new remote branch); CI 50218078543 at 4f1c0048, poll 300 s.
