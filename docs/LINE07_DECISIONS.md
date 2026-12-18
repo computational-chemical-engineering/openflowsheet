@@ -4907,3 +4907,10 @@ it. P1 code complete; next PERF-6.
   as predicted, w3 + f6 851/3 xf, f5 689/13 xf, surface 2555/28, F0 PASS, ruff clean; stale pin test_f1_legacy_builtins
   (95 -> 96 descriptors after WO2b) re-pinned (W3-MM4-4). Codehealth on the merge: no rise (multiphase.py rise = X09's).
 - DECISION LINE07-RESET-4: milestone (W3-mergemain judged) and context near 130k: self-reset before launching W3-HR1.
+
+- 2026-12-18 09:45Z **W3-HR1 judged PASS** (specifier, wp/W3 a0e193cf, rulings §16): one-root labels unchanged on every
+  path (openings keep the index, witnesses the declared branch); (γ) and ADR 0081 D6 compare the read branch; three
+  verifier paths read the held integer as an index (compressor-PS1's `claim_unbound(root)`; CH4+Ar `tpd_search`
+  unsupported vs pass). Label carried by no identity/certificate/digest (9756 leaves, 28 differ, all model_version
+  hashes or timestamps). ADR 0081 sentence (§16.4) joins card U-2 (a) (HR1-Q1 default). Next: W3-HR1-WO (Opus,
+  brief docs/briefs/LINE07-W3-HR1-WO.md), verify/ and tests only.
