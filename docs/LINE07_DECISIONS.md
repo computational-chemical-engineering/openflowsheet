@@ -4976,3 +4976,15 @@ W3-R5-WO (W3R5.A1-A6) is WO3b's step 0 after WO3c is judged. Spot-check: `policy
 = bff135dba1f5... (A1's stripped-digest premise) reproduced; `dimensionless` absent from scales. Card batch adds:
 erratum line for ADR 0065 Am. 9 row 5 ("row 5 carries W3-R5-WO as its step 0"), Q-R5-1 (in place vs v2 policy;
 default in place), Q-R5-2 (β iterates bitwise 0/1 at edges; default WO3b asserts, miss = STOP).
+
+## W3-WO3c judged PASS (2026-12-18 ~14:30Z)
+
+Opus, wp/W3 3e41fe8c (6add50cd rows, 666b6083 helpers for codehealth, 3e41fe8c log). V1 F6S.A4 quality 0.25 VERIFIED
+(spec row 0.0 vs 3.1e-8; 10x perturbation FAILED); V2 streams 12/7 edges pass, 1e-6 K probes fail both sides
+(1.34e-8 to 1.55e-8); V3 streams 11/14/15 saturation pass, one-phase probes fail at 2.0e-8 to 2.7e-8; V4 interim
+reason gone from src (grep 0). Gate at 666b6083: f5 689/1s/13x, f6+w3 886/2x, x09+x08 160, surface 2555/28s, F0,
+registry, doc_pages, ruff clean; no pin moved. Codehealth vs 62c68f7a 445.90 -> 445.60. Spot-check: orchestrator
+reran tests/w3/test_w3s1_beta_rows.py 6 passed, tests/w3/test_w3s1_beta_point.py 23 passed (V4 grep 0).
+Finding W3-WO3c-F1 (C = 1 stability row fails on roundoff-negative tm*, stream 14 −4.16e-17) -> ruling W3-F1
+(specifier, brief docs/briefs/LINE07-W3-F1.md) launched; WO3b waits for it. DECISION W3-WO3c-3 (A11 test edited,
+not named in the brief) to W3's reviewer batch.
