@@ -1717,3 +1717,20 @@ Commits on wp/W3 from c8080768: 1a09172b (step 1, flash layer), 88be464d (DECISI
   vs main: 1836.40 -> 1931.60 (all of W3).
 - **Q-S1-3 default taken**: `point_scales` row 1.0 for PBETA; scaled residual n_V − β n over Σ z, Σ W − 1 as it is.
 - **Not done:** W3-WO3c (§17.7); the policy nominal (R-5); ADR texts (§17.5).
+
+## W3-R5 (ruling on DECISION W3-WO3a-R-5; W3 rulings §18; design lane `specifier`), 2026-12-18
+
+- **DECISION W3-R5-1** *A `dimensionless` nominal and row tolerance in `F6-compiled-v1`* (rulings §18, at 62c68f7a and
+  666b6083; probes and logs `~/.cache/line07/w3r5/`, `~/.cache/line07/r5-*.log`). (a) Nominal 1.0 (R-536), row
+  tolerance 1e-9 absolute, relative 0, scale 1.0 (the policy's "otherwise 1e-9" rule; pin-row floor measured 0.0 from
+  four starts, ≥ 4.5e6 margin to one ulp of 1.0); 1e-11 and a molar-flow pin form rejected. (b) Amended in place (X08
+  ruling 4's precedent; in no release: `git grep` at v0.6.0 empty); `F6-compiled-v2` rejected; replay of existing
+  bundles unchanged (a v2 bundle reruns under its recorded `solve-policy.json`). (c) `beta_policy` removed (three uses,
+  WO3c's included): the sheet run policy's digest is the patched one's (126166a0…), so every number stays bitwise
+  (ĥ_O −163149.99999999997, V1 VERIFIED). (d) `policy_sha256` bff135db… -> 21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18;
+  measured moves MV1 d4/d5 pin, MV2 `V2_KIND_MEMBERS` in `test_f8_fr2.py`/`test_f8_v2_public.py` (6 tests; the v1
+  registries refuse both new entries), MV3 x06-11c's pinned list (7 entries), MV4 the two project_summary schema
+  fixtures; F0 PASS, coverage matrix clean (144/53/53/91), served digests, `COMPILER_SHA256_PIN` unchanged. ADR text:
+  none for the values; one line on the W3 card's Amendment 9 erratum (row 5 carries W3-R5-WO as step 0). **W3-R5-WO
+  folds into W3-WO3b as its step 0, one isolated commit** (W3R5.A1 to A6). Open: Q-R5-1 (in place vs v2, default in
+  place), Q-R5-2 (x[β] bitwise β* at the edges in WO3b, default assert and STOP on a miss). Docs only; no gate run.

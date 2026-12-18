@@ -1445,3 +1445,171 @@ Rows at a point whose spec is ("beta", β*):
 | Q-S1-3 | PBETA's `point_scales` row and `PointEvaluation`'s scaled residual (`FaceRows.residual` is n_V − β n in mol at an interior β, Σ W − 1 at an edge; `EnergyScales` has no amount scale) | fact: which consumer reads a point's scaled residual and at what threshold | The scaled residual is dimensionless: the interior row divided by n (Σ z, as `_newton` scales it), the edge row as it is; `point_scales` returns row 1.0 for PBETA; logged as a DECISION in the WO; a moved existing number is a STOP |
 | Q-S1-4 | Does `_spec_entry`'s `beta` admit a unit declaration's {beta, P} point (D2's grammar)? | user preference (scope) | It becomes bindable through the same code; no seed unit declares one, so no triple's admission changes; recorded for ADR 0065's next amendment, not built further |
 | Q-S1-5 | Is a split face's edge needed in 0.7 (quality 0 or 1 on a sheet or other split method)? | user preference (scope) | No; refused typed (S1-c); building it amends D6 or Q5.R7 for an incipient slot and the claim (ADR 0081) to carry W |
+
+---
+
+## 18. W3-R5 ruling: a `dimensionless` nominal and row tolerance in `F6-compiled-v1` (DECISION W3-WO3a-R-5)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-R5.md`, at `wp/W3` 62c68f7a, on DECISION W3-WO3a-R-5
+(`docs/W3_DECISIONS.md`, `## W3-WO3a-R`). Measured in a detached scratch worktree at 62c68f7a carrying exactly the
+amendment of R5-a and the fixture removal of R5-c, and again at W3-WO3c's head 666b6083 (diff `~/.cache/line07/w3r5/amendment.diff`); probe
+`~/.cache/line07/w3r5/r5_probe.py` with its two logs (diagnostics, **not gate evidence**); suite logs
+`~/.cache/line07/r5-{surface,f6w3,rest}.log`. Authorities read: `orchestrator/compiled_policy.py`, the X08 batch
+ruling 4 (`docs/derivations/F6-X08-batch-rulings.md` §4, the in-place precedent) and its record (`docs/F6_DECISIONS.md`
+`## X08-R3`), R-536 (`docs/decision-register.md`; S02 spec §17 item 1), F6 DECISION S3-7, ADR 0065 Amendment 10 part 2,
+`application/revision_replay.py` (`_recorded_policies`, the v2 rerun), `schemas/solve-policy.schema.json`. None is edited
+here.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| R5-a | `dimensionless`: nominal **1.0** (R-536's registered pure-number nominal), row tolerance **1e-9 absolute, relative 0, scale 1.0** (the policy's own rule, "otherwise 1e-9", which X08 ruling 4 left only where it fell below the floor; here it is ≥ 4.5e6 × the floor) | W3-R5-WO |
+| R5-b | **Amend `F6-compiled-v1` in place** (X08 ruling 4's precedent: on `main`, in no release); a new version `F6-compiled-v2` is **rejected**. Replay of existing bundles is unaffected: a v2 bundle reruns under its own recorded policy document | W3-R5-WO |
+| R5-c | The two heater quality tests' local patch (`beta_policy`) is **removed**: under R5-a the sheet's run policy is bitwise the patched one (digest measured equal), so the fixture is a no-op that hides the policy under test | W3-R5-WO |
+| R5-d | Identity: only the policy document's digest and what records it move (§18.1); no number, model or compiler identity, served digest or F0 item. **ADR text: none** (ADR 0065 names the policy, not its values); one line joins §17.5's erratum to ADR 0065 Amendment 9 row 5 on the W3 card | folds into W3-WO3b, step 0 |
+
+### 18.1 Measured
+
+| What | Number | Where |
+| --- | --- | --- |
+| `policy_sha256(F6_COMPILED_V1)` | before bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033 (d4's pin); after 21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18; the same with the two entries inserted in reverse-sorted order (the digest is of canonical JSON); the amended document with the two entries removed: bff135db… exactly | probe |
+| `policy_sha256(sheet_method.RUN_POLICY)` | 126166a0f4bba1db2a00abbd8ea0048fe20076d968e897b0d77df5dd58d5ce7b with the `beta_policy` patch on the old policy and without it on the amended one: the run policy is the same document | probe |
+| Pin row `<S>#spec` = x[β] − β* at convergence, pure B, β* = 0.25, sheet, one attempt each | starts x[β] 0.25, 0.30, 0.20, 0.50: residual **0.0** each (x[β] bitwise 0.25); ĥ_O −163149.99999999997 (rel 5.49e-18 vs H_B25) from 0.25 and 0.30, −163150.00000000003 (rel 3.62e-16) from 0.20 and 0.50; identical with the patch on the old policy and without it on the amended one | probe |
+| Release carriage | `git grep F6-compiled-v1 v0.6.0 -- src/` finds nothing; no later tag | git |
+| `compiled_policy.py` in `COMPILER_MODULES` (`compile/structure_v2.py`) | no: `compiler_sha256` and `model_version` cannot move | grep |
+| Suites on the amended tree at 62c68f7a, `beta_policy` removed | `tests/f6` + `tests/w3` 879 passed, 2 xfailed (W3-WO3a-R's gate: the same); surface suites 2554 passed, 28 skipped, **1 failed** (MV4) against the gate's 2555/28; the policy set (`tests/test_f8_*.py`, `test_x06_solve_policies`, `test_vr1_replay_manifest`, `test_v03_semantic_roles`, `test_perf5_property_cache`, `test_t05b_literal`, `tests/f5/test_{exact_reuse,delegated_verifier,family_scan}.py`, `tests/f4`, `test_f1_builtin_identity`) 660 passed, **9 failed** (MV1 to MV3); F0 `corpus_identity --check` PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `coverage_matrix --check` clean (144 triples, 53 admitted, 53 VERIFIED, 91 refused); `t07_schema_fixtures` 2 `differs` (MV4) | `r5-surface.log`, `r5-f6w3.log`, `r5-rest.log`, `w3r5/schema_fixtures.log` |
+| The same two lines at W3-WO3c's head 666b6083 (its third `beta_policy` use, the certified quality case W3S1.V1, removed too) | `tests/f6/test_std_heater_modes.py` + `tests/w3/test_w3s1_beta_rows.py` 25 passed; quality 0.25 ĥ_O −163149.99999999997; V1 `VERIFIED`, spec row 0.0, the moved claim fails as before | `w3r5/wo3c_head.log` |
+
+### 18.2 Ruling R5-a: the values
+
+**Where the kind appears on the route.** `units_v2.compile` lowers `{derived: vapor_fraction, stream: S}` to the column
+`<S>~x[vapor_fraction]` of X's kind (`dimensionless`, the vocabulary's) and the pin row `<S>#spec` = x[β] − `<S>~p`
+(D4, Amendment 6: a unit coefficient on one column, no flow in it); the X-form row `<S>#xform` is `heat_rate`. `V2Problem`
+takes every column and row nominal from `scales[kind]` and every row tolerance from `residual_tolerances[kind]` (F6
+DECISION S3-7: a kind the policy lacks is refused, never defaulted), so the column needs the nominal and the pin row the
+tolerance; the certificate's `residual.<S>#spec` judges the same row at the same tolerance (`v2_certificate` check (1)),
+and the regularity estimate divides it by the same nominal. Q-S1-3's rows (n_V − β n in mol at an interior β, Σ W − 1 at
+an edge) are the XP point's own inner rows, scaled by `MaterialModel.point_scales` (PBETA 1.0, ADR 0063 D6's point
+scales, Q-S1-3's default as W3-WO3a-R took it); they are not compiled rows and read no policy kind. This ruling does not
+couple them: doing so would put a new constant into D6's `energy_scales` (an ADR 0063 amendment) for a number that is
+1.0 either way.
+
+**Nominal 1.0.** R-536 (S02 spec §17 item 1) registered `dimensionless: 1.0` in `REGISTERED_NOMINALS`, the SYN-001
+table from which the policy's other nominals descend ("a pure number's unit is 1"). β ∈ [0, 1], so one unit of scaled
+column is the whole range. Rejected: 0.5 or another centre (a nominal is a kind's scale, not a midpoint, and R-536 has
+the kind's value already).
+
+**Row tolerance 1e-9 absolute, relative 0, scale 1.0.** The table was registered by rule (`compiled_policy.py`: "Pa, W
+and J/kg 1e-6, otherwise 1e-9", F6 DECISION S3-7's SL-15 numbers); X08 ruling 4 departed from the rule for J/kg only
+because 1e-9 J/kg falls below one ulp of |ĥ| on formation conventions. The same test here: the pin row is linear with a
+unit coefficient, so a Newton step solves it to the linear solve's roundoff in one component; its floor is at most one
+ulp of β* (2.2e-16 at β* = 1) and measured **0.0** from four starts (§18.1). 1e-9 is ≥ 4.5e6 times the floor, so the
+rule stands. Upper side: the error worth catching on a specification row is a wrong β, which a defect makes O(1e-2) or
+larger and which no user states finer than about 1e-6; 1e-9 sits 3 decades under that. Read as a flow, β n is the vapour
+amount: at n = 1 mol/s the bound is 1e-9 mol/s, the policy's `molar_flow` tolerance, and at the flow nominal 3 mol/s it
+is 3e-9 mol/s, 10 times under the verifier's `KIND_TOLERANCE["molar_flow"]` (3.1e-8 mol/s) that W3-WO3c's spec row
+applies to β* n − Σ n_p. Relative 0 keeps the table uniform (X08 ruling 4). The patch W3-WO3a-R ran under carries the
+same three numbers, so A12's measured outcome stands without a re-measure (§18.1).
+
+Rejected: **1e-11** (the 1e-11 relative class of T, P and Q̇): the floor is 0, so a tighter bound changes no accepted
+state and departs from the table's rule without a measured need. **A linear form in a physical kind** (the S11 B4 and
+splitter precedent on the legacy route, a pin β* n − n_V in `molar_flow`): it changes D4's uniform pin (target − p) and
+its unit coefficient, multiplies the column by a flow, so at a dormant S (n = 0) the row vanishes identically and the
+β column of the Jacobian is empty (C5's dormant forms then need a new swap), all to avoid two table entries.
+**A code default** for an absent kind: refused by ADR 0063 D6 and F6 DECISION S3-7. R-536 is **not** reversed: it
+governs `Scaling.from_kinds` and K04's `KIND_TOLERANCE` on the legacy route, neither of which changes; the v2 route's
+tolerances are the policy's.
+
+### 18.3 Ruling R5-b: amend v1 in place
+
+- **In place**, as X08 ruling 4 amended `F6-compiled-v1` for `specific_enthalpy` (F6-W4b1-F2; d4's comment records
+  that move). The policy is on `main` and `wp/W3` and in no release (§18.1). The pre-1.0 policy (card
+  `ofs-line07-pre10-policy` A) re-pins a working pin with its reason in the same commit.
+- **Identity.** `policy_sha256` hashes the document's values, not its name (S1, `run/manifest.py`), so a run under the
+  amended policy records 21cc1f66… and its manifest's structural identity moves through that member; nothing it
+  computes moves (§18.1: the only run that reads the entries could not run before).
+- **Replay of existing bundles: unchanged.** A v2 bundle carries `solve-policy.json`; `revision_replay._recorded_policies`
+  rebuilds the `SolvePolicy` from that document, requires it to recompute to the manifest's `policy_sha256`, and the
+  rerun (`run_v2_compiled_session(..., policy=policy)`) uses that recorded document, never the registry's. A bundle
+  written under bff135db… replays under bff135db…; a run with a `vapor_fraction` target under the old document still
+  reproduces its typed refusal.
+- **Rejected: `F6-compiled-v2`.** It needs `APPLICATION_POLICIES`, `V2_COMPILED_POLICIES` and `ROUTE_DEFAULT_POLICY`
+  edits, ADR 0065 Amendment 10 part 2's text ("Its registered policy is `F6-compiled-v1`"), d1's table, and moves the
+  served R4-G3 responses that list the offered policies (Amendment 10 part 2 registers them), with every test that names
+  `F6_COMPILED_V1` to touch; and v1 would stay offered with the gap. All of that buys a second name for a document whose
+  only change admits runs that were refused.
+- **Unsupported stays a result.** A policy without the entries (a project policy, ADR 0078, or the old document in a
+  bundle) is still refused before the solve: `PolicyScalesError` at `V2Problem`, `policy_unsupported_on_route(<id>,
+  v2_compiled)` with the missing kind in the detail on the route (DECISION F8-SL18e-6). W3R5.A4 keeps that checkable.
+
+### 18.4 Ruling R5-c: the local patches go
+
+Remove the `beta_policy` fixture and its three `usefixtures` marks from `tests/f6/test_std_heater_modes.py` (two from
+W3-WO3a-R, one from W3-WO3c's W3S1.V1; `dataclasses` stays imported, WO3c uses it elsewhere). Under R5-a the run policy's digest is the patched one's (§18.1), so the
+two tests and their numbers are bitwise as before; kept, the fixture would make the tests pass under a policy that is
+not the registered one, and a later regression of the registered entry would not show.
+
+### 18.5 Ruling R5-d: identity and ADR
+
+Measured on the amended tree (§18.1's last row); each is a registered re-pin in W3-R5-WO's commit, with this section as
+its cause. Nothing else moves.
+
+| # | What moves | Why | The re-pin |
+| --- | --- | --- | --- |
+| MV1 | `tests/test_f8_route_policy.py` `F6_COMPILED_V1_SHA256` (d4; d5 reads it through the project summary's `("builtin", sha)`): 2 tests | the policy's digest | bff135db… → 21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18; the old value and "W3-R5 (W3 rulings §18)" join the comment beside X08-R3's |
+| MV2 | `tests/test_f8_fr2.py` (5 tests: `test_f7_…_differing_member_with_no_job[derivative_path, initializer_chain, max_property_calls, recycle]`, `…_equal_in_the_five_members`) and `tests/test_f8_v2_public.py` (`test_f8_1_2_…`): `ApplicationError` "not one the solver reads as written: /policy/residual_tolerances/dimensionless" | the "registrable" project-policy copy deletes the v2 kinds the v1 registries refuse (F8 decision SL18d-7); both new entries are refused there (measured: `solve_policy_problems` on a copy of the amended policy) | `("residual_tolerances", "dimensionless")` and `("scales", "dimensionless")` join `V2_KIND_MEMBERS` in both files, X08-R3's pattern |
+| MV3 | `tests/test_x06_solve_policies.py::test_e_x06_11c_every_open_member_is_checked_against_its_registry`: the pinned list of the copy's problems | the same refusal, pinned "so a change to either side shows here" | the list becomes, in this order: `/residual_tolerances/dimensionless`, `/residual_tolerances/entropy_flow`, `/residual_tolerances/specific_enthalpy`, `/scales/dimensionless`, `/scales/entropy_flow`, `/scales/power`, `/scales/specific_enthalpy` (each `solve_policy_invalid`; measured) |
+| MV4 | `tests/fixtures/schemas/application_results/project_summary/{valid/two_revisions_one_job,invalid/missing_capability_id}.json` (`scripts/t07_schema_fixtures.py` reports exactly these two `differs`) | each carries `F6-compiled-v1`'s `policy_sha256`, emitted by a real response | `scripts/t07_schema_fixtures.py --write`; the diff is the two sha lines only (X08-R3's precedent) |
+
+Not moved (measured): `tests/test_f8_v2_route.py`'s FB-04 structural strings (its restore already maps the current
+`policy_sha256(F6_COMPILED_V1)` to the pre-X08-R3 value, so it absorbs any policy move without an edit); F0;
+the coverage matrix (144 triples, 53 admitted and VERIFIED, 91 refused, unchanged: no admitted triple carries another
+`dimensionless` column); every served digest (`tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py` pass); `COMPILER_SHA256_PIN` and every `model_version` (the module is not a compiler
+module); `evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json` records bff135db… as what that run used and is
+history, not a pin (no test reads it against the registry).
+
+ADR text: none for the values (X08 ruling 4's finding: ADR 0065 names the policy, not its values; the solve-policy
+schema's `scales` and `residual_tolerances` are open maps; `docs/interfaces-frozen.md` names no policy value). One line
+joins §17.5's erratum to ADR 0065 Amendment 9 on the W3 card: "row 5 (W3-WO3b) carries W3-R5-WO (W3 rulings §18) as
+its step 0, before its `{derived: vapor_fraction}` solves."
+
+### 18.6 Work order W3-R5-WO (folds into W3-WO3b as its step 0)
+
+Folded, not a separate agent: W3-WO3b is its only consumer and already runs F0, the surface suites and the pins; the
+step is two table entries and registered moves. It is still **one isolated commit** before any WO3b code, named
+"W3-R5-WO", so a reviewer can attribute every moved pin to it. It runs after W3-WO3c lands (WO3c edits the same test
+module).
+
+| Id | Scope, files | Acceptance | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-R5-WO | `src/openflowsheet/orchestrator/compiled_policy.py` (`_NOMINALS["dimensionless"] = 1.0`, `_ROW_TOLERANCES["dimensionless"] = 1e-9`, comments citing W3 rulings §18 and R-536); `tests/test_f8_route_policy.py` (d4 re-pin, old value and cause in its comment; W3R5.A1); `tests/f6/test_std_heater_modes.py` (R5-c; W3R5.A4, A5); the registered moves of §18.5 | W3R5.A1 to A6; `codehealth diff` reported (no function changes) | WO3b step 0, after W3-WO3c | Opus (WO3b's engineer); `reviewer` with WO3b's |
+
+**Assertions.**
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3R5.A1 | `F6_COMPILED_V1.scales["dimensionless"] == 1.0`; `F6_COMPILED_V1.residual_tolerances["dimensionless"] == {"absolute": 1e-9, "relative": 0.0, "scale": 1.0}`; `policy_sha256` of the document with exactly those two entries removed equals bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033 | exact | a change to any other entry moves the stripped digest; a wrong value fails the equalities |
+| W3R5.A2 | d4: `policy_sha256(F6_COMPILED_V1)` == 21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18, bff135db… in the comment with "W3-R5 (W3 rulings §18)" | exact (a hash) | the digest of A1's document |
+| W3R5.A3 | without `beta_policy`: `test_f6s_a4_quality_b25` passes, ĥ_O within its 1e-12 relative of H_B25 (FLS-B25, the registered closed form) and printed −163149.99999999997 (bitwise W3-WO3a-R A12's); `test_f6s_a4_quality_edge_is_refused_typed` and W3-WO3c's certified quality case (W3S1.V1, `VERIFIED`) pass unchanged; no `beta_policy` or `RUN_POLICY` patch left in `tests/` (`grep`) | as each test's own; the bitwise print because the run policy's document is the patched one (§18.1) | a policy missing the entry raises (A4) |
+| W3R5.A4 | the refusal stays a result: `mode_sheet(PURE_B, "vapor_fraction", 0.25).problem()` with `sheet_method.RUN_POLICY` minus the two `dimensionless` entries (monkeypatched in this one test) raises `PolicyScalesError` whose message names kind `'dimensionless'` | exact (type and kind in the message) | with the entries it does not raise (A3) |
+| W3R5.A5 | the pin row's floor: the A3 case from starts x[β] 0.20 and 0.30 (otherwise A3's start): `CONVERGED`, and |x[β] − 0.25| ≤ 2.2e-16 at the solution, quoted (measured 0.0, §18.1) | one ulp of 1.0; the policy's 1e-9 is ≥ 4.5e6 × it, the margin R5-a relies on | an off-pin start makes the residual 0.05 before the first step |
+| W3R5.A6 | identity: MV1 to MV4 of §18.5 re-pinned and no other move: `tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08`, §18.1's policy set no new failure; surface suites; F0 (`scripts/corpus_identity.py --check`) PASS; `scripts/coverage_matrix.py --check` clean; `scripts/t07_schema_fixtures.py` no `differs` after `--write`; `COMPILER_SHA256_PIN` unchanged; `ruff check .`, `ruff format --check .` | exact | a move not on §18.5's list is a STOP, not a re-pin |
+
+### 18.7 What this does not establish
+
+- That the policy's absolute tolerances close energy at large flows: with ṅ Δh ≈ 5e6 W per unit β (T-100's duty
+  scale), a pin residual at the 1e-9 bound would be 5e-3 W of energy, above `heat_rate`'s 1e-6 W; the same holds today
+  for `molar_flow`'s 1e-9 mol/s against |h| ≈ 1e5 J/mol. The accepted states sit at the measured floor (0.0), not at the
+  bound; a flow-relative policy is not ruled here.
+- Any compiled run with another `dimensionless` column (a split fraction, a conversion, an efficiency freed as a
+  variable): the entry would scale it at 1.0 and tolerate its pin at 1e-9, but no such case exists or is tested
+  (§18.1's matrix check).
+- W3-WO3c's certificate rows (§17.7) or the scaling of the XP point's inner β rows (Q-S1-3, unchanged).
+- Validation of anything: A3's reference is FLS-B25's closed form; A1, A2 and A5 are identity and floor checks of the
+  implementation.
+
+### 18.8 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-R5-1 | Amend `F6-compiled-v1` in place, or register `F6-compiled-v2`? | user preference (record form) | In place (R5-b; X08 ruling 4's precedent). Reversible by one commit that registers v2 with this document and restores v1's two entries |
+| Q-R5-2 | At β* ∈ {0, 1} on a `single` face (WO3b's T-100/T-101 tops and bottoms), does every Newton iterate keep x[β] bitwise β*? An iterate at 1e-20 instead of 0 opens the XP point as an interior β and is refused `state_point:PBETA:single_interior`, whatever the tolerance | fact: WO3b's x[β] at every iterate of the four edge targets (the route starts x[β] at β*, `_start`) | WO3b asserts x[β] == β* bitwise at each solution and reports any iterate that differs; a miss is a STOP to the design lane, never a clamp or a looser tolerance (measured here: bitwise at an interior β on the sheet from four starts) |
