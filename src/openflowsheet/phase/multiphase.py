@@ -91,6 +91,16 @@ same construction on the other phase. Its composition is `FaceFlash.incipient`. 
 differentiates these rows (F5-W2c2); there the incipient slot enters the balance as
 ±(β − β_b) n W, +0.0 at the boundary, so that its β column is ±n W_i (DECISION F5-W2c2-2).
 
+**One component: the saturation route** (X09 registration §4; `_pure`). PH, PS, PBETA and
+TBETA with exactly one component of positive amount, on a face whose one model is the
+unconfined `FLUID` under `single`, without a given opening, skip the bracket: T_sat(P) (or
+P_sat(T)) by Newton on f = ln φ^L − ln φ^V over the smallest and largest roots from Edmister's
+seed, safeguarded by a bracket, to |f| ≤ 1e-12 (`_saturation`); no three-root point is
+`saturation_absent(<component>, P|T)`. PH, PS compare ŷ = Y/n with y^L, y^V at T_sat: the lever
+rule between them, else Newton in T on one root (`_one_phase`). PBETA, TBETA name β's phase by
+character, `vapour_like` or `liquid_like` (DECISION X09-WO2-1). The record is
+`pure_saturation(<point>, <saturation steps>, <one-phase steps>)`; the closure is the core's.
+
 **A given opening** (`flash_face(..., opening=)`; F5-WO2b design note 5.3, ADR 0064 D3 and
 Q5.R5). A delegating method's TP set and starting amounts are its provider's own TP flash:
 `opening(z, T, P)` gives the slots, one fixed-set solve polishes them (τ_β removal applies),
@@ -116,7 +126,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
-from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
+from openflowsheet.methods.phase_model import (
+    LIQUID_LIKE_ABOVE,
+    PhaseModelEvaluator,
+    PhaseModelValues,
+)
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.stability import (
@@ -173,6 +187,21 @@ _EARLY_UNION = True
 #: spec row (the ln-fugacity rows take `_LN_F_TARGET`).
 _EARLY_BALANCE: Final = 1e-11
 _EARLY_SPEC: Final = 1e-11
+#: X09 registration §4: PH, PS, PBETA and TBETA at C_active = 1 take the saturation route; False
+#: restores the core's bracket for them (a seam, as `_EARLY_UNION`; DECISION X09-WO2-7).
+_PURE_SATURATION = True
+#: X09 registration §4: the saturation's target on |ln φ^L − ln φ^V|, the step cap of its Newton
+#: and of the one-phase leg, and Edmister's constant (the seed's only approximation).
+_SAT_TARGET: Final = 1e-12
+_SAT_STEPS: Final = 100
+#: X09 review S1: the relative margin about the record's critical value of the fixed variable
+#: (P_c, or T_c for TBETA) inside which the saturation's bisection runs as before; beyond it a
+#: no-saturation case exits early (`_sat_start`).
+_SAT_MARGIN: Final = 1e-2
+_EDMISTER: Final = 5.373
+#: §4's PBETA and TBETA phase on a `single` face: β is the amount fraction on the roots of this
+#: character (DECISION X09-WO2-1).
+_CHARACTERS: Final = ("liquid_like", "vapour_like")
 
 
 @dataclass(frozen=True, slots=True)
@@ -1413,9 +1442,12 @@ def flash_face(
     `value`: T (K) for TP, the extensive H (J) for PH or S (J/K) for PS on the face's native
     datum, β for PBETA. TV and TBETA take `temperature` and `pressure=None`, and `value` is the
     extensive V (m³) or β; β is the amount fraction of the slots of the phase model `phase`
-    (DECISION F5-W2b-1). `keys` are Q4.R3's composition keys (`order.key_components`), `warm`
-    the previous closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's
-    seam, `opening` a delegating method's given opening (module docstring)."""
+    (DECISION F5-W2b-1). On a `single` face at C_active = 1, `phase` may also be `vapour_like`
+    or `liquid_like`, and β is then the amount fraction on the roots of that character
+    (DECISION X09-WO2-1); anywhere else such a token is refused `construct_unavailable`.
+    `keys` are Q4.R3's composition keys (`order.key_components`), `warm` the previous
+    closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's seam, `opening`
+    a delegating method's given opening (module docstring)."""
     feed = np.asarray(z, dtype=float)
     if feed.shape != (len(face.components),) or not np.all(feed >= 0.0) or feed.sum() <= 0.0:
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
@@ -1446,6 +1478,11 @@ def flash_face(
             face, feed, t, pressure, warm, point, reverse_trials, opening
         )
         records.extend(more)
+    elif (k := _pure(face, feed, opening)) is not None:
+        slots, t, residual, iterations, report, added, record = _pure_spec(
+            face, feed, k, form, pressure, float(value), t_box, point, reverse_trials
+        )
+        records.append(record)
     else:
         slots, t, residual, iterations, report, added = _bracketed(
             face, feed, form, pressure, float(value), t_box, point, reverse_trials, records,
@@ -1483,7 +1520,13 @@ def _spec_flash(
     if form == "TV":
         if not target > 0.0:
             raise FlashError(f"TV: the volume {target!r} m3 is not positive")
-    elif model not in face.phase_models or not 0.0 <= target <= 1.0:
+    elif model in _CHARACTERS and _pure(face, z, None) is None:
+        # DECISION X09-WO2-1: a character's β is built at C_active = 1 only (§4)
+        raise FlashRefusedError(
+            Coded("construct_unavailable", {"construct": f"flash_face:{form}:{model}",
+                                            "foundation": "design-lane"})
+        )  # fmt: skip
+    elif (model not in face.phase_models and model not in _CHARACTERS) or not 0.0 <= target <= 1.0:
         raise FlashError(f"{form}: phase {model!r}, beta {target!r} is no spec of this face")
     if warm:
         raise FlashRefusedError(
@@ -1492,9 +1535,17 @@ def _spec_flash(
         )  # fmt: skip
     records: list[str] = []
     box = p_box if free_p else t_box
-    slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(
-        face, z, form, float(fixed), target, model, box, point, reverse, records
-    )
+    k = _pure(face, z, None) if model in _CHARACTERS else None
+    if k is not None:
+        assert form != "TV" and model is not None
+        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(
+            face, z, k, form, float(fixed), target, model, box, point, reverse
+        )
+        records.append(f"pure_saturation({point}, {iterations}, 0)")
+    else:
+        slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(
+            face, z, form, float(fixed), target, model, box, point, reverse, records
+        )
     found = _closure(
         face, slots, t, p, report, records, residual, iterations, keys, molar_masses, None,
         added, point,
@@ -1717,6 +1768,344 @@ def _bracketed(
         report = closed[0]
         records.append(closed[1])
     return slots, t, residual, count, report, {s.phase for s in slots}
+
+
+# -- the pure-component saturation route (X09 registration §4) -------------------------------
+
+
+def _pure(face: PhaseModelEvaluator, z: Array, opening: Opening | None) -> int | None:
+    """§4's "when": the index of the feed's one component with a positive amount, on a face with
+    one unconfined fluid model under `single` that holds it (its smallest and largest roots are
+    the liquid-like and vapour-like branches) and states `critical_constants` (Edmister's seed),
+    without a given opening; `None` otherwise (the core's routes)."""
+    on = np.flatnonzero(z > 0.0)
+    if not _PURE_SATURATION or opening is not None or on.size != 1:
+        return None
+    if face.fluid_model != "single":
+        return None
+    models = face.phase_models
+    if (
+        len(models) != 1
+        or models[0] != "FLUID"
+        or getattr(face, "critical_constants", None) is None
+    ):
+        return None
+    k = int(on[0])
+    return k if bool(_carries(face, models[0])[k]) else None
+
+
+@dataclass(frozen=True, slots=True)
+class _Saturation:
+    """T_sat(P) or P_sat(T) of the pure component (`_saturation`) and both branches there."""
+
+    t: float
+    p: float
+    #: |ln φ^L − ln φ^V| at (t, p): the ln-fugacity residual.
+    residual: float
+    steps: int
+    #: (liquid, vapour): h (J/mol), ∂h/∂T, s (J/(mol K)), ∂s/∂T on the smallest and largest root.
+    branches: tuple[tuple[float, float, float, float], tuple[float, float, float, float]]
+
+
+@dataclass(frozen=True, slots=True)
+class _Beyond:
+    """`_saturation`'s saturation lies outside the box, `above` or below it in the free variable
+    (T, or P for TBETA); `message` is the core's out-of-box error (`_spec_bracket`)."""
+
+    above: bool
+    message: str
+
+
+def _saturation(
+    face: PhaseModelEvaluator,
+    k: int,
+    z: Array,
+    free: Literal["T", "P"],
+    fixed: float,
+    box: tuple[float, float],
+) -> _Saturation | _Beyond:
+    """§4's saturation: f = ln φ^L − ln φ^V on the smallest and largest of three roots, Newton
+    in T at fixed P (f' = ∂f/∂T > 0) or in ln P at fixed T (∂f/∂ln P = Z^L − Z^V < 0) from
+    Edmister's seed, until |f| ≤ 1e-12. Safeguarded: every evaluation narrows a bracket inside
+    `box` (with three roots by the sign of f, `_three_root_step`; with one by its character,
+    `_one_root_below`), and a step leaving the bracket is a bisection. The start is
+    `_sat_start`'s. A bracket that collapses (1e-12 relative) is classified by `_unsaturated`."""
+    model = face.phase_models[0]
+    lo, hi, x = _sat_start(face, k, free, fixed, box)
+    three = False
+    moved = [False, False]  # lo, hi: set by an evaluation
+    for step in range(1, _SAT_STEPS + 1):
+        t, p = (x, fixed) if free == "T" else (fixed, math.exp(x))
+        values = face.evaluate(model, np.array([t]), np.array([p]), z[None])
+        nxt = math.nan
+        if int(np.count_nonzero(values.present[:, 0])) == 3:
+            three = True
+            found = _three_root_step(values, k, free, x, t, p, step)
+            if isinstance(found, _Saturation):
+                return found
+            below, nxt = found
+        else:
+            below = _one_root_below(values, free)
+        if below:
+            lo = x
+        else:
+            hi = x
+        moved[not below] = True
+        if hi - lo <= 1e-12 * abs(hi):
+            break
+        x = nxt if lo < nxt < hi else 0.5 * (lo + hi)
+    else:
+        moved = [True, True]  # no collapse: no box end is classified
+    where = f"in {step} steps on [{lo!r}, {hi!r}]"
+    return _unsaturated(face, k, free, fixed, box, three, moved, where)
+
+
+def _sat_start(
+    face: PhaseModelEvaluator,
+    k: int,
+    free: Literal["T", "P"],
+    fixed: float,
+    box: tuple[float, float],
+) -> tuple[float, float, float]:
+    """`_saturation`'s bracket and start in its variable (T, or ln P): Edmister's seed inside
+    the box. Review S1: the fixed variable above the record's critical value by more than
+    `_SAT_MARGIN` (relative) is `saturation_absent` without an evaluation; outside that margin
+    a seed beyond the box starts at the box end it lies beyond, so one evaluation classifies a
+    saturation outside the box; inside the margin the seed beyond the box starts at the middle
+    (the bisection, as before)."""
+    tc, pc, omega = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
+    if free == "T":
+        lo, hi = box
+        x = _edmister_t(face, k, fixed)
+    else:
+        lo, hi = math.log(box[0]), math.log(box[1])
+        x = math.log(pc) + _EDMISTER * (1.0 + omega) * (1.0 - tc / fixed)
+    critical = pc if free == "T" else tc
+    if fixed > critical * (1.0 + _SAT_MARGIN):
+        raise _absent(face, k, free)
+    if not lo < x < hi:
+        x = 0.5 * (lo + hi) if fixed >= critical * (1.0 - _SAT_MARGIN) else (lo if x <= lo else hi)
+    return lo, hi, x
+
+
+def _absent(face: PhaseModelEvaluator, k: int, free: Literal["T", "P"]) -> FlashRefusedError:
+    """§4's refusal: no saturation of the component at the fixed variable."""
+    variable = "P" if free == "T" else "T"
+    return FlashRefusedError(
+        Coded("saturation_absent", {"component": face.components[k], "variable": variable})
+    )
+
+
+def _unsaturated(
+    face: PhaseModelEvaluator,
+    k: int,
+    free: Literal["T", "P"],
+    fixed: float,
+    box: tuple[float, float],
+    three: bool,
+    moved: Sequence[bool],
+    where: str,
+) -> _Beyond:
+    """`_saturation`'s exit without a saturation in the box (X09 review M1). A collapse at a box
+    end that no evaluation moved, with the fixed variable below the record's critical value (P_c,
+    or T_c for TBETA), puts the saturation beyond that end: `_Beyond`. Otherwise without a
+    three-root point there is none, `saturation_absent(<component>, P|T)` (the fixed variable
+    named; the collapse strictly inside the box is the supercritical character boundary), and
+    with one the solve did not converge (`FlashError`)."""
+    tc, pc, _ = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
+    variable = "P" if free == "T" else "T"
+    if not all(moved) and fixed < (pc if free == "T" else tc):
+        above = moved[0]
+        return _Beyond(above, f"the spec is outside the box {box}: the saturation of "
+                              f"{face.components[k]} at {variable} = {fixed!r} lies "
+                              f"{'above' if above else 'below'} it")  # fmt: skip
+    if not three:
+        raise _absent(face, k, free)
+    raise FlashError(f"saturation of {face.components[k]} at {variable} = {fixed!r}: no "
+                     f"convergence {where}")  # fmt: skip
+
+
+def _three_root_step(
+    values: PhaseModelValues,
+    k: int,
+    free: Literal["T", "P"],
+    x: float,
+    t: float,
+    p: float,
+    step: int,
+) -> _Saturation | tuple[bool, float]:
+    """One `_saturation` step at a three-root point x (T, or ln P): the saturation when |f| ≤
+    1e-12 (its smallest and largest roots checked liquid- and vapour-like), else whether x lies
+    below the saturation and Newton's next x (NaN where f' = 0)."""
+    ln_phi = values.ln_phi
+    f = float(ln_phi.value[0, 0, k] - ln_phi.value[2, 0, k])
+    if abs(f) <= _SAT_TARGET:
+        character = values.character[:, 0]
+        if not character[0] > LIQUID_LIKE_ABOVE >= character[2]:
+            raise FlashError(f"saturation at T = {t!r} K, P = {p!r} Pa: the smallest and "
+                             f"largest roots have characters {character[0]!r}, "
+                             f"{character[2]!r}")  # fmt: skip
+        h, s = values.h, values.s
+        branches = tuple(
+            (float(h.value[r, 0]), float(h.d_t[r, 0]), float(s.value[r, 0]), float(s.d_t[r, 0]))
+            for r in (0, 2)
+        )
+        return _Saturation(t, p, abs(f), step, (branches[0], branches[1]))
+    if free == "T":
+        slope_f = float(ln_phi.d_t[0, 0, k] - ln_phi.d_t[2, 0, k])
+        below = f < 0.0
+    else:
+        slope_f = p * float(ln_phi.d_p[0, 0, k] - ln_phi.d_p[2, 0, k])
+        below = f > 0.0
+    return below, (x - f / slope_f if slope_f != 0.0 else math.nan)
+
+
+def _one_root_below(values: PhaseModelValues, free: Literal["T", "P"]) -> bool:
+    """Whether a one-root point lies below the saturation in `_saturation`'s variable: liquid-like
+    lies on the low-T, high-P side."""
+    liquid = bool(values.character[0, 0] > LIQUID_LIKE_ABOVE)
+    return liquid if free == "T" else not liquid
+
+
+def _one_phase(
+    face: PhaseModelEvaluator,
+    z: Array,
+    p: float,
+    target: float,
+    name: str,
+    t: float,
+    bracket: tuple[float, float],
+    largest: bool,
+) -> tuple[float, int, int]:
+    """§4's one-phase leg: Newton in T on y(T) = ŷ (y = h or s per mole, ∂y/∂T > 0) on the
+    smallest or `largest` present root, T inside `bracket` (the start clamped into it, review N1;
+    a step leaving it bisects), until |ΔT| ≤ 1e-13 T; returns T, its root index there and the
+    steps (evaluations)."""
+    model = face.phase_models[0]
+    lo, hi = bracket
+    t = min(max(t, lo), hi)
+    for step in range(1, _SAT_STEPS + 1):
+        values = face.evaluate(model, np.array([t]), np.array([p]), z[None])
+        root = int(np.count_nonzero(values.present[:, 0])) - 1 if largest else 0
+        field_ = values.h if name == "h" else values.s
+        r = float(field_.value[root, 0]) - target
+        if r < 0.0:
+            lo = t
+        else:
+            hi = t
+        delta = r / float(field_.d_t[root, 0])
+        if abs(delta) <= 1e-13 * t:
+            return t - delta, root, step
+        t = t - delta if lo < t - delta < hi else 0.5 * (lo + hi)
+        if hi - lo <= 1e-13 * hi:
+            break
+    raise FlashError(f"the one-phase {name} spec {target!r} is not met in the T box {bracket} "
+                     f"at P = {p!r} Pa (T = {t!r} K)")  # fmt: skip
+
+
+def _pure_spec(
+    face: PhaseModelEvaluator,
+    z: Array,
+    k: int,
+    form: Literal["PH", "PS"],
+    p: float,
+    target: float,
+    t_box: tuple[float, float],
+    point: str,
+    reverse: bool,
+) -> tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId], str]:
+    """§4's PH and PS at C_active = 1: T_s = T_sat(P), then ŷ = Y/n against y^L(T_s), y^V(T_s):
+    below, the liquid (smallest root) for T < T_s; above, the vapour (largest root) for T > T_s
+    (`_one_phase`, its first step from T_s's values); between, T = T_s and β = (ŷ − y^L)/(y^V −
+    y^L), the lever rule. No saturation (P ≥ P_c of the EOS): the one root over the box; a
+    saturation beyond the box (`_Beyond`): the root stable over it, the largest when T_s lies
+    below, the smallest when above. A β or 1 − β below τ_β takes the one-phase leg. Returns as
+    `_bracketed`, and the record."""
+    name = "h" if form == "PH" else "s"
+    n_total = float(z.sum())
+    y = target / n_total
+    model = face.phase_models[0]
+    try:
+        sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
+    except FlashRefusedError as absent:
+        if absent.coded.code != "saturation_absent":
+            raise
+        sat = None
+    if not isinstance(sat, _Saturation):
+        # no saturation, or one beyond the box: the root stable over the box (review M1)
+        t0 = min(max(_edmister_t(face, k, p), t_box[0]), t_box[1])
+        largest = sat is None or not sat.above
+        t, root, count = _one_phase(face, z, p, y, name, t0, t_box, largest=largest)
+        slots = [Slot(label(model), model, root, tuple(float(v) for v in z))]
+        record = f"pure_saturation({point}, none, {count})"
+        return slots, t, 0.0, count, _test(face, slots, t, p, reverse), {slots[0].phase}, record
+    i = 0 if name == "h" else 2
+    (y_l, dy_l), (y_v, dy_v) = (b[i : i + 2] for b in sat.branches)
+    beta = (y - y_l) / (y_v - y_l)
+    t = sat.t
+    if beta < TAU_BETA or beta > 1.0 - TAU_BETA:
+        liquid = beta < TAU_BETA
+        start = t - ((y_l - y) / dy_l if liquid else (y_v - y) / dy_v)
+        bracket = (t_box[0], t) if liquid else (t, t_box[1])
+        t, root, count = _one_phase(face, z, p, y, name, start, bracket, largest=not liquid)
+        slots = [Slot(label(model), model, root, tuple(float(v) for v in z))]
+        residual = 0.0
+    else:
+        count = 0
+        slots = _two_branches(model, z, beta)
+        residual = sat.residual
+    record = f"pure_saturation({point}, {sat.steps}, {count})"
+    report = _test(face, slots, t, p, reverse)
+    return slots, t, residual, sat.steps + count, report, {s.phase for s in slots}, record
+
+
+def _pure_beta(
+    face: PhaseModelEvaluator,
+    z: Array,
+    k: int,
+    form: Literal["PBETA", "TBETA"],
+    fixed: float,
+    target: float,
+    phase: str,
+    box: tuple[float, float],
+    point: str,
+    reverse: bool,
+) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None]:
+    """§4's PBETA and TBETA at C_active = 1: T_sat(P) or P_sat(T) for every β (the amount
+    fraction on the `phase` character's root, DECISION X09-WO2-1). At a vapour fraction of 0 or
+    1 the bulk holds the feed on its root and the other root is the incipient phase (W the
+    feed's composition, as D1's ln W form gives at C = 1); in between, the lever amounts. Returns
+    as `_spec_bracket`; the record is the caller's."""
+    model = face.phase_models[0]
+    sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
+    if isinstance(sat, _Beyond):
+        raise FlashError(sat.message)
+    vapour = target if phase == "vapour_like" else 1.0 - target
+    incipient = None
+    if vapour in (0.0, 1.0):
+        bulk, other = (0, 2) if vapour == 0.0 else (2, 0)
+        slots = [Slot(label(model), model, bulk, tuple(float(v) for v in z))]
+        w = tuple(float(v) for v in z / z.sum())
+        incipient = Slot(_next(slots, model), model, other, w)
+    else:
+        slots = _two_branches(model, z, vapour)
+    report = _test(face, slots, sat.t, sat.p, reverse)
+    added = {s.phase for s in slots}
+    return slots, sat.t, sat.p, sat.residual, sat.steps, report, added, incipient
+
+
+def _two_branches(model: str, z: Array, beta: float) -> list[Slot]:
+    """The liquid (smallest root, 1 − β of the feed) and vapour (largest root, β) slots at the
+    saturation; +0.0 stays +0.0 outside the feed."""
+    first = Slot(label(model), model, 0, tuple(float(v) for v in (1.0 - beta) * z))
+    return [first, Slot(_next([first], model), model, 2, tuple(float(v) for v in beta * z))]
+
+
+def _edmister_t(face: PhaseModelEvaluator, k: int, p: float) -> float:
+    """Edmister's T at P (§4's seed); +inf where its denominator is not positive."""
+    tc, pc, omega = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
+    denominator = 1.0 - math.log(p / pc) / (_EDMISTER * (1.0 + omega))
+    return tc / denominator if denominator > 0.0 else math.inf
 
 
 def _kappa(slots: Sequence[Slot]) -> _Kappa:

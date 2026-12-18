@@ -415,6 +415,31 @@ X10GF_MOVED: Final = {
     "F1-replay-1": "f346e15345ad9c5da563d6c5fbb81cd1e01ad23ddf671d5e57e43e5b8fe71e06",
     "F5D-cold-1": "19b2d87de84c83af72768c379327a7119f3dae374545d763c7d2141416c7662f",
 }
+#: Re-taken on wp/X09 (X09-WO2's saturation route edits `phase/multiphase.py`, a
+#: `COMPILER_MODULES` file): `model_version` follows `compiler_sha256` (b85bace6 -> 93fb7943),
+#: nothing else; F1's bundle artifacts and F5D's certificate document compared field by field
+#: against 00ee594c (only `/model_version` differs), `x` unchanged (`docs/X09_DECISIONS.md`
+#: X09-WO2-6). Re-taken by X09-FIX (the review's fix round edits `phase/multiphase.py` again):
+#: 93fb7943 -> 0c8e9186, F1 97ddf10f -> 8e3d6af0, F5D 667c4287 -> 0a68b70d; against 9ffba832
+#: only `/model_version` differs (and F5D's `structure` source digest), `x` unchanged
+#: (X09-FIX-6).
+X09_MOVED: Final = {
+    "F1-cold-1": "8e3d6af0d191059093bba71788db2da95412fcfa6a3fb0cbedfa8ffcb05d32b9",
+    "F1-replay-1": "8e3d6af0d191059093bba71788db2da95412fcfa6a3fb0cbedfa8ffcb05d32b9",
+    "F5D-cold-1": "0a68b70d2fb9d9aeac6f524edc9c61ed7cc76d6bc7ac4ea5e9141d75a55e66c3",
+}
+#: Re-taken on wp/X09's merge of main at ccaee322 (X09-MM-1): `model_version` follows
+#: `compiler_sha256` (23b7d596 on main, 0c8e9186 on wp/X09 -> 6fb51d62: main's `registry/` edits
+#: and X09's `phase/multiphase.py` together). PERF count pilot (thread pins 1) at ccaee322 and at
+#: the merged tree, 43 samples each: x_sha256, checks_sha256, outcome, verification status, Newton
+#: and boundary counters and every flash count equal; only timings, paths, flash callers' line
+#: numbers, `structural_sha256` and the digests carrying `model_version` differ. F4 (legacy)
+#: unmoved.
+MERGE_X09_MOVED: Final = {
+    "F1-cold-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
+    "F1-replay-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
+    "F5D-cold-1": "74063f7bcce6810af78901ee80ca61b7bdfdb689ca1a8f5cb3d147f89ae4f6ed",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -439,13 +464,21 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = X10GF_MOVED.get(
+        expected = MERGE_X09_MOVED.get(
             key,
-            X10G_MOVED.get(
+            X10GF_MOVED.get(
                 key,
-                STAB1F_MOVED.get(
+                X10G_MOVED.get(
                     key,
-                    STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"])),
+                    X09_MOVED.get(
+                        key,
+                        STAB1F_MOVED.get(
+                            key,
+                            STAB1_MOVED.get(
+                                key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
+                            ),
+                        ),
+                    ),
                 ),
             ),
         )

@@ -32,9 +32,10 @@ outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_in
 `std.heater`) seeds it from its own `reseed` at the start (`_unit_code_start`; finding F6-W5b1-F5,
 DECISION F6-W5b6b-1); any other unit's outlets are unseeded, so a unit downstream of one never
 starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
-other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
-(sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
-ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
+other owned variable (W) 0.0. A derived specification's X input `<S>~x[X]` starts at its
+specified value (sheet C3; DECISION X09-WO3b-2). A feed whose outlet is exactly dormant opens its
+point dormant (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and
+seeds the outlet's ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -402,6 +403,16 @@ def _builder(
     return found
 
 
+def _derived_kinds(specifications: Sequence[SpecificationRow]) -> dict[str, str]:
+    """Each derived specification's X input `<S>~x[X]` (sheet C3) -> X's kind."""
+    return {s.target: s.kind for s in specifications if s.derived is not None}
+
+
+def _derived_values(specifications: Sequence[SpecificationRow]) -> dict[str, float]:
+    """Each derived specification's X input `<S>~x[X]` (sheet C3) -> its specified value."""
+    return {s.target: s.value for s in specifications if s.derived is not None}
+
+
 def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     document = revision.document
     facts = _facts(revision, material.lock)
@@ -502,6 +513,9 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
+    # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
+    # `units_v2.compile`; an instance owning it is the compiler's refusal)
+    kinds.update(_derived_kinds(specifications))
     if refusals:
         raise V2RunRefusedError(refusals)
     return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications)
@@ -1082,7 +1096,8 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, model, compiled = problem.topology, problem.model, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
-    values: dict[str, float] = {}
+    # a derived specification's X input at its specified value (sheet C3): its XP point opens there
+    values = _derived_values(topology.specifications)
     states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
     pending = list(zip(topology.units, topology.terms, compiled.declarations, strict=True))
     while pending:
@@ -1506,6 +1521,8 @@ def _components(layout: ConnectionLayout) -> list[str]:
 
 
 def _declared_spec(compiled: CompiledUnitsV2, point_id: str) -> Any:
+    if point_id in compiled.derived:  # a derived specification's XP point (sheet C3)
+        return compiled.derived[point_id]
     instance, point = point_id.split("#")
     for decl in compiled.declarations:
         if decl.instance == instance:

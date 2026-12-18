@@ -148,7 +148,11 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: X10G's manifest (58875472, 3 limitations, 0 non-pass checks; LINE07 X10G-WO4, 2026-12-17)
 #: moves it.
 #: X11's manifest (0ecfa3e4, 7 limitations, 0 non-pass checks; LINE07 X11-WO5, 2026-12-17) moves it.
-HARVEST_SIZE = (134, 1356, 193)
+#: X09's manifest (e6778f68, 8 limitations, 0 non-pass checks; LINE07 X09-WO6, 2026-12-17) moves it.
+#: X09's fix-round manifest (74ec881e, 7 limitations, 0 non-pass checks; LINE07 X09-FIX, 2026-12-18)
+#: moves it.
+#: The merge of main into wp/X09 (2026-12-18): base (132, 1346) + main's (2, 10) + X09's (2, 15).
+HARVEST_SIZE = (136, 1371, 193)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

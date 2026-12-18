@@ -196,7 +196,13 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> b85bace6 (wp/STAB1F, the STAB1 review's should-fix 3: `material/model.py`'s `open_claimed`
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
 #: -> a5f4c18f (wp/X10G, WO3: `registry/capability.py`, step 0b of ADR 0065 Amendment 8;
-#: `docs/X10G_DECISIONS.md` S1, ruling S1-R).
+#: `docs/X10G_DECISIONS.md` S1, ruling S1-R) -> 23b7d596 (X10G-FIX S1: `registry/__init__.py`).
+#: On wp/X09, from b85bace6: -> 93fb7943 (X09-WO2: `phase/multiphase.py`'s saturation route at
+#: C_active = 1, registration §4; `docs/X09_DECISIONS.md` X09-WO2-6). -> 0c8e9186 (X09-FIX: the
+#: X09 review's M1, S1, S2 and Q2 edit `phase/multiphase.py`; the route's answers in the box
+#: unchanged; `docs/X09_DECISIONS.md` X09-FIX-6).
+#: -> 6fb51d62 (wp/X09's merge of main at ccaee322: main's `registry/` edits and X09's
+#: `phase/multiphase.py` together; `docs/X09_DECISIONS.md` X09-MM-1).
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -207,7 +213,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "23b7d596af391c83107236b649831696d1b362a1cdf2d20f695913af372c0234"
+COMPILER_SHA256_PIN = "6fb51d6257a521cb3eb843dca31336d524869ca42ad89f873d7fc3c2c951339a"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

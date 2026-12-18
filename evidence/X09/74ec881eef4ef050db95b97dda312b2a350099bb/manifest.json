@@ -1,0 +1,245 @@
+{
+  "work_package": "X09",
+  "commit": "74ec881eef4ef050db95b97dda312b2a350099bb",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 X09 on wp/X09 (PR liquid regime, pure-ammonia flash and the wider reactor box; WO1 83227926, WO2 0d62e833, FL1 split 2b8f323f, WO3 41755673, WO3b f4531d00, WO4 00ee594c, WO5 d244fe4e, WO7 adc78ce2..fda0cc79; review 9ffba832; fix round 0125fce7..74ec881e; docs/derivations/X09-registration.md section 15, close-out docs/briefs/LINE07-X09-WO6.md)",
+    "case_hash": "2c87a366f8e6d729925f1824c3b359b2ec50e90bbcb43dc32c8405281d258444",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x09 (at 74ec881e, X09-FIX): 115 passed in 68.07s (0:01:08)",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5 (at 74ec881e, X09-FIX): 667 passed, 1 skipped, 13 xfailed in 1319.85s (0:21:59)",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6 (at 74ec881e, X09-FIX): 588 passed, 1 xfailed in 662.94s (0:11:02)",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py (at 74ec881e, X09-FIX): 2545 passed, 28 skipped in 1818.65s (0:30:18)",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py tests/test_doc_pages.py tests/test_m02_schemas.py tests/test_m04_study_job.py tests/test_perf2_reconstruct.py (at 74ec881e, X09-FIX): 74 passed, 8 skipped in 20.16s",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at 74ec881e, X09-FIX): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /tmp/corpus-identity.log)",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check (at 74ec881e, X09-FIX): registry_builtin --check: clean, 95 descriptors in 8 tables (5 connection_definition, 2 correlation_form, 2 data_source, 2 discrete_coordinate, 3 functional_contributor, 4 phase_family, 12 property_method, 3 record_type, 18 semantic_role, 2 stability_trial_set, 42 unit_model); table digests held; registry_sha256 84ab0c02d6ab1a06b67972e59f12f472eabb8ce5199548d560bc8688b9e5da54",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check . (at 74ec881e, X09-FIX): All checks passed!",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff format --check . (at 74ec881e, X09-FIX): 1642 files already formatted",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=src:.:scripts:tests/f5 python docs/derivations/scripts/x09_fl1_probe.py (at 74ec881e, X09-FIX): claims OK",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x09/test_x09_out_of_box.py (the head's file copied onto 9ffba832): 18 failed, 2 passed (M1 14, N1 1600 K 1, S1 3 on the budget of 20; the supercritical control and N1 140 K pass)",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -c 'benchmarks.perf.run.main([--mode count --pilot --fixture F1 F5D --kinds cold replay ...])' at 9ffba832 and at 5fd68f99, artifacts diffed field by field: /model_version only (F5D structure: the compiler source digest); x_sha256 unchanged",
+      "cwd": ".claude/worktrees/x09",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "X09.A1",
+      "description": "SAT-X: PBETA at 1.5e7 Pa and TBETA at 420 K refused saturation_absent(NH3, P) and (NH3, T), no T or P in the result; SAT-P3 and SAT-T3 answer (tests/x09/test_x09_pure.py, WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A2-A4",
+      "description": "SAT-P1..P3 by PBETA and SAT-T1..T3 by TBETA at beta 0 and 1 equal the 50-digit references within 1e-8 relative, the two beta agree within 1e-12; TP1..TP5 one phase each on the registered roots (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A5-A9",
+      "description": "PH1, PH2, PH3, PS1, PS2 at C_active = 1 equal benchmarks/x09/reference.json within 1e-8 relative and absolute; both phases of PH1 pure NH3 (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A10",
+      "description": "A2, A3, A5-A9 take the saturation route (pure_saturation, no set-change bisection record); 13 to 17 face evaluations per state against the budget 20 (old path 60 to 1632); A13 (b) 16 evaluations (WO2, WO3 FL1 split)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A11",
+      "description": "Five-component face with z = e_NH3 equals the one-component face within 1e-12; every other amount exactly 0.0 (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A12",
+      "description": "Route: std.flash letdown V 0.04879736058981768 mol/s (|d| 3.9e-16), T 240.08817569046343 K (rel 2.4e-16); std.valve T 255.02737042756573 K (rel 1.1e-15); std.compressor T 456.01437159427 K (rel 0); each CONVERGED, VERIFIED (WO3, X09-WO3-5)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A13",
+      "description": "SEP on the core (16 evaluations) and on the route with the registered T specification 253.15 K (WO3b: CONVERGED, VERIFIED, worst of 11 cells y_H2 1.1e-16, every x_i > 0)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A14",
+      "description": "Refusals unchanged: composed.pr-c1-v1 with std.flash refused at admission liquid_components_excluded; legacy c1.tp_flash pure_nh3_flash_unsupported (WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A15",
+      "description": "PR minus HEOS: T_sat +0.254, +0.082, -0.268 K (band 1 K); P_sat -0.99, -0.23, +0.64 % (2 %); dh_vap +2.17, +3.75, +3.08 % (5 %): no mismatch (WO3, X09-WO3-5)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A16",
+      "description": "F0 corpus_identity --check PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42), M9 not moved; the moved pins are registered re-pins with every discrete result equal (X09-WO2-6)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.A17",
+      "description": "Negative control: PH1 from an inlet at 253.65 K is graded failure of A5 by the harness, never verified (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.R1",
+      "description": "Box W1 (T_in 573.15-773.15 K): 21/21 ok in each of two full runs; W2 21/21 in each run; selection by section 6's rule gives W1 (benchmarks/x09/reactor-box.json, WO7; run 2230 s, 12 workers; slowest point 372 s)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.R2",
+      "description": "122 ok entries: element defect <= 2.11e-8 (limit 1e-6); Ar and CH4 outlet flows <= 6.12e-8 relative (WO7)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.R3",
+      "description": "Start independence at v3's 21 points: max relative difference 0.0, 21 of 21 within 1e-6 (WO7)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.R4",
+      "description": "Determinism: the two full runs bitwise equal at all 61 inlets (WO7)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.R5",
+      "description": "T_lo - 1 K, T_hi + 1 K and y_inert 0.034 are out_of_domain naming the bound, without an outlet (tests/x09/test_x09_v4_variant.py, WO7)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.R6",
+      "description": "No point nonfinite or crashed; every not_accepted names a registered stage (WO7: R6 violations none)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.DG0-DG4",
+      "description": "Design-note gates: DG0 21/21 bitwise; DG1 path independence 1.21e-7 over 36 inlets; DG2 no W entry at S1 or S2; DG3 the round-2 trigger fired exactly at i10, i20, i35, the other 209 entries bitwise WO5's; DG4 cert1 about 1.1e-3 -> cert2 2.23e-8 / 7.93e-8 / 5.06e-8 (WO7)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.FIX-M1",
+      "description": "Review M1: CH4 PH 1e5/5e5/1e6 Pa, CH4 PS 2e6 -> 5e5 Pa and NH3 PH 10 Pa on the route equal the core (route off) within (gamma) with every discrete field equal; N2 PBETA 1e6 Pa, CH4 PBETA 5e5 Pa, NH3 TBETA 170 K end in the core's out-of-box FlashError at beta 0, 0.5, 1; CH4 PBETA 6e6 Pa stays saturation_absent (tests/x09/test_x09_out_of_box.py; fail at 9ffba832)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.FIX-S1",
+      "description": "Review S1: N2 PH 1e6, Ar PH 4e6, NH3 PH 1.5e7 Pa answer as the core within (gamma) in at most 20 evaluations (14, 15, 14; 53, 54, 57 before); answers bitwise unchanged over a 22-case dump",
+      "result": "pass"
+    },
+    {
+      "id": "X09.FIX-N1",
+      "description": "Review N1: a one-phase PH target outside the T box (NH3 at 140 K and 1600 K, 1e5 Pa) is a FlashError on the route and on the core (the 1600 K case answered T = 1600 K at 9ffba832)",
+      "result": "pass"
+    },
+    {
+      "id": "X09.FIX-N2",
+      "description": "Review N2: A12's public letdown, valve and compressor solves record pure_saturation( (tests/x09/test_x09_route.py)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/X09_DECISIONS.md",
+      "sha256": "9cd82eac850d0870830f880718add495e38473c0d85eac2931d574601273e0c9",
+      "description": "X09-WO2-1 to X09-WO7-8, X09-WO6-1.. and X09-FIX-0..7, measured counts and gates"
+    },
+    {
+      "path": "docs/derivations/X09-registration.md",
+      "sha256": "8205884e6cd05c9ef929e248d1cf4727b885a2acd62db3fa9ca63e6addf24ca8",
+      "description": "the registration: scope, assertions, work orders, ledger form (section 11)"
+    },
+    {
+      "path": "docs/design/X09-reactor-start.md",
+      "sha256": "ac49382425dbe0bf1e85828201a9ad2ebe4b146197263eed6917d1f93b4a2567",
+      "description": "reactor start design: profile M01-S123C-v2, variant v4 shape, run plan, Amendment R1"
+    },
+    {
+      "path": "benchmarks/x09/reference.json",
+      "sha256": "2c87a366f8e6d729925f1824c3b359b2ec50e90bbcb43dc32c8405281d258444",
+      "description": "registered 50-digit PR references, HEOS comparison and reactor box candidates"
+    },
+    {
+      "path": "benchmarks/x09/reactor-box.json",
+      "sha256": "7a324ce67ab0d11968be1a9bf359010c0c8490ca69d98b10029821937b63debd",
+      "description": "the reactor box record under M01-S123C-v2 (selected box W1)"
+    },
+    {
+      "path": "benchmarks/x09/reactor-box-wo5.json",
+      "sha256": "5ef2694f6729680d6180aef0ed3a7697aa0f25a5c4942eb669eb2672301d7a05",
+      "description": "WO5's record under M01-S123C-v1 (selected box none), kept unchanged"
+    },
+    {
+      "path": "evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/ledger.jsonl",
+      "sha256": "d64b67264bd2de9337dccf6f04a5adda0f70c5a242f99dcac5e084dd62823da0",
+      "description": "section 11 ledger: one row per group (thermo, route, reactor)"
+    },
+    {
+      "path": "docs/reviews/X09-review.md",
+      "sha256": "7cb87110ad25c7ff87c472b931fc48034575b51f70634c5e2f4a31eb11e25528",
+      "description": "the reviewer pass (M1, S1, S2, rulings Q2 and Q4, notes N1-N5)"
+    },
+    {
+      "path": "tests/x09/test_x09_out_of_box.py",
+      "sha256": "5e473484c10e63b5cb9e77e1ecb99064ff9274c5e47708e6f7a816738a7a4d19",
+      "description": "M1, S1, N1 tests"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: X09's one reviewer pass ran (docs/reviews/X09-review.md, one must-fix M1) and this fix round (X09-FIX) answers M1, S1, S2 and the notes; the fix round itself has had no reviewer pass; no human numerical or process-modelling sign-off; the wall_s of the thermo group is null in the ledger because no record holds a time for it.",
+    "X09-WO7-6 and the review's ruling Q4: v4's timeout_s 7560 (section 5.3's formula as written) is kept; for the next variant the rate term is taken over stages of at least 10 pseudo-steps (about 2500 s), not the one-step round 2 whose 0.819 s includes setup (X09-FIX-5).",
+    "Code health (codehealth diff --base main at 5fd68f99): the branch rises 711.50 -> 737.60 (759.60 before the fix round): phase/multiphase.py 517.8 -> 542.8 (+25.0: the saturation route helpers' parameter counts +22.0 and _spec_flash's dispatch +3.0), application/v2_compiled_run.py +0.1, child_cont.py 0.0 -> 1.0. Paydown item CH07 (X09-FIX-4).",
+    "What the registration section 14 does not establish: PR with k_ij = 0 is not shown accurate for ammonia (A15 is a band around a reference EOS, not validation; liquid NH3 volume is 11.7 % high at TP1 for lack of volume translation, F4, so pump work and volumetric use inherit it; gas solubility untested against data); states within 1 K of the critical point; C_active >= 2 PH/PS beyond today's tests; the loop on the v2 route; the reactor's correctness anywhere (the group's model is a regression at its pin, and outside its data T [643.15, 733.15] K results are extrapolated); M05's optimum on a wider box (M05's REAL_BOX stays, Q1 default); the legacy route beyond its unchanged refusals.",
+    "Moved pins, intended and re-taken under the pre-1.0 policy with every discrete result equal and F0 unmoved: X09-WO2-6 (COMPILER_SHA256_PIN b85bace6 -> 93fb7943; PERF F1 ad0e2180 -> 97ddf10f, F5D 5ee0b9cf -> 667c4287; Q4.A8 HALF_MASSES by ulps; the catalogue digest in two message_entry fixtures; docs-site pages), then X09-FIX-6 (COMPILER_SHA256_PIN 93fb7943 -> 0c8e9186; PERF F1 97ddf10f -> 8e3d6af0, F5D 667c4287 -> 0a68b70d, model_version only). WO7: the variant registry gains the v4 row (pymrm-6089593-g2-nz800-s123-v4, document sha256 075ff608, profile M01-S123C-v2) and test_m02_variants G6 (b) CURRENT_IDS is (v3, v4); v3 and its runner pin 0d2c345f are byte-unchanged.",
+    "On main the public route crashes on a derived T target (KeyError t_flash~x[T]); the fix (application/v2_compiled_run.py, X09-WO3b) lives on wp/X09, so the defect stands on main until X09 merges (X09-WO3b-1).",
+    "The reactor box W1 (T_in 573.15 to 773.15 K) is selected by explicit variant choice (v4); v3 and M05's REAL_BOX are unchanged. Of 61 registered inlets, three hot-side points (i10, i20, i35) are served by the round-2 trigger after C (Amendment R1); the record is a regression at its pin, not validation of the reactor model."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

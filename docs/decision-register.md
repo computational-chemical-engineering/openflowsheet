@@ -21080,3 +21080,86 @@ no-regression floor.
 a "multicomponent" capability token (would read as a buildable limitation).
 
 **What would reopen it.** A delegating method whose component bound is not 1, or a unit whose need is not a count.
+
+## R-1092: X09's PR liquid regime is lifted on the v2 route with `cubic.pr-v1`; the legacy C1 refusals and `liquid_components_excluded` stay (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 1;
+generator `docs/derivations/scripts/x09_reference.py --check`. Status: **proposed**.)
+
+**Chosen.** N5 (M02 §12) is lifted by route: liquid and two-phase NH3 states are evaluated on the v2 route by
+`cubic.pr-v1` with the C1 records (states SEP, TP1, PH1, PH2, PS2; X09.A4-A9, A12, A13). The legacy `c1.tp_flash`
+(`pure_nh3_flash_unsupported`) and the legacy verifier (`pr_liquid_regime_unsupported`) are not changed (ADR 0065 D17
+byte freeze, F0 M9); `composed.pr-c1-v1` stays refused at `std.flash`, `std.pump`, `std.decanter` (ADR 0065 D5
+amendment, card `ofs-line07-prc1-liquid-2` A). X09.A14 asserts all three refusals unchanged.
+
+**Rejected.** Admitting LIQUID in the legacy `c1.tp_flash` (moves frozen modules for nothing the v2 route lacks);
+reopening `composed.pr-c1-v1`'s liquid (the user's signed option A; option B needs a new card).
+
+**What would reopen it.** A user need for a legacy-route revision with a pure-NH3 feed, or a new card on option B.
+
+## R-1093: At C_active = 1, PH, PS, PBETA and TBETA take the saturation route; above the EOS critical point `saturation_absent` (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 4; X09.A1-A11.
+Status: **proposed**.)
+
+**Chosen.** T_sat(P) (or P_sat(T)) by safeguarded Newton on ln φ^L − ln φ^V from Edmister's seed, then the lever rule
+in h or s, or a 1-D single-phase solve outside the dome; PBETA and TBETA give the same T (P) for β = 0 and 1; no
+three-root interval gives the typed refusal `saturation_absent(<component>, P|T)` (new catalogue code). Budget: at most
+20 face evaluations per state from a cold start (X09.A10).
+
+**Rejected.** The F5 core's T bisection to 1e-12 relative before the union (about 43 halvings per in-dome state,
+DECISION LINE07-F5-speed-stop's cost pattern); answering a supercritical PBETA with a number.
+
+**What would reopen it.** A measured count above 20 (the registration is amended, not the test), or a method whose
+pure face lacks a liquid-like or vapour-like root inside the dome.
+
+## R-1094: X09's reactor box: W1 (T_in 573.15-773.15 K) then W2 (643.15-733.15 K), V5's other bounds, 21 points, two full runs; start strategy architect first (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 6; X09.R1-R6;
+amends nothing in R-315. Status: **proposed**.)
+
+**Chosen.** The widest candidate whose 21 registered points all end `ok` in two full runs is appended as variant v4 with
+a new start profile; v3 (V5), its profile and M05's `REAL_BOX` are unchanged in X09. The start strategy is a pure,
+count-limited function of the request and the variant (N6 stands), designed by X09-WO4 (architect first), and must
+reproduce v3's outlets within 1e-6 relative at v3's points (X09.R3). Outside the selected box: `out_of_domain` naming
+the bound. If neither candidate qualifies, v3 stays and N7 goes to the user.
+
+**Rejected.** Widening v3 in place (variants are append-only); a warm start from another request (history-dependent);
+widening P and H2/N2 in the same step (no measurement; Q2).
+
+**What would reopen it.** The architect finding no start that meets the requirements, or the user's answer to Q1.
+
+## R-1095: X09 registers no W3 or X08 state; shared capabilities are implemented once (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 4 and
+finding F5. Status: **proposed**.)
+
+**Chosen.** X09's states are NH3 (pure) and the C1 five-component separator; W3 keeps the Seider VC/EDC/HCl liquid
+states (VCM.A6-A11) and X08 the W/H/HO liquid-liquid states. PBETA at C_active = 1 on `cubic.pr-v1` is implemented by
+whichever of W3-WO3/WO5 and X09-WO2 lands first; the other adds only its states.
+
+**Rejected.** Re-registering W3's liquid checks under X09 ids (two expectations for one behaviour).
+
+**What would reopen it.** W3 or X08 dropping a state X09 relies on.
+
+## R-1121: Production C_active = 1 PH/PS on a `single` face is X09 §4's saturation route; FL1's pure-W assertions judge the early union with the route off (ADR 0064 Amendment 7, accepted) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09-FL1; ruling DECISION X09-FL1-1 in `docs/X09_DECISIONS.md`; text: ADR
+0064 Amendment 7 (64-o to 64-q), `docs/derivations/FL1-ph-flash-set-change.md` §8, X09 registration §12 F8;
+measurements `docs/derivations/scripts/x09_fl1_probe.py` at 706d2315. Status: **accepted** 2026-12-17 (the user,
+Decision Desk `ofs-line07-x09-fl1`, choice A).)
+
+**Chosen.** ADR 0064 D1 gains the saturation route for a PH, PS, PBETA or TBETA flash with one component of positive
+amount on a `single` FLUID face that states critical constants, without a given opening (64-o). `_PURE_SATURATION`
+is a private test switch (64-p). FL1.A9, A10's pure half and A13's `pure_W` are split (64-q): (a) the early union with
+the route off, the accepted text unchanged (N_TP 4 at k = 2); (b) production on the route, the same values against
+`fl1_reference.json`, the `pure_saturation` record, no bracket record, within (γ) of (a), and at most 20 face
+evaluations (measured 16 against the early union's 246 to 1 297). With the route off the results are bitwise
+00ee594c's. R-1093's premise ("about 43 halvings per in-dome state") is EU off's. The route is kept for cost.
+
+**Rejected.** The early union as the production path at C_active = 1 (15 to 80 times the face evaluations); a §4
+carve-out for faces FL1 registers; FL1 asserting the route only (G2's one-root key loses its state); dropping the
+record clause at the defaults (then (γ) of EU off compares the route with itself).
+
+**What would reopen it.** A one-component state where the route and the core's bracket differ in a discrete field or
+beyond (γ); a route count above 20 at a registered state; the user choosing option B on the card.

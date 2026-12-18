@@ -3693,6 +3693,28 @@ The grant to revoke holds a right this credential does not hold.
 
 - **Summary:** Refused: routing order changed.
 
+<a id="saturation_absent"></a>
+
+## `saturation_absent`: The pure component has no saturation at the given pressure or temperature
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Component &lt;component&gt; has no vapour-liquid saturation at the given &lt;variable&gt;: it lies at or above the property method's critical point.
+- **Why:** A bubble or dew specification of a pure component asks for the temperature (at a given pressure) or the pressure (at a given temperature) at which its liquid and vapour coexist. At or above the method's critical pressure or temperature the method gives one fluid root only, so no such state exists, and no number is returned.
+- **Do:** Give a pressure below the component's critical pressure (or a temperature below its critical temperature) under this method, or specify the state by temperature and pressure instead.
+- **Parameters:** `component` (text), `variable` (text)
+
+Example:
+
+```text
+Component NH3 has no vapour-liquid saturation at the given P: it lies at or above the property method's critical point.
+  Why:     A bubble or dew specification of a pure component asks for the temperature (at a given pressure) or the pressure (at a given temperature) at which its liquid and vapour coexist. At or above the method's critical pressure or temperature the method gives one fluid root only, so no such state exists, and no number is returned.
+  Do:      Give a pressure below the component's critical pressure (or a temperature below its critical temperature) under this method, or specify the state by temperature and pressure instead.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    saturation_absent (openflowsheet explain saturation_absent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#saturation_absent
+```
+
 <a id="saturation_ambiguous"></a>
 
 ## `saturation_ambiguous`: A stream at saturation cannot be matched to one phase set

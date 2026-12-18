@@ -56,6 +56,9 @@ from openflowsheet.canonical import file_sha256
 
 PACKAGE = REPO_ROOT / "src" / "openflowsheet"
 CHILD = PACKAGE / "adapters" / "pymrm" / "child.py"
+#: X09's runner of profile `M01-S123C-v1` (design note §5.2): it loads `child.py` by path.
+CHILD_CONT = PACKAGE / "adapters" / "pymrm" / "child_cont.py"
+SCRIPTS = (CHILD, CHILD_CONT)
 REAL_ID = "pymrm-6089593-g2-nz800-s123-v2"
 #: The variant of the child before R-251 (`model_exception`): registered, loadable, superseded.
 SUPERSEDED_ID = "pymrm-6089593-g2-nz800-s123-v1"
@@ -92,13 +95,28 @@ def _child_module() -> Any:
 CHILD_MODULE = _child_module()
 
 
+def _child_cont_module() -> Any:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("ofs_reactor_child_cont", CHILD_CONT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CHILD_CONT_MODULE = _child_cont_module()
+
+
 # -- isolation -------------------------------------------------------------------------------------
 
 
-def test_the_child_imports_only_the_stdlib_numpy_scipy_pymrm_and_reactor() -> None:
-    tree = ast.parse(CHILD.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("script", SCRIPTS, ids=lambda path: path.name)
+def test_the_child_imports_only_the_stdlib_numpy_scipy_pymrm_and_reactor(script: Path) -> None:
+    tree = ast.parse(script.read_text(encoding="utf-8"))
     roots: set[str] = set()
     dynamic: set[str] = set()
+    by_path: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             roots.update(alias.name.split(".")[0] for alias in node.names)
@@ -113,16 +131,25 @@ def test_the_child_imports_only_the_stdlib_numpy_scipy_pymrm_and_reactor() -> No
             (argument,) = node.args
             assert isinstance(argument, ast.Constant) and isinstance(argument.value, str)
             dynamic.add(argument.value.split(".")[0])
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "spec_from_file_location"
+        ):
+            by_path.append(ast.unparse(node))
     outside = {name for name in roots if name not in sys.stdlib_module_names}
     assert outside <= ALLOWED_IMPORTS and not outside, outside  # statically: stdlib only
     assert dynamic <= ALLOWED_IMPORTS - {"scipy", "pymrm"} | {"reactor", "numpy"}, dynamic
     assert "openflowsheet" not in roots | dynamic
+    # The one by-path load: `child_cont.py` loads `child.py` beside it (after its hash check).
+    expected = ["importlib.util.spec_from_file_location('ofs_pymrm_child_base', path)"]
+    assert by_path == ([] if script == CHILD else expected)
 
 
 def test_no_module_of_the_package_imports_the_child() -> None:
     offending = []
     for path in sorted(PACKAGE.rglob("*.py")):
-        if path == CHILD:
+        if path in SCRIPTS:
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names: list[str] = []
@@ -131,9 +158,13 @@ def test_no_module_of_the_package_imports_the_child() -> None:
             elif isinstance(node, ast.ImportFrom):
                 module = node.module or ""
                 names = [module, *(f"{module}.{alias.name}" for alias in node.names)]
-                if node.level and (module == "child" or "child" in {a.name for a in node.names}):
-                    names.append("child")
-            if any(name == "child" or name.endswith("pymrm.child") for name in names):
+                if node.level:
+                    names += [name for name in (module, *(a.name for a in node.names))]
+            scripts = ("child", "child_cont")
+            if any(
+                name in scripts or name.endswith(("pymrm.child", "pymrm.child_cont"))
+                for name in names
+            ):
                 offending.append(str(path.relative_to(PACKAGE)))
     assert offending == []
 
@@ -157,18 +188,27 @@ def test_the_childs_literals_are_the_protocols_the_builders_and_the_backends() -
     for name in ("EXPORT_DIR", "EXPORT_TREE_FILE", "DATABASE_FILE", "LOCK_FILE", "MANIFEST_FILE"):
         assert getattr(CHILD_MODULE, name) == getattr(env, name), name
     assert CHILD_MODULE.CHEAP == backends.CHEAP_FINGERPRINT_FIELDS
+    # `child_cont.py`'s own literal (used before it loads `child.py`, whose literals it reuses).
+    assert CHILD_CONT_MODULE.EXIT_ENVIRONMENT_MISMATCH == protocol.EXIT_ENVIRONMENT_MISMATCH
+    assert CHILD_CONT_MODULE.base.PROTOCOL_VERSION == protocol.PROTOCOL_VERSION
     scrubbed = launcher.scrubbed_environment(Path("/a"), Path("/r"))
     assert all(scrubbed[name] == "1" for name in CHILD_MODULE.THREAD_VARIABLES)
     assert Path(scrubbed["NUMBA_CACHE_DIR"]).parent == Path("/r")  # the child's environment root
 
 
 def test_the_evidence_switches_are_named_only_in_the_child() -> None:
-    names = (CHILD_MODULE.S2_DT_INIT_VARIABLE, CHILD_MODULE.BACKFLOW_ALT_VARIABLE)
+    names = (
+        CHILD_MODULE.S2_DT_INIT_VARIABLE,
+        CHILD_MODULE.BACKFLOW_ALT_VARIABLE,
+        CHILD_CONT_MODULE.COLD_MARCH_VARIABLE,
+    )
     assert all(name.startswith("OFS_EVIDENCE_") for name in names)
     mentions = [
         str(path.relative_to(PACKAGE))
         for path in sorted(PACKAGE.rglob("*"))
-        if path.is_file() and path != CHILD and path.suffix in (".py", ".json", ".lock", ".md")
+        if path.is_file()
+        and path not in SCRIPTS
+        and path.suffix in (".py", ".json", ".lock", ".md")
         if "OFS_EVIDENCE_" in path.read_text(encoding="utf-8")
     ]
     assert mentions == []
@@ -179,8 +219,9 @@ def test_the_evidence_switches_are_named_only_in_the_child() -> None:
 # -- exits -----------------------------------------------------------------------------------------
 
 
-def test_every_exit_of_the_child_is_os_exit() -> None:
-    tree = ast.parse(CHILD.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("script", SCRIPTS, ids=lambda path: path.name)
+def test_every_exit_of_the_child_is_os_exit(script: Path) -> None:
+    tree = ast.parse(script.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             function = node.func

@@ -116,7 +116,11 @@ def _keys(found: FaceFlash, *, v_hat: bool) -> list[SlotKey]:
 #: flash at [200, 400] K: slot totals 0.5 / 0.49999999999999994, one ulp apart (EU off 0.5 / 0.5,
 #: bitwise equal masses). The order is v̂'s either way (the labels and flags are unchanged). The
 #: last bit follows the OpenBLAS kernel (DECISION PERF-pins-1), so elsewhere ADR 0007 D2.1 holds.
-HALF_MASSES: Final = (0.009007634, 0.009007633999999999)
+#: Re-pinned on wp/X09 (X09-WO2, registration §4; `docs/X09_DECISIONS.md` X09-WO2-6): the flash now
+#: takes the saturation route, β = (h − h^L)/(h^V − h^L) by the lever rule at T_sat, slot totals
+#: 0.4999999999999998 / 0.5000000000000002 (2 ulp each side of 0.5); labels, flags and characters
+#: unchanged, masses D2.1-equal. Was (0.009007634, 0.009007633999999999).
+HALF_MASSES: Final = (0.009007633999999997, 0.009007634000000004)
 PINNED_ON: Final = "x86_64/Haswell"
 
 
