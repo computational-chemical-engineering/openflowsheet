@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 16:35Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-18, 18:00Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -79,17 +79,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~17:00Z): **no agent.** **First after the reset: launch ruling W3-S2** (specifier,
-brief `docs/briefs/LINE07-W3-S2.md`, wp/W3 2f248180): STOP W3-WO3b-S1, the verifier's claimed path at a β edge
-(`LinAlgError` in `implicit_rows`, no incipient slot). W3-WO3b-1 judged partial (item (4) PASS; (1), (5), (6) not
-reached; (2), (3) blocked), log 12-18 ~17:00Z. When the ruling reports: judge it; then write W3-WO3b-2 (Opus) for the
-ruling's WO plus row 5 items (1), (5), (6), the coverage bases and matrix, the 10 std-count pins, a Q-R5-2 assertion,
-the full battery and F0 (handoff under `## W3-WO3b` in `docs/W3_DECISIONS.md`). Reviewer batch adds W3-WO3b-1, -2
-(codehealth +4.0 in v2_compiled_run.py). At W3's merge of main re-take the stale perf2 pin (Finding W3-WO3b-F1).
+Running at this write (12-18 ~18:00Z): **no agent.** **First after the reset: launch W3-WO3b-3** (opus-engineer,
+brief `docs/briefs/LINE07-W3-WO3b-3.md`, wp/W3 e79f3290): Q-R5-2 assertion, row 5 items (3), (5), (6), (7), coverage,
+the 10 std-count pins, battery, F0. Done today on W3: W3-S2 ruling PASS (10ffca69, §20), W3-WO3b-2 partial (268e1c4a
+step 1b PASS, items (1), (2) PASS; mutation (ii) caught at stream 7 only, FINDING W3-S2-F1). W3 reviewer batch adds
+W3-S2-F1, DECISION W3-WO3b-3, W3-WO3b-1, -2 (codehealth +4.0 in v2_compiled_run.py). W3 card batch adds Q-S2-1..3
+and §20.6 texts (default U-2 (a)). At W3's merge of main re-take the stale perf2 pin (Finding W3-WO3b-F1).
 Then W3-WO6 (the case), WO7 (run, ledger), close-out, reviewer, card, merge main, push, CI, merge.
 **PrISMa CI 50335781544** at wp/PRISMA 65e3326d (PRISMA-CI-3: CI 50299518602 failed only the compiler pin, moved by
 CI-2's annotation edit of material/model.py; pins re-taken with count-pilot evidence, `docs/PRISMA_DECISIONS.md`
-"PRISMA-CI-3 identity"; F0 PASS; mypy 524 clean). After a reset, check `gh run view 50335781544 --json
+"PRISMA-CI-3 identity"; F0 PASS; mypy 524 clean). (12-18 18:00Z still in_progress; a background watcher shell from the previous context prints the conclusion when the run completes: that notice is this run.) After a reset, check `gh run view 50335781544 --json
 status,conclusion,jobs` (poll <= 300 s). Green on four legs: merge wp/PRISMA into
 main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
 --check`, f1 tests, `tests/test_x04_display_core.py`; push main with

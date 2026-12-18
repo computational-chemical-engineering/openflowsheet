@@ -5057,3 +5057,12 @@ step, the 10 pins, a Q-R5-2 assertion, the battery and F0.
   (prototype), perturbed claims fail (W3S2.A5), F0 unchanged (A7). Spot-check: §20.7 table and A1..A7 at
   W3-round1-rulings.md:1922-1948, commit 10ffca69, tree clean. Identity: only `COMPILER_SHA256_PIN`. Card batch adds
   Q-S2-1..3 and §20.6 texts (default U-2 (a)). Next: W3-WO3b-2 (Opus), brief `docs/briefs/LINE07-W3-WO3b-2.md`.
+
+- 2026-12-18 ~18:00Z **W3-WO3b-2 judged partial, no STOP** (Opus, wp/W3 e79f3290; context cap at 204k). Step 1b
+  W3-S2-WO PASS (268e1c4a): W3S2.A1 to A7 met (A1 C 1 bitwise; stream 12 dW 1.39e-17, stream 7 6.7e-14, column ratio
+  4.4e-13 <= 1e-10); T-101, T-100, T-100 duty mode VERIFIED; A5 perturbed claims fail; A6 typed refusal; only
+  `COMPILER_SHA256_PIN` moved (3fceeeca -> 9facce4f); F0 PASS; surface 2555/28s. Mutations (i), (iii), (iv) caught;
+  (ii) caught at stream 7 only: registered as a partial miss of "the four mutations caught", FINDING W3-S2-F1 to W3's
+  reviewer batch (a start assertion is the design lane's to set). Row 5 items (1) PASS (24 residuals 0.0), (2) PASS.
+  Spot-check: `tests/w3/test_w3s2_claimed_edge.py` 10 passed (reproduced). DECISION W3-WO3b-3 to the reviewer batch.
+  Next: W3-WO3b-3 (Opus), brief `docs/briefs/LINE07-W3-WO3b-3.md`.
