@@ -586,12 +586,12 @@ def _many(
             )
         )
     # stability: each active phase a trial on its own model over its support (its composition
-    # outside it 0.0), the reference the first active phase whose support holds the point's,
-    # moved first (none: unsupported)
+    # outside it 0.0), on the root index its held root reads (W3 rulings §16.4), the reference
+    # the first active phase whose support holds the point's, moved first (none: unsupported)
     phases = [
-        (label, family, root, tuple((x[j] if j in support else 0.0) / total for j in order))
-        for label, family, root, x, total, support in zip(
-            labels, families, roots, point.compositions, totals, holds, strict=True
+        (label, family, read, tuple((x[j] if j in support else 0.0) / total for j in order))
+        for label, family, (_, read), x, total, support in zip(
+            labels, families, active, point.compositions, totals, holds, strict=True
         )
     ]
     present = {i for i, amount in enumerate(point.n) if amount}
@@ -1007,12 +1007,29 @@ def _claimed(
         for amount in x:
             total += amount
         w = tuple((x[j] if j in support else 0.0) / total for j in order)
-        claimed.append(ClaimedPhase(label, family, root, w))
+        read = _read_index(face, family, point, w, root, single)
+        if isinstance(read, str):
+            return read
+        claimed.append(ClaimedPhase(label, family, read, w))
     present = {i for i, amount in enumerate(point.n) if amount}
     reference = next((j for j, support in enumerate(holds) if present <= support), None)
     if reference is None:
         return f"no active phase's support holds the point's (labels {labels})"
     return face, claimed, reference, order
+
+
+def _read_index(
+    face: Any, family: str, point: PhasePoint, w: tuple[float, ...], root: int, single: bool
+) -> int | str:
+    """The root index a `single` slot's held `root` reads at (T, P, w) on its density branch (W3
+    rulings §12 rule 2, §16.4), else the `root_absent` refusal; a `split` family's `root` as is."""
+    if not single:
+        return root
+    t, p = np.array([point.temperature]), np.array([point.pressure])
+    read = held_root(face.evaluate(family, t, p, np.array([w])), root)
+    if read is None:
+        return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
+    return read
 
 
 def audit_checks(

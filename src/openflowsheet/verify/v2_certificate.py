@@ -123,6 +123,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import EnergyScales, energy_tolerance
+from openflowsheet.methods.phase_model import PhaseModelEvaluator, held_root
 from openflowsheet.phase.labels import candidates_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.routing import Phase, route
@@ -133,7 +134,7 @@ from openflowsheet.verify import (
     evaluated,
     unsupported,
 )
-from openflowsheet.verify.audit import rediscovery_check, state_of, stream_check
+from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
@@ -281,6 +282,16 @@ def _fractions(n: Sequence[float]) -> tuple[float, ...]:
     """x_j = n_j / Σ n_j (ADR 0081 D3's claimed composition)."""
     total = _total(n)
     return tuple(a / total for a in n)
+
+
+def _on_branches(
+    face: PhaseModelEvaluator | None, claim: ClaimedState, found: ClaimedState | str
+) -> tuple[ClaimedState, ClaimedState | str]:
+    """D6's two states with each side's held roots as the branches they read at its own state
+    (`verify.audit.on_branches`, W3 rulings §16.3); a refusal leaves both as they are."""
+    if isinstance(found, str):
+        return claim, found
+    return on_branches(face, claim), on_branches(face, found)
 
 
 def _dormant(values: Sequence[float]) -> bool:
@@ -466,13 +477,14 @@ class _Verifier:
                 if face is None or slot.root is None:
                     return "root"
                 x = _fractions(slot.n)
-                present = face.evaluate(
+                fresh = face.evaluate(
                     slot.model,
                     np.array([claim.temperature]),
                     np.array([claim.pressure]),
                     np.array([x], dtype=float),
-                ).present
-                if not (0 <= slot.root < present.shape[0] and bool(present[slot.root, 0])):
+                )
+                # the held root read on its density branch (W3 rulings §12 rule 2, §16.4)
+                if held_root(fresh, slot.root) is None:
                     return "root"
         return None
 
@@ -1356,7 +1368,8 @@ class _Verifier:
                     for row in ("rediscovery", "stability", "scan")
                 ]
                 continue
-            checks.append(rediscovery_check(point, claim, found[point]))
+            face = model.phase_face(point)
+            checks.append(rediscovery_check(point, *_on_branches(face, claim, found[point])))
             checks += audit_checks(provider, state)
         for connection, source in self.sources.items():
             stream = self.streams[connection]
@@ -1382,6 +1395,8 @@ class _Verifier:
                 state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)
             except (DomainError, StatePointRefusedError) as error:
                 state_found = str(error)
+            face = model.phase_face(source.point)
+            parent, state_found = _on_branches(face, parent, state_found)
             indices = {member.index for member in source.members}
             checks.append(
                 stream_check(
