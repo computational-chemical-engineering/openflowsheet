@@ -4965,3 +4965,14 @@ Orchestrator fix 35c5a203: `_chained` and `_held_terms` take `Sequence[bool] | N
 local mypy 524 files clean, whole-tree ruff check + format clean). Pushed; new CI 50299518602. Old run left to finish
 its other legs (no concurrency cancel) for platform information. W3-WO3c (opus-engineer) and W3-R5 (specifier)
 launched on wp/W3 62c68f7a, both on W3's critical path.
+
+## W3-R5 judged PASS (2026-12-18 ~14:00Z)
+
+Specifier ruling ca4675d8 on wp/W3 (docs only: W3 rulings §18, DECISION W3-R5-1). R5-a: `dimensionless` nominal 1.0,
+row tolerance 1e-9 abs / 0 rel / scale 1.0 (pin row residual measured 0.0 from 4 starts). R5-b: amend
+`F6-compiled-v1` in place (X08 ruling 4 precedent; not in v0.6.0; bundles replay from their stored policy). R5-c:
+`beta_policy` fixture goes (bitwise-same numbers). R5-d: digest bff135db -> 21cc1f66, moves MV1-MV4 registered.
+W3-R5-WO (W3R5.A1-A6) is WO3b's step 0 after WO3c is judged. Spot-check: `policy_sha256(F6_COMPILED_V1)` at wp/W3
+= bff135dba1f5... (A1's stripped-digest premise) reproduced; `dimensionless` absent from scales. Card batch adds:
+erratum line for ADR 0065 Am. 9 row 5 ("row 5 carries W3-R5-WO as its step 0"), Q-R5-1 (in place vs v2 policy;
+default in place), Q-R5-2 (β iterates bitwise 0/1 at edges; default WO3b asserts, miss = STOP).
