@@ -4743,3 +4743,14 @@ it. P1 code complete; next PERF-6.
   now refused `construct_unavailable(flash_face:adsorbed_alone)`, so PH on the default 150-1500 K box is refused for
   this feed and the tests use 200-1500 K. Is an adsorbed-only state a valid flash result? (Default kept: refusal.)
 - Job alert line07-prisma-wo2-p1-578773 rc=1 at 02:00Z: the stale compiler pin, re-pinned by the agent (not a defect).
+
+### 2026-12-18 03:00Z: X11 merged into main; PRISMA-WO2b and X09-mergemain launched
+
+- X11 CI 50185692528 at wp/X11 6a995129: success on ubuntu, macos, arm, windows, default-install, identity (codehealth
+  informational red). Merged into main as ccaee322 (merge commit, standing approval). On main: F0 PASS, whole-tree ruff
+  and format clean, registry --check clean, f1 identity/discovery/legacy 49 passed. main pushed 2dc25d27..ccaee322
+  (needs `-c credential.helper='!gh auth git-credential'`). x11 worktree removed; branch kept.
+- Launched PRISMA-WO2b (opus-engineer, `docs/briefs/LINE07-PRISMA-WO2b.md`, wp/PRISMA 9430faae): part 2 R1-0, A22,
+  A23, A27 equality, WO2-F1. Launched X09-mergemain (opus-engineer, `docs/briefs/LINE07-X09-mergemain.md`, wp/X09
+  8f0f01e6 + main ccaee322; 10 conflicts; compiler re-pin with proof). Both on the release's critical path (X09 gates
+  CH07); two agents.
