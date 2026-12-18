@@ -401,3 +401,86 @@ example asserts A13 through `std.heater` (review N5, DECISION WO2-4). The compil
 its QUESTION on backtracking). Notes N2 (`spreading_pressure`'s unflagged 100th iterate), N3 (`records_not_delegable`
 wording for a bound set with no adsorbate), N4 (13 drifted doc anchors) are not one-line fixes and stay open. FINDING
 PRISMA-FIX-F1 (F6 count split). WO4 (A21), the generator's claim C12 (§14.9).
+
+## PRISMA-FIX2 (build lane, opus-engineer, 2026-12-18; base e3fa7781, brief `docs/briefs/LINE07-PRISMA-FIX2.md`)
+
+M1 on the compiled route, A13 through `std.heater` (review N5), notes N2 and N3.
+
+- **DECISION PRISMA-FIX2-1** M1's compiled-route mapping: `material/model.py`'s `_typed` re-raises
+  `IsothermRefusedError` as the route's existing typed refusal `StatePointRefusedError(Coded(code, params))` (what
+  `_flash` raises for `FlashRefusedError`; `revision_run._refused_typed` renders it). It wraps the methods that reach
+  the face outside a flash (`_evaluate_face`, `_native_test`, `_claim_tm_min`, `_evaluate`, `_evaluate_two_phase`,
+  `_evaluate_native`, `_at_solved_state`, `phase_outputs`), never a caller of `_flash`: on the public
+  `open`/`settle`/`discover` it put a `typed` frame under PERF's recorded flash caller (1547 `caller` fields of the
+  count files read `model.py:typed:217`, nothing else differed), corrected in 36de91ff. FIX-2's QUESTION
+  (backtrack instead of refuse) stays a refusal. Alternative: a try/except at each direct call. Reversible by: the
+  decorator lines.
+- **DECISION PRISMA-FIX2-2** A13 through `std.heater` needed one change on the compiled route: `_evaluate_face`
+  chained every component's partial into an output row, and an adsorbed method's fluid fields are NaN in the
+  sorbent's column (`isotherm._widen`), so the outlet's enthalpy row was NaN ("non-finite Jacobian entry"). A
+  component outside the slot's support (`multiphase.carries`, now public) whose partial is NaN is no term
+  (`_held_terms`): the slot holds none of it and its amount row is zero, as the flash drops it. Faces without NaN
+  partials sum the same terms in the same order. Alternative: zero the NaN columns in `AdsorbedMethod` (moves the
+  face's documented fields). Reversible by: `_held_terms`.
+- **DECISION PRISMA-FIX2-3** N2 as a typed failure, not a proof (the Q1 bound gives monotone convergence from
+  ψ_L but no step count): an iterate still moving after `_NEWTON_STEPS` is refused
+  `construct_unavailable(isotherm:langmuir-iast-v1:psi_newton_cap, design-lane)`, which leaves `flash_face` as
+  `FlashRefusedError` and the compiled route as `StatePointRefusedError`. A converged call returns the same ψ (the
+  `break` became a `return`). Alternative: a bisection fallback (new numerics) or `present` False (a silent absent
+  slot). Reversible by: the raise.
+- **N3** `isotherm_parameters` raises "parameter set <id>: the substream holds none of its adsorbates" before an
+  empty `IsothermParameters`; the refusal stays `records_not_delegable` (14.1 "Binding.").
+- The compiled test assembly (`tests/prisma/prisma_sheet.py`): `sheet_method`'s route over X08's lock with the
+  PrISMa face as the `NativeProvider`'s face, W, H, HO standing for CO2, N2, S, registration 3.2's molar masses;
+  `std.heater` in T mode (`{derived: T, stream: O}`) into a sink. No certificate is formed (`sheet_method.evidence`
+  is bound to the sheet method's components and masses); left for WO5's compiled example.
+
+### PRISMA-FIX2 tests that failed before their fix
+
+`test_a13_through_std_heater`: "non-finite Jacobian entry" (DomainError at the solve's pattern). M1
+`test_m1_the_compiled_route_refuses_outside_the_validity_typed`: with FIX2-2 and without `_typed`,
+`IsothermRefusedError: temperature 500.0 K outside [273.15, 473.15] K` from `solve_set` under
+`_evaluate_face` (the XP point opened at 393.15 K, evaluated at the specified 500 K). N2
+`test_n2_the_psi_newton_cap_is_a_typed_refusal`: "DID NOT RAISE" (cap 1). N3
+`test_n3_a_bound_set_with_no_adsorbate_in_the_substream_says_so`: cause "SOLID(model=ne): one q_sat, b_ref, Q and M
+per adsorbate".
+
+### PRISMA-FIX2 measured (tolerance in brackets)
+
+A13 through `std.heater` (F5's feed, 310.15 -> 393.15 K, T mode): CONVERGED; duty 206966.9926986425 J, relative
+error 4.22e-16 [1e-9]; outlet gas and adsorbed amounts: CO2 0 (both bitwise), N2 3.75e-15 [1e-9]; the outlet point
+at 393.15 K holds VAPOR+SOLID(model=ne). The control with NE's validity on gives the same duty bitwise. The two-TP
+A13 (`test_prisma_flash`) is kept.
+
+### PRISMA-FIX2 identity
+
+`compiler_sha256` d1a99170 -> **bf5e58a7** (`material/model.py`, `phase/multiphase.py`, `methods/isotherm.py`, all
+`COMPILER_MODULES`); `registry_sha256` f3a479da -> **8c580e4a** (`cubic.pr-v1`'s import closure holds the three
+files, so its `self_sha256` moves; tables unchanged). PERF count pilot (thread pins 1, `--mode count --pilot`) at
+e3fa7781 (detached worktree `.claude/worktrees/prisma-fix2-base`) and at 5adba110 (pins aside, re-pinned next),
+43 samples each, 15/16 fixtures (S2 absent as before): `--compare-counts` "PASS count identity files=15
+differing=-" (F6's per-instance split, FINDING PRISMA-FIX-F1, did not recur); x_sha256, checks_sha256 (values and
+reasons), outcomes, verification status, Newton, residual, Jacobian and property counters equal in every sample
+(555 identity fields). Differing apart from timings, host, paths and git fields: `structural_sha256` (20) and the
+certificate digests that carry `model_version` (22): F1 cold/replay aea92107 -> f1387559, F5D 611db16b -> ad142c84
+(`PRISMA_MOVED`), F5 cold 71ba82ca -> 290ca818 (not pinned), F1 and F5 c1, c2, S1-U*, X2 likewise; F4 (legacy_eo)
+unmoved. A first head run at 98a67159 differed in 1547 count-file `caller` fields (the `typed` frame, DECISION
+PRISMA-FIX2-1), nothing else; 36de91ff moved the decorator and the rerun above is clean.
+
+### PRISMA-FIX2 gates (code head 5adba110, pins re-taken in the identity commit)
+
+tests/prisma, tests/f5, tests/f6: 1372 passed, 1 skipped, 14 xfailed (1367 before, + 5 new). Surface suites (t07,
+t08_w2, m07a surface chain): 2549 passed, 28 skipped. test_doc_pages, test_m02_schemas, test_m04_study_job,
+test_perf2_reconstruct (the re-taken certificate pins included), test_f1_builtin_identity, test_msg_*,
+test_m07a_harvest: 265 passed, 8 skipped, 3 xfailed. prisma_reference --check PASS (61 claims); F0 PASS (M1 50/50, M2
+61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42), unmoved; registry_builtin --check
+clean (95, 8c580e4a); doc_pages --check up to date; whole-tree ruff and ruff format clean (1643 files); codehealth
+`--base main`: "DIFF PASS ... 15 touched files, debt 905.00 -> 898.90", `--base e3fa7781`: "3 touched files, debt
+694.50 -> 691.10" (model.py 176.7 -> 173.3 after `_chained`; no file rose).
+
+**Left (handoff), replacing PRISMA-FIX's list:** WO5: the user page, the manifest naming the case A27's equality
+clause ran (WO3's X08 decanter case with S1 in the decanter's substream, DECISION PRISMA-WO2-8), N4's drifted doc
+anchors (now also F5-WO2b-design, PERF-plan and PERF-P2-design anchors into `material/model.py` and
+`phase/multiphase.py`), the harvest; WO5's compiled example may certify A13's heater (no certificate here, DECISION
+PRISMA-FIX2-2's note). FIX-2's QUESTION (backtrack instead of refuse) stays open for the design lane. WO4 (A21), the
+generator's claim C12 (§14.9).

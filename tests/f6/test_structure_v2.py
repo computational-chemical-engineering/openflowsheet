@@ -208,6 +208,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: box within the active sets' validity, `methods/isotherm.py` (validity, N1), `methods/native.py`
 #: (S1); x, checks, outcomes and the count files equal to 84230a4c, `docs/PRISMA_DECISIONS.md`
 #: "PRISMA-FIX identity").
+#: -> bf5e58a7 (wp/PRISMA, PRISMA-FIX2: `material/model.py` types isotherm refusals off the flash
+#: and drops a non-held NaN partial from an output row, `phase/multiphase.py` (`carries` public),
+#: `methods/isotherm.py` (N2, N3); x, checks, outcomes and the 15 count files equal to e3fa7781,
+#: `docs/PRISMA_DECISIONS.md` "PRISMA-FIX2 identity").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -218,7 +222,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "d1a991702c77674668522401af1aaa1cec1997d894c30567f12608f9da7eb43c"
+COMPILER_SHA256_PIN = "bf5e58a7fe10c709d99240b265ccf139904d6b434849b54016f1b2b905fb6a76"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
