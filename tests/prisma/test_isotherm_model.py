@@ -55,7 +55,8 @@ COMPONENTS: Final = ("CO2", "N2", "S")
 GAS: Final = REFERENCE["gas"]
 SORBENT: Final = REFERENCE["sorbent"]
 STATES: Final = {s["id"]: s for s in REFERENCE["phase_model_states"]}
-#: Registration 6: Gibbs-Duhem and symmetry, relative to the column's largest term (A3).
+#: Registration 6: Gibbs-Duhem relative to max(1, the column's largest term), symmetry relative
+#: to the column's largest entry (A3).
 GIBBS_DUHEM: Final = 1e-10
 #: Registration 6: V and ρ, relative (A6).
 VOLUME_REL: Final = 1e-14
@@ -190,14 +191,16 @@ def test_a2_derivatives(sid: str) -> None:
 
 @pytest.mark.parametrize("sid", MODEL_STATES)
 def test_a3_gibbs_duhem_symmetry(sid: str) -> None:
-    """A3: Σ_k n_k ∂ln f_k/∂n_j = 0 and ∂ln f_k/∂n_j = ∂ln f_j/∂n_k from the implementation's
-    own derivatives, within 1e-10 of the column's largest term."""
+    """A3: Σ_k n_k ∂ln f_k/∂n_j = 0 within 1e-10 of max(1, the column's largest |n_k ∂ln f_k/∂n_j|)
+    (A2's identity adds back terms of size 1; ruling on FINDING PRISMA-WO1-F1) and ∂ln f_k/∂n_j =
+    ∂ln f_j/∂n_k within 1e-10 of the column's largest |∂ln f_k/∂n_j|, from the implementation's
+    own derivatives."""
     m, values, n, p = evaluate(STATES[sid])
     d_n, _, _ = _d_ln_f(values, n, p)
     held = support(m)
     for j in held:
         terms = [n[0, k] * d_n[k, j] for k in held]
-        gd = abs(sum(terms)) / max(abs(x) for x in terms)
+        gd = abs(sum(terms)) / max(1.0, *(abs(x) for x in terms))
         sym = max(abs(d_n[k, j] - d_n[j, k]) for k in held) / max(abs(d_n[k, j]) for k in held)
         assert _record("A3 Gibbs-Duhem", gd) <= GIBBS_DUHEM, (sid, j, gd)
         assert _record("A3 symmetry", sym) <= GIBBS_DUHEM, (sid, j, sym)

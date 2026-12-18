@@ -37,7 +37,7 @@ from openflowsheet.registry.tokens import Coded  # noqa: E402
 CASES: Final = {c["id"]: c for c in REFERENCE["flash_cases"]}
 GASES: Final = ("CO2", "N2")
 #: The PH bracket's T box: 200 K keeps a gas slot at this feed (at 150 K the sorbent takes the
-#: whole gas, `flash_face:adsorbed_alone`; DECISION PRISMA-WO2-3).
+#: whole gas, `flash_face:adsorbed_alone`; DECISION PRISMA-WO2-3, A28).
 BOX: Final = (200.0, 1500.0)
 #: The worst errors seen, by assertion (printed with `-s`; logged in docs/PRISMA_DECISIONS.md).
 WORST: dict[str, float] = {}
@@ -200,16 +200,24 @@ def test_a20_dormant_sorbent() -> None:
     assert abs(ph.temperature - 310.15) <= TOL["flash_T_abs"]
 
 
-def test_adsorbed_alone_refused() -> None:
-    """The sorbent takes the whole gas (150 K): no fluid slot is left to reference the stability
-    test, `construct_unavailable(flash_face:adsorbed_alone)` (DECISION PRISMA-WO2-3)."""
+def test_a28_adsorbed_alone_refused() -> None:
+    """A28 (ruling on DECISION PRISMA-WO2-3): the sorbent takes the whole gas, an adsorbed-only
+    state 0.7 does not compute: TP of F4's feed at 150 K, and PH F4 on the box (150, 1500) K
+    (its low end is such a state), are `construct_unavailable(flash_face:adsorbed_alone,
+    design-lane)`."""
     c = CASES["F4"]
-    with pytest.raises(FlashRefusedError) as refused:
-        _tp(c, t=150.0)
-    assert refused.value.coded == Coded(
+    alone = Coded(
         "construct_unavailable",
         {"construct": "flash_face:adsorbed_alone", "foundation": "design-lane"},
     )
+    with pytest.raises(FlashRefusedError) as refused:
+        _tp(c, t=150.0)
+    assert refused.value.coded == alone
+    f = face("NE")
+    with pytest.raises(FlashRefusedError) as refused:
+        flash_face(f, _feed(c), "PH", float(c["P"]), float(c["H_spec"]), f.molar_masses,
+                   t_box=(150.0, 1500.0))  # fmt: skip
+    assert refused.value.coded == alone
 
 
 # -- A18 at the flash (review M1) and PH's box within the validity (review M2) ----------------

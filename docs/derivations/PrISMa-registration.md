@@ -269,8 +269,11 @@ compared with the 50-digit references at every registered state; `floors_bound` 
   times T and ∂ln f/∂P times P absolute. An implementation's analytic derivatives differ from the reference by the
   binary64 floor (≤ 1e-13); 1e-9 also admits an implementation that differentiates the ψ root by a converged Newton
   rather than in closed form. The smallest defect worth catching (the ∂ψ/∂n_s term dropped) is order one.
-- **Gibbs-Duhem and symmetry, 1e-10** relative to the largest |n_k ∂ln f_k/∂n_j| of the column (A3): the sum cancels
-  terms of order one; the floor is a few ε times the largest term; the defect (no ψ in ln f_s) is ≥ 1.0.
+- **Gibbs-Duhem and symmetry, 1e-10** (A3). Gibbs-Duhem per column j relative to max(1, the largest |n_k ∂ln f_k/∂n_j|
+  of the column); symmetry relative to the column's largest |∂ln f_k/∂n_j|. The implied ∂ln f is recovered from ln φ's
+  Field by adding δ_kj/n_k − 1/n_tot (A2's identity), so the sum carries terms of size 1 whose rounding is a few ε
+  absolute; the floor is a few ε times that scale (measured 2.2e-16). The defect (no ψ in ln f_s) is ≥ 6.25e-7 on it
+  (M2, column S), above the tolerance by ≥ 6e3. (Ruling on FINDING PRISMA-WO1-F1, PRISMA review question 2.)
 - **h̄, s̄, H, S, 1e-11** relative to abs(value) + RT (A4, A5); **V, ρ, 1e-14 relative** (A6, one product and one
   quotient).
 - **Flash amounts, 1e-9 relative; PH temperature, 1e-6 K; duty, 1e-9 relative** (A9-A13). ADR 0064 D1's ln-fugacity
@@ -291,8 +294,8 @@ Phase-model level (WO1; states of 3.3; the implementation's ln f is `ln_fugacity
 - **PRISMA.A2** At M1-M8, the derivatives of ln f implied by `ln_phi`'s Field (∂ln f_k/∂n_j = ∂ln φ_k/∂n_j + δ_kj/n_k −
   1/n_tot; ∂ln f_k/∂T = ∂ln φ_k/∂T; ∂ln f_k/∂P = ∂ln φ_k/∂P + 1/P) within section 6's 1e-9 of `d_ln_f_d_n`,
   `d_ln_f_d_T`, `d_ln_f_d_P`; ∂ln f_i/∂P of each adsorbate is 0 within 1e-9/P.
-- **PRISMA.A3** At M1-M8, Gibbs-Duhem per column and symmetry from the implementation's own derivatives, within 1e-10
-  of the column's largest term.
+- **PRISMA.A3** At M1-M8, Gibbs-Duhem per column within 1e-10 of max(1, the column's largest |n_k ∂ln f_k/∂n_j|), and
+  symmetry within 1e-10 of the column's largest |∂ln f_k/∂n_j|, both from the implementation's own derivatives.
 - **PRISMA.A4** At M1-M8, H = n_tot·h within 1e-11 of `H`; each h̄_k = h + n_tot ∂h/∂n_k within 1e-11 of `h_bar`
   (relative to abs(value) + RT); n_tot ∂h/∂T within 1e-9 relative of `Cp` = n_s M_s c_p,s + Σ_i n_i c_p,i (claim C11)
   (Q_i constant, so the slot's heat capacity carries no adsorption term).
@@ -329,6 +332,8 @@ Refusals and records (WO2, WO3):
   T_ref = 0, an `isotherm_*` entry indexed on the sorbent alone as adsorbate; a valid set passes. A set naming an
   adsorbate the method lacks is `parameter_set_component_missing` (existing).
 - **PRISMA.A20** A dormant sorbent with the production model: Q8.A7 C2 holds (phase inactive, no stability record).
+- **PRISMA.A28** (section 8, ruling on DECISION PRISMA-WO2-3) TP of F4's feed at 150 K, and PH F4 on the box (150, 1500)
+  K, are `construct_unavailable(flash_face:adsorbed_alone, design-lane)`.
 - **PRISMA.A21** (WO4) `scripts/prisma_extract.py --check` passes: the extract's bytes match, `SOURCE.json` carries
   each archive's SHA-256 and the Zenodo md5 above (the md5 is verified against the archive when it is present), and the
   rights register has the Zenodo row. Until WO4 runs, A21 is **blocked**, not passed.
@@ -340,6 +345,13 @@ a typed refusal (A15-A17) or `out_of_domain` (A18); none returns a number. Speci
 `langmuir-iast-v1` in a method description is `construct_unavailable` with construct `isotherm:<kind>`; a
 `SOLID(model=<id>)` without a confined component stays refused as now (`test_solid_solution_refused`).
 
+- An adsorbed-only state (the slot holds the whole feed; no gas forms when the gas trial's tangent-plane distance
+  against the slot's fugacities is ≥ 0, for an ideal gas Σ_i f_i ≤ P) is a TP outcome that 0.7 does not compute: TP is
+  refused `construct_unavailable(flash_face:adsorbed_alone, design-lane)`, and PH is refused the same way when a box
+  end is such a state. A12 runs on the T box [200, 1500] K. **PRISMA.A28** TP of F4's feed at 150 K, and PH F4 on the
+  box (150, 1500) K, are that refusal. To 0.8: when no fluid slot is left, the stability test takes the adsorbed
+  slot's ln f as the gas trial's reference, and PH's bracket accepts a gas-absent box end. (Ruling on DECISION
+  PRISMA-WO2-3, PRISMA review question 3.)
 - **F1 (finding, needs a fact).** The Zenodo download was refused in this session: Zenodo answered 403 ("unusual
   traffic") to the default client, and the permission layer refused the retry and a WebFetch. The deposit's metadata
   (licence `cc-by-4.0`, published 2024-05-22, md5 per file) was read once and is recorded in `prisma_0_8`. **Default:**
@@ -457,7 +469,13 @@ components matched to the second index of its other entries. The model is `SOLID
 `langmuir-iast-v1` (record ids, `^[A-Za-z0-9][A-Za-z0-9_.:-]*$`, fit `labels._RENDERED`). In 0.7 a substream has at
 most one isotherm set; a second is `construct_unavailable(isotherm_set:several:<substream>, design-lane)`. Only a
 native method composes it (`cubic.pr-v1`); a delegating method keeps refusing a set it does not read
-(`records_not_delegable`, unchanged).
+(`records_not_delegable`, unchanged). A set reaches a substream when any of its keys matches one of the substream's
+components; it binds there only when its `isotherm_t_ref` key matches a component of that substream, and is otherwise
+passed over, except that a non-`isotherm_*` entry in an isotherm set is `records_not_delegable(<method>, <substream>)`
+on every substream the set reaches. The adsorbates are the substream's components matched to the second index; an
+adsorbate key that matches none is passed over. A bound set with no adsorbate in the substream is
+`records_not_delegable`. A27's equality clause may run on any admitted revision whose substream holds the sorbent and
+at least one adsorbate. (PRISMA review, question 5.)
 
 **Partition** in `compose_native` (`methods/native.py:279`): the sorbent's record goes to `IsothermParameters`
 (`molar_mass`, and `solid_cp`, `solid_density` in its anchor phase, 14.4); every other substream record is a fluid
