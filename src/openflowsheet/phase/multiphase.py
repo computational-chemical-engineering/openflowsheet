@@ -144,6 +144,7 @@ __all__ = [
     "FaceFlash",
     "FaceRows",
     "Slot",
+    "carries",
     "claimed_face",
     "flash_face",
     "implicit_rows",
@@ -289,7 +290,7 @@ def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, roo
     )
 
 
-def _carries(face: PhaseModelEvaluator, model: str) -> NDArray[np.bool_]:
+def carries(face: PhaseModelEvaluator, model: str) -> NDArray[np.bool_]:
     """The components `model` holds (C,): {k} for a pure solid `SOLID(<k>)` (F5-W2d), its
     declared support (Q4.R8), else every component."""
     solid = pure_solid(model)
@@ -318,7 +319,7 @@ def _check_heads(face: PhaseModelEvaluator) -> None:
         family = model.partition("(")[0]
         if family not in FLUID_FAMILIES:
             continue
-        mask = _carries(face, model)
+        mask = carries(face, model)
         support = tuple(c for c, held in zip(face.components, mask, strict=True) if held)
         if family not in unconfined and 1 < len(support) < fluid:
             raise FlashRefusedError(
@@ -365,8 +366,8 @@ def _confinement(face: PhaseModelEvaluator) -> dict[str, NDArray[np.bool_]]:
         others = np.zeros(len(face.components), dtype=bool)
         for other in face.phase_models:
             if other != model:
-                others |= _carries(face, other)
-        out[model] = _carries(face, model) & ~others
+                others |= carries(face, other)
+        out[model] = carries(face, model) & ~others
     return out
 
 
@@ -381,7 +382,7 @@ def _adsorbed_start(
 ) -> Slot:
     """An active adsorbed slot's start: the whole sorbent and 1e-3 of each adsorbate's feed,
     the share cut by 1e-3 until the model's root is present (a Langmuir θ below 1)."""
-    adsorbates = _carries(face, model) & ~confined & (z > 0.0)
+    adsorbates = carries(face, model) & ~confined & (z > 0.0)
     share = 1e-3
     for _ in range(8):
         n = np.where(confined, z, 0.0)
@@ -700,7 +701,7 @@ def _substitution(
     ats = [_at(face, s.model, t, pressure, np.asarray(s.n), s.root) for s in slots]
     ln_phi = np.array([a.ln_phi[on] for a in ats])
     for p, slot in enumerate(slots):
-        outside = ~_carries(face, slot.model)[on]
+        outside = ~carries(face, slot.model)[on]
         if outside.any():  # a confined slot: 1/φ = 0 outside its support (Q4.R8)
             ln_phi[p, outside] = np.inf
     beta = _rachford_rice(ln_phi, z[on])
@@ -764,7 +765,7 @@ def _newton(
         scale = R * t0 * n_total if form == "PH" else R * n_total
     last = pi - 1 if incipient else -1  # the incipient slot (β = 0: its unknowns are ln W)
     # carry[p, j]: slot p holds the j-th feed component (Q4.R8); the unknowns are those (p, j)
-    carry = np.array([_carries(face, s.model)[on] for s in slots])
+    carry = np.array([carries(face, s.model)[on] for s in slots])
     if not bool(carry.any(axis=0).all()):
         raise FlashError("a feed component is held by no slot")
     flat = carry.reshape(-1)
@@ -994,7 +995,7 @@ def implicit_rows(
     width = count + 2
     name = "h" if form == "PH" else "v" if form == "TV" else "s"
     # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
-    carry = np.array([_carries(face, s.model)[on] for s in every])
+    carry = np.array([carries(face, s.model)[on] for s in every])
     flat = carry.reshape(-1)
     size_u = int(flat.sum())
     column = np.full(size_p * cs, -1)
@@ -1163,7 +1164,7 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
         z = np.where(confined, 0.0, z)
     best: tuple[float, Slot] | None = None
     for model in face.phase_models:
-        if model in held or not bool(_carries(face, model)[z > 0.0].all()):
+        if model in held or not bool(carries(face, model)[z > 0.0].all()):
             continue
         root, gibbs = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
@@ -1207,7 +1208,7 @@ def tested(
                 {"construct": "flash_face:adsorbed_alone", "foundation": "design-lane"},
             )
         )
-    ordered = sorted(kept, key=lambda s: not bool(_carries(face, s.model).all()))
+    ordered = sorted(kept, key=lambda s: not bool(carries(face, s.model).all()))
     active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in ordered]
     models = tuple(m for m in face.phase_models if m not in held)
     return active, models
@@ -2116,7 +2117,7 @@ def claimed_face(
     first: dict[int, float] = {}
     for slot in slots:
         n = np.asarray(slot.n, dtype=float)
-        on = _carries(face, slot.model) & (n > 0.0)
+        on = carries(face, slot.model) & (n > 0.0)
         ln_f = _ln_f(_at(face, slot.model, t, p, n, slot.root), n, on)
         for i, value in zip(np.flatnonzero(on), ln_f, strict=True):
             if int(i) in first:
