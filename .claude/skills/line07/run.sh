@@ -21,7 +21,7 @@ if command -v jobrun >/dev/null 2>&1 && command -v jobwait >/dev/null 2>&1; then
   while [ -z "$rc" ]; do
     out=$(jobwait "$job" 2>&1)
     rc=$(echo "$out" | grep -o ' ENDED .* rc=[0-9-]*' | grep -o 'rc=[0-9-]*' | tail -1 | cut -d= -f2)
-    case "$out" in *KILLED*) rc=${rc:-137};; esac
+    case "$out" in *KILLED*) rc=${rc:-137};; *cancelled*|*rc=unknown*) rc=${rc:-130};; esac
     [ -z "$rc" ] && sleep 5
   done
 else
