@@ -19,7 +19,7 @@ import json
 import math
 import sys
 import time
-from collections.abc import Callable
+import traceback
 from pathlib import Path
 from typing import Any, Final
 
@@ -86,33 +86,6 @@ def precheck(document: dict[str, Any]) -> dict[str, Any]:
     return {"x0": values, "openings": openings}
 
 
-def _timed(module: Any, name: str, walls: dict[str, float]) -> Callable[[], None]:
-    original = getattr(module, name)
-
-    def timed(*args: Any, **kw: Any) -> Any:
-        started = time.perf_counter()
-        try:
-            return original(*args, **kw)
-        finally:
-            walls[name] = walls.get(name, 0.0) + time.perf_counter() - started
-
-    setattr(module, name, timed)
-    return lambda: setattr(module, name, original)
-
-
-def run(document: dict[str, Any]) -> tuple[Any, dict[str, float]]:
-    walls: dict[str, float] = {}
-    restore = [_timed(route, n, walls) for n in ("_compile", "solve", "certify")]
-    started = time.perf_counter()
-    try:
-        found = route.run_v2_compiled(document, cm._store(), F6_COMPILED_V1)
-    finally:
-        walls["run_v2_compiled"] = time.perf_counter() - started
-        for undo in restore:
-            undo()
-    return found, walls
-
-
 def p1(pre: dict[str, Any], converged: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
     x0 = pre["x0"]
     zeros = {(s, c) for s in STREAMS for c, v in zip(IDS, _amounts(x0, s), strict=True) if v == 0.0}
@@ -157,13 +130,70 @@ def _checks(certificate: dict[str, Any], needle: str) -> list[dict[str, Any]]:
     ]
 
 
-def measure(found: Any, walls: dict[str, float]) -> dict[str, Any]:
-    result, certificate = found.result, found.certificate.as_document()
-    state = found.state()
-    model, compiled = found.problem.model, found.problem.compiled
-    iterations = [a.iterations for a in result.attempts]
+def _timed(module: Any, name: str, walls: dict[str, float], kept: dict[str, Any]) -> Any:
+    original = getattr(module, name)
+
+    def timed(*args: Any, **kw: Any) -> Any:
+        started = time.perf_counter()
+        try:
+            kept[name] = (args, original(*args, **kw))
+            return kept[name][1]
+        finally:
+            walls[name] = walls.get(name, 0.0) + time.perf_counter() - started
+
+    setattr(module, name, timed)
+    return lambda: setattr(module, name, original)
+
+
+def _crash(error: BaseException) -> dict[str, Any]:
+    """An untyped failure: its type and text, the innermost frames, and the point and inputs
+    of the certificate's `capture` (or the material model's `evaluate`) where it was raised."""
+    frames = traceback.extract_tb(error.__traceback__)
+    where: dict[str, Any] = {}
+    tb = error.__traceback__
+    while tb is not None:
+        local = tb.tb_frame.f_locals
+        if tb.tb_frame.f_code.co_name in ("capture", "evaluate") and "point" in local:
+            values = local.get("values", local.get("inputs", ()))
+            where = {
+                "function": tb.tb_frame.f_code.co_name,
+                "point": str(local["point"]),
+                "inputs": [float(v) for v in values],
+            }
+        tb = tb.tb_next
+    return {
+        "type": type(error).__name__,
+        "message": str(error),
+        "where": where,
+        "frames": [f"{f.filename.split('/src/')[-1]}:{f.lineno} {f.name}" for f in frames[-8:]],
+    }
+
+
+def run(document: dict[str, Any]) -> dict[str, Any]:
+    """The run under timers; on an untyped failure, what the stages that ended returned."""
+    walls: dict[str, float] = {}
+    kept: dict[str, Any] = {}
+    restore = [_timed(route, n, walls, kept) for n in ("_compile", "solve", "certify")]
+    started = time.perf_counter()
+    found, crash = None, None
+    try:
+        found = route.run_v2_compiled(document, cm._store(), F6_COMPILED_V1)
+    except route.V2RunRefusedError:
+        raise
+    except Exception as error:  # noqa: BLE001 - an untyped failure is the probe's finding
+        crash = _crash(error)
+    finally:
+        walls["run_v2_compiled"] = time.perf_counter() - started
+        for undo in restore:
+            undo()
+    return {"found": found, "walls": walls, "kept": kept, "crash": crash}
+
+
+def measure_solve(problem: Any, result: Any) -> dict[str, Any]:
+    """The contract's end: outcome, attempts, iterations, the recycle amounts, each point."""
+    state = {v: float(result.x[i]) for i, v in enumerate(problem.variable_ids)}
+    model, compiled = problem.model, problem.compiled
     recycle = {s: state[f"S{s}@mixed~n[EDC]"] for s in (7, 15, 16)}
-    e108 = _checks(certificate, "E-108")
     points = {}
     for pid, bound in sorted(compiled.points.items()):
         inputs = [state[v] for v in (*bound.amounts, *bound.spec_inputs)]
@@ -174,31 +204,31 @@ def measure(found: Any, walls: dict[str, float]) -> dict[str, Any]:
             "spec_inputs": dict(zip(bound.spec_inputs, inputs[count:], strict=True)),
             "signature": _signature(model, pid),
         }
-    beta_points = {pid: p for pid, p in points.items() if p["form"] == "PBETA"}
-    q_s2_2 = {
-        pid: {
-            "c_active": p["c_active"],
-            "checks": _checks(certificate, pid.split("#")[0]),
-        }
-        for pid, p in beta_points.items()
-    }
     return {
         "outcome": result.outcome,
-        "verification_status": certificate["verification_status"],
         "message": result.message,
         "attempts": len(result.attempts),
-        "iterations": iterations,
-        "walls_s": walls,
-        "failing_checks": sorted(c["id"] for c in certificate["checks"] if c["result"] == "fail"),
-        "unsupported_checks": sorted(
-            c["id"] for c in certificate["checks"] if c["result"] not in ("pass", "fail")
-        ),
+        "iterations": [a.iterations for a in result.attempts],
         "recycle_n_EDC": recycle,
         "recycle_worst_abs": max(abs(v - N_RECYCLE) for v in recycle.values()),
-        "E-108_checks": e108,
         "points": points,
-        "Q-S2-2": q_s2_2,
-        "notices": [n.as_document() for n in found.notices],
+    }
+
+
+def measure_certificate(certificate: dict[str, Any], points: dict[str, Any]) -> dict[str, Any]:
+    checks = certificate["checks"]
+    return {
+        "verification_status": certificate["verification_status"],
+        "failing_checks": sorted(c["id"] for c in checks if c["result"] == "fail"),
+        "unsupported_checks": sorted(
+            c["id"] for c in checks if c["result"] not in ("pass", "fail")
+        ),
+        "E-108_checks": _checks(certificate, "E-108"),
+        "Q-S2-2": {
+            pid: {"c_active": p["c_active"], "checks": _checks(certificate, pid.split("#")[0])}
+            for pid, p in points.items()
+            if p["form"] == "PBETA"
+        },
     }
 
 
@@ -208,25 +238,39 @@ def main(argv: list[str]) -> int:
     report: dict[str, Any] = {}
     try:
         pre = precheck(document)
-        found, walls = run(document)
+        ran = run(document)
     except route.V2RunRefusedError as refused:
         report["refused"] = [r.as_document() for r in refused.refusals]
         out.write_text(json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8")
         print("refusals:", report["refused"])
         print("SUMMARY q7_probe REFUSED | a typed refusal is not a Q7 result (§6)")
         return 1
-    measured = measure(found, walls)
-    converged = {pid: p["signature"] for pid, p in measured["points"].items()}
+    walls, found, crash = ran["walls"], ran["found"], ran["crash"]
+    measured: dict[str, Any] = {"walls_s": walls, "crash": crash}
+    if found is not None:
+        problem, result = found.problem, found.result
+        measured["notices"] = [n.as_document() for n in found.notices]
+    elif "solve" in ran["kept"]:
+        (problem, *_), result = ran["kept"]["solve"]
+    else:
+        problem = result = None
+    if result is not None:
+        measured.update(measure_solve(problem, result))
+    if found is not None:
+        measured.update(measure_certificate(found.certificate.as_document(), measured["points"]))
+    converged = {pid: p["signature"] for pid, p in measured.get("points", {}).items()}
     passed1, gate1 = p1(pre, converged)
-    converged_ok = measured["outcome"] == "CONVERGED"
-    passed2 = converged_ok and walls["run_v2_compiled"] <= WALL_S
+    converged_ok = measured.get("outcome") == "CONVERGED"
+    passed2 = found is not None and converged_ok and walls["run_v2_compiled"] <= WALL_S
     passed3 = (
-        converged_ok
+        found is not None
+        and converged_ok
         and measured["recycle_worst_abs"] <= A2_ABS
         and bool(measured["E-108_checks"])
         and all(c["result"] == "pass" for c in measured["E-108_checks"])
     )
-    passed4 = measured["attempts"] == 1 and max(measured["iterations"]) <= P4_ITERATIONS
+    iterations = measured.get("iterations") or [0]
+    passed4 = measured.get("attempts") == 1 and max(iterations) <= P4_ITERATIONS
     report.update(P1=gate1, run=measured, x0=pre["x0"])
     out.write_text(json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8")
     for key in ("zero_cells", "reference_zero_cells", "zero_sets_equal", "zeros_only_x0",
@@ -234,14 +278,15 @@ def main(argv: list[str]) -> int:
                 "signatures_differ"):  # fmt: skip
         print(f"P1 {key}: {gate1[key]}")
     print("P1 total ratios:", {s: repr(r) for s, r in gate1["total_ratio_by_stream"].items()})
-    for key in ("outcome", "verification_status", "message", "attempts", "iterations", "walls_s",
-                "failing_checks", "unsupported_checks", "recycle_n_EDC", "recycle_worst_abs",
-                "E-108_checks", "Q-S2-2", "notices"):  # fmt: skip
-        print(f"run {key}: {measured[key]}")
-    for pid, p in measured["points"].items():
+    for key, value in measured.items():
+        if key != "points":
+            print(f"run {key}: {value}")
+    for pid, p in measured.get("points", {}).items():
         print(f"point {pid}: {p['form']} C_active {p['c_active']} {p['signature']} "
               f"x0 {gate1['signatures_x0_vs_converged'][pid][0]}")  # fmt: skip
-    if passed1 and passed2 and passed3:
+    if crash is not None:
+        decision = f"untyped {crash['type']} in the run: neither a Q7 result nor a typed refusal"
+    elif passed1 and passed2 and passed3:
         decision = "Q7 closed: EO suffices, D-S2 stands, WO6 continues"
     elif not passed1:
         decision = "P1 FAIL: a start-rule defect (W4-F3)"
@@ -250,11 +295,12 @@ def main(argv: list[str]) -> int:
     verdict = {True: "PASS", False: "FAIL"}
     print(
         f"SUMMARY q7_probe P1 {verdict[passed1]} P2 {verdict[passed2]} P3 {verdict[passed3]} "
-        f"P4 {'met' if passed4 else 'missed'} | {measured['outcome']} "
-        f"{measured['verification_status']}, attempts {measured['attempts']}, iterations "
-        f"{measured['iterations']}, wall {walls['run_v2_compiled']:.1f} s | {decision}"
+        f"P4 {'met' if passed4 else 'missed'} | {measured.get('outcome')} "
+        f"{measured.get('verification_status')}, attempts {measured.get('attempts')}, "
+        f"iterations {measured.get('iterations')}, wall {walls['run_v2_compiled']:.1f} s | "
+        f"{decision}"
     )
-    return 0 if passed1 and passed2 and passed3 else 1
+    return 0 if crash is None and passed1 and passed2 and passed3 else 1
 
 
 if __name__ == "__main__":
