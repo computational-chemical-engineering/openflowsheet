@@ -1160,14 +1160,8 @@ class MaterialModel:
                 named = (head or pool) and output.startswith(f"{family}.")
                 if not (channel or mixture or named):
                     continue
-                y, y_t, y_p, y_n = output_partials(provider, output, family, result, slot.n, t)
-                terms = _held_terms(held, y_n)
-                row = [
-                    sum(y_n[c] * d_n[c][j] for c in terms)
-                    + y_t * d_t[j]
-                    + (y_p if j == is_p else 0.0)
-                    for j in range(width)
-                ]
+                partials = output_partials(provider, output, family, result, slot.n, t)
+                y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
                 if channel:
                     enthalpies.append((y, tuple(row)))
                     continue
@@ -1590,6 +1584,23 @@ def _saturated(tm_min: float | None, inputs: Sequence[float], count: int) -> boo
     """`_degenerate`'s rule on a scalar test's `tm_min` (`open`'s and `open_claimed`'s)."""
     support = sum(1 for amount in inputs[:count] if amount != 0.0)
     return support == 1 and tm_min == 0.0
+
+
+def _chained(
+    partials: Partials,
+    held: Sequence[bool],
+    d_n: Sequence[Sequence[float]],
+    d_t: Sequence[float],
+    is_p: int,
+) -> list[float]:
+    """An opened point's output row over its inputs: the slot output's (T, P, n) partials chained
+    through the slot's amount rows `d_n` and the temperature row `d_t` (P enters at `is_p`)."""
+    _, y_t, y_p, y_n = partials
+    terms = _held_terms(held, y_n)
+    return [
+        sum(y_n[c] * d_n[c][j] for c in terms) + y_t * d_t[j] + (y_p if j == is_p else 0.0)
+        for j in range(len(d_t))
+    ]
 
 
 def _held_terms(held: Sequence[bool], y_n: Sequence[float]) -> list[int]:
