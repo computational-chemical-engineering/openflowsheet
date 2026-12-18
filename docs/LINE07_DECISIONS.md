@@ -4896,3 +4896,14 @@ it. P1 code complete; next PERF-6.
   surface 2583/28 skipped (serial: xdist collects `test_t07_w2d_noncanonical` ids differently per worker; a note for
   whoever runs it with -n), F0 PASS, ruff clean, codehealth 930.00 -> 923.90. Orchestrator fixed the CHANGELOG's
   `c_18` -> `c_19` (a9163c04, docs). **wp/PRISMA pushed a9163c04; CI 50263715362 running** (background waiter).
+- 2026-12-18: **W3-mergemain MISS / STOP** (opus-engineer, about 210k tokens; wp/W3 e29ec145 merge of 19626c66, 65179bf2
+  pins, cf8664c7 log; not pushed). `tests/x09` 111 passed 4 failed (main 115): X09's (gamma) on four BELOW_THE_BOX
+  CH4 cases; route slot holds root 0, the core holds 2 since W3's rulings §12/§13.1 (a held root is a density branch).
+  The engineer's tried fix (route holds the declared branch) failed 3 other cases (s1 N2, Ar; compressor-PS1 VERIFIED ->
+  FAILED): the core's lone-root label is path-dependent. Design question W3-MM4-3 -> brief `docs/briefs/LINE07-W3-HR1.md`
+  (specifier). Everything else green: code conflicts resolved as union (multiphase.py import; v2_compiled_run.py four
+  hunks of one feature built on both sides, W3-WO13-1 / X09-WO3b-2), compiler 6fb51d62 / 61ed3a07 -> 76de5411, count
+  pilot x/checks/outcomes/counters equal 43/43, `MERGE_W3_X09_MOVED` F1 f2b1546d F5D 34b5a719, HARVEST (136, 1371, 193)
+  as predicted, w3 + f6 851/3 xf, f5 689/13 xf, surface 2555/28, F0 PASS, ruff clean; stale pin test_f1_legacy_builtins
+  (95 -> 96 descriptors after WO2b) re-pinned (W3-MM4-4). Codehealth on the merge: no rise (multiphase.py rise = X09's).
+- DECISION LINE07-RESET-4: milestone (W3-mergemain judged) and context near 130k: self-reset before launching W3-HR1.

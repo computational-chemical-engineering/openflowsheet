@@ -79,16 +79,18 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18): **PRISMA CI 50263715362** at wp/PRISMA a9163c04 (PRISMA-mergemain2 PASS; waiter shell;
-lost: `gh run view 50263715362`, poll <= 300 s) and **W3-mergemain** (opus-engineer, wp/W3
-from 83d9fe8d, merge main 19626c66, code conflicts multiphase.py and v2_compiled_run.py; brief
-docs/briefs/LINE07-W3-mergemain.md). Judge each on its brief (spot-check HARVEST_SIZE: PrISMa (137, 1380, 194), W3
-(136, 1371, 193); tests/x09 count equal to main's).
-- **X09 DONE**: merged into main 19626c66 (CI 50218078758 green after one macOS rerun), post-merge checks PASS, main
-  pushed 7b81bc6a, x09 worktree removed. W3-WO2b PASS (83d9fe8d).
-- After PRISMA-mergemain2 PASS: whole-tree ruff/format, push wp/PRISMA, CI (poll <= 300 s), merge (standing approval),
-  post-merge checks, push main. After W3-mergemain PASS: W3-WO3a (brief from ADR 0065 Am. 9 row 3), then WO3b.
+Running at this write (12-18): **no agent.** Only **PRISMA CI 50263715362** at wp/PRISMA a9163c04 (PRISMA-mergemain2
+PASS; a waiter shell may notify; if not: `gh run view 50263715362`, poll <= 300 s). Green on four legs: merge wp/PRISMA
+into main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
+--check`, f1 tests (script form: scratchpad `mainpost.sh` of the last context, or by hand); push main with
+`git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma worktree
+(PrISMa WO4/A21 waits for the user's Zenodo approval: a later small branch). Red: read failing lines only, Opus fix.
+- X09 DONE (main 19626c66, pushed 7b81bc6a). W3-WO2b PASS (83d9fe8d).
+- **W3-mergemain STOP** (wp/W3 cf8664c7, merge of 19626c66 done, tests/x09 4 red on the held-root label, W3-MM4-3).
 
+**First after the reset:** launch **W3-HR1** (specifier, brief `docs/briefs/LINE07-W3-HR1.md`). Then its WO (Opus),
+then W3-WO3a (brief from ADR 0065 Am. 9 row 3; X09's code is in wp/W3 now), WO3b. If wp/PRISMA lands on main first,
+wp/W3 merges main once more before its push.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
 1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
