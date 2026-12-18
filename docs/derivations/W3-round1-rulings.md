@@ -976,3 +976,228 @@ No new ADR.
 | D4-Q4 | Record the path in the run record? | user preference (record form) | No new field in 0.7; it is a function of the revision |
 | D4-Q5 | φ 0.01's regularity margin is 3.7× (rcond_1 3.670e-8 against 1e-8): stable on all four CI legs? | fact (CI) | Yes (a property of the converged state); a leg that differs is reported, the threshold is not touched |
 | D4-Q6 | Could the composition mode (eigenvalue 0.9945, β* 0.00145 at φ 0.001) still wall from another start? | fact (a later registration) | Not designed now: the registered start converges in one attempt; a measured wall from another registered start comes back to the design lane |
+
+## 16. HR1 ruling: which label a one-root slot holds (W3-MM4-3)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-HR1.md`, at `wp/W3` cf8664c7. The brief names "§14"; §14 and §15
+exist, so this is §16 (DECISION W3-HR1-2). Probes (diagnostics, **not gate evidence**) in `~/.cache/line07/w3hr1/`:
+`p1_labels.py` (route and core labels), `test_p2_cert.py`, `test_p3_core.py` (certificate rows), `test_p4_bundles.py` with
+`p5_diff.py` (artifact leaf diff, `p5_diff.log`), `p6_c2.py` (the core at C = 2 and `tpd_search`), `p7_iii.py` (class
+(iii)), `p8_margin.py` (Z against the inflection), `p9_boxend.py` (the core's box ends); the uncommitted variants are
+`variant_V1.txt` (the route on the declared branch, the engineer's tried variant) and `variant_C1_gamma.diff` (the claim
+check through `held_root` and the read-branch (γ)). Run from the worktree with `PATH=<main>/.venv/bin:$PATH
+PYTHONPATH=src:.:scripts`, thread pins 1. Authorities read: §12 rules 1 to 5, §13.1, §13.4, §14.4 (none is edited
+here), ADR 0064 Amendment 7 (64-o, 64-q), ADR 0081 D1, D1.1, D6, the X09 review M1/S1, FL1 §8.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| HR1-1 | No label changes on any path. `_opening` and the route's one-phase leg are openings and hold the index (rule 5); a witness holds its declared branch (§13.1); a carried slot keeps its integer (rule 3). A one-root slot's stored integer is therefore path-dependent, by design. The engineer's default (declared branch everywhere) is rejected. | none |
+| HR1-2 | (γ)'s root clause, and every equality of roots between two separately produced answers, compares the **read branch**: the declared branch of the root `held_root` reads at that answer's own (T, P, x). Not the stored integer, not the raw read index. | W3-HR1-WO part A |
+| HR1-3 | Finding: three verifier paths read a held root as a storage index (§12 rule 2 not applied): ADR 0081's claim check (D1.1 test 6), the C > 1 stability phases handed to `tpd_search`, and D6's root matching. On `wp/W3` they turn a held 2 at a lone top root into `claim_unbound(root)` or `unsupported`. Fixed through `held_root` and HR1-2. ADR 0081 takes one sentence (§16.4). | W3-HR1-WO part B |
+| HR1-4 | (3): no artifact leaf, certificate field, record or served digest carries the label (measured); it appears only in refusal text on raise paths. Under HR1-1 no label moves, and the WO edits no compiler module, so no F0 item, pin or `model_version` moves. | none |
+
+### 16.1 Measured
+
+**The eight registered states** (`tests/x09/test_x09_out_of_box.py`: five `BELOW_THE_BOX`, three S1; M01 face, box
+(150, 1500) K; p1, p8, p9). "Held" is the stored integer, "read" the declared branch of the root `held_root` reads at
+the answer, Z the lone root's (largest root's at three roots), Z_i = (1 − B)/3 the inflection of §12 rule 1.
+
+| State | Roots at the answer | Route held | Core held | Core's path (p9) | Read branch, both | Z | Z_i |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CH4 PH 1e5 Pa | 1 | 0 | 2 | 150 K end: 3 roots, held 2, carried | 2 | 0.99783 | 0.33298 |
+| CH4 PH 5e5 Pa | 1 | 0 | 2 | same | 2 | 0.98921 | 0.33154 |
+| CH4 PH 1e6 Pa | 1 | 0 | 2 | same | 2 | 0.97860 | 0.32975 |
+| CH4 PS 2e6 -> 5e5 Pa (212.19966933 K) | 1 | 0 | 2 | same | 2 | 0.96891 | 0.33080 |
+| NH3 PH 10 Pa | 3 | 2 | 2 | 150 K end: 3 roots, held 2 | 2 | 1.00000 | 0.33333 |
+| N2 PH 1e6 Pa | 1 | 0 | 0 | both ends 1 root, held 0 | 2 | 0.99600 | 0.33012 |
+| Ar PH 4e6 Pa | 1 | 0 | 0 | same | 2 | 0.96828 | 0.32262 |
+| NH3 PH 1.5e7 Pa | 1 | 0 | 0 | same (150 K: liquid) | 0 | 0.18633 | 0.28706 |
+
+- **The core's 2 is a carried opening, not a witness.** At the 150 K box end CH4 has three roots and `_opening`'s
+  least-Gibbs root is index 2; the in-set PH (PS) solve from that end (`bracket [150.0, 1500.0] K, one set`, no `stage:`
+  record) carries the integer to the one-root answer (rule 3), where `held_root(values, 2)` reads index 0, branch 2.
+  N2 and Ar have one root at both box ends, so `_opening` stores 0 (rule 5). The core's label at one converged state
+  thus depends on whether the bracket's start had three roots: rules 3 and 5 together, as written.
+- **The tried variant V1** (route holds the declared branch): the four CH4 cases pass, `test_x09_s1_no_saturation_exits_early`
+  N2 1e6 Pa and Ar 4e6 Pa fail on the stored integers (route 2, core 0), and `test_x09_a12_valve_and_compressor[compressor-PS1]`
+  ends CONVERGED FAILED: `state_point.compressor#isen` fail `claim_unbound(root)` (ADR 0081 D1.1 test 6 reads
+  `present[2]` at a one-root state) and, as its consequence, `residual.all` unsupported `fresh residual:
+  invalid_trial_state` (the fresh model refuses the unbound point: "compressor#isen: not opened"). 3 failed, 19 passed.
+  V1 with the claim check read through `held_root` (C1): all four X09 public cases VERIFIED.
+- **The same verifier defect is reachable on the core today, without X09's route** (p6). Equimolar CH4 + Ar on the M01
+  face, PH at 1e5 and 1e6 Pa to the largest root's h at 300 K: the core holds 2 at a one-root state (read index 0,
+  branch 2). `tpd_search` on that claim gives `unsupported` with root 2 and `pass` with root 0. At 3e6 Pa, and for
+  CH4 + N2, CH4 + NH3, N2 + Ar at all three pressures, the core holds 0.
+- **The read-branch (γ) at the existing call sites** (`variant_C1_gamma.diff`: C1 and §16.3's clause, face chosen by
+  component count; log `x09fl1_readbranch.log`): `tests/x09` and `tests/f5/test_fl1_early_union.py` 174 passed (115 +
+  59) in 559 s. Of 26 (γ) calls, the 18 FL1 ones see b equal to the stored integers on both sides; the 8 X09 ones are
+  the table above.
+- **Class (iii) exists on the route's domain** (p7, 0.5 K scan, 150 to 600 K). CH4 at 6e6 Pa (P > P_c): one root
+  throughout, declared branch 0 below 197.5 K and 2 from 197.5 K on. At 1e7 Pa, CH4 and N2: branch 2 throughout.
+
+### 16.2 Ruling HR1-1: the label a one-root slot holds
+
+| Path | Label of a slot whose state has one root | Source | Changed here |
+| --- | --- | --- | --- |
+| Core `_opening` | the index, 0, on either branch | §12 rule 5; §13.4; §14.4 | no |
+| Core witness slot | its root's declared branch at W | §13.1 | no |
+| Core slot carried by a solve | the integer it was opened or born with | §12 rule 3 | no |
+| X09 route, one-phase leg (`_one_phase`) | the index, 0, on either branch | rule 5: the leg opens the point at C = 1 | no |
+| X09 route, two branches; PBETA/TBETA bulk and incipient | 0 and 2 at a three-root saturation state, where index = branch | §12 rule 1 | no |
+
+**Reasons.**
+1. *The route's one-phase slot is an opening.* It is the point's first and only slot, chosen as the root stable over
+   the region, at the feed's own composition, exactly what `_opening` does by least Gibbs energy. A witness is an
+   incipient phase found by a stability test at a composition W other than z; §13.1 gave witnesses the declared branch
+   because of a measured wrong answer at the HR drum. §14.4 keeps one-component openings on the index and reserves an
+   extension for a measured wrong result (D3-Q5). Nothing here measures one.
+2. *The declared branch on the route alone buys a totality loss.* With no distinct extrema the declared branch flips
+   without a root-count change (class (iii), §13.4). Measured on the route's domain: a pure CH4 stream at 6e6 Pa born
+   on branch 2 above 197.5 K and carried by an EO iterate below it reads nothing (rule 4: `root_absent`), where held 0
+   reads the continuing root. W3-D2-4c removes that, and it is not built (D2-Q1's trigger has not fired).
+3. *No label assignment makes the stored integer path-independent.* Rule 3 carries integers (the CH4 states), and class
+   (i) keeps a bottom-born held 0 reading a lone top root (§13.4). Equality of stored integers between two separately
+   produced answers is therefore not a well-posed requirement after §12; HR1-2 replaces it.
+
+**The engineer's default** (the declared branch everywhere, `_opening` included, the verifier checked for
+compressor-PS1) is **rejected**, with one part kept. Rejected: (a) it is §12's rejected "full branch encoding" and
+§13.4's conditional W3-D2-4o, whose trigger has not fired; (b) without W3-D2-4c it turns class (iii) states into
+`root_absent` (reason 2); (c) it changes the stored integer of every one-root top opening on `cubic.pr-v1` (every
+supercritical-gas TP flash), and §12's warning ("one missed consumer moves ordinary bytes") is borne out: the three
+missed verifier reads of §16.4 turn VERIFIED into FAILED; (d) it would still not make the integer path-independent
+(reason 3). Kept: the verifier must read a held root on its branch. That is HR1-3, needed under any labelling.
+
+**Latent-gap words**, added to §13.4's (which stand): "A slot opened by the saturation route's one-phase leg (X09 §4)
+on a lone top root also holds 0 (rulings §16); carried into a three-root state it reads the bottom root without a
+record. Same trigger: D3-Q5."
+
+### 16.3 Ruling HR1-2: what (γ)'s root clause compares
+
+For a slot s of an answer at (T, P), with x = n_s/Σn_s and `values` the face's evaluation of s's model at (T, P, x):
+
+    b(s) = branch[h]   if the face declares branches (values.branch is not None),
+    b(s) = h           otherwise,          where h = held_root(values, s.root); b(s) = None if h is None.
+
+(γ) with every discrete field equal asserts, slot by slot in canonical order: equal phase labels, equal models,
+**b(new) = b(base) with neither None**, equal signature, stability result and claim level, and its numeric parts
+unchanged (|ΔT|/T ≤ 1e-10, |Δ ln x| ≤ 1e-8 on the support, the slot-total bound; ADR 0080 D4.2(d), floor there). The
+stored-integer equality is removed. The same comparison is the root equality of ADR 0081 D6's matching
+(`audit.rediscovery`, `audit.stream_point`): each side's b at its own state.
+
+**Reasons.** §12 rule 1 makes a held root a density branch; the stored integer names it only up to rule 5's
+exception and rule 3's history (measured: 0 against 2 at the four CH4 states, the same root read, Z 0.969 to 0.998
+against Z_i about 0.33). The raw read index is storage order: across a root-count change between two answers within
+(γ) the same branch has index 0 on one side and 2 on the other, and the declared branch is the label §12 made for that
+case. b is computed from the evaluation each answer already implies, so it is stateless and needs no new tolerance.
+Where both sides read a present index at three roots, b is the stored integer and the clause is the old one. It
+differs only where a side has one root: it passes 0 against 2 reading the same lone root (rule 5 against rule 3), and
+it fails 0 against 0 when one side reads the bottom root at three roots and the other a lone top root, a branch change
+the old clause passed. FL1 §8 and Amendment 7's 64-q say "every
+discrete field equal" without naming the stored integer; their text needs no change (HR1-Q4).
+
+### 16.4 Finding HR1-3: verifier reads of the held integer
+
+§12 rule 2 ("wherever a held root is read against a face evaluation, the slot reads `held_root(values, r)`") is not
+applied at three verifier paths (not in §12.1 step 3's list):
+1. `verify/v2_certificate.py` claim check, cause 6 `root` (475-476): `present[slot.root, 0]`.
+2. `verify/phase_check.py` `_many`: the `phases` list (591-596) carries `point.roots`, the stored integers, into
+   `_stability_many`'s reference (`recheck_witness`), `_closed_forms` and the `ClaimedPhase`s that `tpd_search` indexes
+   (`tpd_search.py` 260, 460, 661, 674); `_claimed` (969-1012, the audit's stability) the same.
+3. `verify/audit.py` `_same` (71): stored-integer equality between the rediscovered or re-flashed state and the claim.
+
+A W3 defect: before §12 a held integer absent as an index raised `root_absent` in the flash, so no claim reached the
+verifier holding 2 at a lone root; since §12 the core produces one (§16.1, p6), and paths 1 and 2 grade it false
+(`claim_unbound(root)`, then FAILED; `unsupported`). Path 3 is the same class (a claim carried from a three-root
+opening against a cold rediscovery that opens at one root), inferred, not run. **ADR 0081 needs one sentence**
+(Accepted text: D1 "held root (a `single` method's root index ...)", D1.1 test 6 "the slot's root index is one the
+fresh face reports present", D6 "match ... by model, root and composition"). Proposed for the W3 amendment card
+(U-2 (a)), not written here: "Under `single` a held root names a density branch (ADR 0064 Q4.R6, W3 rulings §12):
+test 6 holds iff the held root reads a present root at the slot's (T, P, x_j) (`held_root`), and D6's matching compares
+the branch each slot reads at its own state (W3 rulings §16)." No number, schema, certificate field or frozen interface
+changes; a check outcome changes only where a held integer is absent as an index and read on its branch.
+
+### 16.5 Answer to (3): does the label reach an identity, a certificate or a digest
+
+- *Code read.* `Slot.root` flows to `FaceFlash.slots`, the contract's openings, the EO slots, `PointEvaluation.roots`,
+  `ClaimedSlot.root`, `PhasePoint.roots` and the verifier's reads. It is serialized nowhere. It appears as text only in
+  refusals (`root_absent: ... root <r> ...`; the attempt note `root_absent(<point>, <label>, <r>)`), that is on raise
+  paths. Stability trial names `root[<k>]` enumerate unread roots by index, not the held label.
+- *Measured* (p4, p5): the four X09 public bundles solved at cf8664c7 and with V1 + C1 (the route's label moved: V1
+  alone fails `compressor#isen` on it). 9756 JSON leaves, 28 differ, all provenance or time: per case `model_version`
+  in the run manifest and in the certificate, the run manifest's `structural_sha256`, `manifest_sha256` and its entry
+  for `solution-certificate.json` (each over `model_version`), `elapsed_seconds`, `started_at`. `model_version` moved
+  because V1 edits `phase/multiphase.py`, a `COMPILER_MODULES` file (by construction for any edit there), not because
+  of the label. No check row, solution-state value, `phase_report` entry, record or digest moved.
+- *F0 and served digests.* Q-6's probe counted 0 `cubic.pr-v1` events in F0 (§13.1); the corpus's `pr-c1-v1` items are
+  a legacy FSR1 run and a provider sample. The surface suites name `pr-c1-v1` only in inventory text.
+
+**Answer.** The label is carried by no replay identity, certificate field or served digest. Under HR1-1 no label
+moves; the WO edits only `verify/` files and tests (none in `COMPILER_MODULES`), so `model_version`,
+`COMPILER_SHA256_PIN`, the PERF pins and F0 do not move. Had the route's label moved (V1), only `model_version` and the
+hashes over it would have moved, a registered re-pin under the pre-1.0 policy, and F0 not at all.
+
+### 16.6 Work order W3-HR1-WO
+
+| Id | Scope, files | Acceptance (numbers) | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-HR1-WO | Part A, (γ) on read branches: `verify/audit.py` (`read_branch`), `tests/f5/test_fl1_early_union.py` (`_gamma`, its 6 call sites), `tests/x09/test_x09_out_of_box.py`, `tests/x09/test_x09_route.py`. Part B, the verifier's reads: `verify/v2_certificate.py`, `verify/phase_check.py`, `verify/audit.py` (`on_branches`); new `tests/w3/test_w3_hr1_reads.py`. No file under `phase/`, `methods/`, `material/` | HR1.A1 to A8 below. `tests/x09` 118 passed (115 + 3 new); `tests/w3` + `tests/f6` 855 passed, 3 xfailed (851 + 4 new); `tests/f5` 689 passed, 1 skipped, 13 xfailed; `tests/x08` at cf8664c7's counts; surface suites 2555 passed, 28 skipped; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `COMPILER_SHA256_PIN` and every pinned digest unmoved; `ruff check .`, `ruff format --check .` clean; `codehealth diff` reported. A moved byte, pin or digest, or an existing test whose outcome changes: STOP | Opus | next on `wp/W3`; before W3's reviewer pass |
+
+Steps (one engineer, about 100k context; two commits, A then B, each with its tests):
+1. `verify/audit.py`: `read_branch(values: PhaseModelValues, root: int, k: int = 0) -> int | None`, §16.3's b on a
+   given evaluation (`held_root`, then `values.branch[h, k]` where declared); `on_branches(face, state: ClaimedState)
+   -> ClaimedState`: each slot whose root is not None gets b at (state.temperature, state.pressure, n/Σn) on its model,
+   −1 where b is None; `face` None returns `state` unchanged. Exported. Module docstring: matching compares read
+   branches (W3 rulings §16).
+2. `tests/f5/test_fl1_early_union.py` `_gamma(new, base, face)`, `face` required: the root clause is §16.3's b (through
+   `read_branch` on `face.evaluate` at each answer's own T, P and slot composition); the `(model, root)` list becomes
+   the model list. Call sites pass `W1` where the test flashes `"W"` and `WH` where it flashes `"WH"` (A13: by `which`).
+   `tests/x09/test_x09_out_of_box.py`: `_gamma(route, core, face)` in both tests, then HR1.A2; HR1.A3. Commit A.
+3. `verify/v2_certificate.py` cause 6: the slot's evaluation as now, `held_root(values, slot.root) is None` gives
+   `root`. In `audit()`: `rediscovery_check(point, on_branches(face, claim), found)` with `found` mapped by
+   `on_branches` when it is a `ClaimedState`, `face = model.phase_face(point)`; for `stream_check` the parent claim and
+   `state_found` mapped with `model.phase_face(source.point)` before members and siblings are sliced.
+4. `verify/phase_check.py` `_many`: build `phases` with `active[j][1]` (the index `held_root` returned) in place of
+   `roots[j]`; the absent path is unchanged (it returns at 515-520, before stability). `_claimed`: per phase one face evaluation at
+   (family, T, P, w), the root is `held_root`'s index; None returns `root_absent: no root <r> at T=<T!r>, P=<P!r>` (the
+   text of line 855), which `audit_checks` already reports as `unsupported`.
+5. After steps 3 and 4, every index read of a held root in `verify/` goes through `held_root` or uses an index it
+   returned; list the remaining `[<x>.root` reads with one line each in the WO log (enumerations and returned indices).
+6. Tests HR1.A4 to A7; the identity runs; `docs/W3_DECISIONS.md` `## W3-HR1-WO` with every number and the pre-fix
+   controls. Commit B. Docstrings only in the files touched; `material/model.py`'s `ClaimedSlot` docstring ("a face's
+   root index") is left (a compiler module; recorded for the next WO that edits it).
+
+**Assertions** (each exact unless stated; "pre-fix" is cf8664c7, measured by the engineer and logged).
+
+| Id | Test | Assertion | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| HR1.A1 | the 8 `_gamma` call sites (FL1: A2, A9 ×2, A10, A13, A16; X09: the two tests) | pass with §16.3's clause and the face given (pre-validated, §16.1: 174 passed) | A3 shows the clause fails on a wrong branch |
+| HR1.A2 | the two X09 out-of-box tests, all 8 states | route held, core held, root count and both read branches equal §16.1's table; at the four CH4 states the stored integers differ (route 0, core 2) | registers the states *because* the stored integers differ there, and N2, Ar, NH3 where they agree; a later change to the core's path fails here and comes back to the design lane as a registered move (the message says so), never edited |
+| HR1.A3 | 2 new cases in `test_x09_out_of_box.py` | NH3 PH 10 Pa (three roots), the core's slot replaced by root 0: `_gamma` raises (b 0 against 2); CH4 PH 1e5 Pa (one root), the core's slot replaced by root 1: raises (b None) | mutation controls: the clause is not vacuous at a three-root and a one-root state |
+| HR1.A4 | new `test_x09_hr1_compressor_on_declared_branches` in `test_x09_route.py` | the compressor case solved with `multiphase._one_phase` wrapped to return its root's declared branch at the returned T (a test seam, V1): ("completed", "CONVERGED", "VERIFIED"); the wrapper mapped at least one one-root result 0 -> 2; outlet T within `REL` of `PS1`, signature ("FLUID",), amounts [1.0] | pre-fix: CONVERGED FAILED, `state_point.compressor#isen` `claim_unbound(root)` (measured) |
+| HR1.A5 | 2 cases (1e5, 1e6 Pa) in `tests/w3/test_w3_hr1_reads.py` | equimolar CH4 + Ar, M01 face, PH to the largest root's h at 300 K: the core holds 2 with one root at the answer (asserted first); `phase_check` at C > 1 (state built as `tests/f5/test_phase_check_cgt1.py` builds one) gives a `stability` row with roots (2,) equal to the row with roots (0,) in result, reason and value (bitwise), result `pass` | pre-fix: (2,) not equal to (0,) (`tpd_search` `unsupported` against `pass`, measured) |
+| HR1.A6 | 1 case (1e5 Pa), same file | `audit_checks`' `audit.stability` row with roots (2,) equal to (0,), result `pass` | pre-fix expected `unsupported` against `pass` (p6 calls `tpd_search` on this claim directly); if the engineer measures them equal, A6 does not test the fix: reported, kept as a regression check |
+| HR1.A7 | 1 case, same file | at the A5 1e5 Pa state, `match` after `on_branches`: a claim slot held 2 pairs with a found slot held 0 (one pair, nothing unmatched); a claim slot held 1 is unmatched; at NH3 300 K, 10 Pa (three roots) slots held 0 and 2 of one composition are unmatched | covers equal, absent and different branches |
+| HR1.A8 | identity | the counts and checks of the WO row | a move is a STOP, not a re-pin |
+
+### 16.7 What this does not establish
+
+- That a one-root slot's stored integer is path-independent. It is not (rules 3 and 5); nothing here changes that.
+- That a held 0 on a lone top root is safe under a warm start or an EO iterate into a three-root state (the (ii-o) gap,
+  now including the route's one-phase leg; D3-Q5, HR1-Q3).
+- That b is continuous across a class (iii) inflection crossing: two answers within (γ) on either side of one would
+  differ in b without a physical difference. No registered state is near one (Z − Z_i ≥ 0.64 at the vapour states,
+  0.10 at NH3 1.5e7 Pa).
+- Anything about the core's own stored-integer comparisons between slots of different provenance (`_bracketed`'s union,
+  `_spec_bracket`'s incipient, `phase_check._not_canonical`'s fallback; HR1-Q2).
+- Validation of X09's states. (γ) is a differential between two algorithms; the anchors stay `benchmarks/x09/
+  reference.json`. The artifact measurement of §16.5 covers the four X09 public cases and a code read; it does not
+  cover a run that raises `root_absent` with a moved label, where the refusal text carries the integer.
+
+### 16.8 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| HR1-Q1 | Does ADR 0081's sentence (§16.4) go on the W3 amendment card? | user preference (record form) | Yes, one sentence on U-2 (a) beside §13.1's and §14.3's; the WO is built on `wp/W3` before the card (reversible); W3 merges only after the card, as it already must |
+| HR1-Q2 | Do the core's stored-integer comparisons between slots of different provenance (`multiphase.py` union and incipient `extra`, `phase_check.py:641`) ever see integers that differ while the branches read agree? | fact: a counter probe over `tests/f5`, `tests/x08`, `tests/w3`, `tests/x09` at the WO's head | Nothing built in 0.7 (`multiphase.py` is a compiler module); count 0 recorded with the WO; a count > 0 with a wrong result comes back to the design lane |
+| HR1-Q3 | Does any registered EO run carry a route-held 0 from a one-root state into a three-root state? | fact: the Q-6 probe (read branch per slot at opening and at each `solve_set` exit) over `tests/x09`'s public cases and `tests/w3`'s reactor cases | Not measured in this WO; recorded with the latent-gap words; a wrong result triggers W3-D2-4c, then a one-component opening and route encoding |
+| HR1-Q4 | Is HR1-2 an ADR 0064 amendment (64-q's "every discrete field equal")? | user preference (record form) | No: 64-q does not name the stored integer; DECISION W3-HR1-1 and the register entry at W3's close. If the W3 reviewer judges otherwise, one sentence joins U-2 (a) |

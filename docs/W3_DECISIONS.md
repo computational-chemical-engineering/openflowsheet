@@ -1518,3 +1518,24 @@ Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77e
   -> 1752.40`, wp/W3's own rise (`--base 7e5b0e0b --head 83d9fe8d`: 1662.30 -> 1731.40). The merge adds none
   (`--base 83d9fe8d --head e29ec145`): `multiphase.py` 525.5 -> 550.5 = main's X09 rise (517.8 -> 542.8) exactly;
   `v2_compiled_run.py` 222.9 -> 218.9 (main's helpers replace W3's inline copies).
+
+## W3-HR1 (ruling on W3-MM4-3, which label a one-root slot holds; design lane `specifier`; brief `docs/briefs/LINE07-W3-HR1.md`), 2026-12-18
+
+- **DECISION W3-HR1-1** *Labels unchanged; (γ) and ADR 0081 D6 compare read branches; the verifier reads a held root on
+  its branch* (rulings §16). (1) No path changes its label: `_opening` and the saturation route's one-phase leg are
+  openings and hold the index (§12 rule 5), a witness holds its declared branch (§13.1), a carried slot keeps its
+  integer (rule 3). The core's 2 at the four CH4 states is a carried opening (150 K box end, three roots, least-Gibbs
+  index 2), not a witness. The engineer's default (declared branch everywhere) is rejected: §12/§13.4's full encoding
+  without its trigger, class (iii) `root_absent` without W3-D2-4c (measured on the route's domain: CH4 at 6e6 Pa flips
+  branch at 197.5 K with one root), and no labelling makes the integer path-independent. (2) (γ)'s root clause, and
+  every root equality between two separately produced answers, compares b = the declared branch of the root
+  `held_root` reads at each answer's own (T, P, x). (3) The label reaches no artifact leaf, certificate field, record
+  or served digest (X09's four bundles with the route's label moved: 9756 leaves, 28 differ, all `model_version`-derived
+  or time); only refusal text on raise paths. Finding HR1-3: the claim check (ADR 0081 D1.1 test 6), the C > 1
+  stability phases handed to `tpd_search` and D6's matching read the stored integer as an index; on `wp/W3` the core
+  produces a held 2 at a lone root at C = 2 (CH4 + Ar, 1e5 and 1e6 Pa: `tpd_search` `unsupported` against `pass`), and
+  V1 turned compressor-PS1 FAILED by `claim_unbound(root)`. Work order W3-HR1-WO (rulings §16.6): `verify/` and tests
+  only, no pin moves; `tests/x09` 118, `tests/w3` + `tests/f6` 855 passed 3 xfailed. ADR 0081 takes one sentence on the
+  W3 amendment card U-2 (a) (HR1-Q1, proposed text in §16.4). No numeric change, no frozen interface change.
+- **DECISION W3-HR1-2** *Section number.* The brief asks for "§14"; §14 (design round 3) and §15 (round 4) exist, so
+  the ruling is §16. Nothing else is renumbered.
