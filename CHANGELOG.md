@@ -33,7 +33,7 @@
   the property method gains the phase's fugacities, enthalpy, entropy and volume. User page: "Adsorbed phase".
 - Records: isotherm parameters are an ordinary parameter set (`isotherm_q_sat`, `isotherm_b_ref`, `isotherm_q`,
   `isotherm_t_ref`, with a temperature `validity`); the sorbent is a `mol`-basis component whose amount is per formula
-  unit. Three quantity kinds are added to the served list (chain link `c_18`), and the message `isotherm_parameter_invalid`
+  unit. Three quantity kinds are added to the served list (chain link `c_19`), and the message `isotherm_parameter_invalid`
   to the catalogue.
 - Current restrictions, each a typed refusal and never a number: a temperature outside the set's validity
   (`out_of_domain`); an adsorbed-only state (`flash_face:adsorbed_alone`); PS, TV, PBETA and TBETA flashes with the
