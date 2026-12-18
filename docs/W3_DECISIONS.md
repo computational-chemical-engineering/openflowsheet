@@ -1456,3 +1456,65 @@ Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77e
   slightly exceeded; 370.92 K in [300, 400]), cubic.pr-v1 -0.12 K.
 - **Admission is public (rules):** new admitted triples (std.conversion_reactor, composed.pr-c1-v1 | composed.wilson-ig-v2
   | cubic.pr-v1, mat-v1); no method's `coverage.feed` changed.
+
+## W3-MM4 (merge of main 19626c66 (X11, X09) into wp/W3 83d9fe8d: merge e29ec145; Opus; brief `docs/briefs/LINE07-W3-mergemain.md`), 2026-12-18
+
+- **W3-MM4-1** *Compiler digest and PERF pins.* `compiler_sha256()` 6fb51d62 (main) / 61ed3a07 (wp/W3) -> **76de5411**
+  (`tests/f6/test_structure_v2.py`, both parents' history kept in the pin comment). Among `COMPILER_MODULES` the merged
+  tree differs from main only in W3's modules and from wp/W3 only in `phase/multiphase.py` (X09's route).
+  `registry_sha256` stays wp/W3's **141ebd58** (`registry_builtin.py --check` clean, 96 descriptors): main's own pin
+  eec7b884 did not move since the base 7e5b0e0b, so no registry input changed on main. Proof: PERF count pilot
+  (`benchmarks.perf.run --mode count --pilot`, thread pins 1, `run.sh`, logs `~/.cache/line07/w3mm4-pilot-*.log`,
+  outputs `~/.cache/line07/perf/w3mm4/{base,head}`) at a detached 19626c66 (core 2) and at the merged tree (core 5), 43
+  samples each, 15/16 fixtures (S2 `fixture_absent` on both): `x_sha256`, `checks_sha256`, outcome, verification
+  status, refusal code, error, Newton counters and boundary calls equal in 43 of 43 (1077 sample fields equal).
+  Differing: `structural_sha256` (20), `certificate_sha256` and `certificate_canonical_sha256` (22),
+  `bundle_certificate_sha256` (21), the `load` flag (20 samples, host load only), timings, host, git and paths. Over
+  617 JSON artifacts 343768 leaves equal; differing only timings, `caller` line numbers (`--compare-counts` "FAIL ...
+  differing=F1,F5,F5D,S1-U*,X2": 1053 `flashes[].caller` leaves, `contract.py`'s lines shifted by W3, nothing else),
+  `/model_version`, `structural_sha256`, the registry snapshot (W3's 96th descriptor `std.conversion_reactor` shifts
+  the extension list: `self_sha256`, `descriptor_sha256`, ids, statuses by position) and the digests carrying them.
+  New table `MERGE_W3_X09_MOVED` heads the chain (`tests/test_perf2_reconstruct.py`; every older table kept, the chain
+  folded so each key resolves to it): F1 cold/replay f2b1546d, F5D 34b5a719; F4 (legacy) de76bd51 unmoved; x_sha256 F1
+  c57f3626, F5D 89227638 unchanged.
+- **W3-MM4-2** *Code resolutions.* `phase/multiphase.py`: one conflict hunk, the `phase_model` import, resolved as the
+  union (main's `PhaseModelValues`, W3's `held_root`). Otherwise the sides touch disjoint functions (W3: `_at`,
+  `_least_gibbs_root`, `_newton`, `implicit_rows`, `_opening`, `_born`, `_within_tau_beta`,
+  `_closure_within_tau_beta`, `_tp`; main: `flash_face`, `_spec_flash`, the new `_pure*`/`_saturation` block).
+  `application/v2_compiled_run.py`: four hunks, all one feature built on both sides (a derived specification's X
+  input starts at its value; W3-WO13-1 and X09-WO3b-2): the module docstring is W3's text naming both decisions; the
+  kinds update and the start values use main's helpers `_derived_kinds`/`_derived_values` (the same pairs in the same
+  order as W3's inline expressions), W3's `_hint_seeds` kept; `_declared_spec` is W3's (`.get` on a map of tuples,
+  equal to main's `in`).
+- **W3-MM4-3** *STOP (design lane): the saturation route's root label against W3's density branches.* At the merge
+  `tests/x09` gives 111 passed, 4 failed (main 19626c66: 115 passed): the four `BELOW_THE_BOX` cases of
+  `test_x09_m1_saturation_below_the_box_answers_as_the_core` (CH4 PH at 1e5, 5e5, 1e6 Pa; CH4 PS 2e6 -> 5e5 Pa).
+  X09's (γ) asserts every discrete field equal between the route and the core; at these lone-vapour-root states T,
+  signature and stability agree, but the route's slot holds root **0** (`_one_phase`: the present-root index) while
+  the core (bracket, "one set") now holds **2**: W3's rulings §12/§13.1 make a held root a density branch, and a
+  witness's slot is born on its declared branch (a lone vapour root declares 2; `held_root(values, 0)` and
+  `held_root(values, 2)` read the same index there). On main the core held 0, so (γ) held. Tried and reverted (not
+  committed): the route holding the solved root's declared branch (`_one_phase` returning `_born`'s mapping) fixes
+  those four but fails three others: `test_x09_s1_no_saturation_exits_early` N2 1e6 Pa and Ar 4e6 Pa (there the core
+  holds 0, the opening's convention, rule 5) and `test_x09_a12_valve_and_compressor[compressor-PS1]`
+  (VERIFIED -> FAILED). So the core's label for a lone root is path-dependent (opening 0, witness 2) and no route label
+  matches it everywhere. Question for the design lane: which label does a one-root slot hold (index or declared
+  branch), for the core's opening and witness paths and for X09's route, and is (γ)'s root equality to be read on the
+  label or on `held_root`'s read index? My default if asked: the declared branch everywhere (the core's `_opening`
+  too), which needs the verifier checked for the compressor-PS1 failure; not built here. Every other gate below is
+  green; `tests/x09` stays red at 4 until this is ruled.
+- **W3-MM4-4** *A stale pin of wp/W3.* `tests/test_f1_legacy_builtins.py` (two tests) still counted 95 descriptors and
+  no `std.conversion_reactor`: W3-WO2b registered it without moving them (the file is unchanged by the merge, the
+  registry is wp/W3's). Re-pinned to 96 with the std set in 65179bf2, test-only.
+- **W3-MM4-5** *Acceptance* (thread pins 1, `run.sh`, logs `~/.cache/line07/w3mm4-*.log`): `tests/x09` 111 passed, 4
+  failed (W3-MM4-3; main 115 passed); `tests/w3` + `tests/f6` 851 passed, 3 xfailed (as at 83d9fe8d); `tests/f5` 689
+  passed, 1 skipped, 13 xfailed; surface suites (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`) 2555 passed,
+  28 skipped (served digests unmoved: X11's c_18 is main's, wp/W3 adds no link); harvest, doc_pages, m02_schemas, perf2_reconstruct (the pinned-digest test ran),
+  `test_f1_*`, `tests/x11`, `test_msg_*`: 630 passed, 8 skipped, 3 xfailed; F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); `HARVEST_SIZE` (136, 1371, 193) = main's (wp/W3 adds no manifest);
+  `registry_builtin.py --check` clean; `doc_pages.py --check` up to date (`docs-site/messages/*.md` auto-merged);
+  catalogue sha256 8d0ed528 in the two message fixtures; whole-tree `ruff check .` and `ruff format --check .` clean.
+- **W3-MM4-6** *Code health.* `codehealth diff --base main --head HEAD`: `DIFF FAIL ... 24 touched files, debt 1687.40
+  -> 1752.40`, wp/W3's own rise (`--base 7e5b0e0b --head 83d9fe8d`: 1662.30 -> 1731.40). The merge adds none
+  (`--base 83d9fe8d --head e29ec145`): `multiphase.py` 525.5 -> 550.5 = main's X09 rise (517.8 -> 542.8) exactly;
+  `v2_compiled_run.py` 222.9 -> 218.9 (main's helpers replace W3's inline copies).
