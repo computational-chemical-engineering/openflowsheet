@@ -223,3 +223,15 @@ that carry `model_version`: F1 `certificate_sha256` 2fc83c8f -> a6608b8d, F5D a8
 (`PRISMA_MOVED` in `tests/test_perf2_reconstruct.py`), F5 cold 7a07dc72 -> 7d0777f4 (not pinned), F4
 (legacy_eo) unmoved. The count runner emits F5 cold only (no c1, c2 in count mode); FB-04 was not
 re-run. Cause of every move: `compiler_sha256` through `model_version`.
+
+### PRISMA-WO2 where it stopped (context cap; a fresh agent continues)
+
+Part 1 committed at 017ee94a: tests/prisma, tests/f5, tests/f6 1339 passed, 1 skipped, 14 xfailed (the one
+failure, the compiler pin, re-pinned in that commit and re-run green); surface suites plus test_doc_pages,
+test_m02_schemas, test_m04_study_job, test_perf2_reconstruct, test_f1_builtin_identity, f6 structure and
+tests/prisma: 2717 passed, 36 skipped; prisma_reference --check PASS (61 claims); F0 PASS; registry_builtin
+--check clean (95); doc_pages --check up to date; whole-tree ruff and ruff format clean; codehealth "DIFF PASS
+... 11 touched files, debt 685.30 -> 685.30". **Not done: part 2** (§14.1 R1-0: `native.compose_native`
+binding of an isotherm set, A22, A23, A27's equality clause; then FINDING WO2-F1's `sorbent_cp` fix, the
+removal of `sorbent_h_ref`/`sorbent_s_ref`, `isotherm:<kind>` foundation `design-lane` per §14.9, a second
+`compiler_sha256` re-pin with its own PERF proof as above, and A13 optionally through `std.heater`).
