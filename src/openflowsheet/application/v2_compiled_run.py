@@ -1946,23 +1946,20 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    records = {
-        c: material.lock.record(sha)
-        for substream in material.substreams
-        for c, sha in material.lock.components(substream)
-    }
-    convention = solver[1].describe_method().convention
+    lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
     return V2CompiledRun(
-        result,
-        problem,
-        certified,
-        state,
-        lock_sha,
-        artifacts,
-        evidence,
-        material.lock.document,
-        reaction_heat_notices(parsed.document, records, convention),
+        result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
     )
+
+
+def _reaction_notices(
+    revision: RevisionV2, material: _Material, provider: ComposedProvider | NativeProvider
+) -> tuple[Coded, ...]:
+    """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention."""
+    lock = material.lock
+    records = {c: lock.record(sha) for s in material.substreams for c, sha in lock.components(s)}
+    convention = provider.describe_method().convention
+    return reaction_heat_notices(revision.document, records, convention)
 
 
 def _components(layout: ConnectionLayout) -> list[str]:

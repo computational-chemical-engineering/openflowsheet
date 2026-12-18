@@ -994,39 +994,42 @@ class _Verifier:
     def material_checks(self) -> list[CheckResult]:
         found: list[CheckResult] = []
         for unit in self.e.units:
-            if not unit.balanced:
-                continue
-            inlets = [self.streams[c] for c in unit.inlets]
-            outlets = [self.streams[c] for c in unit.outlets]
-            absent = [xi for xi, _ in unit.reactions if xi not in self.at]
-            for index, component in enumerate(inlets[0].components):
-                check_id = f"material_balance.{unit.instance}.{component}"
-                if absent:
-                    found.append(
-                        unsupported(
-                            id=check_id,
-                            category="material_balance",
-                            subject=unit.instance,
-                            reason=f"no extent {absent[0]}",
-                        )
-                    )
-                    continue
-                terms = [self.at[s.amounts[index]] for s in outlets] + [
-                    -self.at[s.amounts[index]] for s in inlets
-                ]
-                # Amendment 9-5: −ν_c,r ξ_r after the slots (none for a unit without reactions)
-                terms += [
-                    -nu[component] * self.at[xi] for xi, nu in unit.reactions if component in nu
-                ]
-                found.append(
-                    evaluated(
-                        id=check_id,
-                        category="material_balance",
-                        subject=unit.instance,
-                        value=math.fsum(terms),
-                        tolerance=KIND_TOLERANCE["molar_flow"],
-                    )
+            if unit.balanced:
+                found.extend(self._balances(unit))
+        return found
+
+    def _balances(self, unit: UnitTerms) -> list[CheckResult]:
+        """Check (3) of one balanced unit, per component of its first inlet."""
+        inlets = [self.streams[c] for c in unit.inlets]
+        outlets = [self.streams[c] for c in unit.outlets]
+        name = unit.instance
+        absent = next((xi for xi, _ in unit.reactions if xi not in self.at), None)
+        if absent is not None:
+            return [
+                unsupported(
+                    id=f"material_balance.{name}.{component}",
+                    category="material_balance",
+                    subject=name,
+                    reason=f"no extent {absent}",
                 )
+                for component in inlets[0].components
+            ]
+        found = []
+        for index, component in enumerate(inlets[0].components):
+            terms = [self.at[s.amounts[index]] for s in outlets] + [
+                -self.at[s.amounts[index]] for s in inlets
+            ]
+            # Amendment 9-5: −ν_c,r ξ_r after the slots (none for a unit without reactions)
+            terms += [-nu[component] * self.at[xi] for xi, nu in unit.reactions if component in nu]
+            found.append(
+                evaluated(
+                    id=f"material_balance.{name}.{component}",
+                    category="material_balance",
+                    subject=name,
+                    value=math.fsum(terms),
+                    tolerance=KIND_TOLERANCE["molar_flow"],
+                )
+            )
         return found
 
     def energy_units(self) -> list[UnitEnergy]:

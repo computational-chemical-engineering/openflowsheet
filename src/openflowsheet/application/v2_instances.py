@@ -215,12 +215,14 @@ def reaction_heat_notices(
     appearance), unless c's enthalpy carries a formation datum on the run's `convention`;
     `records` are the locked records by component id. Evidence, not verification: the writer
     (`run.evidence.run_evidence`) sorts them with D6's other notices."""
-    found: dict[tuple[str, str], Coded] = {}
-    for instance in document["instances"]:
-        for reaction in referenced_reactions(document, instance):
-            for c in reaction["stoichiometry"]:
-                if (instance["id"], c) in found or _formation_datum(records[c], convention):
-                    continue
-                params = {"instance": instance["id"], "component": c}
-                found[instance["id"], c] = Coded("reaction_heat_datum", params)
-    return tuple(found.values())
+    pairs = dict.fromkeys(
+        (instance["id"], c)
+        for instance in document["instances"]
+        for reaction in referenced_reactions(document, instance)
+        for c in reaction["stoichiometry"]
+    )
+    return tuple(
+        Coded("reaction_heat_datum", {"instance": instance, "component": c})
+        for instance, c in pairs
+        if not _formation_datum(records[c], convention)
+    )
