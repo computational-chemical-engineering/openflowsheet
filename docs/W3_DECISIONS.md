@@ -1959,6 +1959,73 @@ VERIFIED rows wait for S1), the 10 pins above, Q-R5-2 as an assertion (the `q.py
   `state_point` clause fails at all four points (12 too) - caught. (iv) guard removed with (i): `LinAlgError` (in the
   module fixture's own certify) - caught.
 
+### W3-WO3b-3 (engineer of LINE07-W3-WO3b-3), commits 6a180951, 429a6abb, d984d8f0, 9c36f824, 856d5a14, bcd2e63a, c6c1fa5a
+
+- **Q-R5-2** (6a180951, asserted in `test_2`): `MaterialModel.evaluate`/`open`/`settle` wrapped for `*#xp` in the `runs`
+  fixture; x[β] = `inputs[-2]` bitwise β* (hex) at every call: T-101 top 10 / bottom 10, T-100 10 / 10, T-100 duty +
+  bottom 10, T-100 duty + top 10 (one value each, 0x1p+0, 0x0.0p+0). No miss, no STOP.
+- **Item (3)** (429a6abb): inlet EDC + VC only (stream 10's doubles), both outlets specified: CONVERGED VERIFIED,
+  `top_dormant` present, `bottom_dormant` absent, label (`S_top#xform`, `not_applicable(zero_flow)`), `sep_energy` kept,
+  ĥ_T bitwise ĥ_I (−0x1.65fcee962b1e7p+18), Q 3175871.9994237144 W. Inlet HCl only: the two-specification run VERIFIED
+  with (`S_bottom#xform`, `not_applicable(zero_flow)`), Q −221709.60894247837 W; that Q with the top alone: VERIFIED,
+  label (`T-100.sep_energy`, `tested`, `zero_flow_conflict`), `sep_energy` out of the rows, ĥ_B bitwise ĥ_I.
+- **Item (5)** (d984d8f0, `tests/w3/test_w3_heaters.py`; T mode = `{derived: T}` on the outlet, ΔP 0): all VERIFIED,
+  NO_RANK_LOSS_DETECTED. E-101 Q 14167154.253907189 W (A12 …185, rel 2.66e-16, τ_E 0.275), T6 515.15; V-100
+  −13101133.022405379 (rel 5.74e-16), T8 443.15000000000003; E-103 −15745322.351261536 (2.32e-16), T9
+  279.14999999999986; E-108 −988688.7345806253 (6.52e-16), T16 363.15.
+- **Item (2) extended**: the duty + top run joins `RUNS` (VERIFIED, 1.27 s, Q 5581743.446595036, T11 rel 1.81e-16).
+- **DECISION W3-WO3b-4** *`split_top` defaults (X10G §5.3), "heaviest"* read as the least volatile, as §5.3's own
+  pr-c1 example fixes it (NH3 0 though Ar and N2 are heavier by M): pr-c1 H2, N2, Ar, CH4 1, NH3 0; wilson-ig-v2 CH3OH,
+  C2H5OH 1, H2O 0 (by M C2H5OH would be heaviest); cubic.pr-v1 W, H 1, HO 0 (both readings); R134a, H2O 1.
+  Alternative: by molar mass (wilson: H2O 1, C2H5OH 0). Reversible: the bases `units` sub-entries (856d5a14).
+- **DECISION W3-WO3b-5** *E-F6-9 [gen] and derived coverage targets* (9c36f824): the generator pins variables only
+  (`_generated` raised `KeyError 'value'` on `{from: bases}` and would raise on `{derived: vapor_fraction}`), so units
+  whose `coverage.specifications` target a derived quantity are left out (`DERIVED_TARGETS`, named in the summary) and
+  hand-built, as W3-WO2b-4 did for the reactor; the separator's registration row joins `REGISTRATION_ROWS` (3 of 3).
+  Summary: PASS, 12 cases of 13 std units, judged 68 (42), failed 0 (existing numbers unmoved). Alternative: teach the
+  generator βP points and bases parameters. Reversible: that commit.
+- **Item (6) E-F6-9** (bcd2e63a): hand-built T-100 case (ports S10, S11, S12; sets top+bottom, Q+top, Q+bottom, each at
+  its item (2) solved state): judged 24 (18 with failing mole rows), infeasible 0, failures 0; the 12 adopted
+  configurations of `zero_flow_forms.json` match in size and row ids (17 x 17 top+bottom, 16 x 16 Q+top and Q+bottom,
+  every pattern). The all-dormant top+bottom pattern starts at its solution (Q 0, ĥ_T = ĥ_B = +0.0, as the reactor's
+  ξ 0): from the flowing Q, check 3's `np.linalg.solve` step leaves ±1e-13 on the dormant outlet amounts and the
+  backend refuses the state. **FINDING W3-WO3b-F1** (build lane, not fixed): there the `S_top#xp` evaluation raises
+  `KeyError: 's'` at `material/model.py:1418` (`spec_target(dict(p.spec)[name] …)`) rather than a typed `DomainError`.
+- **Item (6) E-F6-4**: `coverage_matrix --write` (856d5a14): 12 separator rows added, no existing row changed (226
+  insertions, 0 deletions); classes `built` on all five v2 methods; `cubic.pr-v1` VERIFIED; the four delegating methods
+  `refused` `construct_unavailable(state_point_spec:beta/P, design-lane)`. Summary: 156 triples, 58 admitted, 54
+  VERIFIED, built 58, not_meaningful 5, limitation 15, built_as 52, internal 26; 1 problem (the four). Tests:
+  `test_6_the_separator_rows_of_the_matrix` passes; `test_6_the_delegating_rows_are_verified` strict xfail x4.
+- **STOP W3-WO3b-S2** (X10G Q1, design lane): the separator's PBETA points are native only (`flash.py` `beta_phase`;
+  `model.py:1669`), so its case is refused on the four delegating methods. Q1's default needs "a capability `requires`
+  token in an existing space"; the `flash` space's static source is `{"TP"}` (`registry/tokens.py:49`), no token names
+  βP: STOP. Options: (a) `flash:PBETA` added to `FLASHES` (ADR 0060 D4 amendment), provided by the native methods, the
+  separator `requires [[conn:mat-v1], [flash:PBETA]]`, the four rows `built` -> `limitation` one for one with table
+  entries (built 54, limitation 19, sum 73 holds); (b) PBETA on the delegated face (new foundation). Default (a).
+  Waiting on it: `coverage_matrix --check` (1 problem), `test_coverage_ci::test_coverage_matrix_check_on_the_builtin_registry`,
+  `test_coverage_cases::test_e_f6_4_every_admitted_case_is_verified` (MISSES 4), `test_vr2_reconciliation::rc10` (the
+  four cases refuse at compile; its 53 is not re-pinned), and the pins re-taken with a STOP note (admitted 58; X10G-M3 9).
+- **Count pins** (c6c1fa5a, 467e26c7): admission sides (unit set, 13 x methods), binding (v2 units), grammar
+  `len(std)` 13, `len(ADMITTED)` 58, X10G-M3 "9 admitted cases not VERIFIED" (5 + the four), X10G-C13 class counts 58 /
+  5 / 15 / 52 / 26 of 156 (X10G §6's 0.7.0 projection exactly; separator 5/0/1/4/2), SC-20 54 VERIFIED; E-F6-9 [gen]
+  line (9c36f824).
+- **Battery at c6c1fa5a** (thread pins 1, `run.sh`, logs `~/.cache/line07/wo3b3-*.log`): f5 689 passed, 1 skipped, 13
+  xfailed; f6 + w3 + f1 identity/legacy 947 passed, 6 xfailed (2 + the four strict), 5 failed: C13 and SC-20 re-pinned
+  in 467e26c7 (2 passed), the other 3 wait on STOP W3-WO3b-S2 (`test_e_f6_4_every_admitted_case_is_verified`,
+  `test_coverage_matrix_check_on_the_builtin_registry`, `rc10`); x09 + x08 160 passed; surface 2555 passed, 28 skipped; F0 PASS (M1
+  50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check`
+  clean (97 descriptors, digests held); `doc_pages --check` up to date; `zero_flow_coverage --check` PASS;
+  `coverage_matrix --check` FAIL, 1 problem (the four); whole-tree ruff check and format clean;
+  `COMPILER_SHA256_PIN` unchanged (no `src/` file touched). Codehealth: vs e79f3290 PASS, 0 touched files, 0.00 ->
+  0.00; vs 6c910e65 495.20 -> 499.20 (W3-WO3b-2's +4.0 only); vs main 1836.40 -> 1935.30 (the W3 branch).
+
+### Where WO3b-3 stopped (work order done but for STOP W3-WO3b-S2), head 467e26c7 (+ this log)
+
+Row 5 items (1) to (6) done except E-F6-4's four delegating VERIFIED rows; Q-R5-2 asserted. Left: the design lane's
+ruling on STOP W3-WO3b-S2; then, by its option, the separator's `requires`, the four rows' table entries in
+`benchmarks/f6/coverage-limitations.yaml`, `coverage_matrix.py --write`, the strict xfails and the three waiting tests
+re-taken (rc10's 53 -> its new count), FINDING W3-WO3b-F1 to a build-lane item.
+
 ### Where WO3b-2 stopped (context cap), resume at head 8e3d3b50 (+ this log)
 
 Done: step 1b (268e1c4a); row 5 item (1) (8e3d3b50: 24 residuals exactly 0.0); item (2)'s VERIFIED numbers (A2 to A4
