@@ -79,7 +79,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~21:20Z): **opus-engineer W3-WO6 steps 0 and 1** (brief `docs/briefs/LINE07-W3-WO6.md`, wp/W3 from d6738078); it stops after the Q7 probe for judgment. On its report: judge P1-P4 per W3-cycle-start §6's decision rule, then write the second WO6 brief (A1-A17, the negative control).
+Running at this write (12-18 ~22:20Z): **opus-engineer W3-WO6b** (brief `docs/briefs/LINE07-W3-WO6b.md`, wp/W3 from 4f136cef: W4-F3 start branches, W3-WO6-F1, Q7 probe rerun; it stops after the probe). W3-WO6 steps 0/1 judged (LINE07_DECISIONS). On its report: judge P1-P4 per W3-cycle-start §6, then write the A1-A17 brief (WO6 part 2). Q-S2-2 goes to the W3 card batch (this case has no C_active > 1 dew edge).
 
 **First after the reset: write and launch W3-WO6** (the case; opus-engineer; brief `docs/briefs/LINE07-W3-WO6.md`
 from `docs/derivations/W3-seider-vcm-registration.md` row 6 (line ~406: `benchmarks/w3/{changeset.json, revision.json}`,
