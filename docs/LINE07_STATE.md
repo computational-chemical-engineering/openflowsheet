@@ -12,31 +12,16 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 
 ## Position (2026-12-18, 21:00Z; see Next action for the current state, clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1123** (R-1122 on wp/W3)
+- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1124** (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- **wp/E0 (POL + E0) merged into main 7a3d3afb and pushed (12-17 ~09:05Z)**; F0 PASS. main merged into wp/X11 e03fca43,
-  wp/X17 ec3569d7, wp/PRISMA 8fca10ed. wp/W3: merge of main conflicts only in `tests/fixtures/registry/builtin-sha256.txt`
-  (generated pin; W3's next WO merges main and regenerates it with `scripts/registry_builtin.py`). wp/X09, wp/X10G get
-  main after their running WOs.
-- **wp/X09** c91a576c (X09-WO3 judged: Part 1 PASS, Part 2 PASS except A13 as registered MISS, strict xfail
-  X09-WO3-1; fix brief LINE07-X09-WO3b): WO1, WO4 (design `docs/design/X09-reactor-start.md`, profile M01-S123C-v1, runner
-  child_cont.py), WO2 (saturation route, tests/x09 31 passed) PASS; ruling X09-FL1 (ADR 0064 **Amendment 7** Proposed,
-  renumbered from 6 because wp/W3 holds Am. 6). **X09-WO3 running** (Part 1 FL1 test split per X09-FL1-WO; Part 2
-  route cases A12-A16; brief docs/briefs/LINE07-X09-WO3.md). Then WO5 (reactor box runs, Opus, workstation, about
-  60-70 min of runs), close-out, reviewer (incl. X09-WO2-1 beta naming), card x09-fl1, CI, merge.
-- **wp/X10G** 8cf4a24a: WO1 PASS (classes 50/3/13/44/22), WO2 PASS (tests/f6/test_coverage_ci.py 13 passed, 2 strict
-  xfail M4/M5 "X10G-WO3": `max_components` absent from src). Next: the am8 ADR write (below), then X10G-WO3 (Opus;
-  must turn M4, M5 into real tests), WO4 close-out, reviewer, CI, merge.
-- **wp/W3** c53ed777: W3-WO2 STOPPED (574df78b); ruling W3-S1 = ADR 0065 **Amendment 9** Proposed (reactions by
-  reference; new WOs WO2a, WO2c, WO3a, WO2b, WO3b in ADR 0065 Am. 9 "Work orders"); card w3-s1 filed. Before signing
-  only **W3-WO3a** (βP state point; edits material/model.py, phase/multiphase implicit_rows) may start, and it waits
-  for X09-WO2's code to reach main or at least to be merged into wp/W3 (same file; DECISION LINE07-W3-order).
-  W3 also holds ADR 0064 Am. 6 (W3-A2) for card U-2; X11-FD1 pending.
-- **wp/X17** 692663e2 (card x17-adr open), **wp/X11** 639427ba (card x11-adr open; WO1 Opus may start: no option
-  changes it), **wp/PRISMA** ab9ae46e (card prisma-adr open; Zenodo download waits for the user).
-- Worktrees: w3, x09, x10g, x17, x11, prisma, k0, k1p (0.8), codex-review-20261212.
+- On main as well: E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
+  for the user's Zenodo approval). main last pushed 0f1da2ed (12-18 20:20Z).
+- **wp/W3** 66f72470: W3-S4-WO PASS (S4-a′). Left: WO6 part 2 (A1-A17), WO7, close-out, merge main, reviewer, card, CI, merge.
+- **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
+  renumber), CI, merge.
+- Worktrees: w3, x17, k0, k1p (0.8), codex-2026-12.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -79,19 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 23:20Z): **W3-S4-WO (opus-engineer, launched 23:20Z, brief docs/briefs/LINE07-W3-S4-WO.md, worktree w3).** If this context is lost: wait for it or check `git -C .claude/worktrees/w3 log` and `## W3-S4-WO` in docs/W3_DECISIONS.md. wp/W3 head c462a449 (W3-S4 ruling judged PASS, LINE07_DECISIONS). **First after the reset: launch W3-S4-WO** (opus-engineer, brief `docs/briefs/LINE07-W3-S4-WO.md`, 120k cap; ends with the Q7 probe). On its report: judge A1-A10 and the probe; then the A1-A17 brief (WO6 part 2: `tests/w3/test_seider_vcm.py`, VCM.A1-A17, the four outcomes, the negative control; registration §7, §8), split small (the last W3 engineers ran to 223k/268k). Card batch adds: K03 §5.3 (e) + register row (§22.3), Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
-
-**First after the reset: write and launch W3-WO6** (the case; opus-engineer; brief `docs/briefs/LINE07-W3-WO6.md`
-from `docs/derivations/W3-seider-vcm-registration.md` row 6 (line ~406: `benchmarks/w3/{changeset.json, revision.json}`,
-`tests/w3/test_seider_vcm.py` A1 to A17, the four outcomes) in the form of `docs/briefs/LINE07-W3-WO3b-3.md`;
-wp/W3 head **d6738078**). Fold into it, as a separate first commit: FINDING W3-WO3b-F1 (`material/model.py:1418`
-`KeyError 's'` at an X-form betaP point with tiny negative amounts -> a typed refusal) and W3-S3-F1 / Q-S3-3
-(`material/model.py:913` untyped `DomainError ... unknown_property: ['v']` on wilson-ig-v2 TP; check `std.heater`'s
-T mode), each with a test; COMPILER_SHA256_PIN re-taken by measurement (DECISION LINE07-W3-S3-WO-1 form). Name
-Q-S2-2 (C_active > 1 dew edge in a flowsheet) as a fact WO6 measures. Then W3-WO7 (run, ledger), close-out
-(manifest tested), merge main into wp/W3 (main now has PrISMa 624743ba; re-take the stale perf2 pin, Finding
-W3-WO3b-F1 of the X-perf kind, and `builtin-sha256.txt` via `scripts/registry_builtin.py --write`), reviewer, card,
-push, CI, merge.
+Running at this write (12-19 ~02:00Z): **no agent of this session.** wp/W3 head 66f72470 (W3-S4-WO judged PASS with S4-a′, LINE07_DECISIONS; probe CONVERGED VERIFIED reproduced). **Next: write and launch W3-WO6 part 2**, i.e. the A1-A17 brief (WO6 part 2: `tests/w3/test_seider_vcm.py`, VCM.A1-A17, the four outcomes, the negative control; registration §7, §8), split small (the last W3 engineers ran to 223k/268k). Card batch adds: K03 §5.3 (e) + register row (§22.3, R-1123 used on wp/W3; next free R-1124) restated with the S4-a′ restriction, Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
 
 Done today on W3 (all judged, LINE07_DECISIONS): W3-WO3b-3 (2cdd8a8c; row 5 PASS but STOP W3-WO3b-S2), W3-S3 ruling
 PASS (1959da81, rulings §21: flash:PBETA already in ADR 0062 D2; four delegating separator rows `limitation`;
