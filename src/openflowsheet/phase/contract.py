@@ -704,12 +704,8 @@ class _Run:
         the amended §8 step 1; an exact comparison, no tolerance)."""
         amounts = getattr(self.problem, "phase_amounts", None)
         direction = result.blocked_direction
-        if not result.blocked_by or amounts is None or direction is None:
-            return None
-        ids = self.problem.variable_ids
-        position = {vid: at for at, vid in enumerate(ids)}
-        blockers = tuple(vid for vid in result.blocked_by if direction[position[vid]] < 0.0)
-        if not blockers:
+        blockers = self._exact_blockers(result)
+        if not blockers or amounts is None or direction is None:
             return None
         found = {(point, label) for vid in blockers for point, label, _ in amounts(vid, result.x)}
         if len(found) != 1 or any(len(amounts(vid, result.x)) != 1 for vid in blockers):
@@ -728,6 +724,7 @@ class _Run:
             return None
         if self.kernel_signature(result.x)[1] is not None:  # step 2: `kernel_disagrees` acts
             return None
+        ids = self.problem.variable_ids
         outlet: list[str] = []
         for vid in ids:  # step 3: the outlet port that routes L, and only L
             routed = {(p, phase) for p, phase, _ in amounts(vid, result.x)}
@@ -736,6 +733,7 @@ class _Run:
             if routed == {(point, label)}:
                 outlet.append(vid)
         x_hat = np.asarray(result.x, dtype=np.float64) + direction
+        position = {vid: at for at, vid in enumerate(ids)}
         for vid in outlet:
             x_hat[position[vid]] = 0.0
         trial_map = getattr(self.problem, "trial_map", None)
@@ -774,6 +772,17 @@ class _Run:
             cause=f"vanishing_slot({point}, {label})",
             observations=observed,
         )
+
+    def _exact_blockers(self, result: NewtonResult) -> tuple[str, ...]:
+        """§8 step 1's B (W3 rulings §24.4): the ids of `result.blocked_by`, in its order, whose
+        `result.blocked_direction` entry is `< 0.0`, the blockers of the exact direction; an id on
+        R-064's Z* is `+0.0` there and is not one. An exact comparison, no tolerance; `()` when no
+        direction is recorded."""
+        direction = result.blocked_direction
+        if direction is None:
+            return ()
+        position = {vid: at for at, vid in enumerate(self.problem.variable_ids)}
+        return tuple(vid for vid in result.blocked_by if direction[position[vid]] < 0.0)
 
     def kernel_disagrees(self, result: NewtonResult) -> Conversion | None:
         signature, first = self.kernel_signature(result.x)
