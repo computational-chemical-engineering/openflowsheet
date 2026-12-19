@@ -710,7 +710,9 @@ def test_d4_1_verified_in_one_attempt(hr: dict[str, SimpleNamespace], phi: str) 
 
 def test_d4_2_phi_0001_is_unverified_by_conditioning_only(hr: dict[str, SimpleNamespace]) -> None:
     """G-D4b, ruling D4-2: φ = 0.001 `CONVERGED` in one attempt, `UNVERIFIED` with exactly one
-    `rank_limitation` (`ILL_CONDITIONED`), rcond_1 within 1e-2 relative of 3.765e-10."""
+    `rank_limitation` (`ILL_CONDITIONED`), rcond_1 within 1e-2 relative of 3.765e-10; every other
+    limitation a passing `residual.` near entry, in any number (W3 rulings §24.3, F2-4 and F2-5:
+    which rows land within 10x of their threshold is rounding, not a property of the case)."""
     case = hr["0.001"]
     run = _converged(case)
     limitations = [lim.as_document() for lim in run.certificate.limitations]
@@ -722,7 +724,11 @@ def test_d4_2_phi_0001_is_unverified_by_conditioning_only(hr: dict[str, SimpleNa
     assert case.solved["verification_status"] == "UNVERIFIED"
     ranks = [lim for lim in limitations if lim["kind"] == "rank_limitation"]
     assert [lim["status"] for lim in ranks] == ["ILL_CONDITIONED"]
-    # "Only": nothing else makes the verdict UNVERIFIED (review S2); the log has five near flags.
-    others = [lim["kind"] for lim in limitations if lim["kind"] != "rank_limitation"]
-    assert others == ["near_threshold"] * 5
+    # "Only": nothing else makes the verdict UNVERIFIED (review S2); which rows are near is
+    # rounding (§24.3), so no count: each is a passing residual check's near flag.
+    others = [lim for lim in limitations if lim["kind"] != "rank_limitation"]
+    assert all(lim["kind"] == "near_threshold" for lim in others), others
+    for lim in others:
+        assert lim["check"].startswith("residual."), lim
+        assert abs(lim["value"]) <= lim["threshold"], lim
     assert abs(rcond - D4_RCOND_0001) <= 1e-2 * D4_RCOND_0001
