@@ -2914,3 +2914,40 @@ core on ubuntu-latest SkylakeX (AMD EPYC 9V45); this host (`ref-x86-64`, Threadr
   at 2f714380 the two coolprop tests `2 failed, 4 passed`; at 147e0df2 `4 passed, 2 skipped`.
 - Not done: windows-latest was still running at the end (no failures to add); the full CI selection locally runs at
   79131633 (A, B, C applied) in `~/.cache/line07/w3ci1-full.log` (SUMMARY line at its end).
+
+## W3-CI1-F3 (opus-engineer; brief docs/briefs/LINE07-W3-CI1-F3.md), 2026-12-19
+
+Rulings §24.5 on wp/W3 from 467db003. Commits: 87b694a5 (item 1 `_Run.blocked` step 1 as amended in §24.4, items 2
+F3-N1/F3-N2), d04da2ca (item 3, E-1), 8628696d (item 4, F2-4/F2-5), 768b0f89 (B's selection moved to
+`_Run._exact_blockers`: at 87b694a5 `_Run.blocked` became a codehealth brain function, cognitive 38 -> 41, nloc 73;
+same ids, order and `None` paths). All runs below at 768b0f89, thread pins as CI.
+
+- **AC-1 kernel sweep** (`ref-x86-64`, `GITHUB_ACTIONS=true`; E-1, D4-2, R5.A3, R5.A10[PB-B-hint], F3-N1, F3-N2):
+  6 passed on each of Haswell, Prescott, Sandybridge, Nehalem. E gap (largest, ids differing of 18): Haswell 8.885e-16
+  `V@mixed~n[H]` (9); Prescott 3.261e-15 `V@mixed~n[HO]` (10); Sandybridge 3.261e-15 (11); Nehalem 1.418e-15 (9).
+  Near entries (all `residual.`, all passing; worst |value|/threshold): Haswell 5 (0.715: M.mix_energy, D.fls_h_vapor,
+  D.fls_h_liquid, D.route_vapor_3, t_drum#xform); Prescott 6 (0.834, + D.fls_energy); Sandybridge 7 (0.393, +
+  D.fls_energy, D.route_vapor_4); Nehalem 6 (0.715, + D.fls_energy). rcond_1 3.7648297031{261877, 358114, 27241,
+  323233}e-10; one ILL_CONDITIONED everywhere. PB-B hint on every kernel: CONVERGED, attempts 2, iterations [1, 2],
+  attempt 0 `vanishing_slot(D#drum, FLUID)`, VERIFIED, class zero_flow, T 279.63960418435903 K (rel 6.81e-16), vapour 0,
+  Q 0 W (τ_E 0.133), ĥ_10 = ĥ_9 (rel 0.0); A3 and A10 values identical across kernels. Prescott's raw `blocked_by` now
+  holds the two Cl2 ids natively (`('s9@mixed~n[Cl2]', 's10@mixed~n[Cl2]', 's10v@mixed~n[HCl]')`) and converges.
+- **AC-2 falsifier** (3e103665's `phase/contract.py`, new tests in place, Haswell): F3-N1 FAILED (`assert '' ==
+  'vanishing_slot(D#drum, FLUID)'`; BOUND_BLOCKED, causes ['']), F3-N2 passed ("1 failed, 1 passed"). At head both pass.
+- **AC-3 domain** (default kernel, reference class; base in a detached worktree at 3e103665): base 1687 passed, 15
+  xfailed, 3 skipped; head 1689 / 15 / 3. Moved 0, gone 0, new 2 (F3-N1, F3-N2, passed). Per suite at head: tests/w3
+  308 passed, 1 xfailed; tests/f5 688 passed, 1 skipped, 13 xfailed; tests/x08 42 passed; tests/f6 651 passed, 2
+  skipped, 1 xfailed.
+- **AC-4 (report only, Q24-1)** under `OPENBLAS_CORETYPE=Prescott GITHUB_ACTIONS=true`, with every `BOUND_BLOCKED`
+  Newton result logged: tests/w3 308 passed, 1 xfailed; tests/f5/test_boundary_diagnostics.py 113 passed, 10 xfailed;
+  tests/x08 42 passed. No failure. 17 `BOUND_BLOCKED` records (w3 12, f5 5, x08 0); 3 hold a Z* id, all PB-B hint runs
+  (A3, F3-N1, F3-N2), Z* = the two Cl2 amounts.
+- **AC-5 standing set**: surface suites 2559 passed, 28 skipped; `test_e0_cold_start`, `test_f8_v2_route`,
+  `test_rel_wheel_f1_f3`, `test_f1_builtin_identity` 65 passed. F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5
+  61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin --check` clean (97); `coverage_matrix --check`
+  clean (156 triples, 54 admitted, 54 VERIFIED). `phase/contract.py` is not in `COMPILER_MODULES`;
+  `COMPILER_SHA256_PIN` unmoved (ea1fbb08). Whole-tree `ruff check .`, `ruff format --check .` clean. mypy
+  `phase/contract.py`: no issues; touched tests: the same 32 pre-existing errors as at 467db003. `codehealth diff
+  --base 3e103665 --head HEAD`: PASS, debt 68.90 -> 68.60 (warnings only: 4 doc anchors into `contract.py` drift by
+  2 lines from the module docstring's added sentence; §24's brief path is on main, not wp/W3).
+- No DECISION taken; no STOP.
