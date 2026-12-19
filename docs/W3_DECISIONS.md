@@ -2703,3 +2703,29 @@ null, iterations 2, wall_s 24.70, a_failed [], b_mismatch [], replay `identical`
 `claimed_incipient`, `claimed_rows`; `python scripts/msg_catalogue.py check`: PASS, 513 entries (210 complete, 303
 stubs), G1 0 missing, G2 0 missing, G4 0 violations, G5 clean. The one `complete: false` W3 adds goes into the
 manifest's limitations.
+
+## W3-RV2 (the second W3 review's M1, S1, S2; Opus; brief `docs/briefs/LINE07-W3-RV2.md`), 2026-12-19
+
+Worktree `.claude/worktrees/w3`, from 484c0374; `src/` unchanged.
+
+- **DECISION W3-RV2-M1** (test only; the grading stays FAILED per orchestrator DECISION LINE07-W3-RV2-M1).
+  `tests/w3/test_w3s1_certificate.py::test_check_7_miss_on_a_converged_run_grades_failed`. Measured first: **no run
+  ends CONVERGED at a negative outlet amount** without a `src/` edit. (a) The probe `R` (chlorination, key C2H4,
+  feed 6 with C2H4 10, Cl2 5 mol/s) stops `BOUND_BLOCKED` at Cl2 = 0 (the solver bounds amounts at 0);
+  (b) `std.conversion_reactor` R-100 in T mode with Cl2 fed at 100.798304444444445 mol/s raises `DomainError`
+  from `_reactor_start` (`reactor_start:S3: amounts (0.0, -100.798..., ...) are not finite and non-negative`; an
+  untyped exception out of `run_v2_compiled`, noted, not touched); (c) the same at duty 0 W ends
+  `CHECKPOINT_INCOMPATIBLE` with every residual, material and energy row passing at outlet Cl2 = -100.79830444444444.
+  A perturbation of a VERIFIED run's x (the brief's VCM pattern) cannot isolate check (7): moving ξ by δ = 1e-7
+  (> check (7)'s 3.1e-8) fails `residual.R-100.rx_extent` (tolerance 1e-9); moving the S2 and S3 Cl2 together
+  (with the declared spec edited) fails `residual.n_2_Cl2#spec` (1e-9); in T mode `S#xp` is not evaluable
+  (`residual.all` unsupported, `state_point.S#xp` fail). Both keep the run FAILED under the mutation. **Choice:**
+  run (c) and certify its evidence relabelled `outcome="CONVERGED"` (`dataclasses.replace`), the false success check
+  (7) exists for. Assertions: the row `bounds_and_domain.R-100.outlet_amounts`, `fail`, value ==
+  max(0.0, -min(S3 amounts)) bitwise (100.79830444444444), tolerance K04's molar flow; the only failing rows in
+  `FAILING_CATEGORIES` are that row and `stream_point.S3` (refused, also `bounds_and_domain`); FAILED with
+  `false_success_detected` True (the unrelabelled certificate: FAILED, False); `grade` over the checks without
+  `stream_point.S3` still FAILED. Alternative: STOP per the brief's clause (no CONVERGED run reaches it). Reversible
+  by: reverting this commit. **Mutation** (once, reverted, `git diff 484c0374 -- src` empty after): `"bounds_and_domain"`
+  removed from `FAILING_CATEGORIES` (`verify/__init__.py:73-80`): the test fails (`('UNVERIFIED', False) ==
+  ('FAILED', False)` on the stopped run's certificate).

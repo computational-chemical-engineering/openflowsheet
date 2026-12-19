@@ -12,6 +12,10 @@ and the state are built here). The route's builder and a run go through the test
 
 A unit without reactions keeps its terms, their order and its value (the surface suites and F0
 hold the rest of acceptance (2)).
+
+W3-RV2 M1 (DECISION LINE07-W3-RV2-M1, the erratum to 9-5 on the W3 card): a check (7) miss is a
+`fail` in `bounds_and_domain` and grades the run FAILED, `false_success_detected` on a CONVERGED
+one; the run is `std.conversion_reactor`'s R-100 (`test_conversion_reactor.reactor_revision`).
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from __future__ import annotations
 import math
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import fields
+from dataclasses import fields, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -30,6 +34,7 @@ sys.path.insert(0, str(ROOT / "tests" / "f4"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
+from test_conversion_reactor import reactor_revision  # noqa: E402
 from test_w3_pr_states import STREAMS  # noqa: E402
 from test_w3s1_grammar import (  # noqa: E402
     COMPONENTS,
@@ -45,13 +50,16 @@ from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E
 from openflowsheet.registry import Registry  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.units_v2 import binding as unit_binding  # noqa: E402
+from openflowsheet.verify import FAILING_CATEGORIES  # noqa: E402
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE  # noqa: E402
 from openflowsheet.verify.v2_certificate import (  # noqa: E402
     StreamSlots,
     UnitTerms,
     V2Evidence,
     _Verifier,
+    certify,
 )
+from openflowsheet.verify.verdict import CheckPolicy, grade  # noqa: E402
 
 #: ξ at R-100 and F-100 (W3.1a: 1600 lbmol/h; streams 3 and 7's EDC formed, VC and HCl).
 XI: Final = 201.59660888888889
@@ -239,6 +247,49 @@ def test_check_7_fails_on_half_the_chlorine() -> None:
     assert check.result == "fail"
     assert math.isclose(check.value, 100.79830444444444, rel_tol=1e-12, abs_tol=0.0)
     assert all(abs(c.value) <= 1e-12 for c in verifier.material_checks())
+
+
+#: W3-RV2 M1: R-100's Cl2 fed at half the registered 201.5966088888889 mol/s (as above).
+HALF_CL2: Final = float("100.798304444444445")
+
+
+def test_check_7_miss_on_a_converged_run_grades_failed() -> None:
+    """W3-RV2 M1: R-100 (key C2H4, X = 1) at duty 0 W with Cl2 fed at half. Every row of the
+    run holds at an outlet Cl2 of -100.79830444444444 mol/s, and the run stops
+    CHECKPOINT_INCOMPATIBLE (S3's point is refused); no run ends CONVERGED there (the solver
+    bounds amounts at 0, `BOUND_BLOCKED`, and in T mode the reactor start raises `DomainError`
+    on the negative outlet), so its evidence is relabelled CONVERGED, the false success check
+    (7) is there to catch. The row is `bounds_and_domain.R-100.outlet_amounts` with value
+    max(0, -min) of S3's amounts, the run grades FAILED with `false_success_detected`, and
+    graded without S3's point row (the only other failing row) it is still FAILED."""
+    document = reactor_revision("R-100", duty=0.0)
+    (fed,) = (s for s in document["specifications"] if s["id"] == "n_2_Cl2")
+    fed["value"] = HALF_CL2
+    run = route.run_v2_compiled(document, stack(), F6_COMPILED_V1)
+    assert run.result.outcome == "CHECKPOINT_INCOMPATIBLE"
+    stopped = run.certificate
+    assert (stopped.verification_status, stopped.false_success_detected) == ("FAILED", False)
+    certificate = certify(replace(run.evidence, outcome="CONVERGED")).certificate
+    state = dict(zip(run.evidence.variable_ids, run.evidence.x, strict=True))
+    outlet = [state[f"S3@mixed~n[{c}]"] for c in COMPONENTS]
+    checks = {c.id: c for c in certificate.checks}
+    row = checks["bounds_and_domain.R-100.outlet_amounts"]
+    assert (row.category, row.result, row.value, row.tolerance) == (
+        "bounds_and_domain",
+        "fail",
+        max(0.0, -min(outlet)),
+        FLOW,
+    )
+    assert row.value is not None
+    assert math.isclose(row.value, 100.79830444444444, rel_tol=1e-12, abs_tol=0.0)
+    failing = {
+        c.id for c in checks.values() if c.result == "fail" and c.category in FAILING_CATEGORIES
+    }
+    assert failing == {"stream_point.S3", row.id}
+    assert (certificate.verification_status, certificate.false_success_detected) == ("FAILED", True)
+    alone = [c for c in certificate.checks if c.id != "stream_point.S3"]
+    status, _ = grade(alone, policy=CheckPolicy(), regularity_status=certificate.regularity.status)
+    assert status == "FAILED"
 
 
 # -- the route: a reacting run ------------------------------------------------------------------
