@@ -5285,3 +5285,13 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   default. Alternative: S19-style restructure plans for file splits. Reversible by: a later restructure WO.
   WO-0 starts now at 851cac31 (main has no non-docs change since b66f2a78, PERF-VCM's merge base, so the baseline is
   the post-merge one). Brief docs/briefs/LINE07-CH07-WO0.md.
+- 2026-12-19 DECISION LINE07-CH07-TOTAL (the user asked whether code health really improves or the score is gamed).
+  Measured, one config (main's `.codehealth/config.toml`, scope `src/openflowsheet/*`) at every ref:
+  v0.4.0 debt 6893.1 (97 746 nloc, 70.5/kNLOC, 50 brain functions); v0.5.0 1878.4 (107 727, 17.4, 0); v0.6.0 2156.2
+  (112 634, 19.1, 0); main ade37c49 4440.2 (134 260, 33.1, 15). So 0.7 doubled the debt; CH07 has not run yet.
+  Added to every CH07 WO's judgment, beside G6's module-set target: (a) whole-tree `codehealth scan` total falls by at
+  least 80% of the module set's fall (debt moved to a file outside the set, or into new code, shows here); (b) no
+  suppression marker, scope or exclude change in the diff (`git diff <base> -- .codehealth` empty; grep the diff for
+  the tool's ignore syntax); (c) new helpers checked by the reviewer for cosmetic extraction (pass-through helpers,
+  long parameter lists, shared mutable state), read with --color-moved. Alternative: module-set target only.
+  Reversible by: dropping (a)-(c) from the judgment.
