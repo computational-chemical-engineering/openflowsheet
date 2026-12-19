@@ -269,7 +269,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: Both -> ea1fbb08 (merge of main a4c82ef6 (wp/PRISMA) into wp/W3, W3-MM5: `material/model.py`,
 #: `methods/native.py`, `phase/multiphase.py` edited on both sides, each side's hunks kept; old
 #: 4c026e7a (W3) and 1a46d3ae (main); `docs/W3_DECISIONS.md` "W3-MM5").
-COMPILER_SHA256_PIN = "ea1fbb08d3805f7d8bde73a26f9d036d3913d1d781af2bec2d41ae60cf4ab250"
+#: -> 31cdf471 (PERF-VCM-a, P1-2's store per provider and the model's solved-state reads on it:
+#: `phase/reuse.py`, `phase/flash.py`, `methods/native.py`, `material/model.py`; old ea1fbb08;
+#: `docs/PERF-VCM_DECISIONS.md` "PERF-VCM-PIN-1").
+COMPILER_SHA256_PIN = "31cdf471d04f36aaa71f036387991b7540dc51002b9d058d7772bcb40d017145"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

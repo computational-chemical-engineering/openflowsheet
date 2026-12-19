@@ -550,9 +550,21 @@ MERGE_W3_PRISMA_MOVED: Final = {
     "F1-replay-1": "0a70a0b36b7bef413d7bbd05b118651e4f8321dc35ccb88edf800ec6184e9b7d",
     "F5D-cold-1": "d1e9a4154adc2c2d43d0c63ba5c8c6c9340f3e8c9749f3ddfcb4540b476cbb02",
 }
+#: Re-taken on wp/PERF-VCM (PERF-VCM-a, `docs/PERF-VCM_DECISIONS.md` "PERF-VCM-PIN-1"):
+#: `model_version` follows `compiler_sha256` (ea1fbb08 -> 31cdf471: `phase/reuse.py`,
+#: `phase/flash.py`, `methods/native.py`, `material/model.py`), nothing else: F1 0a70a0b3 ->
+#: 6476a265, F5D d1e9a415 -> fa29486b; base and head samples equal in x, checks, outcome, status
+#: and Newton counters, and F1's certificate and state documents differ in `model_version` alone.
+#: F4 unmoved.
+PERF_VCM_MOVED: Final = {
+    "F1-cold-1": "6476a265d7b9b347956e75517f8faefd793da184b5690ce882cc64a78fe6ffd6",
+    "F1-replay-1": "6476a265d7b9b347956e75517f8faefd793da184b5690ce882cc64a78fe6ffd6",
+    "F5D-cold-1": "fa29486bc814b1c2004e90f4cf34955366f4b72f9b8fa2c74d42d844105b69b3",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    PERF_VCM_MOVED,
     MERGE_W3_PRISMA_MOVED,
     PRISMA_CI3_MOVED,
     MERGE_W3_X09_MOVED,

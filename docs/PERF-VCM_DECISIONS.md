@@ -110,3 +110,21 @@ Purpose: the build DECISIONs and FINDINGs of PERF-VCM work orders on `wp/PERF-VC
   breaks a call line past E501 and makes ruff explode the call to seven lines; the store lookup itself went to
   `phase.reuse.provider_face` (shared with `flash.py`). Paydown: a split of `_evaluate_face` (nloc 111,
   cognitive 60 on main; no registered item found), proposed to the orchestrator for the code-health list.
+- **DECISION PERF-VCM-4** `_born` (W3-D2-1) left as it is: on VCM all 105 of its evaluations are P1-2 hits
+  (FINDING PERF-VCM-1, no `_born` miss), and on F5's drum the 4 are hits on the on path; it costs only on the
+  reuse-off path (`PR_CALLS` 644 stays). Passing the witness's evaluation through to `_born` is a phase-logic
+  change (W3-CI1-perf2-1's alternative) with no on-path gain. Reversible by: the W3-CI1 alternative.
+- **FINDING PERF-VCM-2** (results at the PERF-VCM-a head, TR09, thread pins 1). Probe `CubicPR.evaluate`
+  16 986 -> 9 847 (run 11 205 -> 6 927, -38 %), distinct keys 9 573 both, probe JSON bit-equal but for walls.
+  Unprofiled wall of `run_v2_compiled` (q7_probe SUMMARY), alternating, three each: before (b66f2a78) 24.6,
+  24.5, 24.3 s, median 24.5 s; after 16.2, 16.1, 15.9 s, median 16.1 s (-34 %). What remains: the new edge
+  bracket in the first Newton line search (2 653 new evaluations) and the start's one (2 659): a warm-started
+  or narrower edge bracket would change which trials run, so it is a design-lane question (not done).
+- **DECISION PERF-VCM-PIN-1** (I4, registered code-hash move; not a served digest): the four edited compiler
+  modules move `compiler_sha256` ea1fbb08 -> 31cdf471 (`tests/f6/test_structure_v2.py` `COMPILER_SHA256_PIN`) and
+  with it `model_version`, so the PERF fresh-sample certificate digests move: F1 cold/replay 0a70a0b3 ->
+  6476a265, F5D d1e9a415 -> fa29486b, F4 (legacy) unmoved (`tests/test_perf2_reconstruct.py` `PERF_VCM_MOVED`,
+  first in `CERTIFICATE_MOVED`). Evidence: `benchmarks.perf.run --mode count --pilot` at base (b66f2a78 src)
+  and head, same host: x, checks, outcome, status, Newton counters and refusal equal on all four samples;
+  F1's certificate (525 leaves) and state documents differ in `/model_version` alone. F0 PASS (M1-M9 all) and
+  `coverage_matrix --check` clean at the head, so no `without_<pkg>` registration was needed.
