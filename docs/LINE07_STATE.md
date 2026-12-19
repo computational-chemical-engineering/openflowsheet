@@ -18,7 +18,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
 - On main as well: E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
   for the user's Zenodo approval). main last pushed 0f1da2ed (12-18 20:20Z).
-- **wp/W3** 66f72470: W3-S4-WO PASS (S4-a′). Left: WO6 part 2 (A1-A17), WO7, close-out, merge main, reviewer, card, CI, merge.
+- **wp/W3** d97e79da: WO6 and WO7 PASS (VCM verified on the wheel). Left: close-out (incl. W3-WO7-F1 catalogue entries), merge main, reviewer, card, CI, merge.
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
 - Worktrees: w3, x17, k0, k1p (0.8), codex-2026-12.
@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-19 ~02:30Z): **no agent of this session.** wp/W3 head 36befca1: W3-WO6c and W3-WO6d PASS (LINE07_DECISIONS): the Seider VCM case converges VERIFIED on the public route, every (a) assertion clean, A13 0 mismatch rows of 160 (line acceptance item met pending A18), A17 negative control `failed`. **First after the reset: write and launch W3-WO7** (sonnet-implementer; brief `docs/briefs/LINE07-W3-WO7.md` in WO6d's form): registration §14 row 7 and §9: `scripts/slice_e2e.py --case w3-seider-vcm` (as `--case x08-decanter`, slice_e2e.py:1066-1180), A18 replay from the built wheel bit-identical, the grade via `scripts/w3/vcm_grade.py` (`grade(..., replay=...)`, `ledger_row`) written to `evidence/W3/<commit>/ledger.jsonl`; the A18 test double in tests/w3/test_seider_vcm.py replaced by the real replay where the registration says. Then close-out (Sonnet, manifest tested), merge main into wp/W3 (perf2 pin, builtin-sha256.txt via registry_builtin --write), reviewer (batch below), card, push, CI, merge; then PERF-VCM-a. Card batch adds: K03 §5.3 (e) + register row (§22.3, R-1123 used on wp/W3; next free R-1124) restated with the S4-a′ restriction, Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
+Running at this write (12-19 ~03:50Z): **no agent of this session.** wp/W3 head d97e79da: W3-WO7 PASS (LINE07_DECISIONS): `slice_e2e --case w3-seider-vcm` PASS 2/2 on the wheel, ledger row `verified`, replay identical, committed at `evidence/W3/1d2e380c.../ledger.jsonl`. Seider VCM line acceptance item MET on wp/W3. **First after the reset: write and launch the W3 close-out** (sonnet-implementer; brief `docs/briefs/LINE07-W3-CLOSE.md`, in WO7's form): (1) FINDING W3-WO7-F1: message-catalogue entries for `claimed_incipient` and `claimed_rows` (`phase/flash.py:405-452`) in the form of their neighbours so `tests/test_f1_operations.py::test_e_f1_10...` passes, plus the whole `tests/test_f1_operations.py`; (2) registration §14 row 8: manifest `evidence/W3/<commit>/manifest.json` status `tested` with the commands actually run, decisions file, catalogue; (3) merge main into wp/W3 (perf2 pin, builtin-sha256.txt via `registry_builtin --write`), suites and F0 after. Then reviewer (batch below), card, push, CI, merge; then PERF-VCM-a. Card batch adds: K03 §5.3 (e) + register row (§22.3, R-1123 used on wp/W3; next free R-1124) restated with the S4-a′ restriction, Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
 
 Done today on W3 (all judged, LINE07_DECISIONS): W3-WO3b-3 (2cdd8a8c; row 5 PASS but STOP W3-WO3b-S2), W3-S3 ruling
 PASS (1959da81, rulings §21: flash:PBETA already in ADR 0062 D2; four delegating separator rows `limitation`;
@@ -73,7 +73,7 @@ counts 54/5/19/52/26), W3-S3-WO PASS (a101e9fc step 1, c4f59f5e step 2, log d673
 eb5b3805 -> e7f88dc5, COMPILER_SHA256_PIN 9facce4f -> f120257c re-measured per corrigendum LINE07-W3-S3-WO-1).
 Earlier today: W3-S2 (§20), W3-WO3b-2, W3-WO3b steps 0/0b, WO3c, R5, F1, HR1, WO3a.
 
-**W3 reviewer batch** (one pass before the merge): W3-S2-F1; DECISIONs W3-WO3b-1..-5, W3-WO3c-3, W3-S3-WO-2
+**W3 reviewer batch** (one pass before the merge): W3-S2-F1; W3-WO6d-1..-4; W3-WO7-1..-6; DECISIONs W3-WO3b-1..-5, W3-WO3c-3, W3-S3-WO-2
 (std/__init__.py debt +1.0), W3-HR1-WO-2; HR1-Q2 (21 G2 pairs in `_early_union`); WO3a-R A7 2.46e-7 at stream 7;
 R-3, R-4, R-6 (codehealth +27.9); W3-WO2c-3, -5; admission verdict change on four triples (separator x coolprop,
 iapws95, pr-c1, wilson). **W3 card batch** (one card, default U-2 (a)): §13.1, §14.3, §16.4 ADR 0081 sentence,
