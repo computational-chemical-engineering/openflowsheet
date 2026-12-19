@@ -5274,3 +5274,14 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   clock (memory wall-clock-matters). Brief docs/briefs/LINE07-CH07-A.md; worktree .claude/worktrees/ch07. CI codehealth
   job red on 50515232138 is the informational leg (continue-on-error; rise logged as PERF-VCM-CH-1), as on W3's
   50489237428. Alternative: wait for the merge. Reversible by: discarding the note and recutting wp/CH07 from main.
+- 2026-12-19 17:45Z DECISION LINE07-CH07-A-judged: architect (Opus, 364k tokens, 28 min) PASS: wp/CH07 851cac31,
+  `docs/design/CH07-split-plan.md` + `docs/CH07_DECISIONS.md` (D1-D10); all five brief items present (worst functions
+  and splits, order, runnable gates G1-G12 with targets, risks, sizes). WOs: WO-0 (Sonnet), M1 multiphase kernel
+  560.9 -> <=330, PC phase_check 230.3 -> <=60, M2 multiphase sets -> <=185, VC v2_certificate 218.8 -> <=60, MM
+  model.py 184.3 -> <=60 (+ cubic_pr comment), VR contract 68.6 -> <=32 then v2_compiled_run 226.2 -> <=85; one
+  reviewer. Findings: multiphase.py, model.py, cubic_pr.py are in COMPILER_MODULES (spot-checked
+  compile/structure_v2.py:86), so M1, M2, MM need identity commits (PERF-VCM-PIN-1 procedure) and a static-only
+  gate. CH07-D1 (refactor mode only, no .codehealth restructure plans, so three files keep `large_file`) accepted as
+  default. Alternative: S19-style restructure plans for file splits. Reversible by: a later restructure WO.
+  WO-0 starts now at 851cac31 (main has no non-docs change since b66f2a78, PERF-VCM's merge base, so the baseline is
+  the post-merge one). Brief docs/briefs/LINE07-CH07-WO0.md.
