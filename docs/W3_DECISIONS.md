@@ -2373,3 +2373,7 @@ detached worktree.
   steps", P2/P3 FAIL. `F_r == 0.0` -> `abs(F_r) <= 1e-300`: the subnormal control fails. Structural count: stored-zero
   and duplicate controls fail. No `sum_duplicates`: the duplicate control fails. `−0.0` named: its control fails. Call
   moved after `_bound_aware_step`: A1 passes (as §22.7 predicts; no registered state separates the two).
+- **A2, the Q7 probe at ef82bd43** (`w3-s4wo-probe`, `scripts/w3/q7_probe.py` unchanged): `SUMMARY q7_probe P1 PASS P2
+  PASS P3 PASS P4 met | CONVERGED VERIFIED, attempts 1, iterations [2], wall 24.6 s | Q7 closed: EO suffices, D-S2
+  stands, WO6 continues`; no failing check; n_EDC at 7, 15, 16 = 134.39773925925928 each (worst abs 2.842170943040401e-14
+  from 134.39773925925926), bitwise the specifier's scratch expectation. W3-S4-WO complete; `reviewer` with W3's pass.
