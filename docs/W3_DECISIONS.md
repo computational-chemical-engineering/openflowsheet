@@ -2593,3 +2593,18 @@ the brief). Ten conflicted paths (the brief's nine plus `methods.json` merged cl
   them from `application/v2_instances.py` in `binding.py` clears mypy but adds a new codehealth architecture
   violation (`repo-layers: units_v2.binding -> application.v2_instances`). No behaviour change; `v2_compiled_run.py`
   is in no `COMPILER_MODULES` and no descriptor's module set (no digest moves). Reversible by reverting this commit.
+- **W3-MM5 acceptance** (merge e5a253b0; 91369643 reconstruction, b99f16cb part B, 0e612fa8 mypy; not pushed).
+  Main a4c82ef6 (main checkout): tests/prisma 119, tests/x09 115 passed. Merged tree: prisma 119 (= main), x09 118
+  (main's 115 + W3-HR1's 3 in `test_x09_out_of_box.py`/`test_x09_route.py`), 0 failed. tests/w3 + tests/f6 + f1
+  identity/legacy/registry_core 1072 passed 2 xfailed (= d97e79da). tests/f5 688 passed 1 skipped 13 xfailed (d97e79da
+  689: main's PrISMa admits PH with an adsorbed slot, so `test_adsorbed.py`'s refused-forms parameter lost "PH").
+  Surface suites (serial) 2559 passed 28 skipped. List (harvest, doc_pages, m02 schemas, perf2, all test_f1_*, x11,
+  test_msg_*, sl19, x04*, prisma, x09) 1510 passed 8 skipped 3 xfailed; whole `test_f1_operations.py` passes.
+  VCM (`tests/w3/test_seider_vcm.py`, 29 passed): api solve 26.3 s, run_v2_compiled 26.0 s, iterations [2] (one
+  attempt), (a) 15/15 pass, grade `verified`, A13 b_mismatch 0 of 160 cells, A17 FAILED with A1 as before. F0 PASS
+  (M1 50/50 .. M9 42/42). registry_builtin, coverage_matrix (156 triples), doc_pages, msg_catalogue (G2 0) checks
+  clean; ruff check and format clean (1705 files); mypy 0 errors (527 files) after W3-MM5-7. Codehealth `diff --base
+  main`: 32 touched files, debt 1830.30 -> 1934.20, DIFF FAIL as at d97e79da (W3's own rise, same +103.9 as
+  19626c66 -> d97e79da; `multiphase.py` huge_file is W3's). The merge resolution adds no debt: model.py 176.7 (base)
+  -> 173.3 (main) / 187.6 (W3) -> 184.2 (merge = base + both deltas), native.py 17.3 -> 14.6 (main) -> 14.6,
+  multiphase.py 542.8 -> 560.9 (W3) -> 560.9. Left for the close-out: the manifest at the head, the ledger re-run.
