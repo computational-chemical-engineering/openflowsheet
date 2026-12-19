@@ -84,14 +84,14 @@ X11-FD1 pending. Register: R-1122 used on wp/W3 (W3-S3-WO); next free **R-1123**
 **PrISMa DONE**: merged into main 624743ba, main pushed 0f1da2ed (12-18 20:20Z); F0 PASS; prisma worktree removed;
 branch wp/PRISMA kept for WO4/A21 (waits for the user's Zenodo approval).
 
-Order after W3: CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
+Order after W3: **PERF-VCM-a** (card `ofs-line07-perf-vcm-1` A VERIFIED 12-19: evaluation-count audit of the phase trials, reuse never drop, F0 and all digests bit-identical, Opus, one reviewer pass; compiled PR stays parked to 0.8; FINDING LINE07-PERF-VCM-1), CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
 M4, M5 real tests; WO4 close-out, reviewer, CI, merge; ADR 0065 Am. 8 card), exit harvest, line items, REL070 (add
 `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
 
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
 `ruff format --check .`, DECISION LINE07-PUSH-LINT-1; the orchestrator's own docs commits with .py files too).
 
-Cards open at hub: `ofs-line07-perf-vcm-1` (A/B/C on FINDING LINE07-PERF-VCM-1; default A: trial-count audit WO after W3 merges; verify on sign-off). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8: K0e, K1, F5
+Cards open at hub: none of LINE07's (`ofs-line07-perf-vcm-1` signed A, VERIFIED, executed 12-19). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8: K0e, K1, F5
 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
