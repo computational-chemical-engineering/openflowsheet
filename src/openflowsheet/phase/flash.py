@@ -5,13 +5,14 @@
 `construct_unavailable(flash:zero_flow, F6-WO4)`.
 
 **A native method** (`methods.native.NativeProvider`, its phase models on a face) flashes at any
-C by `phase.multiphase.flash_face` (`native_flash`; TP, PH, PS): the spec value goes to the
-face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c (ADR 0063 D4); the
-result carries every active slot, the tangent-plane report, the face's records, and
-dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged augmented
-Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a narrower list
-is refused `construct_unavailable(flash_candidates:subset, design-lane)` (DECISION F5-W2a2-2;
-owner F5-W2c2-3).
+C by `phase.multiphase.flash_face` (`native_flash`; TP, PH, PS, and PBETA with β's phase
+`beta_phase(face)`, W3 rulings §17.4; any other method refuses PBETA `flash_spec:beta/P`): the
+spec value goes to the face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c
+(ADR 0063 D4); the result carries every active slot, the tangent-plane report, the face's
+records, and dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged
+augmented Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a
+narrower list is refused `construct_unavailable(flash_candidates:subset, design-lane)`
+(DECISION F5-W2a2-2; owner F5-W2c2-3).
 
 **A delegating method** answers TP evaluations through the frozen protocol. At one component
 with z > 0 it takes the route below. At more it flashes on its delegated face
@@ -41,12 +42,17 @@ increasing along the isobar (∂F/∂T > 0 at one phase, a jump up where the set
   label change is bisected to adjacent doubles over the TP flash and the root's side decided by
   r at the two sides as above; a sign change across a change without coexistence is refused.
 Then `phase.fixed_set` solves the set and `phase.stability` tests it.
+
+**A claimed state** (ADR 0081 D2, `claimed_flash`) is read on the face without a flash; at a βP
+edge of a `single` face the opening completes the claim with the incipient slot, which the rows
+need and the claim does not carry (W3 rulings §20).
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Protocol
 
 import numpy as np
@@ -72,9 +78,16 @@ from openflowsheet.phase.multiphase import (
     implicit_rows,
     next_slot,
 )
-from openflowsheet.phase.order import canonical
+from openflowsheet.phase.order import TAU_COMP, canonical
 from openflowsheet.phase.reuse import reusing_face
 from openflowsheet.phase.stability import TangentPlaneReport, stability
+from openflowsheet.phase.trials import (
+    ModelPoint,
+    TrialUnansweredError,
+    _minimise,
+    evaluate_point,
+    k_values,
+)
 from openflowsheet.phase.types import (
     EquilibriumResult,
     FlashBasis,
@@ -93,6 +106,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FaceProvider",
+    "beta_phase",
     "claimed_flash",
     "delegated_flash",
     "discover",
@@ -154,7 +168,7 @@ def flash(
     spec order). Raises `FlashRefusedError` (typed, not built) or `FlashError` (this state)."""
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
-    if form is None:
+    if form is None or (form == "PBETA" and not isinstance(method, NativeProvider)):
         raise _refusal(f"flash_spec:{names}", "F5-WO1")
     capabilities = method.describe()
     components = capabilities.components
@@ -248,18 +262,45 @@ def native_flash(
     by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
     pressure = by_name["P"]
     z = np.asarray(n, dtype=float)
-    if form == "TP":
-        value, target, d_target = by_name["T"], 0.0, None
-    else:
-        name = "h" if form == "PH" else "s"
-        value = by_name[name]
-        target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    value, target, d_target = _spec_value(method, form, spec, by_name, n, basis)
     face = reusing_face(method.face)  # P1-2: one exact store per call (`phase.reuse`)
     found = flash_face(
         face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
-        t_box=method.describe().domain["T"], keys=method.keys, point=point, opening=opening,
+        t_box=method.describe().domain["T"], keys=method.keys, point=point,
+        phase=beta_phase(face) if form == "PBETA" else None, opening=opening,
     )  # fmt: skip
     return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
+
+
+def beta_phase(face: PhaseModelEvaluator) -> str | None:
+    """The phase β names on `face` (W3 rulings §17.4 item 1): `VAPOR` on a face with a VAPOR
+    model, `vapour_like` on a `single` face of the one model FLUID (DECISION X09-WO2-1), else
+    None (no βP point)."""
+    if "VAPOR" in face.phase_models:
+        return "VAPOR"
+    if face.fluid_model == "single" and tuple(face.phase_models) == ("FLUID",):
+        return "vapour_like"
+    return None
+
+
+def _spec_value(
+    method: FaceProvider,
+    form: Form,
+    spec: Spec,
+    by_name: Mapping[str, float],
+    n: tuple[float, ...],
+    basis: FlashBasis,
+) -> tuple[float, float, tuple[NDArray[np.float64], float] | None]:
+    """The spec value, the face's target and its partials: T for TP (target 0.0), β for PBETA
+    (the target itself, no partials), Y on the native datum for PH, PS (`native_target`)."""
+    if form == "TP":
+        return by_name["T"], 0.0, None
+    if form == "PBETA":
+        return by_name["beta"], by_name["beta"], None
+    name = "h" if form == "PH" else "s"
+    value = by_name[name]
+    target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    return value, target, d_target
 
 
 def _equilibrium(
@@ -276,7 +317,9 @@ def _equilibrium(
     """The service's `EquilibriumResult` of the face's answer `found` (`native_flash`,
     `claimed_flash`): the outlets, the implicit-function rows at `found`, the route."""
     count = len(z)
-    rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target)
+    phase = beta_phase(face) if form == "PBETA" else None
+    rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target,
+                         phase=phase, incipient=found.incipient)  # fmt: skip
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
     masses = np.asarray(basis.molar_masses, dtype=float)
     outlets = []
@@ -333,8 +376,12 @@ def claimed_flash(
     """ADR 0081 D2: `native_flash`'s answer at a claimed state instead of a flash: the claimed
     `slots` at `temperature` and the inputs' P (`multiphase.claimed_face`: no flash, no
     bracketed search, no Newton step), read as `native_flash` reads its face's answer. The
-    inputs' amounts and spec values form the rows' target as `native_flash` forms them.
-    Raises `FlashError` where a claimed root is absent."""
+    inputs' amounts and spec values form the rows' target as `native_flash` forms them. At a
+    PBETA point with β exactly 0.0 or 1.0 on a `vapour_like` face the opening completes the
+    claim with the incipient slot (`_claimed_incipient`, W3 rulings §20.2); no claimed float
+    moves. Raises `FlashError` where a claimed root is absent, the completion refuses
+    (`claimed_incipient(<point>: unsolved | trivial)`) or the rows are singular
+    (`claimed_rows(<point>: singular)`, at any form; §20.3)."""
     form = spec_form(spec)
     if form is None:
         raise _refusal(f"flash_spec:{'/'.join(name for name, _ in spec)}", "F5-WO1")
@@ -343,17 +390,67 @@ def claimed_flash(
     n = values[:count]
     by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
     pressure = by_name["P"]
-    target: float = 0.0
-    d_target = None
-    if form != "TP":
-        name = "h" if form == "PH" else "s"
-        target, d_target = native_target(method, name, dict(spec)[name], by_name[name], n, basis)
+    _, target, d_target = _spec_value(method, form, spec, by_name, n, basis)
     face = reusing_face(method.face)
     found = claimed_face(
         face, slots, temperature, pressure, method.keys, basis.molar_masses, point=point
     )
     z = np.asarray(n, dtype=float)
-    return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
+    if form == "PBETA" and target in (0.0, 1.0) and beta_phase(face) == "vapour_like":
+        incipient = _claimed_incipient(face, found, z, target, point)
+        found = replace(found, incipient=incipient)
+    try:
+        result = _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis)
+    except np.linalg.LinAlgError:
+        raise FlashError(f"claimed_rows({point}: singular)") from None
+    return result, found
+
+
+def _claimed_incipient(
+    face: PhaseModelEvaluator, found: FaceFlash, z: NDArray[np.float64], beta: float, point: str
+) -> Slot:
+    """W3 rulings §20.2: the incipient slot of a claimed βP edge (β* = `beta`, 0.0 or 1.0) on a
+    `single` face, a function of the claim: root 2 at β* = 0, 0 at β* = 1 (keyed on β*, never
+    on the claim), the phase the next of the closure's chain. At C_active = 1 W is z/Σz
+    (`_pure_beta`'s incipient); at more, the tangent-plane stationary point at the claim's
+    (T, P) against the one claimed slot b, from the Wilson start x_b K (β* = 0) or x_b/K
+    (β* = 1), every iterate held on the root (`trials._minimise`), W normalised. Raises
+    `FlashError` `claimed_incipient(<point>: unsolved)` (no K, an unanswered iterate, not
+    converged) or `claimed_incipient(<point>: trivial)` (on the claimed slot's root and, at
+    C_active > 1, W within τ_comp of x_b) (§20.3)."""
+    model = face.phase_models[0]
+    root = 2 if beta == 0.0 else 0
+    if len(found.slots) != 1:  # an edge has one bulk slot (§20.2 item 3)
+        raise FlashError(f"claimed_incipient({point}: unsolved)")
+    (bulk,) = found.slots
+    on = z > 0.0
+    t, p = found.temperature, found.pressure
+    if int(np.count_nonzero(on)) == 1:
+        w = z / z.sum()
+        trivial = bulk.root == root
+    else:
+        x_b = np.asarray(bulk.n, dtype=float) / sum(bulk.n)
+        ln_phi = evaluate_point(face, model, t, p, x_b, bulk.root).ln_phi
+        d = np.where(on, np.log(np.where(on, x_b, 1.0)) + ln_phi, 0.0)  # the claimed plane
+        k, _ = k_values(face, t, p, z)
+        if k is None:
+            raise FlashError(f"claimed_incipient({point}: unsolved)")
+        start = np.where(on, x_b * k if beta == 0.0 else x_b / k, 0.0)
+
+        def at(v: NDArray[np.float64]) -> ModelPoint:
+            return evaluate_point(face, model, t, p, v, root, answered=True)
+
+        try:
+            w, _, converged, _, _ = _minimise(face, model, t, p, d, on, start, at=at)
+        except TrialUnansweredError:
+            raise FlashError(f"claimed_incipient({point}: unsolved)") from None
+        if not converged:
+            raise FlashError(f"claimed_incipient({point}: unsolved)")
+        w = w / w.sum()
+        trivial = bulk.root == root and float(np.max(np.abs(w - x_b))) <= TAU_COMP
+    if trivial:
+        raise FlashError(f"claimed_incipient({point}: trivial)")
+    return Slot(next_slot(found.slots, model), model, root, tuple(float(v) for v in w))
 
 
 def delegated_flash(

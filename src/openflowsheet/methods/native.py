@@ -86,7 +86,7 @@ from openflowsheet.methods.isotherm import (
     has_isotherm,
     isotherm_parameters,
 )
-from openflowsheet.methods.phase_model import PhaseModelValues
+from openflowsheet.methods.phase_model import PhaseModelValues, held_root
 from openflowsheet.methods.vocabulary import VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
 from openflowsheet.registry.tokens import Coded
@@ -201,12 +201,13 @@ class NativeProvider:
         values = self.face.evaluate(
             phase, np.array([temperature]), np.array([pressure]), np.array([n], dtype=float)
         )
-        if not bool(values.present[root, 0]):
+        read = held_root(values, root)  # the held root on its density branch (rulings §12)
+        if read is None:
             return (
                 f"root_absent: {self._capabilities.provider_id} has no root {root} at "
                 f"T={temperature!r}, P={pressure!r}"
             )
-        return self._result(values, root, 0, items)
+        return self._result(values, read, 0, items)
 
     def _result(
         self, values: PhaseModelValues, root: int, k: int, items: Sequence[str]

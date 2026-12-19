@@ -155,11 +155,13 @@ Spaces are a closed table, frozen at W1's end (additions by ADR amendment):
 | `conn` | ids of registered `connection_definition` descriptors | methods (they support the definition) and the definition itself |
 | `phase` | ids of `phase_family` descriptors | any |
 | `vocab` | F4's vocabulary registry (a validator ADR-F4 installs) | any |
-| `flash` | a static table owned by ADR-F2/F5 (`TP` today) | any |
+| `flash` | a static table owned by ADR-F2/F5 (ADR 0062 D2: `TP, PH, PS, TV, PBETA, TBETA`) | any |
 | `attr`, `derived`, `kinetics`, `trial_set` | ids of the kinds of D1 | any |
 | `convention` | the convention list of `interfaces-frozen.md` §3 (six at F1: `SYN-001-ref-v1`, `PR-C1-ref-v1`, `IAPWS95-ref-v1`, `COOLPROP-DEF-ref-v1`, `WILSON-IG-ref-v1`, `S10-VER-ref-v1`; erratum, F1 design follow-up: W1-8) plus ADR-F4 additions (a static table) | any |
 | `legacy` | the 7 legacy provider ids (static, frozen) | **built-in legacy descriptors only** |
 | `x` | `x:<namespace>.<name>`: extension-to-extension contracts | only descriptors of extension `<namespace>` |
+
+*Erratum 2026-12-19 (Accepted, card `ofs-line07-w3-accept` A; W3 rulings §21.6): the `flash` row reads "a static table owned by ADR-F2/F5 (ADR 0062 D2: `TP, PH, PS, TV, PBETA, TBETA`)" in place of "(`TP` today)".*
 
 **Static and registry-derived spaces.** `vocab`, `flash`, `convention` and `legacy` are **static**: their names come
 from a fixed table or validator. A token whose space is unknown, or whose name is not in a static space's source, is

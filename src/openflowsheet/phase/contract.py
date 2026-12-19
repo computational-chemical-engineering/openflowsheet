@@ -52,6 +52,12 @@ kernel). Last, at an admissible state, each swapped row the problem tests (the u
 specification's; sheet C5) is evaluated against its tolerance (ADR 0012 D4 (c)): the first that
 fails closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, with no restart (the
 retained rows fix its value; T05b spec §7.8 (iv) 2, as v1's `region_problem._swapped_row_test`).
+*Blocked* (W3 rulings §8, R1-4): a `BOUND_BLOCKED` whose blockers are one slot's amounts at a point
+the kernel still holds is read as that slot's disappearance when the kernel at the blocked
+direction's full step, with that slot's outlet set to zero, drops exactly that slot (`blocked`,
+cause `vanishing_slot(<point>, <label>)`); otherwise the kernel's disagreement decides as before.
+The blockers are those of the exact direction: an id of `blocked_by` whose `blocked_direction`
+entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4).
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -64,6 +70,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
@@ -86,6 +93,7 @@ from openflowsheet.numerics.newton import (
     JacobianUnavailableError,
     NewtonResult,
     Problem,
+    TrialMap,
     solve_newton,
 )
 from openflowsheet.numerics.scaling import Scaling
@@ -110,7 +118,7 @@ from openflowsheet.orchestrator.phase_contract import (
     jacobian_pattern,
 )
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
-from openflowsheet.phase.types import StabilityReport
+from openflowsheet.phase.types import EquilibriumResult, StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2.routing import Assignment, Routed, distance, toward
 
@@ -146,6 +154,10 @@ _ROOT_ABSENT: Final = re.compile(
     r"^(?P<point>[^\s:]+): (?:.*\W)?root_absent: (?P<label>\S+) root (?P<root>\d+) is absent"
 )
 
+#: W3-R1-2: the point id a material `DomainError` names in front of its reason (as
+#: `revision_run._POINT_PREFIXED`).
+_POINT: Final = re.compile(r"(?P<point>[^\s:#]+#[^\s:]+): ")
+
 type Entry = tuple[str, str, str]
 
 
@@ -155,6 +167,16 @@ class ContractRefusedError(Exception):
     def __init__(self, coded: Coded) -> None:
         super().__init__(coded.code)
         self.coded = coded
+
+
+class _OpenRefusedError(StatePointRefusedError):
+    """D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError` from a restart's `model.open`
+    (`_reopen`), with the same `coded` and the `point` it refused; `_restart_opening` reads it as
+    the restart's refusal. Still a `StatePointRefusedError` for any other catcher."""
+
+    def __init__(self, coded: Coded, point: str) -> None:
+        super().__init__(coded)
+        self.point = point
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +310,12 @@ class CompiledProblem(Protocol):
         `copy_inlet` unit's copy row made exact (the target takes its source's value, or
         `+0.0`), in plan order; `x` itself when nothing changes. Called on a converged attempt's
         x before closure reads it, and only when implemented (no F5 problem implements it)."""
+        ...
+
+    @property
+    def trial_map(self) -> TrialMap | None:
+        """W3 rulings §15.4: the map each Newton trial of an attempt goes through
+        (`Problem.trial_map`), or `None`; read only when implemented."""
         ...
 
     def phase_amounts(
@@ -659,9 +687,102 @@ class _Run:
                 return
 
     def blocked(self, result: NewtonResult) -> Conversion | None:
-        """No watched variable: a phase leaves through the screen's amount test (procedural)."""
-        del result
-        return None
+        """W3 rulings §8 (R1-4), the vanishing-slot conversion of a lifted `BOUND_BLOCKED`, read
+        before `kernel_disagrees`: when every blocker is an amount of one slot L of one point P
+        (through the problem's `phase_amounts`), P holds at least two slots, and the kernel at
+        `result.x` agrees everywhere, the full blocked Newton step x̂ with every amount of L's
+        outlet port set to `+0.0` restarts in the kernel's signature at x̂ if P's kernel there
+        drops exactly L (one slot fewer, L's family removed from the frozen multiset), cause
+        `vanishing_slot(<P>, <L>)`, observing each blocker's `amount:<P>:<L>` at `result.x` as
+        `observations` does for a terminal block (W3 rulings §14.1 (b) v; read here, under the
+        frozen set, because the record is written after the restart has reopened P: DECISION
+        W3-R1-4-4). D5 item 2 (W3 review S1, rulings §15.4 "Conversion state"): on a problem with
+        a `trial_map`, x̂ is built as a full trial is, the outlet zeroed first and then mapped with
+        those positions as `landed`. Anything else is `None`; the restart gate is `decide`'s.
+        The blockers are those of the exact direction: an id of `blocked_by` whose
+        `blocked_direction` entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4,
+        the amended §8 step 1; an exact comparison, no tolerance)."""
+        amounts = getattr(self.problem, "phase_amounts", None)
+        direction = result.blocked_direction
+        blockers = self._exact_blockers(result)
+        if not blockers or amounts is None or direction is None:
+            return None
+        found = {(point, label) for vid in blockers for point, label, _ in amounts(vid, result.x)}
+        if len(found) != 1 or any(len(amounts(vid, result.x)) != 1 for vid in blockers):
+            return None
+        ((point, label),) = found
+        frozen = next(
+            (
+                cast(PhaseSet, s.value)
+                for s in self.frozen
+                if s.coordinate == PHASE_SET and s.subject == point
+            ),
+            None,
+        )
+        leaving = next((phase for phase in frozen or () if phase.render() == label), None)
+        if frozen is None or len(frozen) < 2 or leaving is None:
+            return None
+        if self.kernel_signature(result.x)[1] is not None:  # step 2: `kernel_disagrees` acts
+            return None
+        ids = self.problem.variable_ids
+        outlet: list[str] = []
+        for vid in ids:  # step 3: the outlet port that routes L, and only L
+            routed = {(p, phase) for p, phase, _ in amounts(vid, result.x)}
+            if (point, label) in routed and len(routed) > 1:
+                return None
+            if routed == {(point, label)}:
+                outlet.append(vid)
+        x_hat = np.asarray(result.x, dtype=np.float64) + direction
+        position = {vid: at for at, vid in enumerate(ids)}
+        for vid in outlet:
+            x_hat[position[vid]] = 0.0
+        trial_map = getattr(self.problem, "trial_map", None)
+        if trial_map is not None:  # D5 item 2 (W3 rulings §15.4, conversion state)
+            x_hat = trial_map(
+                np.asarray(result.x, dtype=np.float64),
+                direction,
+                1.0,
+                x_hat,
+                tuple(sorted(position[vid] for vid in outlet)),
+            )
+        zeroed = frozenset(outlet)
+        if any(
+            x_hat[position[vid]] < bound
+            for vid, bound in self.problem.lower_bounds.items()
+            if vid not in zeroed
+        ):
+            return None
+        try:  # step 4: P's kernel at x̂ drops exactly L
+            kernel = self._kernel(point, x_hat)
+        except (DomainError, StatePointRefusedError):
+            return None
+        expected = Counter(phase.family for phase in frozen)
+        expected[leaving.family] -= 1
+        if len(kernel) != len(frozen) - 1 or Counter(p.family for p in kernel) != +expected:
+            return None
+        signature, _ = self.kernel_signature(x_hat)
+        observed: dict[str, float] = {}
+        for vid in blockers:
+            for at, slot, value in amounts(vid, result.x):
+                observed.setdefault(f"amount:{at}:{slot}", value)
+        return Conversion(
+            signature=self.remember(signature),
+            opening=x_hat,
+            source="closure_projection",
+            cause=f"vanishing_slot({point}, {label})",
+            observations=observed,
+        )
+
+    def _exact_blockers(self, result: NewtonResult) -> tuple[str, ...]:
+        """§8 step 1's B (W3 rulings §24.4): the ids of `result.blocked_by`, in its order, whose
+        `result.blocked_direction` entry is `< 0.0`, the blockers of the exact direction; an id on
+        R-064's Z* is `+0.0` there and is not one. An exact comparison, no tolerance; `()` when no
+        direction is recorded."""
+        direction = result.blocked_direction
+        if direction is None:
+            return ()
+        position = {vid: at for at, vid in enumerate(self.problem.variable_ids)}
+        return tuple(vid for vid in result.blocked_by if direction[position[vid]] < 0.0)
 
     def kernel_disagrees(self, result: NewtonResult) -> Conversion | None:
         signature, first = self.kernel_signature(result.x)
@@ -719,7 +840,8 @@ class _Run:
     # -- one attempt ------------------------------------------------------------------------------
 
     def attempt_problem(self, opening: npt.NDArray[np.float64]) -> Problem:
-        """The attempt's own `Problem` (ADR 0005 D5): the screened residual, the Jacobian."""
+        """The attempt's own `Problem` (ADR 0005 D5): the screened residual, the Jacobian, and
+        the compiled problem's trial map when it has one (W3 rulings §15.4)."""
         problem = self.problem
         frozen = core_signature(self.frozen)
         nan = tuple(math.nan for _ in problem.row_ids)
@@ -753,6 +875,8 @@ class _Run:
             scaling=problem.scaling,
             row_tolerance=problem.row_tolerance,
             lower_bounds=problem.lower_bounds,
+            trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
+            exact_columns=getattr(problem, "exact_columns", frozenset()),  # W3 rulings §22.5
         )
 
 
@@ -841,8 +965,16 @@ def _reopen(
     restart state; every `zero_flow_form` recomputed there (R3); D8's re-seed (`reopen`, R1);
     each point opened dormant at entry that no longer is, opened at the re-seeded state with the
     flash's set (default (iv)); then each routing (`_open_routing`). Returns the signature the
-    attempt freezes and its opening state."""
+    attempt freezes and its opening state. D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError`
+    from either `model.open` leaves as `_OpenRefusedError`, naming the point."""
     model = run.model
+
+    def opened(point: str, inputs: Sequence[float]) -> EquilibriumResult:
+        try:
+            return model.open(point, inputs)
+        except StatePointRefusedError as error:
+            raise _OpenRefusedError(error.coded, point) from error
+
     dormant = {
         slot.subject
         for slot in run.frozen
@@ -851,7 +983,7 @@ def _reopen(
     slots = list(signature)
     for slot, old in zip(signature, run.frozen, strict=True):
         if slot.coordinate == PHASE_SET and slot.value != old.value:
-            found = model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
+            found = opened(slot.subject, run.problem.point_inputs(slot.subject, x))
             if found.signature != slot.value:  # opening_check asked the same flash
                 raise AssertionError(f"{slot.subject}: the restart flash moved")
     for index, slot in enumerate(signature):  # R3: zero_flow_form at every opening
@@ -862,10 +994,76 @@ def _reopen(
         if slot.subject in dormant and slot.coordinate == PHASE_SET and slot.value == old.value:
             # default (iv); a point still dormant opens dormant again (no flash, same set)
             inputs = run.problem.point_inputs(slot.subject, x)
-            slots[index] = replace(slot, value=model.open(slot.subject, inputs).signature)
+            slots[index] = replace(slot, value=opened(slot.subject, inputs).signature)
     signature = _open_routing(run, tuple(slots), x, run.frozen)
     _open_forms(run, signature)
     return signature, x
+
+
+def _saved(run: _Run) -> tuple[Any, dict[str, tuple[str, ...]], Any]:
+    """What `_reopen` changes before it can refuse, at the frozen openings (W3-RV-1): each
+    `phase_set` point's opening in the model (`MaterialModel.openings`; `None` for a model
+    without it), the routings' near-threshold characters, and D8's `labelled` set the re-seed
+    unmarks (a problem's own; `None` for one without it, DECISION W3-RV-1-1). The routings
+    themselves are the frozen signature's values; the forms are applied last, after every point
+    that can refuse."""
+    openings = getattr(run.model, "openings", None)
+    points = [slot.subject for slot in run.frozen if slot.coordinate == PHASE_SET]
+    return (
+        None if openings is None else openings(points),
+        dict(run.near_threshold),
+        getattr(run.problem, "labelled", None),
+    )
+
+
+def _restore(run: _Run, saved: tuple[Any, dict[str, tuple[str, ...]], Any]) -> None:
+    """The frozen openings back after a refused `_reopen` (W3-RV-1): the points' (`_saved`),
+    each routing told its frozen assignment again, the near-threshold characters, and the
+    `labelled` set (marked again only when the re-seed changed it)."""
+    openings, near_threshold, labelled = saved
+    if openings is not None:
+        run.model.restore_openings(openings)
+    for slot in run.frozen:
+        if slot.coordinate == PHASE_ROUTING:
+            run.problem.open_routing(slot.subject, cast(Assignment, slot.value))
+    run.near_threshold = near_threshold
+    if labelled is not None and getattr(run.problem, "labelled", None) != labelled:
+        run.problem.mark_labelled(labelled)  # type: ignore[attr-defined]
+
+
+def _restart_opening(
+    run: _Run, decision: Decision
+) -> tuple[tuple[Signature, npt.NDArray[np.float64]] | None, Decision]:
+    """A restart decision's opening (`_reopen`) at its conversion state, and the decision.
+    W3-R1-2 (W3-round1-rulings §1 (b)): a point that refuses there (a material `DomainError`:
+    its flash outside the box, a set it cannot hold) refuses the opening as `opening_check`'s
+    `active_set` does (T03 §5.1): the decision becomes terminal `CHECKPOINT_INCOMPATIBLE`, never
+    an exception out of the contract (DECISION W3-R1-2-2). W3-RV-1 (W3 review M1, D2-Q5): the
+    refused opening is undone first (`_restore`), so that nothing after the terminal decision
+    (its observations, the certificate, `state_points`) reads a point or a routing through it.
+    D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError` there (`model.open`'s degenerate point)
+    is the restart's refusal alike, its point from `_OpenRefusedError.point` when present, else
+    from the text (`_POINT`), else `opening`; the first opening (`_open` in `solve`) is
+    unchanged."""
+    conversion = decision.conversion
+    assert conversion is not None
+    target = run.signatures[conversion.signature]
+    saved = _saved(run)
+    try:
+        return _reopen(run, target, np.array(conversion.opening, dtype=np.float64)), decision
+    except (DomainError, StatePointRefusedError) as error:
+        _restore(run, saved)
+        found = _POINT.match(str(error))
+        point = getattr(error, "point", None) or (found["point"] if found else "opening")
+        refused = OpeningRefusal("active_set", point)
+        return None, Decision(
+            "terminal",
+            "CHECKPOINT_INCOMPATIBLE",
+            f"checkpoint_incompatible({refused.detail})",
+            cause=conversion.cause,
+            conversion=conversion,
+            observations=conversion.observations,
+        )
 
 
 def solve(
@@ -941,6 +1139,9 @@ def solve(
                 f"zero_flow_conflict({row})",
                 observations={f"swapped_row:{row}": value},
             )
+        opened: tuple[Signature, npt.NDArray[np.float64]] | None = None
+        if decision.kind == "restart":
+            opened, decision = _restart_opening(run, decision)
         records.append(
             AttemptRecord(
                 attempt,
@@ -976,10 +1177,8 @@ def solve(
                 nearest,
             )
         conversion = decision.conversion
-        assert conversion is not None
-        target = run.signatures[conversion.signature]
-        x = np.array(conversion.opening, dtype=np.float64)
-        run.frozen, x = _reopen(run, target, x)
+        assert conversion is not None and opened is not None
+        run.frozen, x = opened
         source = conversion.source
         chosen = conversion.trial
         trial = None if chosen is None else (chosen.iteration, chosen.halving, chosen.alpha)

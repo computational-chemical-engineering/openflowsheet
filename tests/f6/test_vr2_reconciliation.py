@@ -367,11 +367,12 @@ def _hashed(corpus: Mapping[str, tuple[str, ...]]) -> None:
 
 
 def test_rc10_every_compiled_point_id_carries_a_hash(fb04: Any) -> None:
-    """FB-04 and the 50 coverage cases (the compile helper's control: FB-04's run)."""
+    """FB-04 and the 54 coverage cases (the compile helper's control: FB-04's run; W3-WO2b added
+    the reactor's three, W3-WO3b the separator's on `cubic.pr-v1`, W3 rulings §21)."""
     require_coolprop()  # the builtin registry's cases include composed.coolprop-heos-v1
     assert _compiled_points(_fb04_revision(), stack()) == tuple(fb04.evidence.points)
     cases = _coverage_points()
-    assert len(cases) == 50
+    assert len(cases) == 54
     corpus = {"FB-04": tuple(fb04.evidence.points), **cases}
     print(f"\nRC-10: {sum(len(p) for p in corpus.values())} point ids in {len(corpus)} cases")
     _hashed(corpus)

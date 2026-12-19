@@ -139,18 +139,19 @@ def load_samples(path: Path) -> dict[str, dict[str, Any]]:
 @dataclass(frozen=True)
 class Sources:
     """What a SHA's sources give: the v2 compiler's and `cubic.pr-v1`'s self-hashes, and the
-    method's declared module set."""
+    method's declared module set and `provides` list."""
 
     sha: str
     compiler: str
     method_self: str
     method_modules: tuple[str, ...] = ()
+    method_provides: tuple[str, ...] = ()
 
 
 def sources_at(sha: str, into: Path) -> Sources:
     """`git archive <sha> src/openflowsheet` into `into`; `COMPILER_MODULES` read from that
     SHA's `structure_v2.py` (by `ast`, never imported) and the method's module set from its
-    `methods.json`, each self-hash by the production function."""
+    `methods.json` (with its `provides`), each self-hash by the production function."""
     archive = subprocess.run(
         ["git", "-C", str(ROOT), "archive", sha, "src/openflowsheet"],
         check=True,
@@ -170,7 +171,8 @@ def sources_at(sha: str, into: Path) -> Sources:
     (method,) = [m for m in methods if (m["kind"], m["id"], m["version"]) == METHOD]
     declared = method["implementation"]["modules"]
     compiler = compiler_sha256(modules, root)
-    return Sources(sha, compiler, self_sha256(root, declared), tuple(declared))
+    provides = tuple(method["provides"])
+    return Sources(sha, compiler, self_sha256(root, declared), tuple(declared), provides)
 
 
 # == leaves ======================================================================================
@@ -956,19 +958,28 @@ def self_at(into: Path, keys: Iterable[tuple[str, str, str]]) -> dict[tuple[str,
     return found
 
 
-def _at_p0(entry: Registered, old: Sources, modules_moved_by: str | None) -> Registered:
+def _at_p0(
+    entry: Registered, old: Sources, modules_moved_by: str | None, provides_moved_by: str | None
+) -> Registered:
     """`entry` (the method) with P0's `self_sha256` and, when `modules_moved_by` names the package
-    that changed its declared modules after PERF-2, P0's modules and the descriptor digest of that
-    document (asserting that they differ)."""
+    that changed its declared modules after PERF-2, P0's modules, and when `provides_moved_by`
+    names the one that changed its `provides`, P0's list; with either, the descriptor digest of
+    that document (asserting that each named field differs)."""
     restored = replace(entry, self_sha256=old.method_self)
-    if modules_moved_by is None:
+    if modules_moved_by is None and provides_moved_by is None:
         return restored
-    modules = list(entry.document["implementation"]["modules"])
-    assert old.method_modules and modules != list(old.method_modules), (
-        f"{modules_moved_by}: the method's declared module set did not move"
-    )
     document = copy.deepcopy(dict(entry.document))
-    document["implementation"]["modules"] = list(old.method_modules)
+    if modules_moved_by is not None:
+        modules = list(entry.document["implementation"]["modules"])
+        assert old.method_modules and modules != list(old.method_modules), (
+            f"{modules_moved_by}: the method's declared module set did not move"
+        )
+        document["implementation"]["modules"] = list(old.method_modules)
+    if provides_moved_by is not None:
+        assert old.method_provides and list(entry.document["provides"]) != list(
+            old.method_provides
+        ), f"{provides_moved_by}: the method's `provides` did not move"
+        document["provides"] = list(old.method_provides)
     return replace(restored, document=document, descriptor_sha256=descriptor_sha256(document))
 
 
@@ -977,6 +988,7 @@ def without_perf2(
     added: frozenset[tuple[str, str, str]] = frozenset(),
     moved: Mapping[tuple[str, str, str], str] | None = None,
     modules_moved_by: str | None = None,
+    provides_moved_by: str | None = None,
 ) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
     sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
@@ -986,7 +998,8 @@ def without_perf2(
     that changed the method's declared module set after PERF-2 (PRISMA-WO2 part 2: its import
     closure gained `methods/isotherm.py` and `methods/description.py`): P0's set is restored with
     its `descriptor_sha256`; without it the head's set stays, explicit and load-bearing as `moved`
-    (PrISMa review S3)."""
+    (PrISMa review S3). `provides_moved_by` likewise names the package that changed the method's
+    `provides` after PERF-2 (W3-S3-WO: `flash:PBETA`, W3 rulings §21): P0's list is restored."""
     from openflowsheet.registry import Registry, discovery
 
     moved = moved or {}
@@ -994,7 +1007,7 @@ def without_perf2(
     held = {(e.kind, e.id, e.version) for e in registry.descriptors()}
     assert set(moved) <= held - {METHOD}, "a `moved` id is not held, or is the method"
     entries = [
-        _at_p0(e, old, modules_moved_by)
+        _at_p0(e, old, modules_moved_by, provides_moved_by)
         if (e.kind, e.id, e.version) == METHOD
         else replace(e, self_sha256=moved[(e.kind, e.id, e.version)])
         if (e.kind, e.id, e.version) in moved

@@ -116,13 +116,24 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     print(f"\n{line}")
     assert code == 0, line
     # X08-WO2: `std.decanter`'s case (16 patterns, 14 with failing mole rows) and its
-    # registration row (X08 registration §4) joined.
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 11 std units, ")
+    # registration row (X08 registration §4) joined. W3-WO2b: `std.conversion_reactor`'s
+    # registration row (W3 registration §2.1) joined; its case is not generated on the
+    # one-component probe material (`min_components` 2, DECISION W3-WO2b-4) but hand-built on
+    # R-100 (`tests/w3/test_conversion_reactor.py`). W3-WO3b: `std.component_separator`'s
+    # registration row (W3 registration §2.2) joined; its coverage specifications are derived
+    # (`vapor_fraction`), so its case is hand-built on T-100 (DECISION W3-WO3b-5,
+    # `tests/w3/test_component_separator.py`).
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 13 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 10 of 10 rows matched; registration rows 1 of 1 matched; "
+        "sheet §4.10 10 of 10 rows matched; registration rows 3 of 3 matched; "
     ) in line
     assert "§4.10 pid out of scope: std.pid is F6-WO7's" in line
+    assert "not generated (min_components above the probe material's components): " in line
+    assert line.split("components): ", 1)[1].startswith(
+        "std.conversion_reactor; not generated (coverage specifications on derived targets): "
+        "std.component_separator; log "
+    )
 
 
 def test_e_f6_9_gen_names_a_missing_form(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -256,9 +267,35 @@ def _mutated_check(
     return code, summary
 
 
+#: W3-WO2b: the base and `std.conversion_reactor`'s 12 rows by registration section 6's closed
+#: forms (built 3, not_meaningful 2, limitation 1, built_as 4, internal 2); W3-WO3b's separator
+#: brings the 0.7.0 counts (X10G registration §6: 58, 5, 15, 52, 26 of 156).
+REACTOR_COUNTS: Final = {
+    "built": 3,
+    "not_meaningful": 2,
+    "limitation": 1,
+    "built_as": 4,
+    "internal": 2,
+}
+#: W3-WO3b: `std.component_separator`'s 12 rows (built on the five v2 methods, X10G §5.4;
+#: limitation syn001; built_as 4, internal 2), after the move rule (W3 rulings §21.2): `built` on
+#: `cubic.pr-v1` only, `limitation` on syn001 and the four delegating methods (`flash:PBETA`).
+SEPARATOR_COUNTS: Final = {
+    "built": 1,
+    "not_meaningful": 0,
+    "limitation": 5,
+    "built_as": 4,
+    "internal": 2,
+}
+
+
 def test_x10g_c13_class_counts_are_pinned() -> None:
-    assert cm.class_counts(TABLE["rows"]) == BASE_COUNTS
-    assert len(TABLE["rows"]) == sum(BASE_COUNTS.values()) == 132
+    counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] + SEPARATOR_COUNTS[k] for k in BASE_COUNTS}
+    assert cm.class_counts(TABLE["rows"]) == counts
+    assert counts == {
+        "built": 54, "not_meaningful": 5, "limitation": 19, "built_as": 52, "internal": 26,
+    }  # fmt: skip
+    assert len(TABLE["rows"]) == sum(counts.values()) == 156
 
 
 def test_x10g_c14_the_base_built_triples_are_built() -> None:
@@ -349,7 +386,12 @@ def test_x10g_m3_admit_without_step_0a_fails_the_check(
     code, summary = _mutated_check(tmp_path, capsys)
     assert code == 1
     assert "C4 disagreement(std.pump, composed.pr-c1-v1, mat-v1)" in summary, summary
-    assert "3 admitted cases not VERIFIED" in summary
+    # W3-WO2b: without step 0a's `coverage`, step 0b no longer reads the reactor's
+    # `min_components` either: its two single-component rows are admitted and miss as well.
+    assert "C4 disagreement(std.conversion_reactor, composed.iapws95-v1, mat-v1)" in summary
+    # The mutation's own five miss; the separator's four delegating rows left the admitted set
+    # (`limitation` on `flash:PBETA`, W3 rulings §21): 5.
+    assert "5 admitted cases not VERIFIED" in summary
 
 
 def _patched_registry(monkeypatch: pytest.MonkeyPatch, kind: str, ident: str, edit: Any) -> None:

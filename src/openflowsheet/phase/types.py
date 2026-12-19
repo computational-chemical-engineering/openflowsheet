@@ -32,11 +32,13 @@ __all__ = [
     "spec_form",
 ]
 
-#: The spec pairs this service solves (D-S3); TV, PBETA and TBETA are F5-WO1's widening.
-SPECS: Final[dict[frozenset[str], Literal["TP", "PH", "PS"]]] = {
+#: The spec pairs this service solves (D-S3); TV, PBETA and TBETA are F5-WO1's widening. PBETA
+#: (β, P) is a native method's only (`phase.flash.native_flash`; W3 rulings §17.4).
+SPECS: Final[dict[frozenset[str], Literal["TP", "PH", "PS", "PBETA"]]] = {
     frozenset({"T", "P"}): "TP",
     frozenset({"h", "P"}): "PH",
     frozenset({"s", "P"}): "PS",
+    frozenset({"beta", "P"}): "PBETA",
 }
 #: The claim of the scalar test at C = 1 (ADR 0064 D2: one-component candidates, claim `exact`).
 CLAIM_EXACT: Final = "exact"
@@ -44,8 +46,8 @@ CLAIM_EXACT: Final = "exact"
 type Spec = tuple[tuple[str, str], tuple[str, str]]
 
 
-def spec_form(spec: Spec) -> Literal["TP", "PH", "PS"] | None:
-    """`TP`, `PH` or `PS`, or `None` for a pair this service does not solve."""
+def spec_form(spec: Spec) -> Literal["TP", "PH", "PS", "PBETA"] | None:
+    """`TP`, `PH`, `PS` or `PBETA`, or `None` for a pair this service does not solve."""
     names = [name for name, _ in spec]
     if len(set(names)) != 2:
         return None

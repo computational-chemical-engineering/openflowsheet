@@ -30,13 +30,17 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    method) also counts each of its T and slot amounts that the fresh evaluation does not hold
    bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2);
 3. `material_balance.<unit>.<component>`: per balanced unit (one with material inlets and
-   outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance;
+   outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance; for a unit with
+   reactions (ADR 0065 Amendment 9-5) `math.fsum` also takes −ν_c,r·ξ_r of each reaction r in
+   which c has a coefficient, ν from the revision's reaction sets (`UnitTerms.reactions`, never
+   the unit's declaration), ξ_r = x[`<U>~xi[<r>]`] (`unsupported` when x has no such id);
 4. `energy_balance.<unit>` and `.overall` (`verify/energy_check.py`), Ḣ = ṁ ĥ from the slots;
    `unsupported` when the policy carries no `energy_check`;
 5. `phase_admissibility.<point>.*` (`verify/phase_check.py`) on the claim's floats as given (ADR
    0081 D4: T, P, each slot's amounts and root; no point opened for it), judged on a fresh
    composition; a PH point's spec tolerance is τ_E of its unit, a PS point's τ_E / T (ADR 0064
-   Amendment 1 D7), its target from `x`; without τ_E the row is `unsupported`; a dormant point
+   Amendment 1 D7), its target from `x`; without τ_E the row is `unsupported`; a βP point's
+   spec is β* from `x` within `KIND_TOLERANCE["molar_flow"]` (W3 rulings §17.7); a dormant point
    (its amounts in `x` all exactly 0.0) is `not_applicable(ZERO_FLOW)`, unopened;
    with a `phase_report`, `phase_admissibility.phase_report` then reconciles its ids with the
    compiled points (ADR 0064 Amendment VR, D7): an entry for a point not compiled or dormant in
@@ -46,7 +50,9 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
    `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
    judged exactly as v1's (review F6F8-slice F-3), `phase_admissibility.<unit>.inlet` closed
-   `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID);
+   `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID); then per
+   unit with reactions `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min)
+   over its outlets' carried amounts, within K04's flow tolerance;
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
 
@@ -118,6 +124,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import EnergyScales, energy_tolerance
+from openflowsheet.methods.phase_model import PhaseModelEvaluator, held_root
 from openflowsheet.phase.labels import candidates_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.routing import Phase, route
@@ -128,7 +135,7 @@ from openflowsheet.verify import (
     evaluated,
     unsupported,
 )
-from openflowsheet.verify.audit import rediscovery_check, state_of, stream_check
+from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
@@ -191,6 +198,9 @@ class UnitTerms:
     works: tuple[str, ...] = ()
     duties: tuple[str, ...] = ()
     parameters: Mapping[str, float] | None = None
+    #: ADR 0065 Amendment 9-5: per reaction its extent's variable id and ν by component (the
+    #: doubles p / q of the revision's reaction set, non-zero only); `()` without reactions.
+    reactions: tuple[tuple[str, Mapping[str, float]], ...] = ()
 
     @property
     def balanced(self) -> bool:
@@ -273,6 +283,16 @@ def _fractions(n: Sequence[float]) -> tuple[float, ...]:
     """x_j = n_j / Σ n_j (ADR 0081 D3's claimed composition)."""
     total = _total(n)
     return tuple(a / total for a in n)
+
+
+def _on_branches(
+    face: PhaseModelEvaluator | None, claim: ClaimedState, found: ClaimedState | str
+) -> tuple[ClaimedState, ClaimedState | str]:
+    """D6's two states with each side's held roots as the branches they read at its own state
+    (`verify.audit.on_branches`, W3 rulings §16.3); a refusal leaves both as they are."""
+    if isinstance(found, str):
+        return claim, found
+    return on_branches(face, claim), on_branches(face, found)
 
 
 def _dormant(values: Sequence[float]) -> bool:
@@ -458,15 +478,25 @@ class _Verifier:
                 if face is None or slot.root is None:
                     return "root"
                 x = _fractions(slot.n)
-                present = face.evaluate(
+                fresh = face.evaluate(
                     slot.model,
                     np.array([claim.temperature]),
                     np.array([claim.pressure]),
                     np.array([x], dtype=float),
-                ).present
-                if not (0 <= slot.root < present.shape[0] and bool(present[slot.root, 0])):
+                )
+                # the held root read on its density branch (W3 rulings §12 rule 2, §16.4)
+                if held_root(fresh, slot.root) is None:
                     return "root"
         return None
+
+    def solver_values(self, point: str, values: tuple[float, ...]) -> tuple[float, ...] | str:
+        """A dormant point's values on the solver model at `values`, or the refusal's text when
+        the solver model cannot evaluate it (never opened: a start that stopped, DECISION
+        W3-RV3-1), which `compiled_checks` records as `capture` records a flowing one's."""
+        try:
+            return self.e.solver_model.evaluate(point, values).values
+        except (DomainError, StatePointRefusedError) as error:
+            return str(error)
 
     def recompose(self, point: str, model: MaterialModel, claim: ClaimedState) -> tuple[int, int]:
         """D3: at each claimed phase (T, P, x_j, model) every output of the fresh face against
@@ -546,7 +576,12 @@ class _Verifier:
                     differing += _off_claim(claim, evaluations[point])
             else:
                 found = evaluations[point].values
-                solver = self.e.solver_model.evaluate(point, values).values
+                solver = self.solver_values(point, values)
+                if isinstance(solver, str):
+                    points.append(_failed(subject, "residual", point, f"claim_absent({solver})"))
+                    self.unbound[point] = "claim_absent"
+                    refused.add(point)
+                    continue
                 if model.signature(point) != self.e.solver_model.signature(point):
                     reason = (
                         f"signature {model.signature(point)} != "
@@ -984,25 +1019,44 @@ class _Verifier:
     # -- (3), (4): balances from the slots --
 
     def material_checks(self) -> list[CheckResult]:
-        found = []
+        found: list[CheckResult] = []
         for unit in self.e.units:
-            if not unit.balanced:
-                continue
-            inlets = [self.streams[c] for c in unit.inlets]
-            outlets = [self.streams[c] for c in unit.outlets]
-            for index, component in enumerate(inlets[0].components):
-                terms = [self.at[s.amounts[index]] for s in outlets] + [
-                    -self.at[s.amounts[index]] for s in inlets
-                ]
-                found.append(
-                    evaluated(
-                        id=f"material_balance.{unit.instance}.{component}",
-                        category="material_balance",
-                        subject=unit.instance,
-                        value=math.fsum(terms),
-                        tolerance=KIND_TOLERANCE["molar_flow"],
-                    )
+            if unit.balanced:
+                found.extend(self._balances(unit))
+        return found
+
+    def _balances(self, unit: UnitTerms) -> list[CheckResult]:
+        """Check (3) of one balanced unit, per component of its first inlet."""
+        inlets = [self.streams[c] for c in unit.inlets]
+        outlets = [self.streams[c] for c in unit.outlets]
+        name = unit.instance
+        absent = next((xi for xi, _ in unit.reactions if xi not in self.at), None)
+        if absent is not None:
+            return [
+                unsupported(
+                    id=f"material_balance.{name}.{component}",
+                    category="material_balance",
+                    subject=name,
+                    reason=f"no extent {absent}",
                 )
+                for component in inlets[0].components
+            ]
+        found = []
+        for index, component in enumerate(inlets[0].components):
+            terms = [self.at[s.amounts[index]] for s in outlets] + [
+                -self.at[s.amounts[index]] for s in inlets
+            ]
+            # Amendment 9-5: −ν_c,r ξ_r after the slots (none for a unit without reactions)
+            terms += [-nu[component] * self.at[xi] for xi, nu in unit.reactions if component in nu]
+            found.append(
+                evaluated(
+                    id=f"material_balance.{name}.{component}",
+                    category="material_balance",
+                    subject=name,
+                    value=math.fsum(terms),
+                    tolerance=KIND_TOLERANCE["molar_flow"],
+                )
+            )
         return found
 
     def energy_units(self) -> list[UnitEnergy]:
@@ -1129,6 +1183,8 @@ class _Verifier:
                 unit_tau = self.unit_tolerance(point.split("#")[0])
                 if unit_tau is not None:
                     tolerance = unit_tau if quantity == "h" else unit_tau / temperature
+            elif quantity == "beta":  # β* from x, its row in mol/s (W3 rulings §17.7)
+                flow, tolerance = (quantity, values[count]), KIND_TOLERANCE["molar_flow"]
             # ADR 0081 D4: the claim's floats as given (no Newton step); P is x's (D1.1)
             roots = tuple(slot.root for slot in claim.slots)
             state = PhasePoint(
@@ -1329,7 +1385,8 @@ class _Verifier:
                     for row in ("rediscovery", "stability", "scan")
                 ]
                 continue
-            checks.append(rediscovery_check(point, claim, found[point]))
+            face = model.phase_face(point)
+            checks.append(rediscovery_check(point, *_on_branches(face, claim, found[point])))
             checks += audit_checks(provider, state)
         for connection, source in self.sources.items():
             stream = self.streams[connection]
@@ -1355,6 +1412,8 @@ class _Verifier:
                 state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)
             except (DomainError, StatePointRefusedError) as error:
                 state_found = str(error)
+            face = model.phase_face(source.point)
+            parent, state_found = _on_branches(face, parent, state_found)
             indices = {member.index for member in source.members}
             checks.append(
                 stream_check(
@@ -1452,6 +1511,25 @@ class _Verifier:
             )
         return found
 
+    def outlet_checks(self) -> list[CheckResult]:
+        """Amendment 9-5's check (7) of each unit with reactions: the most negative outlet amount,
+        `max(0, -min)` (0.0 when every amount is >= 0)."""
+        found = []
+        for unit in self.e.units:
+            if not (unit.reactions and unit.outlets):
+                continue
+            amounts = [self.at[a] for c in unit.outlets for a in self.streams[c].amounts]
+            found.append(
+                evaluated(
+                    id=f"bounds_and_domain.{unit.instance}.outlet_amounts",
+                    category="bounds_and_domain",
+                    subject=unit.instance,
+                    value=max(0.0, -min(amounts)),
+                    tolerance=KIND_TOLERANCE["molar_flow"],
+                )
+            )
+        return found
+
 
 def _reconciled(
     reported: Iterable[str], compiled: Iterable[str], asleep: Iterable[str]
@@ -1530,6 +1608,7 @@ def certify(
         *phase,
         *streams,
         *verifier.unit_checks(),
+        *verifier.outlet_checks(),
     ]
     if audit:
         checks += verifier.audit(rediscovered_override)

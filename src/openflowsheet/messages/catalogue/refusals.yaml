@@ -1659,6 +1659,12 @@ entries:
     complete: false
     title: User start unsupported
     summary: 'Refused: user start unsupported.'
+  - code: vanishing_slot
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Vanishing slot
+    summary: 'Refused: vanishing slot.'
   - code: vapour_only_form_disagrees
     family: refusal
     kind: bug
@@ -2515,6 +2521,40 @@ entries:
     examples:
       - params: {component: NH3, variable: P}
 
+  # W3-cycle-start W4-D5 (W3-WO4; ADR 0065 amendment pending): a declared tear's hint the start
+  # cannot read.
+  - code: initialization_hint_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A stream's start guess cannot be read
+    args: [connection, key]
+    params:
+      connection: {type: text, label: connection}
+      key:        {type: text, label: hint key}
+    summary: "The initialization hint of {connection!raw} cannot be read at key {key!raw}."
+    why: "A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature {connection!raw}~T and pressure {connection!raw}~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules."
+    action: "Correct or remove the hint entry {key!raw} on {connection!raw}: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range."
+    examples:
+      - params: {connection: S16, key: S16~T}
+
+  # ADR 0065 Amendment 9-1 (card ofs-line07-w3-s1, 2026-12-17; W3-WO2a): a reacting unit's
+  # `references`, `application/v2_instances.py`.
+  - code: references_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit's reaction references cannot be used
+    args: [instance, reason]
+    params:
+      instance: {type: text, label: unit}
+      reason:   {type: text, label: reason}
+    summary: "The reactions referenced by unit {instance!raw} cannot be used ({reason!raw})."
+    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided)."
+    action: "Correct the references of {instance!raw}, or the reaction sets they name, so that reason {reason!raw} no longer holds."
+    examples:
+      - params: {instance: R1, reason: count}
+
   # ADR 0081 D1 (VS1): the claim the verifier checks, captured from the solver model at x.
   # Emitter: `verify/v2_certificate.py` (reason of the failed `state_point.<point>` row; the
   # point's `phase_admissibility` rows are unsupported with the same code).
@@ -2563,6 +2603,43 @@ entries:
     action: "Re-solve; if the point is a genuine phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve."
     examples:
       - params: {cause: duplicate}
+
+  # W3 rulings §20.2, §20.3 (S2-a, S2-b; W3-S2-WO): the fresh evaluation of a claimed point.
+  # Emitter: `phase/flash.py` `claimed_flash` (`FlashError` `claimed_incipient(<point>: <cause>)`;
+  # `material/model.py` `open_claimed` prefixes the point; reason of the failed
+  # `state_point.<point>` row, `fresh evaluation refused: …`). FINDING W3-WO7-F1.
+  - code: claimed_incipient
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The phase about to appear at a claimed phase boundary could not be completed
+    args: [point, cause]
+    params:
+      point: {type: text, label: state point}
+      cause: {type: text, label: cause}
+    summary: "At {point!raw} the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: {cause!raw}), so the point was not evaluated."
+    why: "At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified."
+    action: "Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve."
+    examples:
+      - params: {point: "S_top#xp", cause: unsolved}
+
+  # W3 rulings §20.3 (S2-b): the claimed point's implicit-function rows are singular, at any
+  # specification form. Emitter: `phase/flash.py` `claimed_flash` (`FlashError`
+  # `claimed_rows(<point>: singular)`; reason of the failed `state_point.<point>` row).
+  - code: claimed_rows
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The equations at a claimed state point are singular
+    args: [point, cause]
+    params:
+      point: {type: text, label: state point}
+      cause: {type: text, label: cause}
+    summary: "At {point!raw} the equations of the claimed state are singular (cause: {cause!raw}), so the point was not evaluated."
+    why: "To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified."
+    action: "Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve."
+    examples:
+      - params: {point: "S_top#xp", cause: singular}
 
   # ADR 0081 D6 (VS1), audit mode only. Emitter: `verify/audit.py`, reason of an unsupported
   # `audit.stream_point.<connection>` row.

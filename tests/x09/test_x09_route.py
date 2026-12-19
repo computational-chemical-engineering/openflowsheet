@@ -499,6 +499,36 @@ def test_x09_a12_valve_and_compressor(
     assert _amounts_at(case, "O", ("NH3",)) == [1.0]
 
 
+def test_x09_hr1_compressor_on_declared_branches(tmp_path: Path, x09_reference: Doc) -> None:
+    """W3 rulings §16 HR1.A4: the compressor case with the route's one-phase leg holding its
+    root's declared branch at the returned T (a test seam: the variant V1 the ruling rejects as
+    production) still ends VERIFIED: the verifier reads a held root on its branch (HR1-3). Before
+    HR1 it ended CONVERGED FAILED, `state_point.compressor#isen` `claim_unbound(root)`."""
+    original = multiphase._one_phase
+    moved: list[tuple[int, int]] = []
+
+    def on_branch(face: Any, z: Any, p: float, *rest: Any, **keywords: Any) -> Any:
+        t, root, step = original(face, z, p, *rest, **keywords)
+        values = face.evaluate(face.phase_models[0], np.array([t]), np.array([p]), z[None])
+        if values.branch is not None and int(values.branch[root, 0]) >= 0:
+            if int(np.count_nonzero(values.present[:, 0])) == 1:
+                moved.append((root, int(values.branch[root, 0])))
+            root = int(values.branch[root, 0])
+        return t, root, step
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(multiphase, "_one_phase", on_branch)
+        case = _solve_public(tmp_path, "compressor", X09 / "compressor.json")
+    print(f"\nHR1.A4: one-root results mapped (held, branch) {moved}")
+    assert (0, 2) in moved
+    _verified(case, "compressor")
+    t = _f(x09_reference["spec"]["PS1"]["T_K"])
+    outlet = _stream(case, "O")
+    assert _rel(outlet.temperature, t) <= REL
+    assert outlet.signature == ("FLUID",)
+    assert _amounts_at(case, "O", ("NH3",)) == [1.0]
+
+
 # -- X09.A13 -----------------------------------------------------------------------------------
 
 

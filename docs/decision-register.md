@@ -21244,3 +21244,106 @@ blocked until then; the scoping digest's KPI numbers are reported and may not be
 **Rejected.** Using the digest's numbers as references (no file hash); retrying the download around the refusal.
 
 **What would reopen it.** WO4's extract disagreeing with the digest's numbers or units.
+
+## R-1117: a unit's reactions come from the revision's reaction sets by `references`; component and carried-indexed unit parameters (ADR 0065 Amendment 9-1 to 9-4, accepted) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: ADR 0065 Amendment 9 (Proposed,
+`docs/adr/0065-F6-unit-model-framework.md`), DECISION W3-S1-1 in `docs/W3_DECISIONS.md`; evidence: W3-WO2's STOP
+W3-WO2-S1 at 10fc6c3b; card text `docs/derivations/W3-S1-card-text.md`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).
+Register entry added by the specifier.)
+
+**Chosen.** A manifest `reactions` member; an instance's `references` name reaction sets whose reactions bind to the
+unit (`UnitBinding.reactions`, `xi[<reaction id>]`); `references_invalid(<instance>, <reason>)`; a component
+parameter (`domain.values_from: reactants`) for the reactor's key; a carried-indexed quantity parameter (`index:
+carried`, a map by component, ids `p[<name>][<c>]`) for split fractions; the configuration source keeps an indexed
+parameter's keys.
+
+**Rejected.** A general component-indexed grammar carrying ν as a `stoich` parameter (a second copy of the
+stoichiometry, hidden from the configuration source, and the verifier reading the unit's own parameter); undeclared
+per-component parameters; flat `split_top:<c>` names; a component list for perfect splits only.
+
+**What would reopen it.** A unit whose reaction data cannot live in a revision reaction set (for example a
+correlation-defined yield), or a need for indexed parameters that are structural or manipulable.
+
+## R-1118: the conversion reactor's outlet T and the component separator's dew and bubble states are specifications (W3 registration §2.1, §2.2 amended) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: W3 registration §2.1, §2.2 (amended), DECISION W3-S1-2;
+evidence: `docs/derivations/scripts/w3_s1_zero_flow.py --check`, 9 claims, `benchmarks/w3/zero_flow_forms.json`; the
+STOP W3-WO2-S3. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).)
+
+**Chosen.** Sheet C3's `{derived: T}` and `{derived: vapor_fraction}` specifications on the outlets, as `std.heater`'s
+T mode; zero-flow forms on the outlet ports swapping the energy row, so C5 swaps the specification row and the energy
+row keeps Q. Blocks: reactor C + 5 (T) or C + 4 (duty); separator 2C + 7 or 2C + 6; every outlet pattern regular.
+
+**Rejected.** §2.1 as written (not square on `h_mass`; with a link row and `rx_energy` swapped, Q's column empty at
+dormancy); an owned `t_out` with a tie row and the link row swapped (regular, but larger and a second T-mode
+mechanism).
+
+**What would reopen it.** A unit whose outlet state cannot be a derived specification (for example one fixed by an
+internal state point that no connection carries).
+
+## R-1119: the reaction-heat notice is evidence, not verification (ADR 0065 Amendment 9-6; VCM.A14 amended) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-6, DECISION W3-S1-3, VCM.A14 as amended; the
+STOP W3-WO2-S4. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).)
+
+**Chosen.** `reaction_heat_datum(<instance>, <component>)` in `run-evidence.json` `notices` (ADR 0067 D6) for each
+reacting component without a formation datum on the run's convention; the certificate unchanged; VCM.A14 asserts the
+six notices and that no assertion compares a reactor duty (a generator claim).
+
+**Rejected.** Taking the duty out of the certificate (ADR 0067 D6, Q9.A4); refusing reaction uses of h without
+formation data as v1 does (would refuse W3.1a; card option D).
+
+**What would reopen it.** Formation data registered for the W3 components (W3 registration Q3), or a consumer that
+reads a reactor duty as a reaction heat.
+
+## R-1120: a reacting unit's material balance includes ν ξ read from the revision, and its outlet amounts are checked non-negative (ADR 0065 Amendment 9-5, accepted) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-5, DECISION W3-S1-4; found in the ruling: the
+v2 certificate's `material_balance` is Σ_out − Σ_in and would miss by 201.6 mol/s at R-100. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A);
+W3-WO2c builds it under a `reviewer` pass.)
+
+**Chosen.** Check (3) subtracts ν_c,r ξ_r for each reaction of the unit, ν from the revision's referenced sets, ξ from
+x; check (7) gains `bounds_and_domain.<unit>.outlet_amounts`; both at K04's flow tolerance; non-reacting units bitwise
+unchanged.
+
+**Rejected.** Reading ν from the unit's declaration (not independent of the unit's code); an element balance instead
+(open as A9-Q4, default no).
+
+**What would reopen it.** A reacting unit whose extents are not owned `xi` variables.
+
+## R-1122: the separator's four delegating rows are `limitation` on `flash:PBETA` (W3 rulings §21, S3-a and S3-b) (2026-12-18)
+
+(2026-12-18; design lane `specifier`, LINE07-W3-S3; text: W3 rulings §21.2, §21.3; the STOP W3-WO3b-S2; status
+**Accepted 2026-12-19**, card `ofs-line07-w3-accept` A.)
+
+**Chosen.** The static `flash` space is ADR 0062 D2's six names (`TP, PH, PS, TV, PBETA, TBETA`); `cubic.pr-v1` provides
+`flash:PBETA` (the material layer serves its beta/P points) and `std.component_separator` requires it, so the separator
+on the four delegating methods is `capability_missing(flash:PBETA)` at admission and its four matrix rows move `built`
+to `limitation` (X10G section 6's move rule; counts 54 / 5 / 19 / 52 / 26 of 156). The price is that the separator's T
+mode is refused with it on those four methods.
+
+**Rejected.** beta/P on the delegated face now (two foundations, outside 0.7); re-specifying the case in T mode (not
+VERIFIED on two methods, needs a grammar extension); a new token name or a sixth class.
+
+**What would reopen it.** A delegated-face beta/P registration and a beta edge on a `split` face (ADR 0064 amendment).
+
+## R-1123: K03's Newton keeps a component pinned by a closed singleton row exactly where it is (K03 §5.3 (e), Accepted; W3 rulings §22) (2026-12-19)
+
+(2026-12-19; design lane `specifier`, LINE07-W3-S4, on FINDING W3-WO6b-F1; text: W3 rulings §22.2, §22.3, §22.5;
+built by W3-S4-WO; status **Accepted 2026-12-19**, card `ofs-line07-w3-accept` A, Q-S4-3.)
+
+**Chosen.** K03 §5.3 (e): a row with exactly one nonzero entry `J_rk` of the unscaled `J` (duplicates summed) and
+`F_r == 0.0` bitwise fixes the exact Newton step on `k` at zero, so `d_k := +0.0` with its step-record entry, before
+`α_max`. Built under §22.5's pre-ruled fallback **S4-a′** (DECISION W3-S4-WO-3): only the components a problem lists in
+`Problem.exact_columns` (empty by default; the v2 compiled problem's derived `vapor_fraction` X inputs), because the
+generic rule moved F0 M4 (two SYN-001 state trails) and five pinned tests. Falsifier: the specifier's scratch patch
+(§22.1, VCM probe CONVERGED VERIFIED). Gates: W3S4.A2, the Q7 probe at the WO's head, `P1 PASS P2 PASS P3 PASS P4 met |
+CONVERGED VERIFIED, attempts 1, iterations [2]`; W3S4.A4, 54/54 start digests bitwise equal to c462a449.
+
+**Rejected.** A rounding band in `_edge_solve` (a tolerance where an exact criterion exists; moves the compiler pin);
+the X input out of the unknowns (ADR-level shape change); a reduced factorization; `d_k := −F_r/J_rk` for `F_r ≠ 0`;
+the generic (unrestricted) rule, measured not neutral (W3-S4-WO census).
+
+**What would reopen it.** A registered case whose PTC or Anderson attempt meets a βP edge (Q-S4-1); a pinned input that
+opens off its spec (Q-S4-2); a need for (e) on columns other than βP X inputs (restate §5.3 (e) with the census).

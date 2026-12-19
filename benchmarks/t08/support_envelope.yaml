@@ -11611,3 +11611,81 @@ harvest:
   class: P
   to: []
   note: "process note: A21 blocked on WO4, the user's download approval"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[0]
+  sha256: 2294401ad911651eced5db2ebdfa3f734b4af837228a06a6e86f6ab380b64799
+  class: P
+  to: []
+  note: "process note: W3 evidence scope (tested not reviewed, not pushed, CI not run at the head), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[1]
+  sha256: 193de27ab0d7d27ac2ec3678a986e378466b7b05fe310b2fc256f077d22b774d
+  class: P
+  to: []
+  note: "process note: W3 code health DIFF FAIL 1830.30 -> 1934.20 (+103.9, W3's own, none from the merge), paydown item CH07, for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[2]
+  sha256: 1dc73f04c8c9388d5e64d26e4b467ffe93064426706757059609a37e2b1650a7
+  class: P
+  to: []
+  note: "process note: W3 strict xfail HR phi 0.001 (ill-conditioned, K04 rcond_1 3.765e-10 < 1e-8, rulings 15.5), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[3]
+  sha256: 134e8355211cc88e0d30337d129234e968ecf245d77e31c680e0083f1f14e4b9
+  class: P
+  to: []
+  note: "process note: W3 strict xfail C9 W3-WO4-F1 (labelled_at lists present forms only), design lane"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[4]
+  sha256: 2d027394fb6c1746a400730dd128bb5b70d798c435f0750ece2fed2ff8e8613f
+  class: P
+  to: []
+  note: "process note: W3 strict xfails MG ambiguous-root, 10 cells (X08-WO4 step-0 table), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[5]
+  sha256: 705705e75ade24251c54b9b0b8665983588f4e6b48b0051ad95c4267e64761d2
+  class: P
+  to: []
+  note: "process note: W3 strict xfail F5-W2a4-1 (settle re-flashes onto the vapour-like root), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[6]
+  sha256: 3b3af2d2bfceb28609575e4b13031c000a526b5dd68c956272694325be6db391
+  class: P
+  to: []
+  note: "process note: W3 strict xfail F5-W2d2-F2 (no v2 unit carries a solid substream), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[7]
+  sha256: 45ea48bafc244df50259dd583f5ef158b9eaf6eb94b2d733e2b81dd5a79c1703
+  class: P
+  to: []
+  note: "process note: W3 strict xfail F5-W2d-F1 (BOUND_BLOCKED disappearance needs a watched variable), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[8]
+  sha256: 56ebd6a0e3758538c5ce3eeca70be0431f9e0518d9d21a37a0f4c28fd0710635
+  class: P
+  to: []
+  note: "process note: W3 reviewer batch items open (W3-S2-F1, W3-WO6d, W3-WO7, W3-WO3b and others listed in LINE07_STATE), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[9]
+  sha256: ceb8a07f1c78df15d3a87b6e6e6f2a3a86cdd82eef30b2a75ad34ff3f8f2541b
+  class: P
+  to: []
+  note: "process note: W3 card batch open (rulings texts, Q questions, ADR 0064 Amendment 6, K03 5.3 (e) Proposed), a card item for the user"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[10]
+  sha256: b420187f57292875de1d12b560f2a23a5c5b1e4dc5411b299cb64eb501f0bbd9
+  class: P
+  to: []
+  note: "process note: W3 catalogue entry vanishing_slot complete false (stub), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[11]
+  sha256: 32b53e6732b606488257316a90b3133aa649ee99249bc1f7c910e01d7926bd38
+  class: P
+  to: []
+  note: "process note: W3 A13 compares specified T and P at tolerance (a) (W3-WO6d-1, registration erratum), numerical verification not validation, for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[12]
+  sha256: 98305121c4b0e5f6bac76b6b032ab46c685f95cefadcd7b5cdd2306d80d14018
+  class: P
+  to: []
+  note: "process note: W3 grading choices W3-WO6c-1 to -4 (incomplete grade raises, stream 13 re-flash, A16 wall, error/bound), for the W3 reviewer"

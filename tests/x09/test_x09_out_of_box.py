@@ -8,10 +8,14 @@ five-component face; the box is `flash_face`'s default, T in (150, 1500) K, P in
   ("the spec is outside the box"), never `saturation_absent` (the saturation exists) and never an
   untyped "no convergence".
 - S1: a no-saturation case exits once a box end is classified; the answer is the core's.
+- W3 rulings §16 (HR1.A2, A3): (γ) compares the branch each answer's slot reads at its own state;
+  the stored integers of route and core are registered per state (`HELD`), and they differ at the
+  four CH4 states (route 0 by §12 rule 5, core 2 carried from the 150 K box end by rule 3).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 from pathlib import Path
 from typing import Any, Final
@@ -26,10 +30,23 @@ from openflowsheet.phase.types import FlashError, FlashRefusedError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f5"))
 
-from test_fl1_early_union import _gamma  # noqa: E402
+from test_fl1_early_union import _branches, _gamma  # noqa: E402
 
 INLET_T: Final = 300.0  # K, the inlet vapour of every PH/PS case
 OUT_OF_BOX: Final = "the spec is outside the box"
+
+# W3 rulings §16.1 (HR1.A2), per (component, form, outlet P): the route's stored root, the core's,
+# the root count at the answer and the branch both slots read there
+HELD: Final = {
+    ("CH4", "PH", 1e5): (0, 2, 1, 2),
+    ("CH4", "PH", 5e5): (0, 2, 1, 2),
+    ("CH4", "PH", 1e6): (0, 2, 1, 2),
+    ("CH4", "PS", 5e5): (0, 2, 1, 2),
+    ("NH3", "PH", 10.0): (2, 2, 3, 2),
+    ("N2", "PH", 1e6): (0, 0, 1, 2),
+    ("Ar", "PH", 4e6): (0, 0, 1, 2),
+    ("NH3", "PH", 1.5e7): (0, 0, 1, 0),
+}
 
 
 class Counting:
@@ -82,6 +99,27 @@ def _on_route(found: FaceFlash) -> None:
     assert any(r.startswith("pure_saturation(") for r in found.records), found.records
 
 
+def _held(face: CubicPR, key: tuple[str, str, float], route: FaceFlash, core: FaceFlash) -> None:
+    """HR1.A2: the stored and read labels of `HELD[key]`. A failure here is a registered move
+    of a path's label, for the design lane (W3 rulings §16), never an edit of `HELD`."""
+    held = []
+    for found in (route, core):
+        (slot,) = found.slots
+        n = np.array([slot.n], dtype=float)
+        values = face.evaluate(
+            slot.model, np.array([found.temperature]), np.array([found.pressure]), n / n.sum()
+        )
+        held.append((slot.root, int(np.count_nonzero(values.present[:, 0]))))
+    (route_root, count), (core_root, core_count) = held
+    (branch,) = _branches(face, core)
+    measured = (route_root, core_root, count, branch)
+    assert count == core_count and _branches(face, route) == [branch], (held, branch)
+    assert measured == HELD[key], (
+        f"{key}: (route held, core held, roots, read branch) {measured} against W3 rulings "
+        f"§16.1's {HELD[key]}: a registered move for the design lane, not an edit of HELD"
+    )
+
+
 # (component, form, inlet P, outlet P, the core's T measured by the reviewer)
 BELOW_THE_BOX: Final = [
     ("CH4", "PH", 1e5, 1e5, 300.0),
@@ -102,7 +140,8 @@ def test_x09_m1_saturation_below_the_box_answers_as_the_core(
     print(f"\n{component} {form} {p!r} Pa: route {by_route} evaluations, core {by_core}")
     _on_route(route)
     assert route.characters == ("vapour_like",)
-    _gamma(route, core)
+    _gamma(route, core, face)
+    _held(face, (component, form, p), route, core)
     assert abs(core.temperature - t_core) <= 1e-8 * t_core
 
 
@@ -157,5 +196,26 @@ def test_x09_s1_no_saturation_exits_early(
     core, by_core = _spec(face, component, "PH", p, p)
     print(f"\n{component} PH {p!r} Pa: route {by_route} evaluations, core {by_core}")
     _on_route(route)
-    _gamma(route, core)
+    _gamma(route, core, face)
+    _held(face, (component, "PH", p), route, core)
     assert by_route <= 20
+
+
+@pytest.mark.parametrize(
+    ("component", "p", "root", "read"), [("NH3", 10.0, 0, "[0]"), ("CH4", 1e5, 1, "[None]")]
+)
+def test_x09_hr1_gamma_fails_on_another_branch(
+    face, component, p, root, read, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HR1.A3 (W3 rulings §16.6): the core's slot replaced by `root`: at three roots (NH3 10 Pa)
+    it reads branch 0 against the route's 2, at one root (CH4 1e5 Pa) root 1 reads nothing; (γ)
+    fails on the read-branch clause in both, so the clause is not vacuous."""
+    route, _ = _spec(face, component, "PH", p, p)
+    monkeypatch.setattr(multiphase, "_PURE_SATURATION", False)
+    core, _ = _spec(face, component, "PH", p, p)
+    _gamma(route, core, face)
+    (slot,) = core.slots
+    moved = dataclasses.replace(core, slots=(dataclasses.replace(slot, root=root),))
+    with pytest.raises(AssertionError) as failed:
+        _gamma(route, moved, face)
+    assert str(failed.value).startswith(f"([2], {read})"), str(failed.value)

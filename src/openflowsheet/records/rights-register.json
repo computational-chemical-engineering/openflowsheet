@@ -82,6 +82,16 @@
       "date": "2026-12-04"
     },
     {
+      "source_id": "legacy.w3",
+      "source_sha256": "2cdcf2539aa5a377ff0fea9d1f869a99d7bd15440b9c4b4ea3c51ae341652a46",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": "cite CoolProp with its MIT notice and the equation of state's source (R-715)",
+      "basis": "benchmarks/w3/components.yaml: v1 rights.redistribution \"permitted with conditions: cite CoolProp with its MIT notice and the equation of state's source (R-715)\"",
+      "decided_by": "ADR 0061 D11 seed",
+      "date": "2026-12-11"
+    },
+    {
       "source_id": "legacy.s10",
       "source_sha256": "b82ab55f0d1752a162067524a1761d6405d1734ca37bccc757b12cbb66a13a71",
       "record_sha256": null,

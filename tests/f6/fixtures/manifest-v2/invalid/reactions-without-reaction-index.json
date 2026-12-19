@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/reactions": {"multiplicity": 1}
+  },
+  "rule": "reactions declared iff a reaction index exists",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/reactions"
+  }
+}

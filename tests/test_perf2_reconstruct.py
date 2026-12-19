@@ -60,10 +60,23 @@ PRIOR_REGISTRY_PIN: Final = "1134d5d6ee2ed1ca9d6a847e6a7066bdef7203354a3114b1c92
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
 WITH_STAB1_REGISTRY_PIN: Final = "47375d80ed3dc6800e108a8dfd33c2321586cf32958f5fa89b6952c99ebde90c"
+#: The unit W3-WO2b registered after PERF-2 (ADR 0065 Amendment 9-7, `std.json`), left out with
+#: STAB1's trial set: the pins above stay the registries without it.
+W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
+#: The unit W3-WO3b registered after PERF-2 (Amendment 9-7), left out as the reactor is.
+W3_SEPARATOR: Final = ("unit_model", "std.component_separator", "1.0.0")
+W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR})
 #: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
 #: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
 LEGACY_YAML: Final = ("data_source", "legacy-yaml", "1.0.0")
+#: The four composed methods whose implementation W3-S3-WO changed after PERF-2
+#: (`registry/tokens.py`'s `FLASHES`, W3 rulings §21.3): restored to the P0 sources' value with
+#: the method's, as `legacy-yaml` is (W3-MM5-5).
+W3_S3_COMPOSED: Final = tuple(
+    ("property_method", f"composed.{name}", "1.0.0")
+    for name in ("coolprop-heos-v1", "iapws95-v1", "pr-c1-v1", "wilson-ig-v2")
+)
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 #: Re-taken on wp/X10G (ruling S1-R2 (a), `max_components`): 384910f3 -> 5f1ec715.
@@ -227,23 +240,29 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
 
     with tempfile.TemporaryDirectory() as tmp:
         old = reconstruct.sources_at(reconstruct.P0_SHA, Path(tmp))
-        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML])
+        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML, *W3_S3_COMPOSED])
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
-    # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
-    # PRISMA-WO2 part 2 changed `cubic.pr-v1`'s declared module set (DECISION PRISMA-WO2-11):
-    # P0's set is restored, named (review S3).
-    trials, wo2 = frozenset({STAB1_TRIAL_SET}), "PRISMA-WO2"
-    restored = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
+    # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it,
+    # as are the four composed methods W3-S3-WO's `registry/tokens.py` moved (W3-MM5-5).
+    # W3-WO2b and WO3b registered `std.conversion_reactor` and `std.component_separator` after
+    # PERF-2: left out as STAB1's set is. PRISMA-WO2 part 2 changed `cubic.pr-v1`'s declared module
+    # set (DECISION PRISMA-WO2-11): P0's set is restored, named (review S3). W3-S3-WO added
+    # `flash:PBETA` to its `provides` (W3 rulings §21): P0's list is restored, named (W3-MM5-5).
+    trials, wo2 = frozenset({STAB1_TRIAL_SET, *W3_UNITS}), "PRISMA-WO2"
+    named = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
+    restored = reconstruct.without_perf2(old, trials, e0, **named)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    with_stab1 = reconstruct.without_perf2(old, moved=e0, modules_moved_by=wo2)
+    with_stab1 = reconstruct.without_perf2(old, W3_UNITS, e0, **named)
     assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, trials, modules_moved_by=wo2)
+    unrestored = reconstruct.without_perf2(old, trials, **named)
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
-    unnamed = reconstruct.without_perf2(old, trials, e0)
+    unnamed = reconstruct.without_perf2(old, trials, e0, provides_moved_by="W3-S3-WO")
     assert unnamed["registry_sha256"] != PRIOR_REGISTRY_PIN  # PRISMA-WO2's move is load-bearing
+    unprovided = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
+    assert unprovided["registry_sha256"] != PRIOR_REGISTRY_PIN  # W3-S3-WO's move is load-bearing
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
@@ -421,6 +440,25 @@ X10GF_MOVED: Final = {
     "F1-replay-1": "f346e15345ad9c5da563d6c5fbb81cd1e01ad23ddf671d5e57e43e5b8fe71e06",
     "F5D-cold-1": "19b2d87de84c83af72768c379327a7119f3dae374545d763c7d2141416c7662f",
 }
+#: Re-taken at the merge of main 7c958ae5 into wp/W3 (W3-MM3, `docs/W3_DECISIONS.md` "W3-MM3-1"):
+#: `model_version` follows `compiler_sha256` (23b7d596 (main) / b3fc8ab8 (wp/W3) -> 3f01a2e6: W3's
+#: seven hashed modules over main's), nothing else; `x`, (id, result), check values and reasons,
+#: outcome and refusal equal to main's in 43 of 43 PERF count-pilot samples. F4 (legacy) unmoved.
+MERGE_W3_MOVED: Final = {
+    "F1-cold-1": "32481bfceef6959390bb6f0882f3a120d206a003b619548954cbcdcd6a0bad5c",
+    "F1-replay-1": "32481bfceef6959390bb6f0882f3a120d206a003b619548954cbcdcd6a0bad5c",
+    "F5D-cold-1": "6f8b6a2f93471a99ae215b0d111f92abcf34682759b8c537b80efba802353509",
+}
+#: Re-taken on wp/W3 (W3-WO2a, ADR 0065 Amendment 9-1 to 9-4; `docs/W3_DECISIONS.md` "W3-WO2a"):
+#: `model_version` follows `compiler_sha256` (3f01a2e6 -> 61ed3a07: `units_v2/manifest.py`,
+#: `units_v2/types.py`, `material/vid.py`, `compile/structure_v2.py`), its configuration label
+#: unchanged; `x`, (id, result), check values and reasons, outcome and refusal equal to 0b70b633's
+#: in 43 of 43 PERF count-pilot samples. F4 (legacy) unmoved.
+W3_WO2A_MOVED: Final = {
+    "F1-cold-1": "c5876c2a122f1ebd5819ab4a8c3ddec2d21dc7dcf94d486b15cc0f61f40f92f6",
+    "F1-replay-1": "c5876c2a122f1ebd5819ab4a8c3ddec2d21dc7dcf94d486b15cc0f61f40f92f6",
+    "F5D-cold-1": "ae6e0d937fc1f9894bc30388937bed41eb4b418faecccaf725d5d67c24b855d7",
+}
 #: Re-taken on wp/X09 (X09-WO2's saturation route edits `phase/multiphase.py`, a
 #: `COMPILER_MODULES` file): `model_version` follows `compiler_sha256` (b85bace6 -> 93fb7943),
 #: nothing else; F1's bundle artifacts and F5D's certificate document compared field by field
@@ -445,6 +483,16 @@ MERGE_X09_MOVED: Final = {
     "F1-cold-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
     "F1-replay-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
     "F5D-cold-1": "74063f7bcce6810af78901ee80ca61b7bdfdb689ca1a8f5cb3d147f89ae4f6ed",
+}
+#: Re-taken at the merge of main 19626c66 into wp/W3 (W3-MM4, `docs/W3_DECISIONS.md` "W3-MM4-1"):
+#: `model_version` follows `compiler_sha256` (6fb51d62 (main) / 61ed3a07 (wp/W3) -> 76de5411:
+#: X09's `phase/multiphase.py` with W3's edits to it), nothing else; `x`, (id, result), check
+#: values and reasons, outcome and refusal equal to main's in the PERF count pilot. First in the
+#: chain, so each key resolves to the merged value. F4 (legacy) unmoved.
+MERGE_W3_X09_MOVED: Final = {
+    "F1-cold-1": "f2b1546da63615d5a58fb0b575b0169b7256041f428c4662ce09c7817ebed7a6",
+    "F1-replay-1": "f2b1546da63615d5a58fb0b575b0169b7256041f428c4662ce09c7817ebed7a6",
+    "F5D-cold-1": "34b5a71935b0e1c2acb6023b95a328de03c638c4ed8e3cd5d22430b39af45441",
 }
 #: Re-taken on wp/PRISMA (PRISMA-WO3: `units/__init__.py`, a `COMPILER_MODULES` file, registers the
 #: three isotherm quantity kinds): `model_version` follows `compiler_sha256` (b85bace6 -> 5bff6cc6),
@@ -491,6 +539,35 @@ PRISMA_CI3_MOVED: Final = {
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
+#: Re-taken at the merge of main a4c82ef6 (wp/PRISMA) into wp/W3 (W3-MM5, `docs/W3_DECISIONS.md`
+#: "W3-MM5-4"): `model_version` follows `compiler_sha256` (1a46d3ae (main) / 4c026e7a (wp/W3) ->
+#: ea1fbb08: `material/model.py`, `methods/native.py`, `phase/multiphase.py` edited on both sides),
+#: nothing else: F1 a3b4ff61 (main) -> 0a70a0b3, F5D f649dfb7 -> d1e9a415; x, (id, result), check
+#: values and reasons, outcome, refusal and Newton counters equal to main's in the PERF count pilot
+#: (43 of 43 samples). First in the chain, so each key resolves to the merged value. F4 unmoved.
+MERGE_W3_PRISMA_MOVED: Final = {
+    "F1-cold-1": "0a70a0b36b7bef413d7bbd05b118651e4f8321dc35ccb88edf800ec6184e9b7d",
+    "F1-replay-1": "0a70a0b36b7bef413d7bbd05b118651e4f8321dc35ccb88edf800ec6184e9b7d",
+    "F5D-cold-1": "d1e9a4154adc2c2d43d0c63ba5c8c6c9340f3e8c9749f3ddfcb4540b476cbb02",
+}
+#: Each fresh sample's expected certificate digest: the first table holding its key, newest first
+#: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
+CERTIFICATE_MOVED: Final = (
+    MERGE_W3_PRISMA_MOVED,
+    PRISMA_CI3_MOVED,
+    MERGE_W3_X09_MOVED,
+    PRISMA_MM2_MOVED,
+    W3_WO2A_MOVED,
+    PRISMA_MOVED,
+    MERGE_W3_MOVED,
+    MERGE_X09_MOVED,
+    X10GF_MOVED,
+    X10G_MOVED,
+    X09_MOVED,
+    STAB1F_MOVED,
+    STAB1_MOVED,
+    VR_MOVED,
+)
 #: F1's canonical bundle-certificate digest before VR (wp/PERF 600a4d34, timing-run4-f1replay's one
 #: bundle digest on all five replays).
 PRE_VR_F1_CANONICAL: Final = "ea1ace6540a52cb9c4c46edcbc225369c319569b683db16e06d725e2f99049fa"
@@ -512,31 +589,10 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = PRISMA_MM2_MOVED.get(
-            key,
-            PRISMA_MOVED.get(
-                key,
-                MERGE_X09_MOVED.get(
-                    key,
-                    X10GF_MOVED.get(
-                        key,
-                        X10G_MOVED.get(
-                            key,
-                            X09_MOVED.get(
-                                key,
-                                STAB1F_MOVED.get(
-                                    key,
-                                    STAB1_MOVED.get(
-                                        key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
-                                    ),
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
+        expected = next(
+            (moved[key] for moved in CERTIFICATE_MOVED if key in moved),
+            reference[key]["certificate_sha256"],
         )
-        expected = PRISMA_CI3_MOVED.get(key, expected)
         x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])
         if here == PINNED_ON:
             assert sample["certificate_sha256"] == expected

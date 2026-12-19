@@ -98,6 +98,7 @@ def test_work_package_pattern_widening_is_additive(manifest_schema: dict[str, An
         "STAB1",
         "POL",
         "E0",
+        "W3",
     ):
         assert pattern.match(admitted), admitted
     for refused in (
@@ -123,6 +124,9 @@ def test_work_package_pattern_widening_is_additive(manifest_schema: dict[str, An
         "POL1",
         "pol",
         "e0",
+        "W2",
+        "W31",
+        "w3",
         "W1",
         "FB-04",
         "f0",
@@ -144,6 +148,7 @@ RR_ALTERNATIVE = "|RR"
 STAB1_ALTERNATIVE = "|STAB1"
 POL_ALTERNATIVE = "|POL"
 E0_ALTERNATIVE = "|E0"
+W3_ALTERNATIVE = "|W3"
 RID_SET = (0, 1, 2, 9, 10, 11, 99, 100, 101, 999, 1000, 1001, 9999)
 
 
@@ -173,6 +178,7 @@ def test_rid_a01_pattern_is_one_alternative_added(manifest_schema: dict[str, Any
         + STAB1_ALTERNATIVE
         + POL_ALTERNATIVE
         + E0_ALTERNATIVE
+        + W3_ALTERNATIVE
         + ")$"
     )
     assert manifest_schema["properties"]["work_package"]["pattern"] == expected

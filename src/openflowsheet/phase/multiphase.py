@@ -51,8 +51,9 @@ Hessian far from the solution) one substitution, which never raises G, is taken 
 (DECISION F5-W2a-2).
 **Removal and merging:** a slot whose amount falls below τ_β n is dropped and the set re-solved
 (τ_β = 1e-12); two slots of one model within τ_comp in composition (and, for FLUID, in ln v) are
-merged; both are recorded. A witness whose slot, staged and solved at the point's (T, P), is
-dropped by τ_β while every other slot survives lies below τ_β: the attempt closes on the set
+merged; both are recorded. A witness whose slot, staged on its declared branch and solved at the
+point's (T, P), is dropped by τ_β while every other slot survives lies below τ_β (the test
+returning the same model and declared branch, W within τ_comp): the attempt closes on the set
 without it, `stable` with reason `within_tau_beta` (`stability.within_tau_beta`), recorded
 `stable_within_tau_beta(<point>, <slot>: <trial>, tm* <tm>, <the removal's value>)` (LINE07-X08
 round 3, ruling 2).
@@ -60,22 +61,23 @@ round 3, ruling 2).
 **Unrestricted TP** (`flash_tp`, Michelsen's stage-wise scheme, D1): start from the warm slots
 or from the candidate single phase (model and root) of least Gibbs energy at the feed; repeat
 { solve the set; test it (`stability.tangent_plane`); a witness adds a slot of its model seeded
-from W, with its root } until stable (stable within τ_β included: the test returns the witness
-of the last staged slot again, same model and root and W within τ_comp, on the labels from which
-τ_β dropped that slot). The slot limit is C at TP and C + 1 otherwise: a witness
-at the limit replaces the slot whose removal gives the least G (DECISION F5-W2a-3). A slot
-whose held root is no longer its least-Gibbs root at closure is switched and recorded
-`root_switch(<point>, <slot>)` (Q4.R6, Q5.A10 (a)).
+from W, holding its root's declared branch at W (`_born`; W3 rulings §13.1) } until stable
+(stable within τ_β included: the test returns the witness of the last staged slot again, same
+model and declared branch and W within τ_comp, on the labels from which τ_β dropped that
+slot). The slot limit is C at TP and C + 1 otherwise: a witness at the limit replaces the slot
+whose removal gives the least G (DECISION F5-W2a-3). A slot whose least-Gibbs root at closure
+is not the root the slot reads, `held_root` (its held root on its density branch, rulings §12),
+is switched and recorded `root_switch(<point>, <slot>)` (Q4.R6, Q5.A10 (a)).
 
 **Unrestricted PH, PS** (D1): bisection on T over the TP flash in the box `t_box`. When both
 ends hold one set, the fixed-set solve with T free finishes from the end nearer the root; when
 the bracket collapses (|ΔT| ≤ 1e-12 T) onto a set change across which the spec row changes sign,
 the set is the union of both sides (π = C + 1 at a three-phase line), started from the lever
 rule Σ_p n_p x_p = z, Σ_p n_p h_p = H. A closure (the one-set solve or the union) whose test
-returns a witness stages that witness's slot once and solves at the point's (T, P): if τ_β drops
-it and the closure's labels return, the closure is stable `within_tau_beta` (LINE07-X08 round 3,
-ruling 2). The box ends' TP flashes prove the root inside the box; a failure there refuses the
-point.
+returns a witness stages that witness's slot once (holding its root's declared branch at W) and
+solves at the point's (T, P): if τ_β drops it and the closure's labels return, the closure is
+stable `within_tau_beta` (LINE07-X08 round 3, ruling 2). The box ends' TP flashes prove the
+root inside the box; a failure there refuses the point.
 **The early union** (ADR 0064 Amendment 4, 64-i; Michelsen 1987, Michelsen and Mollerup ch. 11,
 12): at a bracket whose ends hold S slots each (S the feed's support) and share S − 1 of them,
 matched one to one on (model, root), the union (lo's slots and hi's other one) is solved with T
@@ -94,8 +96,16 @@ flash as for PH (`_spec_bracket`). At β = 0 the phase is incipient: the bulk sl
 feed and the incipient slot's unknowns are ln W_i, its rows ln W_i + ln φ_i(W) − ln f_{r,i}
 (r the first bulk slot holding i) and Σ_i W_i − 1, with no balance contribution; β = 1 is the
 same construction on the other phase. Its composition is `FaceFlash.incipient`. `implicit_rows`
-differentiates these rows (F5-W2c2); there the incipient slot enters the balance as
-±(β − β_b) n W, +0.0 at the boundary, so that its β column is ±n W_i (DECISION F5-W2c2-2).
+differentiates these rows (F5-W2c2); there the incipient slot enters the balance as β n W at
+β_b = 0 and (1 − β) n W at β_b = 1, +0.0 at the boundary, so that its β column is +n W_i at
+β_b = 0 and −n W_i at β_b = 1 (DECISION F5-W2c2-2; the sign from the boundary, W3 rulings §17.2
+item 7). β counts the slots of the phase model `phase`; under a character token on a `single`
+face (`vapour_like`, `liquid_like`; DECISION X09-WO2-1) it counts the FLUID slots whose closure
+character at the bracket point's (T, P) is the token's (`_counted`, W3 rulings §17.2), built at
+C_active > 1 for β = 0 and 1 only. At an interior β whose bracket collapses onto a set change
+at C_active = 1 on a face with a model per phase (π = 2 = C + 1, T independent of β), the two
+sides' slots are joined, the counted one holding β z, and solved once (`_spec_union`, W3 rulings
+§17.3); any other collapse at an interior spec is refused `set_change`.
 
 **One component: the saturation route** (X09 registration §4; `_pure`). PH, PS, PBETA and
 TBETA with exactly one component of positive amount, on a face whose one model is the
@@ -138,6 +148,7 @@ from openflowsheet.methods.phase_model import (
     LIQUID_LIKE_ABOVE,
     PhaseModelEvaluator,
     PhaseModelValues,
+    held_root,
 )
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
@@ -291,7 +302,8 @@ class _At:
 
 def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, root: int) -> _At:
     values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(n, dtype=float)[None])
-    if not bool(values.present[root, 0]):
+    read = held_root(values, root)  # the held root on its density branch (rulings §12)
+    if read is None:
         # a face that records its method's refusal (`DelegatedFace.refusals`) names it (F5-WO2b
         # note 5.3, R3: the Newton line search already backtracks from an iterate raising here)
         refused = getattr(face, "refusals", {}).get((model, 0))
@@ -300,22 +312,22 @@ def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, roo
         # X08 review ruling 1 (Q3): the `root_absent` notice's code leads the message
         raise FlashError(f"root_absent: {model} root {root} is absent at T = {t!r} K, P = {p!r} Pa")
     return _At(
-        values.ln_phi.value[root, 0],
-        values.ln_phi.d_n[root, 0],
-        values.ln_phi.d_t[root, 0],
-        float(values.h.value[root, 0]),
-        float(values.h.d_t[root, 0]),
-        values.h.d_n[root, 0],
-        float(values.s.value[root, 0]),
-        float(values.s.d_t[root, 0]),
-        values.s.d_n[root, 0],
-        float(values.v.value[root, 0]),
-        float(values.rho.value[root, 0]),
-        float(values.character[root, 0]),
-        values.ln_phi.d_p[root, 0],
-        float(values.v.d_t[root, 0]),
-        float(values.v.d_p[root, 0]),
-        values.v.d_n[root, 0],
+        values.ln_phi.value[read, 0],
+        values.ln_phi.d_n[read, 0],
+        values.ln_phi.d_t[read, 0],
+        float(values.h.value[read, 0]),
+        float(values.h.d_t[read, 0]),
+        values.h.d_n[read, 0],
+        float(values.s.value[read, 0]),
+        float(values.s.d_t[read, 0]),
+        values.s.d_n[read, 0],
+        float(values.v.value[read, 0]),
+        float(values.rho.value[read, 0]),
+        float(values.character[read, 0]),
+        values.ln_phi.d_p[read, 0],
+        float(values.v.d_t[read, 0]),
+        float(values.v.d_p[read, 0]),
+        values.v.d_n[read, 0],
     )
 
 
@@ -416,7 +428,7 @@ def _adsorbed_start(
     for _ in range(8):
         n = np.where(confined, z, 0.0)
         n[adsorbates] = share * z[adsorbates]
-        root, gibbs = _least_gibbs_root(face, model, t, p, n)
+        root, gibbs, _ = _least_gibbs_root(face, model, t, p, n)
         if math.isfinite(gibbs):
             return Slot(label(model), model, root, tuple(float(x) for x in n))
         share *= 1e-3
@@ -424,16 +436,18 @@ def _adsorbed_start(
 
 
 def _least_gibbs_root(
-    face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array
-) -> tuple[int, float]:
-    """The present root of least Σ n_i ln φ_i at `n` and that value."""
+    face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, held: int | None = None
+) -> tuple[int, float, int | None]:
+    """The present root of least Σ n_i ln φ_i at `n`, that value, and the root a slot holding
+    `held` reads at the same evaluation (`held_root`; None when `held` is None or it reads none)."""
     values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(n, dtype=float)[None])
     weights = np.where(n > 0.0, n, 0.0)
     gibbs = np.where(
         values.present[:, 0], np.nansum(values.ln_phi.value[:, 0, :] * weights, axis=1), np.inf
     )
     root = int(np.argmin(gibbs))
-    return root, float(gibbs[root])
+    resolved = None if held is None else held_root(values, held)
+    return root, float(gibbs[root]), resolved
 
 
 # -- equilibrium at a fixed set ---------------------------------------------------------------
@@ -663,8 +677,9 @@ def solve_set(
     ln-fugacity residual, the Newton iterations and the removal records. `target` is the
     extensive H or S (native, J or J/K) for PH or PS, V (m³) for TV, β for PBETA and TBETA
     (the amount fraction of `model`'s slots). For TV and TBETA `pressure` is the start of P,
-    `temperature` the fixed T, and P is returned in T's place. An `incipient` slot (β = 0 of its
-    model, its `n` a composition W) is solved in ADR 0064 D1's form and returned last. Each
+    `temperature` the fixed T, and P is returned in T's place. An `incipient` slot (the phase
+    absent at β = 0 or alone at β = 1, its `n` a composition W) is solved in ADR 0064 D1's form
+    and returned last; the set it joins is the bulk, and no spec row counts a model. Each
     removal of a vanished slot is also appended to `removals` (when given) as data: the slot's
     label and its amount fraction, the record's text without its rendering (X08-WO6)."""
     records: list[str] = []
@@ -757,6 +772,15 @@ class _NotDescentError(Exception):
         self.slots = slots
 
 
+def _newton_step(jac: Array, r: Array, iterations: int) -> Array:
+    """The fixed-set Newton's step `jac⁻¹ (−r)`; a singular system is the Newton's `FlashError`
+    (DECISION W3-WO6b-1), never an untyped `LinAlgError`."""
+    try:
+        return np.asarray(np.linalg.solve(jac, -r), dtype=np.float64)
+    except np.linalg.LinAlgError:
+        raise FlashError(f"fixed-set Newton: singular step {iterations}") from None
+
+
 class _VanishedError(Exception):
     def __init__(self, index: int, fraction: float, n: list[Array]) -> None:
         super().__init__(index)
@@ -778,7 +802,14 @@ def _newton(
     model: str | None = None,
 ) -> tuple[list[Slot], float, float, int]:
     """The fixed-set Newton (module docstring). For TV and TBETA `pressure` is the start of the
-    free P and `t0` the fixed T; the free variable (T, or P) is returned in T's place."""
+    free P and `t0` the fixed T; the free variable (T, or P) is returned in T's place.
+
+    The start covers z's support (W3 rulings §14.1, W3-D3-1b): a feed component that every slot
+    carrying it holds at exactly 0.0 is seeded in each such slot p at (z_j / Σ_k z_k) S_p, S_p the
+    slot's total as given (an incipient slot's W total); with every such S_p = 0.0 it stays 0.0.
+    Without the seed its ln n is −inf in every slot, and no call returns (TP: NaN amounts, then
+    `root_absent`), so every call that returned before the seed returns the same bits. A singular
+    Newton system is the Newton's `FlashError`, as its step cap (DECISION W3-WO6b-1)."""
     on = z > 0.0
     cs = int(on.sum())
     pi = len(slots)
@@ -810,7 +841,13 @@ def _newton(
         select = on.copy()
         select[on] = carry[p]
         selects.append(select)
-    u = np.concatenate([np.log(np.asarray(s.n)[on][carry[p]]) for p, s in enumerate(slots)])
+    start = np.array([np.asarray(s.n)[on] for s in slots])
+    bare = ~((start != 0.0) & carry).any(axis=0)  # every slot carrying j holds 0.0 of it
+    if bare.any():
+        totals = np.array([float(np.asarray(s.n).sum()) for s in slots])
+        seed = np.outer(totals, z[on] / n_total)
+        start[carry & bare[None, :]] = seed[carry & bare[None, :]]
+    u = np.concatenate([np.log(start[p][carry[p]]) for p in range(pi)])
     ln_z = np.log(z[on])
     n_eq = size_u - cs
 
@@ -928,7 +965,7 @@ def _newton(
         eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
         if iterations >= _MAX_NEWTON:
             raise FlashError(f"fixed-set Newton: {iterations} steps, |r| = {norm!r}")
-        step = np.linalg.solve(jac, -r)
+        step = _newton_step(jac, r, iterations)
         du = step[:size_u]
         dt = float(step[-1]) if free else 0.0
         big = float(np.max(np.abs(du)))
@@ -1000,11 +1037,13 @@ def implicit_rows(
     and convention shift; PH and PS only). `phase` is PBETA's and TBETA's phase model, and
     `incipient` the incipient slot at β = 0 or 1 (`FaceFlash.incipient`, its n the composition W):
     its unknowns are ln W_i, its rows ln W_i + ln φ_i(W) − ln f_{r,i} and Σ W − 1 in the spec
-    row's place, and it enters the balance as ±(β − β_b) n W (DECISION F5-W2c2-2), so its
-    β column is n W_i. Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}. Over per-slot
-    supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for the components it holds and each
-    equality row pairs (p, i) with the first slot holding i (`_newton`'s layout, F5-W2a5-2);
-    with every support full this is the old arithmetic operation for operation."""
+    row's place, and it enters the balance as β n W at `target` 0.0 and (1 − β) n W at 1.0
+    (DECISION F5-W2c2-2), so its β column is +n W_i or −n W_i: the sign comes from the boundary,
+    whatever `phase` names (W3 rulings §17.2 item 7). Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} =
+    n_{p,i} du_{p,i}. Over per-slot supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for
+    the components it holds and each equality row pairs (p, i) with the first slot holding i
+    (`_newton`'s layout, F5-W2a5-2); with every support full this is the old arithmetic
+    operation for operation."""
     if form not in _ADSORBED_FORMS and any(adsorbed(s.model) is not None for s in slots):
         raise FlashRefusedError(
             Coded(
@@ -1040,12 +1079,13 @@ def implicit_rows(
     fields = []
     for s, n in zip(every, amounts, strict=True):
         values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
-        if not bool(values.present[s.root, 0]):
+        read = held_root(values, s.root)  # the held root on its density branch (rulings §12)
+        if read is None:
             raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
                 f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
             )
-        fields.append((values.ln_phi.take(np.array([s.root])), getattr(values, name).take(
-            np.array([s.root]))))  # fmt: skip
+        fields.append((values.ln_phi.take(np.array([read])), getattr(values, name).take(
+            np.array([read]))))  # fmt: skip
     local = []
     for p, ((ln_phi, _), n) in enumerate(zip(fields, amounts, strict=True)):
         dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
@@ -1084,7 +1124,7 @@ def implicit_rows(
     j_theta[row : row + cs, index] = -np.eye(cs)
     n_total = float(z.sum())
     if incipient is not None:  # its amount ±(β − β_b) n W: the β column only, at the boundary
-        sign = 1.0 if incipient.model == phase else -1.0
+        sign = 1.0 if target == 0.0 else -1.0  # + at β_b = 0, − at β_b = 1 (W3 rulings §17.2)
         j_theta[row + held[last], count] = sign * n_total * amounts[last][on][held[last]]
     row += cs
     residual = 0.0
@@ -1195,7 +1235,7 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     for model in face.phase_models:
         if model in held or not bool(carries(face, model)[z > 0.0].all()):
             continue
-        root, gibbs = _least_gibbs_root(face, model, t, p, z)
+        root, gibbs, _ = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
             best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
     assert best is not None
@@ -1243,10 +1283,20 @@ def tested(
     return active, models
 
 
+def _born(face: PhaseModelEvaluator, model: str, t: float, p: float, w: Array, root: int) -> int:
+    """The root a witness's slot is born holding (W3 rulings §13.1): its root's declared density
+    branch at W, where the face declares branches (`PhaseModelValues.branch`), else the index."""
+    values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(w, dtype=float)[None])
+    if values.branch is None or int(values.branch[root, 0]) < 0:
+        return root
+    return int(values.branch[root, 0])
+
+
 @dataclass(frozen=True, slots=True)
 class _Staged:
-    """The stage-wise loop's last staged witness: its slot's label, model, root, x_W = W/ΣW, the
-    labels before staging, and where the attempt's records stood then."""
+    """The stage-wise loop's last staged witness: its slot's label, model, the root it was born
+    holding (`_born`, its declared branch at W), x_W = W/ΣW, the labels before staging, and where
+    the attempt's records stood then."""
 
     label: PhaseId
     model: str
@@ -1269,14 +1319,18 @@ def _dropped(label: PhaseId, records: Sequence[str]) -> str | None:
 
 
 def _within_tau_beta(
-    staged: _Staged | None, slots: Sequence[Slot], witness: Witness, records: Sequence[str]
+    staged: _Staged | None,
+    slots: Sequence[Slot],
+    witness: Witness,
+    born: int,
+    records: Sequence[str],
 ) -> str | None:
-    """D1 (LINE07-X08 round 3, ruling 2): the removal's value when the test returns the staged
-    witness again (same model and root, W within τ_comp) on the labels from which τ_β dropped
-    its slot; `None` otherwise."""
+    """D1 (LINE07-X08 round 3, ruling 2; W3 rulings §13.1): the removal's value when the test
+    returns the staged witness again (same model and declared branch, `born` the witness's, W
+    within τ_comp) on the labels from which τ_β dropped its slot; `None` otherwise."""
     if staged is None or {s.phase for s in slots} != staged.before:
         return None
-    if witness.model != staged.model or witness.root != staged.root:
+    if witness.model != staged.model or born != staged.root:
         return None
     w = np.asarray(witness.w, dtype=float)
     if float(np.max(np.abs(w / w.sum() - staged.x))) > TAU_COMP:
@@ -1294,14 +1348,17 @@ def _closure_within_tau_beta(
     point: str,
 ) -> tuple[TangentPlaneReport, str] | None:
     """A bracket closure's witness below τ_β (D1; LINE07-X08 round 3, ruling 2): its slot staged
-    once (n = W, its root) and solved at (T, P) is dropped by τ_β while `slots`' labels return.
+    once (n = W, holding its root's declared branch at W, W3 rulings §13.1) and solved at (T, P)
+    is dropped by τ_β while `slots`' labels return.
     The converted report and its record; `None` (today's path) otherwise, a failed solve
     included."""
     witness = report.witness
     if witness is None:
         return None
     label = _next(slots, witness.model)
-    staged = Slot(label, witness.model, witness.root, tuple(float(x) for x in witness.w))
+    w = np.asarray(witness.w, dtype=float)
+    born = _born(face, witness.model, t, p, w, witness.root)
+    staged = Slot(label, witness.model, born, tuple(float(x) for x in w))
     try:
         solved, *_, removed = solve_set(face, [*slots, staged], z, p, t, "TP", successive=SS_STEPS)
     except FlashError:
@@ -1360,8 +1417,8 @@ def _tp(
         slots = _merge(face, slots, t, p, records)
         switched = False
         for k, slot in enumerate(slots):
-            root, _ = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n))
-            if root != slot.root:
+            root, _, read = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n), slot.root)
+            if read is None or root != read:  # against the root the slot reads (rulings §12)
                 records.append(f"root_switch({point}, {slot.phase.render()})")
                 slots[k] = replace(slot, root=root)
                 switched = True
@@ -1371,7 +1428,9 @@ def _tp(
         witness = report.witness
         if witness is None:
             return slots, residual, iterations, report, records, added
-        value = _within_tau_beta(staged, slots, witness, records)
+        w = np.asarray(witness.w, dtype=float)
+        born = _born(face, witness.model, t, p, w, witness.root)
+        value = _within_tau_beta(staged, slots, witness, born, records)
         if value is not None:
             assert staged is not None
             records.append(
@@ -1381,12 +1440,10 @@ def _tp(
             return slots, residual, iterations, within_tau_beta(report), records, added
         label = _next(slots, witness.model)
         added.add(label)
-        w = np.asarray(witness.w, dtype=float)
         staged = _Staged(
-            label, witness.model, witness.root, w / w.sum(), frozenset(s.phase for s in slots),
-            len(records),
-        )  # fmt: skip
-        slots.append(Slot(label, witness.model, witness.root, tuple(float(x) for x in w)))
+            label, witness.model, born, w / w.sum(), frozenset(s.phase for s in slots), len(records)
+        )
+        slots.append(Slot(label, witness.model, born, tuple(float(x) for x in w)))
         records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
         if len(slots) > limit:
             # at the slot limit: substitutions (each lowers G) until one slot is removed
@@ -1508,7 +1565,9 @@ def flash_face(
     extensive V (m³) or β; β is the amount fraction of the slots of the phase model `phase`
     (DECISION F5-W2b-1). On a `single` face at C_active = 1, `phase` may also be `vapour_like`
     or `liquid_like`, and β is then the amount fraction on the roots of that character
-    (DECISION X09-WO2-1); anywhere else such a token is refused `construct_unavailable`.
+    (DECISION X09-WO2-1); on a `single` face at C_active > 1 such a token is built at β = 0 and
+    1, β counting the slots of that closure character (W3 rulings §17.2); anywhere else it is
+    refused `construct_unavailable`.
     `keys` are Q4.R3's composition keys (`order.key_components`), `warm` the previous
     closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's seam, `opening`
     a delegating method's given opening (module docstring)."""
@@ -1584,8 +1643,9 @@ def _spec_flash(
     if form == "TV":
         if not target > 0.0:
             raise FlashError(f"TV: the volume {target!r} m3 is not positive")
-    elif model in _CHARACTERS and _pure(face, z, None) is None:
-        # DECISION X09-WO2-1: a character's β is built at C_active = 1 only (§4)
+    elif model in _CHARACTERS and not _token_built(face, z, target):
+        # DECISION X09-WO2-1: a character's β is built at C_active = 1 (§4) and, on a `single`
+        # face, at β = 0 or 1 at C_active > 1 (W3 rulings §17.2 item 2)
         raise FlashRefusedError(
             Coded("construct_unavailable", {"construct": f"flash_face:{form}:{model}",
                                             "foundation": "design-lane"})
@@ -1619,11 +1679,31 @@ def _spec_flash(
     return replace(found, incipient=replace(incipient, phase=_next(found.slots, incipient.model)))
 
 
+def _token_built(face: PhaseModelEvaluator, z: Array, target: float) -> bool:
+    """Where a character token's β is built: at C_active = 1 (§4's route, DECISION X09-WO2-1),
+    and on a `single` face of the one model FLUID at β = 0 or 1 (W3 rulings §17.2 item 2)."""
+    if _pure(face, z, None) is not None:
+        return True
+    return target in (0.0, 1.0) and face.fluid_model == "single" and face.phase_models == ("FLUID",)
+
+
 def _volume(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float) -> float:
     total = 0.0
     for s in slots:
         total += sum(s.n) * _at(face, s.model, t, p, np.asarray(s.n), s.root).v
     return total
+
+
+def _counted(face: PhaseModelEvaluator, slot: Slot, t: float, p: float, phase: str | None) -> bool:
+    """Whether `slot` is one of β's phase at (T, P) (W3 rulings §17.2 item 1): of the model
+    `phase`, or under a character token a FLUID slot whose closure character (`_closure`'s
+    expression on its held root) is the token's."""
+    if phase not in _CHARACTERS:
+        return slot.model == phase
+    if slot.phase.family != "FLUID":
+        return False
+    pi = _at(face, slot.model, t, p, np.asarray(slot.n), slot.root).pi
+    return ("liquid_like" if pi > LIQUID_LIKE_ABOVE else "vapour_like") == phase
 
 
 def _spec_bracket(
@@ -1646,8 +1726,11 @@ def _spec_bracket(
     interval meets the spec (the phase absent, or alone), which counts as below or above; the
     bracket collapses onto the boundary and the incipient phase (the other side's extra slot) is
     solved in D1's ln W form with the bulk (the side where the phase is absent for β* = 0, alone
-    for β* = 1). A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA,
-    TBETA) is not built (design lane, F5-W2c2-3)."""
+    for β* = 1). β counts `_counted`'s slots: of the model `model`, or by closure character
+    under a token (W3 rulings §17.2), the extra slot's character read at its own side's (T, P).
+    A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is built
+    only as `_spec_union` (S1-b, C_active = 1); any other is refused (design lane,
+    F5-W2c2-3)."""
     free_p = form in _FREE_P
     n_total = float(z.sum())
 
@@ -1659,8 +1742,12 @@ def _spec_bracket(
         slots, *_ = _tp(face, z, t, p, None, point, reverse)
         if form == "TV":
             return slots, _volume(face, slots, t, p) - target
-        f = sum(sum(s.n) for s in slots if s.model == model) / n_total - target
-        if f == 0.0 and target in (0.0, 1.0):
+        counted = [s for s in slots if _counted(face, s, t, p, model)]
+        f = sum(sum(s.n) for s in counted) / n_total - target
+        # β* = 1 met with the phase alone, by the set: Σ n_p / n is 1 only to roundoff when the
+        # slots' sum and n are summed in different orders (DECISION W3-WO3a-R-4)
+        alone = target == 1.0 and len(counted) == len(slots)
+        if (f == 0.0 or alone) and target in (0.0, 1.0):
             f = -1.0 if target == 0.0 else 1.0
         return slots, f
 
@@ -1709,12 +1796,39 @@ def _spec_bracket(
         else:
             hi, s_hi, g_hi = mid, s_mid, sign * f_mid
     if not edge:
-        raise FlashRefusedError(
-            Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
-                                            "foundation": "design-lane"})
-        )  # fmt: skip
+        found = _spec_union(face, z, form, model, target, fixed, (lo, hi), s_lo, s_hi, point,
+                            reverse, records)  # fmt: skip
+        if found is None:
+            raise FlashRefusedError(
+                Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
+                                                "foundation": "design-lane"})
+            )  # fmt: skip
+        return found
+    ends = (lo, s_lo, hi, s_hi)
+    return _spec_edge(face, z, form, model, target, tp, ends, sign, reverse, records)
+
+
+def _spec_edge(
+    face: PhaseModelEvaluator,
+    z: Array,
+    form: Literal["TV", "PBETA", "TBETA"],
+    model: str | None,
+    target: float,
+    tp: Callable[[float], tuple[float, float]],
+    ends: tuple[float, list[Slot], float, list[Slot]],
+    sign: float,
+    reverse: bool,
+    records: list[str],
+) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot]:
+    """D1's edge (β* = 0 or 1) on `_spec_bracket`'s collapsed bracket `ends` (lo, its slots, hi,
+    its slots; `sign` orients β): the bulk is the side where the phase is absent (β* = 0) or
+    alone (β* = 1); the other side's one extra slot, counted at β* = 0 and not at β* = 1 at its
+    own side's (T, P), seeds the incipient phase, solved with the bulk in D1's ln W form from the
+    midpoint (`tp` maps the free variable to (T, P))."""
+    lo, s_lo, hi, s_hi = ends
     low, high = (s_lo, s_hi) if sign > 0.0 else (s_hi, s_lo)  # the low-β and high-β sides
     bulk, other = (low, high) if target == 0.0 else (high, low)
+    at_other = tp(hi if (other is s_hi) else lo)  # (T, P) of the side the extra slot is on
     extra = [
         s
         for s in other
@@ -1725,7 +1839,7 @@ def _spec_bracket(
             for u in bulk
         )
     ]
-    if len(extra) != 1 or (extra[0].model == model) != (target == 0.0):
+    if len(extra) != 1 or _counted(face, extra[0], *at_other, model) != (target == 0.0):
         raise FlashError(f"{form} at beta {target!r}: no single incipient phase at the boundary "
                          f"[{lo!r}, {hi!r}]: {[s.model for s in extra]}")  # fmt: skip
     new = extra[0]
@@ -1737,6 +1851,61 @@ def _spec_bracket(
     t, p = tp(x)
     report = _test(face, slots, t, p, reverse)
     return slots, t, p, residual, count, report, {s.phase for s in slots}, incipient
+
+
+def _spec_union(
+    face: PhaseModelEvaluator,
+    z: Array,
+    form: Literal["TV", "PBETA", "TBETA"],
+    model: str | None,
+    target: float,
+    fixed: float,
+    bracket: tuple[float, float],
+    s_lo: Sequence[Slot],
+    s_hi: Sequence[Slot],
+    point: str,
+    reverse: bool,
+    records: list[str],
+) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], None] | None:
+    """W3 rulings §17.3 (S1-b): an interior β whose bracket collapsed onto a set change at
+    C_active = 1 (π = 2 = C + 1: T independent of β at fixed P, or P at fixed T), the two sides
+    one slot each, exactly one of `model`: their union (`_bracketed`'s join rule), the counted
+    slot holding β z and the other (1 − β) z (exact at C_active = 1), one fixed-set solve from the
+    midpoint, the test and the τ_β closure as `_bracketed`'s union. `None` for any other collapse
+    (the caller's `set_change` refusal)."""
+    if form == "TV" or int(np.count_nonzero(z > 0.0)) != 1 or len(s_lo) != 1 or len(s_hi) != 1:
+        return None
+    if (s_lo[0].model == model) == (s_hi[0].model == model):
+        return None
+    union = list(s_lo)
+    for slot in s_hi:
+        if not any(
+            u.model == slot.model
+            and u.root == slot.root
+            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
+            for u in s_lo
+        ):
+            union.append(replace(slot, phase=_next(union, slot.model)))
+    if len(union) != 2:
+        return None
+    union = [
+        replace(s, n=tuple(float(v) for v in (target if s.model == model else 1.0 - target) * z))
+        for s in union
+    ]
+    lo, hi = bracket
+    free_p = form in _FREE_P
+    mid = 0.5 * (lo + hi)
+    t, p = (fixed, mid) if free_p else (mid, fixed)
+    records.append(f"set change at [{lo!r}, {hi!r}]: union of {len(union)} slots")
+    slots, x, residual, count, removed = solve_set(face, union, z, p, t, form, target, model=model)
+    records.extend(removed)
+    t, p = (fixed, x) if free_p else (x, fixed)
+    report = _test(face, slots, t, p, reverse)
+    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    if closed is not None:
+        report = closed[0]
+        records.append(closed[1])
+    return slots, t, p, residual, count, report, {s.phase for s in slots}, None
 
 
 def _bracketed(

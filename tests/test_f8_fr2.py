@@ -193,8 +193,10 @@ DIFFERING: Final[dict[str, Callable[[dict[str, Any]], None]]] = {
 #: `F6_COMPILED_V1`'s members the v1 kind registry refuses at registration (E-X06-11c, DECISION
 #: F8-SL18d-7), so a project policy that registers lacks them (as F8-1-2's test does).
 V2_KIND_MEMBERS: Final = (
+    ("residual_tolerances", "dimensionless"),  # W3-R5 (W3 rulings §18): a v2 kind too
     ("residual_tolerances", "entropy_flow"),
     ("residual_tolerances", "specific_enthalpy"),  # X08-R3: the row tolerance is a v2 kind too
+    ("scales", "dimensionless"),
     ("scales", "entropy_flow"),
     ("scales", "power"),
     ("scales", "specific_enthalpy"),

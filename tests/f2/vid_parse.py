@@ -9,8 +9,9 @@ from the field; the field runs to the first `[`, and each `[...]` is one index; 
 parser (`f2.phase_id_parse`). ADR 0065 D4's unit-owned and parameter fields (`Q[<port>]`, `x`,
 `xi`, `r`, `p`, `z`; `N`, `A`, `U`, `K` at a control volume) need no rule of their own: the same
 delimiters split them, and the constructor's field table decides, as for a specification's value
-`<S>~p` (`p` without an index, Amendment 6); `tests/f6/test_vid_unit_fields.py` extends E-F2-5's
-proof to them.
+`<S>~p` (`p` without an index, Amendment 6) and a carried-indexed unit parameter's entry
+`<U>~p[<name>][<c>]` (two indices, Amendment 9-3); `tests/f6/test_vid_unit_fields.py` extends
+E-F2-5's proof to them.
 """
 
 from __future__ import annotations

@@ -955,7 +955,8 @@ def run_v2_compiled_session(
     `resolve` and `factory` returned; a use outside `extensions_used` is a producer defect, an
     assertion (DECISION F8-SL18c-4). The evidence report (ADR 0067 D6,
     `run.evidence.run_evidence`) reads the run's material model and each state point's converged
-    {T, P} (F8 decision WO4-7). `on_run`, when given, receives the `V2CompiledRun` before the
+    {T, P} (F8 decision WO4-7) and takes the route's reaction notices (`V2CompiledRun.notices`,
+    ADR 0065 Amendment 9-6). `on_run`, when given, receives the `V2CompiledRun` before the
     bundle is written (a rerun reads its declared kinds); `on_usage`, when given, receives the
     usage (`Usage.sorted()`) once, before the bundle is written (a rerun's `RerunV2.usage`,
     SL-18-R §5.3 F-1).
@@ -1025,6 +1026,7 @@ def run_v2_compiled_session(
             model=run.problem.model,
             converged=converged_states(run),
             records=store.record,
+            notices=run.notices,
         )
     # D8's cross-check at write (DECISION F8-SL18c-4): every use is a descriptor the documents
     # declare, beside the `unregistered` assertion above.

@@ -79,10 +79,12 @@ values, then `utility`, `controller`, `shaft`, `relief_device`), read from
 `std.json` holds the `std.*` seed's `unit_model` descriptors (ADR 0065 D16; LINE07 slice SL-18a, F6
 decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
 `std.splitter` (F6-W5b1b), `std.mixer`, `std.heater` (F6-W5b2), `std.pump`, `std.compressor`
-(F6-W5b3), `std.flash` (F6-W5b4a), `std.decanter` (X08-WO2), each read from its module's own
-descriptor constant (`STD_UNITS`), which the unit's declaration hashes, so the registered entry and
-the declaration's `model` cannot differ. Status `implemented` until F6's close-out; stability
-`preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060 D1).
+(F6-W5b3), `std.flash` (F6-W5b4a), `std.decanter` (X08-WO2), `std.conversion_reactor` (W3-WO2b),
+`std.component_separator` (W3-WO3b),
+each read from its module's own descriptor constant (`STD_UNITS`), which the unit's declaration
+hashes, so the registered entry and the declaration's `model` cannot differ. Status `implemented`
+until F6's close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060
+D1).
 
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
@@ -846,6 +848,8 @@ STD_UNITS: Final = (
     ("openflowsheet.std.machines", "COMPRESSOR_DESCRIPTOR"),
     ("openflowsheet.std.flash", "DESCRIPTOR"),
     ("openflowsheet.std.decanter", "DESCRIPTOR"),
+    ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
+    ("openflowsheet.std.component_separator", "DESCRIPTOR"),
 )
 
 
@@ -962,14 +966,19 @@ def composed() -> list[dict[str, Any]]:
     return found
 
 
-#: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items).
-NATIVE: Final[tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...]], ...]] = (
+#: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items,
+#: flashes). `flashes` are the `flash:` specifications other than TP the material layer serves on
+#: the method's face (ADR 0062 D2; W3 rulings §21.3): `PBETA` on a `NativeProvider` (`single` face).
+NATIVE: Final[
+    tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]], ...]
+] = (
     (
         "cubic.pr-v1",
         "openflowsheet.methods.cubic_pr",
         "cubic",
         ("entries", "identity", "molar_mass"),
         ("h", "s", "v", "lnphi", "h_ig", "s_ig"),
+        ("PBETA",),
     ),
 )
 
@@ -982,14 +991,18 @@ def native() -> list[dict[str, Any]]:
     from openflowsheet.methods.vocabulary import VERSION as VOCABULARY
 
     found = []
-    for identifier, module, family, fields, items in NATIVE:
+    for identifier, module, family, fields, items, flashes in NATIVE:
         found.append(
             _descriptor(
                 "property_method",
                 identifier,
                 f"Property method {identifier} (re-implemented, single fluid model)",
                 requires=[],
-                provides=[f"conn:{COMPOSED_CONNECTION}", *(f"vocab:{item}:1" for item in items)],
+                provides=[
+                    f"conn:{COMPOSED_CONNECTION}",
+                    *(f"vocab:{item}:1" for item in items),
+                    *(f"flash:{spec}" for spec in flashes),
+                ],
                 modules=import_closure(module),
                 factory={"module": module, "attribute": "METHOD", "key": None},
                 payload={

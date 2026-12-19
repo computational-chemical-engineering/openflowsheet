@@ -16,8 +16,10 @@ only on D-S5's compiled branch (`application.validation.v2_admission`).
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
 today), `template:<instance>` (F6-WO8), `energy:<connection>` and `signal:<connection>`
-(F6-WO7), `phase_assertion:<connection>` (F5), `references:<instance>`, `section:<namespace>`
-and `reaction_set:<reaction set>` for a non-`expression` one (F6): the lowering's own codes,
+(F6-WO7), `phase_assertion:<connection>` (F5), `references:<instance>` on an instance whose
+manifest declares no `reactions`, `section:<namespace>` and `reaction_set:<reaction set>` for a
+non-`expression` one with kinetics or one no such instance references (F6; ADR 0065 Amendment
+9-1 admits the rest): the lowering's own codes,
 since nothing on the v2 route reads them (ADR 0064 D4's closure check of a v2 assertion is not
 built; review F6F8-slice F-2, DECISION F8-FR1-1), `legacy_unit:<model>` for an instance of
 a model that is not a v2 unit (F6-WO6), and `property_methods` when the revision's default
@@ -51,7 +53,13 @@ kind `temperature`; `vapor_fraction`, β, the molar vapour fraction, kind `dimen
 legacy heater's `outlet_vapor_fraction`; DECISION F6-W5b2b-1) and no `component` or `phase`
 becomes a `SpecificationRow` whose `derived` is (X, S) and whose target is the X input
 `<S>~x[X]` (`units_v2.compile` adds it with the X-form row); a `kind` other than X's is
-`quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so.
+`quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so. `admit` holds
+such a target to the compiler's rule wherever that rule reads the revision alone
+(`derived_targets`; DECISION W3-WO13-3): S not a material connection is
+`specification_target_unknown(<S>)`, X without an XP point `construct_unavailable(state_point_spec:
+<X>/P, F5-WO1)` (none of `DERIVED` since `vapor_fraction`'s βP point, W3 rulings §17.4, admitted
+through `units_v2.compile._XP_SPECS`), the codes `units_v2.compile` gives. What
+reads the compiled units (`derived_stream:<S>`, `derived_input:<S>~x[X]`) stays the compile's.
 """
 
 from __future__ import annotations
@@ -194,19 +202,50 @@ def _unavailable(construct: str, foundation: str) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
 
 
-def _unbuilt(document: Mapping[str, Any]) -> list[Coded]:
-    found = []
-    for reaction_set in document.get("reaction_sets", []):
-        kinetics = reaction_set.get("kinetics")
-        if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
-            found.append(_unavailable(f"expression:{reaction_set['id']}", "F6-WO3"))
-        else:
-            # No `std.*` unit reads a reaction set (DECISION F8-FR1-1): the lowering's code.
-            found.append(_unavailable(f"reaction_set:{reaction_set['id']}", "F6"))
+def _reacting(
+    document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
+) -> frozenset[str]:
+    """The instances of a v2 unit whose manifest declares `reactions` (Amendment 9-1)."""
+    found = set()
+    for instance in document["instances"]:
+        unit = units.get((instance["model"]["id"], instance["model"]["version"]))
+        if unit is not None and "reactions" in unit.document["payload"]:
+            found.add(instance["id"])
+    return frozenset(found)
+
+
+def _set_unbuilt(reaction_set: Mapping[str, Any], referenced: set[str]) -> Coded | None:
+    """A reaction set's refusal: `expression:<id>` for an `expression` kinetics body; a set
+    with kinetics, or one no reacting unit references, the lowering's code (DECISION F8-FR1-1);
+    a kinetics-free set a reacting unit references is admitted (Amendment 9-1)."""
+    kinetics = reaction_set.get("kinetics")
+    if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
+        return _unavailable(f"expression:{reaction_set['id']}", "F6-WO3")
+    if kinetics is not None or reaction_set["id"] not in referenced:
+        return _unavailable(f"reaction_set:{reaction_set['id']}", "F6")
+    return None
+
+
+def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()) -> list[Coded]:
+    """The constructs the route does not build (module docstring); `reacting` holds the ids of
+    the instances whose manifest declares `reactions` (ADR 0065 Amendment 9-1): their
+    `references`, and a reaction set without `kinetics` that one of them references, are
+    admitted."""
+    referenced = {
+        name
+        for instance in document["instances"]
+        if instance["id"] in reacting
+        for name in instance.get("references", ())
+    }
+    found = [
+        refused
+        for reaction_set in document.get("reaction_sets", [])
+        if (refused := _set_unbuilt(reaction_set, referenced)) is not None
+    ]
     for instance in document["instances"]:
         if "template" in instance:
             found.append(_unavailable(f"template:{instance['id']}", "F6-WO8"))
-        if "references" in instance:
+        if "references" in instance and instance["id"] not in reacting:
             found.append(_unavailable(f"references:{instance['id']}", "F6"))
     for namespace in document.get("sections", {}):
         found.append(_unavailable(f"section:{namespace}", "F6"))
@@ -278,6 +317,25 @@ def specification_rows(
     return tuple(rows), tuple(refusals)
 
 
+def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow]) -> list[Coded]:
+    """The compiler's refusals of `rows`' derived targets that read the revision alone (module
+    docstring; DECISION W3-WO13-3), in `units_v2.compile._derived`'s order: an unknown stream
+    first, then an X without an XP point."""
+    from openflowsheet.units_v2.compile import _XP_SPECS
+
+    material = {c["id"] for c in document["connections"] if c["kind"] == "material"}
+    found: list[Coded] = []
+    for row in rows:
+        if row.derived is None:
+            continue
+        quantity, stream = row.derived
+        if stream not in material:
+            found.append(Coded("specification_target_unknown", {"specification": row.id}))
+        elif quantity not in _XP_SPECS:
+            found.append(_unavailable(f"state_point_spec:{quantity}/P", "F5-WO1"))
+    return found
+
+
 def _owner(vid: str) -> str:
     """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
     or `~` (`material.vid`'s grammar; none of the three is in an id)."""
@@ -292,20 +350,30 @@ def _owned_variables(
 ) -> frozenset[str] | None:
     """The variable ids `instance` owns on the compiled route, or `None` when the run does not
     build its unit: `declare`'s `owned_variables` on the unit the run builds (its `_builder` from
-    the instance's parameters as `_parameter` gives them, after `_parameter_refusals`), bound on
-    its material ports as the run binds them. `compile_units` adds exactly these to its kinds
+    the instance's parameters as `_parameter` gives them, after `_parameter_refusals` and the
+    instance-level `references_refusals`), bound on its material ports as the run binds them,
+    with its reactions (Amendment 9-1; the stoichiometry in component-set order: the owned ids
+    `xi[<r>]` read the reaction ids only). `compile_units` adds exactly these to its kinds
     (`_checked` holds the contribution's owned variables to them). The binding carries no
     definition SHA and no method set: the owned ids (D4) read neither."""
     from openflowsheet.application.v2_compiled_run import (
         _builder,
         _parameter,
         _parameter_refusals,
+        bound_reactions,
+        referenced_reactions,
+        references_refusals,
     )
     from openflowsheet.units_v2.types import BoundConnection, UnitBinding
 
     model = instance["model"]
     builder = _builder(registry, model["id"], model["version"])
-    if isinstance(builder, Coded) or _parameter_refusals(manifest, instance):
+    reactions = referenced_reactions(document, instance)
+    if (
+        isinstance(builder, Coded)
+        or _parameter_refusals(manifest, instance, reactions)
+        or references_refusals(document, instance, manifest, ())
+    ):
         return None
     ports: dict[str, list[BoundConnection]] = {}
     for connection in document["connections"]:
@@ -317,8 +385,14 @@ def _owned_variables(
                 ports.setdefault(connection[end]["port"], []).append(found)
     try:
         unit = builder({n: _parameter(n, e) for n, e in instance["parameters"].items()})
+        components = [entry["id"] for entry in document["component_set"]["components"]]
         binding = UnitBinding(
-            instance["id"], {}, {p: tuple(found) for p, found in ports.items()}, {}, "steady"
+            instance["id"],
+            {},
+            {p: tuple(found) for p, found in ports.items()},
+            {},
+            "steady",
+            bound_reactions(reactions, components),
         )
         return frozenset(unit.declare(binding).owned_variables)
     except (KeyError, ValueError, UnitConversionError):
@@ -418,8 +492,10 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     found_registry = _registry(registry)
     document = revision.document
     units = v2_units(found_registry)
-    refusals = _unbuilt(document)
-    refusals.extend(specification_rows(revision)[1])
+    refusals = _unbuilt(document, _reacting(document, units))
+    rows, refused = specification_rows(revision)
+    refusals.extend(refused)
+    refusals.extend(derived_targets(document, rows))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)

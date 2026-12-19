@@ -183,6 +183,8 @@ NH3 0, so the bottom is pure NH3 at its bubble point, X09's saturation route at 
 `composed.wilson-ig-v2`, `cubic.pr-v1` and `not_meaningful` on the two single-component methods; separator `built` on
 all five v2 methods; both `built_as` / `internal` / `limitation` on the legacy methods as in section 3. Whether every
 projected `built` row reaches `VERIFIED` is Q1 (needs a fact).
+(Pointer, 2026-12-18: Q1 is settled by W3 rulings §21; the separator is `built` on `cubic.pr-v1` and `limitation` on
+the four delegating methods.)
 
 ## 6. "Complete" (brief item 3)
 
@@ -198,6 +200,8 @@ with a remedy and an owner; no stated limitation is stale; nothing built at the 
 | --- | --- | --- | --- | --- | --- | --- |
 | base 71cab3aa (measured against the committed table) | 50 | 3 | 13 | 44 | 22 | 132 |
 | 0.7.0 (projected) | 58 | 5 | 15 | 52 | 26 | 156 |
+
+*Erratum 2026-12-19 (Accepted, card `ofs-line07-w3-accept` A; W3 rulings §21.6):* "0.7.0 counts 54 / 5 / 19 / 52 / 26 of 156 after the move rule (W3 rulings §21: the separator's four delegating rows on `flash:PBETA`); the projection 58 / 5 / 15 / 52 / 26 stays X10G's."
 
 Closed forms (the reference asserts them; |U| units, 12 methods of which 7 legacy): `built_as` = 4|U|; `internal` =
 2|U|; `limitation` = |U| (syn001) + |{U requiring `vocab:s:1`}| (on pr-c1); `not_meaningful` = |{U with liquid feed}|
@@ -278,6 +282,9 @@ and nothing else, ADR 0060 D5); a token for "multicomponent" (would read as a bu
   points on the delegating methods and at C = 1? Settled by W3-WO2/WO3's matrix run. *Default:* a row that cannot is
   given a capability `requires` token in an existing space and a table entry (move rule); if no token names the
   missing capability, STOP to the design lane.
+  *Settled 2026-12-18 (W3 rulings §21, STOP W3-WO3b-S2):* the separator's four delegating rows refuse the βP
+  point and move `built` → `limitation` on `flash:PBETA` (ADR 0062 D2's name) by the move rule; 0.7.0 counts
+  54 / 5 / 19 / 52 / 26; the projection in section 6 stays as written.
 - **Q2** (*the user's preference*) Amendment 8 on its own card or folded into W3's next ADR card? *Default:* its own
   card, filed when X10G-WO3 is ready; X10G-WO1/WO2 do not depend on it.
 - **Q3** (*the user's preference*) Structural modes as a matrix axis (pump `work_model`, heater T mode)? *Default:* not

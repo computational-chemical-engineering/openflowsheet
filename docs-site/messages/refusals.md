@@ -1145,6 +1145,50 @@ The state the solver claims at a state point does not match the solved values (c
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claim_unbound
 ```
 
+<a id="claimed_incipient"></a>
+
+## `claimed_incipient`: The phase about to appear at a claimed phase boundary could not be completed
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: &lt;cause&gt;), so the point was not evaluated.
+- **Why:** At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified.
+- **Do:** Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `point` (text), `cause` (text)
+
+Example:
+
+```text
+At S_top#xp the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: unsolved), so the point was not evaluated.
+  Why:     At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified.
+  Do:      Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claimed_incipient (openflowsheet explain claimed_incipient)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claimed_incipient
+```
+
+<a id="claimed_rows"></a>
+
+## `claimed_rows`: The equations at a claimed state point are singular
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the equations of the claimed state are singular (cause: &lt;cause&gt;), so the point was not evaluated.
+- **Why:** To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified.
+- **Do:** Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `point` (text), `cause` (text)
+
+Example:
+
+```text
+At S_top#xp the equations of the claimed state are singular (cause: singular), so the point was not evaluated.
+  Why:     To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified.
+  Do:      Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claimed_rows (openflowsheet explain claimed_rows)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claimed_rows
+```
+
 <a id="closure_route"></a>
 
 ## `closure_route`: Closure route
@@ -2106,6 +2150,28 @@ Row U1.energy reads an output of phase LIQUID directly, and that phase is not pr
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: initialization failed.
+
+<a id="initialization_hint_invalid"></a>
+
+## `initialization_hint_invalid`: A stream's start guess cannot be read
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The initialization hint of &lt;connection&gt; cannot be read at key &lt;key&gt;.
+- **Why:** A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature &lt;connection&gt;~T and pressure &lt;connection&gt;~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules.
+- **Do:** Correct or remove the hint entry &lt;key&gt; on &lt;connection&gt;: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range.
+- **Parameters:** `connection` (text), `key` (text)
+
+Example:
+
+```text
+The initialization hint of S16 cannot be read at key S16~T.
+  Why:     A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature S16~T and pressure S16~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules.
+  Do:      Correct or remove the hint entry S16~T on S16: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initialization_hint_invalid (openflowsheet explain initialization_hint_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initialization_hint_invalid
+```
 
 <a id="initializer_failed"></a>
 
@@ -3543,6 +3609,28 @@ The property method composed.pr-c1-v1 cannot be composed on substream mixed: its
 
 - **Summary:** Refused: reference convention not reaction consistent.
 
+<a id="references_invalid"></a>
+
+## `references_invalid`: A unit's reaction references cannot be used
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The reactions referenced by unit &lt;instance&gt; cannot be used (&lt;reason&gt;).
+- **Why:** A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+- **Do:** Correct the references of &lt;instance&gt;, or the reaction sets they name, so that reason &lt;reason&gt; no longer holds.
+- **Parameters:** `instance` (text), `reason` (text)
+
+Example:
+
+```text
+The reactions referenced by unit R1 cannot be used (count).
+  Why:     A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+  Do:      Correct the references of R1, or the reaction sets they name, so that reason count no longer holds.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    references_invalid (openflowsheet explain references_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#references_invalid
+```
+
 <a id="registry_closed"></a>
 
 ## `registry_closed`: Something tried to register an extension after the registry was built
@@ -4804,6 +4892,16 @@ The value H_flow of S6 is not a finite number, so it is not given.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: value outside model domain.
+
+<a id="vanishing_slot"></a>
+
+## `vanishing_slot`: Vanishing slot
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: vanishing slot.
 
 <a id="vapour_only_form_disagrees"></a>
 

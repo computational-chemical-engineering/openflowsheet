@@ -306,14 +306,15 @@ def test_r4_the_compiler_checks_each_target() -> None:
 
 
 def test_c3_the_compiler_refuses_what_c3_does_not_build() -> None:
-    """A derived target on an unknown stream, `vapor_fraction` (no βP point, finding
-    F6-W5b2b-F1), an X input an instance owns (F6-W5b2b)."""
+    """A derived target on an unknown stream, `vapor_fraction` on a method without a βP point
+    (the probe material is `composed.iapws95-v1`, a `ComposedProvider`: refused at the XP point's
+    registration, W3 rulings §17.4 item 2), an X input an instance owns (F6-W5b2b)."""
     temperature = (0, 0, 0, 1, 0, 0, 0)
     t = SpecificationRow("t", "t~x[T]", "temperature", 350.0, temperature, ("T", "S9"))
     assert _compile_refusals(t) == ["specification_target_unknown(t)"]
     beta = SpecificationRow("b", "b~x[vapor_fraction]", "dimensionless", 0.25, (0,) * 7)
     assert _compile_refusals(replace(beta, derived=("vapor_fraction", "S2"))) == [
-        "construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)"
+        "construct_unavailable(state_point_spec:beta/P, design-lane)"
     ]
     owned = SpecificationRow("U1", "U1~x[q]", "pressure", 1.0, temperature, ("T", "S2"))
     assert _compile_refusals(owned) == ["construct_unavailable(derived_input:U1~x[q], F6-WO5)"]

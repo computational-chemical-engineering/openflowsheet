@@ -2108,6 +2108,114 @@
       "reference_convention": null
     },
     {
+      "file_sha256": "361dccee110c5ba37e2b5612727a670baa8112b58631a7f8fc43659fd3813637",
+      "path": "benchmarks/w3/components.yaml",
+      "profile": "w3",
+      "records": [
+        {
+          "findings": [
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/0"
+              }
+            },
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/3"
+              }
+            }
+          ],
+          "id": "C2H4",
+          "position": 0,
+          "record_type": "component",
+          "sha256": "e0deaeb69b2227639dd4718aaa46f6cd26246323d6310735680386df4c197353"
+        },
+        {
+          "findings": [
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/0"
+              }
+            },
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/3"
+              }
+            }
+          ],
+          "id": "Cl2",
+          "position": 1,
+          "record_type": "component",
+          "sha256": "a1cd2c3ec28e4880e7d056751a99e99f8979fe7bc6cf858b1d785588096e993e"
+        },
+        {
+          "findings": [
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/0"
+              }
+            },
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/3"
+              }
+            }
+          ],
+          "id": "EDC",
+          "position": 2,
+          "record_type": "component",
+          "sha256": "55dbd8e0343bbc76c255ec0181d3c59fc53e4790ce9055ae51438a0ce0464acc"
+        },
+        {
+          "findings": [
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/0"
+              }
+            },
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/3"
+              }
+            }
+          ],
+          "id": "VC",
+          "position": 3,
+          "record_type": "component",
+          "sha256": "609b5cfe65f773cb429ee6d81f0ac8df028e3127d1d30a6ec70e0f7b398116b0"
+        },
+        {
+          "findings": [
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/0"
+              }
+            },
+            {
+              "code": "fit_inputs_unhashed",
+              "params": {
+                "entry": "/entries/3"
+              }
+            }
+          ],
+          "id": "HCl",
+          "position": 4,
+          "record_type": "component",
+          "sha256": "fb2c3a0ef7910631371aa531a1ff864fef100ee1cdcb8a0dc38c68ceac97a12a"
+        }
+      ],
+      "reference_convention": null
+    },
+    {
       "file_sha256": "c7f25a0d03325d422d2e6651c06caaf2183903339457e02841bbbf5a748c3edf",
       "path": "benchmarks/x08/components.yaml",
       "profile": "x08",

@@ -14,6 +14,13 @@
    "internal": 22,
    "limitation": 13,
    "not_meaningful": 3
+  },
+  "committed": {
+   "built": 54,
+   "built_as": 52,
+   "internal": 26,
+   "limitation": 19,
+   "not_meaningful": 5
   }
  },
  "facts": {
@@ -130,6 +137,7 @@
     ],
     "provides": [
      "conn:mat-v1",
+     "flash:PBETA",
      "vocab:h:1",
      "vocab:h_ig:1",
      "vocab:lnphi:1",
@@ -371,6 +379,28 @@
   ]
  },
  "format": "openflowsheet-x10g-reference-v1",
+ "moved": [
+  {
+   "capability": "flash:PBETA",
+   "method": "composed.coolprop-heos-v1",
+   "unit": "std.component_separator"
+  },
+  {
+   "capability": "flash:PBETA",
+   "method": "composed.iapws95-v1",
+   "unit": "std.component_separator"
+  },
+  {
+   "capability": "flash:PBETA",
+   "method": "composed.pr-c1-v1",
+   "unit": "std.component_separator"
+  },
+  {
+   "capability": "flash:PBETA",
+   "method": "composed.wilson-ig-v2",
+   "unit": "std.component_separator"
+  }
+ ],
  "one_h_atom_relative": 0.005092695609046863,
  "reactions": {
   "composed.pr-c1-v1": {

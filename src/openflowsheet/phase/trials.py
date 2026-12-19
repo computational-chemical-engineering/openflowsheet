@@ -69,7 +69,7 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
-from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
+from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
 
 __all__ = [
     "DESCRIPTOR_PAYLOAD",
@@ -278,23 +278,29 @@ def evaluate_point(
         model, np.array([temperature]), np.array([pressure]), np.asarray(n, dtype=float)[None]
     )
     present = values.present[:, 0]
-    if answered and not bool(present.any() if root is None else present[root]):
+    # a given root is read on its density branch (rulings §12); `ModelPoint.root` stays the held one
+    read = None if root is None else held_root(values, root)
+    if answered and not bool(present.any() if root is None else read is not None):
         raise TrialUnansweredError(model, np.asarray(n, dtype=float), int(present.shape[0]))
     return _model_point(values, n, root)
 
 
 def _model_point(values: PhaseModelValues, n: Array, root: int | None) -> ModelPoint:
-    """`evaluate_point`'s answer from one face evaluation `values` at amounts `n`."""
+    """`evaluate_point`'s answer from one face evaluation `values` at amounts `n`; a given root
+    is read on its density branch (`held_root`, rulings §12), `ModelPoint.root` the held one."""
     ln_phi = values.ln_phi.value[:, 0, :]
     present = values.present[:, 0]
+    read = None if root is None else held_root(values, root)
     if root is None:
         weights = np.where(np.asarray(n) > 0.0, np.asarray(n), 0.0)
         gibbs = np.where(present, np.nansum(ln_phi * weights, axis=1), np.inf)
-        root = int(np.argmin(gibbs))
+        root = read = int(np.argmin(gibbs))
+    elif read is None:
+        read = root
     with np.errstate(divide="ignore", invalid="ignore"):
-        ln_v = float(np.log(values.v.value[root, 0]))
+        ln_v = float(np.log(values.v.value[read, 0]))
     return ModelPoint(
-        ln_phi[root].copy(), values.ln_phi.d_n[root, 0].copy(), root, ln_v, int(present.shape[0])
+        ln_phi[read].copy(), values.ln_phi.d_n[read, 0].copy(), root, ln_v, int(present.shape[0])
     )
 
 

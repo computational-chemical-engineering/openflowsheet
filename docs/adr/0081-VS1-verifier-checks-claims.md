@@ -73,6 +73,8 @@ its `phase_admissibility.<point>.*` rows are `unsupported(claim_unbound)`, and i
 parent rule. The spec row's target is always x's, never the claim's. On a real run the claim is the solver model's
 evaluation at x, so binding fails only when the capture is wrong or a seam overrides it: no corpus (id, result) moves.
 
+*Amended 2026-12-19 (Accepted, card `ofs-line07-w3-accept` A; W3 rulings §16.4, HR1-3).* "Under `single` a held root names a density branch (ADR 0064 Q4.R6, W3 rulings §12): test 6 holds iff the held root reads a present root at the slot's (T, P, x_j) (`held_root`), and D6's matching compares the branch each slot reads at its own state (W3 rulings §16)."
+
 ### D2. Opening at the claim: one state, no rediscovery in default mode (amended, codex VS1-CHK item 2)
 
 Every fresh model opens a bound point **at its claim**: the claim's signature, slots, roots and T, with no
@@ -86,6 +88,8 @@ residual or iteration count, nothing on that branch is served from the solver. A
 check is expected to evaluate there, VS1-Q12) ADR 0064 D1's fixed-set solve runs from the claim. A fresh evaluation
 that raises is a refusal, as today (`fresh evaluation refused`). (The draft "fixed-set solve from the seed at x" is
 withdrawn: it judged the claim in check (5) and a Newton-refined neighbour in checks (1) and (8).)
+
+*Amended 2026-12-19 (Accepted, card `ofs-line07-w3-accept` A; W3 rulings §20.6).* "At a βP point on a `single` face at β\* ∈ {0, 1} (W3 rulings §17), the opening completes the claim with the incipient slot, which the claim does not carry and which adds nothing to any value: at one component the feed's composition on root 2 (β\* = 0) or 0 (β\* = 1); at more, the tangent-plane stationary point at the claim's (T, P) against the claimed slot, from the Wilson start of the incipient's side and held on that root. No claimed float moves and nothing else is solved; the incipient enters only the implicit-function rows. A completion that finds no stationary point or lands on the claimed slot, and any claimed opening whose rows are singular, refuses the fresh evaluation (`state_point.<point>`: `claimed_incipient(<point>: unsolved | trivial)`, `claimed_rows(<point>: singular)`) (W3 rulings §20)."
 
 ### D3. Check (2) `state_point.<point>`: recomposition at the phase models
 

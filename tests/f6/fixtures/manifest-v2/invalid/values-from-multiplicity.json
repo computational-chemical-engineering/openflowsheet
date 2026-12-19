@@ -1,0 +1,19 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/reactions": {"multiplicity": "many"},
+    "/internal_variables": [{"name": "extent", "field": "xi", "quantity_kind": "molar_flow", "index": "reaction"}],
+    "/parameters/0": {
+      "name": "key",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {"integer": false, "values_from": "reactants"},
+      "manipulable": false
+    }
+  },
+  "rule": "a values_from parameter needs reactions of multiplicity 1",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/parameters/0/domain/values_from"
+  }
+}

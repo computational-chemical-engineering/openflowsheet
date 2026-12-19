@@ -11,8 +11,10 @@ through `run_v2_compiled` (finding F6-W5b2b-F2).
   vapour amounts, ĥ_O and Q of sheet §4.5 (S, P);
 - pure B (0, 1, 0) at 300 K, T_spec = 360 K = T_sat(P_r): `specification_degenerate(htr_out)` at
   the XP point's opening;
-- quality β = 0.25: refused typed at compile, no βP point (finding F6-W5b2b-F1; the registered
-  ĥ_O is a strict xfail);
+- quality β = 0.25: the XP point is a βP point (W3 rulings §17, finding F6-W5b2b-F1 closed): ĥ_O
+  the registered FLS-B25's; certified `VERIFIED`, its spec row β* n − n_V (W3S1.V1, §17.7);
+  quality 0 (a split face's edge) refused typed at the XP point's opening,
+  `state_point:PBETA:split_edge` (W3S1.A12);
 - C5, the dormant inlet in T mode: the X-form row leaves for ĥ_O's label (`not_applicable`,
   `zero_flow`), `htr_energy` stays: ĥ_O bitwise ĥ_I, Q = +0.0 (B); `VERIFIED` on the opened
   system (ruling LINE07-F6-cert, CF-6).
@@ -22,17 +24,21 @@ Run with `-s` for the measured numbers.
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, Final
 
 import numpy as np
 import pytest
+import sheet_method
 from sheet_method import (
     STARTS,
     M,
     Sheet,
     certified,
     closed_state,
+    evidence,
     ids,
     pin,
     pins,
@@ -44,14 +50,17 @@ from sheet_method import (
 from test_std_heater import BETA_HTR, DUTY, H_HTR, N1, P_R, Q_HTR, T_I, ZERO, SheetHeater, _bits
 
 from openflowsheet.material.model import ClaimedSlot, ClaimedState, StatePointRefusedError
+from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.sink import Sink
 from openflowsheet.units import KINDS
 from openflowsheet.units_v2.binding import DERIVED
-from openflowsheet.units_v2.compile import CompileRefusedError
 from openflowsheet.units_v2.types import SpecificationRow
+from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
+from openflowsheet.verify.v2_certificate import certify
 
 SPEC: Final = "htr_out"
+XP: Final = f"{SPEC}#xp"
 PURE_B: Final = (0.0, 1.0, 0.0)
 #: Sheet §4.6 FLS-B25's ĥ (pure B, 360 K, β = 0.25), the quality case's registration.
 H_B25: Final = Decimal("-163149.99999999997")
@@ -223,25 +232,105 @@ def test_f6s_a4_pure_b_off_saturation_is_not_degenerate() -> None:
     assert certificate.verification_status == "VERIFIED"
 
 
-def test_f6s_a4_quality_mode_is_refused_typed() -> None:
-    """Quality β = 0.25 on pure B: no βP point exists (finding F6-W5b2b-F1)."""
-    with pytest.raises(CompileRefusedError) as refused:
-        mode_sheet(PURE_B, "vapor_fraction", 0.25).problem()
-    assert [str(c.code) for c in refused.value.refusals] == ["construct_unavailable"]
-    assert dict(refused.value.refusals[0].params) == {
-        "construct": "state_point_spec:vapor_fraction/P",
-        "foundation": "F5-WO1",
-    }
+def test_f6s_a4_quality_edge_is_refused_typed() -> None:
+    """Quality 0 on pure B: the split face's edge is refused typed at the XP point's opening
+    (W3 rulings §17.4 item 2: the incipient's family is inactive, Q5.R7)."""
+    problem = mode_sheet(PURE_B, "vapor_fraction", 0.0).problem()
+    values = _start_values(problem, PURE_B, 360.0, 0.0)
+    x = np.array([values.get(v, 0.0) for v in problem.variable_ids])
+    point = f"{SPEC}#xp"
+    with pytest.raises(StatePointRefusedError) as refused:
+        problem.model.open(point, problem.point_inputs(point, x))
+    assert refused.value.coded == Coded(
+        "construct_unavailable",
+        {"construct": "state_point:PBETA:split_edge", "foundation": "design-lane"},
+    )
 
 
-@pytest.mark.xfail(strict=True, reason="finding F6-W5b2b-F1: no βP state point (flash spec)")
-def test_f6s_a4_quality_b25() -> None:
-    """Pure B, β = 0.25: ĥ_O = FLS-B25's ĥ (R)."""
+def run_quality_b25(beta0: float = 0.25) -> tuple[Sheet, Any, Any]:
+    """Pure B at quality 0.25, the X input started at `beta0` (its pinned value by default)."""
     sheet = mode_sheet(PURE_B, "vapor_fraction", 0.25)
     problem = sheet.problem()
-    result = solve_from(problem, start(problem, _start_values(problem, PURE_B, 360.0, 0.0)))
+    values = {**_start_values(problem, PURE_B, 360.0, 0.0), f"{SPEC}~x[vapor_fraction]": beta0}
+    result = solve_from(problem, start(problem, values))
+    assert result.outcome == "CONVERGED", result.message
+    return sheet, problem, result
+
+
+def test_f6s_a4_quality_b25() -> None:
+    """Pure B, β = 0.25: ĥ_O = FLS-B25's ĥ (R). The X input starts at its pinned value."""
+    _, problem, result = run_quality_b25()
     h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
+    print(f"\nquality 0.25: h_O {h!r} rel {abs(Decimal(h) - H_B25) / abs(H_B25):.2e}")
     assert abs(Decimal(h) - H_B25) <= Decimal("1e-12") * abs(H_B25)
+
+
+def test_w3r5_a4_policy_without_dimensionless_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """W3R5.A4 (W3 rulings §18.3): a policy without the two `dimensionless` entries is still
+    refused before the solve, `PolicyScalesError` naming the kind."""
+    policy = sheet_method.RUN_POLICY
+    monkeypatch.setattr(
+        sheet_method,
+        "RUN_POLICY",
+        dataclasses.replace(
+            policy,
+            scales={k: v for k, v in policy.scales.items() if k != "dimensionless"},
+            residual_tolerances={
+                k: v for k, v in policy.residual_tolerances.items() if k != "dimensionless"
+            },
+        ),
+    )
+    with pytest.raises(PolicyScalesError, match="'dimensionless'"):
+        mode_sheet(PURE_B, "vapor_fraction", 0.25).problem()
+
+
+@pytest.mark.parametrize("beta0", [0.20, 0.30])
+def test_w3r5_a5_pin_row_floor(beta0: float) -> None:
+    """W3R5.A5 (W3 rulings §18.2): off-pin starts converge onto the pin, x[β] within one ulp of
+    1.0 of β* = 0.25 (measured 0.0)."""
+    _, problem, result = run_quality_b25(beta0)
+    beta = problem.at(f"{SPEC}~x[vapor_fraction]", result.x)
+    print(f"\nstart {beta0}: x[beta] {beta!r}, |x - 0.25| {abs(beta - 0.25)!r}")
+    assert abs(beta - 0.25) <= 2.2e-16
+
+
+def _vapour_moved(by: float) -> Any:
+    """The claim seam: the XP point's VAPOR slot's amount of B moved by `by` (mol/s)."""
+
+    def seam(claims: Mapping[str, ClaimedState | str]) -> dict[str, ClaimedState | str]:
+        claim = claims[XP]
+        assert isinstance(claim, ClaimedState)
+        slots = tuple(
+            ClaimedSlot(s.model, s.root, (s.n[0], s.n[1] + by, s.n[2])) if label == "VAPOR" else s
+            for label, s in zip(claim.signature, claim.slots, strict=True)
+        )
+        return {**claims, XP: dataclasses.replace(claim, slots=slots)}
+
+    return seam
+
+
+def test_f6s_a4_quality_b25_certified() -> None:
+    """W3S1.V1 (W3 rulings §17.7): the quality case VERIFIED, its βP spec row β* n − n_V within
+    `KIND_TOLERANCE["molar_flow"]`; the claim's VAPOR amount moved by 10 × that tolerance fails
+    the row."""
+    sheet, problem, result = run_quality_b25()
+    tolerance = KIND_TOLERANCE["molar_flow"]
+    row = f"phase_admissibility.{XP}.spec"
+    certified_run = certified(sheet, problem, result).certificate
+    checks = {c.id: c for c in certified_run.checks}
+    moved = certify(evidence(sheet, problem, result), claim_override=_vapour_moved(10 * tolerance))
+    mutant = {c.id: c for c in moved.certificate.checks}
+    print(
+        f"\nV1: {certified_run.verification_status}; spec {checks[row].value!r} (tolerance "
+        f"{tolerance!r}); VAPOR + 10 tol: spec {mutant[row].result} {mutant[row].value!r}, "
+        f"{moved.certificate.verification_status}"
+    )
+    assert certified_run.verification_status == "VERIFIED"
+    assert checks[row].result == "pass" and checks[row].tolerance == tolerance
+    assert checks[row].value is not None and abs(checks[row].value) <= tolerance
+    assert f"phase_admissibility.{XP}.saturation" not in checks  # β* = 0.25 is not an edge
+    assert mutant[row].result == "fail"
+    assert moved.certificate.verification_status != "VERIFIED"
 
 
 def _dormant(h0: float | None = None) -> tuple[Sheet, Any, Any]:

@@ -279,6 +279,27 @@ with a label input; it must stay 0 (Q1.A9). An owned variable that is a state po
 at a reactivation from the value its tie row gives at the opening, before the point that reads it (sheet C6;
 Amendment 6).
 
+**Amendment (Accepted 2026-12-19, card `ofs-line07-w3-accept` A, W3-WO4).** *Declared tear seeds on the v2-compiled route.* A material
+connection of a v2 revision whose `initialization_hint` is a non-empty object is a declared tear: the start sets its
+state from the hint before upstream propagation and never overwrites it with its source unit's propagated outlet; a
+revision without one starts byte-identically. The hint's keys are the connection's own rendered variable ids (ADR
+0062 D7): each carried amount's id (omitted: `+0.0`), `<connection>~T` and `<connection>~P` (both required), read in
+SI as instance parameters are. The seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ from a TP point under the connection's method
+with the method's equilibrium candidates on the problem model's `detached()` sibling (D8's Q1.R6 (2) mechanism:
+never compiled, never touching the problem's openings); every amount zero: dormant, ĥ the label `+0.0`, no point.
+The tear is a start only: the solve stays one EO block (LINE07 slice D-S2). A hint the seed cannot represent (not a
+one-substream `h_mass` material connection without attributes) is `construct_unavailable(initialization_hint:
+<connection>, unassigned)`; a key or value it cannot read is `initialization_hint_invalid(<connection>, <key>)`. A
+cycle with no declared tear stays `construct_unavailable(initializer:cycle, F6-WO5)`. The hint is part of the
+revision's `content_hash` and of the v2 configuration source (D3), so replay reproduces the start. ADR 0070 D1
+("a start is method, not problem") governs starts declared in a solve request; the connection hint is the
+revision's own labelled guess (ADR 0001 D3.1), read as a start and never as a constraint. A routed drum whose ĥ is
+pinned by a derived specification starts at that specification's state: ĥ_D from the XP point at (n_D, X*, P_D) on the
+detached sibling, Q from the drum's energy balance. On the lifted path, a terminal `BOUND_BLOCKED` whose blockers are
+one slot's amounts at a point the kernel still holds is read as that slot's disappearance when the kernel at the
+blocked direction's full step, with that slot's outlet set to zero, drops exactly that slot.
+**New catalogue codes** (added): `initialization_hint_invalid`.
+
 ### D9. Port routing of phases (A2-b; decided here)
 
 A unit whose outlets take phases of a state point declares `phase_routing`: a `vapor` port or `null`, the liquid
@@ -563,7 +584,8 @@ structure v2 applies only to problems no released artifact contains.
 `routing_order_changed` (notice), `semantic_role_mismatch`, `legacy_family_closed`, `legacy_unit_not_adaptable`,
 `template_unavailable`, `template_cycle`, `template_port_unknown`, `expression_invalid`,
 `expression_dimension_mismatch`, `controller_saturated` (notice), `equivalence_pending` (notice),
-`stream_point_refused`, `dynamic_variant_ambiguous` (reserved for TX); check ids `heat_direction`, `stream_point`.
+`stream_point_refused`, `dynamic_variant_ambiguous` (reserved for TX); check ids `heat_direction`, `stream_point`;
+`initialization_hint_invalid` (added 2026-12-19, card `ofs-line07-w3-accept` A, W3-WO4).
 
 ## Work orders (`wp/F6`, 0.6; WO1–WO3 may start once F1-WO2 and F2-WO3 are on `main`; WO4 on needs F4-WO4 and F5's contract)
 
@@ -813,3 +835,247 @@ and catalogue digests move by (1) and are re-pinned in the same commit (pre-1.0 
 
 Alternatives rejected: deriving `max_components` inside `admit` from the factory (admission reads three descriptors
 and nothing else, ADR 0060 D5); a token for "multicomponent" (would read as a buildable limitation).
+
+## Amendment 9 (Accepted, 2026-12-17, LINE07-W3-S1): reactions by reference, component and carried-indexed parameters, reacting units in the certificate and the evidence
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-w3-s1`, choice A, signed
+2026-12-17T07:33:23Z; proposed 2026-12-17; design lane, `specifier`; brief `docs/briefs/LINE07-W3-S1.md`; DECISIONs W3-S1-1 to
+W3-S1-7 in `docs/W3_DECISIONS.md`; the STOP W3-WO2-S1, -S3, -S4 at 10fc6c3b, `docs/W3_DECISIONS.md` "W3-WO2"). Takes
+effect on a signed Decision Desk card (text `docs/derivations/W3-S1-card-text.md`); wp/W3 does not merge before it.
+Until then D1, D2, D3, D4, D16 and ADR 0062 D11 stand as Amendments 6 and 7 left them. Amendment 8 (X10G, proposed on
+wp/X10G) is independent of this one; 9-8 states the one place they meet.
+
+Amends, once accepted: D1 (`UnitBinding`), D2 (a `reactions` member; parameter `index` and `domain.values_from`), D3
+(one configuration-source rule), D4 (parameter ids with an index), D16 (the seed), ADR 0062 D11 (instance parameter
+values; what `references` names), the v2-compiled route's refusals of ADR 0062 D12's constructs
+(`units_v2.binding._unbuilt`), the v2 certificate's checks (3) and (7) (LINE07-slice D-S6, `verify/v2_certificate.py`),
+and ADR 0067 D6's notice list. Equations: W3 registration §2.1 and §2.2 as amended by W3-S1 (DECISION W3-S1-2).
+
+### Decisions
+
+**9-1 Reactions reach a unit by reference** (ADR 0062 D11; D1, D2, D4).
+- *Manifest* (D2): a new optional member `reactions: {multiplicity: int ≥ 1 | "many"}`, declared iff an internal
+  variable or a row of the unit has `index: "reaction"` (a validation rule).
+- *Revision* (ADR 0062 D11): an instance's `references` lists reaction set ids. For an instance whose manifest declares
+  `reactions`, its **reactions** are the reactions of the referenced sets, in `references` order and then each set's
+  `reactions` order. D2's `reaction` index resolves over them and renders the reaction id (D4: `<U>~xi[<reaction id>]`).
+- *Binding* (D1): `UnitBinding` gains `reactions: tuple[BoundReaction, ...]`, `BoundReaction(id: str, stoichiometry:
+  tuple[tuple[str, int, int], ...])`: (component, p, q) for each non-zero coefficient, in the binding's carried order;
+  `()` for a unit without `reactions`, and for owned-id discovery the same tuple (the ids `xi[<r>]` read it). A
+  stoichiometric coefficient used in a row or a check is the double nearest p/q (`p / q` on Python ints).
+- *Admitted on the v2-compiled route* (narrows `_unbuilt`): a reaction set without `kinetics` that at least one instance
+  with `reactions` references, and `references` on such an instance. *Unchanged:* a set with `kinetics` (kind
+  `expression`: `construct_unavailable(expression:<id>, F6-WO3)`; any other: `construct_unavailable(reaction_set:<id>,
+  F6)`), a set no reacting instance references (`reaction_set:<id>`, F6), `references` on an instance whose manifest has
+  no `reactions` (`references:<instance>`, F6; a template reference is F6-WO8's).
+- *New refusal* `references_invalid(<instance>, <reason>)` (catalogued, ADR 0058 C3), at most one per (instance,
+  reason), reasons in this order: `unknown` (a reference names no reaction set of the revision), `count` (the number of
+  reactions breaks the manifest's multiplicity; none at all included), `duplicate` (two of its reactions share an id),
+  `not_carried` (a component with a non-zero coefficient is not carried by every material connection of the unit),
+  `one_sided` (a reaction without both a negative and a positive coefficient).
+
+**9-2 Component parameters** (D2). A parameter whose `domain` has `values_from: "reactants"`: `structural: true`,
+`manipulable: false`, `quantity_kind: dimensionless`, no `values`, `min` or `max`; allowed only with `reactions:
+{multiplicity: 1}` (validation rules). Its instance value is a string naming a component whose coefficient in the
+instance's one reaction is negative; a quantity, any other string, or an instance without its reaction is
+`parameter_quantity_invalid(<instance>, <parameter>)`. The configuration source keeps strings whole (as choice values),
+so the key enters `model_version`; it selects which inlet amount the extent row reads.
+
+**9-3 Carried-indexed parameters** (D2, D4, ADR 0062 D11). A parameter with `index: "carried"`: one quantity per
+carried amount of the unit's material connections (D1's carried index), `structural: false`, `manipulable: false`, on a
+unit with a material port (validation rules). Its instance value is a map `{<component id>: Quantity}` with at least one
+member: ADR 0062 D11's `parameters` values gain this third `oneOf` arm, disjoint from a Quantity (whose members are not
+all Quantities) and from a string. Exactly one member per carried amount: one absent is `parameter_missing(<instance>,
+<name>[<c>])`, one naming no carried amount `parameter_quantity_invalid(<instance>, <name>[<c>])`; each value is checked
+against `domain` as a scalar would be. A connection whose carried index is not one component per amount (more than one
+substream, or classes) is refused `construct_unavailable(parameter_index:<instance>.<name>, F6)`. Parameter ids (D4):
+`<U>~p[<name>][<c>]`, one per carried amount in the binding's carried order (D4's "with one index `p` is a unit
+parameter" gains "with two, one entry of a carried-indexed unit parameter"). The builder receives the values as a
+`Mapping[str, float]` in carried order; D1's `UnitBinding.parameters` and the BUILDERS signature widen to `float | str |
+Mapping[str, float]`. With it, a manifest parameter the instance omits is refused `parameter_missing(<instance>,
+<name>)` on the v2-compiled route (D2's "every parameter is required", now typed).
+
+**9-4 Configuration source** (D3). One addition: a carried-indexed parameter is reduced to its keys, each value to its
+`kind` (which amounts are split is structural; the fractions are pinned values in `constants_sha256`). Reaction sets and
+`references` already stay whole in `configuration_document`, so a stoichiometric coefficient moves `model_version`
+(E-F6-17's clause, testable once reaction sets are admitted). No revision in the repository has an indexed value: no
+`configuration_sha256` moves.
+
+**9-5 Reacting units in the certificate** (LINE07-slice D-S6; `verify/v2_certificate.py`). For a unit with reactions:
+- check (3): `material_balance.<unit>.<c>` = `math.fsum` of Σ_out n_c, −Σ_in n_c and −ν_c,r·ξ_r for each reaction r, with
+  ν read by the verifier from the revision's referenced reaction sets (never from the unit's declaration) and ξ_r =
+  x[`<U>~xi[<r>]`]; tolerance unchanged (`KIND_TOLERANCE["molar_flow"]`). For every unit without reactions the terms,
+  their order and the value are unchanged, bitwise;
+- check (7): `bounds_and_domain.<unit>.outlet_amounts`, value max(0, −min over the unit's outlet carried amounts) (0.0
+  when every amount is ≥ 0), tolerance `KIND_TOLERANCE["molar_flow"]`. A miss grades the run UNVERIFIED; it is not a
+  refusal.
+Unchanged: check (4), the energy balance, holds for a reacting unit as written (Ḣ = ṁ ĥ on the run's convention carries
+the formation shifts where the records have them); no notice enters the certificate (ADR 0067 D6).
+
+**9-6 The reaction-heat notice** (ADR 0067 D6). For each instance with reactions and each component c with a non-zero
+coefficient in one of them (once per pair), the evidence notice `reaction_heat_datum(<instance>, <c>)` (catalogued),
+unless c's enthalpy carries a formation datum on the run's convention: on `ELEMENTAL-ref-v1`, the component's record has
+a `formation` entry in its anchor phase (ADR 0063 D4 step 4's Δf h°, not Q2.R4's datum 0); on a native convention, the
+convention is in ADR 0011 D2's reaction-consistent set (`thermo/conventions.is_reaction_consistent`). The v2-compiled
+route computes the notices from the revision and the locked records and passes them to `run_evidence`, which writes
+them in `run-evidence.json` `notices` with D6's order ((code, params), each once). They are evidence, not verification:
+the certificate, the outcome, `structural_sha256` and `r0_sha256` do not see them (D6; Q9.A4: no data origin changes a
+verification verdict). W3 registration VCM.A14's "absent from the verified set" reads "compared by no assertion"
+(DECISION W3-S1-3).
+
+**9-7 The seed** (D16). `std.conversion_reactor` and `std.component_separator` join the seed; their equations are W3
+registration §2.1 and §2.2 as amended by W3-S1. Neither has a state point or an owned temperature: an outlet's thermal
+state is a specification (sheet C3: `{derived: T}` or `{derived: vapor_fraction}` on the outlet connection), and at a
+dormant outlet C5 swaps that specification's X-form row, else the unit's declared swap row (`rx_energy`,
+`sep_energy`), as for `std.heater`'s T and quality modes. `{derived: vapor_fraction}` compiles through a βP point
+(sheet C3 already lists β; finding F6-W5b2b-F1's gap, built by W3-WO3a). Both modules import only what D16 allows.
+
+**9-8 Coverage** (D16; meets Amendment 8). A reacting unit's generated case takes its reaction from the bases: the
+`units.<unit id>` sub-entry of Amendment 8 gains `reaction: {<component>: [p, q]}` (ADR 0062 D11's form), which the
+generator writes as the generated revision's one reaction set (id `coverage`, one reaction `r`, scope the generated
+definition's substream) and the instance's `references: ["coverage"]`. X10G registration §5.3's `stoich` reads as that
+member; `key` and `split_top` stay `{from: bases}` parameters (a string; a map). If Amendment 8 is not accepted, the
+reactor's coverage needs the design lane before W3-WO2b.
+
+### Why
+
+**9-1 over option (b)** (a general component-indexed parameter grammar carrying ν as `stoich`):
+1. The revision already holds stoichiometry, as exact rationals with a validator (ADR 0062 D11; target architecture
+   §2.1: "`references` binds an instance to a reaction set"; Q7.A3). A unit parameter would be a second copy that nothing
+   ties to the first.
+2. D3 requires the configuration source to see a stoichiometric coefficient, and E-F6-17 tests that `model_version`
+   moves on one. Reaction sets are kept whole by `configuration_document` today; a quantity parameter is reduced to its
+   kind. Under (b) the support of ν (which mole rows carry ξ, a sparsity choice) would change without moving
+   `model_version`, unless a special rule were added.
+3. Check (3) must subtract ν ξ, or no reactor run is ever VERIFIED (today's check is Σ_out − Σ_in; at R-100 it would
+   miss by 201.6 mol/s). Under (a) the verifier reads ν from the revision, a source independent of the unit's code;
+   under (b) it reads the unit's own parameter.
+4. The fields exist and are core: `xi[<reaction id>]` (D4), `index: "reaction"` (D2), `references` (ADR 0062 D11). (a)
+   gives them their meaning; (b) adds a grammar and leaves them unused.
+5. Part of (b) is needed anyway, for `split_top` (a split is not a reaction): 9-3 adds exactly one index kind,
+   `carried`, for quantities that are never structural or manipulable. `key` needs a value set, not an index (9-2).
+
+**9-7** (S3). The singular zero-flow form the engineer found comes from §2.1 making the outlet T a unit row (`rx_t`)
+while saying "swaps `rx_energy` as `std.heater` does": the heater's T mode is a specification, so C5 swaps the
+specification's row and `rx_energy` keeps Q. With the T (or β) state as a specification the unit has no owned T, no
+point and no link row, uses the derived-target path W3-WO13 built, gets an adiabatic mode by a duty specification, and
+all eight specified temperatures of the case go through one mechanism. The generator
+`docs/derivations/scripts/w3_s1_zero_flow.py` (9 claims, `benchmarks/w3/zero_flow_forms.json`) shows each block square
+and regular at every outlet pattern, §2.1's literal form non-square, the engineer's reading singular, and the engineer's default
+regular.
+
+**9-5, 9-6** (S4). ADR 0067 D6 keeps notices out of the certificate and forbids a data origin to change a verification
+verdict. A duty computed on datum 0 satisfies its energy row; what is unsupported is reading it as a reaction heat, a
+validation statement, so it belongs with the evidence. The notice channel exists (`run-evidence.json` `notices`, every v2
+run); only the code and its emitter are new.
+
+### Alternatives rejected
+
+- **(b)** `stoich` as a carried-indexed integer parameter: reasons 1 to 4 above.
+- Undeclared per-component instance parameters read by the builder (the engineer's rejection): an interface no manifest
+  declares, ν hidden from the configuration source.
+- Flat names `split_top:<c>`: outside D2's name alphabet; a manifest cannot declare per-component names.
+- A list-valued `top_components` (perfect splits only): forecloses fractional splits (W3.1b and later) for no saving.
+- The engineer's S3 default (owned `t_out`, tie row, link row, swap the link row): regular (claim R5), but one owned
+  variable, one point and two rows more than the specification, a second T-mode mechanism beside the heater's, and no
+  adiabatic mode.
+- Taking a noticed duty out of the certificate: contradicts ADR 0067 D6 and Q9.A4.
+- Refusing reaction uses of h without formation data, as v1 refuses a reacting unit off ADR 0011 D2's set
+  (`reference_convention_not_reaction_consistent`): it would refuse W3.1a, whose flows and temperatures do not depend on
+  the reactor duties; the registration's F2 chose the notice. Offered to the user as card option D.
+
+### Affected requirements and exit tests
+
+- **E-F6-2**: one invalid manifest fixture per new D2 rule, four: `reactions` declared iff a `reaction` index exists;
+  the `values_from` form (structural, not manipulable, dimensionless, no `values`/`min`/`max`); `values_from` needs
+  multiplicity 1; the `index: "carried"` form (not structural, not manipulable, a material port).
+- **E-F6-17**: its stoichiometric clause becomes testable (reaction sets were refused on the route); one test is added.
+- **E-F2-5** (vid injectivity): the ids `p[<name>][<c>]` and `xi[<r>]` join the generator.
+- **E-F6-4, E-F6-9**: the two units enter through W3-WO2b and WO3b; E-F6-9 reproduces their forms, reactivation kinds
+  and `t_seed` from W3 registration §2.1 and §2.2, and their block sizes and regularity from
+  `benchmarks/w3/zero_flow_forms.json`.
+- The v2 certificate checks (3) and (7) (9-5); ADR 0067 D6's notice list (9-6).
+- F8-FR1's parity test (`tests/test_f8_fr1.py`): its fixtures keep their codes (a `power_law` set; `references` on a
+  turbine); `HONOURED` gains the admitted reaction path.
+
+### Schema and interface deltas (interfaces may be redesigned now; no shims)
+
+- `schemas/model-manifest-v2.schema.json`: optional `reactions`; optional `parameters[].index` (enum `carried`);
+  optional `parameters[].domain.values_from` (enum `reactants`).
+- `schemas/process-revision-v2.schema.json`: the instance `parameters` value's third arm (9-3).
+- `units_v2/types.py`: `UnitBinding.parameters: Mapping[str, float | str | Mapping[str, float]]`,
+  `UnitBinding.reactions`, `BoundReaction`; the BUILDERS signature to match.
+- `verify/v2_certificate.UnitTerms.reactions` (ξ id and ν by component, per reaction).
+- `run/evidence.run_evidence(..., notices: Iterable[Coded] = ())`.
+- Catalogue: `references_invalid` (refusal), `reaction_heat_datum` (notice).
+- `docs/interfaces-frozen.md`, F2 paragraph: one sentence on the two new arms of ADR 0062 D11 (build lane).
+
+### Migration impact
+
+- Every v2 revision and manifest valid before is valid after and parses to the same objects. No `configuration_sha256`,
+  `model_version`, `constants_sha256` or certificate value of an existing run moves: no indexed value and no admitted
+  reaction set exists, and non-reacting balances are bitwise unchanged.
+- Moves, each registered in its work order under the pre-1.0 policy: schema and registry digests (new optional
+  members), the catalogue digest (two codes), the served digest if a changed schema is in it (`without_<pkg>`), and the
+  built-in registry pin when the units register (W3-WO2b, WO3b).
+- A refusal that disappears: a reaction set without kinetics referenced by a reacting instance. W3-WO2a reports the
+  repository's count of such documents (expected 0).
+- F0: no legacy byte moves; `scripts/corpus_identity.py --check` PASS in every work order.
+
+### Acceptance evidence
+
+`docs/derivations/scripts/w3_s1_zero_flow.py --check` (9 claims) and `docs/derivations/scripts/w3_vcm_reference.py
+--check` (gains the A14 claim) at the head of this amendment; then the work orders below, each judged on its numbers.
+
+### Work orders (on `wp/W3`; about 150k context each; none may move F0)
+
+| # | WO | Files | Acceptance (judged on this) | After | Lane |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **W3-WO2a** reaction path and parameter grammar | the two schemas; `units_v2/manifest.py`, `units_v2/types.py`, `units_v2/binding.py`; `application/v2_compiled_run.py` (`_parameter_refusals`, `_parameter`, the binding's reactions, `_owned_variables`' binding); `compile/structure_v2.py`; the parameter-id renderer; `messages/catalogue/refusals.yaml`; `tests/f2/vid_parse.py`; 4 fixtures under `tests/f6/fixtures/manifest-v2/invalid/`; a test-only probe unit and `tests/w3/test_w3s1_grammar.py` | (1) the four fixtures refused at their pointers, every `std.*` manifest valid; (2) one test per refusal with exact code and params: `references_invalid` × 5 reasons, `parameter_quantity_invalid` × 4 (key a product, key no component, key a quantity, a map member naming no carried amount), `parameter_missing` × 2 (`split_top[VC]`; a scalar), `construct_unavailable(parameter_index:…, F6)` (two substreams); (3) `tests/test_f8_fr1.py` passes unchanged; (4) E-F6-17: a coefficient [−1, 1] → [−2, 1] moves `configuration_sha256` and `model_version`; a split value 1 → 0.5 moves only `constants_sha256`; a renamed map key and a changed `key` each move `configuration_sha256`; (5) the two new id shapes round-trip in `vid_parse`; (6) F0 PASS, surface suites, `tests/f6` and `tests/w3` no new failures, built-in identity and `registry_builtin.py --check` (re-pins logged) | now | Opus |
+| 2 | **W3-WO2c** reacting units in the certificate and the evidence | `verify/v2_certificate.py` (9-5); the `UnitTerms` builder; `run/evidence.py`, `application/revision_run.py` (9-6); `messages/catalogue/notices.yaml`; `tests/w3/test_w3s1_certificate.py`, `tests/w3/test_w3s1_notice.py` | (1) check (3) at R-100's registered doubles (streams 1, 2 in, 3 out, ξ = 201.59660888888889 mol/s): all five values exactly 0.0; at F-100's (6 in, 7 out, same ξ): \|v\| ≤ 1e-12 mol/s (floor: three roundings of 336 mol/s, ≤ 2e-13); with the ν ξ term dropped (mutation) C2H4, Cl2, EDC miss by 201.59660888888889 mol/s; (2) every non-reacting check value bitwise unchanged (surface suites and F0 unchanged); (3) check (7): 0.0 at R-100's outlet; with Cl2 fed at 100.798304444444445 mol/s (key C2H4, X = 1) the value is 100.79830444444444 mol/s within 1e-12 relative and the check fails; (4) the notice rule on six cases with exact sets: W3 records + R-100 {C2H4, Cl2, EDC}; + F-100 {EDC, HCl, VC}; the same with a test-only `formation` entry on all three: {}; on EDC only: {C2H4, Cl2}; convention `PR-C1-ref-v1`: {}; `WILSON-IG-ref-v1`: all three; an inert component never; (5) `run-evidence.json` `notices` sorted and unique, no notice in the certificate, `r0_projection` unchanged | WO2a | Opus; `reviewer` (certificates) |
+| 3 | **W3-WO3a** the βP state point | `material/model.py` (`SPECS` gains {beta, P} → PBETA, its derivative rows through `phase/multiphase.implicit_rows` as PH and PS); `units_v2/compile.py` and `units_v2/binding.py` (`_XP_SPECS["vapor_fraction"]`, the F5-WO1 refusal removed); `tests/f6/test_std_heater_modes.py`; `tests/w3/test_w3s1_beta_point.py` | (1) `test_f6s_a4_quality_b25` passes with its strict xfail removed (sheet F6S.A4, class R), the refusal test replaced by it; (2) on `cubic.pr-v1` with the W3 records: β = 0 at stream 12's amounts and 1215900 Pa gives T within 1e-8 relative of 366.72242697504479 K (VCM.A7); β = 1 at stream 7's amounts and 2634450 Pa gives T within 1e-8 relative of 428.83926215174357 K (`saturation_K.Tdew_z7_26atm`); (3) both points' derivative rows against Richardson central differences (relative step 1e-6, steps h and 2h, as `tests/f5/test_implicit_rows_w2c2.py`): worst relative error ≤ 1e-6, quoted; F5-W2c2's measured PBETA floor is 2.81e-9, so a worst above 1e-7 is reported before the margin is relied on; (4) the free-variable coupling mutation (`_Dropped`) gives a worst error > 1e-3; (5) F0, surface suites, `tests/f5`, `tests/f6`, `tests/w3` no new failures | now | Opus; `reviewer` (phase logic, derivatives) |
+| 4 | **W3-WO2b** `std.conversion_reactor` | `std/conversion_reactor.py`; `registry/builtin/std.json`; `benchmarks/f6/coverage-bases.yaml` (`units` sub-entries with `reaction` and `key`, 9-8); `scripts/coverage_matrix.py` (the generated reaction set); `benchmarks/f6/coverage-matrix.json`; digest registration (`without_<pkg>`); `tests/w3/test_conversion_reactor.py` | (1) rows at the registered doubles: at R-100 every `rx_extent` and `mole[<c>]` residual exactly 0.0; at F-100 \|r\| ≤ 1e-12 × the row's largest \|term\| (sheet class R); `rx_p` exactly 0.0 at both; (2) unit solves VERIFIED: streams 1, 2 → R-100 (X = 1, key C2H4, p_spec 151987.5 Pa, `{derived: T}` 363.15 K on 3) → sink, and stream 6 → F-100 (X = 0.6, key EDC, p_spec 2634450 Pa, 773.15 K on 7) → sink; streams 3 and 7 within VCM.A1's 2.016e-7 mol/s per cell and VCM.A5's 1e-8 relative in T; whether the zero cells are bitwise 0.0 is recorded, not asserted; (3) the R-100 and F-100 runs' notices are exactly VCM.A14's three each; (4) zero flow: both feeds at n = 0 in T mode: `reactor_dormant` present, `S#xform` `not_applicable(zero_flow)`, ĥ_O bitwise stream 1's ĥ, VERIFIED, Q = 0 within τ_E; duty mode at 0 W: `rx_energy` swapped, VERIFIED; at 1000 W: `zero_flow_conflict(rx_energy)`; (5) E-F6-9 with the reactor: block sizes 10/10 (T) and 9/9 (duty), regular at both outlet patterns, equal to `benchmarks/w3/zero_flow_forms.json`; (6) E-F6-4 with X10G §5.4's rows (built on `composed.pr-c1-v1`, `composed.wilson-ig-v2`, `cubic.pr-v1`; `not_meaningful` on the two single-component methods), both mutation controls failing; coverage defaults X = 0.05, duty 0 W, p_spec ratio 1 of `feed.P` (A9-Q5); (7) F0, surface suites, pins re-pinned with reason, ruff and mypy clean | WO2a, WO2c, X10G-WO3 on `main` | Opus |
+| 5 | **W3-WO3b** `std.component_separator`; the heaters' T mode at the case's states | `std/component_separator.py`; `registry/builtin/std.json`; bases `units` sub-entries (`split_top`, X10G §5.3 defaults); coverage matrix; digest registration; `tests/w3/test_component_separator.py`, `tests/w3/test_w3_heaters.py` | (1) at T-100's (10 in; 11, 12 out) and T-101's (13 in; 14, 15 out) registered doubles every `sep_top`, `sep_bot` and `sep_p_*` residual exactly 0.0 (ξ ∈ {0, 1}); (2) unit solves VERIFIED with `{derived: vapor_fraction}` 1 on the top and 0 on the bottom: T11, T14, T15 within 1e-8 relative of 246.71306226037426, 305.38521528149495, 416.39543335266112 K (VCM.A6), T12 of 366.72242697504479 K (VCM.A7), duties within 1e-8 relative + τ_E of 5581743.4465950364 W and 3697145.1844835822 W (VCM.A12); (3) zero flow: an inlet of EDC and VC only (top dormant under T-100's split): `top_dormant` present, the top's `S#xform` `not_applicable(zero_flow)`, ĥ_T bitwise ĥ_I, VERIFIED; a duty-plus-top configuration with the bottom dormant swaps `sep_energy`; (4) `split_top` without VC refused `parameter_missing(<instance>, split_top[VC])`; (5) heaters in T mode, unit solves VERIFIED at the registered inlets: E-101 (5 → 6, 515.15 K), V-100 (7 → 8, 443.15 K), E-103 (8 → 9, 279.15 K), E-108 (15 → 16, 363.15 K), duties within 1e-8 relative + τ_E of `duties_W` (VCM.A5, A12); (6) E-F6-9 block sizes 17/17 (two outlet specifications) and 16/16 (duty and one) as the JSON; E-F6-4 rows `built` on all five v2 methods; (7) F0, surface suites, pins | WO2a, WO3a, X09-WO2 and X10G-WO3 on `main` | Opus |
+
+Order: WO2a and WO3a now (at most two agents); WO2c after WO2a; WO2b and WO3b after their "After" column. W3-WO6
+(the case) follows WO2b and WO3b. Each acceptance includes the LINE07 surface suites and F0.
+
+### Open questions (each with a default)
+
+| id | question | kind | default | what settles it |
+| --- | --- | --- | --- | --- |
+| A9-Q1 | Reaction path (A), a `stoich` parameter (B), defer (C), or refuse datum-0 reaction uses of h (D)? | the user's preference | A | the card |
+| A9-Q2 | At a dormant inlet, does the solve land ξ and n_O at exactly +0.0 when −ν_key is not a power of two? (W3's keys are −1; the premise is that of every unit's linear mole rows.) | needs a fact | no extra form; a measured miss becomes a finding for a settle of linear unit rows (the 7-9 pass) | W3-WO2b's dormant solve repeated with a test reaction of ν_key = −3: the bits of ξ and n_O |
+| A9-Q3 | Does X09-WO2 (PBETA at C_active = 1) land before W3-WO3b? | needs a fact (order) | yes; WO3b waits for it (X09 registration decision 4: implemented once) | the LINE07 state file |
+| A9-Q4 | Should check (3) gain `element_balance.<unit>.<element>` for reacting units (an element-unbalanced reaction set)? | the user's preference | no; the revision-level element balance (Q7.A3) is its own item | a later card |
+| A9-Q5 | Do the reactor's coverage values (X = 0.05, duty 0 W, p ratio 1) keep every generated state inside each method's domain (Amendment 7-12)? | needs a fact | yes (estimated adiabatic rise below 10 K on `wilson-ig-v2`; datum-0 methods none) | W3-WO2b's matrix run; a miss is a DECISION in that WO |
+
+### What this amendment does not establish
+
+- Any reaction heat: W3.1a has no formation data (W3 registration Q3; VCM.A14).
+- Kinetic, equilibrium or multi-reaction units: multiplicity `many` is grammar only; no unit declares it.
+- Element balances of reaction sets (A9-Q4).
+- Carried-indexed parameters on class-resolved or multi-substream layouts (refused typed).
+- The βP point's correctness (W3-WO3a and its review) or PBETA at C_active = 1 (X09-WO2).
+- That the two units converge inside the W3 flowsheet (W3-WO6, VCM.A16).
+
+### Errata to Amendment 9 and Amendment 8 (Accepted 2026-12-19, card `ofs-line07-w3-accept` A; W3 rulings §17 to §21, W3 card batch items 1d to 1g, 3, 9)
+
+- **Row 3 and 9-7** (W3 rulings §17.5, §17.6, §17.7): row 3 reads W3-WO3a-R and W3-WO3c (§17.6, §17.7), row 5's order
+  gains WO3c, and 9-7's "built by W3-WO3a" reads "by W3-WO3a-R (W3 rulings §17)". Row 3's acceptance (3) as written
+  asks for central differences in every column; at β* ∈ {0, 1} the β column has no other side, so it is one-sided
+  (F5-W2c2-2 already measured it one-sided).
+- **Row 5, step 0** (W3 rulings §18.5, W3-R5-WO): "row 5 (W3-WO3b) carries W3-R5-WO (W3 rulings §18) as its step 0,
+  before its `{derived: vapor_fraction}` solves." No ADR text for the policy values; `F6-compiled-v1` is amended in place
+  (Q-R5-1), the four re-pins MV1 to MV4 stand.
+- **Row 5, step 0b** (W3 rulings §19.5, W3-F1-WO): "row 5 (W3-WO3b) carries W3-R5-WO and W3-F1-WO (W3 rulings §18,
+  §19) as its steps 0 and 0b, before its `{derived: vapor_fraction}` solves."
+- **Row 5, step 1b** (W3 rulings §20.6, W3-S2-WO): "row 5 (W3-WO3b) carries W3-S2-WO (W3 rulings §20) as its step 1b,
+  before its VERIFIED items."
+- **Row 5, item (6)** (W3 rulings §21.6): "row 5 item (6): E-F6-4 rows `built` on `cubic.pr-v1` and `limitation`
+  (`capability_missing(flash:PBETA)`, X10G §6's move rule) on the four delegating v2 methods (W3 rulings §21)."
+- **9-5, check (7)** (batch item 9, DECISION LINE07-W3-RV2-M1): "A miss grades the run UNVERIFIED" reads "A miss grades
+  the run FAILED (`bounds_and_domain`, as the turbine's rows)". Code unchanged (`verify/verdict.py`).
+- **Amendment 8 and X10G registration §6** (W3 rulings §21.6): "0.7.0 counts 54 / 5 / 19 / 52 / 26 of 156 after the move
+  rule (W3 rulings §21: the separator's four delegating rows on `flash:PBETA`); the projection 58 / 5 / 15 / 52 / 26 stays
+  X10G's."

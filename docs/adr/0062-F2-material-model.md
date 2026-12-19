@@ -88,7 +88,7 @@ acceptance by the F2 review, `docs/reviews/F2-review.md`.) **[departure]** from 
 `FlashResult` and `FlashRequest` are **not** widened (the fact above). v2 capability fields live in ADR-F4's new
 `MethodDescription`; N-phase results in ADR-F5's `EquilibriumResult`; providers are asked TP flashes and phase
 evaluations only, and every other specification is solved by ADR-F5's service. The static `flash` token space (ADR 0060
-D4) is `TP, PH, PS, TV, PBETA, TBETA`; only `TP` is a provider capability. `thermo/cache.py` keys an `EvaluationState`
+D4) is `TP, PH, PS, TV, PBETA, TBETA`; only `TP` is a provider capability. A property method's descriptor provides `flash:<spec>` for a specification other than TP when the material layer serves that specification's state points on the method's face (ADR-F5's service over the method, not the provider's own flash); value-dependent refusals at such a point stay typed run refusals. Today `flash:PBETA` is provided by `cubic.pr-v1` and required by `std.component_separator` (W3 rulings §21). *(Amended 2026-12-19, Accepted, card `ofs-line07-w3-accept` A.)* `thermo/cache.py` keys an `EvaluationState`
 by n, T, P **and** `attributes`, and a `PhaseId` by its rendering (D6); a `StreamState` key is byte-unchanged (M6).
 
 ### D3. Connection definitions (F1 kind `connection_definition`; `schemas/connection-definition.schema.json`)
