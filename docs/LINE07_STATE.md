@@ -20,7 +20,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   for the user's Zenodo approval). main last pushed b66f2a78 (12-19 16:00Z).
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
-- Worktrees: x17, k0, k1p (0.8), codex-2026-12.
+- Worktrees: perf-vcm (wp/PERF-VCM), x17, k0, k1p (0.8), codex-2026-12.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -64,7 +64,9 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-19 16:10Z): **no agent of this session.** One job with a background waiter (prints one
+Running (12-19 15:55Z by `date -u`): **PERF-VCM-a** (opus-engineer, background) in worktree `.claude/worktrees/perf-vcm` on
+`wp/PERF-VCM` from b66f2a78; judge its report against the brief's acceptance check.
+Earlier write (12-19): no agent of this session. One job with a background waiter (prints one
 line at its end; the notice lands in the next context):
 - **main push CI 50507351552** (workflow ci) at **b66f2a78** (W3 merge), started about 16:00Z. Green -> log it, nothing
   else. Red -> read `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
