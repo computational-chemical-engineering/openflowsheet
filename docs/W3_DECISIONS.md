@@ -2951,3 +2951,10 @@ same ids, order and `None` paths). All runs below at 768b0f89, thread pins as CI
   --base 3e103665 --head HEAD`: PASS, debt 68.90 -> 68.60 (warnings only: 4 doc anchors into `contract.py` drift by
   2 lines from the module docstring's added sentence; §24's brief path is on main, not wp/W3).
 - No DECISION taken; no STOP.
+
+## W3-CI1-F3 review (reviewer, docs/reviews/W3-CI1-F3-review.md, d2332fac), 2026-12-19
+
+Five questions hold; no must-fix. Should-fix applied by the orchestrator: F3-N2 parametrized over `entry` in
+{-1e-3, -math.ulp(0.0) = -5e-324}, so a filter `< -tol` with any tol > 0 fails the control (exact comparison pinned).
+`tests/w3/test_row5_pb.py -k f3_n`: 3 passed. Notes left as is: four doc anchors into contract.py 2 lines off
+(codehealth warning only); position map built twice in the hook (negligible).

@@ -21,6 +21,7 @@ import contextlib
 import dataclasses
 import io
 import json
+import math
 import sys
 import time
 from collections.abc import Mapping
@@ -562,12 +563,14 @@ def test_f3_n1_released_blockers_leave_the_vanishing_slot(tmp_path: Path) -> Non
     assert diff <= TM_ABS, diff
 
 
-def test_f3_n2_genuine_slotless_blockers_stay_blocked(tmp_path: Path) -> None:
+@pytest.mark.parametrize("entry", [-1e-3, -math.ulp(0.0)], ids=["minus-1e-3", "minus-denormal"])
+def test_f3_n2_genuine_slotless_blockers_stay_blocked(tmp_path: Path, entry: float) -> None:
     """F3-N2 (W3 rulings §24.4, the control): the same injection with the injected entries of
-    `blocked_direction` set to -1e-3 (genuine blockers that map to no slot): the hook returns
+    `blocked_direction` set to `entry` < 0 (genuine blockers that map to no slot): the hook returns
     `None` and the run ends BOUND_BLOCKED, one attempt, FAILED, class zero flow. A filter by name
-    or by `phase_amounts` instead of by the exact direction fails here."""
-    case, returned = _injected(tmp_path, -1e-3)
+    or by `phase_amounts` instead of by the exact direction fails here; the smallest negative
+    double (review W3-CI1-F3 should-fix) pins the exact comparison: any `< -tol` filter fails."""
+    case, returned = _injected(tmp_path, entry)
     result = case.run.result
     print(f"PB-B hint (F3-N2): {result.outcome}, {len(result.attempts)} attempt(s)")
     assert returned == [None], returned
