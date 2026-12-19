@@ -2608,3 +2608,98 @@ the brief). Ten conflicted paths (the brief's nine plus `methods.json` merged cl
   19626c66 -> d97e79da; `multiphase.py` huge_file is W3's). The merge resolution adds no debt: model.py 176.7 (base)
   -> 173.3 (main) / 187.6 (W3) -> 184.2 (merge = base + both deltas), native.py 17.3 -> 14.6 (main) -> 14.6,
   multiphase.py 542.8 -> 560.9 (W3) -> 560.9. Left for the close-out: the manifest at the head, the ledger re-run.
+
+## W3-CLOSE (index of the W3 orders; ledger at 20dd603f; manifest `tested`; harvest; catalogue check; Sonnet; brief `docs/briefs/LINE07-W3-CLOSE.md`), 2026-12-19
+
+Data only, no ruling. Columns: order, judged entry in `docs/LINE07_DECISIONS.md` on main (line at a07407ff; the
+`LINE07-W3-*-judged` id where the entry has one), the wp/W3 commit that closes the order (its log or last code
+commit), the heading above where its build DECISIONs are (`-` where the order has none: a design-lane ruling lives
+in `docs/derivations/W3-*.md`).
+
+| Order | LINE07_DECISIONS | wp/W3 commit | W3_DECISIONS heading |
+| --- | --- | --- | --- |
+| W3.1a registration (specifier) | LINE07-W3-1a-judged, 2293 | 330e1248 | - (`derivations/W3-seider-vcm-registration.md`) |
+| W3-WO4 architect (cycle start) | LINE07-W3-WO4-arch-judged, 2295 | a0695425 | - (`derivations/W3-cycle-start.md`) |
+| W3-WO1 records | LINE07-W3-WO1-judged, 2296 (C1 MISS, then 38be8d62) | 38be8d62 | W3-WO1 |
+| W3.1b row-5 panel (specifier) | LINE07-W3-1b-judged, 2297 | 811a1601 | - (`derivations/W3-row5-panel.md`) |
+| W3-WO10 A32 vetting | LINE07-W3-WO10-judged, 2299 (C4 MISS) | f966c9da | W3-WO1 |
+| W3-WO4 declared tear seeds | LINE07-W3-WO4-judged, 2301 | 00a38fb0 | W3-WO4 |
+| W3-WO5 `cubic.pr-v1`, profile `w3` | LINE07-W3-WO5-judged, 2302 | 0a27a1fb | W3-WO5 |
+| W3-WO9 HR case | LINE07-W3-WO9-judged, 2305 (STOP W3-WO9-F1) | 3e491156 | W3-WO9 |
+| W3-WO8 PB case | LINE07-W3-WO8-judged, 2306 (C1, C2 MISS) | 3bb11dfe | W3-WO8 |
+| W3-WO13 `{derived}` targets | LINE07-W3-WO13-judged, 2307 | 59c1747d | W3-WO13 |
+| W3-R1 design round 1 (architect) | LINE07-W3-R1-adopt, 2309 | 219796f3 | - (`derivations/W3-round1-rulings.md`) |
+| W3-R1-1 derived-target drum start | LINE07-W3-R1-1-judged, 2313 | f29a339e | W3-R1-1 |
+| W3-R1-3 TP flash totality | LINE07-W3-R1-3-judged, 2311 (STOP at Q-4) | 78bcfab9 | W3-R1-3 |
+| W3-Q4 ruling (architect) | LINE07-W3-Q4-adopt, 2312 | f8e54722 | - (rulings section 12) |
+| W3-R1-3b held root on its branch | LINE07-W3-R1-3b-judged, 2314 (-mv 2315, Q6 2316, R1-1-F1 2317) | 4b80ff4c | W3-R1-3b |
+| W3-R1-7 PR entropy column | LINE07-W3-R1-7-judged, 2320 | a0bd33d0 | W3-R1-7 |
+| W3-R1-5 near band | LINE07-W3-R1-5-judged, 2323 (STOP, carrier gap) | 44c9057c | W3-R1-5 |
+| W3-R1-2 DomainError never ends `unsupported` | LINE07-W3-R1-2-judged, 2324 | 8f0224d9 | W3-R1-2 |
+| W3-D2 design round 2 (architect) | LINE07-W3-D2-adopt, 2327 | 36c8b97f | - (rulings section 13) |
+| W3-R1-5b near flag to the certificate | LINE07-W3-R1-5b-judged, 2330 | a4360060 | W3-R1-5b |
+| W3-R1-6 class map (first try) | LINE07-W3-R1-6-judged, 2334 (STOP, nothing committed) | none | W3-R1-6 |
+| W3-D2-1 witness slot born on its branch | LINE07-W3-D2-1-judged, 2336 | a958ea6a | W3-D2-1 |
+| W3-R1-8 typed compile refusal | LINE07-W3-R1-8-judged, 2342 | 8f83ee2e | W3-R1-8 |
+| W3-R1-4 vanishing-slot conversion | LINE07-W3-R1-4-judged, 2344 (STOP); LINE07-W3-R1-4c-judged, 2348 (PASS) | b2899801 | W3-R1-4 |
+| W3-D3 design round 3 (architect) | LINE07-W3-D3-adopt, 2346 | 35122fac | - (rulings section 14) |
+| W3-D3-1b set-solve start | judged with R1-4c, 2348 | ee18afaf | W3-D3-1b |
+| W3-R1-6 class map (after rulings 14.2) | judged with 2348 | c5324405 | W3-R1-6 |
+| W3-D4 design round 4 (architect) | LINE07-W3-D4-adopt, 2378 | 201d1631 | - (rulings section 15) |
+| W3-R1-5c near limitation names the quantity | LINE07-W3-R1-5c-judged, 2393 | 84095560 | W3-R1-5c |
+| W3-D4-1 enthalpy-flow trial path | LINE07-W3-D4-1-judged, 2407 | 54b6cfce | W3-D4-1 |
+| W3 reviewer pass (reviewer) | LINE07-W3-review-judged, 2420 | 773aa1a5 | - (`docs/reviews/W3-review.md`) |
+| W3-RV-1 refused reopen (reviewer M1) | LINE07-W3-RV-1-judged, 2422 | 65974de6 | W3-RV-1 |
+| W3-D4 scope card A | LINE07-W3-D4-card, 2424 | - | W3-D4-2 |
+| W3-D4-2 D4 records, review S2 | LINE07-W3-D4-2-judged, 2441 | 70b8ba58 | W3-D4-2 |
+| W3-D5-1 conversion state follows trial map | LINE07-W3-D5-1-judged, 2479 | 0f52eaac | W3-D5-1 |
+| W3-MM merge of main 9561e431 | 4111 (agent stopped), 4118 | 5597418b | W3-MM |
+| W3-MM2 pins, A2 diagnosis | 4148 (PASS with STOP W3-MM-F1) | bcfc91c0 | W3-MM |
+| W3-A2 ruling on W3-MM-F1 | 4154 (DECISION W3-A2-1) | 10a62755 | W3-A2 |
+| W3-WO2 `std.conversion_reactor` first try | STOP, 4207 neighbourhood | 574df78b | W3-WO2 |
+| W3-S1 ruling (ADR 0065 Am. 9 Proposed) | 4207 (judged PASS) | c53ed777 | W3-S1 |
+| W3-MM3 merge of main 7c958ae5 | 4806 neighbourhood (part 0 of WO2a) | 0b70b633 | W3-MM3 |
+| W3-WO2a reaction path and grammar (Am. 9 row 1) | 4806 (W3-WO2a PASS) | 027dd083 | W3-WO2a |
+| W3-WO2c reacting units in certificate (row 2) | 4828 (W3-WO2c PASS) | cf3cbd49 | W3-WO2c |
+| W3-WO2b `std.conversion_reactor` (row 4) | 4874 (W3-WO2b PASS) | 83d9fe8d | W3-WO2b |
+| W3-MM4 merge of main 19626c66 | 4899 (MISS / STOP W3-MM4-3) | cf8664c7 | W3-MM4 |
+| W3-HR1 ruling | 4911 (PASS) | a0e193cf | W3-HR1 |
+| W3-HR1-WO verifier reads held roots | 4918 (PASS) | 7be63753 | W3-HR1-WO |
+| W3-WO3a (row 3) first try | 4935 (STOP W3-WO3a-S1 valid) | 2bb3f34b | W3-WO3a |
+| W3-WO3a-S1 ruling | 4940 (PASS, DECISION W3-WO3a-S1-1) | c8080768 | - (rulings section 17) |
+| W3-WO3a-R beta-P state point | 4949 (PASS) | 62c68f7a | W3-WO3a-R |
+| W3-R5 ruling (dimensionless nominal) | 4969 (PASS) | ca4675d8 | W3-R5 |
+| W3-R5-WO | with W3-WO3b step 0, 5014 | cd573657 | W3-WO3b |
+| W3-WO3c beta rows of the certificate | 4980 (PASS) | 3e41fe8c | W3-WO3c |
+| W3-F1 ruling on W3-WO3c-F1 | 4992 (PASS) | 6c910e65 | W3-F1 |
+| W3-F1-WO C = 1 stability row | with W3-WO3b, 4992 | a4c96cd6 | W3-WO3b |
+| W3-WO3b steps 0, 0b (row 5) | 5014 (PASS) | d5a58172 | W3-WO3b |
+| W3-WO3b-1 step 1 | 5037 (partial; STOP W3-WO3b-S1 valid) | 2f248180 | W3-WO3b |
+| W3-S2 ruling | 5052 (PASS, DECISION W3-S2-1..-4) | 10ffca69 | W3-S2 |
+| W3-S2-WO claimed opening at a beta edge | 5052 | 268e1c4a | W3-WO3b |
+| W3-WO3b-2 | 5061 (partial, no STOP) | e79f3290 | W3-WO3b |
+| W3-WO3b-3 | 5074 (judged; STOP W3-WO3b-S2) | 2cdd8a8c | W3-WO3b |
+| W3-S3 ruling | 5078 (PASS) | 1959da81 | W3-S3 |
+| W3-S3-WO first try | 5082 (STOP judged: brief error, LINE07-W3-S3-WO-1) | 6ad7c35b | W3-S3-WO |
+| W3-S3-WO separator delegating rows | 5090 (PASS) | d6738078 | W3-S3-WO |
+| W3-WO6 steps 0, 1 | 5098 (step 0 PASS; probe P1 FAIL) | 4f136cef | W3-WO6 |
+| W3-WO6b start rules | 5102 (steps 1, 2 PASS; FINDING W3-WO6b-F1) | a9708a3f | W3-WO6b |
+| W3-S4 ruling | 5106 (PASS) | c462a449 | W3-S4 |
+| W3-S4-WO K03 5.3 (e) pinned components | 5110 (PASS with S4-a') | 66f72470 | W3-S4-WO |
+| W3-WO6c case test part 1 (A1-A12, A14-A16) | 5122 (PASS) | 0ceed5e8 | W3-WO6c |
+| W3-WO6d case test part 2 (A13, A17) | 5126 (PASS) | 36befca1 | W3-WO6d |
+| W3-WO7 wheel run, A18, ledger | 5134 (PASS; lane DECISION LINE07-W3-WO7-LANE, 5130) | d97e79da | W3-WO7 |
+| W3-MM5 merge of main a4c82ef6 | 5146 (PASS) | 20dd603f | W3-MM5 |
+| W3-CLOSE (this order) | - | the commit holding this section | W3-CLOSE |
+
+**Ledger at the head.** `run.sh w3-close-e2e python scripts/slice_e2e.py --case w3-seider-vcm` at 20dd603f (wheel
+built from HEAD): `SUMMARY slice_e2e w3-seider-vcm PASS 2/2`; `--case x08-decanter`: `PASS 2/2`. Row in
+`evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/ledger.jsonl` (commit cbc6b22f): outcome `verified`, reason
+null, iterations 2, wall_s 24.70, a_failed [], b_mismatch [], replay `identical`, 27 notices, bundle_sha256
+0c6fccbc30cefedd03a24b2549006338c1835a21b755913223ddfa1ad7c86b4a.
+
+**Catalogue check.** `git diff main...HEAD -- src/openflowsheet/messages/catalogue/` adds `reaction_heat_datum`
+(notices), `vanishing_slot` (`complete: false`, a stub), `initialization_hint_invalid`, `references_invalid`,
+`claimed_incipient`, `claimed_rows`; `python scripts/msg_catalogue.py check`: PASS, 513 entries (210 complete, 303
+stubs), G1 0 missing, G2 0 missing, G4 0 violations, G5 clean. The one `complete: false` W3 adds goes into the
+manifest's limitations.
