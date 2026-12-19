@@ -5185,3 +5185,11 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   on wp/W3; CI's judgement at 4c79b60e covers all code; tests reading the touched documents run locally, and main's
   push run judges the merge. Alternative: push wp/W3 again (about 2.5 h more). Reversible by: pushing wp/W3 before
   the merge.
+- 2026-12-19 ~09:50Z W3-ACCEPT judged PASS with one completion (wp/W3 7dd756a0, ae36a5e5, 566dfa58; orchestrator
+  2f714380 adds ADR 0064 Am. 6 item 5 = card item 1d by reference to rulings §17; 1a was in scope, the brief misread
+  the batch). Tests reading the touched files 365 passed. CI 50457875463 at 4c79b60e (wp/W3's first CI run) RED on
+  ubuntu-latest, arm, macos, default-install: 158 vs 153 legacy-record pins (E0, rel_wheel; W3-WO5's profile `w3`),
+  two f8_v2_route digests, W3's start digests (CI only), route_derived 1.84e-15 > 1e-15 (CI only), macos-only w3
+  row5/separator. Local repro 5 failed 61 passed (A, B, C fail locally; D, E pass locally). Fix WO W3-CI1
+  (opus-engineer, `docs/briefs/LINE07-W3-CI1.md`). The merge waits for a green CI on the fixed head; the card stays
+  VERIFIED, `executed` at the merge.
