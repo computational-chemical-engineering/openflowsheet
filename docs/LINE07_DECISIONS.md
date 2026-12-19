@@ -5134,3 +5134,12 @@ Brief `docs/briefs/LINE07-W3-WO7.md` (slice_e2e `--case w3-seider-vcm`, the whee
 ## 2026-12-19 W3-WO7 judged PASS: VCM on the wheel `verified`, A18 replay identical, ledger row committed
 
 opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (7897192c case + worker + tests, 1d2e380c records registered on both trees, 72b647ee ledger, d97e79da log). `run.sh w3-wo7-e2e python scripts/slice_e2e.py --case w3-seider-vcm` at 1d2e380c: SUMMARY PASS 2/2, whole run 164.3 s, solve 24.2 s. Ledger `evidence/W3/1d2e380c.../ledger.jsonl`: outcome verified, reason null, iterations 2, wall_s 24.23, a_failed [], b_mismatch [], replay identical (S-5 both directions exact_replay MATCH), bundle_sha256 = manifest_sha256 4781f69f...d6b4, 27 notices (6 reaction_heat_datum, 11 extension_unreviewed, 10 preview_kind). x08-decanter PASS 2/2. Suites at count (f5 689/1s/13x, f6+w3+f1 1072/2x, sl19 13, x09+x08 160, surface 2555/28s); F0 9/9; pin 4c026e7a; checks and ruff clean; codehealth DIFF PASS 0.00. DECISIONs W3-WO7-1 (wheel worker `w3grade` calls the CLI main in-process with the test's spy; vcm_grade's verifier import made lazy), -2 (the wheel ships no records/: five records registered on both trees, as x08), -3 (bundle_sha256 = manifest_sha256), -4..-6. Orchestrator spot-check: ledger row read (verified/identical/[]/[]), log tail `SUMMARY slice_e2e w3-seider-vcm PASS 2/2`. FINDING W3-WO7-F1 reproduced: `tests/test_f1_operations.py::test_e_f1_10_every_registry_code_has_a_complete_entry_that_g2_finds` fails on wp/W3 (codes `claimed_incipient`, `claimed_rows` from 268e1c4a W3-S2-WO, `phase/flash.py:405-452`, have no message-catalogue entry); outside the WO's baseline selection, CI would catch it. Fix folded into the W3 close-out. Reviewer batch adds W3-WO7-1..-6.
+
+## 2026-12-19 ~04:00Z: W3 close-out split; W3-MM5 launched
+
+- DECISION LINE07-W3-CLOSE-SPLIT: the state file's single Sonnet close-out (F1 entries, manifest, merge main) is split.
+  `git merge-tree main wp/W3` shows code conflicts in `material/model.py`, `methods/native.py`, `phase/multiphase.py`
+  (PrISMa vs W3), plus pins and both compiler digests moving: Opus work. W3-MM5 (opus-engineer, brief
+  `docs/briefs/LINE07-W3-MM5.md`): the merge with identity proof, then W3-WO7-F1's two catalogue entries. Then the
+  Sonnet close-out (manifest `tested` at the merged head, ledger re-run there). Alternative: Sonnet does all three.
+  Reversible by: re-briefing.
