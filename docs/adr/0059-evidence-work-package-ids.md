@@ -132,3 +132,13 @@ and import cost, E0-1 to E0-3 in `docs/PERF_DECISIONS.md`, branch `wp/E0`) are n
 (`POL1`, `pol` and `e0` stay refused). It is applied in one isolated commit (subject `POLE0-close: work-package ids POL
 and E0 (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py` updated; revertible by that
 commit.
+
+## Amendment 7 (2026-12-19, by D3): `W3`
+
+The LINE07 package W3 (Seider's vinyl chloride process, registration `docs/derivations/W3-seider-vcm-registration.md`,
+`docs/W3_DECISIONS.md`, branch `wp/W3`) has its own evidence package (`evidence/W3/<commit>/`). The alternative `|W3` is
+appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after
+Amendment 6's `|E0`. The change is additive: every id the previous pattern accepts is still accepted, and no other id is
+admitted (`W1`, `W2`, `W31` and `w3` stay refused). It is applied in one isolated commit (subject `W3-close:
+work-package id W3 (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py` updated;
+revertible by that commit.
