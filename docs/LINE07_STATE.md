@@ -64,8 +64,10 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running (12-19 15:55Z by `date -u`): **PERF-VCM-a** (opus-engineer, background) in worktree `.claude/worktrees/perf-vcm` on
-`wp/PERF-VCM` from b66f2a78; judge its report against the brief's acceptance check.
+Running (12-19, after 17:00Z): **PERF-VCM reviewer** (background), brief `docs/briefs/LINE07-PERF-VCM-review.md`,
+writes `docs/reviews/PERF-VCM-review.md` on main. PERF-VCM-a judged (LINE07_DECISIONS 12-19): wp/PERF-VCM 952a563e,
+evaluate 16 986 -> 9 847, wall 24.5 -> 16.1 s, F0 PASS (orchestrator re-run); I4 re-pin awaits the reviewer's ruling.
+After the review: fix round if must-fix, manifest tested, push wp/PERF-VCM, CI, merge (standing approval), F0, push.
 Earlier write (12-19): no agent of this session. One job with a background waiter (prints one
 line at its end; the notice lands in the next context):
 - **main push CI 50507351552** (workflow ci) at **b66f2a78** (W3 merge), started about 16:00Z. Green -> log it, nothing
