@@ -21245,3 +21245,23 @@ mode is refused with it on those four methods.
 VERIFIED on two methods, needs a grammar extension); a new token name or a sixth class.
 
 **What would reopen it.** A delegated-face beta/P registration and a beta edge on a `split` face (ADR 0064 amendment).
+
+## R-1123: K03's Newton keeps a component pinned by a closed singleton row exactly where it is (K03 §5.3 (e), Proposed; W3 rulings §22) (2026-12-19)
+
+(2026-12-19; design lane `specifier`, LINE07-W3-S4, on FINDING W3-WO6b-F1; text: W3 rulings §22.2, §22.3, §22.5;
+built by W3-S4-WO; status **Proposed**, for the W3 card batch, Q-S4-3.)
+
+**Chosen.** K03 §5.3 (e): a row with exactly one nonzero entry `J_rk` of the unscaled `J` (duplicates summed) and
+`F_r == 0.0` bitwise fixes the exact Newton step on `k` at zero, so `d_k := +0.0` with its step-record entry, before
+`α_max`. Built under §22.5's pre-ruled fallback **S4-a′** (DECISION W3-S4-WO-3): only the components a problem lists in
+`Problem.exact_columns` (empty by default; the v2 compiled problem's derived `vapor_fraction` X inputs), because the
+generic rule moved F0 M4 (two SYN-001 state trails) and five pinned tests. Falsifier: the specifier's scratch patch
+(§22.1, VCM probe CONVERGED VERIFIED). Gates: W3S4.A2, the Q7 probe at the WO's head, `P1 PASS P2 PASS P3 PASS P4 met |
+CONVERGED VERIFIED, attempts 1, iterations [2]`; W3S4.A4, 54/54 start digests bitwise equal to c462a449.
+
+**Rejected.** A rounding band in `_edge_solve` (a tolerance where an exact criterion exists; moves the compiler pin);
+the X input out of the unknowns (ADR-level shape change); a reduced factorization; `d_k := −F_r/J_rk` for `F_r ≠ 0`;
+the generic (unrestricted) rule, measured not neutral (W3-S4-WO census).
+
+**What would reopen it.** A registered case whose PTC or Anderson attempt meets a βP edge (Q-S4-1); a pinned input that
+opens off its spec (Q-S4-2); a need for (e) on columns other than βP X inputs (restate §5.3 (e) with the census).

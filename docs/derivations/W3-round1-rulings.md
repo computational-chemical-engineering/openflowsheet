@@ -1330,7 +1330,9 @@ union at C_active ≥ 2 is the same code but has no registered state; it waits f
    derivative (`pc`). The incipient's own intensive rows never enter (each is multiplied by its +0.0 amount).
 4. *A served edge point at another β.* At inputs whose β is not β_b, the opened set does not apply: `_evaluate_face`
    raises `SetChangedError` (the incipient would be a bulk slot), as for a removed slot. β is pinned by the
-   specification row, so a converged run reaches only β_b.
+   specification row, so a converged run reaches only β_b. *Erratum (§22.5, W3-S4-WO, 2026-12-19): read "β is
+   pinned by the specification row, and K03 §5.3 (e) keeps it at β_b bitwise at every trial and iterate of a Newton
+   attempt that opens there, so a run reaches only β_b".*
 5. *The certificate in the meantime (S1-F1, §17.5).* `verify/v2_certificate.py` gives a point whose first spec
    quantity is `beta` its spec as `("beta", β from x)` with no tolerance, and `verify/phase_check.py` writes that
    point's `phase_admissibility.<point>.spec` as `unsupported`, reason exactly

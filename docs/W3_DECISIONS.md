@@ -2321,3 +2321,55 @@ from a mirror of the worktree through `run.sh` (`w3-s4-probe`, `w3-s4-sd-patched
   default stands, no variant (§22.6); beta_12 (C_active 2, β* = 0) certifies in the flowsheet.
 - **DECISION W3-S4-4** *Work order (§22.7).* W3-S4-WO on `wp/W3`, Opus: step 1 code and `tests/test_k03_pinned_step.py`
   (W3S4.A1, A8, A10, A11), step 2 docs (A12), step 3 gates, census, then the Q7 probe rerun (A2 to A7, A9).
+
+## W3-S4-WO (K03 §5.3 (e) pinned components, W3 rulings §22.7; Opus; brief `docs/briefs/LINE07-W3-S4-WO.md`), 2026-12-19
+
+From c462a449. Commits: 90e0621f (the generic rule, `_pinned_components` + `_pinned_step`, A1's tests), f8916785
+(S4-a′), the docs commit (K03 §5.3 (e) Proposed, R-1123, §17.4 item 4 erratum, this log). Runs through run.sh
+(`w3-s4wo-*`; logs `~/.cache/line07/`), thread pins 1; base start digests at c462a449 (code-identical to a9708a3f) in a
+detached worktree.
+
+- **DECISION W3-S4-WO-1** *§22.7 A1 (ii) at (1.0, −1.543940671868855e-16).* The ruling expects `LINE_SEARCH_FAILED` with
+  `step_halvings_max + 1` refusals; the arithmetic excludes it: `1 − α·1.54e-16` is `0.9999999999999999` at α = 1, 1/2
+  and rounds to `1.0` from α = 1/4 (as §22.1 says of beta_11). Measured without the rule: every iteration refuses
+  exactly α = 1, 1/2 (`invalid_trial`) and accepts 1/4; `BUDGET_EXHAUSTED(newton_iterations)` after 50, 100 refusals.
+  The test asserts that; (0.0, −7.8e-19) keeps the 21-refusal `LINE_SEARCH_FAILED`. Reversible: the one test.
+- **DECISION W3-S4-WO-2** *Structure (codehealth).* The zeroing lives in `_pinned_step(problem, step_scaled, residual,
+  jacobian)` (unscale, then (e)), called between `_linear_step` and `_bound_aware_step`; inline, it raised
+  `solve_newton` 31.9 -> 34.5. Now newton.py 40.9 -> 40.8.
+- **The generic rule moved gates (90e0621f, census battery `w3-s4wo-battery`).** F0 FAIL: M4 2/61 (g8/SYN-001-A02-360-
+  vapor-guess: state trail and target state moved; g8/SYN-001-high-recycle: trail moved, target equal); 5 tests failed
+  (`tests/w3/test_row5_hr.py::test_d4_2_phi_0001_is_unverified_by_conditioning_only`,
+  `tests/test_t05b_release_opening.py::test_b35a_off_its_bound_at_the_opening_it_is_not_released_and_blocks`,
+  `tests/test_t08_w2_edge_identity.py::test_e5_the_release_reevaluates_the_same_problem`,
+  `tests/test_t08_w2_recovery_edges.py::test_a33_the_cited_nodes_exist_and_pass`, `tests/x09/test_x09_route.py::
+  test_x09_a16_identity`). Start digests 54/54 and coverage_matrix clean (as the specifier measured). Census
+  (iterations fired / entries / entries changing the α_max trial point; none was the step record's max): f5 119/144/12;
+  f6+w3+f1 107/179/34; surface 1452/2948/1541; x09+x08 85/96/18; other Newton tests 2159/3756/1632; F0 73/81/8;
+  coverage 2/5/0; start digests 2/5/0. The moves are trial-changing firings outside the VCM case.
+- **DECISION W3-S4-WO-3** *S4-a′ (§22.5, pre-ruled).* (e) applies only to `Problem.exact_columns: frozenset[str] =
+  frozenset()` (empty: `_pinned_step` returns before the helper, the old core bit for bit); `V2Problem.exact_columns`
+  = the derived `vapor_fraction` X inputs (`_exact_columns`, `application/v2_compiled_run.py`), carried by
+  `phase/contract.py`'s wrapper. Neither file is a compiler module. K03 §5.3 (e) is §22.3 verbatim with a build note
+  after it; the design lane decides whether to restate it with the restriction (question 1 of the report).
+- **Gates at f8916785** (census battery `w3-s4wo-battery2`, the counter patch applied in a detached worktree, never
+  committed; A4 rerun at the clean head): A1 13 passed (12 + the S4-a′ test); A4 54/54 bitwise equal to c462a449 (clean
+  head and census tree); A5 F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105,
+  M9 42/42); A6 coverage_matrix clean (156, 54/54 VERIFIED, 54/5/19/52/26); A7 tests/f5 689 passed, 1 skipped, 13
+  xfailed; f6+w3+f1 1043 passed, 2 xfailed; x09+x08 160 passed; surface 2555 passed, 28 skipped; the other 43 Newton
+  test files (naming `solve_newton`, `_bound_aware_step` or `BOUND_BLOCKED`) 967 passed, 2 skipped (A1's 13 among
+  them); A8 registry_builtin clean (97), `COMPILER_SHA256_PIN` 4c026e7a… unchanged (no compiler module touched; f6
+  suite asserts it), f1 identity 6 passed, whole-tree ruff check and format clean (1686 files), doc_pages up to date;
+  A11 codehealth vs c462a449 PASS, 336.70 -> 336.70 (newton.py 40.9 -> 40.8, v2_compiled_run.py 226.9 -> 227.0).
+- **A9 census at f8916785**: 19 firings, all on βP X inputs: A1's synthetic tests (18 iterations, 18 entries, 12
+  trial-changing) and `tests/w3/test_w3_failed_run_typed.py::test_the_pre_step_1_start_fails_typed` (the VCM case at
+  its pre-step-1 start: 1 iteration, beta_11 −1.1386e-16, beta_12 +5.37e-17, beta_15 6.8e-33, all trial-changing;
+  the test passes, still `LINE_SEARCH_FAILED`, `P-100#isen` singular step). f5, x09+x08, surface, F0, coverage, start
+  digests: 0.
+- **A3, A10** (observer wrapper around the unchanged probe, `w3-s4wo-a3a10`): 3 Newton evaluations, 12 β values, 0
+  misses (beta_11/14 bitwise 1.0, beta_12/15 bitwise +0.0); `_pinned_components` 2 calls, 0.30 ms against a solve wall
+  of 14.13 s (2.1e-5 ≤ 1 %).
+- **Mutations** (not committed): helper `()`: A1 (i) 3 failed; probe `LINE_SEARCH_FAILED`, "no trial accepted in 21
+  steps", P2/P3 FAIL. `F_r == 0.0` -> `abs(F_r) <= 1e-300`: the subnormal control fails. Structural count: stored-zero
+  and duplicate controls fail. No `sum_duplicates`: the duplicate control fails. `−0.0` named: its control fails. Call
+  moved after `_bound_aware_step`: A1 passes (as §22.7 predicts; no registered state separates the two).
