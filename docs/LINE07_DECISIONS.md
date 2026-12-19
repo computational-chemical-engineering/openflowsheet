@@ -5193,3 +5193,14 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   row5/separator. Local repro 5 failed 61 passed (A, B, C fail locally; D, E pass locally). Fix WO W3-CI1
   (opus-engineer, `docs/briefs/LINE07-W3-CI1.md`). The merge waits for a green CI on the fixed head; the card stays
   VERIFIED, `executed` at the merge.
+- 2026-12-19 ~11:00Z W3-CI1 judged (opus-engineer, ~182k tokens; wp/W3 0e8d3a14..3e103665): A, B (pins 153 -> 158,
+  W3-WO5 profile `w3`), C (FB-04 chain gains FB04_IAPWS_SELF_BEFORE_W3S3; W3-S3-WO's tokens.py edit moved
+  composed.iapws95-v1 self_sha256), D (start digests x0/x bitwise only on ref-x86-64, F0 pattern; reproduced with
+  OPENBLAS_CORETYPE Sandybridge/Nehalem/Prescott moving 3/2/5 of 45 cases, statuses equal), F1 (require_coolprop: macOS
+  and Windows legs have no CoolProp) PASS. Orchestrator spot-check: f4f7a9cb keeps status and refusals on every host.
+  STOP E (route_derived 1e-15 vs few-ulp BLAS-dependent), F2 (near_threshold count 5 vs 6/7), F3 (PB-B hint
+  CONVERGED/VERIFIED on Haswell, BOUND_BLOCKED/FAILED on macOS and Prescott): design ruling W3-CI1-S (specifier, brief
+  `docs/briefs/LINE07-W3-CI1-S.md`), then a build-lane WO from its §24. Checks at 147e0df2: 2930 passed 28 skipped
+  1 xfailed (touched + w3 + surface); F0 PASS; ruff clean. Full local CI selection running at 79131633 (PID 2400003,
+  log ~/.cache/line07/w3ci1-full.log, scratch worktree under the session scratchpad `full`; remove it when done).
+  Windows leg of 50457875463 still in progress.
