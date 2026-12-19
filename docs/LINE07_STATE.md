@@ -110,6 +110,9 @@ start flash, batch interface, ADR 0080 D7.9 question.
   remainder touches none of CH07's five modules; then a Desk card via hub 'run X10G under the capability contract'.
   Live pilot only on a VERIFIED card (it changes LINE07 rules). Dry run on W3 with codex's trial tool
   (`.claude/worktrees/codex-review-20261212`), which I check against LINE07_DECISIONS (grep W3-).
+  21:15Z: DECISION-REQUEST sent to hub for card `ofs-line07-cap-pilot-1` (A: one trial, single outcome brief, local
+  preflight, named capability recorded first; excludes CH07 and releases. B: dry runs only). Act only on VERIFIED with
+  the exact A text (in the hub message 21:15Z; hub files it).
 - Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
 - Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
 - Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
