@@ -70,6 +70,13 @@ W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR})
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
 #: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
 LEGACY_YAML: Final = ("data_source", "legacy-yaml", "1.0.0")
+#: The four composed methods whose implementation W3-S3-WO changed after PERF-2
+#: (`registry/tokens.py`'s `FLASHES`, W3 rulings §21.3): restored to the P0 sources' value with
+#: the method's, as `legacy-yaml` is (W3-MM5-5).
+W3_S3_COMPOSED: Final = tuple(
+    ("property_method", f"composed.{name}", "1.0.0")
+    for name in ("coolprop-heos-v1", "iapws95-v1", "pr-c1-v1", "wilson-ig-v2")
+)
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 #: Re-taken on wp/X10G (ruling S1-R2 (a), `max_components`): 384910f3 -> 5f1ec715.
@@ -233,24 +240,29 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
 
     with tempfile.TemporaryDirectory() as tmp:
         old = reconstruct.sources_at(reconstruct.P0_SHA, Path(tmp))
-        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML])
+        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML, *W3_S3_COMPOSED])
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
-    # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
+    # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it,
+    # as are the four composed methods W3-S3-WO's `registry/tokens.py` moved (W3-MM5-5).
     # W3-WO2b and WO3b registered `std.conversion_reactor` and `std.component_separator` after
     # PERF-2: left out as STAB1's set is. PRISMA-WO2 part 2 changed `cubic.pr-v1`'s declared module
-    # set (DECISION PRISMA-WO2-11): P0's set is restored, named (review S3).
+    # set (DECISION PRISMA-WO2-11): P0's set is restored, named (review S3). W3-S3-WO added
+    # `flash:PBETA` to its `provides` (W3 rulings §21): P0's list is restored, named (W3-MM5-5).
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *W3_UNITS}), "PRISMA-WO2"
-    restored = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
+    named = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
+    restored = reconstruct.without_perf2(old, trials, e0, **named)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    with_stab1 = reconstruct.without_perf2(old, W3_UNITS, e0, modules_moved_by=wo2)
+    with_stab1 = reconstruct.without_perf2(old, W3_UNITS, e0, **named)
     assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, trials, modules_moved_by=wo2)
+    unrestored = reconstruct.without_perf2(old, trials, **named)
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
-    unnamed = reconstruct.without_perf2(old, trials, e0)
+    unnamed = reconstruct.without_perf2(old, trials, e0, provides_moved_by="W3-S3-WO")
     assert unnamed["registry_sha256"] != PRIOR_REGISTRY_PIN  # PRISMA-WO2's move is load-bearing
+    unprovided = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
+    assert unprovided["registry_sha256"] != PRIOR_REGISTRY_PIN  # W3-S3-WO's move is load-bearing
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256

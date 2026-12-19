@@ -2567,3 +2567,13 @@ the brief). Ten conflicted paths (the brief's nine plus `methods.json` merged cl
   `methods.json` equals git's clean merge byte for byte). Message catalogue -> **7ad1815a** (both sides' entries;
   the two message fixtures); `docs-site/messages/*.md` merged clean and `doc_pages --check` up to date.
   `HARVEST_SIZE` merged clean to main's (137, 1380, 194), as the brief predicted.
+- **DECISION W3-MM5-5** *FINDING W3-MM5-F1, a stale proof on wp/W3, fixed in its own commit.*
+  `tests/test_perf2_reconstruct.py::test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot` fails at
+  d97e79da already (measured in a detached worktree: 4ad6064b, the same value as at the merge; main a4c82ef6 passes):
+  W3-S3-WO (a101e9fc) added `flash:PBETA` to `cubic.pr-v1`'s `provides` and edited `registry/tokens.py`, which moves
+  the `self_sha256` of the four `composed.*` methods (their module sets hash it). Fix, in the reconstruction tool's
+  own idiom: `Sources.method_provides` (P0's list, from its `methods.json`) and `without_perf2(...,
+  provides_moved_by=)` restoring it as `modules_moved_by` restores the module set; the four composed methods join
+  `legacy-yaml` in `moved` (P0 `self_at`). The test passes again with the PRIOR pin 1134d5d6 and P0's snapshot digest
+  unchanged; each named move is asserted load-bearing. No pin moved. Alternative: re-pin `PRIOR_REGISTRY_PIN` (loses
+  the P0 tie). Reversible by reverting this commit.
