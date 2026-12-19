@@ -2755,3 +2755,8 @@ Worktree `.claude/worktrees/w3`, from 484c0374; `src/` unchanged.
   paydown of `_separator_start` and `_outlet_target` (+4.0 in `application/v2_compiled_run.py`) is CH07's
   `v2_compiled_run.py` item (`docs/LINE07_STATE.md` row CH07, on main); a separate `v2_start.py` module is one way that
   item may split the file, not a commitment.
+- **W3-RV2 commits and gates.** ac031bdb (M1), d310e457 (S1), a2bc2154 (S2), this entry. `git diff 484c0374 -- src`:
+  empty. `tests/w3 tests/f6` with thread pins 1 (`run.sh`; logs `~/.cache/line07/w3rv2-{base,head}-suites.log`):
+  484c0374 `969 passed, 2 xfailed in 1723.17s`; d310e457 `971 passed, 2 xfailed in 1757.86s` (+2: the M1 and S1
+  tests). Whole tree `ruff check .` All checks passed, `ruff format --check .` 1705 files already formatted. `mypy` on
+  the two touched test files: 20 errors, the same 20 as at 484c0374 (tests are outside CI's mypy `files`); no new one.
