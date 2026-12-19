@@ -11689,3 +11689,27 @@ harvest:
   class: P
   to: []
   note: "process note: W3 grading choices W3-WO6c-1 to -4 (incomplete grade raises, stream 13 re-flash, A16 wall, error/bound), for the W3 reviewer"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[0]
+  sha256: 1919039bf68c723fef5cd1f7c4b3bc9fe1542244daaed467a62da689ad242f9a
+  class: P
+  to: []
+  note: "process note: PERF-VCM code-health rise (+0.10 in MaterialModel._evaluate_face), paydown to CH07, for the CH07 engineer"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[1]
+  sha256: c2783646fbe1b59e2ed2be18cf48f2d750f017d9a223bbcb1165b559e8169d8b
+  class: P
+  to: []
+  note: "process note: PERF-VCM provider store unbounded within a run (5394 entries, about 31 MB), cap only past 500 MB, for the PERF-VCM reviewer"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[2]
+  sha256: 244f4ffadea908ba9ccb4b4888832ee91346da29bfdbb90c4ce113604e2f44da
+  class: P
+  to: []
+  note: "process note: PERF-VCM new-z edge bracket left (2653 evaluations), design-lane question parked to 0.8, for the design lane"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[3]
+  sha256: eafe9742831494aa650e5c71537dbab02acea004ccfc8251aba033a7c5ba9355
+  class: P
+  to: []
+  note: "process note: PERF-VCM stale comment N2 in cubic_pr.py, fixed with the next compiler edit (CH07), for the CH07 engineer"

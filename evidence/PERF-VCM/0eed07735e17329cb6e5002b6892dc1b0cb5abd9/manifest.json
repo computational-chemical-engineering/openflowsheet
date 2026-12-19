@@ -1,0 +1,102 @@
+{
+  "work_package": "PERF-VCM",
+  "commit": "0eed07735e17329cb6e5002b6892dc1b0cb5abd9",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 PERF-VCM-a on wp/PERF-VCM (exact reuse of repeated CubicPR evaluations on the VCM probe, provider store, I4 re-pins; docs/briefs/LINE07-PERF-VCM-a.md; case_hash = sha256 of that brief as committed on main)",
+    "case_hash": "b38b8557b4c53e1649d0ed0052e9004a2b1c710d6a08a5a092328d20541f0589",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/w3/test_perf_vcm_store.py tests/w3/test_w3_start_typed.py tests/test_perf2_ab.py tests/test_perf2_reconstruct.py tests/f6/test_structure_v2.py: 46 passed, 8 skipped in 97.62s (at 0eed0773)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check . : All checks passed! (at 0eed0773)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff format --check . : 1708 files already formatted (at 0eed0773)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    },
+    {
+      "cmd": "q7_probe (scripts/w3/q7_probe.py) at b66f2a78 and at 952a563e: CubicPR.evaluate 16986 -> 9847, distinct keys 9573 both; unprofiled wall of run_v2_compiled, median of 3, thread pins 1: 24.5 -> 16.1 s (docs/PERF-VCM_DECISIONS.md FINDING PERF-VCM-2; cited, not re-run here)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (orchestrator re-run at 952a563e): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (cited, not re-run here)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/coverage_matrix.py --check (at 952a563e): clean, no re-pin (cited, not re-run here)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    },
+    {
+      "cmd": "battery of PERF-VCM-a acceptance item 5 (touched tests, tests/w3, tests/f6, phase tests, surface suites) after the I4 re-pins: 0 failed; mypy on touched files clean; codehealth diff --base main --head HEAD debt +0.10 (LINE07 decisions, entry 'LINE07-PERF-VCM-a judged'; cited, not re-run here)",
+      "cwd": ".claude/worktrees/perf-vcm",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "PERF-VCM.A1",
+      "description": "Part 1 FINDING PERF-VCM-1 with the counts table committed in docs/PERF-VCM_DECISIONS.md; the script reproduces it (3f7cdaea)",
+      "result": "pass"
+    },
+    {
+      "id": "PERF-VCM.A2",
+      "description": "CubicPR.evaluate on the VCM probe 16986 -> 9847, distinct keys 9573 both, results bit-identical; F0 PASS M1-M9 and coverage_matrix --check clean with no re-pin and no without_pkg registration; P1 A/B tests pass. 'Every pinned digest unchanged' is not met literally: the four edited compiler modules move compiler_sha256 ea1fbb08 -> 31cdf471 (and model_version), PERF certificate F1 0a70a0b3 -> 6476a265, F5D d1e9a415 -> fa29486b, PR_DISTINCT 415 -> 333; read as PERF-plan I4/I7 registered code-hash move (DECISION PERF-VCM-PIN-1), reviewer ruled it inside I4 (docs/reviews/PERF-VCM-review.md)",
+      "result": "pass"
+    },
+    {
+      "id": "PERF-VCM.A3",
+      "description": "Unprofiled wall of the probe, three runs each, thread pins 1: before 24.6, 24.5, 24.3 s (median 24.5); after 16.2, 16.1, 15.9 s (median 16.1); reported, not judged against a budget",
+      "result": "pass"
+    },
+    {
+      "id": "PERF-VCM.A4",
+      "description": "Part 3 test tests/w3/test_w3_start_typed.py passes (2 passed at 0eed0773), asserting the start's state on the public job route (RV-S1)",
+      "result": "pass"
+    },
+    {
+      "id": "PERF-VCM.A5",
+      "description": "Touched tests plus tests/w3, tests/f6, phase tests and surface suites: 0 failed (judged entry LINE07-PERF-VCM-a); the five touched files re-run at 0eed0773: 46 passed, 8 skipped",
+      "result": "pass"
+    },
+    {
+      "id": "PERF-VCM.A6",
+      "description": "ruff check . and ruff format --check . clean at 0eed0773; mypy on touched files clean; codehealth diff debt +0.10 over touched files, logged as PERF-VCM-CH-1",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/PERF-VCM_DECISIONS.md",
+      "sha256": "5293deabd7fd104900d7b6008ae1baa5c11101a696274525abda32ae389231d4",
+      "description": "PERF-VCM-1, PERF-VCM-2, -3, -4, -CH-1, -PIN-1 and the review decisions -RV-S1, -RV-D1, -RV-N2 with the acceptance numbers"
+    },
+    {
+      "path": "docs/reviews/PERF-VCM-review.md",
+      "sha256": "3cc18890d9e7fcbcf510fda0d172b516758c9549d62f5ed37db0a07d65f89fdb",
+      "description": "Independent reviewer pass: sound, no must-fix"
+    }
+  ],
+  "limitations": [
+    "Code health: codehealth diff --base main --head HEAD debt rises 244.80 -> 244.90, all in MaterialModel._evaluate_face (one line, DECISION PERF-VCM-3); paydown by splitting _evaluate_face goes to CH07 (PERF-VCM-CH-1).",
+    "The provider's exact store is unbounded within a run (PERF-VCM-RV-D1): 5394 entries, about 31 MB on one VCM run, freed at the run's end; a cap is added only if a registered case's store passes 500 MB.",
+    "The new-z edge bracket in the first Newton line search is left (2653 new evaluations, plus the start's 2659): a warm or narrower bracket changes the trial set, a design-lane question parked to 0.8.",
+    "Stale comment at methods/cubic_pr.py:240-242 ('within one call', PERF-VCM-RV-N2) is fixed with the next compiler-module edit (CH07), not alone, since a comment edit moves compiler_sha256 again."
+  ],
+  "review": {
+    "numerical": "pending (reviewer pass docs/reviews/PERF-VCM-review.md done: sound, no must-fix; S1 fixed in 0eed0773; no numerical sign-off)",
+    "process_model": "pending"
+  }
+}
