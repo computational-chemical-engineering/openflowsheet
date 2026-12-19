@@ -142,3 +142,14 @@ Amendment 6's `|E0`. The change is additive: every id the previous pattern accep
 admitted (`W1`, `W2`, `W31` and `w3` stay refused). It is applied in one isolated commit (subject `W3-close:
 work-package id W3 (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py` updated;
 revertible by that commit.
+
+## Amendment 8 (2026-12-19, by D3): `PERF-VCM`
+
+The LINE07 work order PERF-VCM-a (card `ofs-line07-perf-vcm-1` A; brief `docs/briefs/LINE07-PERF-VCM-a.md`,
+`docs/PERF-VCM_DECISIONS.md`, branch `wp/PERF-VCM`) has its own evidence package (`evidence/PERF-VCM/<commit>/`). The
+alternative `|PERF-VCM` is appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`,
+before `)$` and after Amendment 7's `|W3`. It is the first id with a hyphen, matching the branch name. The change is
+additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`PERF`, `PERF-VC` and
+`perf-vcm` keep their previous verdicts). It was applied in the close-out commit c3d8905d (with
+`PERF_VCM_ALTERNATIVE` in `tests/test_evidence_manifests.py`) rather than in an isolated commit; recorded here
+afterwards by the orchestrator.
