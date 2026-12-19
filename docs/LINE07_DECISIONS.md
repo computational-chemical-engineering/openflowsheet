@@ -5157,3 +5157,15 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   (three names in `v2_compiled_run.__all__` for mypy). Codehealth vs main 1830.30 -> 1934.20 DIFF FAIL: W3's own +103.9,
   none from the merge (brief's criterion met); to W3's reviewer and CH07.
 - Next: W3-CLOSE (sonnet-implementer, brief `docs/briefs/LINE07-W3-CLOSE.md`).
+- 2026-12-19 ~06:00Z **W3-CLOSE judged PASS after an orchestrator completion** (sonnet-implementer, about 166k tokens
+  against 100k: over, noted). Engineer: cbc6b22f ledger row at 20dd603f (`slice_e2e w3-seider-vcm PASS 2/2`; verified,
+  iterations 2, wall 24.70 s, replay identical, a_failed [], b_mismatch []; x08-decanter PASS 2/2), 0727080c W3-CLOSE
+  index (~80 orders) and catalogue check (msg_catalogue PASS 513 entries; only `complete: false` is `vanishing_slot`).
+  STOP W3-CLOSE-S1 (valid): the manifest schema's `work_package` pattern has no `W3`. Orchestrator, by the ADR 0059 D3
+  precedent (c39f3d97): 96a8f48a `W3-close: work-package id W3` (ADR 0059 Amendment 7, pattern `|W3`, pinned test
+  string, W1/W2/W31/w3 refused); 484c0374 manifest `tested` (25 checks: VCM.A1-A18 met, 7 exits pass; 13 limitations;
+  review pending) with the harvest (137, 1380, 194) -> (138, 1393, 194), support matrix, one E501 comment wrap. At
+  484c0374: evidence/harvest/m02/f1 identity/doc_pages 923 passed 19 skipped; doc_pages, registry_builtin (49f75a6e),
+  coverage_matrix (54/54 VERIFIED) `--check` clean; F0 PASS 9/9; whole-tree ruff check/format clean. Spot-check:
+  ledger row read back as above.
+- DECISION LINE07-RESET-5: milestone (W3 close-out judged); self-reset before the W3 reviewer pass.

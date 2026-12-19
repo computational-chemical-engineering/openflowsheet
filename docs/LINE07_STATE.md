@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-19 ~05:15Z): **W3-CLOSE** (sonnet-implementer; brief `docs/briefs/LINE07-W3-CLOSE.md`; worktree w3 from 20dd603f). W3-MM5 PASS (LINE07_DECISIONS; wp/W3 20dd603f = main a4c82ef6 merged, W3-WO7-F1 closed). When W3-CLOSE reports: judge on its acceptance; spot-check the ledger row and `tests/test_m07a_harvest.py`; `git status` in w3; ListAgents. Add to the reviewer batch: W3-MM5-1..3 resolutions, W3-MM5-5, -7, codehealth +103.9 vs main. Then reviewer (batch below), card, push, CI, merge; then PERF-VCM-a. Card batch adds: K03 §5.3 (e) + register row (§22.3, R-1123 used on wp/W3; next free R-1124) restated with the S4-a′ restriction, Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
+Running at this write (12-19 ~06:00Z): **no agent of this session.** wp/W3 head **484c0374**, clean: main a4c82ef6 merged (W3-MM5 PASS), W3-WO7-F1 closed, ledger at 20dd603f verified/identical, manifest `tested` at 20dd603f (W3-CLOSE PASS; ADR 0059 Am. 7 adds `W3`), harvest (138, 1393, 194). **First after the reset: refresh and launch the W3 reviewer** (brief `docs/briefs/LINE07-W3-reviewer.md` dates from 12-12: update head to 484c0374, base main, the batch below, the manifest path, and these additions: W3-MM5-1..3 merge resolutions, W3-MM5-5 (`provides_moved_by` in PERF-2 reconstruct), W3-MM5-7 (`v2_compiled_run.__all__` for mypy), ADR 0059 Am. 7, codehealth vs main 1830.30 -> 1934.20 (+103.9, W3's own), W3-CLOSE index rows tagged "neighbourhood"). Then reviewer (batch below), card, push, CI, merge; then PERF-VCM-a. Card batch adds: K03 §5.3 (e) + register row (§22.3, R-1123 used on wp/W3; next free R-1124) restated with the S4-a′ restriction, Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
 
 Done today on W3 (all judged, LINE07_DECISIONS): W3-WO3b-3 (2cdd8a8c; row 5 PASS but STOP W3-WO3b-S2), W3-S3 ruling
 PASS (1959da81, rulings §21: flash:PBETA already in ADR 0062 D2; four delegating separator rows `limitation`;
@@ -79,7 +79,7 @@ R-3, R-4, R-6 (codehealth +27.9); W3-WO2c-3, -5; admission verdict change on fou
 iapws95, pr-c1, wilson). **W3 card batch** (one card, default U-2 (a)): §13.1, §14.3, §16.4 ADR 0081 sentence,
 §17.5, §19.5, §20.6, §21.6 texts (ADR 0062 D2 sentence + errata ADR 0060 D4, Am. 9 row 5, Am. 8 / X10G §6);
 Q-R5-1, Q-R5-2, Q-F1-1..3, Q-S1-1, Q-S1-5, Q-S2-1..3, Q-S3-1..3; R5 erratum line; ADR 0064 Am. 6 (card U-2);
-X11-FD1 pending. Register: R-1122 used on wp/W3 (W3-S3-WO); next free **R-1123**.
+X11-FD1 pending. Register: R-1122, R-1123 used on wp/W3; next free **R-1124**.
 
 **PrISMa DONE**: merged into main 624743ba, main pushed 0f1da2ed (12-18 20:20Z); F0 PASS; prisma worktree removed;
 branch wp/PRISMA kept for WO4/A21 (waits for the user's Zenodo approval).
