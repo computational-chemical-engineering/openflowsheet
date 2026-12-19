@@ -489,6 +489,15 @@ class _Verifier:
                     return "root"
         return None
 
+    def solver_values(self, point: str, values: tuple[float, ...]) -> tuple[float, ...] | str:
+        """A dormant point's values on the solver model at `values`, or the refusal's text when
+        the solver model cannot evaluate it (never opened: a start that stopped, DECISION
+        W3-RV3-1), which `compiled_checks` records as `capture` records a flowing one's."""
+        try:
+            return self.e.solver_model.evaluate(point, values).values
+        except (DomainError, StatePointRefusedError) as error:
+            return str(error)
+
     def recompose(self, point: str, model: MaterialModel, claim: ClaimedState) -> tuple[int, int]:
         """D3: at each claimed phase (T, P, x_j, model) every output of the fresh face against
         the solver face's at the identical inputs, bitwise; (differing floats, floats
@@ -567,7 +576,12 @@ class _Verifier:
                     differing += _off_claim(claim, evaluations[point])
             else:
                 found = evaluations[point].values
-                solver = self.e.solver_model.evaluate(point, values).values
+                solver = self.solver_values(point, values)
+                if isinstance(solver, str):
+                    points.append(_failed(subject, "residual", point, f"claim_absent({solver})"))
+                    self.unbound[point] = "claim_absent"
+                    refused.add(point)
+                    continue
                 if model.signature(point) != self.e.solver_model.signature(point):
                     reason = (
                         f"signature {model.signature(point)} != "
