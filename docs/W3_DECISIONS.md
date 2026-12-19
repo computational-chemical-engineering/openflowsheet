@@ -2847,3 +2847,70 @@ Card `ofs-line07-w3-accept` A. Commit 7dd756a0 carries the batch (`docs/derivati
   (the brief's "write nothing" was the orchestrator's misreading of the batch; the card accepts 1a-1h). 1d's Amendment 6
   part (NOT APPLIED by the engineer) written by the orchestrator as ADR 0064 Amendment 6 item 5, adoption by reference
   of rulings §17.2 items 1-3 and 7, §17.3, §17.4 item 2's table and §17.7's two rows (the pattern of item 1).
+
+## W3-CI1 (opus-engineer; brief docs/briefs/LINE07-W3-CI1.md), 2026-12-19
+
+CI run 50457875463 (wp/W3 at 4c79b60e, the branch's first CI run) red on ubuntu-latest, ubuntu-24.04-arm, macos-latest
+and default-install; windows-latest still running at the end of this work order. CoolProp 8.0.0 on both Linux legs;
+macOS and Windows carry no coolprop extra (X07a, `ci.yml` "Install the coolprop extra's lock" is Linux-only). OpenBLAS
+core on ubuntu-latest SkylakeX (AMD EPYC 9V45); this host (`ref-x86-64`, Threadripper 2950X) Haswell.
+
+| # | Failure | Cause | Fix |
+| --- | --- | --- | --- |
+| A | `test_e0_cold_start` a, b: 158 == 153 | E0 (main ec107bab) pinned 153 after wp/W3 branched; W3-WO5 step 1 (67f6775f) added profile `w3` (+5) | 0e8d3a14 |
+| B | `test_rel_wheel_f1_f3` index: 158 == 153 | same; `benchmarks/w3/components.yaml` is a checkout file (PACKAGE_PATHS unchanged) | 0e8d3a14 |
+| C | `test_f8_v2_route` fr2_f3, fr2_f6 | a101e9fc (W3-S3-WO) edited `registry/tokens.py`, a member of `composed.iapws95-v1`'s implementation set: its `self_sha256` in `extensions_used` moved 1b6c459e -> 0469a1d1 | 79131633 |
+| D | `test_w3_start_rules` start digests | x0, x are BLAS-kernel bits (platform); on macOS also CoolProp absent | f4f7a9cb, 147e0df2 |
+| E | `test_route_derived` C1: 1.843e-15 <= 1e-15 | two routes to one root agree to a few ulps; the ulp count is BLAS-kernel dependent | **STOP** (tolerance) |
+| F1 | `test_component_separator` test_6[coolprop] | CoolProp absent on macOS: material layer refuses `anchor_unavailable(coolprop_unavailable)` before compile | 147e0df2 |
+| F2 | `test_row5_hr` D4-2: 6 `near_threshold` flags, pinned 5 | roundoff-level residual `residual.D.fls_energy` = -1.19e-07 (2^-23) on macOS enters the near band of threshold 1e-06 | **STOP** (discrete count) |
+| F3 | `test_row5_pb` A3, A10[PB-B-hint] | macOS: PB-B hint ends `BOUND_BLOCKED`, 1 attempt, 1 iteration, FAILED; here CONVERGED in 2 attempts (iterations [1, 2]), VERIFIED; A10's 2.87e-07 > 1e-12 follows | **STOP** (discrete outcome) |
+| G | codehealth job (informational) | not read: the fetched log is empty | none |
+
+- **C evidence.** FB-04's structural document dumped at a4c82ef6 (merge base, test passes) and at 79131633^: after the
+  test's own restorations only the `composed.iapws95-v1` entry's fifth member differs. With only `tokens.py`'s self-hash
+  read at a4c82ef6's bytes (a `file_sha` patch), `tests/test_f8_v2_route.py` passes 19/19 at 2f714380. The move is the
+  same kind as X10G's `FB04_IAPWS_DESCRIPTOR_BEFORE_X10G`; no released number or v0.6.0 replay moves (F0 PASS below).
+- **DECISION W3-CI1-C** *FB-04's restoration chain gains `FB04_IAPWS_SELF_BEFORE_W3S3` (1b6c459e…).* The helper
+  `_implementations_before_w4b3b` sets the iapws95-v1 entry's `self_sha256` back, as it does for the descriptor
+  (precedent DECISION W3-R1-3b-mv: a registered move re-pinned with its cause chain). Alternative: re-pin
+  `FB04_STRUCTURAL_*`; rejected, the chain would lose its "only these members moved" proof. Reversible by reverting
+  79131633.
+- **D evidence.** Local reproduction (the CI legs only show the first differing case): `OPENBLAS_CORETYPE` Sandybridge,
+  Nehalem, Prescott instead of Haswell moves 3, 2, 5 of the 45 cases (x always, x0 in most; e.g. std.turbine|wilson-ig-v2
+  x only, as ubuntu-latest's std.compressor|wilson-ig-v2), every status VERIFIED as recorded. Before the fix, at
+  2f714380 with Sandybridge: `1 failed` (std.decanter|cubic.pr-v1). After: default core on `ref-x86-64` (bitwise)
+  `1 passed`; Sandybridge with `GITHUB_ACTIONS=true` (off the reference class) `1 passed`; Sandybridge on the reference
+  class `1 failed` (bitwise still judged there, as intended). No test-order leak: the test passes here in the full
+  selection's order (suite line below).
+- **DECISION W3-CI1-D** *Start digests x0 and x are judged bitwise only on `ref-x86-64` (`ensemble.machine_class() ==
+  ensemble.REFERENCE_CLASS`), status and refusals on every host* (F0's pattern, `tests/test_f0_corpus_identity.py`
+  `reference_platform`). Not a tolerance: off the reference class the floats are not compared at all. The harness also
+  calls `require_coolprop()` (as `tests/f6/test_coverage_ci.py` does; fails under `OPENFLOWSHEET_REQUIRE_COOLPROP=1`).
+  Alternative: per-platform digest files; rejected, no reference host for CI legs. Reversible by reverting f4f7a9cb.
+- **E (STOP, design lane).** C1 compares the route's x with `run_t`'s from a different start; ulp-level disagreement.
+  Measured largest relative gap: here 8.88e-16 (9 of 18 ids differ; W3-WO13-2 recorded 6.26e-16, 8 ids, at its head);
+  ubuntu-latest and default-install 1.843e-15 (`V@mixed~n[HO]`); here with OpenBLAS Sandybridge or Prescott 3.26e-15.
+  Fix options for the ruling: a bound in ulps (e.g. 16 eps = 3.55e-15) or judging 1e-15 only on `ref-x86-64`. Both
+  widen what passes off the reference host, so not chosen here.
+- **F2 (STOP).** macOS (numpy 2.2.4 macosx_14_0 wheel) flags `residual.M.mix_energy` -1.19e-07, `D.fls_energy` -1.19e-07,
+  `D.fls_h_vapor` 3.48e-07, `D.fls_h_liquid` 4.77e-07, `D.route_vapor_3` 1.90e-10, `t_drum#xform` -1.19e-07; here the same
+  minus `fls_energy` (`fls_h_liquid` -7.15e-07, `t_drum#xform` 5.96e-07). rcond_1 3.7648e-10 on both; one
+  ILL_CONDITIONED, UNVERIFIED as pinned. The pinned count of five is a roundoff-level discrete result. Reproduced here
+  by BLAS kernel: `OPENBLAS_CORETYPE=Prescott` gives macOS's six flags, Sandybridge seven (`route_vapor_4` too).
+- **F3 (STOP).** PB-B hint on macOS: wall 4.71 s, `BOUND_BLOCKED`, attempts 1, iterations [1], FAILED, class zero_flow,
+  drum root_absent 0. Here: wall 7.98 s, CONVERGED, attempts 2, iterations [1, 2], VERIFIED. Reproduced here by BLAS
+  kernel: `OPENBLAS_CORETYPE=Prescott` gives macOS's result exactly (BOUND_BLOCKED, attempts 1, iterations [1], FAILED,
+  wall 9.58 s); Sandybridge converges as Haswell. PB-B hint's outcome is a discrete result that flips with the BLAS
+  kernel (design lane: the case's robustness, or whether its grade may be judged only on `ref-x86-64`).
+- **Gates at 147e0df2.** `tests/w3`, `tests/test_e0_cold_start.py`, `tests/test_f8_v2_route.py`,
+  `tests/test_rel_wheel_f1_f3.py`, surface suites (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`),
+  `test_f1_builtin_identity`: 2930 passed, 28 skipped, 1 xfailed in 2640 s. F0 PASS (M1 50/50, M2 61/61, M3 61/61,
+  M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `coverage_matrix --check` clean (156 triples, 54
+  admitted, 54 VERIFIED); `registry_builtin --check` clean; whole-tree `ruff check .`, `ruff format --check .` clean;
+  mypy on the touched files: 13 errors, all pre-existing (none on a changed line; 19 at 2f714380 with a cold cache).
+  Codehealth vs 2f714380: 0 touched src files, debt 0.00 -> 0.00 PASS (vs main: the branch's own 1830.30 -> 1936.90,
+  `phase/multiphase.py` huge_file, not this work order's). With CoolProp hidden (`sys.modules["CoolProp"] = None`):
+  at 2f714380 the two coolprop tests `2 failed, 4 passed`; at 147e0df2 `4 passed, 2 skipped`.
+- Not done: windows-latest was still running at the end (no failures to add); the full CI selection locally runs at
+  79131633 (A, B, C applied) in `~/.cache/line07/w3ci1-full.log` (SUMMARY line at its end).
