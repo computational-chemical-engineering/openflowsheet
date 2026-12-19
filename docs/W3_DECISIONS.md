@@ -2974,3 +2974,8 @@ Local full suite at b1bcead6 (snapshot worktree, thread pins 1): 1 failed, 25 09
 - DECISION W3-CI1-perf2-1: re-pin PR_CALLS 640 -> 644 with the cause in the pin comment. Alternative: pass the
   witness's evaluation through to `_born` and keep 640 (a phase-logic change for a design-lane review; not done).
   Reversible by reverting this commit.
+- W3-RV3 S1 (PERF-VCM-a Part 3, W3 review 2 addendum): before W3-RV3-1 the reactor-start `DomainError` was already
+  typed on the job route: at a6155610 the job failed `unsupported` (`_refused_typed`'s `DomainError` branch,
+  `application/revision_run.py` ~1084); now it completes EVALUATION_ERROR, FAILED, with its bundle written
+  (`tests/w3/test_w3_start_typed.py::test_reactor_start_out_of_domain_on_the_job_route_completes_with_its_bundle`).
+  No grading change.

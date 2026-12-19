@@ -51,3 +51,41 @@ def test_reactor_start_out_of_domain_ends_typed() -> None:
     assert state["S2@mixed~n[Cl2]"] == HALF_CL2
     assert state["S3@mixed~n[Cl2]"] == 0.0
     assert state["R-100~xi[r]"] == 0.0
+
+
+def test_reactor_start_out_of_domain_on_the_job_route_completes_with_its_bundle(
+    tmp_path: Path,
+) -> None:
+    """W3 review 2, RV3 S1: the same case through the public job route. Before (a6155610) the job
+    failed `unsupported` (`_refused_typed`'s `DomainError` branch, `revision_run.py` ~1084); now it
+    completes EVALUATION_ERROR, FAILED, with its bundle written."""
+    from f8_bundle_v2_support import gate  # type: ignore[import-not-found]
+    from test_f8_v2_public import _bundle, _jobs  # type: ignore[import-not-found]
+
+    from openflowsheet.application.local import LocalApplication
+    from openflowsheet.application.transaction_types import Change, Edit
+
+    document = reactor_revision("R-100")
+    (fed,) = (s for s in document["specifications"] if s["id"] == "n_2_Cl2")
+    fed["value"] = HALF_CL2
+    with LocalApplication.create(tmp_path / "p", project_id="w3-rv3-s1") as app:
+        committed = app.commit_change(
+            Change(
+                edits=tuple(
+                    Edit("set", (key,), value)
+                    for key, value in document.items()
+                    if key not in ("revision_id", "parent_revision")
+                ),
+                new_revision_id="w3-rv3-s1-reactor-start",
+            ),
+            None,
+            "w3-rv3-s1",
+        )
+        assert committed.status == "committed", committed
+        assert committed.revision_id is not None
+        with gate.pinned_threads():
+            run = app.solve(committed.revision_id, "default").as_document()
+        assert (run["job_status"], run["solve_path"]) == ("completed", "v2_compiled")
+        assert (run["outcome"], run["verification_status"]) == ("EVALUATION_ERROR", "FAILED")
+        (job,) = _jobs(app)
+        assert _bundle(app, job.job_id).exists()
