@@ -5295,3 +5295,17 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   the tool's ignore syntax); (c) new helpers checked by the reviewer for cosmetic extraction (pass-through helpers,
   long parameter lists, shared mutable state), read with --color-moved. Alternative: module-set target only.
   Reversible by: dropping (a)-(c) from the judgment.
+- 2026-12-19 DECISION LINE07-CH-GAMING-1 (cce-code-health answered the anti-gaming feedback; verdict
+  `docs/briefs/antigaming-verdict.md` in cce-code-health, pin 73465f0, 623 tests): requirements-codehealth.txt
+  re-pinned 34a30bf4 -> 73465f0e; `.codehealth/config.toml` gains `[diff] strict = true` (fails a new allow
+  suppression and a scope-dropping or debt-lowering config change); `max_relocated` left unset (per file; CH07's
+  planned moves into new module-set files would trip it). Profile stays python@0 (python@1 rescores debt mid-campaign).
+  New: `diff` FAILs an added backend ignore marker (`# noqa: complexipy`, `#lizard forgive`); src has none.
+  Correction to LINE07-CH07-TOTAL (a): under the base config the whole-tree delta equals the touched-file delta, so
+  that rule could not fail. Replaced by: (a') the `debt flow` line's rises in files outside the WO's module set stay
+  at or below 0.2 x the module set's fall; (a'') every CH07 WO reports the `shape (touched, python)` line, module-set
+  cognitive total must not rise, and the reviewer weighs an unchanged cognitive total as relocation (both measured
+  examples: ddb2e96a cognitive 130 -> 130, f8cd422e 83 -> 83, while debt fell 35.2 and 25.0). In-file splits (VC,
+  MM, VR) show relocated share 0 by construction, so (a'') is their check. `.venv-codehealth` is reinstalled after
+  CH07-WO0 reports (it uses the old build now); main is merged into wp/CH07 before CH07-M1, so WO bases carry this
+  config. Alternative: keep the old pin. Reversible by: reverting this commit.
