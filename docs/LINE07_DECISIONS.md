@@ -5256,3 +5256,15 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   (`tests/test_perf2_ab.py` 4 passed). F0 on main PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
   42/42). Whole-tree ruff clean; main pushed b66f2a78; main push CI 50507351552. Card `executed` written (version 4).
   Worktree w3 removed. PERF-VCM-a brief head filled (b66f2a78); launch after the reset.
+
+- **2026-12-19 LINE07-PERF-VCM-a judged** (wp/PERF-VCM 952a563e, 7 commits from b66f2a78; opus-engineer). Acceptance
+  1, 3-6 met as reported (CubicPR.evaluate on the VCM probe 16 986 -> 9 847, distinct keys 9 573 both; wall median
+  24.5 -> 16.1 s; battery 0 failed after re-pins; ruff/mypy clean; codehealth +0.10 logged PERF-VCM-CH-1). Item 2:
+  F0 re-run by the orchestrator at the head: PASS M1 50/50 ... M9 42/42; coverage_matrix clean. The brief's "every
+  pinned digest unchanged" is **not met literally**: compiler_sha256 ea1fbb08 -> 31cdf471 moves model_version and the
+  PERF fresh-sample certificate digests F1, F5D (PERF-VCM-PIN-1), and PR_DISTINCT 415 -> 333 (I7). The orchestrator
+  reads this as PERF-plan I4's registered code-hash move (precedents 412f7b99, ccd8ef21), the brief's wording being
+  too broad; the reviewer is asked to rule on it (brief `docs/briefs/LINE07-PERF-VCM-review.md` item 4) before merge.
+  Engineer's question (a `_evaluate_face` split): `material/model.py` is one of CH07's five modules, so the split goes
+  to CH07, no new item. Not done (design lane, parked): the new-z edge bracket (2 653 evaluations) needs a warm or
+  narrower bracket, which changes the trial set; candidate for 0.8 planning, not 0.7.
