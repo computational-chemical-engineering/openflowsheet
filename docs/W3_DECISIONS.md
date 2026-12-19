@@ -2817,3 +2817,29 @@ Worktree `.claude/worktrees/w3`, from a6155610. FINDING W3-RV2-F1 (b).
 - **Open (design lane, not blocking)**: should a conversion specification the feed cannot supply (X·n_key·ν_c/ν_key
   > n_c for a reactant c) be refused at compile, in both modes? Today duty mode ends `CHECKPOINT_INCOMPATIBLE`
   (bounds) and T mode `EVALUATION_ERROR` (start). Default: keep both runtime ends.
+
+## W3-ACCEPT (sonnet-implementer; brief docs/briefs/LINE07-W3-ACCEPT.md), 2026-12-19
+
+Card `ofs-line07-w3-accept` A. Commit 7dd756a0 carries the batch (`docs/derivations/W3-card-batch.md`); ae36a5e5 the texts.
+
+| Item | Written at | Commit |
+| --- | --- | --- |
+| 1a (§13.1 (c), (d)) | the brief says write nothing ("work item under the X11 card"), but the batch's 1a is the witness-slot ruling with an `accept:` text; applied: `docs/adr/0064-F5-phase-equilibrium.md:227` (64-c words, in place) and Amendment 6 item 4; revert by one hunk if the brief governs | ae36a5e5 |
+| 1b | `docs/adr/0025-cross-platform-replay-comparison.md:72` (D3 sentence and the F2 words) | ae36a5e5 |
+| 1c | `docs/adr/0081-VS1-verifier-checks-claims.md:76` (end of D1.1) | ae36a5e5 |
+| 1d | `docs/adr/0065-F6-unit-model-framework.md:1062` (errata: row 3, row 5 order, 9-7, one-sided clause); Amendment 6 items of S1-a/S1-b/S1-c/§17.7 NOT APPLIED (text not quoted in the batch) | ae36a5e5 |
+| 1e | `docs/adr/0064-F5-phase-equilibrium.md` Amendment 6 decision 1 correction and item 3; step 0b in the 0065 errata block | ae36a5e5 |
+| 1f | `docs/adr/0081-VS1-verifier-checks-claims.md:92` (D2 paragraph); step 1b in the 0065 errata block | ae36a5e5 |
+| 1g | `docs/adr/0062-F2-material-model.md:91`; `docs/adr/0060-F1-extension-registry.md:164`; 0065 errata block (row 5 item (6), Amendment 8); `docs/derivations/X10G-registration.md:204`; §5.4 and Q1 pointers already present (lines 186, 285) | ae36a5e5 |
+| 1h | `docs/derivations/K03-solver-spec.md:184` (§5.4); `docs/adr/0065-F6-unit-model-framework.md:282` (declared tear amendment with its two sentences) and the catalogue code line | ae36a5e5 |
+| 2 | `docs/derivations/W3-round1-rulings.md` §23 (one closing paragraph) | ae36a5e5 |
+| 3 | `docs/adr/0065-F6-unit-model-framework.md:1062` errata block, "Row 5, step 0" | ae36a5e5 |
+| 4 | `docs/adr/0064-F5-phase-equilibrium.md:902` (heading and status line: Accepted) | ae36a5e5 |
+| 5 | `docs/derivations/K03-solver-spec.md:170` (Accepted) and the restriction S4-a′ paragraph after it; `docs/decision-register.md` R-1122, R-1123 status Accepted | ae36a5e5 |
+| 6 | none (a fact; Q-S2-2 stays open with its default) | |
+| 7 | none (kept as built) | |
+| 8 | this table's heading line below | this commit |
+| 9 | `docs/adr/0065-F6-unit-model-framework.md:1062` errata block, "9-5, check (7)" | ae36a5e5 |
+
+- X11-FD1 (batch item 10) is a work item under the X11 card, not an ADR text: nothing written.
+- 8: contract.py added to CH07 (sixth module), card ofs-line07-w3-accept A.
