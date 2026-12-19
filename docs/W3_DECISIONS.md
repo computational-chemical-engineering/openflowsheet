@@ -2958,3 +2958,19 @@ Five questions hold; no must-fix. Should-fix applied by the orchestrator: F3-N2 
 {-1e-3, -math.ulp(0.0) = -5e-324}, so a filter `< -tol` with any tol > 0 fails the control (exact comparison pinned).
 `tests/w3/test_row5_pb.py -k f3_n`: 3 passed. Notes left as is: four doc anchors into contract.py 2 lines off
 (codehealth warning only); position map built twice in the hook (negligible).
+
+## W3-CI1 perf2 pin (opus-engineer), 2026-12-19
+
+Local full suite at b1bcead6 (snapshot worktree, thread pins 1): 1 failed, 25 098 passed, 116 skipped, 226 deselected,
+18 xfailed (3 h 49 min). The failure: `tests/test_perf2_ab.py::test_perf2_a_b_and_exact_counts_on_f5`, drum_off
+[644]*5 vs PR_CALLS 640; drum_on 415 = PR_DISTINCT holds. CI skips the exact counts off the pinned machine class
+(SkylakeX: on 419, off 644), so only the reference machine sees it.
+- Located: merge base a4c82ef6 PASS; main 9561e431 PASS; merge 5597418b FAIL. At 5597418b, each W3 source file
+  reverted singly to 9561e431: only `phase/multiphase.py` flips the test to PASS. Probe: `_born` (W3-D2-1, 83cc2c19,
+  W3 rulings §13.1) returning `root` without its `face.evaluate` at W gives PASS (640/415).
+- Cause: `_born` reads a staged witness's declared branch with one PR evaluation at (T, P, W); the drum's off path
+  stages 4 witnesses, so 4 more calls. On the reuse path all 4 are exact-cache hits (distinct stays 415). A call
+  count, not numerics: the test's other assertions (results, hits, on < off) hold unchanged.
+- DECISION W3-CI1-perf2-1: re-pin PR_CALLS 640 -> 644 with the cause in the pin comment. Alternative: pass the
+  witness's evaluation through to `_born` and keep 640 (a phase-logic change for a design-lane review; not done).
+  Reversible by reverting this commit.
