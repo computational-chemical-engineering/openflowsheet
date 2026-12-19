@@ -64,8 +64,10 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running (12-19, about 18:00Z): **no agent of this session.** Two jobs with background waiters (each prints one line;
-the notice lands in the next context):
+Running (12-19, 17:20Z): **architect LINE07-CH07-A** (split plan; brief docs/briefs/LINE07-CH07-A.md; worktree
+`.claude/worktrees/ch07`, wp/CH07 cut at 9abd491c; DECISION LINE07-CH07-EARLY). When it reports: judge the note against
+the brief's five items, write the CH07-WO1 brief, merge main into wp/CH07 once PERF-VCM is on main.
+Two CI jobs with background waiters (each prints one line; the notice lands in the next context):
 - **main push CI 50507351552** at **b66f2a78** (W3 merge), from about 16:00Z. Green -> log it, nothing else. Red ->
   `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
 - **wp/PERF-VCM CI 50515232138** at **9abd491c**, from about 17:55Z (about 3 h). Green on all four legs -> merge
