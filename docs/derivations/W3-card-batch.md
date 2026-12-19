@@ -527,3 +527,10 @@ Counts: 10 items (item 1 has 8 parts, 1a to 1h; 1h is added); 0 NOT FOUND of the
 
 - **A)** accept every item at its default and merge wp/W3 into main after CI is green on all four legs.
 - **B)** hold the W3 merge and send items back to the design lane.
+
+## Orchestrator note (2026-12-19)
+
+1h checked on wp/W3 484c0374: K03 §5.4 (`docs/derivations/K03-solver-spec.md:174-184`) has no trial-map sentence, and
+ADR 0065 has no cycle-start text; both are still only in the rulings and `W3-cycle-start.md` §8. 1h therefore stays on
+this card (U-2). Item 8's "contract.py added to CH07" widens card `ofs-line07-codehealth` A from five modules to six;
+option A of this card accepts that widening.
