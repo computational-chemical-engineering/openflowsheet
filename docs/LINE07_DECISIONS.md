@@ -5217,3 +5217,12 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   no change in W3), Q24-3 (kernel sweep as standing check, default no; the user's call) go to the next W3-adjacent card
   batch, defaults standing.
 - 2026-12-19 ~12:05Z context self-reset (W3-CI1-F3 brief ready, no agent running)
+
+## 2026-12-19 W3-CI1-F3 judged PASS (orchestrator)
+
+opus-engineer on docs/briefs/LINE07-W3-CI1-F3.md; wp/W3 87b694a5..ac983f64 (head ac983f64, unpushed). AC-1 four-kernel
+sweep PB-B hint CONVERGED/VERIFIED/zero flow on all four, A3/A10 identical; AC-2 F3-N1 fails at 3e103665 contract.py,
+passes after; AC-3 base vs head moved=0 gone=0 new=2, F0 PASS, registry/coverage checks clean, COMPILER_SHA256_PIN
+unmoved (contract.py not a compiler module); suites 0 failed; ruff clean; codehealth debt 68.90 -> 68.60. Orchestrator
+spot-check: F3-N1/N2 "2 passed" at head, "1 failed, 1 passed" with 3e103665's contract.py. Next: reviewer on
+docs/briefs/LINE07-W3-CI1-F3-review.md.
