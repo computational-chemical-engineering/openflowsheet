@@ -158,7 +158,9 @@ def test_c1_fls_1_t_through_the_route_is_the_hand_assembly(sheet_route: dict[str
 
 def test_c1_fls_1_t_route_against_run_t(sheet_route: dict[str, Any]) -> None:
     """C1 against `run_t(FEED_1, 350.0)` (inlet pinned at its closed-form ĥ, outlets from 0):
-    every shared id's value, the largest relative difference named (DECISION W3-WO13-2)."""
+    every shared id's value, the largest relative difference named (DECISION W3-WO13-2). Both
+    runs end at the rounding floor of one root, so the gap is a few ε whose count follows the
+    factorization's operation order; E-1 bounds it at 1e-12 on every host (W3 rulings §24.2)."""
     found = run_v2_compiled(flash_t_revision(FEED_1, 350.0), None, RUN_POLICY)  # type: ignore[arg-type]
     _, hand, solved = run_t(FEED_1, 350.0)
     assert found.result.outcome == solved.outcome == "CONVERGED"
@@ -175,7 +177,9 @@ def test_c1_fls_1_t_route_against_run_t(sheet_route: dict[str, Any]) -> None:
     print(f"\nroute vs run_t: {len(shared)} shared ids, {len(gaps)} differ; largest {worst}")
     for vid, gap in sorted(gaps.items(), key=lambda item: -item[1]):
         print(f"  {vid}: route {ours[vid]!r} run_t {theirs[vid]!r} rel {gap:.3e}")
-    assert worst[1] <= 1e-15
+    # E-1 (W3 rulings §24.2): floor 3.26e-15 worst over five BLAS kernels, a 307x margin; every
+    # defect C1 targets moves a shared value by >= 6e-8. A breach is reported, never widened here.
+    assert worst[1] <= 1e-12
 
 
 def test_c2_an_opening_refusal_is_typed_on_the_route(sheet_route: dict[str, Any]) -> None:
