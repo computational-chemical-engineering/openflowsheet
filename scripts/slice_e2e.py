@@ -93,6 +93,7 @@ X08_RECORDS: Final = (
 #: X08 registration §5 class S: amounts within 1e-8 relative + DN_DH × τ_E (mol/J).
 X08_DN_DH: Final = 3.2e-5
 W3: Final = ROOT / "benchmarks/w3"
+RECORD_FORMAT: Final = "record-v2-json"
 #: S-5's two directions (reading tree <- writing tree) and the public verdict of an exact one.
 S5_DIRECTIONS: Final = ("checkout->wheel", "wheel->checkout")
 EXACT_REPLAY: Final = ("exact_replay", "MATCH", [], True)
@@ -1107,7 +1108,7 @@ def x08_run(tree: Tree, work: Path, records: str) -> dict[str, Any]:
     registered = tree.ok(
         project,
         "register_record",
-        {"file": {"format": "record-v2-json", "content": records}},
+        {"file": {"format": RECORD_FORMAT, "content": records}},
     )
     committed = tree.ok(project, "commit_change", read_json(X08 / "changeset.json"))
     if committed["status"] != "committed":
@@ -1261,10 +1262,12 @@ def write_ledger(head: str, row: Mapping[str, Any]) -> Path:
     return ledger
 
 
-def w3_checkout_run(checkout: Tree, work: Path) -> dict[str, Any]:
-    """The case on the checkout through its CLI (S-5's second bundle): committed, solved."""
+def w3_checkout_run(checkout: Tree, work: Path, records: str) -> dict[str, Any]:
+    """The case on the checkout through its CLI (S-5's second bundle): the five records
+    registered (as on the wheel), committed, solved."""
     project = work / "projects" / "w3-checkout"
     checkout.init(project, "e2e-w3-checkout")
+    checkout.ok(project, "register_record", {"file": {"format": RECORD_FORMAT, "content": records}})
     committed = checkout.ok(project, "commit_change", read_json(W3 / "changeset.json"))
     if committed["status"] != "committed":
         raise CheckError(f"the change set ended {committed['status']}")
@@ -1281,9 +1284,13 @@ def w3_case(wheel: Tree, checkout: Tree, work: Path, head: str) -> list[Outcome]
     """S-1: the wheel's run graded (worker `w3grade`) with A18 from S-5, the ledger row written;
     S-5: both trees' bundles replayed in both directions (the checkout's run VERIFIED)."""
     vg = script_module(ROOT / "scripts" / "w3" / "vcm_grade.py")
+    shas = list(script_module(ROOT / "scripts" / "w3" / "vcm_case.py").RECORDS.values())
     project = work / "projects" / "w3-wheel"
     try:
-        run = wheel.worker("w3grade", project=str(project), project_id="e2e-w3-wheel")
+        records = checkout.worker("x08records", shas=shas)["content"]
+        run = wheel.worker(
+            "w3grade", project=str(project), project_id="e2e-w3-wheel", records=records
+        )
     except CheckError as error:
         return [Outcome("S-1", False, str(error)), Outcome("S-5", False, "not run (no S-1)")]
     if run["stage"] != "graded":
@@ -1300,10 +1307,13 @@ def w3_case(wheel: Tree, checkout: Tree, work: Path, head: str) -> list[Outcome]
                 replay=None,
             )
             text = f"{text} | ledger {write_ledger(head, row)}: {json.dumps(row)}"
-        return [Outcome("S-1", False, text), Outcome("S-5", False, "not run (no S-1 bundle)")]
+        return [
+            Outcome("S-1", False, text, {"run": run}),
+            Outcome("S-5", False, "not run (no S-1 bundle)"),
+        ]
     wheel_run = {"bundle": Path(run["bundle"])}
     try:
-        checkout_run = w3_checkout_run(checkout, work)
+        checkout_run = w3_checkout_run(checkout, work, records)
         replay = check_s5(wheel, checkout, wheel_run, checkout_run, work)
         if tuple(checkout_run["solved"].values()) != ("completed", "CONVERGED", "VERIFIED"):
             replay.passed = False
@@ -1627,15 +1637,15 @@ def worker_r0compare(payload: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def worker_x08records(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """The X08 records' identity projections from the checkout's legacy store, as one
-    `record-v2-json` file's content (the wheel ships no `benchmarks/x08`)."""
+    """The X08 (or W3) records' identity projections from the checkout's legacy store, as one
+    `record-v2-json` file's content (the wheel ships no `benchmarks/x08`, no `records/`)."""
     from openflowsheet.records.identity import identify
     from openflowsheet.records.importers.legacy import available_records
 
     wanted = set(payload["shas"])
     found = [r for r in available_records() if identify(r).record_sha256 in wanted]
     if len(found) != len(wanted):
-        raise CheckError(f"{len(found)} of the {len(wanted)} X08 records in the legacy store")
+        raise CheckError(f"{len(found)} of the {len(wanted)} records in the legacy store")
     return {"content": json.dumps(found), "count": len(found)}
 
 
@@ -1669,6 +1679,10 @@ def worker_w3grade(payload: Mapping[str, Any]) -> dict[str, Any]:
     with contextlib.redirect_stdout(io.StringIO()):
         if cli(["project", "init", str(project), "--project-id", payload["project_id"]]) != 0:
             raise CheckError("project init failed")
+    request = {"file": {"format": RECORD_FORMAT, "content": payload["records"]}}
+    code, registered = _in_process_api(project, "register_record", request)
+    if code != 0:
+        return {"stage": "register_record", "code": code, "document": registered, "api_wall_s": 0.0}
     code, committed = _in_process_api(project, "commit_change", read_json(W3 / "changeset.json"))
     if code != 0 or committed.get("status") != "committed":
         return {"stage": "commit_change", "code": code, "document": committed, "api_wall_s": 0.0}
