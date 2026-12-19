@@ -9,6 +9,9 @@ builder, `test_w3_pr_states.revision`); for PB-B and PB-D a second change set pu
 `api` operations; the route's run is spied (returned unchanged). The class of a run is X08-WO4's
 map on the carrier (`tests/f5/test_boundary_diagnostics.classify`). NC-PB (A9) is PB-E prop with
 the iteration cap 1 (X08-WO4-B's double: the policy with `max_iterations_per_attempt` 1).
+F3-N1 and F3-N2 (W3 rulings §24.4) each solve PB-B hint once more with the blockers of the
+vanishing-slot hook's first call extended by the two absent-Cl2 amounts a factorization can
+leave there.
 Run with `-s` for the measured differences.
 """
 
@@ -42,6 +45,7 @@ from test_w3_pr_states import (  # noqa: E402
 from openflowsheet.application import v2_compiled_run  # noqa: E402
 from openflowsheet.application.cli import main  # noqa: E402
 from openflowsheet.material import model as material_model  # noqa: E402
+from openflowsheet.phase import contract  # noqa: E402
 from openflowsheet.units import dimension_of  # noqa: E402
 
 PB: Final = ROOT / "benchmarks" / "w3" / "panel" / "pb"
@@ -494,6 +498,83 @@ def test_r5_a3_pb_b_hint(runs: _Runs) -> None:
     assert not misses, misses
     diff = abs(_report(case)["phase_stability"]["tm_min"] - float(STATES["PB-B"]["tm_liquid"]))
     assert diff <= TM_ABS, diff
+
+
+#: W3 rulings §24.4: Cl2 is absent from F9, so its amounts on `s9` and `s10` sit on their bound at
+#: the opening and at x, on R-064's released set Z*; the factorization's rounding there is +-1.6e-17
+#: and, where negative (Prescott, the macOS leg), puts them among Newton's raw blockers.
+RELEASED: Final = (f"s9@{SUBSTREAM}~n[Cl2]", f"s10@{SUBSTREAM}~n[Cl2]")
+
+
+def _injected(root: Path, entry: float | None) -> tuple[SimpleNamespace, list[Any]]:
+    """PB-B hint with the first call of `contract._Run.blocked` given `RELEASED` among its
+    blockers, sorted by variable index (Newton's order); each is first asserted at `x == 0.0`, on
+    its lower bound `0.0`, with `blocked_direction` entry `0.0` (on Z*: a released blocker, not a
+    made-up one). `entry` sets their `blocked_direction` entries on a copy (F3-N2's genuine
+    blockers); `None` keeps them. Returns the case and the hook's return value at that call."""
+    original = contract._Run.blocked
+    returned: list[Any] = []
+    seen: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
+
+    def blocked(self: Any, result: Any) -> Any:
+        if returned:
+            return original(self, result)
+        position = {vid: at for at, vid in enumerate(self.problem.variable_ids)}
+        direction = result.blocked_direction
+        assert result.outcome == "BOUND_BLOCKED" and direction is not None, result.outcome
+        for vid in RELEASED:
+            at = position[vid]
+            found = (result.x[at], self.problem.lower_bounds[vid], direction[at])
+            assert found == (0.0, 0.0, 0.0), (vid, found)
+        if entry is not None:
+            direction = direction.copy()
+            direction[[position[vid] for vid in RELEASED]] = entry
+        blocked_by = tuple(sorted({*result.blocked_by, *RELEASED}, key=position.__getitem__))
+        seen.append((result.blocked_by, blocked_by))  # printed after the solve (its stdout is JSON)
+        conversion = original(
+            self, dataclasses.replace(result, blocked_by=blocked_by, blocked_direction=direction)
+        )
+        returned.append(conversion)
+        return conversion
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(contract._Run, "blocked", blocked)
+        case = _solve(root, "PB-B", "hint")
+    print(f"\nPB-B hint: blocked_by {seen[0][0]} -> {seen[0][1]}" if seen else "\nhook not called")
+    assert len(returned) == 1, returned
+    return case, returned
+
+
+def test_f3_n1_released_blockers_leave_the_vanishing_slot(tmp_path: Path) -> None:
+    """F3-N1 (W3 rulings §24.4, the falsifier): with the two released Cl2 amounts among the
+    hook's blockers, PB-B hint still restarts on `vanishing_slot(D#drum, FLUID)` and passes R5.A3
+    (class zero flow, VERIFIED, A2's final state, tm_min within 1e-9). At 3e103665's
+    `phase/contract.py` this run ends BOUND_BLOCKED, FAILED (the macOS leg's outcome)."""
+    case, _ = _injected(tmp_path, None)
+    result = case.run.result
+    print(f"PB-B hint (F3-N1): {result.outcome}, causes {[r.cause for r in result.attempts]}")
+    assert result.attempts[0].cause == "vanishing_slot(D#drum, FLUID)", result.attempts[0].cause
+    assert _class(case) == "zero_flow", _class(case)
+    assert _verified(case), case.solved["verification_status"]
+    misses = _final_state(case, "PB-B")
+    assert not misses, misses
+    diff = abs(_report(case)["phase_stability"]["tm_min"] - float(STATES["PB-B"]["tm_liquid"]))
+    assert diff <= TM_ABS, diff
+
+
+def test_f3_n2_genuine_slotless_blockers_stay_blocked(tmp_path: Path) -> None:
+    """F3-N2 (W3 rulings §24.4, the control): the same injection with the injected entries of
+    `blocked_direction` set to -1e-3 (genuine blockers that map to no slot): the hook returns
+    `None` and the run ends BOUND_BLOCKED, one attempt, FAILED, class zero flow. A filter by name
+    or by `phase_amounts` instead of by the exact direction fails here."""
+    case, returned = _injected(tmp_path, -1e-3)
+    result = case.run.result
+    print(f"PB-B hint (F3-N2): {result.outcome}, {len(result.attempts)} attempt(s)")
+    assert returned == [None], returned
+    assert result.outcome == "BOUND_BLOCKED", result.outcome
+    assert len(result.attempts) == 1, len(result.attempts)
+    assert case.solved["verification_status"] == "FAILED", case.solved["verification_status"]
+    assert _class(case) == "zero_flow", _class(case)
 
 
 def test_r5_a4_pb_c(runs: _Runs) -> None:

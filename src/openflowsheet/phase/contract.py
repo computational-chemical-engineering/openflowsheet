@@ -56,6 +56,8 @@ retained rows fix its value; T05b spec §7.8 (iv) 2, as v1's `region_problem._sw
 the kernel still holds is read as that slot's disappearance when the kernel at the blocked
 direction's full step, with that slot's outlet set to zero, drops exactly that slot (`blocked`,
 cause `vanishing_slot(<point>, <label>)`); otherwise the kernel's disagreement decides as before.
+The blockers are those of the exact direction: an id of `blocked_by` whose `blocked_direction`
+entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4).
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -696,17 +698,21 @@ class _Run:
         frozen set, because the record is written after the restart has reopened P: DECISION
         W3-R1-4-4). D5 item 2 (W3 review S1, rulings §15.4 "Conversion state"): on a problem with
         a `trial_map`, x̂ is built as a full trial is, the outlet zeroed first and then mapped with
-        those positions as `landed`. Anything else is `None`; the restart gate is `decide`'s."""
+        those positions as `landed`. Anything else is `None`; the restart gate is `decide`'s.
+        The blockers are those of the exact direction: an id of `blocked_by` whose
+        `blocked_direction` entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4,
+        the amended §8 step 1; an exact comparison, no tolerance)."""
         amounts = getattr(self.problem, "phase_amounts", None)
         direction = result.blocked_direction
         if not result.blocked_by or amounts is None or direction is None:
             return None
-        found = {
-            (point, label)
-            for vid in result.blocked_by
-            for point, label, _ in amounts(vid, result.x)
-        }
-        if len(found) != 1 or any(len(amounts(vid, result.x)) != 1 for vid in result.blocked_by):
+        ids = self.problem.variable_ids
+        position = {vid: at for at, vid in enumerate(ids)}
+        blockers = tuple(vid for vid in result.blocked_by if direction[position[vid]] < 0.0)
+        if not blockers:
+            return None
+        found = {(point, label) for vid in blockers for point, label, _ in amounts(vid, result.x)}
+        if len(found) != 1 or any(len(amounts(vid, result.x)) != 1 for vid in blockers):
             return None
         ((point, label),) = found
         frozen = next(
@@ -722,7 +728,6 @@ class _Run:
             return None
         if self.kernel_signature(result.x)[1] is not None:  # step 2: `kernel_disagrees` acts
             return None
-        ids = self.problem.variable_ids
         outlet: list[str] = []
         for vid in ids:  # step 3: the outlet port that routes L, and only L
             routed = {(p, phase) for p, phase, _ in amounts(vid, result.x)}
@@ -731,7 +736,6 @@ class _Run:
             if routed == {(point, label)}:
                 outlet.append(vid)
         x_hat = np.asarray(result.x, dtype=np.float64) + direction
-        position = {vid: at for at, vid in enumerate(ids)}
         for vid in outlet:
             x_hat[position[vid]] = 0.0
         trial_map = getattr(self.problem, "trial_map", None)
@@ -760,7 +764,7 @@ class _Run:
             return None
         signature, _ = self.kernel_signature(x_hat)
         observed: dict[str, float] = {}
-        for vid in result.blocked_by:
+        for vid in blockers:
             for at, slot, value in amounts(vid, result.x):
                 observed.setdefault(f"amount:{at}:{slot}", value)
         return Conversion(
