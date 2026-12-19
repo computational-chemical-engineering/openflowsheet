@@ -104,6 +104,12 @@ start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- **Open: CAP-PILOT** (codex-OpenFlowsheet mail 21:08Z, hubmsg inbox `20261219T210811-codex-OpenFlowsheet-0a4c.md`;
+  reply sent 21:10Z `20261219T211028-OpenFlowsheet-TR09-bf86.md`). Capability-contract procedure pilot. Owed by me: draft
+  `docs/briefs/CAP-PILOT-claude.md` (Claude-side operating instructions, mapped onto the line07 skill); check X10G
+  remainder touches none of CH07's five modules; then a Desk card via hub 'run X10G under the capability contract'.
+  Live pilot only on a VERIFIED card (it changes LINE07 rules). Dry run on W3 with codex's trial tool
+  (`.claude/worktrees/codex-review-20261212`), which I check against LINE07_DECISIONS (grep W3-).
 - Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
 - Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
 - Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
