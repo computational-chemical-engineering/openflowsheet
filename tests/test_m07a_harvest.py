@@ -157,7 +157,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: 1698d8b9's (132, 1346, 193).
 #: The merge of main 19626c66 into wp/PRISMA (2026-12-18): ccaee322's (134, 1356, 193) + main's
 #: (2, 15, 0) + PrISMa's (1, 9, 1).
-HARVEST_SIZE = (137, 1380, 194)
+#: W3's tested manifest (20dd603f, 13 limitations, 0 non-pass checks; LINE07 W3-CLOSE,
+#: 2026-12-19) moves it.
+HARVEST_SIZE = (138, 1393, 194)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
