@@ -2843,3 +2843,7 @@ Card `ofs-line07-w3-accept` A. Commit 7dd756a0 carries the batch (`docs/derivati
 
 - X11-FD1 (batch item 10) is a work item under the X11 card, not an ADR text: nothing written.
 - 8: contract.py added to CH07 (sixth module), card ofs-line07-w3-accept A.
+- 2026-12-19 W3-ACCEPT judged by the orchestrator: PASS with one completion. 1a applied as the batch's `accept:` text
+  (the brief's "write nothing" was the orchestrator's misreading of the batch; the card accepts 1a-1h). 1d's Amendment 6
+  part (NOT APPLIED by the engineer) written by the orchestrator as ADR 0064 Amendment 6 item 5, adoption by reference
+  of rulings §17.2 items 1-3 and 7, §17.3, §17.4 item 2's table and §17.7's two rows (the pattern of item 1).

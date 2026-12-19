@@ -928,6 +928,10 @@ Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1
 4. **The witness's slot** (W3 rulings §13.1 (c), (d); card `ofs-line07-w3-accept` A, 2026-12-19): a witness's slot is born
    holding its root's declared density branch at W; the 64-c sentence "(same model and root, W within τ_comp)" reads "(same
    model and its root's declared branch at W, W within τ_comp)".
+5. **The βP point** (W3 rulings §17.5, S1-d; card `ofs-line07-w3-accept` A, item 1d, 2026-12-19): adopts as ADR text
+   W3 rulings §17.2 (S1-a) items 1 to 3 and 7 (β's phase on a `single` face at C_active > 1; the incipient sign),
+   §17.3 (S1-b), the table of §17.4 (S1-c) item 2, and §17.7's two rows, which extend Amendment 1 D7's phase_check
+   spec row.
 
 ### Why
 
