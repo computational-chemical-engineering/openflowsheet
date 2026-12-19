@@ -2403,3 +2403,219 @@ Closed at the recorded default by the signed card (batch item 2, `docs/derivatio
 `F6-compiled-v1` in place), Q-R5-2 (x[β] bitwise β\* at each solution, a miss is a STOP to the design lane), Q-F1-1,
 Q-F1-2, Q-F1-3, Q-S1-1, Q-S1-5, Q-S2-1, Q-S2-2 (stays open with its default, batch item 6), Q-S2-3, Q-S3-1, Q-S3-2 and
 Q-S3-3. Each stays reversible as its row states.
+
+## 24. W3-CI1-S ruling: three outcomes that depend on the BLAS kernel (STOPs E, F2, F3 of W3-CI1)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-CI1-S.md`, at `wp/W3` 3e103665, on the three STOPs of W3-CI1
+(`docs/W3_DECISIONS.md` `## W3-CI1`, rows E, F2, F3; CI run 50457875463). Authorities read, none edited:
+`docs/derivations/W3-row5-panel.md` §3 (expected outcome per run) and §6 (R5.A3, R5.A10 and the tolerance floors), §2,
+§8 (R1-4) and §15.5 (D4-2) of this document, R-064 (`docs/derivations/K03-solver-spec.md` §5.3), ADR 0065's R1-4
+sentence, DECISION W3-CI1-D (F0's reference-platform pattern), and in `docs/LINE07_RULES.md` the pre-1.0 policy and the
+user's bit-equality reading. Probes (diagnostics, **not gate evidence**) are in `~/.cache/line07/w3ci1s-probes/`
+(`probe_pb.py`, `probe_pb_fix.py`; logs `pb_<core>.log`, `pbfix_<core>.log`, `e_<core>.log`, `hr_<core>.log`), run from
+the worktree as `OPENBLAS_CORETYPE=<core> OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:. python <probe>`. This section changes no code and no test; §24.5's work
+order does.
+
+**Terms.** *Every host*: every CI leg and every local run. *Reference platform*: `ensemble.machine_class() ==
+ensemble.REFERENCE_CLASS` (`ref-x86-64`, as W3-CI1-D). *Kernel sweep*: on `ref-x86-64` with `GITHUB_ACTIONS=true` (off
+the reference class, as W3-CI1-D's evidence) and the thread pins above, `OPENBLAS_CORETYPE` each of Haswell (this host's
+default), Prescott, Sandybridge, Nehalem. Prescott reproduces the macOS leg's six F2 check ids and its F3 run (W3-CI1).
+
+### 24.1 Summary
+
+| Item | Ruling (one line) | Every host | Reference platform only | Code WO |
+| --- | --- | --- | --- | --- |
+| E | Test defect: the 1e-15 bound sits below the gap's own rounding floor (measured up to 3.26e-15) | route vs `run_t` within **1e-12** relative | nothing | no |
+| F2 | Test defect: a count of rows whose rounding lands in the near band was pinned | UNVERIFIED by conditioning only; every other limitation a passing `residual.` near entry; no count | nothing | no |
+| F3 | **Solver defect**: the R1-4 hook reads blockers whose only reason to block is the sign of the factorization's rounding on R-064's released set | R5.A3 and R5.A10 as registered | nothing | yes, W3-CI1-F3 (§24.5) |
+
+### 24.2 Item E: C1 route vs `run_t` (`tests/f6/test_route_derived.py:178`)
+
+**Measured** (largest relative gap over the 18 shared ids; ε = 2.220446e-16):
+
+| Kernel or leg | ids differing | Largest gap | In ε |
+| --- | --- | --- | --- |
+| Haswell, `ref-x86-64`, W3-WO13's head (W3-WO13-2) | 8 | 6.26e-16 (`flash~Q[duty]`) | 2.8 |
+| Haswell, `ref-x86-64`, 3e103665 | 9 | 8.885e-16 (`V@mixed~n[H]`) | 4.0 |
+| Nehalem | 9 | 1.418e-15 (`V@mixed~n[HO]`) | 6.4 |
+| SkylakeX (CI ubuntu-latest, default-install) | - | 1.843e-15 (`V@mixed~n[HO]`) | 8.3 |
+| Sandybridge, Prescott | 11, 10 | 3.261e-15 (`V@mixed~n[HO]`) | 14.7 |
+
+**Ruling.** The two runs solve one problem from two starts (the route from `_start`; `run_t` with its inlet ĥ pinned at
+the closed form and the outlets from 0). Each ends at the rounding floor of the same root, and the last correction of
+each is rounded differently, so the gap is a few ε whose count follows the factorization's operation order: it moved
+2.8 -> 4.0 ε on this host between two commits, and to 14.7 ε with another kernel. The 1e-15 bound came from one
+measurement with a 1.6x margin. No solver defect; a test defect.
+
+C1 against `run_t` is there to show that the route's FLS-1 is the hand-assembled FLS-1 (same feed, same T target and
+stream, same pressure) at the same root (W3-WO13-2). Bit-level identity of the route is the other C1 test's job
+(`test_c1_fls_1_t_through_the_route_is_the_hand_assembly`: route = hand assembly from the route's start, 0 of 18 ids
+differ, on every host, green on every CI leg); it stays as it is.
+
+**Assertion E-1 (every host).** Both runs `CONVERGED`; every id of the hand problem is shared; the largest relative gap
+≤ **1e-12**. *Floor*: 3.26e-15 worst over five kernels, a margin of 307x above it; a
+BLAS kernel moves the iterates by rounding only, so it cannot move the gap by decades. *Smallest error worth catching*:
+each defect C1 targets moves some shared value by ≥ 6e-8 relative (a wrong derived target or stream: ≥ 1e-3 in T; the
+feed's ĥ off its closed form by a reference-state or unit error: ≥ 1e-6; a gas constant from another CODATA set: 3e-7;
+a single-precision path: ~6e-8), so the bound sits ≥ 6e4 below. *Caveat*: the policy's row tolerances (`molar_flow`
+1e-9 mol/s absolute on amounts of order 1 mol/s; `heat_rate` 1e-6 W on |Q| = 23237.85 W) would let a converged run stop
+above the floor; 1e-12 holds because both runs reach the floor, as every measured run does. A gap above 1e-12 on any host
+is therefore reported (both runs' attempts, iterations and final residual norms, in the decisions log) and this section
+amended; the bound is never widened in the test alone.
+
+**Reference platform: nothing extra.** A 1e-15 or ulp-count pin there would be a regression fixture of operation
+order that a harmless commit already moved (6.26e-16 -> 8.88e-16); under the user's bit-equality reading and the
+pre-1.0 policy it adds nothing the bitwise hand-assembly test does not.
+
+**Rejected.** 16 ε = 3.55e-15 on every host (1.09x over the measured worst); 1e-15 judged only on `ref-x86-64` (1.13x
+there, and moved by commits); per-kernel expected gaps (no reference host for the CI legs, as W3-CI1-D).
+
+### 24.3 Item F2: HR φ 0.001 near flags (`tests/w3/test_row5_hr.py::test_d4_2_phi_0001_is_unverified_by_conditioning_only`)
+
+**Measured** (near entries `check: value`, threshold 1e-6 except `route_vapor_*` 1e-9; q = 2^-23 = 1.1920929e-07):
+
+| Kernel or leg | Near entries | Count | Worst \|value\|/threshold |
+| --- | --- | --- | --- |
+| Haswell (`ref-x86-64`) | M.mix_energy −1q; D.fls_h_vapor 3.212e-7; D.fls_h_liquid −6q; D.route_vapor_3 1.749e-10; t_drum#xform +5q | 5 | 0.715 |
+| Prescott | M.mix_energy +2q; D.fls_energy −2q; D.fls_h_vapor 3.343e-7; D.fls_h_liquid −7q; D.route_vapor_3 1.821e-10; t_drum#xform −5q | 6 | **0.834** |
+| Sandybridge | M.mix_energy −1q; D.fls_energy +1q; D.fls_h_vapor 3.931e-7; D.fls_h_liquid +1q; D.route_vapor_3 2.142e-10; D.route_vapor_4 1.106e-10; t_drum#xform −3q | 7 | 0.393 |
+| macOS leg (W3-CI1) | M.mix_energy −1q; D.fls_energy −1q; D.fls_h_vapor 3.48e-7; D.fls_h_liquid 4.77e-7; D.route_vapor_3 1.90e-10; t_drum#xform −1q | 6 | 0.477 |
+
+rcond_1 3.7648297031261877e-10, ...358114e-10, ...27241e-10 on the three local kernels (11 digits agree; 4.5e-5
+relative from the pinned 3.765e-10); verdict UNVERIFIED with one `ILL_CONDITIONED` everywhere.
+
+**Ruling.** The near flag (ADR 0007 D2.4: a passing check within 10x of its threshold) is honest at every one of these
+rows: at φ 0.001's converged state (rcond_1 3.76e-10; recycle (1 − φ)/φ·L_F ≈ 4.07e4 mol/s) the energy-form rows'
+rounding is an integer number of quanta q (1 to 7, inferred: the ulp of terms of order 5e8 to 1e9) and the threshold is
+8.39 q. Which rows land in [τ/10, τ] is rounding; the count is not a property of the case. No solver or verifier
+defect; a test defect.
+
+The test is for review S2's "only": nothing but conditioning makes the verdict UNVERIFIED. **Assertions (every host)**:
+- **F2-1** outcome `CONVERGED`, one attempt (unchanged).
+- **F2-2** `verification_status == "UNVERIFIED"`, so no check failed and the verdict is not VERIFIED (unchanged).
+- **F2-3** the rank limitations' statuses are exactly `["ILL_CONDITIONED"]`; |rcond_1 − 3.765e-10| ≤ 1e-2·3.765e-10
+  (unchanged; measured 4.5e-5 relative on three kernels, a 220x margin).
+- **F2-4** every other limitation's kind is `near_threshold` (replaces `== ["near_threshold"] * 5`). An empty list
+  passes: a host on which no rounding lands in the band is correct, and F2-3 already fails a run whose limitations are
+  lost.
+- **F2-5** each near entry names a `residual.` check and has `abs(value) <= threshold` (the passing side of the band;
+  a near flag on a stability check at this clearly two-phase drum would be a different finding).
+
+The entries stay printed (`-s`). **Reference platform: nothing extra**: the count is not an identity object (no digest,
+no replay; same-fingerprint determinism is F0's and the replay tests'), and a pin would move with operation order as
+E's gap did. *Finding for the record (Q24-2)*: the worst measured row (Prescott, `D.fls_h_liquid`, 7 q) is 1.2x below
+its threshold; a host with 9 q on one such row fails the check and F2-2 then fails. That is correct reporting: it is the
+row-tolerance policy at φ 0.001 (absolute 1e-6, relative 0.0, in `F6-compiled-v1`), not a test to relax.
+
+### 24.4 Item F3: PB-B hint ends `BOUND_BLOCKED` on some kernels (R5.A3, R5.A10[PB-B-hint])
+
+**The registration requires the outcome on every host.** W3-row5-panel §3 registers PB-B hint as `verified`, class
+**zero flow** ("opened two-phase, the vapour outlet vanishes"); §6 R5.A3 "final state as A2; class zero flow on the
+attempt record", class exact, miss -> failure; R5.A10 "at every PB run". No row is qualified by platform, and the case
+is registered for the route's recovery from a vanishing phase (§2, §8 R1-4, W3-R1-4 C1). A recovery that depends on
+the sign of a factorization's rounding is not the registered behaviour, so the flip is a defect, not a test to narrow.
+
+**Measured cause** (`pb_<core>.log`; attempt 0 ends at iteration 1 with α_max = 0 on every kernel):
+
+| Kernel | `blocked_by` | Hook | Run |
+| --- | --- | --- | --- |
+| Haswell, Sandybridge, Nehalem | `s10v@mixed~n[HCl]` (x 0.0, d −1.3423746e-3, slot `D#drum` FLUID 0.1201 mol/s) | `vanishing_slot(D#drum, FLUID)` | CONVERGED [1, 2], VERIFIED |
+| Prescott (= macOS leg) | `s9@mixed~n[Cl2]`, `s10@mixed~n[Cl2]`, `s10v@mixed~n[HCl]` | `None` | BOUND_BLOCKED [1], FAILED |
+
+The chain: (1) Cl2 is absent (F9's Cl2 is `+0.0`), so `s9@mixed~n[Cl2]` and `s10@mixed~n[Cl2]` sit on their bound at
+the opening and at x and are on R-064's released set Z* (exact Newton step zero); the factorization leaves ±1.6e-17
+there (W3-R1-4-2 measured +1.592e-17 on Haswell), negative on Prescott (both ids are in its landing set, which at
+α_max = 0 needs a raw entry `< 0.0`). (2) HCl's vapour outlet amount blocks on every
+kernel, so in `_release_step`'s α_max = 0 branch the Z*-zeroed direction still has α = 0, and R-064's clause ("nothing
+is released and the blockers are the original direction's") returns the raw landing set, which on Prescott includes
+the two Cl2 ids. (3) `_Run.blocked` (§8 step 1) requires every id of `blocked_by` to map through `phase_amounts` to one
+slot; the Cl2 stream amounts map to none, so it returns `None` and the attempt is terminal. (4) `blocked_direction`
+already holds `+0.0` on Z* on every kernel (DECISION W3-R1-4-2), so the hook has the kernel-independent answer at hand.
+
+**Ruling: §8 step 1 is amended** (a defect of this document's design, which read R-064's raw blocker list):
+
+> 1. Let B be the ids of `result.blocked_by`, in its order, whose `result.blocked_direction` entry is `< 0.0` (the
+>    blockers of the exact direction; an entry on Z* is `+0.0` there). Return `None` if B is empty. Return `None` unless
+>    every id in B maps through `phase_amounts` to the same single (P, L) and P's frozen set has at least two slots.
+
+The observation loop at the hook's end (`amount:<P>:<L>`) reads B too. Steps 2 to 4, the restart gate and every other
+consumer of `blocked_by` are unchanged. The comparison is exact (no tolerance): every blocker at α_max = 0 has a raw
+entry `< 0.0` (`_bound_aware_alpha`), and `blocked_direction` differs from the raw direction only on Z*, so B is
+`blocked_by` minus Z*. On a run whose `blocked_by` holds no Z* id, B equals `blocked_by` and the hook is bitwise as
+today. Newton's `blocked_by` keeps R-064's clause (legacy consumers untouched; Q24-1). ADR 0065's sentence ("a terminal
+`BOUND_BLOCKED` whose blockers are one slot's amounts") is read with *blockers* as the components blocking the exact
+direction, on which a Z* component's step is zero (R-064's premise); no ADR text changes. If the reviewer reads the ADR
+otherwise, that is a finding for an ADR amendment, not for this work order.
+
+**Measured with the amendment patched in** (`pbfix_<core>.log`): on all four kernels CONVERGED, iterations [1, 2],
+attempt 0 cause `vanishing_slot(D#drum, FLUID)`, VERIFIED, class zero flow, no A3 miss, T_drum 279.63960418435903 K
+(6.81e-16 from the reference), tm_min 1.198276034009016e-05, Q 0 W, ĥ_10 = ĥ_9 (A10 rel 0.0). Prescott's blockers
+reduce to `s10v@mixed~n[HCl]`, as the other kernels'.
+
+**Assertions (every host).** R5.A3 and R5.A10[PB-B-hint] exactly as the test states them today (class `zero_flow`,
+VERIFIED, final state as A2 within §6's tolerances, tm_min within 1e-9; |Q| ≤ τ_E, ĥ relative 1e-12). Two new tests,
+each a separate PB-B hint run (about 8 s), host-independent because they inject the Prescott blocker set themselves:
+- **F3-N1** (*the falsifier*): wrap `phase.contract._Run.blocked` so its first call receives the result with
+  `blocked_by` := the union of its own ids and `s9@mixed~n[Cl2]`, `s10@mixed~n[Cl2]`, sorted by variable index (Newton's
+  order). Before injecting, assert for each injected id that `x == 0.0`, its lower bound is `0.0` and its
+  `blocked_direction` entry `== 0.0` (it is on Z*, so the injection is a released blocker, not a made-up one). Then the
+  run passes R5.A3's assertions and attempt 0's cause is `vanishing_slot(D#drum, FLUID)`. At 3e103665's
+  `phase/contract.py` this test must fail (BOUND_BLOCKED, FAILED), which proves it exercises the defect.
+- **F3-N2** (*the control*): the same injection with the injected ids' `blocked_direction` entries set to −1e-3 on a
+  copy (genuine blockers with no slot). The hook returns `None` and the run ends `BOUND_BLOCKED`, one attempt, FAILED,
+  class zero flow. A filter by name or by `phase_amounts` instead of by the exact direction fails this test.
+
+**Reference platform: nothing extra.** The attempt structure ([1, 2]) is not registered; A3's class and outcome are.
+
+### 24.5 Work order W3-CI1-F3 (build lane, Opus; one work order with E's and F2's test edits)
+
+| # | File | Change |
+| --- | --- | --- |
+| 1 | `src/openflowsheet/phase/contract.py` `_Run.blocked` | §24.4's step 1: `position` built first; B as defined; `if not B: return None`; step 1's checks and the observation loop read B. Docstring and the module docstring's *Blocked* paragraph gain: "blockers of the exact direction: an id of `blocked_by` whose `blocked_direction` entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4)". No other src change; `numerics/newton.py` untouched |
+| 2 | `tests/w3/test_row5_pb.py` | F3-N1 and F3-N2 (§24.4); A3, A10 unchanged |
+| 3 | `tests/f6/test_route_derived.py` | E-1: `assert worst[1] <= 1e-12`, comment citing §24.2 (floor 3.26e-15 over five kernels; a breach is reported, not widened); docstring sentence |
+| 4 | `tests/w3/test_row5_hr.py` | F2-4, F2-5 replace the count; the comment "the log has five near flags" becomes "which rows are near is rounding (§24.3)"; docstring |
+| 5 | `docs/W3_DECISIONS.md` | entry W3-CI1-F3 with the numbers of AC-1 to AC-4 |
+
+**Acceptance** (each number goes into the decisions log):
+- **AC-1** Kernel sweep (all four kernels): E-1, D4-2 (F2-1 to F2-5), R5.A3, R5.A10[PB-B-hint], F3-N1 and F3-N2 pass;
+  per kernel record the E gap, the near entries and PB-B hint's outcome, attempts, iterations.
+- **AC-2** Falsifier: F3-N1 fails with item 1 reverted (3e103665's `phase/contract.py`, the new tests in place); F3-N2
+  passes there.
+- **AC-3** Domain, default kernel, reference class: `tests/w3`, `tests/f5`, `tests/x08`, `tests/f6` give the same
+  pass/fail/xfail/skip ids as at 3e103665 (base run in its own detached worktree) plus the new tests. Any moved
+  id is a **STOP**: a reference-host run has a Z* id among its blockers and §8's domain moved; report the run, its
+  `blocked_by` and which ids are on Z*.
+- **AC-4** Report only (the fact for Q24-1): `tests/w3`, `tests/f5/test_boundary_diagnostics.py`, `tests/x08` with
+  `OPENBLAS_CORETYPE=Prescott GITHUB_ACTIONS=true`; list every failure and whether its record's `blocked_by` holds a Z*
+  id. Not fixed in this work order.
+- **AC-5** The standing set: surface suites, F0 PASS (no move expected: the hook is v2-only and bitwise unchanged
+  without a Z* blocker; a move is a STOP), `tests/test_f1_builtin_identity.py`, `scripts/registry_builtin.py --check`,
+  `coverage_matrix --check`, whole-tree `ruff check .` and `ruff format --check .`, mypy on the touched src file (no
+  new error), `codehealth diff` (no rise without a logged DECISION).
+
+**Size**: small: about 10 src lines and 100 test lines; AC-3 dominates the wall time (about 1.5 h through `run.sh`). Then
+wp/W3's CI re-run is the orchestrator's call. The package's single `reviewer` pass covers item 1.
+
+### 24.6 What this does not establish
+
+The kernel sweep is four OpenBLAS cores on one x86-64 host plus the numbers the CI legs recorded; it does not establish
+the three outcomes on the windows or arm legs or on any other BLAS until CI runs at the work order's head. E-1's 1e-12
+is a floor-with-margin bound, not the solver's contract: the row tolerances permit larger gaps for a run that stops above
+the floor (§24.2 caveat). The F3 amendment removes one rounding-dependent discrete path, a released component in the
+hook's blockers; it does not establish that PB-B hint or any other v2 run is free of others (α ties, a kernel near a
+phase boundary, W3-R1-4-F1's flash at an absent component's 1.6e-17), and it leaves Newton's `blocked_by`, read by
+`_Run.observations` and by the legacy `region_problem.py:626` and `region_attempts.py:315`, as kernel-dependent as R-064
+makes it (Q24-1). F2's assertions do not establish that φ 0.001's residual checks pass on every host: the measured
+margin is 1.2x (Q24-2). The probes are diagnostics on a patched copy in memory; the work order's runs are the evidence.
+Nothing here is validation against an independent anchor beyond what the registered tests already compare (A3 and A10
+against W3-row5-panel's generated reference, C1 against `run_t`).
+
+### 24.7 Open questions (each with a default)
+
+| Id | Question | Kind | Default | Settled by |
+| --- | --- | --- | --- | --- |
+| Q24-1 | Should Newton's `blocked_by` drop Z* ids at the source (an R-064 amendment), so that `_Run.observations` and the legacy watched-variable readings stop depending on a rounding sign too? | needs a fact | No change in W3; R-064 stands; revisit in 0.8 with a register entry if the fact shows a registered result flipping | AC-4's list, plus F0 under `OPENBLAS_CORETYPE=Prescott` |
+| Q24-2 | φ 0.001's energy-form rows: threshold 1e-6 absolute is 8.39 q, worst measured 7 q. Add a relative component to the row tolerance for large flows? | needs a fact, then the K04 policy question already sent to 0.8 (card `ofs-line07-w3-d4-scope`) | No tolerance change in W3 (panel F7's default: conditioning evidence, never a tolerance change); a FAILED verdict on a CI leg is recorded as this finding | the near entries of every CI leg at the work order's head |
+| Q24-3 | Make the kernel sweep a standing check (for example a Prescott run of `tests/w3` before each merge)? | needs the user's preference (CI and wall-clock cost) | No: a work-order acceptance tool only, used when a CI leg disagrees with `ref-x86-64` | the user |
