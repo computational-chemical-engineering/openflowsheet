@@ -2760,3 +2760,60 @@ Worktree `.claude/worktrees/w3`, from 484c0374; `src/` unchanged.
   484c0374 `969 passed, 2 xfailed in 1723.17s`; d310e457 `971 passed, 2 xfailed in 1757.86s` (+2: the M1 and S1
   tests). Whole tree `ruff check .` All checks passed, `ruff format --check .` 1705 files already formatted. `mypy` on
   the two touched test files: 20 errors, the same 20 as at 484c0374 (tests are outside CI's mypy `files`); no new one.
+
+## W3-RV3 (no untyped `DomainError` out of the reactor start; Opus; brief docs/briefs/LINE07-W3-RV3.md), 2026-12-19
+
+Worktree `.claude/worktrees/w3`, from a6155610. FINDING W3-RV2-F1 (b).
+
+- **Before** (a6155610, `tests/w3/test_w3_start_typed.py` run once before any `src` edit): `1 failed`,
+  `DomainError: reactor_start:S3: amounts (0.0, -100.79830444444444, 201.59660888888888, 0.0, 0.0) are not finite
+  and non-negative` (from `FlashError`), out of `run_v2_compiled` -> `_start` -> `_reactor_start` -> `_target_flow`
+  -> `_TearSeeding.enthalpy_flow` -> `MaterialModel.open`.
+- **Item 1: the `_STARTS` entries that can raise from a property or state evaluation** (each a `DomainError`; a
+  `StatePointRefusedError` is already the typed refusal `V2RunRefusedError`, unchanged): `_separator_start`
+  (`_target_flow`'s XP point on the detached sibling: a T/P box or a flash the method refuses);
+  `_reactor_start` (`_target_flow` at n_O = n_I + ν ξ: a negative amount when the feed is short of the specified
+  conversion, case (b), or the box); `_heater_start` (`_unit_code_start`'s `point()` opens and evaluates the unit's
+  own points on the problem model, and the unit's `reseed`; then `_target_flow`). None raises another untyped
+  exception from an evaluation (`LinAlgError` is W3-WO6b-1's `FlashError`). Outside `_STARTS`, not touched: the
+  feed branch (a specified state outside the method's range: F8-FR1-2's job refusal), `_flash_start`,
+  `_unit_code_start` as the generic branch, `_TearSeeding.state`, a unit's `initialize`, `problem.reactivate`.
+- **Is the outcome determined (brief step 3)?** Yes, by measurement against the route's own rules: the same infeasible
+  feed in duty mode (Q = 0) ends `CHECKPOINT_INCOMPATIBLE`, `checkpoint_incompatible(bounds, S3@mixed~n[Cl2])`
+  (T03 §5.1 at the initializer's state); in T mode with the start let through (probe only: `_target_flow` patched to
+  the duty-mode reseed) the contract's first opening (`contract.solve` -> `_open`) refuses `S#xp` at the same amounts:
+  `EVALUATION_ERROR`, `opening: S#xp: amounts (...) are not finite and non-negative`, FAILED (F8-FR1-3's typed end).
+  The start's XP point is an opening at the initializer's state one step earlier, so it ends the same way. Whether an
+  infeasible conversion specification should instead be refused at compile is left open for the design lane (Q
+  below); no rule asks for it today and the duty-mode run is not refused either.
+- **DECISION W3-RV3-1** (a4ef7224; revert = that commit). One seat: `_start` calls `_own_start`, which runs the
+  unit's `_STARTS` branch and turns a `DomainError` out of it into `_StartFailedError` (a `DomainError`) carrying the
+  instance and x = the start's state so far (`_filled`, factored out of `_start`'s tail unchanged, on a copy of
+  `values`: 0.0 where the start did not reach, `_start`'s existing fill). `run_v2_compiled` ends it as the contract's
+  first opening: `ContractResult("EVALUATION_ERROR", x, (), (), (), "start: <instance>: <error>", Counters())`, then
+  certifies as every run. The certificate then met a dormant point the solver model never opened (S3's `S#xp` at
+  x's 0.0): `compiled_checks` evaluated it on the solver model unguarded (`not opened`). `_Verifier.solver_values`
+  returns the refusal's text, recorded `claim_absent(<text>)` with the point unbound and refused, as `capture` already
+  records a flowing point's refusal; a run whose solver model opened every point (every run that does not fail today)
+  takes the same path as before. No catalogue entry (the message is the `opening: ...` class, uncatalogued).
+  Alternatives: x NaN where unreached (refused by `solution_state`: non-finite); refuse typed (`V2RunRefusedError`,
+  job `unsupported`: W3-R1-2 forbids); fall back to the pre-W4-F3 start (a new start rule, hides the failure).
+- **DECISION W3-RV3-2** *Code health* (`codehealth diff --base a6155610 --head d4be69a1`): `DIFF FAIL`, 2 touched
+  files, debt 442.30 -> 445.00 (+2.7). `v2_compiled_run.py` 227.0 -> 226.2 (`_start` 49.0 -> 45.0 with `_filled`
+  out, `_own_start` +2.0: the start branches' seven-parameter signature, `run_v2_compiled` 4.2 -> 5.4);
+  `verify/v2_certificate.py` 215.3 -> 218.8: `_Verifier.compiled_checks` 80.1 -> 83.6 (cognitive 81 -> 84, the one
+  `isinstance` branch; the try moved into `solver_values` cost the same). Cause: the guard must sit in that loop.
+  Paydown: CH07 (`v2_certificate.py` is one of its five modules).
+- **Gates** (head d4be69a1; `run.sh w3rv3-suites2`, log `~/.cache/line07/w3rv3-suites2.log`, thread pins 1):
+  `tests/w3/test_w3_start_typed.py` 1 passed (`EVALUATION_ERROR`, message `start: R-100: reactor_start:S3: amounts
+  (...) are not finite and non-negative`, no attempt, certificate FAILED, `false_success_detected` False);
+  `tests/w3 tests/f6` **972 passed, 2 xfailed** in 1718.50 s (a6155610: 971 passed, 2 xfailed; +1 the new test, 0
+  failed); surface `tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py
+  tests/test_f1_builtin_identity.py` 2565 passed, 28 skipped; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52,
+  M8 105/105, M9 42/42); `coverage_matrix --check` clean (54 admitted, 54 VERIFIED); `registry_builtin --check`
+  clean (registry_sha256 49f75a6e...). No pin and no compiler digest moved. `msg_catalogue.py check` PASS (513
+  entries, no message added). Whole tree `ruff check .` All checks passed, `ruff format --check .` 1706 files
+  already formatted; `mypy` (as `scripts/check.sh`) Success, 527 source files.
+- **Open (design lane, not blocking)**: should a conversion specification the feed cannot supply (X·n_key·ν_c/ν_key
+  > n_c for a reactant c) be refused at compile, in both modes? Today duty mode ends `CHECKPOINT_INCOMPATIBLE`
+  (bounds) and T mode `EVALUATION_ERROR` (start). Default: keep both runtime ends.
