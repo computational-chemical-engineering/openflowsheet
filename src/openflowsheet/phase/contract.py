@@ -863,6 +863,7 @@ class _Run:
             row_tolerance=problem.row_tolerance,
             lower_bounds=problem.lower_bounds,
             trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
+            exact_columns=getattr(problem, "exact_columns", frozenset()),  # W3 rulings §22.5
         )
 
 

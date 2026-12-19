@@ -15,11 +15,13 @@ patched to add `δ` to entry 0 of the step, the LU rounding measured on the VCM 
 
 (i) With (e): `CONVERGED`, every evaluated `x0` bitwise `c`, every trial's and accepted step's
 `step_inf_scaled` equal to the run without `δ`, and the helper names index 0 at the first
-iteration. (ii) Without it (the helper patched to `()`): at `c = 0.0`, `LINE_SEARCH_FAILED` with
-`step_halvings_max + 1` `invalid_trial` events (WO6b's failure); at `(1.0, −1.54e-16)` the trials at
-`α = 1, 1/2` of every iteration are refused and the attempt exhausts its iterations; at
-`(1.0, +1e-18)` `CONVERGED`, no trial refused. (iii) The helper's controls: a subnormal residual, a
-second nonzero, a stored zero, cancelling duplicates, a `−0.0` step, a non-unit entry.
+iteration (`x0` is the problem's one exact column, §22.5's S4-a′). (ii) Without it (the helper
+patched to `()`): at `c = 0.0`, `LINE_SEARCH_FAILED` with `step_halvings_max + 1`
+`invalid_trial` events (WO6b's failure); at `(1.0, −1.54e-16)` the trials at `α = 1, 1/2` of
+every iteration are refused and the attempt exhausts its iterations; at `(1.0, +1e-18)`
+`CONVERGED`, no trial refused; with no exact column the helper is never called. (iii) The
+helper's controls: a subnormal residual, a second nonzero, a stored zero, cancelling duplicates,
+a `−0.0` step, a non-unit entry.
 """
 
 from __future__ import annotations
@@ -52,7 +54,7 @@ def _bits(value: float) -> bytes:
     return struct.pack("<d", value)
 
 
-def _problem(c: float, seen: list[float]) -> Problem:
+def _problem(c: float, seen: list[float], exact: frozenset[str]) -> Problem:
     def evaluate(x: np.ndarray) -> Evaluation:
         x0, x1, x2 = (float(value) for value in x)
         seen.append(x0)
@@ -73,6 +75,7 @@ def _problem(c: float, seen: list[float]) -> Problem:
         jacobian=jacobian,
         scaling=Scaling(column=dict.fromkeys(IDS, 1.0), row=dict.fromkeys(ROWS, 1.0)),
         row_tolerance=dict.fromkeys(ROWS, 1e-12),
+        exact_columns=exact,
     )
 
 
@@ -82,6 +85,7 @@ def _solve(
     delta: float,
     *,
     helper: Callable[..., tuple[int, ...]] | None = None,
+    exact: frozenset[str] = frozenset({"x0"}),
 ) -> tuple[NewtonResult, Trace, list[float], list[tuple[int, ...]]]:
     real_solve = newton.solve_linear
     real_helper = newton._pinned_components if helper is None else helper
@@ -102,7 +106,7 @@ def _solve(
     monkeypatch.setattr(newton, "_pinned_components", spy)
     seen: list[float] = []
     trace = Trace()
-    result = solve_newton(_problem(c, seen), [c, 2.0, 0.5], POLICY, trace=trace)
+    result = solve_newton(_problem(c, seen, exact), [c, 2.0, 0.5], POLICY, trace=trace)
     return result, trace, seen, named
 
 
@@ -175,6 +179,21 @@ def test_ii_without_the_rule_a_sub_ulp_entry_changes_no_trial(
     assert result.outcome == "CONVERGED"
     assert all(_bits(x0) == _bits(c) for x0 in seen)
     assert "invalid_trial" not in {trial.rejection_reason for trial in trace.of_kind("trial")}
+
+
+def test_s4a_prime_an_unlisted_column_is_never_pinned_and_the_helper_never_called(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """W3 rulings §22.5 (S4-a′): (e) applies only to `Problem.exact_columns`; with none listed the
+    core is the one without (e), so beta_12's entry fails every trial as in WO6b."""
+    c, delta = CASES[0]
+    result, trace, _, named = _solve(monkeypatch, c, delta, exact=frozenset())
+
+    assert named == []
+    assert result.outcome == "LINE_SEARCH_FAILED"
+    trials = trace.of_kind("trial")
+    assert len(trials) == POLICY.step_halvings_max + 1
+    assert {trial.rejection_reason for trial in trials} == {"invalid_trial"}
 
 
 # ------------------------------------------------------------------------ (iii) the helper itself

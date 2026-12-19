@@ -37,7 +37,8 @@ Four things here are not the textbook and each is a rule from the blueprint or t
 - **A component pinned by a closed singleton row does not move** (§5.3 (e), W3 rulings §22): where
   a row has one nonzero Jacobian entry `J_rk` and `F_r == 0.0` bitwise, the exact step on `k` is
   zero, so its factorization rounding is discarded before `α_max` is computed; an evaluator that
-  accepts only the pinned value (the βP edge) is never asked for another.
+  accepts only the pinned value (the βP edge) is never asked for another. Restricted to the
+  problem's `exact_columns` (S4-a′, §22.5): the generic rule moved pinned trajectories.
 
 One more is optional and off unless the caller supplies it (ADR 0018, `eo_core =
 "newton_refined"`): a `CONVERGED` exit at `k ≥ 1` whose chord correction — one back-solve against
@@ -271,6 +272,10 @@ class Problem:
     #: merit and Armijo test. A v2 compiled problem with a cycle supplies the enthalpy-flow path;
     #: `None` (every other problem) is K03 §5.4's trial unchanged. PTC and Anderson never read it.
     trial_map: TrialMap | None = None
+    #: The columns K03 §5.3 (e) may pin (W3 rulings §22.5, S4-a′): only a component listed here
+    #: has its step on a closed singleton row discarded. Empty (every problem but a v2 compiled
+    #: one with a derived `vapor_fraction` specification) is the core without (e), bit for bit.
+    exact_columns: frozenset[str] = frozenset()
 
     def tolerance_vector(self) -> npt.NDArray[np.float64]:
         return np.array([self.row_tolerance[name] for name in self.row_ids], dtype=np.float64)
@@ -1052,10 +1057,17 @@ def _pinned_step(
     jacobian: sp.csc_matrix,
 ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """The Newton direction, unscaled, and the scaled step it is recorded by, with §5.3 (e)
-    applied: each component `_pinned_components` names takes `+0.0` in both (on copies), so the
-    factorization's rounding there is discarded in the direction and in its record."""
+    applied: each component `_pinned_components` names that is in `problem.exact_columns` (S4-a′)
+    takes `+0.0` in both (on copies), so the factorization's rounding there is discarded in the
+    direction and in its record. Without exact columns the helper is not called."""
     direction = problem.scaling.unscale_state(step_scaled, problem.variable_ids)
-    pinned = list(_pinned_components(direction, residual, jacobian))
+    if not problem.exact_columns:
+        return direction, step_scaled
+    pinned = [
+        k
+        for k in _pinned_components(direction, residual, jacobian)
+        if problem.variable_ids[k] in problem.exact_columns
+    ]
     if not pinned:
         return direction, step_scaled
     direction = direction.copy()

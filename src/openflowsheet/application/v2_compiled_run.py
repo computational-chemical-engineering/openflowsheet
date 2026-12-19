@@ -496,6 +496,16 @@ def _derived_kinds(specifications: Sequence[SpecificationRow]) -> dict[str, str]
     return {s.target: s.kind for s in specifications if s.derived is not None}
 
 
+def _exact_columns(specifications: Sequence[SpecificationRow]) -> frozenset[str]:
+    """W3 rulings §22.5 (S4-a′): each derived `vapor_fraction` specification's X input
+    `<S>~x[vapor_fraction]`, whose βP edge accepts only its β bitwise (K03 §5.3 (e))."""
+    return frozenset(
+        s.target
+        for s in specifications
+        if s.derived is not None and s.derived[0] == "vapor_fraction"
+    )
+
+
 def _derived_values(specifications: Sequence[SpecificationRow]) -> dict[str, float]:
     """Each derived specification's X input `<S>~x[X]` (sheet C3) -> its specified value."""
     return {s.target: s.value for s in specifications if s.derived is not None}
@@ -884,6 +894,8 @@ class V2Problem:
         cyclic = _cyclic(topology.terms)
         self._carriers = _carriers(self) if cyclic else ()
         self.trial_map: TrialMap | None = self._trial if cyclic else None
+        #: W3 rulings §22.5 (S4-a′): the columns K03 §5.3 (e) may pin.
+        self.exact_columns = _exact_columns(topology.specifications)
 
     @property
     def declared_tolerance(self) -> Mapping[str, float]:
