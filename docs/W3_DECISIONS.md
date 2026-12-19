@@ -2377,3 +2377,31 @@ detached worktree.
   PASS P3 PASS P4 met | CONVERGED VERIFIED, attempts 1, iterations [2], wall 24.6 s | Q7 closed: EO suffices, D-S2
   stands, WO6 continues`; no failing check; n_EDC at 7, 15, 16 = 134.39773925925928 each (worst abs 2.842170943040401e-14
   from 134.39773925925926), bitwise the specifier's scratch expectation. W3-S4-WO complete; `reviewer` with W3's pass.
+
+## W3-WO6c (the VCM case test, part 1: the (a) assertions on the public route, and the grader; Opus; brief `docs/briefs/LINE07-W3-WO6c.md`), 2026-12-19
+
+Files: `tests/w3/test_seider_vcm.py` (one public-route solve per module, `tests/x08/test_decanter.py`'s fixture with
+the spy on `run_v2_compiled`), `scripts/w3/vcm_grade.py` (importable: `observe`, `grade_a`, `grade`, `grade_refusal`,
+`ledger_row`). The tests assert the grader's own checks, so the ledger (W3-WO7) and the tests read the same numbers.
+
+- **DECISION W3-WO6c-1** *No outcome without A13 and A18.* `grade(checks, b_mismatch=None|rows, replay=None|...)`: an
+  (a) id with no check, or `replay == "differs"`, is a miss (`failed`, reason `a_failed`, listed); with every (a) met
+  and A13 or A18 not supplied it raises `IncompleteGradeError` (`not_yet_built(W3-WO6d)`), never `verified` or
+  `mismatch`. Reason codes: refusal's own code, `a_failed`, `b_mismatch`, null for `verified`. A typed refusal is
+  graded only if its code's head is one of §8/§10's six (else `ValueError`). Alternative: a fifth outcome
+  `incomplete`. Reversible by: `grade`'s two-line branch.
+- **DECISION W3-WO6c-2** *Stream 13's β, x, y.* The verifier's stream point gives T and the signature
+  (`FLUID`, `FLUID.2`) but one per-candidate amount, so β, x_VC, y_VC come from `verify.stream_point.reflash` (the
+  verifier's own D5 (c) re-flash) on the run's material model at the run's (n, ĥ, P) of S13, its two slots'
+  `phase_amounts`; the vapour is the VC-richer slot. T13 is the verifier's.
+- **DECISION W3-WO6c-3** *A16.* The wall is timed around `run_v2_compiled` in the spy (compile + solve + certify;
+  import and bundle write excluded, §8); "no case override" is `policy_sha256(policy) == policy_sha256(F6_COMPILED_V1)`;
+  the start is the committed revision's S16 hint equal to §8's seed; a stream point that fails (§8 `failed`) is an A16
+  fault. Attempts and iterations are checked against `F6_COMPILED_V1`'s caps.
+- **DECISION W3-WO6c-4** *Composite checks.* A8, A10, A12 mix tolerances (T relative, β/x/y absolute, duties 1e-8
+  relative + τ_E with τ_E the certificate's `energy_balance.<unit>` tolerance): each cell's error is divided by its
+  own bound and the check's tolerance is 1. A11 identifies the root by n·ĥ against the reference's n·h within 1e-8
+  relative (DECISION W3-WO5-4) and also requires the single phase to hold Σ n within 1e-12 relative; the `margins`
+  claim (8 within 14.4 K, 10 within 1.25 atm) is part of it. A2's "tear residual": the EO solve has none (the tear is
+  a seed); the test asserts the mixer's five mole residuals certified. A15's grader check is a compact repeat of
+  `test_w3_records.py`'s (the grader cannot import a test); the A15 test calls both.
