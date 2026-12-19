@@ -113,8 +113,9 @@ start flash, batch interface, ADR 0080 D7.9 question.
   21:15Z: DECISION-REQUEST sent to hub for card `ofs-line07-cap-pilot-1` (A: one trial, single outcome brief, local
   preflight, named capability recorded first; excludes CH07 and releases. B: dry runs only). Act only on VERIFIED with
   the exact A text (in the hub message 21:15Z; hub files it). **Signed A 21:14Z, VERIFIED 21:25Z**; rule in LINE07_RULES.
-  X10G is NOT a candidate: fully merged (main..wp/X10G empty); the "Order after W3" X10G item is stale. Find the
-  candidate with recon over roadmap "### 0.7" vs main (multi-WO, already authorized, not CH07, not REL070).
+  **Capability chosen: F6-WO6** (std.* equivalence, retirement rule, v1 adapter; ADR 0065 D17; E-F6-5, -6, -20, -21).
+  Record and outcome brief `docs/briefs/CAP-PILOT-F6WO6.md`. **START it by its section 8 checklist right after
+  CH07-M1 is launched** (slot 2; PC waits). Write `executed` on the card at the start.
   Next: choose the capability, commit its record, start, write `executed` on the card.
 - Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
 - Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).

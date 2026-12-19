@@ -5327,3 +5327,10 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
 - 2026-12-19 21:35Z Correction to the 21:25Z entry: X10G's remainder is not a cap-pilot candidate. wp/X10G is fully on
   main (merge 2dc25d27; `git log main..wp/X10G` empty); the state file's "Order after W3" X10G item was stale. The
   candidate is still to be found among the 0.7 line items (multi-WO, already authorized, not CH07, not REL070).
+- 2026-12-19 21:50Z DECISION LINE07-CAP-PILOT-CAPABILITY: the one capability-contract trial runs on **F6-WO6** (ADR
+  0065 D17: equivalence map, steps 1 and 2, retirement rule with parity.json, v1 adapter; E-F6-5, -6, -20, -21).
+  Eligible: ADR Accepted, design gate no, none of its files on main, more than one engineer context, a 0.7
+  line-acceptance item, not CH07 or a release. Record and outcome brief `docs/briefs/CAP-PILOT-F6WO6.md` (scope,
+  non-goals, acceptance A1-A9 fixed now, STOP list, run procedure, W3 baseline, report rows, start checklist); wired
+  into the line07 skill and the state file. Start: right after CH07-M1 launches (slot 2). Alternative: X01
+  selectability (no spec yet, so not ready for a contract). Reversible by: choosing another capability before the start.
