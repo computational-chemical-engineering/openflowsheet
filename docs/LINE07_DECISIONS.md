@@ -5322,6 +5322,8 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
 - 2026-12-19 21:25Z Card `ofs-line07-cap-pilot-1` signed A (21:14:28Z, key 032ee0a5ae620a90), VERIFIED by the
   orchestrator with the exact A text of `docs/briefs/CAP-PILOT-card.md` (B FAILs, as expected). Rule added to
   LINE07_RULES (one-time capability-contract trial). Not yet started: the capability is chosen and its record committed
-  first (X10G's remainder was named as candidate, but wp/X10G is fully on main (2dc25d27; main..wp/X10G empty), so
-  a candidate is still to be found among the 0.7 line items). `executed` is written on
+  first (candidate: X10G's remainder, after checking it touches none of CH07's five modules). `executed` is written on
   the card when that record is committed and the trial starts.
+- 2026-12-19 21:35Z Correction to the 21:25Z entry: X10G's remainder is not a cap-pilot candidate. wp/X10G is fully on
+  main (merge 2dc25d27; `git log main..wp/X10G` empty); the state file's "Order after W3" X10G item was stale. The
+  candidate is still to be found among the 0.7 line items (multi-WO, already authorized, not CH07, not REL070).
