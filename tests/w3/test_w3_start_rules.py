@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "w3"))
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 import start_digests  # type: ignore[import-not-found]  # noqa: E402
 
+from benchmarks.t06 import ensemble  # noqa: E402
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 
@@ -152,8 +153,14 @@ def test_t_mode_outlets_start_at_their_specified_t(
 
 
 def test_cases_without_the_new_units_keep_their_start_digests() -> None:
-    """The WO4 identity harness (gate C1's): x0, x, status and refusals bitwise as recorded."""
+    """The WO4 identity harness (gate C1's): x0, x, status and refusals bitwise as recorded.
+
+    The head file was recorded on `ref-x86-64`; x0 and x are BLAS-kernel bits (W3-CI1 D: OpenBLAS
+    core Sandybridge, Nehalem or Prescott instead of Haswell moves 3, 2, 5 of the 45 cases' x,
+    most with x0, every status equal), so as F0 does they are judged only on the reference
+    platform; status and refusals on every host."""
     head = json.loads(HEAD.read_text("utf-8"))
+    bitwise = ensemble.machine_class() == ensemble.REFERENCE_CLASS
     registry = cm._builtin_registry()  # noqa: SLF001
     bases = cm.load_bases()
     units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
@@ -168,6 +175,9 @@ def test_cases_without_the_new_units_keep_their_start_digests() -> None:
         )
         unit = units[(row["unit"], row["unit_version"])]
         method = methods[(row["method"], row["method_version"])]
-        assert start_digests.case_digest(unit, method, bases) == head[case], case
+        found, recorded = start_digests.case_digest(unit, method, bases), head[case]
+        if not bitwise:
+            found, recorded = found[2:], recorded[2:]
+        assert found == recorded, case
         checked += 1
     assert checked == len([c for c in head if c.split("@", 1)[0] not in NEW])
