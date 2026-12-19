@@ -146,6 +146,10 @@ class NativeProvider:
         water: str | None = None,
     ) -> None:
         self.face = face
+        #: P1-2's exact store of `face.evaluate` (`phase.reuse`; DECISION PERF-VCM-2): one per
+        #: provider, so every native flash on it (a run's model and its detached siblings) reads
+        #: one store; a fresh composition (the verifier's models, I2) starts its own, empty.
+        self.exact_store: dict[tuple[Any, ...], PhaseModelValues] = {}
         self._capabilities = capabilities
         self._description = description
         components = capabilities.components

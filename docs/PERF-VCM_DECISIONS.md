@@ -65,3 +65,30 @@ Purpose: the build DECISIONs and FINDINGs of PERF-VCM work orders on `wp/PERF-VC
   of which the Newton-iteration edge bracket (2 653 at a new z) is the one big item; only a different
   bracket (a warm start or a narrower box, changing which trials run) would remove it: a design-lane
   question, not taken here.
+
+## PERF-VCM-a Part 2: exact reuse of the repeats (no trial dropped, skipped or reordered)
+
+- **DECISION PERF-VCM-2** P1-2's store lives with the provider, not the flash call. `NativeProvider`
+  holds `exact_store` (one dict, born empty in `__init__`); `native_flash` and `claimed_flash` hand it to
+  `reusing_face(face, store)`, so every native flash on that provider reads one store: the run's solver
+  model and its detached siblings (the start's seeds), which share the provider by construction
+  (`MaterialModel.detached`). The key, the frozen values and the switch are unchanged. Invariants:
+  **I1** the key is P1-2's exact bytes `(phase, shapes, T, P, n)`; the face is implicit and fixed, one
+  immutable `CubicPR` per provider (read-only arrays, `pure_evaluate`), so a stored value is never read
+  under another parameter set, material model composition or EOS face: a different method, lock or
+  substream is a different `compose_native` call and so a different provider with its own store (the
+  only sharers are `detached()` siblings, same lock, same compositions, same face object). **I2** the
+  verifier's models come from `fresh_material()` -> `_Material.fresh()` -> `compose_method`: new
+  providers, stores born empty (tested: `tests/w3/test_perf_vcm_store.py`, and P1-1's poison test still
+  passes). **I3** proved below. **I4** `native.py`, `flash.py`, `reuse.py` are compiler modules:
+  `compiler_sha256` moves by construction, nothing served. **I5** a raising `evaluate` stores nothing (the
+  proxy code is unchanged). **I6** values frozen at insertion, as before. **I7** work counts move: F5's
+  drum flash `CubicPR.evaluate` on 415 -> 333 (its earlier keys are already in the provider's store;
+  off 644 unchanged), `PR_DISTINCT` re-pinned in `tests/test_perf2_ab.py` in the same commit. **I8**
+  unchanged premise; the A/B on VCM is bitwise. Memory: the store grows with the provider (VCM run: 6 693
+  distinct keys over the solver's provider); no bound added. Alternative: a store per `MaterialModel`
+  (misses the start -> `_open` repeat, which crosses the detached sibling) or per solve via a
+  `ContextVar` scope (global state). Reversible by: reverting the commit (the per-call store is
+  `store=None`).
+  Measured on the probe: `CubicPR.evaluate` 16 986 -> 10 719 (run 11 205 -> 7 781); distinct keys 9 573
+  unchanged (the trial point set is the same); cross-flash repeats 6 299 -> 32.

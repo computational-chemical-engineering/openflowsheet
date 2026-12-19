@@ -1,4 +1,4 @@
-"""Exact reuse inside one flash and one material model (PERF-plan §5 P1-1, P1-2; I1-I8).
+"""Exact reuse inside one provider and one material model (PERF-plan §5 P1-1, P1-2; I1-I8).
 
 **The switch** (`EXACT_REUSE`, default on; `exact_reuse_disabled()` for the A/B tests): a
 `ContextVar`, read when a flash starts, so a store is built or skipped as a whole. No environment
@@ -10,8 +10,16 @@ constructor arrays, writes nothing outside its locals and calls no BLAS: `CubicP
 keeps `evaluate`'s answer per exact key, `(phase, t.shape, t.tobytes(), p.shape, p.tobytes(),
 n.shape, n.tobytes())` after the `np.asarray(..., dtype=float)` conversions `evaluate` applies
 first, so float64 bit patterns decide (+0.0 and -0.0 differ, a one-ulp change misses; never
-quantized, never toleranced: I1). Every other attribute is the face's own. The store dies with
-the flash call: no invalidation. A face without the opt-in (the delegated face) is not wrapped.
+quantized, never toleranced: I1). Every other attribute is the face's own. A face without the
+opt-in (the delegated face) is not wrapped.
+
+**Store lifetime** (DECISION PERF-VCM-2): the store is the provider's own (`NativeProvider.
+exact_store`, handed in by `native_flash` and `claimed_flash`), so it lives as long as the
+provider: across the flashes of one run's model and its detached siblings, which share the
+provider, never across a fresh composition (the verifier's models compose their own, I2). The
+provider's face is one immutable object (read-only arrays, `pure_evaluate`), so a stored answer
+is the face's answer at its key for the whole lifetime: no invalidation. A caller without a
+provider store (`store=None`) gets one store per call, as P1-2 first shipped.
 
 **Stored values are immutable** (`freeze`, I6): every ndarray reachable from a stored value is set
 read-only at insertion, so a consumer that writes in place raises instead of corrupting a later
@@ -64,13 +72,18 @@ def freeze[T](value: T) -> T:
 
 
 class ExactEvaluate:
-    """P1-2: one native flash call's exact store of a pure face's `evaluate` (module docstring)."""
+    """P1-2: the exact store of a pure face's `evaluate` (module docstring): `store`, the
+    provider's, or a new one for this call."""
 
     __slots__ = ("_face", "_store")
 
-    def __init__(self, face: PhaseModelEvaluator) -> None:
+    def __init__(
+        self,
+        face: PhaseModelEvaluator,
+        store: dict[tuple[Any, ...], PhaseModelValues] | None = None,
+    ) -> None:
         self._face = face
-        self._store: dict[tuple[Any, ...], PhaseModelValues] = {}
+        self._store: dict[tuple[Any, ...], PhaseModelValues] = {} if store is None else store
 
     def evaluate(self, phase: str, temperature: Any, pressure: Any, n: Any) -> PhaseModelValues:
         t = np.asarray(temperature, dtype=float)
@@ -87,10 +100,12 @@ class ExactEvaluate:
         return getattr(self._face, name)
 
 
-def reusing_face(face: PhaseModelEvaluator) -> PhaseModelEvaluator:
+def reusing_face(
+    face: PhaseModelEvaluator, store: dict[tuple[Any, ...], PhaseModelValues] | None = None
+) -> PhaseModelEvaluator:
     """The face a native flash hands to `flash_face` and `implicit_rows`: `face` in an
-    `ExactEvaluate` when reuse is on and the face's class declares `pure_evaluate = True`, else
-    `face` itself."""
+    `ExactEvaluate` on `store` (the provider's; `None`: one for this call) when reuse is on and
+    the face's class declares `pure_evaluate = True`, else `face` itself."""
     if EXACT_REUSE.get() and getattr(type(face), "pure_evaluate", False) is True:
-        return ExactEvaluate(face)
+        return ExactEvaluate(face, store)
     return face
