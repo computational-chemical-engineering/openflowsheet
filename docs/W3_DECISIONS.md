@@ -2585,3 +2585,11 @@ the brief). Ten conflicted paths (the brief's nine plus `methods.json` merged cl
   `claimed_incipient(<point>: <cause>)`; meaning from flash.py :381-384 and :414-421 and rulings §20.2/§20.3.
   Wording only: no `phase/` change. Catalogue 7ad1815a -> **b8a37e73** (the two `message_entry` fixtures);
   `docs-site/messages/refusals.md` regenerated. `msg_catalogue check` PASS (513 entries, G2 0 missing).
+- **DECISION W3-MM5-7** *FINDING W3-MM5-F2, mypy on wp/W3, fixed in its own commit.* `mypy` (as `scripts/check.sh`
+  runs it) reports 3 errors at d97e79da already (measured in a detached worktree) and at the merge:
+  `units_v2/binding.py:359` imports `bound_reactions`, `referenced_reactions`, `references_refusals` through
+  `application/v2_compiled_run.py` (W3-WO2a's "existing layer edge", 3a0f4595), whose `__all__` does not export them
+  (attr-defined). Fix: the three join `v2_compiled_run.__all__` (an explicit re-export). Rejected, measured: importing
+  them from `application/v2_instances.py` in `binding.py` clears mypy but adds a new codehealth architecture
+  violation (`repo-layers: units_v2.binding -> application.v2_instances`). No behaviour change; `v2_compiled_run.py`
+  is in no `COMPILER_MODULES` and no descriptor's module set (no digest moves). Reversible by reverting this commit.

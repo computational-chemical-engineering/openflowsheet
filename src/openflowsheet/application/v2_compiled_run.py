@@ -229,7 +229,10 @@ from openflowsheet.verify.verdict import CheckPolicy
 __all__ = [
     "V2CompiledRun",
     "V2RunRefusedError",
+    "bound_reactions",
     "converged_states",
+    "referenced_reactions",
+    "references_refusals",
     "run_v2_compiled",
 ]
 
