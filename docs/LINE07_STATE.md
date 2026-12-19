@@ -68,6 +68,8 @@ Running (12-19, 17:50Z): **sonnet-implementer LINE07-CH07-WO0** (baseline + `scr
 docs/briefs/LINE07-CH07-WO0.md; worktree `.claude/worktrees/ch07`, wp/CH07 851cac31). CH07-A judged PASS (split plan
 `docs/design/CH07-split-plan.md` on wp/CH07; LINE07-CH07-A-judged). When WO0 reports: judge on its acceptance, then
 briefs for M1 (Opus) and PC (Opus; may run beside M1) from plan sections 4.1, 4.3, 5, 6.
+Before M1: reinstall `.venv-codehealth` at the new pin (`pip install -r requirements-codehealth.txt
+--force-reinstall --no-deps`), merge main into wp/CH07, add LINE07-CH-GAMING-1's (a') and (a'') to every CH07 brief.
 Two CI jobs with background waiters (each prints one line; the notice lands in the next context):
 - **main push CI 50507351552** at **b66f2a78** (W3 merge), from about 16:00Z. Green -> log it, nothing else. Red ->
   `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
