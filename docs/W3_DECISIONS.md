@@ -2735,3 +2735,23 @@ Worktree `.claude/worktrees/w3`, from 484c0374; `src/` unchanged.
   `run` exposes). Measured: the PBETA points are `beta_11#xp` (β* = `beta_11~x[vapor_fraction]` 1.0, C_active 1),
   `beta_12#xp` (0.0, 2), `beta_14#xp` (1.0, 1), `beta_15#xp` (0.0, 1), each signature `['FLUID']`; the assertion
   pins that map exactly, so a dew edge (β* 1) with C_active > 1 entering the case fails it.
+- **DECISION W3-RV2-S2** *Code health of `phase/contract.py`* (docs only). `codehealth diff --base a4c82ef6 --head
+  d310e457`: `DIFF FAIL`, 32 touched files, debt 1830.30 -> 1934.20; `phase/contract.py` 40.4 -> 68.9 (+28.5), no file
+  smell. Per function (`codehealth scan --ref a4c82ef6` against `--ref 484c0374`): `_Run.blocked` 0 -> 23.4 (nloc 3 ->
+  74, cognitive 0 -> 38), `solve` 10.4 -> 13.5, `_reopen` 4.0 -> 6.0. Cause, per commit
+  (`git log a4c82ef6..484c0374 -- src/openflowsheet/phase/contract.py`, each scored against its first parent):
+  dd1f920a W3-R1-2 (a restart's refused open closes CHECKPOINT_INCOMPATIBLE) +3.1 in `solve`; 7944f393 W3-R1-4 (the
+  vanishing-slot conversion in the blocked hook) +17.0, adc14b64 W3-R1-4 (the restart carries the slot's amount) +3.0
+  and 04a977d4 W3-D5-1 (the conversion follows the trial map) +3.4, together `_Run.blocked`'s +23.4; b4e14545 W3-D5-1
+  (a restart's open refusal is typed) +2.0 in `_reopen`; 5b39f8d6, 5e19f5d7, 94ddd502, c07d54be and f8916785 0.0.
+  The rise is the rulings' vanishing-slot conversion (rulings §8, §14.1 (b) v) written inline in the hook. Paydown:
+  a **CH07 candidate** (CH07's list is the five modules on card `ofs-line07-codehealth`; adding a sixth is the
+  orchestrator's): extract `_Run.blocked`'s conversion into one helper (the slot's restart point and its carried
+  amount) so the hook only routes, and the restart-refusal branch of `solve` beside `_reopen`; numerics bitwise
+  (F0 and `tests/w3` unchanged). Alternative: leave it to a later contract module split. Reversible by: deleting this
+  entry.
+- **Note on DECISION W3-WO3b-2** (appended; the entry above stays as written): its paydown names
+  `application/v2_start.py`, which does not exist and was never created (`codehealth docs` warning on this file). The
+  paydown of `_separator_start` and `_outlet_target` (+4.0 in `application/v2_compiled_run.py`) is CH07's
+  `v2_compiled_run.py` item (`docs/LINE07_STATE.md` row CH07, on main); a separate `v2_start.py` module is one way that
+  item may split the file, not a commitment.
