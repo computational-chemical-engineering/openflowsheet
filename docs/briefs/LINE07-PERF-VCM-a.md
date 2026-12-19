@@ -28,6 +28,11 @@ PYTHONPATH=src:.`; long runs through `.claude/skills/line07/run.sh`, logs to fil
   (`docs/derivations/PERF-plan.md`, read by section).
 - W3 review 2 (`docs/reviews/W3-review-2.md` Notes): the solver opens a C_active > 1 edge by a **43-flash bracket**
   in 5.7 to 6.6 s; the verifier's completion takes 0.019 s; the two edges are most of VCM's ~14 s solve.
+- One known repeat (DECISION LINE07-W3-PERF2-1): `_born` (`phase/multiphase.py`, W3-D2-1, 83cc2c19, W3 rulings
+  §13.1) evaluates the PR face once at (T, P, W) per staged witness. On the F5 drum's off path that is 4 calls per
+  flash (`tests/test_perf2_ab.py` PR_CALLS 640 -> 644, re-pinned 356b9ae5 on main), all exact-reuse hits on the on
+  path (PR_DISTINCT 415 unchanged). Include it in Part 1; if Part 2 has `_born` reuse the witness's existing
+  evaluation, PR_CALLS returns to 640 and the pin moves back in the same commit.
 
 ## Task
 
