@@ -2577,3 +2577,11 @@ the brief). Ten conflicted paths (the brief's nine plus `methods.json` merged cl
   `legacy-yaml` in `moved` (P0 `self_at`). The test passes again with the PRIOR pin 1134d5d6 and P0's snapshot digest
   unchanged; each named move is asserted load-bearing. No pin moved. Alternative: re-pin `PRIOR_REGISTRY_PIN` (loses
   the P0 tie). Reversible by reverting this commit.
+- **DECISION W3-MM5-6** *FINDING W3-WO7-F1 closed: two catalogue entries.* `claimed_incipient` and `claimed_rows`
+  join `messages/catalogue/refusals.yaml` after `claim_not_canonical`, in the form of their nearest neighbours
+  `claim_absent` / `claim_unbound` / `claim_not_canonical` (family `refusal`, kind `numerical`, complete, the reason
+  of a failed `state_point.<point>` row): `flash.py` raises them as `FlashError` texts in `claimed_flash`, which
+  `open_claimed` turns into the fresh evaluation's refusal (W3 rulings §20.3). Args `[point, cause]` follow the text
+  `claimed_incipient(<point>: <cause>)`; meaning from flash.py :381-384 and :414-421 and rulings §20.2/§20.3.
+  Wording only: no `phase/` change. Catalogue 7ad1815a -> **b8a37e73** (the two `message_entry` fixtures);
+  `docs-site/messages/refusals.md` regenerated. `msg_catalogue check` PASS (513 entries, G2 0 missing).

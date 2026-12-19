@@ -1145,6 +1145,50 @@ The state the solver claims at a state point does not match the solved values (c
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claim_unbound
 ```
 
+<a id="claimed_incipient"></a>
+
+## `claimed_incipient`: The phase about to appear at a claimed phase boundary could not be completed
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: &lt;cause&gt;), so the point was not evaluated.
+- **Why:** At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified.
+- **Do:** Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `point` (text), `cause` (text)
+
+Example:
+
+```text
+At S_top#xp the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: unsolved), so the point was not evaluated.
+  Why:     At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified.
+  Do:      Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claimed_incipient (openflowsheet explain claimed_incipient)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claimed_incipient
+```
+
+<a id="claimed_rows"></a>
+
+## `claimed_rows`: The equations at a claimed state point are singular
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the equations of the claimed state are singular (cause: &lt;cause&gt;), so the point was not evaluated.
+- **Why:** To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified.
+- **Do:** Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `point` (text), `cause` (text)
+
+Example:
+
+```text
+At S_top#xp the equations of the claimed state are singular (cause: singular), so the point was not evaluated.
+  Why:     To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified.
+  Do:      Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claimed_rows (openflowsheet explain claimed_rows)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claimed_rows
+```
+
 <a id="closure_route"></a>
 
 ## `closure_route`: Closure route
