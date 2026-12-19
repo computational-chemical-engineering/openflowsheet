@@ -112,7 +112,8 @@ start flash, batch interface, ADR 0080 D7.9 question.
   (`.claude/worktrees/codex-review-20261212`), which I check against LINE07_DECISIONS (grep W3-).
   21:15Z: DECISION-REQUEST sent to hub for card `ofs-line07-cap-pilot-1` (A: one trial, single outcome brief, local
   preflight, named capability recorded first; excludes CH07 and releases. B: dry runs only). Act only on VERIFIED with
-  the exact A text (in the hub message 21:15Z; hub files it).
+  the exact A text (in the hub message 21:15Z; hub files it). **Signed A 21:14Z, VERIFIED 21:25Z**; rule in LINE07_RULES.
+  Next: choose the capability, commit its record, start, write `executed` on the card.
 - Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
 - Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
 - Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
