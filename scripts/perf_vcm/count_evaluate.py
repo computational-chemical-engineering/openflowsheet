@@ -154,7 +154,9 @@ def install() -> None:
     def counted_request(self: Any, phase: str, temperature: Any, pressure: Any, n: Any) -> Any:
         frames = _ofs_frames(sys._getframe(1))
         AUDIT.requests[(_site(frames), _stage(frames))] += 1
-        AUDIT.flashes[id(self)]["requests"] += 1
+        record = AUDIT.flashes.get(id(self))  # none: a store read outside a flash (the model's)
+        if record is not None:
+            record["requests"] += 1
         return proxied(self, phase, temperature, pressure, n)
 
     def per_flash(module: Any, name: str) -> None:

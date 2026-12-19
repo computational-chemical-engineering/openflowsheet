@@ -124,7 +124,7 @@ from openflowsheet.phase.multiphase import (
     solve_set,
     test_set,
 )
-from openflowsheet.phase.reuse import EXACT_REUSE, freeze
+from openflowsheet.phase.reuse import EXACT_REUSE, freeze, reusing_face
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -407,6 +407,13 @@ class _Point:
 
 def _bits(values: Sequence[float]) -> bytes:
     return struct.pack(f"<{len(values)}d", *values)
+
+
+def _reading(provider: NativeProvider | DelegatedProvider) -> PhaseModelEvaluator:
+    """The face an opened point's evaluation and test read (`_evaluate_face`, `_native_test`):
+    the provider's face through its P1-2 store, the one its flashes fill (`phase.reuse`;
+    DECISION PERF-VCM-3); a delegated face is not wrapped."""
+    return reusing_face(provider.face, getattr(provider, "exact_store", None))
 
 
 def _sum(values: Sequence[float]) -> float:
@@ -1155,6 +1162,7 @@ class MaterialModel:
         """A native method's opened point at `inputs` (module docstring)."""
         provider = self._face_provider(point)
         assert provider is not None
+        reading = _reading(provider)
         opened, found = self._faces[point.point_id]
         count = len(point.masses)
         n = inputs[:count]
@@ -1172,9 +1180,9 @@ class MaterialModel:
             else:
                 t0 = by_name["T"] if form == "TP" else found.temperature
                 slots, t, ln_f, iterations, incipient = _face_solve(
-                    point, provider.face, (found, opened), z, (pressure, t0), target, phase
+                    point, reading, (found, opened), z, (pressure, t0), target, phase
                 )
-            rows = implicit_rows(provider.face, slots, z, pressure, t, form, target, d_target,
+            rows = implicit_rows(reading, slots, z, pressure, t, form, target, d_target,
                                  phase=phase, incipient=incipient)  # fmt: skip
         except FlashError as error:
             raise DomainError(f"{point.point_id}: {error}") from error
@@ -1274,6 +1282,7 @@ class MaterialModel:
         `StabilityReport`, or as the screen's `Indicators` its least tm* at the witness's id."""
         provider = self._face_provider(point)
         assert provider is not None
+        reading = _reading(provider)
         bits, slots, t, ln_f = self._solved[point.point_id]
         if bits != _bits(inputs):
             self._cache.pop(point.point_id, None)
@@ -1283,9 +1292,7 @@ class MaterialModel:
         pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
         previous = self._tracked.get(point.point_id)
         try:
-            tracked = (
-                None if previous is None else track(provider.face, slots, t, pressure, previous)
-            )
+            tracked = None if previous is None else track(reading, slots, t, pressure, previous)
             found = (
                 None
                 if tracked is None
@@ -1294,7 +1301,7 @@ class MaterialModel:
             if screen and found is not None and not found.untracked:
                 self._tracked[point.point_id] = cast(tuple[Incipient, ...], tracked)
                 return found
-            report = native_report(test_set(provider.face, slots, t, pressure), slots, ln_f)
+            report = native_report(test_set(reading, slots, t, pressure), slots, ln_f)
         except FlashError as error:
             raise DomainError(f"{point.point_id}: {error}") from error
         if tracked is not None and found is not None:

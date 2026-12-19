@@ -92,3 +92,15 @@ Purpose: the build DECISIONs and FINDINGs of PERF-VCM work orders on `wp/PERF-VC
   `store=None`).
   Measured on the probe: `CubicPR.evaluate` 16 986 -> 10 719 (run 11 205 -> 7 781); distinct keys 9 573
   unchanged (the trial point set is the same); cross-flash repeats 6 299 -> 32.
+- **DECISION PERF-VCM-3** The model's own reads of an opened native point use the same provider store:
+  `MaterialModel._evaluate_face` (`_face_solve`, `implicit_rows`) and `_native_test` (`track`,
+  `test_set`) take `_reading(provider)` = `reusing_face(provider.face, provider.exact_store)` instead of
+  the bare face. These are the contract's evaluations and stability tests at the solved state, which
+  repeat the flash's own last set solve and test at the same bits (FINDING PERF-VCM-1: 1 056 direct-face
+  repeats in the run, `test_set` 649 of them). Same functions as inside the flash, which already take the
+  proxy, so frozen values are no new premise. I1-I8 as PERF-VCM-2 (one provider, one face; a delegated
+  face has no `pure_evaluate` and is not wrapped). Left direct: `phase_outputs` (ADR 0081 D3 compares
+  the solver face's outputs with a fresh face's, so it recomputes), `evaluate_root`, `open_tracking`,
+  `phase_face`, the claim's scalar `test_set` and every verifier-side call (the verifier's own
+  `tpd_search`). Probe: 10 719 -> 9 847 (run 7 781 -> 6 927), distinct keys 9 573 unchanged, F5 drum
+  counts unchanged (on 333, off 644). Reversible by: reverting the commit.
