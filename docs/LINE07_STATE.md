@@ -64,16 +64,17 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-19 ~11:00Z): **specifier W3-CI1-S** (brief `docs/briefs/LINE07-W3-CI1-S.md`; writes
-§24 of `docs/derivations/W3-round1-rulings.md` on wp/W3: rulings on E, F2, F3, the BLAS-kernel-dependent tests).
-Local full CI selection at 79131633 (PID 2400003, log `~/.cache/line07/w3ci1-full.log`, ends with SUMMARY; then
-`git worktree remove` the scratch worktree `full` under the session scratchpad). CI 50457875463 windows leg still in
-progress (read its failures by `gh api .../jobs/155690432095/logs`, ANSI stripped, grep FAILED).
+Running at this write (12-19 ~12:00Z): **no agent of this session.** Local full CI selection at 79131633 (PID
+2400003, log `~/.cache/line07/w3ci1-full.log`, ends with SUMMARY; it predates D/F1/§24 fixes so expect only E/F2/F3-type
+failures there; then `git worktree remove` the scratch worktree `full` under
+`/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/e7a31b49-0ea3-4a3c-a551-8bb4e0502349/scratchpad/`). CI 50457875463
+complete (all four legs red; Windows only A/B/C/D/F1, already fixed).
 
 Position of W3: card `ofs-line07-w3-accept` **signed A, VERIFIED** 09:31Z (key 50ad2f710ab1ebe8); texts applied on
 wp/W3 (W3-ACCEPT, 2f714380). First CI (4c79b60e) red; W3-CI1 fixed A, B, C, D, F1 (head 3e103665, unpushed); E, F2, F3
-STOP -> W3-CI1-S. **Next:** judge §24; brief the build-lane WO it specifies (Opus if F3 needs a solver fix); add any
-windows-leg failures; then push wp/W3 (CI must judge it), CI green on four legs -> merge into main (merge commit), F0 on
+STOP -> W3-CI1-S judged (rulings §24, 467db003). **Next:** launch opus-engineer on `docs/briefs/LINE07-W3-CI1-F3.md`
+(brief ready); judge it; one `reviewer` pass on its diff (phase logic: `phase/contract.py` `_Run.blocked`, against
+§24.4-24.5; short brief, file docs/briefs/LINE07-W3-CI1-F3-review.md); then push wp/W3 (CI must judge it), CI green on four legs -> merge into main (merge commit), F0 on
 main, push main, write `executed` on the card (ArtifactData decisions/ofs-line07-w3-accept, version 3 at the fetch),
 remove worktree w3. Then PERF-VCM-a: brief ready `docs/briefs/LINE07-PERF-VCM-a.md` (fill main's head), it carries RV3 S1.
 

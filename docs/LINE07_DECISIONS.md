@@ -5206,3 +5206,13 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   Windows leg of 50457875463 still in progress.
 - 2026-12-19 CI 50457875463 complete: windows-latest failed only on items already fixed by W3-CI1 (A, B, C, D, F1; no
   E, F2, F3 on Windows). Nothing new for the fix WO.
+- 2026-12-19 ~12:00Z W3-CI1-S judged (specifier, ~204k tokens; wp/W3 467db003, rulings §24): sound. E: test defect,
+  bound 1e-15 -> 1e-12 on every host (worst 3.26e-15 = 14.7 ulp over five kernels). F2: test defect, the count pin goes,
+  §24.3's assertions on every host (UNVERIFIED, one ILL_CONDITIONED rcond ~3.765e-10, the rest passing residual near
+  entries). F3: solver defect: on Prescott (= macOS) Newton lists two absent Cl2 amounts as blockers (roundoff makes an
+  exactly-zero step slightly negative; R-064 passes the raw list); the vanishing-slot hook refuses them. Fix in
+  `phase/contract.py` `_Run.blocked`, exact comparison; probe: four kernels CONVERGED, VERIFIED, zero flow, A3/A10
+  identical. WO W3-CI1-F3 (opus-engineer, `docs/briefs/LINE07-W3-CI1-F3.md`). It touches phase logic: one reviewer pass
+  on its diff before the push (CLAUDE.md lane rule). Q24-1 (R-064 amend, default no), Q24-2 (margin 0.8 at phi 0.001,
+  no change in W3), Q24-3 (kernel sweep as standing check, default no; the user's call) go to the next W3-adjacent card
+  batch, defaults standing.
