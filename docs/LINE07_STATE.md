@@ -17,7 +17,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
 - On main as well: W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
-  for the user's Zenodo approval). main last pushed b66f2a78 (12-19 16:00Z).
+  for the user's Zenodo approval). main last pushed 40a7c158 (12-19 20:15Z, PERF-VCM merge).
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
 - Worktrees: perf-vcm (wp/PERF-VCM, pushed 9abd491c), x17, k0, k1p (0.8), codex-2026-12.
@@ -70,13 +70,9 @@ docs/briefs/LINE07-CH07-WO0.md; worktree `.claude/worktrees/ch07`, wp/CH07 851ca
 briefs for M1 (Opus) and PC (Opus; may run beside M1) from plan sections 4.1, 4.3, 5, 6.
 Before M1: reinstall `.venv-codehealth` at the new pin (`pip install -r requirements-codehealth.txt
 --force-reinstall --no-deps`), merge main into wp/CH07, add LINE07-CH-GAMING-1's (a') and (a'') to every CH07 brief.
-Two CI jobs with background waiters (each prints one line; the notice lands in the next context):
-- **main push CI 50507351552** at b66f2a78: GREEN 19:48Z (logged). Done; the next line is stale:
-  `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
-- **wp/PERF-VCM CI 50515232138** at **9abd491c**, from about 17:55Z (about 3 h). Green on all four legs -> merge
-  wp/PERF-VCM into main (merge commit; standing merge approval, no card), F0 on main, push main, delete worktree
-  perf-vcm, log in LINE07_DECISIONS, write `executed` on card `ofs-line07-perf-vcm-1`? (it was already marked executed
-  12-19 at signing; check before writing). Red -> `--log-failed | grep`, a fix WO.
+**PERF-VCM merged** 40a7c158 (CI 50515232138 green; F0 PASS; LINE07_DECISIONS 20:15Z). main pushed 40a7c158; push CI
+**50534338188** running (no waiter: check with `gh run view` at the next wake; red -> `--log-failed | grep`, fix first).
+W3 main CI 50507351552 green 19:48Z.
 
 **PERF-VCM state**: judged (LINE07_DECISIONS "LINE07-PERF-VCM-a judged"); reviewer sound, no must-fix
 (`docs/reviews/PERF-VCM-review.md`, 58ff4e4a); S1 fixed 0eed0773; D1 (no store cap; cap at 500 MB) and N2 (stale

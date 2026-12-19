@@ -5311,3 +5311,11 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   config. Alternative: keep the old pin. Reversible by: reverting this commit.
 - 2026-12-19 19:48Z main push CI 50507351552 at b66f2a78 (W3 merge) GREEN: four check legs, default-install, identity,
   codehealth all success. W3 closed on main.
+- 2026-12-19 20:15Z **PERF-VCM merged**: CI 50515232138 at wp/PERF-VCM 9abd491c GREEN (four check legs,
+  default-install, identity; codehealth informational red, rise logged PERF-VCM-CH-1). Merged into main 40a7c158
+  (merge commit, standing merge approval). Tests reading the new codehealth config (53e9de5f) 149 passed. F0 on main
+  PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). main pushed
+  40a7c158 (push CI 50534338188). Worktree perf-vcm removed (branch kept). Card `ofs-line07-perf-vcm-1` not
+  written: its action (add the WO to the order) was executed 01:20Z; an executed card is not reused.
+  Push note: plain `git push` fails on https credentials; use LINE07_RULES's `-c credential.helper='!gh auth
+  git-credential'` form.
