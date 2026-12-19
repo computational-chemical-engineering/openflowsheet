@@ -2468,3 +2468,54 @@ input), `tests/w3/test_seider_vcm.py` (`_solve` shared by two module fixtures; A
   files). Code health `diff --base 0ceed5e8 --head 2354657e`: DIFF PASS, 0 touched files, debt 0.00 -> 0.00.
 - **W3-WO7 needs:** A18 (the wheel replay by `scripts/slice_e2e.py --case w3-seider-vcm`) as `grade`'s `replay`, then
   `ledger_row` into `evidence/W3/<commit>/ledger.jsonl`.
+
+## W3-WO7 (the VCM case on the wheel, its replay A18 and the ledger row; Opus; brief `docs/briefs/LINE07-W3-WO7.md`), 2026-12-19
+
+Commits 7897192c (the case), 1d2e380c (records on both trees), 72b647ee (the ledger row), then this log.
+- **DECISION W3-WO7-1** *The worker route.* S-1's run is worker `w3grade` in the wheel tree: the CLI's `main`
+  in-process (`project init`, `api register_record`, `commit_change`, `solve` under `default`), `run_v2_compiled`
+  spied and returned unchanged as `tests/w3/test_seider_vcm.py` `_solve`; `vcm_grade.py` and `vcm_case.py` loaded
+  from the checkout by path. The worker returns the (a) checks (`dataclasses.asdict`), A13's rows, iterations, the
+  spied wall, the api wall, notices and the bundle; the harness rebuilds the checks (`vcm_grade.Check(**c)`) and
+  grades after S-5. To grade in the harness's own process without importing `openflowsheet`, `vcm_grade` imports
+  `verify.stream_point` inside `stream13` (lazy; no numerics touched; the worker's import resolves to the wheel).
+  Alternative: grading from the bundle's documents alone (stream points and the re-flash need the run object or new
+  `src/` code). Reversible by: the worker and the import line.
+- **DECISION W3-WO7-2** *The five records on the wheel.* The wheel ships no `records/`: the first wheel run (at
+  7897192c) refused at `solve` with `revision_not_ready`/SCHEMA-01 (`component_unknown` for all five ids). As
+  `--case x08-decanter` does, `vcm_case.RECORDS`' five SHAs are read from the checkout's legacy store (worker
+  `x08records`, now worded for either case) and registered in both projects before the commit. Alternative: register
+  on the wheel only. Reversible by: `w3_checkout_run`'s register line.
+- **DECISION W3-WO7-3** *`bundle_sha256`.* S-5's code computes no single bundle digest; it reads the recorded
+  `run-manifest.json`. The row takes the wheel bundle manifest's `manifest_sha256` (the integrity hash that
+  `bundle_v2` verifies over the whole archive: it names this bundle). Alternative: `structural_sha256` (the
+  cross-run identity, equal for both trees' bundles; it does not name one bundle). Reversible by: one line of `w3_case`.
+- **DECISION W3-WO7-4** *The ledger in the tree.* The harness, which otherwise never writes the tree, appends the row
+  to `evidence/W3/<head>/ledger.jsonl` (`<head>` = the HEAD the wheel is archived from; the module docstring says
+  so). A development run (one, `--site`, at 7897192c plus the uncommitted records fix) wrote a row that was deleted,
+  never committed. Alternative: write under `<work>` and copy by hand. Reversible by: `write_ledger`.
+- **DECISION W3-WO7-5** *A refused run's row.* The code is the first string in the error document whose head is one of
+  `vcm_grade.REFUSALS`; the row then has iterations 0, the api wall, notices [], `bundle_sha256` and `replay` null (§8:
+  no comparison). An untyped error (e.g. `revision_not_ready`) is an S-1 FAIL with no row. Alternative: a row for
+  every run. Reversible by: `w3_case`'s refusal branch.
+- **DECISION W3-WO7-6** *A18.* `a18_verdict`: `identical` iff both directions (`S5_DIRECTIONS`) were replayed, each
+  public `(mode, verdict, differences, bitwise_floats) == ("exact_replay", "MATCH", [], True)`, its internal
+  structural/R0/state hashes all equal and no problems; else `differs`. The checkout run's own outcome (must be
+  completed/CONVERGED/VERIFIED) fails S-5, not A18.
+- **The run** (`run.sh w3-wo7-e2e ... --case w3-seider-vcm` at 1d2e380c, wheel built): `SUMMARY slice_e2e
+  w3-seider-vcm PASS 2/2`, 164.3 s whole run. S-1: completed/CONVERGED/VERIFIED, 1 attempt, 2 iterations, solve 24.2 s
+  (api 24.5 s); (a) 15/15, A13 0 rows, A18 identical. S-5: both directions exact_replay MATCH, 0 differences, bitwise
+  floats, structural/R0/state sha equal. Row: verified, reason null, `a_failed` [], `b_mismatch` [], replay
+  identical, `bundle_sha256` 4781f69f...d6b4; notices 27 (6 `reaction_heat_datum`, 11 `extension_unreviewed`, 10
+  `preview_kind`). `--case x08-decanter` at 72b647ee: PASS 2/2 (solve 2.6 s, 28.1 s whole).
+- **Suites at 72b647ee** (run.sh `w3-wo7-battery`): f5 689 passed, 1 skipped, 13 xfailed; f6 + w3 + f1 (identity,
+  legacy, registry_core) 1072 passed, 2 xfailed (unchanged; W3-WO7 adds no test there); `test_sl19_slice_e2e.py` 13
+  (11 + 2 new); x09 + x08 160; surface 2555 passed, 28 skipped; F0 PASS 9/9; `registry_builtin` (97),
+  `coverage_matrix` (156), `doc_pages` `--check` clean; `COMPILER_SHA256_PIN` 4c026e7a unchanged; whole-tree ruff
+  check and format clean (1688 files). Code health `diff --base 36befca1 --head 72b647ee`: DIFF PASS, 0 touched files
+  (scripts/tests are outside its profile), debt 0.00 -> 0.00.
+- **FINDING W3-WO7-F1** (outside the baseline selection, not caused here: no `src/` change since 36befca1).
+  `tests/test_f1_operations.py::test_e_f1_10_every_registry_code_has_a_complete_entry_that_g2_finds` FAILS on wp/W3:
+  `msg_catalogue.scan_misses` finds `claimed_incipient` (`phase/flash.py` :424, :437, :446, :448, :452) and
+  `claimed_rows` (:405) with no catalogue entry (flash.py last changed by 268e1c4a, W3-S2-WO). CI will run it; it needs a
+  catalogue entry before the merge. The other f1 files (discovery 24, draft_admission 125, operations 45 of 46) pass.
