@@ -20,7 +20,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   for the user's Zenodo approval). main last pushed b66f2a78 (12-19 16:00Z).
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
-- Worktrees: perf-vcm (wp/PERF-VCM), x17, k0, k1p (0.8), codex-2026-12.
+- Worktrees: perf-vcm (wp/PERF-VCM, pushed 9abd491c), x17, k0, k1p (0.8), codex-2026-12.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -64,28 +64,34 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running (12-19, after 17:00Z): **PERF-VCM reviewer** (background), brief `docs/briefs/LINE07-PERF-VCM-review.md`,
-writes `docs/reviews/PERF-VCM-review.md` on main. PERF-VCM-a judged (LINE07_DECISIONS 12-19): wp/PERF-VCM 952a563e,
-evaluate 16 986 -> 9 847, wall 24.5 -> 16.1 s, F0 PASS (orchestrator re-run); I4 re-pin awaits the reviewer's ruling.
-After the review: fix round if must-fix, manifest tested, push wp/PERF-VCM, CI, merge (standing approval), F0, push.
-Earlier write (12-19): no agent of this session. One job with a background waiter (prints one
-line at its end; the notice lands in the next context):
-- **main push CI 50507351552** (workflow ci) at **b66f2a78** (W3 merge), started about 16:00Z. Green -> log it, nothing
-  else. Red -> read `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
+Running (12-19, about 18:00Z): **no agent of this session.** Two jobs with background waiters (each prints one line;
+the notice lands in the next context):
+- **main push CI 50507351552** at **b66f2a78** (W3 merge), from about 16:00Z. Green -> log it, nothing else. Red ->
+  `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
+- **wp/PERF-VCM CI 50515232138** at **9abd491c**, from about 17:55Z (about 3 h). Green on all four legs -> merge
+  wp/PERF-VCM into main (merge commit; standing merge approval, no card), F0 on main, push main, delete worktree
+  perf-vcm, log in LINE07_DECISIONS, write `executed` on card `ofs-line07-perf-vcm-1`? (it was already marked executed
+  12-19 at signing; check before writing). Red -> `--log-failed | grep`, a fix WO.
 
+**PERF-VCM state**: judged (LINE07_DECISIONS "LINE07-PERF-VCM-a judged"); reviewer sound, no must-fix
+(`docs/reviews/PERF-VCM-review.md`, 58ff4e4a); S1 fixed 0eed0773; D1 (no store cap; cap at 500 MB) and N2 (stale
+comment rides with CH07) in `docs/PERF-VCM_DECISIONS.md` on the branch; manifest `tested` c3d8905d
+(`evidence/PERF-VCM/0eed0773.../`, HARVEST_SIZE (139, 1397, 194)); ADR 0059 Amendment 8 (`PERF-VCM` id) 9abd491c.
+Pre-push checks at 9abd491c: ruff clean, builtin identity 6 passed, registry clean.
+
+**After the merge: CH07** (card ofs-line07-codehealth A VERIFIED): architect split plan once, then Opus per module on
+`wp/CH07`; the `_evaluate_face` split (PERF-VCM-CH-1) and the `cubic_pr.py:240-242` comment (PERF-VCM-RV-N2) go in.
+Parked to 0.8 planning: the new-z edge bracket (2 653 evaluations, design lane).
 **W3 DONE**: wp/W3 b1bcead6 merged into main **2ce21054** (CI 50489237428: four check legs and identity green;
 default-install red only on `test_perf2_ab` PR_CALLS 640 vs 644, fixed by the cherry-picked re-pin **356b9ae5**,
 DECISIONs LINE07-W3-PERF2-1 and LINE07-W3-MERGE-HEAD-1). F0 PASS on main (M1 50/50 ... M9 42/42). main pushed
 b66f2a78. Card `ofs-line07-w3-accept` `executed` written (version 4). Worktree w3 removed (branch wp/W3 kept; its
 4c320822 equals 356b9ae5). Local full run 79131633: 1 failed (that pin only), 25 098 passed.
 
-**Next: launch PERF-VCM-a** (opus-engineer, one agent): brief `docs/briefs/LINE07-PERF-VCM-a.md`, head filled
-(b66f2a78), the `_born` repeat added as a known item. First create the branch and worktree it names
-(`git worktree add .claude/worktrees/perf-vcm -b wp/PERF-VCM b66f2a78`), then launch with "Read and execute
-docs/briefs/LINE07-PERF-VCM-a.md". W3 open items still owed after the merge: the W3 card batch texts are applied
-(card A); X11-FD1 pending; the codehealth +27.9 (R-3, R-4, R-6) and phase/contract.py go to CH07.
+W3 open items still owed: the W3 card batch texts are applied (card A); X11-FD1 pending; the codehealth +27.9
+(R-3, R-4, R-6) and phase/contract.py go to CH07.
 
-Order after W3: **PERF-VCM-a** (card `ofs-line07-perf-vcm-1` A VERIFIED 12-19: evaluation-count audit of the phase trials, reuse never drop, F0 and all digests bit-identical, Opus, one reviewer pass; compiled PR stays parked to 0.8; FINDING LINE07-PERF-VCM-1), CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
+Order after W3: PERF-VCM-a (merge pending CI; card `ofs-line07-perf-vcm-1` A VERIFIED 12-19: evaluation-count audit of the phase trials, reuse never drop, F0 and all digests bit-identical, Opus, one reviewer pass; compiled PR stays parked to 0.8; FINDING LINE07-PERF-VCM-1), CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
 M4, M5 real tests; WO4 close-out, reviewer, CI, merge; ADR 0065 Am. 8 card), exit harvest, line items, REL070 (add
 `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
 
