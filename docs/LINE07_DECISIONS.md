@@ -5204,3 +5204,5 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   1 xfailed (touched + w3 + surface); F0 PASS; ruff clean. Full local CI selection running at 79131633 (PID 2400003,
   log ~/.cache/line07/w3ci1-full.log, scratch worktree under the session scratchpad `full`; remove it when done).
   Windows leg of 50457875463 still in progress.
+- 2026-12-19 CI 50457875463 complete: windows-latest failed only on items already fixed by W3-CI1 (A, B, C, D, F1; no
+  E, F2, F3 on Windows). Nothing new for the fix WO.
