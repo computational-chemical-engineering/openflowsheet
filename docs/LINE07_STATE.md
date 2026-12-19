@@ -69,7 +69,7 @@ prints one line when it ends (the notice lands in the next context):
 - **CI 50489237428** (workflow ci) on wp/W3 at **b1bcead6**, started 12:47Z (about 2.5-5 h). Green on all four legs ->
   merge (below). Red -> read the failing job's log by `gh run view --log-failed | grep`, triage like W3-CI1.
   (Run 50489237436 is the Site workflow, not a gate.)
-- Local full CI selection at 79131633 (PID 2400003, log `~/.cache/line07/w3ci1-full.log`, ends with SUMMARY; it
+- (DONE 14:50Z) Local full CI selection at 79131633 (PID 2400003, log `~/.cache/line07/w3ci1-full.log`, ends with SUMMARY; it
   predates D/F1/§24 fixes so expect only E/F2/F3-type failures; anything else: check it against b1bcead6). Then
   `git worktree remove` the scratch worktree `full` under
   `/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/e7a31b49-0ea3-4a3c-a551-8bb4e0502349/scratchpad/`.
@@ -80,8 +80,8 @@ one should-fix applied b1bcead6 (F3-N2 over -1e-3 and -5e-324). Pre-push checks 
 passed, registry_builtin clean, ruff clean); wp/W3 pushed. **Next:** CI 50489237428 green on four legs -> merge wp/W3
 into main (merge commit citing the standing merge approval, LINE07_RULES), F0 `scripts/corpus_identity.py --check` on
 main, push main, write `executed` on the card (ArtifactData decisions/ofs-line07-w3-accept, version 3 at the fetch),
-log, remove worktree w3, update the wall-clock table. Then PERF-VCM-a: brief ready `docs/briefs/LINE07-PERF-VCM-a.md`
-(fill main's head), it carries RV3 S1.
+log, remove worktree w3, update the wall-clock table. **At the merge (DECISION LINE07-W3-MERGE-HEAD-1):** merge b1bcead6 (CI-judged), then cherry-pick 4c320822 (PR_CALLS 640 -> 644, DECISION LINE07-W3-PERF2-1) onto main and run `tests/test_perf2_ab.py` (threads pinned). Local full run done (1 failed: that pin only); scratch worktrees removed. Then PERF-VCM-a: brief ready `docs/briefs/LINE07-PERF-VCM-a.md`
+(fill main's head), it carries RV3 S1; add the item: `_born` (multiphase.py, W3-D2-1) re-evaluates the face at W per witness, 4 PR calls on the F5 drum, reuse instead (LINE07-W3-PERF2-1).
 
 Done today on W3 (all judged, LINE07_DECISIONS): W3-WO3b-3 (2cdd8a8c; row 5 PASS but STOP W3-WO3b-S2), W3-S3 ruling
 PASS (1959da81, rulings §21: flash:PBETA already in ADR 0062 D2; four delegating separator rows `limitation`;

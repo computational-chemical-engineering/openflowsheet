@@ -5233,3 +5233,18 @@ reviewer d2332fac (`docs/reviews/W3-CI1-F3-review.md` on wp/W3): five questions 
 default kernel that the hook's B differs from blocked_by only in F3-N1's injected call. Should-fix applied by the
 orchestrator b1bcead6: F3-N2 parametrized over {-1e-3, -5e-324} (3 passed). Pre-push F1 identity 6 passed,
 registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 from 12:47Z.
+
+- 2026-12-19 ~14:50Z, local full CI selection (PID 2400003, 79131633, 3 h 49 min): 1 failed, 25 098 passed, 116
+  skipped, 226 deselected, 18 xfailed. The failure: `tests/test_perf2_ab.py::test_perf2_a_b_and_exact_counts_on_f5`,
+  drum_off [644]*5 vs PR_CALLS 640 (drum_on 415 = PR_DISTINCT unchanged). Reproduced at b1bcead6; main bb95de66 passes.
+  Judged only on ref-x86-64, so CI skips it. The W3-CI1 engineer (a56c02c6, woken by its own watch on the run) located
+  it: `_born` (W3-D2-1, 83cc2c19, W3 rulings §13.1) evaluates the PR face once at W per staged witness, 4 on the drum
+  off path, all exact-reuse hits on the on path; probe without that evaluation gives 640/415. Re-pin 4c320822 on wp/W3
+  (DECISION W3-CI1-perf2-1), orchestrator re-ran the file: 4 passed.
+  DECISION LINE07-W3-PERF2-1: keep 644. The four calls follow a design-lane ruling (§13.1), not a numerics change; the
+  distinct count holds. Alternative: `_born` reuses the witness's existing evaluation (640), which is phase logic and
+  goes to PERF-VCM-a's evaluation-count audit as an item, not to W3. Reversible by: reverting 4c320822.
+  DECISION LINE07-W3-MERGE-HEAD-1: CI judges b1bcead6; 4c320822 (test pin CI skips by design, plus docs) is not worth a
+  second 2.5-5 h run. At the merge: merge b1bcead6 into main (merge commit), then cherry-pick 4c320822 onto main as a
+  test commit with its file run locally (one gate rule: touched tests locally). Alternative: push 4c320822 and rerun
+  CI. Reversible by: reverting the cherry-pick.
