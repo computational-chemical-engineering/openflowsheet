@@ -2424,3 +2424,47 @@ the spy on `run_v2_compiled`), `scripts/w3/vcm_grade.py` (importable: `observe`,
 - **Part 2 (W3-WO6d) needs:** A13's 160 cells against `book` with §6 (b) tolerances, producing §9 `b_mismatch` rows;
   A17's negative control (change set with F-100 X = 0.5, graded `failed` with A1 listed, a second solve); then the real
   run's `grade(...)` with A13's rows (A18 stays W3-WO7's input).
+
+## W3-WO6d (the VCM case test, part 2: A13 against Table 2.7, A17's negative control, the real-run grade; Opus; brief `docs/briefs/LINE07-W3-WO6d.md`), 2026-12-19
+
+Files: `scripts/w3/vcm_grade.py` (`Cell`, `book_cells`, `check_a13`, `A18_NOT_BUILT`; `grade` takes A18 as an explicit
+input), `tests/w3/test_seider_vcm.py` (`_solve` shared by two module fixtures; A13, A17, the real-run grade). Commit
+2354657e. W3-WO6c-1 to -4 followed, not reopened.
+
+- **DECISION W3-WO6d-1** *Specified T and every P in (b).* §6 (b) has no row and `tolerances_b` no entry for them; §5
+  says "as printed (inputs taken from the book: the comparison checks the unit conversion)", §7 "specified exact".
+  Reading: the printed value converted exactly (T_C + 273.15, atm × 101325) against (a)'s relative tolerance (T 1e-8,
+  P 1e-9), so "exact" is up to the solve floor; a bitwise zero would make T9's few-ulp solve error (8.0e-14 K) a
+  mismatch. Alternative: round ours to the printed digits and require equality. Reversible by: `_temperature_cell`'s
+  `tol` line and the P cell's tolerance.
+- **DECISION W3-WO6d-2** *vf of the 15 single-phase streams (phase identity).* The stream point's label (`FLUID`) has
+  no liquid/vapour character, so ours is the reference's β (0 or 1) when the run is on the reference's root by A11's
+  identification (one phase holding Σ n, n·ĥ within 1e-8 of the reference's n·h), else NaN (null in the row: a
+  mismatch); tolerance 0. Stream 13: the re-flash's β (W3-WO6c-2) within 0.05. Alternative: a liquid/vapour root test on
+  the material model (new `src/` code). Reversible by: `_vf_cell`.
+- **DECISION W3-WO6d-3** *A17's change set.* `vcm_case.case_change_set()` plus one `set` at `["instances", <F-100>,
+  "parameters", "conversion", "value"]` = 0.5; `new_revision_id` and `idempotency_key` take the suffix `-a17` (change-set
+  metadata, not edits) so the control's revision never carries the registered case's id. `observe` gets
+  `vcm_case.case_revision()` (it reads only S16's hint, which the edit leaves alone). Alternative: the same revision id
+  in its own project. Reversible by: two lines of `negative_control_change_set`.
+- **DECISION W3-WO6d-4** *A18 before W3-WO7.* `grade(..., replay=A18_NOT_BUILT)` is treated as not run: with the (a)
+  half clean it raises `IncompleteGradeError` ("not supplied: A18 not_yet_built(W3-WO7)"); any other string raises
+  `ValueError`. The test double `A18_DOUBLE = "identical"` lives in the test only.
+- **A13 on the real run** (160 cells, book units; worst |book − ours| per class against tolerance): T specified 7.99e-14
+  K (S9) / 2.79e-6; T computed 2.3546 K (S15) / 3.0, T12 1.0276 K; P 0.0 / 1e-9 rel; vf identity 0 differences (15
+  streams); vf13 0.019459 (β 0.21054089403469894 against 0.23) / 0.05; molar total 0.3333 lbmol/h (S7, 4266.667 against
+  4267) / 0.5; components 0.3333 (S7) / 0.5; mass 90.859 lb/h (S7, streams 7 to 10) / 100. `b_mismatch` empty, equal to
+  `predicted_b` (all 16 streams inside; T15 2.355, T12 1.028, vf13 0.0195, mass 90.9 asserted to the printed digits).
+- **A17** (F-100 X = 0.5, second public-route solve): CONVERGED VERIFIED, 1 attempt, iterations [1], `run_v2_compiled`
+  18.3 s; graded `failed`, reason `a_failed`, a_failed A1, A2, A3, A7, A8, A9, A10, A11, A12. A1's miss 67.19886962962963
+  mol/s at S7.EDC (= n_F/3: recycle 201.6 against 134.4) / 2.016e-7. A13 would list 45 rows; not graded (failed first).
+  Not a refusal: the harness says no on this case.
+- **The real-run grade:** (a) half clean, A13 rows []; with A18 `not_yet_built(W3-WO7)` the grade raises; with
+  A18 doubled as identical: `verified`, reason null (§8). The §9 ledger row is W3-WO7's (no ledger file here).
+- **Suites at 2354657e** (detached worktree, run.sh `w3-wo6d-battery`): f5 689 passed, 1 skipped, 13 xfailed; f6 + w3 +
+  f1 1072 passed, 2 xfailed (1070 + 2 new); x09 + x08 160; surface 2555 passed, 28 skipped; the module alone 29 passed in
+  48.7 s (fixtures 27.8 s and 19.1 s); F0 PASS 9/9; `coverage_matrix` (156 triples), `registry_builtin` (97),
+  `doc_pages` `--check` clean; `COMPILER_SHA256_PIN` 4c026e7a unchanged; whole-tree ruff check and format clean (1688
+  files). Code health `diff --base 0ceed5e8 --head 2354657e`: DIFF PASS, 0 touched files, debt 0.00 -> 0.00.
+- **W3-WO7 needs:** A18 (the wheel replay by `scripts/slice_e2e.py --case w3-seider-vcm`) as `grade`'s `replay`, then
+  `ledger_row` into `evidence/W3/<commit>/ledger.jsonl`.
