@@ -483,16 +483,26 @@ FB04_DATA_LOCK_BEFORE_X10G: Final = (
 FB04_IAPWS_DESCRIPTOR_BEFORE_X10G: Final = (
     "f1b63c0577b4bebf0ade6d0be11166e21540502ef0fceb83e788e38e5170a0c6"
 )
+#: W3-S3-WO (a101e9fc, W3 rulings §21.3): `registry/tokens.py`'s `FLASHES` gained ADR 0062 D2's
+#: six names. `tokens.py` is in `composed.iapws95-v1`'s implementation set, so its `self_sha256`
+#: (the `extensions_used` entry's fifth member) moved 1b6c459e -> 0469a1d1; with only that file's
+#: self-hash read at a4c82ef6's bytes the module passes (W3-CI1 C in docs/W3_DECISIONS.md). Its
+#: value before that move.
+FB04_IAPWS_SELF_BEFORE_W3S3: Final = (
+    "1b6c459e9248b3353560a218a95fdc7308a55d52375641e193de4af8f1f83e69"
+)
 
 
 def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
     """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
     back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`), and the `std.*`
     descriptors' `descriptor_sha256` and `std.sink`'s `implementation_sha256` to theirs before
-    F6-W5b6a, and the policy shas to theirs before X08-R3."""
+    F6-W5b6a, the policy shas to theirs before X08-R3, and `composed.iapws95-v1`'s `self_sha256`
+    to its value before W3-S3-WO."""
     implementations = {
         **FB04_IMPLEMENTATIONS_BEFORE_W4B3B,
         "std.sink": FB04_SINK_IMPLEMENTATION_BEFORE_W5B6A,
+        "composed.iapws95-v1": FB04_IAPWS_SELF_BEFORE_W3S3,
     }
     restored = dict(structural)
     restored["data_lock_sha256"] = FB04_DATA_LOCK_BEFORE_X10G
