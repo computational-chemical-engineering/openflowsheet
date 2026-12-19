@@ -13,9 +13,11 @@ against its tolerance and A13's 160 rows.
 
 - VCM.A1 to A12, A14, A15, A16 (the (a) half), A13 (Table 2.7, the (b) half) and A17 (the
   negative control: `vcm_case`'s change set with F-100's X = 0.5, a second solve): here.
-- VCM.A18 (the wheel replay): `not_yet_built(W3-WO7)`. The real run's grade raises without it
-  (`IncompleteGradeError`); with A18 given by a test double (`A18_DOUBLE`, for A18 only) it
-  completes to §8's outcome.
+- VCM.A18 (the wheel replay): the script run `scripts/slice_e2e.py --case w3-seider-vcm` (W3-WO7;
+  S-1 the wheel's run graded, S-5 both bundles replayed in both directions, bitwise), whose §9 row
+  goes to `evidence/W3/<commit>/ledger.jsonl`. A wheel build is out of pytest's scope: here the
+  real run's grade raises with A18 not run (`A18_NOT_BUILT`, `IncompleteGradeError`), and with A18
+  given by a test double (`A18_DOUBLE`, for A18 only) it completes to §8's outcome.
 
 The unit-level tests that cite VCM ids (`test_conversion_reactor.py`, `test_w3_heaters.py`,
 `test_w3s1_beta_point.py`, `test_w3_pr_states.py`, `test_w3_records.py`) check pieces at the
@@ -379,7 +381,8 @@ def test_vcm_a17_negative_control_is_failed_with_a1(negative_control: SimpleName
 
 # -- the real run's grade ----------------------------------------------------------------------
 
-#: A test double for VCM.A18 only (W3-WO7 builds the wheel replay): its verdict "identical".
+#: A test double for VCM.A18 only (the wheel replay is `slice_e2e.py --case w3-seider-vcm`'s
+#: S-5): its verdict "identical".
 A18_DOUBLE: Final = "identical"
 
 

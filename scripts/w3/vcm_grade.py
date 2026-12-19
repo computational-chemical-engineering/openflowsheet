@@ -11,8 +11,9 @@ tolerance). `book_cells` gives VCM.A13's 160 Table 2.7 cells in the book's units
 tolerances, and `check_a13` their §9 `b_mismatch` rows. `grade` turns the checks, A13's rows and
 A18's replay verdict into §8's outcome (`refused | failed | mismatch | verified`), the reason code
 and §9's `a_failed` and `b_mismatch`; `grade_refusal` grades a typed refusal (no comparison is
-made); `ledger_row` is §9's JSON row. A18 (the wheel replay) is W3-WO7's input
-(`A18_NOT_BUILT` until then). No outcome is `verified` or `mismatch` while A13 or A18 is missing
+made); `ledger_row` is §9's JSON row. A18 (the wheel replay) is
+`scripts/slice_e2e.py --case w3-seider-vcm`'s S-5 verdict (W3-WO7; `A18_NOT_BUILT` stands for
+"not run"). No outcome is `verified` or `mismatch` while A13 or A18 is missing
 (`IncompleteGradeError`), and an (a) assertion that was not evaluated counts as missed (§10:
 never a pass).
 """
@@ -27,8 +28,6 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 import yaml
-
-from openflowsheet.verify.stream_point import StreamPointInput, reflash
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 W3: Final = ROOT / "benchmarks" / "w3"
@@ -155,7 +154,11 @@ def _amounts(state: Mapping[str, float], stream: int) -> tuple[float, ...]:
 def stream13(model: Any, state: Mapping[str, float]) -> dict[str, float]:
     """Stream 13's (β, x_VC, y_VC): the verifier's re-flash (ADR 0081 D5 (c)) at the run's (n, ĥ,
     P) of S13, its two slots' amounts; the vapour is the VC-richer slot (VC is the lighter of the
-    two components present)."""
+    two components present). The verifier is imported here, not at the top: the grader is loaded
+    by `scripts/slice_e2e.py --case w3-seider-vcm` outside the tree under test, and only the
+    worker that observes a run imports `openflowsheet` (the wheel's)."""
+    from openflowsheet.verify.stream_point import StreamPointInput, reflash
+
     inputs = StreamPointInput("S13", _amounts(state, 13), state["S13~h"], state["S13~P"], SUBSTREAM)
     _, evaluation, _ = reflash(model, inputs)
     slots = [tuple(n) for n in evaluation.phase_amounts]

@@ -7,10 +7,11 @@ Prints one line per check, `S-n PASS|FAIL <key numbers>`, then `SUMMARY slice_e2
 (exit 0 iff every check that ran passed: all eight on a full run), and writes the full detail to
 `<work>/slice_e2e.json`. It asserts the registered criteria and decides none of them; the readings
 it takes where a criterion leaves room are DECISION SL19-2 to SL19-9 in `docs/F8_DECISIONS.md`
-(section SL-19). It never edits the
-tree: the wheel is built from a `git archive` of HEAD in `<work>`, every project, bundle and
-scratch file is under `<work>`, and every subprocess runs from a directory outside the tree (the
-test selections of S-3 and S-7 run in the tree with the bytecode and cache writers off).
+(section SL-19). It never edits the tree (one exception: `--case w3-seider-vcm` appends its §9
+ledger row under `evidence/W3/`): the wheel is built from a `git archive` of HEAD in `<work>`,
+every project, bundle and scratch file is under `<work>`, and every subprocess runs from a
+directory outside the tree (the test selections of S-3 and S-7 run in the tree with the bytecode
+and cache writers off).
 
 Two trees are exercised, both with the interpreter that runs this script: the *wheel* (D-S8:
 `pip wheel --no-deps` of the archive, `pip install --no-deps --target <work>/site`,
@@ -23,7 +24,12 @@ script run again in the same tree (`--worker`), and each check records which it 
 `--case x08-decanter` runs X08 registration §4's case instead (X08.A25): S-1 (the change set
 `benchmarks/x08/changeset.json` committed and solved under `default` on the wheel, its four records
 registered in the project) and S-5 (the replay of the wheel's and the checkout's bundles in both
-directions), then `SUMMARY slice_e2e x08-decanter PASS|FAIL <n>/2`.
+directions), then `SUMMARY slice_e2e x08-decanter PASS|FAIL <n>/2`. `--case w3-seider-vcm` runs the
+Seider VCM case (`docs/derivations/W3-seider-vcm-registration.md` §9, VCM.A18) the same way: S-1 is
+the change set `benchmarks/w3/changeset.json` solved under `default` on the wheel by a worker (the
+CLI's `api` entry in-process, its run graded by `scripts/w3/vcm_grade.py`), S-5 the replay; A18 is
+S-5's verdict, and the run's §9 ledger row is appended to `evidence/W3/<head>/ledger.jsonl`, the
+one file the harness writes in the tree. S-1 passes iff the outcome is `verified`.
 This module imports nothing of `openflowsheet` at the top level (the workers import it lazily, in
 the tree under test), so `tests/test_sl19_slice_e2e.py` can load it without a run.
 """
@@ -31,6 +37,10 @@ the tree under test), so `tests/test_sl19_slice_e2e.py` can load it without a ru
 from __future__ import annotations
 
 import argparse
+import contextlib
+import dataclasses
+import importlib.util
+import io
 import json
 import os
 import re
@@ -44,6 +54,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Final
 
 ROOT: Final = Path(__file__).resolve().parents[1]
@@ -69,7 +80,7 @@ STREAM_TABLE_MESSAGE: Final = (
 S6_SOURCE: Final = "user.s05"
 #: `--case`: a registered case on the public route, S-1 and S-5 only (X08 registration §4,
 #: "VERIFIED route"; O3: a selection in this script, not a second script).
-CASES: Final = ("x08-decanter",)
+CASES: Final = ("x08-decanter", "w3-seider-vcm")
 CASE_CHECK_IDS: Final = ("S-1", "S-5")
 X08: Final = ROOT / "benchmarks/x08"
 #: The four X08 records the case locks (W, H, HO, the `pr_kij` set), registered in each project.
@@ -81,6 +92,10 @@ X08_RECORDS: Final = (
 )
 #: X08 registration §5 class S: amounts within 1e-8 relative + DN_DH × τ_E (mol/J).
 X08_DN_DH: Final = 3.2e-5
+W3: Final = ROOT / "benchmarks/w3"
+#: S-5's two directions (reading tree <- writing tree) and the public verdict of an exact one.
+S5_DIRECTIONS: Final = ("checkout->wheel", "wheel->checkout")
+EXACT_REPLAY: Final = ("exact_replay", "MATCH", [], True)
 
 
 class CheckError(Exception):
@@ -701,9 +716,8 @@ def check_s5(
 ) -> Outcome:
     directions = {}
     problems = []
-    for name, reader, source in (
-        ("checkout->wheel", wheel, checkout_run),
-        ("wheel->checkout", checkout, wheel_run),
+    for name, reader, source in zip(
+        S5_DIRECTIONS, (wheel, checkout), (checkout_run, wheel_run), strict=True
     ):
         if source["bundle"] is None:
             problems.append(f"{name}: no bundle written by the {name.split('->')[0]} (S-2 failed)")
@@ -739,12 +753,7 @@ def check_s5(
             },
             "internal": internal,
         }
-        if (public["mode"], public["verdict"], public["differences"], public["bitwise_floats"]) != (
-            "exact_replay",
-            "MATCH",
-            [],
-            True,
-        ):
+        if _public_verdict(public) != EXACT_REPLAY:
             problems.append(
                 f"{name}: public {public['mode']} {public['verdict']} {public['differences']}"
             )
@@ -769,6 +778,29 @@ def check_s5(
             "state_sha256 values",
         ],
     )
+
+
+def _public_verdict(public: Mapping[str, Any]) -> tuple[Any, ...]:
+    return (public["mode"], public["verdict"], public["differences"], public["bitwise_floats"])
+
+
+def a18_verdict(directions: Mapping[str, Any]) -> str:
+    """VCM.A18 from S-5's directions: `identical` only if both were replayed and each is an exact
+    public MATCH with its rerun's structural, R0 and state hashes equal; else `differs`."""
+
+    def identical(direction: Mapping[str, Any] | None) -> bool:
+        if direction is None or "internal" not in direction:
+            return False
+        internal = direction["internal"]
+        return (
+            _public_verdict(direction["public"]) == EXACT_REPLAY
+            and bool(internal["equal"])
+            and all(internal["equal"].values())
+            and not internal["problems"]
+        )
+
+    both = all(identical(directions.get(name)) for name in S5_DIRECTIONS)
+    return "identical" if both else "differs"
 
 
 def check_s6(checkout: Tree, base_run: dict[str, Any], s2: dict[str, Any], work: Path) -> Outcome:
@@ -1169,9 +1201,11 @@ def check_case_s1(wheel: Tree, run: Mapping[str, Any]) -> Outcome:
     )
 
 
-def run_case(case: str, wheel: Tree, checkout: Tree, work: Path) -> list[Outcome]:
+def run_case(case: str, wheel: Tree, checkout: Tree, work: Path, head: str) -> list[Outcome]:
     """`--case x08-decanter`: S-1 on the wheel's run; S-5 on both runs' bundles (the checkout's
-    run is S-5's second source, its problems S-5's)."""
+    run is S-5's second source, its problems S-5's). `--case w3-seider-vcm`: `w3_case`."""
+    if case == "w3-seider-vcm":
+        return w3_case(wheel, checkout, work, head)
     assert case == "x08-decanter", case
     records = checkout.worker("x08records", shas=list(X08_RECORDS))["content"]
     outcomes = []
@@ -1192,6 +1226,123 @@ def run_case(case: str, wheel: Tree, checkout: Tree, work: Path) -> list[Outcome
             "S-5", False, f"checkout run: {'; '.join(problems)} | {replay.line}", replay.detail
         )
     return [*outcomes, replay]
+
+
+# -- --case w3-seider-vcm: the W3 registration §9 on the public route (VCM.A18) ----------------
+
+
+def script_module(path: Path) -> ModuleType:
+    """A module of `scripts/` loaded by its file path (the wheel ships no `scripts/`)."""
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # `@dataclass` resolves its module by name
+    spec.loader.exec_module(module)
+    return module
+
+
+def typed_refusal(document: Any, codes: frozenset[str]) -> str | None:
+    """The first string in `document` whose head (before any parenthesis) is a §8/§10 refusal."""
+    if isinstance(document, str):
+        return document if document.split("(", 1)[0] in codes else None
+    if isinstance(document, Mapping):
+        document = list(document.values())
+    if not isinstance(document, list):
+        return None
+    return next((f for f in (typed_refusal(i, codes) for i in document) if f is not None), None)
+
+
+def write_ledger(head: str, row: Mapping[str, Any]) -> Path:
+    """§9: the run's row appended, one JSON line, to `evidence/W3/<head>/ledger.jsonl`."""
+    ledger = ROOT / "evidence" / "W3" / head / "ledger.jsonl"
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with ledger.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(row) + "\n")
+    return ledger
+
+
+def w3_checkout_run(checkout: Tree, work: Path) -> dict[str, Any]:
+    """The case on the checkout through its CLI (S-5's second bundle): committed, solved."""
+    project = work / "projects" / "w3-checkout"
+    checkout.init(project, "e2e-w3-checkout")
+    committed = checkout.ok(project, "commit_change", read_json(W3 / "changeset.json"))
+    if committed["status"] != "committed":
+        raise CheckError(f"the change set ended {committed['status']}")
+    solved = checkout.ok(
+        project, "solve", {"revision_id": committed["revision_id"], "policy_id": "default"}
+    )
+    return {
+        "solved": {k: solved[k] for k in ("job_status", "outcome", "verification_status")},
+        "bundle": bundle_of(project, solved["job_id"]),
+    }
+
+
+def w3_case(wheel: Tree, checkout: Tree, work: Path, head: str) -> list[Outcome]:
+    """S-1: the wheel's run graded (worker `w3grade`) with A18 from S-5, the ledger row written;
+    S-5: both trees' bundles replayed in both directions (the checkout's run VERIFIED)."""
+    vg = script_module(ROOT / "scripts" / "w3" / "vcm_grade.py")
+    project = work / "projects" / "w3-wheel"
+    try:
+        run = wheel.worker("w3grade", project=str(project), project_id="e2e-w3-wheel")
+    except CheckError as error:
+        return [Outcome("S-1", False, str(error)), Outcome("S-5", False, "not run (no S-1)")]
+    if run["stage"] != "graded":
+        reason = typed_refusal(run["document"], vg.REFUSALS)
+        text = f"{run['stage']} exited {run['code']}: {json.dumps(run['document'])[:300]}"
+        if reason is not None:  # §8 refused: no comparison, no bundle, no replay
+            row = vg.ledger_row(
+                vg.grade_refusal(reason),
+                commit=head,
+                iterations=0,
+                wall_s=run["api_wall_s"],
+                notices=[],
+                bundle_sha256=None,
+                replay=None,
+            )
+            text = f"{text} | ledger {write_ledger(head, row)}: {json.dumps(row)}"
+        return [Outcome("S-1", False, text), Outcome("S-5", False, "not run (no S-1 bundle)")]
+    wheel_run = {"bundle": Path(run["bundle"])}
+    try:
+        checkout_run = w3_checkout_run(checkout, work)
+        replay = check_s5(wheel, checkout, wheel_run, checkout_run, work)
+        if tuple(checkout_run["solved"].values()) != ("completed", "CONVERGED", "VERIFIED"):
+            replay.passed = False
+            replay.line = f"checkout run: {checkout_run['solved']} | {replay.line}"
+    except CheckError as error:
+        replay = Outcome("S-5", False, f"checkout run: {error}")
+    a18 = a18_verdict(replay.detail)
+    checks = [vg.Check(**c) for c in run["checks"]]
+    found = vg.grade(checks, b_mismatch=run["b_mismatch"], replay=a18)
+    row = vg.ledger_row(
+        found,
+        commit=head,
+        iterations=sum(run["iterations"]),
+        wall_s=run["wall_s"],
+        notices=run["notices"],
+        bundle_sha256=read_json(wheel_run["bundle"] / "run-manifest.json")["manifest_sha256"],
+        replay=a18,
+    )
+    ledger = write_ledger(head, row)
+    text = (
+        f"w3-seider-vcm on the wheel: {'/'.join(run['solved'].values())}, "
+        f"{len(run['iterations'])} attempt(s), {sum(run['iterations'])} iterations, solve "
+        f"{run['wall_s']:.1f} s (api {run['api_wall_s']:.1f} s); (a) "
+        f"{sum(c.passed for c in checks)}/{len(checks)} met, A13 {len(run['b_mismatch'])} rows, "
+        f"A18 {a18}; ledger {found.outcome} reason {found.reason}"
+    )
+    passed = found.outcome == "verified"
+    outcome = Outcome(
+        "S-1",
+        passed,
+        text if passed else f"{text} | row {json.dumps(row)}",
+        {"run": run, "row": row, "ledger": str(ledger)},
+        [
+            "worker w3grade on the wheel: api commit_change and solve (default) through the "
+            "CLI's main in-process, run_v2_compiled spied (returned unchanged), graded by "
+            "scripts/w3/vcm_grade.py loaded by path; the bundle's run-manifest digest",
+        ],
+    )
+    return [outcome, replay]
 
 
 # -- workers: run inside the tree under test -----------------------------------------------------
@@ -1488,6 +1639,79 @@ def worker_x08records(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {"content": json.dumps(found), "count": len(found)}
 
 
+def _in_process_api(project: Path, operation: str, request: Mapping[str, Any]) -> tuple[int, Any]:
+    """One `openflowsheet api` operation through the CLI's `main` in this process."""
+    from openflowsheet.application.cli import main as cli
+
+    file = project.parent / f"{project.name}-{operation}.json"
+    file.write_text(json.dumps(request), encoding="utf-8")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cli(["api", operation, "--project", str(project), "--json-file", str(file)])
+    return code, _json_tail(out.getvalue())
+
+
+def worker_w3grade(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """VCM's S-1 in the tree under test: `changeset.json` committed to an empty project and solved
+    under `default` through the CLI's `api` entry in this process, the route's `V2CompiledRun`
+    spied and returned unchanged (as `tests/w3/test_seider_vcm.py` `_solve`/`_observe`), graded
+    by `scripts/w3/vcm_grade.py` (loaded from the checkout by path; it imports this tree's
+    `openflowsheet`): the (a) checks, A13's rows, the iterations, the wall, the notices, the
+    bundle."""
+    from openflowsheet.application import v2_compiled_run
+    from openflowsheet.application.cli import main as cli
+    from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+    from openflowsheet.run.manifest import policy_sha256
+
+    vg = script_module(ROOT / "scripts" / "w3" / "vcm_grade.py")
+    project = Path(payload["project"])
+    project.parent.mkdir(parents=True, exist_ok=True)
+    with contextlib.redirect_stdout(io.StringIO()):
+        if cli(["project", "init", str(project), "--project-id", payload["project_id"]]) != 0:
+            raise CheckError("project init failed")
+    code, committed = _in_process_api(project, "commit_change", read_json(W3 / "changeset.json"))
+    if code != 0 or committed.get("status") != "committed":
+        return {"stage": "commit_change", "code": code, "document": committed, "api_wall_s": 0.0}
+    runs: list[tuple[Any, Any, float]] = []
+    original = v2_compiled_run.run_v2_compiled
+
+    def spy(*arguments: Any, **keywords: Any) -> Any:
+        started = time.perf_counter()
+        run = original(*arguments, **keywords)
+        runs.append((run, arguments[2], time.perf_counter() - started))
+        return run
+
+    v2_compiled_run.run_v2_compiled = spy
+    try:
+        started = time.perf_counter()
+        request = {"revision_id": committed["revision_id"], "policy_id": "default"}
+        code, solved = _in_process_api(project, "solve", request)
+        api_wall = time.perf_counter() - started
+    finally:
+        v2_compiled_run.run_v2_compiled = original
+    if code != 0 or len(runs) != 1:
+        return {"stage": "solve", "code": code, "document": solved, "api_wall_s": api_wall}
+    ((run, policy, solve_wall),) = runs
+    bundle = bundle_of(project, solved["job_id"])
+    evidence = read_json(bundle / "artifacts" / "run-evidence.json")
+    capped = policy_sha256(policy) == policy_sha256(F6_COMPILED_V1)
+    revision = read_json(W3 / "revision.json")
+    observed = vg.observe(run, evidence, solve_wall, capped, revision)
+    reference = vg.load_reference()
+    return {
+        "stage": "graded",
+        "code": code,
+        "solved": {k: solved[k] for k in ("job_status", "outcome", "verification_status")},
+        "bundle": str(bundle),
+        "checks": [dataclasses.asdict(c) for c in vg.grade_a(observed, reference)],
+        "b_mismatch": vg.check_a13(vg.book_cells(observed, reference)),
+        "iterations": list(observed.iterations),
+        "wall_s": observed.wall_s,
+        "api_wall_s": api_wall,
+        "notices": list(observed.notices),
+    }
+
+
 WORKERS: Final[dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
     "admission": worker_admission,
     "outlet": worker_outlet,
@@ -1496,14 +1720,16 @@ WORKERS: Final[dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
     "s6write": worker_s6write,
     "r0compare": worker_r0compare,
     "x08records": worker_x08records,
+    "w3grade": worker_w3grade,
 }
 
 
 def run_worker(name: str, payload: Mapping[str, Any]) -> int:
-    global ROOT, FB04, X08  # noqa: PLW0603 - the worker runs from a copy of the script, outside the tree
+    global ROOT, FB04, X08, W3  # noqa: PLW0603 - the worker runs from a copy of the script, outside the tree
     ROOT = Path(payload["root"])
     FB04 = ROOT / "benchmarks/f5/fb04"
     X08 = ROOT / "benchmarks/x08"
+    W3 = ROOT / "benchmarks/w3"
     result = {**WORKERS[name](payload), **_worker_header()}
     print("WORKER " + json.dumps(result, sort_keys=True))
     return 0
@@ -1716,7 +1942,7 @@ def _finish_case(
     detail["case"] = case
     if wheel is not None and checkout is not None:
         try:
-            for outcome in run_case(case, wheel, checkout, work):
+            for outcome in run_case(case, wheel, checkout, work, detail["head"]):
                 record(outcome)
         except Exception as error:  # a harness fault is a FAIL of the checks not yet recorded
             detail.setdefault("faults", {})[case] = traceback.format_exc()
