@@ -128,3 +128,18 @@ Purpose: the build DECISIONs and FINDINGs of PERF-VCM work orders on `wp/PERF-VC
   and head, same host: x, checks, outcome, status, Newton counters and refusal equal on all four samples;
   F1's certificate (525 leaves) and state documents differ in `/model_version` alone. F0 PASS (M1-M9 all) and
   `coverage_matrix --check` clean at the head, so no `without_<pkg>` registration was needed.
+
+## Review (docs/reviews/PERF-VCM-review.md on main 58ff4e4a: sound, no must-fix)
+
+- **DECISION PERF-VCM-RV-S1** (orchestrator): S1 fixed. The job-route test reads the bundle's
+  `solution-state.json` and asserts the start's state (S2 Cl2 = HALF_CL2; S3 Cl2 and R-100 xi 0.0), so an earlier
+  EVALUATION_ERROR cannot pass it. `tests/w3/test_w3_start_typed.py`: 2 passed.
+- **DECISION PERF-VCM-RV-D1** (orchestrator): the provider store stays unbounded within a run. Measured by the
+  reviewer on one VCM run at 952a563e: 5 394 entries, 28.4 MB values + 2.4 MB keys (about 5.7 kB per entry), peak
+  RSS 163 MB, about 15 MB per new edge bracket, freed at the run's end. A cap is added only if a registered case's
+  store passes 500 MB. Alternative: an LRU cap now (changes work counts, not values). Reversible by: a cap in
+  `NativeProvider`. Correction to PERF-VCM-2's "6 693 distinct keys over the solver's provider": that count
+  includes about 1 300 verifier keys; the solver's store holds 5 394.
+- **DECISION PERF-VCM-RV-N2** (orchestrator): the stale "within one call" comment at `methods/cubic_pr.py:240-242`
+  is fixed with the next edit of a compiler module (CH07 edits `material/model.py`, a compiler module), not alone:
+  a comment-only edit would move `compiler_sha256` once more. N1 and N3 noted, no action.

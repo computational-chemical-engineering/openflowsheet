@@ -64,6 +64,7 @@ def test_reactor_start_out_of_domain_on_the_job_route_completes_with_its_bundle(
 
     from openflowsheet.application.local import LocalApplication
     from openflowsheet.application.transaction_types import Change, Edit
+    from openflowsheet.run.bundle import read_artifact
 
     document = reactor_revision("R-100")
     (fed,) = (s for s in document["specifications"] if s["id"] == "n_2_Cl2")
@@ -89,3 +90,7 @@ def test_reactor_start_out_of_domain_on_the_job_route_completes_with_its_bundle(
         assert (run["outcome"], run["verification_status"]) == ("EVALUATION_ERROR", "FAILED")
         (job,) = _jobs(app)
         assert _bundle(app, job.job_id).exists()
+        # PERF-VCM review S1: the bundle holds the start's state, so this is R-100's start failing
+        variables = read_artifact(_bundle(app, job.job_id), "solution-state.json")["variables"]
+        assert variables["S2@mixed~n[Cl2]"] == HALF_CL2
+        assert (variables["S3@mixed~n[Cl2]"], variables["R-100~xi[r]"]) == (0.0, 0.0)
