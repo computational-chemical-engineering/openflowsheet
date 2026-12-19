@@ -1,0 +1,252 @@
+{
+  "work_package": "PrISMa",
+  "commit": "0d7017a83c081304a3fccdca6e3e08dbe798cbb7",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 PrISMa on wp/PRISMA (the adsorbed phase for 0.7: phase model langmuir-iast-v1, TP and PH flash with a sorbent, isotherm and sorbent records, refusals; WO1 b4b8cb52..b2467c1e, WO3 f801185b..6332eb02, WO2 017ee94a and b2b92d15..4cf4deb7, review 84230a4c (docs/reviews/PRISMA-review.md), FIX fe82451a..e3fa7781, FIX2 b3f7187d..0d7017a8; WO4 (Zenodo extract) not run; close-out docs/briefs/LINE07-PRISMA-WO5.md; docs/PRISMA_DECISIONS.md; case_hash = sha256 of docs/derivations/PrISMa-registration.md)",
+    "case_hash": "06161d637263f0edbef75bc9168e667d72c9d0eafebf248e72484a27d4233ea1",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/prisma: 119 passed (at 0d7017a8)",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py: 6 passed (at 0d7017a8)",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at 0d7017a8): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check (at 0d7017a8): clean, 95 descriptors in 8 tables; registry_sha256 8c580e4a9f474b45acd838461bd94cce8a7968d2baf5b4374245270d7cbd8d31",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check: generated pages: up to date; pytest tests/test_doc_pages.py tests/test_m02_schemas.py: 26 passed",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 mkdocs build --strict --site-dir in a scratch directory (mkdocs 1.6.1, mkdocs-material<10, mkdocstrings, mkdocs-jupyter in a scratch venv over the repository's .venv packages; the user page and its nav entry included): exit 0, no warning",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check . : All checks passed; ruff format --check . : 1643 files already formatted (after the WO5 edits: All checks passed; 1643 files already formatted)",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base main (worktree): DIFF PASS, 15 touched files, debt 905.00 -> 898.90, 0 failures, no docs anchor warning after the N4 re-pointing (no src/ file changed in WO5; the code changes are WO1 to FIX2's)",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py (after this manifest and its harvest rows exist): 44 passed (tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py; tests/test_evidence_manifests.py 817 passed, 19 skipped)",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/t08_support_matrix.py --check: 0 problem(s) (docs/support-matrix.md re-emitted with --emit)",
+      "cwd": ".claude/worktrees/prisma",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "PRISMA.A1",
+      "description": "At M1-M8 ln f of every adsorbate and of the sorbent against the reference: worst 2.49e-14 absolute (tolerance 1e-11; tests/prisma/test_isotherm_model.py, WO1); re-measured on S2 through project.compose 5.33e-15 (FIX)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A2",
+      "description": "Derivatives of ln f: d/dn row-relative 2.34e-14, d/dT 4.30e-15, d/dP 6.57e-17 (tolerance 1e-9; WO1)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A3",
+      "description": "Gibbs-Duhem and symmetry per column: on Q2's ruled scale (max(1, largest term)) Gibbs-Duhem 2.22e-16, symmetry 2.08e-16 (tolerance 1e-10; was 5.00e-11 on the registered scale at M2 column S, FINDING PRISMA-WO1-F1, ruled in docs/reviews/PRISMA-review.md Q2; WO1, FIX)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A4",
+      "description": "H = n_tot h 1.53e-16, h_bar 1.22e-16 (tolerance 1e-11); Cp 0 (tolerance 1e-9; WO1)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A5",
+      "description": "S 1.77e-14, s_bar 3.13e-15 (tolerance 1e-11 on scale WO1-3; WO1)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A6",
+      "description": "V 1.63e-16, rho 0 relative (tolerance 1e-14; WO1)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A7",
+      "description": "X1 and X2: present is False, every field NaN, no exception (WO1)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A8",
+      "description": "Set A8 through the production model: q = 2.5 and 0.4545454545454545 mol/kg, worst 7.33e-16 relative (tolerance 1e-12); the C2 and C3 checks pass (WO1)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A9",
+      "description": "F1 at TP: gas and adsorbed amounts, worst 5.78e-16 relative (tolerance 1e-9; tests/prisma/test_prisma_flash.py, WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A10",
+      "description": "F2 at TP: gas and adsorbed amounts, worst 1.50e-15 relative (tolerance 1e-9); phase set VAPOR+SOLID(model=ne) (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A11",
+      "description": "F3 (M_s 1.25 kg/mol, 1.6 mol): amounts 8.23e-16 against F2's references, 8.78e-16 against the implementation's own F2, H 2.09e-15 (tolerance 1e-9; WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A12",
+      "description": "F4 at PH: T 5.68e-14 K (tolerance 1e-6 K), amounts 9.56e-16, H 1.30e-15 relative (tolerance 1e-9); with the validity on (200,1000), (200,1500), (150,1500) K the bracket is [273.15, 473.15] K and T is 5.68e-14 K, amounts 8.03e-16 (WO2, FIX M2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A13",
+      "description": "F5 through std.heater (T mode, 310.15 -> 393.15 K, compiled route; tests/prisma/test_prisma_compiled.py, FIX2): CONVERGED, duty 206966.9926986425 J, relative error 4.22e-16 (tolerance 1e-9); outlet CO2 0 (gas and adsorbed bitwise), N2 3.75e-15; outlet point VAPOR+SOLID(model=ne); the same duty bitwise with NE's validity on. No certificate is formed for this heater (sheet_method.evidence is bound to the sheet method's components and masses). Part 1's two-TP form (duty 2.81e-16, outlet amounts 3.75e-15) is kept",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A14",
+      "description": "implicit_rows at PH (F4's state) against Richardson central differences in z, T, P, H: 2.52e-08 (DERIVATIVE_TOL 1e-6), 0 vanishing (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A15",
+      "description": "PS, TV, PBETA, TBETA with the adsorbed slot: construct_unavailable(flash_face:SPEC:adsorbed), bytes unchanged; PH no longer listed (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A16",
+      "description": "A kg-basis sorbent: construct_unavailable(sorbent_basis:kg:S1, design-lane) at validation (tests/prisma/test_isotherm_admission.py, WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A17",
+      "description": "A reaction naming the confined sorbent: construct_unavailable(reaction:confined_sorbent:rs/r1/S1, design-lane) at validation (WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A18",
+      "description": "Validity [273.15, 473.15] K: 393.15 K evaluates; 500 K is out_of_domain(temperature, 500.0, the range) on the model, in TP, in a PH Newton iterate and on the compiled route (typed StatePointRefusedError, FIX2-1); a PH box wider than the validity is clipped to it (FIX M1, M2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A19",
+      "description": "isotherm_parameter_invalid for q_sat = 0, b_ref = -1e-5, T_ref = 0 and an entry indexed on the sorbent alone; a valid set passes; parameter_set_component_missing for a missing adsorbate (WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A20",
+      "description": "A dormant sorbent with the production model: phase inactive, no stability record; at TP the gas holds the feed bitwise, at PH 2.21e-16 (WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A21",
+      "description": "BLOCKED, not passed: WO4 (the Zenodo extract, scripts/prisma_extract.py --check, SOURCE.json, the rights row) waits for the user's download approval; nothing in this manifest reads the deposit. The result field is not_applicable because the schema's enum has no blocked (DECISION PRISMA-WO5-2)",
+      "result": "not_applicable"
+    },
+    {
+      "id": "PRISMA.A22",
+      "description": "cubic.pr-v1 composed on ELEMENTAL-ref-v1 over {CO2, N2, S1} with set NE: anchors and shifts exact; the formation shift of the slot's H at M1-M8 worst 1.16e-16 relative (tolerance 1e-12; tests/prisma/test_prisma_composition.py, WO2 part 2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A23",
+      "description": "The composed partition: FLUID over {CO2, N2}, SOLID(model=SET_ID) over S1, confined {S1}, the T box with the set's validity, the CO2-N2 k_ij set read, the four refusals (WO2 part 2)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A24",
+      "description": "S1 and set NE register with no error; the phase and unit refusals at the exact paths (tests/prisma/test_isotherm_records.py, WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A25",
+      "description": "One case per rule (i) to (vi) of registration 14.4 with its exact code and params; NE passes (WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A26",
+      "description": "KINDS, KIND_SI_UNITS, KIND_LOWER_BOUNDS_EXCLUSIVE and schemas/units.json carry the three rows; the served-list move is registered (chain link c_18) and without_prisma restores the previous digest (WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A27",
+      "description": "Through v2_admission: kg basis and reaction refusals exact, controls without NE carry neither; S1 in a solid substream gives solid_role_conflict(S1) (WO3). The equality clause (confined == set(confined_components(...)) == {S1}, admission compiled) ran on WO3's X08 decanter case with S1 added to the decanter's substream (DECISION PRISMA-WO2-8; tests/prisma/test_isotherm_admission.py), not on the registered {CO2, N2} std.flash (review Q5)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.A28",
+      "description": "TP of F4's feed at 150 K, and PH F4 on the box (150, 1500) K: construct_unavailable(flash_face:adsorbed_alone, design-lane) (WO2, ruled DECISION PRISMA-WO2-3)",
+      "result": "pass"
+    },
+    {
+      "id": "PRISMA.N2",
+      "description": "psi_newton_cap: a spreading-pressure iterate still moving after _NEWTON_STEPS is construct_unavailable(isotherm:langmuir-iast-v1:psi_newton_cap, design-lane), through flash_face as FlashRefusedError and through the compiled route as StatePointRefusedError (FIX2-3, tests/prisma)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/PRISMA_DECISIONS.md",
+      "sha256": "427cf2a5eb8ac9d1b435a1dbd7ded2a12d24e3bd79ad6884ee81dff8a307e2f4",
+      "description": "PRISMA-WO1 to PRISMA-WO5 decisions, measured worst errors, identity and gates"
+    },
+    {
+      "path": "docs/derivations/PrISMa-registration.md",
+      "sha256": "06161d637263f0edbef75bc9168e667d72c9d0eafebf248e72484a27d4233ea1",
+      "description": "the registration: scope, cases, assertions A1-A28, rulings"
+    },
+    {
+      "path": "benchmarks/prisma/reference.json",
+      "sha256": "1271c6aa318a2193f4d570db58e645c69f8c2d9ad479fdee013d0c5dd6999415",
+      "description": "registered parameter sets, states and reference values"
+    },
+    {
+      "path": "docs/reviews/PRISMA-review.md",
+      "sha256": "e8f0010c1d0b0a527e76ee42cf84fa35c30af5f7d98d09c99c1cbd658e6af378",
+      "description": "the reviewer pass the fix rounds answer"
+    },
+    {
+      "path": "docs-site/guide/adsorbed-phase.md",
+      "sha256": "2d5a5ce3cc49088db12d8384d426f5891bf070e9aed55e32a5f412d9c317b21a",
+      "description": "the user page"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: the reviewer pass ran (docs/reviews/PRISMA-review.md at 84230a4c: 2 must-fix, answered by PRISMA-FIX e3fa7781 and PRISMA-FIX2 0d7017a8); the review fields stay pending until the design lane accepts the fix rounds. No human numerical or process-modelling sign-off. The package maps to no requirement id (requirements is empty); its authority is docs/derivations/PrISMa-registration.md (sections 7, 10, 11, 14) and ADR 0064 Amendment 8, ADR 0061 Amendment 2.",
+    "Registration section 10 stands: nothing here validates against PrISMa or any experiment (every gated number is synthetic and checks that the implementation computes the registered model: numerical verification); single-site Langmuir is no claim about real CO2/N2 adsorption (sets NE and EQ are not fits); the steady-state reading of the cycle is a design judgement, not a derivation; IAST's accuracy for real mixtures, excess against absolute loading and the heat of adsorption's loading dependence are untested; s and v are asserted at the phase-model level only, and no PS or TV flash with a sorbent is offered (refused, A15). The numbers of prisma_0_8 in reference.json come from the scoping digest, not a hashed file, and may not be cited as evidence.",
+    "A21 is blocked: WO4 (the Zenodo extract of deposit 11244258, SOURCE.json with each archive's SHA-256 and the Zenodo md5, scripts/prisma_extract.py --check, the rights-register row, the KPI unit cross-check Q3) waits for the user's download approval. No record of this package carries a rights row or any CC-BY data.",
+    "A27's equality clause (confined == set(confined_components(...))) ran on WO3's X08 decanter case with S1 added to the decanter's substream (DECISION PRISMA-WO2-8), not on the registered revision over {CO2, N2, S1} with one std.flash (review Q5). No test runs the adsorbed phase through a std.flash unit: F2 is verified as the TP flash on the adsorbed-phase face (A10), and the compiled route through std.heater (A13).",
+    "A13 ran through std.heater on the compiled route (FIX2, DECISION PRISMA-FIX2-2, which needed one change: a non-held component's NaN partial is no row term) with no certificate formed for that heater: the test's sheet method binds its evidence to the sheet method's own components and masses. The compiled example does not certify A13's heater, and no other unit, no recycle and no mixed gas-sorbent network is exercised with the adsorbed phase.",
+    "FIX-2's QUESTION is open for the design lane: should a PH Newton iterate that leaves the isotherm's validity backtrack (as root_absent does) instead of refusing the point? It refuses, on the flash and the compiled route (A18, no extrapolation; DECISION PRISMA-FIX-2, PRISMA-FIX2-1). Note N2 is resolved as a typed failure, not a proof: the Q1 bound gives monotone convergence from the lower bracket end but no step count, so an unconverged iterate after the cap is refused (DECISION PRISMA-FIX2-3). The generator's claim C12 (A22's floor, registration 14.9) is left for its next change.",
+    "FINDING PRISMA-FIX-F1 (left): F6's per-instance WilsonIdealGasProvider call split in the PERF count pilot was not run-to-run stable at 84230a4c (equal totals, distinct counts and flash counts); it did not recur in FIX2's pilots (--compare-counts PASS, 15 files, none differing). PERF-2's pack-gated reconstruction proofs (tests/test_perf2_reconstruct.py needs_pack) skip on the TR09 workstation where the pack is absent; the moved certificate pins were re-taken from the count pilots and the reconstruction tests that run.",
+    "Moved pins, all intended and re-taken with equal discrete results (docs/PRISMA_DECISIONS.md identity sections; F0 PASS, unmoved, at WO1, WO2 part 2, FIX, FIX2 and at this head): compiler_sha256 b85bace6 -> 5bff6cc6 (WO3, the three quantity kinds in units/__init__.py) -> 5c333187 (WO2 part 1) -> 530eb2dd (WO2 part 2, native.py and isotherm.py in COMPILER_MODULES) -> d1a99170 (FIX) -> bf5e58a7 (FIX2); registry_sha256 84ab0c02 -> 72564565 (WO2 part 2; cubic.pr-v1's import closure gains description.py and isotherm.py) -> f3a479da (FIX) -> 8c580e4a (FIX2), tables unchanged, cubic.pr-v1 in no released registry; PERF F1 and F5D certificate digests that carry model_version (PRISMA_MOVED in tests/test_perf2_reconstruct.py): F1 ad0e2180 -> 2fc83c8f -> a6608b8d -> 99735123 -> aea92107 -> f1387559, F5D 5ee0b9cf -> a85d7e16 -> 9b971b01 -> 82aa6775 -> 611db16b -> ad142c84; served list: chain link c_18, D_17 46ab5311 -> D_18 68933ab5, list_models snapshot 7e52d1e4 (without_prisma restores both; the second of PRISMA and X17 to merge rebases the without_* order and the two digests). Every move is through compiler_sha256 into model_version; x_sha256, checks, outcomes and counters are equal in every count pilot.",
+    "Code health: codehealth diff --base main: 15 touched files, debt 905.00 -> 898.90, no file rose. No src/ file changed in WO5. The docs anchors that the branch drifted (20, review note N4) are re-pointed (DECISION log PRISMA-WO5)."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

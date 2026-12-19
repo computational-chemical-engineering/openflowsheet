@@ -4871,3 +4871,275 @@ it. P1 code complete; next PERF-6.
   merge; pushing PrISMa now would test a head that must merge main (X09) again before its own merge, costing a second
   four-leg run. Default: after X09 lands on main, one small merge of main into wp/PRISMA (X09's code), then push, CI,
   merge. Alternative: push now for early failure detection. Reversible by: pushing wp/PRISMA at any time.
+- 2026-12-18: **W3-WO2b PASS** (opus-engineer, about 349k tokens; wp/W3 83d9fe8d, 7 commits on cf3cbd49).
+  `std.conversion_reactor`: (1) R-100 rows exactly 0.0; F-100 max 2.842e-14 vs largest term 335.99 (8.5e-17 rel);
+  `rx_p` 0.0; (2) both unit solves VERIFIED in 1 attempt, stream 3 0.0 per cell, stream 7 EDC +2.84e-14 mol/s, zero
+  cells bitwise +0.0, T3 1.2e-15 rel, T7 2.9e-17 rel; (3) VCM.A14 three notices each; (4) zero flow forms as registered,
+  1000 W `zero_flow_conflict(R-100.rx_energy)`; (5) E-F6-9 16 combos 0 fail, 10x10 / 9x9; (6) E-F6-4 built on 3,
+  `not_meaningful` on 2, mutations caught; registry 5b1ccebb -> 141ebd58, matrix 132 -> 144 rows. The engineer ran
+  F0/surface/f6 before its last two pin commits; **the orchestrator re-ran at 83d9fe8d**: F0 PASS (M1-M9 full),
+  surface 2555 passed 28 skipped, f6 + w3 851 passed 3 xfailed. Codehealth vs cf3cbd49 0.00 -> 0.00.
+- For W3's reviewer (batched): A9-Q2 not settled (dormant run starts at the root, 0 iterations: the linear solve is
+  never exercised; xi, n_O +0.0 with nu_key = -3); A9-Q5 domain kept, but rises pr-c1 +30.5 K (ADR estimate: none for
+  datum-0 methods), wilson-ig-v2 +10.9 K (estimate < 10 K), cubic.pr-v1 -0.12 K; W3-WO2b-3 start seeds (xi from
+  `rx_extent`, n_O from mole rows) unbuilt, need a route edit: a WO for the W3 tail; W3-WO2b-4 reactor E-F6-9 case
+  hand-built (zero-flow generator does not generate it); W3-WO2c-3, -5 still open.
+- 2026-12-18: **wp/X09 merged into main 19626c66** (CI 50218078758 green on four legs at 4f1c0048 after one macOS rerun;
+  standing approval). Post-merge checks on main running (F0, ruff, registry, f1); push after PASS.
+- 2026-12-18: **PRISMA-mergemain2 PASS** (opus-engineer, about 185k tokens; wp/PRISMA a9e4a864 merge of main 19626c66,
+  f9cb0b5c docs anchors). multiphase.py: both sides kept (PRISMA-MM2-1: imports union; PrISMa's `@_typed`,
+  `_ADSORBED_FORMS` refusal, `_adsorbed_box` around X09's `_pure` branch, which admits FLUID-only faces so the adsorbed
+  path never fires there; X09's `_carries` call -> PrISMa's public `carries`, same function). HARVEST_SIZE (137, 1380,
+  194) as predicted (orchestrator checked). Compiler 65cca388 / 6fb51d62 -> c7f787fd; `PRISMA_MM2_MOVED` F1 e0b1c2b9,
+  F5D 20a05f38; count pilot vs 19626c66: x, checks, outcomes, status, Newton counters equal 42/42, only digests and the
+  known `boundary_calls.store` (PRISMA-MM-F1) differ. tests/x09 115 (= main), prisma 119, f5 666/13 xf, f6 633/1 xf,
+  surface 2583/28 skipped (serial: xdist collects `test_t07_w2d_noncanonical` ids differently per worker; a note for
+  whoever runs it with -n), F0 PASS, ruff clean, codehealth 930.00 -> 923.90. Orchestrator fixed the CHANGELOG's
+  `c_18` -> `c_19` (a9163c04, docs). **wp/PRISMA pushed a9163c04; CI 50263715362 running** (background waiter).
+- 2026-12-18: **W3-mergemain MISS / STOP** (opus-engineer, about 210k tokens; wp/W3 e29ec145 merge of 19626c66, 65179bf2
+  pins, cf8664c7 log; not pushed). `tests/x09` 111 passed 4 failed (main 115): X09's (gamma) on four BELOW_THE_BOX
+  CH4 cases; route slot holds root 0, the core holds 2 since W3's rulings §12/§13.1 (a held root is a density branch).
+  The engineer's tried fix (route holds the declared branch) failed 3 other cases (s1 N2, Ar; compressor-PS1 VERIFIED ->
+  FAILED): the core's lone-root label is path-dependent. Design question W3-MM4-3 -> brief `docs/briefs/LINE07-W3-HR1.md`
+  (specifier). Everything else green: code conflicts resolved as union (multiphase.py import; v2_compiled_run.py four
+  hunks of one feature built on both sides, W3-WO13-1 / X09-WO3b-2), compiler 6fb51d62 / 61ed3a07 -> 76de5411, count
+  pilot x/checks/outcomes/counters equal 43/43, `MERGE_W3_X09_MOVED` F1 f2b1546d F5D 34b5a719, HARVEST (136, 1371, 193)
+  as predicted, w3 + f6 851/3 xf, f5 689/13 xf, surface 2555/28, F0 PASS, ruff clean; stale pin test_f1_legacy_builtins
+  (95 -> 96 descriptors after WO2b) re-pinned (W3-MM4-4). Codehealth on the merge: no rise (multiphase.py rise = X09's).
+- DECISION LINE07-RESET-4: milestone (W3-mergemain judged) and context near 130k: self-reset before launching W3-HR1.
+
+- 2026-12-18 09:45Z **W3-HR1 judged PASS** (specifier, wp/W3 a0e193cf, rulings §16): one-root labels unchanged on every
+  path (openings keep the index, witnesses the declared branch); (γ) and ADR 0081 D6 compare the read branch; three
+  verifier paths read the held integer as an index (compressor-PS1's `claim_unbound(root)`; CH4+Ar `tpd_search`
+  unsupported vs pass). Label carried by no identity/certificate/digest (9756 leaves, 28 differ, all model_version
+  hashes or timestamps). ADR 0081 sentence (§16.4) joins card U-2 (a) (HR1-Q1 default). Next: W3-HR1-WO (Opus,
+  brief docs/briefs/LINE07-W3-HR1-WO.md), verify/ and tests only.
+
+- 2026-12-18 11:10Z **W3-HR1-WO judged PASS** (Opus, wp/W3 a70079f7 A, 81b1e969 B, 7be63753 log): every acceptance
+  number met (x09 118; w3+f6 855 passed 3 xfailed; f5 689/1/13; x08 42; surface 2555/28; F0 PASS; pins unmoved; ruff
+  clean). Pre-fix controls fail as registered (A4 claim_unbound(root); A5/A6 unsupported vs pass). Orchestrator
+  spot-check: tests/x09 118 passed at 7be63753. HR1-Q2: 0 differing-integer/agreeing-branch cases; 21 G2 pairs the
+  other way round go to W3's reviewer. Next: W3-WO3a.
+
+## 2026-12-18 ~11:30Z: PRISMA-CI-1 (CI 50263715362 red) and W3-WO3a launched
+
+- CI 50263715362 at wp/PRISMA a9163c04: default-install, macos, ubuntu-arm red on the same two tests,
+  `tests/test_x04_display_core.py::test_a1_display_table_equals_the_reference` and `::test_a8_generator_check`
+  (2 failed of ~21-24k per leg). Cause: main's X04 display reference (`docs/derivations/scripts/x04_reference.json`,
+  arrived with PRISMA-mergemain2) predates PrISMa-WO3's kinds `mass_density`, `reciprocal_pressure`,
+  `specific_amount` in `schemas/units.json`. The generator reads the kinds from units.json; C01-C15 PASS; only the
+  byte-identity failed. Fix 07146909: `x04_reference.py --emit` adds exactly those three kinds (39 lines, source
+  schemas/units.json); `tests/test_x04*.py` 627 passed; whole-tree ruff clean. Old run cancelled; CI 50283279375 at
+  07146909 (waiter polls 300 s).
+- W3-WO3a launched (opus-engineer, brief docs/briefs/LINE07-W3-WO3a.md, wp/W3 7be63753).
+- 12-18 ~11:45Z: **W3-WO3a STOP judged valid** (wp/W3 2bb3f34b, docs only; STOP W3-WO3a-S1). Am. 9 row 3's premise
+  (PBETA below the material layer) holds only at C_active = 1 (X09-WO2-1) or with a caller-chosen phase on a split
+  face; the sheet split-face interior β is refused (F5-W2c2-F3); multicomponent single face has no β token. The
+  solver answers with hand-given roots (stream 12 366.7224269750448 K, rel 0.0 vs VCM.A7; stream 7 rel 1.3e-16 with
+  a liquid-rich seed). Ruling brief docs/briefs/LINE07-W3-WO3a-S1.md (specifier; probes beside it), launched.
+- 12-18 ~12:20Z: **W3-WO3a-S1 ruling judged PASS** (specifier, wp/W3 c8080768; rulings §17, DECISION W3-WO3a-S1-1).
+  S1-a single face: β counts `vapour_like` slots, edges only at C_active > 1, incipient from the bracket's own side
+  (stream 12 rel 1.55e-16 vs VCM.A7, stream 7 rel 0.0); S1-b split face interior β at C_active = 1 (pure B 0.25 ->
+  360.0 K); S1-c mapping VAPOR/vapour_like, one-sided β rows on single-face edges (without them the X-form β column
+  is off 13.5 % and 53.6 %), split edges refused typed; S1-d X09-WO2-1 extended, nothing existing moves except
+  compiler_sha256/model_version by construction. Finding S1-F1: certificate would read a βP point as TP: interim
+  `unsupported` in WO3a-R, real rows in new W3-WO3c (before WO3b). ADR texts (0064 Am. 6, 0065 Am. 9 erratum rows 3,
+  5) go to the W3 card (Q-S1-1 default; Q-S1-5 split-face edge deferred, default). W3-WO3a-R launched (Opus, brief
+  docs/briefs/LINE07-W3-WO3a-R.md).
+- 12-18 12:51Z: **W3-WO3a-R judged PASS** (opus-engineer, wp/W3 62c68f7a: 1a09172b flash, 88be464d R-4, e0fb1707
+  material/verifier/re-pin, 62c68f7a log). A1-A12 pass; spot-check A1 reproduced (stream 12 T 366.72242697504487 rel
+  1.55e-16; stream 7 rel 0.0). Gate: f5 689/1s/13x as baseline; f6+w3 879/2x (+23 tests, b25 xfail now passes);
+  x09+x08 160; surface 2555/28s; F0, registry, doc_pages, ruff clean; f5 prints bitwise. Re-pin COMPILER_SHA256_PIN
+  76de5411 -> 3fceeeca (only pin; units_v2/compile.py is hashed, contrary to §17.5's wording). Codehealth touched files
+  1320.50 -> 1348.40 (R-6, CH07 paydown). For W3's reviewer: A7 z/P column worst 2.46e-7 at stream 7 (above the 1e-7
+  report line, within 1e-6); R-4 (β* = 1 met judged by all slots counted; own commit); R-3 (A6 against Σ n_b).
+  Open design question R-5 (no `dimensionless` nominal in F6_COMPILED_V1; blocks WO3b's βP case): ruling brief
+  docs/briefs/LINE07-W3-R5.md. Next: W3-WO3c (brief docs/briefs/LINE07-W3-WO3c.md) and W3-R5, both on W3's critical
+  path, launched after the reset. Brief MG-TBETA 6.75e-9 was stale (prints 1.01e-08 at c8080768, unmoved).
+
+## PRISMA-CI-2 (2026-12-18 ~13:05Z)
+
+CI 50283279375 at wp/PRISMA 07146909: ubuntu leg FAILED on mypy only (pytest 24683 passed, node 105 passed):
+`material/model.py:1164` `_chained` got `carries()`'s `NDArray[np.bool_]` where `Sequence[bool]` was declared.
+Orchestrator fix 35c5a203: `_chained` and `_held_terms` take `Sequence[bool] | NDArray[np.bool_]` (annotation only;
+local mypy 524 files clean, whole-tree ruff check + format clean). Pushed; new CI 50299518602. Old run left to finish
+its other legs (no concurrency cancel) for platform information. W3-WO3c (opus-engineer) and W3-R5 (specifier)
+launched on wp/W3 62c68f7a, both on W3's critical path.
+
+## W3-R5 judged PASS (2026-12-18 ~14:00Z)
+
+Specifier ruling ca4675d8 on wp/W3 (docs only: W3 rulings §18, DECISION W3-R5-1). R5-a: `dimensionless` nominal 1.0,
+row tolerance 1e-9 abs / 0 rel / scale 1.0 (pin row residual measured 0.0 from 4 starts). R5-b: amend
+`F6-compiled-v1` in place (X08 ruling 4 precedent; not in v0.6.0; bundles replay from their stored policy). R5-c:
+`beta_policy` fixture goes (bitwise-same numbers). R5-d: digest bff135db -> 21cc1f66, moves MV1-MV4 registered.
+W3-R5-WO (W3R5.A1-A6) is WO3b's step 0 after WO3c is judged. Spot-check: `policy_sha256(F6_COMPILED_V1)` at wp/W3
+= bff135dba1f5... (A1's stripped-digest premise) reproduced; `dimensionless` absent from scales. Card batch adds:
+erratum line for ADR 0065 Am. 9 row 5 ("row 5 carries W3-R5-WO as its step 0"), Q-R5-1 (in place vs v2 policy;
+default in place), Q-R5-2 (β iterates bitwise 0/1 at edges; default WO3b asserts, miss = STOP).
+
+## W3-WO3c judged PASS (2026-12-18 ~14:30Z)
+
+Opus, wp/W3 3e41fe8c (6add50cd rows, 666b6083 helpers for codehealth, 3e41fe8c log). V1 F6S.A4 quality 0.25 VERIFIED
+(spec row 0.0 vs 3.1e-8; 10x perturbation FAILED); V2 streams 12/7 edges pass, 1e-6 K probes fail both sides
+(1.34e-8 to 1.55e-8); V3 streams 11/14/15 saturation pass, one-phase probes fail at 2.0e-8 to 2.7e-8; V4 interim
+reason gone from src (grep 0). Gate at 666b6083: f5 689/1s/13x, f6+w3 886/2x, x09+x08 160, surface 2555/28s, F0,
+registry, doc_pages, ruff clean; no pin moved. Codehealth vs 62c68f7a 445.90 -> 445.60. Spot-check: orchestrator
+reran tests/w3/test_w3s1_beta_rows.py 6 passed, tests/w3/test_w3s1_beta_point.py 23 passed (V4 grep 0).
+Finding W3-WO3c-F1 (C = 1 stability row fails on roundoff-negative tm*, stream 14 −4.16e-17) -> ruling W3-F1
+(specifier, brief docs/briefs/LINE07-W3-F1.md) launched; WO3b waits for it. DECISION W3-WO3c-3 (A11 test edited,
+not named in the brief) to W3's reviewer batch.
+
+## W3-F1 judged PASS; W3-WO3b launched (2026-12-18 ~15:15Z)
+
+Specifier ruling 6c910e65 on wp/W3 (docs only: W3 rulings §19, DECISION W3-F1-1 to -3). The failing row is the
+verifier's own C = 1 test (`verify/phase_check.py:1166`, witness on tm* < 0.0), stricter than the solver's −τ_tm.
+F1-a: verifier C = 1 witness rule tm* < −τ_tm at every C = 1 point (edge-only keyed on a state, rejected). F1-b:
+a C = 1 pass with negative tm* carries `near_threshold`. Margins: 1e-7 K two-phase side passes (0.20-0.27 τ_tm),
+1e-6 K fails (1.99-2.72 τ_tm). Identity: nothing moves (measured on a scratch tree: suites equal WO3c's gate, F0).
+W3-F1-WO (W3F1.A1-A7, three mutations) = WO3b step 0b. Spot-check: phase_check.py:1166 reads `tm_min < 0.0`
+as stated; 8 W3F1.A lines in §19. Finding W3-F1-F1 (ADR 0064 Am. 6 "C = 1 keeps |tm| <= τ_tm" true only faceless).
+Card batch adds: Am. 6 new item (C = 1 witness rule and flag), Am. 6 decision 1 correction, Am. 9 erratum line
+(row 5 carries W3-R5-WO and W3-F1-WO as steps 0, 0b); Q-F1-1 (which card; default W3 amendment card), Q-F1-2
+(faceless solver rule to −τ_tm; default no), Q-F1-3 (F1-b flag at C > 1; default no).
+W3-WO3b (opus-engineer, brief docs/briefs/LINE07-W3-WO3b.md, wp/W3 6c910e65) launched: step 0 R5-WO, step 0b F1-WO,
+then ADR 0065 Am. 9 row 5; measures Q-R5-2 (STOP on miss) and Q-S1-2.
+
+## PRISMA-CI-2 follow-up (2026-12-18 ~16:00Z)
+
+Old run 50283279375 finished `failure` on all four check legs and `identity`. Every check leg failed on the same mypy
+line only (model.py:1164, fixed in 35c5a203); pytest passed on each (windows 21189/3600s, macos 21396/3393s, arm
+24653/136s, ubuntu 24683/138s, 17 xfailed each). `identity` failed with "G05 needs two platforms; found 0": no leg
+uploaded its artifacts after the failed check, so a consequence, not a finding. New run 50299518602 judges the fix.
+
+## W3-WO3b steps 0, 0b judged PASS; step 1 to a fresh engineer (2026-12-18 ~16:35Z)
+
+Opus stopped at its context cap before step 1 (wp/W3 d5a58172). Step 0 W3-R5-WO cd573657: W3R5.A1-A6 pass (d4 ->
+21cc1f66; ĥ_O −163149.99999999997 bitwise; only MV1-MV4 moved). Step 0b W3-F1-WO a4c96cd6: W3F1.A1-A7 pass, three
+mutations caught as §19.6 predicts; stream 14 passes at T_ref (−4.16e-17) and solver T (−6.4157e-14). Gate at
+a4c96cd6: f5 689/1s/13x, f6+w3 902/2x, x09+x08 160, surface 2555/28s, policy set 648, F0 PASS, pins unchanged;
+codehealth vs 6c910e65 flat 230.30. Spot-check: policy digest at head 21cc1f66, scales['dimensionless'] 1.0;
+phase_check.py:1181 `tm_min < -TAU_TM`. Step 1 (row 5 items 1-7, Q-R5-2, Q-S1-2): brief
+docs/briefs/LINE07-W3-WO3b-1.md, launched after the self-reset.
+
+## 2026-12-18 ~15:55Z: W3-WO3b-1 launched; PrISMa CI 50299518602 red (FINDING PRISMA-CI-3)
+
+W3-WO3b-1 launched (opus-engineer, wp/W3 d5a58172, brief docs/briefs/LINE07-W3-WO3b-1.md).
+**FINDING PRISMA-CI-3:** CI 50299518602 at wp/PRISMA 35c5a203: ubuntu, arm, macOS and default-install each
+"1 failed": `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` (c7f787fd -> 1a46d3ae). Cause:
+PRISMA-CI-2's mypy fix edited `material/model.py` (a `COMPILER_MODULES` file; ADR 0060 D3 hashes its source),
+annotation only (`NDArray[np.bool_]` on `_chained`, `_held_terms`, one import). Locally
+`test_perf2_reconstruct::test_the_canonical_certificate_digest_is_the_bundles_bytes` moves too (F1 e0b1c2b9 ->
+a3b4ff61; skipped on CI, P0 archive absent); `registry_builtin --check` clean. Lesson: a CI fix to a hashed module is
+an identity change; run the pin tests before pushing it. Fix (orchestrator, mechanical): PERF count pilot at
+07146909 vs 35c5a203 (detached worktree `.claude/worktrees/prisma-ci2-base`), then re-take both pins with the
+FIX2 evidence form, push, CI again.
+
+## 2026-12-18 ~17:00Z: W3-WO3b-1 judged: partial, STOP W3-WO3b-S1 valid; ruling W3-S2 briefed
+
+W3-WO3b-1 (opus-engineer, wp/W3 2f248180, tree clean, not pushed; 272k subagent tokens, context cap reached).
+Row 5: item (4) PASS (`split_top` without VC refused `parameter_missing`); (1), (5), (6) not reached; (2), (3) and
+E-F6-4's VERIFIED rows blocked by **STOP W3-WO3b-S1**: `certify` raises `LinAlgError` on the claimed path at a β edge
+(`claimed_face` gives no incipient slot; `multiphase.implicit_rows`), C = 1 and C = 2 alike. Judged a valid STOP
+(phase logic and certificate policy: design lane). Spot-check T11 246.71306226037422 K vs registered
+246.71306226037426 (rel 1.6e-16): PASS. Q-R5-2 measured (x[β] bitwise β*), not yet asserted. Q-S1-2: T-100 12.65 s
+(87 TP flashes), T-101 0.92 s. DECISION W3-WO3b-1 (`_separator_start`, b03870cf, revertible), W3-WO3b-2 (codehealth
+218.90 -> 222.90 in `v2_compiled_run.py`; for the reviewer batch). 10 pins counting std units left for the next step.
+Finding W3-WO3b-F1: `test_perf2_reconstruct` certificate pin stale on wp/W3 since 6c910e65 (F1 3abb3a52, F5D
+0e746e9f); re-take at W3's merge of main (the PERF chain, as PRISMA-CI-3). Next: ruling W3-S2 (specifier, brief
+`docs/briefs/LINE07-W3-S2.md`), then W3-WO3b-2 (Opus) for the ruling's WO and items (1), (5), (6), the coverage
+step, the 10 pins, a Q-R5-2 assertion, the battery and F0.
+
+- 2026-12-18 ~17:00Z **W3-S2 judged PASS** (specifier, wp/W3 10ffca69; W3 rulings §20; DECISION W3-S2-1..-4). Ruling:
+  option (b) narrowed: at a PBETA edge on a `single` face the claimed opening completes the incipient slot W from the
+  claim (closed form at C_active 1, TPD stationary point at the claim's (T, P) at C_active > 1); typed refusals
+  `claimed_incipient(unsolved|trivial)`, `claimed_rows(singular)`. (c) rejected (specification and regularity checks
+  read the rows); (a) rejected (D1, D2.3). Brief deliverables all present: T-100, T-101, stream 12 duty case VERIFIED
+  (prototype), perturbed claims fail (W3S2.A5), F0 unchanged (A7). Spot-check: §20.7 table and A1..A7 at
+  W3-round1-rulings.md:1922-1948, commit 10ffca69, tree clean. Identity: only `COMPILER_SHA256_PIN`. Card batch adds
+  Q-S2-1..3 and §20.6 texts (default U-2 (a)). Next: W3-WO3b-2 (Opus), brief `docs/briefs/LINE07-W3-WO3b-2.md`.
+
+- 2026-12-18 ~18:00Z **W3-WO3b-2 judged partial, no STOP** (Opus, wp/W3 e79f3290; context cap at 204k). Step 1b
+  W3-S2-WO PASS (268e1c4a): W3S2.A1 to A7 met (A1 C 1 bitwise; stream 12 dW 1.39e-17, stream 7 6.7e-14, column ratio
+  4.4e-13 <= 1e-10); T-101, T-100, T-100 duty mode VERIFIED; A5 perturbed claims fail; A6 typed refusal; only
+  `COMPILER_SHA256_PIN` moved (3fceeeca -> 9facce4f); F0 PASS; surface 2555/28s. Mutations (i), (iii), (iv) caught;
+  (ii) caught at stream 7 only: registered as a partial miss of "the four mutations caught", FINDING W3-S2-F1 to W3's
+  reviewer batch (a start assertion is the design lane's to set). Row 5 items (1) PASS (24 residuals 0.0), (2) PASS.
+  Spot-check: `tests/w3/test_w3s2_claimed_edge.py` 10 passed (reproduced). DECISION W3-WO3b-3 to the reviewer batch.
+  Next: W3-WO3b-3 (Opus), brief `docs/briefs/LINE07-W3-WO3b-3.md`.
+
+## 2026-12-18 17:52Z W3-WO3b-3 launched
+
+opus-engineer on wp/W3 e79f3290, brief docs/briefs/LINE07-W3-WO3b-3.md. PrISMa CI 50335781544 still in_progress (default-install, codehealth success; four check legs running); watcher re-armed in this context.
+
+## 2026-12-18 19:05Z W3-WO3b-3 judged; brief W3-S3
+
+W3-WO3b-3 (opus-engineer, about 267k tokens, 65 min) head 2cdd8a8c: Q-R5-2 asserted (x[beta] bitwise beta* at all 10 calls per edge point), item (3) PASS, item (5) PASS (4 heaters VERIFIED, duty rel err <= 6.52e-16 vs VCM.A12), item (6) E-F6-9 PASS (24 patterns, 0 failures), E-F6-4 PASS but for STOP W3-WO3b-S2 (separator PBETA native only; four delegating rows refuse; FLASHES = {"TP"} at registry/tokens.py:49, no token names betaP: STOP valid). Battery: f5 689/1s/13x; f6+w3+f1 949/6x/3 failed (all three wait on the STOP); x09+x08 160; surface 2555/28s (log wo3b3-surf.log checked); F0 PASS; codehealth vs e79f3290 0.00. Spot-check (orchestrator): coverage_matrix --check at 2cdd8a8c FAIL, 1 problem (the four), classes 58/5/15/52/26: reproduced. DECISIONs W3-WO3b-4, -5 to the W3 reviewer batch; FINDING W3-WO3b-F1 (model.py:1418 KeyError s, untyped refusal) is a build-lane item for the next W3 WO. Next: specifier ruling W3-S3, brief docs/briefs/LINE07-W3-S3.md.
+
+## 2026-12-18 19:35Z W3-S3 judged PASS; brief W3-S3-WO
+
+W3-S3 (specifier, about 235k tokens, 17 min) wp/W3 1959da81, W3 rulings §21: option (a) corrected: flash:PBETA is already in ADR 0062 D2 (Accepted; line 91 lists TP, PH, PS, TV, PBETA, TBETA; orchestrator checked), FLASHES has lagged since F1-WO1, so no ADR 0060 D4 amendment. Four separator rows on the delegating methods built -> limitation (move rule), counts 54/5/19/52/26 of 156. Identity (prototype): registry_sha256 eb5b3805 -> c598e6c5, COMPILER_SHA256_PIN 9facce4f -> dfaf133d, F0 rows unchanged. Findings W3-S3-F1 (Wilson untyped DomainError, model.py:913), -F2 (x10g_reference --check stale, fixed by WO step 2), -F3 (info). Card batch: Q-S3-1..3 and §21.6 texts (default: the U-2 (a) card). DECISION LINE07-W3-S3-WO-lane: sonnet-implementer (ruling: every value stated). Alternative: opus-engineer. Reversible by: a fresh Opus WO from the committed head. W3-WO3b-F1 and W3-S3-F1 (model.py typed refusals) become one later build-lane item. Brief docs/briefs/LINE07-W3-S3-WO.md.
+
+## 2026-12-18 19:50Z W3-S3-WO STOP judged: brief error; DECISION LINE07-W3-S3-WO-1
+
+W3-S3-WO (Sonnet, 92k, 90 s) stopped at 6ad7c35b (log only; step 1 uncommitted): registry_sha256 eb5b3805 -> 980abd24 and compiler_sha256 9facce4f -> 49205291, not the prototype c598e6c5 / dfaf133d; methods and std table digests equal the prototype (382c4147, 2b645c81). The STOP is valid against the brief, but the brief erred: W3 rulings §21.5 says the WO re-measures both at its own head (they hash source bytes, comments included; tokens.py is in COMPILER_MODULES). DECISION LINE07-W3-S3-WO-1: the source-byte digests are re-measured at the WO head; binding are the two table digests, no other table digest moving, and F0 rows unchanged. Alternative: give the engineer the prototype source text. Reversible by: reverting the re-pin commit. Corrigendum in the brief; the same agent continues (92k context, below the large-context rule). Also: the auto-mode classifier refused its COMPILER_SHA256_PIN edit under the old brief; reported to the user.
+
+## 2026-12-18 20:20Z wp/PRISMA merged into main
+
+CI 50335781544 success on four legs (plus default-install, codehealth, identity) at wp/PRISMA 65e3326d; merged 624743ba (merge commit, standing approval). On main: F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); registry_builtin --check clean; tests/test_f1_*.py + tests/test_x04_display_core.py 795 passed; whole-tree ruff FAIL at first: 31 errors and 3 format diffs, all in the orchestrator's own probe scripts docs/briefs/LINE07-W3-WO3a-S1-probes/ (committed f4c95d4d without the pre-push lint, a PUSH-LINT-1 miss of mine); fixed by ruff --fix, ruff format and a file-level E402 noqa (imports follow sys.path set-up); whole tree clean. Push main next; prisma worktree removed after. PrISMa WO4/A21 waits for the Zenodo approval.
+
+## 2026-12-18 21:00Z W3-S3-WO judged PASS
+
+Sonnet (180k incl. the resumed turn, about 60 min) wp/W3 a101e9fc (step 1), c4f59f5e (step 2), d6738078 (log). A1 coverage_matrix --check clean 156 triples, 54 admitted, 54 VERIFIED, 54/5/19/52/26 (orchestrator reproduced); A2 only the four rows moved; A3 four yaml entries + R-1122; A4 refused-typed on 5 methods; A5 six flash names; A6/A7 waiting tests pass with derived pins; A8 registry_sha256 eb5b3805 -> e7f88dc5, COMPILER_SHA256_PIN 9facce4f -> f120257c (re-measured per LINE07-W3-S3-WO-1; methods/std table digests equal the prototype), F0 PASS rows unchanged, registry_builtin --check clean 97 (reproduced); A9 x10g_reference --check PASS. Suites: f5 689/1s/13x; f6+w3+f1 1035/2x; x09+x08 160; surface 2555/28s. Mutations (i)-(iv) caught. Lint clean. DECISION W3-S3-WO-2 (std/__init__.py +1.0) to the reviewer batch. Next: W3-WO6 brief (state file).
+
+## 2026-12-18 W3-WO6 launched (steps 0 and 1)
+
+Brief docs/briefs/LINE07-W3-WO6.md, opus-engineer on wp/W3 at d6738078. Step 0: W3-WO3b-F1 and W3-S3-F1/Q-S3-3 typed refusals (one commit). Step 1: benchmarks/w3/{changeset,revision}.json and the W3-cycle-start §6 Q7 probe (P1-P4), Q-S2-2 measured; then a stop for judgment. DECISION LINE07-W3-WO6-split: WO6 runs in two briefs (probe judged before A1-A17 are written, as §6 requires). Alternative: one brief through A17. Reversible by: folding the second brief into a resumed engineer.
+
+## 2026-12-18 W3-WO6 (steps 0 and 1) judged: step 0 PASS; step 1 probe P1 FAIL (start-rule defect)
+
+opus-engineer, 268k tokens (over the 150k budget), 51 min; wp/W3 4f136cef (3e4d7449 step 0, b5f5673d case files, 7479e716 + b8f79ff7 probe, logs). Step 0 PASS: W3-WO3b-F1 -> DomainError state_outside_domain (W3-WO6-1); W3-S3-F1 -> construct_unavailable(property:v:composed.wilson-ig-v2, F4-WO4); Q-S3-3: heater T mode VERIFIED at 361/350/320 K (unreached); COMPILER_SHA256_PIN f120257c -> 0245b67b (model.py bytes). Step 1: P1 FAIL (orchestrator read the probe JSON: 49 vs 54 zero cells, fraction worst 1.0, signatures 14/14 equal); P2 FAIL LINE_SEARCH_FAILED out_of_domain at x0, 2 attempts, solve 9.5 s; P3 n/a. Per W3-cycle-start §6 a start-rule defect (W4-F3), not a Q7 result. New FINDING W3-WO6-F1 (untyped LinAlgError at P-100#isen when certifying a failed solve). Q-S2-2 not answerable by this case (stream 7 is T-specified; C_active at 11/12/14/15 = 1/2/1/1): to the W3 card batch as a design-lane fact. Suites f5 689/1s/13x, f6+w3+f1 1038/2x, x09+x08 160, surface 2555/28s; F0 PASS; codehealth vs d6738078 unchanged. Next: W3-WO6b (brief docs/briefs/LINE07-W3-WO6b.md): W4-F3's start branches, W3-WO6-F1, probe rerun.
+
+## 2026-12-19 W3-WO6b judged: step 1, 2 PASS; probe P1 PASS, P2/P3 FAIL (FINDING W3-WO6b-F1, design lane)
+
+opus-engineer, 223k tokens (over the 150k budget), about 1 h 45 min including the battery; wp/W3 a9708a3f (cb475667 start rules, 46831a8c + de043117 step 2, log). Gates: 47 material rows of the new units exactly 0.0 at x0; R-100 C2H4/Cl2 +0.0; start_digests 51/54 bitwise, the 3 conversion_reactor cases moved x0 by construction (still VERIFIED; one x cell 1.6e-14 rel in cubic.pr-v1). Separator dormant outlet ĥ_I instead of W4-F3's +0.0 (kept as built, the form's label row; to the reviewer batch). W3-WO6b-1: singular fixed-set Newton step -> FlashError -> DomainError; typed LINE_SEARCH_FAILED. COMPILER_SHA256_PIN 0245b67b -> 99523b41 -> 4c026e7a measured. Probe (orchestrator read ~/.cache/line07/w3-q7-probe-wo6b-2.json): P1 PASS 54/54, fractions 1.1e-16, totals 2.2e-16; P2 FAIL LINE_SEARCH_FAILED 21 invalid trials, 0 iterations, solve 19.8 s; P3 FAIL n_EDC 161.28/161.28/201.60. Six reaction_heat_datum notices as registered. Suites f5 689/1s/13x, f6+w3+f1 1043/2x, x09+x08 160, surface 2555/28s; F0 PASS; checks clean. Codehealth +4.0 (v2_compiled_run.py, seven-parameter start branches; to the reviewer batch). By §6 Q7 is recorded failed at this head, but the cause is outside §6's two alternatives: the βP edge's bitwise check (_edge_solve, model.py:1746) refuses a rounding-level Newton step on the pinned β input. Ruling W3-S4 (specifier, brief docs/briefs/LINE07-W3-S4.md): critical path, one agent.
+
+## 2026-12-19 W3-S4 ruling judged PASS
+
+specifier, 199k tokens, 15 min; wp/W3 c462a449 (docs only), W3 rulings §22. Ruling S4-a: K03 §5.3 (e) pinned components in the Newton core: a Jacobian row with exactly one nonzero J_rk and residual exactly 0.0 sets d_k = +0.0 (exact, row r alone gives it; no tolerance; `_edge_solve` keeps its bitwise test). Rejected: (b) rounding band (a tolerance; Jacobian/function mismatch), (c) X input out of the unknowns (shape and ids), fixing inside the factorization (moves every LU). Falsifier (scratch, orchestrator read §22.1 row): probe CONVERGED VERIFIED, 1 attempt, 2 iterations, n_EDC 134.39773925925928 (2.8e-14 abs); start digests 54/54 bitwise; 5 firings on feed spec rows, no trial point changed. No ADR; K03 §5.3 (e) text and a register row to the W3 card batch; §17.4 item 4 erratum; Q-R5-2 closed. Q-S2-2: specifier says the default stands (beta_12, C_active 2, certifies in the flowsheet); orchestrator note for the card batch: beta_12 is a bubble edge (β* = 0), Q-S2-2 asks about a dew edge (β* = 1), so the card states both. Next: W3-S4-WO (opus-engineer, brief docs/briefs/LINE07-W3-S4-WO.md, 120k cap).
+
+## 2026-12-19 W3-S4-WO judged PASS (with the pre-ruled fallback S4-a′)
+
+opus-engineer, 194k tokens (over the 120k cap), about 87 min; wp/W3 66f72470 (90e0621f generic rule + tests, f8916785 S4-a′, ef82bd43 docs K03 §5.3 (e) Proposed + R-1123 + §17.4 item 4 erratum, 66f72470 log). The generic rule moved F0 M4 (2/61: SYN-001-A02-360-vapor-guess trail and target, SYN-001-high-recycle trail) and 5 tests, so S4-a′ (§22.5) was applied: `Problem.exact_columns`, empty by default (core without (e) bit-identical), `V2Problem` lists its derived vapor_fraction X inputs. Gates at f8916785: A1 13 passed, mutations caught; A2 probe `P1 PASS P2 PASS P3 PASS P4 met | CONVERGED VERIFIED, attempts 1, iterations [2]`, n_EDC 134.39773925925928 at 7, 15, 16; A3 12 beta, 0 misses; A4 54/54 start digests bitwise; A5 F0 9/9; A6 156 triples, 54/54 VERIFIED; A7 suites at the brief's counts (f5 689/1s/13x; f6+w3+f1 1043/2x; x09+x08 160; surface 2555/28s; other Newton 967/2s); A8 registry_builtin 97 clean, pin 4c026e7a unchanged, ruff clean; A9 census 19 firings, all βP inputs; A10 0.30 ms of 14.13 s; codehealth 336.70 -> 336.70. Orchestrator spot-check: probe rerun at 66f72470, same SUMMARY line, wall 24.4 s. Reviewer batch adds: S4-a′ itself; DECISION W3-S4-WO-1 (§22.7 A1 (ii) expected 21 refusals at (1.0, -1.54e-16); at alpha = 1/4, 1 - alpha*1.54e-16 rounds to 1.0, so only alpha 1 and 1/2 refuse; the test asserts BUDGET_EXHAUSTED; orchestrator checked the rounding: half-ulp below 1 is 5.55e-17 > 3.85e-17); two codehealth doc-anchor warnings into numerics/newton.py (rulings line 33, core inventory). Card batch adds: K03 §5.3 (e) text restated with the S4-a′ restriction (default yes). Next: W3-WO6 part 2 (A1-A17), split small.
+
+## 2026-12-19 ~02:05Z FINDING LINE07-PERF-VCM-1: the Seider VCM solve's time is Peng-Robinson in Python, mostly phase trials
+
+Orchestrator measurement (cProfile of `scripts/w3/q7_probe.py` at wp/W3 66f72470, thread pins 1, the host shared with a running engineer; profiled wall inflated): run_v2_compiled 32.4 s (unprofiled 24.4 s), solve 18.3 s, certify 4.6 s, compile 0.08 s; Newton 2 iterations. `methods/cubic_pr.py:301 evaluate` 16986 calls, 41.1 of 50.8 s cumulative (about 2.4 ms per call, pure-Python dual arithmetic: `__mul__` 849k calls, `_dot` 510k). Callers via `phase/reuse.py:75`: `phase/trials.py:264 evaluate_point` 13166 (29.9 s), `multiphase.py:291 _at` 5478, `trials.py:307 _held_points` 1600. So about 3/4 of the PR time is phase-trial points, not the Newton system. Levers: (1) a trial-count audit (why ~13k trial evaluations for 16 streams and 2 iterations; no numerics change if trials are reused, not dropped); (2) compiled PR (ADR 0079 path; the user 12-17: wanted in the future, not now). Card proposed via hub (PERF-VCM-1).
+
+## 2026-12-19 card ofs-line07-perf-vcm-1 signed A, VERIFIED, executed
+
+Signed 01:08:16Z, key 032ee0a5ae620a90; orchestrator ran `decision_desk_verify.py` on its own fetch: VERIFIED, action "Add work order PERF-VCM-a to LINE07 after W3 merges: an evaluation-count audit of the phase trials (reuse, never drop, trials; F0 and all digests bit-identical), Opus, one reviewer pass; compiled PR stays parked to 0.8 planning." Executed by adding PERF-VCM-a to the order in `docs/LINE07_STATE.md` (after W3, before CH07). Its brief is written when W3 merges, from FINDING LINE07-PERF-VCM-1.
+
+## 2026-12-19 W3-WO6c judged PASS
+
+opus-engineer, 175k tokens (over the 120k cap), about 45 min; wp/W3 0ceed5e8 (e37584c5 `tests/w3/test_seider_vcm.py` + `scripts/w3/vcm_grade.py`, 0ceed5e8 log). Real run on the public route: CONVERGED VERIFIED, 1 attempt, 2 iterations; A1 worst 2.21e-14 mol/s (54 zeros exact), A2 2.21e-14, A3 1.68e-16 rel, A4 0.0, A5-A7, A9 <= 3.7e-16 rel, A8 3.34e-8 of bound, A10 4.30e-8, A11 7.83e-15 rel (15 single-phase), A12 3.44e-8, A14 six notices exactly, A15 0 faults, A16 25.4 s of 300 s. No miss, no xfail, no finding. Grader raises IncompleteGradeError `not_yet_built(W3-WO6d)` without A13/A18. Suites at the brief's counts + 27 (f6+w3+f1 1070/2x); F0 9/9; pin 4c026e7a; checks and ruff clean; codehealth DIFF PASS (grader 2.0 trial scope). Orchestrator spot-check: module rerun at 0ceed5e8, 27 passed in 28.0 s. Reviewer batch adds DECISIONs W3-WO6c-1 (incomplete grade raises; skipped (a) counts failed), -2 (stream 13 beta/x/y from the verifier's re-flash; the VC-richer phase labelled vapour), -3 (A16 wall around run_v2_compiled; no-override as equal policy hash), -4 (A8/A10/A12 as error/bound). Next: W3-WO6d (A13, A17, real-run grade).
+
+## 2026-12-19 W3-WO6d judged PASS: Seider VCM within Table 2.7 (A13 0 mismatch rows), negative control fails
+
+opus-engineer, 150k tokens (over the 120k cap), about 42 min; wp/W3 36befca1 (2354657e code + tests, 36befca1 log). A13, 160 cells, worst per class: T specified 7.99e-14 K (S9; tol 2.79e-6), T computed 2.3546 K (S15; 3.0), P 0.0, vf identity 0 differences, vf13 0.019459 (0.05), molar total and components 0.333 lbmol/h (S7; 0.5), mass 90.86 lb/h (S7; 100); T12 1.0276 K; no b_mismatch row, as predicted_b. A17 (F-100 X = 0.5): converged VERIFIED in 1 iteration to the wrong flowsheet, graded `failed` with A1, A2, A3, A7-A12; A1 miss 67.19886962962963 mol/s at S7.EDC (= n_F/3). Grade: IncompleteGradeError with A18 not_yet_built(W3-WO7); `verified` with A18 doubled `identical`. Module 29 tests in 48.7 s. Suites f6+w3+f1 1072/2x, others at count; F0 9/9; pin 4c026e7a; checks, ruff clean; codehealth DIFF PASS. Orchestrator spot-check: module rerun at 36befca1, 29 passed in 49.4 s. Reviewer batch adds DECISIONs W3-WO6d-1 (specified T and P compared at (a)'s tolerance; the registration gives no (b) tolerance for them: card item, registration erratum), -2 (single-phase vf via A11's root identification), -3, -4. Next: W3-WO7 (Sonnet).
+
+## 2026-12-19 W3-WO7 brief; DECISION LINE07-W3-WO7-LANE
+
+Brief `docs/briefs/LINE07-W3-WO7.md` (slice_e2e `--case w3-seider-vcm`, the wheel run graded, A18 = S-5's two-direction replay, ledger row). DECISION LINE07-W3-WO7-LANE: opus-engineer, not the registration's Sonnet: `vcm_grade.observe` needs the in-process `V2CompiledRun`, which the wheel's CLI does not return, so the WO must choose a route across the wheel/checkout boundary (default: a wheel-tree worker with the test's spy). Alternative: Sonnet with the route fixed by the orchestrator. Reversible by: none needed (lane choice only).
+
+## 2026-12-19 W3-WO7 judged PASS: VCM on the wheel `verified`, A18 replay identical, ledger row committed
+
+opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (7897192c case + worker + tests, 1d2e380c records registered on both trees, 72b647ee ledger, d97e79da log). `run.sh w3-wo7-e2e python scripts/slice_e2e.py --case w3-seider-vcm` at 1d2e380c: SUMMARY PASS 2/2, whole run 164.3 s, solve 24.2 s. Ledger `evidence/W3/1d2e380c.../ledger.jsonl`: outcome verified, reason null, iterations 2, wall_s 24.23, a_failed [], b_mismatch [], replay identical (S-5 both directions exact_replay MATCH), bundle_sha256 = manifest_sha256 4781f69f...d6b4, 27 notices (6 reaction_heat_datum, 11 extension_unreviewed, 10 preview_kind). x08-decanter PASS 2/2. Suites at count (f5 689/1s/13x, f6+w3+f1 1072/2x, sl19 13, x09+x08 160, surface 2555/28s); F0 9/9; pin 4c026e7a; checks and ruff clean; codehealth DIFF PASS 0.00. DECISIONs W3-WO7-1 (wheel worker `w3grade` calls the CLI main in-process with the test's spy; vcm_grade's verifier import made lazy), -2 (the wheel ships no records/: five records registered on both trees, as x08), -3 (bundle_sha256 = manifest_sha256), -4..-6. Orchestrator spot-check: ledger row read (verified/identical/[]/[]), log tail `SUMMARY slice_e2e w3-seider-vcm PASS 2/2`. FINDING W3-WO7-F1 reproduced: `tests/test_f1_operations.py::test_e_f1_10_every_registry_code_has_a_complete_entry_that_g2_finds` fails on wp/W3 (codes `claimed_incipient`, `claimed_rows` from 268e1c4a W3-S2-WO, `phase/flash.py:405-452`, have no message-catalogue entry); outside the WO's baseline selection, CI would catch it. Fix folded into the W3 close-out. Reviewer batch adds W3-WO7-1..-6.
+
+## 2026-12-19 ~04:00Z: W3 close-out split; W3-MM5 launched
+
+- DECISION LINE07-W3-CLOSE-SPLIT: the state file's single Sonnet close-out (F1 entries, manifest, merge main) is split.
+  `git merge-tree main wp/W3` shows code conflicts in `material/model.py`, `methods/native.py`, `phase/multiphase.py`
+  (PrISMa vs W3), plus pins and both compiler digests moving: Opus work. W3-MM5 (opus-engineer, brief
+  `docs/briefs/LINE07-W3-MM5.md`): the merge with identity proof, then W3-WO7-F1's two catalogue entries. Then the
+  Sonnet close-out (manifest `tested` at the merged head, ledger re-run there). Alternative: Sonnet does all three.
+  Reversible by: re-briefing.

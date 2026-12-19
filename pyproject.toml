@@ -167,6 +167,12 @@ select = ["E", "F", "I", "B", "UP", "N"]
 # derivation's physical symbols (T, P, V, L2, lnfL, Zroots, D for mpf, O for the oil-rich phase) and
 # a `Claim` exception for a failed generator claim; pep8-naming and E741 are waived for that one file.
 "docs/derivations/scripts/x08_reference.py" = ["N802", "N803", "N806", "N818", "E741"]
+# The PrISMa reference generator (mpmath, docs/derivations/PrISMa-registration.md) uses the same
+# physical symbols (T, P, Pm, Hs, Ss, F); its one-line root functions are lambdas and closures
+# called within their own loop iteration (B023 cannot see that), and its long lines are string
+# literals written into reference.json. Those checks are waived for that one file (DECISION
+# PRISMA-WO1-6); `--check` proves the reference bytes unchanged.
+"docs/derivations/scripts/prisma_reference.py" = ["B023", "E501", "E731", "N802", "N803", "N806"]
 
 [tool.ruff.format]
 # The S03 tool scripts are not reformatted either: an edit means a new qualification run (S03 §19.5,

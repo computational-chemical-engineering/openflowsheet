@@ -2519,3 +2519,51 @@ Commits 7897192c (the case), 1d2e380c (records on both trees), 72b647ee (the led
   `msg_catalogue.scan_misses` finds `claimed_incipient` (`phase/flash.py` :424, :437, :446, :448, :452) and
   `claimed_rows` (:405) with no catalogue entry (flash.py last changed by 268e1c4a, W3-S2-WO). CI will run it; it needs a
   catalogue entry before the merge. The other f1 files (discovery 24, draft_admission 125, operations 45 of 46) pass.
+
+## W3-MM5 (merge of main a4c82ef6 (PrISMa, merged at 624743ba) into wp/W3 d97e79da; FINDING W3-WO7-F1's two entries; Opus; brief `docs/briefs/LINE07-W3-MM5.md`), 2026-12-19
+
+Merge base 19626c66. Main a4c82ef6 differs from 9d4c09d8 (the brief's) by docs only (`docs/LINE07_DECISIONS.md`,
+the brief). Ten conflicted paths (the brief's nine plus `methods.json` merged cleanly; `tables.sha256` and
+`builtin-sha256.txt` regenerated). Each code resolution was read against both diffs from 19626c66, hunk by hunk
+(enclosing function at the base for every hunk of each side; functions touched by both listed below).
+
+- **DECISION W3-MM5-1** `methods/native.py`, the import conflict: union (`isotherm`'s names from main, `held_root`
+  from W3). The only other hunks in one function: none (main's `NativeProvider.__init__` face type and
+  `compose_native`; W3's `evaluate_root` reads `held_root`). `held_root` returns `root` whenever `present[root]`, and
+  `None` otherwise when `values.branch is None`; `isotherm.py` never sets `branch`, so on an adsorbed face
+  `evaluate_root` is main's code path bit for bit.
+- **DECISION W3-MM5-2** `material/model.py`: one conflict, two additions at the same place after `_saturated` (W3's
+  `_put`, main's `_chained` and `_held_terms`): both kept, W3's first. Functions with hunks from both sides:
+  `_evaluate_face` (main: `@_typed`, `held = carries(...)` and the row through `_chained` in the output loop; W3: the
+  target through `_face_target`, the solve through `_face_solve`, `implicit_rows(..., phase, incipient)`): disjoint
+  lines, merged by git, both kept; the output loop reads `slots` and `d_n`, which W3 changes only in how they are
+  solved. `_evaluate_two_phase` gains main's `@_typed` beside W3's PBETA refusal in `_evaluate_open` (adjacent
+  functions, no shared line).
+- **DECISION W3-MM5-3** `phase/multiphase.py`: one conflict, `implicit_rows`'s docstring (W3's β-column text) and its
+  adsorbed guard (main: `form not in _ADSORBED_FORMS`, `("TP", "PH")`): W3's docstring with main's guard. W3's new
+  forms (PBETA, TBETA) are outside `_ADSORBED_FORMS`, so an adsorbed slot there is refused as on both parents.
+  Other functions with hunks from both sides, all merged by git with disjoint lines: `_adsorbed_start` (main
+  `carries`; W3 the third return of `_least_gibbs_root`), `_newton` (main `carries`; W3's seed over z's support and
+  `_newton_step`), `implicit_rows` (main `carries`), `_opening` (both renames), `tested` (main's
+  `adsorbed_alone` refusal; W3's `_born` above it), `flash_face` (main's `@_typed`, `_adsorbed_box`; W3 docstring).
+  No `_carries` remains; W3's added code calls the public `carries`, the same function.
+- **DECISION W3-MM5-4** *Compiler digest, PERF pins, generated values.* `compiler_sha256()` 1a46d3ae (main) / 4c026e7a
+  (wp/W3) -> **ea1fbb08** (`tests/f6/test_structure_v2.py`; both parents' history kept, main's PRISMA-CI-2 line
+  after c7f787fd). Proof: PERF count pilot (`benchmarks.perf.run --mode count --pilot`, thread pins 1, `run.sh`,
+  logs `~/.cache/line07/w3mm5-pilot-{base,head}.log`, outputs `~/.cache/line07/perf/w3mm5/{base,head}`) at a detached
+  a4c82ef6 (core 2) and at the merged tree (core 5): 43 samples each, 16 fixtures; `x_sha256`, `checks_sha256`,
+  outcome, verification status, refusal code, error, boundary calls equal 42 of 42 (S2 carries none), Newton
+  counters 37 of 37, runner records equal but wall times and record paths (F6, 5), 1897 sample leaves equal.
+  Differing: `structural_sha256` (20), `certificate_sha256` and `certificate_canonical_sha256` (22),
+  `bundle_certificate_sha256` (21), timings, load, host, git, core, log. Count files (15): 21203 leaves equal,
+  differing only `wall_s` (1547) and `flashes[].caller` line numbers (1053: `contract.py:_open` 780 -> 891,
+  `v2_compiled_run.py:_start` 1124 -> 1385, W3's lines; `--compare-counts` "FAIL ... differing=F1,F5,F5D,S1-U*,X2"
+  on these alone). `boundary_calls.store` (PRISMA-MM-F1): equal here. New table `MERGE_W3_PRISMA_MOVED` heads the
+  chain: F1 cold/replay a3b4ff61 (main, `PRISMA_CI3_MOVED`) -> **0a70a0b3**, F5D f649dfb7 -> **d1e9a415**; F4 unmoved.
+  The nested `.get` chain is folded into one tuple `CERTIFICATE_MOVED` (newest first, both parents' tables kept,
+  first holder wins), so each key resolves to the merged value; this also retires W3's stale pin (FINDING
+  W3-WO3b-F1: the test now passes). `registry_sha256` -> **49f75a6e** (`registry_builtin.py --write`; `methods`
+  table a32fdff2: `cubic.pr-v1` with main's module set and self hash over both sides' `native.py`, W3's `provides`;
+  `methods.json` equals git's clean merge byte for byte). Message catalogue -> **7ad1815a** (both sides' entries;
+  the two message fixtures); `docs-site/messages/*.md` merged clean and `doc_pages --check` up to date.
+  `HARVEST_SIZE` merged clean to main's (137, 1380, 194), as the brief predicted.

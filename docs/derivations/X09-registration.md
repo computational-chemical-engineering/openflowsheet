@@ -42,7 +42,7 @@ point of Gao, Wu, Bell and Lemmon, J. Phys. Chem. Ref. Data 2020, as CoolProp 8.
    route; the in-dome case by the saturation route of section 4** (T_sat(P) by Newton on the fugacity difference, then
    the lever rule), not by bisection on T. Argument: at C_active = 1 a PH or PS flash inside the dome is square only
    with T eliminated by the saturation condition; the F5 core today brackets T to 1e-12 relative (`_bracketed`,
-   `phase/multiphase.py:1627`; about 43 halvings over its (150, 1500) K box) before forming the two-phase union, the
+   `phase/multiphase.py:1691`; about 43 halvings over its (150, 1500) K box) before forming the two-phase union, the
    same structure that cost F5's drum start 502 PR evaluations (DECISION LINE07-F5-speed-stop). Only the v2 route is in
    scope (item 1).
 3. **Wider reactor box: two candidate boxes measured in order, W1 = T_in [573.15, 773.15] K (the full hard domain's T)

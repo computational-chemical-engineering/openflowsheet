@@ -72,6 +72,7 @@ import struct
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import wraps
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
@@ -94,6 +95,7 @@ from openflowsheet.material.point_eval import (
 from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
 from openflowsheet.methods.delegated_face import DelegatedFace, DelegatedProvider, delegated_face
+from openflowsheet.methods.isotherm import IsothermRefusedError
 from openflowsheet.methods.native import ENTRIES_READ, NativeProvider
 from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.fixed_set import solve_fixed_set
@@ -114,7 +116,14 @@ from openflowsheet.phase.indicators import (
     tracked_indicators,
 )
 from openflowsheet.phase.labels import candidates_of, label
-from openflowsheet.phase.multiphase import FaceFlash, Slot, implicit_rows, solve_set, test_set
+from openflowsheet.phase.multiphase import (
+    FaceFlash,
+    Slot,
+    carries,
+    implicit_rows,
+    solve_set,
+    test_set,
+)
 from openflowsheet.phase.reuse import EXACT_REUSE, freeze
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
@@ -206,6 +215,24 @@ class StatePointRefusedError(Exception):
     def __init__(self, coded: Coded) -> None:
         super().__init__(coded.code)
         self.coded = coded
+
+
+def _typed[**P, R](call: Callable[P, R]) -> Callable[P, R]:
+    """`call` with an isotherm model's refusal (`IsothermRefusedError`, a slot evaluated outside
+    its set's validity) re-raised as the point's typed refusal, as `_flash` re-raises the flash's
+    (`multiphase.flash_face`'s `_typed`, review M1; DECISION PRISMA-FIX2-1). It wraps the methods
+    that reach the face outside a flash (`solve_set`, `implicit_rows`, `test_set`, `face.evaluate`,
+    `point_eval`'s provider calls), never a caller of `_flash` (whose caller frame PERF's counts
+    record)."""
+
+    @wraps(call)
+    def typed(*args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            return call(*args, **kwargs)
+        except IsothermRefusedError as refused:
+            raise StatePointRefusedError(Coded(refused.code, refused.params)) from refused
+
+    return typed
 
 
 class SetChangedError(DomainError):
@@ -782,6 +809,7 @@ class MaterialModel:
             self._claimed[point_id] = (_bits(inputs), result)
         return result
 
+    @_typed
     def _claim_tm_min(
         self, point: _Point, inputs: Sequence[float], claim: ClaimedState, face: FaceFlash | None
     ) -> float | None:
@@ -812,6 +840,7 @@ class MaterialModel:
         provider = self._face_provider(self._points[point_id])
         return None if provider is None else provider.face
 
+    @_typed
     def phase_outputs(
         self,
         point_id: str,
@@ -935,6 +964,7 @@ class MaterialModel:
             return _DORMANT_STABILITY
         return self._at_solved_state(point_id, inputs, stability)
 
+    @_typed
     def _at_solved_state[R](
         self,
         point_id: str,
@@ -1033,6 +1063,7 @@ class MaterialModel:
             phase_models=(family,),
         )
 
+    @_typed
     def _evaluate_two_phase(
         self, point: _Point, signature: tuple[str, ...], inputs: tuple[float, ...]
     ) -> PointEvaluation:
@@ -1119,6 +1150,7 @@ class MaterialModel:
             phase_models=signature,
         )
 
+    @_typed
     def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         """A native method's opened point at `inputs` (module docstring)."""
         provider = self._face_provider(point)
@@ -1172,6 +1204,7 @@ class MaterialModel:
             if isinstance(result, str):
                 raise DomainError(f"{point.point_id}: {slot.phase.render()}: {result}")
             d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
+            held = carries(provider.face, slot.model)
             phase_amounts.append(tuple(float(a) for a in slot.n))
             phase_rows.append(tuple(tuple(r) for r in d_n))
             # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
@@ -1183,13 +1216,8 @@ class MaterialModel:
                 named = (head or pool) and output.startswith(f"{family}.")
                 if not (channel or mixture or named):
                     continue
-                y, y_t, y_p, y_n = output_partials(provider, output, family, result, slot.n, t)
-                row = [
-                    sum(y_n[c] * d_n[c][j] for c in range(count))
-                    + y_t * d_t[j]
-                    + (y_p if j == is_p else 0.0)
-                    for j in range(width)
-                ]
+                partials = output_partials(provider, output, family, result, slot.n, t)
+                y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
                 if channel:
                     enthalpies.append((y, tuple(row)))
                     continue
@@ -1238,6 +1266,7 @@ class MaterialModel:
             tuple(s.model for s in slots),
         )
 
+    @_typed
     def _native_test(
         self, point: _Point, inputs: Sequence[float], screen: bool
     ) -> Indicators | StabilityReport:
@@ -1295,6 +1324,7 @@ class MaterialModel:
             )
         return self._delegated[substream]
 
+    @_typed
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         provider = point.composition.provider
         if isinstance(provider, NativeProvider):
@@ -1380,6 +1410,7 @@ class MaterialModel:
                 found[k] = evaluation
         return [found[k] for k in range(len(point_ids))]
 
+    @_typed
     def _evaluate_native(
         self, points: tuple[_Point, ...], inputs: tuple[tuple[float, ...], ...]
     ) -> list[PointEvaluation]:
@@ -1624,6 +1655,31 @@ def _put[V](store: dict[str, V], key: str, value: V | None) -> None:
         store.pop(key, None)
     else:
         store[key] = value
+
+
+def _chained(
+    partials: Partials,
+    held: Sequence[bool] | NDArray[np.bool_],
+    d_n: Sequence[Sequence[float]],
+    d_t: Sequence[float],
+    is_p: int,
+) -> list[float]:
+    """An opened point's output row over its inputs: the slot output's (T, P, n) partials chained
+    through the slot's amount rows `d_n` and the temperature row `d_t` (P enters at `is_p`)."""
+    _, y_t, y_p, y_n = partials
+    terms = _held_terms(held, y_n)
+    return [
+        sum(y_n[c] * d_n[c][j] for c in terms) + y_t * d_t[j] + (y_p if j == is_p else 0.0)
+        for j in range(len(d_t))
+    ]
+
+
+def _held_terms(held: Sequence[bool] | NDArray[np.bool_], y_n: Sequence[float]) -> list[int]:
+    """The components whose partial enters a slot's output row: every one except a component
+    outside the slot's support whose partial is NaN (an adsorbed method's fluid fields over its
+    sorbent, `isotherm._widen`); the slot holds none of it, so its amount row is zero and the term
+    is absent, as `multiphase.carries` drops it in the flash (DECISION PRISMA-FIX2-2)."""
+    return [c for c, d in enumerate(y_n) if held[c] or not math.isnan(d)]
 
 
 def _dormant(inputs: Sequence[float], count: int) -> bool:

@@ -15,9 +15,11 @@ q = q_max K p/(1 + K p), q_max = 5 mol/kg, K = 1e-5 1/Pa, pure CO2 gas, 2 kg sor
   v2 unit carries a `solid` substream through a solve (premise F5-W2d2-1 (b)).
 - C5: `implicit_rows` with the adsorbed slot at TP against Richardson central differences of
   `flash_face` in z, T and P (`test_implicit_rows_w2c2.py`), within 1e-6 relative.
-- Refusals (owner the design lane): PH, PS, TV, PBETA, TBETA with an active adsorbed slot (no
-  adsorbed-phase enthalpy is ruled), the rows at those specs, and a `SOLID(model=<id>)` with no
-  confined component (a solid solution) in the flash and in `candidates_of`.
+- Refusals (owner the design lane): PS, TV, PBETA, TBETA with an active adsorbed slot (no
+  flash-level entropy or volume case is registered; PH is admitted by PrISMa registration 1.3 and
+  asserted in `tests/prisma/test_prisma_flash.py`, PRISMA.A15), the rows at those specs, and a
+  `SOLID(model=<id>)` with no confined component (a solid solution) in the flash and in
+  `candidates_of`.
 """
 
 from __future__ import annotations
@@ -179,10 +181,10 @@ def _refused(construct: str) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": "design-lane"})
 
 
-@pytest.mark.parametrize("form", ["PH", "PS", "TV", "PBETA", "TBETA"])
+@pytest.mark.parametrize("form", ["PS", "TV", "PBETA", "TBETA"])
 def test_other_specs_with_an_adsorbed_slot_refused(form: str) -> None:
-    """No adsorbed-phase enthalpy, entropy or volume is ruled: every spec but TP with an active
-    adsorbed slot is refused, and so are its rows."""
+    """PRISMA.A15: no flash-level adsorbed-phase entropy or volume is ruled: every spec but TP
+    and PH with an active adsorbed slot is refused, bytes unchanged, and so are its rows."""
     fixed_t = form in ("TV", "TBETA")
     with pytest.raises(FlashRefusedError) as refused:
         flash_face(

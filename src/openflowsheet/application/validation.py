@@ -553,6 +553,7 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     (`units_v2.binding.unit_field_targets`), refusing an unknown one with the compiler's same
     code (DECISION LINE07-X08-WO3a-ii, as F8-SL18b-1 does for F4 previews). An instance the run
     does not build keeps F2's refusal. Connection targets and the lowered branch: F2's."""
+    from openflowsheet.application.confinement import with_confined
     from openflowsheet.models.revision_flowsheet import legacy_providers
     from openflowsheet.revision_v2 import LoweringError, lower
     from openflowsheet.revision_v2 import validate as v2_validate
@@ -569,7 +570,9 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
         lowered = lower(revision, legacy_providers())
     except LoweringError:
         if records is not None:
-            widened = with_record_components(context, revision, records)
+            widened = with_confined(
+                with_record_components(context, revision, records), revision, records
+            )
             if widened is not context:
                 errors, notices = v2_validate(revision, widened)
         judged = unit_field_targets(revision)

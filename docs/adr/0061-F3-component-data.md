@@ -821,3 +821,18 @@ the record's provenance origins over entries and Constants). New codes `fit_form
 4. **ADR 0067 D6, by pointer** (a paragraph appended there): the run evidence's `notices` gain
 `estimated_data_read(<component>, <entry>)` once per validation row whose origin contains `estimated`; outside every
 identity and every verdict, as D6's other notices.
+
+## Amendment 2 (Accepted 2026-12-17, LINE07-PRISMA): isotherm entries, sorbent record, the Zenodo source
+
+*Numbered after Amendment 1 (X11, wp/X11).*
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* Section 1.4's property names and rules; the catalogue code `isotherm_parameter_invalid(<set>, <key>,
+<property>)` (records.yaml); the rights-register row for `zenodo.11244258` (CC-BY-4.0, conditions = attribution).
+*Migration:* one new code in `released-codes.txt` at release. *Evidence:* A19, A21.
+
+*Addition (the user, Decision Desk `ofs-line07-prisma-r1`, choice A, signed 2026-12-18T01:00:37Z; ruling R1 in
+`docs/derivations/PrISMa-registration.md` section 14).* Isotherm entries carry phase: null (D3's tokens do not include
+SOLID(model=<id>); registration section 14 corrects section 1.4). The core component ids gain solid_cp (constant,
+molar_heat_capacity) and solid_density (constant, mass_density), each on a phase of the s:<form> class.

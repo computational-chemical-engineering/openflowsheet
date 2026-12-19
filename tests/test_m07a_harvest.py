@@ -152,7 +152,12 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: X09's fix-round manifest (74ec881e, 7 limitations, 0 non-pass checks; LINE07 X09-FIX, 2026-12-18)
 #: moves it.
 #: The merge of main into wp/X09 (2026-12-18): base (132, 1346) + main's (2, 10) + X09's (2, 15).
-HARVEST_SIZE = (136, 1371, 193)
+#: PrISMa's tested manifest (0d7017a8, 9 limitations, 1 non-pass check: PRISMA.A21, blocked on WO4;
+#: LINE07 PRISMA-WO5) moves it; the merge of `main` into `wp/PRISMA` adds both deltas over
+#: 1698d8b9's (132, 1346, 193).
+#: The merge of main 19626c66 into wp/PRISMA (2026-12-18): ccaee322's (134, 1356, 193) + main's
+#: (2, 15, 0) + PrISMa's (1, 9, 1).
+HARVEST_SIZE = (137, 1380, 194)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

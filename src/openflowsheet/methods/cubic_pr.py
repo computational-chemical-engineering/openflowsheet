@@ -28,6 +28,10 @@ outside the dual (0 ln 0 = 0; its ∂/∂n_j = −R(ln x_j − Σ x_k ln x_k)/n_
 at n_j = +0.0 exactly it contributes 0 to column j, W3-round1-rulings §6).
 
 Evaluation is vectorised NumPy over the N points (D7, E-F4-7).
+
+**With an isotherm set** (PrISMa registration 14.1): `adsorbed_face` puts the FLUID face over the
+fluid components beside one `langmuir-iast-v1` model (`methods/isotherm.py`), whose adsorbates take
+h_ig, c_p and s_ig from this face's ideal gas.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.convention import P_STD, T_STD, AnchorValue
+from openflowsheet.methods.isotherm import AdsorbedMethod, IsothermParameters, LangmuirIast
 from openflowsheet.methods.phase_model import Field, PhaseModelValues
 
 __all__ = [
@@ -55,6 +60,7 @@ __all__ = [
     "CubicParameters",
     "CubicPR",
     "NativeMethod",
+    "adsorbed_face",
     "cubic_roots",
     "parameters_from_records",
 ]
@@ -525,10 +531,25 @@ class CubicAnchors:
         return AnchorValue(float(h[0, index]), float(s[0, index]))
 
 
+def adsorbed_face(
+    face: CubicPR, components: Sequence[str], isotherm: IsothermParameters
+) -> AdsorbedMethod:
+    """`face` over the fluid components beside the isotherm model `isotherm` over `components`
+    (the substream's, sorbent included; module docstring)."""
+    index = [face.components.index(a) for a in isotherm.adsorbates]
+
+    def ideal_gas(temperature: Array) -> tuple[Array, Array, Array]:
+        h, cp, s = face.ideal_gas(temperature)
+        return h[:, index], cp[:, index], s[:, index]
+
+    return AdsorbedMethod(components, face, (LangmuirIast(isotherm, components, ideal_gas),))
+
+
 @dataclass(frozen=True, slots=True)
 class NativeMethod:
     """A re-implemented method's F1 factory (`implementation.factory`): its parameters from the
-    lock's records, its face and its anchors (DECISION F4-WO5-2). `methods.compose.compose`
+    lock's records, its face and its anchors (DECISION F4-WO5-2), and the face with an isotherm
+    model beside it (PrISMa registration 14.1). `methods.compose.compose`
     admits delegating factories only; composing this one into `MaterialModel` is left
     (F4_DECISIONS, F4-WO5)."""
 
@@ -536,6 +557,9 @@ class NativeMethod:
     parameters: Callable[..., CubicParameters]
     build: Callable[[CubicParameters], CubicPR]
     anchors: Callable[[CubicParameters], CubicAnchors]
+    adsorbed: Callable[[CubicPR, Sequence[str], IsothermParameters], AdsorbedMethod]
 
 
-METHOD: Final = NativeMethod(METHOD_ID, parameters_from_records, CubicPR, CubicAnchors)
+METHOD: Final = NativeMethod(
+    METHOD_ID, parameters_from_records, CubicPR, CubicAnchors, adsorbed_face
+)
