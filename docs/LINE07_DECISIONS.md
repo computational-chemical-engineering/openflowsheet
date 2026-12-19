@@ -5216,3 +5216,4 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   on its diff before the push (CLAUDE.md lane rule). Q24-1 (R-064 amend, default no), Q24-2 (margin 0.8 at phi 0.001,
   no change in W3), Q24-3 (kernel sweep as standing check, default no; the user's call) go to the next W3-adjacent card
   batch, defaults standing.
+- 2026-12-19 ~12:05Z context self-reset (W3-CI1-F3 brief ready, no agent running)
