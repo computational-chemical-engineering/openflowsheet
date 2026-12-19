@@ -104,3 +104,9 @@ Purpose: the build DECISIONs and FINDINGs of PERF-VCM work orders on `wp/PERF-VC
   `phase_face`, the claim's scalar `test_set` and every verifier-side call (the verifier's own
   `tpd_search`). Probe: 10 719 -> 9 847 (run 7 781 -> 6 927), distinct keys 9 573 unchanged, F5 drum
   counts unchanged (on 333, off 644). Reversible by: reverting the commit.
+- **DECISION PERF-VCM-CH-1** (code health, LINE07-CH-1): `codehealth diff --base main --head HEAD` debt over
+  touched files 244.80 -> 244.90, all of it `MaterialModel._evaluate_face` 49.1 -> 49.2 (nloc 111 -> 112): the one
+  line `reading = provider_face(provider)` (DECISION PERF-VCM-3). Inlining the call at its two uses instead
+  breaks a call line past E501 and makes ruff explode the call to seven lines; the store lookup itself went to
+  `phase.reuse.provider_face` (shared with `flash.py`). Paydown: a split of `_evaluate_face` (nloc 111,
+  cognitive 60 on main; no registered item found), proposed to the orchestrator for the code-health list.
