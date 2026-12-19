@@ -10,18 +10,17 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 21:00Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-19, 16:10Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1124** (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- On main as well: E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
-  for the user's Zenodo approval). main last pushed 0f1da2ed (12-18 20:20Z).
-- **wp/W3** d97e79da: WO6 and WO7 PASS (VCM verified on the wheel). Left: close-out (incl. W3-WO7-F1 catalogue entries), merge main, reviewer, card, CI, merge.
+- On main as well: W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
+  for the user's Zenodo approval). main last pushed b66f2a78 (12-19 16:00Z).
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
-- Worktrees: w3, x17, k0, k1p (0.8), codex-2026-12.
+- Worktrees: x17, k0, k1p (0.8), codex-2026-12.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -32,6 +31,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
 | E0 (cold start) | 12-16 14:50Z | 12-16 15:58Z (8d41ab21); review + fixes ec107bab | | F5 cold 3.56 -> 2.54 s |
 | STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 12:02Z (37 min); VS1-WO4 from 12:10Z |
+| W3 (Seider VCM, row 5) | 12-11 (registration 330e1248) | 12-19 b1bcead6 (WO6/WO7 PASS 12-18; CI1 fixes 12-19) | 12-19 16:00Z (2ce21054) | CI 50489237428 about 3 h; one count re-pin |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -64,42 +64,22 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-19 12:50Z): **no agent of this session.** Two jobs, each with a background waiter that
-prints one line when it ends (the notice lands in the next context):
-- **CI 50489237428** (workflow ci) on wp/W3 at **b1bcead6**, started 12:47Z (about 2.5-5 h). Green on all four legs ->
-  merge (below). Red -> read the failing job's log by `gh run view --log-failed | grep`, triage like W3-CI1.
-  (Run 50489237436 is the Site workflow, not a gate.)
-- (DONE 14:50Z) Local full CI selection at 79131633 (PID 2400003, log `~/.cache/line07/w3ci1-full.log`, ends with SUMMARY; it
-  predates D/F1/§24 fixes so expect only E/F2/F3-type failures; anything else: check it against b1bcead6). Then
-  `git worktree remove` the scratch worktree `full` under
-  `/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/e7a31b49-0ea3-4a3c-a551-8bb4e0502349/scratchpad/`.
+Running at this write (12-19 16:10Z): **no agent of this session.** One job with a background waiter (prints one
+line at its end; the notice lands in the next context):
+- **main push CI 50507351552** (workflow ci) at **b66f2a78** (W3 merge), started about 16:00Z. Green -> log it, nothing
+  else. Red -> read `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
 
-Position of W3: card `ofs-line07-w3-accept` **signed A, VERIFIED** 09:31Z (key 50ad2f710ab1ebe8). W3-CI1 (A-D, F1)
-and **W3-CI1-F3 judged PASS** (87b694a5..ac983f64; LINE07_DECISIONS 12-19); reviewer pass d2332fac: no must-fix, the
-one should-fix applied b1bcead6 (F3-N2 over -1e-3 and -5e-324). Pre-push checks clean at b1bcead6 (F1 identity 6
-passed, registry_builtin clean, ruff clean); wp/W3 pushed. **Next:** CI 50489237428 green on four legs -> merge wp/W3
-into main (merge commit citing the standing merge approval, LINE07_RULES), F0 `scripts/corpus_identity.py --check` on
-main, push main, write `executed` on the card (ArtifactData decisions/ofs-line07-w3-accept, version 3 at the fetch),
-log, remove worktree w3, update the wall-clock table. **At the merge (DECISION LINE07-W3-MERGE-HEAD-1):** merge b1bcead6 (CI-judged), then cherry-pick 4c320822 (PR_CALLS 640 -> 644, DECISION LINE07-W3-PERF2-1) onto main and run `tests/test_perf2_ab.py` (threads pinned). Local full run done (1 failed: that pin only); scratch worktrees removed. Then PERF-VCM-a: brief ready `docs/briefs/LINE07-PERF-VCM-a.md`
-(fill main's head), it carries RV3 S1; add the item: `_born` (multiphase.py, W3-D2-1) re-evaluates the face at W per witness, 4 PR calls on the F5 drum, reuse instead (LINE07-W3-PERF2-1).
+**W3 DONE**: wp/W3 b1bcead6 merged into main **2ce21054** (CI 50489237428: four check legs and identity green;
+default-install red only on `test_perf2_ab` PR_CALLS 640 vs 644, fixed by the cherry-picked re-pin **356b9ae5**,
+DECISIONs LINE07-W3-PERF2-1 and LINE07-W3-MERGE-HEAD-1). F0 PASS on main (M1 50/50 ... M9 42/42). main pushed
+b66f2a78. Card `ofs-line07-w3-accept` `executed` written (version 4). Worktree w3 removed (branch wp/W3 kept; its
+4c320822 equals 356b9ae5). Local full run 79131633: 1 failed (that pin only), 25 098 passed.
 
-Done today on W3 (all judged, LINE07_DECISIONS): W3-WO3b-3 (2cdd8a8c; row 5 PASS but STOP W3-WO3b-S2), W3-S3 ruling
-PASS (1959da81, rulings §21: flash:PBETA already in ADR 0062 D2; four delegating separator rows `limitation`;
-counts 54/5/19/52/26), W3-S3-WO PASS (a101e9fc step 1, c4f59f5e step 2, log d6738078; orchestrator reproduced
-`coverage_matrix --check` clean 54 admitted / 54 VERIFIED, `registry_builtin --check` clean 97; registry_sha256
-eb5b3805 -> e7f88dc5, COMPILER_SHA256_PIN 9facce4f -> f120257c re-measured per corrigendum LINE07-W3-S3-WO-1).
-Earlier today: W3-S2 (§20), W3-WO3b-2, W3-WO3b steps 0/0b, WO3c, R5, F1, HR1, WO3a.
-
-**W3 reviewer batch** (one pass before the merge): W3-S2-F1; W3-WO6d-1..-4; W3-WO7-1..-6; DECISIONs W3-WO3b-1..-5, W3-WO3c-3, W3-S3-WO-2
-(std/__init__.py debt +1.0), W3-HR1-WO-2; HR1-Q2 (21 G2 pairs in `_early_union`); WO3a-R A7 2.46e-7 at stream 7;
-R-3, R-4, R-6 (codehealth +27.9); W3-WO2c-3, -5; admission verdict change on four triples (separator x coolprop,
-iapws95, pr-c1, wilson). **W3 card batch** (one card, default U-2 (a)): §13.1, §14.3, §16.4 ADR 0081 sentence,
-§17.5, §19.5, §20.6, §21.6 texts (ADR 0062 D2 sentence + errata ADR 0060 D4, Am. 9 row 5, Am. 8 / X10G §6);
-Q-R5-1, Q-R5-2, Q-F1-1..3, Q-S1-1, Q-S1-5, Q-S2-1..3, Q-S3-1..3; R5 erratum line; ADR 0064 Am. 6 (card U-2);
-X11-FD1 pending. Register: R-1122, R-1123 used on wp/W3; next free **R-1124**.
-
-**PrISMa DONE**: merged into main 624743ba, main pushed 0f1da2ed (12-18 20:20Z); F0 PASS; prisma worktree removed;
-branch wp/PRISMA kept for WO4/A21 (waits for the user's Zenodo approval).
+**Next: launch PERF-VCM-a** (opus-engineer, one agent): brief `docs/briefs/LINE07-PERF-VCM-a.md`, head filled
+(b66f2a78), the `_born` repeat added as a known item. First create the branch and worktree it names
+(`git worktree add .claude/worktrees/perf-vcm -b wp/PERF-VCM b66f2a78`), then launch with "Read and execute
+docs/briefs/LINE07-PERF-VCM-a.md". W3 open items still owed after the merge: the W3 card batch texts are applied
+(card A); X11-FD1 pending; the codehealth +27.9 (R-3, R-4, R-6) and phase/contract.py go to CH07.
 
 Order after W3: **PERF-VCM-a** (card `ofs-line07-perf-vcm-1` A VERIFIED 12-19: evaluation-count audit of the phase trials, reuse never drop, F0 and all digests bit-identical, Opus, one reviewer pass; compiled PR stays parked to 0.8; FINDING LINE07-PERF-VCM-1), CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
 M4, M5 real tests; WO4 close-out, reviewer, CI, merge; ADR 0065 Am. 8 card), exit harvest, line items, REL070 (add

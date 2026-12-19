@@ -8,7 +8,7 @@ reviewer pass; compiled PR stays parked to 0.8 planning."
 
 ## Setup (the orchestrator fills the head when W3 has merged)
 
-Branch `wp/PERF-VCM` from `main` at **<main head after the W3 merge>**, worktree
+Branch `wp/PERF-VCM` from `main` at **b66f2a78** (W3 merged 2ce21054, re-pin 356b9ae5), worktree
 `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-vcm`. Commit named paths only; log DECISIONs and
 FINDINGs in a new file `docs/PERF-VCM_DECISIONS.md` (append-only). Do not push. Run tests with thread pins
 (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1`), `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH

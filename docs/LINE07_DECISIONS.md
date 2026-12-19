@@ -5248,3 +5248,11 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   second 2.5-5 h run. At the merge: merge b1bcead6 into main (merge commit), then cherry-pick 4c320822 onto main as a
   test commit with its file run locally (one gate rule: touched tests locally). Alternative: push 4c320822 and rerun
   CI. Reversible by: reverting the cherry-pick.
+- 2026-12-19 15:49Z: CI 50489237428 at wp/W3 b1bcead6: check legs ubuntu-latest, ubuntu-24.04-arm, macos-latest,
+  windows-latest success; identity success; codehealth failure (informational, continue-on-error); **default-install
+  failure on one test**: `test_perf2_ab` drum_off [644]*5 vs 640 (that runner matched the pinned machine class), the pin
+  DECISION LINE07-W3-PERF2-1 keeps at 644. Per LINE07-W3-MERGE-HEAD-1: **wp/W3 merged into main 2ce21054** (merge
+  commit of b1bcead6, standing merge approval, card `ofs-line07-w3-accept` A), re-pin cherry-picked 356b9ae5
+  (`tests/test_perf2_ab.py` 4 passed). F0 on main PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+  42/42). Whole-tree ruff clean; main pushed b66f2a78; main push CI 50507351552. Card `executed` written (version 4).
+  Worktree w3 removed. PERF-VCM-a brief head filled (b66f2a78); launch after the reset.
