@@ -71,7 +71,7 @@ briefs for M1 (Opus) and PC (Opus; may run beside M1) from plan sections 4.1, 4.
 Before M1: reinstall `.venv-codehealth` at the new pin (`pip install -r requirements-codehealth.txt
 --force-reinstall --no-deps`), merge main into wp/CH07, add LINE07-CH-GAMING-1's (a') and (a'') to every CH07 brief.
 Two CI jobs with background waiters (each prints one line; the notice lands in the next context):
-- **main push CI 50507351552** at **b66f2a78** (W3 merge), from about 16:00Z. Green -> log it, nothing else. Red ->
+- **main push CI 50507351552** at b66f2a78: GREEN 19:48Z (logged). Done; the next line is stale:
   `gh run view 50507351552 --log-failed | grep`, triage (a red main is the first thing to fix).
 - **wp/PERF-VCM CI 50515232138** at **9abd491c**, from about 17:55Z (about 3 h). Green on all four legs -> merge
   wp/PERF-VCM into main (merge commit; standing merge approval, no card), F0 on main, push main, delete worktree

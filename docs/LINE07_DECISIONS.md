@@ -5309,3 +5309,5 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   MM, VR) show relocated share 0 by construction, so (a'') is their check. `.venv-codehealth` is reinstalled after
   CH07-WO0 reports (it uses the old build now); main is merged into wp/CH07 before CH07-M1, so WO bases carry this
   config. Alternative: keep the old pin. Reversible by: reverting this commit.
+- 2026-12-19 19:48Z main push CI 50507351552 at b66f2a78 (W3 merge) GREEN: four check legs, default-install, identity,
+  codehealth all success. W3 closed on main.
