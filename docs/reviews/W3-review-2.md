@@ -111,3 +111,48 @@ I ran no test and reproduced no number. I did not read `registry/builtin/std.jso
 `units_v2/compile.py` or `manifest.py` (Amendment 9-1 to 9-4 grammar), `v2_instances.py`, `phase/stability.py` or
 `trials.py`, the HR and PB panels, or the exhaustiveness of the separator's claim S3. Rounds R1 to D4-1 are covered by
 review 1. No human numerical or process-modelling sign-off is implied.
+
+## W3-RV3 addendum
+
+Design lane, `reviewer`, 2026-12-19. Diff `a6155610..4c79b60e -- src tests` on wp/W3 (worktree `.claude/worktrees/w3`,
+read only), against DECISIONs W3-RV3-1, -2 and FINDING W3-RV2-F1. Line numbers are at 4c79b60e.
+
+**Verdict: sound. No must-fix.** Two should-fix items, neither blocking the merge (each would cost a CI run on the
+pushed head; both can ride with the next W3 commit or go to CH07).
+
+1. **Fail-closed: sound.** The guard (`v2_certificate.py:579-584`) only adds a `fail` row in `residual`, a failing
+   category; `grade` returns FAILED before any other word (`verify/verdict.py:261`), so no run can reach VERIFIED,
+   RELAXED or UNVERIFIED through it. Its reach is exactly "never opened": a claim is `None` iff the amounts are dormant
+   (`v2_certificate.py:413`), and `MaterialModel.evaluate` at dormant inputs raises only for a candidates point with no
+   signature (`material/model.py:616`); an opened point returns the dormant evaluation at `:618` before any method
+   evaluation, so a real refusal at an opened point cannot be swallowed here. The `except` names
+   `StatePointRefusedError`, which `evaluate` never raises: harmless. Run side: `StatePointRefusedError` is not a
+   `DomainError` (`material/model.py:211`), so `_own_start` (`v2_compiled_run.py:1463`) leaves the typed refusal as it
+   was; `_start` has one caller (`:2122`), so `except _StartFailedError` (`:2129`) cannot catch a later solve error.
+2. **0.0 fill: sound.** It reaches no certified number: the certificate is FAILED and `_phase_report` is `None` for a
+   non-converged result. It does reach the `solution_state` artifact, the bundle and the certificate's
+   `target_state_sha256` as the run's stopped x, deterministically (`states` insertion order, `variable_ids` order), so
+   replay identity holds. Note: per slot nothing tells an unreached 0.0 from a computed one, and warm-start admission A1
+   takes a `solution_state` of any certificate status (`application/admission.py` ~270), so a later job may seed from
+   it; that is the standing `contract.solve`'s EVALUATION_ERROR x0 already has (a guess, never a result). No action.
+3. **Paths that succeed today: unchanged.** `_own_start` returns the start's value untouched; `_filled`
+   (`v2_compiled_run.py:1435`) is `_start`'s old tail on the same dict, `problem.topology` being the `topology`
+   `_start` bound at its head; `solver_values` returns the same `.values` on success. Consistent with the measured F0,
+   w3+f6 972p and surface 2565p.
+   - **Should-fix S1 (record and pin the public end).** On the job route this failure was already typed at a6155610:
+     `_refused_typed`'s `DomainError` branch (`application/revision_run.py:1084`) rendered it as job `unsupported` with
+     the full text (no `#` in `reactor_start:S3`, so no point detail). Now the job completes EVALUATION_ERROR, FAILED,
+     with a bundle. That is W3-RV3-1's intent (it rejects job `unsupported` under W3-R1-2) and `_STARTS` is new in W3
+     (absent on main and v0.6.0), so no released behaviour moves; but the log's "untyped" before holds only at
+     `run_v2_compiled`, and the new test calls `run_v2_compiled` directly. Minimal: one public-route assertion in the
+     pattern of `tests/test_f8_fr1.py::test_f4_b_a_turbine_point_that_never_opens_writes_its_bundle` (outcome,
+     status, bundle written) and one line in `docs/W3_DECISIONS.md` naming the before as job `unsupported`.
+   - **Should-fix S2 (code health, DECISION W3-RV3-2).** The +3.5 in `_Verifier.compiled_checks` is not forced: in
+     `capture`'s dormant branch (`v2_certificate.py:413`) a solver refusal could be recorded as `claims[point] =
+     str(error)`, and the existing `isinstance(claim, str)` branch (`:545`) writes the identical `claim_absent(...)`
+     row with no new branch in the loop (on success paths the extra `evaluate` returns at `model.py:618`, before the
+     cache). It adds unsupported phase-admissibility and audit rows for those points, on runs already FAILED. Do it
+     under CH07, or amend W3-RV3-2's cause line ("must sit in that loop") to say it was a choice.
+
+Not examined: the bodies of `_reactor_start`, `_heater_start`, `_separator_start` and `_TearSeeding`; `contract.solve`'s
+first-opening path; the text of W3-R1-2. No test run; CI on 4c79b60e not seen. `reviewed` is not set by this review.
