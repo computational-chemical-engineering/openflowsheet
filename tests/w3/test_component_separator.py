@@ -44,6 +44,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 import zero_flow_coverage as generator  # type: ignore[import-not-found]  # noqa: E402
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 from test_w3_pr_states import (  # noqa: E402
     IDS,
     STREAMS,
@@ -543,6 +544,10 @@ def test_6_the_delegating_rows_are_refused_typed(method: str) -> None:
     if provided:
         assert len(compile_points()) == 3
         return
+    if method == "composed.coolprop-heos-v1":
+        # The material layer anchors the method before it compiles (W3-CI1 F: macOS and Windows
+        # legs carry no coolprop extra, X07a); the admission above is judged everywhere.
+        require_coolprop()
     with pytest.raises(V2RunRefusedError) as refused:
         compile_points()
     (coded,) = refused.value.refusals

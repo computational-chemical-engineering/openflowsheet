@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "w3"))
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 import start_digests  # type: ignore[import-not-found]  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 
 from benchmarks.t06 import ensemble  # noqa: E402
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
@@ -159,6 +160,7 @@ def test_cases_without_the_new_units_keep_their_start_digests() -> None:
     core Sandybridge, Nehalem or Prescott instead of Haswell moves 3, 2, 5 of the 45 cases' x,
     most with x0, every status equal), so as F0 does they are judged only on the reference
     platform; status and refusals on every host."""
+    require_coolprop()  # the admitted cases include composed.coolprop-heos-v1 (S07 §17.4)
     head = json.loads(HEAD.read_text("utf-8"))
     bitwise = ensemble.machine_class() == ensemble.REFERENCE_CLASS
     registry = cm._builtin_registry()  # noqa: SLF001
