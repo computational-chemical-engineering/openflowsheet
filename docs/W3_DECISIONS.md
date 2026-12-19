@@ -2405,3 +2405,22 @@ the spy on `run_v2_compiled`), `scripts/w3/vcm_grade.py` (importable: `observe`,
   claim (8 within 14.4 K, 10 within 1.25 atm) is part of it. A2's "tear residual": the EO solve has none (the tear is
   a seed); the test asserts the mixer's five mole residuals certified. A15's grader check is a compact repeat of
   `test_w3_records.py`'s (the grader cannot import a test); the A15 test calls both.
+- **The real run** (public route, `default` -> F6-compiled-v1, CONVERGED VERIFIED, 1 attempt, iterations [2];
+  `run_v2_compiled` 25.4 s, `api solve` 25.7 s): worst value against tolerance per assertion: A1 2.21e-14 mol/s (S7.EDC;
+  the 54 zeros exact) / 2.016e-7; A2 2.21e-14 (S7.EDC) / 2.016e-7; A3 1.68e-16 rel (S15 mass) / 1e-9; A4 0.0 / 1e-9;
+  A5 2.85e-16 rel (T9) / 1e-8; A6 2.96e-16 (T11) / 1e-8; A7 3.69e-16 (T12) / 1e-8; A8 3.34e-8 of its bound (β13
+  abs 3.3e-16; β 0.21054089403469894, x_VC 0.5067376354577817, y_VC 0.9497031931458189) / 1; A9 3.49e-16 (T10) / 1e-8;
+  A10 4.30e-8 of its bound (P-100 work) / 1; A11 7.83e-15 rel n·ĥ (S14), 15 streams single-phase / 1e-8; A12 3.44e-8 of
+  its bound (T-100) / 1; A14 the six notices exactly, none in the certificate; A15 0 faults; A16 25.4 s / 300 s. No
+  miss, no xfail, no FINDING. `grade` on the real run: no outcome (A13, A18 `not_yet_built`); its (a) half is clean.
+- **Suites at e37584c5** (detached worktree, run.sh `w3-wo6c-battery`): tests/f5 689 passed, 1 skipped, 13 xfailed;
+  f6 + w3 + f1 identity/legacy/registry_core 1070 passed, 2 xfailed (1043 + the 27 new); x09 + x08 160 passed; surface
+  2555 passed, 28 skipped; the new module alone 27 passed in 28.8 s (fixture 28.3 s); F0 PASS (M1 50/50 ... M9 42/42);
+  `coverage_matrix`, `registry_builtin` (97), `doc_pages` `--check` clean; `COMPILER_SHA256_PIN` 4c026e7a unchanged (no
+  `src/` change); whole-tree `ruff check` and `ruff format --check` clean (1688 files). Code health: `codehealth diff
+  --base 66f72470 --head e37584c5` DIFF PASS, 0 touched in-scope files (scope is `src/`); the two new files under a
+  trial scope: `vcm_grade.py` 352 NLOC debt 2.0 (`ledger_row`'s §9 keyword arguments), `test_seider_vcm.py` 234 NLOC
+  debt 0.0.
+- **Part 2 (W3-WO6d) needs:** A13's 160 cells against `book` with §6 (b) tolerances, producing §9 `b_mismatch` rows;
+  A17's negative control (change set with F-100 X = 0.5, graded `failed` with A1 listed, a second solve); then the real
+  run's `grade(...)` with A13's rows (A18 stays W3-WO7's input).
