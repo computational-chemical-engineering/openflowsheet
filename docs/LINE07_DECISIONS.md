@@ -5268,3 +5268,9 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   Engineer's question (a `_evaluate_face` split): `material/model.py` is one of CH07's five modules, so the split goes
   to CH07, no new item. Not done (design lane, parked): the new-z edge bracket (2 653 evaluations) needs a warm or
   narrower bracket, which changes the trial set; candidate for 0.8 planning, not 0.7.
+- 2026-12-19 17:20Z DECISION LINE07-CH07-EARLY: CH07's architect split plan starts now on wp/CH07 cut at wp/PERF-VCM
+  9abd491c (CI 50515232138 pending), instead of after PERF-VCM's merge: PERF-VCM's src diff is 4 files, 46+/20- lines,
+  and wp/X17 touches none of the five modules, so the plan's base matches main-after-merge; saves about 3 h of wall
+  clock (memory wall-clock-matters). Brief docs/briefs/LINE07-CH07-A.md; worktree .claude/worktrees/ch07. CI codehealth
+  job red on 50515232138 is the informational leg (continue-on-error; rise logged as PERF-VCM-CH-1), as on W3's
+  50489237428. Alternative: wait for the merge. Reversible by: discarding the note and recutting wp/CH07 from main.
