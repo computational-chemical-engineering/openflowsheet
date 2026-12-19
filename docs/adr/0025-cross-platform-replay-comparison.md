@@ -69,7 +69,7 @@ The rule is ADR 0007 D1 row 3, applied by construction: a value computed from an
 
 ### D3. Certificate limitation values
 
-A `limitations[]` entry of kind `near_threshold` is a copy of one `CheckResult`: `{check: check.id, value: check.value, threshold: check.tolerance}` (`verify/certificate.py:265`).
+A `limitations[]` entry of kind `near_threshold` is a copy of one `CheckResult`: `{check: check.id, value: check.value, threshold: check.tolerance}` (`verify/certificate.py:265`), except that for a stability row flagged from the phase report's claim (ADR 0007 D2.4; W3 rulings §14.3) the entry's `value` is the claimed tm_min and its `threshold` τ_tm. *(Amended 2026-12-19, Accepted, card `ofs-line07-w3-accept` A; at C = 1 the row's near flag is the claim's, as at C > 1, the verifier's own tm_min being the same quantity at the same state: W3 rulings §14.3, F2 accepted.)*
 
 - Its `value` is floored at its sibling `threshold`, which is that check's own tolerance. This is ADR 0007 D2.2's row for "any certificate `CheckResult.value`", applied to the copy as it already is to the original, `checks[].value`.
 - `check` and `kind` are compared exactly. `threshold` is compared relative-only, as before.

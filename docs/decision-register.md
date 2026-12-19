@@ -21314,7 +21314,8 @@ unchanged.
 
 ## R-1122: the separator's four delegating rows are `limitation` on `flash:PBETA` (W3 rulings §21, S3-a and S3-b) (2026-12-18)
 
-(2026-12-18; design lane `specifier`, LINE07-W3-S3; text: W3 rulings §21.2, §21.3; the STOP W3-WO3b-S2.)
+(2026-12-18; design lane `specifier`, LINE07-W3-S3; text: W3 rulings §21.2, §21.3; the STOP W3-WO3b-S2; status
+**Accepted 2026-12-19**, card `ofs-line07-w3-accept` A.)
 
 **Chosen.** The static `flash` space is ADR 0062 D2's six names (`TP, PH, PS, TV, PBETA, TBETA`); `cubic.pr-v1` provides
 `flash:PBETA` (the material layer serves its beta/P points) and `std.component_separator` requires it, so the separator
@@ -21327,10 +21328,10 @@ VERIFIED on two methods, needs a grammar extension); a new token name or a sixth
 
 **What would reopen it.** A delegated-face beta/P registration and a beta edge on a `split` face (ADR 0064 amendment).
 
-## R-1123: K03's Newton keeps a component pinned by a closed singleton row exactly where it is (K03 §5.3 (e), Proposed; W3 rulings §22) (2026-12-19)
+## R-1123: K03's Newton keeps a component pinned by a closed singleton row exactly where it is (K03 §5.3 (e), Accepted; W3 rulings §22) (2026-12-19)
 
 (2026-12-19; design lane `specifier`, LINE07-W3-S4, on FINDING W3-WO6b-F1; text: W3 rulings §22.2, §22.3, §22.5;
-built by W3-S4-WO; status **Proposed**, for the W3 card batch, Q-S4-3.)
+built by W3-S4-WO; status **Accepted 2026-12-19**, card `ofs-line07-w3-accept` A, Q-S4-3.)
 
 **Chosen.** K03 §5.3 (e): a row with exactly one nonzero entry `J_rk` of the unscaled `J` (duplicates summed) and
 `F_r == 0.0` bitwise fixes the exact Newton step on `k` at zero, so `d_k := +0.0` with its step-record entry, before

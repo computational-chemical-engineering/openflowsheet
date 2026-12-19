@@ -224,7 +224,7 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
   > stable (stable within τ_β included, below) or the slot limit below is reached". Append to *Removal and collapse*:
   > "At C ≥ 2, a witness whose slot, staged and solved at the point's (T, P), is dropped by this rule while every other
   > slot of the set survives lies below τ_β, and the attempt closes on the set without it. The stage-wise loop detects
-  > this when the test returns that witness again (same model and root, W within τ_comp) on the set from which its slot
+  > this when the test returns that witness again (same model and its root's declared branch at W, W within τ_comp) on the set from which its slot
   > was dropped. A bracketed search's closure (its in-set solve or the union) stages and solves the witness's slot once
   > at TP. `phase_stability` is then `stable` with reason `within_tau_beta` and claim `local`, `tm_min` keeps the
   > witness's tm*, and the record `stable_within_tau_beta(<point>, <label>: <trial>, tm* <tm>, <the removal's value>)`
@@ -899,11 +899,11 @@ Not applied: nothing of the brief. New measurement scripts: `stab1_panel_probe.p
 `stab1_f5_count.py`. Open for the user: STAB1-Q4 (now defaulting to "not a pass"), Q5, Q6, and the new Q7 (admit S0 or
 S0x) and Q8 (A12's band), with defaults in STAB1 §12.
 
-## Amendment 6 (Proposed, 2026-12-17, LINE07-W3-A2): the near band at C > 1 contains 0
+## Amendment 6 (Accepted 2026-12-19, LINE07-W3-A2): the near band at C > 1 contains 0
 
-**Status: Proposed, 2026-12-17** (design lane, `specifier`; DECISION W3-A2-1 in `docs/W3_DECISIONS.md`; finding
-W3-MM-F1). Takes effect on a signed Decision Desk card (recommended: the W3 amendment card, W3 rulings U-2 (a); A6-Q2).
-Until then Amendment 5's text stands. Amends, once accepted: Q5.R3 as adopted by this ADR (its near band at C > 1) and
+**Status: Accepted, 2026-12-19** (card `ofs-line07-w3-accept` A; proposed 2026-12-17, design lane, `specifier`; DECISION
+W3-A2-1 in `docs/W3_DECISIONS.md`; finding W3-MM-F1). Takes effect with the merge of wp/W3 (A6-Q2 closed at its default:
+the W3 amendment card). Amends, once accepted: Q5.R3 as adopted by this ADR (its near band at C > 1) and
 Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1 derivation or
 `stab1_reference.json` changes.
 
@@ -911,7 +911,8 @@ Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1
 
 1. **Q5.R3's near band at C > 1** (adopts W3 rulings §4, W3-R1-5, as ADR text): `near_threshold` at C > 1 is set iff
    tm_min is defined and |tm_min| ≤ 1e-7 (10 τ_tm). The band contains 0. Q5.R3's "|tm*_min| ∈ [1e-9, 1e-7]" is
-   withdrawn at C > 1. C = 1 keeps |tm| ≤ τ_tm, which already contains 0. τ_tm, the witness rule (tm* < −τ_tm) and the
+   withdrawn at C > 1. C = 1 keeps |tm| ≤ τ_tm on a method without a phase-model face (`phase.stability`); on a face the
+   one-component report is `tangent_plane`'s and is flagged at |tm_min| ≤ 1e-7, as at C > 1 (W3 rulings §19.5, W3-F1-F1). τ_tm, the witness rule (tm* < −τ_tm) and the
    result words do not change. `phase/stability.py` on wp/W3 implements this (`near = tm_min is not None and
    abs(tm_min) <= NEAR_BAND[1]`). `NEAR_BAND[0]` decides nothing.
 2. **STAB1.A2 as amended** (the full bullet, replacing Amendment 5's):
@@ -920,6 +921,13 @@ Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1
      tm_min of `….expected.v1` (0.5274583469). At z of WH-340 and T = `bubble.T_double`: `pass`; job 2 runs and sets
      tm_min, |tm_min| ≤ 1e-12 (the reference −1.34e-16; the floor about 3e-15); `near_threshold` (the phase boundary
      lies inside the C > 1 band |tm_min| ≤ 1e-7, Amendment 6).
+3. **The C = 1 witness rule** (W3 rulings §19, F1-a, F1-b; card `ofs-line07-w3-accept` A, 2026-12-19): "At C = 1 the
+   verifier's scalar test takes Q5.R3's witness rule, as the solver's one-component test on a phase-model face does: a
+   witness iff tm* < −τ_tm. An evaluated `stability` pass with tm_min < 0 carries `near_threshold` (W3 rulings §19,
+   F1-a, F1-b)."
+4. **The witness's slot** (W3 rulings §13.1 (c), (d); card `ofs-line07-w3-accept` A, 2026-12-19): a witness's slot is born
+   holding its root's declared density branch at W; the 64-c sentence "(same model and root, W within τ_comp)" reads "(same
+   model and its root's declared branch at W, W within τ_comp)".
 
 ### Why
 

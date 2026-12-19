@@ -279,6 +279,27 @@ with a label input; it must stay 0 (Q1.A9). An owned variable that is a state po
 at a reactivation from the value its tie row gives at the opening, before the point that reads it (sheet C6;
 Amendment 6).
 
+**Amendment (Accepted 2026-12-19, card `ofs-line07-w3-accept` A, W3-WO4).** *Declared tear seeds on the v2-compiled route.* A material
+connection of a v2 revision whose `initialization_hint` is a non-empty object is a declared tear: the start sets its
+state from the hint before upstream propagation and never overwrites it with its source unit's propagated outlet; a
+revision without one starts byte-identically. The hint's keys are the connection's own rendered variable ids (ADR
+0062 D7): each carried amount's id (omitted: `+0.0`), `<connection>~T` and `<connection>~P` (both required), read in
+SI as instance parameters are. The seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ from a TP point under the connection's method
+with the method's equilibrium candidates on the problem model's `detached()` sibling (D8's Q1.R6 (2) mechanism:
+never compiled, never touching the problem's openings); every amount zero: dormant, ĥ the label `+0.0`, no point.
+The tear is a start only: the solve stays one EO block (LINE07 slice D-S2). A hint the seed cannot represent (not a
+one-substream `h_mass` material connection without attributes) is `construct_unavailable(initialization_hint:
+<connection>, unassigned)`; a key or value it cannot read is `initialization_hint_invalid(<connection>, <key>)`. A
+cycle with no declared tear stays `construct_unavailable(initializer:cycle, F6-WO5)`. The hint is part of the
+revision's `content_hash` and of the v2 configuration source (D3), so replay reproduces the start. ADR 0070 D1
+("a start is method, not problem") governs starts declared in a solve request; the connection hint is the
+revision's own labelled guess (ADR 0001 D3.1), read as a start and never as a constraint. A routed drum whose ĥ is
+pinned by a derived specification starts at that specification's state: ĥ_D from the XP point at (n_D, X*, P_D) on the
+detached sibling, Q from the drum's energy balance. On the lifted path, a terminal `BOUND_BLOCKED` whose blockers are
+one slot's amounts at a point the kernel still holds is read as that slot's disappearance when the kernel at the
+blocked direction's full step, with that slot's outlet set to zero, drops exactly that slot.
+**New catalogue codes** (added): `initialization_hint_invalid`.
+
 ### D9. Port routing of phases (A2-b; decided here)
 
 A unit whose outlets take phases of a state point declares `phase_routing`: a `vapor` port or `null`, the liquid
@@ -563,7 +584,8 @@ structure v2 applies only to problems no released artifact contains.
 `routing_order_changed` (notice), `semantic_role_mismatch`, `legacy_family_closed`, `legacy_unit_not_adaptable`,
 `template_unavailable`, `template_cycle`, `template_port_unknown`, `expression_invalid`,
 `expression_dimension_mismatch`, `controller_saturated` (notice), `equivalence_pending` (notice),
-`stream_point_refused`, `dynamic_variant_ambiguous` (reserved for TX); check ids `heat_direction`, `stream_point`.
+`stream_point_refused`, `dynamic_variant_ambiguous` (reserved for TX); check ids `heat_direction`, `stream_point`;
+`initialization_hint_invalid` (added 2026-12-19, card `ofs-line07-w3-accept` A, W3-WO4).
 
 ## Work orders (`wp/F6`, 0.6; WO1–WO3 may start once F1-WO2 and F2-WO3 are on `main`; WO4 on needs F4-WO4 and F5's contract)
 
@@ -1036,3 +1058,24 @@ Order: WO2a and WO3a now (at most two agents); WO2c after WO2a; WO2b and WO3b af
 - Carried-indexed parameters on class-resolved or multi-substream layouts (refused typed).
 - The βP point's correctness (W3-WO3a and its review) or PBETA at C_active = 1 (X09-WO2).
 - That the two units converge inside the W3 flowsheet (W3-WO6, VCM.A16).
+
+### Errata to Amendment 9 and Amendment 8 (Accepted 2026-12-19, card `ofs-line07-w3-accept` A; W3 rulings §17 to §21, W3 card batch items 1d to 1g, 3, 9)
+
+- **Row 3 and 9-7** (W3 rulings §17.5, §17.6, §17.7): row 3 reads W3-WO3a-R and W3-WO3c (§17.6, §17.7), row 5's order
+  gains WO3c, and 9-7's "built by W3-WO3a" reads "by W3-WO3a-R (W3 rulings §17)". Row 3's acceptance (3) as written
+  asks for central differences in every column; at β* ∈ {0, 1} the β column has no other side, so it is one-sided
+  (F5-W2c2-2 already measured it one-sided).
+- **Row 5, step 0** (W3 rulings §18.5, W3-R5-WO): "row 5 (W3-WO3b) carries W3-R5-WO (W3 rulings §18) as its step 0,
+  before its `{derived: vapor_fraction}` solves." No ADR text for the policy values; `F6-compiled-v1` is amended in place
+  (Q-R5-1), the four re-pins MV1 to MV4 stand.
+- **Row 5, step 0b** (W3 rulings §19.5, W3-F1-WO): "row 5 (W3-WO3b) carries W3-R5-WO and W3-F1-WO (W3 rulings §18,
+  §19) as its steps 0 and 0b, before its `{derived: vapor_fraction}` solves."
+- **Row 5, step 1b** (W3 rulings §20.6, W3-S2-WO): "row 5 (W3-WO3b) carries W3-S2-WO (W3 rulings §20) as its step 1b,
+  before its VERIFIED items."
+- **Row 5, item (6)** (W3 rulings §21.6): "row 5 item (6): E-F6-4 rows `built` on `cubic.pr-v1` and `limitation`
+  (`capability_missing(flash:PBETA)`, X10G §6's move rule) on the four delegating v2 methods (W3 rulings §21)."
+- **9-5, check (7)** (batch item 9, DECISION LINE07-W3-RV2-M1): "A miss grades the run UNVERIFIED" reads "A miss grades
+  the run FAILED (`bounds_and_domain`, as the turbine's rows)". Code unchanged (`verify/verdict.py`).
+- **Amendment 8 and X10G registration §6** (W3 rulings §21.6): "0.7.0 counts 54 / 5 / 19 / 52 / 26 of 156 after the move
+  rule (W3 rulings §21: the separator's four delegating rows on `flash:PBETA`); the projection 58 / 5 / 15 / 52 / 26 stays
+  X10G's."

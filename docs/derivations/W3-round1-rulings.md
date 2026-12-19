@@ -2396,3 +2396,10 @@ order is ruled for α_max's sake, §22.2 item 4, and no registered state separat
 | Q-S4-1 | Extend (e) to PTC and Anderson? | fact: a registered case whose attempt ladder reaches PTC or Anderson with a βP edge or another exact-valued input | No; their refusal at an edge stays typed. Revisit with that case |
 | Q-S4-2 | Extend (e) to `d_k := −F_r/J_rk` when `F_r ≠ 0.0`? | fact: a case whose pinned input opens off its spec, and the census of A9 rerun with the extension | No (§22.4) |
 | Q-S4-3 | Which card carries §22.3 and the register row? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's, §19.5's, §20.6's, §21.6's; W3-S4-WO is built on `wp/W3` before it (reversible: revert the code commit) |
+
+## 23. Open questions closed at their defaults (2026-12-19, card `ofs-line07-w3-accept` A)
+
+Closed at the recorded default by the signed card (batch item 2, `docs/derivations/W3-card-batch.md`): Q-R5-1 (amend
+`F6-compiled-v1` in place), Q-R5-2 (x[β] bitwise β\* at each solution, a miss is a STOP to the design lane), Q-F1-1,
+Q-F1-2, Q-F1-3, Q-S1-1, Q-S1-5, Q-S2-1, Q-S2-2 (stays open with its default, batch item 6), Q-S2-3, Q-S3-1, Q-S3-2 and
+Q-S3-3. Each stays reversible as its row states.
