@@ -2729,3 +2729,9 @@ Worktree `.claude/worktrees/w3`, from 484c0374; `src/` unchanged.
   by: reverting this commit. **Mutation** (once, reverted, `git diff 484c0374 -- src` empty after): `"bounds_and_domain"`
   removed from `FAILING_CATEGORIES` (`verify/__init__.py:73-80`): the test fails (`('UNVERIFIED', False) ==
   ('FAILED', False)` on the stopped run's certificate).
+- **W3-RV2-S1** `tests/w3/test_seider_vcm.py::test_q_s2_2_the_beta_points_and_their_c_active`, on `public_case` (no
+  new solve). The reading is the probe's own code path, `q7_probe.measure_solve(run.problem, run.result)["points"]`
+  (`scripts/w3/q7_probe.py:192-214`; the probe's line 251 hands it `found.problem, found.result`, which the fixture's
+  `run` exposes). Measured: the PBETA points are `beta_11#xp` (β* = `beta_11~x[vapor_fraction]` 1.0, C_active 1),
+  `beta_12#xp` (0.0, 2), `beta_14#xp` (1.0, 1), `beta_15#xp` (0.0, 1), each signature `['FLUID']`; the assertion
+  pins that map exactly, so a dew edge (β* 1) with C_active > 1 entering the case fails it.

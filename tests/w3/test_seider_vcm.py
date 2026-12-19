@@ -19,6 +19,9 @@ against its tolerance and A13's 160 rows.
   real run's grade raises with A18 not run (`A18_NOT_BUILT`, `IncompleteGradeError`), and with A18
   given by a test double (`A18_DOUBLE`, for A18 only) it completes to §8's outcome.
 
+Q-S2-2's premise (W3-RV2 S1: no dew edge with C_active > 1 in the case) is pinned on the case's
+run through `scripts/w3/q7_probe.py`'s `measure_solve`.
+
 The unit-level tests that cite VCM ids (`test_conversion_reactor.py`, `test_w3_heaters.py`,
 `test_w3s1_beta_point.py`, `test_w3_pr_states.py`, `test_w3_records.py`) check pieces at the
 case's states; they are not the case run and stay. The grader's outcomes are tested on hand-made
@@ -49,6 +52,7 @@ from openflowsheet.run.manifest import policy_sha256
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "w3"))
 
+import q7_probe as q7  # type: ignore[import-not-found]  # noqa: E402
 import vcm_case as vc  # type: ignore[import-not-found]  # noqa: E402
 import vcm_grade as vg  # type: ignore[import-not-found]  # noqa: E402
 
@@ -400,6 +404,24 @@ def test_the_real_run_grade_waits_for_a18(public_case: SimpleNamespace) -> None:
     print(f"\nthe real run with A18 doubled: {found}")
     assert found == vg.Grade("verified", None, (), ())
     assert vg.grade(checks, b_mismatch=rows, replay="differs").a_failed == ("VCM.A18",)
+
+
+def test_q_s2_2_the_beta_points_and_their_c_active(public_case: SimpleNamespace) -> None:
+    """W3-RV2 S1, Q-S2-2's premise: the run's βP points are exactly beta_11, beta_12, beta_14 and
+    beta_15, as (β*, C_active) (1, 1), (0, 2), (1, 1) and (0, 1), so no dew edge (β* 1) has
+    C_active > 1; read on the probe's code path (`q7_probe.measure_solve`, no new solve)."""
+    points = q7.measure_solve(public_case.run.problem, public_case.run.result)["points"]
+    found: dict[str, tuple[float, int]] = {}
+    for pid, point in points.items():
+        if point["form"] == "PBETA":
+            name = pid.split("#")[0]
+            found[name] = (point["spec_inputs"][f"{name}~x[vapor_fraction]"], point["c_active"])
+    assert found == {
+        "beta_11": (1.0, 1),
+        "beta_12": (0.0, 2),
+        "beta_14": (1.0, 1),
+        "beta_15": (0.0, 1),
+    }
 
 
 def test_the_checks_say_no_on_a_perturbed_run(public_case: SimpleNamespace) -> None:
