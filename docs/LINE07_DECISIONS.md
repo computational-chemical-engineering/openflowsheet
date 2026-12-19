@@ -5143,3 +5143,17 @@ opus-engineer, 165k tokens (over the 100k cap), about 78 min; wp/W3 d97e79da (78
   `docs/briefs/LINE07-W3-MM5.md`): the merge with identity proof, then W3-WO7-F1's two catalogue entries. Then the
   Sonnet close-out (manifest `tested` at the merged head, ledger re-run there). Alternative: Sonnet does all three.
   Reversible by: re-briefing.
+- 2026-12-19 ~05:10Z **W3-MM5 judged PASS** (opus-engineer, about 250k tokens against a 150k budget: over, noted; wp/W3
+  e5a253b0 merge of main a4c82ef6, 91369643, b99f16cb part B, 0e612fa8, 20dd603f log). Code conflicts resolved as union
+  (W3-MM5-1..3: native.py imports, `held_root` = main's path on adsorbed faces; model.py `_put` + `_chained`/
+  `_held_terms`; multiphase.py `implicit_rows` keeps main's `_ADSORBED_FORMS` guard). Compiler 1a46d3ae / 4c026e7a ->
+  ea1fbb08; pilot vs a4c82ef6: x/checks/outcome/status/refusal/error/boundary 42/42, Newton 37/37; `MERGE_W3_PRISMA_MOVED`
+  F1 0a70a0b3, F5D d1e9a415 (chain folded into `CERTIFICATE_MOVED`). HARVEST (137, 1380, 194) as predicted. prisma 119
+  (= main), x09 118 (115 + 3 HR1), w3+f6+f1 1072/2 xf, f5 688/1/13 (main removed PH from a refused-forms parameter),
+  f1_operations whole PASS (W3-WO7-F1 closed), surface 2559/28, F0 PASS, ruff, mypy, generators clean. VCM unchanged:
+  VERIFIED, iterations [2], (a) 15/15, A13 0/160, solve 26.0 s. Orchestrator spot-check at 20dd603f: tests/prisma 119
+  passed; tests/w3/test_seider_vcm.py + test_f1_operations.py 75 passed. Two pre-existing W3 failures fixed in their own
+  commits, accepted, for the reviewer: W3-MM5-5 (`provides_moved_by` in PERF-2 reconstruct; no pin moved), W3-MM5-7
+  (three names in `v2_compiled_run.__all__` for mypy). Codehealth vs main 1830.30 -> 1934.20 DIFF FAIL: W3's own +103.9,
+  none from the merge (brief's criterion met); to W3's reviewer and CH07.
+- Next: W3-CLOSE (sonnet-implementer, brief `docs/briefs/LINE07-W3-CLOSE.md`).
