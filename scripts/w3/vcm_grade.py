@@ -1,18 +1,20 @@
-"""W3-WO6c: the Seider VCM case's grader (`docs/derivations/W3-seider-vcm-registration.md` §5 to
-§10).
+"""W3-WO6c and W3-WO6d: the Seider VCM case's grader
+(`docs/derivations/W3-seider-vcm-registration.md` §5 to §10).
 
-    from vcm_grade import observe, grade_a, grade, grade_refusal, ledger_row
+    from vcm_grade import observe, grade_a, book_cells, check_a13, grade, grade_refusal, ledger_row
 
 `observe` reads what the (a) assertions need from one public-route run (the route's
 `V2CompiledRun`, the bundle's `run-evidence.json`, the solve's wall time, the policy it ran under
 and the committed revision); `grade_a` evaluates VCM.A1 to A12, A14, A15 and A16 against
 `benchmarks/w3/reference.json` with §6's tolerances, one `Check` each (its worst value against its
-tolerance). `grade` turns the checks, A13's mismatch rows and A18's replay verdict into §8's outcome
-(`refused | failed | mismatch | verified`), the reason code and §9's `a_failed` and `b_mismatch`;
-`grade_refusal` grades a typed refusal (no comparison is made); `ledger_row` is §9's JSON row.
-A13 (the book comparison) and A18 (the wheel replay) are inputs here: W3-WO6d fills A13, W3-WO7
-A18. No outcome is `verified` or `mismatch` while either is missing (`IncompleteGradeError`), and an
-(a) assertion that was not evaluated counts as missed (§10: never a pass).
+tolerance). `book_cells` gives VCM.A13's 160 Table 2.7 cells in the book's units against §6 (b)'s
+tolerances, and `check_a13` their §9 `b_mismatch` rows. `grade` turns the checks, A13's rows and
+A18's replay verdict into §8's outcome (`refused | failed | mismatch | verified`), the reason code
+and §9's `a_failed` and `b_mismatch`; `grade_refusal` grades a typed refusal (no comparison is
+made); `ledger_row` is §9's JSON row. A18 (the wheel replay) is W3-WO7's input
+(`A18_NOT_BUILT` until then). No outcome is `verified` or `mismatch` while A13 or A18 is missing
+(`IncompleteGradeError`), and an (a) assertion that was not evaluated counts as missed (§10:
+never a pass).
 """
 
 from __future__ import annotations
@@ -76,7 +78,17 @@ REFUSALS: Final = frozenset(
     }
 )
 B_ROW: Final = ("stream", "quantity", "book", "ours", "tol")
-PART_2: Final = "not_yet_built(W3-WO6d)"
+#: A18's input until W3-WO7 builds the wheel replay (DECISION W3-WO6c-1: no outcome without it).
+A18_NOT_BUILT: Final = "not_yet_built(W3-WO7)"
+#: §2's exact conversions to Table 2.7's units: 1 atm, 0 C, 1 lbmol/h and 1 lb/h in SI.
+ATM_PA: Final = Decimal(101325)
+ZERO_C_K: Final = Decimal("273.15")
+LBMOL_H: Final = Decimal("453.59237") / 3600
+LB_H: Final = Decimal("0.45359237") / 3600
+#: §6 (b)'s tolerances for the computed temperatures (4, 5, 10 to 15) live in `tolerances_b`;
+#: the specified T and every P are the book's own inputs, compared at (a)'s relative tolerance
+#: (DECISION W3-WO6d-1).
+COMPUTED_T: Final = (4, 5, 10, 11, 12, 13, 14, 15)
 
 
 class IncompleteGradeError(ValueError):
@@ -445,6 +457,93 @@ def grade_a(observed: Observed, reference: Mapping[str, Any]) -> tuple[Check, ..
     return tuple(check(observed, reference) for check in CHECKS)
 
 
+# -- VCM.A13: Table 2.7 (the (b) half) ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Cell:
+    """One Table 2.7 cell in the book's units (C, atm, lbmol/h, lb/h; vf the molar β): the
+    printed value, ours converted exactly (§2), the §6 (b) tolerance; `ours` is NaN where the run
+    gives no value (a stream point that failed, a single phase off the reference's root)."""
+
+    stream: int
+    quantity: str
+    book: float
+    ours: float
+    tol: float
+
+    @property
+    def inside(self) -> bool:
+        return abs(self.ours - self.book) <= self.tol
+
+    def row(self) -> dict[str, Any]:
+        """§9's `b_mismatch` row (a NaN `ours` is null)."""
+        ours = None if self.ours != self.ours else self.ours
+        values = (self.stream, self.quantity, self.book, ours, self.tol)
+        return dict(zip(B_ROW, values, strict=True))
+
+
+def _temperature_cell(observed: Observed, stream: int, book: float, band: float) -> Cell:
+    point = observed.points.get(f"S{stream}")
+    if point is None:
+        return Cell(stream, "T", book, float("nan"), band)
+    ours = Decimal(point.temperature) - ZERO_C_K
+    tol = band if stream in COMPUTED_T else T_REL * float(Decimal(book) + ZERO_C_K)
+    return Cell(stream, "T", book, float(ours), tol)
+
+
+def _vf_cell(
+    observed: Observed, row: Mapping[str, Any], masses: Any, book: float, band: float
+) -> Cell:
+    """Stream 13: the re-flash's β within `band`; the others: the phase identity, ours being the
+    reference's β (0 or 1) when the run is on its root (A11's identification), else NaN."""
+    stream = int(row["stream"])
+    if stream == 13:
+        return Cell(stream, "vf", book, observed.stream13["beta"], band)
+    on_root = _single_phase_error(observed, row, masses) <= ROOT_REL
+    return Cell(stream, "vf", book, float(row["beta"]) if on_root else float("nan"), 0.0)
+
+
+def book_cells(observed: Observed, reference: Mapping[str, Any]) -> tuple[Cell, ...]:
+    """VCM.A13's 160 cells, stream by stream: T, P, vf, molar total, mass, the five component
+    flows (§5's classes), each against §6 (b)'s tolerance (`tolerances_b`)."""
+    book, bands = reference["book"], reference["tolerances_b"]
+    masses = {c: float(reference["inputs"]["registered"][c]["M"]) for c in IDS}
+    cells: list[Cell] = []
+    for stream, row in _rows(reference).items():
+        k = stream - 1
+        n = _amounts(observed.state, stream)
+        mass = sum(a * masses[c] for a, c in zip(n, IDS, strict=True))
+        pressure = float(book["P_atm"][k])
+        cells += [
+            _temperature_cell(observed, stream, float(book["T_C"][k]), float(bands["T_K"])),
+            Cell(
+                stream,
+                "P",
+                pressure,
+                float(Decimal(observed.state[f"S{stream}~P"]) / ATM_PA),
+                P_REL * pressure,
+            ),
+            _vf_cell(observed, row, masses, float(book["vf"][k]), float(bands["vf_two_phase"])),
+        ]
+        molar = float(bands["molar_lbmol_h"])
+        flows = [("n_tot", float(book["molar_lbmol_h"][k]), sum(n), molar)]
+        flows.append(("mass", float(book["mass_lb_h"][k]), mass, float(bands["mass_lb_h"])))
+        flows += [
+            (f"n[{c}]", float(book["comp_lbmol_h"][c][k]), a, molar)
+            for a, c in zip(n, IDS, strict=True)
+        ]
+        for quantity, printed, si, tol in flows:
+            unit = LB_H if quantity == "mass" else LBMOL_H
+            cells.append(Cell(stream, quantity, printed, float(Decimal(si) / unit), tol))
+    return tuple(cells)
+
+
+def check_a13(cells: Sequence[Cell]) -> list[dict[str, Any]]:
+    """VCM.A13: §9's `b_mismatch`, one row per cell outside its tolerance (empty: all inside)."""
+    return [c.row() for c in cells if not c.inside]
+
+
 # -- the outcome ------------------------------------------------------------------------------
 
 
@@ -459,19 +558,23 @@ def grade(
     checks: Sequence[Check],
     *,
     b_mismatch: Sequence[Mapping[str, Any]] | None,
-    replay: Literal["identical", "differs"] | None,
+    replay: Literal["identical", "differs", "not_yet_built(W3-WO7)"] | None,
 ) -> Grade:
-    """§8's outcome from the (a) checks, A13's rows (`None`: not run) and A18's verdict (`None`:
-    not run). An (a) id with no check, or A18 not run, is a miss (§10: never a pass); with every
-    (a) assertion met, a missing A13 or A18 raises `IncompleteGradeError`."""
+    """§8's outcome from the (a) checks, A13's rows (`None`: not run) and A18's verdict (`None`
+    or `A18_NOT_BUILT`: not run). An (a) id with no check, or A18 differing, is a miss (§10: never
+    a pass); with every (a) assertion met, a missing A13 or A18 raises `IncompleteGradeError`."""
+    if replay not in (None, A18_NOT_BUILT, "identical", "differs"):
+        raise ValueError(f"not an A18 verdict: {replay!r}")
     passed = {c.id for c in checks if c.passed}
     missed = [a for a in A_IDS if a != "VCM.A18" and a not in passed]
     if replay == "differs":
         missed.append("VCM.A18")
     if missed:
         return Grade("failed", "a_failed", tuple(missed), ())
-    if b_mismatch is None or replay is None:
-        raise IncompleteGradeError(f"the (a) half passed; A13/A18 {PART_2}")
+    if b_mismatch is None or replay in (None, A18_NOT_BUILT):
+        absent = {"A13": b_mismatch is None, "A18": replay in (None, A18_NOT_BUILT)}
+        missing = ", ".join(f"{a} {replay if a == 'A18' else None}" for a in absent if absent[a])
+        raise IncompleteGradeError(f"the (a) half passed; not supplied: {missing}")
     rows = tuple(dict(r) for r in b_mismatch)
     for row in rows:
         if tuple(row) != B_ROW:
