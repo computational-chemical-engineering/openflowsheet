@@ -109,3 +109,10 @@ def reusing_face(
     if EXACT_REUSE.get() and getattr(type(face), "pure_evaluate", False) is True:
         return ExactEvaluate(face, store)
     return face
+
+
+def provider_face(provider: Any) -> PhaseModelEvaluator:
+    """`provider.face` through the provider's own store (`exact_store`, `NativeProvider`'s;
+    DECISION PERF-VCM-2): what `native_flash`, `claimed_flash` and the model's solved-state reads
+    (DECISION PERF-VCM-3) evaluate on. A provider without a store gets one store per call."""
+    return reusing_face(provider.face, getattr(provider, "exact_store", None))

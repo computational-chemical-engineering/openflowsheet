@@ -124,7 +124,7 @@ from openflowsheet.phase.multiphase import (
     solve_set,
     test_set,
 )
-from openflowsheet.phase.reuse import EXACT_REUSE, freeze, reusing_face
+from openflowsheet.phase.reuse import EXACT_REUSE, freeze, provider_face
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -407,13 +407,6 @@ class _Point:
 
 def _bits(values: Sequence[float]) -> bytes:
     return struct.pack(f"<{len(values)}d", *values)
-
-
-def _reading(provider: NativeProvider | DelegatedProvider) -> PhaseModelEvaluator:
-    """The face an opened point's evaluation and test read (`_evaluate_face`, `_native_test`):
-    the provider's face through its P1-2 store, the one its flashes fill (`phase.reuse`;
-    DECISION PERF-VCM-3); a delegated face is not wrapped."""
-    return reusing_face(provider.face, getattr(provider, "exact_store", None))
 
 
 def _sum(values: Sequence[float]) -> float:
@@ -1162,7 +1155,7 @@ class MaterialModel:
         """A native method's opened point at `inputs` (module docstring)."""
         provider = self._face_provider(point)
         assert provider is not None
-        reading = _reading(provider)
+        reading = provider_face(provider)  # DECISION PERF-VCM-3
         opened, found = self._faces[point.point_id]
         count = len(point.masses)
         n = inputs[:count]
@@ -1282,7 +1275,7 @@ class MaterialModel:
         `StabilityReport`, or as the screen's `Indicators` its least tm* at the witness's id."""
         provider = self._face_provider(point)
         assert provider is not None
-        reading = _reading(provider)
+        reading = provider_face(provider)  # DECISION PERF-VCM-3
         bits, slots, t, ln_f = self._solved[point.point_id]
         if bits != _bits(inputs):
             self._cache.pop(point.point_id, None)

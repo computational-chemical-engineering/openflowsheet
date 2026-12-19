@@ -79,7 +79,7 @@ from openflowsheet.phase.multiphase import (
     next_slot,
 )
 from openflowsheet.phase.order import TAU_COMP, canonical
-from openflowsheet.phase.reuse import reusing_face
+from openflowsheet.phase.reuse import provider_face
 from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.trials import (
     ModelPoint,
@@ -263,7 +263,7 @@ def native_flash(
     pressure = by_name["P"]
     z = np.asarray(n, dtype=float)
     value, target, d_target = _spec_value(method, form, spec, by_name, n, basis)
-    face = reusing_face(method.face, getattr(method, "exact_store", None))  # P1-2 (`phase.reuse`)
+    face = provider_face(method)  # P1-2 on the provider's store (`phase.reuse`)
     found = flash_face(
         face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
         t_box=method.describe().domain["T"], keys=method.keys, point=point,
@@ -391,7 +391,7 @@ def claimed_flash(
     by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
     pressure = by_name["P"]
     _, target, d_target = _spec_value(method, form, spec, by_name, n, basis)
-    face = reusing_face(method.face, getattr(method, "exact_store", None))
+    face = provider_face(method)
     found = claimed_face(
         face, slots, temperature, pressure, method.keys, basis.molar_masses, point=point
     )
