@@ -5226,3 +5226,10 @@ passes after; AC-3 base vs head moved=0 gone=0 new=2, F0 PASS, registry/coverage
 unmoved (contract.py not a compiler module); suites 0 failed; ruff clean; codehealth debt 68.90 -> 68.60. Orchestrator
 spot-check: F3-N1/N2 "2 passed" at head, "1 failed, 1 passed" with 3e103665's contract.py. Next: reviewer on
 docs/briefs/LINE07-W3-CI1-F3-review.md.
+
+## 2026-12-19 W3-CI1-F3 reviewed; wp/W3 pushed (orchestrator)
+
+reviewer d2332fac (`docs/reviews/W3-CI1-F3-review.md` on wp/W3): five questions hold, no must-fix; it verified on the
+default kernel that the hook's B differs from blocked_by only in F3-N1's injected call. Should-fix applied by the
+orchestrator b1bcead6: F3-N2 parametrized over {-1e-3, -5e-324} (3 passed). Pre-push F1 identity 6 passed,
+registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 from 12:47Z.
