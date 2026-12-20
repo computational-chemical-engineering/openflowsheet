@@ -65,9 +65,10 @@ with F8), one per package at its widening end.
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
 Position 2026-12-20 03:20Z. **Two agents running (opus-engineer each):**
-- slot 1: CH07-M2, brief `docs/briefs/LINE07-CH07-M2.md`, worktree ch07 (WO base ee3976da). On report: judge on the
-  brief's acceptance alone (G1 per RULE-2, G3a/G3b vs 4628/0 and 309/0, G5, G6 <= 185, G9 102/1/11, G12); spot-check
-  the module-set debt with `codehealth scan`. Then PC (or a fix round).
+- slot 1: CH07-PC, brief `docs/briefs/LINE07-CH07-PC.md`, worktree ch07 (WO base 924de23a). M2 judged (CH07-M2-JUDGED:
+  met except `_early_union` 7.0 > 6, folded into MM by CH07-M2-RULE-1; pin 30270884; module set 300.2 -> 131.0). On PC's
+  report: judge on its acceptance (G2 full gate exit 0 vs 25110/0; module set <= 60; G11 falsifier). Then VC, then MM
+  (carries the `_early_union` retarget), VR, reviewer, close.
 - slot 2: trial fix round, brief `docs/briefs/CAP-PILOT-F6WO6-FIX.md`, worktree f6wo6 (head d125f558): review M1,
   S1-S5, manifest `evidence/F6WO6/<commit>/manifest.json` tested with E-F6-5/-6 NOT MET plus support_envelope move;
   GAP-3 optional. On report: check the acceptance, spot-check `scripts/f6_parity.py --check` and F0.
