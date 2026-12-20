@@ -143,6 +143,9 @@ Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open decisions (defaults stand until the user says otherwise)
 
+- Codex open source fund application submitted 2026-12-20 about 10:45Z (research repo 85e8bd2,
+  `proposals/2026/openai-codex-open-source-fund/form-input.md` "After submission"): if granted, Codex develops 0.8-0.10
+  with a month-1 pilot. No change to LINE07 until the user decides; relevant at 0.8 planning.
 - 0.7 size: about 2.5 to 3 times 0.6 (below). Default: the roadmap's scope as recorded. Not yet asked as a card.
 - Codex review 2026-11-29: rows decided 2026-11-29 (LINE07_DECISIONS). Row 10 (1.0 contract draft on main 1d9f0484)
   waits for the user's review (Q1-Q8); card `ofs-line07-codex-row10` `executed` not yet written.
