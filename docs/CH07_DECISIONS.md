@@ -205,3 +205,67 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   DIFF PASS 563.90 -> 303.20; module set 560.9 -> 300.2; G1 per RULE-2; F0 PASS; G3a 4628/0, G3b 309/0; G5 PASS on a
   quiet host; G12 (b) only `/model_version`; bitwise 97,314 calls 0 differ, serial). Pin a96f1e20. Next CH07 WO: M2
   (PC still waits while the capability trial holds slot 2).
+
+## CH07-M2 (engineer, Opus, 2026-12-20; WO base ee3976da, src commits ef23b02d, ae5d2740, da575a99, identity fc91f86a)
+
+- **DECISION CH07-M2-1** `_early_union` keeps its 12-parameter signature: `tests/f5/test_fl1_early_union.py:434`
+  (`_attempt`) calls `mp._early_union(face, z, P, target, "h", lo, hi, s_lo, s_hi, False, settled, records)`
+  positionally, a seam 2.4 does not list (plan 7.8). Plan 4.2's `_TCase` form needs that helper edited, an edit outside
+  the brief's allowed set (its STOP list), so it is not made. Internal splits only: G2 `_extra_slot`, G4's try block
+  `_union_amounts`; cognitive 28 -> 14. **Debt 22.3 -> 7.0 (params 7) against ceiling 6: a G6 miss by 1.0.**
+  `_early_code` is unchanged (6.0, at its ceiling): it cannot take a `_TCase` from `_early_union`, which has no `point`.
+  Proposal (orchestrator's call): retarget `_attempt` to `mp._early_union(mp._TCase(face, z, P, "PH", target, "h",
+  "point", False, records, None), lo, hi, s_lo, s_hi, settled)` with `_early_union(case, lo, hi, s_lo, s_hi, settled)`
+  (debt about 1) and `_early_code(case, start, t0, lo, hi)`. Reversible by: that retarget plus one src commit.
+- **DECISION CH07-M2-2** (no numerics; forms 4.2 leaves open): `_tp`'s helpers share a frozen `_TPCall` (face, z, t, p,
+  point, reverse, records, added, limit; built once per call); `_tp_start` is the warm or cold start only (the opening
+  branch returns from `_tp` and stays there); `_tp_stage` returns (slots, staged, report or `None`). `_bracketed`'s
+  early-union block is `_t_early` (with it `_bracketed` cognitive 28 -> 20, debt 10 <= 12; `_EARLY_UNION` is still
+  read as a multiphase global). `_TCase` has no `given` field: each helper evaluates `case.opening is not None`.
+  `flash_face` builds `_SpecCase` with `_spec_case` (`_spec_flash`'s checks, verbatim and in order; the case cannot exist
+  before them, as `fixed` is `float(fixed)`). `_closure`: the characters are `_characters`, the relabel half stays
+  (cognitive 20 -> 14, debt 4). `_merge` and `_collapsed` share one pair test `_near`; `_t_union`, `_spec_union` share
+  `_joined` (the join loop, identical in both), and `_joined`, `_spec_edge` share `_matched`. Type aliases `_SpecFound`,
+  `_TFound`. Signatures packed with `# fmt: skip` (the file's idiom) and `FaceFlash(...)` packed: multiphase 1999 NLOC.
+  Reversible by: reverting ae5d2740 and da575a99 (ef23b02d holds the in-function splits alone).
+- **DECISION CH07-M2-3** (evaluation order, no observable change): `_spec_case` evaluates `float(fixed)` before
+  `_spec_flash`'s `_pure(face, z, None)` (was after it), and `n_total = float(z.sum())` also on the pure route, where it
+  is unused (4.2's `_SpecCase` field). An exception differs only where `float(fixed)` raises and `_pure` (reads of the
+  face and z) raises too. `_near` evaluates `t is not None` on `_merge`'s path, where `t` is a float.
+- **DECISION CH07-M2-4** `_pure_beta(case, k, form, box)` keeps its `form: Literal["PBETA", "TBETA"]` parameter and
+  `_SpecCase.form` the spec forms' Literal: without them G1 `literals` failed (`removed 'TBETA' x4: no longer reached from
+  _pure_beta`, at ae5d2740); fixed in da575a99.
+- **FINDING CH07-M2-NLOC** multiphase.py is at 1999 NLOC, one below `huge_file`; any later edit there must not add lines.
+- **FINDING CH07-M2-DOCS** the G1 `docs` check warns of 13 anchors into multiphase.py drifted by this WO's line shifts
+  (`docs/derivations/FL1-ph-flash-set-change.md`, `docs/derivations/PERF-P2-design.md`, ...); the check passes; not
+  edited (derivation records; M1 left its drift the same way).
+- **DECISION CH07-M2-PIN** `compiler_sha256` a96f1e20 -> 30270884; `CH07_M2_MOVED` F1 cold/replay 35ebf700 ->
+  dc31778f, F5D d2fd6a4b -> ff3ab7d2, F4 de76bd51 unmoved. (a) pilot at da575a99, clean tree, quiet host:
+  `counts_equal.py base-counts m2-counts --moved certificate_sha256,certificate_canonical_sha256,
+  bundle_certificate_sha256,structural_sha256` -> `PASS counts files=3 samples=4`, flags [] on all four samples (a first
+  run with this file uncommitted gave `FAIL samples.jsonl/0/git_dirty`; re-run clean). (b) F1 cold
+  `solution-certificate.json` differs in `/model_version` alone (`@a8cfef01` -> `@7c79f28f`), `solution-state.json`
+  byte-identical.
+- **Gates** (thread pins, PYTHONPATH=src). G1 at da575a99 (last src commit, no proxy needed), config
+  `~/.cache/line07/ch07/static-M2.toml`: exit 1, fails `config` only (RULE-2); frozen, forbid, scope, literals (drops of
+  'PBETA', 'TBETA', 'TV' x2 and 'single' x1, each still reached), public_api, architecture, docs (warning, FINDING
+  CH07-M2-DOCS), numeric-literals, debt and gain 284.2 -> 115.0 ok; JSON `~/.cache/line07/ch07/M2-static.json`. G3a
+  4628 passed 0 failed (37 skipped, 15 xfailed); G3b 309 passed 0 failed (quiet set equal). G4 F0 PASS M1..M9. G5 as
+  CH07-M2-PIN (a). G6 `DIFF PASS` 284.20 -> 115.00, `debt flow: fell 169.2 in 1 file(s), rose 0.0 in 0 file(s)
+  (relocated share 0.00)`, `shape (touched, python): functions 87 -> 105, cognitive 676 -> 632, params 443 -> 476,
+  function nloc 1768 -> 1751`; module set 300.2 -> 131.0 (<= 185; multiphase 115.0, rachford_rice 6.0, pure_saturation
+  10.0); 4.2's functions: `_spec_bracket` 57.4 -> 7.0, `_bracketed` 56.5 -> 10.0, `_early_union` 22.3 -> 7.0 (ceiling 6,
+  MISS, CH07-M2-1), `_tp` 20.0 -> 3.0, `_closure` 13.0 -> 4.0, `_spec_flash` 12.0 -> 0, `_spec_union` 8.0 -> 1.0,
+  `_spec_edge` 5.0 -> 0, `_merge` 7.0 -> 0, `_collapsed` 6.0 -> 0, `_pure_spec` 7.0 -> 4.0, `_pure_beta` 5.0 -> 0,
+  `_early_code` 6.0 unchanged; new helpers max 5.0 (`_spec_case`), then `_union_amounts` 4.0; no brain function in the
+  set (2 -> 0); multiphase 1999 NLOC (`large_file`). G7 ruff check and format clean (1711 files), mypy 0 errors (529
+  files). G8 1 flag `tests/test_f8_platform_refs.py:245`. G9 102 violations, 1 cycle, 11 edges. G10 registry_builtin
+  clean (registry_sha256 49f75a6e); pin tests + test_f1_builtin_identity 45 passed 8 skipped. Bitwise recorder (results,
+  or exception type, text and coded params, of flash_face, solve_set, _spec_flash, _spec_bracket, _spec_union,
+  _spec_edge, _bracketed, _early_union, _early_code, _tp, _closure, _merge, _collapsed, _pure_spec, _pure_beta), serial
+  over tests/f5 w3 x09 x08 prisma, ee3976da vs da575a99: 1293 tests, 1278 passed 1 skipped 14 xfailed both; 68,422
+  calls equal; one base record more, in `test_w3s1_beta_point.py::test_a3_an_interior_beta_keeps_its_refusal`: the
+  refusal of `_spec_flash` itself (shown by a single-name run at base), whose checks are now `_spec_case`'s, so
+  `_spec_flash` is not entered; `flash_face`'s refusal digest equal.
+- **CH07-M2 status**: all gates met except G6's `_early_union` ceiling (7.0 against 6; CH07-M2-1 needs the orchestrator's
+  call on a one-helper test retarget).
