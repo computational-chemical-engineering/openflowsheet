@@ -158,6 +158,7 @@ from openflowsheet.phase.pure_saturation import (
     _one_phase,
     _Saturation,
     _saturation,
+    _SaturationRefusedError,
 )
 from openflowsheet.phase.rachford_rice import _rachford_rice, _RRNotConvergedError
 from openflowsheet.phase.stability import (
@@ -2207,8 +2208,8 @@ def _pure_spec(
     model = face.phase_models[0]
     try:
         sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
-    except FlashRefusedError as absent:
-        if absent.coded.code != "saturation_absent":
+    except _SaturationRefusedError as absent:
+        if absent.code != "saturation_absent":
             raise
         sat = None
     if not isinstance(sat, _Saturation):
@@ -2257,7 +2258,10 @@ def _pure_beta(
     feed's composition, as D1's ln W form gives at C = 1); in between, the lever amounts. Returns
     as `_spec_bracket`; the record is the caller's."""
     model = face.phase_models[0]
-    sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
+    try:
+        sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
+    except _SaturationRefusedError as refused:
+        raise FlashRefusedError(Coded(refused.code, refused.params)) from None
     if isinstance(sat, _Beyond):
         raise FlashError(sat.message)
     vapour = target if phase == "vapour_like" else 1.0 - target

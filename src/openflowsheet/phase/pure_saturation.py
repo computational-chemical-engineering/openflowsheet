@@ -2,12 +2,14 @@
 P_sat(T) of a pure component and both branches there, the one-phase leg, and Edmister's seed.
 The method is multiphase's docstring section "One component: the saturation route" (X09
 registration §4); `_pure`, `_pure_spec` and `_pure_beta` stay in multiphase, which imports
-`_Saturation`, `_Beyond`, `_saturation`, `_one_phase` and `_edmister_t` from here."""
+`_Saturation`, `_Beyond`, `_SaturationRefusedError`, `_saturation`, `_one_phase` and `_edmister_t`
+from here. No saturation is `_SaturationRefusedError("saturation_absent", ...)`, which multiphase
+raises as the flash's typed refusal (CH07-M1-RULE-1: this module imports nothing above `phase`)."""
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -19,8 +21,7 @@ from openflowsheet.methods.phase_model import (
     PhaseModelEvaluator,
     PhaseModelValues,
 )
-from openflowsheet.phase.types import FlashError, FlashRefusedError
-from openflowsheet.registry.tokens import Coded
+from openflowsheet.phase.types import FlashError
 
 #: X09 registration §4: the saturation's target on |ln φ^L − ln φ^V|, the step cap of its Newton
 #: and of the one-phase leg, and Edmister's constant (the seed's only approximation).
@@ -44,6 +45,17 @@ class _Saturation:
     steps: int
     #: (liquid, vapour): h (J/mol), ∂h/∂T, s (J/(mol K)), ∂s/∂T on the smallest and largest root.
     branches: tuple[tuple[float, float, float, float], tuple[float, float, float, float]]
+
+
+class _SaturationRefusedError(Exception):
+    """A typed refusal of the saturation kernel (`_absent`'s `saturation_absent`). It carries the
+    catalogue code and its params; multiphase builds the `Coded` (this module stays below
+    `registry` in the layer order, as `methods.isotherm.IsothermRefusedError`)."""
+
+    def __init__(self, code: str, params: Mapping[str, str]) -> None:
+        super().__init__(code)
+        self.code = code
+        self.params = dict(params)
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,11 +139,11 @@ def _sat_start(
     return lo, hi, x
 
 
-def _absent(face: PhaseModelEvaluator, k: int, free: Literal["T", "P"]) -> FlashRefusedError:
+def _absent(face: PhaseModelEvaluator, k: int, free: Literal["T", "P"]) -> _SaturationRefusedError:
     """§4's refusal: no saturation of the component at the fixed variable."""
     variable = "P" if free == "T" else "T"
-    return FlashRefusedError(
-        Coded("saturation_absent", {"component": face.components[k], "variable": variable})
+    return _SaturationRefusedError(
+        "saturation_absent", {"component": face.components[k], "variable": variable}
     )
 
 
