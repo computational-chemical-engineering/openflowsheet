@@ -5,7 +5,9 @@
 (docs/design/CH07-split-plan.md, WO-0.) Every `counts/**/*.json` must be equal after dropping
 keys ending in `wall_s`, dropping the keys `via` and `caller` (frame provenance, which a
 restructure moves by design) and rewriting `model` values `M<n>:<name>` to `M<n>`. Every
-`samples.jsonl` record must be equal field by field except the fields named by `--moved`. One
+`samples.jsonl` record must be equal field by field except the run-to-run noise and provenance
+fields in `_NOISE` (timings, load, memory, `git_sha`; DECISION CH07-WO0-MASK) and the fields
+named by `--moved`. One
 output line, `PASS counts files=<n> samples=<n>` or `FAIL <first differing path>`; exit 0 or 1.
 """
 
@@ -18,6 +20,9 @@ import sys
 from pathlib import Path
 
 _DROPPED = ("via", "caller")
+_NOISE = frozenset(
+    ("exclusive_s", "other_s", "total_s", "load_before", "load_after", "peak_rss_mb", "git_sha")
+)
 _MODEL = re.compile(r"^(M\d+):.*$")
 
 
@@ -55,7 +60,7 @@ def _first_diff(a, b, path=""):
 
 def _load_samples(path: Path, moved: set[str]) -> list:
     rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    return [{k: v for k, v in row.items() if k not in moved} for row in rows]
+    return [{k: v for k, v in row.items() if k not in moved and k not in _NOISE} for row in rows]
 
 
 def _compare(base: Path, head: Path, moved: set[str]) -> tuple[str | None, int, int]:
