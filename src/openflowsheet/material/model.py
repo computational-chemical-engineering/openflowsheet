@@ -139,6 +139,7 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider, Delegate
     from openflowsheet.methods.lock_view import DataLock
+    from openflowsheet.methods.phase_model import PhaseModelValues
     from openflowsheet.phase.fixed_set import FixedSetSolution
     from openflowsheet.phase.multiphase import FaceRows
 
@@ -538,53 +539,16 @@ class MaterialModel:
         composition = self._compositions[methods]
         provider = composition.provider
         components = provider.describe().components
-        if len(inputs.n) != len(components):
-            raise ValueError(f"{point_id}: {len(inputs.n)} amounts for {components}")
-        names = [name for name, _ in spec]
-        for name, kind in spec:
-            if kind not in SPEC_KINDS.get(name, frozenset()):
-                raise ValueError(f"{point_id}: {name} cannot carry the kind {kind!r}")
-        form = SPECS.get(frozenset(names))
-        if form is None or len(set(names)) != 2:
-            raise _refusal(f"state_point_spec:{'/'.join(names)}", FACE_FOUNDATION)
-        if formulation != "procedural":
-            raise _refusal(f"state_point_formulation:{formulation}", FACE_FOUNDATION)
+        form, names = _point_form(point_id, inputs, components, spec, formulation)
         description = provider.describe_method()
         phase_models = {model.phase for model in description.phase_models}
         discovered = phases.candidates == "method"
         if form == "PBETA":
             _beta_admitted(provider, discovered, names)
-        if discovered:
-            if phases.mode != "equilibrium":
-                raise ValueError(f'{point_id}: candidates "method" take the mode equilibrium')
-            try:
-                families = tuple(p.family for p in candidates_of(provider))
-            except FlashRefusedError as error:
-                raise StatePointRefusedError(error.coded) from error
-        elif phases.mode != "fixed" or len(phases.candidates) != 1:
-            raise _refusal("state_point_phases:discovery", DISCOVERY_FOUNDATION)
-        else:
-            families = tuple(phases.candidates)
-            if families[0] not in phase_models:
-                raise ValueError(
-                    f"{point_id}: {composition.method} has no {families[0]} phase model"
-                )
+        families = _point_families(point_id, composition, phases, discovered, phase_models)
         phase = "" if discovered else families[0]
-        requested = tuple(outputs.mixture) + tuple(
-            f"{family}.{i}" for family in families for i in outputs.per_phase
-        )
-        unknown = [o for o in outputs.mixture if o not in MIXTURE_OUTPUTS] + [
-            i for i in outputs.per_phase if i not in PHASE_OUTPUTS
-        ]
-        if unknown:
-            raise ValueError(f"{point_id}: unknown outputs {unknown}")
-        provided = provider.describe().properties
-        items = set().union(*(_items(requested, family) for family in families))
-        for item in sorted(items | ({"s"} if form == "PS" else set())):
-            if item not in provided:
-                raise _refusal(f"property:{item}:{composition.method}", FACE_FOUNDATION)
-        if form == "PS" or "s" in items:
-            self._entropy_admitted(composition, components)
+        requested = _point_outputs(point_id, outputs, families)
+        self._outputs_admitted(composition, form, requested, families, components)
         capabilities = provider.describe()
         identity = (
             composition.method,
@@ -618,6 +582,24 @@ class MaterialModel:
         Q1.R6 (2) seed, F6-W4b3d). It shares the providers and nothing else: no block, cache,
         opening or label marking of this model sees its points."""
         return MaterialModel(self._lock, tuple(self._compositions.values()), self._scales)
+
+    def _outputs_admitted(
+        self,
+        composition: Composition,
+        form: str,
+        requested: tuple[str, ...],
+        families: tuple[str, ...],
+        components: tuple[str, ...],
+    ) -> None:
+        """`state_point`'s property checks: every item the requested outputs read (and `s` at
+        PS) is one the method provides; an entropy read is admitted (`_entropy_admitted`)."""
+        provided = composition.provider.describe().properties
+        items = set().union(*(_items(requested, family) for family in families))
+        for item in sorted(items | ({"s"} if form == "PS" else set())):
+            if item not in provided:
+                raise _refusal(f"property:{item}:{composition.method}", FACE_FOUNDATION)
+        if form == "PS" or "s" in items:
+            self._entropy_admitted(composition, components)
 
     def _entropy_admitted(self, composition: Composition, components: tuple[str, ...]) -> None:
         provider = composition.provider
@@ -833,30 +815,7 @@ class MaterialModel:
         result: EquilibriumResult | None = None
         if faced:
             assert provider is not None
-            slots = tuple(
-                Slot(label(rendering), s.model, 0 if s.root is None else s.root, s.n)
-                for rendering, s in zip(claim.signature, claim.slots, strict=True)
-            )
-            try:
-                result, face = claimed_flash(
-                    tuple(inputs),
-                    point.spec,
-                    provider,
-                    FlashBasis(point.masses),
-                    slots,
-                    claim.temperature,
-                    point=point_id,
-                )
-            except FlashError as error:
-                raise DomainError(f"{point_id}: {error}") from error
-            rendered = tuple((s.phase.render(), s.model, s.root, s.n) for s in face.slots)
-            if rendered != tuple(
-                (r, s.model, s.root, s.n) for r, s in zip(claim.signature, slots, strict=True)
-            ):
-                raise ClaimNotRenderedError(
-                    f"{point_id}: the claimed slots render "
-                    f"{tuple(s.phase.render() for s in face.slots)}, not {claim.signature}"
-                )
+            result, face = _claimed_face(point_id, point, provider, inputs, claim)
             signature = tuple(phase.render() for phase in result.signature)
         else:
             signature, result = claim.signature, None
@@ -927,16 +886,7 @@ class MaterialModel:
             found = face.evaluate(
                 model, np.array([temperature]), np.array([pressure]), np.array([x], dtype=float)
             )
-            fields: list[tuple[str, tuple[float, ...]]] = [
-                ("present", tuple(float(v) for v in np.ravel(found.present))),
-                ("character", tuple(float(v) for v in np.ravel(found.character))),
-            ]
-            for name in ("ln_phi", "h", "s", "v", "rho"):
-                values = getattr(found, name)
-                for part in ("value", "d_t", "d_p", "d_n"):
-                    key = name if part == "value" else f"{name}.{part}"
-                    fields.append((key, tuple(float(v) for v in np.ravel(getattr(values, part)))))
-            return tuple(fields)
+            return _face_fields(found)
         provider = point.composition.provider
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
         components = provider.describe().components
@@ -1511,16 +1461,7 @@ class MaterialModel:
         for component, sha in self._lock.components(composition.substream):
             if component not in support:
                 continue
-            for entry in self._lock.record(sha).get("entries", ()):
-                if native and entry["property"] not in ENTRIES_READ:
-                    continue
-                phase = entry.get("phase")
-                validity = {
-                    variable: (float(bounds[0]), float(bounds[1]))
-                    for variable, bounds in sorted(entry.get("validity", {}).items())
-                }
-                name = entry["property"] if phase is None else f"{entry['property']}:{phase}"
-                found.append(EntryRead(component, name, sha, validity))
+            _entry_reads(found, component, sha, self._lock.record(sha).get("entries", ()), native)
         return tuple(found)
 
 
@@ -1598,6 +1539,74 @@ class MethodBlock:
             for i, line in enumerate(e.jacobian)
             for j, value in enumerate(line)
         ]
+
+
+def _claimed_face(
+    point_id: str,
+    point: _Point,
+    provider: NativeProvider | DelegatedProvider,
+    inputs: Sequence[float],
+    claim: ClaimedState,
+) -> tuple[EquilibriumResult, FaceFlash]:
+    """`open_claimed` on a face: `claimed_flash` at the claim's slots (labelled from its
+    signature) and T; `ClaimNotRenderedError` where the face renders those slots otherwise."""
+    slots = tuple(
+        Slot(label(rendering), s.model, 0 if s.root is None else s.root, s.n)
+        for rendering, s in zip(claim.signature, claim.slots, strict=True)
+    )
+    try:
+        result, face = claimed_flash(
+            tuple(inputs),
+            point.spec,
+            provider,
+            FlashBasis(point.masses),
+            slots,
+            claim.temperature,
+            point=point_id,
+        )
+    except FlashError as error:
+        raise DomainError(f"{point_id}: {error}") from error
+    rendered = tuple((s.phase.render(), s.model, s.root, s.n) for s in face.slots)
+    if rendered != tuple(
+        (r, s.model, s.root, s.n) for r, s in zip(claim.signature, slots, strict=True)
+    ):
+        raise ClaimNotRenderedError(
+            f"{point_id}: the claimed slots render "
+            f"{tuple(s.phase.render() for s in face.slots)}, not {claim.signature}"
+        )
+    return result, face
+
+
+def _face_fields(found: PhaseModelValues) -> tuple[tuple[str, tuple[float, ...]], ...]:
+    """`phase_outputs` on a face: every field of `face.evaluate`'s answer `found` at every root,
+    by name, `present` and `character` first."""
+    fields: list[tuple[str, tuple[float, ...]]] = [
+        ("present", tuple(float(v) for v in np.ravel(found.present))),
+        ("character", tuple(float(v) for v in np.ravel(found.character))),
+    ]
+    for name in ("ln_phi", "h", "s", "v", "rho"):
+        values = getattr(found, name)
+        for part in ("value", "d_t", "d_p", "d_n"):
+            key = name if part == "value" else f"{name}.{part}"
+            fields.append((key, tuple(float(v) for v in np.ravel(getattr(values, part)))))
+    return tuple(fields)
+
+
+def _entry_reads(
+    found: list[EntryRead], component: str, sha: str, entries: Any, native: bool
+) -> None:
+    """`entries_read`'s reads of one component's record `sha` into `found`: each entry (a native
+    method's only where `ENTRIES_READ` names its property) with its validity box."""
+    for entry in entries:
+        if native and entry["property"] not in ENTRIES_READ:
+            continue
+        phase = entry.get("phase")
+        validity = {
+            variable: (float(bounds[0]), float(bounds[1]))
+            for variable, bounds in sorted(entry.get("validity", {}).items())
+        }
+        name = entry["property"] if phase is None else f"{entry['property']}:{phase}"
+        found.append(EntryRead(component, name, sha, validity))
 
 
 def _degenerate(result: EquilibriumResult, inputs: Sequence[float], count: int) -> bool:
@@ -2062,6 +2071,73 @@ def _plain_flash(
             construct = f"property:v:{point.composition.method}"
             raise _refusal(construct, FACE_FOUNDATION) from error
         raise
+
+
+def _point_form(
+    point_id: str,
+    inputs: StateInputs,
+    components: tuple[str, ...],
+    spec: tuple[tuple[str, str], tuple[str, str]],
+    formulation: str,
+) -> tuple[str, list[str]]:
+    """`state_point`'s specification checks, in order: one amount per component, each spec
+    quantity's kind, a pair SL-08 builds, the procedural formulation. The form and the
+    spec's quantities."""
+    if len(inputs.n) != len(components):
+        raise ValueError(f"{point_id}: {len(inputs.n)} amounts for {components}")
+    names = [name for name, _ in spec]
+    for name, kind in spec:
+        if kind not in SPEC_KINDS.get(name, frozenset()):
+            raise ValueError(f"{point_id}: {name} cannot carry the kind {kind!r}")
+    form = SPECS.get(frozenset(names))
+    if form is None or len(set(names)) != 2:
+        raise _refusal(f"state_point_spec:{'/'.join(names)}", FACE_FOUNDATION)
+    if formulation != "procedural":
+        raise _refusal(f"state_point_formulation:{formulation}", FACE_FOUNDATION)
+    return form, names
+
+
+def _point_families(
+    point_id: str,
+    composition: Composition,
+    phases: PhasePolicy,
+    discovered: bool,
+    phase_models: set[str],
+) -> tuple[str, ...]:
+    """`state_point`'s candidate families: a `candidates: "method"` point's (equilibrium mode;
+    the method's candidates in canonical order), else its one declared phase, which the
+    method must model."""
+    provider = composition.provider
+    if discovered:
+        if phases.mode != "equilibrium":
+            raise ValueError(f'{point_id}: candidates "method" take the mode equilibrium')
+        try:
+            families = tuple(p.family for p in candidates_of(provider))
+        except FlashRefusedError as error:
+            raise StatePointRefusedError(error.coded) from error
+    elif phases.mode != "fixed" or len(phases.candidates) != 1:
+        raise _refusal("state_point_phases:discovery", DISCOVERY_FOUNDATION)
+    else:
+        families = tuple(phases.candidates)
+        if families[0] not in phase_models:
+            raise ValueError(f"{point_id}: {composition.method} has no {families[0]} phase model")
+    return families
+
+
+def _point_outputs(
+    point_id: str, outputs: OutputRequest, families: tuple[str, ...]
+) -> tuple[str, ...]:
+    """`state_point`'s requested outputs: the mixture outputs, then each family's per-phase
+    outputs; a name outside `MIXTURE_OUTPUTS` or `PHASE_OUTPUTS` is a `ValueError`."""
+    requested = tuple(outputs.mixture) + tuple(
+        f"{family}.{i}" for family in families for i in outputs.per_phase
+    )
+    unknown = [o for o in outputs.mixture if o not in MIXTURE_OUTPUTS] + [
+        i for i in outputs.per_phase if i not in PHASE_OUTPUTS
+    ]
+    if unknown:
+        raise ValueError(f"{point_id}: unknown outputs {unknown}")
+    return requested
 
 
 def _refusal(construct: str, foundation: str) -> StatePointRefusedError:
