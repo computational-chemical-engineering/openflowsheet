@@ -26,8 +26,8 @@ emit when any of its 38 claims fails. Probe (diagnostics, not gate evidence): `d
 
 Command (from the worktree, serial): `LINE07_CORES=1 LINE07_EXPECT=1800 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 MKL_NUM_THREADS=1 PATH=<main>/.venv/bin:$PATH PYTHONPATH=src .claude/skills/line07/run.sh f6gap-probe2 python
-docs/derivations/scripts/f6gap_probe.py` (logs `~/.cache/line07/f6gap-probe1.log`, `-probe2.log`; probe2 extends probe1
-and its probe1 lines reproduce bitwise). "rel" is |a − b|/|b|.
+docs/derivations/scripts/f6gap_probe.py` (logs `~/.cache/line07/f6gap-probe1.log`, `-probe2.log`, `-probe3.log`; probe2 extends
+probe1 and its probe1 lines reproduce bitwise; probe3, the committed file after formatting, is byte-identical to probe2). "rel" is |a − b|/|b|.
 
 | # | What | Number |
 | --- | --- | --- |
