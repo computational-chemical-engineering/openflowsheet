@@ -184,3 +184,9 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   reverting this commit.
 - Checks: `f6_parity.py --check` PASS; tests/f6/test_parity.py 5 passed; tests/test_evidence_manifests.py 859 passed;
   whole-tree `ruff check .` and `ruff format --check .` clean; mypy on the script clean. No src change.
+- **CI1 red (50607629379, all legs):** one test, `tests/test_t08_w2_support_envelope.py::test_a21_every_item_is_classified_once_and_resolves`:
+  the support envelope pins each manifest limitation by sha256, and 9d606055 rewrote limitations [4] and [7] in place.
+  The identity job failed only because the red legs uploaded no identity artifacts. Fix: the two harvest entries'
+  sha256 and notes in `benchmarks/t08/support_envelope.yaml`; `t08_support_matrix.py --check` 0 problems; the envelope,
+  manifest and parity tests 903 passed. Cause on the orchestrator's side: the card application skipped the trial's own
+  A6 preflight (every generator `--check`); the full generator sweep runs before the re-push.
