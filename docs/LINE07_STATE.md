@@ -68,11 +68,11 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
 - slot 1: CH07-M1 on `docs/briefs/LINE07-CH07-M1.md` (worktree `.claude/worktrees/ch07`, wp/CH07 from baf38471),
   started 00:32Z. On its report: judge on the brief's acceptance alone; `git status` there and ListAgents; log; then
   PC waits while the pilot holds slot 2, so next CH07 brief is M2 per plan section 5 (or PC if the pilot has ended).
-- slot 2: `specifier` on `docs/briefs/LINE07-F6WO6-S1.md` (trial STOP S1, launched 00:50Z), committing
-  `docs/derivations/F6WO6-S1-ruling.md` on wp/F6WO6. Trial run 1 stopped (4016b720; LINE07-CAP-PILOT-RUN1). On the
-  ruling: if it needs an ADR 0065 amendment, DECISION-REQUEST to hub for the acceptance card and wait; else write S1's
-  ruling and S2's (orchestrator, in the log entry) into `docs/F6WO6_CHECKPOINT.md`, commit on wp/F6WO6, launch trial
-  run 2 (opus-engineer, the record plus "continue from the checkpoint").
+- slot 2: trial run 2 (opus-engineer, launched after the S1 ruling), wp/F6WO6 from d822bf76. S1 ruled
+  (f4086100, Proposed ADR 0065 Amendment 10), S2 ruled; both in the checkpoint. On its report: read the checkpoint,
+  route STOPs, else fresh engineer "continue from the checkpoint"; integrated judgment when A1-A7 are reported met.
+  Merge waits for card `ofs-line07-adr0065-am10` (DECISION-REQUEST sent to hub); on VERIFIED A: apply section 6 to
+  ADR 0065 (+ ADR 0057 pointer erratum), register, write `executed`.
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
