@@ -610,3 +610,13 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   brief's "every test naming phase_check" item was left by the engineer for four files outside G3a; run by the
   orchestrator at b0e262d8 (`tests/test_s05_iapws95.py tests/test_s07_coolprop.py tests/test_t05_certificates.py
   tests/test_t05_w12_table.py`, -n 4): 447 passed, 0 failed (`~/.cache/line07/ch07/rfix-pc4.log`). Next: G-END-T.
+
+## G-END-T protocol (orchestrator, 2026-12-20, fixed before the run)
+
+- **DECISION CH07-ENDT-1:** PERF `--mode timing` (protocol 284cd816, n_table N), fixtures F1 F4 F5 F6, kinds cold
+  warm (7 rows), core 3, threads pinned; base = detached worktree `ch07-tbase` at 3ccd3874 (merge-base with main),
+  head = wp/CH07 b2b3bde6; order base, head, base, head; per row the median of the pooled raw samples of each side's two
+  runs. Pass: every row head/base <= 1.03 (plan G-END-T). Noisy rows are listed, not dropped; a miss is a miss. Script
+  `~/.cache/line07/ch07-gendt.sh`, compare `ch07-gendt-compare.py`, out `~/.cache/line07/ch07/gendt/`. Slot: night,
+  `LINE07_QUIET=1`, after telling hub (pilot of the head alone took 65 s, so about 20 min). Alternative: all fixtures
+  (F7 and the S1 sweep take far longer than the 30 min quiet cap). Reversible by: rerunning with the full set.
