@@ -366,3 +366,49 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   its module alone, serial, at base and head, meets the budget and the head is not slower than the base by more than 5 %.
   Every other failing id outside the 5 standing mpmath ids (LINE07-TESTHEALTH-MPDPS) stays a STOP.
 - WO base for VC: this commit.
+
+## CH07-VC (engineer, Opus, 2026-12-20; WO base 8180f58c, src commits 5e5f9224, 241d645f, 5b9c4772; no retarget, no identity)
+
+- **DECISION CH07-VC-1** (forms 4.4 leaves open; no observable change): `compiled_checks`' per-point body `_point_row`
+  appends its row to `points` and writes `self.unbound` itself (old order) and returns one tagged int: `None` refused,
+  `0` signatures differ (floats unchanged), else the floats compared; `_point_rows` adds to `refused`/`floats`. The
+  residual loop `_opened_rows` returns a private `NamedTuple` `_OpenedRows`; the Jacobian tail is `_regularity` with
+  the opening in `_opened_matrix` (`_opened` seam called with the same positional forms). `route`: the try/except/else
+  is `_route_assignment` (extents kept, returns reason, answer, slots), then `_route_values`, `_route_energy`.
+  `select`'s body `_selected`. `point_checks` keeps its loop and calls `phase_check` and `stream_point_checks` (seams);
+  `_phase_point` builds and stores the state, `_stream_sources` the inputs and sources. `sourced(kind, point,
+  sourcing, port)` takes a frozen slots `_Sourcing` (stream, producer, rows, provider; built once per `source` call);
+  its 8-term `and` chain is the predicate `_verified` as four guards, same terms in the same order. `audit`:
+  `_rediscovered`, `_audited`, `_stream_audit`; `form_checks`: `_form_check`, `_routing_check`; `bind`:
+  `_bound_temperature`, `_bound_support`, `_bound_roots` (`phase_face`, `describe_method` read where they were).
+  Helpers recompute `count = len(values) - 2` as the module's methods do (G1 `numeric-literals` lists `0`, `2` x3 as
+  added; the check passes). Reversible by: reverting 5e5f9224, 241d645f, 5b9c4772.
+- **DECISION CH07-VC-2** (order of pure locals): `floats += compared` now follows the point's row append (a local int);
+  `answer.assignment` is read in `_route_assignment` and again in `route` (a dataclass field); `_audited` returns the
+  rediscovery row and `audit_checks`' rows as one list that `audit` extends. Every model call (`open`,
+  `open_claimed`, `evaluate`, `discover`, `signature`, `phase_face`, `reflash`) and every `mass_flow`,
+  `unit_tolerance`, `producer_tolerance` call keeps its order.
+- **Gates** (thread pins, PYTHONPATH=src). G1 at 5b9c4772, config `~/.cache/line07/ch07/static-VC.toml`: exit 1, fails
+  `config` only (RULE-2); frozen, forbid, scope, literals, public_api, architecture, docs (warning: 9 anchors into
+  v2_certificate.py drifted, derivation records, not edited), numeric-literals, debt and gain 218.8 -> 7.5 ok; JSON
+  `~/.cache/line07/ch07/VC-static.json`. G2 at 5b9c4772 (run.sh, 12 cores): `GATE PASS ... debt=218.8->7.5: 20/20
+  checks passed`, exit 0; tests tier 25015 + 95 passed (25110), 116 skipped, 18 xfailed, 0 failed (1561 s); JSON
+  `~/.cache/line07/ch07/VC-full.json`. G3a 4628 passed 0 failed (37 skipped, 15 xfailed); G3b 309 passed 0 failed.
+  G4 F0 PASS M1..M9. G5 `counts_equal.py pc-counts vc-counts` -> `PASS counts files=3 samples=4`, unmoved, flags []
+  and git_dirty false on all four samples. G6 `DIFF PASS` 218.80 -> 7.50, `debt flow: fell 211.3 in 1 file(s), rose
+  0.0 in 0 file(s) (relocated share 0.00)`, `shape (touched, python): functions 40 -> 60, cognitive 415 -> 386, params
+  70 -> 144, function nloc 1177 -> 1306`; 4.4's functions: `compiled_checks` 83.6 -> 0, `route` 33.4 -> 0,
+  `point_checks` 30.4 -> 0, `bind` 19.0 -> 0, `audit` 18.5 -> 0, `form_checks` 14.4 -> 1.0, `sourced` 10.0 -> 2.0,
+  `select` 9.0 -> 0; new helpers max 1.0 (`_point_row`, `_opened_rows`, `_regularity`, `_route_energy`), the rest 0;
+  `unit_checks` 0.5 unchanged; no brain function (3 -> 0); file 1441 NLOC (`large_file` as at base, 1299). G7 ruff
+  check and format clean (1712 files), mypy 0 errors (530 files). G8 1 flag `tests/test_f8_platform_refs.py:245`. G9
+  102 violations, 1 cycle, 11 edges. G10 registry_builtin clean (49f75a6e), test_f1_builtin_identity 6 passed. G11
+  (4.4 names none): `_route_values`' `total += ...phase_amounts[slot][k]` mutated to `-=` fails 9 of 19 in
+  `tests/f6/test_v2_certificate_routing.py` (`test_cr1_b75_routed_rows_pass`, `test_cr2_subcooled_drum_is_verified`,
+  ...), reverted. Bitwise recorder (pytest plugin `~/.cache/line07/ch07/vc/vcrec.py`: sha256 of a canonical form,
+  floats by `float.hex`, of the result or exception type and text of `compiled_checks`, `route`, `point_checks`,
+  `bind`, `audit`, `form_checks`, `sourced`, `select`, of the verifier state `compiled_checks` and `point_checks`
+  write, and of `phase_check`/`stream_point_checks` as called from `point_checks`), serial over tests/f4 f5 f6 w3 x08
+  x09 prisma and test_perf3_verifier_bookkeeping.py, 8180f58c vs 5b9c4772: 2113 tests, 2097 passed 1 skipped 15
+  xfailed both; 7252 calls compared, 0 differ.
+- **CH07-VC status**: all gates met; module-set debt 218.8 -> 7.5 (<= 60).
