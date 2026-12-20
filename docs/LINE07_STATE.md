@@ -64,22 +64,28 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 10:44Z. **One agent running: CH07-VC.** F6GAP-S done and judged (wp/F6GAP d5d8b68e, worktree `.claude/worktrees/f6gap`, `docs/derivations/F6GAP-rulings.md`); card `ofs-line07-f6gap-am` requested (text `docs/briefs/F6GAP-card.md`); the second trial starts after CH07 VC and MM merge (GAP-1 touches model.py, phase_check.py, v2_certificate.py). CH07-VC (opus-engineer, launched 10:44Z, brief
-`docs/briefs/LINE07-CH07-VC.md`, worktree `.claude/worktrees/ch07`, WO base 8180f58c). On its report: judge on the
-brief's acceptance (G2 via run.sh at 12 cores; RULE CH07-PC-RULE-1 for wall-budget tests), then MM. **PC MET**
-(LINE07-CH07-PC-JUDGED, wp/CH07 8180f58c). One CI running: **F6WO6** 50607629379 at 9d606055 (watcher shell
-restarted after the /tmp outage); on green: merge, F0, push main, `executed` on the merge card, trial report final.
-- CH07 so far: M1 MET, M2 met except `_early_union` 7.0 > 6 (folded into MM, CH07-M2-RULE-1; pin 30270884), PC
-  MET (module set 230.3 -> 12.0). Order: VC (running), MM (carries the `_early_union` retarget), VR,
-  reviewer (weighs CH07-M2-NOTE-1 `# fmt: skip`), close.
-- **Trial (F6WO6): cards applied 09:30Z** (LINE07-F6WO6-CARDS): am10, gap4 executed; wp/F6WO6 9d606055 pushed, CI 50607629379 running (poll every 300 s at most). On CI green on four legs: merge (merge commit) into main, F0 on main, push main, `executed` on `ofs-line07-f6wo6-merge`, delete the f6wo6 worktree, trial report (CAP-PILOT-F6WO6.md section 7) to the user via hub, GAP-1/GAP-2 to a specifier. Earlier: fix round MET (LINE07-CAP-PILOT-FIX-JUDGED): wp/F6WO6 b4266e95, manifest
-  `evidence/F6WO6/bc83ec7a.../manifest.json` tested (E-F6-5, -6 fail; -20, -21 pass). Not pushed: waits for the cards,
-  because gap4 A changes Amendment 10 (and the parity code) on the branch. Then: apply the card outcomes on the branch
-  (a fresh engineer if code moves), push, CI on four legs, merge (merge card A + am10 VERIFIED), F0 on main, push main,
-  the trial report (`docs/briefs/CAP-PILOT-F6WO6.md` section 7) to the user via hub, GAP-1/GAP-2 to a specifier.
-- Cards open (hub filed; verify action text WITHOUT the "A (recommended): " marker; texts
-  `docs/briefs/F6WO6-merge-cards.md`): `ofs-line07-f6wo6-merge`, `ofs-line07-f6wo6-gap4` (v2),
-  `ofs-line07-adr0065-am10`. Hub rings on sign-off.
+Position 2026-12-20 18:00Z. **One agent running: CH07-VR** (opus-engineer, brief `docs/briefs/LINE07-CH07-VR.md`,
+worktree `.claude/worktrees/ch07`, WO base 77fbdfcf; its G2 `ch07-vr-full` ended rc=1 at 17:49Z, the engineer
+handles it). On its report: judge on the brief's acceptance (G2 standing ids: the 5 mpmath ids; RULE
+CH07-PC-RULE-1), then G-END-R reviewer on `git diff <CH07 base>..wp/CH07` (weigh CH07-M2-NOTE-1 and FINDING
+CH07-MM-IMPL), fix round, close. **CH07: M1, PC, VC, MM MET** (wp/CH07 77fbdfcf; pins compiler 84ede3cd, registry
+03aa9f67; CH07-M2-RULE-1 closed in MM).
+- **F6WO6: CI3 50655184537 at 8960cc8f running** (watcher `~/.cache/line07/watch_run.sh`, background shell). CI1 red
+  (A21 envelope, fixed c6f08d27; windows path defect unread), CI2 red (windows only: f6_parity wrote backslash paths;
+  fixed 8960cc8f). codehealth job is informational (continue-on-error): adapter_v1 layer imports flagged under main's
+  config, sanctioned by head config (review S4); not a blocker. On CI3 green on four legs: merge commit into main
+  (card `ofs-line07-f6wo6-merge` A VERIFIED earlier; re-verify before acting), F0 on main, push main, `executed` on
+  the merge card, delete the f6wo6 worktree, finalize `docs/briefs/CAP-PILOT-F6WO6-report.md` (CI row: 3 runs) and
+  send it to the user via hub.
+- **Second trial (card `ofs-line07-cap-pilot-2` A VERIFIED; `executed` at its start).** Inputs ready:
+  `docs/derivations/F6GAP-rulings.md` (wp/F6GAP 9c20932d; section 4 frozen record; ADR 0064 Am9 Accepted, card
+  `ofs-line07-f6gap-am` executed, R-1126). **Next (the user asked 17:5xZ whether it is ready for codex review: not
+  yet):** write the outcome brief `docs/briefs/CAP-PILOT-2.md` (pattern `CAP-PILOT-F6WO6.md`) with codex's amendments
+  (per-criterion acceptance record: candidate SHA, case ids expected/observed, exclusions, counts, verdict; waits by
+  job id; checkpoint at 120k; metrics from start incl. orchestration and review tokens) and the lessons (full generator
+  sweep after every post-review change; read every failing CI leg; POSIX paths in generated files), send it with
+  rulings section 4 to codex via hub for review BEFORE launch. Branch base (DECISION to log): main after F6WO6 merges,
+  plus `wp/CH07` merged at MM (VR touches none of the trial's files).
 - Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
   run.sh/jobwatch job end instead.
 
