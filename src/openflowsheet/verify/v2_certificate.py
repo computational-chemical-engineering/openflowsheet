@@ -108,7 +108,7 @@ import struct
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final, Literal, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple, cast
 
 import numpy as np
 import scipy.sparse as sp
@@ -329,6 +329,19 @@ class _Route:
     members: Mapping[str, tuple[int, ...]] = MappingProxyType({})
 
 
+class _OpenedRows(NamedTuple):
+    """Check (1)'s residual rows at `x` and the verifier's opened system built with them: its
+    values and row nominals in row order, the routed rows' and routed enthalpy rows' Jacobian
+    entries by row index, and whether a label row has no tolerance (`label_row_unscaled`)."""
+
+    rows: list[CheckResult]
+    opened: list[float]
+    nominal: list[float]
+    routed: dict[int, tuple[tuple[str, float], ...]]
+    energy: dict[int, tuple[tuple[str, float], ...]]
+    unscaled: bool
+
+
 def _opened(
     matrix: sp.csc_matrix,
     swaps: Mapping[int, zero_flow.LabelRow],
@@ -533,76 +546,7 @@ class _Verifier:
         built = self.e.fresh_material()
         model, provider = built
         fresh = self.e.fresh_compile(built)
-        points: list[CheckResult] = []
-        refused: set[str] = set()
-        #: Check (2)'s fresh evaluation per point (R3 reads it; never evaluated twice).
-        evaluations: dict[str, PointEvaluation] = {}
-        floats = 0
-        for point in fresh.compiled.points:
-            values = self.inputs(point)
-            subject = f"state_point.{point}"
-            claim = self.claims.get(point)
-            if isinstance(claim, str):
-                points.append(_failed(subject, "residual", point, f"claim_absent({claim})"))
-                self.unbound[point] = "claim_absent"
-                refused.add(point)
-                continue
-            cause = None if claim is None else self.bind(point, claim, model, provider)
-            faceless = False
-            try:
-                if claim is None:
-                    # a dormant point (ADR 0065 D6): no claim, no flash (DECISION F6-W4b3a-2)
-                    model.open(point, values)
-                elif cause is None:
-                    faceless = model.open_claimed(point, values, claim) is None
-                if cause is None:
-                    evaluations[point] = model.evaluate(point, values)
-            except ClaimNotRenderedError:
-                cause = "label"
-            except (DomainError, StatePointRefusedError) as error:
-                points.append(
-                    _failed(subject, "residual", point, f"fresh evaluation refused: {error}")
-                )
-                refused.add(point)
-                continue
-            if cause is not None:
-                points.append(_failed(subject, "residual", point, f"claim_unbound({cause})"))
-                self.unbound[point] = "claim_unbound"
-                refused.add(point)
-                continue
-            if claim is not None:
-                differing, compared = self.recompose(point, model, claim)
-                if faceless:
-                    differing += _off_claim(claim, evaluations[point])
-            else:
-                found = evaluations[point].values
-                solver = self.solver_values(point, values)
-                if isinstance(solver, str):
-                    points.append(_failed(subject, "residual", point, f"claim_absent({solver})"))
-                    self.unbound[point] = "claim_absent"
-                    refused.add(point)
-                    continue
-                if model.signature(point) != self.e.solver_model.signature(point):
-                    reason = (
-                        f"signature {model.signature(point)} != "
-                        f"{self.e.solver_model.signature(point)}"
-                    )
-                    points.append(_failed(subject, "residual", point, reason))
-                    continue
-                differing = sum(
-                    _bits(a) != _bits(b) for a, b in zip(found, solver, strict=True)
-                ) + abs(len(found) - len(solver))
-                compared = len(found)
-            floats += compared
-            points.append(
-                evaluated(
-                    id=subject,
-                    category="residual",
-                    subject=point,
-                    value=float(differing),
-                    tolerance=0.0,
-                )
-            )
+        points, refused, evaluations, floats = self._point_rows(model, provider, fresh)
         self.recomposed_floats = floats
         self.evaluations = evaluations
         self.state_results = {c.subject: c.result for c in points}
@@ -646,6 +590,107 @@ class _Verifier:
             for part in (found.rows, found.energy)
             for row in part
         }
+        opened = self._opened_rows(residual, swaps, routes)
+        self.state_sha256 = residual.state_sha256
+        jac = fresh.backend.jacobian(x, context)
+        regularity = self._regularity(fresh, residual, jac, swaps, opened)
+        return opened.rows, points, regularity
+
+    def _point_rows(
+        self, model: MaterialModel, provider: Any, fresh: FreshCompile
+    ) -> tuple[list[CheckResult], set[str], dict[str, PointEvaluation], int]:
+        """Check (2) at each fresh point in the compile's order: the rows, the refused points,
+        the fresh evaluations and the count of floats compared bitwise."""
+        points: list[CheckResult] = []
+        refused: set[str] = set()
+        #: Check (2)'s fresh evaluation per point (R3 reads it; never evaluated twice).
+        evaluations: dict[str, PointEvaluation] = {}
+        floats = 0
+        for point in fresh.compiled.points:
+            compared = self._point_row(point, model, provider, evaluations, points)
+            if compared is None:
+                refused.add(point)
+            else:
+                floats += compared
+        return points, refused, evaluations, floats
+
+    def _point_row(
+        self,
+        point: str,
+        model: MaterialModel,
+        provider: Any,
+        evaluations: dict[str, PointEvaluation],
+        points: list[CheckResult],
+    ) -> int | None:
+        """Check (2) at `point`: its row appended to `points`; the floats it compared (none
+        counted when the signatures differ), or `None` when the point is refused."""
+        values = self.inputs(point)
+        subject = f"state_point.{point}"
+        claim = self.claims.get(point)
+        if isinstance(claim, str):
+            points.append(_failed(subject, "residual", point, f"claim_absent({claim})"))
+            self.unbound[point] = "claim_absent"
+            return None
+        cause = None if claim is None else self.bind(point, claim, model, provider)
+        faceless = False
+        try:
+            if claim is None:
+                # a dormant point (ADR 0065 D6): no claim, no flash (DECISION F6-W4b3a-2)
+                model.open(point, values)
+            elif cause is None:
+                faceless = model.open_claimed(point, values, claim) is None
+            if cause is None:
+                evaluations[point] = model.evaluate(point, values)
+        except ClaimNotRenderedError:
+            cause = "label"
+        except (DomainError, StatePointRefusedError) as error:
+            points.append(_failed(subject, "residual", point, f"fresh evaluation refused: {error}"))
+            return None
+        if cause is not None:
+            points.append(_failed(subject, "residual", point, f"claim_unbound({cause})"))
+            self.unbound[point] = "claim_unbound"
+            return None
+        if claim is not None:
+            differing, compared = self.recompose(point, model, claim)
+            if faceless:
+                differing += _off_claim(claim, evaluations[point])
+        else:
+            found = evaluations[point].values
+            solver = self.solver_values(point, values)
+            if isinstance(solver, str):
+                points.append(_failed(subject, "residual", point, f"claim_absent({solver})"))
+                self.unbound[point] = "claim_absent"
+                return None
+            if model.signature(point) != self.e.solver_model.signature(point):
+                reason = (
+                    f"signature {model.signature(point)} != {self.e.solver_model.signature(point)}"
+                )
+                points.append(_failed(subject, "residual", point, reason))
+                return 0
+            differing = sum(_bits(a) != _bits(b) for a, b in zip(found, solver, strict=True)) + abs(
+                len(found) - len(solver)
+            )
+            compared = len(found)
+        points.append(
+            evaluated(
+                id=subject,
+                category="residual",
+                subject=point,
+                value=float(differing),
+                tolerance=0.0,
+            )
+        )
+        return compared
+
+    def _opened_rows(
+        self,
+        residual: Any,
+        swaps: Mapping[int, zero_flow.LabelRow],
+        routes: Mapping[str, tuple[str, Mapping[str, Any]]],
+    ) -> _OpenedRows:
+        """Check (1)'s residual rows at `x` in the compile's order, each routed row replaced
+        (R3, R10), each routed enthalpy row added to, each swapped row followed by its label row
+        (R1, R4, R5); with the opened system's values and row nominals."""
         rows: list[CheckResult] = []
         opened: list[float] = []
         nominal: list[float] = []
@@ -708,29 +753,31 @@ class _Verifier:
                 )
             )
             nominal.append(reference)
-        self.state_sha256 = residual.state_sha256
-        jac = fresh.backend.jacobian(x, context)
+        return _OpenedRows(rows, opened, nominal, routed, energy, unscaled)
+
+    def _regularity(
+        self,
+        fresh: FreshCompile,
+        residual: Any,
+        jac: Any,
+        swaps: Mapping[int, zero_flow.LabelRow],
+        opened_rows: _OpenedRows,
+    ) -> RegularityEvidence:
+        """Check (1)'s specification rows appended to `opened_rows.rows`; the verifier's opened
+        system at `x` kept; check (8)'s screen of it, scaled, or why it is not screened."""
+        rows, opened, nominal, routed, energy, unscaled = opened_rows
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
         rows.extend(self.specification_rows(fresh, residual, jac, matrix, swaps))
-        if routed or energy:
-            added = [
-                (at, v, d)
-                for found in (routed, energy)
-                for at, entries in sorted(found.items())
-                for v, d in entries
-            ]
-            matrix = _opened(matrix, swaps, jac.col_ids, added, frozenset(routed))
-        elif swaps:
-            matrix = _opened(matrix, swaps, jac.col_ids)
+        matrix = self._opened_matrix(matrix, swaps, jac.col_ids, routed, energy)
         #: The verifier's opened system at `x` (CF-7, CR-7): residual values and Jacobian.
         self.opened = (tuple(opened), matrix)
         if None in self.selection.values():
-            return rows, points, _unscreened("selection_undetermined")
+            return _unscreened("selection_undetermined")
         if any(found.reason is not None for found in self.routing.values()):
-            return rows, points, _unscreened("routing_undetermined")
+            return _unscreened("routing_undetermined")
         if unscaled:
-            return rows, points, _unscreened("label_row_unscaled")
+            return _unscreened("label_row_unscaled")
         if swaps or routed or energy:
             rscale = sp.diags([1.0 / n for n in nominal])
             scaled_residual = np.array([v / n for v, n in zip(opened, nominal, strict=True)])
@@ -744,12 +791,33 @@ class _Verifier:
             )
         cscale = sp.diags([self.e.column_nominal[c] for c in jac.col_ids])
         scaled = sp.csc_matrix(rscale @ matrix @ cscale)
-        regularity = screen(
+        return screen(
             scaled,
             scales_provenance="SolvePolicy.scales kind nominals",
             scaled_residual=scaled_residual,
         )
-        return rows, points, regularity
+
+    def _opened_matrix(
+        self,
+        matrix: sp.csc_matrix,
+        swaps: Mapping[int, zero_flow.LabelRow],
+        columns: Sequence[str],
+        routed: Mapping[int, tuple[tuple[str, float], ...]],
+        energy: Mapping[int, tuple[tuple[str, float], ...]],
+    ) -> sp.csc_matrix:
+        """The fresh Jacobian at `x` opened as the run's: swapped rows replaced by their label
+        rows, routed rows replaced and routed enthalpy rows added to; unchanged when none."""
+        if routed or energy:
+            added = [
+                (at, v, d)
+                for found in (routed, energy)
+                for at, entries in sorted(found.items())
+                for v, d in entries
+            ]
+            matrix = _opened(matrix, swaps, columns, added, frozenset(routed))
+        elif swaps:
+            matrix = _opened(matrix, swaps, columns)
+        return matrix
 
     def specification_rows(
         self,
