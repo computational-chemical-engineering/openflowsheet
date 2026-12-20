@@ -583,9 +583,21 @@ CH07_M2_MOVED: Final = {
     "F1-replay-1": "dc31778fed7a537c1100c575a6e9925c969510aaf833f768b9b5a7dbd45fdf9c",
     "F5D-cold-1": "ff3ab7d2a868fbb9161d24935323246c217069bf5e9b8ea881d6e6baba085baa",
 }
+#: Re-taken on wp/CH07 (CH07-MM, `docs/CH07_DECISIONS.md` "CH07-MM-PIN"): `model_version` follows
+#: `compiler_sha256` (30270884 -> 84ede3cd: `material/model.py` restructured, the early union on
+#: `_TCase`, the `methods/cubic_pr.py` comment), nothing else: F1 dc31778f -> 576693d8, F5D
+#: ff3ab7d2 -> e4871014; base and head count files equal and samples equal but for digests, and
+#: F1's certificate document differs in `model_version` alone (its state document byte for byte
+#: equal). F4 unmoved.
+CH07_MM_MOVED: Final = {
+    "F1-cold-1": "576693d86ed869d2938dacd0778af6fa31b45a4a29670ead48aecb0be9950916",
+    "F1-replay-1": "576693d86ed869d2938dacd0778af6fa31b45a4a29670ead48aecb0be9950916",
+    "F5D-cold-1": "e487101411e84745afab7527e9cdc013bb67fad78bd92782a7b4068dd32c1278",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    CH07_MM_MOVED,
     CH07_M2_MOVED,
     CH07_M1_MOVED,
     PERF_VCM_MOVED,
