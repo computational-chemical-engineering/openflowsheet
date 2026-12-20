@@ -100,3 +100,51 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   except the engineers' targeted tests. Logs `~/.cache/line07/ch07-q-{g3a,g3b,full}.log`; done marker
   `~/.cache/line07/ch07/quiet-done`. A WO runs its G3 only after the marker exists. G2 (PC, VC, VR) compares against
   the quiet full-suite set.
+
+## CH07-M1 (engineer, Opus, 2026-12-20; WO base baf38471, src commits 5141d17a..deaecebb, retarget 0cbc4e77, identity 407c500a)
+
+- **DECISION CH07-M1-1** `solve_set`'s steps: plan 4.1's three helpers with plain parameters left `_fallbacks` at debt 10
+  (cognitive 27, 10 params) against the helper ceiling 6 -> a frozen `_SetCall` (face, z, pressure, form, target,
+  model, records, removals; built once per call) for `_successive`, `_incipient_solve`, `_fallbacks`, and the two
+  handler bodies as `_substituted` and `_removed`, called inside the except clauses (raise context and `from None`
+  kept). Alternative: plan's three helpers, `_fallbacks` over the ceiling. Reversible by: reverting f25f8c61.
+- **DECISION CH07-M1-2** `phase/pure_saturation.py` imports `Coded` (`_absent` builds `saturation_absent`; its callers
+  `_sat_start`, `_unsaturated` are called by `_saturation`, so it cannot stay behind without a cycle): a new
+  `repo-layers` violation `phase.pure_saturation -> registry.tokens`, the copy of multiphase's existing one. arch
+  102 -> 103; G1 `architecture` FAIL; `codehealth diff` FAIL (its only failure). Kept as the plan's move.
+  Alternative: revert cd0db893 (kernel stays; arch 102, DIFF PASS, but multiphase about 2120 NLOC keeps
+  `huge_file`, a G6 miss). Reversible by: reverting cd0db893 and re-taking the identity commit. **Orchestrator call.**
+- **DECISION CH07-M1-3** (no numerics): `_Implicit` also carries `pi, slots, incipient, phase, d_target`; `_unaccepted`
+  takes `amounts` (the `_NotDescentError` reads them); `_implicit_out` takes `residual`; both new modules take the
+  `Array` alias from `methods.phase_model` (a local `type Array` would be a public name). `scripts/rr1/probe.py` (RR1
+  one-off probe, not in 4.1's list, no test runs it) still reads `mp._rr_*`: left as is.
+- **FINDING CH07-M1-G1** The static trial cannot exit 3: with no tier the `config` check fails ("refactor mode needs a
+  reference or command tier") and the gate exits 1 even when every static check is ok (f25f8c61, the five in-module
+  steps: 10/11, only `config`). At deaecebb: exit 1, FAIL config, literals (`added 'openflowsheet/phase/
+  pure_saturation.py'`, `'.../rachford_rice.py'`: the `COMPILER_MODULES` entries 2.3 mandates), architecture (M1-2);
+  ok frozen, forbid, scope, public_api, docs, numeric-literals, debt and gain 563.9 -> 303.2.
+  JSON `~/.cache/line07/ch07/M1-static.json`.
+- **FINDING CH07-M1-G5** `counts_equal.py base-counts m1-counts --moved <3 digests>` -> `FAIL samples.jsonl/0/flags/0`
+  (`['load']`: the quiet chain loads the machine); `log` (path holds the sha) and F1 cold `structural_sha256` (moves
+  with `model_version`, as at X09-MM-1) also differ by construction. With those three added to `--moved` (diagnostic
+  only, mask not edited): `PASS counts files=3 samples=4`. Proposal: `log` to `_NOISE` (as `git_sha`),
+  `structural_sha256` in the hashed WOs' `--moved`, the pilot re-run in a quiet slot for `flags`.
+- **DECISION CH07-M1-PIN** `compiler_sha256` 31cdf471 -> c3387a9e; `CH07_M1_MOVED` F1 cold/replay 6476a265 -> 643bf051,
+  F5D fa29486b -> 01739926, F4 unmoved. (a) as FINDING G5; (b) F1 cold `solution-certificate.json` differs in
+  `/model_version` alone (`FSR2-4dc08514026c@a8` -> `@f0`), `solution-state.json` byte-identical; `run-manifest.json`
+  differs in model_version, the certificate digest, structural_sha256, manifest_sha256 and timings.
+- **Gates** (thread pins, PYTHONPATH=src): debt module set 560.9 -> 300.2 (<= 330); `_newton` 151.7 -> 7.0,
+  `implicit_rows` 72.0 -> 5.0, `_rachford_rice` 48.0 -> 0, `solve_set` 26.0 -> 6.0; new helpers max 5.0
+  (`_implicit_spec`); multiphase 1965 NLOC (`large_file`), new modules 178 and 150; brain in the set 4 -> 2 (M2's
+  `_spec_bracket`, `_bracketed`); tree 4440.3 -> 4179.6 (100 % of the set's fall). `debt flow: fell 276.7 in 1
+  file(s), rose 16.0 in 2 file(s) (relocated share 0.06)` (both rises are the new modules); `shape (touched, python):
+  functions 83 -> 117, cognitive 931 -> 837, params 402 -> 547, function nloc 1976 -> 2152`. G4 F0 PASS M1..M9. G7
+  ruff check/format clean (1711 files), mypy 0 errors (529 files). G8 1 flag `tests/test_f8_platform_refs.py:245`.
+  G9 103 violations, 1 cycle, 11 edges (M1-2). G10 registry_builtin clean, pin tests + test_f1_builtin_identity 45
+  passed 8 skipped; coverage_matrix --check clean. Bitwise recorder (pytest plugin wrapping flash_face, solve_set,
+  implicit_rows, _newton, _substitution; sha256 of results or exception type+text) over tests/f5 w3 x09 x08 prisma,
+  baf38471 vs 0cbc4e77: 97887 calls, 0 differ; 1278 passed, 1 skipped, 14 xfailed both.
+- **STOP POINT (context cap).** Not run: G3a and G3b (`quiet-done` absent; quiet chain at G3b then the full suite).
+  Next: when `~/.cache/line07/ch07/quiet-done` exists, run in `.claude/worktrees/ch07` at 407c500a+ the two commands
+  of `~/.cache/line07/ch07/quiet_chain.sh` (names `ch07-m1-g3a`, `ch07-m1-g3b`) and compare passed counts and failing
+  ids with `ch07-q-g3a.log` / `ch07-q-g3b.log`. Then the orchestrator's calls on M1-2, FINDING G1 and FINDING G5.
