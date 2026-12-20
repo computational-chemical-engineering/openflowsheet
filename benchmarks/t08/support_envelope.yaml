@@ -10427,7 +10427,7 @@ harvest:
   sha256: 48c30b13a8aa1f8199a7c00166f3e4d5743ac1d14ae1e75c146bc9225916a557
   class: P
   to: []
-  note: "process note: F6-WO6 (equivalence, retirement, adapter; E-F6-5, -6, -20, -21) not built in the 0.7 slice"
+  note: "process note: F6-WO6 (equivalence, retirement, adapter; E-F6-5, -6, -20, -21) not built in the 0.7 slice; built after it on wp/F6WO6 (evidence/F6WO6): E-F6-20, -21 met, E-F6-5, -6 not met"
 - manifest: evidence/F6/ab11af662b1da4a821b2edb804070a8f2fa23bcd/manifest.json
   item: limitations[6]
   sha256: 5b0e099ba5971c4425b0c422762e6aab36b264ce58121b7fc6f5d423c6bdbf20
@@ -10478,7 +10478,7 @@ harvest:
   sha256: 8adeb2ec13bc40c2f0298b1582bd0966db50f118d16ba13cdb8a89649ef7b8bc
   class: P
   to: []
-  note: "process note: E-F6-5, -6, -20, -21 not built in the 0.7 slice (F6-WO6)"
+  note: "process note: E-F6-5, -6, -20, -21 not built in the 0.7 slice (F6-WO6); built after it on wp/F6WO6 (evidence/F6WO6): E-F6-20, -21 met, E-F6-5, -6 not met"
 - manifest: evidence/F6/ab11af662b1da4a821b2edb804070a8f2fa23bcd/manifest.json
   item: checks[11]
   check_id: F6.E-F6-7
@@ -11713,3 +11713,65 @@ harvest:
   class: P
   to: []
   note: "process note: PERF-VCM stale comment N2 in cubic_pr.py, fixed with the next compiler edit (CH07), for the CH07 engineer"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[0]
+  sha256: 18402da846980339bc33d051f01bdd014888ee7fbbd377d88a46d17c2836cbfc
+  class: P
+  to: []
+  note: "provenance note: F6WO6 tested by local runs at bc83ec7a, no CI run, reviewer pass and fix round done, not reviewed"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[1]
+  sha256: a502c38bcdfa1c49da6a9f294e63d086129f787fc7cd2b22bf38eb5531c202ff
+  class: P
+  to: []
+  note: "process note: E-F6-5, -6 not met; F6-WO6 not done; the 0.7 line item std.* equivalence stays open"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[2]
+  sha256: 1ce5eb3b3e678d8cf50ed3e0cfe01470dab1015bdf166c35ec9c2aa98dd4c8a1
+  class: P
+  to: []
+  note: "process note: GAP-1, GAP-2 std capability gaps for 0.7, for the design lane"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[3]
+  sha256: b1dbcc8de9ad20fb6912de57213a10e85276bdbdfa34260e444bb8c2d6ccc9e3
+  class: P
+  to: []
+  note: "process note: GAP-3 harness tear left for the build lane"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[4]
+  sha256: c3f3d683693fd2f41c3ac7cd5ec3d5a1006a316c9d9391ae4275624f1ab88bc4
+  class: P
+  to: []
+  note: "process note: GAP-4 legacy_refused status waits for the user"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[5]
+  sha256: 926230e525322db70c5ec4a6555e3a2eab256339d26a94d6815b8a5d1170ba2b
+  class: P
+  to: []
+  note: "process note: v1 adapter bridge limit until the bridge ADR, for the design lane"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[6]
+  sha256: 751dd7019cc059fa14f868a0fef9aaeda2b00dccd1917fe4aaf5d2fe89d059ed
+  class: P
+  to: []
+  note: "process note: codehealth diff FAIL under the base config, cleared after the merge"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[7]
+  sha256: 8a0ca60fe5ba800d5f50144ad73f927cc57d0deed23e6bf5a59ba7d428710962
+  class: P
+  to: []
+  note: "process note: ADR 0065 Amendment 10 proposed, acceptance card before the merge"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: checks[0]
+  check_id: F6WO6.E-F6-5
+  sha256: c222aab32ac4dbc58f21220da94d0d41d1b465616d7578c543484ea40fbba105
+  class: P
+  to: []
+  note: "process note: E-F6-5 not met (4 of 9; GAP-1 to GAP-4), F6-WO6"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: checks[1]
+  check_id: F6WO6.E-F6-6
+  sha256: 4f2a328a1d4d991a773ff86e1429bb90ec9b7c0ce55b814c40bed1a24a08c13f
+  class: P
+  to: []
+  note: "process note: E-F6-6 not met (1 of 4 composable), F6-WO6"
