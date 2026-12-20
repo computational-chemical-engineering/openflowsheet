@@ -41,3 +41,19 @@ A1 not met (S3), A2 not started (4 step-2 cases include TH-C1, TH-C2, TH-R1: onl
    `tests/f6/test_specifications.py:230`); `legacy_adaptable.json` generator + `units_v2/adapter_v1.py` (14-17);
    `scripts/f6_parity.py` + `legacy_family_closed` (A3).
 3. mypy not yet run on `scripts/f6_equivalence.py`; ruff clean.
+
+## Ruling before run 3 (orchestrator, 2026-12-20, on STOP S3)
+- **Denominator unchanged.** The 5 cases whose std leg is refused (TH-C1, TH-C2 `state_point_spec:beta/P`; GP-M1,
+  GP-M2 `flash:PS:zero_amount`; TH-R1 `initializer:cycle`) stay `compared`: 9 compared. Each is reported
+  `not_equivalent` with the std leg's typed refusal and the legacy leg's VERIFIED result, never moved to
+  `equivalence_pending` and never dropped. Assertion 4 and A1 are recorded as **not met on 5 of 9**; `parity.json`
+  shows `thermal` (and the GP families) not at parity, with these cases as the reason. Change no generator count to
+  make them pass.
+- **No fix inside the trial.** The causes are capability gaps, logged as findings (not built here):
+  F6WO6-GAP-1 βP point on a delegating method (`material/model.py:1719`, CH07 module: after CH07 MM);
+  F6WO6-GAP-2 PS flash refuses a zero-amount component (`phase/flash.py:467`, zero-flow semantics: design lane);
+  F6WO6-GAP-3 `initializer:cycle` (owner F6-WO5). They go to the design lane in one batch at the trial's review.
+- **F6WO6-2** (`unit_coordinate_unsupported`'s text reads the other direction): do not edit the text; record it for
+  the reviewer batch. Use the code as Amendment 10 names it.
+- Continue: step 1 and step 2 on all 9 (step 2 compares only where both native and ELEMENTAL std legs are VERIFIED;
+  a refused leg is reported, not counted as a pass), then assertion 18 guard, adapter 14-17, `f6_parity.py`, A5-A7.
