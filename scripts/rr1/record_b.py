@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from openflowsheet.application.cli import main
-from openflowsheet.phase import multiphase
+from openflowsheet.phase import multiphase, rachford_rice
 
 flash = importlib.import_module(
     "openflowsheet.phase.flash"
@@ -35,7 +35,7 @@ substitutions: list[dict] = []
 closures: list[dict] = []
 flashes: list[dict] = []
 original_rr = multiphase._rachford_rice
-original_dir = multiphase._rr_direction
+original_dir = rachford_rice._rr_direction
 original_sub = multiphase._substitution
 original_flash = flash.flash_face
 passes = [0]
@@ -123,7 +123,7 @@ def cli(*argv: str):
 def run() -> None:
     changeset = Path(sys.argv[1]).resolve()
     multiphase._rachford_rice = recorded_rr
-    multiphase._rr_direction = counted_direction
+    rachford_rice._rr_direction = counted_direction
     multiphase._substitution = recorded_sub
     multiphase._closure_within_tau_beta = recorded_closure
     flash.flash_face = recorded_flash

@@ -38,6 +38,7 @@ from test_rachford_rice import _kkt_units, _lstsq_calls, _reference  # noqa: E40
 from test_stability_cgt1 import VALUES, _pr  # noqa: E402
 
 from openflowsheet.phase import multiphase as mp  # noqa: E402
+from openflowsheet.phase import rachford_rice as rr  # noqa: E402
 from openflowsheet.phase.types import FlashError  # noqa: E402
 
 type Array = NDArray[np.float64]
@@ -126,13 +127,13 @@ def test_stalled_off_kkt_control_is_refused(monkeypatch: pytest.MonkeyPatch) -> 
     """The negative control: the pre-rule pass order (no flat-first) on a capped operand stalls
     at the cap 0.61 r off KKT; the rule refuses it (`_RRNotConvergedError`, never a β)."""
     ln_phi, z, _ = CAPPED[0]
-    original = mp._rr_direction
+    original = rr._rr_direction
 
     def old_order(*args: object, **kwargs: object) -> object:
         kwargs["flat_first"] = False
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(mp, "_rr_direction", old_order)
+    monkeypatch.setattr(rr, "_rr_direction", old_order)
     with pytest.raises(mp._RRNotConvergedError) as refused:
         mp._rachford_rice(ln_phi, z)
     assert refused.value.reason == "500 passes"
@@ -142,7 +143,7 @@ def test_stalled_off_kkt_control_is_refused(monkeypatch: pytest.MonkeyPatch) -> 
 def test_repeated_iterate_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     """A direction that does not move β repeats the iterate: refused as a cycle, not accepted."""
     ln_phi, z, _ = CAPPED[0]
-    monkeypatch.setattr(mp, "_rr_direction", lambda beta, *a, **k: (np.zeros(beta.size), False))
+    monkeypatch.setattr(rr, "_rr_direction", lambda beta, *a, **k: (np.zeros(beta.size), False))
     with pytest.raises(mp._RRNotConvergedError) as refused:
         mp._rachford_rice(ln_phi, z)
     assert refused.value.reason == "repeated iterate"
@@ -151,7 +152,7 @@ def test_repeated_iterate_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_no_direction_off_kkt_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     """`_rr_direction` returning None ("no direction") at an off-KKT β is refused."""
     ln_phi, z, _ = CAPPED[0]
-    monkeypatch.setattr(mp, "_rr_direction", lambda *a, **k: None)
+    monkeypatch.setattr(rr, "_rr_direction", lambda *a, **k: None)
     with pytest.raises(mp._RRNotConvergedError) as refused:
         mp._rachford_rice(ln_phi, z)
     assert refused.value.reason == "no direction"
@@ -165,13 +166,13 @@ def test_kkt_rejects_non_finite_and_infeasible() -> None:
     tau = 2.0 * (2 + 2) * EPS
     z = np.array([0.5, 0.5])
     overflow = np.array([[1.0, 1e-310], [1e-310, 1.0]])
-    assert mp._rr_kkt(np.array([1.0, 0.0]), overflow, z, tau) == (False, math.inf)
+    assert rr._rr_kkt(np.array([1.0, 0.0]), overflow, z, tau) == (False, math.inf)
     a = np.array([[1.0, 1.0], [0.5, 2.0]])
-    assert mp._rr_kkt(np.array([1.2, -0.2]), a, z, tau) == (False, math.inf)
-    assert mp._rr_kkt(np.array([math.nan, 1.0]), a, z, tau) == (False, math.inf)
-    assert mp._rr_kkt(np.array([math.inf, 0.0]), a, z, tau) == (False, math.inf)
+    assert rr._rr_kkt(np.array([1.2, -0.2]), a, z, tau) == (False, math.inf)
+    assert rr._rr_kkt(np.array([math.nan, 1.0]), a, z, tau) == (False, math.inf)
+    assert rr._rr_kkt(np.array([math.inf, 0.0]), a, z, tau) == (False, math.inf)
     underflow = np.array([[1.0, 1.0], [0.0, 0.0]])  # r_1 = 0 at β_1 = 0: g_1 = 1, v_1 = 0
-    assert mp._rr_kkt(np.array([1.0, 0.0]), underflow, z, tau) == (True, 0.0)
+    assert rr._rr_kkt(np.array([1.0, 0.0]), underflow, z, tau) == (True, 0.0)
 
 
 def _operands(kind: str) -> list[dict[str, object]]:
@@ -271,8 +272,8 @@ def test_rank_full_above_the_cutoff(flat_first: bool) -> None:
     """Ratio 4e-14 (4× above rcond): lstsq keeps rank 2, the Newton step (N), with or without
     flat-first."""
     beta, g, r, h, free, tau = _cutoff_state(4e-14)
-    assert mp._rr_newton(h, np.diag(h), g, free)[1] == 2
-    direction = mp._rr_direction(beta, g, r, h, free, tau, flat_first=flat_first)
+    assert rr._rr_newton(h, np.diag(h), g, free)[1] == 2
+    direction = rr._rr_direction(beta, g, r, h, free, tau, flat_first=flat_first)
     assert direction is not None
     step, flat = direction
     assert flat is False
@@ -284,13 +285,13 @@ def test_rank_truncated_below_the_cutoff() -> None:
     pass is taken, −ρ/d along the null direction; without it (π ≤ S) the order is unchanged and
     the pass is (N)."""
     beta, g, r, h, free, tau = _cutoff_state(2.5e-15)
-    assert mp._rr_newton(h, np.diag(h), g, free)[1] == 1
-    first = mp._rr_direction(beta, g, r, h, free, tau, flat_first=True)
+    assert rr._rr_newton(h, np.diag(h), g, free)[1] == 1
+    first = rr._rr_direction(beta, g, r, h, free, tau, flat_first=True)
     assert first is not None
     step, flat = first
     assert flat is True
     assert step == pytest.approx([-1e-6, 1e-6], rel=1e-6)
-    unchanged = mp._rr_direction(beta, g, r, h, free, tau)
+    unchanged = rr._rr_direction(beta, g, r, h, free, tau)
     assert unchanged is not None
     assert unchanged[1] is False
     assert unchanged[0] == pytest.approx([-5e-4, -5e-4], rel=1e-6)
@@ -304,18 +305,18 @@ def test_flat_first_falls_through_where_it_would_clip() -> None:
     beta = np.array([0.5, 0.0])
     g = np.array([-1e-3 - 1e-6, -1e-3 + 1e-6])  # g_1 < 0: slot 1 free; its Newton component ≥ 0
     r = 1.0 - g
-    newton, rank = mp._rr_newton(h, np.diag(h), g, free)
+    newton, rank = rr._rr_newton(h, np.diag(h), g, free)
     assert rank == 1 and newton[1] > 0.0  # not held
     rho = g + h @ newton
     assert np.all(np.abs(rho) > tau * r)  # the flat-first gate fires
     clipped = np.where((beta == 0.0) & (-rho < 0.0), 0.0, -rho)
     assert -rho[1] < 0.0 and float(g @ clipped) < 0.0  # what 52422b51 took
-    direction = mp._rr_direction(beta, g, r, h, free, tau, flat_first=True)
+    direction = rr._rr_direction(beta, g, r, h, free, tau, flat_first=True)
     assert direction is not None
     step, flat = direction
     assert flat is False
     assert step.tobytes() == newton.tobytes()
-    assert direction[0].tobytes() == mp._rr_direction(beta, g, r, h, free, tau)[0].tobytes()  # type: ignore[index]
+    assert direction[0].tobytes() == rr._rr_direction(beta, g, r, h, free, tau)[0].tobytes()  # type: ignore[index]
 
 
 def test_flat_first_gate_uses_the_post_hold_rank() -> None:
@@ -336,13 +337,13 @@ def test_flat_first_gate_uses_the_post_hold_rank() -> None:
     free, on = np.array([0, 1, 2]), np.array([0, 1])
     tau = 2.0 * (3 + 1) * EPS
     d = np.diag(h)
-    pre, pre_rank = mp._rr_newton(h, d, g, free)
+    pre, pre_rank = rr._rr_newton(h, d, g, free)
     assert pre_rank == 2 and pre[2] < 0.0  # rank below |F|; slot 2 is held
-    post, post_rank = mp._rr_newton(h, d, g, on)
+    post, post_rank = rr._rr_newton(h, d, g, on)
     assert post_rank == 2
     rho = g[on] + h[np.ix_(on, on)] @ post[on]
     assert np.any(np.abs(rho) > tau * r[on])
-    direction = mp._rr_direction(beta, g, r, h, free, tau, flat_first=True)
+    direction = rr._rr_direction(beta, g, r, h, free, tau, flat_first=True)
     assert direction is not None
     step, flat = direction
     assert flat is False
