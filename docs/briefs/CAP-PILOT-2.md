@@ -4,7 +4,7 @@
 text in `docs/briefs/CAP-PILOT-2-card.md`. Rule: `docs/LINE07_RULES.md` ("Second capability-contract trial"). The
 trial follows the first trial's procedure (`docs/briefs/CAP-PILOT-F6WO6.md`) plus codex's amendments
 (`docs/reviews/CAP-PILOT-RES-1-codex.md`) and the first trial's lessons (`docs/briefs/CAP-PILOT-F6WO6-report.md`).
-This file is the record the card requires **before** the start. **Status: DRAFT for codex's review; not started.**
+This file is the record the card requires **before** the start. **Status: amended after codex's review CAP-PILOT-2-R1 (`docs/reviews/CAP-PILOT-2-R1-codex.md`); not started.**
 
 ## 1. The capability
 
@@ -36,33 +36,45 @@ Branch `wp/F6GAP` (worktree `.claude/worktrees/f6gap`; holds the rulings and Am9
 (wp/CH07 at MM: GAP-1 builds on CH07's restructured `material/model.py`, `verify/phase_check.py`,
 `verify/v2_certificate.py`). **Merge order into main: CH07 first** (its reviewer pass and CI), then `git merge main`
 into `wp/F6GAP`, the touched suites again, then the trial's CI and merge. The trial never carries unreviewed CH07 work
-into main.
+into main. Codex checked the merge sequence textually clean (`git merge-tree`, isolated clone). The resulting base
+commit is pinned in the record (B9's base). After the final `git merge main` (CH07 landed), every affected row is
+re-measured on the actual candidate and any conflict resolution is reviewed as part of the diff.
+Done before launch on `wp/F6GAP` (codex item 4): trial 1's record frozen as `benchmarks/f6/equivalence-trial1.json`
+(sha256 42180863...; `f6gap_reference.py` reads it, so a trial-2 `--write` of the live `equivalence.json` cannot move
+the reference; 3b24444c); work-package id `F6GAP` admitted by ADR 0059 Amendment 9 (D3; F6WO6's missing amendment
+recorded; 139e94c1).
 
-## 4. Acceptance (one integrated judgment; fixed now, before any run)
+## 4. Acceptance (fixed now, before any run)
 
-Each criterion is one row of the acceptance record (section 5). A miss is a miss: recorded, never re-pinned to pass.
+Two parts (codex): **build rows** B1-B9, judged once by the orchestrator at the build judgment on a clean measured
+commit (the candidate SHA; later commits are recorded as deltas, never folded into the measured one); **post-build
+rows** B10-B12, owned by the orchestrator and pending at the build judgment. A miss is a miss: recorded, never
+re-pinned to pass. Raw failures stay visible in the record.
 
-| # | Criterion | Measured by | Pass |
+| # | Criterion | Evidence | Pass |
 | --- | --- | --- | --- |
-| B1 | GAP-1 | tests implementing F6GAP.G1.1-12 (rulings 2.7), `f6gap_reference.py --check` | every G1 assertion as written, numbers quoted where the ruling asks |
-| B2 | GAP-2 | tests implementing F6GAP.G2.1-9 (rulings 3.4) | every G2 assertion as written |
-| B3 | E-F6-5 re-measured | `scripts/f6_equivalence.py --write` at the candidate SHA on the 9 frozen ids (rulings 4.1) | record complete; counts over 9; predicted 7 of 9 (4.2). Met = measured and recorded honestly; the count is reported against the prediction |
-| B4 | E-F6-6 re-measured | the same run, step 2, over 4 | as B3; predicted 3 of 4 |
-| B5 | GAP-3 line | the same run | TH-R1's outcome on its own line |
-| B6 | GAP-4 line | the same run, `f6_parity.py --check` | GP-M2 `legacy_refused` with both outcomes; parity closes nothing |
-| B7 | F0 | `scripts/corpus_identity.py --check` on the branch, and on main after the merge | PASS M1-M9 |
-| B8 | Preflight | (a) `~/.cache/line07/gensweep.sh` (every generator `--check`); each nonzero row classified against main; (b) the pins that move (`COMPILER_SHA256_PIN` by construction, registry for `flash:PBETA`, catalogue only per OQ-2) and their consuming tests; (c) whole-tree `ruff check .`, `ruff format --check .`, mypy; (d) `git merge main` and the touched suites at the merge; (e) generated files carry POSIX paths only | all clean, or standing on main, **re-run in full after every post-review change, the orchestrator's included** |
-| B9 | Code health | `codehealth diff --base <branch base> --head HEAD` | DIFF PASS or each rise logged with a reason; `shape` line |
-| B10 | Review | one `reviewer` over the whole branch | no open must-fix |
-| B11 | CI | one submission at the head | four check legs, default-install, identity `success`; **every failing leg read** before any fix |
+| B1 | GAP-1 | a table mapping each F6GAP.G1.1-12 to its collected test node ids and the numbers the ruling asks to quote; the tests' run at the candidate SHA; `f6gap_reference.py --check` | every G1 assertion mapped, collected, passed; quoted numbers within the ruling's tolerances |
+| B2 | GAP-2 | the same for G2.1-9 | the same. **G2.9 is a hard assertion**: GP-M1's std leg VERIFIED with its S2 C2H5OH amount recorded bitwise +0.0; GP-M2's std leg not refused `flash:PS:zero_amount` |
+| B3 | E-F6-5, three verdicts | `f6_equivalence.py --write` then `f6_parity.py --write` and `--check` (ruling 4.4) at the candidate SHA; a summary the build adds (`f6_equivalence.py --summary`) printed from the structured `equivalence.json` at that SHA: SHA, ids per verdict, duplicates, skips, each `document_sha256` against the frozen corpus, denominators | (a) measurement complete: exactly the 9 frozen ids, no duplicate, no skip, hashes equal; (b) gap removed: TH-C1, TH-C2 not refused `state_point_spec:beta/P`, GP-M1, GP-M2 not refused `flash:PS:zero_amount`; (c) equivalence: GP-C1, GP-C2, GP-C3, TH-V1 stay equivalent (a regression is a defect, not advisory). The count against the prediction 7 of 9 is reported, advisory |
+| B4 | E-F6-6, three verdicts | the same run, step 2 | (a) the 4 ids (TH-C1, TH-C2, TH-R1, TH-V1), Wilson's 5 refusals counted refused and listed; (b) as B3 for TH-C1, TH-C2; (c) TH-V1 step 2 stays equivalent. Count against 3 of 4, advisory |
+| B5 | GAP-3 line | the same run | TH-R1's step-1 and step-2 outcomes on their own line |
+| B6 | GAP-4 line | the same run | GP-M2's std and legacy outcomes both reported, `legacy_refused`; parity closes nothing |
+| B7a | F0 on the branch | `scripts/corpus_identity.py --check` at the candidate SHA | PASS M1-M9 |
+| B8 | Preflight, enumerated | (1) `~/.cache/line07/gensweep.sh` every generator `--check`; (2) each moved pin (`COMPILER_SHA256_PIN` by construction, registry for `flash:PBETA`, catalogue only per OQ-2) and its consuming tests; (3) whole-tree `ruff check .`, `ruff format --check .`; (4) mypy; (5) `git merge main` and the touched suites at the merge; (6) generated files carry POSIX paths only (grep for backslashes); (7) the manifest validates against the schema | each item clean; a nonzero generator row is "standing" only with the same script's output on main in the same environment quoted. **Re-run in full after every post-review change, the orchestrator's included** |
+| B9 | Code health | `codehealth diff --base <pinned base> --head <candidate>` | DIFF PASS, or each rise logged with a reason and read by the orchestrator; `shape` line |
+| B10 | Review (post-build) | one `reviewer` over the whole branch | no open must-fix |
+| B11 | CI (post-build) | each submission at the branch head | every attempt recorded with its reds by category (attempts apart from the final result); final: four check legs, default-install, identity `success`; **every failing leg read** before any fix |
+| B12 | F0 on main (post-build) | `scripts/corpus_identity.py --check` after the merge | PASS M1-M9 |
 
-## 5. The acceptance record (codex's amendment; `docs/CAP2_ACCEPTANCE.md` on the branch)
+## 5. The acceptance record (`docs/CAP2_ACCEPTANCE.md` on the branch)
 
-One row per criterion B1-B11, written by the engineer, judged by the orchestrator against section 4 alone:
-candidate SHA; the exact command; its summary line as printed; case or assertion ids expected and observed;
-exclusions with reasons (none expected); counts with their denominators; verdict met / not met / insufficient
-evidence. Before B3-B6: `f6gap_reference.py --check` passes and the 9 `document_sha256` values match the corpus at the
-candidate SHA (a changed document is a STOP). A row without a printed summary line is "insufficient evidence".
+One row per criterion: candidate SHA; the exact command; its output (summary line plus, for B3/B4, the structured
+summary); assertion or case ids expected and observed; exclusions with reasons (none expected); counts with
+denominators; verdict met / not met / insufficient evidence (B3/B4: one verdict per (a), (b), (c)). The engineer fills
+B1-B9; the orchestrator fills B10-B12. Before B3-B6: `f6gap_reference.py --check` passes on the frozen trial-1 record
+and, after the trial-2 `--write`, still passes together with the regenerated candidate checks; the 9
+`document_sha256` values match the corpus at the candidate SHA (a changed document is a STOP). A row whose evidence
+is missing is "insufficient evidence".
 
 ## 6. Exceptions: the engineer STOPs and writes the checkpoint instead of choosing
 
@@ -87,19 +99,22 @@ A failed prediction in B3/B4 is **not** a STOP: it is reported with the case's f
    and `run_in_background`; the completion notice is the wait. Never `pgrep -f` a pattern. pytest with
    `--basetemp=/home/eajfpeters/.cache/line07/pt/<run>`. Never edit a script a job is running.
 4. STOPs go to the orchestrator, who routes them and records the ruling in the checkpoint before the next engineer.
-5. On B1-B9 met: the integrated judgment, `reviewer`, a fresh engineer for the fix round, the manifest
+5. On B1-B9 met: the integrated judgment on the candidate SHA, `reviewer`, a fresh engineer for the fix round, the manifest
    `evidence/F6GAP/<commit>/manifest.json` `status: tested`, B8 again in full, push, CI, merge under the standing merge
    approval after CH07's merge (section 3), F0 on main, push main.
 6. Agent limits: at most 2 (this trial and CH07's one).
 
 ## 8. Metrics, recorded from the start (codex)
 
-In `docs/CAP2_CHECKPOINT.md` and the log, from the first launch: launch and end time of every agent run (engineer,
-reviewer, design lane), its tokens; critical path (UTC from commit times); unique blocked minutes (waiting on the
-host, a card, a STOP ruling, CI) with the cause; handovers (engineer to engineer, to design lane, to orchestrator);
-orchestrator interventions; CI submissions and reds by category; reviewer must-fix and should-fix counts; rework
-commits after the review. The orchestrator's own token use is reported as its context peaks per segment (the session
-does not meter tokens per task); the report says so.
+Explicit UTC events in the log (commits corroborate them): first launch, first demonstration (B1-B4 first measured),
+ready for CI (B1-B9 met), each push, merge into main. For every agent run (engineer, reviewer, design lane): launch,
+end, billed tokens. Blocked intervals with cause; overlapping intervals counted once; waits on CH07 (its merge order,
+section 3) reported apart from agent work; design-lane time reported apart. Handovers; orchestrator interventions;
+CI attempts and reds by category; reviewer must-fix and should-fix counts; rework commits after the review. The
+orchestrator's context peaks are reported on their own and never added to billed tokens (the session does not meter
+tokens per task). **Both trials are compared through the same endpoint** (first launch to merge into main) and the
+same event definitions, recomputed for trial 1 from its log; the report states observed differences and does not
+presuppose a speedup.
 
 ## 9. Comparison
 
@@ -115,9 +130,10 @@ to keep for a default rule. Then the rule lapses until the user evaluates.
 
 ## 11. Start checklist (the orchestrator, in order)
 
-1. codex has reviewed this file (via hub, `shared/procedures/codex-contact.md`); amendments applied and logged.
+1. codex has reviewed this file (CAP-PILOT-2-R1, 2026-12-20 17:52Z); amendments applied and logged (done).
 2. F6WO6 merged into main (CI3 green), F0 on main, main pushed.
-3. In `.claude/worktrees/f6gap`: `git merge main`, `git merge 77fbdfcf`; F0 and the touched suites at the merge.
+3. In `.claude/worktrees/f6gap`: `git merge main`, `git merge 77fbdfcf`; F0 and the touched suites at the merge;
+   `f6gap_reference.py --check` and the manifest schema test at the merge; pin the base commit in the record.
 4. Launch `opus-engineer` on this file. Log `LINE07-CAP-PILOT-2-START` with the time and the base commit.
 5. Write `executed` on card `ofs-line07-cap-pilot-2` (fetch, pin `if_version`): `{at, by: "OpenFlowsheet-TR09",
    result: "second trial started on F6WO6 GAP-1/GAP-2, record docs/briefs/CAP-PILOT-2.md at <commit>"}`.
