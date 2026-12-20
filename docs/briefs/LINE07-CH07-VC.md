@@ -39,7 +39,10 @@ at launch** (the orchestrator's PC-judgment docs commit; src identical to a5402a
   itself). Your own long runs: `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh <name> ...` with
   `run_in_background`, and wait for its completion notice. **Set `LINE07_CORES` to the run's worker count** (12 for
   G2 and the full suite, 8 for G3a, 1 for serial runs): jobwatch caps the job's cgroup at `CPUQuota = cores x 100%`,
-  default 1 core (FINDING LINE07-JOBWATCH-CORES: two PC G2 runs timed out at 40 % that way). Do not run the bitwise recorders while G2 runs. G2 holds
+  default 1 core (FINDING LINE07-JOBWATCH-CORES: two PC G2 runs timed out at 40 % that way). Every pytest run passes
+  `--basetemp=/home/eajfpeters/.cache/line07/pt/<run name>` (TR09's `/tmp` is a tmpfs with 1M inodes; a full suite's xdist
+  temp dirs filled it at 10:50Z and errored 870 tests: FINDING LINE07-TMP-INODES). For the G2 gate (whose command
+  you cannot extend), set `TMPDIR=/home/eajfpeters/.cache/line07/pt/<run name>` in its environment instead. Do not run the bitwise recorders while G2 runs. G2 holds
   the host about 40 min.
 - Anti-gaming (DECISION LINE07-CH-GAMING-1): (a') rises outside the module set <= 0.2 x the module set's fall; (a'')
   report the `shape (touched, python)` line, module-set cognitive total must not rise; `[diff] strict = true`: no allow
