@@ -2221,10 +2221,7 @@ def _t_early(
     """The early union at the bracket (`_early_union`; switched off by `_EARLY_UNION` and by a
     given opening), as `_bracketed` returns it."""
     if _EARLY_UNION and case.opening is None:
-        early = _early_union(
-            case.face, case.z, case.p, case.target, case.name, lo, hi, s_lo, s_hi, case.reverse,
-            settled, case.records,
-        )  # fmt: skip
+        early = _early_union(case, lo, hi, s_lo, s_hi, settled)
         if early is not None:
             slots, t, residual, count, report = early
             return slots, t, residual, count, report, {s.phase for s in slots}
@@ -2383,25 +2380,21 @@ def _kappa(slots: Sequence[Slot]) -> _Kappa:
 
 
 def _early_union(
-    face: PhaseModelEvaluator,
-    z: Array,
-    p: float,
-    target: float,
-    name: str,
+    case: _TCase,
     lo: float,
     hi: float,
     s_lo: Sequence[Slot],
     s_hi: Sequence[Slot],
-    reverse: bool,
     settled: set[_Pair],
-    records: list[str],
 ) -> tuple[list[Slot], float, float, int, TangentPlaneReport] | None:
-    """ADR 0064 Amendment 4 (64-i): the early union at the bracket [lo, hi] of PH (`name` "h")
-    or PS ("s"). Unless the key pair (κ(lo), κ(hi)) is settled, the gate G1 to G4 on the end
-    sets; where it holds, the union solved with T free from the gate's amounts at t0 = (lo +
-    hi)/2, accepted iff A1 to A5 hold. Speculative: it reads the ends and changes nothing but
-    `records` (its own record) and `settled` (every rejection but `no_convergence` settles the
-    pair). Returns the accepted slots, T, residual, Newton steps and test, else `None`."""
+    """ADR 0064 Amendment 4 (64-i): the early union at the bracket [lo, hi] of `case`'s PH
+    (`name` "h") or PS ("s"). Unless the key pair (κ(lo), κ(hi)) is settled, the gate G1 to G4
+    on the end sets; where it holds, the union solved with T free from the gate's amounts at
+    t0 = (lo + hi)/2, accepted iff A1 to A5 hold. Speculative: it reads the ends and changes
+    nothing but `case.records` (its own record) and `settled` (every rejection but
+    `no_convergence` settles the pair). Returns the accepted slots, T, residual, Newton steps
+    and test, else `None`."""
+    face, z, p, records = case.face, case.z, case.p, case.records
     key = (_kappa(s_lo), _kappa(s_hi))
     if key in settled:
         return None
@@ -2425,7 +2418,7 @@ def _early_union(
     # G4: `_lever`'s system at t0, unclamped, of full numerical rank with every amount > τ_β n
     t0 = 0.5 * (lo + hi)
     rows = [_x(s) for s in union]
-    solved = _union_amounts(face, union, rows, z, p, t0, target, name, n_total)
+    solved = _union_amounts(face, union, rows, z, p, t0, case.target, case.name, n_total)
     if solved is None:
         return None
     amounts, rank = solved
@@ -2436,8 +2429,7 @@ def _early_union(
         for s, amount, x in zip(union, amounts, rows, strict=True)
     ]
     head = f"early union at [{lo!r}, {hi!r}] K"
-    form: Form = "PH" if name == "h" else "PS"
-    code = _early_code(face, start, z, p, t0, form, target, name, lo, hi, reverse)
+    code = _early_code(case, start, t0, lo, hi)
     if isinstance(code, str):
         records.append(f"{head} not accepted: {code}")
         if code != "no_convergence":
@@ -2491,23 +2483,14 @@ def _union_amounts(
 
 
 def _early_code(
-    face: PhaseModelEvaluator,
-    start: Sequence[Slot],
-    z: Array,
-    p: float,
-    t0: float,
-    form: Form,
-    target: float,
-    name: str,
-    lo: float,
-    hi: float,
-    reverse: bool,
+    case: _TCase, start: Sequence[Slot], t0: float, lo: float, hi: float
 ) -> str | tuple[list[Slot], float, float, int, list[str], TangentPlaneReport]:
-    """64-i's acceptance of the union `start`: the solved set (slots, T, residual, steps,
-    removal records, test) when A1 to A5 hold, else the rejection code."""
+    """64-i's acceptance of the union `start` at `case`'s spec: the solved set (slots, T,
+    residual, steps, removal records, test) when A1 to A5 hold, else the rejection code."""
+    face, z, p, target = case.face, case.z, case.p, case.target
     n_total = float(z.sum())
     try:
-        slots, t, residual, count, removed = _union_solve(face, start, z, p, t0, form, target)
+        slots, t, residual, count, removed = _union_solve(face, start, z, p, t0, case.form, target)
     except (FlashError, np.linalg.LinAlgError):
         return "no_convergence"
     # A2 (before A1's residuals, which read the amounts): no slot removed, each amount finite
@@ -2518,13 +2501,13 @@ def _early_code(
     ):
         return "vanished"
     # A1: the returned state converged, recomputed there
-    if not (math.isfinite(t) and _early_converged(face, slots, z, p, t, target, name)):
+    if not (math.isfinite(t) and _early_converged(face, slots, z, p, t, target, case.name)):
         return "no_convergence"
     if not lo <= t <= hi:  # A3
         return "outside_bracket"
     if _collapsed(face, slots, t, p):  # A4
         return "collapsed"
-    report = _union_test(face, slots, t, p, reverse)  # A5
+    report = _union_test(face, slots, t, p, case.reverse)  # A5
     if report.result == "fail":
         return "witness"
     if report.result != "pass":
