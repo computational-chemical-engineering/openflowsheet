@@ -139,6 +139,9 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider, Delegate
     from openflowsheet.methods.lock_view import DataLock
+    from openflowsheet.methods.phase_model import PhaseModelValues
+    from openflowsheet.phase.fixed_set import FixedSetSolution
+    from openflowsheet.phase.multiphase import FaceRows, Form
 
 __all__ = [
     "ClaimedSlot",
@@ -405,6 +408,71 @@ class _Point:
     degenerate: Coded | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class _FaceRead:
+    """`_evaluate_face`'s solved state that each slot's outputs read (built once per call): the
+    rows' column `order` (amounts, then the spec with P's column), dT/dθ in it as `d_t`, P's
+    column `is_p`, the row width and the slot count by family."""
+
+    provider: NativeProvider | DelegatedProvider
+    point: _Point
+    t: float
+    pressure: float
+    rows: FaceRows
+    order: list[int]
+    d_t: list[float]
+    is_p: int
+    width: int
+    members: Counter[str]
+
+
+@dataclass(slots=True)
+class _FaceAcc:
+    """`_evaluate_face`'s outputs as its slots fill them: named outputs' values and rows, mixture
+    sums, a family of k >= 2 slots' member partials (`<family>.<item>`, pooled after the slots),
+    each slot's amounts and amount rows and its channel h_p."""
+
+    values: dict[str, tuple[float, tuple[float, ...]]]
+    sums: dict[str, list[float]]
+    pooled: dict[str, dict[str, list[tuple[float, tuple[float, ...]]]]]
+    phase_amounts: list[tuple[float, ...]]
+    phase_rows: list[tuple[tuple[float, ...], ...]]
+    enthalpies: list[tuple[float, tuple[float, ...]]]
+
+
+@dataclass(frozen=True, slots=True)
+class _TwoPhase:
+    """`_evaluate_two_phase`'s solved state that each family's outputs read (built once per
+    call), and the call's own output containers, filled in place."""
+
+    provider: ComposedProvider | NativeProvider
+    point: _Point
+    solution: FixedSetSolution
+    index: int
+    is_p: tuple[bool, ...]
+    width: int
+    values: dict[str, tuple[float, tuple[float, ...]]]
+    sums: dict[str, list[float]]
+    enthalpies: list[tuple[float, tuple[float, ...]]]
+
+
+@dataclass(frozen=True, slots=True)
+class _Native:
+    """`_evaluate_native`'s points and their reads that its steps share (built once per call):
+    amounts by point, spec values by name, P, the method's T box, and the T iterates and step
+    counts, written in place by `_native_temperatures`."""
+
+    provider: NativeProvider
+    points: tuple[_Point, ...]
+    phase: str
+    n: NDArray[np.float64]
+    specs: list[dict[str, float]]
+    pressure: NDArray[np.float64]
+    box: tuple[float, float]
+    temperature: NDArray[np.float64]
+    iterations: NDArray[np.int_]
+
+
 def _bits(values: Sequence[float]) -> bytes:
     return struct.pack(f"<{len(values)}d", *values)
 
@@ -471,53 +539,16 @@ class MaterialModel:
         composition = self._compositions[methods]
         provider = composition.provider
         components = provider.describe().components
-        if len(inputs.n) != len(components):
-            raise ValueError(f"{point_id}: {len(inputs.n)} amounts for {components}")
-        names = [name for name, _ in spec]
-        for name, kind in spec:
-            if kind not in SPEC_KINDS.get(name, frozenset()):
-                raise ValueError(f"{point_id}: {name} cannot carry the kind {kind!r}")
-        form = SPECS.get(frozenset(names))
-        if form is None or len(set(names)) != 2:
-            raise _refusal(f"state_point_spec:{'/'.join(names)}", FACE_FOUNDATION)
-        if formulation != "procedural":
-            raise _refusal(f"state_point_formulation:{formulation}", FACE_FOUNDATION)
+        form, names = _point_form(point_id, inputs, components, spec, formulation)
         description = provider.describe_method()
         phase_models = {model.phase for model in description.phase_models}
         discovered = phases.candidates == "method"
         if form == "PBETA":
             _beta_admitted(provider, discovered, names)
-        if discovered:
-            if phases.mode != "equilibrium":
-                raise ValueError(f'{point_id}: candidates "method" take the mode equilibrium')
-            try:
-                families = tuple(p.family for p in candidates_of(provider))
-            except FlashRefusedError as error:
-                raise StatePointRefusedError(error.coded) from error
-        elif phases.mode != "fixed" or len(phases.candidates) != 1:
-            raise _refusal("state_point_phases:discovery", DISCOVERY_FOUNDATION)
-        else:
-            families = tuple(phases.candidates)
-            if families[0] not in phase_models:
-                raise ValueError(
-                    f"{point_id}: {composition.method} has no {families[0]} phase model"
-                )
+        families = _point_families(point_id, composition, phases, discovered, phase_models)
         phase = "" if discovered else families[0]
-        requested = tuple(outputs.mixture) + tuple(
-            f"{family}.{i}" for family in families for i in outputs.per_phase
-        )
-        unknown = [o for o in outputs.mixture if o not in MIXTURE_OUTPUTS] + [
-            i for i in outputs.per_phase if i not in PHASE_OUTPUTS
-        ]
-        if unknown:
-            raise ValueError(f"{point_id}: unknown outputs {unknown}")
-        provided = provider.describe().properties
-        items = set().union(*(_items(requested, family) for family in families))
-        for item in sorted(items | ({"s"} if form == "PS" else set())):
-            if item not in provided:
-                raise _refusal(f"property:{item}:{composition.method}", FACE_FOUNDATION)
-        if form == "PS" or "s" in items:
-            self._entropy_admitted(composition, components)
+        requested = _point_outputs(point_id, outputs, families)
+        self._outputs_admitted(composition, form, requested, families, components)
         capabilities = provider.describe()
         identity = (
             composition.method,
@@ -551,6 +582,24 @@ class MaterialModel:
         Q1.R6 (2) seed, F6-W4b3d). It shares the providers and nothing else: no block, cache,
         opening or label marking of this model sees its points."""
         return MaterialModel(self._lock, tuple(self._compositions.values()), self._scales)
+
+    def _outputs_admitted(
+        self,
+        composition: Composition,
+        form: str,
+        requested: tuple[str, ...],
+        families: tuple[str, ...],
+        components: tuple[str, ...],
+    ) -> None:
+        """`state_point`'s property checks: every item the requested outputs read (and `s` at
+        PS) is one the method provides; an entropy read is admitted (`_entropy_admitted`)."""
+        provided = composition.provider.describe().properties
+        items = set().union(*(_items(requested, family) for family in families))
+        for item in sorted(items | ({"s"} if form == "PS" else set())):
+            if item not in provided:
+                raise _refusal(f"property:{item}:{composition.method}", FACE_FOUNDATION)
+        if form == "PS" or "s" in items:
+            self._entropy_admitted(composition, components)
 
     def _entropy_admitted(self, composition: Composition, components: tuple[str, ...]) -> None:
         provider = composition.provider
@@ -766,30 +815,7 @@ class MaterialModel:
         result: EquilibriumResult | None = None
         if faced:
             assert provider is not None
-            slots = tuple(
-                Slot(label(rendering), s.model, 0 if s.root is None else s.root, s.n)
-                for rendering, s in zip(claim.signature, claim.slots, strict=True)
-            )
-            try:
-                result, face = claimed_flash(
-                    tuple(inputs),
-                    point.spec,
-                    provider,
-                    FlashBasis(point.masses),
-                    slots,
-                    claim.temperature,
-                    point=point_id,
-                )
-            except FlashError as error:
-                raise DomainError(f"{point_id}: {error}") from error
-            rendered = tuple((s.phase.render(), s.model, s.root, s.n) for s in face.slots)
-            if rendered != tuple(
-                (r, s.model, s.root, s.n) for r, s in zip(claim.signature, slots, strict=True)
-            ):
-                raise ClaimNotRenderedError(
-                    f"{point_id}: the claimed slots render "
-                    f"{tuple(s.phase.render() for s in face.slots)}, not {claim.signature}"
-                )
+            result, face = _claimed_face(point_id, point, provider, inputs, claim)
             signature = tuple(phase.render() for phase in result.signature)
         else:
             signature, result = claim.signature, None
@@ -860,16 +886,7 @@ class MaterialModel:
             found = face.evaluate(
                 model, np.array([temperature]), np.array([pressure]), np.array([x], dtype=float)
             )
-            fields: list[tuple[str, tuple[float, ...]]] = [
-                ("present", tuple(float(v) for v in np.ravel(found.present))),
-                ("character", tuple(float(v) for v in np.ravel(found.character))),
-            ]
-            for name in ("ln_phi", "h", "s", "v", "rho"):
-                values = getattr(found, name)
-                for part in ("value", "d_t", "d_p", "d_n"):
-                    key = name if part == "value" else f"{name}.{part}"
-                    fields.append((key, tuple(float(v) for v in np.ravel(getattr(values, part)))))
-            return tuple(fields)
+            return _face_fields(found)
         provider = point.composition.provider
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
         components = provider.describe().components
@@ -1089,6 +1106,7 @@ class MaterialModel:
             "T": (temperature, solution.temperature_row)
         }
         enthalpies: list[tuple[float, tuple[float, ...]]] = []
+        case = _TwoPhase(provider, point, solution, index, is_p, width, values, sums, enthalpies)
         for family, amount, amount_row in zip(
             signature, solution.amounts, solution.amount_rows, strict=True
         ):
@@ -1099,28 +1117,7 @@ class MaterialModel:
             )
             if isinstance(found, str):
                 raise DomainError(f"{point.point_id}: {family} at saturation: {found}")
-            # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
-            enthalpy = ((f"{family}.h", True),)
-            for output, channel in (*enthalpy, *((o, False) for o in point.outputs)):
-                if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
-                    y, y_t, y_p, y_n = output_partials(
-                        provider, output, family, found, own, temperature
-                    )
-                    row = [
-                        y_n[index] * amount_row[j]
-                        + y_t * solution.temperature_row[j]
-                        + (y_p if is_p[j] else 0.0)
-                        for j in range(width)
-                    ]
-                    if channel:
-                        enthalpies.append((y, tuple(row)))
-                    elif "." in output:
-                        values[output] = (y, tuple(row))
-                    else:
-                        total = sums.setdefault(output, [0.0] * (width + 1))
-                        total[0] += y
-                        for j in range(width):
-                            total[j + 1] += row[j]
+            _two_phase_outputs(case, family, found, own, amount_row)
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
         zero = (0.0, tuple(0.0 for _ in inputs))
@@ -1164,93 +1161,35 @@ class MaterialModel:
         pressure = by_name["P"]
         z = np.asarray(n, dtype=float)
         form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
-        target, d_target, phase = _face_target(provider, point, by_name, n)
-        incipient = found.incipient
-        try:
-            if _bits(inputs) == opened:
-                slots, t = found.slots, found.temperature
-                ln_f, iterations = found.residual, found.iterations
-            else:
-                t0 = by_name["T"] if form == "TP" else found.temperature
-                slots, t, ln_f, iterations, incipient = _face_solve(
-                    point, reading, (found, opened), z, (pressure, t0), target, phase
-                )
-            rows = implicit_rows(reading, slots, z, pressure, t, form, target, d_target,
-                                 phase=phase, incipient=incipient)  # fmt: skip
-        except FlashError as error:
-            raise DomainError(f"{point.point_id}: {error}") from error
+        aim = _face_target(provider, point, by_name, n)
+        slots, t, ln_f, iterations, incipient, rows = _face_solved(
+            point, reading, (found, opened), inputs, z, form, pressure, by_name, aim
+        )
         self._solved[point.point_id] = (_bits(inputs), slots, t, ln_f)
         width = len(inputs)
         order = [*range(count), *(count if name != "P" else count + 1 for name in names)]
         is_p = count + names.index("P")
         d_t = [float(rows.temperature[j]) for j in order]
-        values: dict[str, tuple[float, tuple[float, ...]]] = {"T": (t, tuple(d_t))}
-        sums: dict[str, list[float]] = {}
-        phase_amounts: list[tuple[float, ...]] = []
-        phase_rows: list[tuple[tuple[float, ...], ...]] = []
-        enthalpies: list[tuple[float, tuple[float, ...]]] = []
+        acc = _FaceAcc({"T": (t, tuple(d_t))}, {}, {}, [], [], [])
         members = Counter(slot.phase.family for slot in slots)
-        # a family of k >= 2 slots: each member's `<family>.<item>` partials, pooled below
-        pooled: dict[str, dict[str, list[tuple[float, tuple[float, ...]]]]] = {}
+        read = _FaceRead(provider, point, t, pressure, rows, order, d_t, is_p, width, members)
         for k, slot in enumerate(slots):
-            family = slot.phase.family
-            head = slot.phase.ordinal == 1
-            pool = members[family] > 1
-            items = sorted(
-                {"h"}
-                | _items(point.outputs, "")
-                | (_items(point.outputs, family) if head or pool else set())
-            )
-            result = provider.evaluate_root(slot.model, t, pressure, slot.n, items, slot.root)
-            if isinstance(result, str):
-                raise DomainError(f"{point.point_id}: {slot.phase.render()}: {result}")
-            d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
-            held = carries(provider.face, slot.model)
-            phase_amounts.append(tuple(float(a) for a in slot.n))
-            phase_rows.append(tuple(tuple(r) for r in d_n))
-            # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
-            enthalpy = ((f"{family}.h", True),)
-            amount = f"{family}.n"
-            extra = ((amount, False),) if pool and amount not in point.outputs else ()
-            for output, channel in (*enthalpy, *((o, False) for o in point.outputs), *extra):
-                mixture = output in ("enthalpy_flow", "entropy_flow")
-                named = (head or pool) and output.startswith(f"{family}.")
-                if not (channel or mixture or named):
-                    continue
-                partials = output_partials(provider, output, family, result, slot.n, t)
-                y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
-                if channel:
-                    enthalpies.append((y, tuple(row)))
-                    continue
-                if not mixture and pool:
-                    pooled.setdefault(family, {}).setdefault(output, []).append((y, tuple(row)))
-                    continue
-                if not mixture:
-                    values[output] = (y, tuple(row))
-                    continue
-                total = sums.setdefault(output, [0.0] * (width + 1))
-                total[0] += y
-                for j in range(width):
-                    total[j + 1] += row[j]
-        for output, total in sums.items():
+            _slot_outputs(read, k, slot, acc)
+        values = acc.values
+        for output, total in acc.sums.items():
             values[output] = (total[0], tuple(total[1:]))
-        for family, by_output in pooled.items():
+        for family, by_output in acc.pooled.items():
             values.update(_pooled(f"{family}.n", by_output, width))
         if incipient is not None:
             column = count + names.index("beta")
-            state = (t, pressure, z, target)
-            _incipient_rows(provider, point, values, slots, incipient, state, column)
+            state = (t, pressure, z, aim[0])
+            _incipient_rows(read, values, slots, incipient, state, column)
         found_values, found_rows = zip(
             *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
         )
         residual = rows.residual
-        if form == "PBETA":  # Q-S1-3: n_V − β n over n (`_newton`'s scale); Σ W − 1 as it is
-            scaled = residual if incipient is not None else residual / float(z.sum())
-        else:
-            mass = _sum([m * a for m, a in zip(point.masses, n, strict=True)])
-            row_scale = mass * self.point_scales(point.point_id).row
-            scaled = residual / row_scale if row_scale > 0.0 else math.inf
+        scaled = self._scaled_residual(point, residual, incipient, z, n)
         return PointEvaluation(
             tuple(found_values),
             tuple(found_rows),
@@ -1260,12 +1199,28 @@ class MaterialModel:
             scaled,
             tuple(_sum(s.n) for s in slots),
             tuple(s.root for s in slots),
-            tuple(phase_amounts),
-            tuple(phase_rows),
-            tuple(h for h, _ in enthalpies),
-            tuple(row for _, row in enthalpies),
+            tuple(acc.phase_amounts),
+            tuple(acc.phase_rows),
+            tuple(h for h, _ in acc.enthalpies),
+            tuple(row for _, row in acc.enthalpies),
             tuple(s.model for s in slots),
         )
+
+    def _scaled_residual(
+        self,
+        point: _Point,
+        residual: float,
+        incipient: Slot | None,
+        z: NDArray[np.float64],
+        n: tuple[float, ...],
+    ) -> float:
+        """`_evaluate_face`'s spec residual scaled: at PBETA over n (with an incipient slot Σ W − 1
+        as it is), else over the point's mass times its spec-row scale (`point_scales`)."""
+        if point.form == "PBETA":  # Q-S1-3: n_V − β n over n (`_newton`'s scale); Σ W − 1 as it is
+            return residual if incipient is not None else residual / float(z.sum())
+        mass = _sum([m * a for m, a in zip(point.masses, n, strict=True)])
+        row_scale = mass * self.point_scales(point.point_id).row
+        return residual / row_scale if row_scale > 0.0 else math.inf
 
     @_typed
     def _native_test(
@@ -1439,55 +1394,9 @@ class MaterialModel:
             ]
         )
         iterations = np.zeros(len(points), dtype=int)
-        targets = [0.0] * len(points)
-        description = provider.describe_method()
-        active: list[int] = []
-        offsets: list[float] = []
-        for k, (p, spec) in enumerate(zip(points, specs, strict=True)):
-            if p.form == "TP":
-                continue
-            name = "h" if p.form == "PH" else "s"
-            mass = _sum([m * a for m, a in zip(p.masses, n[k], strict=True)])
-            targets[k], _ = spec_target(dict(p.spec)[name], spec[name], tuple(n[k]), p.masses, mass)
-            deltas = description.shifts if name == "h" else description.entropy_shifts
-            shift = _sum(
-                [
-                    a * deltas.get(c, 0.0)
-                    for a, c in zip(n[k], provider.describe().components, strict=True)
-                ]
-            )
-            active.append(k)
-            offsets.append(targets[k] - shift)
-        names = ["h" if points[k].form == "PH" else "s" for k in active]
-        index = np.array(active, dtype=int)
-        offset = np.array(offsets)
-        is_h = np.array([name == "h" for name in names], dtype=bool)
-        for step_count in range(1, 51):
-            if not len(index):
-                break
-            values = provider.face.evaluate(phase, temperature[index], pressure[index], n[index])
-            largest = values.present.sum(axis=0) - 1
-            columns = np.arange(len(index))
-            value = np.where(
-                is_h, values.h.value[largest, columns], values.s.value[largest, columns]
-            )
-            slope = np.where(is_h, values.h.d_t[largest, columns], values.s.d_t[largest, columns])
-            total = n[index].sum(axis=1)
-            step = (total * value - offset) / (total * slope)
-            moved = temperature[index] - step
-            bad = ~np.isfinite(moved) | (moved < box[0]) | (moved > box[1])
-            if np.any(bad):
-                first = int(np.argmax(bad))
-                raise DomainError(
-                    f"{points[int(index[first])].point_id}: the T step left the method's box "
-                    f"{box} ({float(moved[first])!r})"
-                )
-            temperature[index] = moved
-            iterations[index] = step_count
-            done = np.abs(step) <= 1e-13 * moved
-            index, offset, is_h = index[~done], offset[~done], is_h[~done]
-        if len(index):
-            raise DomainError(f"{points[int(index[0])].point_id}: no convergence in 50 T steps")
+        call = _Native(provider, points, phase, n, specs, pressure, box, temperature, iterations)
+        targets, active, offsets = _native_targets(call)
+        _native_temperatures(call, active, offsets)
         items = sorted(
             set().union(
                 *(
@@ -1498,34 +1407,40 @@ class MaterialModel:
         )
         results = provider.evaluate_points(phase, temperature, pressure, n, items)
         found = []
-        for k, (p, spec, result) in enumerate(zip(points, specs, results, strict=True)):
-            if isinstance(result, str):
-                raise DomainError(f"{p.point_id}: {result}")
-            amounts = tuple(float(a) for a in n[k])
-            t = float(temperature[k])
-            residual = scaled = 0.0
-            if p.form != "TP":
-                name = "h" if p.form == "PH" else "s"
-                achieved, _, _, _ = extensive(provider, name, result, amounts)
-                mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
-                row_scale = mass * self.point_scales(p.point_id).row
-                residual = achieved - targets[k]
-                scaled = residual / row_scale if row_scale > 0.0 else math.inf
-            partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
-            d_t = one_phase_sensitivities(
-                p.form, provider, result, amounts, spec, dict(p.spec), p.masses
-            )
-            found.append(
-                PointEvaluation(
-                    tuple(q[0] for q in partials),
-                    tuple(_total(q, d_t, p.spec) for q in partials),
-                    t,
-                    int(iterations[k]),
-                    residual,
-                    scaled,
-                )
-            )
+        for k, (_, _, result) in enumerate(zip(points, specs, results, strict=True)):
+            found.append(self._native_result(call, k, result, targets))
         return found
+
+    def _native_result(
+        self, call: _Native, k: int, result: Any, targets: list[float]
+    ) -> PointEvaluation:
+        """`_evaluate_native`'s point `k` at its solved T from the face's `result` there: its
+        spec residual (scaled as `point_scales`), its outputs and their rows."""
+        provider, phase, p, spec = call.provider, call.phase, call.points[k], call.specs[k]
+        if isinstance(result, str):
+            raise DomainError(f"{p.point_id}: {result}")
+        amounts = tuple(float(a) for a in call.n[k])
+        t = float(call.temperature[k])
+        residual = scaled = 0.0
+        if p.form != "TP":
+            name = "h" if p.form == "PH" else "s"
+            achieved, _, _, _ = extensive(provider, name, result, amounts)
+            mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
+            row_scale = mass * self.point_scales(p.point_id).row
+            residual = achieved - targets[k]
+            scaled = residual / row_scale if row_scale > 0.0 else math.inf
+        partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
+        d_t = one_phase_sensitivities(
+            p.form, provider, result, amounts, spec, dict(p.spec), p.masses
+        )
+        return PointEvaluation(
+            tuple(q[0] for q in partials),
+            tuple(_total(q, d_t, p.spec) for q in partials),
+            t,
+            int(call.iterations[k]),
+            residual,
+            scaled,
+        )
 
     def _open_families(self, point: _Point) -> tuple[str, ...]:
         """An opened point's active families, else its candidates (empty when declared)."""
@@ -1546,16 +1461,7 @@ class MaterialModel:
         for component, sha in self._lock.components(composition.substream):
             if component not in support:
                 continue
-            for entry in self._lock.record(sha).get("entries", ()):
-                if native and entry["property"] not in ENTRIES_READ:
-                    continue
-                phase = entry.get("phase")
-                validity = {
-                    variable: (float(bounds[0]), float(bounds[1]))
-                    for variable, bounds in sorted(entry.get("validity", {}).items())
-                }
-                name = entry["property"] if phase is None else f"{entry['property']}:{phase}"
-                found.append(EntryRead(component, name, sha, validity))
+            _entry_reads(found, component, sha, self._lock.record(sha).get("entries", ()), native)
         return tuple(found)
 
 
@@ -1633,6 +1539,74 @@ class MethodBlock:
             for i, line in enumerate(e.jacobian)
             for j, value in enumerate(line)
         ]
+
+
+def _claimed_face(
+    point_id: str,
+    point: _Point,
+    provider: NativeProvider | DelegatedProvider,
+    inputs: Sequence[float],
+    claim: ClaimedState,
+) -> tuple[EquilibriumResult, FaceFlash]:
+    """`open_claimed` on a face: `claimed_flash` at the claim's slots (labelled from its
+    signature) and T; `ClaimNotRenderedError` where the face renders those slots otherwise."""
+    slots = tuple(
+        Slot(label(rendering), s.model, 0 if s.root is None else s.root, s.n)
+        for rendering, s in zip(claim.signature, claim.slots, strict=True)
+    )
+    try:
+        result, face = claimed_flash(
+            tuple(inputs),
+            point.spec,
+            provider,
+            FlashBasis(point.masses),
+            slots,
+            claim.temperature,
+            point=point_id,
+        )
+    except FlashError as error:
+        raise DomainError(f"{point_id}: {error}") from error
+    rendered = tuple((s.phase.render(), s.model, s.root, s.n) for s in face.slots)
+    if rendered != tuple(
+        (r, s.model, s.root, s.n) for r, s in zip(claim.signature, slots, strict=True)
+    ):
+        raise ClaimNotRenderedError(
+            f"{point_id}: the claimed slots render "
+            f"{tuple(s.phase.render() for s in face.slots)}, not {claim.signature}"
+        )
+    return result, face
+
+
+def _face_fields(found: PhaseModelValues) -> tuple[tuple[str, tuple[float, ...]], ...]:
+    """`phase_outputs` on a face: every field of `face.evaluate`'s answer `found` at every root,
+    by name, `present` and `character` first."""
+    fields: list[tuple[str, tuple[float, ...]]] = [
+        ("present", tuple(float(v) for v in np.ravel(found.present))),
+        ("character", tuple(float(v) for v in np.ravel(found.character))),
+    ]
+    for name in ("ln_phi", "h", "s", "v", "rho"):
+        values = getattr(found, name)
+        for part in ("value", "d_t", "d_p", "d_n"):
+            key = name if part == "value" else f"{name}.{part}"
+            fields.append((key, tuple(float(v) for v in np.ravel(getattr(values, part)))))
+    return tuple(fields)
+
+
+def _entry_reads(
+    found: list[EntryRead], component: str, sha: str, entries: Any, native: bool
+) -> None:
+    """`entries_read`'s reads of one component's record `sha` into `found`: each entry (a native
+    method's only where `ENTRIES_READ` names its property) with its validity box."""
+    for entry in entries:
+        if native and entry["property"] not in ENTRIES_READ:
+            continue
+        phase = entry.get("phase")
+        validity = {
+            variable: (float(bounds[0]), float(bounds[1]))
+            for variable, bounds in sorted(entry.get("validity", {}).items())
+        }
+        name = entry["property"] if phase is None else f"{entry['property']}:{phase}"
+        found.append(EntryRead(component, name, sha, validity))
 
 
 def _degenerate(result: EquilibriumResult, inputs: Sequence[float], count: int) -> bool:
@@ -1826,9 +1800,110 @@ def _edge_solve(
     return tuple(by_phase[s.phase] for s in found.slots), t, ln_f, iterations, solved[-1]
 
 
-def _incipient_rows(
-    provider: NativeProvider | DelegatedProvider,
+def _face_solved(
     point: _Point,
+    face: PhaseModelEvaluator,
+    opening: tuple[FaceFlash, bytes],
+    inputs: tuple[float, ...],
+    z: NDArray[np.float64],
+    form: Form,
+    pressure: float,
+    by_name: Mapping[str, float],
+    aim: tuple[float, tuple[NDArray[np.float64], float] | None, str | None],
+) -> tuple[tuple[Slot, ...], float, float, int, Slot | None, FaceRows]:
+    """`_evaluate_face`'s solve: at the opening's inputs the opening's answer, else its set
+    solved from (P, T0) (`_face_solve`); then the implicit rows there. `aim` is `_face_target`'s
+    answer, `by_name` the spec values by name. Slots, T, the ln f residual, the iterations, the
+    incipient slot and the rows; a `FlashError` as `DomainError`."""
+    found, opened = opening
+    target, d_target, phase = aim
+    incipient = found.incipient
+    try:
+        if _bits(inputs) == opened:
+            slots, t = found.slots, found.temperature
+            ln_f, iterations = found.residual, found.iterations
+        else:
+            t0 = by_name["T"] if form == "TP" else found.temperature
+            slots, t, ln_f, iterations, incipient = _face_solve(
+                point, face, opening, z, (pressure, t0), target, phase
+            )
+        rows = implicit_rows(face, slots, z, pressure, t, form, target, d_target,
+                             phase=phase, incipient=incipient)  # fmt: skip
+    except FlashError as error:
+        raise DomainError(f"{point.point_id}: {error}") from error
+    return slots, t, ln_f, iterations, incipient, rows
+
+
+def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
+    """One slot of `_evaluate_face` (slot `k` of the solved set): its provider read at its root,
+    its amounts and amount rows, then each output it serves, the channel's h_p first, into `acc`."""
+    provider, point, t, pressure = read.provider, read.point, read.t, read.pressure
+    rows, order, d_t, is_p = read.rows, read.order, read.d_t, read.is_p
+    count = len(point.masses)
+    family = slot.phase.family
+    head = slot.phase.ordinal == 1
+    pool = read.members[family] > 1
+    items = sorted(
+        {"h"}
+        | _items(point.outputs, "")
+        | (_items(point.outputs, family) if head or pool else set())
+    )
+    result = provider.evaluate_root(slot.model, t, pressure, slot.n, items, slot.root)
+    if isinstance(result, str):
+        raise DomainError(f"{point.point_id}: {slot.phase.render()}: {result}")
+    d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
+    held = carries(provider.face, slot.model)
+    acc.phase_amounts.append(tuple(float(a) for a in slot.n))
+    acc.phase_rows.append(tuple(tuple(r) for r in d_n))
+    # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
+    enthalpy = ((f"{family}.h", True),)
+    amount = f"{family}.n"
+    extra = ((amount, False),) if pool and amount not in point.outputs else ()
+    for output, channel in (*enthalpy, *((o, False) for o in point.outputs), *extra):
+        mixture = output in ("enthalpy_flow", "entropy_flow")
+        named = (head or pool) and output.startswith(f"{family}.")
+        if not (channel or mixture or named):
+            continue
+        partials = output_partials(provider, output, family, result, slot.n, t)
+        y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
+        _add_output(acc, family, output, channel, mixture, pool, y, row, read.width)
+
+
+def _add_output(
+    acc: _FaceAcc,
+    family: str,
+    output: str,
+    channel: bool,
+    mixture: bool,
+    pool: bool,
+    y: float,
+    row: list[float],
+    width: int,
+) -> None:
+    """One slot output of `_evaluate_face` into `acc`: the channel's h_p, a pooled family's
+    member partials, a named output's value and row, or a mixture output's sum."""
+    if channel:
+        acc.enthalpies.append((y, tuple(row)))
+    elif not mixture and pool:
+        acc.pooled.setdefault(family, {}).setdefault(output, []).append((y, tuple(row)))
+    elif not mixture:
+        acc.values[output] = (y, tuple(row))
+    else:
+        _summed(acc.sums, output, y, row, width)
+
+
+def _summed(
+    sums: dict[str, list[float]], output: str, y: float, row: list[float], width: int
+) -> None:
+    """A mixture output's running sum (value, then its row), from +0.0 in slot order."""
+    total = sums.setdefault(output, [0.0] * (width + 1))
+    total[0] += y
+    for j in range(width):
+        total[j + 1] += row[j]
+
+
+def _incipient_rows(
+    read: _FaceRead,
     values: dict[str, tuple[float, tuple[float, ...]]],
     slots: Sequence[Slot],
     incipient: Slot,
@@ -1840,7 +1915,9 @@ def _incipient_rows(
     (T, P, z, β_b)), `_pooled`'s
     algebra with n_k = 0, so that the family's Σ n_p h_p has the one-sided β column: `<family>.n`
     += s n ΣW, an intensive `<family>.o` += s n ΣW (o_inc − o_f) / n_f, a mixture output += s n
-    y(W), the incipient's values on the convention at (T, P, W, its root). Values unchanged."""
+    y(W), the incipient's values on the convention at (T, P, W, its root). Values unchanged.
+    `read` gives the provider and the point."""
+    provider, point = read.provider, read.point
     t, pressure, z, edge = state
     family = incipient.phase.family
     items = sorted({"h"} | _items(point.outputs, "") | _items(point.outputs, family))
@@ -1850,10 +1927,7 @@ def _incipient_rows(
         raise DomainError(f"{point.point_id}: the incipient {family}: {result}")
     sign = 1.0 if edge == 0.0 else -1.0
     n_total = float(z.sum())
-    n_f = 0.0
-    for slot in slots:
-        if slot.phase.family == family:
-            n_f += _sum(slot.n)
+    n_f = _family_amount(slots, family)
     amount = sign * n_total * _sum(incipient.n)
     for output in point.outputs:
         mixture = output in _EXTENSIVE
@@ -1866,6 +1940,108 @@ def _incipient_rows(
             y = output_partials(provider, output, family, result, incipient.n, t)[0]
             d = sign * n_total * y if mixture else amount * (y - value) / n_f
         values[output] = (value, tuple(r + d if j == column else r for j, r in enumerate(row)))
+
+
+def _two_phase_outputs(
+    case: _TwoPhase, family: str, found: Any, own: tuple[float, ...], amount_row: tuple[float, ...]
+) -> None:
+    """One family of `_evaluate_two_phase` (`found` its state at `own`): the channel's h_p first,
+    then each mixture output and each `<family>.` output, by its partials chained through the
+    family's amount row and the T row, into `case`."""
+    provider, solution, index, is_p = case.provider, case.solution, case.index, case.is_p
+    temperature, width = solution.temperature, case.width
+    # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
+    enthalpy = ((f"{family}.h", True),)
+    for output, channel in (*enthalpy, *((o, False) for o in case.point.outputs)):
+        if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
+            y, y_t, y_p, y_n = output_partials(provider, output, family, found, own, temperature)
+            row = [
+                y_n[index] * amount_row[j]
+                + y_t * solution.temperature_row[j]
+                + (y_p if is_p[j] else 0.0)
+                for j in range(width)
+            ]
+            if channel:
+                case.enthalpies.append((y, tuple(row)))
+            elif "." in output:
+                case.values[output] = (y, tuple(row))
+            else:
+                _summed(case.sums, output, y, row, width)
+
+
+def _native_targets(call: _Native) -> tuple[list[float], list[int], list[float]]:
+    """`_evaluate_native`'s spec targets on the convention (+0.0 at a TP point), and its PH and PS
+    points in order with each target less the datum shift of its amounts (the Newton offsets)."""
+    provider, points, n = call.provider, call.points, call.n
+    targets = [0.0] * len(points)
+    description = provider.describe_method()
+    active: list[int] = []
+    offsets: list[float] = []
+    for k, (p, spec) in enumerate(zip(points, call.specs, strict=True)):
+        if p.form == "TP":
+            continue
+        name = "h" if p.form == "PH" else "s"
+        mass = _sum([m * a for m, a in zip(p.masses, n[k], strict=True)])
+        targets[k], _ = spec_target(dict(p.spec)[name], spec[name], tuple(n[k]), p.masses, mass)
+        deltas = description.shifts if name == "h" else description.entropy_shifts
+        shift = _sum(
+            [
+                a * deltas.get(c, 0.0)
+                for a, c in zip(n[k], provider.describe().components, strict=True)
+            ]
+        )
+        active.append(k)
+        offsets.append(targets[k] - shift)
+    return targets, active, offsets
+
+
+def _native_temperatures(call: _Native, active: list[int], offsets: list[float]) -> None:
+    """`_evaluate_native`'s Newton on T for the points `active` (`offsets` their targets less the
+    shift), each stepped alone; writes `call.temperature` and `call.iterations` in place."""
+    provider, points, phase, n = call.provider, call.points, call.phase, call.n
+    temperature, pressure, box, iterations = (
+        call.temperature,
+        call.pressure,
+        call.box,
+        call.iterations,
+    )
+    names = ["h" if points[k].form == "PH" else "s" for k in active]
+    index = np.array(active, dtype=int)
+    offset = np.array(offsets)
+    is_h = np.array([name == "h" for name in names], dtype=bool)
+    for step_count in range(1, 51):
+        if not len(index):
+            break
+        values = provider.face.evaluate(phase, temperature[index], pressure[index], n[index])
+        largest = values.present.sum(axis=0) - 1
+        columns = np.arange(len(index))
+        value = np.where(is_h, values.h.value[largest, columns], values.s.value[largest, columns])
+        slope = np.where(is_h, values.h.d_t[largest, columns], values.s.d_t[largest, columns])
+        total = n[index].sum(axis=1)
+        step = (total * value - offset) / (total * slope)
+        moved = temperature[index] - step
+        bad = ~np.isfinite(moved) | (moved < box[0]) | (moved > box[1])
+        if np.any(bad):
+            first = int(np.argmax(bad))
+            raise DomainError(
+                f"{points[int(index[first])].point_id}: the T step left the method's box "
+                f"{box} ({float(moved[first])!r})"
+            )
+        temperature[index] = moved
+        iterations[index] = step_count
+        done = np.abs(step) <= 1e-13 * moved
+        index, offset, is_h = index[~done], offset[~done], is_h[~done]
+    if len(index):
+        raise DomainError(f"{points[int(index[0])].point_id}: no convergence in 50 T steps")
+
+
+def _family_amount(slots: Sequence[Slot], family: str) -> float:
+    """Σ n over the slots of `family`, from +0.0 in slot order (`_incipient_rows`' n_f)."""
+    n_f = 0.0
+    for slot in slots:
+        if slot.phase.family == family:
+            n_f += _sum(slot.n)
+    return n_f
 
 
 def _spec_index(point: _Point, name: str) -> int:
@@ -1895,6 +2071,73 @@ def _plain_flash(
             construct = f"property:v:{point.composition.method}"
             raise _refusal(construct, FACE_FOUNDATION) from error
         raise
+
+
+def _point_form(
+    point_id: str,
+    inputs: StateInputs,
+    components: tuple[str, ...],
+    spec: tuple[tuple[str, str], tuple[str, str]],
+    formulation: str,
+) -> tuple[str, list[str]]:
+    """`state_point`'s specification checks, in order: one amount per component, each spec
+    quantity's kind, a pair SL-08 builds, the procedural formulation. The form and the
+    spec's quantities."""
+    if len(inputs.n) != len(components):
+        raise ValueError(f"{point_id}: {len(inputs.n)} amounts for {components}")
+    names = [name for name, _ in spec]
+    for name, kind in spec:
+        if kind not in SPEC_KINDS.get(name, frozenset()):
+            raise ValueError(f"{point_id}: {name} cannot carry the kind {kind!r}")
+    form = SPECS.get(frozenset(names))
+    if form is None or len(set(names)) != 2:
+        raise _refusal(f"state_point_spec:{'/'.join(names)}", FACE_FOUNDATION)
+    if formulation != "procedural":
+        raise _refusal(f"state_point_formulation:{formulation}", FACE_FOUNDATION)
+    return form, names
+
+
+def _point_families(
+    point_id: str,
+    composition: Composition,
+    phases: PhasePolicy,
+    discovered: bool,
+    phase_models: set[str],
+) -> tuple[str, ...]:
+    """`state_point`'s candidate families: a `candidates: "method"` point's (equilibrium mode;
+    the method's candidates in canonical order), else its one declared phase, which the
+    method must model."""
+    provider = composition.provider
+    if discovered:
+        if phases.mode != "equilibrium":
+            raise ValueError(f'{point_id}: candidates "method" take the mode equilibrium')
+        try:
+            families = tuple(p.family for p in candidates_of(provider))
+        except FlashRefusedError as error:
+            raise StatePointRefusedError(error.coded) from error
+    elif phases.mode != "fixed" or len(phases.candidates) != 1:
+        raise _refusal("state_point_phases:discovery", DISCOVERY_FOUNDATION)
+    else:
+        families = tuple(phases.candidates)
+        if families[0] not in phase_models:
+            raise ValueError(f"{point_id}: {composition.method} has no {families[0]} phase model")
+    return families
+
+
+def _point_outputs(
+    point_id: str, outputs: OutputRequest, families: tuple[str, ...]
+) -> tuple[str, ...]:
+    """`state_point`'s requested outputs: the mixture outputs, then each family's per-phase
+    outputs; a name outside `MIXTURE_OUTPUTS` or `PHASE_OUTPUTS` is a `ValueError`."""
+    requested = tuple(outputs.mixture) + tuple(
+        f"{family}.{i}" for family in families for i in outputs.per_phase
+    )
+    unknown = [o for o in outputs.mixture if o not in MIXTURE_OUTPUTS] + [
+        i for i in outputs.per_phase if i not in PHASE_OUTPUTS
+    ]
+    if unknown:
+        raise ValueError(f"{point_id}: unknown outputs {unknown}")
+    return requested
 
 
 def _refusal(construct: str, foundation: str) -> StatePointRefusedError:

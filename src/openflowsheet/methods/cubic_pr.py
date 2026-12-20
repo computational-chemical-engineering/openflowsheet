@@ -239,7 +239,8 @@ class CubicPR:
 
     #: `evaluate` reads only its arguments and the constructor's read-only arrays, writes nothing
     #: outside its locals and calls no BLAS (`_dot`): a native flash may reuse its answers at
-    #: exact keys within one call (`phase.reuse`, PERF-plan §5 P1-2).
+    #: exact keys for the provider's lifetime (`phase.reuse.provider_face`, the provider's
+    #: `exact_store`, DECISION PERF-VCM-2), or within one call where the provider has no store.
     pure_evaluate: Final = True
 
     def __init__(self, parameters: CubicParameters) -> None:
