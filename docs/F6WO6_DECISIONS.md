@@ -81,3 +81,10 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   unmapped units and pending cases. Admission reads the generated `units_v2/parity.py` `CLOSED_MODELS`
   (model -> (family, std model)), checked before the adapter limit: `legacy_family_closed(<family>, <std model>)`.
   Reversible: `family_entry`, then `--write`.
+- **DECISION F6WO6-11** *Ruling 2.5's string move, one consumer the ruling did not list.* `scripts/wheel_data_check.py`
+  `F2_REFUSAL` (the RC item's F2 probe, WV-5) pinned `construct_unavailable(specification_target:legacy, F6-WO6)`;
+  `tests/test_rel_wheel_f2.py` failed 18 of 26 on the branch (`refusal` only). Moved to `design-lane`; its control D
+  now alters `design-lane` back to `F6-WO6` (the old string must fail). A string, not a digest: nothing served moves.
+  Not moved: `benchmarks/t08/support_envelope.yaml:10430,10481` ("F6-WO6 ... not built in the 0.7 slice") is a served
+  envelope note (T08 surface digest); editing it is a digest move, left to the orchestrator after the merge.
+  Assertion 9's test stubs the legs for the count (the count reads only the skip path). Reversible: one line each.
