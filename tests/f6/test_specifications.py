@@ -227,7 +227,7 @@ def test_r4_forms_not_lowered_yet_are_refused_at_admission() -> None:
     ]
     legacy = {"object_type": "connection", "object_id": "S2", "path": "P"}
     assert _refused({**base, "target": legacy}) == [
-        "construct_unavailable(specification_target:legacy, F6-WO6)"
+        "construct_unavailable(specification_target:legacy, design-lane)"
     ]
     # a mass unit on an amount needs a molecular weight; a `{variable}` target names no component
     assert _refused(_spec("m", "S1@mixed~n[H2O]", "molar_flow", "kg/s", 1.0)) == [
