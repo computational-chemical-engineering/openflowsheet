@@ -148,3 +148,12 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   Next: when `~/.cache/line07/ch07/quiet-done` exists, run in `.claude/worktrees/ch07` at 407c500a+ the two commands
   of `~/.cache/line07/ch07/quiet_chain.sh` (names `ch07-m1-g3a`, `ch07-m1-g3b`) and compare passed counts and failing
   ids with `ch07-q-g3a.log` / `ch07-q-g3b.log`. Then the orchestrator's calls on M1-2, FINDING G1 and FINDING G5.
+
+- **CH07-M1-JUDGED** (orchestrator, 2026-12-20 01:05Z): partly met. Met G4, G6 target (300.2 <= 330), G7, G8, G10,
+  G12 (b), (a'), (a''); bitwise 97,887 calls 0 differ. Missed G9 (103), G6 DIFF (M1-2); G3a/G3b not run; G5 load flag.
+  Rulings: **CH07-M1-RULE-1** M1-2: keep the split, remove the new edge (pure_saturation signals absent without `Coded`;
+  multiphase builds `saturation_absent`). **CH07-M1-RULE-2** G1 judged on the static checks other than `config` (fails
+  by construction once tiers are removed), `literals` ok except the two plan-2.3 `COMPILER_MODULES` entries.
+  **CH07-M1-RULE-3** counts_equal mask extended to `log`; `structural_sha256` only via `--moved`; `flags` unmasked, G5
+  re-run on a quiet host. Fix-up brief `docs/briefs/LINE07-CH07-M1FIX.md` (main). Quiet baselines: G3a 4628 passed 0
+  failed, G3b 309 passed 0 failed; full suite running to about 04:30Z.
