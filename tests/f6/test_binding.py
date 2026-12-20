@@ -61,6 +61,8 @@ def test_a_v2_unit_is_admitted_per_side(probed: Registry) -> None:
     assert found == [
         "construct_unavailable(legacy_unit:syn001.product_sink, design-lane)",
         "construct_unavailable(specification_target:legacy, design-lane)",
+        # F6WO6-S1 ruling 2.5: `legacy_only` is a `T` document, which no v2 unit runs on.
+        "unit_coordinate_unsupported(lfeed, T)",
     ]
 
 
