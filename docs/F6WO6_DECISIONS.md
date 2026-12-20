@@ -166,3 +166,21 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   2: 2 and 2), 0 disagreements; counts unchanged (9 compared, 4 + 1 equivalent). Test
   `tests/f6/test_equivalence_run.py::test_s5_...` (GP-C1: 3 points agree; a vapor outlet given a liquid phase, or T
   + 1e-3 K, is reported). Reversible: one function and one report key.
+
+## Cards applied (orchestrator, 2026-12-20)
+
+- Cards `ofs-line07-adr0065-am10` A, `ofs-line07-f6wo6-gap4` A, `ofs-line07-f6wo6-merge` A: VERIFIED by the
+  orchestrator (`decision_desk_verify.py`, key 032ee0a5ae620a90). ADR 0065 Amendment 10 Accepted with point (7)
+  `legacy_refused`; register R-1124, R-1125 (1625213b).
+- **DECISION F6WO6-CARDS-1** (gap4 A in code): `scripts/f6_parity.py` gains `LEGACY_REFUSALS` (case -> registration,
+  legacy verdict, refusal; one entry, S11-GP-M2 / S11.A81 / `INITIALIZATION_FAILED` /
+  `initializer_failed(M): isentropic_state_two_phase(M)`); a listed case whose step-1 legacy leg ends in exactly that
+  verdict and refusal is `legacy_refused`, recorded under the family's `legacy_refused` with both verdicts and
+  refusals, not counted, not blocking; otherwise judged as before. `benchmarks/f6/parity.json` regenerated: thermal
+  blocks on GP-M1, TH-C1, TH-C2, TH-R1 (GP-M2 out); `syn001.feed_source` compared 9 -> 8; closed [] (constant
+  `units_v2/parity.py` unchanged). `equivalence.json` untouched (A1 record). Manifest: parity.json sha256
+  686b2dac... -> 0443b7ab..., limitations for GAP-4 and Amendment 10 rewritten. Alternative: a machine-readable
+  registry of legacy refusals read from the S11 spec (none exists; one entry does not justify it). Reversible by:
+  reverting this commit.
+- Checks: `f6_parity.py --check` PASS; tests/f6/test_parity.py 5 passed; tests/test_evidence_manifests.py 859 passed;
+  whole-tree `ruff check .` and `ruff format --check .` clean; mypy on the script clean. No src change.

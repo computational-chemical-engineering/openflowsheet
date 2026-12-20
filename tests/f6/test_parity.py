@@ -43,6 +43,10 @@ def test_e_f6_20_the_parity_table_is_current_and_closes_nothing() -> None:
         "S11-TH-C2",
         "S11-TH-R1",
     ]
+    # ADR 0065 Amendment 10 (7) (R-1125): GP-M2's legacy leg is S11.A81's typed refusal.
+    assert thermal["cases"]["S11-GP-M2"] == "legacy_refused"
+    assert thermal["legacy_refused"]["S11-GP-M2"]["registration"] == "S11.A81"
+    assert not any(item.startswith("S11-GP-M2") for item in thermal["blocking"])
     assert table["families"]["syn001"]["unmapped"] == [
         "syn001.column",
         "syn001.heat_exchanger",
@@ -55,7 +59,8 @@ def test_s2_a_unit_with_no_compared_case_blocks_its_family() -> None:
     passing "on all its corpus cases" vacuously; each unit's count is recorded."""
     table = json.loads((ROOT / "benchmarks/f6/parity.json").read_text(encoding="utf-8"))
     syn001 = table["families"]["syn001"]
-    assert syn001["compared_cases"]["syn001.feed_source"] == 9
+    # 9 compared cases less GP-M2, `legacy_refused` (ADR 0065 Amendment 10 (7)).
+    assert syn001["compared_cases"]["syn001.feed_source"] == 8
     assert syn001["compared_cases"]["syn001.liquid_pump"] == 0
     assert "no_case(syn001.liquid_pump)" in syn001["blocking"]
     assert all(count > 0 for count in table["families"]["thermal"]["compared_cases"].values())
@@ -67,6 +72,30 @@ def test_s2_a_unit_with_no_compared_case_blocks_its_family() -> None:
     assert entry["blocking"] == ["no_case(x.b)"] and not entry["parity"]
     with pytest.raises(f6_parity.ParityReadingError):
         f6_parity.family_entry(["x.a"], models, corpus, results)
+
+
+def test_am10_7_legacy_refused_neither_counts_nor_blocks() -> None:
+    """ADR 0065 Amendment 10 (7): a listed case whose legacy leg ends in its registered verdict and
+    refusal is `legacy_refused` (recorded, not counted, not blocking); the same case with a legacy
+    leg that ends otherwise is judged as any other case."""
+    rid = "S11-GP-M2"
+    _, verdict, refusal = f6_parity.LEGACY_REFUSALS[rid]
+    models = {"x.a": {"std": "std.a"}}
+    corpus = [
+        {"revision_id": "R1", "models": ["x.a"], "status": "compared"},
+        {"revision_id": rid, "models": ["x.a"], "status": "compared"},
+    ]
+    refused = {"equivalent": False, "verdicts": ["VERIFIED", verdict], "refusals": [refusal]}
+    results = {"R1": {"step1": {"equivalent": False}}, rid: {"step1": refused}}
+    entry = f6_parity.family_entry(["x.a"], models, corpus, results)
+    assert entry["cases"] == {"R1": "not_equivalent", rid: "legacy_refused"}
+    assert entry["compared_cases"] == {"x.a": 1}
+    assert entry["blocking"] == ["R1: not_equivalent"]
+    assert entry["legacy_refused"][rid]["verdicts"] == ["VERIFIED", verdict]
+    other = {"equivalent": False, "verdicts": ["VERIFIED", "FAILED"], "refusals": []}
+    entry = f6_parity.family_entry(["x.a"], models, corpus, {**results, rid: {"step1": other}})
+    assert entry["cases"][rid] == "not_equivalent" and entry["compared_cases"] == {"x.a": 2}
+    assert f"{rid}: not_equivalent" in entry["blocking"] and entry["legacy_refused"] == {}
 
 
 @pytest.fixture

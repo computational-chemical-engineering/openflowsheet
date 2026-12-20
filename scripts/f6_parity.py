@@ -17,6 +17,11 @@ claiming parity on part of the rule. A family at parity is closed: `units_v2.bin
 refuses its units `legacy_family_closed(<family>, <std model>)` in a v2 revision, reading the
 generated `src/openflowsheet/units_v2/parity.py` (`CLOSED_MODELS`, DECISION F6WO6-10).
 
+ADR 0065 Amendment 10 (7) (R-1125, prospective): a `compared` case listed in `LEGACY_REFUSALS`
+whose step-1 legacy leg ends in exactly its registered verdict and refusal is `legacy_refused`: both
+legs' outcomes are recorded under the family's `legacy_refused`, and the case neither counts toward
+a unit's `compared` count nor blocks. A listed case whose legacy leg ends otherwise is judged as any
+other case. `benchmarks/f6/equivalence.json` (the trial's A1 record) is read, never rewritten.
 `--check` fails when either committed file differs from the regenerated one. Each mode prints one
 summary line and exits 0 only on success.
 """
@@ -44,6 +49,16 @@ CONSTANT: Final = ROOT / "src" / "openflowsheet" / "units_v2" / "parity.py"
 FORMAT: Final = "openflowsheet-f6-parity-v1"
 
 
+# ADR 0065 Amendment 10 (7): case -> (registration, the legacy leg's verdict, its refusal).
+LEGACY_REFUSALS: Final[Mapping[str, tuple[str, str, str]]] = {
+    "S11-GP-M2": (
+        "S11.A81",
+        "INITIALIZATION_FAILED",
+        "initializer_failed(M): isentropic_state_two_phase(M)",
+    ),
+}
+
+
 class ParityReadingError(RuntimeError):
     """A family passes the map and step-1 legs: its matrix-triple leg needs a design-lane
     reading."""
@@ -52,6 +67,17 @@ class ParityReadingError(RuntimeError):
 def _read(path: Path) -> Any:
     text = path.read_text(encoding="utf-8")
     return yaml.safe_load(text) if path.suffix == ".yaml" else json.loads(text)
+
+
+def _legacy_refused(rid: str, step1: Mapping[str, Any]) -> bool:
+    """Amendment 10 (7): the case is listed and its legacy leg (step 1's second verdict) ends in
+    exactly the registered verdict and refusal."""
+    registered = LEGACY_REFUSALS.get(rid)
+    if registered is None:
+        return False
+    _, verdict, refusal = registered
+    verdicts = step1.get("verdicts", [])
+    return len(verdicts) == 2 and verdicts[1] == verdict and refusal in step1.get("refusals", [])
 
 
 def family_entry(
@@ -65,6 +91,7 @@ def family_entry(
     unmapped = [unit for unit in units if unit not in models]
     compared = dict.fromkeys(units, 0)
     cases: dict[str, str] = {}
+    refused: dict[str, dict[str, Any]] = {}
     for case in corpus:
         if not set(units) & set(case["models"]):
             continue
@@ -72,14 +99,26 @@ def family_entry(
         if case["status"] != "compared":
             cases[rid] = case["status"]
             continue
+        step1 = results[rid]["step1"]
+        if _legacy_refused(rid, step1):
+            cases[rid] = "legacy_refused"
+            refused[rid] = {
+                "registration": LEGACY_REFUSALS[rid][0],
+                "verdicts": list(step1["verdicts"]),
+                "refusals": list(step1["refusals"]),
+            }
+            continue
         for unit in set(units) & set(case["models"]):
             compared[unit] += 1
-        step1 = results[rid]["step1"]
         cases[rid] = "equivalent" if step1["equivalent"] else "not_equivalent"
     blocking = (
         [f"unmapped({unit})" for unit in unmapped]
         + [f"no_case({unit})" for unit, count in compared.items() if count == 0]
-        + [f"{rid}: {outcome}" for rid, outcome in cases.items() if outcome != "equivalent"]
+        + [
+            f"{rid}: {outcome}"
+            for rid, outcome in cases.items()
+            if outcome not in ("equivalent", "legacy_refused")
+        ]
     )
     if not blocking:
         raise ParityReadingError("matrix-triple leg of D17's parity needs a design-lane reading")
@@ -88,6 +127,7 @@ def family_entry(
         "unmapped": unmapped,
         "compared_cases": compared,
         "cases": cases,
+        "legacy_refused": refused,
         "matrix_triples": "not read: an earlier leg blocks",
         "parity": False,
         "blocking": blocking,
