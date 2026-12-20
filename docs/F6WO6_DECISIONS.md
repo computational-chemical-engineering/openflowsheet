@@ -16,3 +16,13 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   (a legacy unit in an `h_mass` revision); ruling 2.5 reuses the code for a `std.*` instance in a `T` document. The
   args fit; the text is not edited (that would be a second identity move, a STOP under S2). Reported for the
   amendment's acceptance: a wording fix belongs with Amendment 10's application.
+- **DECISION F6WO6-3** *The equivalence map's specification forms.* `benchmarks/f6/equivalence-map.yaml` maps each
+  legacy parameter and specification to a std parameter (`efficiency` -> `eta`, `outlet.P` -> `p_spec`, a feed's
+  `state.T`/`state.P` -> `t_spec`/`p_spec`), a std specification (`state.n` -> `<S>@mixed~n[<c>]`, `duty.Q` ->
+  `<i>~Q[duty]`, an outlet T or `outlet_vapor_fraction` -> sheet C3's `{derived: T | vapor_fraction, stream}` on the
+  unit's one outlet), or `implied` (dropped, with the std row that fixes it: a TP flash's outlet P is
+  `P_in - pressure_drop`, its liquid T equals the vapour T). Π still compares every dropped quantity. Rejected: keeping
+  the flash's four outlet specs as std specifications (over-specified on `std.flash`). `thermal.heater`'s and
+  `thermal.pump`'s fixed-by-construction values (`pressure_drop` 0 Pa, `work_model: isentropic`) are `defaults`.
+  Models in no compared case (the `c1.*`, `syn001.liquid_pump`, separator, reactor) carry `std` only: no form claimed.
+  The splitter's legacy `recycle`/`purge` map to `outlet` branches 1/2 in connection order (`std/splitter.py` φ_1 = r).
