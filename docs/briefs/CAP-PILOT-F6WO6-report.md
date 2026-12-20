@@ -18,7 +18,7 @@ merge and 0.7.0. Numbers are from the log, not re-measured.
 | Total agent tokens | about 1.55M (agents only; orchestrator not counted) | about 4.74M |
 | STOPs and routing time | 2. S1 (design premise: D17 assumed T-form `std.*`, none exists; caught by a probe before any code), specifier ruling 22 min. S3 (std leg refused 5 of 9), ruled at once: report, do not fix inside the trial | many; per-WO |
 | Cards and their latency | 3 cards (am10 filed about 00:50Z; merge and gap4 about 03:00Z), signed 09:22Z-09:23Z. The waits overlapped the fix round; on the critical path only 41 min (codex RES-1 P4) | per package |
-| CI submissions and reds | 1 submission (50607629379 at 9d606055), *pending* | 2 branch runs, first red in 5 categories |
+| CI submissions and reds | 1st (50607629379 at 9d606055) red: one test (A21 support envelope pins manifest limitation text by sha256); introduced by the orchestrator's post-review card application, which skipped the A6 generator sweep. 2nd *pending* | 2 branch runs, first red in 5 categories |
 | Reviewer must-fix / should-fix | 1 / 5 (all fixed) | per WO |
 | Rework commits after the review | 8 (d125f558..b4266e95) | |
 | Defects found after the merge (to 0.7.0) | *pending* | |
