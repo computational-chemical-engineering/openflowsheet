@@ -64,17 +64,13 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 09:45Z. **No agent running.** One job running:
-- **G2 for CH07-PC**, the orchestrator's third run: `codehealth gate --mode refactor --base 924de23a --require-gain`
-  in the detached worktree `.claude/worktrees/ch07-g2` (8371a896, PC's last src commit); log
-  `~/.cache/line07/ch07-pc-g2-q2.log`, JSON `~/.cache/line07/ch07/PC-full3.json`, PID in `~/.cache/line07/ch07-pc-g2-q2.pid`,
-  expect about 40 min. On its end: exit 0 (or the tests tier showing only the 5 mpmath-leak ids of STOP CH07-PC-G2 in
-  `tests/w3/test_w3_flash_totality.py`, which then count as standing, FINDING LINE07-TESTHEALTH-MPDPS) -> PC MET; log
-  `LINE07-CH07-PC-JUDGED`; remove the ch07-g2 worktree; write the PC judgment in `docs/CH07_DECISIONS.md` on wp/CH07, then launch CH07-VC (brief `docs/briefs/LINE07-CH07-VC.md`, written 9ed691da; WO base = that judgment commit). Any other failing id
-  or a second timeout: STOP, look at the log by grep. Prior runs: engineer's (host loaded) 5 failed 25105 passed;
-  orchestrator's first (08:18Z) tier timeout at 39%, probably the F6WO6 battery overlapping.
+Position 2026-12-20 10:44Z. **One agent running: CH07-VC** (opus-engineer, launched 10:44Z, brief
+`docs/briefs/LINE07-CH07-VC.md`, worktree `.claude/worktrees/ch07`, WO base 8180f58c). On its report: judge on the
+brief's acceptance (G2 via run.sh at 12 cores; RULE CH07-PC-RULE-1 for wall-budget tests), then MM. **PC MET**
+(LINE07-CH07-PC-JUDGED, wp/CH07 8180f58c). One CI running: **F6WO6** 50607629379 at 9d606055 (watcher shell
+restarted after the /tmp outage); on green: merge, F0, push main, `executed` on the merge card, trial report final.
 - CH07 so far: M1 MET, M2 met except `_early_union` 7.0 > 6 (folded into MM, CH07-M2-RULE-1; pin 30270884), PC
-  reported (module set 230.3 -> 12.0, all other gates met). Order: VC, MM (carries the `_early_union` retarget), VR,
+  MET (module set 230.3 -> 12.0). Order: VC (running), MM (carries the `_early_union` retarget), VR,
   reviewer (weighs CH07-M2-NOTE-1 `# fmt: skip`), close.
 - **Trial (F6WO6): cards applied 09:30Z** (LINE07-F6WO6-CARDS): am10, gap4 executed; wp/F6WO6 9d606055 pushed, CI 50607629379 running (poll every 300 s at most). On CI green on four legs: merge (merge commit) into main, F0 on main, push main, `executed` on `ofs-line07-f6wo6-merge`, delete the f6wo6 worktree, trial report (CAP-PILOT-F6WO6.md section 7) to the user via hub, GAP-1/GAP-2 to a specifier. Earlier: fix round MET (LINE07-CAP-PILOT-FIX-JUDGED): wp/F6WO6 b4266e95, manifest
   `evidence/F6WO6/bc83ec7a.../manifest.json` tested (E-F6-5, -6 fail; -20, -21 pass). Not pushed: waits for the cards,
