@@ -486,3 +486,18 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   differed in exactly those 2367 `state_point` records and in 307 `_incipient_rows` records the recorder read at the
   wrong argument index after the signature change; the 68 files involved were re-recorded at both ends.
 - **CH07-MM status**: all gates met; module-set debt 197.3 -> 23.0.
+
+## CH07-MM judgment (orchestrator, 2026-12-20 16:04Z)
+
+- **MM MET** at e152638f (docs 8b4d2f07). G1 per RULE-2 (literals ok after CH07-MM-2); G3a 4628/0, G3b 309/0; G4 F0
+  PASS; G5 `PASS counts files=3 samples=4` against vc-counts with the four moved digests, flags [] (one re-run after a
+  load flag, as the brief allows); G6 module set 197.3 -> 23.0 (<= 60), every 4.5 ceiling met, `_early_union` 1.0 and
+  `_early_code` 0 (<= 6; CH07-M2-RULE-1 closed, the M2 G6 miss with it), helpers max 4.0, no brain function, DIFF
+  PASS, cognitive 1169 -> 1116; G7-G10 met; G12 (a) PASS, (b) `/model_version` alone. Files changed: model.py,
+  multiphase.py, the cubic_pr comment, the retargeted `_attempt`, and the named pins (test_structure_v2,
+  builtin-sha256.txt, test_perf2_reconstruct's `CH07_MM_MOVED`); nothing else. Bitwise 20,097 calls, 0 differ with the
+  two identity digests of FINDING CH07-MM-IMPL masked.
+- **FINDING CH07-MM-IMPL accepted:** plan 4.5 mandates the cubic_pr comment edit and 5 (e) the re-pin of cubic.pr-v1's
+  `self_sha256`; the `implementation_sha256`/`data_sha256` move in cubic.pr points' `key_prefix` follows from it
+  (one consistent old -> new pair, exact keys stay exact, no numerics; precedent PRISMA-FIX2). For G-END-R: whether a
+  comment-only edit should move a method's identity is the reviewer's to weigh. Next: CH07-VR.
