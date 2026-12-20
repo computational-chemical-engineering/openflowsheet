@@ -13,6 +13,10 @@
      "pressure": 0.0,
      "temperature": 5.12e-07
     },
+    "own_points": [
+     3,
+     0
+    ],
     "r1": [],
     "r1_near": [],
     "r2_differ": [],
@@ -47,6 +51,10 @@
      "pressure": 0.0,
      "temperature": 4.55e-06
     },
+    "own_points": [
+     2,
+     0
+    ],
     "r1": [],
     "r1_near": [],
     "r2_differ": [],
@@ -81,6 +89,10 @@
      "pressure": 0.0,
      "temperature": 1.59e-06
     },
+    "own_points": [
+     3,
+     0
+    ],
     "r1": [],
     "r1_near": [],
     "r2_differ": [],
@@ -236,6 +248,10 @@
      "pressure": 0.0,
      "temperature": 3.98e-07
     },
+    "own_points": [
+     2,
+     0
+    ],
     "r1": [],
     "r1_near": [],
     "r2_differ": [],
@@ -263,6 +279,10 @@
      "temperature": 0.0
     },
     "non_vacuous": true,
+    "own_points": [
+     2,
+     2
+    ],
     "r1": [],
     "r1_near": [],
     "r2_differ": [],

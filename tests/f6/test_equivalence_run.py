@@ -111,3 +111,30 @@ def test_11_th_v1_step2_shift_is_p2s() -> None:
     moves = {v: shifted[v] - native[v] for v in native if v.endswith("~h")}
     assert len(moves) == 4
     assert max(fe.ratio("specific_enthalpy", d, P2_SHIFT_H2O) for d in moves.values()) <= 1.0
+
+
+def test_s5_own_points_agree_with_the_sibling_and_a_divergence_is_caught() -> None:
+    """Review S5 on GP-C1: the run's own points (the feed at S1, the XP point at S2, the drum's
+    content point over its outlets S3 and S4) agree with the detached sibling's T and phase
+    signature; a sibling that opened the vapor outlet two-phase, or at another T, is reported."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-GP-C1"])
+    document, _ = fe.std_document(case, fe.legacy_document(case), fe.load_map())
+    run = fe.run_std(document)
+    streams, _ = fe._std_streams(run, {})
+    assert fe._own_points(run, document, streams) == (3, [])
+    assert RECORD["cases"]["S11-GP-C1"]["step1"]["own_points"] == [3, 0]
+    (vapor,) = [c for c, s in streams.items() if s.signature() == {"VAPOR"}]
+    stream = streams[vapor]
+    assert stream.t is not None
+    two_phase = dict(streams)
+    two_phase[vapor] = fe.Stream(
+        False, stream.n, stream.t, stream.p, stream.h_flow, {**stream.phases, "LIQUID": stream.n}
+    )
+    checked, differ = fe._own_points(run, document, two_phase)
+    assert checked == 3 and any(": signature " in d for d in differ), differ
+    hotter = dict(streams)
+    hotter[vapor] = fe.Stream(
+        False, stream.n, stream.t + 1e-3, stream.p, stream.h_flow, stream.phases
+    )
+    checked, differ = fe._own_points(run, document, hotter)
+    assert checked == 3 and any(f"at {vapor}: T" in d for d in differ), differ

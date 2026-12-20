@@ -402,6 +402,10 @@ class Leg:
     checks: dict[str, str] = field(default_factory=dict)
     #: Step 2: per connection Σ n_c Δ_{m,c} of the leg's convention (0 on a native one).
     shift: dict[str, float] = field(default_factory=dict)
+    #: A std leg's own-point cross-check (review S5, `_own_points`): points checked, and each
+    #: disagreement between a run's own point and the detached sibling's at its connections.
+    own_checked: int = 0
+    own_differ: list[str] = field(default_factory=list)
 
 
 def _rendered(coded: Any) -> str:
@@ -509,6 +513,74 @@ def _std_streams(
     return streams, shift
 
 
+def _own_points(
+    run: Any, document: Mapping[str, Any], streams: Mapping[str, Stream]
+) -> tuple[int, list[str]]:
+    """Review S5: where the run has its own point at a stream state, its T and phase signature
+    against the detached sibling's (`_std_streams`, DECISION F6WO6-4), so that a sibling that
+    opens a saturated outlet differently is not silent. A point is at connection `c` when its
+    amounts and P are `c`'s (a feed, an XP specification point): T within D2.1 and the same
+    signature. A unit's content point (amounts of an inlet, P of an outlet of the same instance:
+    a drum) holds the state its flowing outlets leave at: each outlet's T within D2.1, its
+    signature within the point's, no phase on two outlets, and together they hold the point's
+    phases (one flowing outlet: the same signature). The signature is
+    R1's (a phase counts above τ_molar_flow; a declared-phase point is its phase). Returns the
+    points checked and the disagreements."""
+    from openflowsheet.application.v2_compiled_run import _carried
+    from openflowsheet.phase.labels import label
+
+    at = run.state()
+    model = run.problem.model
+    layouts = run.problem.topology.layouts
+    amounts = {
+        name: tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
+        for name, layout in layouts.items()
+    }
+    outlets: dict[str, list[str]] = {}
+    for connection in document["connections"]:
+        outlets.setdefault(connection["from"]["instance"], []).append(connection["id"])
+    floor = FLOOR["molar_flow"]
+    checked = 0
+    differ: list[str] = []
+    for pid, point in model._points.items():  # the run's own points, in registration order
+        p_id = point.inputs.spec[1]
+        targets = [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
+        content = not targets
+        if content:
+            mine = outlets.get(pid.partition("#")[0], [])
+            inlet = any(n == point.inputs.n for n in amounts.values())
+            if not inlet or p_id not in {f"{c}~P" for c in mine}:
+                continue
+            targets = [c for c in mine if not streams[c].dormant]
+        if not targets:
+            continue
+        evaluation = model.evaluate(
+            pid, tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+        )
+        rendered = model.signature(pid)
+        if rendered is None:
+            own = frozenset({label(point.phase).render()})
+        else:
+            own = frozenset(
+                label(f).render()
+                for f, n in zip(rendered, evaluation.amounts, strict=True)
+                if n > floor
+            )
+        checked += 1
+        held: set[str] = set()
+        for c in targets:
+            t, signature = streams[c].t, streams[c].signature()
+            if t is None or ratio("temperature", evaluation.temperature, t) > 1.0:
+                differ.append(f"{pid} at {c}: T {evaluation.temperature!r} vs {t!r}")
+            if (signature <= own and not signature & held) if content else (signature == own):
+                held |= signature
+            else:
+                differ.append(f"{pid} at {c}: signature {sorted(own)} vs {sorted(signature)}")
+        if content and held != own:
+            differ.append(f"{pid}: phases {sorted(own)}, outlets hold {sorted(held)}")
+    return checked, differ
+
+
 def std_leg(document: Mapping[str, Any]) -> Leg:
     """The std leg's verdict and Π, or its typed refusal (a refused leg is reported, never
     dropped: ruling before run 3)."""
@@ -527,6 +599,7 @@ def std_leg(document: Mapping[str, Any]) -> Leg:
         (composition,) = run.problem.model._compositions.values()  # one substream (`mixed`)
         shifts = composition.provider.describe_method().shifts
     leg.streams, leg.shift = _std_streams(run, shifts)
+    leg.own_checked, leg.own_differ = _own_points(run, document, leg.streams)
     at = run.state()
     for instance in (i["id"] for i in document["instances"]):
         for name, (suffix, _) in _INSTANCE_QUANTITIES.items():
@@ -600,8 +673,10 @@ def compare(left: Leg, right: Leg) -> dict[str, Any]:
             )
     shared = sorted(set(left.checks) & set(right.checks))
     r2 = [c for c in shared if left.checks[c] != right.checks[c]]
+    failures.extend(f"own point {d}" for d in (*left.own_differ, *right.own_differ))
     report.update(
         flowing=flowing,
+        own_points=[left.own_checked, right.own_checked],
         max_ratio={k: float(f"{v:.3g}") for k, v in sorted(worst.items())},
         failures=failures,
         r1=r1,

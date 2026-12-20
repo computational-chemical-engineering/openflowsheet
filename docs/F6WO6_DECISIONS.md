@@ -151,3 +151,18 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   files 457 -> 457, head debt 4440.3 (base cfg) -> 4440.3 (head cfg)", only a WARNING; so S4 is kept (the brief's
   revert condition is not met) and F6WO6-12 stands as the reason for the 5 rises. Once merged, any diff based on main
   sees the entry. Debt 5.00 -> 5.00 over 4 touched files. Reversible: one config line.
+- **DECISION F6WO6-18** *S5 (review): the run's own points cross-check the detached sibling.* `scripts/f6_equivalence.py`
+  `_own_points`, on every `VERIFIED` std leg: a run point is *at* connection c when its amounts and P input are c's
+  (the feed point, an XP specification point): T within D2.1 (`ratio("temperature")`) and the same R1 signature. A
+  *content* point (`<instance>#...`, amounts of an inlet, P of one of the instance's outlets: the drum) is checked
+  over the instance's flowing outlets: each outlet's T within D2.1, its signature inside the point's, no phase on two
+  outlets, and the outlets together hold the point's phases (one flowing outlet: equal). The point's own signature is
+  its opened phases above τ_molar_flow (a declared-phase point: its phase). The no-phase-on-two-outlets clause is my
+  reading of "the same phase signature" at a separator (it catches a vapor outlet opened two-phase); other points
+  (an XP point whose P is another connection's) are not stream states and are skipped. A disagreement is a failure of
+  the relation (`failures`, "own point ..."); `own_points: [std, other]` (points checked per leg) is recorded per
+  compared report. Full rerun `f6_equivalence.py --write` (log `~/.cache/line07/f6wo6-fix-eq.log`): the record is
+  identical to the committed one apart from the new key; own points checked GP-C1 3, GP-C2 2, GP-C3 3, TH-V1 2 (step
+  2: 2 and 2), 0 disagreements; counts unchanged (9 compared, 4 + 1 equivalent). Test
+  `tests/f6/test_equivalence_run.py::test_s5_...` (GP-C1: 3 points agree; a vapor outlet given a liquid phase, or T
+  + 1e-3 K, is reported). Reversible: one function and one report key.
