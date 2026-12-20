@@ -127,7 +127,7 @@ def _benchmark_revisions() -> list[tuple[str, dict[str, Any]]]:
             continue
         if any(str(i["model"]["id"]).startswith("std.") for i in document["instances"]):
             continue  # a v2 revision of std.* units, not a legacy case
-        found.append((str(path.relative_to(ROOT)), document))
+        found.append((path.relative_to(ROOT).as_posix(), document))
     return found
 
 
