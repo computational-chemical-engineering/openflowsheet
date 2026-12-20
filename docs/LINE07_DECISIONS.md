@@ -5248,3 +5248,91 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   second 2.5-5 h run. At the merge: merge b1bcead6 into main (merge commit), then cherry-pick 4c320822 onto main as a
   test commit with its file run locally (one gate rule: touched tests locally). Alternative: push 4c320822 and rerun
   CI. Reversible by: reverting the cherry-pick.
+- 2026-12-19 15:49Z: CI 50489237428 at wp/W3 b1bcead6: check legs ubuntu-latest, ubuntu-24.04-arm, macos-latest,
+  windows-latest success; identity success; codehealth failure (informational, continue-on-error); **default-install
+  failure on one test**: `test_perf2_ab` drum_off [644]*5 vs 640 (that runner matched the pinned machine class), the pin
+  DECISION LINE07-W3-PERF2-1 keeps at 644. Per LINE07-W3-MERGE-HEAD-1: **wp/W3 merged into main 2ce21054** (merge
+  commit of b1bcead6, standing merge approval, card `ofs-line07-w3-accept` A), re-pin cherry-picked 356b9ae5
+  (`tests/test_perf2_ab.py` 4 passed). F0 on main PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+  42/42). Whole-tree ruff clean; main pushed b66f2a78; main push CI 50507351552. Card `executed` written (version 4).
+  Worktree w3 removed. PERF-VCM-a brief head filled (b66f2a78); launch after the reset.
+
+- **2026-12-19 LINE07-PERF-VCM-a judged** (wp/PERF-VCM 952a563e, 7 commits from b66f2a78; opus-engineer). Acceptance
+  1, 3-6 met as reported (CubicPR.evaluate on the VCM probe 16 986 -> 9 847, distinct keys 9 573 both; wall median
+  24.5 -> 16.1 s; battery 0 failed after re-pins; ruff/mypy clean; codehealth +0.10 logged PERF-VCM-CH-1). Item 2:
+  F0 re-run by the orchestrator at the head: PASS M1 50/50 ... M9 42/42; coverage_matrix clean. The brief's "every
+  pinned digest unchanged" is **not met literally**: compiler_sha256 ea1fbb08 -> 31cdf471 moves model_version and the
+  PERF fresh-sample certificate digests F1, F5D (PERF-VCM-PIN-1), and PR_DISTINCT 415 -> 333 (I7). The orchestrator
+  reads this as PERF-plan I4's registered code-hash move (precedents 412f7b99, ccd8ef21), the brief's wording being
+  too broad; the reviewer is asked to rule on it (brief `docs/briefs/LINE07-PERF-VCM-review.md` item 4) before merge.
+  Engineer's question (a `_evaluate_face` split): `material/model.py` is one of CH07's five modules, so the split goes
+  to CH07, no new item. Not done (design lane, parked): the new-z edge bracket (2 653 evaluations) needs a warm or
+  narrower bracket, which changes the trial set; candidate for 0.8 planning, not 0.7.
+- 2026-12-19 17:20Z DECISION LINE07-CH07-EARLY: CH07's architect split plan starts now on wp/CH07 cut at wp/PERF-VCM
+  9abd491c (CI 50515232138 pending), instead of after PERF-VCM's merge: PERF-VCM's src diff is 4 files, 46+/20- lines,
+  and wp/X17 touches none of the five modules, so the plan's base matches main-after-merge; saves about 3 h of wall
+  clock (memory wall-clock-matters). Brief docs/briefs/LINE07-CH07-A.md; worktree .claude/worktrees/ch07. CI codehealth
+  job red on 50515232138 is the informational leg (continue-on-error; rise logged as PERF-VCM-CH-1), as on W3's
+  50489237428. Alternative: wait for the merge. Reversible by: discarding the note and recutting wp/CH07 from main.
+- 2026-12-19 17:45Z DECISION LINE07-CH07-A-judged: architect (Opus, 364k tokens, 28 min) PASS: wp/CH07 851cac31,
+  `docs/design/CH07-split-plan.md` + `docs/CH07_DECISIONS.md` (D1-D10); all five brief items present (worst functions
+  and splits, order, runnable gates G1-G12 with targets, risks, sizes). WOs: WO-0 (Sonnet), M1 multiphase kernel
+  560.9 -> <=330, PC phase_check 230.3 -> <=60, M2 multiphase sets -> <=185, VC v2_certificate 218.8 -> <=60, MM
+  model.py 184.3 -> <=60 (+ cubic_pr comment), VR contract 68.6 -> <=32 then v2_compiled_run 226.2 -> <=85; one
+  reviewer. Findings: multiphase.py, model.py, cubic_pr.py are in COMPILER_MODULES (spot-checked
+  compile/structure_v2.py:86), so M1, M2, MM need identity commits (PERF-VCM-PIN-1 procedure) and a static-only
+  gate. CH07-D1 (refactor mode only, no .codehealth restructure plans, so three files keep `large_file`) accepted as
+  default. Alternative: S19-style restructure plans for file splits. Reversible by: a later restructure WO.
+  WO-0 starts now at 851cac31 (main has no non-docs change since b66f2a78, PERF-VCM's merge base, so the baseline is
+  the post-merge one). Brief docs/briefs/LINE07-CH07-WO0.md.
+- 2026-12-19 DECISION LINE07-CH07-TOTAL (the user asked whether code health really improves or the score is gamed).
+  Measured, one config (main's `.codehealth/config.toml`, scope `src/openflowsheet/*`) at every ref:
+  v0.4.0 debt 6893.1 (97 746 nloc, 70.5/kNLOC, 50 brain functions); v0.5.0 1878.4 (107 727, 17.4, 0); v0.6.0 2156.2
+  (112 634, 19.1, 0); main ade37c49 4440.2 (134 260, 33.1, 15). So 0.7 doubled the debt; CH07 has not run yet.
+  Added to every CH07 WO's judgment, beside G6's module-set target: (a) whole-tree `codehealth scan` total falls by at
+  least 80% of the module set's fall (debt moved to a file outside the set, or into new code, shows here); (b) no
+  suppression marker, scope or exclude change in the diff (`git diff <base> -- .codehealth` empty; grep the diff for
+  the tool's ignore syntax); (c) new helpers checked by the reviewer for cosmetic extraction (pass-through helpers,
+  long parameter lists, shared mutable state), read with --color-moved. Alternative: module-set target only.
+  Reversible by: dropping (a)-(c) from the judgment.
+- 2026-12-19 DECISION LINE07-CH-GAMING-1 (cce-code-health answered the anti-gaming feedback; verdict
+  `docs/briefs/antigaming-verdict.md` in cce-code-health, pin 73465f0, 623 tests): requirements-codehealth.txt
+  re-pinned 34a30bf4 -> 73465f0e; `.codehealth/config.toml` gains `[diff] strict = true` (fails a new allow
+  suppression and a scope-dropping or debt-lowering config change); `max_relocated` left unset (per file; CH07's
+  planned moves into new module-set files would trip it). Profile stays python@0 (python@1 rescores debt mid-campaign).
+  New: `diff` FAILs an added backend ignore marker (`# noqa: complexipy`, `#lizard forgive`); src has none.
+  Correction to LINE07-CH07-TOTAL (a): under the base config the whole-tree delta equals the touched-file delta, so
+  that rule could not fail. Replaced by: (a') the `debt flow` line's rises in files outside the WO's module set stay
+  at or below 0.2 x the module set's fall; (a'') every CH07 WO reports the `shape (touched, python)` line, module-set
+  cognitive total must not rise, and the reviewer weighs an unchanged cognitive total as relocation (both measured
+  examples: ddb2e96a cognitive 130 -> 130, f8cd422e 83 -> 83, while debt fell 35.2 and 25.0). In-file splits (VC,
+  MM, VR) show relocated share 0 by construction, so (a'') is their check. `.venv-codehealth` is reinstalled after
+  CH07-WO0 reports (it uses the old build now); main is merged into wp/CH07 before CH07-M1, so WO bases carry this
+  config. Alternative: keep the old pin. Reversible by: reverting this commit.
+- 2026-12-19 19:48Z main push CI 50507351552 at b66f2a78 (W3 merge) GREEN: four check legs, default-install, identity,
+  codehealth all success. W3 closed on main.
+- 2026-12-19 20:15Z **PERF-VCM merged**: CI 50515232138 at wp/PERF-VCM 9abd491c GREEN (four check legs,
+  default-install, identity; codehealth informational red, rise logged PERF-VCM-CH-1). Merged into main 40a7c158
+  (merge commit, standing merge approval). Tests reading the new codehealth config (53e9de5f) 149 passed. F0 on main
+  PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). main pushed
+  40a7c158 (push CI 50534338188). Worktree perf-vcm removed (branch kept). Card `ofs-line07-perf-vcm-1` not
+  written: its action (add the WO to the order) was executed 01:20Z; an executed card is not reused.
+  Push note: plain `git push` fails on https credentials; use LINE07_RULES's `-c credential.helper='!gh auth
+  git-credential'` form.
+- 2026-12-19 21:25Z Card `ofs-line07-cap-pilot-1` signed A (21:14:28Z, key 032ee0a5ae620a90), VERIFIED by the
+  orchestrator with the exact A text of `docs/briefs/CAP-PILOT-card.md` (B FAILs, as expected). Rule added to
+  LINE07_RULES (one-time capability-contract trial). Not yet started: the capability is chosen and its record committed
+  first (candidate: X10G's remainder, after checking it touches none of CH07's five modules). `executed` is written on
+  the card when that record is committed and the trial starts.
+- 2026-12-19 21:35Z Correction to the 21:25Z entry: X10G's remainder is not a cap-pilot candidate. wp/X10G is fully on
+  main (merge 2dc25d27; `git log main..wp/X10G` empty); the state file's "Order after W3" X10G item was stale. The
+  candidate is still to be found among the 0.7 line items (multi-WO, already authorized, not CH07, not REL070).
+- 2026-12-19 21:50Z DECISION LINE07-CAP-PILOT-CAPABILITY: the one capability-contract trial runs on **F6-WO6** (ADR
+  0065 D17: equivalence map, steps 1 and 2, retirement rule with parity.json, v1 adapter; E-F6-5, -6, -20, -21).
+  Eligible: ADR Accepted, design gate no, none of its files on main, more than one engineer context, a 0.7
+  line-acceptance item, not CH07 or a release. Record and outcome brief `docs/briefs/CAP-PILOT-F6WO6.md` (scope,
+  non-goals, acceptance A1-A9 fixed now, STOP list, run procedure, W3 baseline, report rows, start checklist); wired
+  into the line07 skill and the state file. Start: right after CH07-M1 launches (slot 2). Alternative: X01
+  selectability (no spec yet, so not ready for a contract). Reversible by: choosing another capability before the start.
+
+- 2026-12-20 main push CI 50534338188 at 40a7c158 (PERF-VCM merge): success on all legs (ubuntu, arm, macos, windows, default-install, identity; codehealth informational success). PERF-VCM closed on main.

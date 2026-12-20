@@ -35,6 +35,14 @@ sub-agents yourself"; `docs/LINE07_RULES.md`; a 200-300 word report. The enginee
 commits named paths, logs DECISIONs in the package file, does not push. Judge it on the acceptance check alone; a miss
 is a miss. After it reports: `git status` in the worktree and ListAgents before the next agent on the same tree.
 
+## The one capability-contract trial (card `ofs-line07-cap-pilot-1` A, VERIFIED 2026-12-19)
+
+F6-WO6 runs under `docs/briefs/CAP-PILOT-F6WO6.md` instead of per-WO briefs and judgments: one outcome brief (that
+file), fresh engineers continuing from `docs/F6WO6_CHECKPOINT.md`, no intermediate judgment, STOPs routed as its
+section 4 says, one integrated judgment, reviewer, local preflight, one CI submission, merge. Start it by its section 8
+checklist as soon as CH07-M1 holds slot 1; write `executed` on the card at the start; the report (its section 7) goes
+to the user via hub at the end. Everything else in this skill applies unchanged.
+
 ## Merge order per package
 
 All WOs pass -> manifest `tested` -> reviewer pass and fix round -> ADR acceptance card (DECISION-REQUEST to hub) ->

@@ -126,3 +126,13 @@
   package file with the file, the rise, the reason, and the paydown item it goes to. The `reviewer` checks the diff's
   rises as a should-fix finding. A work order that raises debt with no logged reason is a miss on its acceptance.
   Moving or restructuring code never changes numerics (F0 and the touched tests bitwise).
+- **Capability-contract trial, one time (the user, card `ofs-line07-cap-pilot-1` A, signed 2026-12-19 21:14Z,
+  VERIFIED; text in `docs/briefs/CAP-PILOT-card.md`).** For the next eligible already-authorized capability that would
+  otherwise span several work orders (never CH07, never a release procedure): one outcome brief and one integrated
+  build judgment replace the serial work-order briefs and judgments. Before it starts, the orchestrator commits a record
+  `docs/briefs/CAP-PILOT-<capability>.md`: the named capability, scope, acceptance, exceptions (every scientific and
+  identity STOP of these rules) and a comparison baseline. Fresh engineers continue from a checkpoint file written before
+  each context cap; agent and context limits hold. A local preflight (every generator `--check`, the tests consuming
+  each moved pin or digest, the exact merge with main, whole-tree ruff) passes before the single CI submission. Reviews,
+  CI, F0, approvals and signed package constraints unchanged. Afterwards: a report of elapsed time, cost, rework and
+  defects; then this rule lapses and the standing process returns pending the user's evaluation.
