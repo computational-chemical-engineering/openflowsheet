@@ -569,3 +569,17 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   stub; they pass without it); 8534 calls compared, 0 differ.
 - **CH07-VR status**: all gates met except G2 (two wall-clock ids, RULE-1 evidence above, the orchestrator's reading)
   and G5 (counts equal, `load` flags: one quiet re-run wanted). Module-set debt 294.8 -> 69.8.
+
+## CH07-VR judgment (orchestrator, 2026-12-20 18:40Z)
+
+- **VR MET** at 3cf79146 (docs 6c1a114d). G1 per RULE-2; G2 met under RULE CH07-VR-RULE-1 (below); G3a 4628/0, G3b
+  309/0; G4 F0 PASS; G5 on a quiet host (load 1.41 at 18:30Z, jobwatch `line07-ch07-vr-g5w`): `PASS counts files=3
+  samples=4` against mm-counts, flags [] on all four samples, unmasked, git clean at 6c1a114d; G6 `DIFF PASS` 294.8 ->
+  69.8, contract.py 20.4 (<= 32), v2_compiled_run.py 49.4 (<= 85), every 4.6 ceiling met, no brain function, only the
+  two files changed; G7-G10 met. Bitwise 8534 calls, 0 differ.
+- **RULE CH07-VR-RULE-1** (extends CH07-PC-RULE-1): a wall-time interval assertion on code the WO does not touch
+  counts as a wall-budget test. Both G2 failures fall under it: `test_t07_conformance::test_the_budget_of_the_scenario_runs`
+  (alone, serial: 51.23/50.86 s base, 51.69/52.03 s head, +1.6 %, budget 120 s) and `test_perf_runner::
+  test_perf_boundaries_are_exclusive_and_nested_time_leaves_the_parent` (a 10 ms spin read 39.4 ms under 12 workers;
+  8 passed alone at base and head, the call 0.06 s at both; VR touches neither the timer nor the harness).
+- Next: G-END-R (plan section 6), one `reviewer` over the whole CH07 diff.
