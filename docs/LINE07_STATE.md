@@ -65,9 +65,10 @@ with F8), one per package at its widening end.
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
 Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, background, this session):
-- slot 1: CH07-M1 on `docs/briefs/LINE07-CH07-M1.md` (worktree `.claude/worktrees/ch07`, wp/CH07 from baf38471),
-  started 00:32Z. On its report: judge on the brief's acceptance alone; `git status` there and ListAgents; log; then
-  PC waits while the pilot holds slot 2, so next CH07 brief is M2 per plan section 5 (or PC if the pilot has ended).
+- slot 1: CH07-M1FIX (opus-engineer, `docs/briefs/LINE07-CH07-M1FIX.md`), launched 01:06Z after M1 judged partly
+  met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
+  `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
+  each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
 - slot 2: trial run 2 (opus-engineer, launched after the S1 ruling), wp/F6WO6 from d822bf76. S1 ruled
   (f4086100, Proposed ADR 0065 Amendment 10), S2 ruled; both in the checkpoint. On its report: read the checkpoint,
   route STOPs, else fresh engineer "continue from the checkpoint"; integrated judgment when A1-A7 are reported met.
@@ -76,7 +77,7 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
-**Running job (no agent): CH07 quiet baselines** (DECISION CH07-WO0-QUIET in `docs/CH07_DECISIONS.md` on wp/CH07):
+**Running job (no agent): CH07 quiet baselines** (G3a done 4628 passed, G3b done 309 passed; full running, about 04:30Z) (DECISION CH07-WO0-QUIET in `docs/CH07_DECISIONS.md` on wp/CH07):
 `~/.cache/line07/ch07/quiet_chain.sh`, background shell, chained G3a (`ch07-q-g3a`, ~2 h) -> G3b (`ch07-q-g3b`,
 serial v17_reference + w2d, unknown, expect up to 3 h) -> full suite (`ch07-q-full`, ~4 h), in the detached worktree
 `.claude/worktrees/ch07-base` (ff90566c). PIDs in `~/.cache/line07/ch07-q-*.pid`; jobwatch ENDED notices come via hub.
