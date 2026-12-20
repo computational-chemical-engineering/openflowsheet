@@ -874,19 +874,30 @@ class _Verifier:
         found: dict[tuple[str, str], str | None] = {}
         for key in fresh.compiled.forms:
             trigger = fresh.triggers[key]
-            if trigger[0] == "port":
-                present = _dormant([self.at[v] for v in ports[key[0]][trigger[1]]])
-            elif trigger[0] == "phase_inactive":
-                point = f"{key[0]}#{trigger[1]}"
-                if point in refused:
-                    found[key] = None
-                    continue
-                signature = model.signature(point)
-                present = signature is not None and trigger[2] not in signature
-            else:
-                raise ValueError(f"form {key}: trigger {trigger!r} is not one of D7's")
-            found[key] = zero_flow.PRESENT if present else zero_flow.ABSENT
+            found[key] = self._selected(key, trigger, ports, model, refused)
         return found
+
+    def _selected(
+        self,
+        key: tuple[str, str],
+        trigger: Any,
+        ports: Mapping[str, Mapping[str, tuple[str, ...]]],
+        model: MaterialModel,
+        refused: set[str],
+    ) -> str | None:
+        """R2 for the form `key` with its trigger (D7): `present`, `absent`, or `None` when its
+        point's fresh opening was refused."""
+        if trigger[0] == "port":
+            present = _dormant([self.at[v] for v in ports[key[0]][trigger[1]]])
+        elif trigger[0] == "phase_inactive":
+            point = f"{key[0]}#{trigger[1]}"
+            if point in refused:
+                return None
+            signature = model.signature(point)
+            present = signature is not None and trigger[2] not in signature
+        else:
+            raise ValueError(f"form {key}: trigger {trigger!r} is not one of D7's")
+        return zero_flow.PRESENT if present else zero_flow.ABSENT
 
     # -- R3, R10: the routed points --
 
@@ -916,7 +927,40 @@ class _Verifier:
                 rows={row: (self.at[vid] - 0.0, ((vid, 1.0),)) for _, _, row, vid in rows},
                 energy={row: (-0.0, ()) for row in enthalpy.values()},
             )
+        reason, answer, slots = self._route_assignment(model, routed, inputs, evaluations)
+        if reason is not None:
+            undetermined = {row: (math.nan, ()) for _, _, row, _ in rows}
+            return _Route(
+                None,
+                reason=reason,
+                rows=undetermined,
+                energy={row: (math.nan, ()) for row in enthalpy.values()},
+            )
+        assignment = answer.assignment
+        evaluation = evaluations[routed.point]
+        values = self._route_values(rows, assignment, slots, evaluation, inputs)
+        energy = self._route_energy(enthalpy, assignment, slots, evaluation, inputs)
+        members = {port: tuple(slots[p] for p in assignment.port(port)) for port, _ in routed.ports}
+        return _Route(
+            assignment.render(),
+            bool(answer.near_threshold),
+            rows=values,
+            energy=energy,
+            members=members,
+        )
+
+    def _route_assignment(
+        self,
+        model: MaterialModel,
+        routed: Any,
+        inputs: tuple[str, ...],
+        evaluations: Mapping[str, PointEvaluation],
+    ) -> tuple[str | None, Any, dict[str, int]]:
+        """R3's assignment of `routed`'s point on the fresh model at `x`: the reason it is
+        undetermined (or `None`), the router's answer and the point's slot per phase rendering."""
         reason = None
+        answer: Any = None
+        slots: dict[str, int] = {}
         try:
             if routed.point in self.unbound:
                 # ADR 0081 D1, D1.1: no bound claim, nothing to route (no rediscovery)
@@ -941,15 +985,18 @@ class _Verifier:
                 reason = f"routing_phase_not_open({missing[0]})"
             elif routed.point not in evaluations:
                 reason = f"fresh routing refused: state_point.{routed.point} not evaluated"
-        if reason is not None:
-            undetermined = {row: (math.nan, ()) for _, _, row, _ in rows}
-            return _Route(
-                None,
-                reason=reason,
-                rows=undetermined,
-                energy={row: (math.nan, ()) for row in enthalpy.values()},
-            )
-        evaluation = evaluations[routed.point]
+        return reason, answer, slots
+
+    def _route_values(
+        self,
+        rows: Sequence[tuple[str, int, str, str]],
+        assignment: Any,
+        slots: Mapping[str, int],
+        evaluation: PointEvaluation,
+        inputs: tuple[str, ...],
+    ) -> dict[str, tuple[float, tuple[tuple[str, float], ...]]]:
+        """R3's routed rows: each port amount's value at `x` less the sum of its phases' amounts
+        (from +0.0, assignment order) and its Jacobian entries."""
         values: dict[str, tuple[float, tuple[tuple[str, float], ...]]] = {}
         for port, k, row, vid in rows:
             total = 0.0
@@ -960,6 +1007,18 @@ class _Verifier:
                 derivative = evaluation.phase_amount_rows[slot][k]
                 entries.extend((v, -d) for v, d in zip(inputs, derivative, strict=True))
             values[row] = (self.at[vid] - total, tuple(entries))
+        return values
+
+    def _route_energy(
+        self,
+        enthalpy: Mapping[str, str],
+        assignment: Any,
+        slots: Mapping[str, int],
+        evaluation: PointEvaluation,
+        inputs: tuple[str, ...],
+    ) -> dict[str, tuple[float, tuple[tuple[str, float], ...]]]:
+        """R3's routed enthalpy rows: each port's increment to its declared row and the
+        entries added to that row's Jacobian (below)."""
         # DECISION F6-W5b4b-1: FLS-h:<port> is declared ṁ_port ĥ_port; the verifier's own
         # assignment subtracts Σ n_p h_p of the port's phases (from +0.0, assignment order) and
         # adds -(h dn + n dh) to the row, n_p, h_p and their rows by slot from the point's
@@ -985,14 +1044,7 @@ class _Verifier:
                     (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, pairs, strict=True)
                 )
             energy[row] = (-flow, tuple(added))
-        members = {port: tuple(slots[p] for p in assignment.port(port)) for port, _ in routed.ports}
-        return _Route(
-            assignment.render(),
-            bool(answer.near_threshold),
-            rows=values,
-            energy=energy,
-            members=members,
-        )
+        return energy
 
     def form_checks(self, fresh: FreshCompile) -> list[CheckResult]:
         """R7: the run's claimed forms against the selection (O4: a mismatch fails; O5: no check
