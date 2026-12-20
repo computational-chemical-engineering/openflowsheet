@@ -197,3 +197,11 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   caches: not a comparison.)
 - Docs warning not from this WO: `docs/CH07_DECISIONS.md:158` cites `docs/briefs/LINE07-CH07-M1FIX.md`, untracked on
   main and absent on wp/CH07.
+
+- **BASELINE CH07-WO0-QUIET** (orchestrator, 2026-12-20 01:27Z, at ff90566c, host otherwise idle): G3a 4628 passed,
+  37 skipped, 15 xfailed, 0 failed (793 s); G3b 309 passed, 0 failed (243 s); G2 full (test_impact --full) 25110
+  passed, 116 skipped, 18 xfailed, 0 failed (2174 s). Standing failing sets: all empty.
+- **CH07-M1-MET** (orchestrator, 2026-12-20): M1 + M1FIX meet every gate of the brief (M1FIX report: arch 102/1/11;
+  DIFF PASS 563.90 -> 303.20; module set 560.9 -> 300.2; G1 per RULE-2; F0 PASS; G3a 4628/0, G3b 309/0; G5 PASS on a
+  quiet host; G12 (b) only `/model_version`; bitwise 97,314 calls 0 differ, serial). Pin a96f1e20. Next CH07 WO: M2
+  (PC still waits while the capability trial holds slot 2).
