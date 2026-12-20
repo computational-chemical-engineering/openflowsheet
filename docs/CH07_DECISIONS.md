@@ -603,3 +603,10 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
 - Gates at 3cba2e01: G3a 4628 passed 0 failed (37 skipped, 15 xfailed); G3b 309 passed 0 failed; G4 F0 PASS M1-M9;
   G6 DIFF PASS (debt 12.00 -> 12.00, 2 touched files); G7 ruff check and format clean, mypy 0 errors in 530 files;
   G9 102 violations, 1 cycle, 11 edges (not above 102 / 1 / 11).
+
+## CH07-RFIX judgment (orchestrator, 2026-12-20 20:50Z)
+
+- **RFIX MET** at 3cba2e01 (docs b0e262d8). G3a 4628/0, G3b 309/0, F0 PASS, DIFF PASS, G7 clean, G9 102/1/11. The
+  brief's "every test naming phase_check" item was left by the engineer for four files outside G3a; run by the
+  orchestrator at b0e262d8 (`tests/test_s05_iapws95.py tests/test_s07_coolprop.py tests/test_t05_certificates.py
+  tests/test_t05_w12_table.py`, -n 4): 447 passed, 0 failed (`~/.cache/line07/ch07/rfix-pc4.log`). Next: G-END-T.
