@@ -5334,3 +5334,5 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   non-goals, acceptance A1-A9 fixed now, STOP list, run procedure, W3 baseline, report rows, start checklist); wired
   into the line07 skill and the state file. Start: right after CH07-M1 launches (slot 2). Alternative: X01
   selectability (no spec yet, so not ready for a contract). Reversible by: choosing another capability before the start.
+
+- 2026-12-20 main push CI 50534338188 at 40a7c158 (PERF-VCM merge): success on all legs (ubuntu, arm, macos, windows, default-install, identity; codehealth informational success). PERF-VCM closed on main.
