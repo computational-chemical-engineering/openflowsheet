@@ -269,3 +269,19 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   `_spec_flash` is not entered; `flash_face`'s refusal digest equal.
 - **CH07-M2 status**: all gates met except G6's `_early_union` ceiling (7.0 against 6; CH07-M2-1 needs the orchestrator's
   call on a one-helper test retarget).
+
+## CH07-M2 judgment (orchestrator, 2026-12-20)
+
+- **CH07-M2-JUDGED: met except one ceiling.** Met: G1 per RULE-2 (only `config`; `literals` ok); G3a 4628/0, G3b 309/0;
+  G4 F0 PASS; G5 PASS on a clean tree (flags empty); G6 DIFF PASS 284.20 -> 115.00 (orchestrator re-ran: same), module
+  set 300.2 -> 131.0 (<= 185), no brain function, NLOC 1999; G7; G8 baseline flag; G9 102/1/11 (re-ran: same); G10;
+  bitwise 68,422 calls equal; G12 only `/model_version`. Pin 30270884. **Missed: `_early_union` 7.0 > ceiling 6**
+  (CH07-M2-1). (a') rises 0.0; (a'') cognitive 676 -> 632.
+- **CH07-M2-RULE-1** (reversible): the retarget of `tests/f5/test_fl1_early_union.py` `_attempt` (a direct positional
+  call of `_early_union`) is allowed; such a direct caller counts as a seam patched by name. It is folded into MM's
+  src commits (MM re-takes the identity pin anyway; a separate M2 fix would cost one more identity and G3/G5 cycle):
+  `_early_union` and `_early_code` onto `_TCase` per 4.2, the one test helper edited, ceiling 6 then judged at MM.
+  Alternative: an M2FIX WO now. Reversible by: run that WO before MM.
+- **CH07-M2-NOTE-1:** `# fmt: skip` count in multiphase.py 14 -> 17 (M2-2, three packed signatures to stay under 2000
+  NLOC). Not a debt marker, so not barred by strict, but it is line-count packing; the reviewer (G-END-R) weighs it.
+  The 13 stale `docs/derivations` line anchors (FINDING) go to the close-out.
