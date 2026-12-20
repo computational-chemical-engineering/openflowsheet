@@ -137,7 +137,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import wraps
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -146,6 +146,7 @@ from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.methods.isotherm import IsothermRefusedError, out_of_domain
 from openflowsheet.methods.phase_model import (
     LIQUID_LIKE_ABOVE,
+    Field,
     PhaseModelEvaluator,
     PhaseModelValues,
     held_root,
@@ -1215,6 +1216,227 @@ def _newton(
     return solved, t, eq, iterations
 
 
+@dataclass(frozen=True, slots=True)
+class _Implicit:
+    """`implicit_rows`'s invariants for one call: the support (`on`, `index`, cs of `count`
+    components), the slots `every` (the bulk's π, then the incipient slot at `last`, −1 without
+    one) with their layout and `amounts`, the spec (`form`, `target`, `d_target`, `phase`, the
+    property `name` of the spec row) and which variable is free; θ has `width` = count + 2
+    columns (z, then the spec value, then the fixed T or P)."""
+
+    on: NDArray[np.bool_]
+    index: NDArray[np.intp]
+    cs: int
+    count: int
+    width: int
+    pi: int
+    layout: _Layout
+    last: int
+    free_t: bool
+    free_p: bool
+    free: bool
+    form: Form
+    target: float
+    d_target: tuple[Array, float] | None
+    phase: str | None
+    n_total: float
+    slots: Sequence[Slot]
+    every: list[Slot]
+    incipient: Slot | None
+    amounts: list[Array]
+    name: str
+
+
+def _implicit(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    form: Form,
+    target: float,
+    d_target: tuple[Array, float] | None,
+    phase: str | None,
+    incipient: Slot | None,
+) -> _Implicit:
+    """`_Implicit` of an `implicit_rows` call."""
+    on = z > 0.0
+    index = np.flatnonzero(on)
+    pi, count = len(slots), z.size
+    every = [*slots, incipient] if incipient is not None else list(slots)
+    cs, size_p = index.size, len(every)
+    last = size_p - 1 if incipient is not None else -1  # the incipient slot's place
+    free_t = form in _FREE_T
+    free_p = form in _FREE_P
+    free = free_t or free_p
+    width = count + 2
+    name = "h" if form == "PH" else "v" if form == "TV" else "s"
+    # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
+    carry = np.array([carries(face, s.model)[on] for s in every])
+    layout = _layout(carry)
+    amounts = [np.asarray(s.n, dtype=float) for s in every]
+    n_total = float(z.sum())
+    return _Implicit(
+        on,
+        index,
+        cs,
+        count,
+        width,
+        pi,
+        layout,
+        last,
+        free_t,
+        free_p,
+        free,
+        form,
+        target,
+        d_target,
+        phase,
+        n_total,
+        slots,
+        every,
+        incipient,
+        amounts,
+        name,
+    )
+
+
+def _face_fields(
+    ctx: _Implicit, face: PhaseModelEvaluator, temperature: float, pressure: float
+) -> list[tuple[Field, Field]]:
+    """Each slot's ln φ and spec property at its held root; an absent root is `root_absent`."""
+    fields = []
+    for s, n in zip(ctx.every, ctx.amounts, strict=True):
+        values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
+        read = held_root(values, s.root)  # the held root on its density branch (rulings §12)
+        if read is None:
+            raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
+                f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
+            )
+        fields.append((values.ln_phi.take(np.array([read])), getattr(values, ctx.name).take(
+            np.array([read]))))  # fmt: skip
+    return fields
+
+
+def _implicit_equilibrium(
+    ctx: _Implicit,
+    fields: list[tuple[Field, Field]],
+    local: list[Array],
+    j_u: Array,
+    j_theta: Array,
+) -> int:
+    """The equilibrium rows' columns in J_u and J_θ (`ctx.layout.pairs`); returns the next row."""
+    on, count, columns = ctx.on, ctx.count, ctx.layout.columns
+    for row, (p, r, j, a, b) in enumerate(ctx.layout.pairs):
+        ln_phi, other = fields[p][0], fields[r][0]
+        j_u[row, columns[p]] = local[p][a]
+        j_u[row, columns[r]] -= local[r][b]
+        d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
+        d_p = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
+        if ctx.free_p:
+            j_u[row, -1] = d_p
+            j_theta[row, count + 1] = d_t
+        else:
+            if ctx.free_t:
+                j_u[row, -1] = d_t
+            else:
+                j_theta[row, count] = d_t
+            j_theta[row, count + 1] = d_p
+    return len(ctx.layout.pairs)
+
+
+def _implicit_balance(ctx: _Implicit, j_u: Array, j_theta: Array, row: int) -> int:
+    """The balance rows' columns in J_u and J_θ (the incipient slot's β column at its
+    boundary); returns the next row."""
+    on, index, cs, held, columns = ctx.on, ctx.index, ctx.cs, ctx.layout.held, ctx.layout.columns
+    last = ctx.last
+    for p, n in enumerate(ctx.amounts):
+        if p != last:
+            j_u[row + held[p], columns[p]] = n[on][held[p]]
+    j_theta[row : row + cs, index] = -np.eye(cs)
+    if ctx.incipient is not None:  # its amount ±(β − β_b) n W: the β column only, at the boundary
+        sign = 1.0 if ctx.target == 0.0 else -1.0  # + at β_b = 0, − at β_b = 1 (W3 rulings §17.2)
+        j_theta[row + held[last], ctx.count] = (
+            sign * ctx.n_total * ctx.amounts[last][on][held[last]]
+        )
+    return row + cs
+
+
+def _implicit_spec(
+    ctx: _Implicit, fields: list[tuple[Field, Field]], j_u: Array, j_theta: Array, row: int
+) -> float:
+    """The spec row's columns in J_u and J_θ (Σ W − 1 for an incipient slot); returns its
+    residual."""
+    on, index, count, held, columns = (
+        ctx.on,
+        ctx.index,
+        ctx.count,
+        ctx.layout.held,
+        ctx.layout.columns,
+    )
+    target, n_total, d_target = ctx.target, ctx.n_total, ctx.d_target
+    residual = 0.0
+    if ctx.incipient is not None:  # Σ_i W_i = 1 replaces the spec row
+        last = ctx.last
+        j_u[row, columns[last]] = ctx.amounts[last][on][held[last]]
+        residual = float(ctx.amounts[last][on].sum()) - 1.0
+    elif ctx.form in ("PBETA", "TBETA"):
+        total = 0.0
+        for p, (s, n) in enumerate(zip(ctx.slots, ctx.amounts, strict=True)):
+            if s.model == ctx.phase:
+                j_u[row, columns[p]] = n[on][held[p]]
+                total += float(n[on].sum())
+        j_theta[row, index] = -target
+        j_theta[row, count] = -n_total
+        residual = total - target * n_total
+    elif ctx.free:  # Σ_p n_p y_p − Y, y = h, s or v
+        if ctx.form != "TV" and d_target is None:
+            raise ValueError("PH and PS rows need the target's partials")
+        total = 0.0
+        for p, ((_, y), n) in enumerate(zip(fields, ctx.amounts, strict=True)):
+            big = float(n[on].sum())
+            value = float(y.value[0, 0])
+            j_u[row, columns[p]] = ((value + big * y.d_n[0, 0][on]) * n[on])[ctx.layout.carry[p]]
+            if ctx.free_p:
+                j_u[row, -1] += big * float(y.d_p[0, 0])
+                j_theta[row, count + 1] += big * float(y.d_t[0, 0])
+            else:
+                j_u[row, -1] += big * float(y.d_t[0, 0])
+                j_theta[row, count + 1] += big * float(y.d_p[0, 0])
+            total += big * value
+        if d_target is None:  # TV: V is the column itself
+            j_theta[row, count] = -1.0
+        else:
+            j_theta[row, :count] = -np.asarray(d_target[0], dtype=float)
+            j_theta[row, count] = -d_target[1]
+        residual = total - target
+    return residual
+
+
+def _implicit_out(ctx: _Implicit, du: NDArray[np.floating[Any]], residual: float) -> FaceRows:
+    """`FaceRows` from du/dθ: dT, dP and dn_{p,i} = n_{p,i} du_{p,i} (dW for an incipient slot)."""
+    on, index, count, width = ctx.on, ctx.index, ctx.count, ctx.width
+    held, columns, amounts, last = ctx.layout.held, ctx.layout.columns, ctx.amounts, ctx.last
+    fixed = np.zeros(width)
+    fixed[count + 1] = 1.0
+    if ctx.free_t:
+        d_temperature, d_pressure = du[-1], fixed
+    elif ctx.free_p:
+        d_temperature, d_pressure = fixed, du[-1]
+    else:
+        d_temperature = np.zeros(width)
+        d_temperature[count] = 1.0
+        d_pressure = fixed
+    rows = np.zeros((ctx.pi, count, width))
+    for p in range(ctx.pi):
+        n = amounts[p]
+        rows[p, index[held[p]], :] = n[on][held[p]][:, None] * du[columns[p]]
+    d_w = None
+    if ctx.incipient is not None:
+        d_w = np.zeros((count, width))
+        w = amounts[last][on][held[last]]
+        d_w[index[held[last]], :] = w[:, None] * du[columns[last]]
+    return FaceRows(d_temperature, rows, residual, d_pressure, d_w)
+
+
 def implicit_rows(
     face: PhaseModelEvaluator,
     slots: Sequence[Slot],
@@ -1251,119 +1473,20 @@ def implicit_rows(
                 {"construct": f"implicit_rows:{form}:adsorbed", "foundation": "design-lane"},
             )
         )
-    on = z > 0.0
-    index = np.flatnonzero(on)
-    pi, count = len(slots), z.size
-    every = [*slots, incipient] if incipient is not None else list(slots)
-    cs, size_p = index.size, len(every)
-    last = size_p - 1 if incipient is not None else -1  # the incipient slot's place
-    free_t = form in _FREE_T
-    free_p = form in _FREE_P
-    free = free_t or free_p
-    width = count + 2
-    name = "h" if form == "PH" else "v" if form == "TV" else "s"
-    # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
-    carry = np.array([carries(face, s.model)[on] for s in every])
-    layout = _layout(carry)
-    size_u, columns, held = layout.size_u, layout.columns, layout.held
-    size = size_u + (1 if free else 0)
+    ctx = _implicit(face, slots, z, form, target, d_target, phase, incipient)
+    size = ctx.layout.size_u + (1 if ctx.free else 0)
     j_u = np.zeros((size, size))
-    j_theta = np.zeros((size, width))
-    amounts = [np.asarray(s.n, dtype=float) for s in every]
-    fields = []
-    for s, n in zip(every, amounts, strict=True):
-        values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
-        read = held_root(values, s.root)  # the held root on its density branch (rulings §12)
-        if read is None:
-            raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
-                f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
-            )
-        fields.append((values.ln_phi.take(np.array([read])), getattr(values, name).take(
-            np.array([read]))))  # fmt: skip
+    j_theta = np.zeros((size, ctx.width))
+    fields = _face_fields(ctx, face, temperature, pressure)
     local = []
-    for p, ((ln_phi, _), n) in enumerate(zip(fields, amounts, strict=True)):
-        dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
-        local.append(_local_block(dn, n[on], carry[p], p == last))
-    for row, (p, r, j, a, b) in enumerate(layout.pairs):
-        ln_phi, other = fields[p][0], fields[r][0]
-        j_u[row, columns[p]] = local[p][a]
-        j_u[row, columns[r]] -= local[r][b]
-        d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
-        d_p = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
-        if free_p:
-            j_u[row, -1] = d_p
-            j_theta[row, count + 1] = d_t
-        else:
-            if free_t:
-                j_u[row, -1] = d_t
-            else:
-                j_theta[row, count] = d_t
-            j_theta[row, count + 1] = d_p
-    row = len(layout.pairs)
-    for p, n in enumerate(amounts):
-        if p != last:
-            j_u[row + held[p], columns[p]] = n[on][held[p]]
-    j_theta[row : row + cs, index] = -np.eye(cs)
-    n_total = float(z.sum())
-    if incipient is not None:  # its amount ±(β − β_b) n W: the β column only, at the boundary
-        sign = 1.0 if target == 0.0 else -1.0  # + at β_b = 0, − at β_b = 1 (W3 rulings §17.2)
-        j_theta[row + held[last], count] = sign * n_total * amounts[last][on][held[last]]
-    row += cs
-    residual = 0.0
-    if incipient is not None:  # Σ_i W_i = 1 replaces the spec row
-        j_u[row, columns[last]] = amounts[last][on][held[last]]
-        residual = float(amounts[last][on].sum()) - 1.0
-    elif form in ("PBETA", "TBETA"):
-        total = 0.0
-        for p, (s, n) in enumerate(zip(slots, amounts, strict=True)):
-            if s.model == phase:
-                j_u[row, columns[p]] = n[on][held[p]]
-                total += float(n[on].sum())
-        j_theta[row, index] = -target
-        j_theta[row, count] = -n_total
-        residual = total - target * n_total
-    elif free:  # Σ_p n_p y_p − Y, y = h, s or v
-        if form != "TV" and d_target is None:
-            raise ValueError("PH and PS rows need the target's partials")
-        total = 0.0
-        for p, ((_, y), n) in enumerate(zip(fields, amounts, strict=True)):
-            big = float(n[on].sum())
-            value = float(y.value[0, 0])
-            j_u[row, columns[p]] = ((value + big * y.d_n[0, 0][on]) * n[on])[carry[p]]
-            if free_p:
-                j_u[row, -1] += big * float(y.d_p[0, 0])
-                j_theta[row, count + 1] += big * float(y.d_t[0, 0])
-            else:
-                j_u[row, -1] += big * float(y.d_t[0, 0])
-                j_theta[row, count + 1] += big * float(y.d_p[0, 0])
-            total += big * value
-        if d_target is None:  # TV: V is the column itself
-            j_theta[row, count] = -1.0
-        else:
-            j_theta[row, :count] = -np.asarray(d_target[0], dtype=float)
-            j_theta[row, count] = -d_target[1]
-        residual = total - target
+    for p, ((ln_phi, _), n) in enumerate(zip(fields, ctx.amounts, strict=True)):
+        dn = ln_phi.d_n[0, 0][np.ix_(ctx.index, ctx.index)]
+        local.append(_local_block(dn, n[ctx.on], ctx.layout.carry[p], p == ctx.last))
+    row = _implicit_equilibrium(ctx, fields, local, j_u, j_theta)
+    row = _implicit_balance(ctx, j_u, j_theta, row)
+    residual = _implicit_spec(ctx, fields, j_u, j_theta, row)
     du = -np.linalg.solve(j_u, j_theta)
-    fixed = np.zeros(width)
-    fixed[count + 1] = 1.0
-    if free_t:
-        d_temperature, d_pressure = du[-1], fixed
-    elif free_p:
-        d_temperature, d_pressure = fixed, du[-1]
-    else:
-        d_temperature = np.zeros(width)
-        d_temperature[count] = 1.0
-        d_pressure = fixed
-    rows = np.zeros((pi, count, width))
-    for p in range(pi):
-        n = amounts[p]
-        rows[p, index[held[p]], :] = n[on][held[p]][:, None] * du[columns[p]]
-    d_w = None
-    if incipient is not None:
-        d_w = np.zeros((count, width))
-        w = amounts[last][on][held[last]]
-        d_w[index[held[last]], :] = w[:, None] * du[columns[last]]
-    return FaceRows(d_temperature, rows, residual, d_pressure, d_w)
+    return _implicit_out(ctx, du, residual)
 
 
 # -- the unrestricted flash ---------------------------------------------------------------------
