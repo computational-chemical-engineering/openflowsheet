@@ -64,33 +64,20 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 19:35Z. **No agent running.** Two background jobs (they survive a reset; their notices arrive):
-- **`ch07-vr-g5w`** (`~/.cache/line07/ch07-vr-g5wait.sh`, log `~/.cache/line07/ch07-vr-g5w.log`): waits up to 3 h for
-  1-min load < 1.5, then runs VR's G5 count pilot (`ch07-vr-g5q.sh`: perf count pilot at wp/CH07 6c1a114d into
-  `~/.cache/line07/ch07/vr-counts-q`, `counts_equal.py mm-counts vr-counts-q`, unmoved). Pass = `PASS counts files=3
-  samples=4` with flags []. Host load from other sessions was 2.7 (protocol threshold 2.0): three runs so far had
-  `load` flags only, counts equal each time. If it ends `no quiet window`: rerun it later (night).
-- **F6WO6 CI3** 50655184537 at 8960cc8f (watcher `~/.cache/line07/watch_run.sh`). On green four legs: merge commit into
-  main (card `ofs-line07-f6wo6-merge` A: re-verify with `docs/briefs/F6WO6-merge-cards.md` text before acting), F0 on
-  main, push main, `executed` on the card, delete the f6wo6 worktree, finalize `docs/briefs/CAP-PILOT-F6WO6-report.md`
-  (CI row: 3 runs) and send it to the user via hub. Then start CAP-PILOT-2 (below). On red: read every failing leg.
-
-**CH07-VR reported** (wp/CH07 6c1a114d, "## CH07-VR" in docs/CH07_DECISIONS.md): debt 294.8 -> 69.8 (contract 20.4
-<= 32, v2_compiled_run 49.4 <= 85), G1 RULE-2, G3a 4628/0, G3b 309/0, G4 F0 PASS, G6 DIFF PASS, G7-G10 ok, bitwise
-8534 calls 0 differ. **Judgment pending only G5.** G2: 2 failed, 25108 passed: `test_t07_conformance::
-test_the_budget_of_the_scenario_runs` (alone serial 51.23/50.86 s base, 51.69/52.03 s head, +1.6 %, budget 120 s) and
-`test_perf_runner::test_perf_boundaries_are_exclusive_and_nested_time_leaves_the_parent` (10 ms spin measured 39.4 ms
-under 12 workers; passes alone at base and head; VR touches neither the timer nor the harness). **Orchestrator ruling
-decided (write it in the VR judgment):** both are load-sensitive timing assertions; RULE CH07-PC-RULE-1 covers both
-(CH07-VR-RULE-1: a wall-time interval assertion on code the WO does not touch counts as a wall-budget test). On G5
-PASS: write "## CH07-VR judgment" (VR MET), log LINE07-CH07-VR-JUDGED, then the G-END-R reviewer brief (plan section
-6 row G-END-R: one `reviewer` over `git diff <CH07 base>..wp/CH07` with `--color-moved=zebra`, the G1/G2 JSONs,
-every DECISION CH07-*; weigh CH07-M2-NOTE-1 `# fmt: skip` and FINDING CH07-MM-IMPL), fix round, close, push wp/CH07,
-CI, merge.
-- **CAP-PILOT-2 ready to launch** (`docs/briefs/CAP-PILOT-2.md`, amended per codex R1, committed d0299124). wp/F6GAP
-  holds 3b24444c (trial-1 record frozen) and 139e94c1 (id F6GAP, ADR 0059 Am9; hub told "no card needed": D3). Start
-  by its section 11 checklist once F6WO6 is on main; it is critical path, so it takes the second agent slot beside
-  CH07's reviewer.
+Position 2026-12-20 18:50Z. **Running: `reviewer` on `docs/briefs/LINE07-CH07-R.md`** (G-END-R, slot 1; writes
+`docs/reviews/CH07-review.md` on main). CH07-VR judged MET 18:40Z (G5 quiet PASS, flags []; RULE CH07-VR-RULE-1).
+On the review: must-fix and should-fix to one fresh engineer (fix round on wp/CH07), then G3, G4, G7 again; then
+G-END-T (PERF timing pilot, CH07 base 3ccd3874 vs final head, quiet host, no fixture median > 1.03 x base); manifest
+`evidence/CH07/<commit>/manifest.json`; push wp/CH07; CI; merge (standing approval); `executed` on card
+`ofs-line07-codehealth`.
+- **F6WO6 CI3** 50655184537 at 8960cc8f (watcher `~/.cache/line07/watch_run.sh`, background). codehealth leg failed
+  as expected (informational). On green four legs: re-verify card `ofs-line07-f6wo6-merge` A (text in
+  `docs/briefs/F6WO6-merge-cards.md`, without the "A (recommended): " marker), merge commit into main, F0 on main,
+  push main, `executed` on the card, delete the f6wo6 worktree, finalize `docs/briefs/CAP-PILOT-F6WO6-report.md`
+  (CI row: 3 runs), send it to the user via hub. Then CAP-PILOT-2 by its section 11 (slot 2). On red: read every
+  failing leg.
+- **CAP-PILOT-2 ready to launch** (`docs/briefs/CAP-PILOT-2.md`, committed d0299124). wp/F6GAP holds 3b24444c and
+  139e94c1. Critical path: takes slot 2 beside the CH07 reviewer or fix engineer.
 - Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
   run.sh/jobwatch job end instead.
 
