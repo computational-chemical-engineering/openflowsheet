@@ -13,8 +13,8 @@ section 4.4 (the design: the splits of `_Verifier.compiled_checks`, `route`, `po
 **full gate G2** at the last src commit, retarget commit if any, docs commit; trailer `Codehealth-Debt: <before> ->
 <after>`; VC is **not hashed**: no identity commit), section 6 (gates). Read `docs/CH07_DECISIONS.md` first, from
 "## CH07-M1" to its end (PC's DECISIONs CH07-PC-1..4 show the accepted forms: frames, contexts, closures as methods).
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/ch07`, branch `wp/CH07`, **WO base: the wp/CH07 head
-at launch** (the orchestrator's PC-judgment docs commit; src identical to a5402a35; M1, M1FIX, M2, PC in).
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/ch07`, branch `wp/CH07`, **WO base `8180f58c`** (the
+orchestrator's PC judgment; src identical to a5402a35; M1, M1FIX, M2, PC in).
 
 ## Facts established
 
@@ -27,7 +27,10 @@ at launch** (the orchestrator's PC-judgment docs commit; src identical to a5402a
   the tests tier runs the full suite); pass is exit 0. **Standing in G2** (FINDING LINE07-TESTHEALTH-MPDPS, judged at
   PC): the 5 ids of STOP CH07-PC-G2 in `tests/w3/test_w3_flash_totality.py` (mpmath `mp.dps` leak between xdist
   workers' reference scripts, independent of CH07). If the tests tier fails with exactly a subset of those 5 ids, report
-  "G2 met with standing ids"; any other failing id is a STOP.
+  "G2 met with standing ids". A wall-budget test that fails only inside the full suite follows RULE
+  CH07-PC-RULE-1 (its module alone, serial, at base and head, within budget, head not slower by more than 5 %). Any
+  other failing id is a STOP. Launch G2 through run.sh with `LINE07_CORES=12` (run.sh refuses without it and puts
+  `TMPDIR` on home).
 - G1 reading (CH07-M1-RULE-2): judged on the static checks other than `config`; static config at
   `~/.cache/line07/ch07/static-VC.toml` (same as static-PC.toml). Any other failing check is a miss.
 - G5 (CH07-M1-RULE-3, CH07-PC-4): VC moves no hash, so compare unmoved (no `--moved`) against `pc-counts` (PC's
