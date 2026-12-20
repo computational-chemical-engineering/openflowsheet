@@ -69,9 +69,9 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
   met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
   `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
   each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
-- slot 2: FREE. Trial runs 1-5 done; integrated judgment written (LINE07-CAP-PILOT-RUN5): A1 not met 4/9, A7 DIFF
+- slot 2: `reviewer` RUNNING on `docs/briefs/LINE07-F6WO6-REVIEW.md` (launched after the judgment). Trial runs 1-5 done; integrated judgment written (LINE07-CAP-PILOT-RUN5): A1 not met 4/9, A7 DIFF
   FAIL, A3-A5 met, A6 open item msg_identity_gate. **Next: launch `reviewer` on `docs/briefs/LINE07-F6WO6-REVIEW.md`**
-  (wp/F6WO6 head 1ce91f84). Then a fresh engineer fix round, manifest, and a card to the user on merging with A1
+  (wp/F6WO6 head 1ce91f84; it commits docs/reviews/F6WO6-review.md). Then a fresh engineer fix round, manifest, and a card to the user on merging with A1
   missed (with am10). Trial wall clock so far: start 00:35Z.
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
