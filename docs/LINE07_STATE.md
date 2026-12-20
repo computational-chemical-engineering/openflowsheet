@@ -71,7 +71,7 @@ Position 2026-12-20 03:20Z. **Two agents running (opus-engineer each):**
 - slot 2: trial fix round, brief `docs/briefs/CAP-PILOT-F6WO6-FIX.md`, worktree f6wo6 (head d125f558): review M1,
   S1-S5, manifest `evidence/F6WO6/<commit>/manifest.json` tested with E-F6-5/-6 NOT MET plus support_envelope move;
   GAP-3 optional. On report: check the acceptance, spot-check `scripts/f6_parity.py --check` and F0.
-- Cards: DECISION-REQUEST sent to hub 03:20Z for `ofs-line07-f6wo6-merge` and `ofs-line07-f6wo6-gap4` (texts
+- Cards: hub FILED `ofs-line07-f6wo6-merge` and `ofs-line07-f6wo6-gap4` (verify action text without the "A (recommended): " marker; texts
   `docs/briefs/F6WO6-merge-cards.md`). `ofs-line07-adr0065-am10` still open. Merge wp/F6WO6 only on merge A VERIFIED
   and am10 VERIFIED, after push and CI green. GAP-1, GAP-2 to a specifier after the merge (line item stays open).
 - If the session resets while they run: their completion notices still arrive; act as above.
