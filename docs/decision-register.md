@@ -21378,3 +21378,22 @@ hold the retirement of the stronger one).
 
 **What would reopen it.** A legacy refusal that is not registered (then the case is a defect of the legacy leg, not
 `legacy_refused`).
+
+## R-1126: a beta/P state point on a delegating one-component method is the saturated pair at T = Tsat(P), edges included; the two methods provide flash:PBETA (ADR 0064 Amendment 9, Accepted) (2026-12-20)
+
+(2026-12-20; design lane `specifier`, `docs/derivations/F6GAP-rulings.md` section 2 on wp/F6GAP; status **Accepted
+2026-12-20**, card `ofs-line07-f6gap-am` A.)
+
+**Chosen.** On `composed.iapws95-v1` and `composed.coolprop-heos-v1` a `{beta, P}` point is the saturated pair at the
+method's own Tsat(P) for every beta in [0, 1]; the empty phase stays at amount +0.0 with live derivative columns (edge
+rules E1, E2), certified by a saturation row; beta outside [0, 1] is `invalid_spec`, P outside the saturation range is
+`no_saturation`, mixtures stay `construct_unavailable`. Both methods provide `flash:PBETA`; the separator's two coverage
+rows move to built when their cases verify, with ADR 0062 D2's and ADR 0065's count sentences corrected in that commit.
+
+**Rejected.** The edge as bulk plus incipient (amends ADR 0065 D6 and Q5.R7; the measured 13.5 % and 53.6 % column
+errors); T-specified condensers in the equivalence map (reads the legacy solution, forbidden by ADR 0065 Amendment 10
+(1)); state point only, without `flash:PBETA` (card choice B); deferring (card choice C).
+
+**What would reopen it.** A G1 assertion of the rulings failing at build (section 2.7), or a saturation row that does
+not resolve a 1e-5 K shift at the registered states.
+

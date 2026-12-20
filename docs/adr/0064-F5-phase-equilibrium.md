@@ -1081,3 +1081,32 @@ sorbent, which every TSA step needs). *Affected requirements:* Q8.R7, Q8.A7 (now
 `tests/f5/test_adsorbed.py`'s refusal parametrisation loses PH); no released number, hash or replay moves (no released
 case carries a sorbent); F0 unchanged. *Acceptance evidence:* exit test E-F5-13 = PRISMA.A1-A15, A18, A20 on
 `wp/PRISMA`, CI green, F0.
+
+## Amendment 9 (Accepted 2026-12-20, LINE07-F6GAP): the βP point on a delegating pure-fluid method
+
+**Status: Accepted, 2026-12-20** (the user, Decision Desk `ofs-line07-f6gap-am`, choice A (the two methods provide
+`flash:PBETA`), signed 2026-12-20T13:42:35Z). Design lane (`specifier`), rulings `docs/derivations/F6GAP-rulings.md`
+section 2 (semantics, rows, edges, refusals, certificate; this text is its section 2.6), assertions F6GAP.G1.1 to
+G1.12 (section 2.7); register R-1126. Built by the second capability-contract trial (card `ofs-line07-cap-pilot-2`
+A), after CH07's MM work order merges.
+
+*Decision.* Amendment 6 item 5's table (W3
+rulings §17.4 item 2) gains, above its last row, the row "a method that is not a `NativeProvider`, lists one component
+and answers `Tsat` | β* ∈ {0, 1}: served | 0 < β* < 1: served", with the semantics, rows, edge rules E1 and E2, the
+refusals and the certificate rows of `docs/derivations/F6GAP-rulings.md` §2.1 to §2.4; its last row reads "`beta_phase`
+None and not that route, or the provider neither a `NativeProvider` nor that route". Amendment 6 item 5's adopted
+§17.7 rows gain §2.4 items 2 and 3 for that route. Errata in the same commit as the matrix move: ADR 0062 D2's "Today
+`flash:PBETA` is provided by `cubic.pr-v1`" names the methods that then provide it; ADR 0065's errata line "0.7.0
+counts 54 / 5 / 19 / 52 / 26 of 156" reads the counts the move measures. *Alternatives rejected:* the edge as bulk plus
+incipient (amends ADR 0065 D6 and Q5.R7 for an inactive family's column; §17.4's measured 13.5 % and 53.6 % column
+errors are exactly what it would have to avoid); T-specified condensers in the equivalence map (reads the legacy
+run's solution, forbidden by Amendment 10 (1)); deferring (TH-C1, TH-C2 stay refused, the canonical Rankine
+specification stays unserved on the two methods `thermal.heater` serves it on). *Affected:* E-F6-5, -6 (TH-C1, TH-C2),
+X10G's 0.7.0 counts, W3S1.A10's third clause, W3S3.A4. *Migration:* no released number; the moved pins of §2.7 G1.12.
+
+*Card choice A, in its words:* "on a delegating property method with one component that answers Tsat
+(composed.iapws95-v1, composed.coolprop-heos-v1), a beta/P state point is the saturated pair at T = Tsat(P) for every
+beta in [0, 1], the empty phase kept at amount zero so that the edges beta = 0 and 1 are served with exact derivatives
+and certified by a saturation row; mixtures stay refused. Those two methods then provide flash:PBETA, and the
+component separator's two coverage rows on them move from limitation to built when their cases verify (0.7.0 counts
+56 / 5 / 17 / 52 / 26 of 156), with ADR 0062 D2's and ADR 0065's count sentences corrected in the same commit."

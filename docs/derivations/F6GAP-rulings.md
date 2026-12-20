@@ -136,7 +136,7 @@ STOP to the design lane (OQ-1), never kept as `limitation` silently (W3S3.A4 wou
 
 ### 2.6 Amendment text (for the card, section 8)
 
-**ADR 0064 Amendment 9 (Proposed): the βP point on a delegating pure-fluid method.** Amendment 6 item 5's table (W3
+**ADR 0064 Amendment 9 (Accepted 2026-12-20, card `ofs-line07-f6gap-am` A; text in ADR 0064): the βP point on a delegating pure-fluid method.** Amendment 6 item 5's table (W3
 rulings §17.4 item 2) gains, above its last row, the row "a method that is not a `NativeProvider`, lists one component
 and answers `Tsat` | β* ∈ {0, 1}: served | 0 < β* < 1: served", with the semantics, rows, edge rules E1 and E2, the
 refusals and the certificate rows of `docs/derivations/F6GAP-rulings.md` §2.1 to §2.4; its last row reads "`beta_phase`
