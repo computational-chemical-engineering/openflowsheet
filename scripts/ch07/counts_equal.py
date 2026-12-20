@@ -1,14 +1,17 @@
 """CH07: compare two `benchmarks.perf.run --mode count` output directories.
 
     counts_equal.py DIR_BASE DIR_HEAD [--moved key1,key2,...]
+    counts_equal.py --self-test
 
 (docs/design/CH07-split-plan.md, WO-0.) Every `counts/**/*.json` must be equal after dropping
 keys ending in `wall_s`, dropping the keys `via` and `caller` (frame provenance, which a
 restructure moves by design) and rewriting `model` values `M<n>:<name>` to `M<n>`. Every
 `samples.jsonl` record must be equal field by field except the run-to-run noise and provenance
-fields in `_NOISE` (timings, load, memory, `git_sha`; DECISION CH07-WO0-MASK) and the fields
-named by `--moved`. One
-output line, `PASS counts files=<n> samples=<n>` or `FAIL <first differing path>`; exit 0 or 1.
+fields in `_NOISE` (timings, load, memory, `git_sha`; DECISION CH07-WO0-MASK; the `log` path,
+which holds the sha, CH07-M1-RULE-3) and the fields named by `--moved` (a hashed WO names the
+certificate digests and `structural_sha256`, which follows `model_version`; `flags` is never
+masked). One output line, `PASS counts files=<n> samples=<n>` or `FAIL <first differing path>`;
+exit 0 or 1. `--self-test` checks those masks on a planted pair of directories.
 """
 
 from __future__ import annotations
@@ -17,11 +20,13 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 _DROPPED = ("via", "caller")
 _NOISE = frozenset(
     ("exclusive_s", "other_s", "total_s", "load_before", "load_after", "peak_rss_mb", "git_sha")
+    + ("log",)
 )
 _MODEL = re.compile(r"^(M\d+):.*$")
 
@@ -83,7 +88,42 @@ def _compare(base: Path, head: Path, moved: set[str]) -> tuple[str | None, int, 
     return d, len(names), len(sb)
 
 
+def _self_test() -> int:
+    """Plant a base and edited heads; each case must give its expected verdict."""
+    row = {"fixture": "F1", "flags": [], "log": "/w/851cac315d18/F1.log", "structural_sha256": "a"}
+    cases = [  # (name, edit of the head's sample, --moved, expected first differing path)
+        ("itself", {}, set(), None),
+        ("log masked", {"log": "/w/868c53c6aa3f/F1.log"}, set(), None),
+        (
+            "structural unmasked",
+            {"structural_sha256": "b"},
+            set(),
+            "samples.jsonl/0/structural_sha256",
+        ),
+        ("structural moved", {"structural_sha256": "b"}, {"structural_sha256"}, None),
+        ("flags unmasked", {"flags": ["load"]}, {"structural_sha256"}, "samples.jsonl/0/flags/0"),
+    ]
+    failed = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, (name, edit, moved, expected) in enumerate(cases):
+            for side, sample in (("base", row), ("head", {**row, **edit})):
+                d = Path(tmp, str(i), side)
+                (d / "counts").mkdir(parents=True)
+                (d / "counts" / "F1.json").write_text(json.dumps({"model": "M1:x", "n": 1}))
+                (d / "samples.jsonl").write_text(json.dumps(sample) + "\n")
+            got = _compare(Path(tmp, str(i), "base"), Path(tmp, str(i), "head"), moved)[0]
+            if got != expected:
+                failed += 1
+                print(f"self-test {name}: expected {expected}, got {got}")
+    print(f"{'FAIL' if failed else 'PASS'} self-test cases={len(cases)} failed={failed}")
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv == ["--self-test"]:
+        return _self_test()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("base", type=Path)
     ap.add_argument("head", type=Path)
