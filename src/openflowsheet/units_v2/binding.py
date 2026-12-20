@@ -24,7 +24,8 @@ since nothing on the v2 route reads them (ADR 0064 D4's closure check of a v2 as
 built; review F6F8-slice F-2, DECISION F8-FR1-1), `legacy_unit:<model>` for an instance of
 a model that is not a v2 unit and the v1 adapter wraps (`design-lane`: a T <-> h port bridge,
 F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refused
-`legacy_unit_not_adaptable(<model>)`, ADR 0065 D17), and
+`legacy_unit_not_adaptable(<model>)`, and one of a family at parity `legacy_family_closed(<family>,
+<std model>)`, ADR 0065 D17), and
 `property_methods` when the revision's default method set is not one registered
 `property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). An instance of a
 model the registry does not hold is F2's to refuse
@@ -82,6 +83,7 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
+from openflowsheet.units_v2 import parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
@@ -236,10 +238,15 @@ def _unavailable(construct: str, foundation: str) -> Coded:
 
 
 def _legacy_refusal(model: str) -> Coded:
-    """ADR 0065 D17 (E-F6-21): a legacy unit with a phase-selecting point is refused
-    `legacy_unit_not_adaptable(<model>)` (the generated `NOT_ADAPTABLE`); any other legacy unit
-    is one the v1 adapter wraps, and mixing it with v2 units waits on a T <-> h port bridge
-    (F6WO6-S1 ruling 2.4)."""
+    """ADR 0065 D17: a unit of a family at parity is refused `legacy_family_closed(<family>,
+    <std model>)` (E-F6-20, the generated `parity.CLOSED_MODELS`); one with a phase-selecting
+    point `legacy_unit_not_adaptable(<model>)` (E-F6-21, the generated `NOT_ADAPTABLE`); any
+    other legacy unit is one the v1 adapter wraps, and mixing it with v2 units waits on a T <-> h
+    port bridge (F6WO6-S1 ruling 2.4)."""
+    closed = parity.CLOSED_MODELS.get(model)
+    if closed is not None:
+        family, std_model = closed
+        return Coded("legacy_family_closed", {"family": family, "std_model": std_model})
     if model in NOT_ADAPTABLE:
         return Coded("legacy_unit_not_adaptable", {"model": model})
     return _unavailable(f"legacy_unit:{model}", LEGACY_FOUNDATION)

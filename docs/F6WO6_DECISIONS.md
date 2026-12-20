@@ -72,3 +72,12 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   and refuses (`ValueError`) a v1 contribution with property blocks: `ContributionV2` has no block inputs. Nothing
   compiles an adapted unit today (ruling 2.4). For the reviewer batch: the id naming and the block limit are
   readings D17 does not spell out. Reversible: one module.
+- **DECISION F6WO6-10** *The parity rule as read by `scripts/f6_parity.py`.* Family = the model id's prefix; its
+  units = `MODEL_SIGNATURES`' (c1 9, syn001 14, thermal 7). Parity needs every unit mapped and every corpus case holding
+  a family unit `compared` and step-1 equivalent in `equivalence.json` (a pending case blocks). "Its matrix triples"
+  is not spelled out by D17: the script reads them only for a family that passes both other legs and there FAILs for
+  a design-lane reading instead of claiming parity on part of the rule (unreached: every family is blocked earlier).
+  Result: no family closed; thermal blocked by GP-M1, GP-M2, TH-C1, TH-C2, TH-R1 (GAP-1..4), syn001 and c1 by
+  unmapped units and pending cases. Admission reads the generated `units_v2/parity.py` `CLOSED_MODELS`
+  (model -> (family, std model)), checked before the adapter limit: `legacy_family_closed(<family>, <std model>)`.
+  Reversible: `family_entry`, then `--write`.
