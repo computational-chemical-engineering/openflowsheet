@@ -64,12 +64,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 01:00Z. No agent running. **Do now, in order:**
-1. Launch `opus-engineer` on `docs/briefs/LINE07-CH07-M1.md` (slot 1; worktree `.claude/worktrees/ch07`, wp/CH07,
-   WO base baf38471). Log `LINE07-CH07-M1-START` in LINE07_DECISIONS.
-2. Start the capability trial by `docs/briefs/CAP-PILOT-F6WO6.md` section 8, steps 2-5 (worktree wp/F6WO6 from main,
-   check ADR 0065 SHA and D17, launch `opus-engineer` slot 2, log LINE07-CAP-PILOT-START, write `executed` on card
-   `ofs-line07-cap-pilot-1`, hubmsg codex). Step 1 of that checklist is met by this reset plus (1) above.
+Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, background, this session):
+- slot 1: CH07-M1 on `docs/briefs/LINE07-CH07-M1.md` (worktree `.claude/worktrees/ch07`, wp/CH07 from baf38471),
+  started 00:32Z. On its report: judge on the brief's acceptance alone; `git status` there and ListAgents; log; then
+  PC waits while the pilot holds slot 2, so next CH07 brief is M2 per plan section 5 (or PC if the pilot has ended).
+- slot 2: capability trial F6-WO6 run 1 on `docs/briefs/CAP-PILOT-F6WO6.md` (worktree `.claude/worktrees/f6wo6`,
+  wp/F6WO6 from main 9909ea50), started 00:35Z. On its report: no intermediate judgment; read
+  `docs/F6WO6_CHECKPOINT.md` on the branch; route any STOP (record section 4); else launch a fresh engineer with the
+  same file plus "continue from the checkpoint". When A1-A7 are reported met: integrated judgment (section 5.4).
+- Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
+- If the session resets while they run: their completion notices still arrive; act as above.
 
 **Running job (no agent): CH07 quiet baselines** (DECISION CH07-WO0-QUIET in `docs/CH07_DECISIONS.md` on wp/CH07):
 `~/.cache/line07/ch07/quiet_chain.sh`, background shell, chained G3a (`ch07-q-g3a`, ~2 h) -> G3b (`ch07-q-g3b`,
@@ -95,7 +99,7 @@ REL070 (add `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by 
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
 `ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards: `ofs-line07-cap-pilot-1` A VERIFIED, `executed` to write at the pilot start. Waiting for the user: PrISMa WO4's
+Cards: `ofs-line07-cap-pilot-1` A VERIFIED, `executed` written 00:36Z. Waiting for the user: PrISMa WO4's
 Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
