@@ -77,14 +77,10 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
-**Running job (no agent): CH07 quiet baselines** (G3a done 4628 passed, G3b done 309 passed; full running, about 04:30Z) (DECISION CH07-WO0-QUIET in `docs/CH07_DECISIONS.md` on wp/CH07):
-`~/.cache/line07/ch07/quiet_chain.sh`, background shell, chained G3a (`ch07-q-g3a`, ~2 h) -> G3b (`ch07-q-g3b`,
-serial v17_reference + w2d, unknown, expect up to 3 h) -> full suite (`ch07-q-full`, ~4 h), in the detached worktree
-`.claude/worktrees/ch07-base` (ff90566c). PIDs in `~/.cache/line07/ch07-q-*.pid`; jobwatch ENDED notices come via hub.
-When it ends it writes `~/.cache/line07/ch07/quiet-done` (one result line per run): append the three lines to
-`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (the standing sets for G3a, G3b, G2), commit on wp/CH07 only
-when no engineer is mid-commit there (else hand it to the next CH07 brief), then remove the ch07-base worktree.
-M1 is told not to run G3a/G3b before the marker exists.
+**CH07 quiet baselines DONE** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
+G3b 309 passed 0 failed (4 min); full 25110 passed, 116 skipped, 18 xfailed, 0 failed (36 min). The chain's own
+summary grep missed pytest -q's format; `quiet-done` rewritten by hand with these lines. **Owed:** append them to
+`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (standing sets all empty) on wp/CH07 once M1FIX has reported.
 
 **CH07 position:** WO-0 judged partly met, remedies applied (LINE07_DECISIONS 00:55Z; MASK, G3SPLIT, QUIET).
 `.venv-codehealth` at 73465f0; main merged into wp/CH07 baf38471. Order after M1: PC (waits while the pilot holds
