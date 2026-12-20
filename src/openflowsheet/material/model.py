@@ -139,6 +139,7 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider, Delegate
     from openflowsheet.methods.lock_view import DataLock
+    from openflowsheet.phase.fixed_set import FixedSetSolution
     from openflowsheet.phase.multiphase import FaceRows
 
 __all__ = [
@@ -435,6 +436,22 @@ class _FaceAcc:
     pooled: dict[str, dict[str, list[tuple[float, tuple[float, ...]]]]]
     phase_amounts: list[tuple[float, ...]]
     phase_rows: list[tuple[tuple[float, ...], ...]]
+    enthalpies: list[tuple[float, tuple[float, ...]]]
+
+
+@dataclass(frozen=True, slots=True)
+class _TwoPhase:
+    """`_evaluate_two_phase`'s solved state that each family's outputs read (built once per
+    call), and the call's own output containers, filled in place."""
+
+    provider: ComposedProvider | NativeProvider
+    point: _Point
+    solution: FixedSetSolution
+    index: int
+    is_p: tuple[bool, ...]
+    width: int
+    values: dict[str, tuple[float, tuple[float, ...]]]
+    sums: dict[str, list[float]]
     enthalpies: list[tuple[float, tuple[float, ...]]]
 
 
@@ -1122,6 +1139,7 @@ class MaterialModel:
             "T": (temperature, solution.temperature_row)
         }
         enthalpies: list[tuple[float, tuple[float, ...]]] = []
+        case = _TwoPhase(provider, point, solution, index, is_p, width, values, sums, enthalpies)
         for family, amount, amount_row in zip(
             signature, solution.amounts, solution.amount_rows, strict=True
         ):
@@ -1132,28 +1150,7 @@ class MaterialModel:
             )
             if isinstance(found, str):
                 raise DomainError(f"{point.point_id}: {family} at saturation: {found}")
-            # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
-            enthalpy = ((f"{family}.h", True),)
-            for output, channel in (*enthalpy, *((o, False) for o in point.outputs)):
-                if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
-                    y, y_t, y_p, y_n = output_partials(
-                        provider, output, family, found, own, temperature
-                    )
-                    row = [
-                        y_n[index] * amount_row[j]
-                        + y_t * solution.temperature_row[j]
-                        + (y_p if is_p[j] else 0.0)
-                        for j in range(width)
-                    ]
-                    if channel:
-                        enthalpies.append((y, tuple(row)))
-                    elif "." in output:
-                        values[output] = (y, tuple(row))
-                    else:
-                        total = sums.setdefault(output, [0.0] * (width + 1))
-                        total[0] += y
-                        for j in range(width):
-                            total[j + 1] += row[j]
+            _two_phase_outputs(case, family, found, own, amount_row)
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
         zero = (0.0, tuple(0.0 for _ in inputs))
@@ -1957,6 +1954,33 @@ def _incipient_rows(
             y = output_partials(provider, output, family, result, incipient.n, t)[0]
             d = sign * n_total * y if mixture else amount * (y - value) / n_f
         values[output] = (value, tuple(r + d if j == column else r for j, r in enumerate(row)))
+
+
+def _two_phase_outputs(
+    case: _TwoPhase, family: str, found: Any, own: tuple[float, ...], amount_row: tuple[float, ...]
+) -> None:
+    """One family of `_evaluate_two_phase` (`found` its state at `own`): the channel's h_p first,
+    then each mixture output and each `<family>.` output, by its partials chained through the
+    family's amount row and the T row, into `case`."""
+    provider, solution, index, is_p = case.provider, case.solution, case.index, case.is_p
+    temperature, width = solution.temperature, case.width
+    # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
+    enthalpy = ((f"{family}.h", True),)
+    for output, channel in (*enthalpy, *((o, False) for o in case.point.outputs)):
+        if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
+            y, y_t, y_p, y_n = output_partials(provider, output, family, found, own, temperature)
+            row = [
+                y_n[index] * amount_row[j]
+                + y_t * solution.temperature_row[j]
+                + (y_p if is_p[j] else 0.0)
+                for j in range(width)
+            ]
+            if channel:
+                case.enthalpies.append((y, tuple(row)))
+            elif "." in output:
+                case.values[output] = (y, tuple(row))
+            else:
+                _summed(case.sums, output, y, row, width)
 
 
 def _family_amount(slots: Sequence[Slot], family: str) -> float:
