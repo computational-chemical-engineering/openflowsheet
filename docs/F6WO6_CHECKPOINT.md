@@ -42,3 +42,20 @@ two `message_entry` fixtures). Needs: permission to register that move (pre-1.0 
 3. Expected test-string moves when the adapter lands: `tests/f6/test_binding.py:52-63`, `tests/test_f2_amendment9.py:413`.
 
 Numbers so far: A1-A7 none met (nothing built). Context at stop about 80k.
+
+## Rulings before run 2 (orchestrator, 2026-12-20)
+- **S1 RULED** by `specifier`: `docs/derivations/F6WO6-S1-ruling.md` (f4086100), reading (d): step 1 `std.*` on
+  `h_mass` native convention vs legacy on `T`; step 2 native vs ELEMENTAL on `h_mass` (Wilson: registered refusal);
+  E-F6-21 adapter to contract, mixing refused typed; admission guard in `units_v2/binding.admit`. Build to its
+  assertions 1-18; corpus from `docs/derivations/scripts/f6wo6_corpus.py` (`--check` PASS: 87 cases, 9 compared,
+  78 pending). Open questions OQ-1..OQ-3: take the ruling's defaults (OQ-1 ratio above 1 is a STOP).
+  It is a **Proposed ADR 0065 Amendment 10** (ruling section 6): build on it now; the acceptance card is with the user;
+  the merge waits for it (manifest may reach `tested`, no push/merge before the card is VERIFIED). Apply the
+  amendment text to the ADR only after acceptance (orchestrator).
+- **S2 RULED** by the orchestrator: the three D17 codes are listed in ADR 0065 lines 584-586, so adding them to
+  `messages/catalogue/refusals.yaml` is mandated. One isolated identity commit, catalogue sha256 before and after in
+  `docs/F6WO6_DECISIONS.md`, consumers' pins updated in that same commit, F0 PASS unchanged. The same rule covers the
+  two codes of ruling section 2.5 if they are not yet catalogued. Any other identity move is still a STOP.
+- Coordination: the ruling found `run_v2_compiled` returns VERIFIED when the document says `T` and the definition
+  `h_mass` (route skips F2's coordinate check). Fix only through the `binding.admit` guard (2.5); do not edit
+  `application/v2_compiled_run.py` (CH07 module).
