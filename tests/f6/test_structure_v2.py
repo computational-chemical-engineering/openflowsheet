@@ -272,7 +272,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 31cdf471 (PERF-VCM-a, P1-2's store per provider and the model's solved-state reads on it:
 #: `phase/reuse.py`, `phase/flash.py`, `methods/native.py`, `material/model.py`; old ea1fbb08;
 #: `docs/PERF-VCM_DECISIONS.md` "PERF-VCM-PIN-1").
-COMPILER_SHA256_PIN = "31cdf471d04f36aaa71f036387991b7540dc51002b9d058d7772bcb40d017145"
+#: -> c3387a9e (wp/CH07 M1: `phase/multiphase.py` restructured, `phase/pure_saturation.py` and
+#: `phase/rachford_rice.py` split off it and added to `COMPILER_MODULES`, `compile/structure_v2.py`;
+#: old 31cdf471; `docs/CH07_DECISIONS.md` "CH07-M1-PIN").
+COMPILER_SHA256_PIN = "c3387a9e7abfca0aa549fcf187c632857354305a7e03e605d8baaf5017ebcc7c"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

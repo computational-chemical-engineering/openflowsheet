@@ -561,9 +561,21 @@ PERF_VCM_MOVED: Final = {
     "F1-replay-1": "6476a265d7b9b347956e75517f8faefd793da184b5690ce882cc64a78fe6ffd6",
     "F5D-cold-1": "fa29486bc814b1c2004e90f4cf34955366f4b72f9b8fa2c74d42d844105b69b3",
 }
+#: Re-taken on wp/CH07 (CH07-M1, `docs/CH07_DECISIONS.md` "CH07-M1-PIN"): `model_version` follows
+#: `compiler_sha256` (31cdf471 -> c3387a9e: `phase/multiphase.py` restructured,
+#: `phase/pure_saturation.py` and `phase/rachford_rice.py` split off it, `compile/structure_v2.py`),
+#: nothing else: F1 6476a265 -> 643bf051, F5D fa29486b -> 01739926; base and head count files equal
+#: and samples equal but for digests, paths and the load flag, and F1's certificate document differs
+#: in `model_version` alone (its state document byte for byte equal). F4 unmoved.
+CH07_M1_MOVED: Final = {
+    "F1-cold-1": "643bf05170721f10e964b3a6bc5374db65c4738b529b40ac9a226dfada01f454",
+    "F1-replay-1": "643bf05170721f10e964b3a6bc5374db65c4738b529b40ac9a226dfada01f454",
+    "F5D-cold-1": "01739926aa4939b1101aa41024ac630d4efcecefdd30589850738fd04aeb03cd",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    CH07_M1_MOVED,
     PERF_VCM_MOVED,
     MERGE_W3_PRISMA_MOVED,
     PRISMA_CI3_MOVED,
