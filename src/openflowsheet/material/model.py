@@ -141,7 +141,7 @@ if TYPE_CHECKING:
     from openflowsheet.methods.lock_view import DataLock
     from openflowsheet.methods.phase_model import PhaseModelValues
     from openflowsheet.phase.fixed_set import FixedSetSolution
-    from openflowsheet.phase.multiphase import FaceRows
+    from openflowsheet.phase.multiphase import FaceRows, Form
 
 __all__ = [
     "ClaimedSlot",
@@ -1163,7 +1163,7 @@ class MaterialModel:
         form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
         aim = _face_target(provider, point, by_name, n)
         slots, t, ln_f, iterations, incipient, rows = _face_solved(
-            point, reading, (found, opened), inputs, z, form, by_name, aim
+            point, reading, (found, opened), inputs, z, form, pressure, by_name, aim
         )
         self._solved[point.point_id] = (_bits(inputs), slots, t, ln_f)
         width = len(inputs)
@@ -1806,17 +1806,17 @@ def _face_solved(
     opening: tuple[FaceFlash, bytes],
     inputs: tuple[float, ...],
     z: NDArray[np.float64],
-    form: Literal["TP", "PH", "PS", "PBETA"],
+    form: Form,
+    pressure: float,
     by_name: Mapping[str, float],
     aim: tuple[float, tuple[NDArray[np.float64], float] | None, str | None],
 ) -> tuple[tuple[Slot, ...], float, float, int, Slot | None, FaceRows]:
     """`_evaluate_face`'s solve: at the opening's inputs the opening's answer, else its set
     solved from (P, T0) (`_face_solve`); then the implicit rows there. `aim` is `_face_target`'s
-    answer. Slots, T, the ln f residual, the iterations, the incipient slot and the rows; a
-    `FlashError` as `DomainError`."""
+    answer, `by_name` the spec values by name. Slots, T, the ln f residual, the iterations, the
+    incipient slot and the rows; a `FlashError` as `DomainError`."""
     found, opened = opening
     target, d_target, phase = aim
-    pressure = by_name["P"]
     incipient = found.incipient
     try:
         if _bits(inputs) == opened:
