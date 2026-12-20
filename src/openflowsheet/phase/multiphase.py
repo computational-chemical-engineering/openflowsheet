@@ -1823,7 +1823,7 @@ class _SpecCase:
 
     face: PhaseModelEvaluator
     z: Array
-    form: Form
+    form: Literal["TV", "PBETA", "TBETA"]
     model: str | None
     target: float
     fixed: float
@@ -1883,7 +1883,7 @@ def _spec_flash(
     k = _pure(face, z, None) if model in _CHARACTERS else None
     if k is not None:
         assert form != "TV" and model is not None
-        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(case, k, box)
+        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(case, k, form, box)
         records.append(f"pure_saturation({point}, {iterations}, 0)")
     else:
         slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(case, box)
@@ -2339,13 +2339,15 @@ def _saturation_or_none(
     return sat
 
 
-def _pure_beta(case: _SpecCase, k: int, box: tuple[float, float]) -> _SpecFound:
+def _pure_beta(
+    case: _SpecCase, k: int, form: Literal["PBETA", "TBETA"], box: tuple[float, float]
+) -> _SpecFound:
     """§4's PBETA and TBETA at C_active = 1: T_sat(P) or P_sat(T) for every β (the amount
     fraction on the `phase` character's root, DECISION X09-WO2-1). At a vapour fraction of 0 or
     1 the bulk holds the feed on its root and the other root is the incipient phase (W the
     feed's composition, as D1's ln W form gives at C = 1); in between, the lever amounts. Returns
     as `_spec_bracket`; the record is the caller's."""
-    face, z, form, fixed, target = case.face, case.z, case.form, case.fixed, case.target
+    face, z, fixed, target = case.face, case.z, case.fixed, case.target
     phase, reverse = case.model, case.reverse
     model = face.phase_models[0]
     try:
