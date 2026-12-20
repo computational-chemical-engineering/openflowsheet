@@ -64,23 +64,35 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 19:45Z. **No agent running.** CH07: reviewer approve, no must-fix (1cb574c6); S3 by the
-orchestrator (ab761927); RFIX (S1, S2) MET (b2b3bde6; judgment in CH07_DECISIONS). **G-END-T scheduled**: background
-`~/.cache/line07/ch07-gendt-wait.sh` sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt`
-(log `~/.cache/line07/ch07-gendt.log`, summary `SUMMARY G-END-T ... -> PASS|FAIL`); protocol DECISION CH07-ENDT-1
-(wp/CH07 5ea54e6a); hub granted the quiet slot 22:00-22:30Z: no long job or agent launch of ours from 21:00Z until
-ch07-gendt ends (CAP-PILOT-2 and any F0 on main wait for it). Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends. If it ends
-`no quiet window`: rerun the wait script. On PASS: manifest `evidence/CH07/<commit>/manifest.json` (harvest rows),
-merge main into wp/CH07, pre-push lint, push, CI, merge (standing approval), F0 on main, `executed` on card
-`ofs-line07-codehealth`, remove ch07-tbase. On FAIL: the rows over 1.03 to the design lane (STOP, no re-run to pass).
-- **F6WO6 CI3** 50655184537 at 8960cc8f (watcher `~/.cache/line07/watch_run.sh`, background). codehealth leg failed
-  as expected (informational). On green four legs: re-verify card `ofs-line07-f6wo6-merge` A (text in
-  `docs/briefs/F6WO6-merge-cards.md`, without the "A (recommended): " marker), merge commit into main, F0 on main,
-  push main, `executed` on the card, delete the f6wo6 worktree, finalize `docs/briefs/CAP-PILOT-F6WO6-report.md`
-  (CI row: 3 runs), send it to the user via hub. Then CAP-PILOT-2 by its section 11 (slot 2). On red: read every
-  failing leg.
-- **CAP-PILOT-2 ready to launch** (`docs/briefs/CAP-PILOT-2.md`, committed d0299124). wp/F6GAP holds 3b24444c and
-  139e94c1. Critical path: takes slot 2 beside the CH07 reviewer or fix engineer.
+Position 2026-12-20 19:55Z. **No agent running.** **F6WO6 MERGED** into main 1926d913 (19:43Z; card
+`ofs-line07-f6wo6-merge` executed, v4); main pushed 40a7c158..1926d913 (its push CI runs on GitHub; check it once
+when convenient, `gh run list --branch main -L 1`). CAP-PILOT-F6WO6 report final (`docs/briefs/CAP-PILOT-F6WO6-report.md`),
+sent to the user via hub 19:50Z. f6wo6 worktree removed.
+
+**Quiet slot 22:00-22:30Z (hub granted):** no long job or agent launch of ours from 21:00Z until `ch07-gendt` ends.
+Background `~/.cache/line07/ch07-gendt-wait.sh` (this session's run_in_background; notice arrives after a reset too)
+sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt` (log `~/.cache/line07/ch07-gendt.log`;
+last line `SUMMARY G-END-T rows=7 worst=<q> fail=[...] noisy=[...] -> PASS|FAIL`). Protocol DECISION CH07-ENDT-1
+(wp/CH07 5ea54e6a). Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends.
+
+**When ch07-gendt ends, two things, in this order:**
+1. **CAP-PILOT-2 launch** (critical path; slot 1): start list `docs/briefs/CAP-PILOT-2.md` section 11. Steps 1-3 DONE
+   (base pinned: wp/F6GAP ba10a9ae, F0 PASS, f6gap_reference --check PASS 38 claims, touched suites 1601 passed).
+   Next: step 4 launch `opus-engineer` on `docs/briefs/CAP-PILOT-2.md` in `.claude/worktrees/f6gap`; log
+   `LINE07-CAP-PILOT-2-START` (time, base ba10a9ae); step 5 `executed` on card `ofs-line07-cap-pilot-2` (fetch, pin
+   if_version); step 6 tell codex the start (procedure in `~/session_communicator/shared/procedures/`).
+2. **CH07 close** on G-END-T PASS: write "## G-END-T result" in CH07_DECISIONS (rows, worst ratio); manifest
+   `evidence/CH07/<head>/manifest.json` with harvest rows (LINE07 rules; precedent: any recent manifest on main, e.g.
+   evidence/F6WO6/bc83ec7a); merge main into wp/CH07; pre-push checks (LINE07_RULES "Before any push") and push with
+   `git -c credential.helper='!gh auth git-credential' push`; CI (watch_run.sh, 300 s); merge (standing approval) only
+   when CI is green on four legs; F0 on main; push main; `executed` on card `ofs-line07-codehealth`; remove the
+   ch07-tbase worktree (and ch07 after the merge). Then `git merge main` into wp/F6GAP (CAP-PILOT-2 section 3).
+   On FAIL: the rows over 1.03 go to the design lane (STOP; no re-run to pass). If `no quiet window`: rerun the wait
+   script with hub's agreement.
+
+CH07 review state: reviewer approve, no must-fix (`docs/reviews/CH07-review.md` 1cb574c6); S3 by the orchestrator
+(ab761927); RFIX (S1, S2) MET (b2b3bde6).
+
 - Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
   run.sh/jobwatch job end instead.
 
