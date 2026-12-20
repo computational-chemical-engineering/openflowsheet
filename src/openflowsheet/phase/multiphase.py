@@ -789,6 +789,59 @@ class _VanishedError(Exception):
         self.n = n
 
 
+@dataclass(frozen=True, slots=True)
+class _Layout:
+    """The unknowns of a fixed set over per-slot supports (Q4.R8; F5-W2a5-2), shared by `_newton`
+    and `implicit_rows` (DECISION CH07-D10): `carry[p, j]` slot p holds the j-th feed component;
+    the unknowns are those (p, j) in row order (`flat`, `size_u`, `columns[p]` their columns),
+    `position[p, j]` j's place among slot p's held components, `first[j]` the first slot holding
+    j, `held[p]` the components slot p holds, and `pairs` the equilibrium rows (p, r, j, a, b),
+    pairing (p, j) with (r = first[j], j) for p ≥ 1, the row index being the tuple index."""
+
+    carry: NDArray[np.bool_]
+    flat: NDArray[np.bool_]
+    size_u: int
+    columns: list[NDArray[np.intp]]
+    position: NDArray[np.intp]
+    first: NDArray[np.intp]
+    held: list[NDArray[np.intp]]
+    pairs: tuple[tuple[int, int, np.intp, int, int], ...]
+
+
+def _layout(carry: NDArray[np.bool_]) -> _Layout:
+    """`_Layout` of `carry` (π slots by the cs support components)."""
+    pi, cs = carry.shape[0], carry.shape[-1]
+    flat = carry.reshape(-1)
+    size_u = int(flat.sum())
+    column = np.full(pi * cs, -1)
+    column[flat] = np.arange(size_u)
+    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(pi)]
+    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
+    first = np.argmax(carry, axis=0)  # the first slot holding j
+    held = [np.flatnonzero(carry[p]) for p in range(pi)]
+    pairs = []
+    for p in range(1, pi):
+        for j in held[p]:
+            r = int(first[j])
+            if r == p:
+                continue
+            pairs.append((p, r, j, int(position[p, j]), int(position[r, j])))
+    return _Layout(carry, flat, size_u, columns, position, first, held, tuple(pairs))
+
+
+def _local_block(dn: Array, own: Array, keep: NDArray[np.bool_], incipient: bool) -> Array:
+    """A slot's block of ∂ ln f / ∂ ln n over the support (`own` its amounts there, `dn` its
+    ∂ ln φ / ∂n), restricted to the components it holds (`keep`). The incipient slot's rows are
+    ln W_i + ln φ_i(W): no normalisation (Σ W = 1 is a row)."""
+    cs = own.size
+    if incipient:
+        block = np.eye(cs) + dn * own[None, :]
+    else:
+        block = np.eye(cs) - (own / own.sum())[None, :] + dn * own[None, :]
+    out: Array = block[np.ix_(keep, keep)]
+    return out
+
+
 def _newton(
     face: PhaseModelEvaluator,
     slots: Sequence[Slot],
@@ -828,14 +881,8 @@ def _newton(
     carry = np.array([carries(face, s.model)[on] for s in slots])
     if not bool(carry.any(axis=0).all()):
         raise FlashError("a feed component is held by no slot")
-    flat = carry.reshape(-1)
-    size_u = int(flat.sum())
-    column = np.full(pi * cs, -1)
-    column[flat] = np.arange(size_u)
-    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(pi)]
-    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
-    first = np.argmax(carry, axis=0)  # the first slot holding j
-    held = [np.flatnonzero(carry[p]) for p in range(pi)]
+    layout = _layout(carry)
+    flat, size_u, columns, held = layout.flat, layout.size_u, layout.columns, layout.held
     selects = []
     for p in range(pi):
         select = on.copy()
@@ -883,32 +930,21 @@ def _newton(
         jac = np.zeros((size, size))
         local = []
         for p, at in enumerate(ats):
-            x = amounts[p][on] / amounts[p][on].sum()
             dn = at.d_n[np.ix_(np.flatnonzero(on), np.flatnonzero(on))]
-            if p == last:  # ln W_i + ln φ_i(W): no normalisation (Σ W = 1 is a row)
-                block = np.eye(cs) + dn * amounts[p][on][None, :]
-            else:
-                block = np.eye(cs) - x[None, :] + dn * amounts[p][on][None, :]
-            local.append(block[np.ix_(carry[p], carry[p])])
+            local.append(_local_block(dn, amounts[p][on], carry[p], p == last))
         ln_f = [_ln_f(at, amounts[p], selects[p]) for p, at in enumerate(ats)]
         if incipient:
             ln_f[last] = np.log(amounts[last][selects[last]]) + ats[last].ln_phi[selects[last]]
         gibbs = float(sum(amounts[p][selects[p]] @ ln_f[p] for p in range(pi)))
-        row = 0
-        for p in range(1, pi):
-            for j in held[p]:
-                r = int(first[j])
-                if r == p:
-                    continue
-                a, b = int(position[p, j]), int(position[r, j])
-                rows.append(ln_f[p][a] - ln_f[r][b])
-                jac[row, columns[p]] = local[p][a]
-                jac[row, columns[r]] -= local[r][b]
-                if free_t:
-                    jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
-                elif free_p:
-                    jac[row, -1] = ats[p].d_p[on][j] - ats[r].d_p[on][j]
-                row += 1
+        for row, (p, r, j, a, b) in enumerate(layout.pairs):
+            rows.append(ln_f[p][a] - ln_f[r][b])
+            jac[row, columns[p]] = local[p][a]
+            jac[row, columns[r]] -= local[r][b]
+            if free_t:
+                jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
+            elif free_p:
+                jac[row, -1] = ats[p].d_p[on][j] - ats[r].d_p[on][j]
+        row = len(layout.pairs)
         zs = z[on]
         balance = sum(a[on] for k, a in enumerate(amounts) if k != last) - zs
         rows.extend(balance / zs)
@@ -1064,14 +1100,8 @@ def implicit_rows(
     name = "h" if form == "PH" else "v" if form == "TV" else "s"
     # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
     carry = np.array([carries(face, s.model)[on] for s in every])
-    flat = carry.reshape(-1)
-    size_u = int(flat.sum())
-    column = np.full(size_p * cs, -1)
-    column[flat] = np.arange(size_u)
-    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(size_p)]
-    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
-    first = np.argmax(carry, axis=0)  # the first slot holding j
-    held = [np.flatnonzero(carry[p]) for p in range(size_p)]
+    layout = _layout(carry)
+    size_u, columns, held = layout.size_u, layout.columns, layout.held
     size = size_u + (1 if free else 0)
     j_u = np.zeros((size, size))
     j_theta = np.zeros((size, width))
@@ -1089,35 +1119,23 @@ def implicit_rows(
     local = []
     for p, ((ln_phi, _), n) in enumerate(zip(fields, amounts, strict=True)):
         dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
-        if p == last:  # ln W_i + ln φ_i(W): no normalisation (Σ W = 1 is a row)
-            block = np.eye(cs) + dn * n[on][None, :]
+        local.append(_local_block(dn, n[on], carry[p], p == last))
+    for row, (p, r, j, a, b) in enumerate(layout.pairs):
+        ln_phi, other = fields[p][0], fields[r][0]
+        j_u[row, columns[p]] = local[p][a]
+        j_u[row, columns[r]] -= local[r][b]
+        d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
+        d_p = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
+        if free_p:
+            j_u[row, -1] = d_p
+            j_theta[row, count + 1] = d_t
         else:
-            x = n[on] / n[on].sum()
-            block = np.eye(cs) - x[None, :] + dn * n[on][None, :]
-        local.append(block[np.ix_(carry[p], carry[p])])
-    row = 0
-    for p in range(1, size_p):
-        ln_phi = fields[p][0]
-        for j in held[p]:
-            r = int(first[j])
-            if r == p:
-                continue
-            a, b = int(position[p, j]), int(position[r, j])
-            other = fields[r][0]
-            j_u[row, columns[p]] = local[p][a]
-            j_u[row, columns[r]] -= local[r][b]
-            d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
-            d_p = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
-            if free_p:
-                j_u[row, -1] = d_p
-                j_theta[row, count + 1] = d_t
+            if free_t:
+                j_u[row, -1] = d_t
             else:
-                if free_t:
-                    j_u[row, -1] = d_t
-                else:
-                    j_theta[row, count] = d_t
-                j_theta[row, count + 1] = d_p
-            row += 1
+                j_theta[row, count] = d_t
+            j_theta[row, count + 1] = d_p
+    row = len(layout.pairs)
     for p, n in enumerate(amounts):
         if p != last:
             j_u[row + held[p], columns[p]] = n[on][held[p]]
