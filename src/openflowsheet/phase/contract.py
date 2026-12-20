@@ -87,7 +87,7 @@ from openflowsheet.material.model import (
     SetChangedError,
     StatePointRefusedError,
 )
-from openflowsheet.material.phase_id import PhaseSet, render_phase_set
+from openflowsheet.material.phase_id import PhaseId, PhaseSet, render_phase_set
 from openflowsheet.numerics.newton import (
     Evaluation,
     JacobianUnavailableError,
@@ -517,60 +517,86 @@ class _Run:
     def screen(self, x: npt.NDArray[np.float64]) -> tuple[Signature, str | None]:
         """ADR 0005 D3 at `x` (module docstring): the reported signature, and the first refusal
         of a point the kernel did not move."""
-        reported = list(self.frozen)
+        reported = self._zero_flow_report(x)
         refused: str | None = None
+        if reported != list(self.frozen):  # ruling R2: zero flow first, no point evaluated
+            return tuple(reported), None
+        for index, slot in enumerate(self.frozen):
+            refused = self._screen_slot(index, slot, x, reported, refused)
+        return tuple(reported), refused
+
+    def _zero_flow_report(self, x: npt.NDArray[np.float64]) -> list[Slot]:
+        """`screen`'s zero-flow pass: the frozen signature with each `zero_flow_form` that
+        disagrees at `x` replaced (ADR 0064 D3), each counted in `flags`."""
+        reported = list(self.frozen)
         for index, slot in enumerate(self.frozen):
             if slot.coordinate == ZERO_FLOW_FORM:  # ADR 0064 D3: dormancy agrees per trial
                 form = self.problem.zero_flow_form(slot.subject, x)
                 if form != slot.value:
                     self.flags[ZERO_FLOW_FORM] = self.flags.get(ZERO_FLOW_FORM, 0) + 1
                     reported[index] = replace(slot, value=form)
-        if reported != list(self.frozen):  # ruling R2: zero flow first, no point evaluated
-            return tuple(reported), None
-        for index, slot in enumerate(self.frozen):
-            if slot.coordinate != PHASE_SET:
-                continue
-            inputs = self.problem.point_inputs(slot.subject, x)
-            flag: str | None = None
-            failure: str | None = None
-            removed: tuple[tuple[str, float], ...] = ()
-            indicators: Indicators | None = None
-            try:
-                evaluation = self.model.evaluate(slot.subject, inputs)
-                indicators = self.model.indicators(slot.subject, inputs)
-                self.note_screen(slot.subject, indicators)
-                if indicators.flagged:
-                    flag = "indicator"
-                elif len(cast(PhaseSet, slot.value)) > 1 and any(
-                    amount < 0.0 for amount in evaluation.amounts
-                ):
-                    flag = "amount"
-            except DomainError as error:
-                flag, failure = "refused", str(error)
-                if isinstance(error, SetChangedError):
-                    removed = error.removed
-                self.note_root_absent(failure)
-            if flag is None:
-                continue
-            self.flags[flag] = self.flags.get(flag, 0) + 1
-            try:
-                kernel = self.model.discover(slot.subject, inputs).signature
-            except (DomainError, StatePointRefusedError) as error:
-                refused = refused or failure or str(error)
-                continue
-            if kernel != slot.value:
-                reported[index] = replace(slot, value=kernel)
-                if flag == "indicator" and indicators is not None:  # ruling 1: the refused screen
-                    self.refused_at.setdefault(x.tobytes(), {}).update(
-                        _screen_values(slot.subject, indicators)
-                    )
-                elif failure is not None:  # ruling 1: a slot the point removed, its amount
-                    self.refused_at.setdefault(x.tobytes(), {}).update(
-                        {f"amount:{slot.subject}:{name}": value for name, value in removed}
-                    )
-            elif failure is not None:
-                refused = refused or failure
-        return tuple(reported), refused
+        return reported
+
+    def _screen_slot(
+        self,
+        index: int,
+        slot: Slot,
+        x: npt.NDArray[np.float64],
+        reported: list[Slot],
+        refused: str | None,
+    ) -> str | None:
+        """`screen` at one `phase_set` slot: a flagged point's kernel set into `reported` (in
+        place) where it moved, else its refusal; returns the first refusal so far."""
+        if slot.coordinate != PHASE_SET:
+            return refused
+        inputs = self.problem.point_inputs(slot.subject, x)
+        flag, failure, removed, indicators = self._screen_flag(slot, inputs)
+        if flag is None:
+            return refused
+        self.flags[flag] = self.flags.get(flag, 0) + 1
+        try:
+            kernel = self.model.discover(slot.subject, inputs).signature
+        except (DomainError, StatePointRefusedError) as error:
+            return refused or failure or str(error)
+        if kernel != slot.value:
+            reported[index] = replace(slot, value=kernel)
+            if flag == "indicator" and indicators is not None:  # ruling 1: the refused screen
+                self.refused_at.setdefault(x.tobytes(), {}).update(
+                    _screen_values(slot.subject, indicators)
+                )
+            elif failure is not None:  # ruling 1: a slot the point removed, its amount
+                self.refused_at.setdefault(x.tobytes(), {}).update(
+                    {f"amount:{slot.subject}:{name}": value for name, value in removed}
+                )
+        elif failure is not None:
+            refused = refused or failure
+        return refused
+
+    def _screen_flag(
+        self, slot: Slot, inputs: tuple[float, ...]
+    ) -> tuple[str | None, str | None, tuple[tuple[str, float], ...], Indicators | None]:
+        """One slot's screen (ADR 0005 D3): its flag (`indicator`, `amount`, `refused` or
+        `None`), the refusal's text, the slots a `SetChangedError` removed, and the indicators."""
+        flag: str | None = None
+        failure: str | None = None
+        removed: tuple[tuple[str, float], ...] = ()
+        indicators: Indicators | None = None
+        try:
+            evaluation = self.model.evaluate(slot.subject, inputs)
+            indicators = self.model.indicators(slot.subject, inputs)
+            self.note_screen(slot.subject, indicators)
+            if indicators.flagged:
+                flag = "indicator"
+            elif len(cast(PhaseSet, slot.value)) > 1 and any(
+                amount < 0.0 for amount in evaluation.amounts
+            ):
+                flag = "amount"
+        except DomainError as error:
+            flag, failure = "refused", str(error)
+            if isinstance(error, SetChangedError):
+                removed = error.removed
+            self.note_root_absent(failure)
+        return flag, failure, removed, indicators
 
     def kernel_signature(self, x: npt.NDArray[np.float64]) -> tuple[Signature, str | None]:
         """Each point's kernel set at `x` (the frozen value where the kernel cannot answer), and
@@ -707,6 +733,33 @@ class _Run:
         blockers = self._exact_blockers(result)
         if not blockers or amounts is None or direction is None:
             return None
+        leaving = self._leaving(result, amounts, blockers)
+        if leaving is None:
+            return None
+        point, label, frozen, phase = leaving
+        ids = self.problem.variable_ids
+        outlet = self._outlet(amounts, result, ids, point, label)
+        if outlet is None:
+            return None
+        x_hat = self._restart_point(result, direction, ids, outlet)
+        if x_hat is None or not self._drops_only(point, x_hat, frozen, phase):
+            return None
+        signature, _ = self.kernel_signature(x_hat)
+        observed = _observed(blockers, amounts, result)
+        return Conversion(
+            signature=self.remember(signature),
+            opening=x_hat,
+            source="closure_projection",
+            cause=f"vanishing_slot({point}, {label})",
+            observations=observed,
+        )
+
+    def _leaving(
+        self, result: NewtonResult, amounts: Any, blockers: tuple[str, ...]
+    ) -> tuple[str, str, PhaseSet, PhaseId] | None:
+        """`blocked`'s steps 1 and 2 (W3 rulings §8): the one point P and slot L every blocker
+        is an amount of, P's frozen set (two slots at least) and L's phase in it, when the
+        kernel at `result.x` agrees everywhere; else `None`."""
         found = {(point, label) for vid in blockers for point, label, _ in amounts(vid, result.x)}
         if len(found) != 1 or any(len(amounts(vid, result.x)) != 1 for vid in blockers):
             return None
@@ -724,7 +777,13 @@ class _Run:
             return None
         if self.kernel_signature(result.x)[1] is not None:  # step 2: `kernel_disagrees` acts
             return None
-        ids = self.problem.variable_ids
+        return point, label, frozen, leaving
+
+    def _outlet(
+        self, amounts: Any, result: NewtonResult, ids: tuple[str, ...], point: str, label: str
+    ) -> list[str] | None:
+        """`blocked`'s step 3: the ids of the outlet port that routes L, and only L; `None` when
+        a port routes L with another phase."""
         outlet: list[str] = []
         for vid in ids:  # step 3: the outlet port that routes L, and only L
             routed = {(p, phase) for p, phase, _ in amounts(vid, result.x)}
@@ -732,6 +791,17 @@ class _Run:
                 return None
             if routed == {(point, label)}:
                 outlet.append(vid)
+        return outlet
+
+    def _restart_point(
+        self,
+        result: NewtonResult,
+        direction: npt.NDArray[np.float64],
+        ids: tuple[str, ...],
+        outlet: list[str],
+    ) -> npt.NDArray[np.float64] | None:
+        """`blocked`'s x̂: the full blocked step with the outlet zeroed (then mapped as a full
+        trial on a problem with a `trial_map`, D5 item 2); `None` below a lower bound."""
         x_hat = np.asarray(result.x, dtype=np.float64) + direction
         position = {vid: at for at, vid in enumerate(ids)}
         for vid in outlet:
@@ -752,26 +822,22 @@ class _Run:
             if vid not in zeroed
         ):
             return None
+        return x_hat
+
+    def _drops_only(
+        self, point: str, x_hat: npt.NDArray[np.float64], frozen: PhaseSet, leaving: PhaseId
+    ) -> bool:
+        """`blocked`'s step 4: P's kernel at x̂ drops exactly L (one slot fewer, L's family
+        removed from the frozen multiset)."""
         try:  # step 4: P's kernel at x̂ drops exactly L
             kernel = self._kernel(point, x_hat)
         except (DomainError, StatePointRefusedError):
-            return None
+            return False
         expected = Counter(phase.family for phase in frozen)
         expected[leaving.family] -= 1
         if len(kernel) != len(frozen) - 1 or Counter(p.family for p in kernel) != +expected:
-            return None
-        signature, _ = self.kernel_signature(x_hat)
-        observed: dict[str, float] = {}
-        for vid in blockers:
-            for at, slot, value in amounts(vid, result.x):
-                observed.setdefault(f"amount:{at}:{slot}", value)
-        return Conversion(
-            signature=self.remember(signature),
-            opening=x_hat,
-            source="closure_projection",
-            cause=f"vanishing_slot({point}, {label})",
-            observations=observed,
-        )
+            return False
+        return True
 
     def _exact_blockers(self, result: NewtonResult) -> tuple[str, ...]:
         """§8 step 1's B (W3 rulings §24.4): the ids of `result.blocked_by`, in its order, whose
@@ -878,6 +944,16 @@ class _Run:
             trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
             exact_columns=getattr(problem, "exact_columns", frozenset()),  # W3 rulings §22.5
         )
+
+
+def _observed(blockers: tuple[str, ...], amounts: Any, result: NewtonResult) -> dict[str, float]:
+    """`_Run.blocked`'s observations: each blocker's `amount:<P>:<L>` at `result.x`, first
+    reading kept (W3 rulings §14.1 (b) v)."""
+    observed: dict[str, float] = {}
+    for vid in blockers:
+        for at, slot, value in amounts(vid, result.x):
+            observed.setdefault(f"amount:{at}:{slot}", value)
+    return observed
 
 
 def _screen_values(point: str, indicators: Indicators) -> dict[str, float]:
@@ -998,6 +1074,63 @@ def _reopen(
     signature = _open_routing(run, tuple(slots), x, run.frozen)
     _open_forms(run, signature)
     return signature, x
+
+
+def _attempt_record(
+    run: _Run,
+    attempt: int,
+    source: str,
+    trial: tuple[int, int, float] | None,
+    x: npt.NDArray[np.float64],
+    result: NewtonResult,
+    decision: Decision,
+    pattern: Any,
+) -> AttemptRecord:
+    """`solve`'s record of one attempt: its index, source and trial, its frozen signature,
+    opening state digest, Newton outcome, decision, pattern, observations and notes."""
+    return AttemptRecord(
+        attempt,
+        rendered(run.frozen),
+        source,
+        trial,
+        state_sha256(x, run.problem.variable_ids),
+        result.outcome,
+        result.iterations,
+        decision.kind,
+        decision.cause,
+        decision.message,
+        pattern,
+        observations=run.observations(result, decision),
+        notes=tuple(run.notes),
+    )
+
+
+def _final(
+    run: _Run,
+    attempt: int,
+    result: NewtonResult,
+    decision: Decision,
+    records: list[AttemptRecord],
+    nearest: NearestResult | None,
+) -> ContractResult:
+    """`solve`'s result at a decision other than `restart`: the nearest result falls back to
+    the attempt's accepted step (K03 §12.5's partial checkpoint)."""
+    if nearest is None and result.accepted_any:  # K03 §12.5's partial checkpoint
+        nearest = NearestResult(
+            attempt, "accepted_step", result.x, rendered(run.frozen), result.residual_inf
+        )
+    return ContractResult(
+        decision.outcome,
+        result.x,
+        rendered(run.frozen),
+        tuple(records),
+        run.closure,
+        decision.message,
+        result.counters,
+        dict(run.flags),
+        dict(run.near_threshold),
+        nearest,
+    )
 
 
 def _saved(run: _Run) -> tuple[Any, dict[str, tuple[str, ...]], Any]:
@@ -1142,40 +1275,9 @@ def solve(
         opened: tuple[Signature, npt.NDArray[np.float64]] | None = None
         if decision.kind == "restart":
             opened, decision = _restart_opening(run, decision)
-        records.append(
-            AttemptRecord(
-                attempt,
-                rendered(run.frozen),
-                source,
-                trial,
-                state_sha256(x, problem.variable_ids),
-                result.outcome,
-                result.iterations,
-                decision.kind,
-                decision.cause,
-                decision.message,
-                pattern,
-                observations=run.observations(result, decision),
-                notes=tuple(run.notes),
-            )
-        )
+        records.append(_attempt_record(run, attempt, source, trial, x, result, decision, pattern))
         if decision.kind != "restart":
-            if nearest is None and result.accepted_any:  # K03 §12.5's partial checkpoint
-                nearest = NearestResult(
-                    attempt, "accepted_step", result.x, rendered(run.frozen), result.residual_inf
-                )
-            return ContractResult(
-                decision.outcome,
-                result.x,
-                rendered(run.frozen),
-                tuple(records),
-                run.closure,
-                decision.message,
-                counters,
-                dict(run.flags),
-                dict(run.near_threshold),
-                nearest,
-            )
+            return _final(run, attempt, result, decision, records, nearest)
         conversion = decision.conversion
         assert conversion is not None and opened is not None
         run.frozen, x = opened
