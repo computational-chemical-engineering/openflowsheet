@@ -412,3 +412,13 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   x09 prisma and test_perf3_verifier_bookkeeping.py, 8180f58c vs 5b9c4772: 2113 tests, 2097 passed 1 skipped 15
   xfailed both; 7252 calls compared, 0 differ.
 - **CH07-VC status**: all gates met; module-set debt 218.8 -> 7.5 (<= 60).
+
+## CH07-VC judgment (orchestrator, 2026-12-20 13:00Z)
+
+- **VC MET** at 5b9c4772 (docs 6884b672). G1 per RULE-2 (fails `config` only); G2 `GATE PASS ... debt=218.8->7.5:
+  20/20` (tests tier 25110 passed, 0 failed, 12 cores; no standing id needed); G3a 4628 passed 0 failed, G3b 309 passed
+  0 failed (log tails read); G4 F0 PASS; G5 `PASS counts` unmoved against pc-counts; G6 module set 218.8 -> 7.5 (<= 60),
+  every 4.4 ceiling met, helpers max 1.0, no brain function, DIFF PASS, only `verify/v2_certificate.py` changed in
+  source (`git diff --stat 8180f58c 5b9c4772`: 1 file); G7-G10 met; G11 mutation of `_route_values` caught by 9 of 19
+  tests in test_v2_certificate_routing.py, reverted; (a') and (a'') met. Bitwise: 7252 calls, 0 differ, 2113 tests at
+  base and head. Choices CH07-VC-1 and CH07-VC-2 accepted (no numerics, call order kept). Next: CH07-MM.
