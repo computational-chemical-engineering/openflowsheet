@@ -35,14 +35,21 @@ from openflowsheet.material.layout import (
     draft_connection,
 )
 from openflowsheet.messages.catalogue import CATALOGUE
-from openflowsheet.models import Wiring, assemble
+from openflowsheet.models import Contribution, Wiring, assemble
 from openflowsheet.models.c1 import COMPONENTS
 from openflowsheet.models.c1.feed import FeedSource
+from openflowsheet.models.c1.heater import TPHeater
 from openflowsheet.registry import Registry, discovery
 from openflowsheet.revision_v2 import parse
 from openflowsheet.schema_check import schema_errors
-from openflowsheet.units_v2.adapter_v1 import LegacyAdapter, LegacyNotAdaptableError
+from openflowsheet.thermo.pr_c1 import PrC1Provider
+from openflowsheet.units_v2.adapter_v1 import (
+    AdapterLimitError,
+    LegacyAdapter,
+    LegacyNotAdaptableError,
+)
 from openflowsheet.units_v2.binding import admit
+from openflowsheet.units_v2.compile import _checked
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.types import BoundConnection, ContributionV2, UnitBinding, WiringV2
 
@@ -183,6 +190,52 @@ def test_15_adapted_rows_equal_v1_rows_and_the_controls_fail(registry: Registry)
     ]
     assert _same(v1, dataclasses.replace(adapted, rows=tuple(swapped)), layout)
     assert _same(v1, dataclasses.replace(adapted, rows=tuple(rows[:-1])), layout)
+
+
+def test_s1_a_non_owning_pair_passes_checked(registry: Registry) -> None:
+    """Review S1: the declaration and contribution of a unit that owns no variable agree under
+    the v2 compiler's own check (`units_v2.compile._checked`)."""
+    adapter = _adapter(registry)
+    layout = _layout(registry)
+    decl = adapter.declare(_binding(registry))
+    adapted = adapter.contribute(decl, WiringV2({"outlet": (layout,)}, {}), None, "steady")
+    assert decl.owned_variables == () and adapted.owned_variables == ()
+    _checked(decl, adapted.rows, [v.vid for v in adapted.owned_variables])
+
+
+def test_s1_a_unit_with_a_duty_port_is_refused(registry: Registry) -> None:
+    """Review S1: `c1.tp_heater` (adaptable by D17's rule) owns `Q` on an `energy` port; the
+    adapter refuses it until the bridge ADR reconciles the names."""
+    table = json.loads(TABLE.read_text(encoding="utf-8"))
+    assert table["models"]["c1.tp_heater"]["adaptable"] is True
+    context = EvaluationContext(model_version="f6wo6", constants_sha256="0" * 64)
+    heater = TPHeater("U-HEAT", PrC1Provider(), 500.0, context)
+    descriptor = registry.resolve("unit_model", "c1.tp_heater", "1.0.0")
+    with pytest.raises(AdapterLimitError, match=r"c1.tp_heater: non-material ports \['duty'\]"):
+        LegacyAdapter(heater, descriptor)
+
+
+class _Owning(FeedSource):
+    """`c1.feed_source` that also owns `<unit>.Q`: the owned-variable half of the limit."""
+
+    def contribute(self, wiring: Wiring, components: Sequence[str]) -> Contribution:
+        found = super().contribute(wiring, components)
+        return dataclasses.replace(found, variable_ids=(f"{self.unit_id}.Q",))
+
+
+def test_s1_a_unit_that_owns_a_variable_is_refused(registry: Registry) -> None:
+    descriptor = registry.resolve("unit_model", "c1.feed_source", "1.0.0")
+    adapter = LegacyAdapter(_Owning(UNIT, (1.0, 2.0, 3.0, 0.5, 0.25), 650.0, 1.8e7), descriptor)
+    with pytest.raises(AdapterLimitError, match=r"owns \['U-FEED.Q'\]"):
+        adapter.declare(_binding(registry))
+    layout = _layout(registry)
+    with pytest.raises(AdapterLimitError, match=r"owns \['U-FEED.Q'\]"):
+        adapter.contribute(
+            SimpleNamespace(instance=UNIT),  # type: ignore[arg-type]
+            WiringV2({"outlet": (layout,)}, {}),
+            None,
+            "steady",
+        )
 
 
 def _legacy() -> dict[str, Any]:

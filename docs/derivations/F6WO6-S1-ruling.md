@@ -116,6 +116,11 @@ F6-W5b6c-6). (2) **Step 2** reads: "`std.*` on `h_mass` in the native convention
 compose reports the composition's refusal and does not pass." (3) The relation's phase signature and shared check ids
 read as R1 and R2 of `docs/derivations/F6WO6-S1-ruling.md` §2.3. (4) **E-F6-21** reads: assertions 14 to 17 of that
 file; a revision joining an adapted unit and a `std.*` unit is refused typed until an ADR adds a T ↔ ĥ port bridge.
+A "phase-selecting point" is a signature unit of T05b's registry (a lifted split, the staged column) or a material
+outlet that admits `vapor_liquid` (DECISION F6WO6-7, review ruling 3). Bridge limit (review S1): until that ADR
+reconciles D4's owned-variable names `<instance>~x[<local>]` with the v1 ids `<unit>.<local>`, the adapter also refuses
+a unit that owns a variable or has a non-material port (`AdapterLimitError`; 9 of the 18 adaptable models have a duty or
+work port, `c1.tp_heater` among them), so E-F6-21 is met for units that own no variable.
 (5) **Admission:** a v2 unit in a `T` document is refused `unit_coordinate_unsupported(<instance>, T)`, a definition off
 the document's coordinate `thermal_coordinate_mismatch(<definition>)`; the legacy constructs' foundation becomes
 `design-lane`. (6) D16's and sheet §4.8's T-form mentions read "if one is built; none is in 0.7". Unchanged: Π, the

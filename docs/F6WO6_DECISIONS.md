@@ -110,3 +110,16 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   (`doc_pages.py --check` clean; `msg_catalogue.py check` PASS 516 entries). Evidence: msg suites, x04, f6 binding and
   coordinate guard, f2 revision, doc pages 405 passed, 3 xfailed; `message_entry` consumers 187 passed; F0 PASS
   M1 50/50 ... M9 42/42 (unchanged counts). Reversible: two lines of `refusals.yaml`, then regenerate and re-pin.
+- **DECISION F6WO6-14** *S1 (review): the adapter's bridge limit.* `units_v2/adapter_v1.py` gains
+  `AdapterLimitError(ValueError)`, a sibling of `LegacyNotAdaptableError` (that one keeps the meaning of D17's code
+  `legacy_unit_not_adaptable`; the limit is not a served refusal, nothing user-facing reaches the adapter). Refused: a
+  non-material port at construction (static, from `unit.ports()`: 9 of the 18 adaptable models, `c1.reactor`,
+  `-reactor_standin`, `-reactor_surrogate`, `-tp_heater`, `syn001.component_separator`, `-kinetic_cstr`,
+  `-liquid_pump`, `thermal.compressor`, `-pump`); an owned variable when the v1 contribution is built (`declare` and
+  `contribute` both go through `_v1`; the descriptor does not state ownership). Declaration and contribution now both
+  carry `owned_variables=()`, so the `~x[...]` naming of F6WO6-9 is withdrawn rather than left as dead code; the
+  `~p[...]` parameter naming stands. `legacy_adaptable.json` (D17's rule) is unchanged. Tests
+  (`tests/f6/test_adapter_v1.py`): `c1.tp_heater` refused (`non-material ports ['duty']`); `c1.feed_source`'s pair
+  through `units_v2.compile._checked`; a feed source that owns `U-FEED.Q` refused at `declare` and `contribute`.
+  Amendment 10 (4) text (`docs/derivations/F6WO6-S1-ruling.md` §6) records the limit and, per review ruling 3,
+  F6WO6-7's definition of "phase-selecting point". Reversible: one module, one test file, two sentences.
