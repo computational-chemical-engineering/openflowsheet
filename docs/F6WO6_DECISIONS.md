@@ -45,3 +45,20 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   count moves. For the reviewer batch (finding F6WO6-GAP-4): whether a both-legs-refuse case should be read under
   "the same verdict" is a reading of the relation the ADR does not settle; the std leg's refusal
   (`flash:PS:zero_amount`) differs from the legacy one in any case.
+- **DECISION F6WO6-7** *What "phase-selecting point" reads (D17's adapter limit).* A legacy model is not adaptable
+  iff it is a signature unit of T05b's registry (`orchestrator.splits.SPLIT_RULES`, a lifted split; `STAGED_MODELS`,
+  the column; ADR 0005 D2's phase-selecting units) or one of its material outlets admits `vapor_liquid` (the
+  `thermal.*` SATURATED form, ADR 0051: a declared two-phase point whose phase amounts the kernel's PH closure sets).
+  Result (`scripts/f6_legacy_adaptable.py`): 30 models, 18 adaptable, 12 not (c1.tp_flash, syn001.column,
+  conversion_reactor, ph_flash, tp_flash, tp_heater, valve; thermal.flash, heater, mixer, turbine, valve); every
+  flash is refused, as E-F6-21 and the catalogue example (`thermal.flash`) expect. Rejected: SPLIT_RULES and
+  STAGED_MODELS alone (admits `thermal.flash`, a two-product drum); the run-3 default's four thermal "lifted
+  namesakes" (a hint table, not a registry; omits the turbine's SATURATED outlet). Reversible: `reasons()` in the
+  generator, then `--write`.
+- **DECISION F6WO6-8** *Where admission reads the table.* The generator writes the record
+  `benchmarks/f6/legacy_adaptable.json` and the constant `src/openflowsheet/units_v2/legacy_adaptable.py`
+  (`NOT_ADAPTABLE`), which `binding.admit` imports; `--check` compares both. Rejected: shipping the JSON as package data
+  (a wheel-inventory change) or computing it in `admit` (imports every legacy model into `units_v2.binding`).
+  Order in `admit`: a not-adaptable legacy model is refused `legacy_unit_not_adaptable(<model>)`; an adaptable one
+  keeps `construct_unavailable(legacy_unit:<model>, design-lane)` (ruling 2.4/2.5). No pinned string moved: the
+  existing tests name only `syn001.feed_source`/`product_sink`, both adaptable.

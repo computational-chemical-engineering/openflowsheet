@@ -22,7 +22,9 @@ non-`expression` one with kinetics or one no such instance references (F6; ADR 0
 9-1 admits the rest): the lowering's own codes,
 since nothing on the v2 route reads them (ADR 0064 D4's closure check of a v2 assertion is not
 built; review F6F8-slice F-2, DECISION F8-FR1-1), `legacy_unit:<model>` for an instance of
-a model that is not a v2 unit (`design-lane`: a T <-> h port bridge, F6WO6-S1 ruling 2.4), and
+a model that is not a v2 unit and the v1 adapter wraps (`design-lane`: a T <-> h port bridge,
+F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refused
+`legacy_unit_not_adaptable(<model>)`, ADR 0065 D17), and
 `property_methods` when the revision's default method set is not one registered
 `property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). An instance of a
 model the registry does not hold is F2's to refuse
@@ -81,6 +83,7 @@ from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
+from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.types import SpecificationRow
 
@@ -230,6 +233,16 @@ def _coordinate_refusals(document: Mapping[str, Any], units: Mapping[Any, Any]) 
 
 def _unavailable(construct: str, foundation: str) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
+
+
+def _legacy_refusal(model: str) -> Coded:
+    """ADR 0065 D17 (E-F6-21): a legacy unit with a phase-selecting point is refused
+    `legacy_unit_not_adaptable(<model>)` (the generated `NOT_ADAPTABLE`); any other legacy unit
+    is one the v1 adapter wraps, and mixing it with v2 units waits on a T <-> h port bridge
+    (F6WO6-S1 ruling 2.4)."""
+    if model in NOT_ADAPTABLE:
+        return Coded("legacy_unit_not_adaptable", {"model": model})
+    return _unavailable(f"legacy_unit:{model}", LEGACY_FOUNDATION)
 
 
 def _reacting(
@@ -540,7 +553,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
                 # Unknown to the registry, or a version it cannot read (not semantic): F2's
                 # `validation_context` refuses it (DECISION F8-SL18b-6).
                 continue
-            refusals.append(_unavailable(f"legacy_unit:{model['id']}", LEGACY_FOUNDATION))
+            refusals.append(_legacy_refusal(model["id"]))
             continue
         manifest = unit.document["payload"]
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)
