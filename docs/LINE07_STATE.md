@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-20, 03:20Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-20, 09:45Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1124** (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -64,18 +64,29 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 03:20Z. **Two agents running (opus-engineer each):**
-- slot 1: CH07-PC, brief `docs/briefs/LINE07-CH07-PC.md`, worktree ch07 (WO base 924de23a). M2 judged (CH07-M2-JUDGED:
-  met except `_early_union` 7.0 > 6, folded into MM by CH07-M2-RULE-1; pin 30270884; module set 300.2 -> 131.0). On PC's
-  report: judge on its acceptance (G2 full gate exit 0 vs 25110/0; module set <= 60; G11 falsifier). Then VC, then MM
-  (carries the `_early_union` retarget), VR, reviewer, close.
-- slot 2: trial fix round, brief `docs/briefs/CAP-PILOT-F6WO6-FIX.md`, worktree f6wo6 (head d125f558): review M1,
-  S1-S5, manifest `evidence/F6WO6/<commit>/manifest.json` tested with E-F6-5/-6 NOT MET plus support_envelope move;
-  GAP-3 optional. On report: check the acceptance, spot-check `scripts/f6_parity.py --check` and F0.
-- Cards: hub FILED `ofs-line07-f6wo6-merge` and `ofs-line07-f6wo6-gap4` (verify action text without the "A (recommended): " marker; texts
-  `docs/briefs/F6WO6-merge-cards.md`). `ofs-line07-adr0065-am10` still open. Merge wp/F6WO6 only on merge A VERIFIED
-  and am10 VERIFIED, after push and CI green. GAP-1, GAP-2 to a specifier after the merge (line item stays open).
-- If the session resets while they run: their completion notices still arrive; act as above.
+Position 2026-12-20 09:45Z. **No agent running.** One job running:
+- **G2 for CH07-PC**, the orchestrator's third run: `codehealth gate --mode refactor --base 924de23a --require-gain`
+  in the detached worktree `.claude/worktrees/ch07-g2` (8371a896, PC's last src commit); log
+  `~/.cache/line07/ch07-pc-g2-q2.log`, JSON `~/.cache/line07/ch07/PC-full3.json`, PID in `~/.cache/line07/ch07-pc-g2-q2.pid`,
+  expect about 40 min. On its end: exit 0 (or the tests tier showing only the 5 mpmath-leak ids of STOP CH07-PC-G2 in
+  `tests/w3/test_w3_flash_totality.py`, which then count as standing, FINDING LINE07-TESTHEALTH-MPDPS) -> PC MET; log
+  `LINE07-CH07-PC-JUDGED`; remove the ch07-g2 worktree; launch CH07-VC (brief `docs/briefs/LINE07-CH07-VC.md`, modelled
+  on the PC brief: non-hashed, G2, plan 4.4, module set <= 60; WO base = wp/CH07 head a5402a35). Any other failing id
+  or a second timeout: STOP, look at the log by grep. Prior runs: engineer's (host loaded) 5 failed 25105 passed;
+  orchestrator's first (08:18Z) tier timeout at 39%, probably the F6WO6 battery overlapping.
+- CH07 so far: M1 MET, M2 met except `_early_union` 7.0 > 6 (folded into MM, CH07-M2-RULE-1; pin 30270884), PC
+  reported (module set 230.3 -> 12.0, all other gates met). Order: VC, MM (carries the `_early_union` retarget), VR,
+  reviewer (weighs CH07-M2-NOTE-1 `# fmt: skip`), close.
+- **Trial (F6WO6): fix round MET** (LINE07-CAP-PILOT-FIX-JUDGED): wp/F6WO6 b4266e95, manifest
+  `evidence/F6WO6/bc83ec7a.../manifest.json` tested (E-F6-5, -6 fail; -20, -21 pass). Not pushed: waits for the cards,
+  because gap4 A changes Amendment 10 (and the parity code) on the branch. Then: apply the card outcomes on the branch
+  (a fresh engineer if code moves), push, CI on four legs, merge (merge card A + am10 VERIFIED), F0 on main, push main,
+  the trial report (`docs/briefs/CAP-PILOT-F6WO6.md` section 7) to the user via hub, GAP-1/GAP-2 to a specifier.
+- Cards open (hub filed; verify action text WITHOUT the "A (recommended): " marker; texts
+  `docs/briefs/F6WO6-merge-cards.md`): `ofs-line07-f6wo6-merge`, `ofs-line07-f6wo6-gap4` (v2),
+  `ofs-line07-adr0065-am10`. Hub rings on sign-off.
+- Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
+  run.sh/jobwatch job end instead.
 
 **CH07 quiet baselines DONE, recorded on wp/CH07 ee3976da** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
 G3b 309 passed 0 failed (4 min); full 25110 passed, 116 skipped, 18 xfailed, 0 failed (36 min). The chain's own
