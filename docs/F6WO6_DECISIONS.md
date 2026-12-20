@@ -26,3 +26,22 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   `thermal.pump`'s fixed-by-construction values (`pressure_drop` 0 Pa, `work_model: isentropic`) are `defaults`.
   Models in no compared case (the `c1.*`, `syn001.liquid_pump`, separator, reactor) carry `std` only: no form claimed.
   The splitter's legacy `recycle`/`purge` map to `outlet` branches 1/2 in connection order (`std/splitter.py` φ_1 = r).
+- **DECISION F6WO6-4** *Where step 1 reads the std leg's per-connection T, β, phase amounts and Ḣ.* A std connection
+  carries (n, ĥ, P) only, and the run's own state points cover only some connections (a feed, a drum, an XP spec
+  point), so `scripts/f6_equivalence.py` registers one PH point per flowing connection on the run's own model's
+  detached sibling (`MaterialModel.detached()`, the method's equilibrium candidates, as `_TearSeeding` does) and
+  opens it at the converged (n, ĥ, P): T, the per-phase amounts by legacy label, β = n_VAPOR/n and the mixture
+  `enthalpy_flow`. Nothing is added to the compiled problem. The legacy leg's Π is the stream table's
+  (`stream_table.build`, legacy rendering: T, n, `H_flow`, per-phase n). Rejected: only the run's own points
+  (leaves a duty-specified heater outlet without a T). Reversible: one function, `_std_streams`.
+- **DECISION F6WO6-5** *Assertion 8's control case.* "Per basis, the first case" reads the first case of the basis
+  whose step-1 relation holds; on a basis where none holds (IAPWS-95 if TH-V1 fails; CoolProp's only case TH-C2 is
+  refused) the control is reported not run, since perturbing a refused leg proves nothing. Reversible: `run_all`.
+- **DECISION F6WO6-6** *GP-M2's legacy leg is not VERIFIED.* The registration (ruling §3) counts GP-M2 compared on
+  the premise that the legacy leg is VERIFIED; it is not: S11.A81 registers GP-M2 as a typed refusal
+  (`INITIALIZATION_FAILED`, `initializer_failed(M): isentropic_state_two_phase(M)`, `tests/test_s11_gp_solve.py:431`).
+  The harness reports the legacy leg's outcome and first message line instead of raising (`run_legacy` returns no
+  certificate, K04 §3). GP-M2 stays compared and `not_equivalent` (ruling before run 3: denominator unchanged); no
+  count moves. For the reviewer batch (finding F6WO6-GAP-4): whether a both-legs-refuse case should be read under
+  "the same verdict" is a reading of the relation the ADR does not settle; the std leg's refusal
+  (`flash:PS:zero_amount`) differs from the legacy one in any case.

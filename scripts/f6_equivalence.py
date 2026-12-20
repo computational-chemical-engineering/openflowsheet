@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
@@ -131,6 +133,7 @@ class _Builder:
             target = {"variable": f"{stream}@{SUBSTREAM}~n[{component}]"}
             self.specifications.append(_spec(spec_id, target, "molar_flow", "mol/s", value))
         elif "derived" in form["spec"]:
+            assert stream is not None
             derived = form["spec"]["derived"]
             kind, si = DERIVED_KINDS[derived]
             target = {"derived": derived, "version": "1.0.0", "stream": stream}
@@ -158,7 +161,7 @@ class _Builder:
         streams = [c for (i, _), c in self.outlet.items() if i == instance]
         if len(streams) != 1:
             raise ValueError(f"{instance}: a derived target needs one outlet, found {streams}")
-        return streams[0]
+        return str(streams[0])
 
     def specification_forms(self) -> None:
         source = {
@@ -270,7 +273,8 @@ def run_std(document: Mapping[str, Any]) -> Any:
 
 def run_legacy(document: Mapping[str, Any]) -> tuple[Any, Any, Any]:
     """The legacy leg (ruling 2.1): bind, plan and execute under `T06_REVISION_V2`, certificate
-    by `verify_revision` (the route of `tests/s11_thermal_support.solve`)."""
+    by `verify_revision` (the route of `tests/s11_thermal_support.solve`); `None` for a run that
+    did not converge (K04 §3: no certificate; GP-M2 is S11.A81's typed initializer refusal)."""
     from openflowsheet.application.revision_binding import RevisionBinding, bind_revision_flowsheet
     from openflowsheet.orchestrator.execution import ExecutionPlan
     from openflowsheet.orchestrator.executor import execute_plan
@@ -287,6 +291,8 @@ def run_legacy(document: Mapping[str, Any]) -> tuple[Any, Any, Any]:
     run = execute_plan(
         plan=plan, flowsheet=binding.flowsheet, spec=binding.spec, policy=T06_REVISION_V2
     )
+    if run.outcome != "CONVERGED":
+        return binding, run, None
     return binding, run, verify_revision(binding, document, run)
 
 
@@ -298,16 +304,412 @@ def compared_cases(corpus: Mapping[str, Any], only: Sequence[str] = ()) -> list[
     ]
 
 
+# --- The relation (ruling 2.3): Π, R1, R2 and the verdict ----------------------------------
+
+#: ADR 0025 D5's absolute floors by quantity kind (ruling 2.3); a kind absent here compares
+#: relatively only (ADR 0007 D2.3).
+FLOOR: Final[Mapping[str, float]] = {
+    "molar_flow": 3.1e-8,
+    "heat_rate": 1.01e-3,
+    "temperature": 1e-6,
+    "pressure": 1e-2,
+}
+#: ADR 0007 D2.1's relative part, as `run/compare.py` registers it.
+RELATIVE: Final = 1e-9
+#: Assertion 8's control: the first feed's amounts on the std leg times (1 + 1e-6).
+CONTROL_FACTOR: Final = 1.0 + 1e-6
+SHIFTED: Final = "ELEMENTAL-ref-v1"
+_SPEC_HP: Final = (("h", "specific_enthalpy"), ("P", "pressure"))
+_CHECK_PREFIXES: Final = ("material_balance.", "energy_balance.")
+_INSTANCE_QUANTITIES: Final[Mapping[str, tuple[str, str]]] = {
+    "Q": ("Q[duty]", "heat_rate"),
+    "W": ("W[work]", "heat_rate"),
+}
+
+
+def ratio(kind: str, a: float, b: float) -> float:
+    """|a - b| over D2.1's bound max(1e-9 max(|a|, |b|), τ_kind); at most 1 is within."""
+    difference = abs(a - b)
+    if difference == 0.0:
+        return 0.0
+    bound = max(RELATIVE * max(abs(a), abs(b)), FLOOR.get(kind, 0.0))
+    return difference / bound if bound > 0.0 else float("inf")
+
+
+@dataclass(frozen=True)
+class Stream:
+    """One connection's Π (target-architecture §2.4): amounts, P, T, Ḣ (native convention), the
+    per-phase amounts by legacy label; `dormant` with exact `+0.0` amounts otherwise."""
+
+    dormant: bool
+    n: tuple[float, ...]
+    t: float | None
+    p: float
+    h_flow: float | None
+    phases: Mapping[str, tuple[float, ...]]
+
+    def signature(self) -> frozenset[str]:
+        """R1: the phases whose amount exceeds τ_molar_flow."""
+        floor = FLOOR["molar_flow"]
+        return frozenset(k for k, n in self.phases.items() if math.fsum(n) > floor)
+
+    def near(self) -> list[str]:
+        """R1's STOP band: a phase amount within τ_molar_flow of the threshold."""
+        floor = FLOOR["molar_flow"]
+        return sorted(k for k, n in self.phases.items() if abs(math.fsum(n) - floor) <= floor)
+
+    def beta(self) -> float:
+        total = math.fsum(self.n)
+        return math.fsum(self.phases.get("VAPOR", ())) / total if total > 0.0 else 0.0
+
+
+@dataclass
+class Leg:
+    """One leg's verdict and Π, or its typed refusal."""
+
+    status: str
+    refusal: str = ""
+    streams: dict[str, Stream] = field(default_factory=dict)
+    instances: dict[str, dict[str, float]] = field(default_factory=dict)
+    checks: dict[str, str] = field(default_factory=dict)
+    #: Step 2: per connection Σ n_c Δ_{m,c} of the leg's convention (0 on a native one).
+    shift: dict[str, float] = field(default_factory=dict)
+
+
+def _rendered(coded: Any) -> str:
+    return f"{coded.code}({', '.join(str(v) for v in coded.params.values())})"
+
+
+def _balance_checks(certificate: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        c["id"]: c["result"]
+        for c in certificate["checks"]
+        if str(c["id"]).startswith(_CHECK_PREFIXES)
+    }
+
+
+def legacy_leg(document: Mapping[str, Any]) -> Leg:
+    """The legacy leg's verdict and Π, read through the stream table (legacy rendering)."""
+    from openflowsheet.application import stream_table
+    from openflowsheet.application.binding_common import Unbound
+    from openflowsheet.application.revision_binding import provider_for
+    from openflowsheet.models.revision_flowsheet import component_basis
+    from openflowsheet.run import solution_state
+
+    binding, run, verified = run_legacy(document)
+    if verified is None:
+        return Leg(run.outcome, str(run.message).split("\n", 1)[0])
+    certificate = verified.as_document()
+    leg = Leg(certificate["verification_status"], checks=_balance_checks(certificate))
+    ids = list(binding.spec.variable_ids)
+    state = solution_state.document(ids, [run.state[i] for i in ids])
+    provider = provider_for(component_basis(document))
+    if isinstance(provider, Unbound):
+        raise ValueError(f"legacy provider unbound: {provider}")
+    table = stream_table.build(
+        document,
+        state,
+        certificate,
+        {},
+        provider=provider,
+        source={"job_id": None, "bundle_id": None},
+    )
+    for record in table["streams"]:
+        (sub,) = record["substreams"]
+        phases: dict[str, tuple[float, ...]] = {}
+        for phase in sub.get("phases", []):
+            name = phase["id"]["family"]
+            phases[name] = tuple(float(v) for v in phase["n"])
+        leg.streams[record["id"]] = Stream(
+            bool(record["dormant"]),
+            tuple(float(v) for v in sub["n"]),
+            record.get("T"),
+            float(record["P"]),
+            sub.get("H_flow"),
+            phases,
+        )
+    for key, value in run.state.items():
+        instance, _, name = key.rpartition(".")
+        if name in _INSTANCE_QUANTITIES and instance and "." not in instance:
+            leg.instances.setdefault(instance, {})[name] = float(value)
+    return leg
+
+
+def _std_streams(
+    run: Any, shifts: Mapping[str, float]
+) -> tuple[dict[str, Stream], dict[str, float]]:
+    """Each connection's Π on the std leg: (n, ĥ, P) the run's state, T, Ḣ and the per-phase
+    amounts from a PH point at that state on the run's own model (its detached sibling, the
+    method's equilibrium candidates; DECISION F6WO6-4)."""
+    from openflowsheet.application.v2_compiled_run import _carried
+    from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
+    from openflowsheet.phase.labels import label
+
+    at = run.state()
+    model = run.problem.model.detached()
+    streams: dict[str, Stream] = {}
+    shift: dict[str, float] = {}
+    for name, layout in run.problem.topology.layouts.items():
+        amount_ids = tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
+        components = tuple(cid.rpartition("[")[2].rstrip("]") for cid in amount_ids)
+        n = tuple(at[v] for v in amount_ids)
+        p = at[f"{name}~P"]
+        shift[name] = math.fsum(
+            nc * shifts.get(c, 0.0) for nc, c in zip(n, components, strict=True)
+        )
+        if all(v == 0.0 for v in n):
+            streams[name] = Stream(True, n, None, p, None, {})
+            continue
+        pid = f"f6eq:{name}"
+        model.state_point(
+            pid,
+            StateInputs(amount_ids, (f"{pid}:h", f"{pid}:P")),
+            _SPEC_HP,
+            layout.substreams[0].substream,
+            PhasePolicy("method", "equilibrium"),
+            OutputRequest(mixture=("enthalpy_flow",)),
+        )
+        inputs = (*n, at[f"{name}~h"], p)
+        model.open(pid, inputs)
+        point = model.evaluate(pid, inputs)
+        labels = [label(f).render() for f in model.signature(pid) or ()]
+        phases = {
+            k: tuple(float(v) for v in amounts)
+            for k, amounts in zip(labels, point.phase_amounts, strict=True)
+        }
+        streams[name] = Stream(False, n, point.temperature, p, float(point.values[0]), phases)
+    return streams, shift
+
+
+def std_leg(document: Mapping[str, Any]) -> Leg:
+    """The std leg's verdict and Π, or its typed refusal (a refused leg is reported, never
+    dropped: ruling before run 3)."""
+    from openflowsheet.application.v2_compiled_run import V2RunRefusedError
+
+    try:
+        run = run_std(document)
+    except V2RunRefusedError as error:
+        return Leg("REFUSED", ", ".join(_rendered(c) for c in error.refusals))
+    certificate = run.certificate.as_document()
+    leg = Leg(certificate["verification_status"], checks=_balance_checks(certificate))
+    if leg.status != "VERIFIED":
+        return leg
+    shifts: Mapping[str, float] = {}
+    if document["convention"] == SHIFTED:
+        (composition,) = run.problem.model._compositions.values()  # one substream (`mixed`)
+        shifts = composition.provider.describe_method().shifts
+    leg.streams, leg.shift = _std_streams(run, shifts)
+    at = run.state()
+    for instance in (i["id"] for i in document["instances"]):
+        for name, (suffix, _) in _INSTANCE_QUANTITIES.items():
+            variable = f"{instance}~{suffix}"
+            if variable in at:
+                leg.instances.setdefault(instance, {})[name] = at[variable]
+    return leg
+
+
+def _positive_zero(values: Sequence[float]) -> bool:
+    return all(v == 0.0 and math.copysign(1.0, v) > 0.0 for v in values)
+
+
+def compare(left: Leg, right: Leg) -> dict[str, Any]:
+    """The relation of ruling 2.3 between two legs: the same verdict (both `VERIFIED`), R1's
+    signatures, R2's shared balance checks, and every Π quantity within D2.1 (Ḣ net of each
+    leg's own convention shift). `max_ratio` is per kind; `equivalent` iff everything holds."""
+    report: dict[str, Any] = {
+        "verdicts": [left.status, right.status],
+        "refusals": [r for r in (left.refusal, right.refusal) if r],
+    }
+    if left.status != "VERIFIED" or right.status != "VERIFIED":
+        report["equivalent"] = False
+        return report
+    worst: dict[str, float] = {}
+    failures: list[str] = []
+    r1: list[str] = []
+    near: list[str] = []
+
+    def put(kind: str, where: str, a: float | None, b: float | None) -> None:
+        if a is None or b is None:
+            failures.append(f"{where}: absent ({a}, {b})")
+            return
+        r = ratio(kind, a, b)
+        worst[kind] = max(worst.get(kind, 0.0), r)
+        if r > 1.0:
+            failures.append(f"{where}: {a!r} vs {b!r} ({kind}, ratio {r:.3g})")
+
+    if set(left.streams) != set(right.streams):
+        failures.append(f"connections {sorted(left.streams)} vs {sorted(right.streams)}")
+    flowing = 0
+    for name in sorted(set(left.streams) & set(right.streams)):
+        a, b = left.streams[name], right.streams[name]
+        if a.dormant or b.dormant:
+            if not (a.dormant and b.dormant and _positive_zero(a.n) and _positive_zero(b.n)):
+                failures.append(f"{name}: dormancy {a.dormant} vs {b.dormant}")
+            continue
+        flowing += 1
+        for k, (x, y) in enumerate(zip(a.n, b.n, strict=True)):
+            put("molar_flow", f"{name}.n[{k}]", x, y)
+        put("pressure", f"{name}.P", a.p, b.p)
+        put("temperature", f"{name}.T", a.t, b.t)
+        h_a = None if a.h_flow is None else a.h_flow - left.shift.get(name, 0.0)
+        h_b = None if b.h_flow is None else b.h_flow - right.shift.get(name, 0.0)
+        put("heat_rate", f"{name}.H_native", h_a, h_b)
+        put("dimensionless", f"{name}.beta", a.beta(), b.beta())
+        sig_a, sig_b = a.signature(), b.signature()
+        if sig_a != sig_b:
+            r1.append(f"{name}: {sorted(sig_a)} vs {sorted(sig_b)}")
+        near.extend(f"{name}.{k}" for k in (*a.near(), *b.near()))
+        for phase in sorted(sig_a & sig_b):
+            for k, (x, y) in enumerate(zip(a.phases[phase], b.phases[phase], strict=True)):
+                put("molar_flow", f"{name}.{phase}.n[{k}]", x, y)
+    for instance in sorted(set(left.instances) & set(right.instances)):
+        for q in sorted(set(left.instances[instance]) & set(right.instances[instance])):
+            put(
+                "heat_rate",
+                f"{instance}.{q}",
+                left.instances[instance][q],
+                right.instances[instance][q],
+            )
+    shared = sorted(set(left.checks) & set(right.checks))
+    r2 = [c for c in shared if left.checks[c] != right.checks[c]]
+    report.update(
+        flowing=flowing,
+        max_ratio={k: float(f"{v:.3g}") for k, v in sorted(worst.items())},
+        failures=failures,
+        r1=r1,
+        r1_near=near,
+        r2_shared=len(shared),
+        r2_differ=r2,
+        equivalent=not failures and not r1 and not near and bool(shared) and not r2,
+    )
+    return report
+
+
+def control_document(document: Mapping[str, Any]) -> dict[str, Any]:
+    """Assertion 8's control: the first feed's specified amounts times `CONTROL_FACTOR`."""
+    control = json.loads(json.dumps(document))
+    feed = next(i["id"] for i in control["instances"] if i["model"]["id"] == "std.feed")
+    outlet = next(c["id"] for c in control["connections"] if c["from"]["instance"] == feed)
+    for spec in control["specifications"]:
+        if str(spec["target"].get("variable", "")).startswith(f"{outlet}@"):
+            spec["value"] *= CONTROL_FACTOR
+    return dict(control)
+
+
+RESULT: Final = ROOT / "benchmarks" / "f6" / "equivalence.json"
+RESULT_FORMAT: Final = "openflowsheet-f6-equivalence-v1"
+
+
+def coolprop_available() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("CoolProp") is not None
+
+
+def step1(case: Mapping[str, Any], models: Mapping[str, Any]) -> tuple[dict[str, Any], Leg, Leg]:
+    legacy = legacy_document(case)
+    document, _ = std_document(case, legacy, models)
+    std, old = std_leg(document), legacy_leg(legacy)
+    return compare(std, old), std, old
+
+
+def step2(case: Mapping[str, Any], models: Mapping[str, Any], native: Leg) -> dict[str, Any]:
+    """Ruling 2.2: the std leg on `ELEMENTAL-ref-v1` against the native one (assertions 10-13)."""
+    document, _ = std_document(case, legacy_document(case), models, convention=SHIFTED)
+    shifted = std_leg(document)
+    report = compare(native, shifted)
+    if native.status == "VERIFIED" and shifted.status == "VERIFIED":
+        largest = max(abs(v) for v in shifted.shift.values())
+        report["max_abs_shift_W"] = float(f"{largest:.6g}")
+        report["non_vacuous"] = largest > 1e3 * FLOOR["heat_rate"]
+        kept = Leg(
+            shifted.status,
+            streams=shifted.streams,
+            instances=shifted.instances,
+            checks=shifted.checks,
+        )
+        doubled = Leg(
+            shifted.status,
+            streams=shifted.streams,
+            instances=shifted.instances,
+            checks=shifted.checks,
+            shift={k: -v for k, v in shifted.shift.items()},
+        )
+        report["control_fails"] = [
+            not compare(native, kept)["equivalent"],
+            not compare(native, doubled)["equivalent"],
+        ]
+    return report
+
+
+def run_all(only: Sequence[str] = (), *, controls: bool = True) -> dict[str, Any]:
+    models, corpus = load_map(), load_corpus()
+    coolprop = coolprop_available()
+    cases: dict[str, Any] = {}
+    control: dict[str, Any] = {}
+    for case in compared_cases(corpus, only):
+        rid = case["revision_id"]
+        if case["basis"] == "CoolProp" and not coolprop:
+            cases[rid] = {"skipped": "import CoolProp (the `coolprop` extra) not available"}
+            continue
+        report, std, _ = step1(case, models)
+        entry: dict[str, Any] = {"basis": case["basis"], "step1": report}
+        entry["step2"] = step2(case, models, std)
+        cases[rid] = entry
+        if controls and case["basis"] not in control and report["equivalent"]:
+            legacy = legacy_document(case)
+            document = control_document(std_document(case, legacy, models)[0])
+            perturbed = compare(std_leg(document), legacy_leg(legacy))
+            control[case["basis"]] = {"case": rid, "fails": not perturbed["equivalent"]}
+    for entry in cases.values():
+        # DECISION F6WO6-5: a basis with no case holding step 1 has no meaningful control
+        if controls and "basis" in entry and entry["basis"] not in control:
+            control[entry["basis"]] = {"case": None, "fails": None, "reason": "no case holds"}
+    pending = [
+        {"revision_id": c["revision_id"], "status": c["status"], "reason": c["reason"]}
+        for c in corpus["cases"]
+        if c["status"] != "compared"
+    ]
+    compared = [r for r in cases.values() if "skipped" not in r]
+    return {
+        "format": RESULT_FORMAT,
+        "ruling": "docs/derivations/F6WO6-S1-ruling.md",
+        "counts": {
+            "corpus": len(corpus["cases"]),
+            "compared": len(compared),
+            "skipped": len(cases) - len(compared),
+            "pending": len(pending),
+            "step1_equivalent": sum(r["step1"]["equivalent"] for r in compared),
+            "step2_equivalent": sum(r["step2"]["equivalent"] for r in compared),
+        },
+        "cases": cases,
+        "controls": control,
+        "pending": pending,
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--case", action="append", default=[], help="a revision id (repeatable)")
+    parser.add_argument("--write", action="store_true", help=f"write {RESULT.name}")
     args = parser.parse_args(argv)
-    models, corpus = load_map(), load_corpus()
-    for case in compared_cases(corpus, args.case):
-        legacy = legacy_document(case)
-        document, _ = std_document(case, legacy, models)
-        status = run_std(document).certificate.as_document()["verification_status"]
-        print(f"{case['revision_id']}: std {status}")
+    result = run_all(args.case)
+    for item in result["pending"]:
+        print(f"{item['revision_id']}: {item['status']}: {item['reason']}")
+    for rid, entry in result["cases"].items():
+        if "skipped" in entry:
+            print(f"{rid}: skipped ({entry['skipped']})")
+            continue
+        one, two = entry["step1"], entry["step2"]
+        print(
+            f"{rid}: step1 {'equivalent' if one['equivalent'] else 'not_equivalent'} "
+            f"{one['verdicts']} {one.get('max_ratio', one['refusals'])}; step2 "
+            f"{'equivalent' if two['equivalent'] else 'not_equivalent'} {two['refusals'] or ''}"
+        )
+    print(f"controls {result['controls']}")
+    print(f"SUMMARY counts {result['counts']}")
+    if args.write:
+        RESULT.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return 0
 
 
