@@ -842,6 +842,324 @@ def _local_block(dn: Array, own: Array, keep: NDArray[np.bool_], incipient: bool
     return out
 
 
+@dataclass(frozen=True, slots=True)
+class _FixedSet:
+    """`_newton`'s invariants for one call: the support `on` (cs components), the π slots and
+    their layout, each slot's selection of z's components (`selects`), the incipient slot's
+    place `last` (−1 without one), the spec (`form`, `target`, `model`, the row scale), and
+    which variable is free (T, P or none)."""
+
+    face: PhaseModelEvaluator
+    slots: Sequence[Slot]
+    z: Array
+    on: NDArray[np.bool_]
+    cs: int
+    pi: int
+    layout: _Layout
+    selects: list[NDArray[np.bool_]]
+    last: int
+    incipient: bool
+    form: str
+    target: float
+    model: str | None
+    scale: float
+    n_total: float
+    free_t: bool
+    free_p: bool
+    free: bool
+    ln_z: Array
+    t0: float
+    pressure: float
+
+
+def _fixed_set(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    pressure: float,
+    t0: float,
+    form: str,
+    target: float,
+    incipient: bool,
+    model: str | None,
+) -> _FixedSet:
+    """`_FixedSet` of a `_newton` call; a feed component that no slot holds is a `FlashError`."""
+    on = z > 0.0
+    cs = int(on.sum())
+    pi = len(slots)
+    free_t = form in _FREE_T
+    free_p = form in _FREE_P
+    free = free_t or free_p
+    n_total = float(z.sum())
+    if form in ("PBETA", "TBETA"):
+        scale = n_total
+    elif form == "TV":
+        scale = abs(target)
+    else:
+        scale = R * t0 * n_total if form == "PH" else R * n_total
+    last = pi - 1 if incipient else -1  # the incipient slot (β = 0: its unknowns are ln W)
+    # carry[p, j]: slot p holds the j-th feed component (Q4.R8); the unknowns are those (p, j)
+    carry = np.array([carries(face, s.model)[on] for s in slots])
+    if not bool(carry.any(axis=0).all()):
+        raise FlashError("a feed component is held by no slot")
+    layout = _layout(carry)
+    selects = []
+    for p in range(pi):
+        select = on.copy()
+        select[on] = carry[p]
+        selects.append(select)
+    return _FixedSet(
+        face,
+        slots,
+        z,
+        on,
+        cs,
+        pi,
+        layout,
+        selects,
+        last,
+        incipient,
+        form,
+        target,
+        model,
+        scale,
+        n_total,
+        free_t,
+        free_p,
+        free,
+        np.log(z[on]),
+        t0,
+        pressure,
+    )
+
+
+def _start_u(fs: _FixedSet) -> Array:
+    """The start's unknowns, z's support covered (`_newton`'s docstring, W3 rulings §14.1)."""
+    carry = fs.layout.carry
+    start = np.array([np.asarray(s.n)[fs.on] for s in fs.slots])
+    bare = ~((start != 0.0) & carry).any(axis=0)  # every slot carrying j holds 0.0 of it
+    if bare.any():
+        totals = np.array([float(np.asarray(s.n).sum()) for s in fs.slots])
+        seed = np.outer(totals, fs.z[fs.on] / fs.n_total)
+        start[carry & bare[None, :]] = seed[carry & bare[None, :]]
+    return np.concatenate([np.log(start[p][carry[p]]) for p in range(fs.pi)])
+
+
+def _grid(fs: _FixedSet, u: Array) -> Array:
+    """u on the (π, cs) grid, −inf where a slot holds nothing."""
+    out: Array = np.full(fs.pi * fs.cs, -np.inf)
+    out[fs.layout.flat] = u
+    return out.reshape(fs.pi, fs.cs)
+
+
+def _feasible(fs: _FixedSet, u: Array) -> Array:
+    """TP: each component's amounts scaled onto its balance (exact in ln n)."""
+    if fs.free:
+        return u
+    full = _grid(fs, u)
+    total = np.log(np.exp(full).sum(axis=0))
+    out: Array = (full + (fs.ln_z - total)[None, :]).reshape(-1)[fs.layout.flat]
+    return out
+
+
+def _slot_states(fs: _FixedSet, u: Array, free_value: float) -> tuple[list[Array], list[_At]]:
+    """The slots' amounts at u and their `_at` reads at the iterate's T and P."""
+    t, p_at = (fs.t0, free_value) if fs.free_p else (free_value, fs.pressure)
+    full = _grid(fs, u)
+    amounts = []
+    for p in range(fs.pi):
+        n = np.zeros_like(fs.z)
+        n[fs.on] = np.exp(full[p])  # exp(−inf) = +0.0 outside a confined slot's support
+        amounts.append(n)
+    ats = [_at(fs.face, s.model, t, p_at, amounts[p], s.root) for p, s in enumerate(fs.slots)]
+    return amounts, ats
+
+
+def _system(fs: _FixedSet, u: Array, free_value: float) -> tuple[Array, Array, list[Array], float]:
+    """The scaled rows, their Jacobian, the amounts and G at u and the free variable's value."""
+    on = fs.on
+    amounts, ats = _slot_states(fs, u, free_value)
+    size = fs.layout.size_u + (1 if fs.free else 0)
+    rows: list[float] = []
+    jac = np.zeros((size, size))
+    local = []
+    for p, at in enumerate(ats):
+        dn = at.d_n[np.ix_(np.flatnonzero(on), np.flatnonzero(on))]
+        local.append(_local_block(dn, amounts[p][on], fs.layout.carry[p], p == fs.last))
+    ln_f = [_ln_f(at, amounts[p], fs.selects[p]) for p, at in enumerate(ats)]
+    if fs.incipient:
+        last = fs.last
+        ln_f[last] = np.log(amounts[last][fs.selects[last]]) + ats[last].ln_phi[fs.selects[last]]
+    gibbs = float(sum(amounts[p][fs.selects[p]] @ ln_f[p] for p in range(fs.pi)))
+    row = _equilibrium_rows(fs, ats, ln_f, local, rows, jac)
+    row = _balance_rows(fs, amounts, rows, jac, row)
+    _spec_row(fs, ats, amounts, rows, jac, row)
+    return np.array(rows), jac, amounts, gibbs
+
+
+def _equilibrium_rows(
+    fs: _FixedSet,
+    ats: list[_At],
+    ln_f: list[Array],
+    local: list[Array],
+    rows: list[float],
+    jac: Array,
+) -> int:
+    """ln f_{p,j} − ln f_{r,j} over `fs.layout.pairs`; returns the next row."""
+    on, columns = fs.on, fs.layout.columns
+    for row, (p, r, j, a, b) in enumerate(fs.layout.pairs):
+        rows.append(ln_f[p][a] - ln_f[r][b])
+        jac[row, columns[p]] = local[p][a]
+        jac[row, columns[r]] -= local[r][b]
+        if fs.free_t:
+            jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
+        elif fs.free_p:
+            jac[row, -1] = ats[p].d_p[on][j] - ats[r].d_p[on][j]
+    return len(fs.layout.pairs)
+
+
+def _balance_rows(
+    fs: _FixedSet, amounts: list[Array], rows: list[float], jac: Array, row: int
+) -> int:
+    """The bulk's component balances, relative to z; returns the next row."""
+    on, last, held = fs.on, fs.last, fs.layout.held
+    zs = fs.z[on]
+    balance = sum(a[on] for k, a in enumerate(amounts) if k != last) - zs
+    rows.extend(balance / zs)
+    for p in range(fs.pi):
+        if p != last:
+            jac[row + held[p], fs.layout.columns[p]] = (amounts[p][on] / zs)[held[p]]
+    return row + fs.cs
+
+
+def _spec_row(
+    fs: _FixedSet, ats: list[_At], amounts: list[Array], rows: list[float], jac: Array, row: int
+) -> None:
+    """The spec row (none at TP); the incipient slot's Σ_i W_i = 1 takes its place."""
+    if fs.incipient:  # Σ_i W_i = 1 replaces the spec row
+        w = amounts[fs.last][fs.on]
+        jac[row, fs.layout.columns[fs.last]] = w[fs.layout.carry[fs.last]]
+        rows.append(float(w.sum()) - 1.0)
+    elif fs.form == "TV":
+        rows.append(_tv_row(fs, ats, amounts, jac, row))
+    elif fs.form in ("PBETA", "TBETA"):
+        rows.append(_beta_row(fs, amounts, jac, row))
+    elif fs.free_t:
+        rows.append(_extensive_row(fs, ats, amounts, jac, row))
+
+
+def _tv_row(fs: _FixedSet, ats: list[_At], amounts: list[Array], jac: Array, row: int) -> float:
+    """TV's scaled volume row."""
+    on, columns, carry, scale = fs.on, fs.layout.columns, fs.layout.carry, fs.scale
+    value = 0.0
+    for p, at in enumerate(ats):
+        own = amounts[p][on]
+        big = own.sum()
+        value += big * at.v
+        jac[row, columns[p]] = ((at.v + big * at.v_n[on]) * own / scale)[carry[p]]
+        jac[row, -1] += big * at.v_p / scale
+    return (value - fs.target) / scale
+
+
+def _beta_row(fs: _FixedSet, amounts: list[Array], jac: Array, row: int) -> float:
+    """PBETA's and TBETA's scaled row: the amount fraction of `fs.model`'s slots."""
+    on, columns, carry, scale = fs.on, fs.layout.columns, fs.layout.carry, fs.scale
+    value = 0.0
+    for p, s in enumerate(fs.slots):
+        if s.model == fs.model:
+            own = amounts[p][on]
+            value += own.sum()
+            jac[row, columns[p]] = (own / scale)[carry[p]]
+    return (value - fs.target * fs.n_total) / scale
+
+
+def _extensive_row(
+    fs: _FixedSet, ats: list[_At], amounts: list[Array], jac: Array, row: int
+) -> float:
+    """PH's and PS's scaled enthalpy or entropy row."""
+    on, columns, carry, scale = fs.on, fs.layout.columns, fs.layout.carry, fs.scale
+    name = "h" if fs.form == "PH" else "s"
+    value = 0.0
+    for p, at in enumerate(ats):
+        own = amounts[p][on]
+        big = own.sum()
+        v, v_t, v_n = (at.h, at.h_t, at.h_n) if name == "h" else (at.s, at.s_t, at.s_n)
+        value += big * v
+        jac[row, columns[p]] = ((v + big * v_n[on]) * own / scale)[carry[p]]
+        jac[row, -1] += big * v_t / scale
+    return (value - fs.target) / scale
+
+
+def _vanished(fs: _FixedSet, amounts: list[Array]) -> None:
+    """`_VanishedError` for the bulk slot of least amount fraction below τ_β."""
+    betas = [a.sum() / fs.n_total for a in amounts]
+    if fs.incipient:
+        betas[fs.last] = math.inf
+    small = int(np.argmin(betas))
+    if betas[small] < TAU_BETA:
+        raise _VanishedError(small, betas[small], [a for k, a in enumerate(amounts) if k != small])
+
+
+def _step_length(fs: _FixedSet, du: Array, dt: float, t: float) -> float:
+    """The Newton step's first trial length: |Δ ln n| ≤ 5, |ΔT or ΔP| ≤ 5 % of its value."""
+    big = float(np.max(np.abs(du)))
+    lam = min(1.0, 5.0 / big) if big > 0 else 1.0
+    if fs.free and abs(dt) * lam > 0.05 * t:
+        lam = 0.05 * t / abs(dt)
+    return lam
+
+
+_Trial = tuple[Array, float, Array, Array, list[Array], float, float]
+
+
+def _line_search(
+    fs: _FixedSet,
+    u: Array,
+    t: float,
+    du: Array,
+    dt: float,
+    lam: float,
+    norm: float,
+    gibbs: float,
+) -> tuple[_Trial | None, str | None]:
+    """The backtracking line search from `lam`: the accepted trial (u, λ, r, J, amounts, G, |r|)
+    or None, and the last `root_absent` text backtracked from (None if none)."""
+    absent: str | None = None  # X08 review ruling 1 (Q3): a `root_absent` backtracked from
+    for _ in range(40 if fs.free else 12):
+        try:
+            trial = _feasible(fs, u + lam * du)
+            r2, jac2, amounts2, gibbs2 = _system(fs, trial, t + lam * dt)
+        except FlashError as error:
+            absent = str(error) if str(error).startswith("root_absent: ") else absent
+            lam *= 0.5
+            continue
+        norm2 = float(np.linalg.norm(r2))
+        if fs.free:
+            better = norm2 < norm or norm2 <= 1e-14
+        else:  # D1: Gibbs descent at TP; at the floor of G the residual decides
+            floor = 1e-13 * (abs(gibbs) + float(fs.z.sum()))
+            better = gibbs2 < gibbs - floor or (gibbs2 <= gibbs + floor and norm2 < norm)
+        if better:
+            return (trial, lam, r2, jac2, amounts2, gibbs2, norm2), absent
+        lam *= 0.5
+    return None, absent
+
+
+def _unaccepted(
+    fs: _FixedSet, eq: float, norm: float, absent: str | None, amounts: list[Array]
+) -> None:
+    """No trial accepted: returns where the iterate is converged, else raises the stall
+    (`_NotDescentError` at TP, `FlashError` otherwise)."""
+    if eq <= _LN_F_TARGET and norm <= 1e-11:
+        return
+    if not fs.free:
+        raise _NotDescentError(
+            [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(fs.slots)]
+        )
+    reason = "" if absent is None else f"; {absent}"  # the code reaches the record
+    raise FlashError(f"fixed-set Newton stalled at |r| = {norm!r}{reason}")
+
+
 def _newton(
     face: PhaseModelEvaluator,
     slots: Sequence[Slot],
@@ -863,189 +1181,35 @@ def _newton(
     Without the seed its ln n is −inf in every slot, and no call returns (TP: NaN amounts, then
     `root_absent`), so every call that returned before the seed returns the same bits. A singular
     Newton system is the Newton's `FlashError`, as its step cap (DECISION W3-WO6b-1)."""
-    on = z > 0.0
-    cs = int(on.sum())
-    pi = len(slots)
-    free_t = form in _FREE_T
-    free_p = form in _FREE_P
-    free = free_t or free_p
-    n_total = float(z.sum())
-    if form in ("PBETA", "TBETA"):
-        scale = n_total
-    elif form == "TV":
-        scale = abs(target)
-    else:
-        scale = R * t0 * n_total if form == "PH" else R * n_total
-    last = pi - 1 if incipient else -1  # the incipient slot (β = 0: its unknowns are ln W)
-    # carry[p, j]: slot p holds the j-th feed component (Q4.R8); the unknowns are those (p, j)
-    carry = np.array([carries(face, s.model)[on] for s in slots])
-    if not bool(carry.any(axis=0).all()):
-        raise FlashError("a feed component is held by no slot")
-    layout = _layout(carry)
-    flat, size_u, columns, held = layout.flat, layout.size_u, layout.columns, layout.held
-    selects = []
-    for p in range(pi):
-        select = on.copy()
-        select[on] = carry[p]
-        selects.append(select)
-    start = np.array([np.asarray(s.n)[on] for s in slots])
-    bare = ~((start != 0.0) & carry).any(axis=0)  # every slot carrying j holds 0.0 of it
-    if bare.any():
-        totals = np.array([float(np.asarray(s.n).sum()) for s in slots])
-        seed = np.outer(totals, z[on] / n_total)
-        start[carry & bare[None, :]] = seed[carry & bare[None, :]]
-    u = np.concatenate([np.log(start[p][carry[p]]) for p in range(pi)])
-    ln_z = np.log(z[on])
-    n_eq = size_u - cs
-
-    def grid(u: Array) -> Array:
-        """u on the (π, cs) grid, −inf where a slot holds nothing."""
-        out: Array = np.full(pi * cs, -np.inf)
-        out[flat] = u
-        return out.reshape(pi, cs)
-
-    def feasible(u: Array) -> Array:
-        """TP: each component's amounts scaled onto its balance (exact in ln n)."""
-        if free:
-            return u
-        full = grid(u)
-        total = np.log(np.exp(full).sum(axis=0))
-        out: Array = (full + (ln_z - total)[None, :]).reshape(-1)[flat]
-        return out
-
-    u = feasible(u)
-    t = pressure if free_p else t0
-
-    def system(u: Array, free_value: float) -> tuple[Array, Array, list[Array], float]:
-        t, p_at = (t0, free_value) if free_p else (free_value, pressure)
-        full = grid(u)
-        amounts = []
-        for p in range(pi):
-            n = np.zeros_like(z)
-            n[on] = np.exp(full[p])  # exp(−inf) = +0.0 outside a confined slot's support
-            amounts.append(n)
-        ats = [_at(face, s.model, t, p_at, amounts[p], s.root) for p, s in enumerate(slots)]
-        size = size_u + (1 if free else 0)
-        rows: list[float] = []
-        jac = np.zeros((size, size))
-        local = []
-        for p, at in enumerate(ats):
-            dn = at.d_n[np.ix_(np.flatnonzero(on), np.flatnonzero(on))]
-            local.append(_local_block(dn, amounts[p][on], carry[p], p == last))
-        ln_f = [_ln_f(at, amounts[p], selects[p]) for p, at in enumerate(ats)]
-        if incipient:
-            ln_f[last] = np.log(amounts[last][selects[last]]) + ats[last].ln_phi[selects[last]]
-        gibbs = float(sum(amounts[p][selects[p]] @ ln_f[p] for p in range(pi)))
-        for row, (p, r, j, a, b) in enumerate(layout.pairs):
-            rows.append(ln_f[p][a] - ln_f[r][b])
-            jac[row, columns[p]] = local[p][a]
-            jac[row, columns[r]] -= local[r][b]
-            if free_t:
-                jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
-            elif free_p:
-                jac[row, -1] = ats[p].d_p[on][j] - ats[r].d_p[on][j]
-        row = len(layout.pairs)
-        zs = z[on]
-        balance = sum(a[on] for k, a in enumerate(amounts) if k != last) - zs
-        rows.extend(balance / zs)
-        for p in range(pi):
-            if p != last:
-                jac[row + held[p], columns[p]] = (amounts[p][on] / zs)[held[p]]
-        row += cs
-        if incipient:  # Σ_i W_i = 1 replaces the spec row
-            w = amounts[last][on]
-            jac[row, columns[last]] = w[carry[last]]
-            rows.append(float(w.sum()) - 1.0)
-        elif form == "TV":
-            value = 0.0
-            for p, at in enumerate(ats):
-                own = amounts[p][on]
-                big = own.sum()
-                value += big * at.v
-                jac[row, columns[p]] = ((at.v + big * at.v_n[on]) * own / scale)[carry[p]]
-                jac[row, -1] += big * at.v_p / scale
-            rows.append((value - target) / scale)
-        elif form in ("PBETA", "TBETA"):
-            value = 0.0
-            for p, s in enumerate(slots):
-                if s.model == model:
-                    own = amounts[p][on]
-                    value += own.sum()
-                    jac[row, columns[p]] = (own / scale)[carry[p]]
-            rows.append((value - target * n_total) / scale)
-        elif free_t:
-            name = "h" if form == "PH" else "s"
-            value = 0.0
-            for p, at in enumerate(ats):
-                own = amounts[p][on]
-                big = own.sum()
-                v, v_t, v_n = (at.h, at.h_t, at.h_n) if name == "h" else (at.s, at.s_t, at.s_n)
-                value += big * v
-                jac[row, columns[p]] = ((v + big * v_n[on]) * own / scale)[carry[p]]
-                jac[row, -1] += big * v_t / scale
-            rows.append((value - target) / scale)
-        return np.array(rows), jac, amounts, gibbs
-
+    fs = _fixed_set(face, slots, z, pressure, t0, form, target, incipient, model)
+    n_eq = fs.layout.size_u - fs.cs
+    u = _feasible(fs, _start_u(fs))
+    t = pressure if fs.free_p else t0
     iterations = 0
-    r, jac, amounts, gibbs = system(u, t)
+    r, jac, amounts, gibbs = _system(fs, u, t)
     norm = float(np.linalg.norm(r))
     while True:
-        betas = [a.sum() / n_total for a in amounts]
-        if incipient:
-            betas[last] = math.inf
-        small = int(np.argmin(betas))
-        if betas[small] < TAU_BETA:
-            raise _VanishedError(
-                small, betas[small], [a for k, a in enumerate(amounts) if k != small]
-            )
+        _vanished(fs, amounts)
         eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
         if iterations >= _MAX_NEWTON:
             raise FlashError(f"fixed-set Newton: {iterations} steps, |r| = {norm!r}")
         step = _newton_step(jac, r, iterations)
-        du = step[:size_u]
-        dt = float(step[-1]) if free else 0.0
-        big = float(np.max(np.abs(du)))
-        lam = min(1.0, 5.0 / big) if big > 0 else 1.0
-        if free and abs(dt) * lam > 0.05 * t:
-            lam = 0.05 * t / abs(dt)
-        accepted = False
-        absent: str | None = None  # X08 review ruling 1 (Q3): a `root_absent` backtracked from
-        for _ in range(40 if free else 12):
-            try:
-                trial = feasible(u + lam * du)
-                r2, jac2, amounts2, gibbs2 = system(trial, t + lam * dt)
-            except FlashError as error:
-                absent = str(error) if str(error).startswith("root_absent: ") else absent
-                lam *= 0.5
-                continue
-            norm2 = float(np.linalg.norm(r2))
-            if free:
-                better = norm2 < norm or norm2 <= 1e-14
-            else:  # D1: Gibbs descent at TP; at the floor of G the residual decides
-                floor = 1e-13 * (abs(gibbs) + float(z.sum()))
-                better = gibbs2 < gibbs - floor or (gibbs2 <= gibbs + floor and norm2 < norm)
-            if better:
-                accepted = True
-                break
-            lam *= 0.5
+        du = step[: fs.layout.size_u]
+        dt = float(step[-1]) if fs.free else 0.0
+        lam = _step_length(fs, du, dt, t)
+        accepted, absent = _line_search(fs, u, t, du, dt, lam, norm, gibbs)
         iterations += 1
-        if not accepted:
-            if eq <= _LN_F_TARGET and norm <= 1e-11:
-                break
-            if not free:
-                raise _NotDescentError(
-                    [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
-                )
-            reason = "" if absent is None else f"; {absent}"  # the code reaches the record
-            raise FlashError(f"fixed-set Newton stalled at |r| = {norm!r}{reason}")
+        if accepted is None:
+            _unaccepted(fs, eq, norm, absent, amounts)
+            break
+        trial, lam, r, jac, amounts, gibbs, norm2 = accepted
         u, t = trial, t + lam * dt
-        r, jac, amounts, gibbs = r2, jac2, amounts2, gibbs2
         converged = norm2 <= 1e-13 or (lam == 1.0 and float(np.max(np.abs(step))) <= 1e-15)
         norm = norm2
         if converged:
             break
     eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
-    if not free and pi == 1:  # TP, one slot: the balance is n = z, set bitwise (F5-W2a3-3)
+    if not fs.free and fs.pi == 1:  # TP, one slot: the balance is n = z, set bitwise (F5-W2a3-3)
         amounts = [z.copy()]
     solved = [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
     return solved, t, eq, iterations
