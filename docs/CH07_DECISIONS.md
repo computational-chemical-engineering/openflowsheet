@@ -583,3 +583,13 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   test_perf_boundaries_are_exclusive_and_nested_time_leaves_the_parent` (a 10 ms spin read 39.4 ms under 12 workers;
   8 passed alone at base and head, the call 0.06 s at both; VR touches neither the timer nor the harness).
 - Next: G-END-R (plan section 6), one `reviewer` over the whole CH07 diff.
+
+## G-END-R (reviewer, 2026-12-20; `docs/reviews/CH07-review.md` on main 1cb574c6)
+
+- Verdict approve, no must-fix; should-fix S1 (`_Frame` into `phase_check_reads.py`), S2 (`scripts/rr1/probe.py`
+  retarget), S3 (below); seven notes, no action.
+- **NOTE CH07-R-S3 (margin):** multiphase.py is `large_file` (1981 NLOC < 2000) only because of six packed
+  `# fmt: skip` lines (`multiphase.py:1841, 1996, 2166, 2468, 2652, 2678`) that save 41 physical lines (ruff-formatted,
+  2729 -> 2770). The next growth of multiphase either takes `huge_file` or pays with a real split, which first needs
+  the seam retargets the review lists (`_tp`, `_union_solve`, `_union_test`, `_one_phase`, `_closure_within_tau_beta`).
+- **RULE CH07-R-FMTSKIP:** a code-health threshold is never met by adding `# fmt: skip` to a hashed module.
