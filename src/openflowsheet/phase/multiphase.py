@@ -710,45 +710,100 @@ def solve_set(
     slots = sorted(slots, key=lambda s: (models.index(s.model), tuple(_x(s))))
     t = temperature
     float(z.sum())
+    call = _SetCall(face, z, pressure, form, target, model, records, removals)
+    slots = _successive(call, slots, t, successive)
+    if incipient is not None:
+        solved, t, residual, iterations = _incipient_solve(call, slots, incipient, t)
+        return solved, t, residual, iterations, records
+    return _fallbacks(call, slots, t)
+
+
+@dataclass(frozen=True, slots=True)
+class _SetCall:
+    """`solve_set`'s arguments that its steps share (DECISION CH07-M1-1); `records` and
+    `removals` are the call's lists, appended to in place."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    pressure: float
+    form: Form
+    target: float
+    model: str | None
+    records: list[str]
+    removals: list[tuple[str, float]] | None
+
+
+def _successive(call: _SetCall, slots: list[Slot], t: float, successive: int) -> list[Slot]:
+    """`successive` substitution steps before the Newton."""
     for _ in range(successive):
         try:
-            slots = _substitution(face, slots, z, pressure, t, records)
+            slots = _substitution(call.face, slots, call.z, call.pressure, t, call.records)
         except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
             raise FlashError(f"successive substitution: Rachford-Rice {failed}") from None
-    if incipient is not None:
-        try:
-            solved, t, residual, iterations = _newton(
-                face, [*slots, incipient], z, pressure, t, form, target, incipient=True
-            )
-        except _VanishedError:
-            raise FlashError(f"a bulk slot vanished beside {incipient.model}") from None
-        return solved, t, residual, iterations, records
+    return slots
+
+
+def _incipient_solve(
+    call: _SetCall, slots: list[Slot], incipient: Slot, t: float
+) -> tuple[list[Slot], float, float, int]:
+    """The Newton of the bulk beside an incipient slot (ADR 0064 D1); a vanished bulk slot is a
+    `FlashError`."""
+    face, z, pressure, form, target = call.face, call.z, call.pressure, call.form, call.target
+    try:
+        solved, t, residual, iterations = _newton(
+            face, [*slots, incipient], z, pressure, t, form, target, incipient=True
+        )
+    except _VanishedError:
+        raise FlashError(f"a bulk slot vanished beside {incipient.model}") from None
+    return solved, t, residual, iterations
+
+
+def _fallbacks(
+    call: _SetCall, slots: list[Slot], t: float
+) -> tuple[list[Slot], float, float, int, list[str]]:
+    """The Newton, with a substitution step after each stall (at most `_MAX_FALLBACK`) and a
+    vanished slot removed and recorded."""
+    face, z, pressure, form, target = call.face, call.z, call.pressure, call.form, call.target
     fallbacks = 0
     while True:
         try:
             solved, t, residual, iterations = _newton(
-                face, slots, z, pressure, t, form, target, model=model
+                face, slots, z, pressure, t, form, target, model=call.model
             )
-            return solved, t, residual, iterations, records
+            return solved, t, residual, iterations, call.records
         except _NotDescentError as stalled:
             fallbacks += 1
             if fallbacks > _MAX_FALLBACK:
                 raise FlashError(f"no Gibbs descent after {_MAX_FALLBACK} substitutions") from None
-            try:
-                slots = _substitution(face, stalled.slots, z, pressure, t, records)
-            except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
-                raise FlashError(f"fallback substitution: Rachford-Rice {failed}") from None
-            if not slots:
-                raise FlashError("every slot vanished") from None
+            slots = _substituted(call, stalled.slots, t)
         except _VanishedError as gone:
-            slot = slots[gone.index]
-            records.append(f"removed {slot.phase.render()}: amount fraction {gone.fraction!r}")
-            if removals is not None:
-                removals.append((slot.phase.render(), float(gone.fraction)))
-            slots = [s for k, s in enumerate(slots) if k != gone.index]
-            slots = [replace(s, n=tuple(gone.n[k])) for k, s in enumerate(slots)]
-            if not slots:
-                raise FlashError("every slot vanished") from None
+            slots = _removed(call, slots, gone)
+
+
+def _substituted(call: _SetCall, stalled: list[Slot], t: float) -> list[Slot]:
+    """`_fallbacks`' substitution step from a stalled Newton's slots (called while the stall is
+    handled)."""
+    try:
+        slots = _substitution(call.face, stalled, call.z, call.pressure, t, call.records)
+    except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
+        raise FlashError(f"fallback substitution: Rachford-Rice {failed}") from None
+    if not slots:
+        raise FlashError("every slot vanished") from None
+    return slots
+
+
+def _removed(call: _SetCall, slots: list[Slot], gone: _VanishedError) -> list[Slot]:
+    """`_fallbacks`' removal of a vanished slot, recorded (called while it is handled)."""
+    records, removals = call.records, call.removals
+    slot = slots[gone.index]
+    records.append(f"removed {slot.phase.render()}: amount fraction {gone.fraction!r}")
+    if removals is not None:
+        removals.append((slot.phase.render(), float(gone.fraction)))
+    slots = [s for k, s in enumerate(slots) if k != gone.index]
+    slots = [replace(s, n=tuple(gone.n[k])) for k, s in enumerate(slots)]
+    if not slots:
+        raise FlashError("every slot vanished") from None
+    return slots
 
 
 def _substitution(
