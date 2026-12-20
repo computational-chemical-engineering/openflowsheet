@@ -40,3 +40,10 @@ was the one integrated judgment: the reviewer reversed three of my nine calls. T
 - Q3 The second trial: GAP-1 and GAP-2 closure with the equivalence re-measured (after CH07 MM), X17's remainder, or
   the X10 gaps?
 - Q4 What in P1-P6 would you drop to save the most wall clock with the least risk?
+
+## Addendum (11:00Z): P3 evidence
+
+A queue exists already (jobwatch: core budget 14, a per-job cgroup with `CPUQuota = cores x 100%`). Its failure mode
+here: two full gates launched without a declared core count ran 12 workers on one core and timed out at 40 % after an
+hour each (FINDING LINE07-JOBWATCH-CORES). So P3 reads: make the declared cores the worker count by construction (a
+wrapper that derives `-n` from `--cores`, or refuses a mismatch), rather than a second queue.
