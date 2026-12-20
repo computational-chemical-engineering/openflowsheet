@@ -141,3 +141,13 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   documents (native and `ELEMENTAL-ref-v1`) are byte-identical before and after (canonical JSON dump compared with
   `cmp`). Test `tests/f6/test_equivalence_map.py::test_s3_...`: TH-R1 with S8 and S9 swapped yields recycle first;
   with `_map_ordered` replaced by the identity the test fails (control run). Reversible: one helper.
+- **DECISION F6WO6-17** *S4 (review): the module entry is made; the branch diff stays FAIL by the tool's design.*
+  `.codehealth/config.toml` `repo-layers` gains `openflowsheet.units_v2.adapter_v1` above `openflowsheet.orchestrator`
+  (comment cites E-F6-1 and F8 CI1-1). `codehealth arch` at the head (head config): 102 violations, none from
+  `adapter_v1` (F6WO6-12 measured 107 with the five adapter edges). `codehealth diff --base 9909ea50 --head dbc86911`
+  (73465f0e, `strict = true`): DIFF FAIL, the same 5 adapter edges, because `architecture.compare_refs` ratchets base
+  against head "with the base config" (cce_code_health/architecture.py:372-380), so no config edit on a branch clears
+  its own diff's architecture failures. The config edit itself is not failed as strict: the change row reads "scope
+  files 457 -> 457, head debt 4440.3 (base cfg) -> 4440.3 (head cfg)", only a WARNING; so S4 is kept (the brief's
+  revert condition is not met) and F6WO6-12 stands as the reason for the 5 rises. Once merged, any diff based on main
+  sees the entry. Debt 5.00 -> 5.00 over 4 touched files. Reversible: one config line.
