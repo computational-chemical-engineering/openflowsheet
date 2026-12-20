@@ -275,7 +275,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> c3387a9e (wp/CH07 M1: `phase/multiphase.py` restructured, `phase/pure_saturation.py` and
 #: `phase/rachford_rice.py` split off it and added to `COMPILER_MODULES`, `compile/structure_v2.py`;
 #: old 31cdf471; `docs/CH07_DECISIONS.md` "CH07-M1-PIN").
-COMPILER_SHA256_PIN = "c3387a9e7abfca0aa549fcf187c632857354305a7e03e605d8baaf5017ebcc7c"
+#: -> a96f1e20 (wp/CH07 M1FIX: `phase/pure_saturation.py` refuses without `Coded`,
+#: `phase/multiphase.py` builds `saturation_absent`; old c3387a9e; "CH07-M1FIX-PIN").
+COMPILER_SHA256_PIN = "a96f1e2037360da5ca0e9bbb745e7da76635d66390cf1d17f34d53799f8e3cf5"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
