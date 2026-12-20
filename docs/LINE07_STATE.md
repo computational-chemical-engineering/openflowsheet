@@ -64,12 +64,14 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 18:50Z. **Running: `reviewer` on `docs/briefs/LINE07-CH07-R.md`** (G-END-R, slot 1; writes
-`docs/reviews/CH07-review.md` on main). CH07-VR judged MET 18:40Z (G5 quiet PASS, flags []; RULE CH07-VR-RULE-1).
-On the review: must-fix and should-fix to one fresh engineer (fix round on wp/CH07), then G3, G4, G7 again; then
-G-END-T (PERF timing pilot, CH07 base 3ccd3874 vs final head, quiet host, no fixture median > 1.03 x base); manifest
-`evidence/CH07/<commit>/manifest.json`; push wp/CH07; CI; merge (standing approval); `executed` on card
-`ofs-line07-codehealth`.
+Position 2026-12-20 19:45Z. **No agent running.** CH07: reviewer approve, no must-fix (1cb574c6); S3 by the
+orchestrator (ab761927); RFIX (S1, S2) MET (b2b3bde6; judgment in CH07_DECISIONS). **G-END-T scheduled**: background
+`~/.cache/line07/ch07-gendt-wait.sh` sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt`
+(log `~/.cache/line07/ch07-gendt.log`, summary `SUMMARY G-END-T ... -> PASS|FAIL`); protocol DECISION CH07-ENDT-1
+(wp/CH07 5ea54e6a); hub told. Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends. If it ends
+`no quiet window`: rerun the wait script. On PASS: manifest `evidence/CH07/<commit>/manifest.json` (harvest rows),
+merge main into wp/CH07, pre-push lint, push, CI, merge (standing approval), F0 on main, `executed` on card
+`ofs-line07-codehealth`, remove ch07-tbase. On FAIL: the rows over 1.03 to the design lane (STOP, no re-run to pass).
 - **F6WO6 CI3** 50655184537 at 8960cc8f (watcher `~/.cache/line07/watch_run.sh`, background). codehealth leg failed
   as expected (informational). On green four legs: re-verify card `ofs-line07-f6wo6-merge` A (text in
   `docs/briefs/F6WO6-merge-cards.md`, without the "A (recommended): " marker), merge commit into main, F0 on main,
