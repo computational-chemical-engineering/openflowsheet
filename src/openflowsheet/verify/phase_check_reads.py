@@ -1,8 +1,10 @@
-"""The phase check's reads of a face that need nothing of `verify.phase_check` at run time (moved
-verbatim, CH07-PC): a slot's family, a root's closure character, the phases β counts, the trial
-attaining a search's value, the closed-form trials at composition-free K, a `split` face's answers
-at a one-component support and a `single` slot's held root index. `verify.phase_check` imports
-them from here. Like it, this module imports nothing of `openflowsheet.phase`,
+"""The phase check's reads of a face that need nothing of `verify.phase_check` at run time
+(CH07-PC). Moved verbatim: a slot's family, a root's closure character, the phases β counts,
+the trial attaining a search's value, the closed-form trials at composition-free K, a `split`
+face's answers at a one-component support and a `single` slot's held root index. Split out of
+`_many` and `_not_canonical`: each active phase's read on its root, the equilibrium row's worst
+ln f difference and the normalised compositions of D4.2's `duplicate`. `verify.phase_check`
+imports them from here. Like it, this module imports nothing of `openflowsheet.phase`,
 `material.point_eval` or `material.model` (R-016)."""
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import numpy as np
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, held_root
 
 if TYPE_CHECKING:
-    from openflowsheet.verify.phase_check import PhasePoint
+    from openflowsheet.verify.phase_check import PhasePoint, _Frame
     from openflowsheet.verify.tpd_search import SearchResult
 
 
@@ -173,3 +175,67 @@ def _read_index(
     if read is None:
         return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
     return read
+
+
+def _active_reads(frame: _Frame, point: PhasePoint) -> tuple[list[tuple[Any, int]], str | None]:
+    """Each active phase on its root at its composition (the face's component order): its
+    answers and held root, up to the first whose root is absent, with that refusal (else
+    `None`); an absent root leaves equilibrium, spec and stability unsupported (`_many`)."""
+    active: list[tuple[Any, int]] = []
+    for label, family, root, x in zip(
+        frame.labels, frame.families, frame.roots, point.compositions, strict=True
+    ):
+        values = frame.face.evaluate(
+            family,
+            np.array([point.temperature]),
+            np.array([point.pressure]),
+            np.array([[x[j] for j in frame.order]], dtype=float),
+        )
+        read = held_root(values, root)  # the held root on its density branch (rulings §12)
+        if read is None:
+            absent = (
+                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
+                f"T={point.temperature!r}, P={point.pressure!r}"
+            )
+            return active, absent
+        active.append((values, read))
+    return active, None
+
+
+def _worst(
+    point: PhasePoint,
+    frame: _Frame,
+    active: Sequence[tuple[Any, int]],
+    totals: Sequence[float],
+) -> float:
+    """Equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
+    i within each phase's support only; a component of p's support present in the point
+    (z_i > 0) with n_p,i exactly 0.0 has ln f_p,i = −inf: the row fails, value inf."""
+    first: dict[int, float] = {}
+    worst = 0.0
+    for (values, root), x, total, support in zip(
+        active, point.compositions, totals, frame.holds, strict=True
+    ):
+        for k, i in enumerate(frame.order):
+            if i not in support:
+                continue
+            if x[i] == 0.0 and point.n[i] > 0.0:
+                worst = math.inf
+                continue
+            if x[i] <= 0.0:
+                continue
+            ln_f = math.log(x[i] / total) + float(values.ln_phi.value[root, 0, k])
+            if i not in first:
+                first[i] = ln_f
+            elif abs(ln_f - first[i]) > abs(worst):
+                worst = ln_f - first[i]
+    return worst
+
+
+def _normalised(compositions: Sequence[tuple[float, ...]]) -> list[list[float]]:
+    """Each phase's composition over its `sum` (NaN at a zero total), D4.2's `duplicate` test."""
+    xs = []
+    for x in compositions:
+        total = sum(x)
+        xs.append([a / total if total else math.nan for a in x])
+    return xs

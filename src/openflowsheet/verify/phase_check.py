@@ -125,14 +125,17 @@ from openflowsheet.thermo import PropertyRequest
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check_reads import (
+    _active_reads,
     _attaining,
     _character,
     _closed_forms,
     _counted_many,
     _family,
     _models,
+    _normalised,
     _read_index,
     _slot_family,
+    _worst,
 )
 from openflowsheet.verify.phase_report import PointPhaseReport, StabilityWitness
 from openflowsheet.verify.tangent_plane import recheck_witness
@@ -738,31 +741,6 @@ def _many(
     return (*results, *_many_stability(prefix, entry, point, frame, active, totals))
 
 
-def _active_reads(frame: _Frame, point: PhasePoint) -> tuple[list[tuple[Any, int]], str | None]:
-    """Each active phase on its root at its composition (the face's component order): its
-    answers and held root, up to the first whose root is absent, with that refusal (else
-    `None`); an absent root leaves equilibrium, spec and stability unsupported (`_many`)."""
-    active: list[tuple[Any, int]] = []
-    for label, family, root, x in zip(
-        frame.labels, frame.families, frame.roots, point.compositions, strict=True
-    ):
-        values = frame.face.evaluate(
-            family,
-            np.array([point.temperature]),
-            np.array([point.pressure]),
-            np.array([[x[j] for j in frame.order]], dtype=float),
-        )
-        read = held_root(values, root)  # the held root on its density branch (rulings §12)
-        if read is None:
-            absent = (
-                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
-                f"T={point.temperature!r}, P={point.pressure!r}"
-            )
-            return active, absent
-        active.append((values, read))
-    return active, None
-
-
 def _report_rows(
     prefix: str,
     entry: PointPhaseReport,
@@ -848,36 +826,6 @@ def _equality_row(
             tolerance=TAU_LNF,
         )
     return dormant(id=f"{prefix}.equilibrium", category=CATEGORY, subject=name, reason="ONE_PHASE")
-
-
-def _worst(
-    point: PhasePoint,
-    frame: _Frame,
-    active: Sequence[tuple[Any, int]],
-    totals: Sequence[float],
-) -> float:
-    """Equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
-    i within each phase's support only; a component of p's support present in the point
-    (z_i > 0) with n_p,i exactly 0.0 has ln f_p,i = −inf: the row fails, value inf."""
-    first: dict[int, float] = {}
-    worst = 0.0
-    for (values, root), x, total, support in zip(
-        active, point.compositions, totals, frame.holds, strict=True
-    ):
-        for k, i in enumerate(frame.order):
-            if i not in support:
-                continue
-            if x[i] == 0.0 and point.n[i] > 0.0:
-                worst = math.inf
-                continue
-            if x[i] <= 0.0:
-                continue
-            ln_f = math.log(x[i] / total) + float(values.ln_phi.value[root, 0, k])
-            if i not in first:
-                first[i] = ln_f
-            elif abs(ln_f - first[i]) > abs(worst):
-                worst = ln_f - first[i]
-    return worst
 
 
 def _many_spec_row(
@@ -991,10 +939,7 @@ def _duplicate(
 ) -> bool:
     """D4.2's `duplicate`: two slots of one model within `TAU_COMP` in composition (each
     normalised by its `sum`; NaN at a zero total) that `_distinct` does not keep apart."""
-    xs = []
-    for x in point.compositions:
-        total = sum(x)
-        xs.append([a / total if total else math.nan for a in x])
+    xs = _normalised(point.compositions)
     for b in range(len(families)):
         for a in range(b):
             if families[a] != families[b]:
