@@ -196,6 +196,12 @@ type Opening = Callable[[Array, float, float], Sequence[Slot]]
 #: 64-i's key of an end set (`_kappa`), and the key pair an early attempt settles.
 type _Kappa = tuple[tuple[str, int], ...]
 type _Pair = tuple[_Kappa, _Kappa]
+#: A found spec-flash point (`_spec_bracket`): the slots, T, P, residual, Newton steps, test,
+#: the labels added and the incipient slot; a found PH or PS point (`_bracketed`) without P.
+type _SpecFound = tuple[
+    list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None
+]
+type _TFound = tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId]]
 
 #: ADR 0064 D1's removal threshold on a slot's amount fraction.
 TAU_BETA: Final = 1e-12
@@ -1783,10 +1789,11 @@ def flash_face(
         )
     records: list[str] = []
     if form == "TV" or form == "PBETA" or form == "TBETA":
-        return _spec_flash(
-            face, feed, form, pressure, temperature, float(value), phase, molar_masses, keys,
-            t_box, p_box, warm, point, reverse_trials,
+        case = _spec_case(
+            face, feed, form, pressure, temperature, float(value), phase, warm, point,
+            reverse_trials,
         )  # fmt: skip
+        return _spec_flash(case, molar_masses, keys, t_box, p_box)
     assert pressure is not None
     if form == "TP":
         t = float(value)
@@ -1804,30 +1811,36 @@ def flash_face(
         slots, t, residual, iterations, report, added = _bracketed(
             face, feed, form, pressure, float(value), box, point, reverse_trials, records, opening
         )
-    return _closure(
-        face, slots, t, pressure, report, records, residual, iterations, keys, molar_masses,
-        warm, added, point,
-    )  # fmt: skip
+    closing = _Closing(keys, molar_masses, warm, added, point)
+    return _closure(face, slots, t, pressure, report, records, residual, iterations, closing)
 
 
-def _spec_flash(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    pressure: float | None,
-    temperature: float | None,
-    target: float,
-    model: str | None,
-    molar_masses: Sequence[float],
-    keys: Sequence[int],
-    t_box: tuple[float, float],
-    p_box: tuple[float, float],
-    warm: Sequence[Slot] | None,
-    point: str,
-    reverse: bool,
-) -> FaceFlash:
-    """TV, PBETA, TBETA (ADR 0064 D1): the bracket on the free variable (`_spec_bracket`), then
-    the closure; the incipient slot, if any, takes the next label of its chain."""
+@dataclass(frozen=True, slots=True)
+class _SpecCase:
+    """A TV, PBETA or TBETA flash's checked spec (`_spec_case`) that its bracket, union, edge and
+    pure route share: `fixed` the fixed T or P, `free_p` whether P is free, `n_total` Σz;
+    `records` is the flash's list, appended to in place."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    form: Form
+    model: str | None
+    target: float
+    fixed: float
+    point: str
+    reverse: bool
+    records: list[str]
+    free_p: bool
+    n_total: float
+
+
+def _spec_case(
+    face: PhaseModelEvaluator, z: Array, form: Literal["TV", "PBETA", "TBETA"],
+    pressure: float | None, temperature: float | None, target: float, model: str | None,
+    warm: Sequence[Slot] | None, point: str, reverse: bool,
+) -> _SpecCase:  # fmt: skip
+    """TV's, PBETA's and TBETA's spec (ADR 0064 D1) checked: T or P fixed alone, a positive
+    volume or a β of a phase (or a built character token) of the face, no warm start."""
     free_p = form in _FREE_P
     fixed = temperature if free_p else pressure
     if fixed is None or (pressure if free_p else temperature) is not None:
@@ -1850,23 +1863,32 @@ def _spec_flash(
             Coded("construct_unavailable", {"construct": f"flash_face:warm:{form}",
                                             "foundation": "design-lane"})
         )  # fmt: skip
-    records: list[str] = []
-    box = p_box if free_p else t_box
+    return _SpecCase(
+        face, z, form, model, target, float(fixed), point, reverse, [], free_p, float(z.sum())
+    )
+
+
+def _spec_flash(
+    case: _SpecCase,
+    molar_masses: Sequence[float],
+    keys: Sequence[int],
+    t_box: tuple[float, float],
+    p_box: tuple[float, float],
+) -> FaceFlash:
+    """TV, PBETA, TBETA (ADR 0064 D1): the bracket on the free variable (`_spec_bracket`), then
+    the closure; the incipient slot, if any, takes the next label of its chain."""
+    face, z, form, model = case.face, case.z, case.form, case.model
+    point, records = case.point, case.records
+    box = p_box if case.free_p else t_box
     k = _pure(face, z, None) if model in _CHARACTERS else None
     if k is not None:
         assert form != "TV" and model is not None
-        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(
-            face, z, k, form, float(fixed), target, model, box, point, reverse
-        )
+        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(case, k, box)
         records.append(f"pure_saturation({point}, {iterations}, 0)")
     else:
-        slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(
-            face, z, form, float(fixed), target, model, box, point, reverse, records
-        )
-    found = _closure(
-        face, slots, t, p, report, records, residual, iterations, keys, molar_masses, None,
-        added, point,
-    )  # fmt: skip
+        slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(case, box)
+    closing = _Closing(keys, molar_masses, None, added, point)
+    found = _closure(face, slots, t, p, report, records, residual, iterations, closing)
     if incipient is None:
         return found
     return replace(found, incipient=replace(incipient, phase=_next(found.slots, incipient.model)))
@@ -1899,20 +1921,7 @@ def _counted(face: PhaseModelEvaluator, slot: Slot, t: float, p: float, phase: s
     return ("liquid_like" if pi > LIQUID_LIKE_ABOVE else "vapour_like") == phase
 
 
-def _spec_bracket(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    fixed: float,
-    target: float,
-    model: str | None,
-    box: tuple[float, float],
-    point: str,
-    reverse: bool,
-    records: list[str],
-) -> tuple[
-    list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None
-]:  # fmt: skip
+def _spec_bracket(case: _SpecCase, box: tuple[float, float]) -> _SpecFound:
     """D1's bracket on the free variable (T for PBETA, P for TV, TBETA) over the TP flash, on
     the spec residual V − V* or β − β* oriented to rise across the box. Inside a set: the
     fixed-set solve as `_bracketed`, its witness below τ_β included. At β* = 0 or 1 a whole
@@ -1924,161 +1933,142 @@ def _spec_bracket(
     A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is built
     only as `_spec_union` (S1-b, C_active = 1); any other is refused (design lane,
     F5-W2c2-3)."""
-    free_p = form in _FREE_P
-    n_total = float(z.sum())
-
-    def tp(x: float) -> tuple[float, float]:
-        return (fixed, x) if free_p else (x, fixed)
-
-    def at(x: float) -> tuple[list[Slot], float]:
-        t, p = tp(x)
-        slots, *_ = _tp(face, z, t, p, None, point, reverse)
-        if form == "TV":
-            return slots, _volume(face, slots, t, p) - target
-        counted = [s for s in slots if _counted(face, s, t, p, model)]
-        f = sum(sum(s.n) for s in counted) / n_total - target
-        # β* = 1 met with the phase alone, by the set: Σ n_p / n is 1 only to roundoff when the
-        # slots' sum and n are summed in different orders (DECISION W3-WO3a-R-4)
-        alone = target == 1.0 and len(counted) == len(slots)
-        if (f == 0.0 or alone) and target in (0.0, 1.0):
-            f = -1.0 if target == 0.0 else 1.0
-        return slots, f
-
     lo, hi = box
-    (s_lo, f_lo), (s_hi, f_hi) = at(lo), at(hi)
+    (s_lo, f_lo), (s_hi, f_hi) = _spec_at(case, lo), _spec_at(case, hi)
     sign = 1.0 if f_hi > 0.0 else -1.0  # g = sign f rises from lo to hi
     g_lo, g_hi = sign * f_lo, sign * f_hi
     if not (g_lo < 0.0 < g_hi):
         raise FlashError(f"the spec is outside the box {box}: r = {f_lo!r}, {f_hi!r}")
-    edge = form != "TV" and target in (0.0, 1.0)
+    edge = case.form != "TV" and case.target in (0.0, 1.0)
     tried: set[tuple[float, float]] = set()
     while True:
         same = sorted(s.model for s in s_lo) == sorted(s.model for s in s_hi)
         if not edge and same and (lo, hi) not in tried:
             tried.add((lo, hi))
-            start = s_lo if -g_lo < g_hi else s_hi
-            x0 = lo + (hi - lo) * (-g_lo) / (g_hi - g_lo)
-            t, p = tp(x0)
-            try:
-                slots, x, residual, count, removed = solve_set(
-                    face, start, z, p, t, form, target, model=model
-                )
-            except FlashError as error:
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] failed: {error}")
-            else:
-                t, p = tp(x)
-                report = _test(face, slots, t, p, reverse)
-                closed = None
-                if report.witness is not None and len(slots) == len(start):
-                    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
-                    if closed is not None:
-                        report = closed[0]
-                if report.witness is None and len(slots) == len(start):
-                    records.extend(removed)
-                    if closed is not None:
-                        records.append(closed[1])
-                    records.append(f"bracket [{lo!r}, {hi!r}], one set")
-                    return slots, t, p, residual, count, report, {s.phase for s in slots}, None
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] not stable")
+            found = _spec_attempt(case, lo, hi, s_lo, s_hi, g_lo, g_hi)
+            if found is not None:
+                return found
         if hi - lo <= 1e-12 * hi:
             break
         mid = 0.5 * (lo + hi)
-        s_mid, f_mid = at(mid)
+        s_mid, f_mid = _spec_at(case, mid)
         if sign * f_mid < 0.0:
             lo, s_lo, g_lo = mid, s_mid, sign * f_mid
         else:
             hi, s_hi, g_hi = mid, s_mid, sign * f_mid
     if not edge:
-        found = _spec_union(face, z, form, model, target, fixed, (lo, hi), s_lo, s_hi, point,
-                            reverse, records)  # fmt: skip
+        found = _spec_union(case, (lo, hi), s_lo, s_hi)
         if found is None:
             raise FlashRefusedError(
-                Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
+                Coded("construct_unavailable", {"construct": f"flash_face:{case.form}:set_change",
                                                 "foundation": "design-lane"})
             )  # fmt: skip
         return found
     ends = (lo, s_lo, hi, s_hi)
-    return _spec_edge(face, z, form, model, target, tp, ends, sign, reverse, records)
+    return _spec_edge(case, ends, sign)
+
+
+def _spec_tp(case: _SpecCase, x: float) -> tuple[float, float]:
+    """(T, P) at the free variable's value `x`."""
+    return (case.fixed, x) if case.free_p else (x, case.fixed)
+
+
+def _spec_at(case: _SpecCase, x: float) -> tuple[list[Slot], float]:
+    """The TP flash's slots at `x` and the spec residual there (`_spec_bracket`'s f)."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
+    t, p = _spec_tp(case, x)
+    slots, *_ = _tp(face, z, t, p, None, case.point, case.reverse)
+    if form == "TV":
+        return slots, _volume(face, slots, t, p) - target
+    counted = [s for s in slots if _counted(face, s, t, p, model)]
+    f = sum(sum(s.n) for s in counted) / case.n_total - target
+    # β* = 1 met with the phase alone, by the set: Σ n_p / n is 1 only to roundoff when the
+    # slots' sum and n are summed in different orders (DECISION W3-WO3a-R-4)
+    alone = target == 1.0 and len(counted) == len(slots)
+    if (f == 0.0 or alone) and target in (0.0, 1.0):
+        f = -1.0 if target == 0.0 else 1.0
+    return slots, f
+
+
+def _spec_attempt(
+    case: _SpecCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot], g_lo: float,
+    g_hi: float,
+) -> _SpecFound | None:  # fmt: skip
+    """The fixed-set solve on the bracket [lo, hi] (one set at both ends) from the end nearer
+    the spec: the point when its test passes (or its witness is below τ_β), else `None`."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
+    records = case.records
+    start = s_lo if -g_lo < g_hi else s_hi
+    x0 = lo + (hi - lo) * (-g_lo) / (g_hi - g_lo)
+    t, p = _spec_tp(case, x0)
+    try:
+        slots, x, residual, count, removed = solve_set(
+            face, start, z, p, t, form, target, model=model
+        )
+    except FlashError as error:
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] failed: {error}")
+    else:
+        t, p = _spec_tp(case, x)
+        report = _test(face, slots, t, p, case.reverse)
+        closed = None
+        if report.witness is not None and len(slots) == len(start):
+            closed = _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
+            if closed is not None:
+                report = closed[0]
+        if report.witness is None and len(slots) == len(start):
+            records.extend(removed)
+            if closed is not None:
+                records.append(closed[1])
+            records.append(f"bracket [{lo!r}, {hi!r}], one set")
+            return slots, t, p, residual, count, report, {s.phase for s in slots}, None
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] not stable")
+    return None
 
 
 def _spec_edge(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    model: str | None,
-    target: float,
-    tp: Callable[[float], tuple[float, float]],
-    ends: tuple[float, list[Slot], float, list[Slot]],
-    sign: float,
-    reverse: bool,
-    records: list[str],
-) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot]:
+    case: _SpecCase, ends: tuple[float, list[Slot], float, list[Slot]], sign: float
+) -> _SpecFound:
     """D1's edge (β* = 0 or 1) on `_spec_bracket`'s collapsed bracket `ends` (lo, its slots, hi,
     its slots; `sign` orients β): the bulk is the side where the phase is absent (β* = 0) or
     alone (β* = 1); the other side's one extra slot, counted at β* = 0 and not at β* = 1 at its
     own side's (T, P), seeds the incipient phase, solved with the bulk in D1's ln W form from the
-    midpoint (`tp` maps the free variable to (T, P))."""
+    midpoint (`_spec_tp` maps the free variable to (T, P))."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
     lo, s_lo, hi, s_hi = ends
     low, high = (s_lo, s_hi) if sign > 0.0 else (s_hi, s_lo)  # the low-β and high-β sides
     bulk, other = (low, high) if target == 0.0 else (high, low)
-    at_other = tp(hi if (other is s_hi) else lo)  # (T, P) of the side the extra slot is on
-    extra = [
-        s
-        for s in other
-        if not any(
-            u.model == s.model
-            and u.root == s.root
-            and float(np.max(np.abs(_x(u) - _x(s)))) <= TAU_COMP
-            for u in bulk
-        )
-    ]
+    at_other = _spec_tp(case, hi if (other is s_hi) else lo)  # (T, P) of the extra slot's side
+    extra = [s for s in other if not _matched(s, bulk)]
     if len(extra) != 1 or _counted(face, extra[0], *at_other, model) != (target == 0.0):
         raise FlashError(f"{form} at beta {target!r}: no single incipient phase at the boundary "
                          f"[{lo!r}, {hi!r}]: {[s.model for s in extra]}")  # fmt: skip
     new = extra[0]
     seed = Slot(new.phase, new.model, new.root, tuple(float(v) for v in _x(new)))
-    t, p = tp(0.5 * (lo + hi))
-    records.append(f"boundary at [{lo!r}, {hi!r}]: incipient {seed.model} (beta {target!r})")
+    t, p = _spec_tp(case, 0.5 * (lo + hi))
+    case.records.append(f"boundary at [{lo!r}, {hi!r}]: incipient {seed.model} (beta {target!r})")
     solved, x, residual, count, _ = solve_set(face, bulk, z, p, t, form, target, incipient=seed)
     slots, incipient = solved[:-1], solved[-1]
-    t, p = tp(x)
-    report = _test(face, slots, t, p, reverse)
+    t, p = _spec_tp(case, x)
+    report = _test(face, slots, t, p, case.reverse)
     return slots, t, p, residual, count, report, {s.phase for s in slots}, incipient
 
 
 def _spec_union(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    model: str | None,
-    target: float,
-    fixed: float,
-    bracket: tuple[float, float],
-    s_lo: Sequence[Slot],
-    s_hi: Sequence[Slot],
-    point: str,
-    reverse: bool,
-    records: list[str],
-) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], None] | None:
+    case: _SpecCase, bracket: tuple[float, float], s_lo: Sequence[Slot], s_hi: Sequence[Slot]
+) -> _SpecFound | None:
     """W3 rulings §17.3 (S1-b): an interior β whose bracket collapsed onto a set change at
     C_active = 1 (π = 2 = C + 1: T independent of β at fixed P, or P at fixed T), the two sides
-    one slot each, exactly one of `model`: their union (`_bracketed`'s join rule), the counted
-    slot holding β z and the other (1 − β) z (exact at C_active = 1), one fixed-set solve from the
-    midpoint, the test and the τ_β closure as `_bracketed`'s union. `None` for any other collapse
-    (the caller's `set_change` refusal)."""
+    one slot each, exactly one of `model`: their union (`_joined`, `_bracketed`'s join rule), the
+    counted slot holding β z and the other (1 − β) z (exact at C_active = 1), one fixed-set solve
+    from the midpoint, the test and the τ_β closure as `_bracketed`'s union. `None` for any other
+    collapse (the caller's `set_change` refusal)."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
+    fixed, free_p, records = case.fixed, case.free_p, case.records
     if form == "TV" or int(np.count_nonzero(z > 0.0)) != 1 or len(s_lo) != 1 or len(s_hi) != 1:
         return None
     if (s_lo[0].model == model) == (s_hi[0].model == model):
         return None
-    union = list(s_lo)
-    for slot in s_hi:
-        if not any(
-            u.model == slot.model
-            and u.root == slot.root
-            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
-            for u in s_lo
-        ):
-            union.append(replace(slot, phase=_next(union, slot.model)))
+    union = _joined(s_lo, s_hi)
     if len(union) != 2:
         return None
     union = [
@@ -2086,19 +2076,35 @@ def _spec_union(
         for s in union
     ]
     lo, hi = bracket
-    free_p = form in _FREE_P
     mid = 0.5 * (lo + hi)
     t, p = (fixed, mid) if free_p else (mid, fixed)
     records.append(f"set change at [{lo!r}, {hi!r}]: union of {len(union)} slots")
     slots, x, residual, count, removed = solve_set(face, union, z, p, t, form, target, model=model)
     records.extend(removed)
     t, p = (fixed, x) if free_p else (x, fixed)
-    report = _test(face, slots, t, p, reverse)
-    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    report = _test(face, slots, t, p, case.reverse)
+    closed = _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
     if closed is not None:
         report = closed[0]
         records.append(closed[1])
     return slots, t, p, residual, count, report, {s.phase for s in slots}, None
+
+
+@dataclass(frozen=True, slots=True)
+class _TCase:
+    """`_bracketed`'s arguments that its steps share: the spec (`form`, `target`, `name` "h" or
+    "s"), the point and `opening`; `records` is the flash's list, appended to in place."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    p: float
+    form: Form
+    target: float
+    name: str
+    point: str
+    reverse: bool
+    records: list[str]
+    opening: Opening | None
 
 
 def _bracketed(
@@ -2112,7 +2118,7 @@ def _bracketed(
     reverse: bool,
     records: list[str],
     opening: Opening | None = None,
-) -> tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId]]:
+) -> _TFound:
     """D1's bisection on T over the TP flash (module docstring). A closure (the in-set solve or
     the union) whose test returns a witness stages its slot once and solves at TP: dropped by
     τ_β with the closure's labels returned, the closure is stable `within_tau_beta`. With
@@ -2120,15 +2126,10 @@ def _bracketed(
     closure (module docstring, "A given opening"). Without `opening`, each bracket also tries the
     early union (`_early_union`, ADR 0064 Amendment 4) after the in-set attempt."""
     name = "h" if form == "PH" else "s"
-    given = opening is not None
     settled: set[_Pair] = set()
-
-    def at(t: float) -> tuple[list[Slot], float]:
-        slots, *_ = _tp(face, z, t, p, None, point, reverse, opening)
-        return slots, _extensive(face, slots, t, p, name) - target
-
+    case = _TCase(face, z, p, form, target, name, point, reverse, records, opening)
     lo, hi = t_box
-    (s_lo, f_lo), (s_hi, f_hi) = at(lo), at(hi)
+    (s_lo, f_lo), (s_hi, f_hi) = _t_at(case, lo), _t_at(case, hi)
     if not (f_lo < 0.0 < f_hi):
         raise FlashError(f"the spec is outside the T box {t_box}: r = {f_lo!r}, {f_hi!r}")
     tried: set[tuple[float, float]] = set()
@@ -2136,64 +2137,118 @@ def _bracketed(
         same = sorted(s.model for s in s_lo) == sorted(s.model for s in s_hi)
         if same and (lo, hi) not in tried:
             tried.add((lo, hi))
-            start, t0 = (s_lo, lo) if -f_lo < f_hi else (s_hi, hi)
-            t0 = lo + (hi - lo) * (-f_lo) / (f_hi - f_lo)
-            try:
-                slots, t, residual, count, removed = solve_set(face, start, z, p, t0, form, target)
-            except FlashError as error:
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K failed: {error}")
-            else:
-                report = _test(face, slots, t, p, reverse)
-                closed = None
-                if report.witness is not None and len(slots) == len(start) and not given:
-                    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
-                    if closed is not None:
-                        report = closed[0]
-                if (report.witness is None or given) and len(slots) == len(start):
-                    records.extend(removed)
-                    if closed is not None:
-                        records.append(closed[1])
-                    records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
-                    return slots, t, residual, count, report, {s.phase for s in slots}
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
-        if _EARLY_UNION and not given:
-            early = _early_union(
-                face, z, p, target, name, lo, hi, s_lo, s_hi, reverse, settled, records
-            )
-            if early is not None:
-                slots, t, residual, count, report = early
-                return slots, t, residual, count, report, {s.phase for s in slots}
+            found = _t_attempt(case, lo, hi, s_lo, s_hi, f_lo, f_hi)
+            if found is not None:
+                return found
+        found = _t_early(case, lo, hi, s_lo, s_hi, settled)
+        if found is not None:
+            return found
         if hi - lo <= 1e-12 * hi:
             break
         mid = 0.5 * (lo + hi)
-        s_mid, f_mid = at(mid)
+        s_mid, f_mid = _t_at(case, mid)
         if f_mid < 0.0:
             lo, s_lo, f_lo = mid, s_mid, f_mid
         else:
             hi, s_hi, f_hi = mid, s_mid, f_mid
-    union = list(s_lo)
-    for slot in s_hi:
-        if not any(
-            u.model == slot.model
-            and u.root == slot.root  # FLUID: one composition on two roots is two slots
-            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
-            for u in s_lo
-        ):
-            union.append(replace(slot, phase=_next(union, slot.model)))
+    return _t_union(case, lo, hi, s_lo, s_hi)
+
+
+def _t_at(case: _TCase, t: float) -> tuple[list[Slot], float]:
+    """The TP flash's slots at `t` and the spec residual there (`_bracketed`'s f)."""
+    slots, *_ = _tp(case.face, case.z, t, case.p, None, case.point, case.reverse, case.opening)
+    return slots, _extensive(case.face, slots, t, case.p, case.name) - case.target
+
+
+def _t_attempt(
+    case: _TCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot], f_lo: float,
+    f_hi: float,
+) -> _TFound | None:  # fmt: skip
+    """The fixed-set solve on the bracket [lo, hi] K (one set at both ends) from the
+    interpolated T: the point when its test passes (or its witness is below τ_β, or the opening
+    is given), else `None`."""
+    face, z, p, form, target = case.face, case.z, case.p, case.form, case.target
+    records, given = case.records, case.opening is not None
+    start, t0 = (s_lo, lo) if -f_lo < f_hi else (s_hi, hi)
+    t0 = lo + (hi - lo) * (-f_lo) / (f_hi - f_lo)
+    try:
+        slots, t, residual, count, removed = solve_set(face, start, z, p, t0, form, target)
+    except FlashError as error:
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K failed: {error}")
+    else:
+        report = _test(face, slots, t, p, case.reverse)
+        closed = None
+        if report.witness is not None and len(slots) == len(start) and not given:
+            closed = _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
+            if closed is not None:
+                report = closed[0]
+        if (report.witness is None or given) and len(slots) == len(start):
+            records.extend(removed)
+            if closed is not None:
+                records.append(closed[1])
+            records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
+            return slots, t, residual, count, report, {s.phase for s in slots}
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
+    return None
+
+
+def _t_union(case: _TCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot]) -> _TFound:
+    """The bracket collapsed onto a set change: the union of the end sets (`_joined`), the
+    lever's amounts at the midpoint, one fixed-set solve with T free, the test and (without a
+    given opening) the τ_β closure."""
+    face, z, p, form, target = case.face, case.z, case.p, case.form, case.target
+    records, given = case.records, case.opening is not None
+    union = _joined(s_lo, s_hi)
     limit = int(np.count_nonzero(z > 0.0)) + 1
     if len(union) > limit:
         raise FlashError(f"the union {len(union)} exceeds the slot limit {limit}")
     t0 = 0.5 * (lo + hi)
     records.append(f"set change at [{lo!r}, {hi!r}] K: union of {len(union)} slots")
-    union = _lever(face, union, z, t0, p, target, name)
+    union = _lever(face, union, z, t0, p, target, case.name)
     slots, t, residual, count, removed = solve_set(face, union, z, p, t0, form, target)
     records.extend(removed)
-    report = _test(face, slots, t, p, reverse)
-    closed = None if given else _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    report = _test(face, slots, t, p, case.reverse)
+    closed = None if given else _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
     if closed is not None:
         report = closed[0]
         records.append(closed[1])
     return slots, t, residual, count, report, {s.phase for s in slots}
+
+
+def _t_early(
+    case: _TCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot], settled: set[_Pair]
+) -> _TFound | None:
+    """The early union at the bracket (`_early_union`; switched off by `_EARLY_UNION` and by a
+    given opening), as `_bracketed` returns it."""
+    if _EARLY_UNION and case.opening is None:
+        early = _early_union(
+            case.face, case.z, case.p, case.target, case.name, lo, hi, s_lo, s_hi, case.reverse,
+            settled, case.records,
+        )  # fmt: skip
+        if early is not None:
+            slots, t, residual, count, report = early
+            return slots, t, residual, count, report, {s.phase for s in slots}
+    return None
+
+
+def _joined(s_lo: Sequence[Slot], s_hi: Sequence[Slot]) -> list[Slot]:
+    """`_bracketed`'s join rule: the slots of `s_lo`, then each slot of `s_hi` that none of them
+    matches (model, root and x within τ_comp) under its model's next label."""
+    union = list(s_lo)
+    for slot in s_hi:
+        if not _matched(slot, s_lo):
+            union.append(replace(slot, phase=_next(union, slot.model)))
+    return union
+
+
+def _matched(slot: Slot, slots: Sequence[Slot]) -> bool:
+    """Whether one of `slots` matches `slot`: its model and root, and x within τ_comp."""
+    return any(
+        u.model == slot.model
+        and u.root == slot.root  # FLUID: one composition on two roots is two slots
+        and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
+        for u in slots
+    )
 
 
 # -- the pure-component saturation route (X09 registration §4) -------------------------------
@@ -2284,23 +2339,14 @@ def _saturation_or_none(
     return sat
 
 
-def _pure_beta(
-    face: PhaseModelEvaluator,
-    z: Array,
-    k: int,
-    form: Literal["PBETA", "TBETA"],
-    fixed: float,
-    target: float,
-    phase: str,
-    box: tuple[float, float],
-    point: str,
-    reverse: bool,
-) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None]:
+def _pure_beta(case: _SpecCase, k: int, box: tuple[float, float]) -> _SpecFound:
     """§4's PBETA and TBETA at C_active = 1: T_sat(P) or P_sat(T) for every β (the amount
     fraction on the `phase` character's root, DECISION X09-WO2-1). At a vapour fraction of 0 or
     1 the bulk holds the feed on its root and the other root is the incipient phase (W the
     feed's composition, as D1's ln W form gives at C = 1); in between, the lever amounts. Returns
     as `_spec_bracket`; the record is the caller's."""
+    face, z, form, fixed, target = case.face, case.z, case.form, case.fixed, case.target
+    phase, reverse = case.model, case.reverse
     model = face.phase_models[0]
     try:
         sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
@@ -2603,23 +2649,24 @@ def _relabels(warm: Sequence[Slot], final: Sequence[Slot]) -> list[str]:
     return [move for _, move in sorted(moves)]
 
 
+@dataclass(frozen=True, slots=True)
+class _Closing:
+    """`_closure`'s inputs beside the solved point: Q4.R3's composition keys, the molar masses,
+    the warm slots (Q4.R4), the labels added inside the attempt, and the point's name."""
+
+    keys: Sequence[int]
+    molar_masses: Sequence[float]
+    warm: Sequence[Slot] | None
+    added: set[PhaseId]
+    point: str
+
+
 def _closure(
-    face: PhaseModelEvaluator,
-    slots: list[Slot],
-    t: float,
-    p: float,
-    report: TangentPlaneReport,
-    records: list[str],
-    residual: float,
-    iterations: int,
-    keys: Sequence[int],
-    molar_masses: Sequence[float],
-    warm: Sequence[Slot] | None,
-    added: set[PhaseId],
-    point: str,
-) -> FaceFlash:
+    face: PhaseModelEvaluator, slots: list[Slot], t: float, p: float, report: TangentPlaneReport,
+    records: list[str], residual: float, iterations: int, closing: _Closing,
+) -> FaceFlash:  # fmt: skip
     """Q4.R3's labels, Q4.R4's relabel record, the characters."""
-    masses = np.asarray(molar_masses, dtype=float)
+    masses = np.asarray(closing.molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []
     heads = [label(s.model) for s in slots]
@@ -2629,37 +2676,32 @@ def _closure(
         v_hat = at.v / molar_mass if head.family == "FLUID" else None
         slot_keys.append(SlotKey(head.family, head.qualifier, tuple(float(v) for v in x), v_hat,
                                  float(sum(s.n) * molar_mass)))  # fmt: skip
-    ordered = order(slot_keys, keys)
+    ordered = order(slot_keys, closing.keys)
     final = [
         replace(slots[i], phase=pid)
         for pid, i in zip(ordered.ids, ordered.permutation, strict=True)
     ]
-    moves = _relabels(warm or (), final)
+    moves = _relabels(closing.warm or (), final)
     if moves:
-        records.append(f"relabel({point}: {', '.join(moves)})")
+        records.append(f"relabel({closing.point}: {', '.join(moves)})")
     picked = [ats[i] for i in ordered.permutation]
-    characters = tuple(
+    characters = _characters(final, picked)
+    return FaceFlash(
+        tuple(final), ordered.ids, t, p, report, ordered, characters, tuple(a.pi for a in picked),
+        tuple(a.v for a in picked), tuple(a.rho for a in picked), tuple(records), residual,
+        iterations,
+    )  # fmt: skip
+
+
+def _characters(final: Sequence[Slot], picked: Sequence[_At]) -> tuple[str | None, ...]:
+    """Each final slot's closure character: of a FLUID slot by its Π, else `None`."""
+    return tuple(
         (
             ("liquid_like" if a.pi > LIQUID_LIKE_ABOVE else "vapour_like")
             if s.phase.family == "FLUID"
             else None
         )
         for s, a in zip(final, picked, strict=True)
-    )
-    return FaceFlash(
-        tuple(final),
-        ordered.ids,
-        t,
-        p,
-        report,
-        ordered,
-        characters,
-        tuple(a.pi for a in picked),
-        tuple(a.v for a in picked),
-        tuple(a.rho for a in picked),
-        tuple(records),
-        residual,
-        iterations,
     )
 
 
@@ -2698,6 +2740,5 @@ def claimed_face(
                 worst = max(worst, abs(float(value) - first[int(i)]))
             else:
                 first[int(i)] = float(value)
-    return _closure(
-        face, list(slots), t, p, _UNTESTED, [], worst, 0, keys, molar_masses, None, set(), point
-    )
+    closing = _Closing(keys, molar_masses, None, set(), point)
+    return _closure(face, list(slots), t, p, _UNTESTED, [], worst, 0, closing)
