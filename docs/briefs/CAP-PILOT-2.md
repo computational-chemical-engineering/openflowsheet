@@ -43,7 +43,7 @@ Done before launch on `wp/F6GAP` (codex item 4): trial 1's record frozen as `ben
 (sha256 42180863...; `f6gap_reference.py` reads it, so a trial-2 `--write` of the live `equivalence.json` cannot move
 the reference; 3b24444c); work-package id `F6GAP` admitted by ADR 0059 Amendment 9 (D3; F6WO6's missing amendment
 recorded; 139e94c1).
-**Base pinned (B9), 2026-12-20 20:15Z:** `wp/F6GAP` ba10a9ae = 139e94c1 + `git merge main` (8b186920, F6WO6 merged as
+**Base pinned (B9), 2026-12-20 19:52Z:** `wp/F6GAP` ba10a9ae = 139e94c1 + `git merge main` (8b186920, F6WO6 merged as
 1926d913) + `git merge 77fbdfcf`, both clean. At ba10a9ae: F0 PASS M1-M9; `f6gap_reference.py --check` PASS (38
 claims); tests/f6, test_evidence_manifests, test_f1_builtin_identity, tests/f6/test_structure_v2,
 test_perf2_reconstruct, tests/f5/test_phase_check_c1: 1601 passed, 28 skipped, 1 xfailed, 0 failed (-n 8, 399 s).
