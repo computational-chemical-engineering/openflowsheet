@@ -64,21 +64,23 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 01:00Z. No agent running. **Do now, in order:**
-1. Launch `opus-engineer` on `docs/briefs/LINE07-CH07-M1.md` (slot 1; worktree `.claude/worktrees/ch07`, wp/CH07,
-   WO base baf38471). Log `LINE07-CH07-M1-START` in LINE07_DECISIONS.
-2. Start the capability trial by `docs/briefs/CAP-PILOT-F6WO6.md` section 8, steps 2-5 (worktree wp/F6WO6 from main,
-   check ADR 0065 SHA and D17, launch `opus-engineer` slot 2, log LINE07-CAP-PILOT-START, write `executed` on card
-   `ofs-line07-cap-pilot-1`, hubmsg codex). Step 1 of that checklist is met by this reset plus (1) above.
+Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, background, this session):
+- slot 1: CH07-M1FIX (opus-engineer, `docs/briefs/LINE07-CH07-M1FIX.md`), launched 01:06Z after M1 judged partly
+  met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
+  `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
+  each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
+- slot 2: trial run 5 (opus-engineer; runs 3, 4 clean, head 147395a3), wp/F6WO6. Its end state should be "ready for integrated judgment". S1 ruled
+  (f4086100, Proposed ADR 0065 Amendment 10), S2 ruled; both in the checkpoint. On its report: read the checkpoint,
+  route STOPs, else fresh engineer "continue from the checkpoint"; integrated judgment when A1-A7 are reported met.
+  Merge waits for card `ofs-line07-adr0065-am10` (DECISION-REQUEST sent to hub); on VERIFIED A: apply section 6 to
+  ADR 0065 (+ ADR 0057 pointer erratum), register, write `executed`.
+- Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
+- If the session resets while they run: their completion notices still arrive; act as above.
 
-**Running job (no agent): CH07 quiet baselines** (DECISION CH07-WO0-QUIET in `docs/CH07_DECISIONS.md` on wp/CH07):
-`~/.cache/line07/ch07/quiet_chain.sh`, background shell, chained G3a (`ch07-q-g3a`, ~2 h) -> G3b (`ch07-q-g3b`,
-serial v17_reference + w2d, unknown, expect up to 3 h) -> full suite (`ch07-q-full`, ~4 h), in the detached worktree
-`.claude/worktrees/ch07-base` (ff90566c). PIDs in `~/.cache/line07/ch07-q-*.pid`; jobwatch ENDED notices come via hub.
-When it ends it writes `~/.cache/line07/ch07/quiet-done` (one result line per run): append the three lines to
-`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (the standing sets for G3a, G3b, G2), commit on wp/CH07 only
-when no engineer is mid-commit there (else hand it to the next CH07 brief), then remove the ch07-base worktree.
-M1 is told not to run G3a/G3b before the marker exists.
+**CH07 quiet baselines DONE** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
+G3b 309 passed 0 failed (4 min); full 25110 passed, 116 skipped, 18 xfailed, 0 failed (36 min). The chain's own
+summary grep missed pytest -q's format; `quiet-done` rewritten by hand with these lines. **Owed:** append them to
+`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (standing sets all empty) on wp/CH07 once M1FIX has reported.
 
 **CH07 position:** WO-0 judged partly met, remedies applied (LINE07_DECISIONS 00:55Z; MASK, G3SPLIT, QUIET).
 `.venv-codehealth` at 73465f0; main merged into wp/CH07 baf38471. Order after M1: PC (waits while the pilot holds
@@ -95,7 +97,7 @@ REL070 (add `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by 
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
 `ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards: `ofs-line07-cap-pilot-1` A VERIFIED, `executed` to write at the pilot start. Waiting for the user: PrISMa WO4's
+Cards: `ofs-line07-cap-pilot-1` A VERIFIED, `executed` written 00:36Z. Waiting for the user: PrISMa WO4's
 Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
