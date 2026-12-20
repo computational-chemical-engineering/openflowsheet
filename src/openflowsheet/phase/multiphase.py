@@ -1362,15 +1362,8 @@ def _merge(
     kept: list[Slot] = []
     for slot in slots:
         for k, other in enumerate(kept):
-            if other.model != slot.model:
+            if other.model != slot.model or not _near(face, other, slot, t, p):
                 continue
-            if float(np.max(np.abs(_x(other) - _x(slot)))) > TAU_COMP:
-                continue
-            if face.fluid_model == "single":
-                v1 = _at(face, other.model, t, p, np.asarray(other.n), other.root).v
-                v2 = _at(face, slot.model, t, p, np.asarray(slot.n), slot.root).v
-                if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
-                    continue
             merged = tuple(a + b for a, b in zip(other.n, slot.n, strict=True))
             kept[k] = replace(other, n=merged)
             records.append(f"merged {slot.phase.render()} into {other.phase.render()}")
@@ -1548,21 +1541,14 @@ def _tp(
     limit = int(np.count_nonzero(z > 0.0))
     records: list[str] = []
     added: set[PhaseId] = set()
+    call = _TPCall(face, z, t, p, point, reverse, records, added, limit)
     if opening is not None:
         slots = list(opening(z, t, p))
         added.update(s.phase for s in slots)
         slots, _, residual, iterations, removed = solve_set(face, slots, z, p, t, "TP")
         records.extend(removed)
         return slots, residual, iterations, _test(face, slots, t, p, reverse), records, added
-    if warm:
-        slots = [replace(s, n=tuple(float(x) for x in _x(s) * z.sum())) for s in warm]
-        slots = _rescale(slots, z)
-    else:
-        slots = [_opening(face, z, t, p)]
-        added.add(slots[0].phase)
-        for model, confined in _active_adsorbed(face, z).items():
-            slots.append(_adsorbed_start(face, model, confined, z, t, p))
-            added.add(slots[-1].phase)
+    slots = _tp_start(call, warm)
     sorbed = any(adsorbed(s.model) is not None for s in slots)
     iterations = 0
     staged: _Staged | None = None
@@ -1572,40 +1558,90 @@ def _tp(
         iterations += count
         records.extend(removed)
         slots = _merge(face, slots, t, p, records)
-        switched = False
-        for k, slot in enumerate(slots):
-            root, _, read = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n), slot.root)
-            if read is None or root != read:  # against the root the slot reads (rulings §12)
-                records.append(f"root_switch({point}, {slot.phase.render()})")
-                slots[k] = replace(slot, root=root)
-                switched = True
-        if switched:
+        if _switch_roots(call, slots):
             continue
-        report = _test(face, slots, t, p, reverse)
-        witness = report.witness
-        if witness is None:
+        slots, staged, report = _tp_stage(call, slots, staged)
+        if report is not None:
             return slots, residual, iterations, report, records, added
-        w = np.asarray(witness.w, dtype=float)
-        born = _born(face, witness.model, t, p, w, witness.root)
-        value = _within_tau_beta(staged, slots, witness, born, records)
-        if value is not None:
-            assert staged is not None
-            records.append(
-                f"stable_within_tau_beta({point}, {staged.label.render()}: {witness.trial}, "
-                f"tm* {witness.tm!r}, {value})"
-            )
-            return slots, residual, iterations, within_tau_beta(report), records, added
-        label = _next(slots, witness.model)
-        added.add(label)
-        staged = _Staged(
-            label, witness.model, born, w / w.sum(), frozenset(s.phase for s in slots), len(records)
-        )
-        slots.append(Slot(label, witness.model, born, tuple(float(x) for x in w)))
-        records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
-        if len(slots) > limit:
-            # at the slot limit: substitutions (each lowers G) until one slot is removed
-            slots = _over_limit(face, slots, z, t, p, records)
     raise FlashError(f"the stage-wise flash did not settle: {records[-4:]}")
+
+
+@dataclass(frozen=True, slots=True)
+class _TPCall:
+    """`_tp`'s arguments that its steps share; `records` and `added` are the call's, appended to
+    in place, and `limit` is its slot limit (the feed's support)."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    t: float
+    p: float
+    point: str
+    reverse: bool
+    records: list[str]
+    added: set[PhaseId]
+    limit: int
+
+
+def _tp_start(call: _TPCall, warm: Sequence[Slot] | None) -> list[Slot]:
+    """The stage-wise loop's first slots: the warm slots rescaled, else the opening and the
+    active adsorbed models' starts."""
+    face, z, t, p, added = call.face, call.z, call.t, call.p, call.added
+    if warm:
+        slots = [replace(s, n=tuple(float(x) for x in _x(s) * z.sum())) for s in warm]
+        slots = _rescale(slots, z)
+    else:
+        slots = [_opening(face, z, t, p)]
+        added.add(slots[0].phase)
+        for model, confined in _active_adsorbed(face, z).items():
+            slots.append(_adsorbed_start(face, model, confined, z, t, p))
+            added.add(slots[-1].phase)
+    return slots
+
+
+def _switch_roots(call: _TPCall, slots: list[Slot]) -> bool:
+    """Each slot onto its least-Gibbs root, in place; whether one switched."""
+    face, t, p, point, records = call.face, call.t, call.p, call.point, call.records
+    switched = False
+    for k, slot in enumerate(slots):
+        root, _, read = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n), slot.root)
+        if read is None or root != read:  # against the root the slot reads (rulings §12)
+            records.append(f"root_switch({point}, {slot.phase.render()})")
+            slots[k] = replace(slot, root=root)
+            switched = True
+    return switched
+
+
+def _tp_stage(
+    call: _TPCall, slots: list[Slot], staged: _Staged | None
+) -> tuple[list[Slot], _Staged | None, TangentPlaneReport | None]:
+    """The test of the solved slots: the report to stop on (stable, or stable within τ_β), or
+    `None` with the witness's slot staged (and the set brought back to the limit)."""
+    face, z, t, p, records = call.face, call.z, call.t, call.p, call.records
+    report = _test(face, slots, t, p, call.reverse)
+    witness = report.witness
+    if witness is None:
+        return slots, staged, report
+    w = np.asarray(witness.w, dtype=float)
+    born = _born(face, witness.model, t, p, w, witness.root)
+    value = _within_tau_beta(staged, slots, witness, born, records)
+    if value is not None:
+        assert staged is not None
+        records.append(
+            f"stable_within_tau_beta({call.point}, {staged.label.render()}: {witness.trial}, "
+            f"tm* {witness.tm!r}, {value})"
+        )
+        return slots, staged, within_tau_beta(report)
+    label = _next(slots, witness.model)
+    call.added.add(label)
+    staged = _Staged(
+        label, witness.model, born, w / w.sum(), frozenset(s.phase for s in slots), len(records)
+    )
+    slots.append(Slot(label, witness.model, born, tuple(float(x) for x in w)))
+    records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
+    if len(slots) > call.limit:
+        # at the slot limit: substitutions (each lowers G) until one slot is removed
+        slots = _over_limit(face, slots, z, t, p, records)
+    return slots, staged, None
 
 
 def _gibbs(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float) -> float:
@@ -2206,12 +2242,7 @@ def _pure_spec(
     n_total = float(z.sum())
     y = target / n_total
     model = face.phase_models[0]
-    try:
-        sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
-    except _SaturationRefusedError as absent:
-        if absent.code != "saturation_absent":
-            raise
-        sat = None
+    sat = _saturation_or_none(face, k, z, p, t_box)
     if not isinstance(sat, _Saturation):
         # no saturation, or one beyond the box: the root stable over the box (review M1)
         t0 = min(max(_edmister_t(face, k, p), t_box[0]), t_box[1])
@@ -2238,6 +2269,19 @@ def _pure_spec(
     record = f"pure_saturation({point}, {sat.steps}, {count})"
     report = _test(face, slots, t, p, reverse)
     return slots, t, residual, sat.steps + count, report, {s.phase for s in slots}, record
+
+
+def _saturation_or_none(
+    face: PhaseModelEvaluator, k: int, z: Array, p: float, t_box: tuple[float, float]
+) -> _Saturation | _Beyond | None:
+    """`_pure_spec`'s T_sat(P) (`_saturation`); `None` where the saturation is absent."""
+    try:
+        sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
+    except _SaturationRefusedError as absent:
+        if absent.code != "saturation_absent":
+            raise
+        sat = None
+    return sat
 
 
 def _pure_beta(
@@ -2319,22 +2363,9 @@ def _early_union(
     if len(s_lo) != support or len(s_hi) != support:
         return None
     # G2: one to one on (model, root), closest pairs first (max|Δx|, then lo's, then hi's index)
-    pairs = sorted(
-        (float(np.max(np.abs(_x(a) - _x(b)))), i, j)
-        for i, a in enumerate(s_lo)
-        for j, b in enumerate(s_hi)
-        if a.model == b.model and a.root == b.root
-    )
-    used_lo: set[int] = set()
-    used_hi: set[int] = set()
-    for _, i, j in pairs:
-        if i not in used_lo and j not in used_hi:
-            used_lo.add(i)
-            used_hi.add(j)
-    free_hi = [j for j in range(len(s_hi)) if j not in used_hi]
-    if len(free_hi) != 1:
+    extra = _extra_slot(s_lo, s_hi)
+    if extra is None:
         return None
-    extra = s_hi[free_hi[0]]
     union = [*s_lo, replace(extra, phase=_next(s_lo, extra.model))]
     # a state-determined order (`solve_set`'s, then the root), so that the lever's arithmetic does
     # not depend on the ends' slot order (FL1.A7)
@@ -2346,17 +2377,10 @@ def _early_union(
     # G4: `_lever`'s system at t0, unclamped, of full numerical rank with every amount > τ_β n
     t0 = 0.5 * (lo + hi)
     rows = [_x(s) for s in union]
-    try:
-        spec = []
-        for s in union:
-            point = _at(face, s.model, t0, p, np.asarray(s.n), s.root)
-            spec.append(point.h if name == "h" else point.s)
-        scale = abs(target) / n_total if target else 1.0
-        a = np.vstack([np.array(rows).T, np.array(spec)[None, :] / scale])
-        b = np.concatenate([z, [target / scale]])
-        amounts, _, rank, _ = np.linalg.lstsq(a, b, rcond=None)
-    except (FlashError, np.linalg.LinAlgError):
+    solved = _union_amounts(face, union, rows, z, p, t0, target, name, n_total)
+    if solved is None:
         return None
+    amounts, rank = solved
     if rank < len(union) or not bool(np.all(amounts > TAU_BETA * n_total)):
         return None
     start = [
@@ -2375,6 +2399,47 @@ def _early_union(
     records.extend(removed)
     records.append(f"{head}: union of {len(slots)} slots")
     return slots, t, residual, count, report
+
+
+def _extra_slot(s_lo: Sequence[Slot], s_hi: Sequence[Slot]) -> Slot | None:
+    """64-i G2: the one slot of `s_hi` left unpaired when the ends' slots pair one to one on
+    (model, root), closest pairs first; `None` unless exactly one is left."""
+    pairs = sorted(
+        (float(np.max(np.abs(_x(a) - _x(b)))), i, j)
+        for i, a in enumerate(s_lo)
+        for j, b in enumerate(s_hi)
+        if a.model == b.model and a.root == b.root
+    )
+    used_lo: set[int] = set()
+    used_hi: set[int] = set()
+    for _, i, j in pairs:
+        if i not in used_lo and j not in used_hi:
+            used_lo.add(i)
+            used_hi.add(j)
+    free_hi = [j for j in range(len(s_hi)) if j not in used_hi]
+    if len(free_hi) != 1:
+        return None
+    return s_hi[free_hi[0]]
+
+
+def _union_amounts(
+    face: PhaseModelEvaluator, union: Sequence[Slot], rows: list[Array], z: Array, p: float,
+    t0: float, target: float, name: str, n_total: float,
+) -> tuple[Array, int] | None:  # fmt: skip
+    """64-i G4's system: `_lever`'s least squares at t0, unclamped; its amounts and numerical
+    rank, `None` where a read or the solve fails."""
+    try:
+        spec = []
+        for s in union:
+            point = _at(face, s.model, t0, p, np.asarray(s.n), s.root)
+            spec.append(point.h if name == "h" else point.s)
+        scale = abs(target) / n_total if target else 1.0
+        a = np.vstack([np.array(rows).T, np.array(spec)[None, :] / scale])
+        b = np.concatenate([z, [target / scale]])
+        amounts, _, rank, _ = np.linalg.lstsq(a, b, rcond=None)
+    except (FlashError, np.linalg.LinAlgError):
+        return None
+    return amounts, rank
 
 
 def _early_code(
@@ -2465,15 +2530,22 @@ def _collapsed(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float | None
         for b in slots[k + 1 :]:
             if a.model != b.model or a.root != b.root:
                 continue
-            if float(np.max(np.abs(_x(a) - _x(b)))) > TAU_COMP:
-                continue
-            if t is not None and face.fluid_model == "single":
-                v1 = _at(face, a.model, t, p, np.asarray(a.n), a.root).v
-                v2 = _at(face, b.model, t, p, np.asarray(b.n), b.root).v
-                if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
-                    continue
-            return True
+            if _near(face, a, b, t, p):
+                return True
     return False
+
+
+def _near(face: PhaseModelEvaluator, a: Slot, b: Slot, t: float | None, p: float) -> bool:
+    """`_merge`'s and `_collapsed`'s test of two slots of one model: x within τ_comp and, for
+    FLUID at `t` (`None`: not read), ln v within τ_comp."""
+    if float(np.max(np.abs(_x(a) - _x(b)))) > TAU_COMP:
+        return False
+    if t is not None and face.fluid_model == "single":
+        v1 = _at(face, a.model, t, p, np.asarray(a.n), a.root).v
+        v2 = _at(face, b.model, t, p, np.asarray(b.n), b.root).v
+        if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
+            return False
+    return True
 
 
 #: E-F5-11's seams: the early attempt's solve and its stability test (test doubles replace
