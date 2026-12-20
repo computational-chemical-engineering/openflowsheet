@@ -43,7 +43,7 @@ suite were ruled under RULE CH07-PC-RULE-1 and CH07-VR-RULE-1 (load-sensitive wa
    DECISION CH07-VR-1 `_attempt_record` with 8 parameters, and FINDING CH07-MM-IMPL (a comment-only edit in
    `cubic_pr.py` moved the method's `implementation_sha256`; is that identity move acceptable or a defect in the
    identity scheme to log for later?).
-5. **Anti-gaming** (LINE07-CH-GAMING-1 in `docs/LINE07_RULES.md` and the briefs): no debt suppressed by markers,
+5. **Anti-gaming** (DECISION LINE07-CH-GAMING-1 in `docs/LINE07_DECISIONS.md`; wording in `docs/briefs/LINE07-CH07-M1.md` line 29): no debt suppressed by markers,
    config edits, or moving code to files outside the scored set.
 
 ## Machine-load rule
