@@ -68,10 +68,11 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
 - slot 1: CH07-M1 on `docs/briefs/LINE07-CH07-M1.md` (worktree `.claude/worktrees/ch07`, wp/CH07 from baf38471),
   started 00:32Z. On its report: judge on the brief's acceptance alone; `git status` there and ListAgents; log; then
   PC waits while the pilot holds slot 2, so next CH07 brief is M2 per plan section 5 (or PC if the pilot has ended).
-- slot 2: capability trial F6-WO6 run 1 on `docs/briefs/CAP-PILOT-F6WO6.md` (worktree `.claude/worktrees/f6wo6`,
-  wp/F6WO6 from main 9909ea50), started 00:35Z. On its report: no intermediate judgment; read
-  `docs/F6WO6_CHECKPOINT.md` on the branch; route any STOP (record section 4); else launch a fresh engineer with the
-  same file plus "continue from the checkpoint". When A1-A7 are reported met: integrated judgment (section 5.4).
+- slot 2: `specifier` on `docs/briefs/LINE07-F6WO6-S1.md` (trial STOP S1, launched 00:50Z), committing
+  `docs/derivations/F6WO6-S1-ruling.md` on wp/F6WO6. Trial run 1 stopped (4016b720; LINE07-CAP-PILOT-RUN1). On the
+  ruling: if it needs an ADR 0065 amendment, DECISION-REQUEST to hub for the acceptance card and wait; else write S1's
+  ruling and S2's (orchestrator, in the log entry) into `docs/F6WO6_CHECKPOINT.md`, commit on wp/F6WO6, launch trial
+  run 2 (opus-engineer, the record plus "continue from the checkpoint").
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
