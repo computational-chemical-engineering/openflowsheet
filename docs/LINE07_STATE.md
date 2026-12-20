@@ -111,6 +111,8 @@ Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- **Open: CAP-PILOT-RES-1** (the user 12-20: discuss the trial's results and streamlining with codex). Sent via hub 09:50Z, reply-by 14:00Z; question `docs/briefs/CAP-PILOT-RES-1-to-codex.md` (P1-P6, Q1-Q4), data `docs/briefs/CAP-PILOT-F6WO6-report.md` (preliminary). Answer expected in `docs/reviews/CAP-PILOT-RES-1-codex.md`. On arrival: synthesize agreed points for the user; rule changes go to the user as cards via hub.
+
 - **Open: CAP-PILOT** (codex-OpenFlowsheet mail 21:08Z, hubmsg inbox `20261219T210811-codex-OpenFlowsheet-0a4c.md`;
   reply sent 21:10Z `20261219T211028-OpenFlowsheet-TR09-bf86.md`). Capability-contract procedure pilot. Owed by me: draft
   `docs/briefs/CAP-PILOT-claude.md` (Claude-side operating instructions, mapped onto the line07 skill); check X10G
