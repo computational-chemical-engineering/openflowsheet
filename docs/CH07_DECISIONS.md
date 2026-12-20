@@ -351,3 +351,18 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   test_perf3_verifier_bookkeeping.py, 924de23a vs 8371a896: 2097 passed, 1 skipped, 15 xfailed both; 4316 calls, 0
   differ.
 - **CH07-PC status**: all gates met except G2 (STOP CH07-PC-G2, a test-isolation failure shown independent of this WO).
+
+## CH07-PC judgment (orchestrator, 2026-12-20 10:44Z)
+
+- **PC MET.** G1 per RULE-2, G3a 4628/0, G3b 309/0, G4 F0 PASS, G5 PASS (CH07-PC-4), G6 230.3 -> 12.0 with DIFF PASS,
+  G7-G11 met, bitwise 4316 calls 0 differ (engineer's report, CH07-PC above). G2: the gate's 16 static checks ok at
+  8371a896 (orchestrator run 3, `~/.cache/line07/ch07/PC-full3.json`); its tests tier timed out twice because the runs
+  were declared as 1 core to jobwatch (FINDING LINE07-JOBWATCH-CORES), and a third tier run was void (`/tmp` inodes,
+  FINDING LINE07-TMP-INODES). The tier's own command at 12 cores (`ch07-pc-full5`): 1 failed, 25109 passed, 116
+  skipped, 18 xfailed, 1637 s. The one failure, `tests/test_t07_conformance.py::test_the_budget_of_the_scenario_runs`
+  (179.4 s against a 120 s wall budget under 12 workers), is load: alone and serial its fixture takes 48.93 s and 49.44 s
+  at 924de23a, 48.48 s and 48.77 s at 8371a896 (`ch07-t07budget`). No slowdown, so not a PC defect (plan 2.6).
+- **RULE CH07-PC-RULE-1** (for VC and VR): a wall-budget test that fails only inside the full suite counts as met when
+  its module alone, serial, at base and head, meets the budget and the head is not slower than the base by more than 5 %.
+  Every other failing id outside the 5 standing mpmath ids (LINE07-TESTHEALTH-MPDPS) stays a STOP.
+- WO base for VC: this commit.
