@@ -422,3 +422,67 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   source (`git diff --stat 8180f58c 5b9c4772`: 1 file); G7-G10 met; G11 mutation of `_route_values` caught by 9 of 19
   tests in test_v2_certificate_routing.py, reverted; (a') and (a'') met. Bitwise: 7252 calls, 0 differ, 2113 tests at
   base and head. Choices CH07-VC-1 and CH07-VC-2 accepted (no numerics, call order kept). Next: CH07-MM.
+
+## CH07-MM (engineer, Opus, 2026-12-20; WO base 5b682d2b, src commits 993ad9b7, 18370a82, 20ac3c59, aa665d23, 829d4b1e, f9f4d682, bfc70c43, retarget e7fb9e1e, identity e152638f)
+
+- **DECISION CH07-MM-1** (forms 4.5 leaves open; no observable change): `_evaluate_face`: `_face_solved(point, face,
+  opening, inputs, z, form, pressure, by_name, aim)` holds the whole try block (`aim` is `_face_target`'s tuple; the
+  `self._solved` write follows in `_evaluate_face`; `implicit_rows` keeps its positional form, which
+  `tests/w3/test_w3s1_beta_point.py`'s `old` indexes); `_slot_outputs(read, k, slot, acc)` over `_FaceRead` (4.5's
+  fields) and `_FaceAcc` (`@dataclass(slots=True)`, mutable); `_add_output` (the `continue` chain as `if/elif`);
+  `_summed` (the mixture running sum, shared with the two-phase path); method `_scaled_residual`.
+  `_incipient_rows(read, values, slots, incipient, state, column)` takes the `_FaceRead` for provider and point (a
+  test patches it by name with `*a, **k`), its n_f loop is `_family_amount`. `_evaluate_two_phase`: frozen
+  `_TwoPhase` (provider, point, solution, index, is_p, width and the call's values/sums/enthalpies) and
+  `_two_phase_outputs`. `_evaluate_native`: frozen `_Native` (provider, points, phase, n, specs, pressure, box and the
+  T and step-count arrays, written in place), `_native_targets`, `_native_temperatures`, method `_native_result`; the
+  result loop keeps its strict zip over points, specs, results. `state_point`: `_point_form`, `_point_families`,
+  `_point_outputs`, method `_outputs_admitted`, raises in the old order. `_claimed_face`, `_face_fields`,
+  `_entry_reads`. FaceRows, FixedSetSolution, Form, PhaseModelValues imported under TYPE_CHECKING (no edge).
+  Reversible by: reverting 18370a82..bfc70c43.
+- **DECISION CH07-MM-2** (G1 literals): at f9f4d682 `literals` failed (`added 'P'`: `_face_solved` read
+  `by_name["P"]` again; `added 'TP'`, `'PBETA'`: its `Literal[...]` annotation). bfc70c43 passes `pressure` and
+  annotates `form: Form` (multiphase's alias, `implicit_rows`' type): `_face_solved` params 9, debt 4.0.
+- **CH07-M2-RULE-1 done**: `_early_union(case, lo, hi, s_lo, s_hi, settled)`, `_early_code(case, start, t0, lo,
+  hi)`; `form` is `case.form` (`_bracketed` derives `name` from it, so equal to the dropped `"PH" if name == "h" else
+  "PS"`); `_attempt` retargeted (e7fb9e1e), test_fl1_early_union 59 passed. multiphase 1999 -> 1981 NLOC,
+  `# fmt: skip` 17 -> 16.
+- **FINDING CH07-MM-IMPL** the cubic_pr comment moves cubic.pr-v1's `self_sha256` (5b292c68 -> 9059733c), hence its
+  `implementation_sha256` (ad0cece4 -> 399a1f2f) and the native `data_sha256` (c72ad90f -> 623dcfae; the narrowed
+  lock carries the method row) in every cubic.pr point's `key_prefix` identity, as PRISMA-FIX2's re-take did. Exact
+  cache keys stay exact (same key at base and head within a run). Not in F1's documents (G12 (b)); F5D's digest is
+  re-pinned anyway.
+- **DECISION CH07-MM-PIN** `compiler_sha256` 30270884 -> 84ede3cd; `registry_sha256` 49f75a6e -> 03aa9f67
+  (builtin-sha256.txt; `registry_builtin --check` clean, table digests held); `CH07_MM_MOVED` F1 cold/replay dc31778f
+  -> 576693d8, F5D ff3ab7d2 -> e4871014, F4 de76bd51 unmoved. (a) pilot at e7fb9e1e, clean tree:
+  `counts_equal.py vc-counts mm-counts --moved certificate_sha256,certificate_canonical_sha256,
+  bundle_certificate_sha256,structural_sha256` -> `PASS counts files=3 samples=4`, flags [] on all four (first run:
+  `FAIL samples.jsonl/0/flags/0` ['load'] from other sessions' load, PASS with base flags; re-run once,
+  `~/.cache/line07/ch07/mm-counts-load1` kept). (b) F1 cold `solution-certificate.json` differs in `/model_version`
+  alone (`@7c79f28f` -> `@4e76fc44`), `solution-state.json` and `data-lock.json` byte-identical;
+  `registry-snapshot.json` in `/extensions/23/self_sha256` and `/registry_sha256` only.
+- **Gates** (thread pins, PYTHONPATH=src). G1 at bfc70c43, config `~/.cache/line07/ch07/static-MM.toml`: exit 1,
+  fails `config` only (RULE-2); frozen, forbid, scope, literals (drop of 'PH', still reached), public_api,
+  architecture, docs (warning: 13 anchors into model.py drifted, derivation records, not edited), numeric-literals,
+  debt and gain 314.5 -> 140.2 ok; JSON `~/.cache/line07/ch07/MM-static.json`. G3a 4628 passed 0 failed (37 skipped,
+  15 xfailed); G3b 309 passed 0 failed. G4 F0 PASS M1 50/50 .. M9 42/42. G5 as CH07-MM-PIN (a). G6 `DIFF PASS`
+  314.50 -> 140.20, `debt flow: fell 174.3 in 2 file(s), rose 0.0 in 0 file(s) (relocated share 0.00)`, `shape
+  (touched, python): functions 209 -> 226, cognitive 1169 -> 1116, params 673 -> 736, function nloc 3365 -> 3454`;
+  module set 197.3 -> 23.0 (<= 60; model.py 184.3 -> 22.0, `_early_union` 7.0 -> 1.0, `_early_code` 6.0 -> 0);
+  4.5's functions: `_evaluate_face` 49.2 -> 0, `_evaluate_native` 41.8 -> 0, `_evaluate_two_phase` 30.4 -> 2.0,
+  `state_point` 27.9 -> 3.0 (params 8, fixed), `open_claimed` 9 -> 0, `_incipient_rows` 8 -> 4.0, `phase_outputs` 7
+  -> 0, `entries_read` 6 -> 0; new helpers max 4.0 (`_face_solved`, `_add_output`: params 9), the rest 0; no brain
+  function (2 -> 0); model.py 1479 -> 1631 NLOC (`large_file` as at base); cubic_pr.py debt 15.2 unchanged. Files:
+  only the module set, cubic_pr (comment), the retargeted helper and the three pins. G7 ruff check and format clean
+  (1712 files), mypy 0 errors (530 files). G8 1 flag `tests/test_f8_platform_refs.py:245`. G9 102 violations, 1
+  cycle, 11 edges. G10 registry_builtin clean (03aa9f67), pin tests + test_f1_builtin_identity 45 passed 8 skipped,
+  coverage_matrix --check exit 0. Bitwise recorder (`~/.cache/line07/ch07/mm/mmrec.py`: results or exception type,
+  text and coded params of the eight 4.5 methods, the state they write (`_solved`, the opening's stores, the
+  registered `_Point`, `_incipient_rows`' `values`), and `_t_early` with the `records` and `settled` it writes),
+  serial over tests/f4 f5 f6 w3 x08 x09 prisma and test_perf3_verifier_bookkeeping.py, 5b682d2b vs e7fb9e1e: 2113
+  tests, 2097 passed 1 skipped 15 xfailed at base (head: + the compiler pin test failing before the re-pin); 20,097
+  calls compared, 0 differ, with cubic.pr's (implementation_sha256, data_sha256) masked in `key_prefix` and recorded
+  apart (one pair, ad0cece4/c72ad90f -> 399a1f2f/623dcfae, 2367 calls: FINDING CH07-MM-IMPL). A first unmasked pass
+  differed in exactly those 2367 `state_point` records and in 307 `_incipient_rows` records the recorder read at the
+  wrong argument index after the signature change; the 68 files involved were re-recorded at both ends.
+- **CH07-MM status**: all gates met; module-set debt 197.3 -> 23.0.
