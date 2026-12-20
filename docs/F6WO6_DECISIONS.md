@@ -123,3 +123,12 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   through `units_v2.compile._checked`; a feed source that owns `U-FEED.Q` refused at `declare` and `contribute`.
   Amendment 10 (4) text (`docs/derivations/F6WO6-S1-ruling.md` §6) records the limit and, per review ruling 3,
   F6WO6-7's definition of "phase-selecting point". Reversible: one module, one test file, two sentences.
+- **DECISION F6WO6-15** *S2 (review): a unit with no compared case blocks its family.* `scripts/f6_parity.py`
+  `family_entry` counts, per unit, the `compared` corpus cases holding it (`compared_cases` in `parity.json`) and adds
+  `no_case(<unit>)` to `blocking` for a count of 0, between `unmapped(...)` and the case outcomes. The count is of
+  `compared` cases (the ones step 1 judges); a unit held only by pending cases counts 0. Result (`--write`, then
+  `--check` PASS 3 families, closed []): c1 all 9 units 0 (9 `no_case`); syn001 6 `no_case` (column,
+  component_separator, conversion_reactor, heat_exchanger, kinetic_cstr, liquid_pump), feed_source 9; thermal every
+  unit >= 1 (compressor 2, flash 2, heater 3, mixer 1, pump 2, turbine 2, valve 3). `units_v2/parity.py` unchanged
+  (closes nothing). Test `tests/f6/test_parity.py::test_s2_...` (the committed table and a synthetic family).
+  Reversible: one function, then `--write`.

@@ -8,7 +8,9 @@ D17: a legacy family is at parity iff every unit of the family has a map entry
 triples. Read here, per family (the model id's prefix; the units are
 `application.model_signatures.MODEL_SIGNATURES`'): every unit mapped; every corpus case
 (`docs/derivations/scripts/f6wo6_corpus.json`) holding a unit of the family `compared` and
-step-1 equivalent in `benchmarks/f6/equivalence.json` (a pending case blocks). Which coverage-matrix
+step-1 equivalent in `benchmarks/f6/equivalence.json` (a pending case blocks); every unit held by at
+least one `compared` case (review S2: a unit with none blocks `no_case(<unit>)` rather than passing
+"on all its corpus cases" vacuously; each unit's count is recorded). Which coverage-matrix
 triples are "its matrix triples" D17 does not spell out: the script reads them only for a family
 that passes the other legs, and there it stops (`FAIL`) for a design-lane reading rather than
 claiming parity on part of the rule. A family at parity is closed: `units_v2.binding.admit`
@@ -58,8 +60,10 @@ def family_entry(
     corpus: Sequence[Mapping[str, Any]],
     results: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """One family's record: its units, the unmapped ones, each case's step-1 outcome, parity."""
+    """One family's record: its units, the unmapped ones, each unit's count of `compared`
+    cases, each case's step-1 outcome, parity."""
     unmapped = [unit for unit in units if unit not in models]
+    compared = dict.fromkeys(units, 0)
     cases: dict[str, str] = {}
     for case in corpus:
         if not set(units) & set(case["models"]):
@@ -68,16 +72,21 @@ def family_entry(
         if case["status"] != "compared":
             cases[rid] = case["status"]
             continue
+        for unit in set(units) & set(case["models"]):
+            compared[unit] += 1
         step1 = results[rid]["step1"]
         cases[rid] = "equivalent" if step1["equivalent"] else "not_equivalent"
-    blocking = [f"unmapped({unit})" for unit in unmapped] + [
-        f"{rid}: {outcome}" for rid, outcome in cases.items() if outcome != "equivalent"
-    ]
+    blocking = (
+        [f"unmapped({unit})" for unit in unmapped]
+        + [f"no_case({unit})" for unit, count in compared.items() if count == 0]
+        + [f"{rid}: {outcome}" for rid, outcome in cases.items() if outcome != "equivalent"]
+    )
     if not blocking:
         raise ParityReadingError("matrix-triple leg of D17's parity needs a design-lane reading")
     return {
         "units": list(units),
         "unmapped": unmapped,
+        "compared_cases": compared,
         "cases": cases,
         "matrix_triples": "not read: an earlier leg blocks",
         "parity": False,

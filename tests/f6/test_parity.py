@@ -50,6 +50,25 @@ def test_e_f6_20_the_parity_table_is_current_and_closes_nothing() -> None:
     ]
 
 
+def test_s2_a_unit_with_no_compared_case_blocks_its_family() -> None:
+    """Review S2: a mapped unit held by no `compared` case blocks `no_case(<unit>)` instead of
+    passing "on all its corpus cases" vacuously; each unit's count is recorded."""
+    table = json.loads((ROOT / "benchmarks/f6/parity.json").read_text(encoding="utf-8"))
+    syn001 = table["families"]["syn001"]
+    assert syn001["compared_cases"]["syn001.feed_source"] == 9
+    assert syn001["compared_cases"]["syn001.liquid_pump"] == 0
+    assert "no_case(syn001.liquid_pump)" in syn001["blocking"]
+    assert all(count > 0 for count in table["families"]["thermal"]["compared_cases"].values())
+    models = {"x.a": {"std": "std.a"}, "x.b": {"std": "std.b"}}
+    corpus = [{"revision_id": "R1", "models": ["x.a"], "status": "compared"}]
+    results = {"R1": {"step1": {"equivalent": True}}}
+    entry = f6_parity.family_entry(["x.a", "x.b"], models, corpus, results)
+    assert entry["compared_cases"] == {"x.a": 1, "x.b": 0}
+    assert entry["blocking"] == ["no_case(x.b)"] and not entry["parity"]
+    with pytest.raises(f6_parity.ParityReadingError):
+        f6_parity.family_entry(["x.a"], models, corpus, results)
+
+
 @pytest.fixture
 def thermal_closed(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[str, str]]:
     table = json.loads((ROOT / "benchmarks/f6/parity.json").read_text(encoding="utf-8"))
