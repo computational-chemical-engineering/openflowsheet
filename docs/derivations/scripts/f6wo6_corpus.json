@@ -1,0 +1,2319 @@
+{
+ "bases": {
+  "benchmarks/m01/components.yaml": [
+   "pr-c1",
+   "composed.pr-c1-v1",
+   null,
+   null
+  ],
+  "benchmarks/s05/components.yaml": [
+   "IAPWS-95",
+   "composed.iapws95-v1",
+   "IAPWS95-ref-v1",
+   "compare"
+  ],
+  "benchmarks/s07/components.yaml": [
+   "CoolProp",
+   "composed.coolprop-heos-v1",
+   "COOLPROP-DEF-ref-v1",
+   "compare"
+  ],
+  "benchmarks/s10/records.yaml": [
+   "Wilson",
+   "composed.wilson-ig-v2",
+   "WILSON-IG-ref-v1",
+   "refused:anchor_unavailable"
+  ],
+  "benchmarks/syn001/components.yaml": [
+   "SYN-001",
+   null,
+   null,
+   null
+  ],
+  "syn001": [
+   "SYN-001",
+   null,
+   null,
+   null
+  ]
+ },
+ "cases": [
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m02/c1-flash-f1.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "93f4560f112ffabc66d8d9eb6efa75eee5092ee84431e2263854db5f226b0d40",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "c1.feed_source",
+    "c1.product_sink",
+    "c1.tp_flash"
+   ],
+   "reason": "basis pr-c1 is not one of D17 step 1's bases",
+   "revision_id": "C1-FLASH-F1-M02-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m02/c1-heater.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "87d83f63df020dd40812d8a4f650897f7f071f6758debcf8fa930e82bdfc1645",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "c1.feed_source",
+    "c1.product_sink",
+    "c1.tp_heater"
+   ],
+   "reason": "basis pr-c1 is not one of D17 step 1's bases",
+   "revision_id": "C1-HEATER-M02-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m02/c1-loop-real.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "b98f02f81b31230481c09f40d590f0101228a52e6a8a983ac0616296e97f7751",
+   "flash_instances": 1,
+   "instances": 8,
+   "material_connections": 8,
+   "models": [
+    "c1.adiabatic_mixer",
+    "c1.feed_source",
+    "c1.product_sink",
+    "c1.reactor",
+    "c1.stream_splitter",
+    "c1.tp_flash",
+    "c1.tp_heater"
+   ],
+   "reason": "outside the seed: c1.reactor",
+   "revision_id": "C1-LOOP-M02-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m02/c1-loop-standin.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "73a316ffc8ab851efd28cbf7bdb207b5439bfdd6c4ac47e3fd2a9cade54724e4",
+   "flash_instances": 1,
+   "instances": 8,
+   "material_connections": 8,
+   "models": [
+    "c1.adiabatic_mixer",
+    "c1.feed_source",
+    "c1.product_sink",
+    "c1.reactor_standin",
+    "c1.stream_splitter",
+    "c1.tp_flash",
+    "c1.tp_heater"
+   ],
+   "reason": "outside the seed: c1.reactor_standin",
+   "revision_id": "C1-LOOP-M02-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m02/c1-mixer.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "3fe79ddb4554676619eff5b8b10c5f0ae3588d97fcff817c004ba0f20cafdd1e",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "c1.adiabatic_mixer",
+    "c1.feed_source",
+    "c1.product_sink"
+   ],
+   "reason": "basis pr-c1 is not one of D17 step 1's bases",
+   "revision_id": "C1-MIXER-M02-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m02/c1-reactor.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "a911fe14f619d60ebbfab3d41ba2d08fe9b7e086548a1e4fae74349a5dda3b9a",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "c1.feed_source",
+    "c1.product_sink",
+    "c1.reactor"
+   ],
+   "reason": "outside the seed: c1.reactor",
+   "revision_id": "C1-REACTOR-M02-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "pr-c1",
+   "case": "benchmarks/m04/c1-surrogate.json",
+   "components": [
+    "H2",
+    "N2",
+    "NH3",
+    "Ar",
+    "CH4"
+   ],
+   "document_sha256": "d9c43f20926d1605c87f738411b787c8ca10e6d09f3ba0c174a761945a985696",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "c1.feed_source",
+    "c1.product_sink",
+    "c1.reactor_surrogate"
+   ],
+   "reason": "outside the seed: c1.reactor_surrogate",
+   "revision_id": "C1-SURROGATE-M04-v1",
+   "status": "equivalence_pending(c1)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/opt/flowsheets/OPT-A1.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "84d125e86bd0ecb5576fb2ff22e8c8b775e59989143136f1a156b5be64592d84",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "OPT-A1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/opt/flowsheets/OPT-A2.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "f2ff803be27bfbeaab28bdb98d8b3827988ccabb6eda7b00b84583b664a0675f",
+   "flash_instances": 1,
+   "instances": 6,
+   "material_connections": 5,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "OPT-A2",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/opt/flowsheets/OPT-A2b.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "0d73298f6fd66fbea0c7a3b3b8ac665977e962405ac7e69952579d5e8ad86f53",
+   "flash_instances": 0,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "OPT-A2b",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/opt/flowsheets/OPT-A3v.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "6609d40640dab65bae22cbe160cae1d399dcab452e7a7ba828ccbbe617f3f43e",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "OPT-A3v",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/flowsheets/C-EW.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "821abaaafa82a538aa0b73d7b1fa05ea59785b2006aa4a4da6f9b6dff5f4eac5",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "outside the seed: syn001.column",
+   "revision_id": "S11-COL-C-EW",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/flowsheets/C-MW-stripper.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "de66aaf02bd7a1daaeb5138f81e561b2dd357330ea5c395ba093d50807541873",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "outside the seed: syn001.column",
+   "revision_id": "S11-COL-C-MW-stripper",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/flowsheets/C-MW.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "67c5079f624ccdeb61db26d18b5da4c1a09a4ee1993ee27404171ad95b554479",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "outside the seed: syn001.column",
+   "revision_id": "S11-COL-C-MW",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J1.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "9dce1cedb62ee4f84482b5fbfb9593519f8ab380decaa0928432989c72d038a7",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J2.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "938db7fd3a1cb3e49dfb898c0c8dd8bce33085387a04cc55978bfc2c1ab9bb6e",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J2",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J3.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "862c70445d38584f2d952cf75948fdb3ae11e456eb38e785d6c2e10f5e113f2f",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J3",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J4.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "c903a880108be37779970ef19b94b3666c92fbe051cb961b9b34faa3396abfee",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J4",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J5.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "0c20cf580f62bf5570ee79a30a60ad449608464998d8fa02aec1358fef73a2e1",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J5",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J6.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "bc2f78d36cdede29058725a2a66751923ffd0facc7f464a8d57e8d8b88b3c29a",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J6",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J7.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "8fae185e96cf4f4501466b14cf27fc708a204aeef264dedaacaf35040abe9b1b",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J7",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/J8.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "fcacb044c4408eef897b206f71961e94b9f2244274137661b961897c1847e958",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-J8",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/M1-recycle.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "9cba0ff6c7b6c9684c223723d63e82fe2dae10ca2f8c9b8519ec761728faa192",
+   "flash_instances": 0,
+   "instances": 5,
+   "material_connections": 5,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-M1-recycle",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/M1.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "55623f04cdfeffec21aa23f7f2d6d3e4c3cf348c2af13aa88eac008c6d3409ba",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-M1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/M2.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "22dedf9b3f3efe57fd828b85de44039906cbaee65f34a42da470dc2a37045aa1",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-M2",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/M3.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "0de3dad8eddcab3cfb0416085ba15c19b971e2966856f1e0b5544bb3c39c1580",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-M3",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/s11/flowsheets/M4.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "4b30c31da7893f3a820c5cab5c191a514fe352b331b012ae764db500d29855a8",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.column",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column",
+   "revision_id": "S11-COL-M4",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/gp/GP-C1.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "9c0c75143d18ef26d70cc13aeb50e610b3d6256e2583d01684135e534d928c77",
+   "flash_instances": 1,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "",
+   "revision_id": "S11-GP-C1",
+   "status": "compared",
+   "std_method": "composed.wilson-ig-v2",
+   "step1_convention": "WILSON-IG-ref-v1",
+   "step2": "refused:anchor_unavailable"
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/gp/GP-C2.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "12d71ee7f0b98a749232839727e94edcc4d56c8f67ccefe937f058826458b2a1",
+   "flash_instances": 1,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.valve"
+   ],
+   "reason": "",
+   "revision_id": "S11-GP-C2",
+   "status": "compared",
+   "std_method": "composed.wilson-ig-v2",
+   "step1_convention": "WILSON-IG-ref-v1",
+   "step2": "refused:anchor_unavailable"
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/gp/GP-C3.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "f277f3acfba8daf883c813b0b6ad62bc85a8d5a45496e4dac344aa67084de439",
+   "flash_instances": 0,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.tp_heater"
+   ],
+   "reason": "",
+   "revision_id": "S11-GP-C3",
+   "status": "compared",
+   "std_method": "composed.wilson-ig-v2",
+   "step1_convention": "WILSON-IG-ref-v1",
+   "step2": "refused:anchor_unavailable"
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/gp/GP-M1.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "22e7ec7b9e78c020bc317d4f4cf90f4b0f9b8614c4777c6223d501bccd9567f2",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "thermal.compressor"
+   ],
+   "reason": "",
+   "revision_id": "S11-GP-M1",
+   "status": "compared",
+   "std_method": "composed.wilson-ig-v2",
+   "step1_convention": "WILSON-IG-ref-v1",
+   "step2": "refused:anchor_unavailable"
+  },
+  {
+   "basis": "Wilson",
+   "case": "benchmarks/s11/gp/GP-M2.json",
+   "components": [
+    "CH3OH",
+    "C2H5OH",
+    "H2O"
+   ],
+   "document_sha256": "646b197873216aa0f8d2410b7252d06c0f6c2fdca4df992908a6d714d14b2396",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "thermal.turbine"
+   ],
+   "reason": "",
+   "revision_id": "S11-GP-M2",
+   "status": "compared",
+   "std_method": "composed.wilson-ig-v2",
+   "step1_convention": "WILSON-IG-ref-v1",
+   "step2": "refused:anchor_unavailable"
+  },
+  {
+   "basis": "IAPWS-95",
+   "case": "benchmarks/s11/thermal/TH-C1.json",
+   "components": [
+    "H2O"
+   ],
+   "document_sha256": "fb3ae2f22e87e95379b3ad599a93a9d199cfef976327932fb7aaf020dc6f735c",
+   "flash_instances": 0,
+   "instances": 6,
+   "material_connections": 5,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "thermal.heater",
+    "thermal.pump",
+    "thermal.turbine"
+   ],
+   "reason": "",
+   "revision_id": "S11-TH-C1",
+   "status": "compared",
+   "std_method": "composed.iapws95-v1",
+   "step1_convention": "IAPWS95-ref-v1",
+   "step2": "compare"
+  },
+  {
+   "basis": "CoolProp",
+   "case": "benchmarks/s11/thermal/TH-C2.json",
+   "components": [
+    "R134a"
+   ],
+   "document_sha256": "3605a359257664d73eb0fdf0e56becaac7401006ca9da9685d9851de0b6f8374",
+   "flash_instances": 0,
+   "instances": 6,
+   "material_connections": 5,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "thermal.compressor",
+    "thermal.heater",
+    "thermal.valve"
+   ],
+   "reason": "",
+   "revision_id": "S11-TH-C2",
+   "status": "compared",
+   "std_method": "composed.coolprop-heos-v1",
+   "step1_convention": "COOLPROP-DEF-ref-v1",
+   "step2": "compare"
+  },
+  {
+   "basis": "IAPWS-95",
+   "case": "benchmarks/s11/thermal/TH-R1.json",
+   "components": [
+    "H2O"
+   ],
+   "document_sha256": "04cede0719e4e11daa25528b43516df238e22ca97d66ce6002b1e5e521edbdf5",
+   "flash_instances": 1,
+   "instances": 9,
+   "material_connections": 9,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "thermal.flash",
+    "thermal.heater",
+    "thermal.mixer",
+    "thermal.pump",
+    "thermal.valve"
+   ],
+   "reason": "",
+   "revision_id": "S11-TH-R1",
+   "status": "compared",
+   "std_method": "composed.iapws95-v1",
+   "step1_convention": "IAPWS95-ref-v1",
+   "step2": "compare"
+  },
+  {
+   "basis": "IAPWS-95",
+   "case": "benchmarks/s11/thermal/TH-V1.json",
+   "components": [
+    "H2O"
+   ],
+   "document_sha256": "873436079bae1a91424e4351b3699dd1e494ff18d532d04412730b4d26ef138e",
+   "flash_instances": 1,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "thermal.flash",
+    "thermal.valve"
+   ],
+   "reason": "",
+   "revision_id": "S11-TH-V1",
+   "status": "compared",
+   "std_method": "composed.iapws95-v1",
+   "step1_convention": "IAPWS95-ref-v1",
+   "step2": "compare"
+  },
+  {
+   "basis": "SYN-001",
+   "case": "benchmarks/t08/ptc_r1/revision.json",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e922608e7decdea8add03a144b229a594f9d5e4641102bf3653d31bf21dbc32d",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.kinetic_cstr",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.kinetic_cstr",
+   "revision_id": "SYN-001-T08-PTC-R1-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-340-two-phase-guess",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "86190d690ab03e570fccbba814e9a07bf49a6be5b613222e2650c7b23adc80f1",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-340-two-phase-guess-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-352-vapor-guess-410",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "944e58983c8f6ef27d2015f34fc6e5a52c061c6225e45a4424f30cf8117f33bf",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-352-vapor-guess-410-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-355",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "a057909d1c5ba790ee5d7038fd5397069e9c6f599b87b55ef44a8ceb6092c107",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-355-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-355-dew-guess",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "3f02e25ef3236db9aacd9dd13a35ff0f8247b7a595923bac2187b5912af56d66",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-355-dew-guess-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-355-dew-guess-377",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "572072046255254d3d8294c1a1fc5ed369a395f30c746a21caba36f45cc7e1f5",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-355-dew-guess-377-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-355-liquid-guess",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "7f8dd367e2aecc7a1500416c3fa03f7e20846dac16e3d84ff970462d04ad470a",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-355-liquid-guess-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-360",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "c4c6a00d26a1ec78aeba7338df30f202f3fa8ad036bcacd737c6ee80e34ca814",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-360-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-360-liquid-guess",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e7c97292fcad45817e73c622b913cc80f4276650b1bfb3932878efc86e4464d1",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-360-liquid-guess-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-360-no-guess",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "d2c100cb14832e30b3398c481a279e82db8fdb10034de211365a4542d4d196ed",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-360-no-guess-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-360-vapor-guess",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "ac5eb5b05798658abc15e0ec724d7a9c42d97c52a31e62c399c3dc6029756b49",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-360-vapor-guess-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-A02-365",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "db074d0ebc3ca64e0df0c9062bda3a3c637b9b3f52cf63af3300556a142416d1",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-A02-365-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-NET02",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "ec3e1cf1f7b2abd5026144e0b21bd254ab2a9e90e752f3f6600e84768b8e43e8",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-NET02-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-NET03",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "7419f6b2de0307c96b7849605648cd61f347ace458bf6b96e3d78281d31d249f",
+   "flash_instances": 2,
+   "instances": 10,
+   "material_connections": 11,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-NET03-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-NET06",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "530bbcc2f901437ac3b88f277c2a8c82b8c0dff76cda9abb350a3d1895ac7906",
+   "flash_instances": 1,
+   "instances": 5,
+   "material_connections": 5,
+   "models": [
+    "syn001.feed_source",
+    "syn001.heat_exchanger",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger",
+   "revision_id": "SYN-001-T06-NET06-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-NET09",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "895d7a9b4935c65c313285c122ae968f496f1ca294b5a6d5c09d285cbacaa1fe",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.conversion_reactor",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-NET09-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-NET10",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "dd63f75bae382412bc95d585e30aac3163bd9a65b313c7bafe110f33ca76fa2c",
+   "flash_instances": 2,
+   "instances": 9,
+   "material_connections": 9,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-NET10-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-NET11",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "800523c0a045a57baf17298ff90efb94182161e3f2e182d2fe95b6781caf655b",
+   "flash_instances": 1,
+   "instances": 9,
+   "material_connections": 9,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.liquid_pump",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_heater",
+    "syn001.valve"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-NET11-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-PC2",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "f6fa1ffadf05715a607b52e76ac62abe26f08484b57bf1c32bb5e068bf23a1a9",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.tp_flash"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-PC2-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF01",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e370fc3b599b43ed184c7ad1b6b2055c15972bd0ad0019215a3b6a235b71eba7",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF01-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF02",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "5a58be085ed5440171705c8a0eae4a79e00839cf0b80c5d1b2dabb7195af56e1",
+   "flash_instances": 0,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF02-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF03",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "cbda2d5777b502278784da534f36ea1750debfd13341513535611d6e0edd99c2",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF03-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF04",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "117bf18e086f2831216f4c09174832b8a7548753e1b8adae255989134e2db3d0",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.tp_flash"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF04-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF05",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e6462d57258995cdda9d05f844db1120b0cfeb60a027f52b53b60db19ffc0cb3",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.valve"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF05-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF06",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "28ff81fd82629affc94c131b2734f42797a44e98428be5e1b50f3407672bb417",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.liquid_pump",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF06-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-REF07",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "de3975054e5d2faef4e1ca855c6148f0a743b1cd8a37247fb2f7d98c074e91ff",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.conversion_reactor",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-REF07-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-STA02",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "a325621c96037d27bdf176de58f4312803625583f530b67d0a17eac4d2c0c185",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 8,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.heat_exchanger",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger",
+   "revision_id": "SYN-001-T06-STA02-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-STA03-degC",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "721d48db7b31f53b68a4fecd6a4c76b7aa5b6c62a6c1c39426560d4dfa143479",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-STA03-degC-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-STA03-kgs",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "c94af81a9eba82901ef154af4c2f9da17ffbf9ca092a6e9fae32dccb2c4f3061",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-STA03-kgs-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-STA04",
+   "components": [
+    "C",
+    "A",
+    "B"
+   ],
+   "document_sha256": "5701500e60d42ffc382e66177187c65eb844afe64fe1e9c0651c660b96be8ffa",
+   "flash_instances": 0,
+   "instances": 5,
+   "material_connections": 5,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.component_separator",
+    "syn001.conversion_reactor",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-STA04-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-STR02",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "c23a5a3966c2d7548cc89f680a7adc17addf9b7d9357fb9ea3607c7fcac35fff",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-STR02-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-STR06",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "1d093bbf77219c72e33b48b8c0d79d5576ef2ceeac9f0e768669bf3b05bf0043",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-STR06-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-THM01",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "47bbdde1c2d9c89753f40fd84bf7ea26f14a6b07f4dc26d67511bdeb3ecbc74e",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.tp_flash"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-THM01-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-THM02",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "8e2f81eb291e485c1463f5b8f0b758496b4cc7532632b942318aa280e270eb8a",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-THM02-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-T06-THM10",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "31046b9beb542f315536648efec933adca3b8f788f884400dae8b06f774b83dd",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-T06-THM10-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-UL-C1",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "55ad838f9a3a7d451030495c86b85e235917408fe2d58add970a4e576f832e6f",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 6,
+   "models": [
+    "syn001.feed_source",
+    "syn001.liquid_pump",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.tp_heater",
+    "syn001.valve"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-UL-C1-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-UL-C2",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "bf3039b0a5f45058e63a518a15ad4d9237a0bd14bbc3594bed3fb4914d231f48",
+   "flash_instances": 0,
+   "instances": 5,
+   "material_connections": 5,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.component_separator",
+    "syn001.conversion_reactor",
+    "syn001.feed_source",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-UL-C2-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-UL-C3",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "21b1df6de1a20eb7023ec4eebea0e432239f312486282fa35af020fa85b7a44f",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 8,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.heat_exchanger",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger",
+   "revision_id": "SYN-001-UL-C3-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-UL-C3X",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e710c799269be88560880f2e097e86283dddc4eed2e7179c7b1c6098052dc7f6",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 8,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.heat_exchanger",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger",
+   "revision_id": "SYN-001-UL-C3X-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-all-liquid-310K",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e8ca34180c26f3a84f4e38a36562f891b19382e59dfefd34d7570d56fae5d3f3",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-all-liquid-310K-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-all-vapor-420K",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "329a62b91b462d4ea878585ba451cff6123772a18d5eaa86f28de30842869fca",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-all-vapor-420K-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-conflicting-heater-spec",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "cdad66ea3aa08a944566bf90f6b51267f9f6cff19f7e6474a4da2b5f89a22c5a",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-conflicting-heater-spec-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-high-recycle",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "da99262afd9e49dd4bce16d8b66824094a9a5d923a60039cf8c330e843c03547",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-high-recycle-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-nominal",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "e4c9dcf4e846a47b53dafcea14ac56a4630addc05b7650650a4ceb62f23e3734",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-nominal-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:SYN-001-once-through",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "f73071b7009c362c46fbf5b491aa928f03cf50cb58d2883aa7d81e8615c26e26",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 7,
+   "models": [
+    "syn001.adiabatic_mixer",
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.tp_flash",
+    "syn001.tp_heater"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "SYN-001-once-through-r1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:T05b:DZ-3",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "78d02d55a634dff4108c290d45de33294856f082e690eb719cc7bd14fa52674a",
+   "flash_instances": 1,
+   "instances": 7,
+   "material_connections": 6,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.stream_splitter",
+    "syn001.valve"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "T05b-DZ-3",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:T05b:DZ-7",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "b6054eb0913cf4f15319b68f5be2edde240eb6f5f26e0f138d889ea12ded7cbf",
+   "flash_instances": 0,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.feed_source",
+    "syn001.heat_exchanger",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger",
+   "revision_id": "T05b-DZ-7",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:T05b:NP-1",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "f333682d8e19e119fb805c66c7f583419b5184998d9f55f56f8bcc154ae916c7",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "T05b-NP-1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:T05b:SC-1",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "b311db0c63b4ca242c4eb9fa323812c66e0c2babe7ab18d26addc9331783e026",
+   "flash_instances": 0,
+   "instances": 3,
+   "material_connections": 2,
+   "models": [
+    "syn001.feed_source",
+    "syn001.product_sink",
+    "syn001.valve"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "T05b-SC-1",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:T05b:SC-2",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "2811414b37c97d5d2866d5e5571f1a53bd03b3bb0b71ca0980a8cf7117361f21",
+   "flash_instances": 1,
+   "instances": 4,
+   "material_connections": 3,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "T05b-SC-2",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  },
+  {
+   "basis": "SYN-001",
+   "case": "t07:T05b:SC-3",
+   "components": [
+    "A",
+    "B",
+    "C"
+   ],
+   "document_sha256": "f466ce2eb17317757b9994070d8ff895c71f115007134661d59647fb575f5089",
+   "flash_instances": 1,
+   "instances": 5,
+   "material_connections": 4,
+   "models": [
+    "syn001.feed_source",
+    "syn001.ph_flash",
+    "syn001.product_sink",
+    "syn001.valve"
+   ],
+   "reason": "basis SYN-001: no delegating composition (A4-a)",
+   "revision_id": "T05b-SC-3",
+   "status": "equivalence_pending(syn001)",
+   "std_method": null,
+   "step1_convention": null,
+   "step2": null
+  }
+ ],
+ "counterparts": {
+  "c1.adiabatic_mixer": "std.mixer",
+  "c1.feed_source": "std.feed",
+  "c1.product_sink": "std.sink",
+  "c1.stream_splitter": "std.splitter",
+  "c1.tp_flash": "std.flash",
+  "c1.tp_heater": "std.heater",
+  "syn001.adiabatic_mixer": "std.mixer",
+  "syn001.component_separator": "std.component_separator",
+  "syn001.conversion_reactor": "std.conversion_reactor",
+  "syn001.feed_source": "std.feed",
+  "syn001.liquid_pump": "std.pump",
+  "syn001.ph_flash": "std.flash",
+  "syn001.product_sink": "std.sink",
+  "syn001.stream_splitter": "std.splitter",
+  "syn001.tp_flash": "std.flash",
+  "syn001.tp_heater": "std.heater",
+  "syn001.valve": "std.valve",
+  "thermal.compressor": "std.compressor",
+  "thermal.flash": "std.flash",
+  "thermal.heater": "std.heater",
+  "thermal.mixer": "std.mixer",
+  "thermal.pump": "std.pump",
+  "thermal.turbine": "std.turbine",
+  "thermal.valve": "std.valve"
+ },
+ "format": "f6wo6-corpus-v1",
+ "generator_claims": {
+  "anchor_temperature_K": 298.15,
+  "counterparts_registered": true,
+  "counts": {
+   "cases": 87,
+   "compared": 9,
+   "compared_CoolProp": 1,
+   "compared_IAPWS-95": 3,
+   "compared_Wilson": 5,
+   "compared_connections": 39,
+   "compared_instances": 47,
+   "flash_instances_compared": 4,
+   "pending_c1": 7,
+   "pending_syn001": 71,
+   "step2_compare": 4,
+   "step2_compare_connections": 23,
+   "step2_compare_instances": 26,
+   "step2_refused": 5
+  },
+  "every_case_classified_once": true,
+  "wilson_T_domain_min_K": 300.0
+ },
+ "outside_seed": [
+  "c1.reactor",
+  "c1.reactor_standin",
+  "c1.reactor_surrogate",
+  "syn001.column",
+  "syn001.heat_exchanger",
+  "syn001.kinetic_cstr"
+ ],
+ "ruling": "docs/derivations/F6WO6-S1-ruling.md"
+}
