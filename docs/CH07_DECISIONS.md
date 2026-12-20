@@ -593,3 +593,13 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   2729 -> 2770). The next growth of multiphase either takes `huge_file` or pays with a real split, which first needs
   the seam retargets the review lists (`_tp`, `_union_solve`, `_union_test`, `_one_phase`, `_closure_within_tau_beta`).
 - **RULE CH07-R-FMTSKIP:** a code-health threshold is never met by adding `# fmt: skip` to a hashed module.
+
+## CH07-RFIX (2026-12-20; commits fcec2030 S1, 3cba2e01 S2; base ab761927)
+
+- S1: `_Frame` moved verbatim into `phase_check_reads.py`; `phase_check.py` imports it beside the other reads; the
+  `TYPE_CHECKING` import of `phase_check` in the reads module now carries only `PhasePoint` (the `_Frame` back-edge is
+  gone). S2: `scripts/rr1/probe.py` four uses retargeted to `openflowsheet.phase.rachford_rice` (as `record.py`);
+  checked by running the script (imports and the names resolve; it stops at its pickle argument, no CLI).
+- Gates at 3cba2e01: G3a 4628 passed 0 failed (37 skipped, 15 xfailed); G3b 309 passed 0 failed; G4 F0 PASS M1-M9;
+  G6 DIFF PASS (debt 12.00 -> 12.00, 2 touched files); G7 ruff check and format clean, mypy 0 errors in 530 files;
+  G9 102 violations, 1 cycle, 11 edges (not above 102 / 1 / 11).
