@@ -68,7 +68,8 @@ Position 2026-12-20 19:45Z. **No agent running.** CH07: reviewer approve, no mus
 orchestrator (ab761927); RFIX (S1, S2) MET (b2b3bde6; judgment in CH07_DECISIONS). **G-END-T scheduled**: background
 `~/.cache/line07/ch07-gendt-wait.sh` sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt`
 (log `~/.cache/line07/ch07-gendt.log`, summary `SUMMARY G-END-T ... -> PASS|FAIL`); protocol DECISION CH07-ENDT-1
-(wp/CH07 5ea54e6a); hub told. Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends. If it ends
+(wp/CH07 5ea54e6a); hub granted the quiet slot 22:00-22:30Z: no long job or agent launch of ours from 21:00Z until
+ch07-gendt ends (CAP-PILOT-2 and any F0 on main wait for it). Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends. If it ends
 `no quiet window`: rerun the wait script. On PASS: manifest `evidence/CH07/<commit>/manifest.json` (harvest rows),
 merge main into wp/CH07, pre-push lint, push, CI, merge (standing approval), F0 on main, `executed` on card
 `ofs-line07-codehealth`, remove ch07-tbase. On FAIL: the rows over 1.03 to the design lane (STOP, no re-run to pass).
