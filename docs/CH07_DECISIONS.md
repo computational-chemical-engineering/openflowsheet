@@ -157,3 +157,43 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   **CH07-M1-RULE-3** counts_equal mask extended to `log`; `structural_sha256` only via `--moved`; `flags` unmasked, G5
   re-run on a quiet host. Fix-up brief `docs/briefs/LINE07-CH07-M1FIX.md` (main). Quiet baselines: G3a 4628 passed 0
   failed, G3b 309 passed 0 failed; full suite running to about 04:30Z.
+
+## CH07-M1FIX (engineer, Opus, 2026-12-20; base 868c53c6, commits b686a489, 38d969d7, 044df942)
+
+- **DECISION CH07-M1FIX-1** (RULE-1's form): `pure_saturation._absent` returns a module-local
+  `_SaturationRefusedError(code, params)` carrying `"saturation_absent"` and `{component, variable}`, the
+  `methods.isotherm.IsothermRefusedError` pattern (PRISMA-WO1-5). Multiphase: `_pure_spec` keeps its
+  `code != "saturation_absent"` re-raise (as before), `_pure_beta` raises `FlashRefusedError(Coded(refused.code,
+  refused.params)) from None` (no raise context, as before). A first form (exception with `component, variable` and
+  the literal built in multiphase) failed G1 `literals` (`removed 'saturation_absent'`, `added 'P'/'T'`); not kept.
+  Alternative: that form plus a literals exception. Reversible by: reverting 38d969d7 and re-taking the identity.
+- **DECISION CH07-M1FIX-2** (pins): `COMPILER_SHA256_PIN` gets a log line (`-> a96f1e20`, M1FIX), c3387a9e's kept;
+  `CH07_M1_MOVED` re-taken in place (its c3387a9e digests were never valid on main; noted in its comment).
+  Alternative: a second table `CH07_M1FIX_MOVED`. Reversible by: editing 044df942's table.
+- **DECISION CH07-M1FIX-3** (G1 proxy): the last src commit 38d969d7 sits on the retarget and docs commits, so a gate at
+  it fails `forbid`/`scope` on those test and docs paths. G1 was run on a throwaway commit = baf38471 + `git diff
+  baf38471 38d969d7 -- src` (same src bytes). Alternative: rebase the M1FIX src commit under the retarget commit.
+- **DECISION CH07-M1FIX-PIN** `compiler_sha256` c3387a9e -> a96f1e20 (from 31cdf471 at the WO base); F1 cold/replay
+  6476a265 -> 35ebf700, F5D fa29486b -> d2fd6a4b, F4 de76bd51 unmoved. (a) pilot at 38d969d7 (loaded host):
+  `FAIL samples.jsonl/0/flags/0` (['load']), PASS with flags excluded; (b) F1 cold `solution-certificate.json`
+  differs in `/model_version` alone (`@a8cfef01` -> `@d49d54b7`), `solution-state.json` byte-identical.
+- **CH07-M1-RULE-3 done** (b686a489): `log` in `_NOISE`; `structural_sha256` only via `--moved`; `--self-test` 5 cases
+  PASS (mutation without `log`: FAIL).
+- **Gates** (thread pins, PYTHONPATH=src, at 044df942 unless named). G1 (proxy, ruling 2): exit 1, fails `config` and
+  `literals` (`added 'openflowsheet/phase/pure_saturation.py'`, `'.../rachford_rice.py'` only); frozen, forbid, scope,
+  public_api, architecture, docs, numeric-literals ok; debt and gain 563.9 -> 303.2. JSON
+  `~/.cache/line07/ch07/M1FIX-static.json`. G3a 4628 passed 0 failed (37 skipped, 15 xfailed); G3b 309 passed 0
+  failed. G4 F0 PASS M1..M9. G5 (quiet host, 044df942) `PASS counts files=3 samples=4` with `--moved` the 3 digests
+  and `structural_sha256`, flags [] on all 4 samples, digests equal to the pins. G6 `DIFF PASS` 563.90 -> 303.20;
+  `debt flow: fell 276.7 in 1 file(s), rose 16.0 in 2 file(s) (relocated share 0.06)`; `shape (touched, python):
+  functions 83 -> 118, cognitive 931 -> 838, params 402 -> 549, function nloc 1976 -> 2159`; module set 560.9 ->
+  300.2 (multiphase 284.2, pure_saturation 10.0, rachford_rice 6.0); `_pure_spec` 7.0, `_pure_beta` 5.0, `_absent` 0
+  (as at base); NLOC 1969 / 182 / 150; tree 4440.3 -> 4179.6. G7 ruff and format clean (1711 files), mypy 0 errors
+  (529 files). G8 1 flag `tests/test_f8_platform_refs.py:245`. G9 102 violations, 1 cycle, 11 edges. G10
+  registry_builtin clean, coverage_matrix clean, pin tests + test_f1_builtin_identity 45 passed 8 skipped. Bitwise
+  recorder (flash_face, solve_set, implicit_rows, _newton, _substitution, _pure_spec, _pure_beta; result, or exception
+  type, text and coded params), serial over tests/f5 w3 x09 x08 prisma, baf38471 vs 38d969d7: 1293 tests, 97314
+  calls, 0 differ; 1278 passed, 1 skipped, 14 xfailed both. (Under xdist the per-test streams differ by worker-shared
+  caches: not a comparison.)
+- Docs warning not from this WO: `docs/CH07_DECISIONS.md:158` cites `docs/briefs/LINE07-CH07-M1FIX.md`, untracked on
+  main and absent on wp/CH07.
