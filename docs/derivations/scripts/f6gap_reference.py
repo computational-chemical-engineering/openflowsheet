@@ -2,9 +2,9 @@
 
 Writes `docs/derivations/scripts/f6gap_reference.json` from committed inputs only, never from the
 implementation: `s05_reference.json` (IAPWS-95 at 50 digits, mpmath), `s07_reference.json` (the
-CoolProp library's own values), `f6wo6_corpus.json` and `benchmarks/f6/equivalence.json` (the
-trial-1 record). Decimal arithmetic at 50 digits; every expectation is a string of 25 significant
-digits. It refuses to emit (exit 1) when a claim below fails.
+CoolProp library's own values), `f6wo6_corpus.json` and `benchmarks/f6/equivalence-trial1.json`
+(the frozen trial-1 record). Decimal arithmetic at 50 digits; every expectation is a string of
+25 significant digits. It refuses to emit (exit 1) when a claim below fails.
 
     python docs/derivations/scripts/f6gap_reference.py          # write
     python docs/derivations/scripts/f6gap_reference.py --check  # byte-compare with the file
@@ -27,7 +27,7 @@ INPUTS = {
     "s05": HERE / "s05_reference.json",
     "s07": HERE / "s07_reference.json",
     "corpus": HERE / "f6wo6_corpus.json",
-    "equivalence": ROOT / "benchmarks" / "f6" / "equivalence.json",
+    "equivalence": ROOT / "benchmarks" / "f6" / "equivalence-trial1.json",
 }
 R = Decimal("8.314462618")  # J/(mol K), CODATA 2018 exact; only bounds use it
 TAU_TM = Decimal("1e-8")  # verify/phase_check TAU_TM (ADR 0064 D4.1)
