@@ -184,3 +184,18 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   reverting this commit.
 - Checks: `f6_parity.py --check` PASS; tests/f6/test_parity.py 5 passed; tests/test_evidence_manifests.py 859 passed;
   whole-tree `ruff check .` and `ruff format --check .` clean; mypy on the script clean. No src change.
+- **CI1 red (50607629379, all legs):** one test, `tests/test_t08_w2_support_envelope.py::test_a21_every_item_is_classified_once_and_resolves`:
+  the support envelope pins each manifest limitation by sha256, and 9d606055 rewrote limitations [4] and [7] in place.
+  The identity job failed only because the red legs uploaded no identity artifacts. Fix: the two harvest entries'
+  sha256 and notes in `benchmarks/t08/support_envelope.yaml`; `t08_support_matrix.py --check` 0 problems; the envelope,
+  manifest and parity tests 903 passed. Cause on the orchestrator's side: the card application skipped the trial's own
+  A6 preflight (every generator `--check`); the full generator sweep runs before the re-push.
+
+- **CI2 red (orchestrator, 2026-12-20):** run 50630478307 at c6f08d27: ubuntu, macos, arm, default-install, identity
+  green; windows 1 failed, 21633 passed: `tests/f6/test_parity.py::test_e_f6_20_the_parity_table_is_current_and_closes_nothing`,
+  `FAIL f6_parity --check: stale ['benchmarks\\f6\\parity.json']`. Cause: `scripts/f6_parity.py` wrote its `inputs`
+  as `str(path.relative_to(ROOT))`, backslashes on Windows (CI1's windows leg had the same failure, behind A21). Fix:
+  `.as_posix()` there and in `f6wo6_corpus.py`'s case source path (same class, no Windows test runs it); committed bytes
+  unchanged on Linux (`f6_parity --check` PASS, `f6wo6_corpus --check` PASS, test_parity 5 passed). The `codehealth`
+  job (informational, `continue-on-error`) reports adapter_v1's five imports as new layer violations under main's
+  config; the head config places `units_v2.adapter_v1` above `orchestrator` and `models` (review S4), so not a defect.

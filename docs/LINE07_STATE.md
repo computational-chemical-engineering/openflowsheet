@@ -10,9 +10,9 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-20, 01:00Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-20, 09:45Z; see Next action for the current state, clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1124** (R-1122, R-1123 on wp/W3)
+- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1126** (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
@@ -64,23 +64,29 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, background, this session):
-- slot 1: CH07-M1FIX (opus-engineer, `docs/briefs/LINE07-CH07-M1FIX.md`), launched 01:06Z after M1 judged partly
-  met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
-  `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
-  each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
-- slot 2: trial run 5 (opus-engineer; runs 3, 4 clean, head 147395a3), wp/F6WO6. Its end state should be "ready for integrated judgment". S1 ruled
-  (f4086100, Proposed ADR 0065 Amendment 10), S2 ruled; both in the checkpoint. On its report: read the checkpoint,
-  route STOPs, else fresh engineer "continue from the checkpoint"; integrated judgment when A1-A7 are reported met.
-  Merge waits for card `ofs-line07-adr0065-am10` (DECISION-REQUEST sent to hub); on VERIFIED A: apply section 6 to
-  ADR 0065 (+ ADR 0057 pointer erratum), register, write `executed`.
-- Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
-- If the session resets while they run: their completion notices still arrive; act as above.
+Position 2026-12-20 19:45Z. **No agent running.** CH07: reviewer approve, no must-fix (1cb574c6); S3 by the
+orchestrator (ab761927); RFIX (S1, S2) MET (b2b3bde6; judgment in CH07_DECISIONS). **G-END-T scheduled**: background
+`~/.cache/line07/ch07-gendt-wait.sh` sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt`
+(log `~/.cache/line07/ch07-gendt.log`, summary `SUMMARY G-END-T ... -> PASS|FAIL`); protocol DECISION CH07-ENDT-1
+(wp/CH07 5ea54e6a); hub granted the quiet slot 22:00-22:30Z: no long job or agent launch of ours from 21:00Z until
+ch07-gendt ends (CAP-PILOT-2 and any F0 on main wait for it). Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends. If it ends
+`no quiet window`: rerun the wait script. On PASS: manifest `evidence/CH07/<commit>/manifest.json` (harvest rows),
+merge main into wp/CH07, pre-push lint, push, CI, merge (standing approval), F0 on main, `executed` on card
+`ofs-line07-codehealth`, remove ch07-tbase. On FAIL: the rows over 1.03 to the design lane (STOP, no re-run to pass).
+- **F6WO6 CI3** 50655184537 at 8960cc8f (watcher `~/.cache/line07/watch_run.sh`, background). codehealth leg failed
+  as expected (informational). On green four legs: re-verify card `ofs-line07-f6wo6-merge` A (text in
+  `docs/briefs/F6WO6-merge-cards.md`, without the "A (recommended): " marker), merge commit into main, F0 on main,
+  push main, `executed` on the card, delete the f6wo6 worktree, finalize `docs/briefs/CAP-PILOT-F6WO6-report.md`
+  (CI row: 3 runs), send it to the user via hub. Then CAP-PILOT-2 by its section 11 (slot 2). On red: read every
+  failing leg.
+- **CAP-PILOT-2 ready to launch** (`docs/briefs/CAP-PILOT-2.md`, committed d0299124). wp/F6GAP holds 3b24444c and
+  139e94c1. Critical path: takes slot 2 beside the CH07 reviewer or fix engineer.
+- Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
+  run.sh/jobwatch job end instead.
 
-**CH07 quiet baselines DONE** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
+**CH07 quiet baselines DONE, recorded on wp/CH07 ee3976da** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
 G3b 309 passed 0 failed (4 min); full 25110 passed, 116 skipped, 18 xfailed, 0 failed (36 min). The chain's own
-summary grep missed pytest -q's format; `quiet-done` rewritten by hand with these lines. **Owed:** append them to
-`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (standing sets all empty) on wp/CH07 once M1FIX has reported.
+summary grep missed pytest -q's format; `quiet-done` rewritten by hand with these lines. 
 
 **CH07 position:** WO-0 judged partly met, remedies applied (LINE07_DECISIONS 00:55Z; MASK, G3SPLIT, QUIET).
 `.venv-codehealth` at 73465f0; main merged into wp/CH07 baf38471. Order after M1: PC (waits while the pilot holds
@@ -102,6 +108,7 @@ Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- Closed: CAP-PILOT-RES-1 (codex 09:33Z, `docs/reviews/CAP-PILOT-RES-1-codex.md`; adopted 10:20Z: report corrected, run.sh guards c387790e). **Card `ofs-line07-cap-pilot-2` A VERIFIED 10:22Z** (rule in LINE07_RULES; start after CH07 MM merges and the GAP-1/GAP-2 rulings exist; the rulings go to a specifier when a slot is free; `executed` at the start) (text `docs/briefs/CAP-PILOT-2-card.md`; A: second trial on GAP-1/GAP-2 after CH07 MM and their rulings). Line backlog from RES-1 (not critical path): `w3_vcm_reference.py` to `mp.workdps` (bit-identical outputs; test-health item, LINE07-TESTHEALTH-MPDPS); P6 installed-package smoke test with explicit required collection before the next push of a branch with `scripts/` consumers; P2 acceptance-record format and judge, tested on the A2/A6/A7 calls, at the second trial's start.
 - **Open: CAP-PILOT** (codex-OpenFlowsheet mail 21:08Z, hubmsg inbox `20261219T210811-codex-OpenFlowsheet-0a4c.md`;
   reply sent 21:10Z `20261219T211028-OpenFlowsheet-TR09-bf86.md`). Capability-contract procedure pilot. Owed by me: draft
   `docs/briefs/CAP-PILOT-claude.md` (Claude-side operating instructions, mapped onto the line07 skill); check X10G
@@ -137,6 +144,9 @@ Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open decisions (defaults stand until the user says otherwise)
 
+- Codex open source fund application submitted 2026-12-20 about 10:45Z (research repo 85e8bd2,
+  `proposals/2026/openai-codex-open-source-fund/form-input.md` "After submission"): if granted, Codex develops 0.8-0.10
+  with a month-1 pilot. No change to LINE07 until the user decides; relevant at 0.8 planning.
 - 0.7 size: about 2.5 to 3 times 0.6 (below). Default: the roadmap's scope as recorded. Not yet asked as a card.
 - Codex review 2026-11-29: rows decided 2026-11-29 (LINE07_DECISIONS). Row 10 (1.0 contract draft on main 1d9f0484)
   waits for the user's review (Q1-Q8); card `ofs-line07-codex-row10` `executed` not yet written.

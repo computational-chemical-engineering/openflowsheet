@@ -151,7 +151,7 @@ def table() -> dict[str, Any]:
     closed = sorted(family for family, entry in entries.items() if entry["parity"])
     return {
         "format": FORMAT,
-        "inputs": [str(path.relative_to(ROOT)) for path in (MAP, CORPUS, EQUIVALENCE)],
+        "inputs": [path.relative_to(ROOT).as_posix() for path in (MAP, CORPUS, EQUIVALENCE)],
         "families": entries,
         "closed": closed,
     }

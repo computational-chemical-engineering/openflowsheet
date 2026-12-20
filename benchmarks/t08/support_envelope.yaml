@@ -11739,10 +11739,10 @@ harvest:
   note: "process note: GAP-3 harness tear left for the build lane"
 - manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
   item: limitations[4]
-  sha256: c3f3d683693fd2f41c3ac7cd5ec3d5a1006a316c9d9391ae4275624f1ab88bc4
+  sha256: 12879e1c718a3e983908cb84feedc3c22c5a34f0e7eda2e81f7189d466776989
   class: P
   to: []
-  note: "process note: GAP-4 legacy_refused status waits for the user"
+  note: "process note: GAP-4 ruled legacy_refused (card gap4 A, ADR 0065 Amendment 10 (7))"
 - manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
   item: limitations[5]
   sha256: 926230e525322db70c5ec4a6555e3a2eab256339d26a94d6815b8a5d1170ba2b
@@ -11757,10 +11757,10 @@ harvest:
   note: "process note: codehealth diff FAIL under the base config, cleared after the merge"
 - manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
   item: limitations[7]
-  sha256: 8a0ca60fe5ba800d5f50144ad73f927cc57d0deed23e6bf5a59ba7d428710962
+  sha256: fcc6ef2abeb2bec1afbbae792164c8235eb8b45c196700f5eebc40f8d51eb546
   class: P
   to: []
-  note: "process note: ADR 0065 Amendment 10 proposed, acceptance card before the merge"
+  note: "process note: ADR 0065 Amendment 10 Accepted (card am10 A); merge after CI green"
 - manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
   item: checks[0]
   check_id: F6WO6.E-F6-5
