@@ -64,11 +64,11 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, background, this session):
-- slot 1: CH07-M1FIX (opus-engineer, `docs/briefs/LINE07-CH07-M1FIX.md`), launched 01:06Z after M1 judged partly
-  met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
-  `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
-  each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
+Position 2026-12-20 (after self-reset). **No agent running.** Do, in order (at most 2 agents):
+- slot 1: CH07 next WO **M2** (plan `docs/design/CH07-split-plan.md` on wp/CH07, section 5): write
+  `docs/briefs/LINE07-CH07-M2.md` modelled on the M1 brief (WO base = wp/CH07 head ee3976da; quiet sets G3a 4628/0,
+  G3b 309/0; rulings CH07-M1-RULE-2 (G1 reading) and -3 (mask) carry over; serial bitwise run), launch opus-engineer.
+  M1 MET (LINE07-CH07-M1-MET; pin a96f1e20).
 - slot 2: FREE. Trial reviewed (LINE07-CAP-PILOT-REVIEW, d125f558): 1 must-fix, 5 should-fix. **Next for the trial:**
   (1) fresh opus-engineer fix round on `docs/briefs/CAP-PILOT-F6WO6.md` + "continue from the checkpoint; fix
   `docs/reviews/F6WO6-review.md` M1 and S1-S5 and the support_envelope digest move in the manifest commit; manifest
@@ -79,10 +79,9 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
-**CH07 quiet baselines DONE** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
+**CH07 quiet baselines DONE, recorded on wp/CH07 ee3976da** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
 G3b 309 passed 0 failed (4 min); full 25110 passed, 116 skipped, 18 xfailed, 0 failed (36 min). The chain's own
-summary grep missed pytest -q's format; `quiet-done` rewritten by hand with these lines. **Owed:** append them to
-`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (standing sets all empty) on wp/CH07 once M1FIX has reported.
+summary grep missed pytest -q's format; `quiet-done` rewritten by hand with these lines. 
 
 **CH07 position:** WO-0 judged partly met, remedies applied (LINE07_DECISIONS 00:55Z; MASK, G3SPLIT, QUIET).
 `.venv-codehealth` at 73465f0; main merged into wp/CH07 baf38471. Order after M1: PC (waits while the pilot holds
