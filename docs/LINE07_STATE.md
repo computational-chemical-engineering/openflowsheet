@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 10:44Z. **One agent running: CH07-VC** (opus-engineer, launched 10:44Z, brief
+Position 2026-12-20 10:44Z. **Two agents running: CH07-VC** and **F6GAP-S** (specifier, brief `docs/briefs/LINE07-F6GAP-S.md`, branch wp/F6GAP, worktree `.claude/worktrees/f6gap`; on its report: card texts to hub if any, then the trial waits for CH07 MM). CH07-VC (opus-engineer, launched 10:44Z, brief
 `docs/briefs/LINE07-CH07-VC.md`, worktree `.claude/worktrees/ch07`, WO base 8180f58c). On its report: judge on the
 brief's acceptance (G2 via run.sh at 12 cores; RULE CH07-PC-RULE-1 for wall-budget tests), then MM. **PC MET**
 (LINE07-CH07-PC-JUDGED, wp/CH07 8180f58c). One CI running: **F6WO6** 50607629379 at 9d606055 (watcher shell
