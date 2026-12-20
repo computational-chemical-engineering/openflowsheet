@@ -88,3 +88,14 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   Not moved: `benchmarks/t08/support_envelope.yaml:10430,10481` ("F6-WO6 ... not built in the 0.7 slice") is a served
   envelope note (T08 surface digest); editing it is a digest move, left to the orchestrator after the merge.
   Assertion 9's test stubs the legs for the count (the count reads only the skip path). Reversible: one line each.
+- **DECISION F6WO6-12** *A7: five new `repo-layers` edges, logged, not hidden.* `codehealth diff --base 9909ea50
+  --head b9386da4` (pin 73465f0e): debt 5.00 -> 5.00 over 4 touched files, debt flow fell 0.0 / rose 0.0, shape
+  functions 20 -> 29, cognitive 145 -> 180, params 40 -> 56, nloc 331 -> 454; DIFF FAIL on 5 new architecture
+  violations, all `units_v2.adapter_v1 -> material.definitions | material.layout | material.vid | models |
+  orchestrator.splits` (`adapter_v1.py:29-33`). Cause: D17 names the path `units_v2/adapter_v1.py`, and the adapter
+  wraps a legacy `models.UnitModel` (its `Contribution`, `Wiring`, `dormancy_forms`, the legacy template); `units_v2`
+  is unplaced in `repo-layers` (it falls to the bottom `openflowsheet` entry), so `units_v2 -> material` edges already
+  stand from other modules (`codehealth arch`: 107 violations, 45 lines name `units_v2`). Placing `units_v2` in the
+  order is a design-lane question (F8 DECISION CI1-1). Rejected: `TYPE_CHECKING` imports or re-routing through an
+  existing edge (gaming, LINE07-CH-GAMING-1); moving the adapter under `openflowsheet.models` (D17 names the path).
+  Paydown: the `units_v2` placement in `repo-layers`. For the reviewer batch. Reversible: one module move.
