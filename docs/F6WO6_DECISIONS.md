@@ -62,3 +62,13 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   Order in `admit`: a not-adaptable legacy model is refused `legacy_unit_not_adaptable(<model>)`; an adaptable one
   keeps `construct_unavailable(legacy_unit:<model>, design-lane)` (ruling 2.4/2.5). No pinned string moved: the
   existing tests name only `syn001.feed_source`/`product_sink`, both adaptable.
+- **DECISION F6WO6-9** *The adapter's declaration ids and its limits.* `units_v2/adapter_v1.LegacyAdapter(unit,
+  descriptor)` wraps a built v1 instance with its registered `unit_model` descriptor (model = id, version 1.0.0 and
+  the descriptor's two digests; the v1 manifest's `0.0.0-tested` is not D3's semver). The declaration lists the v1
+  rows' ids unchanged and names the v1 parameters and owned variables in D4's grammar, `<instance>~p[<local>]` and
+  `<instance>~x[<local>]` (`<local>` = the v1 id without `<unit id>.`; the schema requires `~`), one to one with the
+  v1 ids the contribution carries; forms are the D12 dormancy forms as `<outlet port>_dormant`. `contribute` carries
+  each v1 `EquationSpec` unchanged in a `RowSpecV2` (dimension `()`: a v1 row declares a kind, no exponent vector)
+  and refuses (`ValueError`) a v1 contribution with property blocks: `ContributionV2` has no block inputs. Nothing
+  compiles an adapted unit today (ruling 2.4). For the reviewer batch: the id naming and the block limit are
+  readings D17 does not spell out. Reversible: one module.
