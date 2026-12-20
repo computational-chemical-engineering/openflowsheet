@@ -69,11 +69,10 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
   met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
   `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
   each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
-- slot 2: trial run 5 (opus-engineer; runs 3, 4 clean, head 147395a3), wp/F6WO6. Its end state should be "ready for integrated judgment". S1 ruled
-  (f4086100, Proposed ADR 0065 Amendment 10), S2 ruled; both in the checkpoint. On its report: read the checkpoint,
-  route STOPs, else fresh engineer "continue from the checkpoint"; integrated judgment when A1-A7 are reported met.
-  Merge waits for card `ofs-line07-adr0065-am10` (DECISION-REQUEST sent to hub); on VERIFIED A: apply section 6 to
-  ADR 0065 (+ ADR 0057 pointer erratum), register, write `executed`.
+- slot 2: FREE. Trial runs 1-5 done; integrated judgment written (LINE07-CAP-PILOT-RUN5): A1 not met 4/9, A7 DIFF
+  FAIL, A3-A5 met, A6 open item msg_identity_gate. **Next: launch `reviewer` on `docs/briefs/LINE07-F6WO6-REVIEW.md`**
+  (wp/F6WO6 head 1ce91f84). Then a fresh engineer fix round, manifest, and a card to the user on merging with A1
+  missed (with am10). Trial wall clock so far: start 00:35Z.
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
