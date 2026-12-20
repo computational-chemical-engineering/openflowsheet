@@ -37,7 +37,9 @@ at launch** (the orchestrator's PC-judgment docs commit; src identical to a5402a
   check `pgrep -af 'pytest|benchmarks.perf'`. If one runs, wait for it with a Monitor until-loop on its process id
   (`kill -0 <pid>`), never on `pgrep -f <pattern>` (FINDING LINE07-WAITLOOP: the pattern matches the waiting loop
   itself). Your own long runs: `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh <name> ...` with
-  `run_in_background`, and wait for its completion notice. Do not run the bitwise recorders while G2 runs. G2 holds
+  `run_in_background`, and wait for its completion notice. **Set `LINE07_CORES` to the run's worker count** (12 for
+  G2 and the full suite, 8 for G3a, 1 for serial runs): jobwatch caps the job's cgroup at `CPUQuota = cores x 100%`,
+  default 1 core (FINDING LINE07-JOBWATCH-CORES: two PC G2 runs timed out at 40 % that way). Do not run the bitwise recorders while G2 runs. G2 holds
   the host about 40 min.
 - Anti-gaming (DECISION LINE07-CH-GAMING-1): (a') rises outside the module set <= 0.2 x the module set's fall; (a'')
   report the `shape (touched, python)` line, module-set cognitive total must not rise; `[diff] strict = true`: no allow
