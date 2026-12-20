@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-20, 01:00Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-20, 03:20Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1124** (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -64,19 +64,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 (after self-reset). **No agent running.** Do, in order (at most 2 agents):
-- slot 1: CH07 next WO **M2** (plan `docs/design/CH07-split-plan.md` on wp/CH07, section 5): write
-  `docs/briefs/LINE07-CH07-M2.md` modelled on the M1 brief (WO base = wp/CH07 head ee3976da; quiet sets G3a 4628/0,
-  G3b 309/0; rulings CH07-M1-RULE-2 (G1 reading) and -3 (mask) carry over; serial bitwise run), launch opus-engineer.
-  M1 MET (LINE07-CH07-M1-MET; pin a96f1e20).
-- slot 2: FREE. Trial reviewed (LINE07-CAP-PILOT-REVIEW, d125f558): 1 must-fix, 5 should-fix. **Next for the trial:**
-  (1) fresh opus-engineer fix round on `docs/briefs/CAP-PILOT-F6WO6.md` + "continue from the checkpoint; fix
-  `docs/reviews/F6WO6-review.md` M1 and S1-S5 and the support_envelope digest move in the manifest commit; manifest
-  `evidence/F6WO6/<commit>/manifest.json` status tested with E-F6-5, E-F6-6 NOT MET"; write a short brief file first.
-  (2) DECISION-REQUEST to hub, card on merging wp/F6WO6 with A1/A2 missed (reviewer's conditions) plus GP-M2/thermal
-  parity (GAP-4: prospective `legacy_refused` or blocks parity). am10 card still open. (3) GAP-1, GAP-2 to a
-  specifier after the merge (0.7 line item stays open); GAP-3 harness tear in the fix round if small.
-- Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
+Position 2026-12-20 03:20Z. **Two agents running (opus-engineer each):**
+- slot 1: CH07-M2, brief `docs/briefs/LINE07-CH07-M2.md`, worktree ch07 (WO base ee3976da). On report: judge on the
+  brief's acceptance alone (G1 per RULE-2, G3a/G3b vs 4628/0 and 309/0, G5, G6 <= 185, G9 102/1/11, G12); spot-check
+  the module-set debt with `codehealth scan`. Then PC (or a fix round).
+- slot 2: trial fix round, brief `docs/briefs/CAP-PILOT-F6WO6-FIX.md`, worktree f6wo6 (head d125f558): review M1,
+  S1-S5, manifest `evidence/F6WO6/<commit>/manifest.json` tested with E-F6-5/-6 NOT MET plus support_envelope move;
+  GAP-3 optional. On report: check the acceptance, spot-check `scripts/f6_parity.py --check` and F0.
+- Cards: DECISION-REQUEST sent to hub 03:20Z for `ofs-line07-f6wo6-merge` and `ofs-line07-f6wo6-gap4` (texts
+  `docs/briefs/F6WO6-merge-cards.md`). `ofs-line07-adr0065-am10` still open. Merge wp/F6WO6 only on merge A VERIFIED
+  and am10 VERIFIED, after push and CI green. GAP-1, GAP-2 to a specifier after the merge (line item stays open).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
 **CH07 quiet baselines DONE, recorded on wp/CH07 ee3976da** (01:25Z, at ff90566c; ch07-base worktree removed): G3a 4628 passed 0 failed (13 min);
