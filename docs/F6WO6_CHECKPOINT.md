@@ -1,61 +1,43 @@
 # F6WO6 checkpoint (capability-contract trial; brief `docs/briefs/CAP-PILOT-F6WO6.md`)
 
-**Position:** engineer run 1, 2026-12-20, branch `wp/F6WO6` at main 9909ea50. ADR 0065 SHA-256 verified
-0e3c4b6a...7a671d. **STOPPED** on section 4 (a premise of D17 that the current code contradicts). No code written,
-no DECISION taken (`docs/F6WO6_DECISIONS.md` not created yet).
+**Position:** engineer run 2, 2026-12-20, `wp/F6WO6`. **STOPPED** on section 4 (S3 below). Builds on the S1 ruling
+`docs/derivations/F6WO6-S1-ruling.md` (Proposed ADR 0065 Amendment 10) and the S2 ruling (both as recorded in this
+file at d822bf76, "Rulings before run 2"; OQ-1..3 defaults taken). Run 1's history: git log
+4016b720, d822bf76.
 
-## Done
-- Read the brief, LINE07_RULES, ADR 0065 D16/D17/exits/Amendment 8, target-architecture §2.4 (relation and Π, lines 632-647).
-- Corpus survey (the corpora D17's bases can mean; no registry names "the corpus" for F6):
-  T07 revision corpus (F0 RC set) 50 revisions, all `syn001.*` units on the SYN-001 basis -> `equivalence_pending(syn001)`;
-  S11 thermal 4 (`TH-C1`, `TH-R1`, `TH-V1` IAPWS-95 H2O; `TH-C2` CoolProp R134a; units thermal.* + syn001 feed/sink/splitter, all in the seed);
-  S11 GP 5 (Wilson, s10 records: `GP-C1..C3` syn001 heater/flash/valve/mixer, `GP-M1` thermal.compressor, `GP-M2` thermal.turbine);
-  S11 flowsheets 16 (columns, J*/M*) -> pending (column outside the seed).
-- Probe (scratchpad, uncommitted): `scripts/coverage_matrix.case_revision(std.heater, composed.iapws95-v1)` run by `run_v2_compiled`:
-  `h_mass`/`mat-v1`/ELEMENTAL -> VERIFIED; same with `thermal_coordinate: T` on `mat-v1` -> `KeyError 'h'`;
-  `T` with `nTP-v1` connections -> `capability_missing(std.feed, composed.iapws95-v1, conn:nTP-v1)`;
-  `h_mass` with any non-ELEMENTAL convention -> `convention_mismatch`.
+## Done (run 2)
+- 8154a173 S2: `legacy_family_closed`, `legacy_unit_not_adaptable` (refusals), `equivalence_pending` (notice)
+  catalogued; catalogue b8a37e73 -> 4e0a590c; F0 PASS M1 50/50 ... M9 42/42 unchanged (DECISION F6WO6-1, -2).
+- 96ba414c `benchmarks/f6/equivalence-map.yaml`, `scripts/f6_equivalence.py` (std-document builder, both legs),
+  `tests/f6/test_equivalence_map.py` 11 passed: assertion 2 met (map = registration's 24 counterparts), assertion 3
+  met on 9/9 documents (h_mass, step-1 convention, std_method, legacy ids). DECISION F6WO6-3 (spec forms).
 
-## STOP S1 (design lane, `specifier`/`architect`): step 1 and E-F6-21 need a `std.*` unit on a `T` flowsheet, which does not exist
-- D17 step 1 (and §2.4): "`std.*` on a `T` flowsheet (`nTP-v1`, native convention, the legacy provider through its
-  delegating composed method)". Step 2 compares against that same T run. E-F6-21: a legacy (nTP-v1, T) source
-  "feeding `std.heater` runs".
-- Code and records say no such path: std units name `conn:mat-v1` only and are h-slot only (probe above);
-  ADR 0062 D11 (`revision_v2/validate.py:446`) forbids `nTP-v1` and non-std units in an `h_mass` revision;
-  Amendment 8 (4): legacy methods stay refused `conn:mat-v1` on `std.*`, "D17's adapter is not their path";
-  DECISION F6-W5b6c-6 (`docs/F6_DECISIONS.md:2292`): no T-form std variant is planned, building one "needs a design
-  ruling: a second registered manifest or a variant per definition".
-- Readings the ADR does not settle (pick one): (a) build `nTP-v1` T-form variants of the seed (new manifests; the
-  registry and coverage-matrix digests move); (b) step 1 = std on `h_mass`/`mat-v1`/ELEMENTAL vs legacy on T,
-  Π compared after removing the convention shift (merges steps 1 and 2; step 2 becomes vacuous); (c) amend D17.
-  Engineer's preference: (b) for step 1/2 (no new unit code, Π already removes the shift), and for E-F6-21 a ruling on
-  how an `nTP-v1` adapted port meets a `mat-v1` std port (a T->h conversion at the connection is new architecture).
-## STOP S2 (identity, brief §4): the D17 codes are not catalogued
-`legacy_family_closed`, `legacy_unit_not_adaptable`, `equivalence_pending` are absent from
-`src/openflowsheet/messages/catalogue/refusals.yaml`; adding them moves the catalogue sha256 (precedent b99f16cb:
-two `message_entry` fixtures). Needs: permission to register that move (pre-1.0 policy allows it; the brief lists it as a STOP).
+## STOP S3 (design lane; assertion 4 "9 of 9 VERIFIED" fails): the std leg is refused typed on 5 of 9 compared cases
+Probe: `std_document` + `run_v2_compiled(..., F6_COMPILED_V1)`; legacy leg `run_legacy` VERIFIED on all probed.
+| case | std leg | cause (owner) |
+| --- | --- | --- |
+| GP-C1, GP-C2, GP-C3, TH-V1 | VERIFIED | - |
+| TH-C1, TH-C2 | `construct_unavailable(state_point_spec:beta/P, design-lane)` | legacy heater C `outlet_vapor_fraction` 0 -> C3 `{derived: vapor_fraction}`; a betaP point registers only on a native provider (`material/model.py:1719` `_beta_admitted`, W3 rulings 17.4; CH07 module) |
+| GP-M1, GP-M2 | `construct_unavailable(flash:PS:zero_amount, design-lane)` | feed C2H5OH 0.0 mol/s; delegated PS flash refuses a zero amount (`phase/flash.py:467`, LINE07-F5-WO2b1-R4) |
+| TH-R1 | `construct_unavailable(initializer:cycle, F6-WO5)` | the recycle S8 -> M; no std cycle initializer |
+None is fixable inside the trial (CH07 module, phase/, F6-WO5) and no map change avoids them without changing the
+case. Readings to rule: (a) count them as registered refusals (like ruling 2.2's Wilson step 2) and amend the 9 -> 4
+compared count; (b) build the three capabilities first (out of trial scope); (c) a legacy-equivalent spec form (none
+found: a T spec at saturation does not fix beta for one component). Engineer's preference: (a) for 0.7, with the
+three gaps listed as the parity blockers of `thermal` (E-F6-20's expected `thermal` parity then fails, report it).
 
-## Next step (after the rulings)
-1. Corpus default to confirm: S11 thermal 4 + S11 GP 5 on the three bases; everything else `equivalence_pending`.
-2. Independent of S1: `benchmarks/f6/equivalence-map.yaml`; E-F6-20's refusal in `units_v2/binding.py:512` (not in
-   `COMPILER_MODULES`); `legacy_adaptable.json` generator from the T05b signature units (needs S2 for its refusal).
-3. Expected test-string moves when the adapter lands: `tests/f6/test_binding.py:52-63`, `tests/test_f2_amendment9.py:413`.
+## Numbers so far (OQ-1, step 1 on the 4 VERIFIED cases; D2.1 ratio |dq|/tol, max per kind)
+molar_flow: GP-C1 2.32e-7, GP-C2 4.65e-6, GP-C3 0, TH-V1 0; pressure 0 on all four; duty: GP-C1 H 1.21e-6,
+D 7.49e-7; GP-C2 D 0; GP-C3 H 3.05e-6; TH-V1 D 0. OQ-1 ratio far below 1 on these kinds. Not yet compared: T at
+non-specified connections (needs a std stream-point T), H_native, phase signatures R1, check ids R2, split points.
+A1 not met (S3), A2 not started (4 step-2 cases include TH-C1, TH-C2, TH-R1: only TH-V1 runs), A3-A7 not started.
 
-Numbers so far: A1-A7 none met (nothing built). Context at stop about 80k.
-
-## Rulings before run 2 (orchestrator, 2026-12-20)
-- **S1 RULED** by `specifier`: `docs/derivations/F6WO6-S1-ruling.md` (f4086100), reading (d): step 1 `std.*` on
-  `h_mass` native convention vs legacy on `T`; step 2 native vs ELEMENTAL on `h_mass` (Wilson: registered refusal);
-  E-F6-21 adapter to contract, mixing refused typed; admission guard in `units_v2/binding.admit`. Build to its
-  assertions 1-18; corpus from `docs/derivations/scripts/f6wo6_corpus.py` (`--check` PASS: 87 cases, 9 compared,
-  78 pending). Open questions OQ-1..OQ-3: take the ruling's defaults (OQ-1 ratio above 1 is a STOP).
-  It is a **Proposed ADR 0065 Amendment 10** (ruling section 6): build on it now; the acceptance card is with the user;
-  the merge waits for it (manifest may reach `tested`, no push/merge before the card is VERIFIED). Apply the
-  amendment text to the ADR only after acceptance (orchestrator).
-- **S2 RULED** by the orchestrator: the three D17 codes are listed in ADR 0065 lines 584-586, so adding them to
-  `messages/catalogue/refusals.yaml` is mandated. One isolated identity commit, catalogue sha256 before and after in
-  `docs/F6WO6_DECISIONS.md`, consumers' pins updated in that same commit, F0 PASS unchanged. The same rule covers the
-  two codes of ruling section 2.5 if they are not yet catalogued. Any other identity move is still a STOP.
-- Coordination: the ruling found `run_v2_compiled` returns VERIFIED when the document says `T` and the definition
-  `h_mass` (route skips F2's coordinate check). Fix only through the `binding.admit` guard (2.5); do not edit
-  `application/v2_compiled_run.py` (CH07 module).
+## Next step (after S3's ruling)
+1. Finish `f6_equivalence.py` step 1 (assertions 1, 5-9): std T and beta per connection from the run's state points
+   (or `converged_states`), H_native, R1/R2, controls (+1e-6 feed), pending list printed and committed; then step 2
+   (10-13). Legacy state keys: `<S>.n.<c>`, `<S>.T`, `<S>.P`, `<i>.Q`, `<S>.vap.<c>`/`.liq.<c>`, `<S>.V`/`.L`.
+2. Independent of S3: guard in `units_v2/binding.admit` (assertion 18; `unit_coordinate_unsupported`,
+   `thermal_coordinate_mismatch`; string moves `tests/f6/test_binding.py:52-63`, `tests/test_f2_amendment9.py:413-416`,
+   `tests/f6/test_specifications.py:230`); `legacy_adaptable.json` generator + `units_v2/adapter_v1.py` (14-17);
+   `scripts/f6_parity.py` + `legacy_family_closed` (A3).
+3. mypy not yet run on `scripts/f6_equivalence.py`; ruff clean.
