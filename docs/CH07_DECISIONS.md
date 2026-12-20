@@ -501,3 +501,71 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   `self_sha256`; the `implementation_sha256`/`data_sha256` move in cubic.pr points' `key_prefix` follows from it
   (one consistent old -> new pair, exact keys stay exact, no numerics; precedent PRISMA-FIX2). For G-END-R: whether a
   comment-only edit should move a method's identity is the reviewer's to weigh. Next: CH07-VR.
+
+## CH07-VR (engineer, Opus, 2026-12-20; WO base 77fbdfcf, src commits ffe4acd6 (contract), 3cf79146 (v2_compiled_run); no retarget, no identity)
+
+- **Measured at the base** (`codehealth scan`, 77fbdfcf): contract.py 68.6 (833 NLOC), v2_compiled_run.py 226.2 (1659
+  NLOC), as the plan states.
+- **DECISION CH07-VR-1** (forms 4.6 leaves open in contract.py; no observable change): `blocked` keeps `amounts`,
+  `direction` and `blockers` and passes them (rule 8: computed once), so `_leaving(result, amounts, blockers)` (plan:
+  `_leaving(result)`); `ids = self.problem.variable_ids` is read in `blocked` where line 727 read it and passed to
+  `_outlet(amounts, result, ids, point, label)` and `_restart_point(result, direction, ids, outlet)`; `_drops_only`
+  returns a bool (the `return None` becomes `False`, same test). `screen`: `_zero_flow_report(x)` and
+  `_screen_slot(index, slot, x, reported, refused)` as planned, plus `_screen_flag(slot, inputs)` holding the first
+  try/except whole (extent unchanged), so that `_screen_slot` stays <= 6. `solve`: `_attempt_record` (8 explicit
+  parameters, debt 3.0; a bundled tuple was rejected as unclear) and `_final`, which reads `result.counters`: that is
+  the object `solve`'s `counters` holds at the return (`counters = result.counters` follows `solve_newton`; the settle
+  `replace` copies the field reference; NewtonResult is a frozen dataclass without `__post_init__`). Reversible by:
+  reverting ffe4acd6.
+- **DECISION CH07-VR-2** (forms 4.6 leaves open in v2_compiled_run.py; no observable change): `_topology`'s loop body
+  is `_instance_terms(building, instance)` over a frozen slots `_Building` (inputs and the five accumulators, the same
+  objects `_topology` reads after the loop), unpacked into the old local names so the body moves verbatim (`continue`
+  -> `return`), with `_unit_binding` and `_unserved` to bring it to <= 6; `_layouts(revision, registry, facts)` (the
+  body reads `revision.connection_inputs`, not only the document). `_start`: `_outlet_states(problem, item, states,
+  fixed, values)` without `inlets` (no branch of 1391-1424 reads it), `_feed_start`, `_copied_states` (loop variable
+  `copy` -> `copied`: ruff F402 against `import copy` in the new scope), and `_start_unit` for the rest of the step
+  (the plan's split alone left `_start` at cognitive 29, debt 14 > 8); `_start` reads `terms = item[1]` (G1
+  numeric-literals lists `1` as added; the check passes). `_flash_start`: `_drum_inlet` (the inlet side; the `_STARTS`
+  signature, debt 2.0) and `_drum_opened` called inside `if not dormant:`, so `evaluation` and `signature` stay unbound
+  for a dormant drum exactly as before; the port loop stays. `_unit_code_start`: `_unit_code_port`, `_unit_code_seen`
+  (the outlet state tuple is built before the call; pure). `RoutedPoint` and `ContributionV2` join existing imports
+  (annotations; no new edge). Reversible by: reverting 3cf79146.
+- **Gates** (thread pins, PYTHONPATH=src). G1 at 3cf79146, config `~/.cache/line07/ch07/static-VR.toml`: exit 1, fails
+  `config` only (RULE-2); frozen, forbid, scope, literals, public_api, architecture, docs (warning: 8 anchors into
+  v2_compiled_run.py drifted, derivation records, not edited), numeric-literals (`1` added, `terms = item[1]`), debt
+  and gain 294.8 -> 69.8 ok; JSON `~/.cache/line07/ch07/VR-static.json`. G2 at 3cf79146 (run.sh, 12 cores): exit 1,
+  16/17 checks ok, tier `tests` FAIL: 2 failed, 25108 passed, 116 skipped, 18 xfailed (1627 s), none of the 5 standing
+  mpmath ids: `tests/test_t07_conformance.py::test_the_budget_of_the_scenario_runs` (PC's case) and
+  `tests/test_perf_runner.py::test_perf_boundaries_are_exclusive_and_nested_time_leaves_the_parent` (a wall-clock
+  test: `assert 20_000_000 <= exclusive["bundle"] < 30_000_000` got 39443438 ns of a 10 ms spin under 12 workers; it
+  imports no module of the set). RULE CH07-PC-RULE-1, each alone, serial, base worktree 77fbdfcf then head, twice
+  (`~/.cache/line07/ch07-vr-budget2.log`): t07 budget passes, fixture setup 51.23/50.86 s base, 51.69/52.03 s head
+  (+1.6 %, < 5 %; budget 120 s); test_perf_runner 8 passed at both, the test's call 0.06 s at both. Reading: G2 met
+  under RULE-1 if the orchestrator counts test_perf_runner's interval assertion as a wall-budget test (it is one by
+  construction); JSON `~/.cache/line07/ch07/VR-full.json`, test log
+  `~/.cache/line07/tmp/ch07-vr-full/test-impact-3cf79146.log`. G3a 4628 passed 0 failed (37 skipped, 15 xfailed);
+  G3b 309 passed 0 failed. G4 F0 PASS M1 50/50 .. M9 42/42. G5 `counts_equal.py mm-counts vr-counts`: first run
+  `FAIL samples.jsonl/3/flags/0` (['load'] on one sample; `vr-counts-load1` kept), the one re-run `FAIL
+  samples.jsonl/0/flags/0` (['load'] on all four; host load average about 2-5 from other sessions); with only the
+  flags cleared, both runs `PASS counts files=3 samples=4`; git_dirty false on all. So no count difference (no STOP),
+  but not a clean unmasked PASS: G5 wants one run on a quiet host. G6 `DIFF PASS` 294.80 -> 69.80, `debt flow: fell
+  225.0 in 2 file(s), rose 0.0 in 0 file(s) (relocated share 0.00)`, `shape (touched, python): functions 160 -> 194,
+  cognitive 929 -> 865, params 287 -> 403, function nloc 2173 -> 2388`; contract.py 68.6 -> 20.4 (<= 32; 901 NLOC),
+  v2_compiled_run.py 226.2 -> 49.4 (<= 85; 1822 NLOC); 4.6's functions: `_Run.blocked` 23.1 -> 0, `_Run.screen` 22.0
+  -> 0, `solve` 13.5 -> 6.4 (<= 8), `_topology` 46.0 -> 0, `_start` 45.0 -> 0, `V2Problem.__init__` 26.8 -> 0,
+  `_routed` 21.0 -> 0, `_carriers` 21.0 -> 0, `_unit_code_start` 15.0 -> 5.0, `_flash_start` 14.0 -> 2.0 (<= 6, params
+  7 kept); new helpers max 3.0 (`_attempt_record`), `_instance_terms` 2.0, `_drum_inlet` 2.0, `_final` 1.0,
+  `_start_unit` 1.0, the rest 0; no brain function (1 -> 0); only the two files changed (`git diff --stat 77fbdfcf
+  3cf79146`). G7 ruff check and format clean (1712 files), mypy 0 errors (530 files). G8 1 flag
+  `tests/test_f8_platform_refs.py:245`. G9 102 violations, 1 cycle, 11 edges. G10 registry_builtin clean (03aa9f67),
+  test_f1_builtin_identity + test_structure_v2 13 passed. Bitwise recorder (`~/.cache/line07/ch07/vr/vrrec.py`: sha256
+  of the canonical result, or exception type and text, of `_Run.blocked`, `_Run.screen` (and the `_Run` state they
+  write: flags, refused_at, notes, signatures, near_threshold, closure_observed), `solve` (contract and
+  v2_compiled_run namespaces), `_topology`, `_start`, `_carriers`, `_unit_code_start`/`_flash_start` (and the states,
+  fixed, values after), `V2Problem._routed`, the `V2Problem.__init__` state, and `compile_problem`'s metadata as
+  called from v2_compiled_run), serial over tests/f4 f5 f6 w3 x08 x09 prisma and test_perf3_verifier_bookkeeping.py,
+  77fbdfcf vs 3cf79146: 2113 tests, 2095 passed 1 skipped 15 xfailed at both, plus 2 failed at both
+  (`test_c3_the_screen_reads_the_indicator_at_pi_2[False|True]`, the recorder reading `_Run` state from the test's
+  stub; they pass without it); 8534 calls compared, 0 differ.
+- **CH07-VR status**: all gates met except G2 (two wall-clock ids, RULE-1 evidence above, the orchestrator's reading)
+  and G5 (counts equal, `load` flags: one quiet re-run wanted). Module-set debt 294.8 -> 69.8.
