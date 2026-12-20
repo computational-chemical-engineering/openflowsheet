@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-19, 16:10Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-20, 01:00Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1124** (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -64,43 +64,39 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running (12-19, 17:50Z): **sonnet-implementer LINE07-CH07-WO0** (baseline + `scripts/ch07/counts_equal.py`; brief
-docs/briefs/LINE07-CH07-WO0.md; worktree `.claude/worktrees/ch07`, wp/CH07 851cac31). CH07-A judged PASS (split plan
-`docs/design/CH07-split-plan.md` on wp/CH07; LINE07-CH07-A-judged). When WO0 reports: judge on its acceptance, then
-briefs for M1 (Opus) and PC (Opus; may run beside M1) from plan sections 4.1, 4.3, 5, 6.
-Before M1: reinstall `.venv-codehealth` at the new pin (`pip install -r requirements-codehealth.txt
---force-reinstall --no-deps`), merge main into wp/CH07, add LINE07-CH-GAMING-1's (a') and (a'') to every CH07 brief.
-**PERF-VCM merged** 40a7c158 (CI 50515232138 green; F0 PASS; LINE07_DECISIONS 20:15Z). main pushed 40a7c158; push CI
-**50534338188** running (no waiter: check with `gh run view` at the next wake; red -> `--log-failed | grep`, fix first).
-W3 main CI 50507351552 green 19:48Z.
+Position 2026-12-20 01:00Z. No agent running. **Do now, in order:**
+1. Launch `opus-engineer` on `docs/briefs/LINE07-CH07-M1.md` (slot 1; worktree `.claude/worktrees/ch07`, wp/CH07,
+   WO base baf38471). Log `LINE07-CH07-M1-START` in LINE07_DECISIONS.
+2. Start the capability trial by `docs/briefs/CAP-PILOT-F6WO6.md` section 8, steps 2-5 (worktree wp/F6WO6 from main,
+   check ADR 0065 SHA and D17, launch `opus-engineer` slot 2, log LINE07-CAP-PILOT-START, write `executed` on card
+   `ofs-line07-cap-pilot-1`, hubmsg codex). Step 1 of that checklist is met by this reset plus (1) above.
 
-**PERF-VCM state**: judged (LINE07_DECISIONS "LINE07-PERF-VCM-a judged"); reviewer sound, no must-fix
-(`docs/reviews/PERF-VCM-review.md`, 58ff4e4a); S1 fixed 0eed0773; D1 (no store cap; cap at 500 MB) and N2 (stale
-comment rides with CH07) in `docs/PERF-VCM_DECISIONS.md` on the branch; manifest `tested` c3d8905d
-(`evidence/PERF-VCM/0eed0773.../`, HARVEST_SIZE (139, 1397, 194)); ADR 0059 Amendment 8 (`PERF-VCM` id) 9abd491c.
-Pre-push checks at 9abd491c: ruff clean, builtin identity 6 passed, registry clean.
+**Running job (no agent): CH07 quiet baselines** (DECISION CH07-WO0-QUIET in `docs/CH07_DECISIONS.md` on wp/CH07):
+`~/.cache/line07/ch07/quiet_chain.sh`, background shell, chained G3a (`ch07-q-g3a`, ~2 h) -> G3b (`ch07-q-g3b`,
+serial v17_reference + w2d, unknown, expect up to 3 h) -> full suite (`ch07-q-full`, ~4 h), in the detached worktree
+`.claude/worktrees/ch07-base` (ff90566c). PIDs in `~/.cache/line07/ch07-q-*.pid`; jobwatch ENDED notices come via hub.
+When it ends it writes `~/.cache/line07/ch07/quiet-done` (one result line per run): append the three lines to
+`docs/CH07_DECISIONS.md` as `BASELINE CH07-WO0-QUIET` (the standing sets for G3a, G3b, G2), commit on wp/CH07 only
+when no engineer is mid-commit there (else hand it to the next CH07 brief), then remove the ch07-base worktree.
+M1 is told not to run G3a/G3b before the marker exists.
 
-**After the merge: CH07** (card ofs-line07-codehealth A VERIFIED): architect split plan once, then Opus per module on
-`wp/CH07`; the `_evaluate_face` split (PERF-VCM-CH-1) and the `cubic_pr.py:240-242` comment (PERF-VCM-RV-N2) go in.
-Parked to 0.8 planning: the new-z edge bracket (2 653 evaluations, design lane).
-**W3 DONE**: wp/W3 b1bcead6 merged into main **2ce21054** (CI 50489237428: four check legs and identity green;
-default-install red only on `test_perf2_ab` PR_CALLS 640 vs 644, fixed by the cherry-picked re-pin **356b9ae5**,
-DECISIONs LINE07-W3-PERF2-1 and LINE07-W3-MERGE-HEAD-1). F0 PASS on main (M1 50/50 ... M9 42/42). main pushed
-b66f2a78. Card `ofs-line07-w3-accept` `executed` written (version 4). Worktree w3 removed (branch wp/W3 kept; its
-4c320822 equals 356b9ae5). Local full run 79131633: 1 failed (that pin only), 25 098 passed.
+**CH07 position:** WO-0 judged partly met, remedies applied (LINE07_DECISIONS 00:55Z; MASK, G3SPLIT, QUIET).
+`.venv-codehealth` at 73465f0; main merged into wp/CH07 baf38471. Order after M1: PC (waits while the pilot holds
+slot 2), M2, VC, MM, VR, reviewer, close (plan section 5). Every CH07 brief carries LINE07-CH-GAMING-1 (a') and (a'')
+(see the M1 brief's wording) and the G3SPLIT commands.
 
-W3 open items still owed: the W3 card batch texts are applied (card A); X11-FD1 pending; the codehealth +27.9
-(R-3, R-4, R-6) and phase/contract.py go to CH07.
+**main:** 40a7c158 pushed, push CI 50534338188 GREEN all legs (PERF-VCM closed). Local docs commits after it, not
+pushed (push only when CI must judge).
 
-Order after W3: PERF-VCM-a (merge pending CI; card `ofs-line07-perf-vcm-1` A VERIFIED 12-19: evaluation-count audit of the phase trials, reuse never drop, F0 and all digests bit-identical, Opus, one reviewer pass; compiled PR stays parked to 0.8; FINDING LINE07-PERF-VCM-1), CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
-M4, M5 real tests; WO4 close-out, reviewer, CI, merge; ADR 0065 Am. 8 card), exit harvest, line items, REL070 (add
-`msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
+Order after CH07 and the pilot: wp/X17 (merge main, c_18 -> c_19 renumber, CI, merge), exit harvest, line items,
+REL070 (add `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10). Parked to
+0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
-`ruff format --check .`, DECISION LINE07-PUSH-LINT-1; the orchestrator's own docs commits with .py files too).
+`ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards open at hub: none of LINE07's (`ofs-line07-perf-vcm-1` signed A, VERIFIED, executed 12-19). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8: K0e, K1, F5
-start flash, batch interface, ADR 0080 D7.9 question.
+Cards: `ofs-line07-cap-pilot-1` A VERIFIED, `executed` to write at the pilot start. Waiting for the user: PrISMa WO4's
+Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
