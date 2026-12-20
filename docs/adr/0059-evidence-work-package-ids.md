@@ -153,3 +153,18 @@ additive: every id the previous pattern accepts is still accepted, and no other 
 `perf-vcm` keep their previous verdicts). It was applied in the close-out commit c3d8905d (with
 `PERF_VCM_ALTERNATIVE` in `tests/test_evidence_manifests.py`) rather than in an isolated commit; recorded here
 afterwards by the orchestrator.
+
+## Amendment 9 (2026-12-20, by D3): `F6WO6` (recorded) and `F6GAP`
+
+`F6WO6`: the first capability-contract trial (card `ofs-line07-cap-pilot-1` A; record `docs/briefs/CAP-PILOT-F6WO6.md`,
+branch `wp/F6WO6`) has its own evidence package (`evidence/F6WO6/<commit>/`). The alternative `|F6WO6` was appended
+after Amendment 8's `|PERF-VCM` in the manifest commit 172adbce (with `F6WO6_ALTERNATIVE` in
+`tests/test_evidence_manifests.py`) without its amendment; recorded here afterwards by the orchestrator (codex review
+CAP-PILOT-2-R1 found the gap).
+
+`F6GAP`: the second capability-contract trial (card `ofs-line07-cap-pilot-2` A; record `docs/briefs/CAP-PILOT-2.md`,
+rulings `docs/derivations/F6GAP-rulings.md`, branch `wp/F6GAP`) has its own evidence package
+(`evidence/F6GAP/<commit>/`). The alternative `|F6GAP` is appended after `|F6WO6`, before `)$`, in one isolated commit
+with `F6GAP_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern accepts is
+still accepted, and no other id is admitted (`F6`, `F6G`, `F6GAPS` and `f6gap` keep their previous verdicts).
+
