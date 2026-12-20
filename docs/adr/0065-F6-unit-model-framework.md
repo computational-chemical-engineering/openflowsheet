@@ -1079,3 +1079,30 @@ Order: WO2a and WO3a now (at most two agents); WO2c after WO2a; WO2b and WO3b af
 - **Amendment 8 and X10G registration §6** (W3 rulings §21.6): "0.7.0 counts 54 / 5 / 19 / 52 / 26 of 156 after the move
   rule (W3 rulings §21: the separator's four delegating rows on `flash:PBETA`); the projection 58 / 5 / 15 / 52 / 26 stays
   X10G's."
+
+## Amendment 10 (Accepted, 2026-12-20, F6WO6-S1): D17 on the `h_mass` seed, the v1 adapter's limit, `legacy_refused`
+
+**Status: Accepted, 2026-12-20** (the user, Decision Desk `ofs-line07-adr0065-am10`, choice A, signed
+2026-12-20T09:23:04Z; proposed 2026-12-20; design lane, `specifier`; text `docs/derivations/F6WO6-S1-ruling.md` §6 at
+f4086100, with the ruling's defaults for OQ-1 to OQ-3 (§5) and the review's S1 limit; point (7) by Decision Desk
+`ofs-line07-f6wo6-gap4`, choice A, signed 2026-12-20T09:22:26Z). Register R-1124, R-1125. Record: the
+capability-contract trial on F6-WO6 (`docs/briefs/CAP-PILOT-F6WO6.md`, `docs/F6WO6_DECISIONS.md`).
+
+(1) to (6): as `docs/derivations/F6WO6-S1-ruling.md` §6 (D17 step 1 on `h_mass` against the legacy units on `T`, a
+**departure** from target-architecture §2.4 step 1; step 2 native against `ELEMENTAL-ref-v1` with the composition's
+refusal on a basis where it does not compose; R1 and R2 of the ruling's §2.3; E-F6-21 as assertions 14 to 17 with the
+bridge limit `AdapterLimitError`; the admission refusals `unit_coordinate_unsupported(<instance>, T)` and
+`thermal_coordinate_mismatch(<definition>)`; D16's and sheet §4.8's T-form mentions read "if one is built; none is in
+0.7"). Unchanged: Π, the comparison rule, the retirement rule (on step 1 as amended), the byte freeze, the catalogue.
+
+(7) **`legacy_refused` (prospective).** A corpus case whose legacy leg ends in a registered typed refusal of the legacy
+unit (for example S11.A81, `isentropic_state_two_phase`) is reported `legacy_refused` with both legs' outcomes; it
+neither counts toward its family's parity (the unit's `compared` count) nor blocks it. The trial's registered A1
+verdict is not changed: in `benchmarks/f6/equivalence.json` and manifest `evidence/F6WO6/bc83ec7a.../manifest.json`
+GP-M2 stays `not_equivalent` and E-F6-5 holds on 4 of 9. The status applies to the parity table
+(`scripts/f6_parity.py`, `benchmarks/f6/parity.json`) and to every later measurement.
+
+*Alternatives rejected:* T-form `std.*` variants after CH07 (card am10 B: code only this proof uses, CH07 modules);
+deferring E-F6-5, -6, -21 to 0.8 (am10 C: drops a 0.7 line item); GP-M2 blocking thermal parity until the legacy
+turbine handles a two-phase outlet (gap4 B: the weaker leg would hold the retirement of the stronger).
+*Affected:* R-929 (M2), E-F6-5, -6, -21, D17's parity. *Migration:* no released byte, no F0 measure.

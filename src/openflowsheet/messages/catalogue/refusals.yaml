@@ -2044,8 +2044,8 @@ entries:
       instance: {type: text, label: unit}
       coordinate: {type: text, label: thermal coordinate}
     summary: "Unit {instance!raw} does not support the thermal coordinate {coordinate!raw}."
-    why: "In a revision whose thermal coordinate is 'h_mass', every unit must be a standard ('std.*') unit."
-    action: "Use the thermal coordinate 'T', or replace {instance!raw} by a standard ('std.*') unit."
+    why: "Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares."
+    action: "Replace {instance!raw} by a unit that supports the thermal coordinate {coordinate!raw}, or change the document's thermal coordinate."
     see_also: [thermal_coordinate_mismatch]
     examples:
       - params: {instance: R1, coordinate: h_mass}
@@ -2759,3 +2759,35 @@ entries:
     action: "Check that the state lies inside the range of {model!raw}, or choose a property method that covers it."
     examples:
       - params: {point: "drum#drum", model: FLUID}
+  # F6-WO6 (ADR 0065 D17, "New catalogue codes"): legacy retirement rule and v1 adapter, `units_v2/binding.py`.
+  - code: legacy_family_closed
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A legacy unit family is closed for new-format revisions
+    args: [family, std_model]
+    params:
+      family: {type: text, label: legacy family}
+      std_model: {type: text, label: standard unit}
+    summary: "The legacy family {family!raw} is closed in compiled revisions; use {std_model!raw} instead."
+    why: "A legacy family whose every unit has been proved equivalent to its standard ('std.*') counterpart on the whole corpus is closed: a compiled revision must use the standard unit. Revisions in the legacy format, and lowered revisions, still run the legacy unit unchanged."
+    action: "Replace the legacy unit by {std_model!raw}, or keep the revision in the legacy format."
+    gap: {limitation: null, capability: "a legacy unit of family {family!raw} in a compiled revision"}
+    see_also: [legacy_unit_not_adaptable]
+    examples:
+      - params: {family: thermal, std_model: std.heater}
+  - code: legacy_unit_not_adaptable
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A legacy unit cannot be wrapped for a new-format revision
+    args: [model]
+    params:
+      model: {type: text, label: legacy unit model}
+    summary: "The legacy unit {model!raw} cannot be used in a compiled revision beside standard units."
+    why: "The legacy-unit adapter wraps only units without a phase-selecting point (no phase split, no phase regime): carrying a legacy phase split into the standard units' phase controller would be a second phase contract inside the first."
+    action: "Use the std.* counterpart or keep the revision v1-expressible."
+    gap: {limitation: null, capability: "the legacy unit {model!raw} beside standard units in one compiled revision"}
+    see_also: [legacy_family_closed, unit_coordinate_unsupported]
+    examples:
+      - params: {model: thermal.flash}

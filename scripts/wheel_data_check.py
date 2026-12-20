@@ -137,7 +137,7 @@ COMPOSED_PROBE = "composed.iapws95-v1"
 F2_STATES = (("g8", "SYN-001-T06-NET02"), ("s11-gp", "GP-C1"))
 F2_BASE = "g8/SYN-001-T06-NET02"
 THERMAL_COORDINATE = "/materials/thermal_coordinate"
-F2_REFUSAL = "unsupported(construct_unavailable(specification_target:legacy, F6-WO6))"
+F2_REFUSAL = "unsupported(construct_unavailable(specification_target:legacy, design-lane))"
 F2_THREADS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 F0_REGISTRY = Path("benchmarks/f0/corpus.json")
 

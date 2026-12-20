@@ -22,10 +22,19 @@ non-`expression` one with kinetics or one no such instance references (F6; ADR 0
 9-1 admits the rest): the lowering's own codes,
 since nothing on the v2 route reads them (ADR 0064 D4's closure check of a v2 assertion is not
 built; review F6F8-slice F-2, DECISION F8-FR1-1), `legacy_unit:<model>` for an instance of
-a model that is not a v2 unit (F6-WO6), and `property_methods` when the revision's default
-method set is not one registered `property_method` or an override is given (ADR 0062 D11's
-preview; F6-WO5). An instance of a model the registry does not hold is F2's to refuse
+a model that is not a v2 unit and the v1 adapter wraps (`design-lane`: a T <-> h port bridge,
+F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refused
+`legacy_unit_not_adaptable(<model>)`, and one of a family at parity `legacy_family_closed(<family>,
+<std model>)`, ADR 0065 D17), and
+`property_methods` when the revision's default method set is not one registered
+`property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). An instance of a
+model the registry does not hold is F2's to refuse
 (`validation_context` has no facts for it).
+
+Coordinates (F6WO6-S1 ruling 2.5, Proposed ADR 0065 Amendment 10 (5)): in a `T` document every v2
+unit instance is refused `unit_coordinate_unsupported(<instance>, T)` (no `std.*` unit runs on
+`T`), and a definition whose coordinate is not the document's `thermal_coordinate_mismatch(
+<definition>)`, before compile.
 
 Per side (D5), the method is the revision's default and the definition the template of each
 connection on the side's ports (`nTP-v1`, or `mat-v1` for a revision-local definition); a side
@@ -40,7 +49,7 @@ parsed). Every other form is refused, and `admit` carries those refusals: a role
 `construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target other than C3's
 below `construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signal}`
 `construct_unavailable(energy:<c> | signal:<c>, F6-WO7)`; v1's target form
-`construct_unavailable(specification_target:legacy, F6-WO6)`; a unit the reader refuses (one
+`construct_unavailable(specification_target:legacy, design-lane)`; a unit the reader refuses (one
 needing a molecular weight, or a component, included) `specification_unit_unsupported(<S>)`, a
 value it refuses (an overflow) `specification_value_unsupported(<S>)`. The compiler checks the
 target against the problem (`units_v2.compile`). A `{variable}` target that names an instance of
@@ -74,7 +83,9 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
+from openflowsheet.units_v2 import parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
+from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.types import SpecificationRow
 
@@ -198,8 +209,47 @@ def with_record_components(
     return replace(context, components={**context.components, **added})
 
 
+#: The legacy constructs' foundation (F6WO6-S1 ruling 2.5): no T <-> h port bridge is planned.
+LEGACY_FOUNDATION: Final = "design-lane"
+
+
+def _coordinate_refusals(document: Mapping[str, Any], units: Mapping[Any, Any]) -> list[Coded]:
+    """F6WO6-S1 ruling 2.5 (assertion 18), before compile: in a `T` document each v2 unit
+    instance is refused `unit_coordinate_unsupported(<instance>, T)` (no `std.*` unit runs on
+    `T`); a definition off the document's coordinate `thermal_coordinate_mismatch(<definition>)`."""
+    materials = document["materials"]
+    coordinate = materials["thermal_coordinate"]
+    found = [
+        Coded("thermal_coordinate_mismatch", {"definition": d["id"]})
+        for d in materials["definitions"]
+        if d["thermal_coordinate"] != coordinate
+    ]
+    if coordinate == "T":
+        found.extend(
+            Coded("unit_coordinate_unsupported", {"instance": i["id"], "coordinate": "T"})
+            for i in document["instances"]
+            if (i["model"]["id"], i["model"]["version"]) in units
+        )
+    return found
+
+
 def _unavailable(construct: str, foundation: str) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
+
+
+def _legacy_refusal(model: str) -> Coded:
+    """ADR 0065 D17: a unit of a family at parity is refused `legacy_family_closed(<family>,
+    <std model>)` (E-F6-20, the generated `parity.CLOSED_MODELS`); one with a phase-selecting
+    point `legacy_unit_not_adaptable(<model>)` (E-F6-21, the generated `NOT_ADAPTABLE`); any
+    other legacy unit is one the v1 adapter wraps, and mixing it with v2 units waits on a T <-> h
+    port bridge (F6WO6-S1 ruling 2.4)."""
+    closed = parity.CLOSED_MODELS.get(model)
+    if closed is not None:
+        family, std_model = closed
+        return Coded("legacy_family_closed", {"family": family, "std_model": std_model})
+    if model in NOT_ADAPTABLE:
+        return Coded("legacy_unit_not_adaptable", {"model": model})
+    return _unavailable(f"legacy_unit:{model}", LEGACY_FOUNDATION)
 
 
 def _reacting(
@@ -276,7 +326,7 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
         form = "energy" if "energy" in target else "signal"
         found.append(_unavailable(f"{form}:{target[form]}", "F6-WO7"))
     elif "variable" not in target:
-        found.append(_unavailable("specification_target:legacy", "F6-WO6"))
+        found.append(_unavailable("specification_target:legacy", LEGACY_FOUNDATION))
     if found:
         return found  # the schema gives every other specification a `value` (value xor bounds)
     kind = spec["kind"]  # a registered kind (the schema): it has an SI unit and a dimension
@@ -493,6 +543,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     document = revision.document
     units = v2_units(found_registry)
     refusals = _unbuilt(document, _reacting(document, units))
+    refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
     refusals.extend(refused)
     refusals.extend(derived_targets(document, rows))
@@ -509,7 +560,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
                 # Unknown to the registry, or a version it cannot read (not semantic): F2's
                 # `validation_context` refuses it (DECISION F8-SL18b-6).
                 continue
-            refusals.append(_unavailable(f"legacy_unit:{model['id']}", "F6-WO6"))
+            refusals.append(_legacy_refusal(model["id"]))
             continue
         manifest = unit.document["payload"]
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)

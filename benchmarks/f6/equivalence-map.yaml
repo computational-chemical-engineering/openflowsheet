@@ -1,0 +1,80 @@
+# ADR 0065 D17: the legacy -> std.* correspondence of the equivalence harness (`scripts/f6_equivalence.py`).
+# Not a user tool (U4). Per legacy model: its `std` unit; `ports` (legacy port -> std port, only where the names
+# differ; a std port of multiplicity 2 takes its connections in the order listed); `parameters` (legacy parameter ->
+# std form); `defaults` (std parameters the legacy model fixes by construction); `specifications` (legacy instance
+# target path -> std form) and `outlet_specifications` (legacy port -> {connection target path -> std form}, for a
+# specification the legacy document sets on the connection leaving that port).
+# A std form is one of: {parameter: <std parameter>}; {spec: {variable: <suffix>}} (an instance variable
+# `<instance>~<suffix>`); {spec: {derived: T | vapor_fraction}} (sheet C3 on the connection at that port);
+# {spec: amounts} (`<connection>@mixed~n[<c>]`); {implied: <reason>} (dropped: the std unit's own rows fix it;
+# Pi still compares the quantity). A model with `std` alone occurs in no compared case (no form is claimed).
+format: openflowsheet-f6-equivalence-map-v1
+models:
+  c1.adiabatic_mixer: {std: std.mixer}
+  c1.feed_source: {std: std.feed}
+  c1.product_sink: {std: std.sink}
+  c1.stream_splitter: {std: std.splitter}
+  c1.tp_flash: {std: std.flash}
+  c1.tp_heater: {std: std.heater}
+  syn001.adiabatic_mixer: {std: std.mixer}
+  syn001.component_separator: {std: std.component_separator}
+  syn001.conversion_reactor: {std: std.conversion_reactor}
+  syn001.feed_source:
+    std: std.feed
+    outlet_specifications:
+      outlet: {state.n: {spec: amounts}, state.T: {parameter: t_spec}, state.P: {parameter: p_spec}}
+  syn001.liquid_pump: {std: std.pump}
+  syn001.ph_flash:
+    std: std.flash
+    parameters: {pressure_drop: {parameter: pressure_drop}}
+    specifications: {duty.Q: {spec: {variable: "Q[duty]"}}}
+  syn001.product_sink: {std: std.sink}
+  syn001.stream_splitter:
+    std: std.splitter
+    ports: {recycle: outlet, purge: outlet}
+    parameters: {split_fraction: {parameter: split_fraction}}
+  syn001.tp_flash:
+    std: std.flash
+    parameters: {pressure_drop: {parameter: pressure_drop}}
+    outlet_specifications:
+      vapor: {state.T: {spec: {derived: T}}, state.P: {implied: "P_out = P_in - pressure_drop"}}
+      liquid: {state.T: {implied: "T_liquid = T_vapor at the drum"}, state.P: {implied: "P_out = P_in - pressure_drop"}}
+  syn001.tp_heater:
+    std: std.heater
+    parameters: {pressure_drop: {parameter: pressure_drop}}
+    outlet_specifications:
+      outlet: {state.T: {spec: {derived: T}}}
+  syn001.valve:
+    std: std.valve
+    outlet_specifications:
+      outlet: {state.P: {parameter: p_spec}}
+  thermal.compressor:
+    std: std.compressor
+    parameters: {efficiency: {parameter: eta}}
+    specifications: {outlet.P: {parameter: p_spec}}
+  thermal.flash:
+    std: std.flash
+    parameters: {pressure_drop: {parameter: pressure_drop}}
+    specifications: {duty.Q: {spec: {variable: "Q[duty]"}}}
+  thermal.heater:
+    std: std.heater
+    parameters:
+      outlet_vapor_fraction: {spec: {derived: vapor_fraction}}
+      pressure_drop: {parameter: pressure_drop}
+    defaults: {pressure_drop: {value: 0.0, unit: Pa}}
+    specifications:
+      outlet.T: {spec: {derived: T}}
+      duty.Q: {spec: {variable: "Q[duty]"}}
+  thermal.mixer: {std: std.mixer}
+  thermal.pump:
+    std: std.pump
+    parameters: {efficiency: {parameter: eta}}
+    defaults: {work_model: isentropic}
+    specifications: {outlet.P: {parameter: p_spec}}
+  thermal.turbine:
+    std: std.turbine
+    parameters: {efficiency: {parameter: eta}}
+    specifications: {outlet.P: {parameter: p_spec}}
+  thermal.valve:
+    std: std.valve
+    specifications: {outlet.P: {parameter: p_spec}}

@@ -49,18 +49,20 @@ def _rendered(found: tuple[Any, ...]) -> list[str]:
 
 def test_a_legacy_unit_is_refused_until_the_adapter(probed: Registry) -> None:
     assert _rendered(admit(parse(_legacy()), probed)) == [
-        "construct_unavailable(legacy_unit:syn001.feed_source, F6-WO6)",
-        "construct_unavailable(legacy_unit:syn001.product_sink, F6-WO6)",
+        "construct_unavailable(legacy_unit:syn001.feed_source, design-lane)",
+        "construct_unavailable(legacy_unit:syn001.product_sink, design-lane)",
         # `t_legacy`'s v1 target form (ruling R4, ADR 0065 Amendment 6)
-        "construct_unavailable(specification_target:legacy, F6-WO6)",
+        "construct_unavailable(specification_target:legacy, design-lane)",
     ]
 
 
 def test_a_v2_unit_is_admitted_per_side(probed: Registry) -> None:
     found = _rendered(admit(parse(_probe_revision()), probed))
     assert found == [
-        "construct_unavailable(legacy_unit:syn001.product_sink, F6-WO6)",
-        "construct_unavailable(specification_target:legacy, F6-WO6)",
+        "construct_unavailable(legacy_unit:syn001.product_sink, design-lane)",
+        "construct_unavailable(specification_target:legacy, design-lane)",
+        # F6WO6-S1 ruling 2.5: `legacy_only` is a `T` document, which no v2 unit runs on.
+        "unit_coordinate_unsupported(lfeed, T)",
     ]
 
 
