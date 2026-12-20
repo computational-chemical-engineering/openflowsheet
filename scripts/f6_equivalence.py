@@ -187,6 +187,34 @@ def _instance_document(name: str, std_unit: Any, role: str, parameters: Mapping[
     return document
 
 
+def _map_ordered(
+    connections: Sequence[Mapping[str, Any]], ports: Mapping[str, Mapping[str, str]]
+) -> list[Mapping[str, Any]]:
+    """The legacy connections with those that meet one std port of multiplicity 2 (several legacy
+    ports mapped onto it, e.g. a splitter's `recycle` and `purge` onto `outlet`) put in the map's
+    listed order within the positions they hold (map header; review S3); every other connection
+    keeps its place. A port-order parameter (`split_fraction` on the first branch) then follows
+    the map, not the document's connection order."""
+    ordered = list(connections)
+    for instance, mapping in ports.items():
+        for std_port in set(mapping.values()):
+            listed = [legacy for legacy, std in mapping.items() if std == std_port]
+            if len(listed) < 2:
+                continue
+            for side in ("from", "to"):
+                at = [
+                    k
+                    for k, c in enumerate(ordered)
+                    if c[side]["instance"] == instance and c[side]["port"] in listed
+                ]
+                found = sorted(
+                    (ordered[k] for k in at), key=lambda c: listed.index(c[side]["port"])
+                )
+                for k, c in zip(at, found, strict=True):
+                    ordered[k] = c
+    return ordered
+
+
 def std_document(
     case: Mapping[str, Any],
     legacy: Mapping[str, Any],
@@ -219,7 +247,7 @@ def std_document(
             },
             "definition": DEFINITION,
         }
-        for c in legacy["connections"]
+        for c in _map_ordered(legacy["connections"], ports)
     ]
     instances = [
         _instance_document(

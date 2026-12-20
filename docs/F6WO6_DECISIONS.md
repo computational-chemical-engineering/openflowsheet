@@ -132,3 +132,12 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   unit >= 1 (compressor 2, flash 2, heater 3, mixer 1, pump 2, turbine 2, valve 3). `units_v2/parity.py` unchanged
   (closes nothing). Test `tests/f6/test_parity.py::test_s2_...` (the committed table and a synthetic family).
   Reversible: one function, then `--write`.
+- **DECISION F6WO6-16** *S3 (review): a multiplicity-2 std port takes its branches in the map's order.*
+  `scripts/f6_equivalence.py` `_map_ordered`: where several legacy ports of one instance map onto one std port (today
+  only `syn001.stream_splitter`'s `recycle`, `purge` -> `outlet`), the connections at that port are put in the map's
+  listed order within the positions they already hold; every other connection keeps its place, so the document's
+  connection ids stay the legacy ones (assertion 3). Chosen over "assert the order" because a legacy document that
+  lists purge first is valid and must not fail the harness. Inert at the registered corpus: the 9 compared cases' std
+  documents (native and `ELEMENTAL-ref-v1`) are byte-identical before and after (canonical JSON dump compared with
+  `cmp`). Test `tests/f6/test_equivalence_map.py::test_s3_...`: TH-R1 with S8 and S9 swapped yields recycle first;
+  with `_map_ordered` replaced by the identity the test fails (control run). Reversible: one helper.

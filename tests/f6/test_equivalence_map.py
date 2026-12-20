@@ -41,3 +41,31 @@ def test_3_std_document_header_and_ids(case: dict[str, Any]) -> None:
     assert {i["model"]["id"] for i in document["instances"]} == {
         MODELS[i["model"]["id"]]["std"] for i in legacy["instances"]
     }
+
+
+def test_s3_a_splitter_takes_its_branches_in_the_map_order() -> None:
+    """Review S3: TH-R1's splitter maps `recycle` and `purge` onto `std.splitter`'s `outlet` (the
+    map lists recycle first). With the legacy document listing the purge connection first, the
+    std document still lists the recycle branch first, so `split_fraction` stays on recycle; the
+    other connections keep their places."""
+    (case,) = [c for c in COMPARED if c["revision_id"] == "S11-TH-R1"]
+    legacy = fe.legacy_document(case)
+    connections = legacy["connections"]
+    (splitter,) = [i["id"] for i in legacy["instances"] if i["model"]["id"].endswith("splitter")]
+    assert list(MODELS[_model(legacy, splitter)]["ports"]) == ["recycle", "purge"]
+    branch = {
+        c["from"]["port"]: k for k, c in enumerate(connections) if c["from"]["instance"] == splitter
+    }
+    recycle, purge = branch["recycle"], branch["purge"]
+    assert recycle < purge  # the registered document: the two orders agree
+    expected = [c["id"] for c in connections]
+    connections[recycle], connections[purge] = connections[purge], connections[recycle]
+    document, _ = fe.std_document(case, legacy, MODELS)
+    assert [c["id"] for c in document["connections"]] == expected
+    outlets = [c["id"] for c in document["connections"] if c["from"]["instance"] == splitter]
+    assert outlets == [expected[recycle], expected[purge]]
+
+
+def _model(legacy: dict[str, Any], instance: str) -> str:
+    (model,) = [i["model"]["id"] for i in legacy["instances"] if i["id"] == instance]
+    return str(model)
