@@ -285,3 +285,69 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
 - **CH07-M2-NOTE-1:** `# fmt: skip` count in multiphase.py 14 -> 17 (M2-2, three packed signatures to stay under 2000
   NLOC). Not a debt marker, so not barred by strict, but it is line-count packing; the reviewer (G-END-R) weighs it.
   The 13 stale `docs/derivations` line anchors (FINDING) go to the close-out.
+
+## CH07-PC (engineer, Opus, 2026-12-20; WO base 924de23a, src commits 15c20134, 0c8eb82c, 17808b1e, 8371a896, retarget f303c739)
+
+- **DECISION CH07-PC-1** (NLOC): after the splits phase_check.py was 1020 NLOC (`large_file`, 17808b1e). Three
+  helpers of the split with no run-time reference to a name of phase_check.py moved to `phase_check_reads.py`
+  (8371a896): `_active_reads`, `_worst`, and `_duplicate`'s normalisation as `_normalised`. phase_check.py 975 NLOC,
+  phase_check_reads.py 171; `_Frame` an annotation there, under TYPE_CHECKING. Alternative: pack lines (barred,
+  CH07-M2-NOTE-1) or a third module. Reversible by: reverting 8371a896 (phase_check.py back to 1020, a G6 miss).
+- **DECISION CH07-PC-2** (forms 4.3 leaves open; no observable change): `_many` and `_claimed` share one frame
+  `_Frame` built by `_framed` (their identical refusal checks, order, roots, supports; base dup_lines 40 -> 16); the
+  per-row helpers take plain parameters plus the frame. `_stability_many(prefix, entry, point, frame, phases, trials,
+  claim)` judges through `_Judging` (the `fail` closure as its method), `_stated_witness`, `_closed_pass`.
+  `phase_check` builds a `_One` context (C = 1) for `_one_rows`, `_askers`, `_one_refused`, `_one_equality_row`,
+  `_one_spec_row`; `_ask_active` returns the first refused label and its refusal. The closures of `phase_check`,
+  `_roots`, `_models` are methods of `_MethodReads`, `_RootReads`, `_ModelReads` (rule 9; same objects, same calls,
+  `_models`' cache the same dict). `_not_canonical`'s pair scan is `_duplicate` with the pair test `_distinct` (plan's
+  `_slot_not_canonical`). One shared `_refused` for the all-rows refusal of `phase_check` and `_many`.
+- **DECISION CH07-PC-3** (evaluation order of pure locals, no observable change): `labels` is built before
+  `method.describe()` in `_many` and `_claimed` (was after it), and `_many`'s `count` only on its refusal path. Every
+  call of the method, the face, `delegated_face`, `evaluate_phase`, `tpd_search` and `recheck_witness` keeps its order.
+- **Spec rows**: `phase_check`'s (C = 1) and `_many`'s are not token-identical (the β count `_counted_one` against
+  `_counted_many`; the phases' molar sum `amount * active[label][item]` against `total * float(getattr(...))`): two
+  helpers, `_one_spec_row` and `_many_spec_row`.
+- **DECISION CH07-PC-4** (G5 reading): `base-counts` is the WO-0 run (pre-M1); M1, M1FIX and M2 moved the three
+  certificate digests and `structural_sha256` since. PC moves no hash, so its unmoved comparison is against
+  `m2-counts` (da575a99, src byte-identical to the WO base 924de23a): `PASS counts files=3 samples=4`, flags [] on all
+  four samples. Against `base-counts`: unmoved `FAIL samples.jsonl/0/bundle_certificate_sha256` (M1/M2's registered
+  moves); with `--moved` the three digests and `structural_sha256`: `PASS counts files=3 samples=4`.
+- **STOP CH07-PC-G2** (a new failing id in G2; brief STOP list). G2 at 8371a896: exit 1, every static check ok, tier
+  `tests` FAIL: 5 failed, 25105 passed, 116 skipped, 18 xfailed (quiet set 25110 / 0 failed), all five in
+  `tests/w3/test_w3_flash_totality.py` (`test_the_reference_vapour_has_one_root_above_p_star`,
+  `test_tp_at_380_k_returns_the_reference_set[1013250.0|1094850.0|1094880.0]`,
+  `test_a_warm_start_from_the_one_root_closure_keeps_the_vapour`), each raising `w3_vcm_reference.Claim: tp flash did
+  not converge` inside the mpmath generator `docs/derivations/scripts/w3_vcm_reference.py` (worker gw9). Cause, not
+  this WO's code: that generator sets `mp.mp.dps = 50` once at import and converges to 10^-(50-3); about a dozen
+  reference scripts set the global `mp.dps = 40` (t02, t03, t06, t08, k04, syn001, m06_w27 ...), so a test of the
+  same xdist worker that imports one after collection leaves 40 digits and the criterion is unreachable. Shown at
+  base and head alike (diagnostic plugin setting `mpmath.mp.dps = 40` before each test):
+  `test_the_reference_vapour_has_one_root_above_p_star` 924de23a pass / fail(dps 40), 8371a896 pass / fail(dps 40);
+  the file alone at the head: 12 passed. The first failing test is pure mpmath (no openflowsheet call). Worker
+  assignment is timing-dependent; G2 ran while this WO's two serial bitwise recorders (one core each) loaded the host.
+  Proposal (orchestrator's call): G2 re-run on a quiet host; the isolation defect (w3_vcm_reference should use
+  `mp.workdps`) to a test-health item outside CH07. JSON `~/.cache/line07/ch07/PC-full.json`, test log
+  `/tmp/test-impact-8371a896.log`.
+- **Gates** (thread pins, PYTHONPATH=src). G1 at 8371a896, config `~/.cache/line07/ch07/static-PC.toml`: exit 1,
+  fails `config` only (RULE-2); frozen, forbid, scope, literals (drops only, each still reached), public_api,
+  architecture, docs (warning: 6 anchors into phase_check.py drifted, derivation records, not edited), numeric-literals,
+  debt and gain 230.3 -> 12.0 ok; JSON `~/.cache/line07/ch07/PC-static.json`. G2 as STOP CH07-PC-G2. G3a (f303c739)
+  4628 passed 0 failed (37 skipped, 15 xfailed); G3b 309 passed 0 failed (quiet set equal). G4 F0 PASS M1..M9. G5 as
+  CH07-PC-4. G6 `DIFF PASS` 230.30 -> 12.00, `debt flow: fell 222.3 in 1 file(s), rose 4.0 in 1 file(s) (relocated
+  share 0.02)` (the rise is the new module), `shape (touched, python): functions 30 -> 58, cognitive 387 -> 321,
+  params 102 -> 180, function nloc 926 -> 1011`; module set 230.3 -> 12.0 (<= 60; phase_check.py 8.0, reads 4.0); 4.3's
+  functions: `_many` 96.3 -> 0, `phase_check` 50.9 -> 2.0, `_not_canonical` 26.0 -> 0, `_stability_many` 19.1 -> 2.0,
+  `_claimed` 15.0 -> 0, `_roots` 11.0 -> 0, `_models` 10.0 -> 1.0; others `_stability` 1.0, `_read_index` 1.0
+  (unchanged); new helpers max 2.0 (`_framed`, `_worst`), `_many_stability` 1.0, the rest 0; no brain function (2 ->
+  0); NLOC phase_check.py 975, phase_check_reads.py 171; tree 4010.4 -> 3792.1 (100 % the set's fall; rises outside
+  0). G7 ruff check and format clean (1712 files), mypy 0 errors (530 files). G8 1 flag
+  `tests/test_f8_platform_refs.py:245`. G9 102 violations, 1 cycle, 11 edges. G10 registry_builtin clean,
+  test_f1_builtin_identity 6 passed. G11 the appended `import openflowsheet.phase.types` fails
+  `test_the_check_does_not_import_phase` (`assert not ['openflowsheet.phase.types']`), reverted (f303c739's message).
+  Bitwise recorder (results, or exception type and text, of `phase_check`, `_many`, `_not_canonical`,
+  `_stability_many`, `_claimed`, `audit_checks`, `_closed_forms`, `_counted_many`, `_attaining`, `_read_index`, and
+  `_roots`/`_models` with each answer and trials list), serial over tests/f4 f5 f6 w3 x08 x09 prisma and
+  test_perf3_verifier_bookkeeping.py, 924de23a vs 8371a896: 2097 passed, 1 skipped, 15 xfailed both; 4316 calls, 0
+  differ.
+- **CH07-PC status**: all gates met except G2 (STOP CH07-PC-G2, a test-isolation failure shown independent of this WO).
