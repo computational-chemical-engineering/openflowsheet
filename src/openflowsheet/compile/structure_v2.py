@@ -119,6 +119,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/phase/multiphase.py",
     "openflowsheet/phase/order.py",
     "openflowsheet/phase/pure_saturation.py",
+    "openflowsheet/phase/rachford_rice.py",
     "openflowsheet/phase/reuse.py",
     "openflowsheet/phase/stability.py",
     "openflowsheet/phase/trials.py",
