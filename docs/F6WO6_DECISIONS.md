@@ -99,3 +99,14 @@ Append-only. Each entry: the choice, the rejected alternative, the reason, the e
   order is a design-lane question (F8 DECISION CI1-1). Rejected: `TYPE_CHECKING` imports or re-routing through an
   existing edge (gaming, LINE07-CH-GAMING-1); moving the adapter under `openflowsheet.models` (D17 names the path).
   Paydown: the `units_v2` placement in `repo-layers`. For the reviewer batch. Reversible: one module move.
+- **DECISION F6WO6-13** *M1 (review): `unit_coordinate_unsupported`'s text made direction-neutral.* Same code, same
+  args `(instance, coordinate)`, same summary. `why`: "Each unit runs on one thermal coordinate: legacy units on 'T',
+  standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares."
+  `action`: "Replace {instance} by a unit that supports the thermal coordinate {coordinate}, or change the document's
+  thermal coordinate." Both emission sites (`revision_v2/validate.py:456`, h_mass; `units_v2/binding.py:229`, T) now
+  read true. Catalogue sha256 **4e0a590c6a335a190ef8e1c4b5b5ebf69ffea4a91bbe3eb134ea9a01456e711f ->
+  e7b8b5613e111801a0f6c5f53469c2e01c10420f0f4f0cb85b5473030a685ca2** (the branch's one catalogue move continues:
+  main sees b8a37e73... -> e7b8b561...); the two `message_entry` fixtures re-pinned; `docs-site/messages` regenerated
+  (`doc_pages.py --check` clean; `msg_catalogue.py check` PASS 516 entries). Evidence: msg suites, x04, f6 binding and
+  coordinate guard, f2 revision, doc pages 405 passed, 3 xfailed; `message_entry` consumers 187 passed; F0 PASS
+  M1 50/50 ... M9 42/42 (unchanged counts). Reversible: two lines of `refusals.yaml`, then regenerate and re-pin.
