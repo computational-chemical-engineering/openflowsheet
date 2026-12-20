@@ -480,15 +480,8 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     pi, components = ln_phi.shape
     tau = 2.0 * (pi + components) * float(np.finfo(float).eps)
     a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
-
-    def objective(beta: Array) -> float:
-        return float(beta.sum() - z @ np.log(beta @ a))
-
-    def refused(reason: str, beta: Array) -> _RRNotConvergedError:
-        return _RRNotConvergedError(reason, _rr_kkt(beta, a, z, tau)[1])
-
     beta: Array = np.full(pi, float(z.sum()) / pi)
-    value = objective(beta)
+    value = _rr_objective(beta, a, z)
     seen = {beta.tobytes()}
     for _ in range(500):
         e = beta @ a
@@ -501,47 +494,74 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
         h = (a * (z / e**2)) @ a.T
         direction = _rr_direction(beta, g, r, h, free, tau, flat_first=pi > components)
         if direction is None:
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-            raise refused("no direction", beta)
+            return _rr_final(beta, a, z, tau, "no direction")
         step, flat = direction
-        if flat:
-            limit, blocking = math.inf, -1
-            for k in np.flatnonzero(step < 0.0):
-                if -beta[k] / step[k] < limit:
-                    limit, blocking = -beta[k] / step[k], int(k)
-            if limit == math.inf:
-                limit = 1.0
-        else:
-            limit, blocking = 1.0, -1
-            for k in free:
-                if step[k] < 0.0 and beta[k] + step[k] <= 0.0:
-                    if -beta[k] / step[k] < limit:
-                        limit, blocking = -beta[k] / step[k], int(k)
-        lam = limit
-        for _ in range(60):
-            trial: Array = np.maximum(beta + lam * step, 0.0)
-            if lam == limit and blocking >= 0:
-                trial[blocking] = 0.0
-            e_trial = trial @ a
-            if np.all(e_trial > 0.0) and (
-                objective(trial) <= value or float((1.0 - a @ (z / e_trial)) @ step) <= 0.0
-            ):
-                break
-            lam *= 0.5
-        else:
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-            raise refused("line search exhausted", beta)
-        beta, value = trial, objective(trial)
+        limit, blocking = _rr_limit(beta, step, free, flat)
+        trial = _rr_search(beta, step, limit, blocking, a, z, value)
+        if trial is None:
+            return _rr_final(beta, a, z, tau, "line search exhausted")
+        beta, value = trial, _rr_objective(trial, a, z)
         if beta.tobytes() in seen:  # the passes are a function of β: a repeat is a cycle
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-            raise refused("repeated iterate", beta)
+            return _rr_final(beta, a, z, tau, "repeated iterate")
         seen.add(beta.tobytes())
+    return _rr_final(beta, a, z, tau, "500 passes")
+
+
+def _rr_objective(beta: Array, a: Array, z: Array) -> float:
+    """`_rachford_rice`'s F at β (`a` the scaled 1/φ)."""
+    return float(beta.sum() - z @ np.log(beta @ a))
+
+
+def _rr_refused(reason: str, beta: Array, a: Array, z: Array, tau: float) -> _RRNotConvergedError:
+    """The refusal of an exit without the stop test, with the worst KKT residual at β."""
+    return _RRNotConvergedError(reason, _rr_kkt(beta, a, z, tau)[1])
+
+
+def _rr_final(beta: Array, a: Array, z: Array, tau: float, reason: str) -> Array:
+    """An exit of `_rachford_rice` (`reason`): β where the stop test `_rr_kkt` holds, else
+    `_RRNotConvergedError`."""
     if _rr_kkt(beta, a, z, tau)[0]:
         return beta
-    raise refused("500 passes", beta)
+    raise _rr_refused(reason, beta, a, z, tau)
+
+
+def _rr_limit(beta: Array, step: Array, free: NDArray[np.intp], flat: bool) -> tuple[float, int]:
+    """The pass's step limit and the slot it brings to zero (−1 for none): a flat step is cut at
+    the first slot to reach zero (1 where none does), a Newton step at the first free slot it
+    would take to or below zero."""
+    if flat:
+        limit, blocking = math.inf, -1
+        for k in np.flatnonzero(step < 0.0):
+            if -beta[k] / step[k] < limit:
+                limit, blocking = -beta[k] / step[k], int(k)
+        if limit == math.inf:
+            limit = 1.0
+        return limit, blocking
+    limit, blocking = 1.0, -1
+    for k in free:
+        if step[k] < 0.0 and beta[k] + step[k] <= 0.0:
+            if -beta[k] / step[k] < limit:
+                limit, blocking = -beta[k] / step[k], int(k)
+    return limit, blocking
+
+
+def _rr_search(
+    beta: Array, step: Array, limit: float, blocking: int, a: Array, z: Array, value: float
+) -> Array | None:
+    """The pass's backtracking line search from `limit`: the accepted trial, or None after 60
+    halvings."""
+    lam = limit
+    for _ in range(60):
+        trial: Array = np.maximum(beta + lam * step, 0.0)
+        if lam == limit and blocking >= 0:
+            trial[blocking] = 0.0
+        e_trial = trial @ a
+        if np.all(e_trial > 0.0) and (
+            _rr_objective(trial, a, z) <= value or float((1.0 - a @ (z / e_trial)) @ step) <= 0.0
+        ):
+            return trial
+        lam *= 0.5
+    return None
 
 
 def _rr_kkt(beta: Array, a: Array, z: Array, tau: float) -> tuple[bool, float]:
