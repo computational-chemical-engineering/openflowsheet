@@ -243,12 +243,113 @@ def phase_check(
         rooted = True
     if len(support) != 1 or None in families or not rooted:
         reason = f"phase_check: C = {len(support)}, {description.fluid_model}, labels {labels}"
-        return tuple(
-            unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-            for check in _rows(point)
-        )
+        return _refused(prefix, point, reason)
     (component,) = support
     lnphi = f"lnphi_{component}"
+    one = _One(prefix, point, description, components, candidates, labels, families, single, face)
+    results = _one_rows(one, entry)
+    ask, trials = _askers(one, method, context, component, lnphi)
+    items = (lnphi,) if point.spec is None or point.spec[0] == "beta" else (lnphi, point.spec[0])
+    active = _ask_active(ask, labels, items)
+    if isinstance(active, tuple):
+        return (*results, *_one_refused(one, *active))
+    reference = active[labels[0]][lnphi]
+    results.append(_one_equality_row(one, active, lnphi, reference))
+    results.append(_one_spec_row(one, active))
+    # stability
+    stability = _band(_near(entry, _stability(prefix, name, entry, reference, trials, lnphi)))
+    results.append(stability)
+    return (*results, *_saturation_one(face, single, point, component, stability))
+
+
+@dataclass(frozen=True, slots=True)
+class _One:
+    """A point at a one-component support being checked (`phase_check`): its rows' prefix, the
+    point, the method's description, components and phase models, the point's labels and their
+    families, whether the method is `single`, and its face (`None` without one)."""
+
+    prefix: str
+    point: PhasePoint
+    description: Any
+    components: tuple[str, ...]
+    candidates: tuple[str, ...]
+    labels: tuple[str, ...]
+    families: list[str | None]
+    single: bool
+    face: Any
+
+
+@dataclass(frozen=True, slots=True)
+class _MethodReads:
+    """A faceless method's answers at (T, P) through its frozen protocol (`_askers`): an active
+    label's family, and every other phase model of the method as an inactive candidate."""
+
+    method: ComposedProvider | NativeProvider
+    context: EvaluationContext
+    one: _One
+    lnphi: str
+
+    def answer(self, family: str, items: tuple[str, ...]) -> dict[str, float] | str:
+        point = self.one.point
+        result = self.method.evaluate_phase(
+            PropertyRequest(
+                EvaluationState(point.n, point.temperature, point.pressure),  # type: ignore[arg-type]
+                family,  # type: ignore[arg-type]
+                items,
+                (),
+            ),
+            self.context,
+        )
+        if result.status != "ok":
+            return result.message or str(result.status)
+        return {item: float(result.values[item]) for item in items}
+
+    def trials(self) -> Iterator[tuple[str, dict[str, float] | str]]:
+        for family in self.one.candidates:
+            if family not in self.one.labels:
+                yield family, self.answer(family, (self.lnphi,))
+
+
+def _askers(
+    one: _One,
+    method: ComposedProvider | NativeProvider,
+    context: EvaluationContext,
+    component: str,
+    lnphi: str,
+) -> tuple[
+    Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    Callable[[], Iterable[tuple[str, dict[str, float] | str]]],
+]:
+    """The point's answers at (T, P): an active label's, and the inactive candidates' with
+    each its answer or the method's refusal; on a `single` method's face by root (`_roots`), on
+    another face by model (`_models`), else through the method's protocol (`_MethodReads`)."""
+    if one.single:
+        return _roots(one.face, one.point, component, one.labels, lnphi)
+    if one.face is not None:
+        return _models(one.face, one.point, one.components, component, one.labels, lnphi)
+    reads = _MethodReads(method, context, one, lnphi)
+    return reads.answer, reads.trials
+
+
+def _ask_active(
+    ask: Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    labels: tuple[str, ...],
+    items: tuple[str, ...],
+) -> dict[str, dict[str, float]] | tuple[str, str]:
+    """Each active label's answers (`items`), else the first label refused and its refusal."""
+    active: dict[str, dict[str, float]] = {}
+    for label in labels:
+        found = ask(label, items)
+        if isinstance(found, str):
+            return label, found
+        active[label] = found
+    return active
+
+
+def _one_rows(one: _One, entry: PointPhaseReport) -> list[CheckResult]:
+    """The `signature`, `amounts` and `balance` rows at C = 1."""
+    prefix, point, labels = one.prefix, one.point, one.labels
+    name = point.point_id
     results: list[CheckResult] = []
 
     # signature
@@ -288,115 +389,85 @@ def phase_check(
             tolerance=KIND_TOLERANCE["molar_flow"],
         )
     )
+    return results
 
-    def answer(family: str, items: tuple[str, ...]) -> dict[str, float] | str:
-        result = method.evaluate_phase(
-            PropertyRequest(
-                EvaluationState(point.n, point.temperature, point.pressure),  # type: ignore[arg-type]
-                family,  # type: ignore[arg-type]
-                items,
-                (),
-            ),
-            context,
+
+def _one_refused(one: _One, label: str, found: str) -> tuple[CheckResult, ...]:
+    """The rows after `balance` where the active `label` is refused at (T, P) (`found`): its
+    `stability` fails where the refusal is the method's phase rule, else is unsupported."""
+    prefix, point = one.prefix, one.point
+    name = point.point_id
+    reason = f"phase_check: {label} refused at (T, P): {found}"
+    results = [
+        unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
+        for check in ("equilibrium", "spec")
+    ]
+    if found.startswith(PHASE_RULE_REFUSAL):
+        results.append(
+            CheckResult(
+                id=f"{prefix}.stability",
+                category=CATEGORY,
+                subject=name,
+                result="fail",
+                reason=f"active {label} is not admissible at (T, P): {found}",
+            )
         )
-        if result.status != "ok":
-            return result.message or str(result.status)
-        return {item: float(result.values[item]) for item in items}
+    else:
+        results.append(
+            unsupported(id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason)
+        )
+    return (*results, *_edge_rows(point, prefix, reason))
 
-    def candidates_answered() -> Iterator[tuple[str, dict[str, float] | str]]:
-        for family in candidates:
-            if family not in labels:
-                yield family, answer(family, (lnphi,))
 
-    ask: Callable[[str, tuple[str, ...]], dict[str, float] | str] = answer
-    trials: Callable[[], Iterable[tuple[str, dict[str, float] | str]]] = candidates_answered
-    if single:
-        ask, trials = _roots(face, point, component, labels, lnphi)
-    elif face is not None:
-        ask, trials = _models(face, point, components, component, labels, lnphi)
-    items = (lnphi,) if point.spec is None or point.spec[0] == "beta" else (lnphi, point.spec[0])
-    active: dict[str, dict[str, float]] = {}
-    for label in labels:
-        found = ask(label, items)
-        if isinstance(found, str):
-            reason = f"phase_check: {label} refused at (T, P): {found}"
-            results += [
-                unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-                for check in ("equilibrium", "spec")
-            ]
-            if found.startswith(PHASE_RULE_REFUSAL):
-                results.append(
-                    CheckResult(
-                        id=f"{prefix}.stability",
-                        category=CATEGORY,
-                        subject=name,
-                        result="fail",
-                        reason=f"active {label} is not admissible at (T, P): {found}",
-                    )
-                )
-            else:
-                results.append(
-                    unsupported(
-                        id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason
-                    )
-                )
-            return (*results, *_edge_rows(point, prefix, reason))
-        active[label] = found
-    reference = active[labels[0]][lnphi]
-
-    # equilibrium
+def _one_equality_row(
+    one: _One, active: dict[str, dict[str, float]], lnphi: str, reference: float
+) -> CheckResult:
+    """The `equilibrium` row at C = 1: ln φ of the second phase against the first's
+    (`reference`); dormant at one phase."""
+    prefix, name, labels = one.prefix, one.point.point_id, one.labels
     if len(labels) == 2:
-        results.append(
-            evaluated(
-                id=f"{prefix}.equilibrium",
-                category=CATEGORY,
-                subject=name,
-                value=active[labels[1]][lnphi] - reference,
-                tolerance=TAU_LNF,
-            )
+        return evaluated(
+            id=f"{prefix}.equilibrium",
+            category=CATEGORY,
+            subject=name,
+            value=active[labels[1]][lnphi] - reference,
+            tolerance=TAU_LNF,
         )
-    else:
-        results.append(
-            dormant(id=f"{prefix}.equilibrium", category=CATEGORY, subject=name, reason="ONE_PHASE")
-        )
-    # spec
+    return dormant(id=f"{prefix}.equilibrium", category=CATEGORY, subject=name, reason="ONE_PHASE")
+
+
+def _one_spec_row(one: _One, active: dict[str, dict[str, float]]) -> CheckResult:
+    """The `spec` row at C = 1: β at a βP point (`_beta_spec`), else the target against the
+    phases' molar values and the method's shifts."""
+    prefix, point = one.prefix, one.point
+    name = point.point_id
     if point.spec is None:
-        results.append(
-            dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
+        return dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
+    if point.spec[0] == "beta":
+        counted = _counted_one(one.face, point, one.families, one.candidates, one.single)
+        return _beta_spec(prefix, point, counted)
+    if point.spec_tolerance is None:
+        return unsupported(
+            id=f"{prefix}.spec",
+            category=CATEGORY,
+            subject=name,
+            reason="phase_check: no spec tolerance given",
         )
-    elif point.spec[0] == "beta":
-        counted = _counted_one(face, point, families, candidates, single)
-        results.append(_beta_spec(prefix, point, counted))
-    elif point.spec_tolerance is None:
-        results.append(
-            unsupported(
-                id=f"{prefix}.spec",
-                category=CATEGORY,
-                subject=name,
-                reason="phase_check: no spec tolerance given",
-            )
-        )
-    else:
-        item, target = point.spec
-        shifts = description.shifts if item == "h" else description.entropy_shifts
-        achieved = 0.0
-        for label, amount in point.phases:
-            achieved += amount * active[label][item]
-        for c, amount in zip(components, point.n, strict=True):
-            achieved += amount * shifts.get(c, 0.0)
-        results.append(
-            evaluated(
-                id=f"{prefix}.spec",
-                category=CATEGORY,
-                subject=name,
-                value=target - achieved,
-                tolerance=point.spec_tolerance,
-            )
-        )
-    # stability
-    stability = _band(_near(entry, _stability(prefix, name, entry, reference, trials, lnphi)))
-    results.append(stability)
-    return (*results, *_saturation_one(face, single, point, component, stability))
+    item, target = point.spec
+    description = one.description
+    shifts = description.shifts if item == "h" else description.entropy_shifts
+    achieved = 0.0
+    for label, amount in point.phases:
+        achieved += amount * active[label][item]
+    for c, amount in zip(one.components, point.n, strict=True):
+        achieved += amount * shifts.get(c, 0.0)
+    return evaluated(
+        id=f"{prefix}.spec",
+        category=CATEGORY,
+        subject=name,
+        value=target - achieved,
+        tolerance=point.spec_tolerance,
+    )
 
 
 CHECKS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
@@ -901,6 +972,25 @@ def _not_canonical(
     `TAU_COMP` in composition and, under FLUID, in ln v on their roots; without the faces'
     answers, on the same root), `below_tau_beta` (a slot with amount < τ_β Σ n), `slot_limit`
     (more than C slots at TP, C + 1 otherwise; C the components with z_i > 0); else `None`."""
+    if _duplicate(point, families, active, single):
+        return "duplicate"
+    total = math.fsum(point.n)
+    if any(amount < TAU_BETA * total for _, amount in point.phases):
+        return "below_tau_beta"
+    count = sum(1 for amount in point.n if amount > 0.0)
+    if len(point.phases) > (count if point.spec is None else count + 1):
+        return "slot_limit"
+    return None
+
+
+def _duplicate(
+    point: PhasePoint,
+    families: Sequence[str],
+    active: Sequence[tuple[Any, int]] | None,
+    single: bool,
+) -> bool:
+    """D4.2's `duplicate`: two slots of one model within `TAU_COMP` in composition (each
+    normalised by its `sum`; NaN at a zero total) that `_distinct` does not keep apart."""
     xs = []
     for x in point.compositions:
         total = sum(x)
@@ -913,14 +1003,8 @@ def _not_canonical(
                 continue
             if _distinct(point, active, single, a, b):
                 continue
-            return "duplicate"
-    total = math.fsum(point.n)
-    if any(amount < TAU_BETA * total for _, amount in point.phases):
-        return "below_tau_beta"
-    count = sum(1 for amount in point.n if amount > 0.0)
-    if len(point.phases) > (count if point.spec is None else count + 1):
-        return "slot_limit"
-    return None
+            return True
+    return False
 
 
 def _distinct(
@@ -1126,37 +1210,54 @@ def _roots(
     )
     k = face.components.index(component)
     present = [bool(flag) for flag in values.present[:, 0]]
+    # the active slots' held roots, each read on its density branch (rulings §12)
+    read = [held_root(values, r) for r in point.roots]
+    reads = _RootReads(values, point, labels, lnphi, k, present, read)
+    return reads.answer, reads.trials
 
-    def at(root: int, items: tuple[str, ...]) -> dict[str, float]:
+
+@dataclass(frozen=True, slots=True)
+class _RootReads:
+    """A `single` face's answers at (T, P) (`_roots`): its FLUID evaluation, the point, its
+    labels, the item `lnphi` of component index `k`, which roots are present and each active
+    slot's held root read on its density branch (`None`: absent)."""
+
+    values: Any
+    point: PhasePoint
+    labels: tuple[str, ...]
+    lnphi: str
+    k: int
+    present: list[bool]
+    read: list[int | None]
+
+    def at(self, root: int, items: tuple[str, ...]) -> dict[str, float]:
+        values = self.values
         return {
-            item: float(values.ln_phi.value[root, 0, k])
-            if item == lnphi
+            item: float(values.ln_phi.value[root, 0, self.k])
+            if item == self.lnphi
             else float(getattr(values, item).value[root, 0])
             for item in items
         }
 
-    # the active slots' held roots, each read on its density branch (rulings §12)
-    read = [held_root(values, r) for r in point.roots]
-
-    def answer(label: str, items: tuple[str, ...]) -> dict[str, float] | str:
-        index = labels.index(label)
-        root, at_root = point.roots[index], read[index]
+    def answer(self, label: str, items: tuple[str, ...]) -> dict[str, float] | str:
+        point = self.point
+        index = self.labels.index(label)
+        root, at_root = point.roots[index], self.read[index]
         if at_root is None:
             return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
-        return at(at_root, items)
+        return self.at(at_root, items)
 
-    def trials() -> Iterator[tuple[str, dict[str, float] | str]]:
-        active = {r for r in read if r is not None}
+    def trials(self) -> Iterator[tuple[str, dict[str, float] | str]]:
+        values = self.values
+        active = {r for r in self.read if r is not None}
         held = [math.log(float(values.v.value[r, 0])) for r in sorted(active)]
-        for root, here in enumerate(present):
+        for root, here in enumerate(self.present):
             if not here or root in active:
                 continue
             ln_v = math.log(float(values.v.value[root, 0]))
             if any(abs(ln_v - other) <= TAU_SAME_ROOT for other in held):
                 continue  # an active slot's root (the solver's same-root rule)
-            yield f"root[{root}]", at(root, (lnphi,))
-
-    return answer, trials
+            yield f"root[{root}]", self.at(root, (self.lnphi,))
 
 
 def _stability(

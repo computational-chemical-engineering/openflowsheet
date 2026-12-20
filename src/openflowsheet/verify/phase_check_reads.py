@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -117,31 +118,47 @@ def _models(
     amounts = [point.n[components.index(c)] for c in face.components] if held else []
     n = np.array([[a if a != 0.0 else 0.0 for a in amounts]], dtype=float)
     k = face.components.index(component) if held else -1
-    found: dict[str, Any] = {}
+    reads = _ModelReads(face, point, labels, lnphi, held, n, k, {})
+    return reads.answer, reads.trials
 
-    def answer(label: str, items: tuple[str, ...]) -> dict[str, float] | str:
-        if not held or label not in face.phase_models:
+
+@dataclass(frozen=True, slots=True)
+class _ModelReads:
+    """A `split` face's answers at (T, P) (`_models`): the face, the point, its labels, the item
+    `lnphi` of component index `k`, whether the face holds the method's components, the point's
+    amounts in the face's order and each model's evaluation once made (`found`)."""
+
+    face: Any
+    point: PhasePoint
+    labels: tuple[str, ...]
+    lnphi: str
+    held: bool
+    n: Any
+    k: int
+    found: dict[str, Any]
+
+    def answer(self, label: str, items: tuple[str, ...]) -> dict[str, float] | str:
+        face, point, found = self.face, self.point, self.found
+        if not self.held or label not in face.phase_models:
             return f"model_absent: {label} on the face's {face.phase_models}, {face.components}"
         if label not in found:
             found[label] = face.evaluate(
-                label, np.array([point.temperature]), np.array([point.pressure]), n
+                label, np.array([point.temperature]), np.array([point.pressure]), self.n
             )
         values = found[label]
         if not bool(values.present[0, 0]):
             return f"root_absent: no root 0 at T={point.temperature!r}, P={point.pressure!r}"
         return {
-            item: float(values.ln_phi.value[0, 0, k])
-            if item == lnphi
+            item: float(values.ln_phi.value[0, 0, self.k])
+            if item == self.lnphi
             else float(getattr(values, item).value[0, 0])
             for item in items
         }
 
-    def trials() -> Iterator[tuple[str, dict[str, float] | str]]:
-        for model in face.phase_models:
-            if model not in labels:
-                yield model, answer(model, (lnphi,))
-
-    return answer, trials
+    def trials(self) -> Iterator[tuple[str, dict[str, float] | str]]:
+        for model in self.face.phase_models:
+            if model not in self.labels:
+                yield model, self.answer(model, (self.lnphi,))
 
 
 def _read_index(
