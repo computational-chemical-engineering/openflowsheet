@@ -455,6 +455,23 @@ class _TwoPhase:
     enthalpies: list[tuple[float, tuple[float, ...]]]
 
 
+@dataclass(frozen=True, slots=True)
+class _Native:
+    """`_evaluate_native`'s points and their reads that its steps share (built once per call):
+    amounts by point, spec values by name, P, the method's T box, and the T iterates and step
+    counts, written in place by `_native_temperatures`."""
+
+    provider: NativeProvider
+    points: tuple[_Point, ...]
+    phase: str
+    n: NDArray[np.float64]
+    specs: list[dict[str, float]]
+    pressure: NDArray[np.float64]
+    box: tuple[float, float]
+    temperature: NDArray[np.float64]
+    iterations: NDArray[np.int_]
+
+
 def _bits(values: Sequence[float]) -> bytes:
     return struct.pack(f"<{len(values)}d", *values)
 
@@ -1427,55 +1444,9 @@ class MaterialModel:
             ]
         )
         iterations = np.zeros(len(points), dtype=int)
-        targets = [0.0] * len(points)
-        description = provider.describe_method()
-        active: list[int] = []
-        offsets: list[float] = []
-        for k, (p, spec) in enumerate(zip(points, specs, strict=True)):
-            if p.form == "TP":
-                continue
-            name = "h" if p.form == "PH" else "s"
-            mass = _sum([m * a for m, a in zip(p.masses, n[k], strict=True)])
-            targets[k], _ = spec_target(dict(p.spec)[name], spec[name], tuple(n[k]), p.masses, mass)
-            deltas = description.shifts if name == "h" else description.entropy_shifts
-            shift = _sum(
-                [
-                    a * deltas.get(c, 0.0)
-                    for a, c in zip(n[k], provider.describe().components, strict=True)
-                ]
-            )
-            active.append(k)
-            offsets.append(targets[k] - shift)
-        names = ["h" if points[k].form == "PH" else "s" for k in active]
-        index = np.array(active, dtype=int)
-        offset = np.array(offsets)
-        is_h = np.array([name == "h" for name in names], dtype=bool)
-        for step_count in range(1, 51):
-            if not len(index):
-                break
-            values = provider.face.evaluate(phase, temperature[index], pressure[index], n[index])
-            largest = values.present.sum(axis=0) - 1
-            columns = np.arange(len(index))
-            value = np.where(
-                is_h, values.h.value[largest, columns], values.s.value[largest, columns]
-            )
-            slope = np.where(is_h, values.h.d_t[largest, columns], values.s.d_t[largest, columns])
-            total = n[index].sum(axis=1)
-            step = (total * value - offset) / (total * slope)
-            moved = temperature[index] - step
-            bad = ~np.isfinite(moved) | (moved < box[0]) | (moved > box[1])
-            if np.any(bad):
-                first = int(np.argmax(bad))
-                raise DomainError(
-                    f"{points[int(index[first])].point_id}: the T step left the method's box "
-                    f"{box} ({float(moved[first])!r})"
-                )
-            temperature[index] = moved
-            iterations[index] = step_count
-            done = np.abs(step) <= 1e-13 * moved
-            index, offset, is_h = index[~done], offset[~done], is_h[~done]
-        if len(index):
-            raise DomainError(f"{points[int(index[0])].point_id}: no convergence in 50 T steps")
+        call = _Native(provider, points, phase, n, specs, pressure, box, temperature, iterations)
+        targets, active, offsets = _native_targets(call)
+        _native_temperatures(call, active, offsets)
         items = sorted(
             set().union(
                 *(
@@ -1486,34 +1457,40 @@ class MaterialModel:
         )
         results = provider.evaluate_points(phase, temperature, pressure, n, items)
         found = []
-        for k, (p, spec, result) in enumerate(zip(points, specs, results, strict=True)):
-            if isinstance(result, str):
-                raise DomainError(f"{p.point_id}: {result}")
-            amounts = tuple(float(a) for a in n[k])
-            t = float(temperature[k])
-            residual = scaled = 0.0
-            if p.form != "TP":
-                name = "h" if p.form == "PH" else "s"
-                achieved, _, _, _ = extensive(provider, name, result, amounts)
-                mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
-                row_scale = mass * self.point_scales(p.point_id).row
-                residual = achieved - targets[k]
-                scaled = residual / row_scale if row_scale > 0.0 else math.inf
-            partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
-            d_t = one_phase_sensitivities(
-                p.form, provider, result, amounts, spec, dict(p.spec), p.masses
-            )
-            found.append(
-                PointEvaluation(
-                    tuple(q[0] for q in partials),
-                    tuple(_total(q, d_t, p.spec) for q in partials),
-                    t,
-                    int(iterations[k]),
-                    residual,
-                    scaled,
-                )
-            )
+        for k, (_, _, result) in enumerate(zip(points, specs, results, strict=True)):
+            found.append(self._native_result(call, k, result, targets))
         return found
+
+    def _native_result(
+        self, call: _Native, k: int, result: Any, targets: list[float]
+    ) -> PointEvaluation:
+        """`_evaluate_native`'s point `k` at its solved T from the face's `result` there: its
+        spec residual (scaled as `point_scales`), its outputs and their rows."""
+        provider, phase, p, spec = call.provider, call.phase, call.points[k], call.specs[k]
+        if isinstance(result, str):
+            raise DomainError(f"{p.point_id}: {result}")
+        amounts = tuple(float(a) for a in call.n[k])
+        t = float(call.temperature[k])
+        residual = scaled = 0.0
+        if p.form != "TP":
+            name = "h" if p.form == "PH" else "s"
+            achieved, _, _, _ = extensive(provider, name, result, amounts)
+            mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
+            row_scale = mass * self.point_scales(p.point_id).row
+            residual = achieved - targets[k]
+            scaled = residual / row_scale if row_scale > 0.0 else math.inf
+        partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
+        d_t = one_phase_sensitivities(
+            p.form, provider, result, amounts, spec, dict(p.spec), p.masses
+        )
+        return PointEvaluation(
+            tuple(q[0] for q in partials),
+            tuple(_total(q, d_t, p.spec) for q in partials),
+            t,
+            int(call.iterations[k]),
+            residual,
+            scaled,
+        )
 
     def _open_families(self, point: _Point) -> tuple[str, ...]:
         """An opened point's active families, else its candidates (empty when declared)."""
@@ -1981,6 +1958,72 @@ def _two_phase_outputs(
                 case.values[output] = (y, tuple(row))
             else:
                 _summed(case.sums, output, y, row, width)
+
+
+def _native_targets(call: _Native) -> tuple[list[float], list[int], list[float]]:
+    """`_evaluate_native`'s spec targets on the convention (+0.0 at a TP point), and its PH and PS
+    points in order with each target less the datum shift of its amounts (the Newton offsets)."""
+    provider, points, n = call.provider, call.points, call.n
+    targets = [0.0] * len(points)
+    description = provider.describe_method()
+    active: list[int] = []
+    offsets: list[float] = []
+    for k, (p, spec) in enumerate(zip(points, call.specs, strict=True)):
+        if p.form == "TP":
+            continue
+        name = "h" if p.form == "PH" else "s"
+        mass = _sum([m * a for m, a in zip(p.masses, n[k], strict=True)])
+        targets[k], _ = spec_target(dict(p.spec)[name], spec[name], tuple(n[k]), p.masses, mass)
+        deltas = description.shifts if name == "h" else description.entropy_shifts
+        shift = _sum(
+            [
+                a * deltas.get(c, 0.0)
+                for a, c in zip(n[k], provider.describe().components, strict=True)
+            ]
+        )
+        active.append(k)
+        offsets.append(targets[k] - shift)
+    return targets, active, offsets
+
+
+def _native_temperatures(call: _Native, active: list[int], offsets: list[float]) -> None:
+    """`_evaluate_native`'s Newton on T for the points `active` (`offsets` their targets less the
+    shift), each stepped alone; writes `call.temperature` and `call.iterations` in place."""
+    provider, points, phase, n = call.provider, call.points, call.phase, call.n
+    temperature, pressure, box, iterations = (
+        call.temperature,
+        call.pressure,
+        call.box,
+        call.iterations,
+    )
+    names = ["h" if points[k].form == "PH" else "s" for k in active]
+    index = np.array(active, dtype=int)
+    offset = np.array(offsets)
+    is_h = np.array([name == "h" for name in names], dtype=bool)
+    for step_count in range(1, 51):
+        if not len(index):
+            break
+        values = provider.face.evaluate(phase, temperature[index], pressure[index], n[index])
+        largest = values.present.sum(axis=0) - 1
+        columns = np.arange(len(index))
+        value = np.where(is_h, values.h.value[largest, columns], values.s.value[largest, columns])
+        slope = np.where(is_h, values.h.d_t[largest, columns], values.s.d_t[largest, columns])
+        total = n[index].sum(axis=1)
+        step = (total * value - offset) / (total * slope)
+        moved = temperature[index] - step
+        bad = ~np.isfinite(moved) | (moved < box[0]) | (moved > box[1])
+        if np.any(bad):
+            first = int(np.argmax(bad))
+            raise DomainError(
+                f"{points[int(index[first])].point_id}: the T step left the method's box "
+                f"{box} ({float(moved[first])!r})"
+            )
+        temperature[index] = moved
+        iterations[index] = step_count
+        done = np.abs(step) <= 1e-13 * moved
+        index, offset, is_h = index[~done], offset[~done], is_h[~done]
+    if len(index):
+        raise DomainError(f"{points[int(index[0])].point_id}: no convergence in 50 T steps")
 
 
 def _family_amount(slots: Sequence[Slot], family: str) -> float:
