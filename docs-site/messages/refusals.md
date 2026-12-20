@@ -2338,6 +2338,30 @@ The isotherm parameter set S-iast-eq has an invalid isotherm_q_sat entry for the
 
 - **Summary:** Refused: kernel refused.
 
+<a id="legacy_family_closed"></a>
+
+## `legacy_family_closed`: A legacy unit family is closed for new-format revisions
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The legacy family &lt;family&gt; is closed in compiled revisions; use &lt;std_model&gt; instead.
+- **Why:** A legacy family whose every unit has been proved equivalent to its standard ('std.*') counterpart on the whole corpus is closed: a compiled revision must use the standard unit. Revisions in the legacy format, and lowered revisions, still run the legacy unit unchanged.
+- **Do:** Replace the legacy unit by &lt;std_model&gt;, or keep the revision in the legacy format.
+- **Parameters:** `family` (text), `std_model` (text)
+- **Not supported:** missing capability: a legacy unit of family {family!raw} in a compiled revision
+- **See also:** [`legacy_unit_not_adaptable`](#legacy_unit_not_adaptable)
+
+Example:
+
+```text
+The legacy family thermal is closed in compiled revisions; use std.heater instead.
+  Why:     A legacy family whose every unit has been proved equivalent to its standard ('std.*') counterpart on the whole corpus is closed: a compiled revision must use the standard unit. Revisions in the legacy format, and lowered revisions, still run the legacy unit unchanged.
+  Do:      Replace the legacy unit by std.heater, or keep the revision in the legacy format.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    legacy_family_closed (openflowsheet explain legacy_family_closed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#legacy_family_closed
+```
+
 <a id="legacy_record_drift"></a>
 
 ## `legacy_record_drift`: A built-in record no longer matches its index
@@ -2369,6 +2393,30 @@ The record H2 of the built-in record file benchmarks/m01/components.yaml differs
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: legacy route not admitted.
+
+<a id="legacy_unit_not_adaptable"></a>
+
+## `legacy_unit_not_adaptable`: A legacy unit cannot be wrapped for a new-format revision
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The legacy unit &lt;model&gt; cannot be used in a compiled revision beside standard units.
+- **Why:** The legacy-unit adapter wraps only units without a phase-selecting point (no phase split, no phase regime): carrying a legacy phase split into the standard units' phase controller would be a second phase contract inside the first.
+- **Do:** Use the std.* counterpart or keep the revision v1-expressible.
+- **Parameters:** `model` (text)
+- **Not supported:** missing capability: the legacy unit {model!raw} beside standard units in one compiled revision
+- **See also:** [`legacy_family_closed`](#legacy_family_closed), [`unit_coordinate_unsupported`](#unit_coordinate_unsupported)
+
+Example:
+
+```text
+The legacy unit thermal.flash cannot be used in a compiled revision beside standard units.
+  Why:     The legacy-unit adapter wraps only units without a phase-selecting point (no phase split, no phase regime): carrying a legacy phase split into the standard units' phase controller would be a second phase contract inside the first.
+  Do:      Use the std.* counterpart or keep the revision v1-expressible.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    legacy_unit_not_adaptable (openflowsheet explain legacy_unit_not_adaptable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#legacy_unit_not_adaptable
+```
 
 <a id="lifted_split_definition_disagrees"></a>
 
