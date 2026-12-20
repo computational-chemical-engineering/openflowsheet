@@ -342,6 +342,17 @@ class _OpenedRows(NamedTuple):
     unscaled: bool
 
 
+@dataclass(frozen=True, slots=True)
+class _Sourcing:
+    """ADR 0081 D5: what `_Verifier.sourced` reads besides the source point: the flowing
+    connection's slots, its producer, check (5)'s rows and the fresh provider."""
+
+    stream: StreamSlots
+    producer: UnitTerms
+    phase: Sequence[CheckResult]
+    provider: Any
+
+
 def _opened(
     matrix: sp.csc_matrix,
     swaps: Mapping[int, zero_flow.LabelRow],
@@ -462,21 +473,12 @@ class _Verifier:
             return "nonfinite"
         if _bits(claim.pressure) != _bits(values[count + names.index("P")]):
             return "P"
-        if "T" in names:
-            if _bits(claim.temperature) != _bits(values[count + names.index("T")]):
-                return "T"
-        else:
-            box = provider.describe().domain.get("T")
-            if box is not None and not box[0] <= claim.temperature <= box[1]:
-                return "T"
-        support = [amount > 0.0 for amount in values[:count]]
-        for slot in claim.slots:
-            if len(slot.n) != count or any(
-                a != 0.0 for a, held in zip(slot.n, support, strict=True) if not held
-            ):
-                return "support"
-            if not _total(slot.n) > 0.0:
-                return "support"
+        cause = self._bound_temperature(claim, values, names, provider)
+        if cause is not None:
+            return cause
+        cause = self._bound_support(claim, values)
+        if cause is not None:
+            return cause
         face = model.phase_face(point)
         description = provider.describe_method()
         models = (
@@ -487,19 +489,54 @@ class _Verifier:
         if not claim.slots or any(slot.model not in models for slot in claim.slots):
             return "model"
         if description.fluid_model == "single":
-            for slot in claim.slots:
-                if face is None or slot.root is None:
-                    return "root"
-                x = _fractions(slot.n)
-                fresh = face.evaluate(
-                    slot.model,
-                    np.array([claim.temperature]),
-                    np.array([claim.pressure]),
-                    np.array([x], dtype=float),
-                )
-                # the held root read on its density branch (W3 rulings §12 rule 2, §16.4)
-                if held_root(fresh, slot.root) is None:
-                    return "root"
+            return self._bound_roots(claim, face)
+        return None
+
+    def _bound_temperature(
+        self, claim: ClaimedState, values: tuple[float, ...], names: list[str], provider: Any
+    ) -> str | None:
+        """D1.1 cause 3: the claim's T is x's bitwise when T is an input, else inside the
+        provider's T domain; `T` when not, else `None`."""
+        count = len(values) - 2
+        if "T" in names:
+            if _bits(claim.temperature) != _bits(values[count + names.index("T")]):
+                return "T"
+        else:
+            box = provider.describe().domain.get("T")
+            if box is not None and not box[0] <= claim.temperature <= box[1]:
+                return "T"
+        return None
+
+    def _bound_support(self, claim: ClaimedState, values: tuple[float, ...]) -> str | None:
+        """D1.1 cause 4: every slot has x's component count, no amount off x's support and a
+        positive total; `support` when not, else `None`."""
+        count = len(values) - 2
+        support = [amount > 0.0 for amount in values[:count]]
+        for slot in claim.slots:
+            if len(slot.n) != count or any(
+                a != 0.0 for a, held in zip(slot.n, support, strict=True) if not held
+            ):
+                return "support"
+            if not _total(slot.n) > 0.0:
+                return "support"
+        return None
+
+    def _bound_roots(self, claim: ClaimedState, face: PhaseModelEvaluator | None) -> str | None:
+        """D1.1 cause 6 for a `single` method: each slot's held root read on its density
+        branch of the fresh face; `root` when not, else `None`."""
+        for slot in claim.slots:
+            if face is None or slot.root is None:
+                return "root"
+            x = _fractions(slot.n)
+            fresh = face.evaluate(
+                slot.model,
+                np.array([claim.temperature]),
+                np.array([claim.pressure]),
+                np.array([x], dtype=float),
+            )
+            # the held root read on its density branch (W3 rulings §12 rule 2, §16.4)
+            if held_root(fresh, slot.root) is None:
+                return "root"
         return None
 
     def solver_values(self, point: str, values: tuple[float, ...]) -> tuple[float, ...] | str:
@@ -1059,64 +1096,16 @@ class _Verifier:
         }
         found: list[CheckResult] = []
         for (instance, form), state in self.selection.items():
-            subject = f"{instance}:{form}"
-            check_id = f"phase_admissibility.{instance}.{zero_flow.COORDINATE}.{form}"
-            run = claimed.get(subject)
-            if state is None:
-                found.append(
-                    unsupported(
-                        id=check_id,
-                        category="phase_admissibility",
-                        subject=subject,
-                        reason="selection_undetermined",
-                    )
-                )
-                continue
-            if zero_flow.PRESENT not in (state, run):
-                continue
-            check = evaluated(
-                id=check_id,
-                category="phase_admissibility",
-                subject=subject,
-                value=0.0 if (run or zero_flow.ABSENT) == state else 1.0,
-                tolerance=0.0,
-            )
-            if check.result == "fail":
-                reason = f"selection_mismatch(run={run or 'unclaimed'}, state={state})"
-                check = replace(check, reason=reason)
-            found.append(check)
+            check = self._form_check(instance, form, state, claimed)
+            if check is not None:
+                found.append(check)
         routings = {
             subject: value
             for coordinate, subject, value in self.e.claimed
             if coordinate == _ROUTING
         }
         for instance, routing in self.routing.items():
-            check_id = f"phase_admissibility.{instance}.{_ROUTING}"
-            if routing.dormant:
-                found.append(dormant(id=check_id, category="phase_admissibility", subject=instance))
-                continue
-            if routing.rendering is None:
-                found.append(
-                    unsupported(
-                        id=check_id,
-                        category="phase_admissibility",
-                        subject=instance,
-                        reason="routing_undetermined",
-                    )
-                )
-                continue
-            run = routings.get(instance)
-            check = evaluated(
-                id=check_id,
-                category="phase_admissibility",
-                subject=instance,
-                value=0.0 if run == routing.rendering else 1.0,
-                tolerance=0.0,
-            )
-            if check.result == "fail":
-                reason = f"selection_mismatch(run={run or 'unclaimed'}, state={routing.rendering})"
-                check = replace(check, reason=reason)
-            found.append(replace(check, near_threshold=routing.near_threshold))
+            found.append(self._routing_check(instance, routing, routings))
         declared = {f"{instance}:{form}" for instance, form in self.selection}
         for coordinate, subject, _ in self.e.claimed:
             if coordinate == zero_flow.COORDINATE and subject not in declared:
@@ -1135,6 +1124,63 @@ class _Verifier:
             )
             found.append(replace(check, reason="undeclared_coordinate"))
         return found
+
+    def _form_check(
+        self, instance: str, form: str, state: str | None, claimed: Mapping[str, str]
+    ) -> CheckResult | None:
+        """R7 on the declared form `instance:form` with selection `state`: unsupported when
+        undetermined, none when both sides are `absent` (O5), else evaluated (O4)."""
+        subject = f"{instance}:{form}"
+        check_id = f"phase_admissibility.{instance}.{zero_flow.COORDINATE}.{form}"
+        run = claimed.get(subject)
+        if state is None:
+            return unsupported(
+                id=check_id,
+                category="phase_admissibility",
+                subject=subject,
+                reason="selection_undetermined",
+            )
+        if zero_flow.PRESENT not in (state, run):
+            return None
+        check = evaluated(
+            id=check_id,
+            category="phase_admissibility",
+            subject=subject,
+            value=0.0 if (run or zero_flow.ABSENT) == state else 1.0,
+            tolerance=0.0,
+        )
+        if check.result == "fail":
+            reason = f"selection_mismatch(run={run or 'unclaimed'}, state={state})"
+            check = replace(check, reason=reason)
+        return check
+
+    def _routing_check(
+        self, instance: str, routing: _Route, routings: Mapping[str, str]
+    ) -> CheckResult:
+        """R7 on the routed `instance`'s claimed routing against R3's `routing` (R8, R10,
+        DECISION F6-W5b4b-2)."""
+        check_id = f"phase_admissibility.{instance}.{_ROUTING}"
+        if routing.dormant:
+            return dormant(id=check_id, category="phase_admissibility", subject=instance)
+        if routing.rendering is None:
+            return unsupported(
+                id=check_id,
+                category="phase_admissibility",
+                subject=instance,
+                reason="routing_undetermined",
+            )
+        run = routings.get(instance)
+        check = evaluated(
+            id=check_id,
+            category="phase_admissibility",
+            subject=instance,
+            value=0.0 if run == routing.rendering else 1.0,
+            tolerance=0.0,
+        )
+        if check.result == "fail":
+            reason = f"selection_mismatch(run={run or 'unclaimed'}, state={routing.rendering})"
+            check = replace(check, reason=reason)
+        return replace(check, near_threshold=routing.near_threshold)
 
     # -- (3), (4): balances from the slots --
 
@@ -1288,46 +1334,68 @@ class _Verifier:
                     )
                 )
                 continue
-            temperature = claim.temperature
-            quantity, kind = spec[0]
-            flow, tolerance = None, None
-            if quantity in ("h", "s"):
-                masses = self._masses(variables[:count])
-                factor = {
-                    "specific": math.fsum(
-                        m * n for m, n in zip(masses, values[:count], strict=True)
-                    ),
-                    "molar": math.fsum(values[:count]),
-                }.get(kind.split("_")[0], 1.0)
-                flow = (quantity, values[count] * factor)
-                unit_tau = self.unit_tolerance(point.split("#")[0])
-                if unit_tau is not None:
-                    tolerance = unit_tau if quantity == "h" else unit_tau / temperature
-            elif quantity == "beta":  # β* from x, its row in mol/s (W3 rulings §17.7)
-                flow, tolerance = (quantity, values[count]), KIND_TOLERANCE["molar_flow"]
-            # ADR 0081 D4: the claim's floats as given (no Newton step); P is x's (D1.1)
-            roots = tuple(slot.root for slot in claim.slots)
-            state = PhasePoint(
-                point,
-                values[:count],
-                temperature,
-                claim.pressure,
-                # the claimed slots' totals in signature order (summed from +0.0 in component
-                # order, as the opening's `amounts`)
-                tuple(zip(labels, (_total(slot.n) for slot in claim.slots), strict=True)),
-                flow,
-                tolerance,
-                # the slots' held roots (a `single` method's root identity, F5-W2c-1); none for
-                # a faceless point
-                () if None in roots else cast(tuple[int, ...], roots),
-                # each claimed slot's component amounts in signature order (read at C > 1 only;
-                # finding F6-W5b1-F1)
-                tuple(slot.n for slot in claim.slots),
-            )
-            self.phase_points[point] = state
+            state = self._phase_point(point, spec, variables, values, claim)
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
             found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
+        streams, sources = self._stream_sources(found, provider)
+        checks, self.stream_points = stream_point_checks(model, streams, sources)
+        return found, list(checks)
+
+    def _phase_point(
+        self,
+        point: str,
+        spec: Sequence[tuple[str, str]],
+        variables: Sequence[str],
+        values: tuple[float, ...],
+        claim: ClaimedState,
+    ) -> PhasePoint:
+        """Check (5)'s state of the bound point `point` (kept in `phase_points`): the claim's
+        floats as given, its slots in signature order, its spec row's flow and tolerance."""
+        count = len(values) - 2
+        labels = claim.signature
+        temperature = claim.temperature
+        quantity, kind = spec[0]
+        flow, tolerance = None, None
+        if quantity in ("h", "s"):
+            masses = self._masses(variables[:count])
+            factor = {
+                "specific": math.fsum(m * n for m, n in zip(masses, values[:count], strict=True)),
+                "molar": math.fsum(values[:count]),
+            }.get(kind.split("_")[0], 1.0)
+            flow = (quantity, values[count] * factor)
+            unit_tau = self.unit_tolerance(point.split("#")[0])
+            if unit_tau is not None:
+                tolerance = unit_tau if quantity == "h" else unit_tau / temperature
+        elif quantity == "beta":  # β* from x, its row in mol/s (W3 rulings §17.7)
+            flow, tolerance = (quantity, values[count]), KIND_TOLERANCE["molar_flow"]
+        # ADR 0081 D4: the claim's floats as given (no Newton step); P is x's (D1.1)
+        roots = tuple(slot.root for slot in claim.slots)
+        state = PhasePoint(
+            point,
+            values[:count],
+            temperature,
+            claim.pressure,
+            # the claimed slots' totals in signature order (summed from +0.0 in component
+            # order, as the opening's `amounts`)
+            tuple(zip(labels, (_total(slot.n) for slot in claim.slots), strict=True)),
+            flow,
+            tolerance,
+            # the slots' held roots (a `single` method's root identity, F5-W2c-1); none for
+            # a faceless point
+            () if None in roots else cast(tuple[int, ...], roots),
+            # each claimed slot's component amounts in signature order (read at C > 1 only;
+            # finding F6-W5b1-F1)
+            tuple(slot.n for slot in claim.slots),
+        )
+        self.phase_points[point] = state
+        return state
+
+    def _stream_sources(
+        self, found: Sequence[CheckResult], provider: Any
+    ) -> tuple[list[StreamPointInput], dict[str, StreamSource]]:
+        """Check (6)'s inputs per connection from `x`, and each flowing connection's source
+        (ADR 0081 D5; kept with its kind in `stream_sources` and `sources`)."""
         streams = [
             StreamPointInput(
                 s.connection,
@@ -1349,8 +1417,7 @@ class _Verifier:
                 sources[stream.connection] = source
         self.stream_sources = tuple(kinds)
         self.sources = sources
-        checks, self.stream_points = stream_point_checks(model, streams, sources)
-        return found, list(checks)
+        return streams, sources
 
     def source(
         self, stream: StreamSlots, phase: Sequence[CheckResult], provider: Any
@@ -1362,6 +1429,7 @@ class _Verifier:
         if producer is None:
             return None
         pressure = _bits(self.at[stream.pressure])
+        sourcing = _Sourcing(stream, producer, phase, provider)
 
         def flowing(point: str) -> bool:
             spec = self.e.points[point][0]
@@ -1374,26 +1442,24 @@ class _Verifier:
             if point.split("#")[0] != producer.instance:
                 continue
             if tuple(variables[: len(variables) - 2]) == stream.amounts and flowing(point):
-                return self.sourced("point", point, stream, producer, phase, provider, None)
+                return self.sourced("point", point, sourcing, None)
         found = self.ports.get(tuple(stream.amounts))
         if found is None or found[0] != producer.instance or not flowing(found[1]):
             return None
-        return self.sourced("routed", found[1], stream, producer, phase, provider, found)
+        return self.sourced("routed", found[1], sourcing, found)
 
     def sourced(
         self,
         kind: Literal["point", "routed"],
         point: str,
-        stream: StreamSlots,
-        producer: UnitTerms,
-        phase: Sequence[CheckResult],
-        provider: Any,
+        sourcing: _Sourcing,
         port: tuple[str, str, str] | None,
     ) -> StreamSource:
-        """D5's parent rule and members for `stream`'s source `point` (module docstring)."""
+        """D5's parent rule and members for the source `point` of `sourcing.stream` (module
+        docstring)."""
         claim = self.claims.get(point)
         prefix = f"phase_admissibility.{point}"
-        rows = [c for c in phase if c.id == prefix or c.id.startswith(f"{prefix}.")]
+        rows = [c for c in sourcing.phase if c.id == prefix or c.id.startswith(f"{prefix}.")]
         evaluation = self.evaluations.get(point)
         indices: tuple[int, ...] | None = None
         if isinstance(claim, ClaimedState):
@@ -1401,18 +1467,7 @@ class _Verifier:
                 indices = tuple(range(len(claim.slots)))
             elif self.routing[port[0]].reason is None:
                 indices = self.routing[port[0]].members.get(port[2])
-        verified = (
-            isinstance(claim, ClaimedState)
-            and point not in self.unbound
-            and self.state_results.get(point) == "pass"
-            and bool(rows)
-            # a row that does not apply (a TP point's `spec`, a one-phase `equilibrium`) is not
-            # a failure of the parent (DECISION VS1-WO3-1)
-            and all(c.result in ("pass", "not_applicable") for c in rows)
-            and evaluation is not None
-            and len(evaluation.phase_enthalpies) == len(claim.slots)
-            and indices is not None
-        )
+        verified = self._verified(point, claim, rows, evaluation, indices)
         state: Literal["verified", "unverified", "absent"] = (
             "absent" if isinstance(claim, str) else "verified" if verified else "unverified"
         )
@@ -1426,19 +1481,42 @@ class _Verifier:
                 for j in indices
             )
             # the point's own candidates (its registration succeeded, so this does not refuse)
-            families = tuple(p.family for p in candidates_of(provider))
-        description = provider.describe()
+            families = tuple(p.family for p in candidates_of(sourcing.provider))
+        description = sourcing.provider.describe()
         return StreamSource(
             kind,
             point,
             state,
             claim.temperature if isinstance(claim, ClaimedState) else math.nan,
             members,
-            self.mass_flow(stream),
-            self.producer_tolerance(producer),
+            self.mass_flow(sourcing.stream),
+            self.producer_tolerance(sourcing.producer),
             description.domain.get("T"),
             families,
         )
+
+    def _verified(
+        self,
+        point: str,
+        claim: ClaimedState | str | None,
+        rows: Sequence[CheckResult],
+        evaluation: PointEvaluation | None,
+        indices: tuple[int, ...] | None,
+    ) -> bool:
+        """D5's parent rule for the source `point`: a bound claim whose check (2) passed and
+        whose check (5) rows exist and none failed, a fresh evaluation with one enthalpy per
+        claimed slot, and the source's members known."""
+        if not isinstance(claim, ClaimedState) or point in self.unbound:
+            return False
+        if self.state_results.get(point) != "pass" or not rows:
+            return False
+        # a row that does not apply (a TP point's `spec`, a one-phase `equilibrium`) is not
+        # a failure of the parent (DECISION VS1-WO3-1)
+        if not all(c.result in ("pass", "not_applicable") for c in rows):
+            return False
+        if evaluation is None or len(evaluation.phase_enthalpies) != len(claim.slots):
+            return False
+        return indices is not None
 
     def producer_tolerance(self, unit: UnitTerms) -> float | None:
         """τ_E of the producer `unit` (ADR 0063 D6), as `unit_tolerance` forms a balanced
@@ -1475,76 +1553,94 @@ class _Verifier:
         self.e.fresh_compile(built)
         found: dict[str, ClaimedState | str] = {}
         for point in self.claims:
-            spec = self.e.points[point][0]
-            values = self.inputs(point)
-            pressure = values[len(values) - 2 + [name for name, _ in spec].index("P")]
-            try:
-                # ADR 0064 D1's unrestricted flash at x
-                model.open(point, values)
-                evaluation = model.evaluate(point, values)
-            except (DomainError, StatePointRefusedError) as error:
-                found[point] = str(error)
-                continue
-            found[point] = state_of(model.signature(point) or (), evaluation, pressure)
+            found[point] = self._rediscovered(model, point)
         if override is not None:
             found = dict(override(found))
         checks: list[CheckResult] = []
         for point, claim in self.claims.items():
-            state = self.phase_points.get(point)
-            if point in self.unbound or not isinstance(claim, ClaimedState) or state is None:
-                reason = self.unbound.get(point, "claim_absent")
-                if isinstance(claim, ClaimedState) and point not in self.unbound:
-                    reason = "no phase_report entry"
-                checks += [
-                    unsupported(
-                        id=f"audit.{row}.{point}",
-                        category="phase_admissibility",
-                        subject=point,
-                        reason=reason,
-                    )
-                    for row in ("rediscovery", "stability", "scan")
-                ]
-                continue
-            face = model.phase_face(point)
-            checks.append(rediscovery_check(point, *_on_branches(face, claim, found[point])))
-            checks += audit_checks(provider, state)
+            checks += self._audited(model, provider, point, claim, found)
         for connection, source in self.sources.items():
-            stream = self.streams[connection]
-            parent = self.claims.get(source.point)
-            check_id = f"audit.stream_point.{connection}"
-            if source.state != "verified" or not isinstance(parent, ClaimedState):
-                reason = f"stream_point_unsourced({connection}, {source.point})"
-                checks.append(
-                    unsupported(
-                        id=check_id, category="bounds_and_domain", subject=connection, reason=reason
-                    )
-                )
-                continue
-            inputs = StreamPointInput(
-                connection,
-                tuple(self.at[a] for a in stream.amounts),
-                self.at[stream.h],
-                self.at[stream.pressure],
-                stream.substream,
-            )
-            try:
-                _, evaluation, signature = reflash(model, inputs)
-                state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)
-            except (DomainError, StatePointRefusedError) as error:
-                state_found = str(error)
-            face = model.phase_face(source.point)
-            parent, state_found = _on_branches(face, parent, state_found)
-            indices = {member.index for member in source.members}
-            checks.append(
-                stream_check(
-                    connection,
-                    parent.temperature,
-                    [parent.slots[member.index] for member in source.members],
-                    [slot for j, slot in enumerate(parent.slots) if j not in indices],
-                    state_found,
-                )
-            )
+            checks.append(self._stream_audit(model, connection, source))
         return checks
+
+    def _rediscovered(self, model: MaterialModel, point: str) -> ClaimedState | str:
+        """ADR 0064 D1's unrestricted flash of `point` at x on the audit's model: its state, or
+        the refusal's message."""
+        spec = self.e.points[point][0]
+        values = self.inputs(point)
+        pressure = values[len(values) - 2 + [name for name, _ in spec].index("P")]
+        try:
+            # ADR 0064 D1's unrestricted flash at x
+            model.open(point, values)
+            evaluation = model.evaluate(point, values)
+        except (DomainError, StatePointRefusedError) as error:
+            return str(error)
+        return state_of(model.signature(point) or (), evaluation, pressure)
+
+    def _audited(
+        self,
+        model: MaterialModel,
+        provider: Any,
+        point: str,
+        claim: ClaimedState | str,
+        found: Mapping[str, ClaimedState | str],
+    ) -> list[CheckResult]:
+        """D6's rediscovery, stability and scan rows of the claimed `point`, or the three
+        unsupported when it has no bound, judged claim."""
+        state = self.phase_points.get(point)
+        if point in self.unbound or not isinstance(claim, ClaimedState) or state is None:
+            reason = self.unbound.get(point, "claim_absent")
+            if isinstance(claim, ClaimedState) and point not in self.unbound:
+                reason = "no phase_report entry"
+            return [
+                unsupported(
+                    id=f"audit.{row}.{point}",
+                    category="phase_admissibility",
+                    subject=point,
+                    reason=reason,
+                )
+                for row in ("rediscovery", "stability", "scan")
+            ]
+        face = model.phase_face(point)
+        checks = [rediscovery_check(point, *_on_branches(face, claim, found[point]))]
+        checks += audit_checks(provider, state)
+        return checks
+
+    def _stream_audit(
+        self, model: MaterialModel, connection: str, source: StreamSource
+    ) -> CheckResult:
+        """D6's `audit.stream_point` row of the sourced `connection`: its reflash at x against
+        its verified source's claim, or unsupported when the source is not verified."""
+        stream = self.streams[connection]
+        parent = self.claims.get(source.point)
+        check_id = f"audit.stream_point.{connection}"
+        if source.state != "verified" or not isinstance(parent, ClaimedState):
+            reason = f"stream_point_unsourced({connection}, {source.point})"
+            return unsupported(
+                id=check_id, category="bounds_and_domain", subject=connection, reason=reason
+            )
+        inputs = StreamPointInput(
+            connection,
+            tuple(self.at[a] for a in stream.amounts),
+            self.at[stream.h],
+            self.at[stream.pressure],
+            stream.substream,
+        )
+        try:
+            _, evaluation, signature = reflash(model, inputs)
+            state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)
+        except (DomainError, StatePointRefusedError) as error:
+            state_found = str(error)
+        face = model.phase_face(source.point)
+        parent, state_found = _on_branches(face, parent, state_found)
+        indices = {member.index for member in source.members}
+        return stream_check(
+            connection,
+            parent.temperature,
+            [parent.slots[member.index] for member in source.members],
+            [slot for j, slot in enumerate(parent.slots) if j not in indices],
+            state_found,
+        )
 
     # -- (7): the units' one-sided checks --
 
