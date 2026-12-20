@@ -69,10 +69,13 @@ Position 2026-12-20 00:40Z. **Two agents running** (both opus-engineer, backgrou
   met (CH07-M1-JUDGED). On its report: judge on the brief; if G3a/G3b/G5 not run, run them yourself after
   `quiet-done` (one at a time, commands in quiet_chain.sh, in the ch07 worktree, background), read one summary line
   each. Then the next CH07 WO: M2 (PC waits while the trial holds slot 2).
-- slot 2: `reviewer` RUNNING on `docs/briefs/LINE07-F6WO6-REVIEW.md` (launched after the judgment). Trial runs 1-5 done; integrated judgment written (LINE07-CAP-PILOT-RUN5): A1 not met 4/9, A7 DIFF
-  FAIL, A3-A5 met, A6 open item msg_identity_gate. **Next: launch `reviewer` on `docs/briefs/LINE07-F6WO6-REVIEW.md`**
-  (wp/F6WO6 head 1ce91f84; it commits docs/reviews/F6WO6-review.md). Then a fresh engineer fix round, manifest, and a card to the user on merging with A1
-  missed (with am10). Trial wall clock so far: start 00:35Z.
+- slot 2: FREE. Trial reviewed (LINE07-CAP-PILOT-REVIEW, d125f558): 1 must-fix, 5 should-fix. **Next for the trial:**
+  (1) fresh opus-engineer fix round on `docs/briefs/CAP-PILOT-F6WO6.md` + "continue from the checkpoint; fix
+  `docs/reviews/F6WO6-review.md` M1 and S1-S5 and the support_envelope digest move in the manifest commit; manifest
+  `evidence/F6WO6/<commit>/manifest.json` status tested with E-F6-5, E-F6-6 NOT MET"; write a short brief file first.
+  (2) DECISION-REQUEST to hub, card on merging wp/F6WO6 with A1/A2 missed (reviewer's conditions) plus GP-M2/thermal
+  parity (GAP-4: prospective `legacy_refused` or blocks parity). am10 card still open. (3) GAP-1, GAP-2 to a
+  specifier after the merge (0.7 line item stays open); GAP-3 harness tear in the fix round if small.
 - Card `ofs-line07-cap-pilot-1`: `executed` written (v3). Codex told via hub (digest FYI 00:38Z).
 - If the session resets while they run: their completion notices still arrive; act as above.
 
