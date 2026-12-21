@@ -28,7 +28,7 @@ Close CH07's evidence on `wp/CH07` in the worktree `/home/eajfpeters/Code/OpenFl
      `python scripts/t08_support_matrix.py --check`.
    - `python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py tests/f6` plus G3a and G3b as defined
      in DECISION CH07-WO0-G3SPLIT (`docs/CH07_DECISIONS.md` line 93; the section 6 command is in
-     `docs/derivations/CH07-plan.md` or the WO0 brief `docs/briefs/LINE07-CH07-WO0.md`; grep for it). Use `-n 8` for G3a
+     `docs/design/CH07-split-plan.md` section 6 on `wp/CH07`, gate G3). Use `-n 8` for G3a
      as written. The other CAP-PILOT-2 engineer is running tests in another worktree; that is expected.
    - The evidence-manifest schema test (`grep -rl manifest tests | grep -i evidence`), after step 4's manifest exists.
    A failure: STOP and report the failing lines (do not fix `src/`, do not edit tests).
