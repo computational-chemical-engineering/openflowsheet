@@ -357,14 +357,19 @@ EXPECTED: dict[str, str] = {
     # S11 WO-D5 (ADR 0051): the Wilson basis selects `wilson-ig-v2`; the one moved field is the
     # flowsheet label's provider id and implementation hash (wilson-ig-v1-4bcd8f4dc811 →
     # wilson-ig-v2-8eab3b83551a), every other byte of the structure equal.
-    "S11:C-MW": ("binds 8fb2721b4d47008ae3a4b13af2050db38dcbb411a178bd296befdff5369c503d"),
+    # F6GAP GAP-2 (rulings A3 §11, DECISION F6GAP-REPIN-2): S11:C-MW and S11:GP-M1 re-pinned; the
+    # one moved field is the label's wilson-ig-v2 implementation hash (fff6d9ebaea2 → 5d3b7b9d70d8);
+    # with wilson_ig_v2.py's bytes at ba10a9ae served at its identity site (w5_identity.py pin), the
+    # head gives every row of the previous table back.
+    "S11:C-MW": ("binds c9f1d7fa841069506eeb66e31f2cf6badb3979d8716b13d559ac8e72065cbe42"),
     # S11 units design §5.4 (I1b, S11.A86): the `thermal.*` sample, generated at its registration
     # (a regression pin). The rows above are unchanged by it.
     # V03 (ADR 0054): the three below re-pinned after the semantic_role correction; of the pinned
     # structure only `revision_sha256` (the document's SHA-256) moved (docs/V03_DECISIONS.md).
     "S11:TH-C1": ("binds eb565109d8497d738e4649e8b6e171a165da5d2cb9e1dbe03a8699b9d841d945"),
     "S11:TH-R1": ("binds 9b66f925e68eede0d78980c27e56fa5add078773e9bfbcf7f4df1be727ed4345"),
-    "S11:GP-M1": ("binds 004bdba06ac1702431c6a0798043ff89e893a256af577387241b57c4997f4c8a"),
+    # F6GAP GAP-2: re-pinned with S11:C-MW above (rulings A3 §11).
+    "S11:GP-M1": ("binds 39ffb0150f008479159cc087f8dfcdf192cbb14b76772921a74f997e2d3da6d1"),
 }
 
 

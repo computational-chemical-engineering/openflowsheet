@@ -127,3 +127,11 @@ test_f1_builtin_identity, -n 8) **3 failed, 84 passed**; surface (`test_t07_*`, 
    on a moved pin not named in B8 (2). Proposal: register the two pins as moved by the same edit (regenerate the two
    EXPECTED rows with the test's `__main__`, comment citing F6GAP-REPIN-1), in the re-pin's follow-up commit.
 Nothing changed after ca3a6da2 except this record. GAP-1 not started.
+
+## Engineer 4 (2026-12-21): the re-pin's consumers (rulings A3)
+- DECISION F6GAP-REPIN-2: W5c S11:C-MW 8fb2721b… → c9f1d7fa…, S11:GP-M1 004bdba0… → 39ffb015…, moved through the
+  label's wilson-ig-v2 implementation term only (rulings A3 §11.2 item 3); `pin PASS: base ba10a9ae95d7, |E| 1, pinned 1
+  (2 read(s) from 1 caller(s)), unpinned 0, vacuous 0, foreign 0; command exit 0` (pinned table = base EXPECTED, 80/80,
+  key order equal; head differs in exactly those two rows); STOP F6GAP-S4 ruled by A3.
+- DECISION F6GAP-PIN-3: PERF-2 consumers of F6GAP-PIN-1 and PIN-2: F1 576693d8 → c2fc75c6, F5D e4871014 → 3ecf8e05
+  (`F6GAP_MOVED`); `without_perf2` restores wilson-ig-v2's P0 `self_sha256` (rulings A3 §11.2 item 6).

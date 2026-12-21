@@ -77,6 +77,10 @@ W3_S3_COMPOSED: Final = tuple(
     ("property_method", f"composed.{name}", "1.0.0")
     for name in ("coolprop-heos-v1", "iapws95-v1", "pr-c1-v1", "wilson-ig-v2")
 )
+#: F6GAP GAP-2 changed wilson-ig-v2's implementation after PERF-2 (`thermo/wilson_ig_v2.py`,
+#: rulings §3.2 item 1; F6GAP-PIN-2): restored with the method's, as `legacy-yaml` is (rulings A3
+#: §11.2 item 6).
+WILSON_V2: Final = ("property_method", "wilson-ig-v2", "1.0.0")
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 #: Re-taken on wp/X10G (ruling S1-R2 (a), `max_components`): 384910f3 -> 5f1ec715.
@@ -240,7 +244,7 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
 
     with tempfile.TemporaryDirectory() as tmp:
         old = reconstruct.sources_at(reconstruct.P0_SHA, Path(tmp))
-        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML, *W3_S3_COMPOSED])
+        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML, *W3_S3_COMPOSED, WILSON_V2])
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
     # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it,
@@ -249,6 +253,8 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # PERF-2: left out as STAB1's set is. PRISMA-WO2 part 2 changed `cubic.pr-v1`'s declared module
     # set (DECISION PRISMA-WO2-11): P0's set is restored, named (review S3). W3-S3-WO added
     # `flash:PBETA` to its `provides` (W3 rulings §21): P0's list is restored, named (W3-MM5-5).
+    # F6GAP GAP-2 changed `wilson-ig-v2`'s implementation (F6GAP-PIN-2): restored with it, as
+    # `legacy-yaml` is (F6GAP rulings A3 §11.2 item 6).
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *W3_UNITS}), "PRISMA-WO2"
     named = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
     restored = reconstruct.without_perf2(old, trials, e0, **named)
@@ -263,6 +269,10 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     assert unnamed["registry_sha256"] != PRIOR_REGISTRY_PIN  # PRISMA-WO2's move is load-bearing
     unprovided = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
     assert unprovided["registry_sha256"] != PRIOR_REGISTRY_PIN  # W3-S3-WO's move is load-bearing
+    no_wilson = {key: value for key, value in e0.items() if key != WILSON_V2}
+    assert reconstruct.without_perf2(old, trials, no_wilson, **named)["registry_sha256"] != (
+        PRIOR_REGISTRY_PIN
+    )  # F6GAP's move is load-bearing
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
@@ -594,9 +604,20 @@ CH07_MM_MOVED: Final = {
     "F1-replay-1": "576693d86ed869d2938dacd0778af6fa31b45a4a29670ead48aecb0be9950916",
     "F5D-cold-1": "e487101411e84745afab7527e9cdc013bb67fad78bd92782a7b4068dd32c1278",
 }
+#: Re-taken on wp/F6GAP (rulings A3 §11.2 item 6, DECISION F6GAP-PIN-3): `model_version` follows
+#: `compiler_sha256` (84ede3cd -> 5e6421d3, F6GAP-PIN-1: `phase/flash.py`, GAP-2) and the registry
+#: snapshot follows wilson-ig-v2's `self_sha256` (F6GAP-PIN-2), nothing else: F1 576693d8 ->
+#: c2fc75c6, F5D e4871014 -> 3ecf8e05; base ba10a9ae and head samples equal in x, checks, outcome,
+#: status and counters, and F1's certificate document differs in `model_version` alone. F4 unmoved.
+F6GAP_MOVED: Final = {
+    "F1-cold-1": "c2fc75c6be255eadea5dc4870c922806f7d02771fea97be0f467e670030cd336",
+    "F1-replay-1": "c2fc75c6be255eadea5dc4870c922806f7d02771fea97be0f467e670030cd336",
+    "F5D-cold-1": "3ecf8e0528ecd92b1267b790e761d77b9583840e7b44f45047ac9533214f13ca",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6GAP_MOVED,
     CH07_MM_MOVED,
     CH07_M2_MOVED,
     CH07_M1_MOVED,

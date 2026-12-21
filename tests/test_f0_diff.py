@@ -250,11 +250,12 @@ def test_record_appends_one_repin_entry_only_after_a_re_pin(
         return
     assert code == 0
     assert written["repins"] == [
+        *registered.get("repins", []),
         {
             "parent": HEAD,
             "reason": "a kernel's operation order",
             "report_sha256": gate.sha256(report.read_bytes()),  # type: ignore[union-attr]
-        }
+        },
     ]
     assert written["measures"] == registered["measures"]
     # D4.4: the identity members are refreshed with the registry.
@@ -729,29 +730,40 @@ def _m4_moved(registered: dict[str, Any]) -> dict[str, Any]:
 def test_a_phase_branch_leaf_that_appears_is_a_discrete_change(
     registered: dict[str, Any], anchors: dict[str, Any]
 ) -> None:
-    """Item 7: the set of `phase_branch` leaves, numeric ones included, is a discrete result."""
-    raw = f0_diff.decode(anchors["runs"][RUN]["a0"])
-    verdict, _ = _judge_rows(
+    """Item 7: the set of `phase_branch` leaves, numeric ones included, is a discrete result
+    (raw carries the run's registered per-artifact counts, as a measured run does; F6GAP rulings
+    A3 §11.3)."""
+    raw = {
+        **f0_diff.decode(anchors["runs"][RUN]["a0"]),
+        "state_hash_counts": dict(registered["state_hash_counts"][RUN]),
+    }
+    verdict, rows = _judge_rows(
         registered, {"M4": {RUN: _m4_moved(registered)}}, set(), raw={RUN: raw}, anchors=anchors
     )
     assert verdict == "RE-PIN"
+    discrete = rows[("M4", RUN)]["discrete"]
+    assert "state hashes per artifact" in [d["name"] for d in discrete]
+    assert all(d["equal"] for d in discrete)
     raw["phase_branch"]["S3_split/liquid[9]"] = 0.5
     verdict, rows = _judge_rows(
         registered, {"M4": {RUN: _m4_moved(registered)}}, set(), raw={RUN: raw}, anchors=anchors
     )
     assert verdict == "INVESTIGATE"
-    (leaves,) = (d for d in rows[("M4", RUN)]["discrete"] if d["name"] == "phase_branch leaves")
-    assert not leaves["equal"]
+    unequal = [d["name"] for d in rows[("M4", RUN)]["discrete"] if not d["equal"]]
+    assert unequal == ["phase_branch leaves"]
 
 
 def test_the_state_hashes_are_counted_per_artifact(
     registered: dict[str, Any], anchors: dict[str, Any]
 ) -> None:
     """Item 8: one artifact gains a state hash and another loses one, the total equal:
-    INVESTIGATE once the registry holds the per-artifact counts; until then the gap is named."""
+    INVESTIGATE once the registry holds the per-artifact counts; a registry without them, older
+    than the F6GAP re-pin, names the gap; the committed registry holds them (F6GAP rulings A3
+    §11.3)."""
     raw = {**f0_diff.decode(anchors["runs"][RUN]["a0"]), "state_hash_counts": {"a": 2, "b": 1}}
     measured = {"M4": {RUN: _m4_moved(registered)}}
-    verdict, rows = _judge_rows(registered, measured, set(), raw={RUN: raw}, anchors=anchors)
+    uncounted = {k: v for k, v in registered.items() if k != "state_hash_counts"}
+    verdict, rows = _judge_rows(uncounted, measured, set(), raw={RUN: raw}, anchors=anchors)
     assert verdict == "RE-PIN"
     assert "not registered" in rows[("M4", RUN)]["explanation"]["state_hash_counts"]
     counted = {**registered, "state_hash_counts": {RUN: {"a": 1, "b": 2}}}
@@ -760,6 +772,31 @@ def test_the_state_hashes_are_counted_per_artifact(
     raw["state_hash_counts"] = {"a": 1, "b": 2}
     verdict, _ = _judge_rows(counted, measured, set(), raw={RUN: raw}, anchors=anchors)
     assert verdict == "RE-PIN"
+    # The committed registry: one hash moved between two of the run's artifacts.
+    counts = registered["state_hash_counts"][RUN]
+    assert sum(counts.values()) == registered["measures"]["M4"][RUN]["n_state_hashes"]
+    high = min(counts, key=lambda name: (-counts[name], name))
+    low = min(name for name in counts if name != high)
+    raw["state_hash_counts"] = {**counts, high: counts[high] - 1, low: counts[low] + 1}
+    verdict, rows = _judge_rows(registered, measured, set(), raw={RUN: raw}, anchors=anchors)
+    assert verdict == "INVESTIGATE"
+    row = rows[("M4", RUN)]
+    assert [d["name"] for d in row["discrete"] if not d["equal"]] == ["state hashes per artifact"]
+    assert "state_hash_counts" not in row["explanation"]
+
+
+def test_a3_t10_the_registry_counts_state_hashes_per_artifact(registered: dict[str, Any]) -> None:
+    """F6GAP rulings A3 §11.3 T10: the committed registry holds every M4 run's state hashes per
+    artifact, in a form that adds up to M4's registered total (ADR 0080 D4.2(e))."""
+    counts = registered["state_hash_counts"]
+    m4 = registered["measures"]["M4"]
+    assert set(counts) == set(m4)
+    for run, per_artifact in counts.items():
+        assert per_artifact, run
+        assert all(name.endswith(".json") for name in per_artifact), run
+        assert all(type(v) is int and v >= 0 for v in per_artifact.values()), run
+        assert sum(per_artifact.values()) == m4[run]["n_state_hashes"], run
+    assert sum(1 for c in counts.values() if sum(1 for v in c.values() if v) >= 2) >= 1
 
 
 # -- M3 judged through what it covers (F6GAP rulings A1 §9.2 item 3; F6GAP.A1.T1-T6) -------------
