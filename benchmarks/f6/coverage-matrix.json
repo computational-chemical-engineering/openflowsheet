@@ -1,38 +1,34 @@
 {
   "rows": [
     {
-      "admitted": false,
-      "case": null,
-      "class": "limitation",
+      "admitted": true,
+      "case": {
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
+      },
+      "class": "built",
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",
       "method_version": "1.0.0",
-      "refusal": {
-        "code": "capability_missing",
-        "params": {
-          "capability": "flash:PBETA",
-          "method": "composed.coolprop-heos-v1",
-          "unit": "std.component_separator"
-        }
-      },
+      "refusal": null,
       "unit": "std.component_separator",
       "unit_version": "1.0.0"
     },
     {
-      "admitted": false,
-      "case": null,
-      "class": "limitation",
+      "admitted": true,
+      "case": {
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
+      },
+      "class": "built",
       "definition": "mat-v1",
       "method": "composed.iapws95-v1",
       "method_version": "1.0.0",
-      "refusal": {
-        "code": "capability_missing",
-        "params": {
-          "capability": "flash:PBETA",
-          "method": "composed.iapws95-v1",
-          "unit": "std.component_separator"
-        }
-      },
+      "refusal": null,
       "unit": "std.component_separator",
       "unit_version": "1.0.0"
     },

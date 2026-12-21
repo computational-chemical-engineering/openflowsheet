@@ -278,12 +278,13 @@ REACTOR_COUNTS: Final = {
     "internal": 2,
 }
 #: W3-WO3b: `std.component_separator`'s 12 rows (built on the five v2 methods, X10G §5.4;
-#: limitation syn001; built_as 4, internal 2), after the move rule (W3 rulings §21.2): `built` on
-#: `cubic.pr-v1` only, `limitation` on syn001 and the four delegating methods (`flash:PBETA`).
+#: limitation syn001; built_as 4, internal 2), after the move rule (W3 rulings §21.2) and GAP-1
+#: (F6GAP rulings §2.5, G1.11): `built` on `cubic.pr-v1`, `composed.iapws95-v1` and
+#: `composed.coolprop-heos-v1`, `limitation` on syn001 and the two delegating mixture methods.
 SEPARATOR_COUNTS: Final = {
-    "built": 1,
+    "built": 3,
     "not_meaningful": 0,
-    "limitation": 5,
+    "limitation": 3,
     "built_as": 4,
     "internal": 2,
 }
@@ -293,7 +294,7 @@ def test_x10g_c13_class_counts_are_pinned() -> None:
     counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] + SEPARATOR_COUNTS[k] for k in BASE_COUNTS}
     assert cm.class_counts(TABLE["rows"]) == counts
     assert counts == {
-        "built": 54, "not_meaningful": 5, "limitation": 19, "built_as": 52, "internal": 26,
+        "built": 56, "not_meaningful": 5, "limitation": 17, "built_as": 52, "internal": 26,
     }  # fmt: skip
     assert len(TABLE["rows"]) == sum(counts.values()) == 156
 

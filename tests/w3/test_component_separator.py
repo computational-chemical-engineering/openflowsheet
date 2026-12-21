@@ -479,14 +479,16 @@ def _matrix_rows() -> dict[str, dict[str, Any]]:
 
 
 def test_6_the_separator_rows_of_the_matrix() -> None:
-    """Row 5 item (6), E-F6-4 (W3 rulings §21.2): the committed table's separator row `built` on
-    `cubic.pr-v1` (case VERIFIED), `limitation` on the four delegating v2 methods."""
+    """Row 5 item (6), E-F6-4 (W3 rulings §21.2; F6GAP rulings §2.5, G1.11): the committed
+    table's separator row `built` (case VERIFIED) on `cubic.pr-v1` and on the two delegating
+    pure-fluid methods GAP-1 serves, `limitation` on the two mixture methods."""
     rows = _matrix_rows()
     found = {m: (rows[m]["class"], (rows[m]["case"] or {}).get("status")) for m in V2_METHODS}
     print(f"\nE-F6-4 {MODEL}: {found}")
-    assert found["cubic.pr-v1"] == ("built", "VERIFIED")
-    assert {m: c for m, (c, _) in found.items() if m != "cubic.pr-v1"} == dict.fromkeys(
-        V2_METHODS[:4], "limitation"
+    built = ("composed.coolprop-heos-v1", "composed.iapws95-v1", "cubic.pr-v1")
+    assert {m: found[m] for m in built} == dict.fromkeys(built, ("built", "VERIFIED"))
+    assert {m: c for m, (c, _) in found.items() if m not in built} == dict.fromkeys(
+        ("composed.pr-c1-v1", "composed.wilson-ig-v2"), "limitation"
     )
 
 
