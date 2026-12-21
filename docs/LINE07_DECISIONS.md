@@ -5470,3 +5470,13 @@ before the push. Engineer 8 (CAP-PILOT-2) launched 05:25Z from dd6e05b9.
 exactly 10 move to +0.0, 830 bitwise equal; PIN-5 4884c0fb), capture amendment 3cefd57d, E7-1 fca400b7 (step 1 on 9
 frozen ids: 7 equivalent, TH-R1 GAP-3, GP-M2 GAP-4). Open for B9: codehealth diff vs ba10a9ae 160.3 -> 179.9 (GAP-1/2
 commits). No intermediate judgment (pilot rule). Engineer 9 launched from e044bf0a: G1.7, G1.10, PERF-2, B3-B9.
+
+2026-12-21 06:30Z CAP-PILOT-2 engineer 9 ended a724106c: G1.10 met; PERF-2 re-take (PIN-6); B3-B6 measured at 5bab4d67
+(step 1 7/9, step 2 3/4, controls 3 fail, predictions held); STOP F6GAP-S6 (G1.7 cp_L at TH-C1/C 1.211e-6 vs 1e-6, all
+54 other pairs pass, mutation >= 3.66e-2) routed to a specifier (`docs/briefs/LINE07-F6GAP-S6.md`).
+DECISION LINE07-F6GAP-B9 (orchestrator): B9's rises (160.3 -> 179.9 vs ba10a9ae) read; each has a logged reason and
+paydown item (DECISION F6GAP-B9), which meets B9's second branch and LINE07-CH-1. Paydown (2) (saturated-beta
+certificate functions out of verify/phase_check.py; bit-identical, no compiler move, clears large_file) is done in the
+trial before the candidate, B3 re-run there. Paydown (1) (saturated-beta flash route to phase/saturated_beta.py) moves
+compiler_sha256 and goes to the code-health backlog (next CH pass). Alternative: both before the candidate. Reversible
+by: a WO doing (1) with its pin move.

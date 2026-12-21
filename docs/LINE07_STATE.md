@@ -12,7 +12,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 
 ## Position (2026-12-20, 09:45Z; see Next action for the current state, clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1126** (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
+- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1129** (R-1127, R-1128 on wp/F6GAP; R-1126 check) (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
@@ -64,9 +64,11 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 05:45Z. **Running:** engineer 9 (opus-engineer, background, CAP-PILOT-2 in f6gap from e044bf0a,
-launched 05:55Z; engineer 8 built A4 steps 1-4, no STOP; B9 codehealth risk 160.3 -> 179.9 named in the brief); **CH07 CI 50734509682** at bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's
-run_in_background; prints `SUMMARY run ... completed <conclusion>`). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 05:45Z. **Running:** specifier on STOP F6GAP-S6 (background, brief `docs/briefs/LINE07-F6GAP-S6.md`, launched 06:30Z; on
+its report: next engineer with CAP2-ENGINEER-PROMPT, FIRST "A5's order; paydown (2) of F6GAP-B9 (bit-identical, own
+commit); re-run B3 at the candidate; B2 numbers, B7a F0, B8, B9 re-run, `docs/CAP2_ACCEPTANCE.md`"). Engineer 9 ended
+a724106c (G1.10 met; G1.7 STOP S6; PERF-2 PIN-6; B3-B6 measured, predictions held). **CH07 CI 50734509682** at
+bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's run_in_background). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** CI 50714211303 RED on two harvest tests only (LINE07_DECISIONS 05:40Z); fixed bf8d71f2 (harvest rows,
 HARVEST_SIZE (141, 1409, 196)), pushed. Earlier: merged main 05113094, F0, G3a 4665/0, G3b 309/0, schema id 23c4b14a,
