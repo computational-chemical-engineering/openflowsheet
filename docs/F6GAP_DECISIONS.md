@@ -390,3 +390,12 @@ committed matrix; the matrix says 56 since 4fca68a0, G1.11; reads a JSON, indepe
 F6GAP-10). F0 PASS M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
 `f6gap_reference.py --check` PASS (38 claims). codehealth: `phase_check.py` nloc 986 (was 1024), `large_file` gone,
 file smells none; the new module debt 0, nloc 52.
+
+## DECISION F6GAP-10 (engineer 10, 2026-12-21): SC20's VERIFIED count follows G1.11's matrix move (54 -> 56)
+`tests/f6/test_vr3_specification_check.py::test_sc20_the_coverage_matrix_and_f0_hold` asserts the committed
+coverage matrix's VERIFIED count; it read 54 and the matrix holds 56 since 4fca68a0 (G1.11: the separator rows on
+`composed.iapws95-v1` and `composed.coolprop-heos-v1` to `built`, counts 56 / 5 / 17 / 52 / 26 as ruled). It passed at
+the pinned base ba10a9ae (B9's base run, tests/f6 0 failed), so it is a consumer of G1.11's move missed at 4fca68a0,
+not a standing failure. The assertion moves to the ruled 56 and the docstring names the move; no other count moved.
+Reading: the ruling names the count, so this is a consumer of a named move (B8 (2)), not a re-pin of an equivalence
+check. Alternative: a STOP to the orchestrator. Reversible by: reverting this commit. Test: 1 passed.
