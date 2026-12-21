@@ -64,8 +64,8 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 05:45Z. **Running:** engineer 8 (opus-engineer, background, CAP-PILOT-2 in f6gap from dd6e05b9,
-launched 05:25Z); **CH07 CI 50734509682** at bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's
+Position 2026-12-21 05:45Z. **Running:** engineer 9 (opus-engineer, background, CAP-PILOT-2 in f6gap from e044bf0a,
+launched 05:55Z; engineer 8 built A4 steps 1-4, no STOP; B9 codehealth risk 160.3 -> 179.9 named in the brief); **CH07 CI 50734509682** at bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's
 run_in_background; prints `SUMMARY run ... completed <conclusion>`). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** CI 50714211303 RED on two harvest tests only (LINE07_DECISIONS 05:40Z); fixed bf8d71f2 (harvest rows,

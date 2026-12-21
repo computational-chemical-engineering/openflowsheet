@@ -5465,3 +5465,8 @@ re-emitted; matrix --check 0 problems; touched suites 909 passed; registry --che
 clean. Pushed; CI 50734509682. Lesson for close-out briefs (LINE07-CLOSE-HARVEST-1): a new manifest under evidence/
 needs its harvest rows and HARVEST_SIZE in the same commit; run test_m07a_harvest.py and test_t08_w2_support_envelope.py
 before the push. Engineer 8 (CAP-PILOT-2) launched 05:25Z from dd6e05b9.
+
+2026-12-21 05:55Z CAP-PILOT-2 engineer 8 ended at e044bf0a, no STOP: S5 edit b5588929 (840 Jacobian entries recorded;
+exactly 10 move to +0.0, 830 bitwise equal; PIN-5 4884c0fb), capture amendment 3cefd57d, E7-1 fca400b7 (step 1 on 9
+frozen ids: 7 equivalent, TH-R1 GAP-3, GP-M2 GAP-4). Open for B9: codehealth diff vs ba10a9ae 160.3 -> 179.9 (GAP-1/2
+commits). No intermediate judgment (pilot rule). Engineer 9 launched from e044bf0a: G1.7, G1.10, PERF-2, B3-B9.
