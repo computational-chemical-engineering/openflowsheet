@@ -11,8 +11,10 @@ import math
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
+from conftest import HOST_PLATFORM
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -67,11 +69,35 @@ def _run_or_skip(rid: str) -> dict[str, object]:
     return entry
 
 
+def _without_ratios(entry: Any) -> Any:
+    if isinstance(entry, dict):
+        return {k: _without_ratios(v) for k, v in entry.items() if k != "max_ratio"}
+    if isinstance(entry, list):
+        return [_without_ratios(v) for v in entry]
+    return entry
+
+
+def _ratios(entry: Any) -> list[float]:
+    if isinstance(entry, dict):
+        found = [float(v) for v in entry.get("max_ratio", {}).values()]
+        return found + [r for k, v in entry.items() if k != "max_ratio" for r in _ratios(v)]
+    if isinstance(entry, list):
+        return [r for v in entry for r in _ratios(v)]
+    return []
+
+
 def test_9_th_c2_live_matches_the_record() -> None:
-    entry = _run_or_skip("S11-TH-C2")
-    assert json.loads(json.dumps(entry)) == {
-        k: v for k, v in RECORD["cases"]["S11-TH-C2"].items() if k in entry
-    }
+    entry = json.loads(json.dumps(_run_or_skip("S11-TH-C2")))
+    record = {k: v for k, v in RECORD["cases"]["S11-TH-C2"].items() if k in entry}
+    if HOST_PLATFORM == ("x86_64", "Linux"):
+        # The record was written on ref-x86-64; there the live run is the record, bit for bit.
+        assert entry == record
+        return
+    # Elsewhere CoolProp's last digits move the max_ratio values (aarch64, CI 50806480342:
+    # heat_rate 3.6e-09 -> 7.2e-09, temperature 0.0 -> 1.71e-07): every other field exactly, and
+    # every max_ratio within the equivalence criterion, <= 1 (DECISION F6GAP-CI1-5).
+    assert _without_ratios(entry) == _without_ratios(record)
+    assert all(r <= 1.0 for r in _ratios(entry)), _ratios(entry)
 
 
 def test_9_without_coolprop_th_c2_skips_and_eight_are_compared(

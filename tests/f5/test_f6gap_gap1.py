@@ -14,6 +14,7 @@ from __future__ import annotations
 import functools
 import json
 import math
+import re
 import sys
 from dataclasses import replace
 from decimal import Decimal
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import Any, Final
 
 import pytest
+from conftest import HOST_PLATFORM
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests" / d) for d in ("f5", "f6", "f4")]
@@ -399,7 +401,20 @@ def test_g1_9_r134a_above_its_tsat_domain_serves_no_value() -> None:
     message = (
         "no_saturation: Tsat at 4200000.0 Pa outside [962.7481429511513, 4053023.446630308] Pa"
     )
-    assert message in str(raised.value)
+    if HOST_PLATFORM == ("x86_64", "Linux"):
+        # G1.9's digits were measured on ref-x86-64; there they hold exactly.
+        assert message in str(raised.value)
+        return
+    # Elsewhere CoolProp's p_sigma bounds move in the last digits (aarch64, CI 50806480342:
+    # 962.7481429511481, 4053023.446630397); the code, P and the bounds within 1e-12 rel
+    # (DECISION F6GAP-CI1-4, for the design lane's ruling round).
+    found = re.search(
+        r"no_saturation: Tsat at 4200000\.0 Pa outside \[([^,]+), ([^\]]+)\] Pa", str(raised.value)
+    )
+    assert found is not None, str(raised.value)
+    low, high = (float(x) for x in found.groups())
+    assert _rel(low, 962.7481429511513) <= REL
+    assert _rel(high, 4053023.446630308) <= REL
 
 
 def test_g1_9_negative_zero_beta_is_the_positive_edge() -> None:

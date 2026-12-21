@@ -129,3 +129,9 @@ parity and summary were read at the head.
 | B8 (6) | 17 non-`.py` json/yaml/tsv files changed since ba10a9ae (the manifest is the 17th), 0 hold a backslash | +1 file | met |
 | B8 (7) | `tests/test_evidence_manifests.py` validates every manifest, the F6GAP manifest included | was pending | met |
 | B9 | `codehealth diff --base main`: DIFF FAIL, 8 touched files, debt 160.30 -> 179.90 (as at e23a708b); `--base e23a708b`: DIFF PASS, 1 touched file, debt 0.00 -> 0.00 | no new rise | met (logged, read) |
+
+## B11: CI attempts
+
+| Attempt | Run, head | Result | Failures by category (every leg read) |
+| --- | --- | --- | --- |
+| CI1 | 50806480342 at 5cf48f1a, 13:02Z-16:29Z | red | (1) GP-C1 F0 pin consumer stale (`test_rel_wheel_f2.py`): ubuntu, arm, macos, windows, default-install. (2) CoolProp guard after the `provided` branch (`test_component_separator.py` test_6 coolprop): default-install, macos, windows. (3) bitwise T at W-450 (`test_f6gap_gap1.py` G1.4 x3): macos. (4) CoolProp last digits on aarch64: G1.9 R134a bounds, TH-C2 live record: arm. identity: consequence (no artifacts). codehealth: informational. Fixes F6GAP_DECISIONS CI1-1..5 |
