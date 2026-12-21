@@ -63,8 +63,10 @@ def _saturation_pair(
 ) -> CheckResult:
     """C = 1 on the saturated-β route at a β edge (F6GAP rulings §2.4 item 3): tm* = ln φ of
     the incipient family (VAPOR at β* = 0, LIQUID at 1) minus the bulk's (`reference`) at the
-    claim's (T, P) and the point's amounts, two-sided: |tm*| ≤ τ_tm, and the incipient
-    family's character its own (VAPOR `vapour_like`, LIQUID `liquid_like`)."""
+    claim's (T, P) and the point's amounts, two-sided: |tm*| ≤ τ_tm. Evaluating the incipient
+    family is the character check (rulings A4 §12.4: the family is the evaluated model on these
+    methods, so `ask(other, ...)` evaluates its own character); no `vapour_like`/`liquid_like`
+    value is read. Fails when the incipient is refused at (T, P) or is the claimed bulk."""
     point = one.point
     name = point.point_id
     identifier = f"{CATEGORY}.{name}.saturation"
