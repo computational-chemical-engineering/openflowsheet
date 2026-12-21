@@ -163,7 +163,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: 2026-12-19) moves it.
 #: F6WO6's tested manifest (bc83ec7a, 8 limitations, 2 non-pass checks: E-F6-5, -6 not met; LINE07
 #: capability-contract trial, 2026-12-20) moves it.
-HARVEST_SIZE = (140, 1405, 196)
+#: CH07's tested manifest (9530152f at the merged head 05113094, 4 limitations, 0 non-pass checks;
+#: LINE07 CH07 close, CI 50714211303 fix-up, 2026-12-21) moves it.
+HARVEST_SIZE = (141, 1409, 196)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

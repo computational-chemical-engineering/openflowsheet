@@ -431,10 +431,11 @@ def _attempt(
     z: Sequence[float], target: float, lo: float, hi: float, s_lo: list, s_hi: list,
     settled: set | None = None, records: list[str] | None = None, face: Any = WH,
 ) -> Any:  # fmt: skip
-    return mp._early_union(
-        face, np.asarray(z, dtype=float), P, target, "h", lo, hi, s_lo, s_hi, False,
-        set() if settled is None else settled, [] if records is None else records,
+    case = mp._TCase(
+        face, np.asarray(z, dtype=float), P, "PH", target, "h", "point", False,
+        [] if records is None else records, None,
     )  # fmt: skip
+    return mp._early_union(case, lo, hi, s_lo, s_hi, set() if settled is None else settled)
 
 
 def _strict_union(s_lo: Sequence[Slot], s_hi: Sequence[Slot]) -> list[Slot]:

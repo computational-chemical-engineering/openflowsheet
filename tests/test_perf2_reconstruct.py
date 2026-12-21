@@ -561,9 +561,45 @@ PERF_VCM_MOVED: Final = {
     "F1-replay-1": "6476a265d7b9b347956e75517f8faefd793da184b5690ce882cc64a78fe6ffd6",
     "F5D-cold-1": "fa29486bc814b1c2004e90f4cf34955366f4b72f9b8fa2c74d42d844105b69b3",
 }
+#: Re-taken on wp/CH07 (CH07-M1, `docs/CH07_DECISIONS.md` "CH07-M1-PIN", re-taken at
+#: "CH07-M1FIX-PIN"): `model_version` follows `compiler_sha256` (31cdf471 -> a96f1e20:
+#: `phase/multiphase.py` restructured, `phase/pure_saturation.py` and `phase/rachford_rice.py` split
+#: off it, `compile/structure_v2.py`), nothing else: F1 6476a265 -> 35ebf700, F5D fa29486b ->
+#: d2fd6a4b; base and head count files equal and samples equal but for digests, paths and the load
+#: flag, and F1's certificate document differs in `model_version` alone (its state document byte for
+#: byte equal). F4 unmoved. (M1's first take, c3387a9e: F1 643bf051, F5D 01739926.)
+CH07_M1_MOVED: Final = {
+    "F1-cold-1": "35ebf7008b29d40d126596f2da41cbcc665dca82748232661766afdc3035bab1",
+    "F1-replay-1": "35ebf7008b29d40d126596f2da41cbcc665dca82748232661766afdc3035bab1",
+    "F5D-cold-1": "d2fd6a4b6c599eaf3eca09abe078f1f90f4d2ef8817112cb296015bc60087c0b",
+}
+#: Re-taken on wp/CH07 (CH07-M2, `docs/CH07_DECISIONS.md` "CH07-M2-PIN"): `model_version` follows
+#: `compiler_sha256` (a96f1e20 -> 30270884: `phase/multiphase.py` set logic and spec flashes
+#: restructured), nothing else: F1 35ebf700 -> dc31778f, F5D d2fd6a4b -> ff3ab7d2; base and head
+#: count files equal and samples equal but for digests, and F1's certificate document differs in
+#: `model_version` alone (its state document byte for byte equal). F4 unmoved.
+CH07_M2_MOVED: Final = {
+    "F1-cold-1": "dc31778fed7a537c1100c575a6e9925c969510aaf833f768b9b5a7dbd45fdf9c",
+    "F1-replay-1": "dc31778fed7a537c1100c575a6e9925c969510aaf833f768b9b5a7dbd45fdf9c",
+    "F5D-cold-1": "ff3ab7d2a868fbb9161d24935323246c217069bf5e9b8ea881d6e6baba085baa",
+}
+#: Re-taken on wp/CH07 (CH07-MM, `docs/CH07_DECISIONS.md` "CH07-MM-PIN"): `model_version` follows
+#: `compiler_sha256` (30270884 -> 84ede3cd: `material/model.py` restructured, the early union on
+#: `_TCase`, the `methods/cubic_pr.py` comment), nothing else: F1 dc31778f -> 576693d8, F5D
+#: ff3ab7d2 -> e4871014; base and head count files equal and samples equal but for digests, and
+#: F1's certificate document differs in `model_version` alone (its state document byte for byte
+#: equal). F4 unmoved.
+CH07_MM_MOVED: Final = {
+    "F1-cold-1": "576693d86ed869d2938dacd0778af6fa31b45a4a29670ead48aecb0be9950916",
+    "F1-replay-1": "576693d86ed869d2938dacd0778af6fa31b45a4a29670ead48aecb0be9950916",
+    "F5D-cold-1": "e487101411e84745afab7527e9cdc013bb67fad78bd92782a7b4068dd32c1278",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    CH07_MM_MOVED,
+    CH07_M2_MOVED,
+    CH07_M1_MOVED,
     PERF_VCM_MOVED,
     MERGE_W3_PRISMA_MOVED,
     PRISMA_CI3_MOVED,

@@ -137,7 +137,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import wraps
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -146,12 +146,21 @@ from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.methods.isotherm import IsothermRefusedError, out_of_domain
 from openflowsheet.methods.phase_model import (
     LIQUID_LIKE_ABOVE,
+    Field,
     PhaseModelEvaluator,
-    PhaseModelValues,
     held_root,
 )
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
+from openflowsheet.phase.pure_saturation import (
+    _Beyond,
+    _edmister_t,
+    _one_phase,
+    _Saturation,
+    _saturation,
+    _SaturationRefusedError,
+)
+from openflowsheet.phase.rachford_rice import _rachford_rice, _RRNotConvergedError
 from openflowsheet.phase.stability import (
     ActivePhase,
     TangentPlaneReport,
@@ -187,6 +196,12 @@ type Opening = Callable[[Array, float, float], Sequence[Slot]]
 #: 64-i's key of an end set (`_kappa`), and the key pair an early attempt settles.
 type _Kappa = tuple[tuple[str, int], ...]
 type _Pair = tuple[_Kappa, _Kappa]
+#: A found spec-flash point (`_spec_bracket`): the slots, T, P, residual, Newton steps, test,
+#: the labels added and the incipient slot; a found PH or PS point (`_bracketed`) without P.
+type _SpecFound = tuple[
+    list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None
+]
+type _TFound = tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId]]
 
 #: ADR 0064 D1's removal threshold on a slot's amount fraction.
 TAU_BETA: Final = 1e-12
@@ -213,15 +228,6 @@ _EARLY_SPEC: Final = 1e-11
 #: X09 registration §4: PH, PS, PBETA and TBETA at C_active = 1 take the saturation route; False
 #: restores the core's bracket for them (a seam, as `_EARLY_UNION`; DECISION X09-WO2-7).
 _PURE_SATURATION = True
-#: X09 registration §4: the saturation's target on |ln φ^L − ln φ^V|, the step cap of its Newton
-#: and of the one-phase leg, and Edmister's constant (the seed's only approximation).
-_SAT_TARGET: Final = 1e-12
-_SAT_STEPS: Final = 100
-#: X09 review S1: the relative margin about the record's critical value of the fixed variable
-#: (P_c, or T_c for TBETA) inside which the saturation's bisection runs as before; beyond it a
-#: no-saturation case exits early (`_sat_start`).
-_SAT_MARGIN: Final = 1e-2
-_EDMISTER: Final = 5.373
 #: §4's PBETA and TBETA phase on a `single` face: β is the amount fraction on the roots of this
 #: character (DECISION X09-WO2-1).
 _CHARACTERS: Final = ("liquid_like", "vapour_like")
@@ -453,208 +459,6 @@ def _least_gibbs_root(
 # -- equilibrium at a fixed set ---------------------------------------------------------------
 
 
-def _rachford_rice(ln_phi: Array, z: Array) -> Array:
-    """Michelsen's multiphase phase fractions: β ≥ 0 minimising F = Σβ_p − Σ_i z_i ln E_i,
-    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,), S the components with z_i > 0). F is
-    convex, and strictly so for π ≤ S distinct slots: the minimiser is unique. Its KKT
-    conditions are on g_p = 1 − r_p, r_p = Σ_i x_{p,i} the slot's composition sum: g_p = 0 where
-    β_p > 0, g_p ≥ 0 where β_p = 0.
-
-    **Converged** (codex RR-1 Q1) is the scaled projected KKT test `_rr_kkt`, at finite β with
-    E > 0: v_p = |g_p| where β_p > 0, max(0, −g_p) where β_p = 0, every v_p ≤ τ r_p, τ =
-    2(π+S)ε; nothing below τ is resolved by binary64 (X08 design round 4). It is the only way
-    out with a β: every exit (the gradient stop, no direction, an exhausted line search, a
-    repeated iterate, the pass cap) applies it, and an exit that fails it raises
-    `_RRNotConvergedError`, never a β (the gradient stop takes another pass instead). The gate
-    3(π+S)εr of the tests is empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in
-    units of (π+S)εr, 0 exceptions in 62412 calls).
-
-    Each pass takes `_rr_direction`'s step, (N), (Fl) or (C), on the free fractions F (β_p > 0,
-    or β_p = 0 with g_p < 0). A flat step (Fl) is cut at the first slot to reach zero. A trial is
-    backtracked until feasible and F(trial) ≤ F(β), or its directional derivative along the
-    step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r), at most 60 halvings; at most 500
-    passes. For π > S the Hessian is singular (rank ≤ S) and F is linear along its null space;
-    the controller reaches that case (F5: three FLUID slots on a two-component support, RR1-Q1),
-    and there the flat pass goes first where lstsq truncated (codex RR1-Q a, `_rr_direction`)."""
-    pi, components = ln_phi.shape
-    tau = 2.0 * (pi + components) * float(np.finfo(float).eps)
-    a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
-
-    def objective(beta: Array) -> float:
-        return float(beta.sum() - z @ np.log(beta @ a))
-
-    def refused(reason: str, beta: Array) -> _RRNotConvergedError:
-        return _RRNotConvergedError(reason, _rr_kkt(beta, a, z, tau)[1])
-
-    beta: Array = np.full(pi, float(z.sum()) / pi)
-    value = objective(beta)
-    seen = {beta.tobytes()}
-    for _ in range(500):
-        e = beta @ a
-        r = a @ (z / e)
-        g = 1.0 - r
-        free = np.flatnonzero((beta > 0.0) | (g < 0.0))
-        if free.size == 0 or float(np.max(np.abs(g[free]))) <= 1e-15:
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-        h = (a * (z / e**2)) @ a.T
-        direction = _rr_direction(beta, g, r, h, free, tau, flat_first=pi > components)
-        if direction is None:
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-            raise refused("no direction", beta)
-        step, flat = direction
-        if flat:
-            limit, blocking = math.inf, -1
-            for k in np.flatnonzero(step < 0.0):
-                if -beta[k] / step[k] < limit:
-                    limit, blocking = -beta[k] / step[k], int(k)
-            if limit == math.inf:
-                limit = 1.0
-        else:
-            limit, blocking = 1.0, -1
-            for k in free:
-                if step[k] < 0.0 and beta[k] + step[k] <= 0.0:
-                    if -beta[k] / step[k] < limit:
-                        limit, blocking = -beta[k] / step[k], int(k)
-        lam = limit
-        for _ in range(60):
-            trial: Array = np.maximum(beta + lam * step, 0.0)
-            if lam == limit and blocking >= 0:
-                trial[blocking] = 0.0
-            e_trial = trial @ a
-            if np.all(e_trial > 0.0) and (
-                objective(trial) <= value or float((1.0 - a @ (z / e_trial)) @ step) <= 0.0
-            ):
-                break
-            lam *= 0.5
-        else:
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-            raise refused("line search exhausted", beta)
-        beta, value = trial, objective(trial)
-        if beta.tobytes() in seen:  # the passes are a function of β: a repeat is a cycle
-            if _rr_kkt(beta, a, z, tau)[0]:
-                return beta
-            raise refused("repeated iterate", beta)
-        seen.add(beta.tobytes())
-    if _rr_kkt(beta, a, z, tau)[0]:
-        return beta
-    raise refused("500 passes", beta)
-
-
-def _rr_kkt(beta: Array, a: Array, z: Array, tau: float) -> tuple[bool, float]:
-    """`_rachford_rice`'s stop test (codex RR-1 Q1) at β: whether every v_p ≤ τ r_p, and the
-    worst v_p / r_p. Not met, worst inf, where β is not finite and ≥ 0 or E or r is not finite
-    with E > 0 (codex RR-REV-1: z/E can overflow); v_p = r_p = 0 is no violation."""
-    if not (np.all(np.isfinite(beta)) and np.all(beta >= 0.0)):
-        return False, math.inf
-    e = beta @ a
-    if not (np.all(np.isfinite(e)) and np.all(e > 0.0)):
-        return False, math.inf
-    with np.errstate(over="ignore"):
-        r = a @ (z / e)
-    if not np.all(np.isfinite(r)):
-        return False, math.inf
-    g = 1.0 - r
-    v = np.where(beta > 0.0, np.abs(g), np.maximum(-g, 0.0))
-    with np.errstate(divide="ignore", invalid="ignore"):
-        worst = float(np.max(np.where(v == 0.0, 0.0, v / r)))
-    return bool(np.all(v <= tau * r)), worst
-
-
-class _RRNotConvergedError(Exception):
-    """`_rachford_rice` exited without its stop test (`reason`); `residual` is the worst
-    v_p / r_p at the last β. The callers route it as a failed substitution (codex RR1-Q b): a
-    FlashError, never a β and never a removal."""
-
-    def __init__(self, reason: str, residual: float) -> None:
-        super().__init__(f"{reason}, KKT residual {residual!r}")
-        self.reason = reason
-        self.residual = residual
-
-
-def _rr_direction(
-    beta: Array,
-    g: Array,
-    r: Array,
-    h: Array,
-    free: NDArray[np.intp],
-    tau: float,
-    *,
-    flat_first: bool = False,
-) -> tuple[Array, bool] | None:
-    """One pass's direction of `_rachford_rice` at β (gradient g = 1 − r, Hessian h, free slots
-    `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies (no
-    direction; the caller applies the KKT test `_rr_kkt`, X08-CID ruling 1, codex RR-1 Q1).
-
-    The least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0 with g_p < 0),
-    Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the slots' scale
-    spread). **Hold:** a slot at zero whose Newton component points out is dropped from F and the
-    step re-solved without it. With q = h_FF s_F and ρ = g_F + q the pass is (N) a Newton pass
-    where q exceeds τ r (the gradient when the step is no descent), (Fl) a flat pass along the
-    directions lstsq truncated, where ρ exceeds τ r and F is linear to rounding (unbounded step,
-    `flat` true), or (C) a coordinate step into the held slot of most negative g_p/r_p beyond
-    τ r_p; none applies: no direction. **π > S** (`flat_first`, codex RR1-Q a narrowed by
-    RR-REV-1): where the final (post-hold) lstsq truncated (its rank below |F|) and ρ exceeds
-    τ r, the flat pass −ρ/d goes first only if no component points out at a zero β (clipping
-    would take it out of h's null space) and it is a nonzero descent (g·s < 0); otherwise the
-    order above. For π ≤ S the order above is unchanged."""
-    pi = beta.size
-    diagonal = np.diag(h)
-    d = np.where(diagonal > 0.0, diagonal, 1.0)
-    on = free
-    step, rank = _rr_newton(h, d, g, on)
-    out = (beta[on] == 0.0) & (step[on] < 0.0)
-    while out.any():  # hold: at most π re-solves
-        on = on[~out]
-        step, rank = _rr_newton(h, d, g, on)
-        out = (beta[on] == 0.0) & (step[on] < 0.0)
-    q = h[np.ix_(on, on)] @ step[on]
-    rho = g[on] + q
-    bound = tau * r[on]
-    if flat_first and rank < on.size and np.any(np.abs(rho) > bound):
-        first = np.zeros(pi)
-        first[on] = -rho / d[on]
-        if not np.any((beta == 0.0) & (first < 0.0)) and (
-            np.any(first != 0.0) and float(g @ first) < 0.0
-        ):
-            return first, True
-    flat = False
-    if np.any(np.abs(q) > bound):  # (N)
-        if float(g @ step) >= 0.0:
-            step = np.zeros(pi)
-            step[free] = -g[free]
-    else:
-        step = np.zeros(pi)
-        if np.any(np.abs(rho) > bound):  # (Fl)
-            step[on] = -rho / d[on]
-            step[(beta == 0.0) & (step < 0.0)] = 0.0
-            flat = bool(np.any(step != 0.0))
-        if not flat:  # (C)
-            held = np.setdiff1d(free, on)
-            held = held[(beta[held] == 0.0) & (g[held] < -tau * r[held])]
-            if held.size == 0:
-                return None  # no direction: the caller applies the KKT test
-            k = int(held[np.argmin(g[held] / r[held])])
-            step[k] = -g[k] / h[k, k]
-    return step, flat
-
-
-def _rr_newton(h: Array, d: Array, g: Array, on: NDArray[np.intp]) -> tuple[Array, int]:
-    """The Jacobi-scaled least-squares Newton step of `_rachford_rice` on the slots `on`, 0
-    elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14), and the rank
-    lstsq used (0 where `on` is empty)."""
-    step = np.zeros(g.size)
-    if not on.size:
-        return step, 0
-    scale = 1.0 / np.sqrt(d[on])
-    scaled = h[np.ix_(on, on)] * np.outer(scale, scale)
-    solution, _, rank, _ = np.linalg.lstsq(scaled, -g[on] * scale, rcond=1e-14)
-    step[on] = scale * solution
-    return step, int(rank)
-
-
 def _ln_f(at: _At, n: Array, on: NDArray[np.bool_]) -> Array:
     return np.log(n[on]) - math.log(n[on].sum()) + at.ln_phi[on]
 
@@ -689,45 +493,100 @@ def solve_set(
     slots = sorted(slots, key=lambda s: (models.index(s.model), tuple(_x(s))))
     t = temperature
     float(z.sum())
+    call = _SetCall(face, z, pressure, form, target, model, records, removals)
+    slots = _successive(call, slots, t, successive)
+    if incipient is not None:
+        solved, t, residual, iterations = _incipient_solve(call, slots, incipient, t)
+        return solved, t, residual, iterations, records
+    return _fallbacks(call, slots, t)
+
+
+@dataclass(frozen=True, slots=True)
+class _SetCall:
+    """`solve_set`'s arguments that its steps share (DECISION CH07-M1-1); `records` and
+    `removals` are the call's lists, appended to in place."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    pressure: float
+    form: Form
+    target: float
+    model: str | None
+    records: list[str]
+    removals: list[tuple[str, float]] | None
+
+
+def _successive(call: _SetCall, slots: list[Slot], t: float, successive: int) -> list[Slot]:
+    """`successive` substitution steps before the Newton."""
     for _ in range(successive):
         try:
-            slots = _substitution(face, slots, z, pressure, t, records)
+            slots = _substitution(call.face, slots, call.z, call.pressure, t, call.records)
         except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
             raise FlashError(f"successive substitution: Rachford-Rice {failed}") from None
-    if incipient is not None:
-        try:
-            solved, t, residual, iterations = _newton(
-                face, [*slots, incipient], z, pressure, t, form, target, incipient=True
-            )
-        except _VanishedError:
-            raise FlashError(f"a bulk slot vanished beside {incipient.model}") from None
-        return solved, t, residual, iterations, records
+    return slots
+
+
+def _incipient_solve(
+    call: _SetCall, slots: list[Slot], incipient: Slot, t: float
+) -> tuple[list[Slot], float, float, int]:
+    """The Newton of the bulk beside an incipient slot (ADR 0064 D1); a vanished bulk slot is a
+    `FlashError`."""
+    face, z, pressure, form, target = call.face, call.z, call.pressure, call.form, call.target
+    try:
+        solved, t, residual, iterations = _newton(
+            face, [*slots, incipient], z, pressure, t, form, target, incipient=True
+        )
+    except _VanishedError:
+        raise FlashError(f"a bulk slot vanished beside {incipient.model}") from None
+    return solved, t, residual, iterations
+
+
+def _fallbacks(
+    call: _SetCall, slots: list[Slot], t: float
+) -> tuple[list[Slot], float, float, int, list[str]]:
+    """The Newton, with a substitution step after each stall (at most `_MAX_FALLBACK`) and a
+    vanished slot removed and recorded."""
+    face, z, pressure, form, target = call.face, call.z, call.pressure, call.form, call.target
     fallbacks = 0
     while True:
         try:
             solved, t, residual, iterations = _newton(
-                face, slots, z, pressure, t, form, target, model=model
+                face, slots, z, pressure, t, form, target, model=call.model
             )
-            return solved, t, residual, iterations, records
+            return solved, t, residual, iterations, call.records
         except _NotDescentError as stalled:
             fallbacks += 1
             if fallbacks > _MAX_FALLBACK:
                 raise FlashError(f"no Gibbs descent after {_MAX_FALLBACK} substitutions") from None
-            try:
-                slots = _substitution(face, stalled.slots, z, pressure, t, records)
-            except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
-                raise FlashError(f"fallback substitution: Rachford-Rice {failed}") from None
-            if not slots:
-                raise FlashError("every slot vanished") from None
+            slots = _substituted(call, stalled.slots, t)
         except _VanishedError as gone:
-            slot = slots[gone.index]
-            records.append(f"removed {slot.phase.render()}: amount fraction {gone.fraction!r}")
-            if removals is not None:
-                removals.append((slot.phase.render(), float(gone.fraction)))
-            slots = [s for k, s in enumerate(slots) if k != gone.index]
-            slots = [replace(s, n=tuple(gone.n[k])) for k, s in enumerate(slots)]
-            if not slots:
-                raise FlashError("every slot vanished") from None
+            slots = _removed(call, slots, gone)
+
+
+def _substituted(call: _SetCall, stalled: list[Slot], t: float) -> list[Slot]:
+    """`_fallbacks`' substitution step from a stalled Newton's slots (called while the stall is
+    handled)."""
+    try:
+        slots = _substitution(call.face, stalled, call.z, call.pressure, t, call.records)
+    except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
+        raise FlashError(f"fallback substitution: Rachford-Rice {failed}") from None
+    if not slots:
+        raise FlashError("every slot vanished") from None
+    return slots
+
+
+def _removed(call: _SetCall, slots: list[Slot], gone: _VanishedError) -> list[Slot]:
+    """`_fallbacks`' removal of a vanished slot, recorded (called while it is handled)."""
+    records, removals = call.records, call.removals
+    slot = slots[gone.index]
+    records.append(f"removed {slot.phase.render()}: amount fraction {gone.fraction!r}")
+    if removals is not None:
+        removals.append((slot.phase.render(), float(gone.fraction)))
+    slots = [s for k, s in enumerate(slots) if k != gone.index]
+    slots = [replace(s, n=tuple(gone.n[k])) for k, s in enumerate(slots)]
+    if not slots:
+        raise FlashError("every slot vanished") from None
+    return slots
 
 
 def _substitution(
@@ -789,6 +648,377 @@ class _VanishedError(Exception):
         self.n = n
 
 
+@dataclass(frozen=True, slots=True)
+class _Layout:
+    """The unknowns of a fixed set over per-slot supports (Q4.R8; F5-W2a5-2), shared by `_newton`
+    and `implicit_rows` (DECISION CH07-D10): `carry[p, j]` slot p holds the j-th feed component;
+    the unknowns are those (p, j) in row order (`flat`, `size_u`, `columns[p]` their columns),
+    `position[p, j]` j's place among slot p's held components, `first[j]` the first slot holding
+    j, `held[p]` the components slot p holds, and `pairs` the equilibrium rows (p, r, j, a, b),
+    pairing (p, j) with (r = first[j], j) for p ≥ 1, the row index being the tuple index."""
+
+    carry: NDArray[np.bool_]
+    flat: NDArray[np.bool_]
+    size_u: int
+    columns: list[NDArray[np.intp]]
+    position: NDArray[np.intp]
+    first: NDArray[np.intp]
+    held: list[NDArray[np.intp]]
+    pairs: tuple[tuple[int, int, np.intp, int, int], ...]
+
+
+def _layout(carry: NDArray[np.bool_]) -> _Layout:
+    """`_Layout` of `carry` (π slots by the cs support components)."""
+    pi, cs = carry.shape[0], carry.shape[-1]
+    flat = carry.reshape(-1)
+    size_u = int(flat.sum())
+    column = np.full(pi * cs, -1)
+    column[flat] = np.arange(size_u)
+    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(pi)]
+    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
+    first = np.argmax(carry, axis=0)  # the first slot holding j
+    held = [np.flatnonzero(carry[p]) for p in range(pi)]
+    pairs = []
+    for p in range(1, pi):
+        for j in held[p]:
+            r = int(first[j])
+            if r == p:
+                continue
+            pairs.append((p, r, j, int(position[p, j]), int(position[r, j])))
+    return _Layout(carry, flat, size_u, columns, position, first, held, tuple(pairs))
+
+
+def _local_block(dn: Array, own: Array, keep: NDArray[np.bool_], incipient: bool) -> Array:
+    """A slot's block of ∂ ln f / ∂ ln n over the support (`own` its amounts there, `dn` its
+    ∂ ln φ / ∂n), restricted to the components it holds (`keep`). The incipient slot's rows are
+    ln W_i + ln φ_i(W): no normalisation (Σ W = 1 is a row)."""
+    cs = own.size
+    if incipient:
+        block = np.eye(cs) + dn * own[None, :]
+    else:
+        block = np.eye(cs) - (own / own.sum())[None, :] + dn * own[None, :]
+    out: Array = block[np.ix_(keep, keep)]
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class _FixedSet:
+    """`_newton`'s invariants for one call: the support `on` (cs components), the π slots and
+    their layout, each slot's selection of z's components (`selects`), the incipient slot's
+    place `last` (−1 without one), the spec (`form`, `target`, `model`, the row scale), and
+    which variable is free (T, P or none)."""
+
+    face: PhaseModelEvaluator
+    slots: Sequence[Slot]
+    z: Array
+    on: NDArray[np.bool_]
+    cs: int
+    pi: int
+    layout: _Layout
+    selects: list[NDArray[np.bool_]]
+    last: int
+    incipient: bool
+    form: str
+    target: float
+    model: str | None
+    scale: float
+    n_total: float
+    free_t: bool
+    free_p: bool
+    free: bool
+    ln_z: Array
+    t0: float
+    pressure: float
+
+
+def _fixed_set(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    pressure: float,
+    t0: float,
+    form: str,
+    target: float,
+    incipient: bool,
+    model: str | None,
+) -> _FixedSet:
+    """`_FixedSet` of a `_newton` call; a feed component that no slot holds is a `FlashError`."""
+    on = z > 0.0
+    cs = int(on.sum())
+    pi = len(slots)
+    free_t = form in _FREE_T
+    free_p = form in _FREE_P
+    free = free_t or free_p
+    n_total = float(z.sum())
+    if form in ("PBETA", "TBETA"):
+        scale = n_total
+    elif form == "TV":
+        scale = abs(target)
+    else:
+        scale = R * t0 * n_total if form == "PH" else R * n_total
+    last = pi - 1 if incipient else -1  # the incipient slot (β = 0: its unknowns are ln W)
+    # carry[p, j]: slot p holds the j-th feed component (Q4.R8); the unknowns are those (p, j)
+    carry = np.array([carries(face, s.model)[on] for s in slots])
+    if not bool(carry.any(axis=0).all()):
+        raise FlashError("a feed component is held by no slot")
+    layout = _layout(carry)
+    selects = []
+    for p in range(pi):
+        select = on.copy()
+        select[on] = carry[p]
+        selects.append(select)
+    return _FixedSet(
+        face,
+        slots,
+        z,
+        on,
+        cs,
+        pi,
+        layout,
+        selects,
+        last,
+        incipient,
+        form,
+        target,
+        model,
+        scale,
+        n_total,
+        free_t,
+        free_p,
+        free,
+        np.log(z[on]),
+        t0,
+        pressure,
+    )
+
+
+def _start_u(fs: _FixedSet) -> Array:
+    """The start's unknowns, z's support covered (`_newton`'s docstring, W3 rulings §14.1)."""
+    carry = fs.layout.carry
+    start = np.array([np.asarray(s.n)[fs.on] for s in fs.slots])
+    bare = ~((start != 0.0) & carry).any(axis=0)  # every slot carrying j holds 0.0 of it
+    if bare.any():
+        totals = np.array([float(np.asarray(s.n).sum()) for s in fs.slots])
+        seed = np.outer(totals, fs.z[fs.on] / fs.n_total)
+        start[carry & bare[None, :]] = seed[carry & bare[None, :]]
+    return np.concatenate([np.log(start[p][carry[p]]) for p in range(fs.pi)])
+
+
+def _grid(fs: _FixedSet, u: Array) -> Array:
+    """u on the (π, cs) grid, −inf where a slot holds nothing."""
+    out: Array = np.full(fs.pi * fs.cs, -np.inf)
+    out[fs.layout.flat] = u
+    return out.reshape(fs.pi, fs.cs)
+
+
+def _feasible(fs: _FixedSet, u: Array) -> Array:
+    """TP: each component's amounts scaled onto its balance (exact in ln n)."""
+    if fs.free:
+        return u
+    full = _grid(fs, u)
+    total = np.log(np.exp(full).sum(axis=0))
+    out: Array = (full + (fs.ln_z - total)[None, :]).reshape(-1)[fs.layout.flat]
+    return out
+
+
+def _slot_states(fs: _FixedSet, u: Array, free_value: float) -> tuple[list[Array], list[_At]]:
+    """The slots' amounts at u and their `_at` reads at the iterate's T and P."""
+    t, p_at = (fs.t0, free_value) if fs.free_p else (free_value, fs.pressure)
+    full = _grid(fs, u)
+    amounts = []
+    for p in range(fs.pi):
+        n = np.zeros_like(fs.z)
+        n[fs.on] = np.exp(full[p])  # exp(−inf) = +0.0 outside a confined slot's support
+        amounts.append(n)
+    ats = [_at(fs.face, s.model, t, p_at, amounts[p], s.root) for p, s in enumerate(fs.slots)]
+    return amounts, ats
+
+
+def _system(fs: _FixedSet, u: Array, free_value: float) -> tuple[Array, Array, list[Array], float]:
+    """The scaled rows, their Jacobian, the amounts and G at u and the free variable's value."""
+    on = fs.on
+    amounts, ats = _slot_states(fs, u, free_value)
+    size = fs.layout.size_u + (1 if fs.free else 0)
+    rows: list[float] = []
+    jac = np.zeros((size, size))
+    local = []
+    for p, at in enumerate(ats):
+        dn = at.d_n[np.ix_(np.flatnonzero(on), np.flatnonzero(on))]
+        local.append(_local_block(dn, amounts[p][on], fs.layout.carry[p], p == fs.last))
+    ln_f = [_ln_f(at, amounts[p], fs.selects[p]) for p, at in enumerate(ats)]
+    if fs.incipient:
+        last = fs.last
+        ln_f[last] = np.log(amounts[last][fs.selects[last]]) + ats[last].ln_phi[fs.selects[last]]
+    gibbs = float(sum(amounts[p][fs.selects[p]] @ ln_f[p] for p in range(fs.pi)))
+    row = _equilibrium_rows(fs, ats, ln_f, local, rows, jac)
+    row = _balance_rows(fs, amounts, rows, jac, row)
+    _spec_row(fs, ats, amounts, rows, jac, row)
+    return np.array(rows), jac, amounts, gibbs
+
+
+def _equilibrium_rows(
+    fs: _FixedSet,
+    ats: list[_At],
+    ln_f: list[Array],
+    local: list[Array],
+    rows: list[float],
+    jac: Array,
+) -> int:
+    """ln f_{p,j} − ln f_{r,j} over `fs.layout.pairs`; returns the next row."""
+    on, columns = fs.on, fs.layout.columns
+    for row, (p, r, j, a, b) in enumerate(fs.layout.pairs):
+        rows.append(ln_f[p][a] - ln_f[r][b])
+        jac[row, columns[p]] = local[p][a]
+        jac[row, columns[r]] -= local[r][b]
+        if fs.free_t:
+            jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
+        elif fs.free_p:
+            jac[row, -1] = ats[p].d_p[on][j] - ats[r].d_p[on][j]
+    return len(fs.layout.pairs)
+
+
+def _balance_rows(
+    fs: _FixedSet, amounts: list[Array], rows: list[float], jac: Array, row: int
+) -> int:
+    """The bulk's component balances, relative to z; returns the next row."""
+    on, last, held = fs.on, fs.last, fs.layout.held
+    zs = fs.z[on]
+    balance = sum(a[on] for k, a in enumerate(amounts) if k != last) - zs
+    rows.extend(balance / zs)
+    for p in range(fs.pi):
+        if p != last:
+            jac[row + held[p], fs.layout.columns[p]] = (amounts[p][on] / zs)[held[p]]
+    return row + fs.cs
+
+
+def _spec_row(
+    fs: _FixedSet, ats: list[_At], amounts: list[Array], rows: list[float], jac: Array, row: int
+) -> None:
+    """The spec row (none at TP); the incipient slot's Σ_i W_i = 1 takes its place."""
+    if fs.incipient:  # Σ_i W_i = 1 replaces the spec row
+        w = amounts[fs.last][fs.on]
+        jac[row, fs.layout.columns[fs.last]] = w[fs.layout.carry[fs.last]]
+        rows.append(float(w.sum()) - 1.0)
+    elif fs.form == "TV":
+        rows.append(_tv_row(fs, ats, amounts, jac, row))
+    elif fs.form in ("PBETA", "TBETA"):
+        rows.append(_beta_row(fs, amounts, jac, row))
+    elif fs.free_t:
+        rows.append(_extensive_row(fs, ats, amounts, jac, row))
+
+
+def _tv_row(fs: _FixedSet, ats: list[_At], amounts: list[Array], jac: Array, row: int) -> float:
+    """TV's scaled volume row."""
+    on, columns, carry, scale = fs.on, fs.layout.columns, fs.layout.carry, fs.scale
+    value = 0.0
+    for p, at in enumerate(ats):
+        own = amounts[p][on]
+        big = own.sum()
+        value += big * at.v
+        jac[row, columns[p]] = ((at.v + big * at.v_n[on]) * own / scale)[carry[p]]
+        jac[row, -1] += big * at.v_p / scale
+    return (value - fs.target) / scale
+
+
+def _beta_row(fs: _FixedSet, amounts: list[Array], jac: Array, row: int) -> float:
+    """PBETA's and TBETA's scaled row: the amount fraction of `fs.model`'s slots."""
+    on, columns, carry, scale = fs.on, fs.layout.columns, fs.layout.carry, fs.scale
+    value = 0.0
+    for p, s in enumerate(fs.slots):
+        if s.model == fs.model:
+            own = amounts[p][on]
+            value += own.sum()
+            jac[row, columns[p]] = (own / scale)[carry[p]]
+    return (value - fs.target * fs.n_total) / scale
+
+
+def _extensive_row(
+    fs: _FixedSet, ats: list[_At], amounts: list[Array], jac: Array, row: int
+) -> float:
+    """PH's and PS's scaled enthalpy or entropy row."""
+    on, columns, carry, scale = fs.on, fs.layout.columns, fs.layout.carry, fs.scale
+    name = "h" if fs.form == "PH" else "s"
+    value = 0.0
+    for p, at in enumerate(ats):
+        own = amounts[p][on]
+        big = own.sum()
+        v, v_t, v_n = (at.h, at.h_t, at.h_n) if name == "h" else (at.s, at.s_t, at.s_n)
+        value += big * v
+        jac[row, columns[p]] = ((v + big * v_n[on]) * own / scale)[carry[p]]
+        jac[row, -1] += big * v_t / scale
+    return (value - fs.target) / scale
+
+
+def _vanished(fs: _FixedSet, amounts: list[Array]) -> None:
+    """`_VanishedError` for the bulk slot of least amount fraction below τ_β."""
+    betas = [a.sum() / fs.n_total for a in amounts]
+    if fs.incipient:
+        betas[fs.last] = math.inf
+    small = int(np.argmin(betas))
+    if betas[small] < TAU_BETA:
+        raise _VanishedError(small, betas[small], [a for k, a in enumerate(amounts) if k != small])
+
+
+def _step_length(fs: _FixedSet, du: Array, dt: float, t: float) -> float:
+    """The Newton step's first trial length: |Δ ln n| ≤ 5, |ΔT or ΔP| ≤ 5 % of its value."""
+    big = float(np.max(np.abs(du)))
+    lam = min(1.0, 5.0 / big) if big > 0 else 1.0
+    if fs.free and abs(dt) * lam > 0.05 * t:
+        lam = 0.05 * t / abs(dt)
+    return lam
+
+
+_Trial = tuple[Array, float, Array, Array, list[Array], float, float]
+
+
+def _line_search(
+    fs: _FixedSet,
+    u: Array,
+    t: float,
+    du: Array,
+    dt: float,
+    lam: float,
+    norm: float,
+    gibbs: float,
+) -> tuple[_Trial | None, str | None]:
+    """The backtracking line search from `lam`: the accepted trial (u, λ, r, J, amounts, G, |r|)
+    or None, and the last `root_absent` text backtracked from (None if none)."""
+    absent: str | None = None  # X08 review ruling 1 (Q3): a `root_absent` backtracked from
+    for _ in range(40 if fs.free else 12):
+        try:
+            trial = _feasible(fs, u + lam * du)
+            r2, jac2, amounts2, gibbs2 = _system(fs, trial, t + lam * dt)
+        except FlashError as error:
+            absent = str(error) if str(error).startswith("root_absent: ") else absent
+            lam *= 0.5
+            continue
+        norm2 = float(np.linalg.norm(r2))
+        if fs.free:
+            better = norm2 < norm or norm2 <= 1e-14
+        else:  # D1: Gibbs descent at TP; at the floor of G the residual decides
+            floor = 1e-13 * (abs(gibbs) + float(fs.z.sum()))
+            better = gibbs2 < gibbs - floor or (gibbs2 <= gibbs + floor and norm2 < norm)
+        if better:
+            return (trial, lam, r2, jac2, amounts2, gibbs2, norm2), absent
+        lam *= 0.5
+    return None, absent
+
+
+def _unaccepted(
+    fs: _FixedSet, eq: float, norm: float, absent: str | None, amounts: list[Array]
+) -> None:
+    """No trial accepted: returns where the iterate is converged, else raises the stall
+    (`_NotDescentError` at TP, `FlashError` otherwise)."""
+    if eq <= _LN_F_TARGET and norm <= 1e-11:
+        return
+    if not fs.free:
+        raise _NotDescentError(
+            [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(fs.slots)]
+        )
+    reason = "" if absent is None else f"; {absent}"  # the code reaches the record
+    raise FlashError(f"fixed-set Newton stalled at |r| = {norm!r}{reason}")
+
+
 def _newton(
     face: PhaseModelEvaluator,
     slots: Sequence[Slot],
@@ -810,209 +1040,259 @@ def _newton(
     Without the seed its ln n is −inf in every slot, and no call returns (TP: NaN amounts, then
     `root_absent`), so every call that returned before the seed returns the same bits. A singular
     Newton system is the Newton's `FlashError`, as its step cap (DECISION W3-WO6b-1)."""
-    on = z > 0.0
-    cs = int(on.sum())
-    pi = len(slots)
-    free_t = form in _FREE_T
-    free_p = form in _FREE_P
-    free = free_t or free_p
-    n_total = float(z.sum())
-    if form in ("PBETA", "TBETA"):
-        scale = n_total
-    elif form == "TV":
-        scale = abs(target)
-    else:
-        scale = R * t0 * n_total if form == "PH" else R * n_total
-    last = pi - 1 if incipient else -1  # the incipient slot (β = 0: its unknowns are ln W)
-    # carry[p, j]: slot p holds the j-th feed component (Q4.R8); the unknowns are those (p, j)
-    carry = np.array([carries(face, s.model)[on] for s in slots])
-    if not bool(carry.any(axis=0).all()):
-        raise FlashError("a feed component is held by no slot")
-    flat = carry.reshape(-1)
-    size_u = int(flat.sum())
-    column = np.full(pi * cs, -1)
-    column[flat] = np.arange(size_u)
-    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(pi)]
-    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
-    first = np.argmax(carry, axis=0)  # the first slot holding j
-    held = [np.flatnonzero(carry[p]) for p in range(pi)]
-    selects = []
-    for p in range(pi):
-        select = on.copy()
-        select[on] = carry[p]
-        selects.append(select)
-    start = np.array([np.asarray(s.n)[on] for s in slots])
-    bare = ~((start != 0.0) & carry).any(axis=0)  # every slot carrying j holds 0.0 of it
-    if bare.any():
-        totals = np.array([float(np.asarray(s.n).sum()) for s in slots])
-        seed = np.outer(totals, z[on] / n_total)
-        start[carry & bare[None, :]] = seed[carry & bare[None, :]]
-    u = np.concatenate([np.log(start[p][carry[p]]) for p in range(pi)])
-    ln_z = np.log(z[on])
-    n_eq = size_u - cs
-
-    def grid(u: Array) -> Array:
-        """u on the (π, cs) grid, −inf where a slot holds nothing."""
-        out: Array = np.full(pi * cs, -np.inf)
-        out[flat] = u
-        return out.reshape(pi, cs)
-
-    def feasible(u: Array) -> Array:
-        """TP: each component's amounts scaled onto its balance (exact in ln n)."""
-        if free:
-            return u
-        full = grid(u)
-        total = np.log(np.exp(full).sum(axis=0))
-        out: Array = (full + (ln_z - total)[None, :]).reshape(-1)[flat]
-        return out
-
-    u = feasible(u)
-    t = pressure if free_p else t0
-
-    def system(u: Array, free_value: float) -> tuple[Array, Array, list[Array], float]:
-        t, p_at = (t0, free_value) if free_p else (free_value, pressure)
-        full = grid(u)
-        amounts = []
-        for p in range(pi):
-            n = np.zeros_like(z)
-            n[on] = np.exp(full[p])  # exp(−inf) = +0.0 outside a confined slot's support
-            amounts.append(n)
-        ats = [_at(face, s.model, t, p_at, amounts[p], s.root) for p, s in enumerate(slots)]
-        size = size_u + (1 if free else 0)
-        rows: list[float] = []
-        jac = np.zeros((size, size))
-        local = []
-        for p, at in enumerate(ats):
-            x = amounts[p][on] / amounts[p][on].sum()
-            dn = at.d_n[np.ix_(np.flatnonzero(on), np.flatnonzero(on))]
-            if p == last:  # ln W_i + ln φ_i(W): no normalisation (Σ W = 1 is a row)
-                block = np.eye(cs) + dn * amounts[p][on][None, :]
-            else:
-                block = np.eye(cs) - x[None, :] + dn * amounts[p][on][None, :]
-            local.append(block[np.ix_(carry[p], carry[p])])
-        ln_f = [_ln_f(at, amounts[p], selects[p]) for p, at in enumerate(ats)]
-        if incipient:
-            ln_f[last] = np.log(amounts[last][selects[last]]) + ats[last].ln_phi[selects[last]]
-        gibbs = float(sum(amounts[p][selects[p]] @ ln_f[p] for p in range(pi)))
-        row = 0
-        for p in range(1, pi):
-            for j in held[p]:
-                r = int(first[j])
-                if r == p:
-                    continue
-                a, b = int(position[p, j]), int(position[r, j])
-                rows.append(ln_f[p][a] - ln_f[r][b])
-                jac[row, columns[p]] = local[p][a]
-                jac[row, columns[r]] -= local[r][b]
-                if free_t:
-                    jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
-                elif free_p:
-                    jac[row, -1] = ats[p].d_p[on][j] - ats[r].d_p[on][j]
-                row += 1
-        zs = z[on]
-        balance = sum(a[on] for k, a in enumerate(amounts) if k != last) - zs
-        rows.extend(balance / zs)
-        for p in range(pi):
-            if p != last:
-                jac[row + held[p], columns[p]] = (amounts[p][on] / zs)[held[p]]
-        row += cs
-        if incipient:  # Σ_i W_i = 1 replaces the spec row
-            w = amounts[last][on]
-            jac[row, columns[last]] = w[carry[last]]
-            rows.append(float(w.sum()) - 1.0)
-        elif form == "TV":
-            value = 0.0
-            for p, at in enumerate(ats):
-                own = amounts[p][on]
-                big = own.sum()
-                value += big * at.v
-                jac[row, columns[p]] = ((at.v + big * at.v_n[on]) * own / scale)[carry[p]]
-                jac[row, -1] += big * at.v_p / scale
-            rows.append((value - target) / scale)
-        elif form in ("PBETA", "TBETA"):
-            value = 0.0
-            for p, s in enumerate(slots):
-                if s.model == model:
-                    own = amounts[p][on]
-                    value += own.sum()
-                    jac[row, columns[p]] = (own / scale)[carry[p]]
-            rows.append((value - target * n_total) / scale)
-        elif free_t:
-            name = "h" if form == "PH" else "s"
-            value = 0.0
-            for p, at in enumerate(ats):
-                own = amounts[p][on]
-                big = own.sum()
-                v, v_t, v_n = (at.h, at.h_t, at.h_n) if name == "h" else (at.s, at.s_t, at.s_n)
-                value += big * v
-                jac[row, columns[p]] = ((v + big * v_n[on]) * own / scale)[carry[p]]
-                jac[row, -1] += big * v_t / scale
-            rows.append((value - target) / scale)
-        return np.array(rows), jac, amounts, gibbs
-
+    fs = _fixed_set(face, slots, z, pressure, t0, form, target, incipient, model)
+    n_eq = fs.layout.size_u - fs.cs
+    u = _feasible(fs, _start_u(fs))
+    t = pressure if fs.free_p else t0
     iterations = 0
-    r, jac, amounts, gibbs = system(u, t)
+    r, jac, amounts, gibbs = _system(fs, u, t)
     norm = float(np.linalg.norm(r))
     while True:
-        betas = [a.sum() / n_total for a in amounts]
-        if incipient:
-            betas[last] = math.inf
-        small = int(np.argmin(betas))
-        if betas[small] < TAU_BETA:
-            raise _VanishedError(
-                small, betas[small], [a for k, a in enumerate(amounts) if k != small]
-            )
+        _vanished(fs, amounts)
         eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
         if iterations >= _MAX_NEWTON:
             raise FlashError(f"fixed-set Newton: {iterations} steps, |r| = {norm!r}")
         step = _newton_step(jac, r, iterations)
-        du = step[:size_u]
-        dt = float(step[-1]) if free else 0.0
-        big = float(np.max(np.abs(du)))
-        lam = min(1.0, 5.0 / big) if big > 0 else 1.0
-        if free and abs(dt) * lam > 0.05 * t:
-            lam = 0.05 * t / abs(dt)
-        accepted = False
-        absent: str | None = None  # X08 review ruling 1 (Q3): a `root_absent` backtracked from
-        for _ in range(40 if free else 12):
-            try:
-                trial = feasible(u + lam * du)
-                r2, jac2, amounts2, gibbs2 = system(trial, t + lam * dt)
-            except FlashError as error:
-                absent = str(error) if str(error).startswith("root_absent: ") else absent
-                lam *= 0.5
-                continue
-            norm2 = float(np.linalg.norm(r2))
-            if free:
-                better = norm2 < norm or norm2 <= 1e-14
-            else:  # D1: Gibbs descent at TP; at the floor of G the residual decides
-                floor = 1e-13 * (abs(gibbs) + float(z.sum()))
-                better = gibbs2 < gibbs - floor or (gibbs2 <= gibbs + floor and norm2 < norm)
-            if better:
-                accepted = True
-                break
-            lam *= 0.5
+        du = step[: fs.layout.size_u]
+        dt = float(step[-1]) if fs.free else 0.0
+        lam = _step_length(fs, du, dt, t)
+        accepted, absent = _line_search(fs, u, t, du, dt, lam, norm, gibbs)
         iterations += 1
-        if not accepted:
-            if eq <= _LN_F_TARGET and norm <= 1e-11:
-                break
-            if not free:
-                raise _NotDescentError(
-                    [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
-                )
-            reason = "" if absent is None else f"; {absent}"  # the code reaches the record
-            raise FlashError(f"fixed-set Newton stalled at |r| = {norm!r}{reason}")
+        if accepted is None:
+            _unaccepted(fs, eq, norm, absent, amounts)
+            break
+        trial, lam, r, jac, amounts, gibbs, norm2 = accepted
         u, t = trial, t + lam * dt
-        r, jac, amounts, gibbs = r2, jac2, amounts2, gibbs2
         converged = norm2 <= 1e-13 or (lam == 1.0 and float(np.max(np.abs(step))) <= 1e-15)
         norm = norm2
         if converged:
             break
     eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
-    if not free and pi == 1:  # TP, one slot: the balance is n = z, set bitwise (F5-W2a3-3)
+    if not fs.free and fs.pi == 1:  # TP, one slot: the balance is n = z, set bitwise (F5-W2a3-3)
         amounts = [z.copy()]
     solved = [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
     return solved, t, eq, iterations
+
+
+@dataclass(frozen=True, slots=True)
+class _Implicit:
+    """`implicit_rows`'s invariants for one call: the support (`on`, `index`, cs of `count`
+    components), the slots `every` (the bulk's π, then the incipient slot at `last`, −1 without
+    one) with their layout and `amounts`, the spec (`form`, `target`, `d_target`, `phase`, the
+    property `name` of the spec row) and which variable is free; θ has `width` = count + 2
+    columns (z, then the spec value, then the fixed T or P)."""
+
+    on: NDArray[np.bool_]
+    index: NDArray[np.intp]
+    cs: int
+    count: int
+    width: int
+    pi: int
+    layout: _Layout
+    last: int
+    free_t: bool
+    free_p: bool
+    free: bool
+    form: Form
+    target: float
+    d_target: tuple[Array, float] | None
+    phase: str | None
+    n_total: float
+    slots: Sequence[Slot]
+    every: list[Slot]
+    incipient: Slot | None
+    amounts: list[Array]
+    name: str
+
+
+def _implicit(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    form: Form,
+    target: float,
+    d_target: tuple[Array, float] | None,
+    phase: str | None,
+    incipient: Slot | None,
+) -> _Implicit:
+    """`_Implicit` of an `implicit_rows` call."""
+    on = z > 0.0
+    index = np.flatnonzero(on)
+    pi, count = len(slots), z.size
+    every = [*slots, incipient] if incipient is not None else list(slots)
+    cs, size_p = index.size, len(every)
+    last = size_p - 1 if incipient is not None else -1  # the incipient slot's place
+    free_t = form in _FREE_T
+    free_p = form in _FREE_P
+    free = free_t or free_p
+    width = count + 2
+    name = "h" if form == "PH" else "v" if form == "TV" else "s"
+    # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
+    carry = np.array([carries(face, s.model)[on] for s in every])
+    layout = _layout(carry)
+    amounts = [np.asarray(s.n, dtype=float) for s in every]
+    n_total = float(z.sum())
+    return _Implicit(
+        on,
+        index,
+        cs,
+        count,
+        width,
+        pi,
+        layout,
+        last,
+        free_t,
+        free_p,
+        free,
+        form,
+        target,
+        d_target,
+        phase,
+        n_total,
+        slots,
+        every,
+        incipient,
+        amounts,
+        name,
+    )
+
+
+def _face_fields(
+    ctx: _Implicit, face: PhaseModelEvaluator, temperature: float, pressure: float
+) -> list[tuple[Field, Field]]:
+    """Each slot's ln φ and spec property at its held root; an absent root is `root_absent`."""
+    fields = []
+    for s, n in zip(ctx.every, ctx.amounts, strict=True):
+        values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
+        read = held_root(values, s.root)  # the held root on its density branch (rulings §12)
+        if read is None:
+            raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
+                f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
+            )
+        fields.append((values.ln_phi.take(np.array([read])), getattr(values, ctx.name).take(
+            np.array([read]))))  # fmt: skip
+    return fields
+
+
+def _implicit_equilibrium(
+    ctx: _Implicit,
+    fields: list[tuple[Field, Field]],
+    local: list[Array],
+    j_u: Array,
+    j_theta: Array,
+) -> int:
+    """The equilibrium rows' columns in J_u and J_θ (`ctx.layout.pairs`); returns the next row."""
+    on, count, columns = ctx.on, ctx.count, ctx.layout.columns
+    for row, (p, r, j, a, b) in enumerate(ctx.layout.pairs):
+        ln_phi, other = fields[p][0], fields[r][0]
+        j_u[row, columns[p]] = local[p][a]
+        j_u[row, columns[r]] -= local[r][b]
+        d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
+        d_p = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
+        if ctx.free_p:
+            j_u[row, -1] = d_p
+            j_theta[row, count + 1] = d_t
+        else:
+            if ctx.free_t:
+                j_u[row, -1] = d_t
+            else:
+                j_theta[row, count] = d_t
+            j_theta[row, count + 1] = d_p
+    return len(ctx.layout.pairs)
+
+
+def _implicit_balance(ctx: _Implicit, j_u: Array, j_theta: Array, row: int) -> int:
+    """The balance rows' columns in J_u and J_θ (the incipient slot's β column at its
+    boundary); returns the next row."""
+    on, index, cs, held, columns = ctx.on, ctx.index, ctx.cs, ctx.layout.held, ctx.layout.columns
+    last = ctx.last
+    for p, n in enumerate(ctx.amounts):
+        if p != last:
+            j_u[row + held[p], columns[p]] = n[on][held[p]]
+    j_theta[row : row + cs, index] = -np.eye(cs)
+    if ctx.incipient is not None:  # its amount ±(β − β_b) n W: the β column only, at the boundary
+        sign = 1.0 if ctx.target == 0.0 else -1.0  # + at β_b = 0, − at β_b = 1 (W3 rulings §17.2)
+        j_theta[row + held[last], ctx.count] = (
+            sign * ctx.n_total * ctx.amounts[last][on][held[last]]
+        )
+    return row + cs
+
+
+def _implicit_spec(
+    ctx: _Implicit, fields: list[tuple[Field, Field]], j_u: Array, j_theta: Array, row: int
+) -> float:
+    """The spec row's columns in J_u and J_θ (Σ W − 1 for an incipient slot); returns its
+    residual."""
+    on, index, count, held, columns = (
+        ctx.on,
+        ctx.index,
+        ctx.count,
+        ctx.layout.held,
+        ctx.layout.columns,
+    )
+    target, n_total, d_target = ctx.target, ctx.n_total, ctx.d_target
+    residual = 0.0
+    if ctx.incipient is not None:  # Σ_i W_i = 1 replaces the spec row
+        last = ctx.last
+        j_u[row, columns[last]] = ctx.amounts[last][on][held[last]]
+        residual = float(ctx.amounts[last][on].sum()) - 1.0
+    elif ctx.form in ("PBETA", "TBETA"):
+        total = 0.0
+        for p, (s, n) in enumerate(zip(ctx.slots, ctx.amounts, strict=True)):
+            if s.model == ctx.phase:
+                j_u[row, columns[p]] = n[on][held[p]]
+                total += float(n[on].sum())
+        j_theta[row, index] = -target
+        j_theta[row, count] = -n_total
+        residual = total - target * n_total
+    elif ctx.free:  # Σ_p n_p y_p − Y, y = h, s or v
+        if ctx.form != "TV" and d_target is None:
+            raise ValueError("PH and PS rows need the target's partials")
+        total = 0.0
+        for p, ((_, y), n) in enumerate(zip(fields, ctx.amounts, strict=True)):
+            big = float(n[on].sum())
+            value = float(y.value[0, 0])
+            j_u[row, columns[p]] = ((value + big * y.d_n[0, 0][on]) * n[on])[ctx.layout.carry[p]]
+            if ctx.free_p:
+                j_u[row, -1] += big * float(y.d_p[0, 0])
+                j_theta[row, count + 1] += big * float(y.d_t[0, 0])
+            else:
+                j_u[row, -1] += big * float(y.d_t[0, 0])
+                j_theta[row, count + 1] += big * float(y.d_p[0, 0])
+            total += big * value
+        if d_target is None:  # TV: V is the column itself
+            j_theta[row, count] = -1.0
+        else:
+            j_theta[row, :count] = -np.asarray(d_target[0], dtype=float)
+            j_theta[row, count] = -d_target[1]
+        residual = total - target
+    return residual
+
+
+def _implicit_out(ctx: _Implicit, du: NDArray[np.floating[Any]], residual: float) -> FaceRows:
+    """`FaceRows` from du/dθ: dT, dP and dn_{p,i} = n_{p,i} du_{p,i} (dW for an incipient slot)."""
+    on, index, count, width = ctx.on, ctx.index, ctx.count, ctx.width
+    held, columns, amounts, last = ctx.layout.held, ctx.layout.columns, ctx.amounts, ctx.last
+    fixed = np.zeros(width)
+    fixed[count + 1] = 1.0
+    if ctx.free_t:
+        d_temperature, d_pressure = du[-1], fixed
+    elif ctx.free_p:
+        d_temperature, d_pressure = fixed, du[-1]
+    else:
+        d_temperature = np.zeros(width)
+        d_temperature[count] = 1.0
+        d_pressure = fixed
+    rows = np.zeros((ctx.pi, count, width))
+    for p in range(ctx.pi):
+        n = amounts[p]
+        rows[p, index[held[p]], :] = n[on][held[p]][:, None] * du[columns[p]]
+    d_w = None
+    if ctx.incipient is not None:
+        d_w = np.zeros((count, width))
+        w = amounts[last][on][held[last]]
+        d_w[index[held[last]], :] = w[:, None] * du[columns[last]]
+    return FaceRows(d_temperature, rows, residual, d_pressure, d_w)
 
 
 def implicit_rows(
@@ -1051,137 +1331,20 @@ def implicit_rows(
                 {"construct": f"implicit_rows:{form}:adsorbed", "foundation": "design-lane"},
             )
         )
-    on = z > 0.0
-    index = np.flatnonzero(on)
-    pi, count = len(slots), z.size
-    every = [*slots, incipient] if incipient is not None else list(slots)
-    cs, size_p = index.size, len(every)
-    last = size_p - 1 if incipient is not None else -1  # the incipient slot's place
-    free_t = form in _FREE_T
-    free_p = form in _FREE_P
-    free = free_t or free_p
-    width = count + 2
-    name = "h" if form == "PH" else "v" if form == "TV" else "s"
-    # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
-    carry = np.array([carries(face, s.model)[on] for s in every])
-    flat = carry.reshape(-1)
-    size_u = int(flat.sum())
-    column = np.full(size_p * cs, -1)
-    column[flat] = np.arange(size_u)
-    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(size_p)]
-    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
-    first = np.argmax(carry, axis=0)  # the first slot holding j
-    held = [np.flatnonzero(carry[p]) for p in range(size_p)]
-    size = size_u + (1 if free else 0)
+    ctx = _implicit(face, slots, z, form, target, d_target, phase, incipient)
+    size = ctx.layout.size_u + (1 if ctx.free else 0)
     j_u = np.zeros((size, size))
-    j_theta = np.zeros((size, width))
-    amounts = [np.asarray(s.n, dtype=float) for s in every]
-    fields = []
-    for s, n in zip(every, amounts, strict=True):
-        values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
-        read = held_root(values, s.root)  # the held root on its density branch (rulings §12)
-        if read is None:
-            raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
-                f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
-            )
-        fields.append((values.ln_phi.take(np.array([read])), getattr(values, name).take(
-            np.array([read]))))  # fmt: skip
+    j_theta = np.zeros((size, ctx.width))
+    fields = _face_fields(ctx, face, temperature, pressure)
     local = []
-    for p, ((ln_phi, _), n) in enumerate(zip(fields, amounts, strict=True)):
-        dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
-        if p == last:  # ln W_i + ln φ_i(W): no normalisation (Σ W = 1 is a row)
-            block = np.eye(cs) + dn * n[on][None, :]
-        else:
-            x = n[on] / n[on].sum()
-            block = np.eye(cs) - x[None, :] + dn * n[on][None, :]
-        local.append(block[np.ix_(carry[p], carry[p])])
-    row = 0
-    for p in range(1, size_p):
-        ln_phi = fields[p][0]
-        for j in held[p]:
-            r = int(first[j])
-            if r == p:
-                continue
-            a, b = int(position[p, j]), int(position[r, j])
-            other = fields[r][0]
-            j_u[row, columns[p]] = local[p][a]
-            j_u[row, columns[r]] -= local[r][b]
-            d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
-            d_p = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
-            if free_p:
-                j_u[row, -1] = d_p
-                j_theta[row, count + 1] = d_t
-            else:
-                if free_t:
-                    j_u[row, -1] = d_t
-                else:
-                    j_theta[row, count] = d_t
-                j_theta[row, count + 1] = d_p
-            row += 1
-    for p, n in enumerate(amounts):
-        if p != last:
-            j_u[row + held[p], columns[p]] = n[on][held[p]]
-    j_theta[row : row + cs, index] = -np.eye(cs)
-    n_total = float(z.sum())
-    if incipient is not None:  # its amount ±(β − β_b) n W: the β column only, at the boundary
-        sign = 1.0 if target == 0.0 else -1.0  # + at β_b = 0, − at β_b = 1 (W3 rulings §17.2)
-        j_theta[row + held[last], count] = sign * n_total * amounts[last][on][held[last]]
-    row += cs
-    residual = 0.0
-    if incipient is not None:  # Σ_i W_i = 1 replaces the spec row
-        j_u[row, columns[last]] = amounts[last][on][held[last]]
-        residual = float(amounts[last][on].sum()) - 1.0
-    elif form in ("PBETA", "TBETA"):
-        total = 0.0
-        for p, (s, n) in enumerate(zip(slots, amounts, strict=True)):
-            if s.model == phase:
-                j_u[row, columns[p]] = n[on][held[p]]
-                total += float(n[on].sum())
-        j_theta[row, index] = -target
-        j_theta[row, count] = -n_total
-        residual = total - target * n_total
-    elif free:  # Σ_p n_p y_p − Y, y = h, s or v
-        if form != "TV" and d_target is None:
-            raise ValueError("PH and PS rows need the target's partials")
-        total = 0.0
-        for p, ((_, y), n) in enumerate(zip(fields, amounts, strict=True)):
-            big = float(n[on].sum())
-            value = float(y.value[0, 0])
-            j_u[row, columns[p]] = ((value + big * y.d_n[0, 0][on]) * n[on])[carry[p]]
-            if free_p:
-                j_u[row, -1] += big * float(y.d_p[0, 0])
-                j_theta[row, count + 1] += big * float(y.d_t[0, 0])
-            else:
-                j_u[row, -1] += big * float(y.d_t[0, 0])
-                j_theta[row, count + 1] += big * float(y.d_p[0, 0])
-            total += big * value
-        if d_target is None:  # TV: V is the column itself
-            j_theta[row, count] = -1.0
-        else:
-            j_theta[row, :count] = -np.asarray(d_target[0], dtype=float)
-            j_theta[row, count] = -d_target[1]
-        residual = total - target
+    for p, ((ln_phi, _), n) in enumerate(zip(fields, ctx.amounts, strict=True)):
+        dn = ln_phi.d_n[0, 0][np.ix_(ctx.index, ctx.index)]
+        local.append(_local_block(dn, n[ctx.on], ctx.layout.carry[p], p == ctx.last))
+    row = _implicit_equilibrium(ctx, fields, local, j_u, j_theta)
+    row = _implicit_balance(ctx, j_u, j_theta, row)
+    residual = _implicit_spec(ctx, fields, j_u, j_theta, row)
     du = -np.linalg.solve(j_u, j_theta)
-    fixed = np.zeros(width)
-    fixed[count + 1] = 1.0
-    if free_t:
-        d_temperature, d_pressure = du[-1], fixed
-    elif free_p:
-        d_temperature, d_pressure = fixed, du[-1]
-    else:
-        d_temperature = np.zeros(width)
-        d_temperature[count] = 1.0
-        d_pressure = fixed
-    rows = np.zeros((pi, count, width))
-    for p in range(pi):
-        n = amounts[p]
-        rows[p, index[held[p]], :] = n[on][held[p]][:, None] * du[columns[p]]
-    d_w = None
-    if incipient is not None:
-        d_w = np.zeros((count, width))
-        w = amounts[last][on][held[last]]
-        d_w[index[held[last]], :] = w[:, None] * du[columns[last]]
-    return FaceRows(d_temperature, rows, residual, d_pressure, d_w)
+    return _implicit_out(ctx, du, residual)
 
 
 # -- the unrestricted flash ---------------------------------------------------------------------
@@ -1205,15 +1368,8 @@ def _merge(
     kept: list[Slot] = []
     for slot in slots:
         for k, other in enumerate(kept):
-            if other.model != slot.model:
+            if other.model != slot.model or not _near(face, other, slot, t, p):
                 continue
-            if float(np.max(np.abs(_x(other) - _x(slot)))) > TAU_COMP:
-                continue
-            if face.fluid_model == "single":
-                v1 = _at(face, other.model, t, p, np.asarray(other.n), other.root).v
-                v2 = _at(face, slot.model, t, p, np.asarray(slot.n), slot.root).v
-                if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
-                    continue
             merged = tuple(a + b for a, b in zip(other.n, slot.n, strict=True))
             kept[k] = replace(other, n=merged)
             records.append(f"merged {slot.phase.render()} into {other.phase.render()}")
@@ -1391,21 +1547,14 @@ def _tp(
     limit = int(np.count_nonzero(z > 0.0))
     records: list[str] = []
     added: set[PhaseId] = set()
+    call = _TPCall(face, z, t, p, point, reverse, records, added, limit)
     if opening is not None:
         slots = list(opening(z, t, p))
         added.update(s.phase for s in slots)
         slots, _, residual, iterations, removed = solve_set(face, slots, z, p, t, "TP")
         records.extend(removed)
         return slots, residual, iterations, _test(face, slots, t, p, reverse), records, added
-    if warm:
-        slots = [replace(s, n=tuple(float(x) for x in _x(s) * z.sum())) for s in warm]
-        slots = _rescale(slots, z)
-    else:
-        slots = [_opening(face, z, t, p)]
-        added.add(slots[0].phase)
-        for model, confined in _active_adsorbed(face, z).items():
-            slots.append(_adsorbed_start(face, model, confined, z, t, p))
-            added.add(slots[-1].phase)
+    slots = _tp_start(call, warm)
     sorbed = any(adsorbed(s.model) is not None for s in slots)
     iterations = 0
     staged: _Staged | None = None
@@ -1415,40 +1564,90 @@ def _tp(
         iterations += count
         records.extend(removed)
         slots = _merge(face, slots, t, p, records)
-        switched = False
-        for k, slot in enumerate(slots):
-            root, _, read = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n), slot.root)
-            if read is None or root != read:  # against the root the slot reads (rulings §12)
-                records.append(f"root_switch({point}, {slot.phase.render()})")
-                slots[k] = replace(slot, root=root)
-                switched = True
-        if switched:
+        if _switch_roots(call, slots):
             continue
-        report = _test(face, slots, t, p, reverse)
-        witness = report.witness
-        if witness is None:
+        slots, staged, report = _tp_stage(call, slots, staged)
+        if report is not None:
             return slots, residual, iterations, report, records, added
-        w = np.asarray(witness.w, dtype=float)
-        born = _born(face, witness.model, t, p, w, witness.root)
-        value = _within_tau_beta(staged, slots, witness, born, records)
-        if value is not None:
-            assert staged is not None
-            records.append(
-                f"stable_within_tau_beta({point}, {staged.label.render()}: {witness.trial}, "
-                f"tm* {witness.tm!r}, {value})"
-            )
-            return slots, residual, iterations, within_tau_beta(report), records, added
-        label = _next(slots, witness.model)
-        added.add(label)
-        staged = _Staged(
-            label, witness.model, born, w / w.sum(), frozenset(s.phase for s in slots), len(records)
-        )
-        slots.append(Slot(label, witness.model, born, tuple(float(x) for x in w)))
-        records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
-        if len(slots) > limit:
-            # at the slot limit: substitutions (each lowers G) until one slot is removed
-            slots = _over_limit(face, slots, z, t, p, records)
     raise FlashError(f"the stage-wise flash did not settle: {records[-4:]}")
+
+
+@dataclass(frozen=True, slots=True)
+class _TPCall:
+    """`_tp`'s arguments that its steps share; `records` and `added` are the call's, appended to
+    in place, and `limit` is its slot limit (the feed's support)."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    t: float
+    p: float
+    point: str
+    reverse: bool
+    records: list[str]
+    added: set[PhaseId]
+    limit: int
+
+
+def _tp_start(call: _TPCall, warm: Sequence[Slot] | None) -> list[Slot]:
+    """The stage-wise loop's first slots: the warm slots rescaled, else the opening and the
+    active adsorbed models' starts."""
+    face, z, t, p, added = call.face, call.z, call.t, call.p, call.added
+    if warm:
+        slots = [replace(s, n=tuple(float(x) for x in _x(s) * z.sum())) for s in warm]
+        slots = _rescale(slots, z)
+    else:
+        slots = [_opening(face, z, t, p)]
+        added.add(slots[0].phase)
+        for model, confined in _active_adsorbed(face, z).items():
+            slots.append(_adsorbed_start(face, model, confined, z, t, p))
+            added.add(slots[-1].phase)
+    return slots
+
+
+def _switch_roots(call: _TPCall, slots: list[Slot]) -> bool:
+    """Each slot onto its least-Gibbs root, in place; whether one switched."""
+    face, t, p, point, records = call.face, call.t, call.p, call.point, call.records
+    switched = False
+    for k, slot in enumerate(slots):
+        root, _, read = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n), slot.root)
+        if read is None or root != read:  # against the root the slot reads (rulings §12)
+            records.append(f"root_switch({point}, {slot.phase.render()})")
+            slots[k] = replace(slot, root=root)
+            switched = True
+    return switched
+
+
+def _tp_stage(
+    call: _TPCall, slots: list[Slot], staged: _Staged | None
+) -> tuple[list[Slot], _Staged | None, TangentPlaneReport | None]:
+    """The test of the solved slots: the report to stop on (stable, or stable within τ_β), or
+    `None` with the witness's slot staged (and the set brought back to the limit)."""
+    face, z, t, p, records = call.face, call.z, call.t, call.p, call.records
+    report = _test(face, slots, t, p, call.reverse)
+    witness = report.witness
+    if witness is None:
+        return slots, staged, report
+    w = np.asarray(witness.w, dtype=float)
+    born = _born(face, witness.model, t, p, w, witness.root)
+    value = _within_tau_beta(staged, slots, witness, born, records)
+    if value is not None:
+        assert staged is not None
+        records.append(
+            f"stable_within_tau_beta({call.point}, {staged.label.render()}: {witness.trial}, "
+            f"tm* {witness.tm!r}, {value})"
+        )
+        return slots, staged, within_tau_beta(report)
+    label = _next(slots, witness.model)
+    call.added.add(label)
+    staged = _Staged(
+        label, witness.model, born, w / w.sum(), frozenset(s.phase for s in slots), len(records)
+    )
+    slots.append(Slot(label, witness.model, born, tuple(float(x) for x in w)))
+    records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
+    if len(slots) > call.limit:
+        # at the slot limit: substitutions (each lowers G) until one slot is removed
+        slots = _over_limit(face, slots, z, t, p, records)
+    return slots, staged, None
 
 
 def _gibbs(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float) -> float:
@@ -1590,10 +1789,11 @@ def flash_face(
         )
     records: list[str] = []
     if form == "TV" or form == "PBETA" or form == "TBETA":
-        return _spec_flash(
-            face, feed, form, pressure, temperature, float(value), phase, molar_masses, keys,
-            t_box, p_box, warm, point, reverse_trials,
+        case = _spec_case(
+            face, feed, form, pressure, temperature, float(value), phase, warm, point,
+            reverse_trials,
         )  # fmt: skip
+        return _spec_flash(case, molar_masses, keys, t_box, p_box)
     assert pressure is not None
     if form == "TP":
         t = float(value)
@@ -1611,30 +1811,36 @@ def flash_face(
         slots, t, residual, iterations, report, added = _bracketed(
             face, feed, form, pressure, float(value), box, point, reverse_trials, records, opening
         )
-    return _closure(
-        face, slots, t, pressure, report, records, residual, iterations, keys, molar_masses,
-        warm, added, point,
-    )  # fmt: skip
+    closing = _Closing(keys, molar_masses, warm, added, point)
+    return _closure(face, slots, t, pressure, report, records, residual, iterations, closing)
 
 
-def _spec_flash(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    pressure: float | None,
-    temperature: float | None,
-    target: float,
-    model: str | None,
-    molar_masses: Sequence[float],
-    keys: Sequence[int],
-    t_box: tuple[float, float],
-    p_box: tuple[float, float],
-    warm: Sequence[Slot] | None,
-    point: str,
-    reverse: bool,
-) -> FaceFlash:
-    """TV, PBETA, TBETA (ADR 0064 D1): the bracket on the free variable (`_spec_bracket`), then
-    the closure; the incipient slot, if any, takes the next label of its chain."""
+@dataclass(frozen=True, slots=True)
+class _SpecCase:
+    """A TV, PBETA or TBETA flash's checked spec (`_spec_case`) that its bracket, union, edge and
+    pure route share: `fixed` the fixed T or P, `free_p` whether P is free, `n_total` Σz;
+    `records` is the flash's list, appended to in place."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    form: Literal["TV", "PBETA", "TBETA"]
+    model: str | None
+    target: float
+    fixed: float
+    point: str
+    reverse: bool
+    records: list[str]
+    free_p: bool
+    n_total: float
+
+
+def _spec_case(
+    face: PhaseModelEvaluator, z: Array, form: Literal["TV", "PBETA", "TBETA"],
+    pressure: float | None, temperature: float | None, target: float, model: str | None,
+    warm: Sequence[Slot] | None, point: str, reverse: bool,
+) -> _SpecCase:  # fmt: skip
+    """TV's, PBETA's and TBETA's spec (ADR 0064 D1) checked: T or P fixed alone, a positive
+    volume or a β of a phase (or a built character token) of the face, no warm start."""
     free_p = form in _FREE_P
     fixed = temperature if free_p else pressure
     if fixed is None or (pressure if free_p else temperature) is not None:
@@ -1657,23 +1863,32 @@ def _spec_flash(
             Coded("construct_unavailable", {"construct": f"flash_face:warm:{form}",
                                             "foundation": "design-lane"})
         )  # fmt: skip
-    records: list[str] = []
-    box = p_box if free_p else t_box
+    return _SpecCase(
+        face, z, form, model, target, float(fixed), point, reverse, [], free_p, float(z.sum())
+    )
+
+
+def _spec_flash(
+    case: _SpecCase,
+    molar_masses: Sequence[float],
+    keys: Sequence[int],
+    t_box: tuple[float, float],
+    p_box: tuple[float, float],
+) -> FaceFlash:
+    """TV, PBETA, TBETA (ADR 0064 D1): the bracket on the free variable (`_spec_bracket`), then
+    the closure; the incipient slot, if any, takes the next label of its chain."""
+    face, z, form, model = case.face, case.z, case.form, case.model
+    point, records = case.point, case.records
+    box = p_box if case.free_p else t_box
     k = _pure(face, z, None) if model in _CHARACTERS else None
     if k is not None:
         assert form != "TV" and model is not None
-        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(
-            face, z, k, form, float(fixed), target, model, box, point, reverse
-        )
+        slots, t, p, residual, iterations, report, added, incipient = _pure_beta(case, k, form, box)
         records.append(f"pure_saturation({point}, {iterations}, 0)")
     else:
-        slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(
-            face, z, form, float(fixed), target, model, box, point, reverse, records
-        )
-    found = _closure(
-        face, slots, t, p, report, records, residual, iterations, keys, molar_masses, None,
-        added, point,
-    )  # fmt: skip
+        slots, t, p, residual, iterations, report, added, incipient = _spec_bracket(case, box)
+    closing = _Closing(keys, molar_masses, None, added, point)
+    found = _closure(face, slots, t, p, report, records, residual, iterations, closing)
     if incipient is None:
         return found
     return replace(found, incipient=replace(incipient, phase=_next(found.slots, incipient.model)))
@@ -1706,20 +1921,7 @@ def _counted(face: PhaseModelEvaluator, slot: Slot, t: float, p: float, phase: s
     return ("liquid_like" if pi > LIQUID_LIKE_ABOVE else "vapour_like") == phase
 
 
-def _spec_bracket(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    fixed: float,
-    target: float,
-    model: str | None,
-    box: tuple[float, float],
-    point: str,
-    reverse: bool,
-    records: list[str],
-) -> tuple[
-    list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None
-]:  # fmt: skip
+def _spec_bracket(case: _SpecCase, box: tuple[float, float]) -> _SpecFound:
     """D1's bracket on the free variable (T for PBETA, P for TV, TBETA) over the TP flash, on
     the spec residual V − V* or β − β* oriented to rise across the box. Inside a set: the
     fixed-set solve as `_bracketed`, its witness below τ_β included. At β* = 0 or 1 a whole
@@ -1731,161 +1933,142 @@ def _spec_bracket(
     A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is built
     only as `_spec_union` (S1-b, C_active = 1); any other is refused (design lane,
     F5-W2c2-3)."""
-    free_p = form in _FREE_P
-    n_total = float(z.sum())
-
-    def tp(x: float) -> tuple[float, float]:
-        return (fixed, x) if free_p else (x, fixed)
-
-    def at(x: float) -> tuple[list[Slot], float]:
-        t, p = tp(x)
-        slots, *_ = _tp(face, z, t, p, None, point, reverse)
-        if form == "TV":
-            return slots, _volume(face, slots, t, p) - target
-        counted = [s for s in slots if _counted(face, s, t, p, model)]
-        f = sum(sum(s.n) for s in counted) / n_total - target
-        # β* = 1 met with the phase alone, by the set: Σ n_p / n is 1 only to roundoff when the
-        # slots' sum and n are summed in different orders (DECISION W3-WO3a-R-4)
-        alone = target == 1.0 and len(counted) == len(slots)
-        if (f == 0.0 or alone) and target in (0.0, 1.0):
-            f = -1.0 if target == 0.0 else 1.0
-        return slots, f
-
     lo, hi = box
-    (s_lo, f_lo), (s_hi, f_hi) = at(lo), at(hi)
+    (s_lo, f_lo), (s_hi, f_hi) = _spec_at(case, lo), _spec_at(case, hi)
     sign = 1.0 if f_hi > 0.0 else -1.0  # g = sign f rises from lo to hi
     g_lo, g_hi = sign * f_lo, sign * f_hi
     if not (g_lo < 0.0 < g_hi):
         raise FlashError(f"the spec is outside the box {box}: r = {f_lo!r}, {f_hi!r}")
-    edge = form != "TV" and target in (0.0, 1.0)
+    edge = case.form != "TV" and case.target in (0.0, 1.0)
     tried: set[tuple[float, float]] = set()
     while True:
         same = sorted(s.model for s in s_lo) == sorted(s.model for s in s_hi)
         if not edge and same and (lo, hi) not in tried:
             tried.add((lo, hi))
-            start = s_lo if -g_lo < g_hi else s_hi
-            x0 = lo + (hi - lo) * (-g_lo) / (g_hi - g_lo)
-            t, p = tp(x0)
-            try:
-                slots, x, residual, count, removed = solve_set(
-                    face, start, z, p, t, form, target, model=model
-                )
-            except FlashError as error:
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] failed: {error}")
-            else:
-                t, p = tp(x)
-                report = _test(face, slots, t, p, reverse)
-                closed = None
-                if report.witness is not None and len(slots) == len(start):
-                    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
-                    if closed is not None:
-                        report = closed[0]
-                if report.witness is None and len(slots) == len(start):
-                    records.extend(removed)
-                    if closed is not None:
-                        records.append(closed[1])
-                    records.append(f"bracket [{lo!r}, {hi!r}], one set")
-                    return slots, t, p, residual, count, report, {s.phase for s in slots}, None
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] not stable")
+            found = _spec_attempt(case, lo, hi, s_lo, s_hi, g_lo, g_hi)
+            if found is not None:
+                return found
         if hi - lo <= 1e-12 * hi:
             break
         mid = 0.5 * (lo + hi)
-        s_mid, f_mid = at(mid)
+        s_mid, f_mid = _spec_at(case, mid)
         if sign * f_mid < 0.0:
             lo, s_lo, g_lo = mid, s_mid, sign * f_mid
         else:
             hi, s_hi, g_hi = mid, s_mid, sign * f_mid
     if not edge:
-        found = _spec_union(face, z, form, model, target, fixed, (lo, hi), s_lo, s_hi, point,
-                            reverse, records)  # fmt: skip
+        found = _spec_union(case, (lo, hi), s_lo, s_hi)
         if found is None:
             raise FlashRefusedError(
-                Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
+                Coded("construct_unavailable", {"construct": f"flash_face:{case.form}:set_change",
                                                 "foundation": "design-lane"})
             )  # fmt: skip
         return found
     ends = (lo, s_lo, hi, s_hi)
-    return _spec_edge(face, z, form, model, target, tp, ends, sign, reverse, records)
+    return _spec_edge(case, ends, sign)
+
+
+def _spec_tp(case: _SpecCase, x: float) -> tuple[float, float]:
+    """(T, P) at the free variable's value `x`."""
+    return (case.fixed, x) if case.free_p else (x, case.fixed)
+
+
+def _spec_at(case: _SpecCase, x: float) -> tuple[list[Slot], float]:
+    """The TP flash's slots at `x` and the spec residual there (`_spec_bracket`'s f)."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
+    t, p = _spec_tp(case, x)
+    slots, *_ = _tp(face, z, t, p, None, case.point, case.reverse)
+    if form == "TV":
+        return slots, _volume(face, slots, t, p) - target
+    counted = [s for s in slots if _counted(face, s, t, p, model)]
+    f = sum(sum(s.n) for s in counted) / case.n_total - target
+    # β* = 1 met with the phase alone, by the set: Σ n_p / n is 1 only to roundoff when the
+    # slots' sum and n are summed in different orders (DECISION W3-WO3a-R-4)
+    alone = target == 1.0 and len(counted) == len(slots)
+    if (f == 0.0 or alone) and target in (0.0, 1.0):
+        f = -1.0 if target == 0.0 else 1.0
+    return slots, f
+
+
+def _spec_attempt(
+    case: _SpecCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot], g_lo: float,
+    g_hi: float,
+) -> _SpecFound | None:  # fmt: skip
+    """The fixed-set solve on the bracket [lo, hi] (one set at both ends) from the end nearer
+    the spec: the point when its test passes (or its witness is below τ_β), else `None`."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
+    records = case.records
+    start = s_lo if -g_lo < g_hi else s_hi
+    x0 = lo + (hi - lo) * (-g_lo) / (g_hi - g_lo)
+    t, p = _spec_tp(case, x0)
+    try:
+        slots, x, residual, count, removed = solve_set(
+            face, start, z, p, t, form, target, model=model
+        )
+    except FlashError as error:
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] failed: {error}")
+    else:
+        t, p = _spec_tp(case, x)
+        report = _test(face, slots, t, p, case.reverse)
+        closed = None
+        if report.witness is not None and len(slots) == len(start):
+            closed = _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
+            if closed is not None:
+                report = closed[0]
+        if report.witness is None and len(slots) == len(start):
+            records.extend(removed)
+            if closed is not None:
+                records.append(closed[1])
+            records.append(f"bracket [{lo!r}, {hi!r}], one set")
+            return slots, t, p, residual, count, report, {s.phase for s in slots}, None
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] not stable")
+    return None
 
 
 def _spec_edge(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    model: str | None,
-    target: float,
-    tp: Callable[[float], tuple[float, float]],
-    ends: tuple[float, list[Slot], float, list[Slot]],
-    sign: float,
-    reverse: bool,
-    records: list[str],
-) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot]:
+    case: _SpecCase, ends: tuple[float, list[Slot], float, list[Slot]], sign: float
+) -> _SpecFound:
     """D1's edge (β* = 0 or 1) on `_spec_bracket`'s collapsed bracket `ends` (lo, its slots, hi,
     its slots; `sign` orients β): the bulk is the side where the phase is absent (β* = 0) or
     alone (β* = 1); the other side's one extra slot, counted at β* = 0 and not at β* = 1 at its
     own side's (T, P), seeds the incipient phase, solved with the bulk in D1's ln W form from the
-    midpoint (`tp` maps the free variable to (T, P))."""
+    midpoint (`_spec_tp` maps the free variable to (T, P))."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
     lo, s_lo, hi, s_hi = ends
     low, high = (s_lo, s_hi) if sign > 0.0 else (s_hi, s_lo)  # the low-β and high-β sides
     bulk, other = (low, high) if target == 0.0 else (high, low)
-    at_other = tp(hi if (other is s_hi) else lo)  # (T, P) of the side the extra slot is on
-    extra = [
-        s
-        for s in other
-        if not any(
-            u.model == s.model
-            and u.root == s.root
-            and float(np.max(np.abs(_x(u) - _x(s)))) <= TAU_COMP
-            for u in bulk
-        )
-    ]
+    at_other = _spec_tp(case, hi if (other is s_hi) else lo)  # (T, P) of the extra slot's side
+    extra = [s for s in other if not _matched(s, bulk)]
     if len(extra) != 1 or _counted(face, extra[0], *at_other, model) != (target == 0.0):
         raise FlashError(f"{form} at beta {target!r}: no single incipient phase at the boundary "
                          f"[{lo!r}, {hi!r}]: {[s.model for s in extra]}")  # fmt: skip
     new = extra[0]
     seed = Slot(new.phase, new.model, new.root, tuple(float(v) for v in _x(new)))
-    t, p = tp(0.5 * (lo + hi))
-    records.append(f"boundary at [{lo!r}, {hi!r}]: incipient {seed.model} (beta {target!r})")
+    t, p = _spec_tp(case, 0.5 * (lo + hi))
+    case.records.append(f"boundary at [{lo!r}, {hi!r}]: incipient {seed.model} (beta {target!r})")
     solved, x, residual, count, _ = solve_set(face, bulk, z, p, t, form, target, incipient=seed)
     slots, incipient = solved[:-1], solved[-1]
-    t, p = tp(x)
-    report = _test(face, slots, t, p, reverse)
+    t, p = _spec_tp(case, x)
+    report = _test(face, slots, t, p, case.reverse)
     return slots, t, p, residual, count, report, {s.phase for s in slots}, incipient
 
 
 def _spec_union(
-    face: PhaseModelEvaluator,
-    z: Array,
-    form: Literal["TV", "PBETA", "TBETA"],
-    model: str | None,
-    target: float,
-    fixed: float,
-    bracket: tuple[float, float],
-    s_lo: Sequence[Slot],
-    s_hi: Sequence[Slot],
-    point: str,
-    reverse: bool,
-    records: list[str],
-) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], None] | None:
+    case: _SpecCase, bracket: tuple[float, float], s_lo: Sequence[Slot], s_hi: Sequence[Slot]
+) -> _SpecFound | None:
     """W3 rulings §17.3 (S1-b): an interior β whose bracket collapsed onto a set change at
     C_active = 1 (π = 2 = C + 1: T independent of β at fixed P, or P at fixed T), the two sides
-    one slot each, exactly one of `model`: their union (`_bracketed`'s join rule), the counted
-    slot holding β z and the other (1 − β) z (exact at C_active = 1), one fixed-set solve from the
-    midpoint, the test and the τ_β closure as `_bracketed`'s union. `None` for any other collapse
-    (the caller's `set_change` refusal)."""
+    one slot each, exactly one of `model`: their union (`_joined`, `_bracketed`'s join rule), the
+    counted slot holding β z and the other (1 − β) z (exact at C_active = 1), one fixed-set solve
+    from the midpoint, the test and the τ_β closure as `_bracketed`'s union. `None` for any other
+    collapse (the caller's `set_change` refusal)."""
+    face, z, form, model, target = case.face, case.z, case.form, case.model, case.target
+    fixed, free_p, records = case.fixed, case.free_p, case.records
     if form == "TV" or int(np.count_nonzero(z > 0.0)) != 1 or len(s_lo) != 1 or len(s_hi) != 1:
         return None
     if (s_lo[0].model == model) == (s_hi[0].model == model):
         return None
-    union = list(s_lo)
-    for slot in s_hi:
-        if not any(
-            u.model == slot.model
-            and u.root == slot.root
-            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
-            for u in s_lo
-        ):
-            union.append(replace(slot, phase=_next(union, slot.model)))
+    union = _joined(s_lo, s_hi)
     if len(union) != 2:
         return None
     union = [
@@ -1893,19 +2076,35 @@ def _spec_union(
         for s in union
     ]
     lo, hi = bracket
-    free_p = form in _FREE_P
     mid = 0.5 * (lo + hi)
     t, p = (fixed, mid) if free_p else (mid, fixed)
     records.append(f"set change at [{lo!r}, {hi!r}]: union of {len(union)} slots")
     slots, x, residual, count, removed = solve_set(face, union, z, p, t, form, target, model=model)
     records.extend(removed)
     t, p = (fixed, x) if free_p else (x, fixed)
-    report = _test(face, slots, t, p, reverse)
-    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    report = _test(face, slots, t, p, case.reverse)
+    closed = _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
     if closed is not None:
         report = closed[0]
         records.append(closed[1])
     return slots, t, p, residual, count, report, {s.phase for s in slots}, None
+
+
+@dataclass(frozen=True, slots=True)
+class _TCase:
+    """`_bracketed`'s arguments that its steps share: the spec (`form`, `target`, `name` "h" or
+    "s"), the point and `opening`; `records` is the flash's list, appended to in place."""
+
+    face: PhaseModelEvaluator
+    z: Array
+    p: float
+    form: Form
+    target: float
+    name: str
+    point: str
+    reverse: bool
+    records: list[str]
+    opening: Opening | None
 
 
 def _bracketed(
@@ -1919,7 +2118,7 @@ def _bracketed(
     reverse: bool,
     records: list[str],
     opening: Opening | None = None,
-) -> tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId]]:
+) -> _TFound:
     """D1's bisection on T over the TP flash (module docstring). A closure (the in-set solve or
     the union) whose test returns a witness stages its slot once and solves at TP: dropped by
     τ_β with the closure's labels returned, the closure is stable `within_tau_beta`. With
@@ -1927,15 +2126,10 @@ def _bracketed(
     closure (module docstring, "A given opening"). Without `opening`, each bracket also tries the
     early union (`_early_union`, ADR 0064 Amendment 4) after the in-set attempt."""
     name = "h" if form == "PH" else "s"
-    given = opening is not None
     settled: set[_Pair] = set()
-
-    def at(t: float) -> tuple[list[Slot], float]:
-        slots, *_ = _tp(face, z, t, p, None, point, reverse, opening)
-        return slots, _extensive(face, slots, t, p, name) - target
-
+    case = _TCase(face, z, p, form, target, name, point, reverse, records, opening)
     lo, hi = t_box
-    (s_lo, f_lo), (s_hi, f_hi) = at(lo), at(hi)
+    (s_lo, f_lo), (s_hi, f_hi) = _t_at(case, lo), _t_at(case, hi)
     if not (f_lo < 0.0 < f_hi):
         raise FlashError(f"the spec is outside the T box {t_box}: r = {f_lo!r}, {f_hi!r}")
     tried: set[tuple[float, float]] = set()
@@ -1943,64 +2137,115 @@ def _bracketed(
         same = sorted(s.model for s in s_lo) == sorted(s.model for s in s_hi)
         if same and (lo, hi) not in tried:
             tried.add((lo, hi))
-            start, t0 = (s_lo, lo) if -f_lo < f_hi else (s_hi, hi)
-            t0 = lo + (hi - lo) * (-f_lo) / (f_hi - f_lo)
-            try:
-                slots, t, residual, count, removed = solve_set(face, start, z, p, t0, form, target)
-            except FlashError as error:
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K failed: {error}")
-            else:
-                report = _test(face, slots, t, p, reverse)
-                closed = None
-                if report.witness is not None and len(slots) == len(start) and not given:
-                    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
-                    if closed is not None:
-                        report = closed[0]
-                if (report.witness is None or given) and len(slots) == len(start):
-                    records.extend(removed)
-                    if closed is not None:
-                        records.append(closed[1])
-                    records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
-                    return slots, t, residual, count, report, {s.phase for s in slots}
-                records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
-        if _EARLY_UNION and not given:
-            early = _early_union(
-                face, z, p, target, name, lo, hi, s_lo, s_hi, reverse, settled, records
-            )
-            if early is not None:
-                slots, t, residual, count, report = early
-                return slots, t, residual, count, report, {s.phase for s in slots}
+            found = _t_attempt(case, lo, hi, s_lo, s_hi, f_lo, f_hi)
+            if found is not None:
+                return found
+        found = _t_early(case, lo, hi, s_lo, s_hi, settled)
+        if found is not None:
+            return found
         if hi - lo <= 1e-12 * hi:
             break
         mid = 0.5 * (lo + hi)
-        s_mid, f_mid = at(mid)
+        s_mid, f_mid = _t_at(case, mid)
         if f_mid < 0.0:
             lo, s_lo, f_lo = mid, s_mid, f_mid
         else:
             hi, s_hi, f_hi = mid, s_mid, f_mid
-    union = list(s_lo)
-    for slot in s_hi:
-        if not any(
-            u.model == slot.model
-            and u.root == slot.root  # FLUID: one composition on two roots is two slots
-            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
-            for u in s_lo
-        ):
-            union.append(replace(slot, phase=_next(union, slot.model)))
+    return _t_union(case, lo, hi, s_lo, s_hi)
+
+
+def _t_at(case: _TCase, t: float) -> tuple[list[Slot], float]:
+    """The TP flash's slots at `t` and the spec residual there (`_bracketed`'s f)."""
+    slots, *_ = _tp(case.face, case.z, t, case.p, None, case.point, case.reverse, case.opening)
+    return slots, _extensive(case.face, slots, t, case.p, case.name) - case.target
+
+
+def _t_attempt(
+    case: _TCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot], f_lo: float,
+    f_hi: float,
+) -> _TFound | None:  # fmt: skip
+    """The fixed-set solve on the bracket [lo, hi] K (one set at both ends) from the
+    interpolated T: the point when its test passes (or its witness is below τ_β, or the opening
+    is given), else `None`."""
+    face, z, p, form, target = case.face, case.z, case.p, case.form, case.target
+    records, given = case.records, case.opening is not None
+    start, t0 = (s_lo, lo) if -f_lo < f_hi else (s_hi, hi)
+    t0 = lo + (hi - lo) * (-f_lo) / (f_hi - f_lo)
+    try:
+        slots, t, residual, count, removed = solve_set(face, start, z, p, t0, form, target)
+    except FlashError as error:
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K failed: {error}")
+    else:
+        report = _test(face, slots, t, p, case.reverse)
+        closed = None
+        if report.witness is not None and len(slots) == len(start) and not given:
+            closed = _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
+            if closed is not None:
+                report = closed[0]
+        if (report.witness is None or given) and len(slots) == len(start):
+            records.extend(removed)
+            if closed is not None:
+                records.append(closed[1])
+            records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
+            return slots, t, residual, count, report, {s.phase for s in slots}
+        records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
+    return None
+
+
+def _t_union(case: _TCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot]) -> _TFound:
+    """The bracket collapsed onto a set change: the union of the end sets (`_joined`), the
+    lever's amounts at the midpoint, one fixed-set solve with T free, the test and (without a
+    given opening) the τ_β closure."""
+    face, z, p, form, target = case.face, case.z, case.p, case.form, case.target
+    records, given = case.records, case.opening is not None
+    union = _joined(s_lo, s_hi)
     limit = int(np.count_nonzero(z > 0.0)) + 1
     if len(union) > limit:
         raise FlashError(f"the union {len(union)} exceeds the slot limit {limit}")
     t0 = 0.5 * (lo + hi)
     records.append(f"set change at [{lo!r}, {hi!r}] K: union of {len(union)} slots")
-    union = _lever(face, union, z, t0, p, target, name)
+    union = _lever(face, union, z, t0, p, target, case.name)
     slots, t, residual, count, removed = solve_set(face, union, z, p, t0, form, target)
     records.extend(removed)
-    report = _test(face, slots, t, p, reverse)
-    closed = None if given else _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    report = _test(face, slots, t, p, case.reverse)
+    closed = None if given else _closure_within_tau_beta(face, slots, z, t, p, report, case.point)
     if closed is not None:
         report = closed[0]
         records.append(closed[1])
     return slots, t, residual, count, report, {s.phase for s in slots}
+
+
+def _t_early(
+    case: _TCase, lo: float, hi: float, s_lo: list[Slot], s_hi: list[Slot], settled: set[_Pair]
+) -> _TFound | None:
+    """The early union at the bracket (`_early_union`; switched off by `_EARLY_UNION` and by a
+    given opening), as `_bracketed` returns it."""
+    if _EARLY_UNION and case.opening is None:
+        early = _early_union(case, lo, hi, s_lo, s_hi, settled)
+        if early is not None:
+            slots, t, residual, count, report = early
+            return slots, t, residual, count, report, {s.phase for s in slots}
+    return None
+
+
+def _joined(s_lo: Sequence[Slot], s_hi: Sequence[Slot]) -> list[Slot]:
+    """`_bracketed`'s join rule: the slots of `s_lo`, then each slot of `s_hi` that none of them
+    matches (model, root and x within τ_comp) under its model's next label."""
+    union = list(s_lo)
+    for slot in s_hi:
+        if not _matched(slot, s_lo):
+            union.append(replace(slot, phase=_next(union, slot.model)))
+    return union
+
+
+def _matched(slot: Slot, slots: Sequence[Slot]) -> bool:
+    """Whether one of `slots` matches `slot`: its model and root, and x within τ_comp."""
+    return any(
+        u.model == slot.model
+        and u.root == slot.root  # FLUID: one composition on two roots is two slots
+        and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
+        for u in slots
+    )
 
 
 # -- the pure-component saturation route (X09 registration §4) -------------------------------
@@ -2027,215 +2272,6 @@ def _pure(face: PhaseModelEvaluator, z: Array, opening: Opening | None) -> int |
     return k if bool(carries(face, models[0])[k]) else None
 
 
-@dataclass(frozen=True, slots=True)
-class _Saturation:
-    """T_sat(P) or P_sat(T) of the pure component (`_saturation`) and both branches there."""
-
-    t: float
-    p: float
-    #: |ln φ^L − ln φ^V| at (t, p): the ln-fugacity residual.
-    residual: float
-    steps: int
-    #: (liquid, vapour): h (J/mol), ∂h/∂T, s (J/(mol K)), ∂s/∂T on the smallest and largest root.
-    branches: tuple[tuple[float, float, float, float], tuple[float, float, float, float]]
-
-
-@dataclass(frozen=True, slots=True)
-class _Beyond:
-    """`_saturation`'s saturation lies outside the box, `above` or below it in the free variable
-    (T, or P for TBETA); `message` is the core's out-of-box error (`_spec_bracket`)."""
-
-    above: bool
-    message: str
-
-
-def _saturation(
-    face: PhaseModelEvaluator,
-    k: int,
-    z: Array,
-    free: Literal["T", "P"],
-    fixed: float,
-    box: tuple[float, float],
-) -> _Saturation | _Beyond:
-    """§4's saturation: f = ln φ^L − ln φ^V on the smallest and largest of three roots, Newton
-    in T at fixed P (f' = ∂f/∂T > 0) or in ln P at fixed T (∂f/∂ln P = Z^L − Z^V < 0) from
-    Edmister's seed, until |f| ≤ 1e-12. Safeguarded: every evaluation narrows a bracket inside
-    `box` (with three roots by the sign of f, `_three_root_step`; with one by its character,
-    `_one_root_below`), and a step leaving the bracket is a bisection. The start is
-    `_sat_start`'s. A bracket that collapses (1e-12 relative) is classified by `_unsaturated`."""
-    model = face.phase_models[0]
-    lo, hi, x = _sat_start(face, k, free, fixed, box)
-    three = False
-    moved = [False, False]  # lo, hi: set by an evaluation
-    for step in range(1, _SAT_STEPS + 1):
-        t, p = (x, fixed) if free == "T" else (fixed, math.exp(x))
-        values = face.evaluate(model, np.array([t]), np.array([p]), z[None])
-        nxt = math.nan
-        if int(np.count_nonzero(values.present[:, 0])) == 3:
-            three = True
-            found = _three_root_step(values, k, free, x, t, p, step)
-            if isinstance(found, _Saturation):
-                return found
-            below, nxt = found
-        else:
-            below = _one_root_below(values, free)
-        if below:
-            lo = x
-        else:
-            hi = x
-        moved[not below] = True
-        if hi - lo <= 1e-12 * abs(hi):
-            break
-        x = nxt if lo < nxt < hi else 0.5 * (lo + hi)
-    else:
-        moved = [True, True]  # no collapse: no box end is classified
-    where = f"in {step} steps on [{lo!r}, {hi!r}]"
-    return _unsaturated(face, k, free, fixed, box, three, moved, where)
-
-
-def _sat_start(
-    face: PhaseModelEvaluator,
-    k: int,
-    free: Literal["T", "P"],
-    fixed: float,
-    box: tuple[float, float],
-) -> tuple[float, float, float]:
-    """`_saturation`'s bracket and start in its variable (T, or ln P): Edmister's seed inside
-    the box. Review S1: the fixed variable above the record's critical value by more than
-    `_SAT_MARGIN` (relative) is `saturation_absent` without an evaluation; outside that margin
-    a seed beyond the box starts at the box end it lies beyond, so one evaluation classifies a
-    saturation outside the box; inside the margin the seed beyond the box starts at the middle
-    (the bisection, as before)."""
-    tc, pc, omega = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
-    if free == "T":
-        lo, hi = box
-        x = _edmister_t(face, k, fixed)
-    else:
-        lo, hi = math.log(box[0]), math.log(box[1])
-        x = math.log(pc) + _EDMISTER * (1.0 + omega) * (1.0 - tc / fixed)
-    critical = pc if free == "T" else tc
-    if fixed > critical * (1.0 + _SAT_MARGIN):
-        raise _absent(face, k, free)
-    if not lo < x < hi:
-        x = 0.5 * (lo + hi) if fixed >= critical * (1.0 - _SAT_MARGIN) else (lo if x <= lo else hi)
-    return lo, hi, x
-
-
-def _absent(face: PhaseModelEvaluator, k: int, free: Literal["T", "P"]) -> FlashRefusedError:
-    """§4's refusal: no saturation of the component at the fixed variable."""
-    variable = "P" if free == "T" else "T"
-    return FlashRefusedError(
-        Coded("saturation_absent", {"component": face.components[k], "variable": variable})
-    )
-
-
-def _unsaturated(
-    face: PhaseModelEvaluator,
-    k: int,
-    free: Literal["T", "P"],
-    fixed: float,
-    box: tuple[float, float],
-    three: bool,
-    moved: Sequence[bool],
-    where: str,
-) -> _Beyond:
-    """`_saturation`'s exit without a saturation in the box (X09 review M1). A collapse at a box
-    end that no evaluation moved, with the fixed variable below the record's critical value (P_c,
-    or T_c for TBETA), puts the saturation beyond that end: `_Beyond`. Otherwise without a
-    three-root point there is none, `saturation_absent(<component>, P|T)` (the fixed variable
-    named; the collapse strictly inside the box is the supercritical character boundary), and
-    with one the solve did not converge (`FlashError`)."""
-    tc, pc, _ = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
-    variable = "P" if free == "T" else "T"
-    if not all(moved) and fixed < (pc if free == "T" else tc):
-        above = moved[0]
-        return _Beyond(above, f"the spec is outside the box {box}: the saturation of "
-                              f"{face.components[k]} at {variable} = {fixed!r} lies "
-                              f"{'above' if above else 'below'} it")  # fmt: skip
-    if not three:
-        raise _absent(face, k, free)
-    raise FlashError(f"saturation of {face.components[k]} at {variable} = {fixed!r}: no "
-                     f"convergence {where}")  # fmt: skip
-
-
-def _three_root_step(
-    values: PhaseModelValues,
-    k: int,
-    free: Literal["T", "P"],
-    x: float,
-    t: float,
-    p: float,
-    step: int,
-) -> _Saturation | tuple[bool, float]:
-    """One `_saturation` step at a three-root point x (T, or ln P): the saturation when |f| ≤
-    1e-12 (its smallest and largest roots checked liquid- and vapour-like), else whether x lies
-    below the saturation and Newton's next x (NaN where f' = 0)."""
-    ln_phi = values.ln_phi
-    f = float(ln_phi.value[0, 0, k] - ln_phi.value[2, 0, k])
-    if abs(f) <= _SAT_TARGET:
-        character = values.character[:, 0]
-        if not character[0] > LIQUID_LIKE_ABOVE >= character[2]:
-            raise FlashError(f"saturation at T = {t!r} K, P = {p!r} Pa: the smallest and "
-                             f"largest roots have characters {character[0]!r}, "
-                             f"{character[2]!r}")  # fmt: skip
-        h, s = values.h, values.s
-        branches = tuple(
-            (float(h.value[r, 0]), float(h.d_t[r, 0]), float(s.value[r, 0]), float(s.d_t[r, 0]))
-            for r in (0, 2)
-        )
-        return _Saturation(t, p, abs(f), step, (branches[0], branches[1]))
-    if free == "T":
-        slope_f = float(ln_phi.d_t[0, 0, k] - ln_phi.d_t[2, 0, k])
-        below = f < 0.0
-    else:
-        slope_f = p * float(ln_phi.d_p[0, 0, k] - ln_phi.d_p[2, 0, k])
-        below = f > 0.0
-    return below, (x - f / slope_f if slope_f != 0.0 else math.nan)
-
-
-def _one_root_below(values: PhaseModelValues, free: Literal["T", "P"]) -> bool:
-    """Whether a one-root point lies below the saturation in `_saturation`'s variable: liquid-like
-    lies on the low-T, high-P side."""
-    liquid = bool(values.character[0, 0] > LIQUID_LIKE_ABOVE)
-    return liquid if free == "T" else not liquid
-
-
-def _one_phase(
-    face: PhaseModelEvaluator,
-    z: Array,
-    p: float,
-    target: float,
-    name: str,
-    t: float,
-    bracket: tuple[float, float],
-    largest: bool,
-) -> tuple[float, int, int]:
-    """§4's one-phase leg: Newton in T on y(T) = ŷ (y = h or s per mole, ∂y/∂T > 0) on the
-    smallest or `largest` present root, T inside `bracket` (the start clamped into it, review N1;
-    a step leaving it bisects), until |ΔT| ≤ 1e-13 T; returns T, its root index there and the
-    steps (evaluations)."""
-    model = face.phase_models[0]
-    lo, hi = bracket
-    t = min(max(t, lo), hi)
-    for step in range(1, _SAT_STEPS + 1):
-        values = face.evaluate(model, np.array([t]), np.array([p]), z[None])
-        root = int(np.count_nonzero(values.present[:, 0])) - 1 if largest else 0
-        field_ = values.h if name == "h" else values.s
-        r = float(field_.value[root, 0]) - target
-        if r < 0.0:
-            lo = t
-        else:
-            hi = t
-        delta = r / float(field_.d_t[root, 0])
-        if abs(delta) <= 1e-13 * t:
-            return t - delta, root, step
-        t = t - delta if lo < t - delta < hi else 0.5 * (lo + hi)
-        if hi - lo <= 1e-13 * hi:
-            break
-    raise FlashError(f"the one-phase {name} spec {target!r} is not met in the T box {bracket} "
-                     f"at P = {p!r} Pa (T = {t!r} K)")  # fmt: skip
-
-
 def _pure_spec(
     face: PhaseModelEvaluator,
     z: Array,
@@ -2258,12 +2294,7 @@ def _pure_spec(
     n_total = float(z.sum())
     y = target / n_total
     model = face.phase_models[0]
-    try:
-        sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
-    except FlashRefusedError as absent:
-        if absent.coded.code != "saturation_absent":
-            raise
-        sat = None
+    sat = _saturation_or_none(face, k, z, p, t_box)
     if not isinstance(sat, _Saturation):
         # no saturation, or one beyond the box: the root stable over the box (review M1)
         t0 = min(max(_edmister_t(face, k, p), t_box[0]), t_box[1])
@@ -2292,25 +2323,34 @@ def _pure_spec(
     return slots, t, residual, sat.steps + count, report, {s.phase for s in slots}, record
 
 
+def _saturation_or_none(
+    face: PhaseModelEvaluator, k: int, z: Array, p: float, t_box: tuple[float, float]
+) -> _Saturation | _Beyond | None:
+    """`_pure_spec`'s T_sat(P) (`_saturation`); `None` where the saturation is absent."""
+    try:
+        sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
+    except _SaturationRefusedError as absent:
+        if absent.code != "saturation_absent":
+            raise
+        sat = None
+    return sat
+
+
 def _pure_beta(
-    face: PhaseModelEvaluator,
-    z: Array,
-    k: int,
-    form: Literal["PBETA", "TBETA"],
-    fixed: float,
-    target: float,
-    phase: str,
-    box: tuple[float, float],
-    point: str,
-    reverse: bool,
-) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot | None]:
+    case: _SpecCase, k: int, form: Literal["PBETA", "TBETA"], box: tuple[float, float]
+) -> _SpecFound:
     """§4's PBETA and TBETA at C_active = 1: T_sat(P) or P_sat(T) for every β (the amount
     fraction on the `phase` character's root, DECISION X09-WO2-1). At a vapour fraction of 0 or
     1 the bulk holds the feed on its root and the other root is the incipient phase (W the
     feed's composition, as D1's ln W form gives at C = 1); in between, the lever amounts. Returns
     as `_spec_bracket`; the record is the caller's."""
+    face, z, fixed, target = case.face, case.z, case.fixed, case.target
+    phase, reverse = case.model, case.reverse
     model = face.phase_models[0]
-    sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
+    try:
+        sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
+    except _SaturationRefusedError as refused:
+        raise FlashRefusedError(Coded(refused.code, refused.params)) from None
     if isinstance(sat, _Beyond):
         raise FlashError(sat.message)
     vapour = target if phase == "vapour_like" else 1.0 - target
@@ -2334,38 +2374,27 @@ def _two_branches(model: str, z: Array, beta: float) -> list[Slot]:
     return [first, Slot(_next([first], model), model, 2, tuple(float(v) for v in beta * z))]
 
 
-def _edmister_t(face: PhaseModelEvaluator, k: int, p: float) -> float:
-    """Edmister's T at P (§4's seed); +inf where its denominator is not positive."""
-    tc, pc, omega = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
-    denominator = 1.0 - math.log(p / pc) / (_EDMISTER * (1.0 + omega))
-    return tc / denominator if denominator > 0.0 else math.inf
-
-
 def _kappa(slots: Sequence[Slot]) -> _Kappa:
     """64-i's key of an end set: the sorted multiset of (model, root)."""
     return tuple(sorted((s.model, s.root) for s in slots))
 
 
 def _early_union(
-    face: PhaseModelEvaluator,
-    z: Array,
-    p: float,
-    target: float,
-    name: str,
+    case: _TCase,
     lo: float,
     hi: float,
     s_lo: Sequence[Slot],
     s_hi: Sequence[Slot],
-    reverse: bool,
     settled: set[_Pair],
-    records: list[str],
 ) -> tuple[list[Slot], float, float, int, TangentPlaneReport] | None:
-    """ADR 0064 Amendment 4 (64-i): the early union at the bracket [lo, hi] of PH (`name` "h")
-    or PS ("s"). Unless the key pair (κ(lo), κ(hi)) is settled, the gate G1 to G4 on the end
-    sets; where it holds, the union solved with T free from the gate's amounts at t0 = (lo +
-    hi)/2, accepted iff A1 to A5 hold. Speculative: it reads the ends and changes nothing but
-    `records` (its own record) and `settled` (every rejection but `no_convergence` settles the
-    pair). Returns the accepted slots, T, residual, Newton steps and test, else `None`."""
+    """ADR 0064 Amendment 4 (64-i): the early union at the bracket [lo, hi] of `case`'s PH
+    (`name` "h") or PS ("s"). Unless the key pair (κ(lo), κ(hi)) is settled, the gate G1 to G4
+    on the end sets; where it holds, the union solved with T free from the gate's amounts at
+    t0 = (lo + hi)/2, accepted iff A1 to A5 hold. Speculative: it reads the ends and changes
+    nothing but `case.records` (its own record) and `settled` (every rejection but
+    `no_convergence` settles the pair). Returns the accepted slots, T, residual, Newton steps
+    and test, else `None`."""
+    face, z, p, records = case.face, case.z, case.p, case.records
     key = (_kappa(s_lo), _kappa(s_hi))
     if key in settled:
         return None
@@ -2375,6 +2404,46 @@ def _early_union(
     if len(s_lo) != support or len(s_hi) != support:
         return None
     # G2: one to one on (model, root), closest pairs first (max|Δx|, then lo's, then hi's index)
+    extra = _extra_slot(s_lo, s_hi)
+    if extra is None:
+        return None
+    union = [*s_lo, replace(extra, phase=_next(s_lo, extra.model))]
+    # a state-determined order (`solve_set`'s, then the root), so that the lever's arithmetic does
+    # not depend on the ends' slot order (FL1.A7)
+    models = face.phase_models
+    union.sort(key=lambda s: (models.index(s.model), tuple(_x(s)), s.root))
+    # G3: no two slots of U share model and root within τ_comp
+    if _collapsed(face, union, None, p):
+        return None
+    # G4: `_lever`'s system at t0, unclamped, of full numerical rank with every amount > τ_β n
+    t0 = 0.5 * (lo + hi)
+    rows = [_x(s) for s in union]
+    solved = _union_amounts(face, union, rows, z, p, t0, case.target, case.name, n_total)
+    if solved is None:
+        return None
+    amounts, rank = solved
+    if rank < len(union) or not bool(np.all(amounts > TAU_BETA * n_total)):
+        return None
+    start = [
+        replace(s, n=tuple(float(v) for v in amount * x))
+        for s, amount, x in zip(union, amounts, rows, strict=True)
+    ]
+    head = f"early union at [{lo!r}, {hi!r}] K"
+    code = _early_code(case, start, t0, lo, hi)
+    if isinstance(code, str):
+        records.append(f"{head} not accepted: {code}")
+        if code != "no_convergence":
+            settled.add(key)
+        return None
+    slots, t, residual, count, removed, report = code
+    records.extend(removed)
+    records.append(f"{head}: union of {len(slots)} slots")
+    return slots, t, residual, count, report
+
+
+def _extra_slot(s_lo: Sequence[Slot], s_hi: Sequence[Slot]) -> Slot | None:
+    """64-i G2: the one slot of `s_hi` left unpaired when the ends' slots pair one to one on
+    (model, root), closest pairs first; `None` unless exactly one is left."""
     pairs = sorted(
         (float(np.max(np.abs(_x(a) - _x(b)))), i, j)
         for i, a in enumerate(s_lo)
@@ -2390,18 +2459,15 @@ def _early_union(
     free_hi = [j for j in range(len(s_hi)) if j not in used_hi]
     if len(free_hi) != 1:
         return None
-    extra = s_hi[free_hi[0]]
-    union = [*s_lo, replace(extra, phase=_next(s_lo, extra.model))]
-    # a state-determined order (`solve_set`'s, then the root), so that the lever's arithmetic does
-    # not depend on the ends' slot order (FL1.A7)
-    models = face.phase_models
-    union.sort(key=lambda s: (models.index(s.model), tuple(_x(s)), s.root))
-    # G3: no two slots of U share model and root within τ_comp
-    if _collapsed(face, union, None, p):
-        return None
-    # G4: `_lever`'s system at t0, unclamped, of full numerical rank with every amount > τ_β n
-    t0 = 0.5 * (lo + hi)
-    rows = [_x(s) for s in union]
+    return s_hi[free_hi[0]]
+
+
+def _union_amounts(
+    face: PhaseModelEvaluator, union: Sequence[Slot], rows: list[Array], z: Array, p: float,
+    t0: float, target: float, name: str, n_total: float,
+) -> tuple[Array, int] | None:  # fmt: skip
+    """64-i G4's system: `_lever`'s least squares at t0, unclamped; its amounts and numerical
+    rank, `None` where a read or the solve fails."""
     try:
         spec = []
         for s in union:
@@ -2413,44 +2479,18 @@ def _early_union(
         amounts, _, rank, _ = np.linalg.lstsq(a, b, rcond=None)
     except (FlashError, np.linalg.LinAlgError):
         return None
-    if rank < len(union) or not bool(np.all(amounts > TAU_BETA * n_total)):
-        return None
-    start = [
-        replace(s, n=tuple(float(v) for v in amount * x))
-        for s, amount, x in zip(union, amounts, rows, strict=True)
-    ]
-    head = f"early union at [{lo!r}, {hi!r}] K"
-    form: Form = "PH" if name == "h" else "PS"
-    code = _early_code(face, start, z, p, t0, form, target, name, lo, hi, reverse)
-    if isinstance(code, str):
-        records.append(f"{head} not accepted: {code}")
-        if code != "no_convergence":
-            settled.add(key)
-        return None
-    slots, t, residual, count, removed, report = code
-    records.extend(removed)
-    records.append(f"{head}: union of {len(slots)} slots")
-    return slots, t, residual, count, report
+    return amounts, rank
 
 
 def _early_code(
-    face: PhaseModelEvaluator,
-    start: Sequence[Slot],
-    z: Array,
-    p: float,
-    t0: float,
-    form: Form,
-    target: float,
-    name: str,
-    lo: float,
-    hi: float,
-    reverse: bool,
+    case: _TCase, start: Sequence[Slot], t0: float, lo: float, hi: float
 ) -> str | tuple[list[Slot], float, float, int, list[str], TangentPlaneReport]:
-    """64-i's acceptance of the union `start`: the solved set (slots, T, residual, steps,
-    removal records, test) when A1 to A5 hold, else the rejection code."""
+    """64-i's acceptance of the union `start` at `case`'s spec: the solved set (slots, T,
+    residual, steps, removal records, test) when A1 to A5 hold, else the rejection code."""
+    face, z, p, target = case.face, case.z, case.p, case.target
     n_total = float(z.sum())
     try:
-        slots, t, residual, count, removed = _union_solve(face, start, z, p, t0, form, target)
+        slots, t, residual, count, removed = _union_solve(face, start, z, p, t0, case.form, target)
     except (FlashError, np.linalg.LinAlgError):
         return "no_convergence"
     # A2 (before A1's residuals, which read the amounts): no slot removed, each amount finite
@@ -2461,13 +2501,13 @@ def _early_code(
     ):
         return "vanished"
     # A1: the returned state converged, recomputed there
-    if not (math.isfinite(t) and _early_converged(face, slots, z, p, t, target, name)):
+    if not (math.isfinite(t) and _early_converged(face, slots, z, p, t, target, case.name)):
         return "no_convergence"
     if not lo <= t <= hi:  # A3
         return "outside_bracket"
     if _collapsed(face, slots, t, p):  # A4
         return "collapsed"
-    report = _union_test(face, slots, t, p, reverse)  # A5
+    report = _union_test(face, slots, t, p, case.reverse)  # A5
     if report.result == "fail":
         return "witness"
     if report.result != "pass":
@@ -2521,15 +2561,22 @@ def _collapsed(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float | None
         for b in slots[k + 1 :]:
             if a.model != b.model or a.root != b.root:
                 continue
-            if float(np.max(np.abs(_x(a) - _x(b)))) > TAU_COMP:
-                continue
-            if t is not None and face.fluid_model == "single":
-                v1 = _at(face, a.model, t, p, np.asarray(a.n), a.root).v
-                v2 = _at(face, b.model, t, p, np.asarray(b.n), b.root).v
-                if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
-                    continue
-            return True
+            if _near(face, a, b, t, p):
+                return True
     return False
+
+
+def _near(face: PhaseModelEvaluator, a: Slot, b: Slot, t: float | None, p: float) -> bool:
+    """`_merge`'s and `_collapsed`'s test of two slots of one model: x within τ_comp and, for
+    FLUID at `t` (`None`: not read), ln v within τ_comp."""
+    if float(np.max(np.abs(_x(a) - _x(b)))) > TAU_COMP:
+        return False
+    if t is not None and face.fluid_model == "single":
+        v1 = _at(face, a.model, t, p, np.asarray(a.n), a.root).v
+        v2 = _at(face, b.model, t, p, np.asarray(b.n), b.root).v
+        if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
+            return False
+    return True
 
 
 #: E-F5-11's seams: the early attempt's solve and its stability test (test doubles replace
@@ -2587,23 +2634,24 @@ def _relabels(warm: Sequence[Slot], final: Sequence[Slot]) -> list[str]:
     return [move for _, move in sorted(moves)]
 
 
+@dataclass(frozen=True, slots=True)
+class _Closing:
+    """`_closure`'s inputs beside the solved point: Q4.R3's composition keys, the molar masses,
+    the warm slots (Q4.R4), the labels added inside the attempt, and the point's name."""
+
+    keys: Sequence[int]
+    molar_masses: Sequence[float]
+    warm: Sequence[Slot] | None
+    added: set[PhaseId]
+    point: str
+
+
 def _closure(
-    face: PhaseModelEvaluator,
-    slots: list[Slot],
-    t: float,
-    p: float,
-    report: TangentPlaneReport,
-    records: list[str],
-    residual: float,
-    iterations: int,
-    keys: Sequence[int],
-    molar_masses: Sequence[float],
-    warm: Sequence[Slot] | None,
-    added: set[PhaseId],
-    point: str,
-) -> FaceFlash:
+    face: PhaseModelEvaluator, slots: list[Slot], t: float, p: float, report: TangentPlaneReport,
+    records: list[str], residual: float, iterations: int, closing: _Closing,
+) -> FaceFlash:  # fmt: skip
     """Q4.R3's labels, Q4.R4's relabel record, the characters."""
-    masses = np.asarray(molar_masses, dtype=float)
+    masses = np.asarray(closing.molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []
     heads = [label(s.model) for s in slots]
@@ -2613,37 +2661,32 @@ def _closure(
         v_hat = at.v / molar_mass if head.family == "FLUID" else None
         slot_keys.append(SlotKey(head.family, head.qualifier, tuple(float(v) for v in x), v_hat,
                                  float(sum(s.n) * molar_mass)))  # fmt: skip
-    ordered = order(slot_keys, keys)
+    ordered = order(slot_keys, closing.keys)
     final = [
         replace(slots[i], phase=pid)
         for pid, i in zip(ordered.ids, ordered.permutation, strict=True)
     ]
-    moves = _relabels(warm or (), final)
+    moves = _relabels(closing.warm or (), final)
     if moves:
-        records.append(f"relabel({point}: {', '.join(moves)})")
+        records.append(f"relabel({closing.point}: {', '.join(moves)})")
     picked = [ats[i] for i in ordered.permutation]
-    characters = tuple(
+    characters = _characters(final, picked)
+    return FaceFlash(
+        tuple(final), ordered.ids, t, p, report, ordered, characters, tuple(a.pi for a in picked),
+        tuple(a.v for a in picked), tuple(a.rho for a in picked), tuple(records), residual,
+        iterations,
+    )  # fmt: skip
+
+
+def _characters(final: Sequence[Slot], picked: Sequence[_At]) -> tuple[str | None, ...]:
+    """Each final slot's closure character: of a FLUID slot by its Π, else `None`."""
+    return tuple(
         (
             ("liquid_like" if a.pi > LIQUID_LIKE_ABOVE else "vapour_like")
             if s.phase.family == "FLUID"
             else None
         )
         for s, a in zip(final, picked, strict=True)
-    )
-    return FaceFlash(
-        tuple(final),
-        ordered.ids,
-        t,
-        p,
-        report,
-        ordered,
-        characters,
-        tuple(a.pi for a in picked),
-        tuple(a.v for a in picked),
-        tuple(a.rho for a in picked),
-        tuple(records),
-        residual,
-        iterations,
     )
 
 
@@ -2682,6 +2725,5 @@ def claimed_face(
                 worst = max(worst, abs(float(value) - first[int(i)]))
             else:
                 first[int(i)] = float(value)
-    return _closure(
-        face, list(slots), t, p, _UNTESTED, [], worst, 0, keys, molar_masses, None, set(), point
-    )
+    closing = _Closing(keys, molar_masses, None, set(), point)
+    return _closure(face, list(slots), t, p, _UNTESTED, [], worst, 0, closing)

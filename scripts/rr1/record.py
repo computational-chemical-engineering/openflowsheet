@@ -20,12 +20,12 @@ from pathlib import Path
 import numpy as np
 
 from openflowsheet.application.cli import main
-from openflowsheet.phase import multiphase
+from openflowsheet.phase import multiphase, rachford_rice
 
 ROOT = Path.cwd()
 calls: list[dict] = []
 original_rr = multiphase._rachford_rice
-original_dir = multiphase._rr_direction
+original_dir = rachford_rice._rr_direction
 passes = [0]
 
 
@@ -58,7 +58,7 @@ def cli(*argv: str):
 
 def run() -> None:
     multiphase._rachford_rice = recorded_rr
-    multiphase._rr_direction = counted_direction
+    rachford_rice._rr_direction = counted_direction
     with tempfile.TemporaryDirectory() as tmp:
         project = Path(tmp) / "project"
         code, _ = cli("project", "init", str(project), "--project-id", "rr1")
