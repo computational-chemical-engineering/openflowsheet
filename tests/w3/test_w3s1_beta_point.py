@@ -29,7 +29,7 @@ import pytest
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests" / d) for d in ("w3", "f6", "f4")]
 
-from material_support import POLICY  # type: ignore[import-not-found]  # noqa: E402
+from material_support import POLICY, model_of  # type: ignore[import-not-found]  # noqa: E402
 from probe_units import SUBSTREAM as PROBE_SUBSTREAM  # noqa: E402
 from probe_units import material as probe_material  # noqa: E402
 from sheet_method import SUBSTREAM as SHEET_SUBSTREAM  # noqa: E402
@@ -543,10 +543,13 @@ def test_a10_single_interior_is_refused(stream: int) -> None:
 
 
 def test_a10_a_composed_provider_is_refused_at_registration() -> None:
-    """W3S1.A10: `{beta, P}` on `composed.iapws95-v1` (a `ComposedProvider`)."""
+    """W3S1.A10's third clause as F6GAP rulings §2.7 G1.12 moves it: `{beta, P}` on the
+    mixture method `composed.wilson-ig-v2` is refused at registration; on the delegating pure
+    fluid `composed.iapws95-v1` it registers (`saturated_beta`, rulings §2.1)."""
     with pytest.raises(StatePointRefusedError) as refused:
-        register(probe_material(), substream=PROBE_SUBSTREAM)
+        register(model_of("composed.wilson-ig-v2", convention=None))
     assert refused.value.coded == _design_lane("state_point_spec:beta/P")
+    register(probe_material(), substream=PROBE_SUBSTREAM)
 
 
 # -- the certificate's interim row (A11) ------------------------------------------------------
