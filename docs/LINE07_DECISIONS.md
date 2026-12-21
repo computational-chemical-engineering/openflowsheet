@@ -5394,3 +5394,10 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
 - 2026-12-20 20:25Z LINE07-CH07-R-DONE: reviewer (Opus, about 362k tokens, 44 min) approve, no must-fix (docs/reviews/CH07-review.md 1cb574c6); S3 applied by the orchestrator (wp/CH07 ab761927: NOTE CH07-R-S3, RULE CH07-R-FMTSKIP); S1, S2 to sonnet-implementer on docs/briefs/LINE07-CH07-RFIX.md (launched 20:25Z, slot 1).
 - 2026-12-20 19:44Z LINE07-F6WO6-MERGED: CI3 50655184537 green on all four legs (19:42Z); card ofs-line07-f6wo6-merge A re-VERIFIED; merge commit 1926d913 into main; pre-push checks (builtin identity 6 passed, registry_builtin clean, ruff check and format clean); F0 PASS M1-M9 (43 s); main pushed 40a7c158..1926d913 (push CI runs); executed written (card v3); f6wo6 worktree removed, branch kept. CAP-PILOT-F6WO6 report finalized. CAP-PILOT-2 start waits for the quiet slot (ch07-gendt 22:00-22:30Z).
 - 2026-12-20 19:52Z LINE07-CAP-PILOT-2-BASE: wp/F6GAP merged main (8b186920) and 77fbdfcf, clean, ba10a9ae; F0 PASS, f6gap_reference --check PASS (38 claims), touched suites 1601 passed 0 failed; base pinned in the record (section 3). Engineer launch after the ch07-gendt quiet slot (22:30Z).
+
+- 2026-12-21 01:05Z **DECISION CH07-ENDT-2:** the G-END-T start gate "1-min load < 1.5" found no window 22:00-01:00Z
+  (load 9.8-12.6 with CPUs 95% idle: D-state bfs threads of another session's file search on the CIFS mount, PIDs
+  48240, 341307). Gate changed to CPU: over 10 s, all-core idle >= 85% and core 3 busy <= 10%
+  (`~/.cache/line07/ch07-gendt-wait2.sh`); the measurement protocol (CH07-ENDT-1, ABAB, core 3, pass <= 1.03) is
+  unchanged. Hub at a shell (no Claude), so no slot grant was possible; notice sent to hub. Alternative: wait for hub
+  and the next night. Reversible by: rerunning G-END-T under the old gate.

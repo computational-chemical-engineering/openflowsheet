@@ -64,16 +64,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 19:55Z. **No agent running.** **F6WO6 MERGED** into main 1926d913 (19:43Z; card
+Position 2026-12-21 01:05Z (rerun below). **No agent running.** **F6WO6 MERGED** into main 1926d913 (19:43Z; card
 `ofs-line07-f6wo6-merge` executed, v4); main pushed 40a7c158..1926d913 (its push CI runs on GitHub; check it once
 when convenient, `gh run list --branch main -L 1`). CAP-PILOT-F6WO6 report final (`docs/briefs/CAP-PILOT-F6WO6-report.md`),
 sent to the user via hub 19:50Z. f6wo6 worktree removed.
 
-**Quiet slot 22:00-22:30Z (hub granted):** no long job or agent launch of ours from 21:00Z until `ch07-gendt` ends.
-Background `~/.cache/line07/ch07-gendt-wait.sh` (this session's run_in_background; notice arrives after a reset too)
-sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt` (log `~/.cache/line07/ch07-gendt.log`;
-last line `SUMMARY G-END-T rows=7 worst=<q> fail=[...] noisy=[...] -> PASS|FAIL`). Protocol DECISION CH07-ENDT-1
-(wp/CH07 5ea54e6a). Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends.
+**G-END-T rerun (DECISION CH07-ENDT-2, 12-21 01:05Z):** the 22:00Z run found no load window (exit 5; load ~12 from
+D-state bfs on CIFS, CPU 95% idle). Rerun with a CPU gate: `~/.cache/line07/ch07-gendt-wait2.sh` (this session's
+run_in_background), then run.sh job `ch07-gendt` (log `~/.cache/line07/ch07-gendt.log`; last line
+`SUMMARY G-END-T rows=7 worst=<q> ... -> PASS|FAIL`). Hub notified (hub at a shell, no grant possible).
+Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends.
 
 **When ch07-gendt ends, two things, in this order:**
 1. **CAP-PILOT-2 launch** (critical path; slot 1): start list `docs/briefs/CAP-PILOT-2.md` section 11. Steps 1-3 DONE
