@@ -17,6 +17,12 @@ saturation, the split by nothing) and is refused.
 dT/dn_c = dT/d(spec value) = +0.0 exactly, dT/dP = τ'; dβ = (da − β dD)/D with
 dF_p/dP = F_p,T τ' + F_p,P, dF_p/dn_c = F_p,n_c, da/d(value) = ∂t/∂(value); dn_V = β dn + n dβ,
 dn_L = dn − dn_V.
+
+**PBETA, C = 1** (F6GAP rulings §2.1, §2.2; ADR 0064 Amendment 9): the same reduction with the
+lever β given, so π = 2 at every β ∈ [0, 1], edges included: T = T_σ(P), n_V = β n,
+n_L = n − n_V, by family (VAPOR, LIQUID), not by list position. Rows, each one rounding or none:
+dT/dn_c = dT/dβ = +0.0, dT/dP = τ'; dn_V/dn_c = β, dn_V/dβ = n, dn_V/dP = +0.0;
+dn_L/dn_c = 1.0 − β, dn_L/dβ = 0.0 − n, dn_L/dP = +0.0. Residual 0.0, no iteration.
 """
 
 from __future__ import annotations
@@ -78,6 +84,23 @@ class LeverRule:
     amounts: tuple[float, float]
 
 
+def _saturation(
+    method: EvaluatingMethod,
+    family: str,
+    n: tuple[float, ...],
+    pressure: float,
+    context: EvaluationContext,
+) -> tuple[float, float]:
+    """T_σ(P) and dT_σ/dP: the method's `Tsat` read at the family `family`, the amounts n and the
+    low end of its T box. Raises `FlashError` with the method's refusal verbatim."""
+    saturation = evaluate_state(
+        method, family, n, method.describe().domain["T"][0], pressure, ("Tsat",), context
+    )
+    if isinstance(saturation, str):
+        raise FlashError(saturation)
+    return float(saturation.values["Tsat"]), float(saturation.derivatives["Tsat"]["P"])
+
+
 def lever_rule(
     method: EvaluatingMethod,
     active: PhaseSet,
@@ -91,13 +114,7 @@ def lever_rule(
     quantity `name`, as the fixed-set solve and `phase.flash.discover` both compute it. Raises
     `FlashError`."""
     total = _sum(n)
-    saturation = evaluate_state(
-        method, active[0].family, n, method.describe().domain["T"][0], pressure, ("Tsat",), context
-    )
-    if isinstance(saturation, str):
-        raise FlashError(saturation)
-    temperature = float(saturation.values["Tsat"])
-    slope = float(saturation.derivatives["Tsat"]["P"])
+    temperature, slope = _saturation(method, active[0].family, n, pressure, context)
     partials = []
     for phase in active:
         found = evaluate_state(method, phase.family, n, temperature, pressure, (name,), context)
@@ -132,6 +149,8 @@ def solve_fixed_set(
     mass = 0.0
     for amount, molar_mass in zip(n, masses, strict=True):
         mass += molar_mass * amount
+    if form == "PBETA":
+        return _beta_split(method, active, n, spec, values, context)
     amount_row = tuple(1.0 for _ in n) + (0.0, 0.0)
     if len(active) == 1:
         family = active[0].family
@@ -202,3 +221,34 @@ def solve_fixed_set(
         achieved - target,
         0,
     )
+
+
+def _beta_split(
+    method: EvaluatingMethod,
+    active: PhaseSet,
+    n: tuple[float, ...],
+    spec: Spec,
+    values: dict[str, float],
+    context: EvaluationContext,
+) -> FixedSetSolution:
+    """The PBETA reduction at C = 1 (module docstring): the saturated pair at T_σ(P) with the
+    given β. Raises `FlashError`."""
+    if len(active) != 2 or {phase.family for phase in active} != {"VAPOR", "LIQUID"}:
+        raise FlashError(f"beta/P at C = 1 is the saturated pair, not {active}")
+    total = _sum(n)
+    beta, pressure = values["beta"], values["P"]
+    temperature, slope = _saturation(method, active[0].family, n, pressure, context)
+    vapour = beta * total
+    temperature_row = [0.0 for _ in n]
+    vapour_row = [beta for _ in n]
+    liquid_row = [1.0 - beta for _ in n]
+    for quantity, _ in spec:
+        temperature_row.append(slope if quantity == "P" else 0.0)
+        vapour_row.append(0.0 if quantity == "P" else total)
+        liquid_row.append(0.0 if quantity == "P" else 0.0 - total)
+    by_family = {
+        "VAPOR": (vapour, tuple(vapour_row)),
+        "LIQUID": (total - vapour, tuple(liquid_row)),
+    }
+    amounts, rows = zip(*(by_family[phase.family] for phase in active), strict=True)
+    return FixedSetSolution(temperature, amounts, tuple(temperature_row), rows, 0.0, 0)
