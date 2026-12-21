@@ -5439,3 +5439,11 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   replaced the GP-C1 hash equals the registered 6e6ab158. Routed to the design lane: brief
   `docs/briefs/LINE07-F6GAP-S3.md` (specifier, A2), to launch after this context's reset. 18 f0 tests fail until the
   re-pin lands (expected, unproved).
+
+## 2026-12-21 04:10Z F6GAP A3 (STOP S4) accepted for the branch; B8 (2) amended again
+Specifier ruling A3 (wp/F6GAP f70b2297, rulings §11): `state_hash_counts` belongs to the re-pin (D4.2(e)); the three
+f0 tests fixed by test edits only (seeded faults still fail them); the two W5c binding pins S11:C-MW, S11:GP-M1 are the
+same identity move (label at `models/revision_flowsheet.py:1127-1149`), re-pinned; two PERF-2 pins registered as
+consumers of moves already named. Card `ofs-line07-f6gap-m3-reading` v2 unchanged (13 rows and the M3 rule untouched;
+W5c/PERF-2 re-pins with cause under the signed pre-1.0 policy card and ADR 0080 D3.5). Orchestrator accepts; B8 (2) of
+`docs/briefs/CAP-PILOT-2.md` replaced with A3 §11.2 item 4's wording. Engineer 4 next (A3 §11.4-11.5, then GAP-1).
