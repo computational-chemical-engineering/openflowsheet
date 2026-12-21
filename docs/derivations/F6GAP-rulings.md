@@ -456,6 +456,8 @@ a PS-only pass and make PS and PH differ. G2.4 asserts `== 0.0` (either sign) on
    that report's first members are `model_version` and `constants_sha256` (`StructuralReport.as_document`). M3 is
    therefore a function of M2's identity terms. `registry_sha256` is not in R0: `registry-snapshot.json` is
    `R0_EXCLUDED`, and the 56 runs on other providers kept their M3 while `registry_sha256` moved.
+   *Amended A2:* the structural report is not the only place. The execution plan, which R0 keeps whole, holds the
+   `model_version` at three more pointers and its label at the start of every `plan_id` (§10.1 facts 2 to 6).
 
 **The contradiction the brief names** was this document's. §3.2 item 1 requires editing a file that
 `implementation_sha256` hashes (ADR 0060 D3), yet G2.7 asked "F0 PASS" and §3.5 named only `COMPILER_SHA256_PIN`. Both
@@ -487,12 +489,14 @@ are amended in place.
    (ii) run k's M2 row must have moved and carry no `stop` or `investigate` flag; otherwise the row keeps its STOP;
    (iii) every JSON string *value* (at any depth; keys untouched) equal as a whole to k's measured `model_version` is
    replaced by k's registered one, and likewise for `constants_sha256` if it moved. A substring or prefix match is never
-   replaced;
+   replaced, with one exception (*amended A2*, §10.2 item 2): under a key named `plan_id`, a value that starts with k's
+   measured label (`split_model_version(·)[0]`) followed by `-` gets the registered label followed by `-` in that place;
    (iv) the row is explained iff `r0_sha256` of the substituted projection equals the registered `artifact_r0_sha256`.
    The `explanation` records `substituted` (JSON pointers) and `substituted_r0_sha256`. Otherwise it keeps "kept exact:
    D2.7 …" with the substituted hash recorded.
    M3 stays in `KEPT_EXACT`. An M3 move with an unmoved M2 row stays a STOP. The docstrings of `f0_diff.py` and the M3
-   line of `corpus_identity.py` say this. Tests (cite as F6GAP.A1.T1 to T6), in `tests/test_f0_diff.py`:
+   line of `corpus_identity.py` say this. Tests (cite as F6GAP.A1.T1 to T6; *amended A2*: A2 adds T7 to T9 and the
+   acceptance F6GAP.A2.C, §10.3), in `tests/test_f0_diff.py`:
    - T1: an identity-only difference with M2 explained gives the row explained and verdict RE-PIN.
    - T2: identity plus one structural member (an event kind) gives STOP.
    - T3: run k's M2 stop-flagged (implementation moved, no feeding file edited) gives STOP.
@@ -513,10 +517,11 @@ are amended in place.
      --against-log L/f0.log`. Must read `predict --against-log PASS: M2 5, M3 5, M6 2, M9 1`.
    - (c) `python scripts/corpus_identity.py --diff --base ba10a9ae --reason "F6GAP GAP-2: wilson-ig-v2 answers ds/dn
      of the present components at a zero amount (F6GAP-rulings 3.2 item 1); its source-hash implementation_sha256
-     moves; identity rows only, no number moves (rulings A1 9.2)" --out L/f0-diff.json`. Must read `F0 DIFF RE-PIN: 13
+     moves; identity rows only, no number moves (rulings A1 9.2, A2 10)" --out L/f0-diff.json` (*amended A2*: the
+     reason's last parenthesis). Must read `F0 DIFF RE-PIN: 13
      moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7 0/52, M8 0/105, M9 1/42)`, and each M3 row's
      `substituted_r0_sha256` must equal its registered value (GP-C1 6e6ab158…, GP-C2 f7ab5873…, GP-C3 aa3f4988…, GP-M1
-     219d884e…, GP-M2 9a2e05d0…).
+     219d884e…, GP-M2 9a2e05d0…). Each M3 row's `substituted` must also meet §10.3's pointer checks (*amended A2*).
    - (d) `python scripts/corpus_identity.py --record --report L/f0-diff.json`, exit 0. `git status` must show exactly
      `benchmarks/f0/corpus.json` and `benchmarks/f0/m6-identity.json` modified.
    - (e) Copy the report to `evidence/F6GAP/f0-repin-A1/f0-diff.json`. Its sha256 must equal the registry's last
@@ -566,7 +571,8 @@ are amended in place.
 
 1. S1: amend `tests/f5/test_f6gap_gap2.py`'s G2.4 to §9.1, run `tests/f5/test_f6gap_gap2.py`, and quote the identity
    per state.
-2. S2: §9.2 item 3 (the tool commit, T1 to T6, `tests/test_f0_diff*.py`).
+2. S2: §9.2 item 3 (the tool commit, T1 to T6, `tests/test_f0_diff*.py`). *Amended A2:* then §10.4 steps 1 and 2
+   (T7 to T9, the plan-id clause, F6GAP.A2.C) before step 3.
 3. §9.2 item 4 (the re-pin commit) and its consumers. The surface suites have not run at cc1f3a06 yet (the f6gap-g2e
    xdist failure).
 4. Then GAP-1 as the checkpoint lists it. G1.12's F0 PASS is now checkable at every GAP-1 commit.
@@ -575,7 +581,7 @@ are amended in place.
 
 | Id | Question | Needs | Default |
 | --- | --- | --- | --- |
-| OQ-6 | Does `--diff` with `judge_m3` give RE-PIN at P with §9.2 item 4 (c)'s line? | fact: item 4 (c) | yes (facts 3 to 5); otherwise a STOP to the design lane with the report, nothing recorded |
+| OQ-6 | Does `--diff` with `judge_m3` give RE-PIN at P with §9.2 item 4 (c)'s line? | fact: item 4 (c) | yes (facts 3 to 5); otherwise a STOP to the design lane with the report, nothing recorded. *Answered A2:* no at 1b8fecf6 (STOP F6GAP-S3); ruled in §10; OQ-9 carries the fact forward |
 | OQ-7 | Does a served-surface digest move with `registry_sha256`? | fact: the surface suites at P | if one moves only through `registry_sha256`, register it by `without_<pkg>` in the re-pin commit; any other move is a STOP |
 | OQ-8 | Should `f6gap_reference.py` carry the trace identity's value and a claim? | design-lane preference (low stakes) | no: the expectation is a closed form of R and two literals, evaluated in the test; add it at the generator's next design-lane touch |
 
@@ -590,7 +596,7 @@ requirement. **The trial continues without a signature.**
 
 - **F4 (ADR 0080 text).** D2.7 and D4.4 should state the M3 substitution of §9.2 item 2 at ADR 0080's next amendment,
   so the reading lives in the ADR and not only here. Default: an erratum line folded into the next ADR 0080 card,
-  with no card of its own.
+  with no card of its own. *Amended A2:* the line also carries §10.2 item 2's plan-id clause (F7).
 - **F5 (register).** Record the M3 reading in `docs/decision-register.md` as a new entry citing §9.2 item 2, together
   with F2's entry for GAP-2.
 - **F6 (this document's rows).** G2.7 and §3.5 missed a consequence of an edit this document ordered, and G2.4 misread
@@ -604,7 +610,202 @@ requirement. **The trial continues without a signature.**
   other than wilson-ig-v2.
 - The re-pin establishes that the edit moves identity only on F0's 61 runs and 85-key sample. Runs outside F0's corpus
   rely on the suites.
-- The M3 reading covers the run's own `model_version` and `constants_sha256` strings. Any other moved R0 member stays a
-  STOP.
+- The M3 reading covers the run's own `model_version` and `constants_sha256` strings and, *amended A2*, that
+  `model_version`'s label where it starts a `plan_id` value (§10.2 item 2). Any other moved R0 member stays a STOP.
 - The facts of §9.1 and §9.2 are this ruling's diagnostics at b1098dd2. The gate evidence is the engineer's re-run at
   P and the amended G2.4 test.
+
+## 10. Amendment A2 (2026-12-21): STOP S3
+
+**Authority and scope.** Design lane (`specifier`), brief `docs/briefs/LINE07-F6GAP-S3.md` (main 8aea1701), on
+`wp/F6GAP` at 9f37a089 (its `src/` is cc1f3a06's, byte for byte; the tool is 1b8fecf6's). It rules STOP F6GAP-S3
+(`docs/F6GAP_DECISIONS.md`, 8aa5e19f; `docs/CAP2_CHECKPOINT.md`). It amends §9.2 in place at fact 5, item 3 (iii) and
+its test list, item 4 (c), and §9.3, §9.4 OQ-6, §9.6 F4 and §9.7, each marked "amended A2". The S3 stop is this
+document's defect: A1's fact 5 looked for the identity strings in the structural report only. A2 amends no ADR. The
+pending card's text changes (§10.5).
+
+| STOP | Ruling (one line) |
+| --- | --- |
+| S3 | Every `plan_id` value R0 can hold begins with the run's model_version label by construction (`execution.py:635`, `:668`, `:759`, `:839`). Rule (iii) gains one clause: under a key named `plan_id`, a value that starts with `<measured label>-` gets `<registered label>-` in that place. Nothing else is touched, and (iv)'s bitwise hash equality still judges every other byte. The engineer's proposal is accepted, with the label taken from `canonical.split_model_version`, plus tests T7 to T9 |
+
+### 10.1 Facts
+
+From engineer 2, at P = 1b8fecf6 (clean), run `f6gap-repin` (log `~/.cache/line07/f6gap-repin.log`):
+
+1. Item 4 (a): `pin PASS: base ba10a9ae95d7, |E| 1, pinned 1 (13 read(s) from 4 caller(s)), unpinned 0, vacuous 0,
+   foreign 0; command exit 0`, inner `F0 PASS` M1 to M9. Item 4 (b): `F0 FAIL` with exactly §9.2 fact 1's line, and
+   `predict --against-log PASS: M2 5, M3 5, M6 2, M9 1`.
+2. Item 4 (c): `F0 DIFF STOP: 13 moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7 0/52, M8 0/105,
+   M9 1/42)` (report sha256 ca4b0476e154106b…). The 8 M2, M6 and M9 rows RE-PIN. The 5 M3 rows STOP. Each M3 row
+   replaced `model_version` at four pointers (`/structural/`, `/execution_plan/`, `/execution_plan/steps/0/solve_plan/`,
+   `/execution_plan/structural_report_ref/`) and still missed (GP-C1: 3e853f9b… against the registered 6e6ab158…).
+   Nothing was recorded.
+3. A diagnostic probe solved GP-C1 at the head and at ba10a9ae and diffed the two projections. Exactly 6 values differ:
+   the 4 `model_version` strings and 2 `plan_id` strings, `/execution_plan/plan_id`
+   (`<label>-T06-revision-v2-execution`) and `/execution_plan/steps/0/solve_plan/plan_id`
+   (`<label>-T06-revision-v2-region0`). The label is `FSR1-bc372927fece-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151` at the
+   head and has `fff6d9ebaea2` in place of `5d3b7b9d70d8` at the base. Putting the base label back at the start of the
+   two plan ids as well gives 6e6ab158… bitwise. This is a diagnostic only, never gate evidence.
+
+Read from source by this ruling, at 9f37a089:
+
+4. **How a plan id is built.** `orchestrator/execution.py:635` sets
+   `label = declaration.model_version.split("@")[0] or "plan"`. At `:667` to `:669` the plan is `ExecutionPlan(plan_id=
+   f"{label}-{policy.policy_id}-execution", model_version=declaration.model_version, …)`. A region step's solve plan
+   (`_region_step`, `:759`) has `plan_id=f"{basis.label}-{basis.policy.policy_id}-{suffix}"`, with suffix `region<i>`
+   (`:661`, `:820`) or `merge<i>` (`:854`). A loop step's solve plan (`:839`) has `…-loop<i>`. The plan's own
+   `model_version` is the same `declaration.model_version` (`:669`, and `_solve_plan` at `:567`). Fact 2's whole-string
+   replacement at `/execution_plan/model_version` shows that this string equals the run's measured `model_version`.
+5. **What the label is.** `canonical.py:476` gives `MODEL_VERSION_PATTERN = ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}@[0-9a-f]{64}$`.
+   The label therefore has no `@` and is never empty. So `split("@")[0]` equals `split_model_version(…)[0]`
+   (`canonical.py:530` to `:535`), and the `or "plan"` fallback never fires on a well-formed model_version. On this route
+   the label is `FSR1-<configuration[:12]>-<provider_id>-<implementation_sha256[:12]>-<data_sha256[:12]>`
+   (`models/revision_flowsheet.py:1128` to `:1149`). The wilson edit moves its fourth field, which is M2's explained
+   `implementation` term.
+6. **Where R0 holds a plan id.** Only inside `execution_plan`. `run/identity.py:116` to `:118` keeps
+   `execution-plan.json` whole (`execution_plan_r0`, `:47` to `:56`). The solve plan's R0 (`_plan_r0`, `:155` to `:167`),
+   the certificate's (`_certificate_r0`, `:183` to `:204`) and the failure bundle's (`_failure_r0`, `:314` to `:323`)
+   carry no plan id. Two other id forms therefore never reach R0: `orchestrator/tear.py:503`'s
+   `SYN-001-<label>-<policy>` (a `SolvePlan`, written to `solve-plan.json`) and `verify/certificate.py`'s
+   `cert-<plan_id>` (`:812`, `:1096`).
+
+### 10.2 Ruling
+
+1. **Yes, by construction.** Every `plan_id` value in R0 has the form `L + "-" + policy_id + "-" + suffix`, where L is
+   the run's model_version label (facts 4 to 6). L is a copy of D2.11 provenance, and M2 judges it. `policy_id` and the
+   step suffix are D2.7 plan structure and stay kept exact.
+2. **Rule (iii), amended A2.** First apply A1's whole-string replacements. Then let `L_new` and `L_reg` be
+   `canonical.split_model_version(·)[0]` of run k's measured and registered `model_version`. The clause applies only when
+   all three hold: `model_version` moved, both values parse, and `L_new != L_reg`. It covers every string value held
+   under a key named exactly `plan_id`, at any depth, that A1 did not already replace as a whole and that starts with
+   `L_new + "-"`. Its first `len(L_new) + 1` characters become `L_reg + "-"`. Its JSON pointer goes into the same
+   `substituted` list, in document order, because the walk is one pass. Nothing else changes: no other key, no other
+   position, no substring, no other identity string. If either `model_version` fails to parse, the clause adds nothing,
+   no exception leaves `judge_m3`, and the row is judged on A1's replacements alone.
+3. **Why the structure stays bit-exact.** Rule (iv) is unchanged: a row is explained only if the substituted projection
+   hashes to the registered `artifact_r0_sha256`. The clause changes nothing beyond the first `len(L_new) + 1`
+   characters of plan-id values. Barring a SHA-256 collision, hash equality therefore means every other byte of the
+   projection equals the registered bytes, including the rest of every plan id (policy id and step suffix). By (ii), the
+   only label field that moved is M2's explained implementation term. The clause is sound without fact 4. If the way
+   plan ids are built ever changes, the clause stops matching and the row becomes a STOP, never a false RE-PIN.
+4. **This is still a reading of ADR 0080, as in §9.2 item 2.** D4.1 judges a moved hash only through what it covers. A
+   plan id's leading label is the same provenance string as the `model_version` that A1 already puts back, truncated at
+   its `@` by the plan builder.
+
+**Rejected.**
+- Replacing L, or the 12-character implementation hash, wherever it occurs inside a value. This goes beyond how the
+  values are built, and it would rewrite a structural string that merely contains the label, which T6 and T9 forbid.
+- Replacing a leading L under any key. No other R0 member puts the label first (fact 6), so widening buys nothing and
+  loses T8.
+- A fixed pointer list (`/execution_plan/plan_id`, `/execution_plan/steps/<i>/solve_plan/plan_id`). It is equivalent
+  today, but it would be a second hand-kept copy of R0's layout, the drift that `run/identity.py:105` to `:108` warns
+  against.
+- Dropping or truncating `plan_id` in `execution_plan_r0`. That changes R0 and moves all 61 M3 hashes, so it needs an ADR
+  0080 amendment and a re-pin of every run.
+- Accepting M3 on item 4 (a)'s identity pin alone. The pin proves the bytes, but the per-row judgment belongs to the tool,
+  and A1 rejected a `--record` override.
+
+### 10.3 Tests and the acceptance (cite as F6GAP.A2.T7 to T9 and F6GAP.A2.C)
+
+All three tests go in `tests/test_f0_diff.py`, next to T1 to T6, named `test_a2_t7_…`, `test_a2_t8_…` and
+`test_a2_t9_…`. They are built like T1 (`_implementation_moved`, a `_judge_m3` that takes a projection builder). Each
+uses the plan-bearing projection Π, built once from the registered and once from the measured identity strings. The
+registered M3 value is `r0_sha256(Π(mv_reg, cs_reg))`, and the measured projection is `Π(mv_new, cs_new)`. In Π,
+`L = split_model_version(mv)[0]`:
+
+```
+Π(mv, cs) = {
+  "events": [{"kind": "converged"}],
+  "structural": {"model_version": mv, "constants_sha256": cs, "units": ["U1"]},
+  "execution_plan": {
+    "plan_id": f"{L}-T06-revision-v2-execution",
+    "model_version": mv,
+    "steps": [{"solve_plan": {"plan_id": f"{L}-T06-revision-v2-region0", "model_version": mv}}],
+  },
+}
+```
+
+| Id | Variant of Π (applied to both projections) | Expected |
+| --- | --- | --- |
+| T7 | none | Asserts `L_new != L_reg` first, because with equal labels T7 would pass without the clause. Verdict `RE-PIN`. The M3 row is `RE-PIN` with `reasons == []` and explanation `{"substituted": ["/structural/model_version", "/execution_plan/plan_id", "/execution_plan/model_version", "/execution_plan/steps/0/solve_plan/plan_id", "/execution_plan/steps/0/solve_plan/model_version"], "substituted_r0_sha256": <the registered value>}` |
+| T8 | the step's key `plan_id` renamed `step_id` | `STOP`. `reasons[0]` contains `kept exact: D2.7`. `substituted` is T7's list without `/execution_plan/steps/0/solve_plan/plan_id`, and `/execution_plan/steps/0/solve_plan/step_id` is not in it. `substituted_r0_sha256` differs from the registered value |
+| T9 | `/execution_plan/plan_id` = `f"SYN-001-{L}-T06-revision-v2"` (tear.py's form, L not at position 0) | `STOP`. `substituted` is T7's list without `/execution_plan/plan_id` |
+
+T7 is written first and must **fail** against 1b8fecf6's `judge_m3`, giving STOP because the two plan ids are left
+unchanged. Quote its one failing assertion line in the tool commit's message. This shows that T7 tests the clause and
+not A1's rule. T1 to T6 and A1's item (i) test keep their assertions unchanged. T1's `substituted` stays
+`["/structural/model_version"]` because its projection holds no plan id. There is no tolerance anywhere: every
+expectation is an exact string or hash, and no tolerance ever touches a hash (rules, pre-1.0 policy).
+
+**F6GAP.A2.C, the tool commit's acceptance.** The commit is `F6GAP: judge_m3 puts the registered label back at the
+start of plan_id values (rulings A2)`, one isolated commit. It must meet four conditions:
+(1) `pytest tests/test_f0_diff.py -k "a1_ or a2_"` gives `10 passed`.
+(2) `tests/test_f0_diff.py tests/test_f0_diff_amendment1.py tests/test_f0_corpus_identity.py` gives `63 passed, 18
+failed`, and the 18 failing ids are exactly the 18 of `~/.cache/line07/f6gap-a1-f0diff.log` (the registry-dependent
+tests the re-pin clears). Any other failure is a STOP.
+(3) `ruff check` and `ruff format --check` pass on the touched files.
+(4) The docstrings of `judge_m3` and `substitute_strings` (or whichever function holds the clause), and the M3 line of
+`corpus_identity.py`, cite "rulings A1 §9.2, A2 §10".
+
+**Item 4 (c), amended A2.** The `--reason` text ends `(rulings A1 9.2, A2 10)` in place of `(rulings A1 9.2)`. The run
+must read `F0 DIFF RE-PIN: 13 moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7 0/52, M8 0/105, M9
+1/42)`. For each of the five M3 rows:
+- `substituted_r0_sha256` equals the registered value (GP-C1 6e6ab158…, GP-C2 f7ab5873…, GP-C3 aa3f4988…, GP-M1
+  219d884e…, GP-M2 9a2e05d0…).
+- Every pointer in `substituted` ends in `/model_version` or `/plan_id`, and none ends in `/constants_sha256`.
+- Every `/plan_id` pointer starts with `/execution_plan/`.
+- There is at least one pointer of each kind. Every row STOPped under A1's rule (fact 2), so an explained row without a
+  plan-id pointer would contradict that report.
+- For GP-C1, the pointer set is exactly fact 2's four `model_version` pointers plus fact 3's two `plan_id` pointers.
+
+Items (a), (b), (d), (e), (f) and (g) are unchanged. P is the clean commit holding F6GAP.A2.C. DECISION F6GAP-REPIN-1
+names that P.
+
+### 10.4 What the next engineer does first, in order
+
+1. Write T7 to T9. Run T7 against 1b8fecf6's tool and see it fail (§10.3).
+2. Add the clause (§10.2 item 2) to `scripts/f0_diff.py`, update the docstrings, and make the F6GAP.A2.C commit.
+   `src/` is not touched.
+3. In the re-pin driver `~/.cache/line07/f6gap-repin/repin.sh`, set (c)'s reason to the A2 text and add one grep per
+   §10.3 check. Launch it as the checkpoint says (`LINE07_CORES=1 LINE07_EXPECT=10800`). Then do (d) to (g) and run
+   the consumers. The 18 f0 tests must now pass. If they do not, it is a STOP with the failing ids.
+4. Then GAP-1, as the checkpoint lists it.
+
+### 10.5 Card
+
+Card `ofs-line07-f6gap-m3-reading` is still open (version 1, filed 2026-12-21T02:45Z). Its option A approves "M3
+judged by substitution per F6GAP rulings A1 section 9.2", and A1's (iii) said "A substring or prefix match is never
+replaced". A2 adds one prefix replacement. The substance of the question is unchanged: identity is put back, structure
+stays bit-exact, and the recommendation is still A. A signature on the old action, however, would approve a rule that
+the re-pin no longer applies exactly. **A2 therefore changes the card's text.** Replacement text, with the same id and
+the options and recommendation otherwise unchanged, is in `docs/briefs/F6GAP-S12-card.md`. The orchestrator sends it
+to hub as a replacement DECISION-REQUEST. If the card is signed on version 1 before the replacement lands, that
+signature does not cover A2's clause. The card is then asked again before wp/F6GAP merges. The trial does not wait for
+the card: the card blocks only the merge.
+
+### 10.6 Open questions (A2)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| OQ-9 | Do GP-C2, GP-C3, GP-M1 and GP-M2 reproduce their registered hashes under the clause? Only GP-C1 was probed | fact: item 4 (c) at the new P | yes: same plan builder, same route, and each STOPped under A1 at the same four `model_version` pointers. Otherwise it is a STOP to the design lane with the report and that row's projection diff (as fact 3's probe), and nothing is recorded |
+| OQ-10 | Should the clause also cover a label after a fixed prefix (`SYN-001-<label>-…`)? | fact: such an id entering R0 | no: none does today (fact 6). Rule it when one does |
+
+### 10.7 Findings (A2)
+
+- **F7 (ADR 0080 text).** F4's erratum line also carries A2's plan-id clause (§10.2 item 2), and F5's register entry
+  cites §10 next to §9.2 item 2.
+- **F8 (this document's method).** A1's fact 5 inferred where the identity strings sit in R0 from one member (the
+  structural report) and did not look at a real projection. A ruling that judges a hash through what it covers lists
+  every occurrence of the covered strings in one measured projection, as fact 3's probe did, before it rules.
+
+### 10.8 What A2 does not establish
+
+- Only GP-C1 was probed. The other four rows rest on item 4 (c) at the new P (OQ-9).
+- The clause covers plan ids that start with the label: today, the ids built at `execution.py:668`, `:759` and `:839`. A
+  label anywhere else (tear.py's `SYN-001-` form, `cert-<plan_id>`, or any future member) is not put back, and a move
+  through it stays a STOP.
+- A2 changes neither R0, nor any registered hash, nor how plan ids are built, nor ADR 0080's text. It does not freeze the
+  plan-id format as an interface: facts 4 to 6 are cited, not frozen, and a change to them gives a STOP, never a silent
+  RE-PIN.
+- Facts 4 to 6 are read at 9f37a089, whose `src/` equals cc1f3a06's. wp/CH07 restructures `src/`, so after
+  `git merge main` the function names are the anchors and the line numbers may shift.
