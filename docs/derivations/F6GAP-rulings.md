@@ -541,11 +541,24 @@ are amended in place.
    - `m6-identity.json`: `implementation_sha256` of `members["provider/wilson-ig-v2/evaluate_phase"]` and
      `["provider/wilson-ig-v2/flash"]`.
    - `builtin-sha256.txt` (F6GAP-PIN-2) and `COMPILER_SHA256_PIN` (F6GAP-PIN-1).
+   - *Amended A3* (§11.2 item 1): `benchmarks/f0/corpus.json` gains two top-level keys through `--record`: `repins`,
+     holding this re-pin's entry (item 4 (e)), and `state_hash_counts`, the per-artifact state-hash counts of all 61
+     M4 runs (ADR 0080 D4.2(e)), written here for the first time. Neither is an F0 row, so the count of 13 stands.
+   - *Amended A3* (§11.2 item 3): two T07 W5c binding-structure pins, `EXPECTED["S11:C-MW"]` and
+     `EXPECTED["S11:GP-M1"]` in `tests/test_t07_w5c_signatures.py`, through the flowsheet `label`'s wilson-ig-v2
+     implementation term only. They are provenance pins (ADR 0080 D3.5), registered by DECISION F6GAP-REPIN-2.
+   - *Amended A3* (§11.2 item 6): the consumers of F6GAP-PIN-1 and F6GAP-PIN-2 in `tests/test_perf2_reconstruct.py`:
+     the certificate digests of F1-cold-1, F1-replay-1 and F5D-cold-1 (an `F6GAP_MOVED` table), and `without_perf2`'s
+     restored set, which gains wilson-ig-v2's P0 `self_sha256`. DECISION F6GAP-PIN-3.
 
    **What must not move.** F0 M1 (50), M4 (61), M5 (61), M7 (52), M8 (105); the other 56 M2 and M3 rows, 83 M6 keys,
    41 M9 files and M6's run trails; any `constants_sha256`; every other `m6-identity.json` member; `registry/builtin/*`.
+   *Amended A3:* `corpus.json`'s `format`, `reference_platform`, `corpus` and `archived_outputs`; the other 78 W5c
+   rows; F4-cold-1's certificate digest; `PRIOR_REGISTRY_PIN`, `WITH_STAB1_REGISTRY_PIN` and `P0_SNAPSHOT_SHA256`.
    A served-surface digest may move only through `registry_sha256`, and is then registered by the `without_<pkg>`
-   pattern (OQ-7). Anything else is a STOP with the report.
+   pattern (OQ-7). Anything else is a STOP with the report. *Amended A3:* the W5c binding table is not a served-surface
+   digest. With the PERF-2 pins above, its two rows are the only pins outside F0 that the measured runs found moved
+   (§11.1 facts 4 to 11; OQ-12 for the rest of the suite).
 6. **Migration.** The 0.7.0 release notes list wilson-ig-v2's `implementation_sha256[:12]`, old against new as at the
    release (today fff6d9ebaea2 → 5d3b7b9d70d8). Bundles written by 0.6.x or earlier on wilson-ig-v2 replay with the
    `model_version` difference listed (`run/replay_rules.py` `COMPARED`), as ADR 0077's batch P recorded for 0.5.0.
@@ -768,7 +781,9 @@ names that P.
    `src/` is not touched.
 3. In the re-pin driver `~/.cache/line07/f6gap-repin/repin.sh`, set (c)'s reason to the A2 text and add one grep per
    §10.3 check. Launch it as the checkpoint says (`LINE07_CORES=1 LINE07_EXPECT=10800`). Then do (d) to (g) and run
-   the consumers. The 18 f0 tests must now pass. If they do not, it is a STOP with the failing ids.
+   the consumers. The 18 f0 tests must now pass. If they do not, it is a STOP with the failing ids. *Amended A3:* at
+   ca3a6da2, 17 of the 18 passed, two other f0 tests and two W5c pins failed, and the engineer stopped (STOP F6GAP-S4).
+   The consumers' edits, the pin registration and the acceptance of (g)'s rerun are §11.3 to §11.5.
 4. Then GAP-1, as the checkpoint lists it.
 
 ### 10.5 Card
@@ -809,3 +824,353 @@ the card: the card blocks only the merge.
   RE-PIN.
 - Facts 4 to 6 are read at 9f37a089, whose `src/` equals cc1f3a06's. wp/CH07 restructures `src/`, so after
   `git merge main` the function names are the anchors and the line numbers may shift.
+
+## 11. Amendment A3 (2026-12-21): STOP S4
+
+**Authority and scope.** Design lane (`specifier`), brief `docs/briefs/LINE07-F6GAP-S4.md` (main checkout), on
+`wp/F6GAP` at 3f5282bc (the re-pin ca3a6da2 plus the STOP record; `src/` is cc1f3a06's). It rules STOP F6GAP-S4
+(`docs/F6GAP_DECISIONS.md`; checkpoint `docs/CAP2_CHECKPOINT.md`). It amends §9.2 item 5 and §10.4 step 3 in place,
+each marked "amended A3". It does not touch §9.2 items 1 to 4 or §10.2 and §10.3: the M3 rule and the 13-row re-pin are
+A1's as amended by A2, and ca3a6da2 stands. It amends no ADR and changes no tool, no `src/` and no registered value.
+S4 is this document's defect, as S2 and S3 were: item 5 listed F0's rows but neither what `--record` writes besides
+them nor the pins outside F0 that hash the same label (F9). This ruling's own sweep (fact 6) found two more pins
+outside F0, consumers of the branch's earlier pins F6GAP-PIN-1 and F6GAP-PIN-2, and rules them too (item 6).
+
+| STOP item | Ruling (one line) |
+| --- | --- |
+| (1) `state_hash_counts` | Part of the re-pin, as ADR 0080 D4.2(e) and POL-fix b2553c8b intend; ca3a6da2 is the first `--record` since. It stays, item 5 names it, and a new test T10 pins its completeness |
+| (2) The three f0 tests | Test edits only, in §11.3's forms. (a) as proposed, written as one list equality; (b) one leg pair on the committed registry with the run's registered counts in raw (not the proposed two); (c) the uncounted leg on a copy, the synthetic legs unchanged, and one permutation leg on the committed registry |
+| (3) The two W5c pins | The same identity move: `label` carries wilson-ig-v2's `implementation_sha256[:12]`. They are re-pinned as provenance pins (D3.5), judged through what they cover (D4.1) by the identity pin over the table's generator (80 of 80 base rows back). B8 (2) gains them (the orchestrator's edit). The Desk card's text does not change |
+| (4) Found by A3's sweep: two PERF-2 pins | Consumers of F6GAP-PIN-1 and F6GAP-PIN-2, which B8 (2) names with "its consuming tests": registered by the file's own patterns (`self_at` restores wilson-ig-v2's P0 `self_sha256`; an `F6GAP_MOVED` table heads `CERTIFICATE_MOVED`), in the same follow-up commit |
+
+### 11.1 Facts
+
+Measured by this ruling at 3f5282bc, serial, thread pins 1, main `.venv`, `PYTHONPATH=src`. These are diagnostics; the
+gate evidence is the engineer's run of §11.5.
+
+1. **The registry's diff**, `benchmarks/f0/corpus.json` from ba10a9ae to 3f5282bc. `format`, `reference_platform`,
+   `corpus` and `archived_outputs` are equal. `measures` moved at exactly the 13 (measure, key) pairs of §9.2 item 5.
+   Two top-level keys were added. `repins` holds one entry (parent a6578740…, A2's reason, `report_sha256`
+   e649d0ca…). `state_hash_counts` has exactly M4's 61 run keys. Each value maps artifact file names to integers ≥ 0
+   whose sum equals the run's registered M4 `n_state_hashes`, for 61 of 61 runs (1326 state hashes in all). The runs
+   have three (52), two (6) or one (3) artifacts with a nonzero count. For `k05/SYN-001-nominal` (the tests' RUN) the
+   counts are `solution-certificate.json` 2, `solve-events.json` 8, `solve-plan.json` 0, `structural-report.json` 0,
+   total 10.
+2. **Where the key comes from.** b2553c8b ("POL-fix: phase_branch leaf set and per-artifact state-hash counts are
+   discrete results", POL review should-fix 7 and 8, on main). `corpus_identity.py` records each run's counts in its
+   raw fields from the documents M4 reads (`runs`, `:366` to `:370`), and `record` writes them (`:1159` to `:1164`).
+   `f0_diff.judge` compares them in a moved M4 row (`:825` to `:835`). If the registry has none for the run, it names
+   the gap and compares the total. The commit message reads: "Until the next --record the registry predates them".
+   ca3a6da2 is that next `--record`.
+3. **Where `label` is formed.** `models/revision_flowsheet.py:1127` to `:1149`, `RevisionFlowsheet.label`:
+   `FSR1-<configuration[:12]>-<provider_id>-<implementation_sha256[:12]>-<data_sha256[:12]>`, from
+   `self.provider.describe()`. `spec()` passes it to `assemble(label=self.label, …)` (`:1151` to `:1154`), and the W5c
+   structure takes `spec.label` (`tests/test_t07_w5c_signatures.py:112`). For wilson-ig-v2, `implementation_sha256` is
+   the SHA-256 of `thermo/wilson_ig_v2.py`'s own bytes plus v1's hash (`thermo/wilson_ig_v2.py:119` to `:120`,
+   returned by `describe()` at `:137`). Its first 12 characters, behind the provider id, are M2's moved
+   `implementation` term (`wilson-ig-v2-fff6d9ebaea2` → `wilson-ig-v2-5d3b7b9d70d8`, §9.2 fact 4).
+4. **The identity pin over the W5c table** (ADR 0077 R2, the tool of §9.2 item 4 (a)): `python
+   scripts/w5_identity.py pin --base ba10a9ae -- tests/test_t07_w5c_signatures.py` (15 s) prints the table of the
+   module's `__main__` and ends `pin PASS: base ba10a9ae95d7, |E| 1, pinned 1 (2 read(s) from 1 caller(s)), unpinned
+   0, vacuous 0, foreign 0; command exit 0`, with the one read `PIN READ src/openflowsheet/thermo/wilson_ig_v2.py
+   …wilson_ig_v2.py:WilsonIdealGasProviderV2.__init__<-…application/revision_binding.py:basis_provider x2`. The printed
+   table equals `EXPECTED` at ba10a9ae in all 80 rows, in order. With the base bytes served at the one identity site,
+   the head's binders build every registered structure bitwise.
+5. **Unpinned**, `python tests/test_t07_w5c_signatures.py` differs from `EXPECTED` in exactly two rows:
+   `S11:C-MW` `binds 8fb2721b4d47…` → `binds c9f1d7fa841069506eeb66e31f2cf6badb3979d8716b13d559ac8e72065cbe42`, and
+   `S11:GP-M1` `binds 004bdba06ac1…` → `binds 39ffb0150f008479159cc087f8dfcdf192cbb14b76772921a74f997e2d3da6d1`. This
+   agrees with the engineer's surface run and probe.
+6. **A sweep beyond the runs so far.** Job `f6gap-a3-sweep` (`run.sh`, `-n 8`, driver and module list in
+   `~/.cache/line07/f6gap-a3/`, output `sweep.out` there) ran the 73 test modules whose text names `wilson`,
+   `s11_gp_support` or `s11_column_support`, less those run in (g) and in the f5 + S11 run at cc1f3a06: `2 failed,
+   2584 passed, 12 skipped, 1 xfailed` in 465 s. Both failures are in `tests/test_perf2_reconstruct.py`:
+   `test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot` (`registry_sha256` a273cdb0… against
+   `PRIOR_REGISTRY_PIN` 1134d5d6…) and `test_the_canonical_certificate_digest_is_the_bundles_bytes` (F1-cold-1
+   c2fc75c6… against `CH07_MM_MOVED`'s 576693d8…). In a detached worktree at ba10a9ae both pass (`2 passed`).
+7. **Literal pins.** At 3f5282bc, `fff6d9ebaea2` occurs only in `docs/` and in the evidence report. At ba10a9ae, the
+   full old `implementation_sha256` (fff6d9ebaea24823…) occurs only in `benchmarks/f0/m6-identity.json`.
+8. **The §11.3 forms run.** A temporary prototype of A3.a, A3.b, A3.c and T10 (copied from §11.3, run at 3f5282bc,
+   then deleted) gave 4 passed. A3.b's M4 row carries the discrete entries `n_state_hashes`, `state hashes per
+   artifact`, `variable_ids`, `phase_branch labels`, `phase_branch leaves` and `null, NaN and zero pattern`. A3.c's
+   permutation is `solve-events.json` 8 → 7 and `solution-certificate.json` 2 → 3. T10 counts 61 runs, 58 of them with
+   two or more nonzero artifacts. Three mutants each failed the test that owns them: `Row.discrete` skipping
+   `phase_branch leaves` (A3.b), `Row.discrete` skipping `state hashes per artifact` (A3.c), and `write_registry`
+   keeping only the new `repins` entry (A3.a).
+9. **Why `without_PERF2` moved.** Between ba10a9ae and 3f5282bc, exactly two built-in descriptors change
+   `self_sha256` (`Registry.build`, each tree on its own `src/`): `property_method composed.wilson-ig-v2 1.0.0`
+   cb8d689f… → f47c3b00…, which the test already restores (`W3_S3_COMPOSED`), and `property_method wilson-ig-v2
+   1.0.0` 28437709… → dae7b7c9…, which it does not. The built-in `registry_sha256` moves 03aa9f67… → b24c6d6b…
+   (F6GAP-PIN-2). `self_at` at the P0 sources gives 28437709945f… for wilson-ig-v2, the base value. With that
+   descriptor added to the restored set, `without_perf2` gives `PRIOR_REGISTRY_PIN` 1134d5d6…,
+   `WITH_STAB1_REGISTRY_PIN` 47375d80… and `P0_SNAPSHOT_SHA256` 5f1ec715… back. Without it, all three are missed.
+10. **Why the certificate digests moved.** This ruling ran the `fresh` fixture's PERF count pilot (`run.main` with its
+   argv: F1, F4 and F5D, cold and replay, thread pins 1, one core each) at ba10a9ae and at 3f5282bc. At the base it
+   gives the registered F1 576693d8… and F5D e4871014…. At the head F1-cold-1 and F1-replay-1 give
+   `c2fc75c6be255eadea5dc4870c922806f7d02771fea97be0f467e670030cd336`, F5D-cold-1 gives
+   `3ecf8e0528ecd92b1267b790e761d77b9583840e7b44f45047ac9533214f13ca`, and F4-cold-1 stays de76bd51…. Base and head
+   samples differ only in the digests that carry `model_version` or the registry (`certificate_sha256`,
+   `certificate_canonical_sha256`, `bundle_certificate_sha256`, F1 cold's `structural_sha256`), in timings, paths,
+   and host and git fields. `x_sha256`, `checks_sha256`, outcome, verification status and counters are equal. In F1's
+   bundle, `solution-certificate.json` differs at `/model_version` alone (`FSR2-4dc08514026c@4e76fc44…` →
+   `@be53c137…`), and `registry-snapshot.json` differs at the two descriptors of fact 9 and `registry_sha256` alone.
+   `run-manifest.json` follows from those. Every other bundle file is byte-equal, the solution state included. This
+   is the move every earlier table of the chain records ("`model_version` follows `compiler_sha256`"), and the branch
+   moved that pin with F6GAP-PIN-1 (84ede3cd → 5e6421d3, `phase/flash.py`).
+11. **The two PERF-2 edits run.** Applied temporarily to `tests/test_perf2_reconstruct.py` (§11.3 A3.d, A3.e) at
+   3f5282bc, then reverted, the module gives `32 passed, 8 skipped`.
+
+### 11.2 Ruling
+
+1. **`state_hash_counts` is part of the re-pin.** ADR 0080 D4.2(e) lists "the count of state hashes per artifact"
+   among M4's discrete results that must be equal, and equality needs a registered side. The POL review ordered
+   `--record` to write that side (fact 2), and the first `--record` since wrote it from the documents M4 reads, so
+   every run's counts add up to its registered total (fact 1). Not writing it now would take either a hand edit of the
+   registry (D2.11: "never set by hand", rejected in §9.2) or a tool change that suppresses what the ADR asks for. The
+   key moves no registered value: only `--diff` reads it, and only for a moved M4 row, of which this re-pin has none.
+   It is not an F0 row, so the count of 13 and the card's text stand. §9.2 item 5 names it (amended A3). From now on, a
+   moved M4 row on this registry is judged per artifact. A later `--record` that dropped or lumped the counts would
+   silently send it back to the named gap. T10 (§11.3) makes that a failure.
+2. **The three tests keep their power** in the forms of §11.3. For each, §11.3 states what it must still fail on, and
+   fact 8 shows the cheapest mutant failing. (a) is strengthened: before the re-pin the registry held no `repins`, so a
+   `--record` that replaced the list by its new entry passed. (b)'s subject is the `phase_branch` leaf set, and a
+   measured raw always carries the run's counts (fact 2), so (b) gives raw those counts and keeps one registry. The
+   proposed uncounted copy in (b) would test the counts a second time, and (c) owns that path. (c) keeps the named gap
+   on a registry without counts, which a registry older than ca3a6da2 still is (main's until this branch merges, and the
+   case of §9.2 item 7), and adds the leg the counts were registered for.
+3. **The two W5c pins are the same identity move and are re-pinned.** The W5c digest covers the flowsheet `label`
+   (fact 3), whose fourth field is the D2.11 provenance term that M2 judged explained by the edit. ADR 0080 D3.5 calls
+   such pins provenance pins, not working pins, "re-pinned with cause as now". D4.1 judges a moved hash only through
+   what it covers. Fact 4 is that judgment, made with the evidence class item 4 (a) gave F0: with `wilson_ig_v2.py`'s
+   base bytes served at its one identity site, the head reproduces all 80 registered rows, so the two moved rows
+   differ only through `implementation_sha256`. The two values are substituted into `EXPECTED` (fact 5), as 2a5f0322
+   did for batch P. The regenerated table is not pasted whole. §9.2 item 5's sentence on served-surface digests
+   stays: the W5c table pins a binder's structure, not a served document, and `without_<pkg>` does not apply. A third
+   moved row, or a pin result other than 80 of 80, is a STOP.
+4. **B8 (2) of `docs/briefs/CAP-PILOT-2.md` must change.** Its §6 stops on "a moved pin or digest other than those
+   named in B8 (b)", and B8 (2) does not name the W5c rows. The orchestrator owns that file on main. Replacement for
+   B8 (2)'s parenthesis:
+
+   > (`COMPILER_SHA256_PIN` by construction, registry for `flash:PBETA` and for wilson-ig-v2's source hash, the 13-row
+   > F0 re-pin of rulings A1 §9.2 with the `repins` entry and the first `state_hash_counts` it records (rulings A3
+   > §11.2 item 1), the two W5c binding pins `S11:C-MW` and `S11:GP-M1` moved by the same source hash (rulings A3 §11.2
+   > item 3), catalogue only per OQ-2; amended 2026-12-21 by the orchestrator, twice)
+
+5. **The Desk card `ofs-line07-f6gap-m3-reading` (version 2) does not change.** Its action approves the merge "with
+   the 13-row F0 re-pin (M3 judged by substitution per F6GAP rulings A1 section 9.2 as amended by A2 section 10)". A3
+   leaves the 13 rows and the M3 rule (§9.2 items 2 and 3, §10.2) exactly as version 2 states them. A3's additions sit
+   outside that action. The registry key is the recording tool's bookkeeping under D4.2(e). The W5c rows are
+   provenance pins that the pre-1.0 policy card (`ofs-line07-pre10-policy`, signed) and ADR 0080 D3.5 already cover:
+   "re-pinned with cause". So are the PERF-2 pins of item 6. A signature on version 2 therefore covers the merge.
+   `docs/briefs/F6GAP-S12-card.md` is not edited. The merge commit and DECISIONs F6GAP-REPIN-2 and F6GAP-PIN-3 name
+   these pins, so the user sees them with the merge.
+
+6. **The two PERF-2 pins are consumers of moves the branch already registered**, not new pins. B8 (2) names
+   `COMPILER_SHA256_PIN` and the registry for wilson-ig-v2's source hash, "and its consuming tests", and these two
+   tests consume exactly those (facts 9 and 10). They are not a STOP under CAP-PILOT-2 §6, and B8 (2) does not change
+   for them. They are registered in the same follow-up commit by the file's own patterns. `without_perf2` restores
+   wilson-ig-v2's P0 `self_sha256`, as E0's `legacy-yaml` and W3-S3-WO's composed methods are restored, and asserts
+   that the restoration is load-bearing. An `F6GAP_MOVED` table, with the chain's comment form, heads
+   `CERTIFICATE_MOVED`. GAP-1 moves both pins again (`flash:PBETA`, `phase/` edits). Its re-take updates
+   `F6GAP_MOVED`'s values and extends its comment, as PRISMA's re-takes did in `PRISMA_MOVED`, and adds to
+   `without_perf2` what GAP-1's registry change needs. Registering now keeps the consumers green, so that GAP-1's own
+   moves show alone.
+
+**Rejected.**
+- Leaving the PERF-2 registrations to GAP-1's re-take. The suite would stay red through GAP-1, and a red consumer
+  hides the next move.
+- Not writing `state_hash_counts` now, either by stripping it from the registry or by a `--record` switch. The first is
+  a hand edit, the second suppresses an ADR result, and the next `--record` of any package would face the same
+  question.
+- Reverting ca3a6da2. Nothing in it is wrong. The failures are tests that model the registry's earlier state, and pins
+  that item 5 did not name.
+- (b) in the proposed two-leg form. It is correct, but it tests the counts twice, and (b)'s fault is the leaf set.
+- Registering the W5c rows on the engineer's probe alone (`binding_probe.py`, outside the repository, one differing
+  value each). It is a sound diagnostic, but the identity pin is the committed tool, it judges the whole table at once,
+  and it is what F0's rows were judged by.
+- A permanent substitution test for the W5c rows, in the manner of `test_t08_rename_substitution.py`. Fact 4 is
+  one-time evidence of one move, and `EXPECTED` already catches any later structural move.
+
+### 11.3 The test edits (cite as F6GAP.A3.a to A3.e and A3.T10)
+
+A3.a to A3.c and A3.T10 are in `tests/test_f0_diff.py`, and A3.d and A3.e in `tests/test_perf2_reconstruct.py`. Every
+expectation is an exact value, and no tolerance appears.
+
+**A3.a**, `test_record_appends_one_repin_entry_only_after_a_re_pin`. In the RE-PIN leg, the assertion on `repins`
+becomes
+
+```
+assert written["repins"] == [
+    *registered.get("repins", []),
+    {
+        "parent": HEAD,
+        "reason": "a kernel's operation order",
+        "report_sha256": gate.sha256(report.read_bytes()),  # type: ignore[union-attr]
+    },
+]
+```
+
+The other legs and assertions are unchanged. It must still fail when `--record` does not append, appends twice,
+prepends, replaces the registered list by the new entry (fact 8), or writes a wrong parent, reason or report hash, and,
+in the INVESTIGATE and no-report legs, when it writes at all.
+
+**A3.b**, `test_a_phase_branch_leaf_that_appears_is_a_discrete_change`. Raw becomes the A0 state plus the run's
+registered counts, as a measured run's raw holds them, on the committed registry (no copy):
+
+```
+raw = {
+    **f0_diff.decode(anchors["runs"][RUN]["a0"]),
+    "state_hash_counts": dict(registered["state_hash_counts"][RUN]),
+}
+```
+
+Leg 1: the verdict is `RE-PIN`, the M4 row's `discrete` holds an entry named `state hashes per artifact`, and every
+entry is equal. Leg 2, with the leaf `S3_split/liquid[9]` = 0.5 added as now: the verdict is `INVESTIGATE`, and the
+names of the unequal `discrete` entries are exactly `["phase_branch leaves"]`. The docstring gains "(raw carries the
+run's registered per-artifact counts, as a measured run does; F6GAP rulings A3 §11.3)". It must still fail when
+`judge_m4` does not compare the leaf set or compares only its non-numeric leaves (leg 2 gives RE-PIN), when an
+unchanged run shows a discrete difference (leg 1), and when leg 2's INVESTIGATE has any other cause (the exact list).
+
+**A3.c**, `test_the_state_hashes_are_counted_per_artifact`. There are four legs; `measured` and the A0 state are as now.
+1. *Uncounted*, on `uncounted = {k: v for k, v in registered.items() if k != "state_hash_counts"}`, raw counts
+   `{"a": 2, "b": 1}`: `RE-PIN`, and the row's `explanation["state_hash_counts"]` contains `not registered`.
+2. and 3. *Synthetic*, unchanged: `counted = {**registered, "state_hash_counts": {RUN: {"a": 1, "b": 2}}}` gives
+   `INVESTIGATE` against raw `{"a": 2, "b": 1}`, and `RE-PIN` once raw holds `{"a": 1, "b": 2}`.
+4. *Committed registry*. Let `counts = registered["state_hash_counts"][RUN]`. Assert first that `sum(counts.values())
+   == registered["measures"]["M4"][RUN]["n_state_hashes"]`. Move one hash from `high`, the artifact with the largest
+   count (the first by name on a tie), to `low`, the first other artifact by name. Today that is `solve-events.json`
+   8 → 7 and `solution-certificate.json` 2 → 3. With raw holding the permuted counts on `registered`: `INVESTIGATE`,
+   the unequal `discrete` names exactly `["state hashes per artifact"]`, and `"state_hash_counts"` not a key of the
+   row's `explanation`, so the gap is no longer named.
+
+The docstring's "until then the gap is named" becomes "a registry without them, older than the F6GAP re-pin, names the
+gap; the committed registry holds them (F6GAP rulings A3 §11.3)". It must still fail when the judge compares only the
+total (legs 2 and 4 give RE-PIN), when it does not find the committed registry's counts (leg 4 names the gap), when it
+flags equal counts (leg 3), and when a registry without counts passes unnamed or raises (leg 1).
+
+**A3.T10**, new: `test_a3_t10_the_registry_counts_state_hashes_per_artifact(registered)`. No solve, so it runs on every
+platform. Let `counts = registered["state_hash_counts"]` and `m4 = registered["measures"]["M4"]`.
+- `set(counts) == set(m4)`.
+- For each run, `counts[run]` is non-empty, every key ends in `.json`, every value `v` satisfies `type(v) is int and v
+  >= 0`, and `sum(counts[run].values()) == m4[run]["n_state_hashes"]`.
+- The number of runs with two or more nonzero artifacts is ≥ 1 (58 today).
+
+It fails when a `--record` drops the key, drops or adds a run, lumps every run's hashes under one key, or writes a count
+that disagrees with M4's total, and when a count is edited by hand.
+
+**A3.d**, `without_PERF2`. After `W3_S3_COMPOSED`, add `WILSON_V2: Final = ("property_method", "wilson-ig-v2",
+"1.0.0")` with the comment "F6GAP GAP-2 changed wilson-ig-v2's implementation after PERF-2 (`thermo/wilson_ig_v2.py`,
+rulings §3.2 item 1; F6GAP-PIN-2): restored with the method's, as `legacy-yaml` is (rulings A3 §11.2 item 6)". In
+`test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot`, `self_at`'s key list becomes `[LEGACY_YAML,
+*W3_S3_COMPOSED, WILSON_V2]`, the test's comment gains one sentence naming F6GAP, and one negative leg is added beside
+the others:
+
+```
+no_wilson = {key: value for key, value in e0.items() if key != WILSON_V2}
+assert reconstruct.without_perf2(old, trials, no_wilson, **named)["registry_sha256"] != (
+    PRIOR_REGISTRY_PIN
+)  # F6GAP's move is load-bearing
+```
+
+No pin of the test changes (`PRIOR_REGISTRY_PIN`, `WITH_STAB1_REGISTRY_PIN`, `P0_SNAPSHOT_SHA256` stay). It must
+still fail when the head registry moves through any descriptor it does not name, and the new leg fails when the
+restoration is unnecessary.
+
+**A3.e**, the certificate chain. Insert before `CERTIFICATE_MOVED`:
+
+```
+F6GAP_MOVED: Final = {
+    "F1-cold-1": "c2fc75c6be255eadea5dc4870c922806f7d02771fea97be0f467e670030cd336",
+    "F1-replay-1": "c2fc75c6be255eadea5dc4870c922806f7d02771fea97be0f467e670030cd336",
+    "F5D-cold-1": "3ecf8e0528ecd92b1267b790e761d77b9583840e7b44f45047ac9533214f13ca",
+}
+```
+
+and make it the tuple's first member. Its comment, in the chain's form: "Re-taken on wp/F6GAP (rulings A3 §11.2 item
+6, DECISION F6GAP-PIN-3): `model_version` follows `compiler_sha256` (84ede3cd -> 5e6421d3, F6GAP-PIN-1:
+`phase/flash.py`, GAP-2) and the registry snapshot follows wilson-ig-v2's `self_sha256` (F6GAP-PIN-2), nothing else:
+F1 576693d8 -> c2fc75c6, F5D e4871014 -> 3ecf8e05; base ba10a9ae and head samples equal in x, checks, outcome, status
+and counters, and F1's certificate document differs in `model_version` alone. F4 unmoved."
+
+### 11.4 What the next engineer does first, in order
+
+Work from the worktree, with the environment of §9.2 item 4 (thread pins 1, main `.venv` on `PATH`, `PYTHONPATH=src`).
+Logs go to L = `~/.cache/line07/f6gap-e4/`.
+
+1. **The W5c evidence, before any edit.** Run `python scripts/w5_identity.py pin --base ba10a9ae --json L/w5c-pin.json
+   -- tests/test_t07_w5c_signatures.py > L/w5c-pin.log 2>&1` and `python tests/test_t07_w5c_signatures.py >
+   L/w5c-head.log 2>&1`. Parse each printed table with `ast.literal_eval` (the text after the first `=` up to the line
+   `}`), and parse `EXPECTED` from `git show ba10a9ae:tests/test_t07_w5c_signatures.py` with `ast`. Acceptance (A3.C
+   (1)): the pin log ends `pin PASS: base ba10a9ae95d7, |E| 1, pinned 1 (…), unpinned 0, vacuous 0, foreign 0; command
+   exit 0`; the pinned table equals base `EXPECTED` in all 80 rows and in key order; the head table differs from it in
+   exactly the two rows and values of fact 5. Anything else is a STOP with both tables.
+2. **`tests/test_t07_w5c_signatures.py`.** Substitute the two values of fact 5 into `EXPECTED`. No other row changes,
+   and key order is unchanged. Directly above `"S11:C-MW"`, after the WO-D5 comment, add the comment "F6GAP GAP-2
+   (rulings A3 §11, DECISION F6GAP-REPIN-2): S11:C-MW and S11:GP-M1 re-pinned; the one moved field is the label's
+   wilson-ig-v2 implementation hash (fff6d9ebaea2 → 5d3b7b9d70d8); with wilson_ig_v2.py's bytes at ba10a9ae served at
+   its identity site (w5_identity.py pin), the head gives every row of the previous table back." Directly above
+   `"S11:GP-M1"`, add "F6GAP GAP-2: re-pinned with S11:C-MW above (rulings A3 §11)." Wrap at 100 columns.
+3. **`tests/test_f0_diff.py`.** Make the edits A3.a, A3.b and A3.c, and add A3.T10 after A3.c (§11.3). Then
+   **`tests/test_perf2_reconstruct.py`**: A3.d and A3.e.
+4. **One commit**, `F6GAP: the re-pin's consumers (rulings A3)`, staging exactly `tests/test_f0_diff.py`,
+   `tests/test_t07_w5c_signatures.py`, `tests/test_perf2_reconstruct.py` and `docs/F6GAP_DECISIONS.md`. The decisions
+   file gets two lines. "DECISION F6GAP-REPIN-2: W5c S11:C-MW 8fb2721b… → c9f1d7fa…, S11:GP-M1 004bdba0… → 39ffb015…,
+   moved through the label's wilson-ig-v2 implementation term only (rulings A3 §11.2 item 3); <A3.C (1)'s pin line>;
+   STOP F6GAP-S4 ruled by A3". "DECISION F6GAP-PIN-3: PERF-2 consumers of F6GAP-PIN-1 and PIN-2: F1 576693d8 →
+   c2fc75c6, F5D e4871014 → 3ecf8e05 (`F6GAP_MOVED`); `without_perf2` restores wilson-ig-v2's P0 `self_sha256`
+   (rulings A3 §11.2 item 6)". The message body carries the pin line and the old → new values.
+5. **The rerun of (g)**, through `run.sh` (`LINE07_CORES=8 LINE07_EXPECT=3600`) with the driver
+   `~/.cache/line07/f6gap-e3/consumers.sh` unchanged, at the commit of step 4 on a clean tree. Acceptance is §11.5.
+6. **The checkpoint** (`docs/CAP2_CHECKPOINT.md`): S4 closed, then GAP-1 as it lists. The orchestrator is told that
+   B8 (2) needs §11.2 item 4's wording.
+
+### 11.5 The acceptance of (g)'s rerun (cite as F6GAP.A3.C)
+
+1. Step 1's three conditions.
+2. `git diff --name-only ca3a6da2 HEAD` names no path under `src/`, `scripts/`, `benchmarks/`, `evidence/` or
+   `registry/`, and no test file other than `tests/test_f0_diff.py`, `tests/test_t07_w5c_signatures.py` and
+   `tests/test_perf2_reconstruct.py`. F0 (item 4 (f)) therefore stands without a rerun.
+3. `pytest tests/test_f0_diff.py -k "a1_ or a2_ or a3_"` gives `11 passed`.
+4. The driver's lines read: consumers `88 passed` (ca3a6da2's 84, the 3 edited, and T10), with no failure or error;
+   `registry_builtin --check` rc=0; surface `2464 passed, 28 skipped`, with no failure or error; noncanonical
+   `95 passed`; `SUMMARY PASS consumers, registry, surface`.
+5. `pytest tests/test_perf2_reconstruct.py` (thread pins 1, `--basetemp` under `~/.cache/line07/pt/`) gives `32
+   passed, 8 skipped`.
+6. `ruff check` and `ruff format --check` pass on the three test files.
+
+Any other count or failure is a STOP with the failing ids. A changed skip count with no failure is recorded and judged
+by the orchestrator; it is not a STOP.
+
+### 11.6 Open questions (A3)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| OQ-11 | Should `f0_diff` judge a run missing from a counted registry's `state_hash_counts` as INVESTIGATE rather than as the named gap? | the design lane's preference, at ADR 0080's next amendment | no tool change in F6GAP. T10 keeps every committed registry complete, so the named gap is reached only on a registry older than ca3a6da2, and §9.2 item 7 redoes the `--record` there |
+| OQ-12 | Does a test outside the runs of fact 6, (g) and the earlier f5 + S11 run consume one of the branch's moved pins? | fact: B8's preflight and CI (B11) run the whole suite | no: the sweep's two were the only ones among the modules naming the provider (facts 6 and 7). A failure there that passes at ba10a9ae and differs only through a named pin is registered by its file's pattern, as item 6 does; any other difference is a STOP |
+
+### 11.7 Findings (A3)
+
+- **F9 (this document's method, a third time).** Item 5 listed the F0 rows from the `--diff` report but inferred the
+  rest. A ruling that registers an identity move takes its whole move list from measurement at the edit's commit: the
+  `--diff` report; the writer of every file the re-pin records (here `corpus_identity.py` `record`, `:1116` to
+  `:1169`), against the registry's top-level keys; and a run of the surface suites plus the test modules that name
+  the provider. It rules on the failing set it measured, and names every member. The same holds for a build's own
+  pins: GAP-2's build ran `tests/f6/test_structure_v2.py` for F6GAP-PIN-1 and `test_f1_builtin_identity.py` for
+  PIN-2, and the PERF-2 consumers of both surfaced only in this ruling's sweep. "Its consuming tests" (B8 (2)) are
+  found by such a sweep, not by name.
+- **F10 (a stale comment).** The `S11:C-MW` comment in W5c `EXPECTED` names `wilson-ig-v1-4bcd8f4dc811 →
+  wilson-ig-v2-8eab3b83551a`. The value moved again at 2a5f0322 (batch P) without a comment. §11.4 step 2's comment
+  records the present move, and the history line stays.
+- **F11 (ADR 0080 text, low stakes).** D3.5 re-pins provenance pins "with cause" but does not say how the cause is shown
+  for a digest that covers a provenance string inside structure. §11.2 item 3's method (the identity pin over the pin's
+  generator, or D4.4's substitution) belongs in F4's erratum line with F7's. No card of its own.
+
+### 11.8 What A3 does not establish
+
+- The W5c rows: fact 4 shows that the head's binders give the base table back with the base bytes at the identity site.
+  It does not show that the binders build the right structure: the table is a regression pin, now as before.
+- The counts: T10 checks completeness, form and agreement with M4's totals. Both come from the same measured
+  documents through `state_hashes`, so a defect in that function would pass T10.
+- The sweep (fact 6) covers the modules in its list at 3f5282bc, not the whole suite. B8's preflight and CI do that.
+- The PERF-2 rows: facts 9 and 10 show that the moves are identity only on F1, F4 and F5D's count pilot. They say
+  nothing about timings, which PERF's own budgets judge.
+- A3 changes no tool, no `src/`, no registered value and no ADR. It does not rule on GAP-1.
