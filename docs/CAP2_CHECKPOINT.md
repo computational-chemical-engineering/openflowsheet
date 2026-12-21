@@ -5,6 +5,15 @@ Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ru
 Earlier: GAP-2 done; F0 re-pin ca3a6da2; GAP-1 steps 1-2; certificate rows f28c99b8 (F6GAP-7,
 flagged); registry b496f09a; compiler pin 3f0dac8b. F6GAP-6 held for the reviewer (unchanged).
 
+
+## STOP F6GAP-S5 RULED: A4 (6d7a274d, 2026-12-21, orchestrator note)
+A4 = rulings §12 (G1.4, G1.5, G1.6 amended in place). S5: G1.5 bitwise +0.0 stands; on the PBETA route build the rows
+from §2.2's table without the amount term (COMPILER_SHA256_PIN moves, F6GAP-PIN-5). F6GAP-6: E2 stays at the material
+layer, G1.4 asserts a zero, not its sign. F6GAP-7 accepted, amended: `capture` drops the empty slot only on the
+saturated-beta route. E7-1: harness reads T, beta, amounts from the run's own point at a connection; no beta tolerance.
+Next engineer, in order (§12.6, §12.7 acceptance lines): (1) record every Jacobian row before any edit; (2) S5 edit and
+re-pin (A4.1, A4.2, A4.4); (3) capture amendment (A4.3); (4) harness fix, step 1 on the 9 frozen ids (A4.5 TH-C1
+equivalent, A4.6); (5) G1.7, G1.10, PERF-2 re-take (after (2)), B3-B9, CAP2_ACCEPTANCE. Card v2 and B8 (2) unchanged.
 ## Done (engineer 7)
 - **TH-C2 Watch resolved, b7fadc9f (DECISION F6GAP-8):** a harness defect, not a divergence.
   `G#isen` (325.3748421590814 K = CoolProp isentropic T, rel 3.2e-13) was held by S5's
