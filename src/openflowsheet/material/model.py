@@ -7,7 +7,9 @@ its quantity kind: TP (`T`, `P`), PH (`h` as `specific_enthalpy`, `molar_enthalp
 `dimensionless`, with `P`; a native method's `candidates: "method"` point only, W3 rulings §17.4:
 served at β 0 and 1 on a `single` face and inside (0, 1) on a face with a VAPOR model, the other
 cells refused typed before the flash; at a served edge the incipient phase adds its one-sided β
-column to its family's rows, `_incipient_rows`). The point is evaluated by the
+column to its family's rows, `_incipient_rows`; and a delegating pure fluid's, `saturated_beta`,
+at every β ∈ [0, 1] as the saturated pair, F6GAP rulings §2: the empty family is evaluated at the
+whole amount (E1) and its extensive contributions are +0.0 (E2)). The point is evaluated by the
 substream's composed method at the one phase `phases` names (LINE07-slice SL-08: discovery is
 F5's; a policy with another mode or more than one candidate is refused). PH and PS solve T with
 `material.point_solve` (D-S3), seeded and bracketed by the phase and the method's declared box.
@@ -107,6 +109,7 @@ from openflowsheet.phase.flash import (
     native_flash,
     native_report,
     native_target,
+    saturated_beta,
 )
 from openflowsheet.phase.indicators import (
     Indicators,
@@ -1111,13 +1114,14 @@ class MaterialModel:
             signature, solution.amounts, solution.amount_rows, strict=True
         ):
             own = tuple(amount if c == index else 0.0 for c in range(count))
+            empty = point.form == "PBETA" and amount == 0.0  # F6GAP rulings §2.2, E1 and E2
             items = sorted({"h"} | _items(point.outputs, "") | _items(point.outputs, family))
             found = evaluate_state(
-                provider, family, own, temperature, pressure, tuple(items), context
+                provider, family, n if empty else own, temperature, pressure, tuple(items), context
             )
             if isinstance(found, str):
                 raise DomainError(f"{point.point_id}: {family} at saturation: {found}")
-            _two_phase_outputs(case, family, found, own, amount_row)
+            _two_phase_outputs(case, family, found, own, amount_row, n if empty else None)
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
         zero = (0.0, tuple(0.0 for _ in inputs))
@@ -1696,14 +1700,11 @@ def _dormant_result(point: _Point, width: int) -> EquilibriumResult:
 def _beta_admitted(
     provider: ComposedProvider | NativeProvider, discovered: bool, names: Sequence[str]
 ) -> None:
-    """W3 rulings §17.4 item 2: a βP point registers only as a native method's `candidates:
-    "method"` point on a face where β names a phase (`beta_phase`), else
-    `state_point_spec:beta/P`."""
-    if not (
-        discovered
-        and isinstance(provider, NativeProvider)
-        and beta_phase(provider.face) is not None
-    ):
+    """W3 rulings §17.4 item 2: a βP point registers only as a `candidates: "method"` point of a
+    native method on a face where β names a phase (`beta_phase`), or of a delegating pure fluid
+    (`saturated_beta`, F6GAP rulings §2.1), else `state_point_spec:beta/P`."""
+    native = isinstance(provider, NativeProvider) and beta_phase(provider.face) is not None
+    if not (discovered and (native or saturated_beta(provider))):
         raise _refusal(f"state_point_spec:{'/'.join(names)}", BETA_FOUNDATION)
 
 
@@ -1712,10 +1713,15 @@ def _beta_refusal(point: _Point, inputs: Sequence[float]) -> None:
     any flash (so `open`, `discover` and `settle` raise them alike): an edge (β 0 or 1) on a face
     with a VAPOR model (`split_edge`: the incipient's family is inactive, Q5.R7, so its one-sided
     β column cannot be reported), an interior β on a `single` face (`single_interior`: no counted
-    set through the fixed-set solve)."""
+    set through the fixed-set solve). On a delegating pure fluid (F6GAP rulings §2.3) a β not
+    finite or outside [0, 1] is `invalid_spec`."""
     beta = inputs[len(point.masses) + _spec_index(point, "beta")]
     provider = point.composition.provider
-    assert isinstance(provider, NativeProvider)  # registration admits no other
+    if not isinstance(provider, NativeProvider):  # registration admits only `saturated_beta`
+        if not 0.0 <= beta <= 1.0:
+            params = {"point": point.point_id, "quantity": "beta", "value": repr(beta)}
+            raise StatePointRefusedError(Coded("invalid_spec", params))
+        return
     phase = beta_phase(provider.face)
     edge = beta in (0.0, 1.0)
     if phase == "VAPOR" and edge:
@@ -1943,18 +1949,29 @@ def _incipient_rows(
 
 
 def _two_phase_outputs(
-    case: _TwoPhase, family: str, found: Any, own: tuple[float, ...], amount_row: tuple[float, ...]
+    case: _TwoPhase,
+    family: str,
+    found: Any,
+    own: tuple[float, ...],
+    amount_row: tuple[float, ...],
+    whole: tuple[float, ...] | None = None,
 ) -> None:
     """One family of `_evaluate_two_phase` (`found` its state at `own`): the channel's h_p first,
     then each mixture output and each `<family>.` output, by its partials chained through the
-    family's amount row and the T row, into `case`."""
+    family's amount row and the T row, into `case`. `whole` (a βP point's empty family, F6GAP
+    rulings §2.2): `found` is at the whole amount, which its molar outputs read (E1); its
+    amount and extensive outputs read `own` (+0.0), the extensive values normalised to +0.0 (E2)."""
     provider, solution, index, is_p = case.provider, case.solution, case.index, case.is_p
     temperature, width = solution.temperature, case.width
     # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
     enthalpy = ((f"{family}.h", True),)
     for output, channel in (*enthalpy, *((o, False) for o in case.point.outputs)):
-        if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
-            y, y_t, y_p, y_n = output_partials(provider, output, family, found, own, temperature)
+        flow = output in ("enthalpy_flow", "entropy_flow")
+        if flow or output.startswith(f"{family}."):
+            at = own if whole is None or flow or output == f"{family}.n" else whole
+            y, y_t, y_p, y_n = output_partials(provider, output, family, found, at, temperature)
+            if whole is not None and flow:
+                y += 0.0  # E2: n_p o_p of an empty family is +0.0 (ADR 0001 D1.5)
             row = [
                 y_n[index] * amount_row[j]
                 + y_t * solution.temperature_row[j]

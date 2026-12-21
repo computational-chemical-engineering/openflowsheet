@@ -145,3 +145,16 @@ are the other two, and the material layer, which checks first, raises its own fo
 refusal, not `FlashError`: β is a document value, never an iterate (§2.3's reason). Native
 methods unchanged. Alternative: `ValueError` (malformed request) or `FlashError`. Revert:
 `phase/flash.py` `_checked_beta` and its call in `flash()`.
+
+## DECISION F6GAP-6 (engineer 5, 2026-12-21): E2 at the material layer; `amount_weighted` unchanged (flagged)
+E2 (rulings §2.2) is applied where the material layer forms an empty family's extensive outputs
+(`_two_phase_outputs`, `whole`): its `enthalpy_flow`/`entropy_flow` contribution is `y + 0.0`;
+its `<family>.n` is +0.0 with row (n: +0.0, β: ±n, P: +0.0). `units_v2/points.py`
+`amount_weighted` stays the symbolic product `<slot>.n * <slot>.h`: +0.0 wherever o_p ≥ 0 (every
+G1 state on the native convention, W-450 included), but −0.0 at an empty slot with o_p < 0
+(measured: iapws95 on ELEMENTAL, β 1, LIQUID.h = −38353.13 J/mol). Normalising there would edit
+every unit's expression graph (CasADi drops `x + 0.0`), so it is left for the design lane.
+Measured also: o_p's n and β columns are bitwise +0.0 at n = 1 (G1.5's states); at n = 2.5 the
+quotient rule of `output_partials` (as on the PH route) leaves roundoff (|·| ≤ 4.6e-12 J/mol per
+mol/s). Alternative: normalise in `amount_weighted`; drop y_n for PBETA intensive outputs.
+Revert: `material/model.py` `_two_phase_outputs`.

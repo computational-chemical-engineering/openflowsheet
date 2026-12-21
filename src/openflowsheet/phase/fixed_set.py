@@ -236,7 +236,7 @@ def _beta_split(
     if len(active) != 2 or {phase.family for phase in active} != {"VAPOR", "LIQUID"}:
         raise FlashError(f"beta/P at C = 1 is the saturated pair, not {active}")
     total = _sum(n)
-    beta, pressure = values["beta"], values["P"]
+    beta, pressure = values["beta"] + 0.0, values["P"]  # −0.0 is the +0.0 edge (§2.3)
     temperature, slope = _saturation(method, active[0].family, n, pressure, context)
     vapour = beta * total
     temperature_row = [0.0 for _ in n]
