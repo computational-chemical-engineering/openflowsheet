@@ -442,3 +442,15 @@ CH07's text kept as Amendment 9 and F6GAP's renumbered (rejected: the brief orde
 merge. The auto-merged `src/` (CH07's `_Frame` moved to `phase_check_reads.py`, imported back by `phase_check.py`)
 needed no edit. Re-measure of B1-B9 at e23a708b: `docs/CAP2_ACCEPTANCE.md` "Re-measure at e23a708b"; no B1-B7a number
 moved.
+
+## DECISION F6GAP-B9-BL (fix-round engineer, 2026-12-21): the B9 paydown items named on the code-health backlog
+Appended to DECISION F6GAP-B9 (review `docs/reviews/F6GAP-review.md` 18596dd0, should-fix 1). The `material/model.py`
+rise (`_evaluate_two_phase` 2.0 -> 7.0, `_two_phase_outputs` 0 -> 3.0; 22.0 -> 30.0 over the file) goes to backlog item
+**LINE07-CH-BL-TWOPHASE**: a `_TwoPhase` field for the empty-family amounts in place of the `n if empty else ...` pair,
+done at the next planned `COMPILER_SHA256_PIN` move so that it costs no pin of its own. Paydown (1) (the saturated-beta
+flash route to `phase/saturated_beta.py`, the CH07 `pure_saturation.py` pattern; it moves `compiler_sha256`) is backlog
+item **LINE07-CH-BL-SATBETA**, the "code-health backlog (next CH pass)" of DECISION LINE07-F6GAP-B9 on `main`. No
+backlog file with ids exists (`docs/LINE07_RULES.md`, `docs/CH07_DECISIONS.md` name none); the ids follow the line's
+`LINE07-<TOPIC>-<NAME>` form (as LINE07-TESTHEALTH-MPDPS in `docs/LINE07_STATE.md`'s backlog line) and are recorded
+here; the orchestrator carries them into the state file's backlog line on `main`. Alternative: a new backlog file in
+`docs/`. Reversible by: moving the two ids to such a file.
