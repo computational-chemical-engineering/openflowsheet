@@ -5420,3 +5420,13 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   wilson's self-hash) accepted, flagged for the reviewer. **Its g2e job: F0 FAIL** (M2 5/61, M3 5/61, M6 2/85, M9
   1/42; log `~/.cache/line07/tmp/f6gap-g2e/corpus-identity.log`): a STOP under CAP-PILOT-2 section 6; waiting for
   the engineer's account before routing.
+
+- 2026-12-21 04:25Z **DECISION LINE07-F6GAP-A1-accepted:** specifier A1 (wp/F6GAP 55a9fbf8, about 261k tokens) rules
+  S1 (G2.4 -> closed form, difference of column ratios = R ln(1e-300/1e-12) = -5513.69 within 1e-10 rel; checked by
+  hand) and S2 (option (b): 13-row F0 identity re-pin under ADR 0080 D4; M3 by substitution; identity pin shows F0
+  9/9 bitwise with the base bytes served). Accepted for the branch; recorded in `docs/CAP2_CHECKPOINT.md` 638837a9;
+  B8 (2) of the trial record amended. Because the M3 reading touches ADR 0080 OQ-3 (the user's preference), card
+  `ofs-line07-f6gap-m3-reading` (DECISION-REQUEST to hub 04:25Z) must be VERIFIED A before wp/F6GAP merges.
+  Alternative: block the trial on the card. Reversible by: dropping the re-pin commit on wp/F6GAP.
+  Release note owed at REL070: wilson-ig-v2 implementation hash fff6d9ebaea2 -> 5d3b7b9d70d8. A1 findings F4 (ADR
+  0080 text at its next amendment) and F5 (register entry) are owed at the merge.
