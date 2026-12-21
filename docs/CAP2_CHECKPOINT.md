@@ -1,8 +1,10 @@
-# CAP-PILOT-2 checkpoint (engineer 9, 2026-12-21)
+# CAP-PILOT-2 checkpoint (engineer 9, 2026-12-21; engineer 10 note below)
 
 Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ruling
 `docs/derivations/F6GAP-rulings.md` (§2 GAP-1; A4 = §12), decisions `docs/F6GAP_DECISIONS.md`.
-Earlier: GAP-2, F0 re-pin, GAP-1, A4 steps 1-4 (engineers 1-8). **Open: STOP F6GAP-S6** (below).
+Earlier: GAP-2, F0 re-pin, GAP-1, A4 steps 1-4 (engineers 1-8). **S6 closed by A5** (rulings §13;
+engineer 10, 466b5eb4, DECISION F6GAP-S6-A5: G1.7 worst 4.679e-9, mutation min 3.657e-2, 30 ids pass).
+Engineer 10 next: paydown (2) (B9 ruling), candidate, B3 re-run, B2, B7a, B8, B1, CAP2_ACCEPTANCE.
 
 ## Done (engineer 9)
 - **ee600685** G1.7 and G1.10 in `tests/f5/test_f6gap_gap1.py` (101 passed, 1 xfailed). G1.10:
