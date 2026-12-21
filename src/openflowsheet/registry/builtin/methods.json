@@ -93,7 +93,8 @@
       "vocab:cp:1",
       "vocab:lnphi:1",
       "vocab:Psat:1",
-      "vocab:Tsat:1"
+      "vocab:Tsat:1",
+      "flash:PBETA"
     ],
     "requires": [],
     "status": "implemented",
@@ -186,7 +187,8 @@
       "vocab:cp:1",
       "vocab:lnphi:1",
       "vocab:Psat:1",
-      "vocab:Tsat:1"
+      "vocab:Tsat:1",
+      "flash:PBETA"
     ],
     "requires": [],
     "status": "implemented",

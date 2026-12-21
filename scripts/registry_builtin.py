@@ -912,6 +912,13 @@ def import_closure(module: str) -> list[str]:
     )
 
 
+def _saturated_beta(delegate: Any) -> bool:
+    """F6GAP rulings §2.1, §2.5 (ADR 0064 Amendment 9): a delegating method composed by a
+    one-record rule whose delegate answers `Tsat` serves a {β, P} point as the saturated pair
+    (`phase.flash.saturated_beta`, the same static predicate), so it provides `flash:PBETA`."""
+    return delegate.rule in SINGLE_RECORD_RULES and "Tsat" in delegate.adapter.items
+
+
 def composed() -> list[dict[str, Any]]:
     """D2's four delegating v2 property methods (module docstring)."""
     _modules()
@@ -940,6 +947,7 @@ def composed() -> list[dict[str, Any]]:
                 provides=[
                     f"conn:{COMPOSED_CONNECTION}",
                     *(f"vocab:{item}:1" for item in delegate.adapter.items),
+                    *(["flash:PBETA"] if _saturated_beta(delegate) else []),
                 ],
                 modules=modules,
                 factory={"module": module, "attribute": "DELEGATE", "key": None},
@@ -968,7 +976,8 @@ def composed() -> list[dict[str, Any]]:
 
 #: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items,
 #: flashes). `flashes` are the `flash:` specifications other than TP the material layer serves on
-#: the method's face (ADR 0062 D2; W3 rulings §21.3): `PBETA` on a `NativeProvider` (`single` face).
+#: the method's face (ADR 0062 D2; W3 rulings §21.3): `PBETA` on a `NativeProvider` (`single` face;
+#: a delegating method provides it by `_saturated_beta`).
 NATIVE: Final[
     tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]], ...]
 ] = (
