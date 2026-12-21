@@ -21397,3 +21397,39 @@ errors); T-specified condensers in the equivalence map (reads the legacy solutio
 **What would reopen it.** A G1 assertion of the rulings failing at build (section 2.7), or a saturation row that does
 not resolve a 1e-5 K shift at the registered states.
 
+
+## R-1127: a component at exactly +0.0 takes no part in a delegated PS point (F6GAP rulings §3; reverses F5-WO2b-3a-2 for the point; S11.A78 restated) (2026-12-21)
+
+(2026-12-21; design lane `specifier`, `docs/derivations/F6GAP-rulings.md` §3.1 to §3.3 on wp/F6GAP, finding F2; built
+in `thermo/wilson_ig_v2.py` and `phase/flash.py` on wp/F6GAP; no ADR text.)
+
+**Chosen.** At a PS point on a delegated face a component whose amount is exactly +0.0 (after signed-zero
+normalisation, ADR 0001 D1.5; the predicate of ADR 0062 D4's dormancy) is absent: the point is the PS point of the
+present components, every column of the absent component is +0.0 (structurally absent, not a derivative) and its amount
+in every phase is +0.0. The point's values are the trace-amount limit (P11). This reverses the X08 review's DECISION
+F5-WO2b-3a-2 ("adopt ... not a gap") for the point; its column reasoning stands (∂S/∂n_c is unbounded at n_c = 0, P13).
+S11.A78 is restated accordingly.
+
+**Rejected.** A threshold on the amount (a positive trace, however small, takes part); keeping the refusal
+`flash:PS:zero_amount` (the column multiplies a Newton update the balances force to zero, X08 review F-9, ruling R4).
+
+**What would reopen it.** A G2 assertion failing at build (rulings §3.4), or a structural +0.0 drifting in GP-M1's run
+(OQ-4).
+
+## R-1128: F0's M3 rows are judged through what they cover: the registered identity strings put back, the R0 projection must hash to the registered digest (F6GAP rulings A1 §9.2 item 2; a reading of ADR 0080) (2026-12-21)
+
+(2026-12-21; design lane `specifier`, `docs/derivations/F6GAP-rulings.md` §9.2 item 2 and A2 §10.2 item 2 on wp/F6GAP,
+finding F5; built as `scripts/f0_diff.py`'s `judge_m3`; ADR 0080 erratum pending at its next amendment, finding F4.)
+
+**Chosen.** A moved M3 row (R0 structural projection) is judged as ADR 0080 D4.4 judges an M6 key (D4.1, "a moved hash
+is judged only through what it covers"): in run k's measured R0 projection every JSON string value equal as a whole to
+k's measured `model_version` (and `constants_sha256` if it moved) is replaced by k's registered one, and under a key
+named `plan_id` a value starting with k's measured label followed by `-` gets the registered label; the row is explained
+iff `r0_sha256` of the substituted projection equals the registered `artifact_r0_sha256`, and only when run k's M2 row
+moved without a stop. Structural content stays kept exact; no tolerance touches a hash.
+
+**Rejected.** The literal reading (every M3 move a STOP: every edit of a provider with corpus runs would be
+unexplainable and ADR 0080 D2.11 and D3.3 could never apply); a substring or prefix substitution outside `plan_id`.
+
+**What would reopen it.** An M3 row whose substituted projection does not reproduce the registered digest, or an ADR
+0080 amendment that words D2.7 otherwise.
