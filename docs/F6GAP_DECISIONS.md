@@ -310,3 +310,16 @@ legs. Measured: saturation |value| <= 4.76e-14 (TH-C1/C) at the 11 edges, spec 0
 `unsupported`; ±1e-5 K at W-450 2.1670290e-7 / 2.1670291e-7 (reference 2.1670053e-7), R-327353
 3.1547004e-7 / 3.1547007e-7 (3.1547036e-7), all `fail`; the three-digit check is the ruling's
 quoted precision, no new tolerance. β 0.25: both slots, `equilibrium` pass, no `saturation`.
+
+## DECISION F6GAP-PIN-6 (engineer 9, 2026-12-21): the PERF-2 re-take for GAP-1 (rulings A3 §11.2 item 6)
+Consumers of F6GAP-PIN-4, PIN-5 and GAP-1's registry move. `F6GAP_MOVED`: F1 c2fc75c6 -> c9fa29e7,
+F5D 3ecf8e05 -> e3910dfe, F4 unmoved; comment extended. Evidence (`~/.cache/line07/f6gap-e9/`,
+`fresh.sh` = the test's `fresh` run, thread pins 1, core 3): base 6df291d5 (git archive) and head
+ee600685 samples equal in every field but digests, timings, load and git_sha (x, checks, outcome,
+status, counters equal; F1 `structural_sha256` moves with `model_version`); count files equal but
+for `wall_s`; F1's three certificate documents differ in `model_version` alone. `without_perf2`
+gains `provides_moved` (with `provides_at`, the P0 lists; `_rows_at` shared with `self_at`, which
+is otherwise unchanged): the two composed methods' P0 `provides` (no `flash:PBETA`) restored with
+their descriptor digests; asserted load-bearing (without it `registry_sha256` != 1134d5d6), and
+every other leg of the test passes it so that each still isolates its own move.
+`tests/test_perf2_reconstruct.py` (thread pins 1): 32 passed, 8 skipped (was 2 failed).
