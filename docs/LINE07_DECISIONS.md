@@ -5401,3 +5401,11 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   (`~/.cache/line07/ch07-gendt-wait2.sh`); the measurement protocol (CH07-ENDT-1, ABAB, core 3, pass <= 1.03) is
   unchanged. Hub at a shell (no Claude), so no slot grant was possible; notice sent to hub. Alternative: wait for hub
   and the next night. Reversible by: rerunning G-END-T under the old gate.
+
+- 2026-12-21 01:33Z **G-END-T PASS** (CH07; base 3ccd3874, head 5ea54e6a): rows=7 worst=1.0033 (F6 cold) fail=[]
+  noisy=[]; log `~/.cache/line07/ch07-gendt.log`. Hub's quiet slot closed.
+- 2026-12-21 01:35Z **LINE07-CAP-PILOT-2-START:** opus-engineer on `docs/briefs/CAP-PILOT-2.md` (record 68de94f5),
+  worktree f6gap, base wp/F6GAP ba10a9ae. Card `ofs-line07-cap-pilot-2` executed (v4). Codex told via hub digest.
+- 2026-12-21 01:45Z CH07 close launched: sonnet-implementer on `docs/briefs/LINE07-CH07-CLOSE.md` (883ed35d):
+  G-END-T result section, merge main (dry merge clean, no common files), checks, manifest `tested`. Then the
+  orchestrator pushes wp/CH07 for CI.
