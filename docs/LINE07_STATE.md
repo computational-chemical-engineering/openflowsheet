@@ -71,10 +71,7 @@ removed, wp/F6GAP deleted locally. CAP-PILOT-2 report `docs/briefs/CAP-PILOT-2-r
 via hub 19:50Z; card `ofs-line07-cap-pilot-2`'s rule has lapsed until the user evaluates. No agent running.
 Main push CI 50878528393 at 1655ebea in progress (informational for main; if red, read every leg before REL070).
 
-**Running: X17-mergemain** (opus-engineer launched 19:35Z, brief `docs/briefs/LINE07-X17-mergemain.md`; judge on its acceptance; if this session resets first, check `git -C .claude/worktrees/x17 log -3` and ListAgents). **Next: wp/X17** (worktree x17, head 59e389f7, manifest tested at 93f58df0): merge main into wp/X17 (c_18 -> c_19
-renumber; expect conflicts in shared ids, check the register next free R-1129 and ADR 0059's amendment numbers, now
-Am9 F6GAP and Am10 CH07), touched tests, pre-push checks (LINE07_RULES:112-115), push, CI, merge (standing merge
-approval), F0 on main, push. Then exit harvest, line items, REL070 (add `msg_catalogue.py freeze` + `check` at the RC
+**X17-mergemain PASS** (wp/X17 d0c8bd32, merge f220d795; see LINE07_DECISIONS ~20:45Z). wp/X17 pushed; **CI 50891485071 at d0c8bd32 running** (if this session reset, check `gh run view 50891485071`). When green on four legs: merge wp/X17 into main (merge commit, standing approval; merge main's docs commits f9fb6b75.. along), F0 on main, push main, delete worktree x17. If red: read every leg (grep the failing lines), fix in a small WO. Backlog X17-MM-2 (ADR 0019 Am. 20 says c_18; a design-lane note). Then exit harvest, line items, REL070 (add `msg_catalogue.py freeze` + `check` at the RC
 head; close X17 Q1 by reading NSRDS-NBS 10).
 
 Owed: ADR 0080 text for F6GAP A1 F4 and A2 F7 at ADR 0080's next amendment; at REL070, wilson-ig-v2 hash fff6d9ebaea2

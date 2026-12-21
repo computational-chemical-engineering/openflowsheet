@@ -5535,3 +5535,16 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   (142, 1413, 196) + X17 delta (3, 24, 2); X17's served link c_18 -> c_20 onto PrISMa's c_19; compiler 4884c0fb /
   20810088 -> new, count pilot against main). Only agent running (critical path). Main push CI 50878528393 at 1655ebea
   still running (codehealth leg green).
+- 2026-12-21 ~20:45Z: **X17-mergemain PASS** (opus-engineer, about 309k tokens, 63 min; wp/X17 f220d795 merge of
+  2d019182, 9570ec58 registration ride-along, 29d23fc7 17 doc anchors, d0c8bd32 manifest tested). 33 conflicts: text
+  unioned main first (register R-1105..R-1128 then R-1100..R-1104), kinds PrISMa then X17, registry 7485945a, six
+  fixtures (catalogue 57a2a97d), matrix re-emitted. c_20 onto c_19, D_20 724a4809; stripping X17 gives D_19 9724cb2a.
+  Compiler 20810088 / 4884c0fb -> 76f2c644; count pilot vs 2d019182, 43 samples: 559 key fields 0 differences, 85
+  certificate/bundle/structural digests differ as allowed; MERGE_X17_MOVED F1 ab7e9675, F5D b74a4bc7. HARVEST (145,
+  1437, 198) as predicted, (146, 1445, 199) with the manifest. x17 123; x09/x11/prisma/w3 757/1 xf; f4/f5/f6 1668/14 xf;
+  surface 2507/28 s; F0 PASS; mypy, ruff clean; codehealth 71.20 -> 71.30 (X17's own WO4-6). Orchestrator check: F0
+  PASS, ruff/format clean, registry --check clean, f1 identity + harvest + surface digest + x17 157 passed.
+  X17-MM-2: ADR 0019 Amendment 20's accepted text still says "c_18"; the renumber is in R-1101 and the tests. Backlog
+  for the design lane's next ruling round (a note on the amendment), not blocking.
+- wp/X17 pushed d0c8bd32 (pre-push checks above); CI 50891485071 running (background waiter, 300 s polls). Main push CI
+  50878528393 at 1655ebea still running.
