@@ -94,8 +94,8 @@ amendment (A4.3); the harness fix and step 1 on the 9 frozen ids (A4.5, A4.6); t
 B3-B9, `docs/CAP2_ACCEPTANCE.md`". When it reports: `git status` in f6gap, ListAgents; a STOP goes to a specifier
 brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment at the brief's outcome.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
-**Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
-merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
+**Card `ofs-line07-f6gap-m3-reading`** signed A 08:36Z, **VERIFIED by this session 08:50Z** (key 50ad2f710ab1ebe8):
+the wp/F6GAP merge with the 13-row F0 re-pin once its CI is green; write `executed` at that merge, not before. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes. Hub drops f6gap rc=1 jobwatch alerts until 08:00Z.
 
 CH07 review state: reviewer approve, no must-fix (`docs/reviews/CH07-review.md` 1cb574c6); S3 by the orchestrator

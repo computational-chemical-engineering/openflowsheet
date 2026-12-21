@@ -5489,3 +5489,8 @@ column vs 50-digit mpmath IAPWS-95 8.9e-12 rel; served cp_L deviations <= 1.66e-
 2026-12-21 08:35Z CH07 MERGED: CI 50734509682 success on all four legs (plus identity, codehealth, default-install) at
 bf8d71f2; merge commit 7754d2e3 (tree differs from bf8d71f2 in docs/ only); F0 PASS on main (M1 50/50 ... M9 42/42);
 pre-push lint, registry --check, f1 identity PASS; main pushed; card ofs-line07-codehealth executed; worktrees removed.
+
+2026-12-21 08:50Z Card ofs-line07-f6gap-m3-reading signed A (08:36:51Z); verified by this session with
+decision_desk_verify.py against the A text of docs/briefs/F6GAP-S12-card.md line 19 (byte equal): VERIFIED, key
+50ad2f710ab1ebe8. It approves the wp/F6GAP merge with the 13-row F0 re-pin once CI is green, and the M3 reading for ADR
+0080's next amendment. `executed` is written at that merge.
