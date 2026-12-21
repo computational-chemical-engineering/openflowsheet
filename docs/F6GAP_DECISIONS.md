@@ -75,8 +75,7 @@ STOP. Each M3 row substituted `model_version` at 4 pointers (`/structural/`, `/e
 `/execution_plan/steps/0/solve_plan/`, `/execution_plan/structural_report_ref/`) and still missed (GP-C1 3e853f9b vs
 6e6ab158). Nothing recorded; tree clean.
 Cause (diagnostic probe, GP-C1 solved at the head and at ba10a9ae, projections diffed): exactly 6 values differ, the 4
-`model_version` strings and 2 `plan_id` strings, `/execution_plan/plan_id` and `/execution_plan/steps/0/plan_id`
-(key paths as in the projection), of the form `<configuration>-<impl12>-<data12>-T06-revision-v2-execution` and
+`model_version` strings and 2 `plan_id` strings, `/execution_plan/plan_id` and `/execution_plan/steps/0/solve_plan/plan_id`, of the form `<configuration>-<impl12>-<data12>-T06-revision-v2-execution` and
 `...-region0`: the model_version stem as a prefix. §9.2 item 3 (iii) forbids a prefix replacement, so M3 stays STOP
 under the ruling as written (OQ-6's default: STOP to the design lane, nothing recorded). Falsifier: substituting in
 addition the stem `FSR1-bc372927fece-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151-` -> `...-fff6d9ebaea2-...-` at the start
