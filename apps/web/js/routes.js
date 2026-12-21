@@ -230,7 +230,8 @@ export const ROUTES = freeze({
       "display_units",
       "job_id",
       "limit",
-      "pointer"
+      "pointer",
+      "transport"
     ],
     "path": "/v1/jobs/{job_id}/stream-table",
     "path_params": [
