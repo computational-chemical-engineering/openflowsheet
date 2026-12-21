@@ -99,3 +99,31 @@ moves only the two wilson members' implementation_sha256 (fff6d9eb... -> 5d3b7b9
 e649d0ca820fd8d3ad9b33558ddf9b581efad459027ef2abb13c87aa8b5e300a = the registry's repins[-1].report_sha256 (copy at
 `evidence/F6GAP/f0-repin-A1/f0-diff.json`). (f) `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6
 85/85, M7 52/52, M8 105/105, M9 42/42`. Reason: F6GAP GAP-2: wilson-ig-v2 answers ds/dn of the present components at a zero amount (F6GAP-rulings 3.2 item 1); its source-hash implementation_sha256 moves; identity rows only, no number moves (rulings A1 9.2, A2 10).
+
+## STOP F6GAP-S4 (engineer 3, 2026-12-21T03:27Z): the re-pin's consumers (rulings A1 §9.2 item 4 (g), A2 §10.4 step 3)
+At ca3a6da2 (the re-pin commit, made as (g) orders), job `f6gap-e3-consumers` (driver
+`~/.cache/line07/f6gap-e3/consumers.sh`, outputs in `~/.cache/line07/f6gap-e3/`): `registry_builtin --check` clean
+(registry_sha256 b24c6d6b...); `test_t07_w2d_noncanonical.py` (no xdist) 95 passed; consumers (the three f0 files +
+test_f1_builtin_identity, -n 8) **3 failed, 84 passed**; surface (`test_t07_*`, `test_t08_w2_*`,
+`test_m07a_surface_chain`, -n 8) **2 failed, 2462 passed, 28 skipped**.
+1. f0 consumers. A2 §10.4 step 3: "The 18 f0 tests must now pass. If they do not, it is a STOP with the failing ids."
+   17 of the 18 pass. Failing: (a) `test_f0_diff.py::test_record_appends_one_repin_entry_only_after_a_re_pin[RE-PIN]`
+   (one of the 18): it asserts `written["repins"] == [<one entry>]`; the registry now already holds this re-pin's entry,
+   so the copy holds two. (b) `test_a_phase_branch_leaf_that_appears_is_a_discrete_change` and (c)
+   `test_the_state_hashes_are_counted_per_artifact` (new, passed before): `--record` wrote `state_hash_counts` (61 runs)
+   into `corpus.json` for the first time (D4.2(e); the registry had no such key before), and both tests' first leg
+   models a registry without counts ("until then the gap is named"): now `INVESTIGATE: discrete result state hashes
+   per artifact differs ({'solution-certificate.json': 2, 'solve-events.json': 8, ...} -> None)`. Facts: the re-pin
+   added two top-level keys, `repins` (ordered, (e)) and `state_hash_counts` (not named in §9.2 item 5); F0 --check PASS.
+   Proposal (design lane decides; changes tests, not the tool): (a) assert `written["repins"][:-1] ==
+   registered.get("repins", [])` and `[-1] == <the entry>`; (b), (c) run the uncounted leg on a registry copy without
+   `state_hash_counts` and add a leg with the registered counts (RE-PIN). Each test keeps its assertions' intent.
+2. Surface. `test_t07_w5c_signatures.py::test_binding_outcome_is_unchanged[S11:C-MW]` (binds 8fb2721b... -> c9f1d7fa...)
+   and `[S11:GP-M1]` (binds 004bdba0... -> 39ffb015...). Both pass at ba10a9ae (scratch worktree, 2 passed). A probe
+   (`~/.cache/line07/f6gap-e3/binding_probe.py`, base vs head `_structure`) differs in exactly one value each: `label`
+   `FSR1-12aad7d1b210-wilson-ig-v2-fff6d9ebaea2-033e10b3f151` -> `...-5d3b7b9d70d8-...` (C-MW) and
+   `FSR1-84c29c236fb5-...` likewise (GP-M1): the wilson implementation term M2 judged, nothing else. §9.2 item 5 allows a
+   served-surface digest to move only through `registry_sha256` ("Anything else is a STOP"), and CAP-PILOT-2 §6 stops
+   on a moved pin not named in B8 (2). Proposal: register the two pins as moved by the same edit (regenerate the two
+   EXPECTED rows with the test's `__main__`, comment citing F6GAP-REPIN-1), in the re-pin's follow-up commit.
+Nothing changed after ca3a6da2 except this record. GAP-1 not started.
