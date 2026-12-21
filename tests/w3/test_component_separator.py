@@ -543,13 +543,14 @@ def test_6_the_delegating_rows_are_refused_typed(method: str) -> None:
         )
         return tuple(compiled.points)
 
+    if method == "composed.coolprop-heos-v1":
+        # The material layer anchors the method before it compiles (W3-CI1 F: macOS and Windows
+        # legs carry no coolprop extra, X07a); the admission above is judged everywhere. Since
+        # GAP-1 (F6GAP) coolprop provides flash:PBETA, so the guard precedes both branches.
+        require_coolprop()
     if provided:
         assert len(compile_points()) == 3
         return
-    if method == "composed.coolprop-heos-v1":
-        # The material layer anchors the method before it compiles (W3-CI1 F: macOS and Windows
-        # legs carry no coolprop extra, X07a); the admission above is judged everywhere.
-        require_coolprop()
     with pytest.raises(V2RunRefusedError) as refused:
         compile_points()
     (coded,) = refused.value.refusals

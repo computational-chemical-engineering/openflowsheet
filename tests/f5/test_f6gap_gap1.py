@@ -242,7 +242,9 @@ def test_g1_4_values_at_w450(beta: float) -> None:
     w = STATES["W-450"]
     _, found = _point(IAPWS, 1.0, beta, w["P"])
     t, flow, h_v, n_v, h_l, n_l = found.values
-    assert t == 450.0
+    # T is the saturation solve's at W-450's P, not an input: G1.4 registers no bitwise T, and
+    # macOS's libm gives 449.9999999999998 (CI 50806480342); judged with G1.4's 1e-12 rel.
+    assert _rel(t, 450.0) <= REL
     assert _rel(h_v, float(Decimal(w["h_V"]))) <= REL
     assert _rel(h_l, float(Decimal(w["h_L"]))) <= REL
     assert _rel(flow, float(Decimal(w["enthalpy_flow_per_mol"][repr(beta)]))) <= REL

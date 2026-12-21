@@ -454,3 +454,9 @@ backlog file with ids exists (`docs/LINE07_RULES.md`, `docs/CH07_DECISIONS.md` n
 `LINE07-<TOPIC>-<NAME>` form (as LINE07-TESTHEALTH-MPDPS in `docs/LINE07_STATE.md`'s backlog line) and are recorded
 here; the orchestrator carries them into the state file's backlog line on `main`. Alternative: a new backlog file in
 `docs/`. Reversible by: moving the two ids to such a file.
+
+## 2026-12-21 CI1 (run 50806480342 at 5cf48f1a), orchestrator
+
+- DECISION F6GAP-CI1-1 (consumer missed by the re-pin): `tests/test_rel_wheel_f2.py::test_the_registered_m3_at_c` pinned GP-C1's pre-A1 `artifact_r0_sha256` 6e6ab158...; F0's corpus holds 28cead06... since the 13-row re-pin (F6GAP.A1, `evidence/F6GAP/f0-repin-A1/f0-diff.json`). Literal updated; red on default-install, macOS and locally. The consumers run before the push did not select this file (lesson for the 0.8 command manifest: every test that echoes an F0 pin is a consumer).
+- DECISION F6GAP-CI1-2 (guard order): GAP-1 makes `composed.coolprop-heos-v1` provide `flash:PBETA`, so `test_6_the_delegating_rows_are_refused_typed[composed.coolprop-heos-v1]` took the `provided` branch and compiled without CoolProp on legs without the extra (default-install, macOS; W3-CI1 F). `require_coolprop()` now precedes both branches; the admission assertion is still judged everywhere.
+- DECISION F6GAP-CI1-3 (T at W-450): `test_g1_4_values_at_w450` asserted `t == 450.0`; macOS gives 449.9999999999998 (2 ulp). T is the saturation solve's output at W-450's P, and F6GAP.G1.4 (rulings §2.7 row 4) registers no T clause, only h and H/n within 1e-12 rel; the test now judges T at the same 1e-12 rel. Not a relaxation of a registered assertion. Alternative: keep bitwise T and mark it Linux-only. Reversible by: reverting the one line. The macOS h clauses were not reached in CI1 and are judged by CI2.
