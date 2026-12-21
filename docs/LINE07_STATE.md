@@ -71,7 +71,7 @@ removed, wp/F6GAP deleted locally. CAP-PILOT-2 report `docs/briefs/CAP-PILOT-2-r
 via hub 19:50Z; card `ofs-line07-cap-pilot-2`'s rule has lapsed until the user evaluates. No agent running.
 Main push CI 50878528393 at 1655ebea in progress (informational for main; if red, read every leg before REL070).
 
-**Next: wp/X17** (worktree x17, head 59e389f7, manifest tested at 93f58df0): merge main into wp/X17 (c_18 -> c_19
+**Running: X17-mergemain** (opus-engineer launched 19:35Z, brief `docs/briefs/LINE07-X17-mergemain.md`; judge on its acceptance; if this session resets first, check `git -C .claude/worktrees/x17 log -3` and ListAgents). **Next: wp/X17** (worktree x17, head 59e389f7, manifest tested at 93f58df0): merge main into wp/X17 (c_18 -> c_19
 renumber; expect conflicts in shared ids, check the register next free R-1129 and ADR 0059's amendment numbers, now
 Am9 F6GAP and Am10 CH07), touched tests, pre-push checks (LINE07_RULES:112-115), push, CI, merge (standing merge
 approval), F0 on main, push. Then exit harvest, line items, REL070 (add `msg_catalogue.py freeze` + `check` at the RC

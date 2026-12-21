@@ -5530,3 +5530,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   `executed` written (v4). A1 F5 and A2 F7's register part met by R-1128 (now on main); F4 and F7's ADR 0080 text owed
   at ADR 0080's next amendment (backlog). B11 recorded in `docs/CAP2_ACCEPTANCE.md`. Owed at REL070: wilson-ig-v2 hash
   fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes. Next: worktree f6gap removed, the trial report to the user via hub.
+- 2026-12-21 19:35Z: after the reset. **X17-mergemain launched** (opus-engineer, brief `docs/briefs/LINE07-X17-mergemain.md`
+  f9fb6b75, wp/X17 59e389f7, merge main 2d019182; 33 conflict files; expected HARVEST_SIZE (145, 1437, 198) = main
+  (142, 1413, 196) + X17 delta (3, 24, 2); X17's served link c_18 -> c_20 onto PrISMa's c_19; compiler 4884c0fb /
+  20810088 -> new, count pilot against main). Only agent running (critical path). Main push CI 50878528393 at 1655ebea
+  still running (codehealth leg green).
