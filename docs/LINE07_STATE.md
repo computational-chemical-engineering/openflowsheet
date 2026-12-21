@@ -78,7 +78,7 @@ rule (iii)); recorded in `docs/CAP2_CHECKPOINT.md` 425077de. **Engineer 3 (opus-
 in f6gap (brief CAP-PILOT-2.md, checkpoint, A2 §10.4 order: T7-T9, f0_diff A2 case, re-pin (a)-(g), then GAP-1;
 checkpoint by 120k). When it reports: judge nothing intermediate (trial rule); `git status` in f6gap, ListAgents;
 next engineer from the checkpoint, or the integrated judgment when the brief's outcome is reached.
-Replacement card text sent to hub 03:10Z (`docs/briefs/F6GAP-S12-card.md` on wp/F6GAP; same id, A's action cites A2).
+Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes. Hub drops f6gap rc=1 jobwatch alerts until 08:00Z.
