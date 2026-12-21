@@ -25,11 +25,16 @@ Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ru
 - The pytest part did not run: xdist collection mismatch. The param ids of `tests/test_t07_w2d_noncanonical.py`
   carry an object address. Run the surface suites without `-n`, or with `-p no:xdist` for that file.
 
-## Open STOPs
-- **F6GAP-S2**: wilson-ig-v2's source-hash `implementation_sha256` sits in the S11-GP cases' `model_version`, so
-  GAP-2's ruled edit moves F0 M2/M3/M6/M9 for GP-C1..C3, GP-M1, GP-M2. Not re-pinned.
-- **F6GAP-S1**: G2.4's "|.| > 1e2 at 1e-12" contradicts the ruling's P13 at Z2 (−47.7). Node fails as
-  written; design-lane reading needed (proposed in the decisions file). No tolerance changed.
+## STOP rulings (orchestrator, 2026-12-21 04:20Z; design lane A1 = rulings §9, commit 55a9fbf8)
+- **S1 ruled** (§9.1): G2.4's bound is the closed form (C2H5OH column / S column of T's row) at 1e-300 minus the same
+  at 1e-12 = R ln(1e-300/1e-12) = -5513.690212074977 within 1e-10 rel; both columns finite and nonzero at each trace.
+- **S2 ruled** (§9.2): option (b), a registered F0 re-pin under ADR 0080 D4 of exactly 13 identity rows (M2 5, M3 5,
+  M6 2, M9 1), M3 judged by substitution (`judge_m3` in `scripts/f0_diff.py`, tests T1-T6). Accepted by the
+  orchestrator for the branch; the M3 reading touches ADR 0080 OQ-3 (the user's preference), so a Desk card
+  confirms it before wp/F6GAP merges into main. It does not block the trial.
+- B8 (2)'s list now includes the built-in `registry_sha256` and the 13-row F0 re-pin (record amended on main).
+- **First, in order: rulings §9.3** (G2.4 test to the closed form; `judge_m3` + T1-T6; the re-pin commit by §9.2
+  item 4 (a)-(g); the surface suites, which have not run at cc1f3a06 because of the xdist failure above); then GAP-1.
 
 ## Next step: GAP-1 (ruling §2; nothing built yet)
 Recon anchors (at cc1f3a06):
