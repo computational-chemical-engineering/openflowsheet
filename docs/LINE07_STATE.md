@@ -12,12 +12,12 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 
 ## Position (2026-12-20, 09:45Z; see Next action for the current state, clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1126** (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
+- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1129** (R-1127, R-1128 on wp/F6GAP; R-1126 check) (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- On main as well: W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
-  for the user's Zenodo approval). main last pushed 40a7c158 (12-19 20:15Z, PERF-VCM merge).
+- On main as well: CH07 (7754d2e3, 12-21, pushed), F6WO6 (1926d913, 12-20; E-F6-5/6 NOT MET), W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
+  for the user's Zenodo approval). main last pushed 7754d2e3 (12-21 08:35Z, CH07 merge).
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
 - Worktrees: perf-vcm (wp/PERF-VCM, pushed 9abd491c), x17, k0, k1p (0.8), codex-2026-12.
@@ -64,23 +64,47 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-20 19:45Z. **No agent running.** CH07: reviewer approve, no must-fix (1cb574c6); S3 by the
-orchestrator (ab761927); RFIX (S1, S2) MET (b2b3bde6; judgment in CH07_DECISIONS). **G-END-T scheduled**: background
-`~/.cache/line07/ch07-gendt-wait.sh` sleeps to 22:00Z, waits for load < 1.5 (3 h), then run.sh job `ch07-gendt`
-(log `~/.cache/line07/ch07-gendt.log`, summary `SUMMARY G-END-T ... -> PASS|FAIL`); protocol DECISION CH07-ENDT-1
-(wp/CH07 5ea54e6a); hub granted the quiet slot 22:00-22:30Z: no long job or agent launch of ours from 21:00Z until
-ch07-gendt ends (CAP-PILOT-2 and any F0 on main wait for it). Keep the ch07 and ch07-tbase worktrees clean and unmoved until it ends. If it ends
-`no quiet window`: rerun the wait script. On PASS: manifest `evidence/CH07/<commit>/manifest.json` (harvest rows),
-merge main into wp/CH07, pre-push lint, push, CI, merge (standing approval), F0 on main, `executed` on card
-`ofs-line07-codehealth`, remove ch07-tbase. On FAIL: the rows over 1.03 to the design lane (STOP, no re-run to pass).
-- **F6WO6 CI3** 50655184537 at 8960cc8f (watcher `~/.cache/line07/watch_run.sh`, background). codehealth leg failed
-  as expected (informational). On green four legs: re-verify card `ofs-line07-f6wo6-merge` A (text in
-  `docs/briefs/F6WO6-merge-cards.md`, without the "A (recommended): " marker), merge commit into main, F0 on main,
-  push main, `executed` on the card, delete the f6wo6 worktree, finalize `docs/briefs/CAP-PILOT-F6WO6-report.md`
-  (CI row: 3 runs), send it to the user via hub. Then CAP-PILOT-2 by its section 11 (slot 2). On red: read every
-  failing leg.
-- **CAP-PILOT-2 ready to launch** (`docs/briefs/CAP-PILOT-2.md`, committed d0299124). wp/F6GAP holds 3b24444c and
-  139e94c1. Critical path: takes slot 2 beside the CH07 reviewer or fix engineer.
+Position 2026-12-21 09:45Z (clock `date -u`; the earlier "12:10Z" was a mislabel). **One agent running: opus-engineer on `docs/briefs/LINE07-F6GAP-MERGE.md`, launched 09:44Z (background), worktree f6gap.** On its report: `git status` in f6gap, ListAgents, then judge as below. CH07 merged (below).
+
+**CAP-PILOT-2 / wp/F6GAP: B1-B9 MET at candidate 08851961** (orchestrator judgment, LINE07_DECISIONS 12:05Z); branch
+head 9175f733 (`docs/CAP2_ACCEPTANCE.md`). The final `git merge main` was tried and aborted: conflicts in ADR 0059
+(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: wait for the merge engineer
+(launched 09:44Z on `docs/briefs/LINE07-F6GAP-MERGE.md`: merge, resolve, re-measure B1-B9 at the merge commit).** On its report: judge the re-measure (deltas only), then B10 `reviewer` over the whole branch incl. the merge
+resolution, fix-round engineer, manifest `evidence/F6GAP/<commit>/manifest.json` tested with its harvest rows, B8 in
+full, push (credential helper per RULES), CI (B11: every attempt and red recorded), merge into main (card
+`ofs-line07-f6gap-m3-reading` VERIFIED A covers it; write `executed` at the merge), F0 on main, push main, the trial
+report (CAP-PILOT-2 section 7/8 metrics) to the user via hub.
+
+**CH07: DONE.** Merged into main 7754d2e3 (08:30Z; CI 50734509682 success on four legs at bf8d71f2 after the harvest
+fix-up), F0 PASS on main (M1-M9 all equal), main pushed 7754d2e3, card `ofs-line07-codehealth` `executed` (v3),
+worktrees ch07 and ch07-tbase removed, wp/CH07 deleted locally.
+
+**CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
+LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS); consumers green (6df291d5: consumers 88, surface 2464/28 skipped, perf2 32/8;
+engineer 4). GAP-1 steps 1-2 done (engineer 5, 29220f19..10ea226a, checkpoint 365d0f6d; DECISION F6GAP-5 beta
+refusal at the flash layer; **F6GAP-6 flagged for the design lane, held for the package's reviewer pass**: E2 at the
+material layer only, `units_v2` `amount_weighted` gives -0.0 on an empty slot with a negative per-phase value).
+GAP-1 step 3 partly done (engineer 6, ended at the cap: certificate rows f28c99b8 with **F6GAP-7 flagged for the
+reviewer**, `flash:PBETA` b496f09a registry_sha256 b3c3d6be, COMPILER_SHA256_PIN 12bbc29b 3f0dac8b; checkpoint
+8c99fbc3). Engineer 7 ended 04:55Z at 652fdbfc: TH-C2 Watch was a harness defect (F6GAP-8 b7fadc9f; std vs legacy
+agree within D2.1 everywhere), G1 tests 1f691b44 (46 passed, 1 strict xfail = S5), matrix move 4fca68a0 (2 rows to
+VERIFIED, 56/5/17/52/26 of 156, ADR 0062/0065 errata), then **STOP F6GAP-S5** (G1.5 bitwise +0.0 columns: 9.1e-13 at
+W-101325) plus FINDING E7-1. **All ruled by A4** (6d7a274d, rulings §12; accepted, LINE07_DECISIONS 05:18Z; card v2 and B8 (2)
+unchanged; checkpoint dd6e05b9 carries the order). **Engineer 8 launched 05:25Z** (opus-engineer, background) with
+`docs/briefs/CAP2-ENGINEER-PROMPT.md`: N 8, HEAD dd6e05b9, STATE "GAP-2 and the F0 re-pin done; GAP-1 steps 1-3 done
+except A4's edits; G1 tests in, matrix moved; A4 rules S5, F6GAP-6, -7, E7-1", FIRST "A4's order in the checkpoint
+(§12.6, §12.7): record every Jacobian row before any edit; the S5 edit and re-pin (A4.1, A4.2, A4.4); the capture
+amendment (A4.3); the harness fix and step 1 on the 9 frozen ids (A4.5, A4.6); then G1.7, G1.10, the PERF-2 re-take,
+B3-B9, `docs/CAP2_ACCEPTANCE.md`". When it reports: `git status` in f6gap, ListAgents; a STOP goes to a specifier
+brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment at the brief's outcome.
+Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
+**Card `ofs-line07-f6gap-m3-reading`** signed A 08:36Z, **VERIFIED by this session 08:50Z** (key 50ad2f710ab1ebe8):
+the wp/F6GAP merge with the 13-row F0 re-pin once its CI is green; write `executed` at that merge, not before. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
+fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes. Hub drops f6gap rc=1 jobwatch alerts until 08:00Z.
+
+CH07 review state: reviewer approve, no must-fix (`docs/reviews/CH07-review.md` 1cb574c6); S3 by the orchestrator
+(ab761927); RFIX (S1, S2) MET (b2b3bde6).
+
 - Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
   run.sh/jobwatch job end instead.
 

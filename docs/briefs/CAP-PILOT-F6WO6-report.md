@@ -1,4 +1,4 @@
-# CAP-PILOT-F6WO6 report (2026-12-20; timeline corrected 10:20Z after codex's review; final at the merge 19:58Z)
+# CAP-PILOT-F6WO6 report (2026-12-20; timeline corrected 10:20Z after codex's review; final at the merge 19:43Z)
 
 The one capability-contract trial (card `ofs-line07-cap-pilot-1` A) on F6-WO6 (ADR 0065 D17: `std.*` equivalence,
 retirement rule, v1 adapter). Record and outcome brief `docs/briefs/CAP-PILOT-F6WO6.md`; log `docs/LINE07_DECISIONS.md`
@@ -9,8 +9,8 @@ retirement rule, v1 adapter). Record and outcome brief `docs/briefs/CAP-PILOT-F6
 
 | Row | Trial (F6-WO6) | Baseline (W3, serial; includes registration and design rounds the trial did not need) |
 | --- | --- | --- |
-| Elapsed, first launch to main | about 00:30Z to 19:58Z (main 1926d913): about 19 h 28 min; launch to branch push (9d606055, CI start) 09:27Z = about 8 h 57 min | 8 days (12-11 to 12-19) |
-| Critical path (UTC, from commit times) | build runs 1-5 with the S1 ruling 00:30Z-02:41Z (2 h 11 min); review 02:41Z-02:52Z; fix round about 03:00Z-08:42Z (b4266e95; 5 h 42 min, of which about 4 h blocked: self-matching `pgrep -f` wait loop, host shared with CH07); cards from fix done to the last signature 08:42Z-09:23Z (41 min); cards applied 09:23Z-09:27Z; CI 09:27Z-19:42Z (10 h 15 min, three runs; the third 17:13Z-19:42Z, 2 h 29 min); merge, F0, push 19:42Z-19:58Z | not reconstructed |
+| Elapsed, first launch to main | about 00:30Z to 19:43Z (main 1926d913): about 19 h 13 min; launch to branch push (9d606055, CI start) 09:27Z = about 8 h 57 min | 8 days (12-11 to 12-19) |
+| Critical path (UTC, from commit times) | build runs 1-5 with the S1 ruling 00:30Z-02:41Z (2 h 11 min); review 02:41Z-02:52Z; fix round about 03:00Z-08:42Z (b4266e95; 5 h 42 min, of which about 4 h blocked: self-matching `pgrep -f` wait loop, host shared with CH07); cards from fix done to the last signature 08:42Z-09:23Z (41 min); cards applied 09:23Z-09:27Z; CI 09:27Z-19:42Z (10 h 15 min, three runs; the third 17:13Z-19:42Z, 2 h 29 min); merge, F0, push 19:42Z-19:45Z | not reconstructed |
 | Active engineer time | runs 1-5: 3.5 + 9 + 23 + 12 + 58 = about 1 h 46 min; fix round about 1 h 40 min of work in 5 h 42 min | not separable from the log |
 | Orchestrator interventions | 6: S2 ruled from ADR text (minutes), S3 ruled (no narrowed denominator), integrated judgment, review brief, fix brief, card texts; plus the card application 09:20Z | about 53 judged entries, 79 brief files |
 | Engineer runs and tokens | 6 runs: 137k, 174k, 207k, 227k, 152k, fix 242k = about 1.14M | at least 28 agent runs, about 4.74M (all roles) |

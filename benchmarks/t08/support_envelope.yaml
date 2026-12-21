@@ -11775,3 +11775,27 @@ harvest:
   class: P
   to: []
   note: "process note: E-F6-6 not met (1 of 4 composable), F6-WO6"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[0]
+  sha256: 1b50f3cf1b150b3f17810cab8806c3c34aab3389c144ee397517ccea1fcf1f17
+  class: P
+  to: []
+  note: "provenance note: CH07 tested by local runs at the merged head 05113094, CI on four legs and F0 on main at the merge"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[1]
+  sha256: 33863b48155f601ec2dc4f323f96ea47d837f5640a5e5b80cabf032039db308a
+  class: P
+  to: []
+  note: "provenance note: CH07 G2 full-suite tiers of PC, VC, VR harvested from docs/CH07_DECISIONS.md (CH07-PC-RULE-1, CH07-VR-RULE-1)"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[2]
+  sha256: bb7dd86593d508c8816e1e08da902c2597c95add0ddc1c412a574f83a1ee4ca1
+  class: P
+  to: []
+  note: "provenance note: CH07 G3a 4665 vs WO-0 baseline 4628, the 37 extra are tests/f6 files from main's F6WO6 merge"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[3]
+  sha256: 142f222e8f58bb8e0ba7a4ce7460ae77ccc7ee7da8a59476a608925606636db3
+  class: P
+  to: []
+  note: "provenance note: CH07 one reviewer pass, not reviewed as a status, no human numerical sign-off"

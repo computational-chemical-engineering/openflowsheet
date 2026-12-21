@@ -1,0 +1,183 @@
+{
+  "work_package": "CH07",
+  "commit": "051130949704631719d4b44b5580505b51f7be89",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "CH07 code-health paydown (card ofs-line07-codehealth, answer A): module splits M1, M2, PC, VC, MM, VR per docs/design/CH07-split-plan.md; build decisions docs/CH07_DECISIONS.md; reviewer pass docs/reviews/CH07-review.md (approve)",
+    "case_hash": "c64822d5a0e777919a7f0c41a82ce186537c745008ff385992adeaf396decb3d",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check . (at 05113094): All checks passed!",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff format --check . (at 05113094): 1724 files already formatted",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 mypy (at 05113094): Success: no issues found in 533 source files",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at 05113094): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check (at 05113094): clean, 97 descriptors in 8 tables; registry_sha256 03aa9f67e81068627429e22f182baacd7e231e8164979b68c891187eac31a6db",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check (at 05113094): generated pages: up to date",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/msg_catalogue.py check (at 05113094): MSG check PASS: 516 entries (213 complete, 303 stubs, review: true on 129); G1 0 missing; G2 0 missing; G4 0 violations; G5 clean; released-not-in-catalogue 0",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/t08_support_matrix.py --check (at 05113094): 0 problem(s)",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py tests/f6 (at 05113094): 709 passed, 1 xfailed, 930.31 s",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 G3a: .venv-testmap python -m pytest -n 8 -q --timeout=900 -rfE (the docs/design/CH07-split-plan.md section 6 G3 command without tests/test_t07_v17_reference.py and tests/test_t07_w2d_noncanonical.py, DECISION CH07-WO0-G3SPLIT) (at 05113094): 4665 passed, 37 skipped, 15 xfailed, 0 failed, 763.28 s (WO-0 quiet baseline 4628 passed; the +37 are tests/f6 files that arrived with main's F6WO6 merge)",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 G3b: .venv-testmap python -m pytest -q -p no:xdist --timeout=3600 -rfE tests/test_t07_v17_reference.py tests/test_t07_w2d_noncanonical.py (at 05113094): 309 passed, 0 failed, 222.59 s (WO-0 quiet baseline 309 passed)",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py (at 05113094): python -m pytest tests/test_evidence_manifests.py -k CH07: 4 passed, 2 failed (work_package CH07 not in the schema pattern; see report)",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "DECISION CH07-WO0-QUIET (docs/CH07_DECISIONS.md, 'BASELINE CH07-WO0-QUIET', 2026-12-20 01:27Z, at ff90566c, idle host): G3a 4628 passed, 37 skipped, 15 xfailed, 0 failed (793 s); G3b 309 passed, 0 failed (243 s); G2 full (test_impact --full) 25110 passed, 116 skipped, 18 xfailed, 0 failed (2174 s); standing failing sets all empty",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-M1-MET' and 'CH07-M1FIX' (orchestrator, 2026-12-20): M1 MET: arch 102/1/11; DIFF PASS 563.90 -> 303.20; module set 560.9 -> 300.2 (at most 330); G1 per RULE-2; F0 PASS; G3a 4628/0, G3b 309/0; G5 PASS on a quiet host; G12 (b) only /model_version; bitwise 97,314 calls 0 differ, serial; pin a96f1e20",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-M2 judgment' (orchestrator, 2026-12-20): M2 met except one ceiling: G1 per RULE-2; G3a 4628/0, G3b 309/0; F0 PASS; G5 PASS clean tree; G6 DIFF PASS 284.20 -> 115.00, module set 300.2 -> 131.0 (at most 185), no brain function, NLOC 1999; G9 102/1/11; bitwise 68,422 calls equal; G12 only /model_version; pin 30270884; miss _early_union 7.0 above 6 (CH07-M2-1), closed at MM (_early_union 1.0)",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-PC judgment' (orchestrator, 2026-12-20 10:44Z): PC MET: G3a 4628/0, G3b 309/0, F0 PASS, G5 PASS (CH07-PC-4), G6 230.3 -> 12.0 DIFF PASS, bitwise 4316 calls 0 differ; G2 tests tier at 12 cores 1 failed (test_t07_conformance budget, load; alone serial 48.93/49.44 s at base, 48.48/48.77 s at head), 25109 passed, 116 skipped, 18 xfailed, 1637 s; RULE CH07-PC-RULE-1",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-VC judgment' (orchestrator, 2026-12-20 13:00Z): VC MET: G2 'GATE PASS debt=218.8->7.5: 20/20' (tests tier 25110 passed, 0 failed, 12 cores); G3a 4628/0, G3b 309/0; F0 PASS; G5 PASS unmoved; G6 218.8 -> 7.5 (at most 60), helpers max 1.0, DIFF PASS; bitwise 7252 calls 0 differ, 2113 tests at base and head; G11 mutation caught by 9 of 19 tests",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-MM judgment' (orchestrator, 2026-12-20 16:04Z): MM MET: G3a 4628/0, G3b 309/0; F0 PASS; G5 'PASS counts files=3 samples=4' with the four moved digests, flags []; G6 197.3 -> 23.0 (at most 60), _early_union 1.0, _early_code 0, helpers max 4.0, DIFF PASS, cognitive 1169 -> 1116; G12 (a) PASS, (b) /model_version alone; bitwise 20,097 calls 0 differ with two identity digests masked (FINDING CH07-MM-IMPL)",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-VR judgment' (orchestrator, 2026-12-20 18:40Z): VR MET: G2 met under RULE CH07-VR-RULE-1 (test_t07_conformance budget alone serial 51.23/50.86 s base, 51.69/52.03 s head, +1.6 %; test_perf_boundaries_are_exclusive_and_nested_time_leaves_the_parent 8 passed alone); G3a 4628/0, G3b 309/0; F0 PASS; G5 'PASS counts files=3 samples=4' flags []; G6 294.8 -> 69.8 DIFF PASS, contract.py 20.4 (at most 32), v2_compiled_run.py 49.4 (at most 85); bitwise 8534 calls 0 differ",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'G-END-R' (reviewer, 2026-12-20; docs/reviews/CH07-review.md on main 1cb574c6): verdict approve, no must-fix; should-fix S1, S2, S3 (S3 a note: multiphase.py 1981 NLOC with six packed # fmt: skip lines); seven notes",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'CH07-RFIX judgment' (orchestrator, 2026-12-20 20:50Z): RFIX MET at 3cba2e01: G3a 4628/0, G3b 309/0, F0 PASS, DIFF PASS (debt 12.00 -> 12.00), ruff and mypy clean (0 errors in 530 files), G9 102/1/11; four extra suites (docs b0e262d8): 447 passed, 0 failed",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    },
+    {
+      "cmd": "harvest docs/CH07_DECISIONS.md 'G-END-T result' (orchestrator, 2026-12-21 01:33Z; log ~/.cache/line07/ch07-gendt.log): SUMMARY G-END-T rows=7 worst=1.0033 fail=[] noisy=[] -> PASS; four PERF SUMMARY lines sampled=4/4 noisy=0 partition=OK upper=OK identity=OK; base 3ccd3874, head 5ea54e6a; every row head/base at most 1.03: G-END-T MET",
+      "cwd": ".claude/worktrees/ch07",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "CH07.G3a",
+      "description": "G3a CH07 suite (DECISION CH07-WO0-G3SPLIT) at the merged head",
+      "result": "pass",
+      "value": "4665 passed, 0 failed (WO-0 quiet baseline 4628 passed, 0 failed)"
+    },
+    {
+      "id": "CH07.G3b",
+      "description": "G3b (test_t07_v17_reference, test_t07_w2d_noncanonical) at the merged head",
+      "result": "pass",
+      "value": "309 passed, 0 failed (baseline 309)"
+    },
+    {
+      "id": "CH07.G4",
+      "description": "F0 corpus identity at the merged head",
+      "result": "pass",
+      "value": "F0 PASS M1 50/50 .. M9 42/42"
+    },
+    {
+      "id": "CH07.G7",
+      "description": "ruff check, ruff format --check, mypy at the merged head",
+      "result": "pass",
+      "value": "0 findings, 0 errors in 533 source files"
+    },
+    {
+      "id": "CH07.G-END-R",
+      "description": "one reviewer over the whole CH07 diff",
+      "result": "pass",
+      "value": "approve, no must-fix; S1 and S2 fixed in RFIX, S3 a note"
+    },
+    {
+      "id": "CH07.G-END-T",
+      "description": "PERF timing pilot, base 3ccd3874 against head 5ea54e6a, every row head/base at most 1.03",
+      "result": "pass",
+      "value": "rows=7 worst=1.0033 fail=[] noisy=[]"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/CH07_DECISIONS.md",
+      "sha256": "328dd1d21e78639b816ca3534b4524ba284c4dc04e1af63ef23718592666c015",
+      "description": "CH07 build decisions and module judgments (source of the harvest rows)"
+    },
+    {
+      "path": "docs/design/CH07-split-plan.md",
+      "sha256": "c64822d5a0e777919a7f0c41a82ce186537c745008ff385992adeaf396decb3d",
+      "description": "design note with the verification gates of section 6"
+    }
+  ],
+  "limitations": [
+    "Status tested by local runs at the merged head 05113094 (wp/CH07 with main merged); no CI run on this head yet; G-END-M needs CI green on all four legs and F0 on main after the merge.",
+    "The G2 full-suite tiers of PC, VC and VR are harvested from docs/CH07_DECISIONS.md, not re-run here; PC and VR passed under RULES CH07-PC-RULE-1 and CH07-VR-RULE-1 (wall-budget tests that fail only under 12 workers).",
+    "G3a counts 4665 passed against the WO-0 baseline 4628: the 37 extra are tests/f6 files that arrived with main's F6WO6 merge.",
+    "One reviewer pass (docs/reviews/CH07-review.md); not reviewed as a status; no human numerical sign-off."
+  ],
+  "review": {
+    "numerical": "reviewer pass docs/reviews/CH07-review.md (design lane, 2026-12-20; approve, no must-fix); no human numerical sign-off",
+    "process_model": "pending"
+  }
+}

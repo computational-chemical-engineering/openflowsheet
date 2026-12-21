@@ -5392,4 +5392,116 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
 - 2026-12-20 18:40Z LINE07-CH07-VR-JUDGED: VR MET at 3cf79146 (judgment on wp/CH07, "## CH07-VR judgment"). G5 on a quiet host (load 1.41): PASS counts files=3 samples=4, flags []. G2's two timing failures ruled under RULE CH07-VR-RULE-1 (wall-time interval assertion on untouched code = wall-budget test). Next: G-END-R reviewer over the whole CH07 diff.
 - 2026-12-20 18:45Z LINE07-CH07-R-START: reviewer launched on `docs/briefs/LINE07-CH07-R.md` (G-END-R, whole CH07 diff 3ccd3874..wp/CH07). G-END-T timing pilot after the fix round, on the final head, quiet host.
 - 2026-12-20 20:25Z LINE07-CH07-R-DONE: reviewer (Opus, about 362k tokens, 44 min) approve, no must-fix (docs/reviews/CH07-review.md 1cb574c6); S3 applied by the orchestrator (wp/CH07 ab761927: NOTE CH07-R-S3, RULE CH07-R-FMTSKIP); S1, S2 to sonnet-implementer on docs/briefs/LINE07-CH07-RFIX.md (launched 20:25Z, slot 1).
-- 2026-12-20 19:58Z LINE07-F6WO6-MERGED: CI3 50655184537 green on all four legs (19:42Z); card ofs-line07-f6wo6-merge A re-VERIFIED; merge commit 1926d913 into main; pre-push checks (builtin identity 6 passed, registry_builtin clean, ruff check and format clean); F0 PASS M1-M9 (43 s); main pushed 40a7c158..1926d913 (push CI runs); executed written (card v3); f6wo6 worktree removed, branch kept. CAP-PILOT-F6WO6 report finalized. CAP-PILOT-2 start waits for the quiet slot (ch07-gendt 22:00-22:30Z).
+- 2026-12-20 19:44Z LINE07-F6WO6-MERGED: CI3 50655184537 green on all four legs (19:42Z); card ofs-line07-f6wo6-merge A re-VERIFIED; merge commit 1926d913 into main; pre-push checks (builtin identity 6 passed, registry_builtin clean, ruff check and format clean); F0 PASS M1-M9 (43 s); main pushed 40a7c158..1926d913 (push CI runs); executed written (card v3); f6wo6 worktree removed, branch kept. CAP-PILOT-F6WO6 report finalized. CAP-PILOT-2 start waits for the quiet slot (ch07-gendt 22:00-22:30Z).
+- 2026-12-20 19:52Z LINE07-CAP-PILOT-2-BASE: wp/F6GAP merged main (8b186920) and 77fbdfcf, clean, ba10a9ae; F0 PASS, f6gap_reference --check PASS (38 claims), touched suites 1601 passed 0 failed; base pinned in the record (section 3). Engineer launch after the ch07-gendt quiet slot (22:30Z).
+
+- 2026-12-21 01:05Z **DECISION CH07-ENDT-2:** the G-END-T start gate "1-min load < 1.5" found no window 22:00-01:00Z
+  (load 9.8-12.6 with CPUs 95% idle: D-state bfs threads of another session's file search on the CIFS mount, PIDs
+  48240, 341307). Gate changed to CPU: over 10 s, all-core idle >= 85% and core 3 busy <= 10%
+  (`~/.cache/line07/ch07-gendt-wait2.sh`); the measurement protocol (CH07-ENDT-1, ABAB, core 3, pass <= 1.03) is
+  unchanged. Hub at a shell (no Claude), so no slot grant was possible; notice sent to hub. Alternative: wait for hub
+  and the next night. Reversible by: rerunning G-END-T under the old gate.
+
+- 2026-12-21 01:33Z **G-END-T PASS** (CH07; base 3ccd3874, head 5ea54e6a): rows=7 worst=1.0033 (F6 cold) fail=[]
+  noisy=[]; log `~/.cache/line07/ch07-gendt.log`. Hub's quiet slot closed.
+- 2026-12-21 01:35Z **LINE07-CAP-PILOT-2-START:** opus-engineer on `docs/briefs/CAP-PILOT-2.md` (record 68de94f5),
+  worktree f6gap, base wp/F6GAP ba10a9ae. Card `ofs-line07-cap-pilot-2` executed (v4). Codex told via hub digest.
+- 2026-12-21 01:45Z CH07 close launched: sonnet-implementer on `docs/briefs/LINE07-CH07-CLOSE.md` (883ed35d):
+  G-END-T result section, merge main (dry merge clean, no common files), checks, manifest `tested`. Then the
+  orchestrator pushes wp/CH07 for CI.
+
+- 2026-12-21 02:25Z **CH07 close:** sonnet merged main (05113094, clean); checks at the merged head all exit 0 (F0
+  PASS, G3a 4665/0, G3b 309/0, f1 identity + tests/f6 709 passed). Schema id: orchestrator commit 23c4b14a (ADR 0059
+  Amendment 9 `|CH07`, F6WO6 precedent; manifest test 865 passed). Manifest 9530152f `tested`. wp/CH07 pushed; CI
+  50714211303 (watch_run.sh, background).
+- 2026-12-21 03:25Z **CAP-PILOT-2 engineer 1** checkpoint b9e19e03 (GAP-2 built cc1f3a06). STOP F6GAP-S1 (G2.4's
+  > 1e2 at 1e-12 contradicts the ruling's own P13 at 357 K, -47.7). Orchestrator reading (pending, for the reviewer
+  pass): keep > 1e2 at 1e-300; at 1e-12 each value rounds to P13's 3-digit value. PIN-2 (registry pin moved by
+  wilson's self-hash) accepted, flagged for the reviewer. **Its g2e job: F0 FAIL** (M2 5/61, M3 5/61, M6 2/85, M9
+  1/42; log `~/.cache/line07/tmp/f6gap-g2e/corpus-identity.log`): a STOP under CAP-PILOT-2 section 6; waiting for
+  the engineer's account before routing.
+
+- 2026-12-21 04:25Z **DECISION LINE07-F6GAP-A1-accepted:** specifier A1 (wp/F6GAP 55a9fbf8, about 261k tokens) rules
+  S1 (G2.4 -> closed form, difference of column ratios = R ln(1e-300/1e-12) = -5513.69 within 1e-10 rel; checked by
+  hand) and S2 (option (b): 13-row F0 identity re-pin under ADR 0080 D4; M3 by substitution; identity pin shows F0
+  9/9 bitwise with the base bytes served). Accepted for the branch; recorded in `docs/CAP2_CHECKPOINT.md` 638837a9;
+  B8 (2) of the trial record amended. Because the M3 reading touches ADR 0080 OQ-3 (the user's preference), card
+  `ofs-line07-f6gap-m3-reading` (DECISION-REQUEST to hub 04:25Z) must be VERIFIED A before wp/F6GAP merges.
+  Alternative: block the trial on the card. Reversible by: dropping the re-pin commit on wp/F6GAP.
+  Release note owed at REL070: wilson-ig-v2 implementation hash fff6d9ebaea2 -> 5d3b7b9d70d8. A1 findings F4 (ADR
+  0080 text at its next amendment) and F5 (register entry) are owed at the merge.
+
+- 2026-12-21 02:56Z **Correction:** the entries above stamped 03:25Z and 04:25Z (and the checkpoint's 04:20Z) were
+  estimates, not `date -u`; the real times are about 02:00Z to 02:40Z. Rule kept: stamp from `date -u` only.
+- 2026-12-21 02:56Z **CAP-PILOT-2 engineer 2** (about 186k tokens) STOP F6GAP-S3 at 9f37a089: G2.4 closed form done
+  (ffdeaa00; Z1 rel 9.0e-14, Z2 1.8e-13), `judge_m3` + T1-T6 (1b8fecf6, 7 passed); re-pin item 4 (c) STOPs on M3:
+  two `plan_id` values carry the model_version stem as a prefix, which A1 rule (iii) forbids replacing; with the stem
+  replaced the GP-C1 hash equals the registered 6e6ab158. Routed to the design lane: brief
+  `docs/briefs/LINE07-F6GAP-S3.md` (specifier, A2), to launch after this context's reset. 18 f0 tests fail until the
+  re-pin lands (expected, unproved).
+
+## 2026-12-21 03:46Z F6GAP A3 (STOP S4) accepted for the branch; B8 (2) amended again
+Specifier ruling A3 (wp/F6GAP f70b2297, rulings §11): `state_hash_counts` belongs to the re-pin (D4.2(e)); the three
+f0 tests fixed by test edits only (seeded faults still fail them); the two W5c binding pins S11:C-MW, S11:GP-M1 are the
+same identity move (label at `models/revision_flowsheet.py:1127-1149`), re-pinned; two PERF-2 pins registered as
+consumers of moves already named. Card `ofs-line07-f6gap-m3-reading` v2 unchanged (13 rows and the M3 rule untouched;
+W5c/PERF-2 re-pins with cause under the signed pre-1.0 policy card and ADR 0080 D3.5). Orchestrator accepts; B8 (2) of
+`docs/briefs/CAP-PILOT-2.md` replaced with A3 §11.2 item 4's wording. Engineer 4 next (A3 §11.4-11.5, then GAP-1).
+
+## 2026-12-21 05:18Z F6GAP A4 (STOP S5, F6GAP-6, -7, E7-1) accepted for the branch
+Specifier ruling A4 (wp/F6GAP 6d7a274d, rulings §12). S5: G1.5 bitwise +0.0 stands (one component: h_L depends on P
+only; the 1e-12 is the generic quotient rule's rounding); rows on the PBETA route from §2.2's table without the amount
+term; F6GAP-PIN-5. F6GAP-6: E2 stays at the material layer; G1.4 asserts a zero, not its sign (ADR 0001 D1.5);
+ADR 0064 Am9 erratum proposed (F12). F6GAP-7 accepted with `capture` narrowed to the saturated-beta route. E7-1: the
+harness reads the run's own point at a connection (F6WO6-S1 §2.3 assertion 5); no beta tolerance. Card v2 and B8 (2)
+unchanged. Earlier in this segment accepted without a ruling: F6GAP-5 (flash-layer beta refusal), F6GAP-8 (TH-C2
+harness defect; std vs legacy agree within D2.1). Engineer 8 next from checkpoint dd6e05b9.
+
+2026-12-21 05:40Z CH07 CI 50714211303 RED (a miss, recorded): the three finished check legs (ubuntu, arm, macos) each
+failed exactly two tests, test_m07a_a50 (harvest size (141, 1409, 196) vs pinned (140, 1405, 196)) and test_a21 (the
+CH07 manifest's 4 limitations unmapped); 25105 / 25141 / 21845 passed otherwise. Cause: the close-out did not harvest
+its own manifest (F6WO6 172adbce did). Fix bf8d71f2 on wp/CH07 by the orchestrator: 4 P rows, HARVEST_SIZE moved, matrix
+re-emitted; matrix --check 0 problems; touched suites 909 passed; registry --check clean; f1 identity 6 passed; ruff
+clean. Pushed; CI 50734509682. Lesson for close-out briefs (LINE07-CLOSE-HARVEST-1): a new manifest under evidence/
+needs its harvest rows and HARVEST_SIZE in the same commit; run test_m07a_harvest.py and test_t08_w2_support_envelope.py
+before the push. Engineer 8 (CAP-PILOT-2) launched 05:25Z from dd6e05b9.
+
+2026-12-21 05:55Z CAP-PILOT-2 engineer 8 ended at e044bf0a, no STOP: S5 edit b5588929 (840 Jacobian entries recorded;
+exactly 10 move to +0.0, 830 bitwise equal; PIN-5 4884c0fb), capture amendment 3cefd57d, E7-1 fca400b7 (step 1 on 9
+frozen ids: 7 equivalent, TH-R1 GAP-3, GP-M2 GAP-4). Open for B9: codehealth diff vs ba10a9ae 160.3 -> 179.9 (GAP-1/2
+commits). No intermediate judgment (pilot rule). Engineer 9 launched from e044bf0a: G1.7, G1.10, PERF-2, B3-B9.
+
+2026-12-21 06:30Z CAP-PILOT-2 engineer 9 ended a724106c: G1.10 met; PERF-2 re-take (PIN-6); B3-B6 measured at 5bab4d67
+(step 1 7/9, step 2 3/4, controls 3 fail, predictions held); STOP F6GAP-S6 (G1.7 cp_L at TH-C1/C 1.211e-6 vs 1e-6, all
+54 other pairs pass, mutation >= 3.66e-2) routed to a specifier (`docs/briefs/LINE07-F6GAP-S6.md`).
+DECISION LINE07-F6GAP-B9 (orchestrator): B9's rises (160.3 -> 179.9 vs ba10a9ae) read; each has a logged reason and
+paydown item (DECISION F6GAP-B9), which meets B9's second branch and LINE07-CH-1. Paydown (2) (saturated-beta
+certificate functions out of verify/phase_check.py; bit-identical, no compiler move, clears large_file) is done in the
+trial before the candidate, B3 re-run there. Paydown (1) (saturated-beta flash route to phase/saturated_beta.py) moves
+compiler_sha256 and goes to the code-health backlog (next CH pass). Alternative: both before the candidate. Reversible
+by: a WO doing (1) with its pin move.
+
+2026-12-21 06:55Z F6GAP A5 (50d00450, specifier) accepted: S6 was the falsifier's reference, not the column (served
+column vs 50-digit mpmath IAPWS-95 8.9e-12 rel; served cp_L deviations <= 1.66e-12 J/(mol K) explain 1.210e-6 of
+1.211e-6). G1.7 reference becomes D4 at r 2e-3 for all 55 pairs, bound 1e-6 unchanged, worst 4.68e-9, mutation still
+>= 3.66e-2; xfail goes. Card v2 and B8 (2) unchanged. Engineer 10 launched from 50d00450.
+
+2026-12-21 08:35Z CH07 MERGED: CI 50734509682 success on all four legs (plus identity, codehealth, default-install) at
+bf8d71f2; merge commit 7754d2e3 (tree differs from bf8d71f2 in docs/ only); F0 PASS on main (M1 50/50 ... M9 42/42);
+pre-push lint, registry --check, f1 identity PASS; main pushed; card ofs-line07-codehealth executed; worktrees removed.
+
+2026-12-21 08:50Z Card ofs-line07-f6gap-m3-reading signed A (08:36:51Z); verified by this session with
+decision_desk_verify.py against the A text of docs/briefs/F6GAP-S12-card.md line 19 (byte equal): VERIFIED, key
+50ad2f710ab1ebe8. It approves the wp/F6GAP merge with the 13-row F0 re-pin once CI is green, and the M3 reading for ADR
+0080's next amendment. `executed` is written at that merge.
+
+2026-12-21 12:05Z CAP-PILOT-2 integrated build judgment (orchestrator): engineer 10 ended 9175f733 (launch 06:55Z, about
+226k tokens). B1-B9 MET at candidate 08851961: B1 GAP-1 102 passed 0 xfailed (A5.1 worst 4.679e-9, A5.2 mutation min
+3.657e-2); B2 39 passed, G2.9 GP-M1 S2 C2H5OH bitwise +0.0, GP-M2 std VERIFIED; B3 step 1 7/9, record 65fedc99; B4 step 2
+3/4; B5, B6 lines present; B7a F0 PASS M1-M9; B8 (1)-(6) met (suites 5202/0; gensweep 37 rows same as main), (7) after the
+manifest; B9 by its second branch (rises 160.30 -> 179.90 all under accepted F6GAP-B9; paydown (2) done 6b7b70a7,
+AST-identical, large_file cleared). F6GAP-10 (SC20 54 -> 56) and F6GAP-11 (x10g_reference and 4 fixtures regenerated by
+their generators; diff checked: counts built 54 -> 56, limitation 19 -> 17, flash:PBETA rows) accepted as consumers of
+named moves; F6GAP-B9-P2 extra moves (_edge, TAU_TM, CATEGORY) accepted. Final `git merge main` tried: conflicts in ADR
+0059 (duplicate Amendment 9), schema pattern, test_evidence_manifests.py; aborted (identity-adjacent; orchestrator near
+the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept, CH07's becomes Am10).

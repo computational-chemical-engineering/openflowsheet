@@ -43,6 +43,10 @@ Done before launch on `wp/F6GAP` (codex item 4): trial 1's record frozen as `ben
 (sha256 42180863...; `f6gap_reference.py` reads it, so a trial-2 `--write` of the live `equivalence.json` cannot move
 the reference; 3b24444c); work-package id `F6GAP` admitted by ADR 0059 Amendment 9 (D3; F6WO6's missing amendment
 recorded; 139e94c1).
+**Base pinned (B9), 2026-12-20 19:52Z:** `wp/F6GAP` ba10a9ae = 139e94c1 + `git merge main` (8b186920, F6WO6 merged as
+1926d913) + `git merge 77fbdfcf`, both clean. At ba10a9ae: F0 PASS M1-M9; `f6gap_reference.py --check` PASS (38
+claims); tests/f6, test_evidence_manifests, test_f1_builtin_identity, tests/f6/test_structure_v2,
+test_perf2_reconstruct, tests/f5/test_phase_check_c1: 1601 passed, 28 skipped, 1 xfailed, 0 failed (-n 8, 399 s).
 
 ## 4. Acceptance (fixed now, before any run)
 
@@ -60,7 +64,7 @@ re-pinned to pass. Raw failures stay visible in the record.
 | B5 | GAP-3 line | the same run | TH-R1's step-1 and step-2 outcomes on their own line |
 | B6 | GAP-4 line | the same run | GP-M2's std and legacy outcomes both reported, `legacy_refused`; parity closes nothing |
 | B7a | F0 on the branch | `scripts/corpus_identity.py --check` at the candidate SHA | PASS M1-M9 |
-| B8 | Preflight, enumerated | (1) `~/.cache/line07/gensweep.sh` every generator `--check`; (2) each moved pin (`COMPILER_SHA256_PIN` by construction, registry for `flash:PBETA`, catalogue only per OQ-2) and its consuming tests; (3) whole-tree `ruff check .`, `ruff format --check .`; (4) mypy; (5) `git merge main` and the touched suites at the merge; (6) generated files carry POSIX paths only (grep for backslashes); (7) the manifest validates against the schema | each item clean; a nonzero generator row is "standing" only with the same script's output on main in the same environment quoted. **Re-run in full after every post-review change, the orchestrator's included** |
+| B8 | Preflight, enumerated | (1) `~/.cache/line07/gensweep.sh` every generator `--check`; (2) each moved pin (`COMPILER_SHA256_PIN` by construction, registry for `flash:PBETA` and for wilson-ig-v2's source hash, the 13-row F0 re-pin of rulings A1 §9.2 with the `repins` entry and the first `state_hash_counts` it records (rulings A3 §11.2 item 1), the two W5c binding pins `S11:C-MW` and `S11:GP-M1` moved by the same source hash (rulings A3 §11.2 item 3), catalogue only per OQ-2; amended 2026-12-21 by the orchestrator, twice) and its consuming tests; (3) whole-tree `ruff check .`, `ruff format --check .`; (4) mypy; (5) `git merge main` and the touched suites at the merge; (6) generated files carry POSIX paths only (grep for backslashes); (7) the manifest validates against the schema | each item clean; a nonzero generator row is "standing" only with the same script's output on main in the same environment quoted. **Re-run in full after every post-review change, the orchestrator's included** |
 | B9 | Code health | `codehealth diff --base <pinned base> --head <candidate>` | DIFF PASS, or each rise logged with a reason and read by the orchestrator; `shape` line |
 | B10 | Review (post-build) | one `reviewer` over the whole branch | no open must-fix |
 | B11 | CI (post-build) | each submission at the branch head | every attempt recorded with its reds by category (attempts apart from the final result); final: four check legs, default-install, identity `success`; **every failing leg read** before any fix |

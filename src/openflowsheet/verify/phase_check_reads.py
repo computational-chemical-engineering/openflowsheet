@@ -19,8 +19,26 @@ import numpy as np
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, held_root
 
 if TYPE_CHECKING:
-    from openflowsheet.verify.phase_check import PhasePoint, _Frame
+    from openflowsheet.verify.phase_check import PhasePoint
     from openflowsheet.verify.tpd_search import SearchResult
+
+
+@dataclass(frozen=True, slots=True)
+class _Frame:
+    """A C > 1 point's slots on the method's face (`_framed`), as `_many` checks them and
+    `_claimed` hands them to D4.1's search: each slot's family, the face's order of the method's
+    components, each slot's root and support (the method's component indices its model holds)."""
+
+    description: Any
+    components: tuple[str, ...]
+    candidates: tuple[str, ...]
+    labels: tuple[str, ...]
+    single: bool
+    face: Any
+    families: list[str]
+    order: list[int]
+    roots: tuple[int, ...]
+    holds: list[frozenset[int]]
 
 
 def _family(label: str, candidates: Sequence[str]) -> str | None:

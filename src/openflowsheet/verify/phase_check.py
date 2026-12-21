@@ -137,6 +137,7 @@ from openflowsheet.verify.phase_check_reads import (
     _closed_forms,
     _counted_many,
     _family,
+    _Frame,
     _models,
     _normalised,
     _read_index,
@@ -654,24 +655,6 @@ def _saturation_many(
         np.array([w], dtype=float),
     )
     return (_saturated(identifier, point, tm, _character(values, root)),)
-
-
-@dataclass(frozen=True, slots=True)
-class _Frame:
-    """A C > 1 point's slots on the method's face (`_framed`), as `_many` checks them and
-    `_claimed` hands them to D4.1's search: each slot's family, the face's order of the method's
-    components, each slot's root and support (the method's component indices its model holds)."""
-
-    description: Any
-    components: tuple[str, ...]
-    candidates: tuple[str, ...]
-    labels: tuple[str, ...]
-    single: bool
-    face: Any
-    families: list[str]
-    order: list[int]
-    roots: tuple[int, ...]
-    holds: list[frozenset[int]]
 
 
 def _framed(
