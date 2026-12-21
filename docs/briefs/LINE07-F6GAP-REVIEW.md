@@ -14,7 +14,7 @@ orchestrator at 08851961 and re-measured unchanged at e23a708b (`docs/CAP2_ACCEP
 ## Design authority
 
 - `docs/derivations/F6GAP-rulings.md` (on the branch): GAP-1 section 2, GAP-2 section 3, end measurement 4.4, the
-  rulings A1-A5 (sections 11, 12 and later), assertions F6GAP.G1.1-12, G2.1-9.
+  amendments A1-A5 (sections 9-13), assertions F6GAP.G1.1-12, G2.1-9.
 - ADR 0064 Amendment 9 (GAP-1, Accepted, R-1126); ADR 0062 D2 and ADR 0065 count errata (G1.11).
 - Non-goals (CAP-PILOT-2 section 2): no change to `phase/multiphase.py`, `phase/contract.py`,
   `application/v2_compiled_run.py`; no new tolerance; no case added, removed or re-registered. Check that the diff keeps
