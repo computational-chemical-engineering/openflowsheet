@@ -91,6 +91,10 @@ PBETA points only (no PH or PS byte moves): **(E1)** a family whose amount is ex
 whole amount n (a pure fluid's molar outputs do not depend on its amount, and the providers refuse a dormant state);
 **(E2)** that slot's extensive outputs (n_p o_p, its `amount_weighted` value) are +0.0
 (signed zero normalised, ADR 0001 D1.5: 0.0 × h with h < 0 on a shifted convention would give −0.0).
+*(Reading, A4 §12.2 and §12.3: on a PBETA point the o_p rows are formed from the table above with the amount term
+omitted, since an intensive output of a one-component phase has an exactly zero amount derivative; E2 binds the values
+the material layer serves, and `amount_weighted` at an empty slot is ADR 0065 D6's product, a zero whose sign is not
+asserted.)*
 
 The signature order is the C = 1 saturation route's for that method (the order a two-phase PH point there reports).
 `flash()` serves the same point at the flash layer (it refuses PBETA on every non-native method today, `flash_spec:
@@ -110,6 +114,7 @@ beta/P`): one implementation, the flash layer and the material layer read it ali
 
 1. **The claim** (ADR 0081 D1.1 item 4: a slot has a positive total) carries the slots with positive amount: both at an
    interior β, the bulk alone at an edge. The empty slot is never written into a claim; the verifier re-creates it.
+   *(A4 §12.4: the capture drops the empty slot on this route only.)*
 2. **Spec row** (W3 rulings §17.7): β* n − Σ n_p over the claim's VAPOR-family phases; tolerance
    `KIND_TOLERANCE["molar_flow"]`. On these methods the counted family is VAPOR (today the row is `unsupported`, "no
    phase of the method names beta", for a method without a face).
@@ -163,9 +168,9 @@ stated; G1.3 also uses n = 2.5 so that β n is not n.
 | 1 | registration of `{beta, P}` | admitted on `composed.iapws95-v1`, `composed.coolprop-heos-v1`, `cubic.pr-v1`; on `composed.wilson-ig-v2` and `composed.pr-c1-v1` exactly `construct_unavailable(state_point_spec:beta/P, design-lane)` | admitting every `ComposedProvider`, or by amounts |
 | 2 | T and τ' at W-101325, W-1.0e6, W-450, R-327353, every listed β (flash layer, route `saturation`) | T bitwise the method's own `Tsat`(P) and within 1e-12 rel of the reference; τ' within 1e-12 rel of S05's dT_dP (W states). Measured 1.5e-16 to 5.0e-16 and ≤ 6.5e-15 (P1, P4): margin > 1e3; a wrong family, unit or bracket is off by kelvins | today: refused `flash_spec:beta/P` |
 | 3 | signature and amounts | the saturated pair at every β (edges included), order as the method's C = 1 PH two-phase route; n_V = β·n, n_L = n − β·n bitwise; at β 0: n_V +0.0 (copysign +1), n_L = n; at β 1 mirrored; n = 2.5, β 0.25: (0.625, 1.875) | a bulk-only edge, a lever on list position |
-| 4 | values at W-450 | per-phase h (the empty slot's too, read `raw`) within 1e-12 rel of S05's h_L, h_V; Ḣ/n within 1e-12 rel of `enthalpy_flow_per_mol` at β 0, 0.25, 1; the empty slot's `amount_weighted("h")` bitwise +0.0. Measured 1.3e-15, 3.0e-16 (P2) | E1 or E2 missing (a dormant refusal, a −0.0) |
-| 5 | rows of §2.2's table | every entry of T, n_V, n_L and each o_p's n and β columns bitwise as written; T's P column bitwise τ' | a β-dependent T, a lever with dT/dβ ≠ 0 |
-| 6 | **the edge column**: ∂Ḣ/∂β at W-450, β 0, 0.25, 1 | within 1e-12 rel of `beta_column_per_mol` (36485.40701250152…, the same at all three β: linear); the empty slot's `amount_weighted("h")` β column = n h_inc within 1e-12 rel. Floor: one subtraction of P2's values (1.1e-15) | the empty slot inactive (D6's +0.0 derivative): −h_L at β 0 (rel 1.37), h_V at β 1 (rel 0.37); generator claim |
+| 4 | values at W-450 | per-phase h (the empty slot's too, read `raw`) within 1e-12 rel of S05's h_L, h_V; Ḣ/n within 1e-12 rel of `enthalpy_flow_per_mol` at β 0, 0.25, 1; the empty slot's amount bitwise +0.0 and its `amount_weighted("h")` a zero whose sign is not asserted (amended A4 §12.3, F6GAP.A4.4). Measured 1.3e-15, 3.0e-16 (P2) | E1 missing (a dormant refusal) |
+| 5 | rows of §2.2's table | every entry of T, n_V, n_L and each o_p's n and β columns bitwise as written; T's P column bitwise τ'. o_p is every item of h, s, v, Z, cp the method serves, both families, at G1.2's states and listed β, n 1 and 2.5; its rows are formed from the table (amended A4 §12.2, F6GAP.A4.1) | a β-dependent T, a lever with dT/dβ ≠ 0; the generic quotient rule (one ulp of o_p over n_p, A4 §12.1 fact 1) |
+| 6 | **the edge column**: ∂Ḣ/∂β at W-450, β 0, 0.25, 1 | within 1e-12 rel of `beta_column_per_mol` (36485.40701250152…, the same at all three β: linear); the empty slot's `amount_weighted("h")` β column (∂n_inc/∂β) h_inc, +n h_V at β 0 and −n h_L at β 1, within 1e-12 rel, judged through its two factors (amended A4 §12.3, F6GAP.A4.4). Floor: one subtraction of P2's values (1.1e-15) | the empty slot inactive (D6's +0.0 derivative): −h_L at β 0 (rel 1.37), h_V at β 1 (rel 0.37); generator claim |
 | 7 | P columns of Ḣ and each o_p at W-101325, TH-C1/C, TH-C2/E, β 0, 0.25, 1 | against second-order central differences of points re-opened at P(1 ± 1e-5): worst ≤ 1e-6 rel, quoted; a worst above 1e-8 is reported first. Floor 4.5e-9 (P7; Tsat's own 4.7e-10, P6); 1e-4 is truncation-, 1e-6 roundoff-dominated | mutation: o_T τ' omitted must fail by > 1e-2 rel (estimated > 0.9 at every listed state from c_p τ' against P7's totals) |
 | 8 | material layer = flash layer | the XP point the compile registers (spec (("beta", "dimensionless"), ("P", "pressure"))) on both methods, opened at G1.2's states: T, amounts, per-phase h and their rows bitwise G1.2 to G1.6's | two implementations |
 | 9 | refusals (§2.3) | β ∈ {−0.001, 1.001, NaN, +inf} at W-101325: `invalid_spec` with the three params, no provider call; P ∈ {500, 22050000, 22064000, 2.3e7} on IAPWS-95, β 0.5: no served value, `DomainError` containing exactly `no_saturation: Tsat at <P!r> Pa outside [611.6547710078928, 22038405.726924013] Pa`; R134a 4.2e6 Pa likewise with `[962.7481429511513, 4053023.446630308]`; β −0.0: results bitwise β +0.0's; n (+0.0): dormant | an extrapolated T_σ above p_σ(647 K); a clipped β |
@@ -1174,3 +1179,272 @@ by the orchestrator; it is not a STOP.
 - The PERF-2 rows: facts 9 and 10 show that the moves are identity only on F1, F4 and F5D's count pilot. They say
   nothing about timings, which PERF's own budgets judge.
 - A3 changes no tool, no `src/`, no registered value and no ADR. It does not rule on GAP-1.
+
+## 12. Amendment A4 (2026-12-21): STOP S5 and the GAP-1 flags
+
+**Authority and scope.** Design lane (`specifier`), brief `docs/briefs/LINE07-F6GAP-S5.md` (main checkout), on
+`wp/F6GAP` at 652fdbfc (clean). It rules STOP F6GAP-S5 and, batched with it, the three GAP-1 flags held for the design
+lane: DECISION F6GAP-6, DECISION F6GAP-7 and FINDING F6GAP-E7-1 (`docs/F6GAP_DECISIONS.md`; checkpoint
+`docs/CAP2_CHECKPOINT.md`). It amends §2.7 G1.4, G1.5 and G1.6 in place and adds a reading under §2.2's edge rules and
+§2.4 item 1, each marked "A4". It changes no ADR text (finding F12 proposes one erratum), no `src/`, no tool and no
+registered value: the build makes the edits of §12.7. F6GAP-5 and F6GAP-8, accepted by the orchestrator, are not
+reopened. G1.5's requirement is right; what §2.2 left out is where the rows are formed (F14).
+
+| Item | Ruling (one line) |
+| --- | --- |
+| S5 | G1.5's bitwise +0.0 stands. At C = 1 an intensive o_p depends on (T, P) alone and T on P alone, so its n and β columns are exact zeros. The build forms the o_p rows from §2.2's table on the PBETA route, omitting the amount term. That is the engineer's default, derived rather than imposed. The P columns stay bitwise as they are |
+| F6GAP-6 | E2 belongs to the material layer and stays there. `amount_weighted` stays ADR 0065 D6's plain product n_p · o_p. At an empty slot that product is a zero whose sign is IEEE's (−0.0 exactly where o_p < 0), one state under ADR 0001 D1.5. G1.4 asserts a zero, not its sign. No F0 or identity row moves either way |
+| F6GAP-7 | Accepted, with one amendment: the capture drops a zero-total slot only on the saturated-β route, as the opening's re-creation already does, so a zero slot on any other route still fails ADR 0081 D1.1 cause 4. Two falsifiers pin `_off_claim` |
+| E7-1 | Fix the harness. Add no tolerance and record no standing gap. At a connection where the std run has its own point at the connection's state, Π's T, β and phase amounts are that point's: F6WO6-S1 §2.3 assertion 5 says so. The PH sibling (F6WO6-4) stays where there is none and stays the cross-check. D2.1 and R1 are unchanged |
+
+### 12.1 Facts
+
+Measured by the build (engineers 5 to 7) unless marked. Fact 2's diagnostic was computed here.
+
+| # | What | Number |
+| --- | --- | --- |
+| 1 | S5's deviations: h_L's (∂/∂n, ∂/∂β) on the material layer's XP point, native convention | W-101325 β 0.25 n 1: (9.094947017729282e-13, −1.2126596023639042e-12); W-1.0e6 β 0 n 2.5: (7.275957614183426e-13, −1.8189894035458565e-12); W-1.0e6 β 1 n 2.5: (0.0, −1.8189894035458565e-12); W-450 β 0 n 2.5: (−7.275957614183426e-13, 1.8189894035458565e-12); W-450 β 1 n 2.5: (0.0, 1.8189894035458565e-12). Every other (state, β, n), h_V everywhere and both R-327353 edges: (+0.0, +0.0). T and amount rows bitwise §2.2's |
+| 2 | Their source (diagnostic, here, not a registered value) | `output_partials` forms a molar h's own amount column as (∂(N h)/∂n − fl(fl(N h)/N))/N, N = n_p (the whole n at an empty slot, E1), then `_two_phase_outputs` chains it through the amount row (1 − β, −n). For a pure fluid the exact column is 0, so what remains is the double rounding of N h / N. Each pair of fact 1 is u/N · (1 − β, −n) with u = ±ulp(h_L): h_L lies in [4096, 8192) J/mol at 101325 Pa (ulp 9.094947017729282e-13) and in [8192, 16384) at 1e6 Pa and 450 K (ulp 1.8189894035458565e-12). Check at W-450: with P2's h_L = 13496.346729298852, `(h - (2.5*h)/2.5)/2.5` is −7.275957614183426e-13, the measured n column bitwise. The rounding vanishes where N is a power of two (1, 0.25), and at other N it depends on the value: at N = 0.75 it is 0 for W-450's h_L and one ulp at W-101325 |
+| 3 | F6GAP-6's −0.0 | iapws95 on ELEMENTAL, β 1: the empty LIQUID slot's h = −38353.13 J/mol, so `amount_weighted("h", LIQUID)` = (+0.0) × (−38353.13) = −0.0 (engineer 5). On the native convention o_p > 0 at every G1 state: +0.0 |
+| 4 | `amount_weighted`'s production readers (grep at 652fdbfc) | `std/__init__.py` (Σ of `"h"` over a point's slots), `std/machines.py` (Σ of `"v"`), `units_v2/compile.py` (Σ of `"h"`): every read is a sum over all slots of one point |
+| 5 | A zero's identity | `openflowsheet.canonical.normalize_zero` maps either zero to +0.0 in every state and constants hash (ADR 0002 D1; ADR 0001 D1.5: "−0.0 and +0.0 are the same state"). ADR 0065 D6: `amount_weighted(output)` "returns `n_p · o_p` (both block outputs)" |
+| 6 | Pins over the touched files | `compile/structure_v2.py` `COMPILER_MODULES` holds `material/model.py` and `units_v2/points.py`. An edit to either moves `COMPILER_SHA256_PIN` (12bbc29b since F6GAP-PIN-4) and every v2 `model_version`, which PERF-2's `F6GAP_MOVED` consumes (A3 §11.2 item 6). `verify/` and `scripts/` are outside that set. F0's runs (`corpus_identity.py` `BASIS_CASES`, the legacy g8 path) never open a βP point on a delegating method: trial 1 refused that point at registration while F0 passed |
+| 7 | F6GAP-7's sites | `capture` (`verify/v2_certificate.py`) drops a slot of total exactly 0.0 at **any** point whose spec names `beta`. `_claimed_signature` (`material/model.py`) re-creates the pair only for PBETA, a one-slot claim and `saturated_beta(provider)`. `_off_claim` skips a slot only when the slot counts differ, its family is not in the claim's signature and every amount is bitwise +0.0; `_evaluated_slot` remaps under the same count condition. `phase_check` restates the route itself (`_saturated_pair`: no face, one component, `Tsat`). Measured: the separator's D16 case (β 1 on O1) VERIFIED on iapws95 (tm* −2.671e-15) and coolprop (6.786e-15) |
+| 8 | E7-1 | TH-C1 step 1 fails only on `S5.beta: 1.0552581188023242e-17 vs 0.0 (dimensionless, ratio 1e+09)` and R1's `near ['S5.VAPOR']`. The run's own βP point at S5: amounts (+0.0, 1.0), T 318.9563289239362 K (legacy's bitwise). The sibling re-flashes ĥ = 191805.94455948097 J/kg, one ulp above h_L, and returns VAPOR 1.055e-17 mol/s: β of order ulp(ĥ)/(h_V − h_L), 2.9e-11 J/kg over about 2.39e6 J/kg. Ḣ 3455.435495232192 against legacy's 3455.4354952321914 W |
+| 9 | The harness rules | F6WO6-S1 §2.3 assertion 5: "every Π quantity of every connection and instance within §2.3; std T, β and phase amounts are the std run's own state-point values". D2.1: \|q − q'\| ≤ max(1e-9 max(\|q\|, \|q'\|), τ_kind), with no floor for `dimensionless`. R1's band: a phase amount within τ_molar_flow (3.1e-8 mol/s) of τ_molar_flow, so in [0, 6.2e-8], is a STOP. `_own_points` (review S5, F6GAP-8) defines "at connection c": the point's amount variables are c's and its P variable is `c~P`; any other point is a content point |
+
+### 12.2 S5: G1.5 stands; the o_p rows are formed from §2.2's table
+
+**Is bitwise +0.0 the right requirement? Yes.** At a PBETA point on the saturated-β route the method lists one
+component, so each family's amount vector has one entry n_p: n_V = β n, n_L = n − β n, and the whole n at an empty slot
+(E1). A molar output o_p ∈ {h, s, v, Z, cp} of a one-component phase is homogeneous of degree 0 in that amount,
+o_p(T, P, λ n_p) = o_p(T, P, n_p) for every λ > 0, so ∂o_p/∂n_p = 0 identically. E1 already rests on this ("a pure
+fluid's molar outputs do not depend on its amount"). With T = T_σ(P) and x ∈ {n, β, P}:
+
+    ∂o_p/∂x = o_p,T · ∂T/∂x + o_p,P · ∂P/∂x + (∂o_p/∂n_p) · (∂n_p/∂x)
+
+For x = n and x = β the three factors ∂T/∂x (T's row), ∂P/∂x (P is an input) and ∂o_p/∂n_p are all zero, so both
+columns are exactly zero. For x = P the column is o_p,T τ' + o_p,P. §2.2's row is the derivative of the function the route
+serves, and +0.0 is its exact value. Fact 1's nonzeros come from computing an identically zero term as the difference of
+two roundings (fact 2). They are not a property of the function.
+
+A tolerance would be the wrong fix. The exact value is representable and costs nothing to form, so a tolerance would
+only admit the rounding of a term that should not be formed. A tolerance wide enough for fact 1 (1.8e-12 at n 2.5)
+also has to scale with ulp(o_p)/n_p, so it loosens as n_p falls. The bitwise check has no such scale.
+
+**Where it is enforced: in the formation, at the one place these rows are formed.** Inside `_evaluate_two_phase`,
+PBETA is reached only on the saturated-β route: a native method's point is evaluated on its face, and registration
+admits PBETA on a method without a face only through `saturated_beta`. There, in `_two_phase_outputs`, the row of each
+`<family>.<item>` output with item in `PHASE_OUTPUTS` other than `n`, and the row of the channel's `<family>.h`, is
+formed without the amount term:
+
+    row_j = o_T · T_row_j + (o_P if input j is P else +0.0)
+
+T_row's n and β entries are +0.0 (G1.5), so each such entry is o_T · (+0.0) + (+0.0), which is +0.0 bitwise for finite
+o_T: a −0.0 product plus +0.0 is +0.0. The P entry is the double the code at 652fdbfc gives wherever o_T τ' + o_P ≠ 0.
+The omitted term there is y_n · (+0.0), a signed zero, and a signed zero added to a nonzero double returns that double
+exactly. This is the engineer's default, and it is the table derived, not a mask: no column is computed and then
+overwritten. `<family>.n`, T and the mixture flows keep their rows, which are §2.2's already. The PH and PS routes do
+not change (G1.12), though they form the same identically zero term (F13).
+
+**What moves.** `material/model.py` is in `COMPILER_MODULES`, so `COMPILER_SHA256_PIN` moves by construction
+(DECISION F6GAP-PIN-5). PERF-2's `F6GAP_MOVED` follows it, through the re-take the checkpoint already lists as 4b; do
+that re-take once, after this edit. Each changed Jacobian entry moves to +0.0 from a rounding of order ulp(o_p)/n_p (for h, at most 1.82e-12, fact 1). A std
+run with a βP point on these methods (TH-C1's and TH-C2's std legs, the two separator D16 cases) may therefore move in
+its last digits. Its discrete results (outcome, VERIFIED, attempts, phase sets) must not move (OQ-13). No F0 row moves
+(fact 6; OQ-14).
+
+### 12.3 F6GAP-6: E2 stays at the material layer; `amount_weighted` stays D6's product
+
+**Ruling.** E2 binds what the material layer serves for an empty family: its `<family>.n` (+0.0, row (n: +0.0, β: ±n,
+P: +0.0)) and its share of the point's `enthalpy_flow` and `entropy_flow` (normalised, `y + 0.0`, as F6GAP-6 built).
+`amount_weighted(output, slot)` stays ADR 0065 D6's `n_p · o_p` over two block outputs. At an empty slot it is
+(+0.0) · o_p, a zero whose sign is IEEE's (−0.0 exactly where o_p < 0). §2.2's parenthesis "its `amount_weighted`
+value" is read under ADR 0001 D1.5: −0.0 and +0.0 are one state, and identity is formed in canonical form, which
+normalises the sign (fact 5). G1.4 now asserts that the product is a zero and does not assert its sign.
+
+Three reasons not to normalise inside `amount_weighted`:
+
+1. Nothing reads the sign. Every production read sums a point's slots (fact 4), and at a non-dormant point the bulk
+   slot's term is nonzero, so (−0.0) + x = x and x + (−0.0) = x. No residual value, Jacobian entry or hash depends on it.
+2. The forms that would normalise are inert or wrong. `n · o + 0.0` is folded by the expression backend (F6GAP-6:
+   CasADi drops `x + 0.0`), so it normalises nothing. A branch `if_else(n == 0, 0, n · o)` differentiates the constant
+   branch at the edge. The empty slot's β column then becomes +0.0 instead of (∂n_p/∂β) o_p, which is exactly G1.6's
+   falsifier (the inactive-slot column, rel 1.37 at β 0).
+3. It would amend ADR 0065 D6, which defines the accessor as returning `n_p · o_p`.
+
+**F0 and identity, either way.** The ruled way changes no code (F6GAP-6's material-layer code stands), so nothing
+moves. The rejected way was not built and not measured. An edit to `units_v2/points.py` would move
+`COMPILER_SHA256_PIN`, every v2 `model_version` and PERF-2's `F6GAP_MOVED` by construction (fact 6). It would move no F0
+row, because F0 runs the legacy path.
+
+**The `amount_weighted` clauses of G1.4 and G1.6** have no test at 652fdbfc: `tests/f5/test_f6gap_gap1.py`'s G1.4 and
+G1.6 read the material layer's values and Ḣ's β column. With D6's product fixed, both clauses reduce to its factors.
+The value is a zero because the empty amount is +0.0 bitwise (G1.3). The β column is h_p · ∂n_p/∂β + n_p · ∂h_p/∂β,
+which equals (∂n_p/∂β) h_p in one rounding, since n_p = +0.0 and, after §12.2, ∂h_p/∂β = +0.0. F6GAP.A4.4 tests the
+factors. No compiled row is built for the product: that would test the backend's multiplication, not this ruling.
+
+F6GAP-6's "o_p's n and β columns are bitwise +0.0 at n = 1" generalised from states where n_p is a power of two (fact 2).
+Fact 1 supersedes it.
+
+### 12.4 F6GAP-7: accepted; the capture's drop is tied to the route
+
+F6GAP-7's reading is what §2.4 item 1 intends. The claim never carries a zero slot (ADR 0081 D1.1 cause 4 unchanged).
+The fresh opening re-creates the saturated pair from the method and the claim (`_claimed_signature`). The verifier's own
+rows restate the route without importing `phase` (`_saturated_pair`). `equilibrium` has one phase at an edge, and
+`saturation` is §2.4 item 3's two-sided row, failed when the incipient is refused or is the claimed bulk. The family is
+the evaluated model on these methods, so `ask(other, ...)` evaluates the incipient's own character. The pair's order is a
+rendering, read from the entry as the claim's order always was; the membership check is what binds it. The measured
+|tm*| (fact 7) sits more than 1e6 below τ_tm.
+
+**One amendment.** The capture drops a zero-total slot at any point whose spec names `beta` (fact 7). That is a wider
+set than the route the drop serves. On a native βP point, a zero slot reaching the claim is a defect that D1.1 cause 4
+(`support`) catches today, and the drop would hide it. The drop is therefore conditioned on the re-creation's predicate:
+PBETA on a method that `saturated_beta` admits (not a `NativeProvider`, one component, answers `Tsat`). On every other
+route the capture is then the code from before GAP-1, bit for bit. `_off_claim` and `_evaluated_slot` need no condition
+beyond their own. They act only when the slot counts differ, and on an opening without a face only the re-creation makes
+them differ: everywhere else the opening is at the claim's signature. F6GAP.A4.3 pins their predicate.
+
+### 12.5 E7-1: Π reads the run's own point at a connection where it has one
+
+**Ruling: fix the harness.** Option (a). No tolerance on β (b), and no standing gap (c). Take a flowing connection c
+where the std run has its own point at c by `_own_points`' test (fact 9): the point's amount variables are c's and its
+P variable is `c~P`. A content point never qualifies, so F6GAP-8's isentropic reference never enters Π. At such a c,
+Π(c)'s T and per-phase amounts, and hence β, are that point's evaluation at x:
+
+- T is its temperature.
+- The per-phase amounts are those of the slots of its rendered signature whose amount is > 0.0, by legacy label. A βP
+  edge's empty slot (+0.0) is not a phase of the stream: R1's set and legacy's table list none.
+- A declared-phase point gives its own phase.
+
+n and P are x's, as now. Ḣ stays the sibling's `enthalpy_flow` at (n, ĥ, P): it is the stream's own quantity and is
+well posed at a phase boundary. Where several own points are at c, Π reads the first in the model's registration order,
+and the others stay cross-checked. Where there is none, Π is the PH sibling's (F6WO6-4), unchanged. The sibling is still
+registered at every flowing connection, and `_own_points` is given the siblings' streams, never Π, so it still compares
+each own point with the sibling (T within D2.1, the same R1 signature). A sibling that disagrees with the run is not
+silent, and an own point is never compared with itself. The step-1 report names each connection read from
+an own point (key `own_pi`, a list of `"<connection> <- <point id>"`), so the reading is visible in the record.
+
+Why:
+
+1. It is what the governing assertion says. F6WO6-S1 §2.3 assertion 5 reads "std T, β and phase amounts are the std
+   run's own state-point values". F6WO6-4 read every connection through a re-flash. That is the right reading where the
+   run has no point: a duty-specified heater outlet, F6WO6-4's own reason. Where the run has one, a re-flash is a
+   re-derivation, not the run's value. F6WO6-4's rejected alternative, "only the run's own points", is not what this is.
+2. The re-flash is ill-posed exactly where it failed. At a saturated-liquid connection ĥ = h_L(P) holds in the reals.
+   Its double lies on one side of h_L or the other by rounding, and a PH flash's phase signature is discontinuous there.
+   The sibling's β of 1.06e-17 is ulp(ĥ)/(h_V − h_L) (fact 8): it comes from rounding a boundary state, not from either
+   leg.
+3. Nothing is relaxed. D2.1, R1 and R1's band are unchanged, and every quantity is still compared. T and Ḣ carry the
+   physics at S5 and are compared as before: a std S5 at β = 1e-3 would move Ḣ by about 43 W per mol/s of water at
+   1e4 Pa, 4e4 times τ_heat_rate.
+4. Option (b) would amend ADR 0007 D2.1's kind table, which is an ADR, and R1's band would still fire on the trace
+   vapour. Option (c) would record a non-equivalence that F6WO6-S1's own assertion contradicts.
+
+If TH-C1's S5 point is not "at S5" by `_own_points`' test, the fix does not reach it. That is a STOP (OQ-15), not a
+reason to widen the test.
+
+### 12.6 Assertions (cite as F6GAP.A4.n)
+
+| n | Assertion | Expected; tolerance and why | Falsifier |
+| --- | --- | --- | --- |
+| 1 | G1.5 as amended: the n and β columns of every served o_p (h, s, v, Z, cp) of both families on the material layer's XP point, at G1.2's states and listed β, n ∈ {1, 2.5} | bitwise +0.0 (copysign +1). §12.2's derivation makes them exact, and no rounding forms them, so no floor applies. If a method refuses an item at a state, the test reports the refusal text in its id rather than skipping the item silently | the code at 652fdbfc: fails at W-101325 β 0.25 n 1 (h_L, both columns) and at fact 1's four n 2.5 edges (its `xfail(strict=True)` record). A fix applied to `h` alone fails on any item whose before-record (§12.7 step 1) shows a nonzero column. If an item shows none, its check is coverage only, and the DECISION says so |
+| 2 | nothing else moves | at the same points, every entry of the T, Ḣ, n_V and n_L rows and the P entry of every o_p row is bitwise the before-record. The only entries that differ are o_p n and β entries that were nonzero before, and they are now +0.0 | equality is exact, because a signed zero added to a nonzero double returns it (§12.2). A changed P entry means more than the amount term was dropped |
+| 3 | `_off_claim`'s predicate, on a real claim and its fresh evaluation at a G1.10 edge state (the separator D16 case, or the XP point opened through `open_claimed`) | (a) as captured: 0; (b) the re-created slot's amount replaced by (5e-324,): ≥ 1; (c) its family replaced by the claimed bulk's: ≥ 1. (d) The capture drops only under the route predicate. A native βP point cannot produce a zero slot without a seam, so the reviewer checks (d) by reading, and `tests/w3`'s βP certificate tests pass unchanged. Exact counts | a skip on slot counts alone; a drop at every βP point |
+| 4 | G1.4's and G1.6's `amount_weighted` clauses, through their factors, at W-450, β 0 and 1, n 2.5 (so that ±n is not ±1) | the empty family's `<f>.n` value is bitwise +0.0, and its row's β entry is bitwise +n (β 0, VAPOR) or 0.0 − n (β 1, LIQUID). The product of that entry with the slot's raw `<f>.h` is within 1e-12 rel of +n h_V (β 0) or −n h_L (β 1), from `f6gap_reference.json` W-450 (S05). Floor: one product of a value measured at 1.3e-15 and 3.0e-16 (P2); margin > 1e2 | the slot inactive: β entry +0.0 (D6's inactive derivative), product 0 |
+| 5 | E7-1: TH-C1 step 1 at the candidate | `equivalent` true; `failures`, `r1`, `r1_near` and `r2_differ` empty; `own_pi` holds `S5 <- <the βP point's id>`; Π(S5).β is bitwise +0.0 and Π(S5)'s phases have exactly the key `LIQUID`; `own_points` unchanged from before the edit. Exact (discrete) | Π read from the sibling alone: fact 8's two failures |
+| 6 | no regression, and the control still bites | step 1 equivalent on GP-C1, GP-C2, GP-C3 and TH-V1 (B3 (c)) and on TH-C2 and GP-M1 (F6GAP-8's live results); each case's `own_points` pair unchanged; every `max_ratio` per kind ≤ 1; assertion 8's control still fails on each basis (3 fails, 2 without CoolProp). Exact; D2.1 | `_own_points` handed Π instead of the siblings' streams: it then compares each own point with itself and checks nothing. The existing divergence test (`test_s5_own_points_agree_with_the_sibling_and_a_divergence_is_caught`) still passes, and the reviewer checks the call |
+
+### 12.7 What the next engineer does first, in order
+
+Work in the worktree with §11.4's environment: thread pins 1, the main `.venv` on `PATH`, `PYTHONPATH=src`, pytest's
+`--basetemp` under `~/.cache/line07/pt/`. Logs go to L = `~/.cache/line07/f6gap-e8/`. Every commit that touches `src/`
+runs the codehealth diff (LINE07 rules) and reports its summary line.
+
+1. **The before-record, before any edit.** A scratch driver (not committed) opens `tests/f5/test_f6gap_gap1.py`'s XP
+   point (`_point`) and a second point with per-phase outputs h, s, v, Z and cp of both families. It covers G1.2's
+   states and listed β with n ∈ {1, 2.5}, and writes every Jacobian row as `float.hex` to L/before.txt. Acceptance: the
+   h_L n and β entries are fact 1's five pairs, bitwise. The step-2 DECISION records, per item, whether any n or β
+   entry is nonzero (OQ-17).
+2. **S5.** Make §12.2's edit in `material/model.py` (`_two_phase_outputs`, with a docstring citing A4 §12.2). In
+   `tests/f5/test_f6gap_gap1.py`, remove G1.5's `xfail`, extend G1.5 to every served item (A4.1), and add A4.4. Re-pin
+   `COMPILER_SHA256_PIN` in `tests/f6/test_structure_v2.py`. Acceptance: A4.1; A4.2, by L/after.txt against
+   L/before.txt with a diff that prints only the differing entries; A4.4; `tests/f5` (including
+   `test_delegated_route.py`'s PINS), `tests/w3` and `tests/f6/test_structure_v2.py` pass; `coverage_matrix.py --check`
+   is clean. Make one commit, `F6GAP: o_p rows from the table on the saturated-beta route (rulings A4 12.2)`, with two
+   DECISIONs: S5 ruled by A4 (the edit, the before/after summary, OQ-17's answer), and F6GAP-PIN-5 (12bbc29b → new;
+   cause A4 §12.2; consumers `tests/f6/test_structure_v2.py` and PERF-2 `F6GAP_MOVED` at 4b).
+3. **F6GAP-7.** Make §12.4's amendment in `verify/v2_certificate.py` (`capture`) and add A4.3 (a) to (c). Acceptance:
+   A4.3; `tests/w3` and `tests/f5` pass. Commit `F6GAP: capture drops an empty slot on the saturated-beta route only
+   (rulings A4 12.4)` with a DECISION citing A4 §12.4.
+4. **E7-1.** Make §12.5's edit in `scripts/f6_equivalence.py` (`_std_streams`). Share the "at connection" test with
+   `_own_points` rather than copying it, and keep handing `_own_points` the siblings' streams. Add a test in `tests/f6/test_equivalence_run.py` for A4.5's Π(S5) clause. Run
+   step 1 on the 9 frozen ids through `run.sh` (`LINE07_CORES=1`). Acceptance: A4.5 and A4.6. Commit `F6GAP: equivalence
+   reads Pi from the run's own point at a connection (rulings A4 12.5)` with a DECISION that narrows F6WO6-4 to
+   connections without an own point.
+5. **Then the checkpoint's list:** 4a (G1.7, G1.10), 4b (the PERF-2 re-take, after step 2, so that `F6GAP_MOVED` takes
+   PIN-5's `model_version` in one move), and 5 (B3 to B9). B1's table maps G1.1 to G1.12 as amended by A4, plus A4.1 to
+   A4.6.
+6. **The checkpoint** (`docs/CAP2_CHECKPOINT.md`): S5 closed by A4; F6GAP-6, F6GAP-7 and E7-1 ruled.
+
+A miss on any acceptance line is a STOP, with the numbers, to the orchestrator. It is never a widened tolerance or a
+dropped state.
+
+### 12.8 Cards and B8
+
+- **Desk card `ofs-line07-f6gap-m3-reading`, version 2** (`docs/briefs/F6GAP-S12-card.md`): no change. A4 moves no F0
+  row and touches neither the 13-row re-pin nor the M3 reading.
+- **B8 (2) of `docs/briefs/CAP-PILOT-2.md`**: no change. Its "`COMPILER_SHA256_PIN` by construction ... and its
+  consuming tests" covers F6GAP-PIN-5 and its two consumers (A3 §11.2 item 6). No registry, catalogue or F0 pin moves:
+  A4 changes no capability. Another consumer found by B8's sweep is registered by its file's pattern (A3 OQ-12's rule).
+  The merge commit names PIN-5 beside PIN-1 to PIN-4.
+- **B1**: reads G1 as amended by A4 and maps A4.1 to A4.6 in the same table. This is an orchestrator's note, not a
+  text change.
+- **ADR 0064 Amendment 9**: no card. F12's erratum goes in at the ADR's next text revision.
+
+### 12.9 Open questions (A4)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| OQ-13 | Does §12.2's edit change a discrete result of a std run with a βP point on these methods (TH-C1's and TH-C2's std legs, the separator D16 cases)? | fact: step 2's `coverage_matrix --check` and B3 | no: the o_p Jacobian entries move by at most 1.82e-12. A changed outcome, attempt count or phase set is a STOP with both runs |
+| OQ-14 | Does any F0 row move with steps 2 to 4? | fact: B7a at the candidate | no (fact 6). A move is a STOP (CAP-PILOT-2 §6), never re-pinned under this ruling |
+| OQ-15 | Is TH-C1's S5 βP point "at S5" by `_own_points`' test? | fact: step 4's `own_pi` | yes (fact 8, "the run's own βP point at S5"). If not, a STOP with the point's inputs; the test is not widened |
+| OQ-16 | Should the PH and PS saturation routes form their o_p rows the same way (F13)? | the design lane's preference, after 0.7.0 | no change in F6GAP (G1.12); a numerics item for 0.8 |
+| OQ-17 | Does the before-record show a nonzero n or β entry for s, v, Z or cp? | fact: step 1 | likely for s, which takes h's quotient branch; v, Z and cp read the provider's own amount derivative and may already be exact. A4.1 asserts +0.0 for all of them either way |
+
+### 12.10 Findings (A4)
+
+- **F12 (ADR 0064 Amendment 9, erratum, low stakes).** The Amendment adopts §2.2's "edge rules E1 and E2" by
+  reference. E2's parenthesis names `amount_weighted`'s value, which ADR 0065 D6 defines as a product that the unit's
+  row graph forms, outside the material layer. Under ADR 0001 D1.5 the two zeros are one state, so §12.3's reading
+  changes no requirement. Proposed erratum at the ADR's next text revision: "E2 binds the values the material layer
+  serves for an empty family; `amount_weighted` at that slot is ADR 0065 D6's product, a zero (ADR 0001 D1.5)". It
+  needs no card of its own, because nothing changes in meaning. The orchestrator decides whether it rides with the
+  merge's errata.
+- **F13 (the PH and PS routes).** `_two_phase_outputs` forms the same identically zero amount term on the C = 1 PH and
+  PS saturation routes, where T = T_σ(P) too. Their o_p columns in n and in the h or s target should therefore carry the
+  same rounding of at most ulp(o_p)/n_p. This is expected from the shared code path and was not measured. It is
+  harmless to Newton (about 1e-16 of the column's scale) and stays unchanged under G1.12 (OQ-16).
+- **F14 (this document's method).** §2.2 stated its rows "bitwise as written" without saying that the build forms them
+  from the table. The material layer's generic chain rule is the natural implementation, and it forms an identically
+  zero term by rounding. A ruling that asserts an exact structural zero must name where the zero is formed. A bitwise
+  claim must also be measured at a state where the rounding can appear (n_p not a power of two), as W-101325 β 0.25
+  was. F6GAP-6's "exact at n = 1" was not.
+- **F15 (the harness, in general).** A re-flash from (n, ĥ, P) at a connection whose state is a phase boundary (a
+  saturated outlet of a βP or SATURATED specification) lands on one side or the other by rounding. §12.5 removes this
+  where the run has its own point. A boundary connection without one would show the same artefact; none is known in the
+  9 frozen cases. If one appears, it is a STOP to the design lane, not a tolerance.
+
+### 12.11 What A4 does not establish
+
+- That the served intensive values o_p are bitwise independent of β or n. They are formed as fl(fl(n_p o)/n_p) (fact 2)
+  and can move by one ulp with n_p; G1.4 judges them within 1e-12 rel. Only their derivative columns are exact.
+- That the PH and PS saturation routes' o_p columns are exact (F13).
+- That `amount_weighted` is +0.0 bitwise at an empty slot. It is a zero (§12.3).
+- That a native βP point's capture is unchanged, as a tested fact. It is unchanged by construction and by reading
+  (A4.3 (d)). That `tests/w3` passes is regression evidence only.
+- That the PH sibling is right at a boundary connection without an own point (F15), or that D2.1's relative-only β and
+  R1's band suit every case. Neither is reopened.
+- Equivalence beyond the 9 frozen ids, or validation of either leg against data. TH-C1's equivalence after §12.5 is
+  numerical agreement between two implementations, not empirical validation.
+- A4 changes no ADR text, no tool and no registered value, and builds nothing.
