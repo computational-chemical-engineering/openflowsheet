@@ -5557,3 +5557,13 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   FINDING LINE07-STD-EQUIV-OPEN: the line item "`std.*` proved equivalent" is open (CAP-PILOT-2 report :38-45: D17
   step 1 7/9, step 2 3/4; GAP-3 TH-R1, GAP-4 GP-M2), so REL070 cannot start on the line as it stands. LINE07-HARVEST
   recon launched (brief `docs/briefs/LINE07-HARVEST-recon.md`) for the full open list before REL070.
+- 2026-12-22 ~00:20Z LINE07-HARVEST done (opus-engineer, about 200k tokens; `docs/LINE07_EXIT_HARVEST.md` 3dcfcb43):
+  F4 8 ids 5 met 3 partly; F5 13 ids 8 met 3 partly 2 open (E-F5-2, -8); F6 22 ids 12 met 4 partly 6 open (E-F6-1,
+  -11, -12, -14, -15, -18); F8 4/4. Nine WOs never built (F4-WO4b, F5-W3, F5-W5, F6-WO3, F6-WO7, F6-WO8, three
+  close-outs). Corrections: coverage "complete" is defined (ADR 0065 Am. 8 (3)) and met; X17 manifest at 29d23fc7.
+- The user interrupted the presign-card read (~22:40Z); not acted on. The user (chat ~00:15Z): "nothing in the
+  decision desk": a wait must be a Desk card, never a chat question. DECISION-REQUEST `ofs-line07-scope-2` sent to hub
+  (`docs/briefs/LINE07-scope2-card.md`; A recommended: move six large/medium WOs to 0.8).
+- X17 CI 50891485071 at d0c8bd32: FAILURE on all four legs and default-install, the same 3 tests everywhere:
+  test_m06_static_scan routes.js stale (regenerate `scripts/m06_web_routes.py --write`), test_x04_display_core a1/a8
+  (display reference lacks X17's 4 quantity kinds). Mechanical merge staleness; fix WO X17-CI1 next.
