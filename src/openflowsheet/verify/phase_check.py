@@ -32,7 +32,13 @@ Its checks, each with id `phase_admissibility.<point>.<name>`, in this order:
   value of the `stability` row's own search (`SearchResult.value`; no second search), its
   stationary end (or witness) evaluated at its W on its root. `unsupported` when `stability` is
   (same reason), on a `split` face (its edges are refused at the opening, §17.4 item 2), or when
-  no search ran or it ended at no non-trivial stationary point.
+  no search ran or it ended at no non-trivial stationary point. On the **saturated-β route**
+  (F6GAP rulings §2.4: a faceless method of one component answering `Tsat`) the claim at an edge
+  holds the bulk alone; the `signature` row reads the entry's saturated pair as the claim's
+  label with the incipient family re-created (VAPOR at β* = 0, LIQUID at 1), `equilibrium` has
+  one phase, the `spec` row counts the VAPOR family, and `saturation` is two-sided: |tm*| ≤ τ_tm,
+  tm* = ln φ_incipient − ln φ_bulk through `evaluate_phase` at the claim's (T, P) and the
+  point's amounts, failed when the incipient is refused or is the claimed bulk.
 
 The spec row is what fixes the lever rule at π = 2: with T = Tsat(P), ln f, the balance and the
 amounts' signs are all unchanged by moving amount from one phase to the other, so a shifted β is
@@ -249,7 +255,10 @@ def phase_check(
         return _refused(prefix, point, reason)
     (component,) = support
     lnphi = f"lnphi_{component}"
-    one = _One(prefix, point, description, components, candidates, labels, families, single, face)
+    pair = _saturated_pair(method, face, components)
+    one = _One(
+        prefix, point, description, components, candidates, labels, families, single, face, pair
+    )
     results = _one_rows(one, entry)
     ask, trials = _askers(one, method, context, component, lnphi)
     items = (lnphi,) if point.spec is None or point.spec[0] == "beta" else (lnphi, point.spec[0])
@@ -262,7 +271,16 @@ def phase_check(
     # stability
     stability = _band(_near(entry, _stability(prefix, name, entry, reference, trials, lnphi)))
     results.append(stability)
+    if pair and _edge(point):
+        return (*results, _saturation_pair(one, ask, lnphi, reference, stability))
     return (*results, *_saturation_one(face, single, point, component, stability))
+
+
+def _saturated_pair(method: Any, face: Any, components: tuple[str, ...]) -> bool:
+    """The saturated-β route (F6GAP rulings §2.1, restated here: the verifier imports nothing
+    of `openflowsheet.phase`): a method without a face (not a `NativeProvider`) that lists one
+    component and answers `Tsat`; its βP point is the saturated pair at every β."""
+    return face is None and len(components) == 1 and "Tsat" in method.describe().properties
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,6 +298,8 @@ class _One:
     families: list[str | None]
     single: bool
     face: Any
+    #: The method is on the saturated-β route (`_saturated_pair`, F6GAP rulings §2.4).
+    pair: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -356,7 +376,8 @@ def _one_rows(one: _One, entry: PointPhaseReport) -> list[CheckResult]:
     results: list[CheckResult] = []
 
     # signature
-    agrees = entry.point_id == name and entry.labels == labels and len(set(labels)) == len(labels)
+    expected = _recreated(one, entry.labels) or labels
+    agrees = entry.point_id == name and entry.labels == expected and len(set(labels)) == len(labels)
     results.append(
         CheckResult(
             id=f"{prefix}.signature",
@@ -393,6 +414,26 @@ def _one_rows(one: _One, entry: PointPhaseReport) -> list[CheckResult]:
         )
     )
     return results
+
+
+def _incipient(point: PhasePoint) -> str:
+    """The family a βP edge's empty slot holds on the saturated-β route: VAPOR at β* = 0,
+    LIQUID at β* = 1 (F6GAP rulings §2.1)."""
+    return "VAPOR" if point.spec == ("beta", 0.0) else "LIQUID"
+
+
+def _recreated(one: _One, reported: tuple[str, ...]) -> tuple[str, ...] | None:
+    """At a βP edge on the saturated-β route the claim holds the bulk alone and the point's
+    signature is the saturated pair (F6GAP rulings §2.1, §2.4 item 1): the claim's label and
+    the incipient family re-created, in the `reported` order where it holds exactly those two
+    distinct families, else the claim's label then the incipient (the row then fails). `None`
+    elsewhere."""
+    if not (one.pair and _edge(one.point) and len(one.labels) == 1):
+        return None
+    pair = (*one.labels, _incipient(one.point))
+    if pair[0] != pair[1] and len(reported) == 2 and set(reported) == set(pair):
+        return reported
+    return pair
 
 
 def _one_refused(one: _One, label: str, found: str) -> tuple[CheckResult, ...]:
@@ -568,6 +609,44 @@ def _saturated(identifier: str, point: PhasePoint, tm: float, found: str) -> Che
         value=tm,
         tolerance=TAU_TM,
         reason=f"tm* = {tm!r} (tau_tm {TAU_TM!r}); trial {found}, incipient {incipient}",
+    )
+
+
+def _saturation_pair(
+    one: _One,
+    ask: Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    lnphi: str,
+    reference: float,
+    stability: CheckResult,
+) -> CheckResult:
+    """C = 1 on the saturated-β route at a β edge (F6GAP rulings §2.4 item 3): tm* = ln φ of
+    the incipient family (VAPOR at β* = 0, LIQUID at 1) minus the bulk's (`reference`) at the
+    claim's (T, P) and the point's amounts, two-sided: |tm*| ≤ τ_tm, and the incipient
+    family's character its own (VAPOR `vapour_like`, LIQUID `liquid_like`)."""
+    point = one.point
+    name = point.point_id
+    identifier = f"{CATEGORY}.{name}.saturation"
+    if stability.result == "unsupported":
+        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=stability.reason)
+    other = _incipient(point)
+    found = ask(other, (lnphi,))
+    if isinstance(found, str) or one.labels == (other,):
+        # the incipient refused at (T, P), or claimed as the bulk (its character is the bulk's)
+        why = found if isinstance(found, str) else "claimed as the bulk"
+        reason = f"phase_check: saturation: {other} at (T, P): {why}"
+        return CheckResult(
+            id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+        )
+    tm = found[lnphi] - reference
+    passed = abs(tm) <= TAU_TM
+    return CheckResult(
+        id=identifier,
+        category=CATEGORY,
+        subject=name,
+        result="pass" if passed else "fail",
+        value=tm,
+        tolerance=TAU_TM,
+        reason=f"|tm*| = |{tm!r}| (tau_tm {TAU_TM!r}, two-sided); incipient {other}",
     )
 
 

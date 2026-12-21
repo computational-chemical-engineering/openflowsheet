@@ -110,6 +110,7 @@ from openflowsheet.phase.flash import (
     native_report,
     native_target,
     saturated_beta,
+    saturated_pair,
 )
 from openflowsheet.phase.indicators import (
     Indicators,
@@ -821,7 +822,7 @@ class MaterialModel:
             result, face = _claimed_face(point_id, point, provider, inputs, claim)
             signature = tuple(phase.render() for phase in result.signature)
         else:
-            signature, result = claim.signature, None
+            signature, result = _claimed_signature(point, claim), None
         if point.degenerate is not None and _saturated(
             self._claim_tm_min(point, inputs, claim, face), inputs, count
         ):
@@ -1695,6 +1696,16 @@ def _dormant_result(point: _Point, width: int) -> EquilibriumResult:
         0,
         "one_phase",
     )
+
+
+def _claimed_signature(point: _Point, claim: ClaimedState) -> tuple[str, ...]:
+    """A faceless claim's opening signature: the claim's, except at a βP edge on the
+    saturated-β route, whose claim holds the bulk alone (F6GAP rulings §2.4 item 1): the opening
+    re-creates the saturated pair (§2.1), the empty family evaluated at the whole amount (E1)."""
+    provider = point.composition.provider
+    if point.form == "PBETA" and len(claim.signature) == 1 and saturated_beta(provider):
+        return tuple(phase.render() for phase in saturated_pair())
+    return claim.signature
 
 
 def _beta_admitted(

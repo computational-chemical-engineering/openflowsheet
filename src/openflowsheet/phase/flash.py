@@ -124,6 +124,7 @@ __all__ = [
     "native_target",
     "provider_opening",
     "saturated_beta",
+    "saturated_pair",
 ]
 
 
@@ -156,6 +157,12 @@ def saturated_beta(method: ComposedProvider | NativeProvider) -> bool:
         return False
     capabilities = method.describe()
     return len(capabilities.components) == 1 and "Tsat" in capabilities.properties
+
+
+def saturated_pair() -> PhaseSet:
+    """The signature of a {β, P} point on the saturated-β route (`saturated_beta`): VAPOR and
+    LIQUID in canonical order at every β, edges included (F6GAP rulings §2.1)."""
+    return canonical((label("VAPOR"), label("LIQUID")))
 
 
 def _checked_beta(values: tuple[float, ...], spec: Spec, count: int) -> tuple[float, ...]:
@@ -625,8 +632,7 @@ def discover(
     pressure = values["P"]
     form = spec_form(spec)
     if form == "PBETA":  # the saturated pair, no search (`saturated_beta`)
-        pair = canonical((label("VAPOR"), label("LIQUID")))
-        return _admitted(pair, candidates), ("saturation: beta/P at Tsat(P)",)
+        return _admitted(saturated_pair(), candidates), ("saturation: beta/P at Tsat(P)",)
     if form == "TP":
         found = _tp_label(method, n, values["T"], pressure, context)
         if isinstance(found, str):

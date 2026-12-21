@@ -273,10 +273,28 @@ def _off_claim(claim: ClaimedState, evaluation: PointEvaluation) -> int:
     evaluation at the claim's signature does not hold bitwise, a length difference counting
     each missing float (STAB1 review should-fix 2)."""
     claimed = [claim.temperature, *(a for slot in claim.slots for a in slot.n)]
-    found = [evaluation.temperature, *(a for n in evaluation.phase_amounts for a in n)]
+    slots = evaluation.phase_amounts
+    if len(slots) != len(claim.slots) and len(evaluation.phase_models) == len(slots):
+        # F6GAP rulings §2.4 item 1: the slot the opening re-created at a βP edge (a family
+        # the claim does not name, every amount +0.0) holds no claimed float
+        slots = tuple(
+            n
+            for n, model in zip(slots, evaluation.phase_models, strict=True)
+            if model in claim.signature or any(_bits(a) != _bits(0.0) for a in n)
+        )
+    found = [evaluation.temperature, *(a for n in slots for a in n)]
     return sum(_bits(a) != _bits(b) for a, b in zip(claimed, found, strict=False)) + abs(
         len(claimed) - len(found)
     )
+
+
+def _evaluated_slot(claim: ClaimedState, evaluation: PointEvaluation, j: int) -> int:
+    """The evaluation's slot of the claim's slot `j`: `j`, except where the opening re-created
+    an unclaimed empty slot at a βP edge (F6GAP rulings §2.4 item 1), then the slot of the
+    claimed family."""
+    if len(evaluation.phase_amounts) == len(claim.slots):
+        return j
+    return evaluation.phase_models.index(claim.signature[j])
 
 
 def _fractions(n: Sequence[float]) -> tuple[float, ...]:
@@ -446,16 +464,24 @@ class _Verifier:
                 claims[point] = f"{point}: not opened"
                 continue
             roots: Sequence[int | None] = found.roots or (None,) * len(found.phase_amounts)
+            slots = tuple(
+                ClaimedSlot(model, root, tuple(n))
+                for model, root, n in zip(
+                    found.phase_models, roots, found.phase_amounts, strict=True
+                )
+            )
+            rendered = tuple(signature)
+            if "beta" in (name for name, _ in spec):
+                # F6GAP rulings §2.4 item 1: a βP edge's empty slot (the saturated-β route's
+                # family at amount +0.0) is never written into a claim; the opening re-creates it
+                kept = [k for k, slot in enumerate(slots) if _total(slot.n) != 0.0]
+                rendered = tuple(rendered[k] for k in kept)
+                slots = tuple(slots[k] for k in kept)
             claims[point] = ClaimedState(
-                tuple(signature),
+                rendered,
                 found.temperature,
                 values[count + [name for name, _ in spec].index("P")],
-                tuple(
-                    ClaimedSlot(model, root, tuple(n))
-                    for model, root, n in zip(
-                        found.phase_models, roots, found.phase_amounts, strict=True
-                    )
-                ),
+                slots,
             )
         return claims
 
@@ -1477,7 +1503,12 @@ class _Verifier:
             assert isinstance(claim, ClaimedState) and evaluation is not None
             assert indices is not None
             members = tuple(
-                SourceSlot(j, claim.signature[j], claim.slots[j].n, evaluation.phase_enthalpies[j])
+                SourceSlot(
+                    j,
+                    claim.signature[j],
+                    claim.slots[j].n,
+                    evaluation.phase_enthalpies[_evaluated_slot(claim, evaluation, j)],
+                )
                 for j in indices
             )
             # the point's own candidates (its registration succeeded, so this does not refuse)

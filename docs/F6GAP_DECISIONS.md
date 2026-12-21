@@ -158,3 +158,19 @@ Measured also: o_p's n and β columns are bitwise +0.0 at n = 1 (G1.5's states);
 quotient rule of `output_partials` (as on the PH route) leaves roundoff (|·| ≤ 4.6e-12 J/mol per
 mol/s). Alternative: normalise in `amount_weighted`; drop y_n for PBETA intensive outputs.
 Revert: `material/model.py` `_two_phase_outputs`.
+
+## DECISION F6GAP-7 (engineer 6, 2026-12-21): how the verifier re-creates a βP edge's empty slot (flagged)
+Rulings §2.4 item 1 says the claim carries the positive slots and "the verifier re-creates" the
+empty one; the solver's signature and its `phase_report` entry name the saturated pair (§2.1).
+Reading: (1) `capture` drops a slot of exactly zero total at a βP point (signature and slots
+together; only the saturated-β route produces one); (2) `open_claimed` opens a faceless one-slot
+βP claim on that route at `phase.flash.saturated_pair()` (factored out of `discover`, unchanged),
+E1 evaluating the empty family; (3) check (2)'s `_off_claim` and the stream source's slot read
+skip the re-created slot (+0.0, a family the claim does not name) only where the slot counts
+differ, so every other route is unchanged; (4) `phase_check` restates the route (faceless, one
+component, `Tsat`): the `signature` row reads the entry's pair as the claim's label plus the
+incipient family (membership; the order is the entry's, as the claim's order always was the
+solver's), `equilibrium` stays ONE_PHASE at an edge (§2.4 item 3), `saturation` is two-sided
+(|tm*| ≤ τ_tm), failed when the incipient is refused or claimed as the bulk. Measured (separator
+D16 case, β 1 on O1): iapws95 VERIFIED, saturation tm* −2.671e-15; coolprop VERIFIED, 6.786e-15.
+Alternative: keep the empty slot in the claim (amends ADR 0081 D1.1 cause 4). Revert: this commit.
