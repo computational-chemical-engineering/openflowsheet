@@ -1,43 +1,34 @@
-# CAP-PILOT-2 checkpoint (engineer 8, 2026-12-21)
+# CAP-PILOT-2 checkpoint (engineer 9, 2026-12-21)
 
 Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ruling
 `docs/derivations/F6GAP-rulings.md` (§2 GAP-1; A4 = §12), decisions `docs/F6GAP_DECISIONS.md`.
-Earlier: GAP-2 done; F0 re-pin ca3a6da2; GAP-1 steps 1-3; matrix moved 4fca68a0; G1 tests 1f691b44;
-F6GAP-8 b7fadc9f. F6GAP-6 ruled by A4 §12.3 (no code change). **STOP S5 closed by A4; F6GAP-6,
-F6GAP-7 and E7-1 ruled and built. No open STOP.**
+Earlier: GAP-2, F0 re-pin, GAP-1, A4 steps 1-4 (engineers 1-8). **Open: STOP F6GAP-S6** (below).
 
-## Done (engineer 8): A4 §12.7 steps 1-4
-- **Step 1** before-record (840 Jacobian entries, `~/.cache/line07/f6gap-e8/before.txt`): fact 1's
-  five h_L pairs bitwise. OQ-17: s_L at W-450 β 0.25 n 2.5 also nonzero; v, Z, cp none.
-- **b5588929** S5 (A4.1, A4.2, A4.4): `_chained_row` in `material/model.py`; after-record: exactly
-  10 entries -> +0.0, 830 bitwise equal. PIN-5 12bbc29b -> 4884c0fb. tests/f5 + w3 +
-  structure_v2 1071 passed, 1 skipped, 14 xfailed; `coverage_matrix --check` clean.
-- **3cefd57d** F6GAP-7 amended (A4.3): capture drops only on the saturated-β route
-  (`_claimed_slots`). tests/f5 + w3: 1066 passed, 1 skipped, 14 xfailed.
-- **fca400b7** E7-1 (A4.5, A4.6): `_own_pi`, `_at_connections` in `scripts/f6_equivalence.py`;
-  key `own_pi` per leg. Step 1, 9 frozen ids: 7 equivalent (GP-C1/C2/C3, GP-M1, TH-C1, TH-C2,
-  TH-V1; own_points unchanged), TH-R1 REFUSED (GAP-3), GP-M2 legacy INITIALIZATION_FAILED (GAP-4).
-- codehealth per commit: model.py 33.0 -> 30.0, v2_certificate.py 16.5 -> 7.5 (both fell).
+## Done (engineer 9)
+- **ee600685** G1.7 and G1.10 in `tests/f5/test_f6gap_gap1.py` (101 passed, 1 xfailed). G1.10:
+  11 edges, saturation |value| <= 4.76e-14, spec 0.0, none `unsupported`; ±1e-5 K: W-450
+  2.167e-7, R-327353 3.155e-7, all fail; β 0.25 both slots, no saturation row (DECISION F6GAP-9).
+  G1.7: 55 pairs, mutation >= 3.66e-2 everywhere; Ḣ worst 4.53e-9; **cp_L at TH-C1/C 1.211e-6 >
+  1e-6: STOP S6** (strict xfail on that one parameter; diagnosis: the partials are each accurate
+  to <= 2.5e-8, the saturation-curve difference is noise-limited for cp near its minimum).
+- **be604886** PERF-2 re-take (DECISION F6GAP-PIN-6): F1 c9fa29e7, F5D e3910dfe; `without_perf2`
+  `provides_moved`; `tests/test_perf2_reconstruct.py` 32 passed, 8 skipped.
+- **f8df7b1a** register R-1127 (GAP-2, F2), R-1128 (M3 reading, F5).
+- **5bab4d67** `f6_equivalence.py --summary` plus its test.
+- **10e5cc62** B3-B6 end measurement at src 5bab4d67 (MEASURED F6GAP-B3): 9/9 ids, no dup or
+  skip, 9 digests equal; step 1 7 of 9, step 2 3 of 4; GAP-3 TH-R1 and GAP-4 GP-M2 lines; controls
+  3 fail; parity PASS; reference --check PASS. `test_parity.py` list moved to [GP-M2, TH-R1].
+  B9 rises logged with reasons and two paydown items (DECISION F6GAP-B9; DIFF FAIL 160.3 -> 179.9).
 
 ## Next, in order
-1. **G1.7** (P columns of Ḣ and each o_p vs central differences at P(1 ± 1e-5): W-101325 β 0,
-   0.25, 1; TH-C1/C 1e4 Pa β 0; TH-C2/E 2e5 Pa β 1 (`gap1.trial_states`); worst ≤ 1e-6 rel,
-   quoted; mutation o_T τ' omitted, i.e. o_P alone from `evaluate_state` derivatives, fails
-   > 1e-2) and **G1.10** (certificate rows via `phase_check` with a `PhasePoint` as in
-   `tests/w3/test_w3s1_beta_rows.py::rows`, at every edge state incl. `trial_states`; ±1e-5 K
-   falsifier at W-450, R-327353: expected 2.17e-7, 3.15e-7, reference `saturation_row_at_1e-5_K`)
-   into `tests/f5/test_f6gap_gap1.py`.
-2. **PERF-2 re-take** (`F6GAP_MOVED` values and comment, `without_perf2`; A3 §11.2 item 6;
-   `tests/test_perf2_reconstruct.py`, thread pins 1). PIN-5 is in, so it moves once now.
-3. F2/F5 register entries; **B3-B6**: `f6_equivalence.py --write` (add `--summary` first),
-   then `f6_parity.py --write/--check`. `test_9_th_c2_live_matches_the_record` fails until that
-   write (new `own_pi` key, TH-C2 now equivalent). A4.6's control (3 fails, 2 without CoolProp)
-   is read from that write's `controls`.
-4. `docs/CAP2_ACCEPTANCE.md` (B1 maps G1.1-12 as amended by A4 plus A4.1-A4.6); B7a F0; B8 full;
-   **B9**: `codehealth diff --base ba10a9ae --head HEAD` is DIFF FAIL today, debt 160.3 -> 179.9
-   over earlier GAP-1/GAP-2 commits (flash.py 46.0 -> 55.4, model.py 22.0 -> 30.0, fixed_set.py
-   36.8 -> 39.0, phase_check.py 8.0 -> 10.0 plus `large_file` nloc 1024; wilson_ig_v2.py fell):
-   each rise needs a logged reason or a paydown before B9.
+1. Orchestrator: route **STOP S6** to the design lane (G1.7's o_p reading for cp, or its reference);
+   decide B9 (accept the logged rises, or paydown (2): move the 4 saturated-β functions out of
+   `verify/phase_check.py`, outside `COMPILER_MODULES`, then re-run B3 at the new SHA).
+2. B2 numbers from the written `benchmarks/f6/equivalence.json` (G2.9: GP-M1 std VERIFIED, S2
+   C2H5OH bitwise +0.0; GP-M2 std not refused) and the G2 tests' run.
+3. B7a F0 (`scripts/corpus_identity.py --check`); B8 in full (gensweep, moved-pin consumers, whole
+   tree ruff and format, mypy, `git merge main` + touched suites, POSIX paths, manifest schema).
+4. `docs/CAP2_ACCEPTANCE.md`: B1 table G1.1-12 (as amended by A4) and A4.1-A4.6 with node ids, B2-B9.
 
-No job running. Venvs: main `.venv` serial, `.venv-testmap` for `-n 8` (`--basetemp` under
-`~/.cache/line07/pt/`). Whole-tree `ruff check .` and `ruff format --check .` clean at fca400b7.
+No job running. Scratch evidence in `~/.cache/line07/f6gap-e9/` (b3.sh, fresh.sh, base tree,
+run-base/run-head). Whole-tree ruff not re-run since fca400b7 (touched files clean).
