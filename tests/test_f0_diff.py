@@ -759,3 +759,148 @@ def test_the_state_hashes_are_counted_per_artifact(
     raw["state_hash_counts"] = {"a": 1, "b": 2}
     verdict, _ = _judge_rows(counted, measured, set(), raw={RUN: raw}, anchors=anchors)
     assert verdict == "RE-PIN"
+
+
+# -- M3 judged through what it covers (F6GAP rulings A1 §9.2 item 3; F6GAP.A1.T1-T6) -------------
+
+
+def _r0(
+    model_version: str, constants: str, *, kind: str = "converged", wrapped: bool = False
+) -> Any:
+    """A hand-built R0 projection carrying the run's two identity strings, as `r0_of` does."""
+    return {
+        "events": [{"kind": kind}],
+        "structural": {
+            "model_version": f"v1:{model_version}" if wrapped else model_version,
+            "constants_sha256": constants,
+            "units": ["U1"],
+        },
+    }
+
+
+def _judge_m3(
+    registered: dict[str, Any],
+    m2: dict[str, Any],
+    projection: Any,
+    edited: set[str],
+    m6: Any,
+    *,
+    wrapped: bool = False,
+) -> tuple[str, dict[tuple[str, str], dict[str, Any]], str]:
+    """RUN's M2 row `m2` and an M3 row measured from `projection`, against a registry whose M3
+    value is `_r0` with RUN's registered identity strings. Returns the registered M3 hash too."""
+    from openflowsheet.run.identity import r0_sha256
+
+    old = registered["measures"]["M2"][RUN]
+    value = r0_sha256(_r0(old["model_version"], old["constants_sha256"], wrapped=wrapped))
+    measures = dict(registered["measures"])
+    measures["M3"] = {**measures["M3"], RUN: {"artifact_r0_sha256": value}}
+    measured = {"M2": {RUN: m2}, "M3": {RUN: {"artifact_r0_sha256": r0_sha256(projection)}}}
+    raw = {
+        RUN: {
+            "state_sha256": "",
+            "variable_ids": [],
+            "values": [],
+            "phase_branch": {},
+            "r0_projection": projection,
+        }
+    }
+    verdict, rows = _judge_rows({**registered, "measures": measures}, measured, edited, m6, raw)
+    return verdict, rows, value
+
+
+def _implementation_moved(registered: dict[str, Any]) -> tuple[dict[str, Any], Any, str]:
+    """RUN's M2 row with its implementation term moved, the D4.4 inputs that explain it, and a
+    file that feeds syn001 (`test_an_implementation_term_is_explained_only_by_...`)."""
+    row = _m2_with(registered, RUN, "implementation")
+    m6 = _syn001_m6(row["model_version"].split("@")[0].rsplit("-", 2)[1])
+    return row, m6, sorted(m6.sources["provider/syn001/flash"])[0]
+
+
+def test_a1_t1_an_identity_only_r0_move_is_a_re_pin(registered: dict[str, Any]) -> None:
+    m2, m6, feeding = _implementation_moved(registered)
+    projection = _r0(m2["model_version"], m2["constants_sha256"])
+    verdict, rows, value = _judge_m3(registered, m2, projection, {feeding}, m6)
+    assert verdict == "RE-PIN"
+    row = rows[("M3", RUN)]
+    assert row["verdict"] == "RE-PIN" and row["reasons"] == []
+    assert row["explanation"] == {
+        "substituted": ["/structural/model_version"],
+        "substituted_r0_sha256": value,
+    }
+
+
+def test_a1_t2_identity_and_a_structural_member_is_a_stop(registered: dict[str, Any]) -> None:
+    m2, m6, feeding = _implementation_moved(registered)
+    projection = _r0(m2["model_version"], m2["constants_sha256"], kind="failed")
+    verdict, rows, value = _judge_m3(registered, m2, projection, {feeding}, m6)
+    assert verdict == "STOP" and rows[("M2", RUN)]["verdict"] == "RE-PIN"
+    row = rows[("M3", RUN)]
+    assert row["verdict"] == "STOP" and "kept exact: D2.7" in row["reasons"][0]
+    assert row["explanation"]["substituted_r0_sha256"] != value
+
+
+def test_a1_t3_an_unexplained_m2_row_keeps_the_stop(registered: dict[str, Any]) -> None:
+    m2, m6, _ = _implementation_moved(registered)
+    projection = _r0(m2["model_version"], m2["constants_sha256"])
+    verdict, rows, _ = _judge_m3(registered, m2, projection, set(), m6)
+    assert verdict == "STOP" and rows[("M2", RUN)]["verdict"] == "STOP"
+    row = rows[("M3", RUN)]
+    assert row["verdict"] == "STOP" and "M2 row is not explained (stop)" in row["reasons"][0]
+    assert row["explanation"] == {}
+
+
+def test_a1_t4_a_moved_constants_digest_leaves_m3_unexplained(registered: dict[str, Any]) -> None:
+    m2, m6, feeding = _implementation_moved(registered)
+    m2["constants_sha256"] = _moved(m2["constants_sha256"])
+    projection = _r0(m2["model_version"], m2["constants_sha256"])
+    verdict, rows, _ = _judge_m3(registered, m2, projection, {feeding}, m6)
+    assert verdict != "RE-PIN" and rows[("M2", RUN)]["verdict"] == "INVESTIGATE"
+    row = rows[("M3", RUN)]
+    assert row["verdict"] == "STOP" and "not explained (investigate)" in row["reasons"][0]
+
+
+def test_a1_t5_m3_moved_with_m2_unmoved_is_a_stop(registered: dict[str, Any]) -> None:
+    m2 = dict(registered["measures"]["M2"][RUN])
+    projection = _r0(m2["model_version"], m2["constants_sha256"], kind="failed")
+    verdict, rows, _ = _judge_m3(registered, m2, projection, set(), None)
+    assert verdict == "STOP" and ("M2", RUN) not in rows
+    assert "M2 row did not move" in rows[("M3", RUN)]["reasons"][0]
+
+
+def test_a1_t6_a_model_version_inside_a_longer_string_is_never_substituted(
+    registered: dict[str, Any],
+) -> None:
+    m2, m6, feeding = _implementation_moved(registered)
+    projection = _r0(m2["model_version"], m2["constants_sha256"], wrapped=True)
+    verdict, rows, _ = _judge_m3(registered, m2, projection, {feeding}, m6, wrapped=True)
+    assert verdict == "STOP"
+    row = rows[("M3", RUN)]
+    assert row["verdict"] == "STOP" and row["explanation"]["substituted"] == []
+
+
+def test_a1_the_projection_must_reproduce_the_measured_hash(registered: dict[str, Any]) -> None:
+    """Item 3 (i): a kept projection that does not hash to the row's `new` is a STOP."""
+    m2, m6, feeding = _implementation_moved(registered)
+    projection = _r0(m2["model_version"], m2["constants_sha256"])
+    from openflowsheet.run.identity import r0_sha256
+
+    old = registered["measures"]["M2"][RUN]
+    measures = dict(registered["measures"])
+    measures["M3"] = {
+        **measures["M3"],
+        RUN: {"artifact_r0_sha256": r0_sha256(_r0(old["model_version"], old["constants_sha256"]))},
+    }
+    measured = {"M2": {RUN: m2}, "M3": {RUN: {"artifact_r0_sha256": "0" * 64}}}
+    raw = {
+        RUN: {
+            "state_sha256": "",
+            "variable_ids": [],
+            "values": [],
+            "phase_branch": {},
+            "r0_projection": projection,
+        }
+    }
+    verdict, rows = _judge_rows({**registered, "measures": measures}, measured, {feeding}, m6, raw)
+    assert verdict == "STOP"
+    assert "does not reproduce the measured hash" in rows[("M3", RUN)]["reasons"][0]
