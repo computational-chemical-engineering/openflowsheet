@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 04:20Z (engineer 6 running in f6gap on GAP-1 steps 3-5; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 04:42Z (engineer 7 running in f6gap; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -78,9 +78,13 @@ LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin don
 engineer 4). GAP-1 steps 1-2 done (engineer 5, 29220f19..10ea226a, checkpoint 365d0f6d; DECISION F6GAP-5 beta
 refusal at the flash layer; **F6GAP-6 flagged for the design lane, held for the package's reviewer pass**: E2 at the
 material layer only, `units_v2` `amount_weighted` gives -0.0 on an empty slot with a negative per-phase value).
-**Engineer 6 (opus-engineer) running since 04:20Z** on GAP-1 steps 3-5 (certificate, registry, matrix, pins, G1
-tests, PERF-2 re-take, B3-B9, CAP2_ACCEPTANCE). When it reports: `git status` in f6gap, ListAgents; a STOP goes to a
-specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment.
+GAP-1 step 3 partly done (engineer 6, ended at the cap: certificate rows f28c99b8 with **F6GAP-7 flagged for the
+reviewer**, `flash:PBETA` b496f09a registry_sha256 b3c3d6be, COMPILER_SHA256_PIN 12bbc29b 3f0dac8b; checkpoint
+8c99fbc3; touched suites 1878 passed 6 failed, all named). **Watch: TH-C2 step 1 not equivalent** (G#isen T 325.3748 vs
+336.3204 K). **Engineer 7 (opus-engineer) running since 04:42Z**: TH-C2 diagnosis first (build defect: fix with a
+test; prediction fails: STOP), then step 3 rest, steps 4-5. When it reports: `git status` in f6gap, ListAgents; a
+STOP goes to a specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment.
+Held for the reviewer pass: F6GAP-6, F6GAP-7.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
