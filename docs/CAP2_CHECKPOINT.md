@@ -3,6 +3,15 @@
 Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ruling
 `docs/derivations/F6GAP-rulings.md` (§9 = A1, §10 = A2), decisions and STOPs `docs/F6GAP_DECISIONS.md`.
 
+
+## STOP F6GAP-S4 RULED: A3 (f70b2297, 2026-12-21 03:46Z, orchestrator note)
+A3 = rulings §11 (§9.2 item 5 and §10.4 step 3 amended in place). Next engineer, in order (§11.4-11.5): (1) identity
+pin over the W5c table, 80/80, exactly two rows differ; (2) substitute the two W5c values with the comment; (3) edits
+A3.a-A3.e and T10; (4) one commit, DECISIONs F6GAP-REPIN-2 and F6GAP-PIN-3; (5) rerun
+`~/.cache/line07/f6gap-e3/consumers.sh`. Acceptance: `-k "a1_ or a2_ or a3_"` 11 passed; consumers 88 passed;
+`registry_builtin --check` rc=0; surface 2464 passed 28 skipped; noncanonical 95 passed; perf2 32 passed 8 skipped;
+no path under `src/`, `scripts/`, `benchmarks/` changed; ruff clean on the three test files. Then GAP-1.
+Card v2 unchanged (A3 §11.2 item 5). B8 (2) on main amended (df2be9b3).
 ## OPEN STOP: F6GAP-S4 (the re-pin's consumers), details in `docs/F6GAP_DECISIONS.md`
 After the re-pin commit ca3a6da2: (1) 3 f0 tests fail (`test_record_appends_one_repin_entry_only_after_a_re_pin[RE-PIN]`,
 one of the 18; `test_a_phase_branch_leaf_that_appears_is_a_discrete_change`, `test_the_state_hashes_are_counted_per_artifact`,
