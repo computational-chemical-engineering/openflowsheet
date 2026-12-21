@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 03:45Z (specifier on S4 running in f6gap). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 03:50Z (engineer 4 running in f6gap; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -73,13 +73,12 @@ On green on four legs: merge wp/CH07 into main (standing approval; merge commit)
 on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main` into wp/F6GAP (only when
 no agent works in f6gap). On red: read failing lines only, fix-up WO.
 
-**CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239). Engineer 3 ended 03:40Z at 3f5282bc: A2.C met
-(a6578740), re-pin (a)-(f) PASS (ca3a6da2, `F0 DIFF RE-PIN: 13 moved`, F0 PASS), then **STOP F6GAP-S4** at (g):
-f0 consumers 3 failed (repins count; `state_hash_counts` newly written), surface 2 failed (w5c binding pins C-MW,
-GP-M1 move only by the wilson label term). **Specifier running since about 03:45Z** on
-`docs/briefs/LINE07-F6GAP-S4.md` (ruling A3, rulings §11). When it reports: record A3 in `docs/CAP2_CHECKPOINT.md`;
-if the card text changes, send hub the replacement (same id); launch engineer 4 (same prompt as engineer 3: A3 order,
-rerun `~/.cache/line07/f6gap-e3/consumers.sh`, then GAP-1).
+**CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
+LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS). **Engineer 4
+(opus-engineer) running since 03:50Z** in f6gap from checkpoint 4c578437: A3 §11.4-11.5 (acceptance in the checkpoint:
+consumers 88 passed, surface 2464/28 skipped, perf2 32/8, ...), then GAP-1. When it reports: `git status` in f6gap,
+ListAgents; a STOP goes to a specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer from the
+checkpoint, or the integrated judgment at the brief's outcome.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
