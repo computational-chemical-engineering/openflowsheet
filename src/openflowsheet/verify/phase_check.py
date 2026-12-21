@@ -143,6 +143,14 @@ from openflowsheet.verify.phase_check_reads import (
     _slot_family,
     _worst,
 )
+from openflowsheet.verify.phase_check_saturated import (
+    CATEGORY,
+    TAU_TM,
+    _edge,
+    _recreated,
+    _saturated_pair,
+    _saturation_pair,
+)
 from openflowsheet.verify.phase_report import PointPhaseReport, StabilityWitness
 from openflowsheet.verify.tangent_plane import recheck_witness
 from openflowsheet.verify.tpd_search import ClaimedPhase, SearchResult, scan, tpd_search
@@ -173,9 +181,6 @@ WITHIN_TAU_BETA: Final = "within_tau_beta"
 #: A claim of a local search (Q5.R4; the solver's `CLAIM_LOCAL`, restated) and its limitation.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
-#: Q5.R3's τ_tm: a trial is a witness iff its tm* is below −τ_tm.
-TAU_TM: Final = 1e-8
-CATEGORY: Final = "phase_admissibility"
 #: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
 #: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
 PHASE_RULE_REFUSAL: Final = "phase_not_stable"
@@ -274,13 +279,6 @@ def phase_check(
     if pair and _edge(point):
         return (*results, _saturation_pair(one, ask, lnphi, reference, stability))
     return (*results, *_saturation_one(face, single, point, component, stability))
-
-
-def _saturated_pair(method: Any, face: Any, components: tuple[str, ...]) -> bool:
-    """The saturated-β route (F6GAP rulings §2.1, restated here: the verifier imports nothing
-    of `openflowsheet.phase`): a method without a face (not a `NativeProvider`) that lists one
-    component and answers `Tsat`; its βP point is the saturated pair at every β."""
-    return face is None and len(components) == 1 and "Tsat" in method.describe().properties
 
 
 @dataclass(frozen=True, slots=True)
@@ -416,26 +414,6 @@ def _one_rows(one: _One, entry: PointPhaseReport) -> list[CheckResult]:
     return results
 
 
-def _incipient(point: PhasePoint) -> str:
-    """The family a βP edge's empty slot holds on the saturated-β route: VAPOR at β* = 0,
-    LIQUID at β* = 1 (F6GAP rulings §2.1)."""
-    return "VAPOR" if point.spec == ("beta", 0.0) else "LIQUID"
-
-
-def _recreated(one: _One, reported: tuple[str, ...]) -> tuple[str, ...] | None:
-    """At a βP edge on the saturated-β route the claim holds the bulk alone and the point's
-    signature is the saturated pair (F6GAP rulings §2.1, §2.4 item 1): the claim's label and
-    the incipient family re-created, in the `reported` order where it holds exactly those two
-    distinct families, else the claim's label then the incipient (the row then fails). `None`
-    elsewhere."""
-    if not (one.pair and _edge(one.point) and len(one.labels) == 1):
-        return None
-    pair = (*one.labels, _incipient(one.point))
-    if pair[0] != pair[1] and len(reported) == 2 and set(reported) == set(pair):
-        return reported
-    return pair
-
-
 def _one_refused(one: _One, label: str, found: str) -> tuple[CheckResult, ...]:
     """The rows after `balance` where the active `label` is refused at (T, P) (`found`): its
     `stability` fails where the refusal is the method's phase rule, else is unsupported."""
@@ -525,11 +503,6 @@ _SPLIT_EDGE: Final = (
 )
 
 
-def _edge(point: PhasePoint) -> bool:
-    """A βP point at β* ∈ {0, 1}, whose `saturation` row applies (W3 rulings §17.7)."""
-    return point.spec is not None and point.spec[0] == "beta" and point.spec[1] in (0.0, 1.0)
-
-
 def _rows(point: PhasePoint) -> tuple[str, ...]:
     """The point's row names: `CHECKS`, and `saturation` at a β edge."""
     return (*CHECKS, "saturation") if _edge(point) else CHECKS
@@ -609,44 +582,6 @@ def _saturated(identifier: str, point: PhasePoint, tm: float, found: str) -> Che
         value=tm,
         tolerance=TAU_TM,
         reason=f"tm* = {tm!r} (tau_tm {TAU_TM!r}); trial {found}, incipient {incipient}",
-    )
-
-
-def _saturation_pair(
-    one: _One,
-    ask: Callable[[str, tuple[str, ...]], dict[str, float] | str],
-    lnphi: str,
-    reference: float,
-    stability: CheckResult,
-) -> CheckResult:
-    """C = 1 on the saturated-β route at a β edge (F6GAP rulings §2.4 item 3): tm* = ln φ of
-    the incipient family (VAPOR at β* = 0, LIQUID at 1) minus the bulk's (`reference`) at the
-    claim's (T, P) and the point's amounts, two-sided: |tm*| ≤ τ_tm, and the incipient
-    family's character its own (VAPOR `vapour_like`, LIQUID `liquid_like`)."""
-    point = one.point
-    name = point.point_id
-    identifier = f"{CATEGORY}.{name}.saturation"
-    if stability.result == "unsupported":
-        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=stability.reason)
-    other = _incipient(point)
-    found = ask(other, (lnphi,))
-    if isinstance(found, str) or one.labels == (other,):
-        # the incipient refused at (T, P), or claimed as the bulk (its character is the bulk's)
-        why = found if isinstance(found, str) else "claimed as the bulk"
-        reason = f"phase_check: saturation: {other} at (T, P): {why}"
-        return CheckResult(
-            id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
-        )
-    tm = found[lnphi] - reference
-    passed = abs(tm) <= TAU_TM
-    return CheckResult(
-        id=identifier,
-        category=CATEGORY,
-        subject=name,
-        result="pass" if passed else "fail",
-        value=tm,
-        tolerance=TAU_TM,
-        reason=f"|tm*| = |{tm!r}| (tau_tm {TAU_TM!r}, two-sided); incipient {other}",
     )
 
 

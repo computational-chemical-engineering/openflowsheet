@@ -138,12 +138,8 @@ from openflowsheet.verify import (
 from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
-from openflowsheet.verify.phase_check import (
-    PhasePoint,
-    _saturated_pair,
-    audit_checks,
-    phase_check,
-)
+from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
+from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
 from openflowsheet.verify.specification_check import specification_checks

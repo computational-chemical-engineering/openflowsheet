@@ -367,3 +367,26 @@ xpassed or skipped, 115 s. A5.1: 55 pairs, worst 4.679e-9 (cp_L, TH-C1/C), next 
 every non-cp pair <= 5.971e-11 (v_V, TH-C1/C), Hdot <= 1.080e-11: fact 5 reproduced to 3 digits. A5.2: mutation min
 3.657e-2 (Z_L, TH-C2/E), Hdot's 0.9994 to 1.415. A5.3: 30 test ids (5 cases x 6 items, 55 pairs), the same list as
 at a724106c (collected and diffed), all 30 pass. STOP F6GAP-S6 closed.
+
+## DECISION F6GAP-B9-P2 (engineer 10, 2026-12-21): paydown (2), the saturated-beta certificate functions moved
+Orchestrator's ruling (DECISION LINE07-F6GAP-B9, main): paydown (2) now, own commit, bit-identical. New module
+`src/openflowsheet/verify/phase_check_saturated.py` beside `phase_check_reads.py` holds, moved verbatim (AST-equal to
+bb05766e's definitions; every remaining definition of `phase_check.py` AST-equal too): `_saturated_pair`, `_incipient`,
+`_recreated`, `_saturation_pair`, and with them `_edge` (read by `_recreated`) and the constants `TAU_TM`, `CATEGORY`
+(read by `_saturation_pair`). Build choice: those three move with the four so that the new module needs nothing of
+`verify.phase_check` at run time (no import cycle; the `phase_check_reads.py` pattern, TYPE_CHECKING import of
+`PhasePoint`, `_One` only); `phase_check.py` imports all of them back, so `phase_check.TAU_TM`, `CATEGORY` and
+`__all__` are unchanged for every importer. Alternative: import `TAU_TM` from `tpd_search` and restate `CATEGORY`
+(two definitions of one constant). Reversible by: reverting this commit. `v2_certificate.py` imports
+`_saturated_pair` from its new home; `tests/f5/test_phase_check_c1.py`'s R-016 import scan covers the new module. No
+`verify/` module is in `COMPILER_MODULES`: no pin moves. Proof (`~/.cache/line07/f6gap-e10/paydown.sh`, log
+`~/.cache/line07/f6gap-e10-paydown.log`, .venv-testmap -n 8, thread pins 1): the phase-check and certificate
+consumers (tests/f5 delegated_verifier, f6gap_gap1, flash_specs_w2b, phase_check_c1/cgt1/fluid, stab1_coverage,
+vs1_*; tests/w3 hr1_reads, w3s1_*, w3s2_claimed_edge, w3_trial_path, component_separator; tests/f6;
+test_perf3_verifier_bookkeeping, test_evidence_manifests, test_f1_builtin_identity, test_perf2_reconstruct): 1977
+passed, 28 skipped, 1 xfailed (test_cycle_start, standing), **1 failed:
+`tests/f6/test_vr3_specification_check.py::test_sc20_the_coverage_matrix_and_f0_hold`** (asserts 54 VERIFIED in the
+committed matrix; the matrix says 56 since 4fca68a0, G1.11; reads a JSON, independent of this move; DECISION
+F6GAP-10). F0 PASS M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+`f6gap_reference.py --check` PASS (38 claims). codehealth: `phase_check.py` nloc 986 (was 1024), `large_file` gone,
+file smells none; the new module debt 0, nloc 52.
