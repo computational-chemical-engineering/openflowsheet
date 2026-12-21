@@ -64,19 +64,22 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 03:45Z. G-END-T PASS 01:33Z (worst 1.0033).
 
-Position 2026-12-21 01:45Z. **Two agents running** (this session's): (1) CAP-PILOT-2 opus-engineer in
-`.claude/worktrees/f6gap` on `docs/briefs/CAP-PILOT-2.md` (started 01:35Z, base ba10a9ae; card executed; codex told).
-Judge it only at the candidate SHA or a checkpoint (`docs/CAP2_CHECKPOINT.md`), per its section 7. (2) CH07 close
-sonnet-implementer in `.claude/worktrees/ch07` on `docs/briefs/LINE07-CH07-CLOSE.md` (G-END-T PASS recorded, merge
-main, checks, manifest `tested`).
+**CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
+23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** watched by
+`~/.cache/line07/watch_run.sh` (this session's run_in_background; prints `SUMMARY run ... completed <conclusion>`).
+On green on four legs: merge wp/CH07 into main (standing approval; merge commit), F0 on main, push main, `executed`
+on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main` into wp/F6GAP (only when
+no agent works in f6gap). On red: read failing lines only, fix-up WO.
 
-**When CH07 close reports:** spot-check F0 line and manifest status; push wp/CH07
-(`git -c credential.helper='!gh auth git-credential' push`); CI (watch_run.sh, 300 s); on four legs green merge into
-main (standing approval), F0 on main, push main, `executed` on card `ofs-line07-codehealth`, remove ch07-tbase and ch07
-worktrees; then tell the CAP-PILOT-2 engineer's successor (or the checkpoint) to `git merge main` into wp/F6GAP
-(CAP-PILOT-2 section 3).
+**CAP-PILOT-2:** engineer 1 ended at checkpoint b1098dd2 (`docs/CAP2_CHECKPOINT.md`): GAP-2 built (cc1f3a06), GAP-1
+not started. Two STOPs: S1 (G2.4's 1e2 bound vs the ruling's P13 at 1e-12, 357 K: -47.7) and S2 (the ruled
+wilson_ig_v2.py edit moves F0: M2/M3 5/61 s11-gp GP-C1..C3, M1, M2; M6 2/85; M9 1/42; registry pin moved too).
+**Running: specifier** on `docs/briefs/LINE07-F6GAP-S12.md` (172bbb09), in the f6gap worktree; it appends
+rulings §9 A1 and, if needed, a card text `docs/briefs/F6GAP-S12-card.md`. When it reports: if a card is needed,
+DECISION-REQUEST to hub and wait for VERIFIED; then record the rulings in `docs/CAP2_CHECKPOINT.md` and launch
+engineer 2 (opus-engineer, same prompt as engineer 1: brief CAP-PILOT-2.md, continue from the checkpoint).
 
 CH07 review state: reviewer approve, no must-fix (`docs/reviews/CH07-review.md` 1cb574c6); S3 by the orchestrator
 (ab761927); RFIX (S1, S2) MET (b2b3bde6).
