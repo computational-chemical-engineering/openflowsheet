@@ -64,12 +64,11 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 ~11:45Z. F6GAP-MERGE MET (e23a708b); **B10 MET** (reviewer approve, 0 must-fix, 3 should-fix; `docs/reviews/F6GAP-review.md` 18596dd0). **One agent running: opus-engineer on `docs/briefs/LINE07-F6GAP-FIX.md`** (should-fix 1-3, manifest tested with harvest rows, B8 in full, F0). On its report: `git status` in f6gap, ListAgents, judge, then push (credential helper per RULES), CI. Backlog: drifted doc anchors after CH07 -> a CH docs-only sweep. CH07 merged (below).
+Position 2026-12-21 ~13:10Z. F6GAP-MERGE MET (e23a708b); B10 MET (18596dd0); **fix round MET, final 5cf48f1a** (manifest tested at f40c695c; LINE07_DECISIONS 13:10Z). **wp/F6GAP pushed 5cf48f1a; CI run 50806480342 (ci) in progress (B11).** No agent running. A background watcher from the previous segment (`gh run watch 50806480342 --interval 300`) writes `~/.cache/line07/f6gap-ci-watch.log`, last line `F6GAP CI ... watch rc=<n>`; if its notice arrives, rc=0 means green. If no notice: `gh run view 50806480342 --json status,conclusion,jobs` (poll at most every 300 s). Backlog: drifted doc anchors after CH07 -> CH docs-only sweep; LINE07-CH-BL-TWOPHASE (material/model.py `_TwoPhase` field at the next COMPILER_SHA256_PIN move); LINE07-CH-BL-SATBETA (F6GAP paydown (1), flash route to its own module). CH07 merged (below).
 
 **CAP-PILOT-2 / wp/F6GAP: B1-B9 MET at candidate 08851961** (orchestrator judgment, LINE07_DECISIONS 12:05Z); branch
 head 9175f733 (`docs/CAP2_ACCEPTANCE.md`). The final `git merge main` was tried and aborted: conflicts in ADR 0059
-(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: wait for the fix-round engineer.** Then: manifest `evidence/F6GAP/<commit>/manifest.json` tested with its harvest rows, B8 in
-full, push (credential helper per RULES), CI (B11: every attempt and red recorded), merge into main (card
+(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: CI 50806480342 at 5cf48f1a (B11).** On green (four check legs, default-install, identity `success`; record every attempt and red by category in `docs/CAP2_ACCEPTANCE.md`, every failing leg read before any fix): merge into main (card
 `ofs-line07-f6gap-m3-reading` VERIFIED A covers it; write `executed` at the merge), F0 on main, push main, the trial
 report (CAP-PILOT-2 section 7/8 metrics) to the user via hub.
 

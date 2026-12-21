@@ -5511,3 +5511,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   `docs/reviews/F6GAP-review.md` 18596dd0. All three should-fix taken in the fix round (`docs/briefs/LINE07-F6GAP-FIX.md`,
   opus-engineer: G1.3 is phase logic), with the manifest, harvest rows and B8 in full. DECISION LINE07-RESET-DEFER-2:
   the fix engineer launches before the reset (context about 70k); the reset follows its judgment.
+
+- 2026-12-21 ~13:10Z, F6GAP fix round judged MET (orchestrator): final 5cf48f1a. Should-fix 1 613d6840 (DECISION
+  F6GAP-B9-BL: backlog ids LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA), 2 85b1bc16 (G1.3 by family; a positional
+  `_beta_split` fails all 4 new cases, reverted), 3 f40c695c (docstring; compiler_sha256 4884c0fb unchanged). Manifest
+  `evidence/F6GAP/f40c695c.../manifest.json` tested (4b5d8084), HARVEST_SIZE (141, 1409, 196) -> (142, 1413, 196).
+  Spot-check of ~/.cache/line07/f6gap-fix-b8.log: F0 PASS M1-M9 unchanged; suites 5218 passed 0 failed; manifests,
+  harvest, envelope 915 passed; ruff clean; mypy clean (534 files). wp/F6GAP pushed (first push) 5cf48f1a; CI
+  50806480342 (B11). Backlog ids carried into LINE07_STATE (accepted, no backlog file created).
