@@ -51,7 +51,7 @@ need and the claim does not carry (W3 rulings §20).
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Protocol
 
@@ -238,9 +238,11 @@ def native_flash(
     *,
     point: str = "point",
     opening: Opening | None = None,
+    screen: Callable[[FaceFlash, float], None] | None = None,
 ) -> tuple[EquilibriumResult, FaceFlash]:
     """A native method's flash (module docstring) and the face's answer it was read from;
-    `opening` a delegating method's (`delegated_flash`). Raises `FlashRefusedError` or
+    `opening` a delegating method's (`delegated_flash`), `screen` its check of the converged
+    point at its pressure before the rows are formed. Raises `FlashRefusedError` or
     `FlashError` as `flash`."""
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
@@ -269,6 +271,8 @@ def native_flash(
         t_box=method.describe().domain["T"], keys=method.keys, point=point,
         phase=beta_phase(face) if form == "PBETA" else None, opening=opening,
     )  # fmt: skip
+    if screen is not None:
+        screen(found, pressure)
     return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
 
 
@@ -463,15 +467,33 @@ def delegated_flash(
     point: str = "point",
 ) -> tuple[EquilibriumResult, FaceFlash]:
     """A delegating method's flash at several components (module docstring): `native_flash` on
-    its delegated face, opened by its own TP flash. Raises as `native_flash`; a PS point with a
-    zero amount is refused `construct_unavailable(flash:PS:zero_amount, design-lane)`: the face
-    gives ds/dn there as NaN (ruling LINE07-F5-WO2b1-R4; DECISION F5-WO2b-3a-2)."""
+    its delegated face, opened by its own TP flash. Raises as `native_flash`. A component at
+    exactly zero amount takes no part in a PS point (`docs/derivations/F6GAP-rulings.md` §3.2
+    item 3): its columns are the face's +0.0. Such a point is refused
+    `construct_unavailable(flash:PS:zero_amount, design-lane)` iff the face's `s` answer carries a
+    non-finite column of a present component (a delegate that refuses ds/dn there: the face's R4
+    split) or an implicit row is non-finite: no NaN row leaves the flash."""
     count = len(provider.describe().components)
-    if spec_form(spec) == "PS" and any(float(a) == 0.0 for a in inputs[:count]):
-        raise _refusal("flash:PS:zero_amount", "design-lane")
     face = provider.face
     opening = provider_opening(face.provider, face.context)
-    return native_flash(inputs, spec, candidates, provider, basis, point=point, opening=opening)
+    if spec_form(spec) != "PS" or all(float(a) != 0.0 for a in inputs[:count]):
+        return native_flash(inputs, spec, candidates, provider, basis, point=point, opening=opening)
+
+    def screen(found: FaceFlash, pressure: float) -> None:
+        for slot in found.slots:
+            present = [f"n_{c}" for c, a in zip(face.components, slot.n, strict=True) if a != 0.0]
+            answer = face.call(slot.model, found.temperature, pressure, slot.n, ("s",))
+            row = answer.derivatives.get("s", {}) if answer.status == "ok" else {}
+            if not all(math.isfinite(row.get(f, math.nan)) for f in present):
+                raise _refusal("flash:PS:zero_amount", "design-lane")
+
+    result, found = native_flash(
+        inputs, spec, candidates, provider, basis, point=point, opening=opening, screen=screen
+    )
+    rows = (result.temperature_row, *result.amount_rows)
+    if not all(math.isfinite(x) for row in rows for x in row):
+        raise _refusal("flash:PS:zero_amount", "design-lane")
+    return result, found
 
 
 def provider_opening(method: ComposedProvider, context: EvaluationContext) -> Opening:

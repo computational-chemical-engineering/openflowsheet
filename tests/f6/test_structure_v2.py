@@ -281,7 +281,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: a96f1e20; "CH07-M2-PIN").
 #: -> 84ede3cd (wp/CH07 MM: `material/model.py` restructured, `phase/multiphase.py`'s early union
 #: on `_TCase`, `methods/cubic_pr.py` comment; old 30270884; "CH07-MM-PIN").
-COMPILER_SHA256_PIN = "84ede3cde911ba031b9657222c6c78e517cc3c915f9ad43f7739f5e122ae5270"
+#: -> 5e6421d3 (wp/F6GAP GAP-2: `phase/flash.py` serves a delegated PS point at an exactly
+#: zero amount, F6GAP-rulings §3.2 item 3; old 84ede3cd; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-1").
+COMPILER_SHA256_PIN = "5e6421d35887f753131386fa3847ea89ca7c52c5ace8ae88cddcfeadeab2cb01"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

@@ -23,11 +23,12 @@ sound single-threaded, not safe for concurrent solves.
 
 **`derivative_singular` retry.** A call refused with a message beginning `derivative_singular:`
 is repeated once with the n-derivatives of the zero-amount components omitted, and those columns
-are filled +0.0 (a zero amount is never an unknown; design note R4). When the retry is refused
-`derivative_singular` again and `s` is asked, the call is split (ruling LINE07-F5-WO2b1-R4:
-wilson-ig-v2 refuses `s` with any n-derivative while any amount is zero): every other item with
-the retry's derivatives (zero-amount columns +0.0), `s` with its T, P derivatives only and its
-n-columns NaN, so whatever reads ds/dn at that state is refused typed.
+are filled +0.0 (a zero amount is never an unknown; design note R4); wilson-ig-v2's `s` takes
+this retry (F6GAP GAP-2, S11.A78 restated). When the retry is refused `derivative_singular`
+again and `s` is asked (a delegate that cannot answer ds/dn at any zero amount; ruling
+LINE07-F5-WO2b1-R4), the call is split: every other item with the retry's derivatives
+(zero-amount columns +0.0), `s` with its T, P derivatives only and its n-columns NaN, so whatever
+reads ds/dn at that state is refused typed (`phase.flash.delegated_flash`).
 
 **Supports** (Q2, Q4.R8): `SUPPORTS`, by method id, model -> the components it holds; a method
 absent from it has full supports. **Wilson K sources**: the face offers none (`WILSON_SKIPPED`),

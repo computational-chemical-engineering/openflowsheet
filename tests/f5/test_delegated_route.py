@@ -50,7 +50,6 @@ from openflowsheet.phase.multiphase import implicit_rows  # noqa: E402
 from openflowsheet.phase.types import (  # noqa: E402
     EquilibriumResult,
     FlashBasis,
-    FlashRefusedError,
 )
 from openflowsheet.thermo import PropertyRequest  # noqa: E402
 
@@ -204,17 +203,18 @@ def test_r4_wilson_ph_with_a_zero_amount_flashes_with_finite_rows() -> None:
     assert all(math.isfinite(x) for row in result.amount_rows for x in row)
 
 
-def test_r4_wilson_ps_with_a_zero_amount_is_refused() -> None:
-    """R4's PS twin: ds/dn is NaN at a zero amount, so the point is refused typed
-    `construct_unavailable(flash:PS:zero_amount, design-lane)` (DECISION F5-WO2b-3a-2)."""
+def test_r4_wilson_ps_with_a_zero_amount_flashes_with_finite_rows() -> None:
+    """R4's PS twin (F6GAP GAP-2, `docs/derivations/F6GAP-rulings.md` §3; it was refused
+    `flash:PS:zero_amount` under DECISION F5-WO2b-3a-2): the zero component takes no part, the
+    point flashes two-phase at the TP state's T, it stays +0.0 and every row is finite."""
     provider, basis, z, _, s_total = _wilson_zero()
-    with pytest.raises(FlashRefusedError) as raised:
-        flash((*z, s_total, 1e5), PS, "method", provider, basis)
-    assert raised.value.coded.code == "construct_unavailable"
-    assert dict(raised.value.coded.params) == {
-        "construct": "flash:PS:zero_amount",
-        "foundation": "design-lane",
-    }
+    result = flash((*z, s_total, 1e5), PS, "method", provider, basis)
+    assert [phase.family for phase in result.signature] == ["VAPOR", "LIQUID"]
+    assert abs(result.temperature - 355.0) <= 1e-12 * 355.0
+    for phase in result.phases:
+        assert math.copysign(1.0, phase.n[1]) == 1.0 and phase.n[1] == 0.0
+    assert all(math.isfinite(x) for x in result.temperature_row)
+    assert all(math.isfinite(x) for row in result.amount_rows for x in row)
 
 
 def test_provider_opening_is_the_methods_tp_flash() -> None:
