@@ -171,7 +171,7 @@ stated; G1.3 also uses n = 2.5 so that β n is not n.
 | 4 | values at W-450 | per-phase h (the empty slot's too, read `raw`) within 1e-12 rel of S05's h_L, h_V; Ḣ/n within 1e-12 rel of `enthalpy_flow_per_mol` at β 0, 0.25, 1; the empty slot's amount bitwise +0.0 and its `amount_weighted("h")` a zero whose sign is not asserted (amended A4 §12.3, F6GAP.A4.4). Measured 1.3e-15, 3.0e-16 (P2) | E1 missing (a dormant refusal) |
 | 5 | rows of §2.2's table | every entry of T, n_V, n_L and each o_p's n and β columns bitwise as written; T's P column bitwise τ'. o_p is every item of h, s, v, Z, cp the method serves, both families, at G1.2's states and listed β, n 1 and 2.5; its rows are formed from the table (amended A4 §12.2, F6GAP.A4.1) | a β-dependent T, a lever with dT/dβ ≠ 0; the generic quotient rule (one ulp of o_p over n_p, A4 §12.1 fact 1) |
 | 6 | **the edge column**: ∂Ḣ/∂β at W-450, β 0, 0.25, 1 | within 1e-12 rel of `beta_column_per_mol` (36485.40701250152…, the same at all three β: linear); the empty slot's `amount_weighted("h")` β column (∂n_inc/∂β) h_inc, +n h_V at β 0 and −n h_L at β 1, within 1e-12 rel, judged through its two factors (amended A4 §12.3, F6GAP.A4.4). Floor: one subtraction of P2's values (1.1e-15) | the empty slot inactive (D6's +0.0 derivative): −h_L at β 0 (rel 1.37), h_V at β 1 (rel 0.37); generator claim |
-| 7 | P columns of Ḣ and each o_p at W-101325, TH-C1/C, TH-C2/E, β 0, 0.25, 1 | against second-order central differences of points re-opened at P(1 ± 1e-5): worst ≤ 1e-6 rel, quoted; a worst above 1e-8 is reported first. Floor 4.5e-9 (P7; Tsat's own 4.7e-10, P6); 1e-4 is truncation-, 1e-6 roundoff-dominated | mutation: o_T τ' omitted must fail by > 1e-2 rel (estimated > 0.9 at every listed state from c_p τ' against P7's totals) |
+| 7 | P columns of Ḣ and each o_p (h, s, v, Z, cp, both families) at W-101325 (β 0, 0.25, 1), TH-C1/C (β 0), TH-C2/E (β 1): 55 (output, case) pairs, none dropped *(amended A5 §13.3, F6GAP.A5.1 to A5.3)* | against the fourth-order central difference D4 = (8 (o_1 − o_−1) − (o_2 − o_−2)) / (12 r P), o_j the output of the point re-opened at P_j = P (1 + j r), j ∈ {−2, −1, 1, 2}, r = 2e-3: worst ≤ 1e-6 rel, quoted; a worst above 1e-8 is reported first. Floor 4.68e-9 (cp_L, TH-C1/C, where it is the reference's own error: the column is within 8.9e-12 of S05's 50-digit derivative), every other pair ≤ 1.54e-10 (A5 facts 3 and 5): margin 2e2. *(Before A5: second-order differences at P(1 ± 1e-5) with P7's floor, which was measured on Ḣ alone; cp_L at TH-C1/C missed at 1.21e-6, all of it the served values' deviations from the exact ones over a stencil signal of 1.5e-6 J/(mol K), A5 §13.2)* | mutation: o_T τ' omitted (o_P at constant T; Ḣ's from both families' h_P) must miss D4 by > 1e-2 rel. Measured min 3.66e-2 (Z_L, TH-C2/E), Ḣ's ≥ 0.999 (A5 fact 5) |
 | 8 | material layer = flash layer | the XP point the compile registers (spec (("beta", "dimensionless"), ("P", "pressure"))) on both methods, opened at G1.2's states: T, amounts, per-phase h and their rows bitwise G1.2 to G1.6's | two implementations |
 | 9 | refusals (§2.3) | β ∈ {−0.001, 1.001, NaN, +inf} at W-101325: `invalid_spec` with the three params, no provider call; P ∈ {500, 22050000, 22064000, 2.3e7} on IAPWS-95, β 0.5: no served value, `DomainError` containing exactly `no_saturation: Tsat at <P!r> Pa outside [611.6547710078928, 22038405.726924013] Pa`; R134a 4.2e6 Pa likewise with `[962.7481429511513, 4053023.446630308]`; β −0.0: results bitwise β +0.0's; n (+0.0): dormant | an extrapolated T_σ above p_σ(647 K); a clipped β |
 | 10 | certificate (§2.4) at every edge state (W and R, TH-C1/C, TH-C2/C, TH-C2/E) | the claim has one slot and binds; spec row passes, value 0.0; saturation row passes, \|value\| ≤ 1e-8, quoted (measured ≤ 4.8e-14, P3: margin 2e5); at W-450 and R-327353 the claim's T moved by ±1e-5 K fails the saturation row (expected \|value\| 2.17e-7 and 3.15e-7, ≥ 21 τ_tm, generator claims; resolution τ_tm over the slope, 4.6e-7 and 3.2e-7 K); no row `unsupported`; at β 0.25 both slots claimed, `equilibrium` passes, no saturation row | today's `unsupported` reasons; a subcooled claim passing |
@@ -1448,3 +1448,160 @@ dropped state.
 - Equivalence beyond the 9 frozen ids, or validation of either leg against data. TH-C1's equivalence after §12.5 is
   numerical agreement between two implementations, not empirical validation.
 - A4 changes no ADR text, no tool and no registered value, and builds nothing.
+
+## 13. Amendment A5 (2026-12-21): STOP S6
+
+**Authority and scope.** Design lane (`specifier`), brief `docs/briefs/LINE07-F6GAP-S6.md` (main checkout), on
+`wp/F6GAP` at a724106c (clean). It rules STOP F6GAP-S6 (`docs/F6GAP_DECISIONS.md`) and amends §2.7 G1.7 in place
+(marked "A5"). It changes no ADR text, no `src/`, no generator, no pin and no registered value; the build makes the test
+edit of §13.5. Facts 2 to 7 were measured here at a724106c by throwaway scripts (scratch space, not committed; the main
+`.venv`, thread pins 1, `PYTHONPATH=src`, `tests/f5/test_f6gap_gap1.py`'s own `_point`, `_tsat` and `_p_partial`).
+They are diagnostics, not registered values; §13.4's acceptance is stated so that the build's own run reproduces the
+ones it relies on.
+
+| Item | Ruling (one line) |
+| --- | --- |
+| S6 (1) | A falsifier limit, not a column defect, and settled here. Against S05's independent 50-digit IAPWS-95 the cp_L column at TH-C1/C is right to 8.9e-12 rel; the r 1e-5 difference of the served values misses by 1.21e-6 because their deviations from the exact values (at most 1.66e-12 J/(mol K), 2.2e-14 rel) are 1.2e-6 of the stencil's signal. The whole miss is that share |
+| S6 (2) | G1.7's reference becomes, for every output and every case, the fourth-order central difference at r = 2e-3. Bound 1e-6 rel, the 1e-8 report line and the 55 pairs unchanged. Measured worst 4.68e-9 (cp_L, TH-C1/C), every other pair ≤ 1.54e-10; mutation ≥ 3.66e-2 |
+| S6 (3) | The strict xfail goes, in the same commit as the reference. Card `ofs-line07-f6gap-m3-reading` v2 and B8 (2): no change |
+
+### 13.1 Facts
+
+| # | What | Number |
+| --- | --- | --- |
+| 1 | STOP S6 (engineer 9): second-order differences C2 at P(1 ± 1e-5) over G1.7's 55 pairs | worst cp_L at TH-C1/C (1e4 Pa, 318.956 K) 1.211e-6; cp_L at W-101325 3.32e-8; every other pair ≤ 4.53e-9; mutation ≥ 3.66e-2. cp_L at TH-C1/C against the step r: 1e-6 1.38e-6, 1e-5 1.21e-6, 3e-5 8.44e-7, 1e-4 2.48e-7, 3e-4 6.36e-8, 1e-3 6.71e-7 (reproduced here to 3 digits) |
+| 2 | The column's formation, each cp pair | the material layer's cp column is bitwise fl(cp_T · τ' + cp_P) from `evaluate_state`'s partials of that family at the point's (T, P), at all 10 cp pairs (A4 §12.2's formation). At TH-C1/C, LIQUID: cp_T 3.7634e-3 J/(mol K²), cp_P −4.2613e-8 J/(mol K Pa), τ' 1.955980521410664e-3 K/Pa |
+| 3 | The exact derivative: S05's generator functions (`s05_reference.py`'s `saturation`, `psat`, `at_rho`; mpmath, 50 digits, no `openflowsheet` import), T_σ from `findroot` on psat(T)/P − 1, the along-σ derivative as (cp_p(T + δ) − cp_p(T − δ)) / (psat(T + δ) − psat(T − δ)), δ = 1e-20 T (truncation of order 1e-40) | **1e4 Pa**: T_σ 318.9563289239363978 K (served rel 5.8e-16); dcp_L/dP\|σ 7.3186037982232986772e-6 J/(mol K Pa), served column 7.31860379828809e-6, **rel 8.9e-12**; dcp_V/dP\|σ 5.4570874774787440846e-5, served 5.457087477478648e-5, rel 1.8e-14; τ' 1.9559805214106512994e-3 K/Pa. **101325 Pa**: dcp_L/dP\|σ 5.7168352356327244554e-6, served 5.716835235630349e-6, rel 4.2e-13; dcp_V/dP\|σ 2.0182974336001257834e-5, served 2.0182974336001408e-5, rel 7.4e-15. About 290 s and 190 s per state |
+| 4 | The miss's anatomy: served cp minus S05's exact cp at P, P(1 + 1e-5), P(1 − 1e-5) (the test's doubles), and its share of C2's error, (e₊ − e₋) / (P₊ − P₋) / (dcp/dP\|σ) | TH-C1/C cp_L: +2.86e-13, −1.658e-12, +1.13e-13 J/(mol K) (the largest −2.20e-14 rel, about 117 ulp of 75.31); share −1.210e-6 against the measured 1.211e-6; the exact values' own C2 against the exact derivative 6.5e-11 (truncation). W-101325 β 0.25 cp_L: −3.7e-13, −1.05e-13, +2.80e-13; share −3.322e-8 against the measured 3.322e-8. cp_V at both states: every deviation ≤ 1.7e-14 J/(mol K) |
+| 5 | Every G1.7 pair against D4 (§13.3), points P (1 + j r) | r 1e-3: worst 3.25e-8 (cp_L, TH-C1/C), next 7.25e-10. **r 2e-3: worst 4.68e-9 (cp_L, TH-C1/C), next 1.54e-10 (cp_L, W-101325, each β), every non-cp pair ≤ 5.97e-11 (v_V, TH-C1/C), Ḣ ≤ 1.08e-11.** Mutation against D4 at r 2e-3: min 3.66e-2 (Z_L, TH-C2/E), Ḣ's 0.999 to 1.42. For comparison, C2 over the 10 cp pairs: r 3e-4 worst 6.36e-8; r 1e-3 up to 6.71e-7 (cp_L, TH-C1/C) and 1.73e-7 (cp_V, TH-C1/C); r 3e-3 up to 5.83e-6 |
+| 6 | The cp pairs' log-sensitivity along σ, \|d ln cp/d ln P\|σ = \|column\| P / cp | cp_L TH-C1/C 9.72e-4; cp_L W-101325 7.63e-3; cp_V TH-C1/C 1.56e-2; cp_L TH-C2/E 4.59e-2; cp_V W-101325 5.46e-2; cp_V TH-C2/E 0.120 |
+| 7 | History independence: W-101325 β 0.25, both families' cp at P and P(1 ± 1e-5), each in a fresh process, opened in three orders (P₊, P₋, P; P, P₋, P₊; after β 0 and β 1 at P(1 + 3e-4)) | bitwise equal in all three |
+
+### 13.2 S6 (1): the column is right; the reference was the limit
+
+**The reference's error.** Let o(P) be an output along σ as the code serves it and e(P) its deviation from the exact
+function. The second-order difference at relative step r is
+
+    C2 = o'(P) + (e₊ − e₋) / (2 r P) + (r P)² o'''(P) / 6 + …
+
+so, if the column is exact, C2's relative error is (e₊ − e₋) / (2 r P |o'|) plus truncation. In logarithmic form the
+first term is (relative deviation of o) / (2 r |d ln o/d ln P|σ). For cp_L at TH-C1/C, |d ln cp_L/d ln P|σ is 9.72e-4
+(fact 6, the smallest of the cp pairs: cp_L lies near its minimum along water's saturation line, which engineer 9 places
+at about 308 K), so a relative deviation of 2.4e-14 between the two stencil points gives 2.4e-14 / (2e-5 · 9.72e-4) =
+1.2e-6. That is the miss.
+
+**What settles it, and why it is decisive.** A comparison of the column with an exact derivative has no noise term at
+all, and S05's generator is an independent implementation of the same equation of state (mpmath at 50 digits, the
+closed-form Helmholtz function, its derivatives by `mp.diff`, no code shared with the provider). A column defect large
+enough to explain the miss would show there as ≥ 1e-6. It shows 8.9e-12 (fact 3). Fact 4 then accounts for the whole of
+the 1.211e-6 by the served values' deviations (share 1.210e-6), with 6.5e-11 left for truncation: nothing remains for
+the column. W-101325's 3.32e-8 decomposes the same way. Fact 2 adds that the column is the chain rule of the provider's
+own partials, bitwise, and engineer 9 measured each partial against its own differences (cp_T 1.4e-8, cp_P 2.5e-8).
+
+This falsifier was run here once, so the engineer does not run it. It is not registered: an along-σ derivative in
+`s05_reference.json` would extend that generator's scope and its admission rule (OQ-19).
+
+**The deviations.** At most 1.66e-12 J/(mol K) (2.2e-14 rel) over the six measured points, and history-independent
+(fact 7), so they are a property of the served function at each P and not run-to-run noise. They are far inside any
+value tolerance G1 asserts. What gives them their size (the liquid density root's or the property sum's rounding) is not
+established and does not matter here (§13.9).
+
+### 13.3 S6 (2): G1.7's reference, for every output
+
+**Not an exception for cp.** §2.7 carried one output's floor (P7, measured on Ḣ) to eleven outputs (F16). A reference's
+floor belongs to each output, through §13.2's formula, so the remedy is a reference whose noise share is small for every
+output at G1.7's states, not a different rule for the output that failed. The reference for all 55 pairs is
+
+    D4 = (8 (o_1 − o_−1) − (o_2 − o_−2)) / (12 r P),   o_j the output at P_j = fl(P · (1 + j r)),   r = 2e-3
+
+Its noise share is |8 (e_1 − e_−1) − (e_2 − e_−2)| / (12 r P |o'|) ≤ 1.5 max|e| / (r P |o'|), and its truncation is
+(r P)⁴ |o⁽⁵⁾| / 30. With fact 4's largest deviation the noise share at TH-C1/C, cp_L, is at most 1.5 · 1.66e-12 /
+(2e-3 · 1e4 · 7.32e-6) = 1.7e-8; measured 4.68e-9 (fact 5), which is the reference's own error there because the column
+is exact to 8.9e-12. Truncation is not visible at r 2e-3 on any pair: the pairs with the smallest noise share (Ḣ, cp_V)
+read ≤ 1.2e-11. At r 1e-3 the noise bound is twice as large and the measured worst is 3.25e-8.
+
+**The bound.** 1e-6 rel stays, as stated before engineer 9's run: margin 2e2 over the measured floor 4.68e-9 and 6.5e3
+over every other pair. The smallest defect worth catching stays caught: omitting cp_P from cp_L's column at TH-C1/C is
+5.8e-3 rel (fact 2's partials), omitting o_T τ' is ≥ 3.66e-2 (fact 5). A worst above 1e-8 is still reported first.
+
+**The stencil's domain.** P (1 ± 4e-3) spans 9960 to 10040 Pa, 100919.7 to 101730.3 Pa and 199200 to 200800 Pa, inside
+IAPWS-95's [611.65, 22038405.7] Pa and R134a's [962.75, 4053023.4] Pa by a factor ≥ 16. A point outside raises
+`DomainError` (G1.9), so it would fail loudly, never skip.
+
+**Alternatives rejected.** (a) A wider second-order step for cp alone: its best single step, r 3e-4, reads 6.36e-8 over
+the cp pairs (margin 16), with truncation already 1.73e-7 at r 1e-3 on cp_V; a thinner margin and a per-output
+exception. (b) The composed reference D_T · τ' + D_P: fact 2 shows the column is that composition bitwise, so it would
+test the partials (which G1.7 does not claim) and not the column, and it needs metastable re-opens at constant T or P.
+(c) S05's 50-digit derivative as G1.7's expectation: water states only, TH-C2/E uncovered, the generator's scope moved
+(OQ-19). (d) Widening the bound or dropping TH-C1/C's cp: forbidden by the trial's rules.
+
+### 13.4 Assertions (cite as F6GAP.A5.n)
+
+| n | Assertion | Expected; tolerance and why | Falsifier |
+| --- | --- | --- | --- |
+| 1 | G1.7 as amended: the P column of each of the 55 pairs against D4 at r = 2e-3 | each ≤ 1e-6 rel; worst 4.68e-9 (cp_L, TH-C1/C), every other ≤ 1.54e-10 (fact 5), reproduced to 3 digits (fact 7: same code, `.venv` and platform give the same bits). A different digit is reported with both numbers; a worst above 1e-8 is reported first; above 1e-6 is a STOP | omitting o_P from a column (5.8e-3 rel on cp_L at TH-C1/C) |
+| 2 | the mutation, against D4 | every pair misses by > 1e-2 rel; measured min 3.66e-2 (Z_L, TH-C2/E), Ḣ's ≥ 0.999 | the mutated column itself: within 1e-2 of D4, the reference could not tell o_T τ' from its absence |
+| 3 | no case dropped, no xfail | `test_g1_7_p_columns_against_central_differences` collects the same 55 ids as at a724106c; with CoolProp installed all 55 pass, none xfailed, xpassed or skipped (`-rxXs`) | an xfail left in place; a removed parameter |
+
+### 13.5 What the next engineer does first, in order
+
+Environment as A4 §12.7 (thread pins 1, the main `.venv` on `PATH`, `PYTHONPATH=src`, `--basetemp` under
+`~/.cache/line07/pt/`). No `src/` is touched, so no codehealth diff, no pin and no generator `--check` beyond B8's
+sweep.
+
+1. **The test edit** in `tests/f5/test_f6gap_gap1.py`, G1.7 only. A named step `P_STEP: Final = 2e-3`. `_p_stencil`
+   re-opens the XP point at `p * (1.0 + j * P_STEP)` for j in (−2, −1, 1, 2) (that expression, so that fact 5's numbers
+   reproduce bitwise) and returns the four evaluations; the test forms `(8.0 * (o[1] - o[-1]) - (o[2] - o[-2])) /
+   (12.0 * P_STEP * p)` as the reference, judges the column and the mutation against it, and keeps `P_REL = 1e-6`,
+   `MUTATION_REL = 1e-2`, the mutation's definition and the per-pair print. `_p_case`'s strict xfail is removed (the
+   parameter list becomes the plain product of cases and items). The docstring cites A5 and quotes fact 5. Acceptance:
+   A5.1 to A5.3, and the whole module `tests/f5/test_f6gap_gap1.py` passes.
+2. **The record.** A DECISION in `docs/F6GAP_DECISIONS.md` (S6 ruled by A5: the edit, the worst, the mutation minimum,
+   the collected count), and STOP F6GAP-S6 marked ruled by A5.
+3. **Commit** `F6GAP: G1.7 against the fourth-order difference at r 2e-3 (rulings A5 13.3)`, then the checkpoint
+   (`docs/CAP2_CHECKPOINT.md`: S6 closed by A5).
+4. **Then the orchestrator's order** (paydown (2), the candidate, B3 re-run). B1 maps G1.7 as amended by A5 and A5.1
+   to A5.3 at the candidate (OQ-18).
+
+A miss on any acceptance line is a STOP, with the numbers, to the orchestrator. It is never a widened tolerance, another
+step chosen after the run, or a dropped pair.
+
+### 13.6 Cards and B8
+
+- **Desk card `ofs-line07-f6gap-m3-reading`, version 2** (`docs/briefs/F6GAP-S12-card.md`): no change. A5 moves no F0
+  row and touches neither the 13-row re-pin nor the M3 reading.
+- **B8 (2) of `docs/briefs/CAP-PILOT-2.md`**: no change. A5 moves no pin, digest, registry entry or catalogue row; the
+  edit is a test's reference. B8 (1)'s sweep sees no changed generator.
+- **B1**: reads G1.7 as amended by A5 and maps A5.1 to A5.3. An orchestrator's note, not a text change.
+
+### 13.7 Open questions (A5)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| OQ-18 | Does G1.7 at the candidate (after paydown (2)) print fact 5's numbers? | fact: B1's run at the candidate | yes: paydown (2) is bit-identical and outside the material layer. A different digit is reported; above 1e-6 is a STOP |
+| OQ-19 | Should S05 register along-σ derivatives of the water o_p, so that G1.7's columns at the water states are also compared with an independent implementation? | the design lane's preference, after 0.7.0 | no in F6GAP: fact 3 decides S6 once, and G1.7 is a consistency check of column against values, which A5 makes sound |
+
+### 13.8 Findings (A5)
+
+- **F16 (this document's method).** §2.7 G1.7 quoted one output's measured floor (P7, Ḣ) for eleven outputs. A
+  difference reference's floor is per output, through (relative deviation) / (r |d ln o/d ln P|), and is worst where
+  the log-sensitivity is smallest (fact 6 spans 9.72e-4 to 0.120 over the cp pairs alone). Rule: a derivative assertion
+  over several outputs quotes a floor measured on the output whose log-sensitivity is smallest at its states. It is the
+  companion of F14: F14 asks where a claimed zero is formed, F16 where a claimed floor was measured.
+- **F17 (what the falsifier showed beyond S6).** The water cp columns agree with S05's 50-digit derivatives to 8.9e-12
+  and better (fact 3), a stronger statement than G1.7 makes. It is a diagnostic, not registered (OQ-19).
+
+### 13.9 What A5 does not establish
+
+- That the columns are right at TH-C2/E (R134a) against an independent implementation: G1.7 there is a consistency
+  check of column against the served values. S07 holds CoolProp's values, not their derivatives.
+- That D4 at r = 2e-3 has fact 5's floor at other states, in particular near an extremum of an output along σ (water's
+  cp_L near 308 K), where |o'| tends to 0 and no relative bound holds. No G1 state is there; a state added near one needs
+  its own measured floor (F16).
+- What sets the served cp_L deviations' size, or how they vary between the measured points (engineer 9's r 1e-6 reading,
+  1.38e-6, is not 10 times the r 1e-5 one, so they are not white at that scale). Fact 4 measures them at three points per
+  state only.
+- That the PH and PS routes' P columns are right; G1.7 covers the β/P point only.
+- Validation against data. Fact 3 compares two implementations of IAPWS-95; it is numerical verification, not
+  empirical validation.
+- A5 changes no ADR text, no tool, no generator and no registered value, and builds nothing.
