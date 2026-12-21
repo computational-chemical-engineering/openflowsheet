@@ -5485,3 +5485,7 @@ by: a WO doing (1) with its pin move.
 column vs 50-digit mpmath IAPWS-95 8.9e-12 rel; served cp_L deviations <= 1.66e-12 J/(mol K) explain 1.210e-6 of
 1.211e-6). G1.7 reference becomes D4 at r 2e-3 for all 55 pairs, bound 1e-6 unchanged, worst 4.68e-9, mutation still
 >= 3.66e-2; xfail goes. Card v2 and B8 (2) unchanged. Engineer 10 launched from 50d00450.
+
+2026-12-21 08:35Z CH07 MERGED: CI 50734509682 success on all four legs (plus identity, codehealth, default-install) at
+bf8d71f2; merge commit 7754d2e3 (tree differs from bf8d71f2 in docs/ only); F0 PASS on main (M1 50/50 ... M9 42/42);
+pre-push lint, registry --check, f1 identity PASS; main pushed; card ofs-line07-codehealth executed; worktrees removed.

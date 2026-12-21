@@ -16,8 +16,8 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- On main as well: F6WO6 (1926d913, 12-20; E-F6-5/6 NOT MET), W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
-  for the user's Zenodo approval). main last pushed 1926d913 (12-20 19:45Z, F6WO6 merge).
+- On main as well: CH07 (7754d2e3, 12-21, pushed), F6WO6 (1926d913, 12-20; E-F6-5/6 NOT MET), W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
+  for the user's Zenodo approval). main last pushed 7754d2e3 (12-21 08:35Z, CH07 merge).
 - **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
   renumber), CI, merge.
 - Worktrees: perf-vcm (wp/PERF-VCM, pushed 9abd491c), x17, k0, k1p (0.8), codex-2026-12.
@@ -68,14 +68,12 @@ Position 2026-12-21 05:45Z. **Running:** engineer 10 (opus-engineer, background,
 B9 re-run, candidate SHA, B3 re-run, B1, B2, B7a, B8, `docs/CAP2_ACCEPTANCE.md`. STOP S6 ruled by A5 (50d00450:
 reference noise, column exact to 8.9e-12 rel against a 50-digit IAPWS-95; D4 at r 2e-3 for all G1.7 outputs, worst
 4.68e-9, bound 1e-6 kept; no card or B8 change). Engineer 9 ended
-a724106c (G1.10 met; G1.7 STOP S6; PERF-2 PIN-6; B3-B6 measured, predictions held). **CH07 CI 50734509682** at
-bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's run_in_background). G-END-T PASS 01:33Z (worst 1.0033).
+a724106c (G1.10 met; G1.7 STOP S6; PERF-2 PIN-6; B3-B6 measured, predictions held). CH07 **merged** (below). G-END-T PASS 01:33Z (worst 1.0033).
 
-**CH07:** CI 50714211303 RED on two harvest tests only (LINE07_DECISIONS 05:40Z); fixed bf8d71f2 (harvest rows,
-HARVEST_SIZE (141, 1409, 196)), pushed. Earlier: merged main 05113094, F0, G3a 4665/0, G3b 309/0, schema id 23c4b14a,
-manifest `tested` 9530152f. On green on four legs: merge wp/CH07 into main (standing approval; merge commit), F0 on
-main, push main, `executed` on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main`
-into wp/F6GAP (only when no agent works in f6gap). On red: read failing lines only, fix-up.
+**CH07: DONE.** Merged into main 7754d2e3 (08:30Z; CI 50734509682 success on four legs at bf8d71f2 after the harvest
+fix-up), F0 PASS on main (M1-M9 all equal), main pushed 7754d2e3, card `ofs-line07-codehealth` `executed` (v3),
+worktrees ch07 and ch07-tbase removed, wp/CH07 deleted locally. Owed: `git merge main` into wp/F6GAP when no agent works
+in f6gap (engineer 10 running), then B3 re-run at the new candidate (the merge is part of the candidate).
 
 **CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
 LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS); consumers green (6df291d5: consumers 88, surface 2464/28 skipped, perf2 32/8;
