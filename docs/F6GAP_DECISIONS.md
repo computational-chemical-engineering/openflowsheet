@@ -51,3 +51,16 @@ edit moves the built-in `registry_sha256` 03aa9f67 -> b24c6d6b (`scripts/registr
 --write`; no `registry/builtin/*.json` table byte moved). The ruling's §3.5 names only
 `COMPILER_SHA256_PIN` for GAP-2; the registry pin is in B8 (2)'s list (it moves again with GAP-1's
 `flash:PBETA`). Flagged to the orchestrator; consumers `tests/test_f1_builtin_identity.py`, F0.
+
+## STOP F6GAP-S2 (2026-12-21): GAP-2's ruled wilson edit moves F0 (M2, M3, M6, M9)
+`scripts/corpus_identity.py --check` at cc1f3a06: FAIL, M1 50/50, M2 FAIL 5/61, M3 FAIL 5/61, M4 61/61,
+M5 61/61, M6 FAIL 2/85, M7 52/52, M8 105/105, M9 FAIL 1/42 (log
+`~/.cache/line07/tmp/f6gap-g2e/corpus-identity.log`). The failing cases are s11-gp/GP-C1, -C2, -C3, -M1 and
+-M2. Their registered `model_version` carries wilson-ig-v2's `implementation_sha256` prefix
+(`...-wilson-ig-v2-fff6d9ebaea2-...`), and that sha256 hashes `thermo/wilson_ig_v2.py`'s source. So any edit
+to that file, including the one §3.2 item 1 requires, moves those cases' identity (M2, M3 `artifact_r0_sha256`)
+and the M6/M9 rows. Brief §6: "any F0 move" is a STOP. The pre-1.0 policy keeps M6 exact, and ADR 0065 D17
+does not let legacy bytes move. Not re-pinned. The design lane must choose between (a) moving the rule into
+a module outside the hashed source (e.g. the delegated face, against R4's "one function"), (b) a registered F0
+re-take of the five S11-GP cases with the reason, or (c) something else. A changed number was not checked:
+the S11 GP suites pass at this tree (787 passed in f5 + S11), so the move looks like identity only, not values.

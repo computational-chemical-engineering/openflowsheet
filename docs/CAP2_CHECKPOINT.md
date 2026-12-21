@@ -20,7 +20,14 @@ Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ru
   m07a_surface_chain, then F0) - log `~/.cache/line07/f6gap-g2e.log`, F0 log `f6gap-g2e-f0.log`. Read its
   SUMMARY line; a red there is the next engineer's first item.
 
+## Result of f6gap-g2e (arrived after hand-over)
+- F0 at cc1f3a06: FAIL (M2 5/61, M3 5/61, M6 2/85, M9 1/42): **STOP F6GAP-S2**, see the decisions file.
+- The pytest part did not run: xdist collection mismatch. The param ids of `tests/test_t07_w2d_noncanonical.py`
+  carry an object address. Run the surface suites without `-n`, or with `-p no:xdist` for that file.
+
 ## Open STOPs
+- **F6GAP-S2**: wilson-ig-v2's source-hash `implementation_sha256` sits in the S11-GP cases' `model_version`, so
+  GAP-2's ruled edit moves F0 M2/M3/M6/M9 for GP-C1..C3, GP-M1, GP-M2. Not re-pinned.
 - **F6GAP-S1**: G2.4's "|.| > 1e2 at 1e-12" contradicts the ruling's P13 at Z2 (−47.7). Node fails as
   written; design-lane reading needed (proposed in the decisions file). No tolerance changed.
 
