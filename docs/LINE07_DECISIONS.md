@@ -5430,3 +5430,12 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   Alternative: block the trial on the card. Reversible by: dropping the re-pin commit on wp/F6GAP.
   Release note owed at REL070: wilson-ig-v2 implementation hash fff6d9ebaea2 -> 5d3b7b9d70d8. A1 findings F4 (ADR
   0080 text at its next amendment) and F5 (register entry) are owed at the merge.
+
+- 2026-12-21 02:56Z **Correction:** the entries above stamped 03:25Z and 04:25Z (and the checkpoint's 04:20Z) were
+  estimates, not `date -u`; the real times are about 02:00Z to 02:40Z. Rule kept: stamp from `date -u` only.
+- 2026-12-21 02:56Z **CAP-PILOT-2 engineer 2** (about 186k tokens) STOP F6GAP-S3 at 9f37a089: G2.4 closed form done
+  (ffdeaa00; Z1 rel 9.0e-14, Z2 1.8e-13), `judge_m3` + T1-T6 (1b8fecf6, 7 passed); re-pin item 4 (c) STOPs on M3:
+  two `plan_id` values carry the model_version stem as a prefix, which A1 rule (iii) forbids replacing; with the stem
+  replaced the GP-C1 hash equals the registered 6e6ab158. Routed to the design lane: brief
+  `docs/briefs/LINE07-F6GAP-S3.md` (specifier, A2), to launch after this context's reset. 18 f0 tests fail until the
+  re-pin lands (expected, unproved).
