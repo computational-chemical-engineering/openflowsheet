@@ -64,3 +64,23 @@ does not let legacy bytes move. Not re-pinned. The design lane must choose betwe
 a module outside the hashed source (e.g. the delegated face, against R4's "one function"), (b) a registered F0
 re-take of the five S11-GP cases with the reason, or (c) something else. A changed number was not checked:
 the S11 GP suites pass at this tree (787 passed in f5 + S11), so the move looks like identity only, not values.
+
+## STOP F6GAP-S3 (2026-12-21): `judge_m3`'s whole-string substitution leaves two `plan_id` values moved (OQ-6 fails)
+Rulings A1 §9.2 item 4 at P = 1b8fecf6 (clean), run `f6gap-repin` (log `~/.cache/line07/f6gap-repin.log`, step outputs
+in `~/.cache/line07/f6gap-repin/`). (a) `pin PASS: base ba10a9ae95d7, |E| 1, pinned 1 (13 read(s) from 4 caller(s)),
+unpinned 0, vacuous 0, foreign 0; command exit 0`, inner `F0 PASS` M1-M9. (b) `F0 FAIL` exactly fact 1's line, `predict
+--against-log PASS: M2 5, M3 5, M6 2, M9 1`. (c) `F0 DIFF STOP: 13 moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61,
+M6 2/131, M7 0/52, M8 0/105, M9 1/42)` (report sha256 ca4b0476e154106b...): the 8 M2/M6/M9 rows RE-PIN, the 5 M3 rows
+STOP. Each M3 row substituted `model_version` at 4 pointers (`/structural/`, `/execution_plan/`,
+`/execution_plan/steps/0/solve_plan/`, `/execution_plan/structural_report_ref/`) and still missed (GP-C1 3e853f9b vs
+6e6ab158). Nothing recorded; tree clean.
+Cause (diagnostic probe, GP-C1 solved at the head and at ba10a9ae, projections diffed): exactly 6 values differ, the 4
+`model_version` strings and 2 `plan_id` strings, `/execution_plan/plan_id` and `/execution_plan/steps/0/plan_id`
+(key paths as in the projection), of the form `<configuration>-<impl12>-<data12>-T06-revision-v2-execution` and
+`...-region0`: the model_version stem as a prefix. §9.2 item 3 (iii) forbids a prefix replacement, so M3 stays STOP
+under the ruling as written (OQ-6's default: STOP to the design lane, nothing recorded). Falsifier: substituting in
+addition the stem `FSR1-bc372927fece-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151-` -> `...-fff6d9ebaea2-...-` at the start
+of each `plan_id` value reproduces the registered 6e6ab158 bitwise. Proposed (design lane decides): (iii) also replaces
+the measured stem `<configuration>-<impl12>-<data12>` by the registered one where a value under a key named `plan_id`
+starts with it followed by `-`; T6 stays (no other prefix replaced); a T7 for the plan_id case. Without a ruling the
+re-pin commit cannot be made, and GAP-1's G1.12 F0 PASS is not checkable.
