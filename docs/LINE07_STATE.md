@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 04:05Z (engineer 5 running in f6gap on GAP-1; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 04:20Z (engineer 6 running in f6gap on GAP-1 steps 3-5; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -75,10 +75,12 @@ no agent works in f6gap). On red: read failing lines only, fix-up WO.
 
 **CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
 LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS); consumers green (6df291d5: consumers 88, surface 2464/28 skipped, perf2 32/8;
-engineer 4, ended at the cap 04:00Z, checkpoint 5e03c387). **Engineer 5 (opus-engineer) running since 04:05Z** on
-GAP-1 from the checkpoint (flash layer first; build choices as DECISIONs). When it reports: `git status` in f6gap,
-ListAgents; a STOP goes to a specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer from the
-checkpoint, or the integrated judgment at the brief's outcome.
+engineer 4). GAP-1 steps 1-2 done (engineer 5, 29220f19..10ea226a, checkpoint 365d0f6d; DECISION F6GAP-5 beta
+refusal at the flash layer; **F6GAP-6 flagged for the design lane, held for the package's reviewer pass**: E2 at the
+material layer only, `units_v2` `amount_weighted` gives -0.0 on an empty slot with a negative per-phase value).
+**Engineer 6 (opus-engineer) running since 04:20Z** on GAP-1 steps 3-5 (certificate, registry, matrix, pins, G1
+tests, PERF-2 re-take, B3-B9, CAP2_ACCEPTANCE). When it reports: `git status` in f6gap, ListAgents; a STOP goes to a
+specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
