@@ -71,3 +71,32 @@ Node ids are `tests/f5/test_f6gap_gap1.py::<test>` unless stated; counts are col
 | G2.7 | F0 PASS (B7a) after the 13-row re-pin; the S11 GP suites and `test_delegated_route.py` PINS in B8 (2) | M1-M9 |
 | G2.8 | `::test_g2_8_certificate` (1) | VERIFIED; balance fails at +1e-6 mol/s |
 | G2.9 | the G2.9 probe and the B3 record | GP-M1 std VERIFIED, S2 C2H5OH +0.0 bitwise (0x0.0p+0, sign +1), S1 too; GP-M2 std VERIFIED |
+
+## Re-measure at e23a708b (the merge of `main` into wp/F6GAP)
+
+**Candidate SHA e23a708b2bd55d0d9332fdfeb242d6b0886392c4**: merge of local `main` 907ca69d (c0290e9d plus one
+`docs/LINE07_STATE.md` commit; includes the CH07 merge 7754d2e3) into wp/F6GAP 9175f733, engineer LINE07-F6GAP-MERGE,
+2026-12-21. Conflicts and their resolution: DECISION F6GAP-MERGE-1 in `docs/F6GAP_DECISIONS.md`. The merge moves 4
+`src/` files against 08851961 (CH07's `application/v2_compiled_run.py`, `phase/contract.py`, `verify/phase_check.py`,
+`verify/phase_check_reads.py`; ruff clean, no further edit). Run: `~/.cache/line07/f6gap-merge/m.sh` through
+`.claude/skills/line07/run.sh` (job `f6gap-merge-m`, 09:45Z to 11:13Z, log `~/.cache/line07/f6gap-merge-m.log`,
+outputs `~/.cache/line07/f6gap-merge/out/`), thread pins 1, the same environments and commands as at 08851961. Deltas
+from 08851961 only; the table above is not changed.
+
+| # | Observed at e23a708b | Delta from 08851961 | Verdict |
+| --- | --- | --- | --- |
+| B1 | `test_f6gap_gap1.py` 102 passed (115 s); `f6gap_reference.py --check` output byte-identical | none | met |
+| B2 | 39 passed (7 s); G2.9 probe output byte-identical (4 C2H5OH amounts 0x0.0p+0 sign +1, 2 std VERIFIED) | none | met |
+| B3 | all rc 0; record sha256 65fedc99... unchanged (tree clean after `--write`); `--summary` output identical but for its SHA line: step 1 7 of 9 | none | met |
+| B4 | the same `--summary`: step 2 3 of 4, Wilson's 5 refused as before | none | met |
+| B5 | the same record (byte-equal): GAP-3 TH-R1 as before | none | met |
+| B6 | the same record; `f6_parity --check` output byte-identical (3 families, closed []) | none | met |
+| B7a | F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 | none | met |
+| B8 (1) | gensweep 127 scripts, 37 nonzero; against 08851961's rows the only difference is the F0 line's log path. The 37 run on `main` 907ca69d (detached tree, removed after): 37 nonzero, same rc, last lines equal after path normalisation (2 rows differ only by the 160-character cut of a longer path) | none | met |
+| B8 (2) | the B8 (2) suites: 5208 passed, 57 skipped, 15 xfailed, 0 failed (1045 s); noncanonical serial 95 passed; tests/x08, tests/x09 160 passed; CH07-touched suites (tests/f4, tests/prisma, test_f8_fr1, test_f8_v2_public, test_f8_v2_route, test_perf2_ab, test_perf5_property_cache, test_perf_protocol, test_s05_iapws95, test_s07_coolprop, test_t05_certificates, test_t05_w12_table, test_t05b_literal, test_vr1_replay_manifest) 952 passed; test_f1_builtin_identity 6 passed, `registry_builtin --check` clean (97 descriptors, registry_sha256 b3c3d6be...) | +6 passed (CH07's tests from `main`), 0 failed | met |
+| B8 (3) | `ruff check .` all passed; `ruff format --check .` 1729 files formatted | none | met |
+| B8 (4) | mypy: no issues in 534 source files | none | met |
+| B8 (5) | merged: e23a708b is the merge; the suites of (2) ran on it | was a `merge-tree` probe | met |
+| B8 (6) | 16 non-`.py` json/yaml/tsv files changed since ba10a9ae, 0 hold a backslash | wider filter than 08851961's 10 generated files (every json/yaml/tsv changed since ba10a9ae, CH07's included); 0 backslashes either way | met |
+| B8 (7) | `tests/test_evidence_manifests.py` passes over every manifest (CH07's included) with the merged pattern `...\|F6WO6\|F6GAP\|CH07)$`; the F6GAP manifest still follows the judgment | pending as before | (7) pending |
+| B9 | `--base ba10a9ae --head e23a708b`: DIFF PASS, 11 touched files, debt 459.10 -> 253.70 (CH07's paydown after 77fbdfcf lies in this range: `v2_compiled_run.py` 226.2 -> 49.4, `phase/contract.py` 68.6 -> 20.4). `--base main --head e23a708b` (F6GAP's own diff after the merge): DIFF FAIL, 8 touched files, debt 160.30 -> 179.90, shape functions 240 -> 253, cognitive 1381 -> 1469, params 656 -> 697, nloc 4382 -> 4564; per file `material/model.py` 22.0 -> 30.0, `phase/fixed_set.py` 36.8 -> 39.0, `phase/flash.py` 46.0 -> 55.4, `thermo/wilson_ig_v2.py` 38.0 -> 36.0, `verify/phase_check.py` 8.0 -> 10.0. `phase/multiphase.py` is touched by neither range (CH07 moved it before ba10a9ae, at 77fbdfcf). Each rise is DECISION F6GAP-B9's, unchanged | F6GAP's own rises identical to 08851961's; no new rise | met (logged, read) |

@@ -425,3 +425,20 @@ b3c3d6be (DECISION F6GAP-PIN-2). Reading: consumers of moves the rulings name (B
 generators, not re-pins of an equivalence check. Alternative: a STOP to the orchestrator. Reversible by: reverting
 this commit. Tests: `test_t07_w5e_application_results.py`, `tests/f6/test_coverage_ci.py`,
 `tests/f6/test_admission_sides.py` 77 passed; `x10g_reference.py --check` PASS. No `src/` change.
+
+## DECISION F6GAP-MERGE-1 (engineer LINE07-F6GAP-MERGE, 2026-12-21): the merge of `main` 907ca69d, three conflicts
+Merge e23a708b of local `main` 907ca69d into wp/F6GAP 9175f733 (brief `docs/briefs/LINE07-F6GAP-MERGE.md`). `main` had
+moved from the brief's c0290e9d by one `docs/LINE07_STATE.md` commit (907ca69d); merged as it stood. Resolutions:
+(1) `docs/adr/0059-evidence-work-package-ids.md`: both "Amendment 9" kept; F6GAP's (2026-12-20, `F6WO6` recorded and
+`F6GAP`) stays 9, CH07's (2026-12-21) renumbered Amendment 10, its text kept and a merge note appended (the pattern
+order after the merge; frozen evidence citing "Am9" for CH07 means Amendment 10). A grep of the merged tree finds no
+live reference to "ADR 0059 Am9" meaning CH07 (CH07's commit subject cites "ADR 0059 D3"; `docs/CH07_DECISIONS.md`
+and `evidence/CH07/` cite no amendment number), so nothing else was edited and no frozen text is stale.
+(2) `schemas/evidence-manifest.schema.json`: `...|F6WO6|F6GAP|CH07)$` (dates' order). (3)
+`tests/test_evidence_manifests.py`: `F6GAP_ALTERNATIVE` then `CH07_ALTERNATIVE`, the schema's order; CH07's admitted
+and refused ids kept. Schema pin: none exists (no tracked file holds the schema's content hash, apart from the frozen
+`release/rc-trees/*.json` records of earlier releases; 23c4b14a is a commit, not a pin), so none moved. Alternative:
+CH07's text kept as Amendment 9 and F6GAP's renumbered (rejected: the brief orders by date). Reversible by: re-doing the
+merge. The auto-merged `src/` (CH07's `_Frame` moved to `phase_check_reads.py`, imported back by `phase_check.py`)
+needed no edit. Re-measure of B1-B9 at e23a708b: `docs/CAP2_ACCEPTANCE.md` "Re-measure at e23a708b"; no B1-B7a number
+moved.
