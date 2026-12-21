@@ -39,6 +39,7 @@ from openflowsheet.material.model import (  # noqa: E402
     StatePointRefusedError,
 )
 from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
+from openflowsheet.phase.fixed_set import solve_fixed_set  # noqa: E402
 from openflowsheet.phase.flash import flash  # noqa: E402
 from openflowsheet.phase.types import FlashBasis, FlashRefusedError  # noqa: E402
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE  # noqa: E402
@@ -195,6 +196,31 @@ def test_g1_3_g1_5_the_saturated_pair_its_lever_and_rows(n: float, beta: float) 
     assert [_bits(x) for x in row_l] == [_bits(1.0 - beta), _bits(0.0 - n), _bits(0.0)]
     if (n, beta) == (2.5, 0.25):
         assert (n_v, n_l) == (0.625, 1.875)
+
+
+@pytest.mark.parametrize(("n", "beta"), [(1.0, 0.0), (1.0, 0.25), (1.0, 1.0), (2.5, 0.25)])
+def test_g1_3_the_lever_is_by_family_not_by_position(n: float, beta: float) -> None:
+    """G1.3's falsifier "a lever on list position": `solve_fixed_set` with `active` reversed
+    (LIQUID, VAPOR) gives each family the canonical order's amount and row bitwise, so a
+    positional split (β·n, n − β·n) over `active` fails here (review F6GAP should-fix 2)."""
+    provider, p = _provider(IAPWS), 101325.0
+    context = EvaluationContext(IAPWS, provider.describe().data_sha256)
+    canonical = tuple(_flash(IAPWS, n, beta, p).signature)
+    assert [f.family for f in canonical] == ["VAPOR", "LIQUID"]
+    by_family = []
+    for active in (canonical, canonical[::-1]):
+        found = solve_fixed_set(
+            provider, active, (n, beta, p), PBETA, _basis(IAPWS).molar_masses, context
+        )
+        by_family.append(
+            {
+                phase.family: (_bits(amount), [_bits(x) for x in row])
+                for phase, amount, row in zip(active, found.amounts, found.amount_rows, strict=True)
+            }
+        )
+    assert by_family[1] == by_family[0]
+    assert by_family[1]["VAPOR"][0] == _bits(beta * n)
+    assert by_family[1]["LIQUID"][0] == _bits(n - beta * n)
 
 
 @pytest.mark.parametrize("method", [IAPWS, COOLPROP])
