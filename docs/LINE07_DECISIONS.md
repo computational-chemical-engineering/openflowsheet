@@ -5505,3 +5505,9 @@ their generators; diff checked: counts built 54 -> 56, limitation 19 -> 17, flas
 named moves; F6GAP-B9-P2 extra moves (_edge, TAU_TM, CATEGORY) accepted. Final `git merge main` tried: conflicts in ADR
 0059 (duplicate Amendment 9), schema pattern, test_evidence_manifests.py; aborted (identity-adjacent; orchestrator near
 the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept, CH07's becomes Am10).
+
+- 2026-12-21 ~11:45Z, F6GAP B10 MET (orchestrator): reviewer approve, 0 must-fix, 3 should-fix, held items 1-5
+  accepted, item 6 (drifted anchors after CH07) routed to a later CH docs-only sweep (LINE07 backlog). Review
+  `docs/reviews/F6GAP-review.md` 18596dd0. All three should-fix taken in the fix round (`docs/briefs/LINE07-F6GAP-FIX.md`,
+  opus-engineer: G1.3 is phase logic), with the manifest, harvest rows and B8 in full. DECISION LINE07-RESET-DEFER-2:
+  the fix engineer launches before the reset (context about 70k); the reset follows its judgment.

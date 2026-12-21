@@ -64,11 +64,11 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 ~11:20Z. **F6GAP-MERGE judged MET** (merge e23a708b, record c5ec9ce6, LINE07_DECISIONS). **One agent running: reviewer (B10) on `docs/briefs/LINE07-F6GAP-REVIEW.md`, launched ~11:20Z.** On its report: judge, fix-round engineer for must-fix items, then the steps below from the manifest on. CH07 merged (below).
+Position 2026-12-21 ~11:45Z. F6GAP-MERGE MET (e23a708b); **B10 MET** (reviewer approve, 0 must-fix, 3 should-fix; `docs/reviews/F6GAP-review.md` 18596dd0). **One agent running: opus-engineer on `docs/briefs/LINE07-F6GAP-FIX.md`** (should-fix 1-3, manifest tested with harvest rows, B8 in full, F0). On its report: `git status` in f6gap, ListAgents, judge, then push (credential helper per RULES), CI. Backlog: drifted doc anchors after CH07 -> a CH docs-only sweep. CH07 merged (below).
 
 **CAP-PILOT-2 / wp/F6GAP: B1-B9 MET at candidate 08851961** (orchestrator judgment, LINE07_DECISIONS 12:05Z); branch
 head 9175f733 (`docs/CAP2_ACCEPTANCE.md`). The final `git merge main` was tried and aborted: conflicts in ADR 0059
-(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: wait for the B10 reviewer.** Then: fix-round engineer, manifest `evidence/F6GAP/<commit>/manifest.json` tested with its harvest rows, B8 in
+(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: wait for the fix-round engineer.** Then: manifest `evidence/F6GAP/<commit>/manifest.json` tested with its harvest rows, B8 in
 full, push (credential helper per RULES), CI (B11: every attempt and red recorded), merge into main (card
 `ofs-line07-f6gap-m3-reading` VERIFIED A covers it; write `executed` at the merge), F0 on main, push main, the trial
 report (CAP-PILOT-2 section 7/8 metrics) to the user via hub.
