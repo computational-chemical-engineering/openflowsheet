@@ -283,7 +283,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: on `_TCase`, `methods/cubic_pr.py` comment; old 30270884; "CH07-MM-PIN").
 #: -> 5e6421d3 (wp/F6GAP GAP-2: `phase/flash.py` serves a delegated PS point at an exactly
 #: zero amount, F6GAP-rulings §3.2 item 3; old 84ede3cd; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-1").
-COMPILER_SHA256_PIN = "5e6421d35887f753131386fa3847ea89ca7c52c5ace8ae88cddcfeadeab2cb01"
+#: -> 12bbc29b (wp/F6GAP GAP-1: `phase/flash.py` and `phase/fixed_set.py` serve the saturated βP
+#: pair, `material/model.py` registers and opens it, F6GAP-rulings §2.1 to §2.4; old 5e6421d3;
+#: `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-4").
+COMPILER_SHA256_PIN = "12bbc29bdb81c3ff77d414d600279f5354ac1c863d8c7c1ca6b3e3fc488dc507"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

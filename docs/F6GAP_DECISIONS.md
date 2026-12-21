@@ -174,3 +174,10 @@ solver's), `equilibrium` stays ONE_PHASE at an edge (§2.4 item 3), `saturation`
 (|tm*| ≤ τ_tm), failed when the incipient is refused or claimed as the bulk. Measured (separator
 D16 case, β 1 on O1): iapws95 VERIFIED, saturation tm* −2.671e-15; coolprop VERIFIED, 6.786e-15.
 Alternative: keep the empty slot in the claim (amends ADR 0081 D1.1 cause 4). Revert: this commit.
+
+## DECISION F6GAP-PIN-4 (engineer 6, 2026-12-21): `COMPILER_SHA256_PIN` re-pinned for GAP-1
+GAP-1's edits to `phase/flash.py`, `phase/fixed_set.py` and `material/model.py` (29220f19,
+53aa034e, 95a61be0, f28c99b8) move the pin by construction (rulings §2.5; B8 (2)): 5e6421d3 ->
+12bbc29b. Consumers: `tests/f6/test_structure_v2.py`, PERF-2 `F6GAP_MOVED` (re-take pending,
+A3 §11.2 item 6). OQ-2: `msg_catalogue.py check` PASS with `invalid_spec` raised with params
+(a stub entry, no args declared): no catalogue move.
