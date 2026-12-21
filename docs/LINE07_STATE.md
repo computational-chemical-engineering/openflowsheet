@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 02:56Z (no agent running). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 03:15Z (engineer 3 running in f6gap). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -73,14 +73,12 @@ On green on four legs: merge wp/CH07 into main (standing approval; merge commit)
 on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main` into wp/F6GAP (only when
 no agent works in f6gap). On red: read failing lines only, fix-up WO.
 
-**CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8). Engineer 2 ended 02:50Z at 9f37a089 with **STOP F6GAP-S3**
-(`plan_id` carries the model_version stem; A1 rule (iii) forbids prefix replacement; with it the hash reproduces).
-**Next action: launch `specifier`** on `docs/briefs/LINE07-F6GAP-S3.md` in the f6gap worktree (prompt: read the brief
-whole, rules file, worktree, no production code, no sub-agents, no push, 150-250 word report). When it reports:
-record A2 in `docs/CAP2_CHECKPOINT.md`; if A2 changes the card's text, send hub the replacement
-DECISION-REQUEST (same id `ofs-line07-f6gap-m3-reading`); launch engineer 3 (opus-engineer; same prompt as
-engineer 2 in this file's history: brief CAP-PILOT-2.md, rules, continue from the checkpoint, A1+A2 §9.3 order,
-`.venv-testmap` for -n 8, no main merge, run.sh jobs, checkpoint by 120k, no job left running).
+**CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 ruled by **A2** (60187239, rulings §10: plan_id label case in
+rule (iii)); recorded in `docs/CAP2_CHECKPOINT.md` 425077de. **Engineer 3 (opus-engineer) running since about 03:15Z**
+in f6gap (brief CAP-PILOT-2.md, checkpoint, A2 §10.4 order: T7-T9, f0_diff A2 case, re-pin (a)-(g), then GAP-1;
+checkpoint by 120k). When it reports: judge nothing intermediate (trial rule); `git status` in f6gap, ListAgents;
+next engineer from the checkpoint, or the integrated judgment when the brief's outcome is reached.
+Replacement card text sent to hub 03:10Z (`docs/briefs/F6GAP-S12-card.md` on wp/F6GAP; same id, A's action cites A2).
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes. Hub drops f6gap rc=1 jobwatch alerts until 08:00Z.
