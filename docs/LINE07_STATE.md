@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 04:42Z (engineer 7 running in f6gap; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 05:00Z (specifier on S5 running in f6gap; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -80,11 +80,13 @@ refusal at the flash layer; **F6GAP-6 flagged for the design lane, held for the 
 material layer only, `units_v2` `amount_weighted` gives -0.0 on an empty slot with a negative per-phase value).
 GAP-1 step 3 partly done (engineer 6, ended at the cap: certificate rows f28c99b8 with **F6GAP-7 flagged for the
 reviewer**, `flash:PBETA` b496f09a registry_sha256 b3c3d6be, COMPILER_SHA256_PIN 12bbc29b 3f0dac8b; checkpoint
-8c99fbc3; touched suites 1878 passed 6 failed, all named). **Watch: TH-C2 step 1 not equivalent** (G#isen T 325.3748 vs
-336.3204 K). **Engineer 7 (opus-engineer) running since 04:42Z**: TH-C2 diagnosis first (build defect: fix with a
-test; prediction fails: STOP), then step 3 rest, steps 4-5. When it reports: `git status` in f6gap, ListAgents; a
-STOP goes to a specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment.
-Held for the reviewer pass: F6GAP-6, F6GAP-7.
+8c99fbc3). Engineer 7 ended 04:55Z at 652fdbfc: TH-C2 Watch was a harness defect (F6GAP-8 b7fadc9f; std vs legacy
+agree within D2.1 everywhere), G1 tests 1f691b44 (46 passed, 1 strict xfail = S5), matrix move 4fca68a0 (2 rows to
+VERIFIED, 56/5/17/52/26 of 156, ADR 0062/0065 errata), then **STOP F6GAP-S5** (G1.5 bitwise +0.0 columns: 9.1e-13 at
+W-101325) plus FINDING E7-1 (TH-C1 one-ulp beta). **Specifier running since 05:00Z** on
+`docs/briefs/LINE07-F6GAP-S5.md` (A4: S5 with F6GAP-6, -7, E7-1 batched). When it reports: record A4 in the
+checkpoint; card/B8 change if it says so; launch engineer 8 (same prompt pattern as engineer 7: A4 first, then step 4a
+G1.7, G1.10, PERF-2 re-take, step 5 register, B3-B9, CAP2_ACCEPTANCE). Not done yet: those items.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash
