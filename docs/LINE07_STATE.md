@@ -68,7 +68,7 @@ Position 2026-12-21 ~13:10Z. F6GAP-MERGE MET (e23a708b); B10 MET (18596dd0); **f
 
 **CAP-PILOT-2 / wp/F6GAP: B1-B9 MET at candidate 08851961** (orchestrator judgment, LINE07_DECISIONS 12:05Z); branch
 head 9175f733 (`docs/CAP2_ACCEPTANCE.md`). The final `git merge main` was tried and aborted: conflicts in ADR 0059
-(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: CI 50806480342 at 5cf48f1a (B11).** On green (four check legs, default-install, identity `success`; record every attempt and red by category in `docs/CAP2_ACCEPTANCE.md`, every failing leg read before any fix): merge into main (card
+(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: CI 50806480342 at 5cf48f1a (B11) is RED** (15:28Z: default-install 2 failed, macOS 5 failed, codehealth informational; ubuntu, arm, windows still running). Three categories fixed on wp/F6GAP 53cfbf9b (F6GAP_DECISIONS CI1-1..3; touched files 148 passed, lint clean), NOT pushed: when the run ends, read the ubuntu/arm/windows failures (logs to `~/.cache/line07/f6gap-ci/job-<id>.log`), fix any new category, record CI1 in `docs/CAP2_ACCEPTANCE.md`, push, CI2. On green (four check legs, default-install, identity `success`; record every attempt and red by category in `docs/CAP2_ACCEPTANCE.md`, every failing leg read before any fix): merge into main (card
 `ofs-line07-f6gap-m3-reading` VERIFIED A covers it; write `executed` at the merge), F0 on main, push main, the trial
 report (CAP-PILOT-2 section 7/8 metrics) to the user via hub.
 
