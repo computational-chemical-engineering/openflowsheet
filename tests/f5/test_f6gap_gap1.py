@@ -1,8 +1,8 @@
 """F6GAP GAP-1: the β/P point on a delegating pure-fluid method
 (`docs/derivations/F6GAP-rulings.md` §2; states and expectations in
 `docs/derivations/scripts/f6gap_reference.json` `gap1`). Assertions F6GAP.G1.1-G1.10 here
-(G1.5 as amended by A4, A4.3 and A4.4); G1.11 is `tests/w3/test_component_separator.py`'s
-matrix tests, G1.12 the unchanged suites.
+(G1.5 as amended by A4, G1.7 by A5, A4.3 and A4.4); G1.11 is
+`tests/w3/test_component_separator.py`'s matrix tests, G1.12 the unchanged suites.
 
 The flash layer is `phase.flash.flash` on a `ComposedProvider`; the material layer is an XP point
 (spec (("beta", "dimensionless"), ("P", "pressure"))) on a fresh `model_of(method)` on the
@@ -395,17 +395,20 @@ P_CASES: Final = [("W-101325", IAPWS, 101325.0, b) for b in (0.0, 0.25, 1.0)] + 
 #: G1.7's bound on the column against the central difference, and the mutation's floor.
 P_REL: Final = 1e-6
 MUTATION_REL: Final = 1e-2
+#: G1.7's relative step r of the fourth-order central difference (rulings A5 §13.3).
+P_STEP: Final = 2e-3
 
 
 @functools.cache
-def _p_stencil(method: str, beta: float, p: float) -> tuple[tuple[str, ...], Any, Any, Any, float]:
+def _p_stencil(method: str, beta: float, p: float) -> tuple[tuple[str, ...], Any, dict[int, Any]]:
     """The XP point with per-phase h, s, v, Z, cp of both families at P and re-opened at
-    P(1 ± 1e-5): (output names, at P, at P(1 + 1e-5), at P(1 − 1e-5), the stencil's width)."""
+    P(1 + j r), j in (−2, −1, 1, 2), r = `P_STEP`: (output names, at P, {j: at P_j})."""
     model, at = _point(method, 1.0, beta, p, (*INTENSIVE, "n"))
-    up, down = p * (1.0 + 1e-5), p * (1.0 - 1e-5)
-    _, above = _point(method, 1.0, beta, up, (*INTENSIVE, "n"))
-    _, below = _point(method, 1.0, beta, down, (*INTENSIVE, "n"))
-    return tuple(model._points[POINT].outputs), at, above, below, up - down  # noqa: SLF001
+    stencil = {
+        j: _point(method, 1.0, beta, p * (1.0 + j * P_STEP), (*INTENSIVE, "n"))[1]
+        for j in (-2, -1, 1, 2)
+    }
+    return tuple(model._points[POINT].outputs), at, stencil  # noqa: SLF001
 
 
 def _p_partial(method: str, family: str, t: float, p: float, item: str) -> float:
@@ -417,33 +420,33 @@ def _p_partial(method: str, family: str, t: float, p: float, item: str) -> float
     return float(found.derivatives[item]["P"])
 
 
-def _p_case(state: str, method: str, p: float, beta: float, item: str) -> Any:
-    marks = []
-    if (state, item) == ("TH-C1/C", "cp"):  # STOP S6 (F6GAP_DECISIONS.md): 1.21e-6 > 1e-6
-        marks.append(pytest.mark.xfail(strict=True, reason="STOP S6: cp_L at TH-C1/C"))
-    return pytest.param(state, method, p, beta, item, marks=marks, id=f"{state}-{beta}-{item}")
-
-
 @pytest.mark.parametrize(
     ("state", "method", "p", "beta", "item"),
-    [_p_case(*case, item) for case in P_CASES for item in ("enthalpy_flow", *INTENSIVE)],
+    [
+        pytest.param(*case, item, id=f"{case[0]}-{case[3]}-{item}")
+        for case in P_CASES
+        for item in ("enthalpy_flow", *INTENSIVE)
+    ],
 )
 def test_g1_7_p_columns_against_central_differences(
     state: str, method: str, p: float, beta: float, item: str
 ) -> None:
-    """G1.7: the P column of Ḣ and of each o_p (h, s, v, Z, cp, both families) against the
-    second-order central difference of points re-opened at P(1 ± 1e-5): within 1e-6 rel, the
+    """G1.7 as amended by rulings A5 (§13.3): the P column of Ḣ and of each o_p (h, s, v, Z, cp,
+    both families) against the fourth-order central difference D4 = (8 (o_1 − o_−1) −
+    (o_2 − o_−2)) / (12 r P) of points re-opened at P(1 + j r), r = 2e-3: within 1e-6 rel, the
     worst quoted (`-s`). Mutation: o_T τ' omitted (o_P alone at constant T; Ḣ's from the two
-    families' h_P) misses the central difference by > 1e-2 rel. Measured worst 1.21e-6
-    (cp_L, TH-C1/C: STOP S6), else 3.32e-8 (cp_L, W-101325) and ≤ 4.53e-9; mutation ≥ 3.66e-2
-    (Z_L, TH-C2/E), Ḣ's ≥ 0.999."""
-    names, at, above, below, width = _p_stencil(method, beta, p)
+    families' h_P) misses D4 by > 1e-2 rel. A5 fact 5: worst 4.68e-9 (cp_L, TH-C1/C), every
+    other pair ≤ 1.54e-10, every non-cp pair ≤ 5.97e-11, Ḣ ≤ 1.08e-11; mutation ≥ 3.66e-2
+    (Z_L, TH-C2/E), Ḣ's 0.999 to 1.42."""
+    names, at, o = _p_stencil(method, beta, p)
     t = at.temperature
     worst = 0.0
     for k, name in enumerate(names):
         if name.split(".")[-1] != item:
             continue
-        central = (above.values[k] - below.values[k]) / width
+        central = (
+            8.0 * (o[1].values[k] - o[-1].values[k]) - (o[2].values[k] - o[-2].values[k])
+        ) / (12.0 * P_STEP * p)
         column = float(at.jacobian[k][2])
         if item == "enthalpy_flow":
             h_l = _p_partial(method, "LIQUID", t, p, "h")

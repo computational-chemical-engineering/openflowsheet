@@ -280,7 +280,7 @@ own_pi holds `S5 <- C.outlet_vapor_fraction#xp`, Π(S5).β +0.0, phases {LIQUID}
 now gives T (GP-C1 dimensionless 1.0e-4 -> 9.68e-5; TH-V1 temperature 3.98e-7 -> 1.71e-7).
 Test `tests/f6/test_equivalence_run.py::test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point`.
 
-## STOP F6GAP-S6 (engineer 9, 2026-12-21): G1.7's 1e-6 bound misses on cp_L at TH-C1/C (1.21e-6)
+## STOP F6GAP-S6 (engineer 9, 2026-12-21): G1.7's 1e-6 bound misses on cp_L at TH-C1/C (1.21e-6) [RULED by A5, rulings §13; DECISION F6GAP-S6-A5]
 G1.7 reads "P columns of Ḣ and each o_p", o_p being G1.5's every served item (h, s, v, Z, cp,
 both families). Measured at G1.7's 5 (state, β) cases, 55 (output, case) pairs, central
 differences of points re-opened at P(1 ± 1e-5): Ḣ worst 4.53e-9 (TH-C1/C), h 4.53e-9, s 2.96e-9,
@@ -356,3 +356,14 @@ F0 M2) and the candidate after B3 was measured. Paydown items: (1) the saturated
 module beside `phase_check_reads.py`, which brings `phase_check.py` under nloc 1000 without a compiler move (no `verify/`
 module is in `COMPILER_MODULES`, checked). Alternative: pay (2) down before the candidate (bit-identical; B3 then re-run at that SHA). Reversible
 by: doing (2) in its own commit and re-running B9.
+
+## DECISION F6GAP-S6-A5 (engineer 10, 2026-12-21): S6 ruled by A5; G1.7 against D4 at r 2e-3
+Rulings A5 §13.5 item 1, built as given: `tests/f5/test_f6gap_gap1.py` G1.7 only. `P_STEP: Final = 2e-3`;
+`_p_stencil` re-opens the XP point at `p * (1.0 + j * P_STEP)`, j in (-2, -1, 1, 2), and returns the four
+evaluations; the reference is `(8.0 * (o[1] - o[-1]) - (o[2] - o[-2])) / (12.0 * P_STEP * p)`; `P_REL = 1e-6`,
+`MUTATION_REL = 1e-2`, the mutation and the per-pair print unchanged; `_p_case` and its strict xfail removed (plain
+product of cases and items). Run (main `.venv`, thread pins 1, serial, `-s -rxXs`): the module 102 passed, 0 xfailed,
+xpassed or skipped, 115 s. A5.1: 55 pairs, worst 4.679e-9 (cp_L, TH-C1/C), next 1.542e-10 (cp_L, W-101325, each beta),
+every non-cp pair <= 5.971e-11 (v_V, TH-C1/C), Hdot <= 1.080e-11: fact 5 reproduced to 3 digits. A5.2: mutation min
+3.657e-2 (Z_L, TH-C2/E), Hdot's 0.9994 to 1.415. A5.3: 30 test ids (5 cases x 6 items, 55 pairs), the same list as
+at a724106c (collected and diffed), all 30 pass. STOP F6GAP-S6 closed.
