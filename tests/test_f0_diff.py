@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -786,13 +787,17 @@ def _judge_m3(
     m6: Any,
     *,
     wrapped: bool = False,
+    build: Callable[[str, str], Any] | None = None,
 ) -> tuple[str, dict[tuple[str, str], dict[str, Any]], str]:
     """RUN's M2 row `m2` and an M3 row measured from `projection`, against a registry whose M3
-    value is `_r0` with RUN's registered identity strings. Returns the registered M3 hash too."""
+    value is `build` (default `_r0`) with RUN's registered identity strings. Returns the
+    registered M3 hash too."""
     from openflowsheet.run.identity import r0_sha256
 
     old = registered["measures"]["M2"][RUN]
-    value = r0_sha256(_r0(old["model_version"], old["constants_sha256"], wrapped=wrapped))
+    if build is None:
+        build = lambda mv, cs: _r0(mv, cs, wrapped=wrapped)  # noqa: E731
+    value = r0_sha256(build(old["model_version"], old["constants_sha256"]))
     measures = dict(registered["measures"])
     measures["M3"] = {**measures["M3"], RUN: {"artifact_r0_sha256": value}}
     measured = {"M2": {RUN: m2}, "M3": {RUN: {"artifact_r0_sha256": r0_sha256(projection)}}}
@@ -877,6 +882,92 @@ def test_a1_t6_a_model_version_inside_a_longer_string_is_never_substituted(
     assert verdict == "STOP"
     row = rows[("M3", RUN)]
     assert row["verdict"] == "STOP" and row["explanation"]["substituted"] == []
+
+
+# -- plan ids carry the run's label (F6GAP rulings A2 §10.3; F6GAP.A2.T7-T9) -----------------------
+
+
+def _plan_r0(
+    model_version: str, constants: str, *, step_key: str = "plan_id", tear_form: bool = False
+) -> Any:
+    """Rulings A2 §10.3's projection Π: `_r0` plus an execution plan whose plan ids begin with
+    the run's model_version label, as `orchestrator/execution.py` builds them. `step_key` renames
+    the step's plan-id key (T8); `tear_form` gives the plan id tear.py's form (T9)."""
+    from openflowsheet.canonical import split_model_version
+
+    label = split_model_version(model_version)[0]
+    execution = (
+        f"SYN-001-{label}-T06-revision-v2" if tear_form else f"{label}-T06-revision-v2-execution"
+    )
+    return {
+        **_r0(model_version, constants),
+        "execution_plan": {
+            "plan_id": execution,
+            "model_version": model_version,
+            "steps": [
+                {
+                    "solve_plan": {
+                        step_key: f"{label}-T06-revision-v2-region0",
+                        "model_version": model_version,
+                    }
+                }
+            ],
+        },
+    }
+
+
+_A2_T7_SUBSTITUTED = [
+    "/structural/model_version",
+    "/execution_plan/plan_id",
+    "/execution_plan/model_version",
+    "/execution_plan/steps/0/solve_plan/plan_id",
+    "/execution_plan/steps/0/solve_plan/model_version",
+]
+
+
+def _a2_judge(registered: dict[str, Any], **variant: Any) -> tuple[str, dict[str, Any], str]:
+    """T7-T9's common run: RUN's implementation term moved and explained, M3 measured from Π with
+    the measured identity strings against Π with the registered ones, both with `variant`."""
+    from openflowsheet.canonical import split_model_version
+
+    m2, m6, feeding = _implementation_moved(registered)
+    old = registered["measures"]["M2"][RUN]
+    labels = (
+        split_model_version(m2["model_version"])[0],
+        split_model_version(old["model_version"])[0],
+    )
+    assert labels[0] != labels[1]  # with equal labels the clause would be untested
+    projection = _plan_r0(m2["model_version"], m2["constants_sha256"], **variant)
+    verdict, rows, value = _judge_m3(
+        registered, m2, projection, {feeding}, m6, build=lambda mv, cs: _plan_r0(mv, cs, **variant)
+    )
+    return verdict, rows[("M3", RUN)], value
+
+
+def test_a2_t7_a_label_at_the_start_of_a_plan_id_is_put_back(registered: dict[str, Any]) -> None:
+    verdict, row, value = _a2_judge(registered)
+    assert verdict == "RE-PIN"
+    assert row["verdict"] == "RE-PIN" and row["reasons"] == []
+    assert row["explanation"] == {"substituted": _A2_T7_SUBSTITUTED, "substituted_r0_sha256": value}
+
+
+def test_a2_t8_a_leading_label_under_another_key_is_never_put_back(
+    registered: dict[str, Any],
+) -> None:
+    verdict, row, value = _a2_judge(registered, step_key="step_id")
+    assert verdict == "STOP"
+    assert row["verdict"] == "STOP" and "kept exact: D2.7" in row["reasons"][0]
+    expected = [p for p in _A2_T7_SUBSTITUTED if p != "/execution_plan/steps/0/solve_plan/plan_id"]
+    assert row["explanation"]["substituted"] == expected
+    assert "/execution_plan/steps/0/solve_plan/step_id" not in row["explanation"]["substituted"]
+    assert row["explanation"]["substituted_r0_sha256"] != value
+
+
+def test_a2_t9_a_label_after_a_prefix_is_never_put_back(registered: dict[str, Any]) -> None:
+    verdict, row, _ = _a2_judge(registered, tear_form=True)
+    assert verdict == "STOP" and row["verdict"] == "STOP"
+    expected = [p for p in _A2_T7_SUBSTITUTED if p != "/execution_plan/plan_id"]
+    assert row["explanation"]["substituted"] == expected
 
 
 def test_a1_the_projection_must_reproduce_the_measured_hash(registered: dict[str, Any]) -> None:

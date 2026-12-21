@@ -9,7 +9,7 @@ reported `NOT IMPLEMENTED` and makes the gate FAIL; it is never counted as passi
 | --- | --- | --- |
 | M1 | `content_hash` of each repository revision | T07's revision corpus (`tests/t07_corpus.py`) |
 | M2 | `model_version`, `constants_sha256` of each compiled problem | the RC bundle set (below) |
-| M3 | `artifact_r0_sha256` of each registered run (`--diff`: `judge_m3`) | the RC bundle set |
+| M3 | `artifact_r0_sha256` per run (`judge_m3`: rulings A1 §9.2, A2 §10) | the RC bundle set |
 | M4 | every `state_sha256` in the artifacts, bitwise (reference platform) | the RC bundle set |
 | M5 | outcome, verification status and every check's (id, result) | the RC bundle set |
 | M6 | exact-cache keys of a committed request sample; run key trails (ref.) | `m6-requests.json` |
