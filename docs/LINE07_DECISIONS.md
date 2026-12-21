@@ -5440,7 +5440,7 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
   `docs/briefs/LINE07-F6GAP-S3.md` (specifier, A2), to launch after this context's reset. 18 f0 tests fail until the
   re-pin lands (expected, unproved).
 
-## 2026-12-21 04:10Z F6GAP A3 (STOP S4) accepted for the branch; B8 (2) amended again
+## 2026-12-21 03:46Z F6GAP A3 (STOP S4) accepted for the branch; B8 (2) amended again
 Specifier ruling A3 (wp/F6GAP f70b2297, rulings §11): `state_hash_counts` belongs to the re-pin (D4.2(e)); the three
 f0 tests fixed by test edits only (seeded faults still fail them); the two W5c binding pins S11:C-MW, S11:GP-M1 are the
 same identity move (label at `models/revision_flowsheet.py:1127-1149`), re-pinned; two PERF-2 pins registered as
