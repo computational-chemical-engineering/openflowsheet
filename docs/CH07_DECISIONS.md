@@ -620,3 +620,15 @@ Environment: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONP
   `~/.cache/line07/ch07-gendt.sh`, compare `ch07-gendt-compare.py`, out `~/.cache/line07/ch07/gendt/`. Slot: night,
   `LINE07_QUIET=1`, after telling hub (pilot of the head alone took 65 s, so about 20 min). Alternative: all fixtures
   (F7 and the S1 sweep take far longer than the 30 min quiet cap). Reversible by: rerunning with the full set.
+
+## G-END-T result (orchestrator, 2026-12-21 01:33Z)
+
+- Protocol CH07-ENDT-1 unchanged. The start gate was changed by DECISION CH07-ENDT-2 (main `docs/LINE07_DECISIONS.md`;
+  CPU gate, because the load average was inflated by D-state bfs processes).
+- Run started 01:00Z, ended 01:33Z. Base 3ccd3874, head 5ea54e6a (b2b3bde6 plus a docs-only commit;
+  `git diff --stat b2b3bde6 5ea54e6a` = `docs/CH07_DECISIONS.md` only).
+- Four PERF SUMMARY lines `sampled=4/4 noisy=0 partition=OK upper=OK identity=OK` (walls 470, 460, 468, 464 s).
+- Rows head/base: F1 cold 1.0030, F1 warm 0.9940, F4 cold 0.9944, F4 warm 0.9908, F5 cold 0.9841, F5 warm 0.9981,
+  F6 cold 1.0033.
+- `SUMMARY G-END-T rows=7 worst=1.0033 fail=[] noisy=[] -> PASS`; log `~/.cache/line07/ch07-gendt.log`.
+- Verdict: **G-END-T MET** (every row <= 1.03).
