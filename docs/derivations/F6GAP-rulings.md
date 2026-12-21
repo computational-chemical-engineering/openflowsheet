@@ -242,10 +242,10 @@ times the convention's entropy shift (as `_wilson_zero` forms it).
 | 1 | delegate at Z1's state, VAPOR and LIQUID | `s` with (T, P, n_CH3OH, n_H2O): `ok`, both columns finite and within 1e-12 rel of the same request at the 1e-300 trace (regression cross-check; the c terms differ by ~1e-300); with n_C2H5OH: exactly today's `derivative_singular: ds/dn_C2H5OH at n_C2H5OH = 0` | today (P9) |
 | 2 | S11.A78 restated | `tests/test_s11_wilson_v2.py`'s A78 test asserts the refusal for wrt = the zero component and answers for the present ones; the rest of the S11 wilson suite unchanged | — |
 | 3 | PS values, Z1 and Z2 | served; T within 1e-12 rel of T0; signature equal to the TP flash's; phase amounts within 1e-12 mol/s of the TP flash's; every phase's C2H5OH amount +0.0 (copysign +1). Measured at the trace proxy 1.6e-16 rel and ≤ 1.9e-16 mol/s (P11): margin > 5e3 | today (P10); a dropped or −R ln x term moves S by O(R) and T by kelvins |
-| 4 | exactness | at +0.0: the C2H5OH column of T's row `== 0.0`; at 1e-300 and 1e-12: served as three-component points, that column finite with \|·\| > 1e2 (measured ≥ 6.4e2, P13); T(+0.0) within 1e-12 rel of T(1e-300); −0.0: `repr` of the result bitwise +0.0's | any threshold ≥ 1e-300 reads 0.0 at a trace |
+| 4 | exactness (amended A1, §9.1) | at +0.0: the C2H5OH column of T's row `== 0.0` (either sign, DECISION F6GAP-4, §9.1); at each trace t ∈ {1e-300, 1e-12}, with the +0.0 point's S_target: served as a three-component point with the +0.0 point's signature, T's C2H5OH column c(t) and S column s(t) finite and `!= 0.0`, and the **trace identity** c(1e-300)/s(1e-300) − c(1e-12)/s(1e-12) = R (ln 1e-300 − ln 1e-12) within 1e-10 rel, R = 8.31446261815324 J/(mol K) (the exact SI value N_A k, the provider's), `math.log` of the two literals: −5513.690212074977 (50 digits −5513.69021207497766631…); c, s and the difference quoted per state. Measured 9.0e-14 (Z1), 1.8e-13 (Z2): the O(t ln t) term of §9.1; roundoff floor ≤ 8.0e-15; margin > 5e2. T(+0.0) within 1e-12 rel of T(1e-300); −0.0: `repr` of the result bitwise +0.0's | any threshold ≥ 1e-300 (a zero c at a trace: the difference reads 0, +253 or +444); a dropped or mis-signed −R ln x term (0 or +5514); `log10` for ln (−2395); the flash's R wrong in its 5th digit (5.6e-5) |
 | 5 | rows at Z1, Z2 (+0.0) | T's columns n_CH3OH, n_H2O, S, P and the phase-amount rows against second-order central differences of re-flashed PS points (C2H5OH held at +0.0, relative step 1e-5): worst ≤ 1e-6 rel, quoted; every row finite; Σ_p ∂n_p,c/∂n_c of a present c = 1 within 1e-12. Floor 9.9e-9 at the same step (P12; 3.5e-7 at 1e-6 is roundoff); G5's 1e-6 precedent | a present component's column dropped with the absent one's |
 | 6 | the refusal kept | the stub delegate of `tests/f5/test_delegated_face.py` (refuses `derivative_singular` for every n-derivative at a zero amount): the PS point refused exactly `construct_unavailable(flash:PS:zero_amount, design-lane)`; no NaN row returned | silence as success |
-| 7 | control | full support PS point: `repr` digest bitwise unchanged; R4's PH test and `test_delegated_route.py`'s PINS unchanged; F0 PASS; S11 GP suites unchanged | a moved existing byte |
+| 7 | control (amended A1, §9.2) | full support PS point: `repr` digest bitwise unchanged; R4's PH test and `test_delegated_route.py`'s PINS unchanged; S11 GP suites unchanged; F0: the §3.2 item 1 edit moves exactly the 13 identity rows of §9.2 (M2 and M3: s11-gp/GP-C1, -C2, -C3, -M1, -M2; M6: `sample/provider/wilson-ig-v2/evaluate_phase`, `.../flash`; M9: `src/openflowsheet/thermo/wilson_ig_v2.py`), `corpus_identity.py --diff` judges them RE-PIN, they are re-pinned under ADR 0080 D4 by §9.2's commands, nothing else in F0 moves (M1, M4, M5, M7, M8: 0 moved), and after the re-pin `--check` passes M1 to M9 | a moved existing byte: an M4 or M5 row, an R0 byte other than the substituted identity string, an M6 input part, an M2 term other than `implementation`, an M9 file the change does not edit |
 | 8 | certificate | a claim at Z1 (the PS point's own): VERIFIED rows as at a full-support point; the claim with 1e-6 mol/s C2H5OH added to the vapour (about 32× `KIND_TOLERANCE["molar_flow"]`, 3.1e-8 mol/s) fails `balance` | an absent component skipped by the checks |
 | 9 | trial | in the end measurement GP-M1's std leg is VERIFIED and its converged S2 C2H5OH amount is bitwise +0.0 (recorded); GP-M2's std leg is not refused `flash:PS:zero_amount` | — |
 
@@ -254,6 +254,11 @@ times the convention's entropy shift (as `_wilson_zero` forms it).
 Not a CH07 build: `thermo/wilson_ig_v2.py`, `methods/delegated_face.py` (docstring), `phase/flash.py`, the tests named
 above. It needs no present-set logic of `phase/multiphase.py` (§3.2 item 4); the STOP there is the only path to a CH07
 dependency. It touches `phase/` (in `COMPILER_MODULES`): `COMPILER_SHA256_PIN` moves by construction, re-pinned.
+**(amended A1, §9.2)** It edits `thermo/wilson_ig_v2.py`, whose `implementation_sha256` hashes its own source (ADR 0060
+D3, ADR 0080 D2.11). By construction, therefore, the built-in `registry_sha256` moves
+(`tests/fixtures/registry/builtin-sha256.txt`, DECISION F6GAP-PIN-2; `registry/builtin/tables.sha256` and every table
+byte unchanged), and so do F0's 13 identity rows of §9.2. They are re-pinned in one commit under ADR 0080 D4, after
+§9.2's `f0_diff.py` change. The 0.7.0 release notes list wilson-ig-v2's moved fragment. No number moves.
 
 ## 4. The second trial's frozen record
 
@@ -351,3 +356,255 @@ A (recommended): Accept ADR 0064 Amendment 9 as `docs/derivations/F6GAP-rulings.
 B: Accept the same Amendment 9 for the state point and its certificate, but the two methods do not provide flash:PBETA: the separator rows stay limitation, the 0.7.0 counts stay 54 / 5 / 19 / 52 / 26, and W3 rulings section 21's rule "a method provides flash:PBETA iff the material layer serves beta/P on it" is narrowed to native methods.
 
 C: Do not amend ADR 0064: beta/P stays refused on every delegating method in 0.7, TH-C1 and TH-C2 stay not equivalent, and the second capability-contract trial closes GAP-2 alone.
+
+## 9. Amendment A1 (2026-12-21): STOPs S1 and S2
+
+**Authority and scope.** Design lane (`specifier`), brief `docs/briefs/LINE07-F6GAP-S12.md` (main 172bbb09), on
+`wp/F6GAP` at b1098dd2 (its `src/` is cc1f3a06's, the GAP-2 build). It rules STOP F6GAP-S1 and STOP F6GAP-S2
+(`docs/F6GAP_DECISIONS.md`). It amends this document in place at G2.4, G2.7 and §3.5, each marked "amended A1"; those
+rows were defects of this document, not of the build. It amends no ADR and needs no card (§9.5).
+
+| STOP | Ruling (one line) |
+| --- | --- |
+| S1 | G2.4's "\|·\| > 1e2 (measured ≥ 6.4e2, P13)" misread P13 (6.4e2 is the 1e-300 minimum; P13's own Z2 value at 1e-12 is −47.7); replaced by a closed-form **trace identity**, c/s at 1e-300 minus c/s at 1e-12 = R ln(1e-300/1e-12) within 1e-10 rel, plus c, s finite and nonzero at each trace |
+| S2 | Option (b): a registered F0 re-pin under ADR 0080 D4 of exactly 13 identity rows. M3's five rows are judged through what they cover (D4.1), by D4.4's substitution method, a build-lane change to `scripts/f0_diff.py` made first. Option (a) is rejected |
+
+### 9.1 S1: G2.4's bound
+
+**The defect.** G2.4 quoted "measured ≥ 6.4e2, P13" for both traces. P13 lists 1e-12: −2.38e3, −2.21e3, −4.77e1 and
+1e-300: −5.42e4, −5.22e4, −6.40e2 (Z1, 360 K, 357 K = Z2). The 6.4e2 minimum holds at 1e-300 only, so the assertion
+contradicted its own source at (Z2, 1e-12). The engineer measured −4.768e1 there and stopped instead of relaxing the
+check, which was correct.
+
+**Derivation of the replacement.** At a PS point with C2H5OH present at a trace t, the implicit-function theorem on the
+point's rows gives T's columns c = ∂T/∂n_c = −(∂S/∂n_c)_{T,P,eq} / (∂S/∂T)_{P,n,eq} and s = ∂T/∂S =
+1/(∂S/∂T)_{P,n,eq}. Here "eq" means that the phase amounts re-equilibrate (two-phase) or form the single phase. Hence
+
+    c/s = −(∂S/∂n_c)_{T,P,eq}.
+
+At fixed (T, P), Gibbs–Duhem in each phase gives (∂S/∂n_c)_{T,P,eq} = Σ_p θ_p s̄_{c,p} + Σ_p Σ_{i≠c} s̄_{i,p}
+∂n_{i,p}/∂n_c, with θ_p = ∂n_{c,p}/∂n_c and Σ_p θ_p = 1. In both of the method's phases, s̄_{c,p} = −R ln x_{c,p} + a
+term that stays finite as x_{c,p} → 0 (vapour: ideal gas; liquid: Wilson, where γ_c → γ_c^∞ and its T-derivative are
+finite). Also x_{c,p} = k_p t + O(t²) with k_p > 0 independent of t, and θ_p and ∂n_{i,p}/∂n_c are finite and
+independent of t to O(t). So (∂S/∂n_c)_{T,P,eq} = −R ln t + C(T, P) + O(t ln t). With S held at the +0.0 point's value,
+the state moves between the two traces by O(t) in T (|c| t ≤ 2.4e-9 K at 1e-12). Therefore
+
+    c(a)/s(a) − c(b)/s(b) = R ln(a/b) + O(b ln b),   a = 1e-300, b = 1e-12,
+
+which is −5513.690212074977 in double, with R = 8.31446261815324 J/(mol K), the exact SI value N_A k and the
+provider's own constant (`thermo/wilson_ig.py`). The 50-digit value is −5513.69021207497766631…, and the double
+evaluation differs from it by 5.7e-17 rel. The identity uses no property data, only R and two literals. It fails for a
+structural zero, for any threshold, for a dropped or mis-signed ln term, and for `log10`.
+
+**Measured** (diagnostic probe at b1098dd2, not committed; the evidence is the amended G2.4 test):
+
+| State | c(1e-300) | s(1e-300) | c(1e-12) | s(1e-12) | difference | rel to R ln(a/b) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Z1 (380 K, 5e4 Pa, VAPOR) | −54243.51347775614 | 9.40653023642286 | −2378.8197835846327 | 9.40653023636429 | −5513.690212075472 | 9.0e-14 |
+| Z2 (357 K, 9e4 Pa, VAPOR+LIQUID) | −640.3574295119026 | 0.10749266966436648 | −47.67614891369962 | 0.10749266966466116 | −5513.690212075977 | 1.8e-13 |
+
+The floors come from the same probe. The roundoff floor alone is the identity between 1e-300 and 1e-200, at 1.2e-16
+(Z1) and 8.0e-15 (Z2). The physical O(t ln t) term was measured on (c/s − R ln t) against its 1e-300 value, at t =
+1e-12, 1e-9 and 1e-6: Z1 4.9e-10, 3.8e-7, 2.7e-4; Z2 9.9e-10, 8.5e-7, 7.2e-4. Divided by t ln t, those coefficients
+are 18, 18.5 and 20 for Z1 and 36, 41 and 52 for Z2, which confirms the order. At 1e-12 that term is what the table's
+rel shows. **Tolerance 1e-10 rel:** this is more than 5e2 above the worst measured value (1.8e-13) and more than 1e4
+above the roundoff floor. It is 5.6e5 below an R wrong in its 5th digit (8.314 gives 5.6e-5) and far below the
+falsifiers in G2.4's last column.
+
+**Ruling.** G2.4 is amended in place as its row now reads. The node
+`test_g2_4_a_trace_takes_part[Z2-357.0-90000.0-families1-1e-12]` and its siblings assert, per (state, trace), that c
+and s are finite and `!= 0.0`, and, per state, the identity. They quote c, s, the difference and its rel. No other
+G2 tolerance changes.
+
+**Rejected readings.** The engineer's proposal ("> 1e2 at 1e-300 only; at 1e-12 finite and nonzero") catches every
+threshold. It does not catch a trace column computed without its ln term: at Z1, 1e-300, that column would read about
+−218 and pass. Its 1e2 also has no closed-form origin. The orchestrator's interim reading (each 1e-12 value rounds to
+P13's 3 digits) is rejected because P13 is the implementation's own output (the probe at 9d606055): a regression
+fixture, not an expectation. Three digits would also be a 5e-3 tolerance with no floor argument.
+
+**DECISION F6GAP-4 stands.** The absent column of T's row reads −0.0, the implicit solve's negation of the face's +0.0
+column, which is how R4's PH path reads it today. §3.1's "+0.0" names the face's columns. Normalising the row would add
+a PS-only pass and make PS and PH differ. G2.4 asserts `== 0.0` (either sign) on the row. G2.3's phase amounts stay
++0.0 by copysign.
+
+### 9.2 S2: the F0 moves of the ruled wilson edit
+
+**Facts** (measured 2026-12-21 about 02:30 UTC at b1098dd2, serial, thread pins 1; logs
+`~/.cache/line07/f6gap-s12-pin.log`, `~/.cache/line07/f6gap-s12-diff.log`; engineer's F0 log
+`~/.cache/line07/tmp/f6gap-g2e/corpus-identity.log`):
+
+1. `corpus_identity.py --check` (the engineer's run): `F0 FAIL: M1 50/50, M2 FAIL 5/61, M3 FAIL 5/61, M4 61/61, M5
+   61/61, M6 FAIL 2/85, M7 52/52, M8 105/105, M9 FAIL 1/42`.
+2. ADR 0077's static reach rules, `w5_identity.py predict --base ba10a9ae --files
+   src/openflowsheet/thermo/wilson_ig_v2.py --against-log <1's log>`, gave `predict --against-log PASS: M2 5, M3 5, M6
+   2, M9 1`. They also report `builtin-sha256.txt` moving and `registry/builtin/tables.sha256` unchanged.
+3. The identity pin (ADR 0077 D4, R2), `w5_identity.py pin --base ba10a9ae -- scripts/corpus_identity.py --check`:
+   `pin PASS: base ba10a9ae95d7, |E| 1, pinned 1 (13 read(s) from 4 caller(s)), unpinned 0, vacuous 0, foreign 0;
+   command exit 0`, with the inner line `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52,
+   M8 105/105, M9 42/42`. With `wilson_ig_v2.py`'s bytes served from the base at its identity sites, the head's code
+   reproduces every registered F0 byte. On the 61 runs and the 85-key sample the edit moves identity and nothing else.
+4. ADR 0080's re-pin rule, `corpus_identity.py --diff --base ba10a9ae`: `F0 DIFF STOP: 13 moved (M1 0/50, M2 5/61,
+   M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7 0/52, M8 0/105, M9 1/42)`, and a second run in a fresh process reproduced
+   every moved run.
+   - M2 ×5 RE-PIN. The moved term is `implementation` only (`wilson-ig-v2-fff6d9ebaea2` → `wilson-ig-v2-5d3b7b9d70d8`),
+     explained by the edited `wilson_ig_v2.py`; `constants_sha256` is unmoved.
+   - M6 ×2 RE-PIN. The moved member is `implementation_sha256` only, and the substituted keys equal the registered
+     63ebec8c… and a5e3f2d1….
+   - M9 ×1 RE-PIN (the file is edited).
+   - M3 ×5 STOP, for the sole reason "kept exact: D2.7 R0 structural projection (OQ-3)".
+5. Why M3 moves. `run/identity.py` `r0_projection` takes the structural report whole (`graph/report.py` `r0_of`), and
+   that report's first members are `model_version` and `constants_sha256` (`StructuralReport.as_document`). M3 is
+   therefore a function of M2's identity terms. `registry_sha256` is not in R0: `registry-snapshot.json` is
+   `R0_EXCLUDED`, and the 56 runs on other providers kept their M3 while `registry_sha256` moved.
+
+**The contradiction the brief names** was this document's. §3.2 item 1 requires editing a file that
+`implementation_sha256` hashes (ADR 0060 D3), yet G2.7 asked "F0 PASS" and §3.5 named only `COMPILER_SHA256_PIN`. Both
+are amended in place.
+
+**Ruling: option (b).**
+
+1. **The move is a registered F0 re-pin under ADR 0080 D4.** The pre-1.0 policy card relaxes F0 M2 and M9: a moved
+   value "is re-pinned in the same commit with a reason". D2.11 requires provenance to be computed from bytes and a move
+   to be reported. D3.3 replaces ADR 0065 D17's byte freeze for M9: "A legacy edit is allowed under D4, with its
+   reason". D17's freeze exists to protect the legacy legs' results for E-F6-5. Fact 3 proves those results bitwise on
+   every legacy corpus run (all five s11-gp cases), and B3 re-measures them at the end. DECISION LINE07-W3-R1-3b-mv does
+   not apply: F0 sees this provider, so the move is registered rather than waived.
+2. **M3, by this ruling (ADR 0080 D1: a kept-exact change is a STOP to the design lane).** D2.7 keeps the R0
+   *structural* projection exact ("plan, event kinds and outcomes, solver counters, state ids"). The two identity
+   strings R0 carries are D2.11 provenance, M2's own terms. D4.1: "A moved hash is judged only through what it covers."
+   An M3 row is therefore judged the way D4.4 judges an M6 key: put the run's registered identity strings back, and the
+   projection must then hash bitwise to the registered `artifact_r0_sha256`. Structural content stays kept exact, no
+   tolerance touches a hash, and no other member is substituted.
+   This is a reading of ADR 0080, not an amendment, for three reasons. The user's policy text names M5 to M8 kept exact
+   and does not name M3. ADR 0080 already judges M6, which the user did name, by the same substitution. Under the
+   literal reading, every edit of a provider with corpus runs (iapws95, pr-c1, coolprop, syn001, wilson) would be an
+   unexplainable STOP, and D2.11 and D3.3 could never apply. ADR 0080's text should still say it (finding F4).
+3. **The tool (build lane; one isolated commit before the re-pin, `F6GAP: f0_diff judges M3 through what it covers
+   (rulings A1)`).** `scripts/f0_diff.py` gains a `judge_m3` step for each moved M3 row of run k:
+   (i) `corpus_identity.py` keeps run k's measured R0 projection (floats-free), built from the same `documents`
+   `run_measures` reads, and `r0_sha256` of it must equal the row's `new`; otherwise STOP "R0 projection does not
+   reproduce the measured hash";
+   (ii) run k's M2 row must have moved and carry no `stop` or `investigate` flag; otherwise the row keeps its STOP;
+   (iii) every JSON string *value* (at any depth; keys untouched) equal as a whole to k's measured `model_version` is
+   replaced by k's registered one, and likewise for `constants_sha256` if it moved. A substring or prefix match is never
+   replaced;
+   (iv) the row is explained iff `r0_sha256` of the substituted projection equals the registered `artifact_r0_sha256`.
+   The `explanation` records `substituted` (JSON pointers) and `substituted_r0_sha256`. Otherwise it keeps "kept exact:
+   D2.7 …" with the substituted hash recorded.
+   M3 stays in `KEPT_EXACT`. An M3 move with an unmoved M2 row stays a STOP. The docstrings of `f0_diff.py` and the M3
+   line of `corpus_identity.py` say this. Tests (cite as F6GAP.A1.T1 to T6), in `tests/test_f0_diff.py`:
+   - T1: an identity-only difference with M2 explained gives the row explained and verdict RE-PIN.
+   - T2: identity plus one structural member (an event kind) gives STOP.
+   - T3: run k's M2 stop-flagged (implementation moved, no feeding file edited) gives STOP.
+   - T4: run k's `constants_sha256` moved (investigate) leaves M3 unexplained, and the verdict is not RE-PIN.
+   - T5: M3 moved with M2 unmoved gives STOP.
+   - T6: `model_version` occurring only inside a longer string gives STOP.
+   Every existing `tests/test_f0_diff*.py` test passes unchanged, except one that asserts an identity-only M3 move is a
+   STOP; any such test is listed in the commit.
+4. **The re-pin (one commit, at a clean parent P that holds item 3 and the S1 test change).** From the worktree, with
+   `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PATH=<main>/.venv/bin:$PATH PYTHONPATH=src`, through
+   `run.sh` (`LINE07_CORES=1`), logs in L = `~/.cache/line07/f6gap-repin`:
+   - (a) `python scripts/w5_identity.py pin --base ba10a9ae --json L/pin.json -- scripts/corpus_identity.py --check
+     --log L/pin-f0.log`. Must read `pin PASS: … |E| 1, pinned 1 …, unpinned 0, vacuous 0, foreign 0; command exit 0`,
+     with the inner line `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+     42/42`.
+   - (b) `python scripts/corpus_identity.py --check --log L/f0.log` (must FAIL with exactly fact 1's line), then
+     `python scripts/w5_identity.py predict --base ba10a9ae --files src/openflowsheet/thermo/wilson_ig_v2.py
+     --against-log L/f0.log`. Must read `predict --against-log PASS: M2 5, M3 5, M6 2, M9 1`.
+   - (c) `python scripts/corpus_identity.py --diff --base ba10a9ae --reason "F6GAP GAP-2: wilson-ig-v2 answers ds/dn
+     of the present components at a zero amount (F6GAP-rulings 3.2 item 1); its source-hash implementation_sha256
+     moves; identity rows only, no number moves (rulings A1 9.2)" --out L/f0-diff.json`. Must read `F0 DIFF RE-PIN: 13
+     moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7 0/52, M8 0/105, M9 1/42)`, and each M3 row's
+     `substituted_r0_sha256` must equal its registered value (GP-C1 6e6ab158…, GP-C2 f7ab5873…, GP-C3 aa3f4988…, GP-M1
+     219d884e…, GP-M2 9a2e05d0…).
+   - (d) `python scripts/corpus_identity.py --record --report L/f0-diff.json`, exit 0. `git status` must show exactly
+     `benchmarks/f0/corpus.json` and `benchmarks/f0/m6-identity.json` modified.
+   - (e) Copy the report to `evidence/F6GAP/f0-repin-A1/f0-diff.json`. Its sha256 must equal the registry's last
+     `repins[].report_sha256`.
+   - (f) `python scripts/corpus_identity.py --check`. Must read `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5
+     61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`.
+   - (g) Commit the two registry files, the report copy and one line in `docs/F6GAP_DECISIONS.md` (DECISION
+     F6GAP-REPIN-1: parent P, report sha256, the 13 rows). The message body carries the line `F0 re-pin (ADR 0080 D4):
+     <reason of (c)>`. Then run the consumers: `tests/test_f0_corpus_identity.py`, `tests/test_f0_diff.py`,
+     `tests/test_f0_diff_amendment1.py`, `tests/test_f1_builtin_identity.py`, `scripts/registry_builtin.py --check`,
+     and the surface suites (`tests/test_t07_*.py` with `-p no:xdist` for `test_t07_w2d_noncanonical.py`,
+     `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`; the checkpoint's xdist note).
+5. **What must move, exactly.**
+   - F0 M2 and M3: s11-gp/GP-C1, GP-C2, GP-C3, GP-M1, GP-M2.
+   - F0 M6: `sample/provider/wilson-ig-v2/evaluate_phase`, `sample/provider/wilson-ig-v2/flash`.
+   - F0 M9: `src/openflowsheet/thermo/wilson_ig_v2.py`.
+   - `m6-identity.json`: `implementation_sha256` of `members["provider/wilson-ig-v2/evaluate_phase"]` and
+     `["provider/wilson-ig-v2/flash"]`.
+   - `builtin-sha256.txt` (F6GAP-PIN-2) and `COMPILER_SHA256_PIN` (F6GAP-PIN-1).
+
+   **What must not move.** F0 M1 (50), M4 (61), M5 (61), M7 (52), M8 (105); the other 56 M2 and M3 rows, 83 M6 keys,
+   41 M9 files and M6's run trails; any `constants_sha256`; every other `m6-identity.json` member; `registry/builtin/*`.
+   A served-surface digest may move only through `registry_sha256`, and is then registered by the `without_<pkg>`
+   pattern (OQ-7). Anything else is a STOP with the report.
+6. **Migration.** The 0.7.0 release notes list wilson-ig-v2's `implementation_sha256[:12]`, old against new as at the
+   release (today fff6d9ebaea2 → 5d3b7b9d70d8). Bundles written by 0.6.x or earlier on wilson-ig-v2 replay with the
+   `model_version` difference listed (`run/replay_rules.py` `COMPARED`), as ADR 0077's batch P recorded for 0.5.0.
+   Honest provenance requires this (D2.2's "reports are truthful", D2.11), and F0 M7's 52 bundles are unaffected
+   (fact 1).
+7. **The trial record (orchestrator).** B8 (2)'s list gains the built-in `registry_sha256` for GAP-2 and the F0
+   re-pin of item 5. CAP-PILOT-2 §6's "any F0 move" is discharged for these 13 rows only, and any other F0 move stays a
+   STOP. G1.12's "F0 PASS" is judged against the re-pinned registry. If a later `git merge main` conflicts in
+   `benchmarks/f0/corpus.json` or `m6-identity.json`, take main's two files and redo item 4 (a) to (g) at the merge
+   commit; the JSON is never merged by hand.
+
+**Rejected.**
+- (a) Moving the rule out of the hashed source. The provider's own behaviour changes, since it answers a request it
+  refused. Hiding that from its identity is what ADR 0060 D3 and ADR 0080 D2.11 forbid, and what ADR 0077 rejected
+  ("would let behaviour change unseen"). It also breaks R4 (one function computes ds/dn).
+- Relaxing M3 to D4.2's tolerances: weaker, and an ADR amendment.
+- Editing `benchmarks/f0/corpus.json` by hand, or recording into a deleted registry: D2.11 ("never set by hand") and
+  D4.5 (a re-pin carries its report).
+- A `--record` override that accepts a STOP report on a ruling's word: a hole in the gate for every later package.
+- Deferring GAP-2: GP-M1 and GP-M2 stay refused, inside a signed trial's scope, for an identity-only move.
+
+### 9.3 What the next engineer does first, in order
+
+1. S1: amend `tests/f5/test_f6gap_gap2.py`'s G2.4 to §9.1, run `tests/f5/test_f6gap_gap2.py`, and quote the identity
+   per state.
+2. S2: §9.2 item 3 (the tool commit, T1 to T6, `tests/test_f0_diff*.py`).
+3. §9.2 item 4 (the re-pin commit) and its consumers. The surface suites have not run at cc1f3a06 yet (the f6gap-g2e
+   xdist failure).
+4. Then GAP-1 as the checkpoint lists it. G1.12's F0 PASS is now checkable at every GAP-1 commit.
+
+### 9.4 Open questions (A1)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| OQ-6 | Does `--diff` with `judge_m3` give RE-PIN at P with §9.2 item 4 (c)'s line? | fact: item 4 (c) | yes (facts 3 to 5); otherwise a STOP to the design lane with the report, nothing recorded |
+| OQ-7 | Does a served-surface digest move with `registry_sha256`? | fact: the surface suites at P | if one moves only through `registry_sha256`, register it by `without_<pkg>` in the re-pin commit; any other move is a STOP |
+| OQ-8 | Should `f6gap_reference.py` carry the trace identity's value and a claim? | design-lane preference (low stakes) | no: the expectation is a closed form of R and two literals, evaluated in the test; add it at the generator's next design-lane touch |
+
+### 9.5 Cards
+
+None. A1 amends no ADR. S1 corrects this document's own assertion. S2 applies ADR 0080 D4 and, for M3, reads D2.7
+through D4.1 with D4.4's method (§9.2 item 2). The pre-1.0 policy card already authorizes M2 and M9 re-pins with a
+reason, D4.5's paperwork is a commit line, a decisions line and a `repins` entry, and nothing alters a scientific
+requirement. **The trial continues without a signature.**
+
+### 9.6 Findings (A1)
+
+- **F4 (ADR 0080 text).** D2.7 and D4.4 should state the M3 substitution of §9.2 item 2 at ADR 0080's next amendment,
+  so the reading lives in the ADR and not only here. Default: an erratum line folded into the next ADR 0080 card,
+  with no card of its own.
+- **F5 (register).** Record the M3 reading in `docs/decision-register.md` as a new entry citing §9.2 item 2, together
+  with F2's entry for GAP-2.
+- **F6 (this document's rows).** G2.7 and §3.5 missed a consequence of an edit this document ordered, and G2.4 misread
+  P13. Both were caught by the build lane's STOPs. A later ruling that orders an edit of a file F0's M9 scans names
+  the F0 rows it moves.
+
+### 9.7 What A1 does not establish
+
+- The trace identity checks that T's column carries −R ln t with the right coefficient and sign (the implicit solve's
+  structure). It checks neither C(T, P), that is, the provider's partial entropies beyond that term, nor any delegate
+  other than wilson-ig-v2.
+- The re-pin establishes that the edit moves identity only on F0's 61 runs and 85-key sample. Runs outside F0's corpus
+  rely on the suites.
+- The M3 reading covers the run's own `model_version` and `constants_sha256` strings. Any other moved R0 member stays a
+  STOP.
+- The facts of §9.1 and §9.2 are this ruling's diagnostics at b1098dd2. The gate evidence is the engineer's re-run at
+  P and the amended G2.4 test.
