@@ -261,3 +261,21 @@ D1.1 cause 4. A4.3 (a) to (c) in `tests/f5/test_f6gap_gap1.py` (iapws95 at 10132
 at 327353 Pa, β 1): 0 as captured; >= 1 with the re-created slot at (5e-324,) and with its family
 the bulk's. (d) by reading.
 
+## DECISION F6GAP-E7-1-A4 (engineer 8, 2026-12-21): Π from the run's own point at a connection; F6WO6-4 narrowed
+Rulings A4 §12.5 built in `scripts/f6_equivalence.py`: `_own_pi` (called from `std_leg` after
+`_std_streams`, which still returns the PH siblings unchanged) replaces Π(c)'s T and per-phase
+amounts by the first own point at c in registration order (slots with amount > 0.0 by legacy
+label; a declared-phase point: its phase); n, P and Ḣ stay the sibling's. The "at connection"
+test is shared (`_at_connections`, also used by `_own_points`), and `_own_points` is still handed
+the siblings' streams. **F6WO6-4 is narrowed** to connections without an own point. Build
+choice: the report key `own_pi` is per leg, `[left, right]`, as `own_points` is (step 2 compares
+two std legs). Step 1 on the 9 frozen ids (serial, `~/.cache/line07/f6gap-e8-step1.log`):
+equivalent GP-C1 [3, 0], GP-C2 [2, 0], GP-C3 [3, 0], GP-M1 [2, 0], TH-C1 [5, 0], TH-C2 [4, 0],
+TH-V1 [2, 0] (own_points unchanged from the record and from F6GAP-8; 7 of 9); TH-R1 REFUSED
+(`construct_unavailable(initializer:cycle, F6-WO5)`, GAP-3); GP-M2 legacy INITIALIZATION_FAILED
+(GAP-4). Every max_ratio <= 1 (largest GP-C2 dimensionless 0.0113, as recorded). TH-C1 (A4.5):
+own_pi holds `S5 <- C.outlet_vapor_fraction#xp`, Π(S5).β +0.0, phases {LIQUID}, T
+318.9563289239362, failures, r1, r1_near, r2_differ empty; with the pre-edit harness at the same
+`src/`: fact 8's two failures, own_points [5, 0]. Max ratios moved within D2.1 where an own point
+now gives T (GP-C1 dimensionless 1.0e-4 -> 9.68e-5; TH-V1 temperature 3.98e-7 -> 1.71e-7).
+Test `tests/f6/test_equivalence_run.py::test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point`.

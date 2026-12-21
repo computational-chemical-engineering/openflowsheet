@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -162,3 +163,20 @@ def test_s5_an_isentropic_reference_is_at_no_stream_state() -> None:
     assert fe.ratio("temperature", isen, P14_GP_M1_ISEN_T) <= 1.0
     s2 = streams["S2"].t
     assert s2 is not None and fe.ratio("temperature", isen, s2) > 1e3
+
+
+def test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point() -> None:
+    """F6GAP rulings A4.5 (§12.5, FINDING F6GAP-E7-1): TH-C1's S5 is the βP point's saturated
+    liquid. Π(S5) reads the run's own point there (β bitwise +0.0, the phase LIQUID alone), not
+    the PH sibling's re-flash one ulp above h_L (VAPOR 1.06e-17 mol/s), so step 1 is equivalent
+    with no R1 band entry; the own-point cross-check is unchanged (5 points)."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-TH-C1"])
+    report, std, _ = fe.step1(case, fe.load_map())
+    assert report["equivalent"], report["failures"]
+    assert report["failures"] == report["r1"] == report["r1_near"] == report["r2_differ"] == []
+    assert "S5 <- C.outlet_vapor_fraction#xp" in report["own_pi"][0]
+    assert report["own_pi"][1] == []
+    s5 = std.streams["S5"]
+    assert s5.beta() == 0.0 and math.copysign(1.0, s5.beta()) > 0.0
+    assert set(s5.phases) == {"LIQUID"}
+    assert report["own_points"] == [5, 0]

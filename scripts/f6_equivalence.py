@@ -406,6 +406,9 @@ class Leg:
     #: disagreement between a run's own point and the detached sibling's at its connections.
     own_checked: int = 0
     own_differ: list[str] = field(default_factory=list)
+    #: Rulings F6GAP A4 §12.5: each connection whose Π is the run's own point there,
+    #: `"<connection> <- <point id>"` (`_own_pi`).
+    own_pi: list[str] = field(default_factory=list)
 
 
 def _rendered(coded: Any) -> str:
@@ -513,6 +516,68 @@ def _std_streams(
     return streams, shift
 
 
+def _amount_ids(run: Any) -> dict[str, tuple[str, ...]]:
+    """Each connection's carried amount variable ids."""
+    from openflowsheet.application.v2_compiled_run import _carried
+
+    return {
+        name: tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
+        for name, layout in run.problem.topology.layouts.items()
+    }
+
+
+def _at_connections(point: Any, amounts: Mapping[str, tuple[str, ...]]) -> list[str]:
+    """The connections a run's own point is at (review S5; F6GAP rulings A4 §12.5): its amount
+    variables are `c`'s and its P variable is `c~P`. Any other point is a content point."""
+    p_id = point.inputs.spec[1]
+    return [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
+
+
+def _own_pi(run: Any, siblings: Mapping[str, Stream]) -> tuple[dict[str, Stream], list[str]]:
+    """F6GAP rulings A4 §12.5 (F6WO6-S1 §2.3 assertion 5): at a flowing connection where the run
+    has its own point (`_at_connections`, the first in registration order), Π's T and per-phase
+    amounts are that point's at x: the slots of its rendered signature with amount > 0.0 by
+    legacy label (a declared-phase point: its phase). n, P and Ḣ stay the PH sibling's
+    (`_std_streams`), which is Π elsewhere (DECISION F6WO6-4) and stays the cross-check
+    (`_own_points` is handed `siblings`). Returns Π and `own_pi`."""
+    from openflowsheet.phase.labels import label
+
+    at = run.state()
+    model = run.problem.model
+    amounts = _amount_ids(run)
+    streams = dict(siblings)
+    own: list[str] = []
+    read: set[str] = set()
+    for pid, point in model._points.items():  # the run's own points, in registration order
+        targets = [
+            c for c in _at_connections(point, amounts) if c not in read and not streams[c].dormant
+        ]
+        if not targets:
+            continue
+        evaluation = model.evaluate(
+            pid, tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+        )
+        rendered = model.signature(pid)
+        if rendered is None:
+            phases = {label(point.phase).render(): tuple(evaluation.phase_amounts[0])}
+        else:
+            phases = {
+                label(f).render(): tuple(float(v) for v in n)
+                for f, total, n in zip(
+                    rendered, evaluation.amounts, evaluation.phase_amounts, strict=True
+                )
+                if total > 0.0
+            }
+        for c in targets:
+            sibling = siblings[c]
+            streams[c] = Stream(
+                False, sibling.n, evaluation.temperature, sibling.p, sibling.h_flow, phases
+            )
+            own.append(f"{c} <- {pid}")
+            read.add(c)
+    return streams, own
+
+
 def _own_points(
     run: Any, document: Mapping[str, Any], streams: Mapping[str, Stream]
 ) -> tuple[int, list[str]]:
@@ -526,16 +591,11 @@ def _own_points(
     phases (one flowing outlet: the same signature). The signature is
     R1's (a phase counts above τ_molar_flow; a declared-phase point is its phase). Returns the
     points checked and the disagreements."""
-    from openflowsheet.application.v2_compiled_run import _carried
     from openflowsheet.phase.labels import label
 
     at = run.state()
     model = run.problem.model
-    layouts = run.problem.topology.layouts
-    amounts = {
-        name: tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
-        for name, layout in layouts.items()
-    }
+    amounts = _amount_ids(run)
     outlets: dict[str, list[str]] = {}
     for connection in document["connections"]:
         outlets.setdefault(connection["from"]["instance"], []).append(connection["id"])
@@ -544,7 +604,7 @@ def _own_points(
     differ: list[str] = []
     for pid, point in model._points.items():  # the run's own points, in registration order
         p_id = point.inputs.spec[1]
-        targets = [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
+        targets = _at_connections(point, amounts)
         content = not targets
         if content and point.spec[0][0] == "s":
             # DECISION F6GAP-8: an isentropic reference (the inlet's amounts and entropy at the
@@ -602,8 +662,9 @@ def std_leg(document: Mapping[str, Any]) -> Leg:
     if document["convention"] == SHIFTED:
         (composition,) = run.problem.model._compositions.values()  # one substream (`mixed`)
         shifts = composition.provider.describe_method().shifts
-    leg.streams, leg.shift = _std_streams(run, shifts)
-    leg.own_checked, leg.own_differ = _own_points(run, document, leg.streams)
+    siblings, leg.shift = _std_streams(run, shifts)
+    leg.own_checked, leg.own_differ = _own_points(run, document, siblings)
+    leg.streams, leg.own_pi = _own_pi(run, siblings)
     at = run.state()
     for instance in (i["id"] for i in document["instances"]):
         for name, (suffix, _) in _INSTANCE_QUANTITIES.items():
@@ -681,6 +742,7 @@ def compare(left: Leg, right: Leg) -> dict[str, Any]:
     report.update(
         flowing=flowing,
         own_points=[left.own_checked, right.own_checked],
+        own_pi=[left.own_pi, right.own_pi],
         max_ratio={k: float(f"{v:.3g}") for k, v in sorted(worst.items())},
         failures=failures,
         r1=r1,
