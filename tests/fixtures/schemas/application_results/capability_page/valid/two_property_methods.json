@@ -3,7 +3,7 @@
     {
       "data_rights": null,
       "descriptor_format": "openflowsheet-extension-v1",
-      "descriptor_sha256": "dfb080d9423333a4895e1d9423bf71b14b486cf9ff558eb9662548bc7a714675",
+      "descriptor_sha256": "0ef240aa3f28324c997f3d5e844bd7a43c2bf857af7cf1611634278d2be06971",
       "distribution": "openflowsheet",
       "distribution_version": "0.7.0.dev0",
       "effective_status": "implemented",
@@ -94,6 +94,7 @@
       ],
       "provides": [
         "conn:mat-v1",
+        "flash:PBETA",
         "vocab:Psat:1",
         "vocab:Tsat:1",
         "vocab:Z:1",
@@ -104,7 +105,7 @@
         "vocab:v:1"
       ],
       "requires": [],
-      "self_sha256": "880f9f1cdbdf853b22db7c1470934789bbe30c085919862a9d72aec0fad74b11",
+      "self_sha256": "7785a9ad6c61e77ed9da02d6906509ff5122a9201db9a517ecd5289912a96eab",
       "stability": "preview",
       "status": "implemented",
       "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",
@@ -113,7 +114,7 @@
     {
       "data_rights": null,
       "descriptor_format": "openflowsheet-extension-v1",
-      "descriptor_sha256": "849cfc473c3595bfcef396213f254a31538eb7df8c00e9fa340dc658014c84cb",
+      "descriptor_sha256": "386cd7b344cbef2b14c7de5f0f965575dfbc8ae7d18d36fb508ae61f810083e5",
       "distribution": "openflowsheet",
       "distribution_version": "0.7.0.dev0",
       "effective_status": "implemented",
@@ -196,6 +197,7 @@
       ],
       "provides": [
         "conn:mat-v1",
+        "flash:PBETA",
         "vocab:Psat:1",
         "vocab:Tsat:1",
         "vocab:Z:1",
@@ -206,7 +208,7 @@
         "vocab:v:1"
       ],
       "requires": [],
-      "self_sha256": "1b6c459e9248b3353560a218a95fdc7308a55d52375641e193de4af8f1f83e69",
+      "self_sha256": "0469a1d1a037688bbaee0051cb2090df85adc91c72fc91c19a7634402bc71225",
       "stability": "preview",
       "status": "implemented",
       "title": "Delegating property method composed.iapws95-v1 (iapws95-v1)",
@@ -214,5 +216,5 @@
     }
   ],
   "next_cursor": "WyJwcm9wZXJ0eV9tZXRob2QiLCJjb21wb3NlZC5pYXB3czk1LXYxIiwiMS4wLjAiXQ",
-  "registry_sha256": "00f3a0bb7c8b584f6df2c5d1500428cc580a837511e3915459bbc850c5ec4cbb"
+  "registry_sha256": "b3c3d6be54da0133ed5f801d9aefb9c4125ce83a7fb518b1d79f9e94c37364f3"
 }
