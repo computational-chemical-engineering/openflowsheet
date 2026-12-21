@@ -64,9 +64,10 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 05:45Z. **Running:** specifier on STOP F6GAP-S6 (background, brief `docs/briefs/LINE07-F6GAP-S6.md`, launched 06:30Z; on
-its report: next engineer with CAP2-ENGINEER-PROMPT, FIRST "A5's order; paydown (2) of F6GAP-B9 (bit-identical, own
-commit); re-run B3 at the candidate; B2 numbers, B7a F0, B8, B9 re-run, `docs/CAP2_ACCEPTANCE.md`"). Engineer 9 ended
+Position 2026-12-21 05:45Z. **Running:** engineer 10 (opus-engineer, background, from 50d00450, launched 06:55Z): A5's G1.7 edit, paydown (2),
+B9 re-run, candidate SHA, B3 re-run, B1, B2, B7a, B8, `docs/CAP2_ACCEPTANCE.md`. STOP S6 ruled by A5 (50d00450:
+reference noise, column exact to 8.9e-12 rel against a 50-digit IAPWS-95; D4 at r 2e-3 for all G1.7 outputs, worst
+4.68e-9, bound 1e-6 kept; no card or B8 change). Engineer 9 ended
 a724106c (G1.10 met; G1.7 STOP S6; PERF-2 PIN-6; B3-B6 measured, predictions held). **CH07 CI 50734509682** at
 bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's run_in_background). G-END-T PASS 01:33Z (worst 1.0033).
 

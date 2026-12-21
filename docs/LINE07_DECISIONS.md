@@ -5480,3 +5480,8 @@ certificate functions out of verify/phase_check.py; bit-identical, no compiler m
 trial before the candidate, B3 re-run there. Paydown (1) (saturated-beta flash route to phase/saturated_beta.py) moves
 compiler_sha256 and goes to the code-health backlog (next CH pass). Alternative: both before the candidate. Reversible
 by: a WO doing (1) with its pin move.
+
+2026-12-21 06:55Z F6GAP A5 (50d00450, specifier) accepted: S6 was the falsifier's reference, not the column (served
+column vs 50-digit mpmath IAPWS-95 8.9e-12 rel; served cp_L deviations <= 1.66e-12 J/(mol K) explain 1.210e-6 of
+1.211e-6). G1.7 reference becomes D4 at r 2e-3 for all 55 pairs, bound 1e-6 unchanged, worst 4.68e-9, mutation still
+>= 3.66e-2; xfail goes. Card v2 and B8 (2) unchanged. Engineer 10 launched from 50d00450.
