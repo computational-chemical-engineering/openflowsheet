@@ -230,3 +230,24 @@ widens the ruling. Held in `tests/f5/test_f6gap_gap1.py::test_g1_5_an_intensive_
 beta_columns_are_positive_zero` as `xfail(strict=True)` (the deviations listed, never hidden).
 Default if asked: form an intensive output's n and β columns as +0.0 on the saturated-β route
 (the table's rows, no quotient), with F6GAP-6's `amount_weighted` question in the same ruling.
+
+## DECISION F6GAP-S5-A4 (engineer 8, 2026-12-21): S5 ruled by A4; o_p rows from §2.2's table on the saturated-β route
+Rulings A4 §12.2 built in `material/model.py` `_two_phase_outputs`: on a βP point (in
+`_evaluate_two_phase` only the saturated-β route) the row of each `<family>.<item>` output with
+item in h, s, v, Z, cp and of the channel's `<family>.h` is `o_T · T_row_j + (o_P if j is P else
+0.0)`, no amount term; `<family>.n`, T and the mixture flows keep their rows. Before-record (A4
+§12.7 step 1; scratch driver, per_phase h, s, v, Z, cp, n of both families, mixture T and
+enthalpy_flow, G1.2's 20 (state, β, n) points, 840 entries, `~/.cache/line07/f6gap-e8/before.txt`):
+h_L's (n, β) entries are fact 1's five pairs bitwise (0x1p-40, -0x1.5555555555555p-40 at
+W-101325 β 0.25 n 1; ±0x1.999999999999ap-41 and ∓0x1p-39 at the four n 2.5 edges). **OQ-17:**
+one more nonzero item, s_L at W-450 β 0.25 n 2.5: (2.842170943040401e-15,
+-9.473903143468002e-15); v, Z and cp: no nonzero n or β entry anywhere (A4.1's check is coverage
+only for them); h_V and the R-327353 states: none. After (`after.txt`, A4.2): exactly those 10
+entries differ, each now +0.0; the other 830 entries bitwise equal (P entries included); no
+-0.0 anywhere. Tests: G1.5 extended to every served item, `xfail` removed (A4.1); A4.4 added.
+
+## DECISION F6GAP-PIN-5 (engineer 8, 2026-12-21): `COMPILER_SHA256_PIN` re-pinned for A4 §12.2
+The edit above moves the pin by construction (`material/model.py` is in `COMPILER_MODULES`; A4
+fact 6; B8 (2)): 12bbc29b -> 4884c0fb. Consumers: `tests/f6/test_structure_v2.py` (moved in the
+same commit) and PERF-2 `F6GAP_MOVED` (the re-take, checkpoint item 4b, after this commit).
+

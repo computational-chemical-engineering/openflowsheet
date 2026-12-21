@@ -1971,9 +1971,11 @@ def _two_phase_outputs(
     then each mixture output and each `<family>.` output, by its partials chained through the
     family's amount row and the T row, into `case`. `whole` (a βP point's empty family, F6GAP
     rulings §2.2): `found` is at the whole amount, which its molar outputs read (E1); its
-    amount and extensive outputs read `own` (+0.0), the extensive values normalised to +0.0 (E2)."""
-    provider, solution, index, is_p = case.provider, case.solution, case.index, case.is_p
-    temperature, width = solution.temperature, case.width
+    amount and extensive outputs read `own` (+0.0), the extensive values normalised to +0.0 (E2).
+    Each row is `_chained_row`'s (on a βP point, here only the saturated-β route, a molar o_p's
+    row has no amount term: F6GAP rulings A4 §12.2)."""
+    provider, solution, index = case.provider, case.solution, case.index
+    temperature = solution.temperature
     # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
     enthalpy = ((f"{family}.h", True),)
     for output, channel in (*enthalpy, *((o, False) for o in case.point.outputs)):
@@ -1983,18 +1985,32 @@ def _two_phase_outputs(
             y, y_t, y_p, y_n = output_partials(provider, output, family, found, at, temperature)
             if whole is not None and flow:
                 y += 0.0  # E2: n_p o_p of an empty family is +0.0 (ADR 0001 D1.5)
-            row = [
-                y_n[index] * amount_row[j]
-                + y_t * solution.temperature_row[j]
-                + (y_p if is_p[j] else 0.0)
-                for j in range(width)
-            ]
+            row = _chained_row(case, output, family, amount_row, (y_t, y_p, y_n[index]))
             if channel:
                 case.enthalpies.append((y, tuple(row)))
             elif "." in output:
                 case.values[output] = (y, tuple(row))
             else:
-                _summed(case.sums, output, y, row, width)
+                _summed(case.sums, output, y, row, case.width)
+
+
+def _chained_row(
+    case: _TwoPhase,
+    output: str,
+    family: str,
+    amount_row: tuple[float, ...],
+    partials: tuple[float, float, float],
+) -> list[float]:
+    """`output`'s row in `_two_phase_outputs`: its partials (o_T, o_P, o_n) chained through the
+    T row, P and the family's amount row; on a βP point a molar o_p's row omits the amount term
+    (F6GAP rulings A4 §12.2): at C = 1 ∂o_p/∂n_p is identically 0 and T depends on P alone, so
+    its n and β entries are o_T · (+0.0) + 0.0 = +0.0 bitwise and its P entry is unchanged."""
+    y_t, y_p, y_n = partials
+    t_row, is_p, width = case.solution.temperature_row, case.is_p, case.width
+    flow = output in ("enthalpy_flow", "entropy_flow")
+    if case.point.form == "PBETA" and not flow and output != f"{family}.n":
+        return [y_t * t_row[j] + (y_p if is_p[j] else 0.0) for j in range(width)]
+    return [y_n * amount_row[j] + y_t * t_row[j] + (y_p if is_p[j] else 0.0) for j in range(width)]
 
 
 def _native_targets(call: _Native) -> tuple[list[float], list[int], list[float]]:

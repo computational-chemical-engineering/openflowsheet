@@ -1,7 +1,7 @@
 """F6GAP GAP-1: the β/P point on a delegating pure-fluid method
 (`docs/derivations/F6GAP-rulings.md` §2; states and expectations in
 `docs/derivations/scripts/f6gap_reference.json` `gap1`). Assertions F6GAP.G1.1-G1.6, G1.8 and
-G1.9 here (G1.5's intensive columns held by STOP F6GAP-S5); G1.7 (P columns against central
+G1.9 here (G1.5 as amended by A4, and A4.4); G1.7 (P columns against central
 differences) and G1.10 (certificate) are the next step; G1.11 is
 `tests/w3/test_component_separator.py`'s matrix tests, G1.12 the unchanged suites.
 
@@ -95,22 +95,24 @@ def _model(method: str) -> tuple[Any, str]:
     return model, substream
 
 
-def _register(model: Any, substream: str) -> None:
+def _register(model: Any, substream: str, per_phase: tuple[str, ...] = ("h", "n")) -> None:
     model.state_point(
         POINT,
         StateInputs(("n0",), ("beta", "P")),
         PBETA,
         substream,
         PhasePolicy("method", "equilibrium"),
-        OutputRequest(per_phase=("h", "n"), mixture=("T", "enthalpy_flow")),
+        OutputRequest(per_phase=per_phase, mixture=("T", "enthalpy_flow")),
     )
 
 
-def _point(method: str, n: float, beta: float, p: float) -> tuple[Any, Any]:
+def _point(
+    method: str, n: float, beta: float, p: float, per_phase: tuple[str, ...] = ("h", "n")
+) -> tuple[Any, Any]:
     """The material layer's XP point opened and evaluated: (model, evaluation). Values are
     (T, Ḣ, h_V, n_V, h_L, n_L) in the route's signature order (VAPOR, LIQUID)."""
     model, substream = _model(method)
-    _register(model, substream)
+    _register(model, substream, per_phase)
     model.open(POINT, (n, beta, p))
     return model, model.evaluate(POINT, (n, beta, p))
 
@@ -241,22 +243,46 @@ def test_g1_8_the_material_layer_reads_the_flash_layer(
     assert [_bits(x) for x in t_row] == [_bits(x) for x in found.temperature_row]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="STOP F6GAP-S5 (docs/F6GAP_DECISIONS.md): h_L's n and β columns carry roundoff "
-    "(|.| <= 1.8e-12) at W-101325 β 0.25 n 1 and four n 2.5 edge states, not +0.0",
-)
+#: G1.5's served intensive outputs (rulings A4.1).
+INTENSIVE: Final = ("h", "s", "v", "Z", "cp")
+
+
 def test_g1_5_an_intensive_outputs_n_and_beta_columns_are_positive_zero() -> None:
-    """G1.5: each o_p's n and β columns bitwise +0.0 (§2.2's table), at G1.2's states, n 1 and
-    2.5 (G1.3's second amount). Every deviation is collected, then asserted empty."""
+    """G1.5 as amended by A4 (A4.1): the n and β columns of every served o_p (h, s, v, Z, cp) of
+    both families bitwise +0.0 (§2.2's table, formed without the amount term, A4 §12.2), at
+    G1.2's states and listed β, n 1 and 2.5. Every deviation is collected, then asserted empty.
+    Before A4 h_L failed at W-101325 β 0.25 n 1 and four n 2.5 edges, s_L at W-450 β 0.25 n 2.5
+    (DECISION F6GAP-S5-A4)."""
     deviations = []
     for state, method, p, beta in _cases():
         for n in (1.0, 2.5):
-            _, point = _point(method, n, beta, p)
-            for name, row in (("h_V", point.jacobian[2]), ("h_L", point.jacobian[4])):
+            model, point = _point(method, n, beta, p, (*INTENSIVE, "n"))
+            names = model._points[POINT].outputs  # noqa: SLF001
+            for name, row in zip(names, point.jacobian, strict=True):
+                if name.split(".")[-1] not in INTENSIVE:
+                    continue
                 if [_bits(x) for x in row[:2]] != [_bits(0.0), _bits(0.0)]:
                     deviations.append((state, beta, n, name, row[:2]))
     assert deviations == []
+
+
+@pytest.mark.parametrize(("beta", "family", "sign"), [(0.0, "VAPOR", 1.0), (1.0, "LIQUID", -1.0)])
+def test_a4_4_the_empty_slots_amount_weighted_factors(
+    beta: float, family: str, sign: float
+) -> None:
+    """A4.4 (G1.4's and G1.6's `amount_weighted` clauses through their factors, A4 §12.3) at
+    W-450, n 2.5: the empty family's `<f>.n` is +0.0 and its β entry +n (β 0) or 0.0 − n (β 1)
+    bitwise; that entry times the slot's raw `<f>.h` is +n h_V or −n h_L within 1e-12 rel of
+    S05. The inactive-slot falsifier (β entry +0.0) gives 0."""
+    w, n = STATES["W-450"], 2.5
+    _, found = _point(IAPWS, n, beta, w["P"])
+    h_at, n_at = (2, 3) if family == "VAPOR" else (4, 5)
+    assert _bits(found.values[n_at]) == _bits(0.0)
+    entry = found.jacobian[n_at][1]
+    assert _bits(entry) == _bits(n if sign > 0.0 else 0.0 - n)
+    expected = sign * n * float(Decimal(w["h_V" if family == "VAPOR" else "h_L"]))
+    assert _rel(entry * found.values[h_at], expected) <= REL
+    assert _rel(0.0 * found.values[h_at], expected) > 0.3  # the inactive slot
 
 
 # -- G1.9 refusals ------------------------------------------------------------------------------
