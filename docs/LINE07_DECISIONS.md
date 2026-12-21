@@ -5409,3 +5409,14 @@ registry_builtin clean, ruff clean. wp/W3 pushed at b1bcead6; CI 50489237428 fro
 - 2026-12-21 01:45Z CH07 close launched: sonnet-implementer on `docs/briefs/LINE07-CH07-CLOSE.md` (883ed35d):
   G-END-T result section, merge main (dry merge clean, no common files), checks, manifest `tested`. Then the
   orchestrator pushes wp/CH07 for CI.
+
+- 2026-12-21 02:25Z **CH07 close:** sonnet merged main (05113094, clean); checks at the merged head all exit 0 (F0
+  PASS, G3a 4665/0, G3b 309/0, f1 identity + tests/f6 709 passed). Schema id: orchestrator commit 23c4b14a (ADR 0059
+  Amendment 9 `|CH07`, F6WO6 precedent; manifest test 865 passed). Manifest 9530152f `tested`. wp/CH07 pushed; CI
+  50714211303 (watch_run.sh, background).
+- 2026-12-21 03:25Z **CAP-PILOT-2 engineer 1** checkpoint b9e19e03 (GAP-2 built cc1f3a06). STOP F6GAP-S1 (G2.4's
+  > 1e2 at 1e-12 contradicts the ruling's own P13 at 357 K, -47.7). Orchestrator reading (pending, for the reviewer
+  pass): keep > 1e2 at 1e-300; at 1e-12 each value rounds to P13's 3-digit value. PIN-2 (registry pin moved by
+  wilson's self-hash) accepted, flagged for the reviewer. **Its g2e job: F0 FAIL** (M2 5/61, M3 5/61, M6 2/85, M9
+  1/42; log `~/.cache/line07/tmp/f6gap-g2e/corpus-identity.log`): a STOP under CAP-PILOT-2 section 6; waiting for
+  the engineer's account before routing.
