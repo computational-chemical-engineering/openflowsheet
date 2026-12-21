@@ -279,3 +279,34 @@ own_pi holds `S5 <- C.outlet_vapor_fraction#xp`, Π(S5).β +0.0, phases {LIQUID}
 `src/`: fact 8's two failures, own_points [5, 0]. Max ratios moved within D2.1 where an own point
 now gives T (GP-C1 dimensionless 1.0e-4 -> 9.68e-5; TH-V1 temperature 3.98e-7 -> 1.71e-7).
 Test `tests/f6/test_equivalence_run.py::test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point`.
+
+## STOP F6GAP-S6 (engineer 9, 2026-12-21): G1.7's 1e-6 bound misses on cp_L at TH-C1/C (1.21e-6)
+G1.7 reads "P columns of Ḣ and each o_p", o_p being G1.5's every served item (h, s, v, Z, cp,
+both families). Measured at G1.7's 5 (state, β) cases, 55 (output, case) pairs, central
+differences of points re-opened at P(1 ± 1e-5): Ḣ worst 4.53e-9 (TH-C1/C), h 4.53e-9, s 2.96e-9,
+v 2.27e-9, Z 3.10e-9, cp_V 6.46e-10; cp_L 3.32e-8 at W-101325 (above 1e-8, reported) and
+**1.211e-6 at TH-C1/C (1e4 Pa, 318.956 K): a miss on 1e-6**. Mutation (o_T τ' omitted): every
+pair > 1e-2 (min 3.66e-2, Z_L at TH-C2/E; Ḣ's >= 0.999), so the falsifier bites. Diagnosis (not a
+ruling): the column is cp_L,T τ' + cp_L,P, each accurate on its own (cp_L,T against constant-P
+central differences converges to 1.4e-8 at step 1e-5 T; cp_L,P to 2.5e-8 at ±500 Pa; τ' within
+1e-12 by G1.2); along saturation the difference stays at 1.2e-6 to 1.4e-6 for steps 1e-5 and
+1e-6, 8.4e-7 at 3e-5, 2.5e-7 at 1e-4, 6.4e-8 at 3e-4, 6.7e-7 at 1e-3. cp_L near its minimum
+(about 308 K) changes by 2e-8 relative over the stencil, so a per-point value noise of order
+1e-12 J/(mol K) (the re-opened liquid root and Tsat solves) is 1e-6 of the difference: the
+falsifier, not the column, is the likely limit. **Needs (design lane):** whether G1.7's o_p
+includes cp at TH-C1/C at 1e-6, or the reference for cp is formed otherwise (a wider step, the
+composed partials). Not chosen here. Recorded as `xfail(strict=True)` on the one parameter
+`test_g1_7_p_columns_against_central_differences[TH-C1/C-0.0-cp]` (the G1.5 pre-A4 pattern); no
+tolerance widened, no case dropped. Work that does not depend on it continued.
+
+## DECISION F6GAP-9 (engineer 9, 2026-12-21): G1.10 built on `phase_check` with the capture's claim
+`tests/f5/test_f6gap_gap1.py::_checked` forms the claim as `capture` does (empty slot dropped on
+this route) and check (5)'s `PhasePoint` as `_phase_point` does (β* from x, tolerance
+`KIND_TOLERANCE["molar_flow"]`, no roots: faceless); the report entry lists the point's signature
+(both families, as `_phase_report` writes it) with the stability claim `exact`. "Binds" is read as
+the claim opening through `open_claimed` on a fresh model with `_off_claim` 0 (D1.1 cause 7 and
+the slot predicate); causes 1 to 6 run end to end in the separator D16 case (G1.11) and B3's std
+legs. Measured: saturation |value| <= 4.76e-14 (TH-C1/C) at the 11 edges, spec 0.0, no row
+`unsupported`; ±1e-5 K at W-450 2.1670290e-7 / 2.1670291e-7 (reference 2.1670053e-7), R-327353
+3.1547004e-7 / 3.1547007e-7 (3.1547036e-7), all `fail`; the three-digit check is the ruling's
+quoted precision, no new tolerance. β 0.25: both slots, `equilibrium` pass, no `saturation`.

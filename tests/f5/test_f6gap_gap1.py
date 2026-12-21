@@ -1,9 +1,8 @@
 """F6GAP GAP-1: the β/P point on a delegating pure-fluid method
 (`docs/derivations/F6GAP-rulings.md` §2; states and expectations in
-`docs/derivations/scripts/f6gap_reference.json` `gap1`). Assertions F6GAP.G1.1-G1.6, G1.8 and
-G1.9 here (G1.5 as amended by A4, and A4.4); G1.7 (P columns against central
-differences) and G1.10 (certificate) are the next step; G1.11 is
-`tests/w3/test_component_separator.py`'s matrix tests, G1.12 the unchanged suites.
+`docs/derivations/scripts/f6gap_reference.json` `gap1`). Assertions F6GAP.G1.1-G1.10 here
+(G1.5 as amended by A4, A4.3 and A4.4); G1.11 is `tests/w3/test_component_separator.py`'s
+matrix tests, G1.12 the unchanged suites.
 
 The flash layer is `phase.flash.flash` on a `ComposedProvider`; the material layer is an XP point
 (spec (("beta", "dimensionless"), ("P", "pressure"))) on a fresh `model_of(method)` on the
@@ -12,6 +11,7 @@ native convention. n = 1 mol/s unless stated.
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import sys
@@ -41,6 +41,12 @@ from openflowsheet.material.model import (  # noqa: E402
 from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
 from openflowsheet.phase.flash import flash  # noqa: E402
 from openflowsheet.phase.types import FlashBasis, FlashRefusedError  # noqa: E402
+from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE  # noqa: E402
+from openflowsheet.verify.phase_check import CLAIM_EXACT, PhasePoint, phase_check  # noqa: E402
+from openflowsheet.verify.phase_report import (  # noqa: E402
+    PhaseStabilityEntry,
+    PointPhaseReport,
+)
 from openflowsheet.verify.v2_certificate import _off_claim  # noqa: E402
 
 REFERENCE: Final = json.loads(
@@ -375,3 +381,178 @@ def test_g1_9_negative_zero_beta_is_the_positive_edge() -> None:
     assert [[_bits(x) for x in r] for r in minus.jacobian] == [
         [_bits(x) for x in r] for r in plus.jacobian
     ]
+
+
+# -- G1.7 P columns against central differences -----------------------------------------------
+
+#: G1.7's states and β (W-101325 β 0, 0.25, 1; TH-C1/C β 0; TH-C2/E β 1).
+P_CASES: Final = [("W-101325", IAPWS, 101325.0, b) for b in (0.0, 0.25, 1.0)] + [
+    (s["id"], s["method"], s["P"], b)
+    for s in REFERENCE["trial_states"]
+    if s["id"] in ("TH-C1/C", "TH-C2/E")
+    for b in s["betas"]
+]
+#: G1.7's bound on the column against the central difference, and the mutation's floor.
+P_REL: Final = 1e-6
+MUTATION_REL: Final = 1e-2
+
+
+@functools.cache
+def _p_stencil(method: str, beta: float, p: float) -> tuple[tuple[str, ...], Any, Any, Any, float]:
+    """The XP point with per-phase h, s, v, Z, cp of both families at P and re-opened at
+    P(1 ± 1e-5): (output names, at P, at P(1 + 1e-5), at P(1 − 1e-5), the stencil's width)."""
+    model, at = _point(method, 1.0, beta, p, (*INTENSIVE, "n"))
+    up, down = p * (1.0 + 1e-5), p * (1.0 - 1e-5)
+    _, above = _point(method, 1.0, beta, up, (*INTENSIVE, "n"))
+    _, below = _point(method, 1.0, beta, down, (*INTENSIVE, "n"))
+    return tuple(model._points[POINT].outputs), at, above, below, up - down  # noqa: SLF001
+
+
+def _p_partial(method: str, family: str, t: float, p: float, item: str) -> float:
+    """∂o/∂P at constant T of one family at (T, P): the mutation's column (o_T τ' omitted)."""
+    provider = _provider(method)
+    context = EvaluationContext(method, provider.describe().data_sha256)
+    found = evaluate_state(provider, family, (1.0,), t, p, (item,), context)
+    assert not isinstance(found, str), found
+    return float(found.derivatives[item]["P"])
+
+
+def _p_case(state: str, method: str, p: float, beta: float, item: str) -> Any:
+    marks = []
+    if (state, item) == ("TH-C1/C", "cp"):  # STOP S6 (F6GAP_DECISIONS.md): 1.21e-6 > 1e-6
+        marks.append(pytest.mark.xfail(strict=True, reason="STOP S6: cp_L at TH-C1/C"))
+    return pytest.param(state, method, p, beta, item, marks=marks, id=f"{state}-{beta}-{item}")
+
+
+@pytest.mark.parametrize(
+    ("state", "method", "p", "beta", "item"),
+    [_p_case(*case, item) for case in P_CASES for item in ("enthalpy_flow", *INTENSIVE)],
+)
+def test_g1_7_p_columns_against_central_differences(
+    state: str, method: str, p: float, beta: float, item: str
+) -> None:
+    """G1.7: the P column of Ḣ and of each o_p (h, s, v, Z, cp, both families) against the
+    second-order central difference of points re-opened at P(1 ± 1e-5): within 1e-6 rel, the
+    worst quoted (`-s`). Mutation: o_T τ' omitted (o_P alone at constant T; Ḣ's from the two
+    families' h_P) misses the central difference by > 1e-2 rel. Measured worst 1.21e-6
+    (cp_L, TH-C1/C: STOP S6), else 3.32e-8 (cp_L, W-101325) and ≤ 4.53e-9; mutation ≥ 3.66e-2
+    (Z_L, TH-C2/E), Ḣ's ≥ 0.999."""
+    names, at, above, below, width = _p_stencil(method, beta, p)
+    t = at.temperature
+    worst = 0.0
+    for k, name in enumerate(names):
+        if name.split(".")[-1] != item:
+            continue
+        central = (above.values[k] - below.values[k]) / width
+        column = float(at.jacobian[k][2])
+        if item == "enthalpy_flow":
+            h_l = _p_partial(method, "LIQUID", t, p, "h")
+            h_v = _p_partial(method, "VAPOR", t, p, "h")
+            mutation = (1.0 - beta) * h_l + beta * h_v
+        else:
+            mutation = _p_partial(method, name.split(".")[-2], t, p, item)
+        error = _rel(column, central)
+        worst = max(worst, error)
+        print(
+            f"\nG1.7 {state} beta {beta} {name}: rel {error:.3e}, mutation "
+            f"{_rel(mutation, central):.3e}"
+        )
+        assert _rel(mutation, central) > MUTATION_REL, name
+    assert worst <= P_REL
+
+
+# -- G1.10 the certificate's rows ---------------------------------------------------------------
+
+
+def _edge_cases() -> list[tuple[str, str, float, float]]:
+    """(state id, method, P, β) at every edge of G1.2's states and the trial states."""
+    states = (*REFERENCE["states"], *REFERENCE["trial_states"])
+    return [(s["id"], s["method"], s["P"], b) for s in states for b in s["betas"]]
+
+
+def _checked(method: str, beta: float, p: float, shift: float = 0.0) -> tuple[Any, dict[str, Any]]:
+    """The claim as the capture writes it (the empty slot dropped on this route, A4 §12.4)
+    and `phase_check`'s rows on check (5)'s state of it, built as `_phase_point` builds it (the
+    claim's T moved by `shift` K for the falsifier); the report entry lists the point's
+    signature, the stability claim `exact`. Rows keyed by name."""
+    solver, found = _point(method, 1.0, beta, p)
+    signature = solver.signature(POINT)
+    labels = tuple(signature)
+    kept = [k for k, n in enumerate(found.phase_amounts) if sum(n) != 0.0]
+    roots = found.roots or (None,) * len(labels)
+    claim = ClaimedState(
+        tuple(signature[k] for k in kept),
+        found.temperature,
+        p,
+        tuple(
+            ClaimedSlot(found.phase_models[k], roots[k], tuple(found.phase_amounts[k]))
+            for k in kept
+        ),
+    )
+    point = PhasePoint(
+        POINT,
+        (1.0,),
+        claim.temperature + shift,
+        p,
+        tuple((labels[k], sum(found.phase_amounts[k])) for k in kept),
+        ("beta", beta),
+        KIND_TOLERANCE["molar_flow"],
+        (),
+        tuple(slot.n for slot in claim.slots),
+    )
+    stable = PhaseStabilityEntry("stable", CLAIM_EXACT, None, "", "stable", False, None)
+    entry = PointPhaseReport(POINT, "+".join(labels), labels, (), stable)
+    provider = _provider(method)
+    context = EvaluationContext(method, provider.describe().data_sha256)
+    checks = phase_check(provider, point, entry, context)
+    return claim, {c.id.rpartition(".")[2]: c for c in checks}
+
+
+@pytest.mark.parametrize(
+    ("state", "method", "p", "beta"), [c for c in _edge_cases() if c[3] in (0.0, 1.0)]
+)
+def test_g1_10_the_edge_certificate(state: str, method: str, p: float, beta: float) -> None:
+    """G1.10 at every edge state: the claim has one slot and binds (opened through
+    `open_claimed` on a fresh model, `_off_claim` 0); `spec` passes with value 0.0;
+    `saturation` passes with |value| ≤ τ_tm (quoted; measured ≤ 4.8e-14, P3); no row
+    `unsupported`."""
+    claim, rows = _checked(method, beta, p)
+    assert len(claim.slots) == 1
+    fresh, substream = _model(method)
+    _register(fresh, substream)
+    fresh.open_claimed(POINT, (1.0, beta, p), claim)
+    assert _off_claim(claim, fresh.evaluate(POINT, (1.0, beta, p))) == 0
+    assert rows["spec"].result == "pass" and _bits(rows["spec"].value) == _bits(0.0)
+    saturation = rows["saturation"]
+    print(f"\nG1.10 {state} beta {beta}: saturation {saturation.value!r}")
+    assert saturation.result == "pass"
+    assert abs(saturation.value) <= float(REFERENCE["tau_tm"])
+    assert [k for k, c in rows.items() if c.result == "unsupported"] == []
+
+
+@pytest.mark.parametrize(("state", "beta"), [("W-101325", 0.25), ("W-450", 0.25)])
+def test_g1_10_an_interior_beta_claims_both_slots(state: str, beta: float) -> None:
+    """G1.10 at β 0.25: both slots claimed, `equilibrium` passes, no `saturation` row."""
+    w = STATES[state]
+    claim, rows = _checked(w["method"], beta, w["P"])
+    assert [slot.model for slot in claim.slots] == ["VAPOR", "LIQUID"]
+    assert rows["equilibrium"].result == "pass"
+    assert "saturation" not in rows
+
+
+@pytest.mark.parametrize("shift", [1e-5, -1e-5])
+@pytest.mark.parametrize(("state", "beta"), [(s, b) for s in ("W-450", "R-327353") for b in (0, 1)])
+def test_g1_10_the_claims_t_moved_fails_the_saturation_row(
+    state: str, beta: float, shift: float
+) -> None:
+    """G1.10's falsifier: the claim's T moved by ±1e-5 K fails `saturation`, |value| the
+    generator's `saturation_row_at_1e-5_K` to its three quoted digits (2.17e-7 at W-450,
+    3.15e-7 at R-327353) and ≥ 21 τ_tm."""
+    w = STATES[state]
+    _, rows = _checked(w["method"], float(beta), w["P"], shift)
+    saturation = rows["saturation"]
+    print(f"\nG1.10 {state} beta {beta} T {shift:+} K: saturation {saturation.value!r}")
+    assert saturation.result == "fail"
+    expected = float(Decimal(w["saturation_row_at_1e-5_K"]))
+    assert f"{abs(saturation.value):.2e}" == f"{expected:.2e}"
+    assert abs(saturation.value) >= 21 * float(REFERENCE["tau_tm"])
