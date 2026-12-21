@@ -5456,3 +5456,12 @@ ADR 0064 Am9 erratum proposed (F12). F6GAP-7 accepted with `capture` narrowed to
 harness reads the run's own point at a connection (F6WO6-S1 §2.3 assertion 5); no beta tolerance. Card v2 and B8 (2)
 unchanged. Earlier in this segment accepted without a ruling: F6GAP-5 (flash-layer beta refusal), F6GAP-8 (TH-C2
 harness defect; std vs legacy agree within D2.1). Engineer 8 next from checkpoint dd6e05b9.
+
+2026-12-21 05:40Z CH07 CI 50714211303 RED (a miss, recorded): the three finished check legs (ubuntu, arm, macos) each
+failed exactly two tests, test_m07a_a50 (harvest size (141, 1409, 196) vs pinned (140, 1405, 196)) and test_a21 (the
+CH07 manifest's 4 limitations unmapped); 25105 / 25141 / 21845 passed otherwise. Cause: the close-out did not harvest
+its own manifest (F6WO6 172adbce did). Fix bf8d71f2 on wp/CH07 by the orchestrator: 4 P rows, HARVEST_SIZE moved, matrix
+re-emitted; matrix --check 0 problems; touched suites 909 passed; registry --check clean; f1 identity 6 passed; ruff
+clean. Pushed; CI 50734509682. Lesson for close-out briefs (LINE07-CLOSE-HARVEST-1): a new manifest under evidence/
+needs its harvest rows and HARVEST_SIZE in the same commit; run test_m07a_harvest.py and test_t08_w2_support_envelope.py
+before the push. Engineer 8 (CAP-PILOT-2) launched 05:25Z from dd6e05b9.

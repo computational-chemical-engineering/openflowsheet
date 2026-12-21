@@ -64,14 +64,15 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 05:20Z (no agent running; CH07 CI 50714211303 in progress, watcher PID 470266 `~/.cache/line07/watch_run.sh` prints `SUMMARY run ... completed <conclusion>` as a background-shell notice). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 05:45Z. **Running:** engineer 8 (opus-engineer, background, CAP-PILOT-2 in f6gap from dd6e05b9,
+launched 05:25Z); **CH07 CI 50734509682** at bf8d71f2 watched by `~/.cache/line07/watch_run.sh` (this session's
+run_in_background; prints `SUMMARY run ... completed <conclusion>`). G-END-T PASS 01:33Z (worst 1.0033).
 
-**CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
-23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
-`~/.cache/line07/watch_run.sh` (this session's run_in_background; prints `SUMMARY run ... completed <conclusion>`).
-On green on four legs: merge wp/CH07 into main (standing approval; merge commit), F0 on main, push main, `executed`
-on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main` into wp/F6GAP (only when
-no agent works in f6gap). On red: read failing lines only, fix-up WO.
+**CH07:** CI 50714211303 RED on two harvest tests only (LINE07_DECISIONS 05:40Z); fixed bf8d71f2 (harvest rows,
+HARVEST_SIZE (141, 1409, 196)), pushed. Earlier: merged main 05113094, F0, G3a 4665/0, G3b 309/0, schema id 23c4b14a,
+manifest `tested` 9530152f. On green on four legs: merge wp/CH07 into main (standing approval; merge commit), F0 on
+main, push main, `executed` on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main`
+into wp/F6GAP (only when no agent works in f6gap). On red: read failing lines only, fix-up.
 
 **CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
 LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS); consumers green (6df291d5: consumers 88, surface 2464/28 skipped, perf2 32/8;
@@ -84,7 +85,7 @@ reviewer**, `flash:PBETA` b496f09a registry_sha256 b3c3d6be, COMPILER_SHA256_PIN
 agree within D2.1 everywhere), G1 tests 1f691b44 (46 passed, 1 strict xfail = S5), matrix move 4fca68a0 (2 rows to
 VERIFIED, 56/5/17/52/26 of 156, ADR 0062/0065 errata), then **STOP F6GAP-S5** (G1.5 bitwise +0.0 columns: 9.1e-13 at
 W-101325) plus FINDING E7-1. **All ruled by A4** (6d7a274d, rulings §12; accepted, LINE07_DECISIONS 05:18Z; card v2 and B8 (2)
-unchanged; checkpoint dd6e05b9 carries the order). **Next action: launch engineer 8** (opus-engineer, background) with
+unchanged; checkpoint dd6e05b9 carries the order). **Engineer 8 launched 05:25Z** (opus-engineer, background) with
 `docs/briefs/CAP2-ENGINEER-PROMPT.md`: N 8, HEAD dd6e05b9, STATE "GAP-2 and the F0 re-pin done; GAP-1 steps 1-3 done
 except A4's edits; G1 tests in, matrix moved; A4 rules S5, F6GAP-6, -7, E7-1", FIRST "A4's order in the checkpoint
 (§12.6, §12.7): record every Jacobian row before any edit; the S5 edit and re-pin (A4.1, A4.2, A4.4); the capture
