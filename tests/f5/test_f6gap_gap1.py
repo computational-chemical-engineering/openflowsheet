@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
@@ -30,6 +31,8 @@ from material_support import model_of  # type: ignore[import-not-found]  # noqa:
 from openflowsheet.compile.spec import DomainError  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
 from openflowsheet.material.model import (  # noqa: E402
+    ClaimedSlot,
+    ClaimedState,
     OutputRequest,
     PhasePolicy,
     StateInputs,
@@ -38,6 +41,7 @@ from openflowsheet.material.model import (  # noqa: E402
 from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
 from openflowsheet.phase.flash import flash  # noqa: E402
 from openflowsheet.phase.types import FlashBasis, FlashRefusedError  # noqa: E402
+from openflowsheet.verify.v2_certificate import _off_claim  # noqa: E402
 
 REFERENCE: Final = json.loads(
     (ROOT / "docs/derivations/scripts/f6gap_reference.json").read_text(encoding="utf-8")
@@ -283,6 +287,42 @@ def test_a4_4_the_empty_slots_amount_weighted_factors(
     expected = sign * n * float(Decimal(w["h_V" if family == "VAPOR" else "h_L"]))
     assert _rel(entry * found.values[h_at], expected) <= REL
     assert _rel(0.0 * found.values[h_at], expected) > 0.3  # the inactive slot
+
+
+# -- A4.3 the claim's empty slot (F6GAP-7 as amended, A4 §12.4) -----------------------------
+
+
+@pytest.mark.parametrize(("method", "p"), [(IAPWS, 101325.0), (COOLPROP, 327353.0)])
+def test_a4_3_off_claim_skips_only_the_re_created_empty_slot(method: str, p: float) -> None:
+    """A4.3 (a) to (c) at a β 1 edge: the claim as the capture writes it (the empty LIQUID slot
+    dropped), opened on a fresh model through `open_claimed`; `_off_claim` against that fresh
+    evaluation is 0 as captured, and >= 1 when the re-created slot's amount is the smallest
+    double (b) or its family is the claimed bulk's (c). (d), the drop's route predicate, is by
+    reading (A4.3) and `tests/w3`'s βP certificate tests."""
+    inputs = (1.0, 1.0, p)
+    solver, found = _point(method, *inputs)
+    families = found.phase_models
+    kept = [k for k, n in enumerate(found.phase_amounts) if sum(n) != 0.0]
+    assert [families[k] for k in kept] == ["VAPOR"]
+    signature = solver.signature(POINT)
+    roots = found.roots or (None,) * len(families)
+    claim = ClaimedState(
+        tuple(signature[k] for k in kept),
+        found.temperature,
+        p,
+        tuple(ClaimedSlot(families[k], roots[k], tuple(found.phase_amounts[k])) for k in kept),
+    )
+    fresh, substream = _model(method)
+    _register(fresh, substream)
+    fresh.open_claimed(POINT, inputs, claim)
+    evaluation = fresh.evaluate(POINT, inputs)
+    assert len(evaluation.phase_amounts) == 2  # the opening re-created the pair
+    assert _off_claim(claim, evaluation) == 0
+    empty = evaluation.phase_models.index("LIQUID")
+    tiny = tuple((5e-324,) if k == empty else n for k, n in enumerate(evaluation.phase_amounts))
+    assert _off_claim(claim, replace(evaluation, phase_amounts=tiny)) >= 1
+    bulk = tuple("VAPOR" if k == empty else f for k, f in enumerate(evaluation.phase_models))
+    assert _off_claim(claim, replace(evaluation, phase_models=bulk)) >= 1
 
 
 # -- G1.9 refusals ------------------------------------------------------------------------------

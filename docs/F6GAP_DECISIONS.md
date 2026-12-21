@@ -251,3 +251,13 @@ The edit above moves the pin by construction (`material/model.py` is in `COMPILE
 fact 6; B8 (2)): 12bbc29b -> 4884c0fb. Consumers: `tests/f6/test_structure_v2.py` (moved in the
 same commit) and PERF-2 `F6GAP_MOVED` (the re-take, checkpoint item 4b, after this commit).
 
+## DECISION F6GAP-7-A4 (engineer 8, 2026-12-21): the capture's drop tied to the saturated-β route
+Rulings A4 §12.4 built in `verify/v2_certificate.py` `capture`: a zero-total slot at a βP point is
+dropped only when the run's method is on the saturated-β route, read once per capture and only
+at such a slot, by `phase_check._saturated_pair` (no face, one component, `Tsat`) on
+`fresh_material()`'s provider (the verifier imports nothing of `phase`; the same restatement
+F6GAP-7 uses). Elsewhere the capture is the pre-GAP-1 code bit for bit, so a zero slot reaches
+D1.1 cause 4. A4.3 (a) to (c) in `tests/f5/test_f6gap_gap1.py` (iapws95 at 101325 Pa and coolprop
+at 327353 Pa, β 1): 0 as captured; >= 1 with the re-created slot at (5e-324,) and with its family
+the bulk's. (d) by reading.
+

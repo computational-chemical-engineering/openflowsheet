@@ -138,7 +138,12 @@ from openflowsheet.verify import (
 from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
-from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
+from openflowsheet.verify.phase_check import (
+    PhasePoint,
+    _saturated_pair,
+    audit_checks,
+    phase_check,
+)
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
 from openflowsheet.verify.specification_check import specification_checks
@@ -413,6 +418,8 @@ class _Verifier:
         self.recomposed_floats = 0
         self.stream_points: tuple[StreamPoint, ...] = ()
         self.state_sha256 = ""
+        #: Whether the method is on the saturated-β route (`_saturated_pair`), read lazily.
+        self.saturated_beta: bool | None = None
         #: R2's selection per (instance, form); the opened system at `x` (CF-7).
         self.selection: dict[tuple[str, str], str | None] = {}
         #: R3/R10's routing per routed instance, in the fresh compile's order.
@@ -470,13 +477,7 @@ class _Verifier:
                     found.phase_models, roots, found.phase_amounts, strict=True
                 )
             )
-            rendered = tuple(signature)
-            if "beta" in (name for name, _ in spec):
-                # F6GAP rulings §2.4 item 1: a βP edge's empty slot (the saturated-β route's
-                # family at amount +0.0) is never written into a claim; the opening re-creates it
-                kept = [k for k, slot in enumerate(slots) if _total(slot.n) != 0.0]
-                rendered = tuple(rendered[k] for k in kept)
-                slots = tuple(slots[k] for k in kept)
+            rendered, slots = self._claimed_slots(spec, tuple(signature), slots)
             claims[point] = ClaimedState(
                 rendered,
                 found.temperature,
@@ -484,6 +485,24 @@ class _Verifier:
                 slots,
             )
         return claims
+
+    def _claimed_slots(
+        self, spec: Sequence[tuple[str, str]], rendered: tuple[str, ...], slots: tuple[Any, ...]
+    ) -> tuple[tuple[str, ...], tuple[Any, ...]]:
+        """The capture's signature and slots (F6GAP rulings §2.4 item 1, A4 §12.4): on the
+        saturated-β route a βP edge's empty slot (amount +0.0) is never written into a claim (the
+        opening re-creates it); on any other route a zero slot stays and reaches D1.1 cause 4."""
+        kept = [k for k, slot in enumerate(slots) if _total(slot.n) != 0.0]
+        if len(kept) == len(slots) or "beta" not in (name for name, _ in spec):
+            return rendered, slots
+        if self.saturated_beta is None:  # read once per verifier, only at such a slot
+            provider = self.e.fresh_material()[1]
+            components = provider.describe().components
+            face = getattr(provider, "face", None)
+            self.saturated_beta = _saturated_pair(provider, face, components)
+        if not self.saturated_beta:
+            return rendered, slots
+        return tuple(rendered[k] for k in kept), tuple(slots[k] for k in kept)
 
     def bind(
         self, point: str, claim: ClaimedState, model: MaterialModel, provider: Any
