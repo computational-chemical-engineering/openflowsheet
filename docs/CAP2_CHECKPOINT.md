@@ -3,7 +3,16 @@
 Brief `docs/briefs/CAP-PILOT-2.md` (main repo), rules `docs/LINE07_RULES.md`, ruling
 `docs/derivations/F6GAP-rulings.md` (§9 = A1), decisions and STOPs `docs/F6GAP_DECISIONS.md`.
 
-## Open STOP: F6GAP-S3 (read it in the decisions file first)
+## STOP F6GAP-S3 RULED: A2 (60187239, 2026-12-21, orchestrator note)
+A2 = `docs/derivations/F6GAP-rulings.md` §10 (§9.2 amended in place, "amended A2"): rule (iii) gains one case: under a
+key named `plan_id`, a value starting with the measured model_version label + `-` gets the registered label + `-`;
+(iv)'s bitwise hash still covers every other byte. Engineer 3 order (§10.4): (1) tests T7-T9, T7 must fail at
+1b8fecf6; (2) the new case in `scripts/f0_diff.py`, one commit, acceptance §10.3 F6GAP.A2.C (`-k "a1_ or a2_"` 10
+passed; the three f0 files 63 passed with the same 18 failures); (3) A2 `--reason` in `repin.sh` plus pointer checks,
+rerun (a)-(f), then (g); (4) GAP-1. Card `ofs-line07-f6gap-m3-reading` re-asked with the A2 text
+(`docs/briefs/F6GAP-S12-card.md`).
+
+## Former STOP: F6GAP-S3 (history)
 Rulings §9.3 step 3 (the re-pin) stopped at §9.2 item 4 (c): `F0 DIFF STOP: 13 moved (...)`, the 8 M2/M6/M9 rows
 RE-PIN, the 5 M3 rows STOP. Cause: besides the 4 `model_version` strings, two `plan_id` values
 (`/execution_plan/plan_id`, `/execution_plan/steps/0/solve_plan/plan_id`) carry the model_version stem as a prefix;
