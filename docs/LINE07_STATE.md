@@ -165,6 +165,7 @@ Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 
 ## Open decisions (defaults stand until the user says otherwise)
 
+- 0.8 workflow (OFS-08-WORKFLOW with codex, closed 12-21 15:16Z): joint proposal in worktree review/codex-2026-12 at 20273031, `docs/reviews/OFS-08-workflow.md`; agreed points in LINE07_DECISIONS 15:20Z and 15:25Z. Targets only (1.5x elapsed, 2x throughput); input to 0.8 planning, no rule change.
 - Codex open source fund application submitted 2026-12-20 about 10:45Z (research repo 85e8bd2,
   `proposals/2026/openai-codex-open-source-fund/form-input.md` "After submission"): if granted, Codex develops 0.8-0.10
   with a month-1 pilot. No change to LINE07 until the user decides; relevant at 0.8 planning.
