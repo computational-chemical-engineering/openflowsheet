@@ -5553,3 +5553,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   A recommended: conditional carry-through incl. dispatch, RP §8.5 timing waived for unchanged standing rows at 0.7.0
   only; PyPI stays the user's `pypi` environment approval). Act only on VERIFIED. Meanwhile REL070 L1 (line file) is
   prepared; X17 CI 50891485071 running (codehealth job red, informational: net debt +0.1, one doc ref that main holds).
+- 2026-12-21 ~20:55Z: hub filed card `ofs-line07-rel070-presign` (v1, open; A/B/C byte-identical to the brief).
+  FINDING LINE07-STD-EQUIV-OPEN: the line item "`std.*` proved equivalent" is open (CAP-PILOT-2 report :38-45: D17
+  step 1 7/9, step 2 3/4; GAP-3 TH-R1, GAP-4 GP-M2), so REL070 cannot start on the line as it stands. LINE07-HARVEST
+  recon launched (brief `docs/briefs/LINE07-HARVEST-recon.md`) for the full open list before REL070.
