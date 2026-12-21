@@ -546,6 +546,10 @@ def _own_points(
         p_id = point.inputs.spec[1]
         targets = [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
         content = not targets
+        if content and point.spec[0][0] == "s":
+            # DECISION F6GAP-8: an isentropic reference (the inlet's amounts and entropy at the
+            # outlet's P) is at no connection's state; the outlet is at h_in + Δh_s/η
+            continue
         if content:
             mine = outlets.get(pid.partition("#")[0], [])
             inlet = any(n == point.inputs.n for n in amounts.values())

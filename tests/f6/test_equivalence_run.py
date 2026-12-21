@@ -138,3 +138,27 @@ def test_s5_own_points_agree_with_the_sibling_and_a_divergence_is_caught() -> No
     )
     checked, differ = fe._own_points(run, document, hotter)
     assert checked == 3 and any(f"at {vapor}: T" in d for d in differ), differ
+
+
+#: Rulings F6GAP P14: GP-M1's isentropic outlet at the trace proxy (370 K, 4e4 -> 5e4 Pa).
+P14_GP_M1_ISEN_T = 387.41007090234444
+
+
+def test_s5_an_isentropic_reference_is_at_no_stream_state() -> None:
+    """DECISION F6GAP-8: a compressor's isentropic point (the inlet's amounts and entropy at the
+    outlet's P) is at no connection's state, so S5 does not hold it against the outlet's T (the
+    actual outlet is h_in + Δh_s/η). On GP-M1 the point is P14's state, about 4.3 K below S2;
+    the feed and the inlet point stay checked against S1."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-GP-M1"])
+    document, _ = fe.std_document(case, fe.legacy_document(case), fe.load_map())
+    run = fe.run_std(document)
+    streams, _ = fe._std_streams(run, {})
+    assert fe._own_points(run, document, streams) == (2, [])
+    model, at = run.problem.model, run.state()
+    point = model._points["M#isen"]
+    isen = model.evaluate(
+        "M#isen", tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+    ).temperature
+    assert fe.ratio("temperature", isen, P14_GP_M1_ISEN_T) <= 1.0
+    s2 = streams["S2"].t
+    assert s2 is not None and fe.ratio("temperature", isen, s2) > 1e3

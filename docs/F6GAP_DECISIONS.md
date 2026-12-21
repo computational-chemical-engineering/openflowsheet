@@ -181,3 +181,33 @@ GAP-1's edits to `phase/flash.py`, `phase/fixed_set.py` and `material/model.py` 
 12bbc29b. Consumers: `tests/f6/test_structure_v2.py`, PERF-2 `F6GAP_MOVED` (re-take pending,
 A3 §11.2 item 6). OQ-2: `msg_catalogue.py check` PASS with `invalid_spec` raised with params
 (a stub entry, no args declared): no catalogue move.
+
+## DECISION F6GAP-8 (engineer 7, 2026-12-21): S5's own-point check skips an isentropic reference (TH-C2 Watch)
+Finding (checkpoint 6's Watch): TH-C2's step 1 failed only on `own point G#isen at S2: T
+325.3748421590814 vs 336.3204458395399`. Both numbers are the std leg's own and both are right:
+325.3748421590814 is the isentropic T at 1e6 Pa from (270 K, 2e5 Pa) (CoolProp PropsSI direct
+325.3748421591868, rel 3.2e-13), 336.3204458395399 is S2's actual outlet T at η 0.75 (CoolProp
+direct 336.32044585433925, rel 4.4e-11). Std against legacy at every connection: T ratio ≤ 1.14e-7,
+Ḣ ≤ 3.6e-9, n, P, β 0.0; evaporator outlet S5 T 263.0737275397669 vs 263.0737275397668, Ḣ
+40059.691149304366 both, VAPOR both. So no divergence: `_own_points` (review S5) took the
+compressor's isentropic point (inlet amounts, outlet P) for a drum content point. Latent since
+F6WO6 (no compared std leg with an isentropic unit VERIFIED before GAP-1/GAP-2); GP-M1 failed the
+same way (`M#isen at S2: T 387.4100709023451 vs 391.7211073484868`; the first is P14's
+387.41007090234444, rel 1.7e-15). Fix: an entropy-specified point that is not at a connection is
+skipped (it is at no stream state; S5's scope is points at stream states); every other point is
+checked as before (GP-C1 (3, []) unchanged). After: TH-C2 step 1 equivalent, own points [4, 0];
+GP-M1 equivalent, [2, 0]. Test `tests/f6/test_equivalence_run.py::test_s5_an_isentropic_
+reference_is_at_no_stream_state` failed before ((3, [M#isen ...]) != (2, [])), passes after. No
+tolerance, record or pin moved. Alternative: hold the isentropic point against a PS sibling at the
+inlet's s (re-evaluates the same function; checks nothing). Revert: this commit.
+
+## FINDING F6GAP-E7-1 (engineer 7, 2026-12-21): TH-C1 step 1 fails on a one-ulp β at the β 0 edge (for the design lane)
+After F6GAP-8, TH-C1's step 1 fails only on `S5.beta: 1.0552581188023242e-17 vs 0.0 (dimensionless,
+ratio 1e+09)` and R1's band `near ['S5.VAPOR']`. The std run's own βP point at S5 is exact: amounts
+(+0.0, 1.0), T 318.9563289239362 (legacy's bitwise). The harness reads Π from a detached PH
+sibling (DECISION F6WO6-4) at the stream's ĥ 191805.94455948097 J/kg, one ulp above h_L, and the
+re-flash returns VAPOR 1.055e-17 mol/s; Ḣ 3455.435495232192 vs legacy 3455.4354952321914. D2.1 has
+no floor for `dimensionless` and R1's band holds any phase amount in [0, 2 τ]. Not a GAP-1 defect;
+a prediction miss under brief §6 (reported, not a STOP). Not changed here: a β floor relaxes D2.1,
+and reading Π from the run's own point at a connection reverses F6WO6-4; both are design-lane.
+Default if asked: read Π from the run's own point where one is at the connection.
