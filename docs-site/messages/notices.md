@@ -137,6 +137,28 @@ Component H2O has no third-law entropy in its record, so its entropy is zero in 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#entropy_datum
 ```
 
+<a id="equivalence_pending"></a>
+
+## `equivalence_pending`: The equivalence of the standard units is not yet shown on a family
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The equivalence of the standard units with the legacy units is not yet shown for &lt;family&gt;.
+- **Why:** The standard ('std.*') units are compared with the legacy units case by case. A case is pending when one of its units has no standard counterpart yet, or when its property basis has no delegating composition the standard units can run on.
+- **Do:** Nothing to do; the legacy units of &lt;family&gt; stay available. The comparison runs once the missing counterpart or composition exists.
+- **Parameters:** `family` (text)
+
+Example:
+
+```text
+The equivalence of the standard units with the legacy units is not yet shown for syn001.
+  Why:     The standard ('std.*') units are compared with the legacy units case by case. A case is pending when one of its units has no standard counterpart yet, or when its property basis has no delegating composition the standard units can run on.
+  Do:      Nothing to do; the legacy units of syn001 stay available. The comparison runs once the missing counterpart or composition exists.
+  Kind:    Notice: not a failure.
+  Code:    equivalence_pending (openflowsheet explain equivalence_pending)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#equivalence_pending
+```
+
 <a id="estimated_data_read"></a>
 
 ## `estimated_data_read`: A run read an estimated property value

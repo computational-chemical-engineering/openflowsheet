@@ -410,10 +410,10 @@ def test_s6_one_fault_one_refusal_for_a_component_this_build_cannot_serve() -> N
     # The fixture's `syn001-ideal` is not this build's provider id: a second, separate fault.
     expected = (
         "component_unknown(H2O); "
-        "construct_unavailable(legacy_unit:syn001.feed_source, F6-WO6); "
-        "construct_unavailable(legacy_unit:syn001.product_sink, F6-WO6); "
+        "construct_unavailable(legacy_unit:syn001.feed_source, design-lane); "
+        "construct_unavailable(legacy_unit:syn001.product_sink, design-lane); "
         "construct_unavailable(property_methods, F4); "
-        "construct_unavailable(specification_target:legacy, F6-WO6)"
+        "construct_unavailable(specification_target:legacy, design-lane)"
     )
     (check,) = validate(document, now=_now).checks
     assert (check.id, check.result) == ("SCHEMA-01", "FAIL")

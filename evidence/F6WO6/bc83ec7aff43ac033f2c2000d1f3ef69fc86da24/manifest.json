@@ -1,0 +1,143 @@
+{
+  "work_package": "F6WO6",
+  "commit": "bc83ec7aff43ac033f2c2000d1f3ef69fc86da24",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0065 D17 exits E-F6-5, -6, -20, -21 as ruled by docs/derivations/F6WO6-S1-ruling.md (assertions 1-18, Proposed Amendment 10); capability-contract trial docs/briefs/CAP-PILOT-F6WO6.md (A1-A9); review docs/reviews/F6WO6-review.md; build decisions docs/F6WO6_DECISIONS.md",
+    "case_hash": "1c864676378cb26b6a1b968756dc7cab9b4eda984a25f371cf0fb4e820f588cb",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_equivalence.py --write (at bc83ec7a's code, log ~/.cache/line07/f6wo6-fix-eq.log): SUMMARY counts compared 9, corpus 87, pending 78, skipped 0, step1_equivalent 4, step2_equivalent 1; controls Wilson fails, IAPWS-95 fails, CoolProp no case holds; the record equals the committed one apart from the new own_points key",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_parity.py --check (at bc83ec7a): PASS 3 families, closed []",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_legacy_adaptable.py --check (at bc83ec7a): PASS 30 models, 18 adaptable, 12 not adaptable",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check; python scripts/msg_catalogue.py check; python scripts/t08_support_matrix.py --check; python scripts/registry_builtin.py --check (at bc83ec7a): clean; MSG check PASS 516 entries",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at bc83ec7a): F0 PASS M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check .; ruff format --check .; mypy (at bc83ec7a): all checks passed; 1720 files already formatted; no issues in 530 source files",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6 and the touched suites (t07, t08_w2, m07a surface chain and harvest, msg, x04, f1 builtin identity, f2 revision v2, rel wheel f2, doc pages, evidence manifests) (at bc83ec7a): 4494 passed, 47 skipped (all R-150 archived pre-0.1.0 history, standing), 4 xfailed, 0 failed, 2831.6 s",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv-codehealth/bin/codehealth diff --base 9909ea50 --head 625006b4 (pin 73465f0e): DIFF FAIL, 5 repo-layers edges from units_v2/adapter_v1.py judged with the base config (DECISION F6WO6-12, -17); debt 5.00 -> 5.00 over 4 files; shape functions 20 -> 29, cognitive 145 -> 184, params 40 -> 56, function nloc 331 -> 457; codehealth arch at the head: 102 violations, none from adapter_v1",
+      "cwd": ".claude/worktrees/f6wo6",
+      "exit_code": 1
+    }
+  ],
+  "checks": [
+    {
+      "id": "F6WO6.E-F6-5",
+      "description": "D17 equivalence step 1 (A1, F6WO6-S1 assertions 4-9): std.* on h_mass against the legacy units on T over the corpus seed, per basis",
+      "result": "fail",
+      "value": "NOT MET: 9 compared, 4 equivalent (S11-GP-C1, -GP-C2, -GP-C3, -TH-V1), 5 not_equivalent with typed refusals of the std leg: S11-GP-M1 construct_unavailable(flash:PS:zero_amount, design-lane) (GAP-2); S11-GP-M2 the same, legacy leg initializer_failed(M) (GAP-4); S11-TH-C1 and S11-TH-C2 construct_unavailable(state_point_spec:beta/P, design-lane) (GAP-1); S11-TH-R1 construct_unavailable(initializer:cycle, F6-WO5) (GAP-3); 78 pending printed and committed; syn001 equivalence_pending(syn001); controls fail on Wilson and IAPWS-95, CoolProp no case holds"
+    },
+    {
+      "id": "F6WO6.E-F6-6",
+      "description": "D17 equivalence step 2 (A2, assertions 10-13; Proposed Amendment 10 (2)): std.* native against std.* on ELEMENTAL-ref-v1",
+      "result": "fail",
+      "value": "NOT MET: 1 of 4 on the composable bases (IAPWS-95, CoolProp): S11-TH-V1 equivalent (max |shift| 45902.6 W, the shift equal to P2 bitwise); TH-C1, TH-C2, TH-R1 fail on step 1's std refusals; the 5 Wilson cases report anchor_unavailable (assertion 13, met)"
+    },
+    {
+      "id": "F6WO6.E-F6-20",
+      "description": "retirement rule (A3): f6_parity.py --check writes benchmarks/f6/parity.json; a family forced closed refuses its units legacy_family_closed in a v2 revision, the same unit in a v1 revision runs VERIFIED; a unit with no compared case blocks no_case (review S2)",
+      "result": "pass",
+      "value": "3 families, closed []; tests/f6/test_parity.py 5 passed (after Amendment 10 (7))"
+    },
+    {
+      "id": "F6WO6.E-F6-21",
+      "description": "v1 adapter (A4, assertions 14-17): c1.feed_source on composed.pr-c1-v1 adapted rows equal v1 rows bitwise at three x; every phase-selecting model refused legacy_unit_not_adaptable; legacy_adaptable.json generator --check clean",
+      "result": "pass",
+      "value": "met for units that own no variable: the bridge limit (review S1, DECISION F6WO6-14) refuses a unit that owns a variable or has a non-material port (9 of the 18 adaptable models) until the bridge ADR"
+    },
+    {
+      "id": "F6WO6.F0",
+      "description": "corpus identity (A5) on the branch",
+      "result": "pass",
+      "value": "M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42"
+    },
+    {
+      "id": "F6WO6.A6",
+      "description": "local preflight: every generator --check the branch touches, the tests consuming the moved catalogue sha256 and T08 harvest, whole-tree ruff and mypy",
+      "result": "pass",
+      "value": "clean; msg_identity_gate is MSG's branch gate (review N4); 5 generators need absent environments, inputs untouched"
+    },
+    {
+      "id": "F6WO6.A7",
+      "description": "codehealth diff with the 73465f0 pin (LINE07-CH-1): DIFF PASS or each rise logged with a reason",
+      "result": "pass",
+      "value": "DIFF FAIL on 5 adapter edges, logged (DECISION F6WO6-12, -17); debt 5.00 -> 5.00"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/f6/equivalence.json",
+      "sha256": "421808633cf2928f8043eaf84446243921e8cb341c5f55ec897cc778f3a734e4",
+      "description": "step 1 and step 2 record (f6_equivalence.py --write)"
+    },
+    {
+      "path": "benchmarks/f6/parity.json",
+      "sha256": "0443b7ab15c868ad303b7724e33db72ec39d8502330002600141d6fe1ecfcf39",
+      "description": "retirement rule table (f6_parity.py); regenerated under ADR 0065 Amendment 10 (7), GP-M2 legacy_refused"
+    },
+    {
+      "path": "benchmarks/f6/legacy_adaptable.json",
+      "sha256": "a7be9b026586dde09c65da1f98feb0baa204483a644564a4af32bd177d98e5a5",
+      "description": "adapter admission table (f6_legacy_adaptable.py)"
+    },
+    {
+      "path": "benchmarks/f6/equivalence-map.yaml",
+      "sha256": "b16fc9bdc68a59fa042d4a3cc0821ac3df95c035babded01fbf66697fc358cab",
+      "description": "legacy -> std.* map"
+    },
+    {
+      "path": "docs/derivations/F6WO6-S1-ruling.md",
+      "sha256": "1c864676378cb26b6a1b968756dc7cab9b4eda984a25f371cf0fb4e820f588cb",
+      "description": "ruling, assertions 1-18, Proposed Amendment 10"
+    },
+    {
+      "path": "docs/reviews/F6WO6-review.md",
+      "sha256": "45e4c42a26f165369d457704a247482cc624a742c9305f8acc260b1744e04d30",
+      "description": "reviewer pass (A8)"
+    }
+  ],
+  "limitations": [
+    "Status tested by local runs at bc83ec7a, no CI run yet; one reviewer pass (docs/reviews/F6WO6-review.md, 2026-12-20) and its fix round (M1, S1-S5) done; not reviewed as a status; no human numerical sign-off.",
+    "E-F6-5 and E-F6-6 are NOT MET (checks F6WO6.E-F6-5, -6): F6-WO6 is not done and the 0.7 line item 'std.* proved equivalent to the legacy units' stays open; the harness is on the branch to measure the gaps' closure.",
+    "GAP-1 (state_point_spec:beta/P on a delegating method, material/model.py, a CH07 module) and GAP-2 (flash:PS:zero_amount, phase/flash.py) are std capability gaps for 0.7 through the design lane (review rulings 1).",
+    "GAP-3 (initializer:cycle on S11-TH-R1) is a build-lane harness fix (the map declares a tear where the legacy route tears, seeded from document data); not done in this round.",
+    "GAP-4 (S11-GP-M2, the legacy leg refused by registration S11.A81) is ruled by card ofs-line07-f6wo6-gap4 A (2026-12-20): ADR 0065 Amendment 10 (7) adds the prospective status legacy_refused (R-1125); benchmarks/f6/parity.json records GP-M2 legacy_refused (not counted, not blocking; syn001.feed_source compared 9 -> 8), while the trial's A1 record (equivalence.json, E-F6-5 4 of 9) is unchanged.",
+    "The v1 adapter refuses a unit that owns a variable or has a non-material port (AdapterLimitError) until the bridge ADR reconciles D4's owned-variable names with the v1 ids; E-F6-21 is met for units that own no variable.",
+    "codehealth diff stays FAIL on 5 repo-layers edges from units_v2/adapter_v1.py because the tool judges a branch with its base config; the module entry (review S4) clears them for diffs based on main after the merge.",
+    "ADR 0065 Amendment 10 is Accepted (card ofs-line07-adr0065-am10 A, signed 2026-12-20T09:23:04Z; R-1124, R-1125); merge per card ofs-line07-f6wo6-merge A after CI green on all four legs."
+  ],
+  "review": {
+    "numerical": "reviewer pass docs/reviews/F6WO6-review.md (design lane, 2026-12-20; 1 must-fix, 5 should-fix, all fixed); no human numerical sign-off",
+    "process_model": "pending"
+  }
+}

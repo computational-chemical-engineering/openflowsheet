@@ -1,0 +1,159 @@
+{
+ "counts": {
+  "adaptable": 18,
+  "models": 30,
+  "not_adaptable": 12
+ },
+ "format": "openflowsheet-f6-legacy-adaptable-v1",
+ "models": {
+  "c1.adiabatic_mixer": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.feed_source": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.product_sink": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.reactor": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.reactor_standin": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.reactor_surrogate": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.stream_splitter": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "c1.tp_flash": {
+   "adaptable": false,
+   "reasons": [
+    "lifted_split(products)"
+   ]
+  },
+  "c1.tp_heater": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.adiabatic_mixer": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.column": {
+   "adaptable": false,
+   "reasons": [
+    "staged_splits"
+   ]
+  },
+  "syn001.component_separator": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.conversion_reactor": {
+   "adaptable": false,
+   "reasons": [
+    "lifted_split(outlet)",
+    "vapor_liquid_outlet(outlet)"
+   ]
+  },
+  "syn001.feed_source": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.heat_exchanger": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.kinetic_cstr": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.liquid_pump": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.ph_flash": {
+   "adaptable": false,
+   "reasons": [
+    "lifted_split(products)"
+   ]
+  },
+  "syn001.product_sink": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.stream_splitter": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "syn001.tp_flash": {
+   "adaptable": false,
+   "reasons": [
+    "lifted_split(products)"
+   ]
+  },
+  "syn001.tp_heater": {
+   "adaptable": false,
+   "reasons": [
+    "lifted_split(outlet)",
+    "vapor_liquid_outlet(outlet)"
+   ]
+  },
+  "syn001.valve": {
+   "adaptable": false,
+   "reasons": [
+    "lifted_split(outlet)",
+    "vapor_liquid_outlet(outlet)"
+   ]
+  },
+  "thermal.compressor": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "thermal.flash": {
+   "adaptable": false,
+   "reasons": [
+    "vapor_liquid_outlet(vapor)",
+    "vapor_liquid_outlet(liquid)"
+   ]
+  },
+  "thermal.heater": {
+   "adaptable": false,
+   "reasons": [
+    "vapor_liquid_outlet(outlet)"
+   ]
+  },
+  "thermal.mixer": {
+   "adaptable": false,
+   "reasons": [
+    "vapor_liquid_outlet(outlet)"
+   ]
+  },
+  "thermal.pump": {
+   "adaptable": true,
+   "reasons": []
+  },
+  "thermal.turbine": {
+   "adaptable": false,
+   "reasons": [
+    "vapor_liquid_outlet(outlet)"
+   ]
+  },
+  "thermal.valve": {
+   "adaptable": false,
+   "reasons": [
+    "vapor_liquid_outlet(outlet)"
+   ]
+  }
+ },
+ "rule": "not adaptable iff the model is in orchestrator.splits.SPLIT_RULES or STAGED_MODELS, or a material outlet admits vapor_liquid (DECISION F6WO6-7)"
+}

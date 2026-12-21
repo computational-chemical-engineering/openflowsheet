@@ -1,0 +1,140 @@
+"""F6-WO6 equivalence harness (ruling `docs/derivations/F6WO6-S1-ruling.md`): the committed record
+`benchmarks/f6/equivalence.json` against the registration (assertion 1), and one live step-1 case
+with its control (assertions 5 and 8 on Wilson), the CoolProp skip path (assertion 9) and step 2's
+shift against P2 (assertion 11). The relation's ratio is D2.1's (ruling 2.3)."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import f6_equivalence as fe  # noqa: E402
+from s07_coolprop_support import REQUIRE_VARIABLE  # noqa: E402
+
+RECORD = json.loads(fe.RESULT.read_text(encoding="utf-8"))
+CORPUS = fe.load_corpus()
+
+
+def test_1_the_record_follows_the_registration() -> None:
+    assert RECORD["format"] == fe.RESULT_FORMAT
+    assert RECORD["counts"]["corpus"] == 87
+    assert RECORD["counts"]["compared"] + RECORD["counts"]["skipped"] == 9
+    # a revision id can occur twice in the corpus (two documents): compare sorted rows
+    registered = sorted((c["revision_id"], c["status"], c["reason"]) for c in CORPUS["cases"])
+    pending = sorted((p["revision_id"], p["status"], p["reason"]) for p in RECORD["pending"])
+    assert len(pending) == 78
+    assert pending == [row for row in registered if row[1] != "compared"]
+    assert sorted(RECORD["cases"]) == [row[0] for row in registered if row[1] == "compared"]
+
+
+def test_the_ratio_is_d21() -> None:
+    assert fe.ratio("temperature", 300.0, 300.0) == 0.0
+    assert fe.ratio("temperature", 300.0, 300.0 + 1e-6) == pytest.approx(1.0, rel=1e-6)
+    assert fe.ratio("heat_rate", 1e9, 1e9 + 1.0) == pytest.approx(1.0)
+    assert fe.ratio("dimensionless", 0.5, 0.5 + 5e-10) == pytest.approx(1.0, rel=1e-6)
+
+
+def test_5_8_gp_c1_holds_and_its_control_fails() -> None:
+    (case,) = fe.compared_cases(CORPUS, ["S11-GP-C1"])
+    models = fe.load_map()
+    report, _, _ = fe.step1(case, models)
+    assert report["equivalent"], report
+    assert max(report["max_ratio"].values()) <= 1.0
+    legacy = fe.legacy_document(case)
+    control = fe.control_document(fe.std_document(case, legacy, models)[0])
+    perturbed = fe.compare(fe.std_leg(control), fe.legacy_leg(legacy))
+    assert not perturbed["equivalent"]
+    assert any(".n[" in failure for failure in perturbed["failures"])
+
+
+def _run_or_skip(rid: str) -> dict[str, object]:
+    """One compared case through `run_all`; a case the harness skips is a pytest skip with the
+    harness's own reason (the import it lacks), or a failure under CI's require flag (S07)."""
+    entry: dict[str, object] = fe.run_all([rid], controls=False)["cases"][rid]
+    if "skipped" in entry:
+        if os.environ.get(REQUIRE_VARIABLE) == "1":
+            pytest.fail(str(entry["skipped"]))
+        pytest.skip(str(entry["skipped"]))
+    return entry
+
+
+def test_9_th_c2_live_matches_the_record() -> None:
+    entry = _run_or_skip("S11-TH-C2")
+    assert json.loads(json.dumps(entry)) == {
+        k: v for k, v in RECORD["cases"]["S11-TH-C2"].items() if k in entry
+    }
+
+
+def test_9_without_coolprop_th_c2_skips_and_eight_are_compared(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Assertion 9. The legs are stubbed: the compared count depends only on the skip path, and
+    the live legs are pinned by assertion 1's record and the tests above."""
+    real = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util, "find_spec", lambda name, *a: None if name == "CoolProp" else real(name, *a)
+    )
+    monkeypatch.delenv(REQUIRE_VARIABLE, raising=False)
+    assert not fe.coolprop_available()
+    with pytest.raises(pytest.skip.Exception, match=r"import CoolProp"):
+        _run_or_skip("S11-TH-C2")
+    stub = {"equivalent": False, "verdicts": [], "refusals": ["stub"]}
+    monkeypatch.setattr(fe, "step1", lambda case, models: (dict(stub), None, None))
+    monkeypatch.setattr(fe, "step2", lambda case, models, native: dict(stub))
+    assert fe.main([]) == 0
+    out = capsys.readouterr().out
+    assert "S11-TH-C2: skipped (import CoolProp" in out
+    (summary,) = [line for line in out.splitlines() if line.startswith("SUMMARY counts")]
+    assert "'compared': 8," in summary and "'skipped': 1," in summary, summary
+
+
+#: The ruling's P2 row: on `ELEMENTAL-ref-v1`, ĥ of water moves by Δ/M (J/kg).
+P2_SHIFT_H2O = -2547981.539946992
+
+
+def test_11_th_v1_step2_shift_is_p2s() -> None:
+    """Assertion 11's cross-check (a regression cross-check, D2.1): on TH-V1 every connection's
+    ĥ on `ELEMENTAL-ref-v1` minus its native ĥ is P2's Δ/M for water."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-TH-V1"])
+    models = fe.load_map()
+    legacy = fe.legacy_document(case)
+    native = fe.run_std(fe.std_document(case, legacy, models)[0]).state()
+    shifted = fe.run_std(fe.std_document(case, legacy, models, convention=fe.SHIFTED)[0]).state()
+    moves = {v: shifted[v] - native[v] for v in native if v.endswith("~h")}
+    assert len(moves) == 4
+    assert max(fe.ratio("specific_enthalpy", d, P2_SHIFT_H2O) for d in moves.values()) <= 1.0
+
+
+def test_s5_own_points_agree_with_the_sibling_and_a_divergence_is_caught() -> None:
+    """Review S5 on GP-C1: the run's own points (the feed at S1, the XP point at S2, the drum's
+    content point over its outlets S3 and S4) agree with the detached sibling's T and phase
+    signature; a sibling that opened the vapor outlet two-phase, or at another T, is reported."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-GP-C1"])
+    document, _ = fe.std_document(case, fe.legacy_document(case), fe.load_map())
+    run = fe.run_std(document)
+    streams, _ = fe._std_streams(run, {})
+    assert fe._own_points(run, document, streams) == (3, [])
+    assert RECORD["cases"]["S11-GP-C1"]["step1"]["own_points"] == [3, 0]
+    (vapor,) = [c for c, s in streams.items() if s.signature() == {"VAPOR"}]
+    stream = streams[vapor]
+    assert stream.t is not None
+    two_phase = dict(streams)
+    two_phase[vapor] = fe.Stream(
+        False, stream.n, stream.t, stream.p, stream.h_flow, {**stream.phases, "LIQUID": stream.n}
+    )
+    checked, differ = fe._own_points(run, document, two_phase)
+    assert checked == 3 and any(": signature " in d for d in differ), differ
+    hotter = dict(streams)
+    hotter[vapor] = fe.Stream(
+        False, stream.n, stream.t + 1e-3, stream.p, stream.h_flow, stream.phases
+    )
+    checked, differ = fe._own_points(run, document, hotter)
+    assert checked == 3 and any(f"at {vapor}: T" in d for d in differ), differ

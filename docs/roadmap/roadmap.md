@@ -93,7 +93,9 @@ is unchanged.)*
 - **X09**: PR liquid regime, pure-ammonia flash, wider reactor box · F6 · specifier.
 - **X08**: decanter and extraction (LLE, VLLE) · F6 · specifier.
 - **X17**: viscosity, conductivity, diffusivity · F4 · specifier.
-- **X11 rest**: data fetchers, regression, estimation flagged as estimated · F3, F4 · specifier.
+- **X11 rest**: data fetchers, regression, estimation flagged as estimated · F3, F4 · specifier. *(Data fetchers and
+  group-contribution estimation moved to 0.8 by the X11 registration, `docs/derivations/X11-registration.md` "To 0.8",
+  `docs/X11_DECISIONS.md`; in 0.7 neither operation exists, and `explain` and the support matrix say "0.8".)*
 - **PrISMa**: adsorption isotherms as an equilibrium phase · F5 · specifier.
 - *Line acceptance:* ADR 0063 (F4), ADR 0064 (F5) and ADR 0065 (F6) Accepted (card `ofs-line06-adr-clause`, choice A);
   Seider's vinyl chloride process

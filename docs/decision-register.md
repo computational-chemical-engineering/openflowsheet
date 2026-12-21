@@ -21347,3 +21347,34 @@ the generic (unrestricted) rule, measured not neutral (W3-S4-WO census).
 
 **What would reopen it.** A registered case whose PTC or Anderson attempt meets a βP edge (Q-S4-1); a pinned input that
 opens off its spec (Q-S4-2); a need for (e) on columns other than βP X inputs (restate §5.3 (e) with the census).
+
+## R-1124: D17's equivalence runs `std.*` on `h_mass` against the legacy units on `T`; the v1 adapter refuses units that own a variable (ADR 0065 Amendment 10 (1)-(6), Accepted) (2026-12-20)
+
+(2026-12-20; design lane `specifier`, F6WO6-S1, `docs/derivations/F6WO6-S1-ruling.md` §6 at f4086100; status
+**Accepted 2026-12-20**, card `ofs-line07-adr0065-am10` A.)
+
+**Chosen.** Step 1: `std.*` on an `h_mass` flowsheet (`mat-v1`, native convention) against the legacy units on their
+`T` flowsheet; step 2: native against `ELEMENTAL-ref-v1` at every flowing connection, a non-composing basis reports the
+composition's refusal and does not pass. E-F6-21 as the ruling's assertions 14 to 17; a revision mixing an adapted unit
+and a `std.*` unit is refused typed; the adapter refuses a unit that owns a variable or has a non-material port
+(`AdapterLimitError`, 9 of 18 adaptable models). Admission refuses a v2 unit in a `T` document
+(`unit_coordinate_unsupported`). Measured in the trial: E-F6-5 4 of 9, E-F6-6 1 of 4 (NOT MET, GAP-1..3 open).
+
+**Rejected.** T-form `std.*` variants (a second manifest per unit and a `T` path through compiler and certificate, CH07
+modules, for code only this proof uses); deferring the equivalence exits to 0.8 (drops a 0.7 line item).
+
+**What would reopen it.** An ADR adding a T ↔ ĥ port bridge (then the adapter's limit and the mixing refusal go).
+
+## R-1125: a corpus case whose legacy leg is a registered typed refusal is `legacy_refused` and neither counts toward nor blocks parity (ADR 0065 Amendment 10 (7), Accepted, prospective) (2026-12-20)
+
+(2026-12-20; orchestrator on reviewer F6WO6 GAP-4 (`docs/reviews/F6WO6-review.md`); status **Accepted 2026-12-20**,
+card `ofs-line07-f6wo6-gap4` A.)
+
+**Chosen.** `legacy_refused`: reported with both legs' outcomes, excluded from the family's `compared` count and from
+its blocking list. Prospective: the trial's registered A1 verdict (GP-M2 `not_equivalent`, E-F6-5 4 of 9) is unchanged.
+
+**Rejected.** GP-M2 blocks `thermal` parity until the legacy turbine handles a two-phase outlet (the weaker leg would
+hold the retirement of the stronger one).
+
+**What would reopen it.** A legacy refusal that is not registered (then the case is a defect of the legacy leg, not
+`legacy_refused`).

@@ -136,3 +136,13 @@
   each moved pin or digest, the exact merge with main, whole-tree ruff) passes before the single CI submission. Reviews,
   CI, F0, approvals and signed package constraints unchanged. Afterwards: a report of elapsed time, cost, rework and
   defects; then this rule lapses and the standing process returns pending the user's evaluation.
+- **Second capability-contract trial (the user, card `ofs-line07-cap-pilot-2` A, signed 2026-12-20 10:21:48Z, VERIFIED;
+  text in `docs/briefs/CAP-PILOT-2-card.md`).** On closing F6WO6 GAP-1 and GAP-2, after CH07's MM merges and after the
+  design lane's rulings on both gaps. Same as the first trial, plus: corpus case ids frozen before start; GAP-3 and GAP-4
+  reported apart; E-F6-5 and E-F6-6 re-run at the end; an acceptance record per criterion (candidate SHA, case ids
+  expected and observed, exclusions, counts, verdict); waits by job id only; engineers checkpoint by 120k context;
+  metrics from the start (critical path, unique blocked minutes, handovers, total tokens including orchestration and
+  review). Per-work-order rules stay the default meanwhile. `executed` on the card at the start.
+- **Host runs (FINDINGS LINE07-JOBWATCH-CORES, LINE07-TMP-INODES, 2026-12-20).** Every `run.sh` launch sets
+  `LINE07_CORES` to its worker count (run.sh refuses without it); run.sh points `TMPDIR` at `~/.cache/line07/tmp/<name>`.
+  A pytest run outside run.sh passes `--basetemp` under `~/.cache/line07/pt/`. Timestamps come from `date -u`.

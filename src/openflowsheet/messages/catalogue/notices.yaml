@@ -207,3 +207,18 @@ entries:
     action: "Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions."
     examples:
       - params: {instance: R-100, component: EDC}
+
+  # F6-WO6 (ADR 0065 D17, "New catalogue codes"): `scripts/f6_equivalence.py`.
+  - code: equivalence_pending
+    family: notice
+    kind: notice
+    complete: true
+    title: The equivalence of the standard units is not yet shown on a family
+    args: [family]
+    params:
+      family: {type: text, label: family or basis}
+    summary: "The equivalence of the standard units with the legacy units is not yet shown for {family!raw}."
+    why: "The standard ('std.*') units are compared with the legacy units case by case. A case is pending when one of its units has no standard counterpart yet, or when its property basis has no delegating composition the standard units can run on."
+    action: "Nothing to do; the legacy units of {family!raw} stay available. The comparison runs once the missing counterpart or composition exists."
+    examples:
+      - params: {family: syn001}

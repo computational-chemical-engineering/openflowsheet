@@ -250,7 +250,7 @@ def test_a_run_both_versions_answer_wrongly_alike_fails_wv4(
 def test_control_d_the_refusal_string_altered(probes: dict[str, dict[str, Any]], side: str) -> None:
     pair = dict(zip(("installed", "checkout"), _passing(probes), strict=True))
     raised = pair[side]["refusal"]["N"]["raised"]
-    raised["unbound"] = raised["unbound"].replace("F6-WO6", "F6-WO7")
+    raised["unbound"] = raised["unbound"].replace("design-lane", "F6-WO6")
     assert _only_failing(_findings(pair["installed"], pair["checkout"])) == {"refusal"}
 
 
