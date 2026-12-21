@@ -24,8 +24,8 @@ RE-PIN, the 5 M3 rows STOP. Cause: besides the 4 `model_version` strings, two `p
 
 ## Next steps, in order
 1. On the S3 ruling: amend `judge_m3` (and a T7) as ruled, then rerun the re-pin driver
-   (copy of it: `/tmp/claude-1000/.../scratchpad/repin.sh` is gone with the session; it ran §9.2 item 4 (a)-(f)
-   verbatim, one grep per expected line, via `run.sh f6gap-repin` with LINE07_CORES=1, ~45 min). Then (g): commit the
+   `~/.cache/line07/f6gap-repin/repin.sh` (§9.2 item 4 (a)-(f) verbatim, one grep per expected line; launch
+   `LINE07_CORES=1 LINE07_EXPECT=10800 .claude/skills/line07/run.sh f6gap-repin <that script>`, about 45 min). Then (g): commit the
    two registry files, `evidence/F6GAP/f0-repin-A1/f0-diff.json`, DECISION F6GAP-REPIN-1; consumers
    `tests/test_f0_corpus_identity.py tests/test_f0_diff.py tests/test_f0_diff_amendment1.py
    tests/test_f1_builtin_identity.py`, `scripts/registry_builtin.py --check`; surface suites (`tests/test_t07_*.py`
