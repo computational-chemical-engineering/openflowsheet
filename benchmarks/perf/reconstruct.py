@@ -63,7 +63,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from openflowsheet.canonical import canonical_json, document_sha256, file_sha256  # noqa: E402
 from openflowsheet.compile.structure_v2 import compiler_sha256, v2_model_version  # noqa: E402
 from openflowsheet.records.lock import data_lock_sha256  # noqa: E402
-from openflowsheet.registry.descriptor import Registered  # noqa: E402
+from openflowsheet.registry.descriptor import Registered, descriptor_sha256  # noqa: E402
 from openflowsheet.registry.selfhash import implementation_sha256, self_sha256  # noqa: E402
 from openflowsheet.registry.snapshot import (  # noqa: E402
     Quarantine,
@@ -138,17 +138,20 @@ def load_samples(path: Path) -> dict[str, dict[str, Any]]:
 
 @dataclass(frozen=True)
 class Sources:
-    """What a SHA's sources give: the v2 compiler's and `cubic.pr-v1`'s self-hashes."""
+    """What a SHA's sources give: the v2 compiler's and `cubic.pr-v1`'s self-hashes, and the
+    method's declared module set and `provides` list."""
 
     sha: str
     compiler: str
     method_self: str
+    method_modules: tuple[str, ...] = ()
+    method_provides: tuple[str, ...] = ()
 
 
 def sources_at(sha: str, into: Path) -> Sources:
     """`git archive <sha> src/openflowsheet` into `into`; `COMPILER_MODULES` read from that
     SHA's `structure_v2.py` (by `ast`, never imported) and the method's module set from its
-    `methods.json`, each self-hash by the production function."""
+    `methods.json` (with its `provides`), each self-hash by the production function."""
     archive = subprocess.run(
         ["git", "-C", str(ROOT), "archive", sha, "src/openflowsheet"],
         check=True,
@@ -166,9 +169,10 @@ def sources_at(sha: str, into: Path) -> Sources:
     assert modules, f"no COMPILER_MODULES at {sha}"
     methods = json.loads((root / "openflowsheet/registry/builtin/methods.json").read_text("utf-8"))
     (method,) = [m for m in methods if (m["kind"], m["id"], m["version"]) == METHOD]
-    return Sources(
-        sha, compiler_sha256(modules, root), self_sha256(root, method["implementation"]["modules"])
-    )
+    declared = method["implementation"]["modules"]
+    compiler = compiler_sha256(modules, root)
+    provides = tuple(method["provides"])
+    return Sources(sha, compiler, self_sha256(root, declared), tuple(declared), provides)
 
 
 # == leaves ======================================================================================
@@ -942,11 +946,7 @@ def self_at(into: Path, keys: Iterable[tuple[str, str, str]]) -> dict[tuple[str,
     `sources_at` extracted into `into`: each module set read from that SHA's built-in tables,
     each hash by the production function."""
     root = into / "src"
-    rows = [
-        row
-        for table in sorted((root / "openflowsheet/registry/builtin").glob("*.json"))
-        for row in json.loads(table.read_text("utf-8"))
-    ]
+    rows = _rows_at(into)
     found: dict[tuple[str, str, str], str] = {}
     for key in keys:
         (row,) = [r for r in rows if (r["kind"], r["id"], r["version"]) == key]
@@ -954,30 +954,107 @@ def self_at(into: Path, keys: Iterable[tuple[str, str, str]]) -> dict[tuple[str,
     return found
 
 
+def provides_at(
+    into: Path, keys: Iterable[tuple[str, str, str]]
+) -> dict[tuple[str, str, str], tuple[str, ...]]:
+    """The `provides` lists of the (kind, id, version) descriptors `keys`, from the sources
+    `sources_at` extracted into `into` (that SHA's built-in tables)."""
+    rows = _rows_at(into)
+    found: dict[tuple[str, str, str], tuple[str, ...]] = {}
+    for key in keys:
+        (row,) = [r for r in rows if (r["kind"], r["id"], r["version"]) == key]
+        found[key] = tuple(row["provides"])
+    return found
+
+
+def _rows_at(into: Path) -> list[dict[str, Any]]:
+    """Every row of the built-in tables in the sources extracted into `into`."""
+    return [
+        row
+        for table in sorted((into / "src/openflowsheet/registry/builtin").glob("*.json"))
+        for row in json.loads(table.read_text("utf-8"))
+    ]
+
+
+def _at_p0(
+    entry: Registered, old: Sources, modules_moved_by: str | None, provides_moved_by: str | None
+) -> Registered:
+    """`entry` (the method) with P0's `self_sha256` and, when `modules_moved_by` names the package
+    that changed its declared modules after PERF-2, P0's modules, and when `provides_moved_by`
+    names the one that changed its `provides`, P0's list; with either, the descriptor digest of
+    that document (asserting that each named field differs)."""
+    restored = replace(entry, self_sha256=old.method_self)
+    if modules_moved_by is None and provides_moved_by is None:
+        return restored
+    document = copy.deepcopy(dict(entry.document))
+    if modules_moved_by is not None:
+        modules = list(entry.document["implementation"]["modules"])
+        assert old.method_modules and modules != list(old.method_modules), (
+            f"{modules_moved_by}: the method's declared module set did not move"
+        )
+        document["implementation"]["modules"] = list(old.method_modules)
+    if provides_moved_by is not None:
+        assert old.method_provides and list(entry.document["provides"]) != list(
+            old.method_provides
+        ), f"{provides_moved_by}: the method's `provides` did not move"
+        document["provides"] = list(old.method_provides)
+    return replace(restored, document=document, descriptor_sha256=descriptor_sha256(document))
+
+
+def _with_provides(entry: Registered, provides: tuple[str, ...]) -> Registered:
+    """`entry` with its `provides` list replaced by `provides` (asserted to differ) and the
+    descriptor digest of that document."""
+    assert list(entry.document["provides"]) != list(provides), (
+        f"{entry.id}: a `provides_moved` list did not move"
+    )
+    document = copy.deepcopy(dict(entry.document))
+    document["provides"] = list(provides)
+    return replace(entry, document=document, descriptor_sha256=descriptor_sha256(document))
+
+
 def without_perf2(
     old: Sources,
     added: frozenset[tuple[str, str, str]] = frozenset(),
     moved: Mapping[tuple[str, str, str], str] | None = None,
+    modules_moved_by: str | None = None,
+    provides_moved_by: str | None = None,
+    provides_moved: Mapping[tuple[str, str, str], tuple[str, ...]] | None = None,
 ) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
     sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
     names (kind, id, version) descriptors registered after PERF-2 by another package, left out;
     `moved` maps descriptors whose implementation another package changed after PERF-2 to their
-    P0 `self_sha256` (`self_at`), restored with the method's."""
+    P0 `self_sha256` (`self_at`), restored with the method's. `modules_moved_by` names the package
+    that changed the method's declared module set after PERF-2 (PRISMA-WO2 part 2: its import
+    closure gained `methods/isotherm.py` and `methods/description.py`): P0's set is restored with
+    its `descriptor_sha256`; without it the head's set stays, explicit and load-bearing as `moved`
+    (PrISMa review S3). `provides_moved_by` likewise names the package that changed the method's
+    `provides` after PERF-2 (W3-S3-WO: `flash:PBETA`, W3 rulings §21): P0's list is restored.
+    `provides_moved` maps other descriptors whose `provides` another package changed after
+    PERF-2 to their P0 list (`provides_at`; F6GAP GAP-1: `flash:PBETA` on the two delegating
+    pure-fluid methods, F6GAP rulings §2.5): restored with its descriptor digest, as `moved`
+    restores `self_sha256`."""
     from openflowsheet.registry import Registry, discovery
 
     moved = moved or {}
+    provides_moved = provides_moved or {}
     registry = Registry.build(builtin_tables=discovery.builtin_tables())
     held = {(e.kind, e.id, e.version) for e in registry.descriptors()}
     assert set(moved) <= held - {METHOD}, "a `moved` id is not held, or is the method"
+    assert set(provides_moved) <= held - {METHOD}, "a `provides_moved` id is not held"
+
+    def restored(entry: Registered) -> Registered:
+        key = (entry.kind, entry.id, entry.version)
+        if key == METHOD:
+            return _at_p0(entry, old, modules_moved_by, provides_moved_by)
+        if key in moved:
+            entry = replace(entry, self_sha256=moved[key])
+        if key in provides_moved:
+            entry = _with_provides(entry, provides_moved[key])
+        return entry
+
     entries = [
-        replace(e, self_sha256=old.method_self)
-        if (e.kind, e.id, e.version) == METHOD
-        else replace(e, self_sha256=moved[(e.kind, e.id, e.version)])
-        if (e.kind, e.id, e.version) in moved
-        else e
-        for e in registry.descriptors()
-        if (e.kind, e.id, e.version) not in added
+        restored(e) for e in registry.descriptors() if (e.kind, e.id, e.version) not in added
     ]
     assert len(entries) == len(registry.descriptors()) - len(added), "an `added` id is not held"
     assert sum((e.kind, e.id, e.version) == METHOD for e in entries) == 1
@@ -1057,7 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
     status = 0 if verdict.ok else 1
     with tempfile.TemporaryDirectory() as tmp:
         sources = (sources_at(P0_SHA, Path(tmp) / "p0"), sources_at(HEAD_SHA, Path(tmp) / "head"))
-    restored = without_perf2(sources[0])
+    restored = without_perf2(sources[0], modules_moved_by="PRISMA-WO2")
     snapshot = hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest()
     print(
         f"without_PERF2 registry_sha256 {restored['head_registry_sha256'][:12]} -> "

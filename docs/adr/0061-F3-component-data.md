@@ -796,3 +796,43 @@ section "F3 ruling round 2 applied" above holds the rulings of F3 review 2.)
 Ruled without an ADR edit: F3-3-1 (the six package-data caches stay on G20's allowlist), F3-3-3 (the store's
 `finally` rollback kept; T07 §8.1's lint gains a `finally` check), F3-3-4 (the facade's duplication left), the E-F3-8
 first-opening fix (sound; a deterministic test added), the manifest form (no schema change).
+
+## Amendment 1 (Accepted 2026-12-17, LINE07-X11): fitted entries from a table, origin of EOS ideal-gas parts, `fit_record`
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x11-adr`, choice A (X11 rest's 0.7 scope A), signed 2026-12-17T07:32:03Z; proposed 2026-12-17). Registration `docs/derivations/X11-registration.md`
+(scope A: regression and the estimated flag in 0.7.0; group-contribution estimation and web fetchers in 0.8, §10.3). Additive; no
+record, index or registry SHA on `main` moves.
+1. **D4, fitted entries from a table.** A fit table is the closed document `openflowsheet-fit-table-v1` of the
+registration's section 1.3; its identity is `document_sha256` of the table with `points` sorted ascending by
+(variable, result). An entry fitted from a table has `provenance.inputs = [{scheme: file, sha256: <that SHA>, path:
+null}]`; a table kept as a file is stored as exactly its canonical bytes, so the file's SHA is that SHA. Its
+`provenance.transformation` is the canonical JSON text of `{fit_format: "openflowsheet-fit-v1", objective, n_points,
+rounding, residuals {max_abs, max_rel, rms, unit}}`. For `cp_ig_poly4_theta`, the coefficients are the correctly
+rounded exact ordinary-least-squares minimiser on c_p/R, with θ = T/1000 exact and R the exact decimal
+8.31446261815324, optionally rounded half-even to d decimals first; `validity` is the table's span of T. Other forms
+are refused `fit_form_unsupported(<form>)` until an amendment registers their fit.
+2. **D12, classification (clarification, ruling X11-S-3).** "Evaluated with a reference EOS" includes the EOS's
+ideal-gas part: a c_p^0 fitted to a reference EOS has origin {measured}. Origin classifies the cited source; how
+the EOS's authors obtained its terms is inside the source and belongs in `note`.
+3. **D13, a sixth operation** `fit_record` (right `draft`, `POST /v1/records/fit`, request and response as the
+registration's section 1.5, audited, idempotent by content), and `RecordPage` items gain `origins` (sorted union of
+the record's provenance origins over entries and Constants). New codes `fit_form_unsupported`, `fit_table_invalid`,
+`fit_data_insufficient`.
+4. **ADR 0067 D6, by pointer** (a paragraph appended there): the run evidence's `notices` gain
+`estimated_data_read(<component>, <entry>)` once per validation row whose origin contains `estimated`; outside every
+identity and every verdict, as D6's other notices.
+
+## Amendment 2 (Accepted 2026-12-17, LINE07-PRISMA): isotherm entries, sorbent record, the Zenodo source
+
+*Numbered after Amendment 1 (X11, wp/X11).*
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* Section 1.4's property names and rules; the catalogue code `isotherm_parameter_invalid(<set>, <key>,
+<property>)` (records.yaml); the rights-register row for `zenodo.11244258` (CC-BY-4.0, conditions = attribution).
+*Migration:* one new code in `released-codes.txt` at release. *Evidence:* A19, A21.
+
+*Addition (the user, Decision Desk `ofs-line07-prisma-r1`, choice A, signed 2026-12-18T01:00:37Z; ruling R1 in
+`docs/derivations/PrISMa-registration.md` section 14).* Isotherm entries carry phase: null (D3's tokens do not include
+SOLID(model=<id>); registration section 14 corrects section 1.4). The core component ids gain solid_cp (constant,
+molar_heat_capacity) and solid_density (constant, mass_density), each on a phase of the s:<form> class.

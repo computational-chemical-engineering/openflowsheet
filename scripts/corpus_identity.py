@@ -9,7 +9,7 @@ reported `NOT IMPLEMENTED` and makes the gate FAIL; it is never counted as passi
 | --- | --- | --- |
 | M1 | `content_hash` of each repository revision | T07's revision corpus (`tests/t07_corpus.py`) |
 | M2 | `model_version`, `constants_sha256` of each compiled problem | the RC bundle set (below) |
-| M3 | `artifact_r0_sha256` of each registered run | the RC bundle set |
+| M3 | `artifact_r0_sha256` per run (`judge_m3`: rulings A1 §9.2, A2 §10) | the RC bundle set |
 | M4 | every `state_sha256` in the artifacts, bitwise (reference platform) | the RC bundle set |
 | M5 | outcome, verification status and every check's (id, result) | the RC bundle set |
 | M6 | exact-cache keys of a committed request sample; run key trails (ref.) | `m6-requests.json` |
@@ -341,7 +341,8 @@ def runs(
     """M2-M6 per run, keyed `<set>/<name>`. `documents` replaces a g8 run's revision (tests);
     `requests`, when given, receives each run's cache-key inputs, in order (`--record`); `raw`,
     when given, receives each run's M4 fields as raw binary64 (`m4_fields`; `--diff` and
-    `f0_anchors.py`), after the test seam (`f0_diff.apply_seam`) has acted on the run."""
+    `f0_anchors.py`) and its R0 projection (`r0_projection`; F6GAP rulings A1 §9.2 item 3),
+    after the test seam (`f0_diff.apply_seam`) has acted on the run."""
     result: dict[str, dict[str, Any]] = {}
     with pinned_threads(), tempfile.TemporaryDirectory() as scratch:
         for index, (run_set, name) in enumerate(selection or run_corpus()):
@@ -358,6 +359,8 @@ def runs(
             if raw is not None:
                 from f0_diff import apply_seam  # noqa: PLC0415
 
+                from openflowsheet.run.identity import r0_projection  # noqa: PLC0415
+
                 raw[run] = m4_fields(found, states)
                 found = apply_seam(run, found, raw[run])
                 # D4.2(e): the count of state hashes per artifact (the measure holds the total).
@@ -365,6 +368,9 @@ def runs(
                     artifact: len(list(state_hashes(document)))
                     for artifact, document in sorted(found.items())
                 }
+                # F6GAP rulings A1 §9.2 item 3 (i): the run's R0 projection (floats-free), from
+                # the documents M2-M6 read, for `f0_diff.judge_m3`.
+                raw[run]["r0_projection"] = r0_projection(found)
             result[run] = run_measures(manifest, found, keys)
             if requests is not None and captured:
                 requests[run] = captured

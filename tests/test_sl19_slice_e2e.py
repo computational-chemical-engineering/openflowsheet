@@ -66,6 +66,51 @@ def test_the_case_selection_is_parsed_and_summarised_over_s1_and_s5() -> None:
     assert summary("x08-decanter", [True]) == "SUMMARY slice_e2e x08-decanter FAIL 1/2"
 
 
+def test_the_w3_case_is_parsed_and_summarised_over_s1_and_s5() -> None:
+    """W3-WO7 (VCM.A18): `--case w3-seider-vcm` parses; its summary is over S-1 and S-5."""
+    assert slice_e2e.parse_arguments(["--case", "w3-seider-vcm"]).case == "w3-seider-vcm"
+    with pytest.raises(SystemExit):
+        slice_e2e.parse_arguments(["--case", "w3-seider-vcm", "--only", "S-5"])
+    summary = slice_e2e.format_case_summary("w3-seider-vcm", [True, True])
+    assert summary == "SUMMARY slice_e2e w3-seider-vcm PASS 2/2"
+
+
+def _direction(public_verdict: str = "MATCH", state_equal: bool = True) -> dict[str, object]:
+    """One synthetic S-5 direction as `check_s5` records it."""
+    return {
+        "public": {
+            "mode": "exact_replay",
+            "verdict": public_verdict,
+            "differences": [],
+            "bitwise_floats": True,
+            "reasons": [],
+        },
+        "internal": {
+            "equal": {
+                "structural_sha256": True,
+                "artifact_r0_sha256": True,
+                "state_sha256": state_equal,
+            },
+            "problems": [] if state_equal else ["state_sha256 differs"],
+        },
+    }
+
+
+def test_a18_is_identical_only_when_both_directions_replay_bitwise() -> None:
+    """W3-WO7: VCM.A18 from S-5's directions (synthetic): both exact -> `identical`; either one
+    differing, failing its public verdict, or missing -> `differs`."""
+    a18 = slice_e2e.a18_verdict
+    both = dict.fromkeys(slice_e2e.S5_DIRECTIONS)
+    exact = {name: _direction() for name in both}
+    assert a18(exact) == "identical"
+    for name in both:
+        assert a18({**exact, name: _direction(state_equal=False)}) == "differs"
+        assert a18({**exact, name: _direction(public_verdict="MISMATCH")}) == "differs"
+        assert a18({**exact, name: {"public": {"mode": "error"}}}) == "differs"
+        assert a18({k: v for k, v in exact.items() if k != name}) == "differs"
+    assert a18({}) == "differs"
+
+
 def test_an_unknown_check_is_refused() -> None:
     with pytest.raises(SystemExit):
         slice_e2e.parse_arguments(["--only", "S-9"])
@@ -121,6 +166,7 @@ def test_every_worker_the_checks_call_is_registered() -> None:
         "s6write",
         "r0compare",
         "x08records",
+        "w3grade",
     }
 
 

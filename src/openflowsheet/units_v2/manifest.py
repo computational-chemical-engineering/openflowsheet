@@ -20,7 +20,17 @@ state, in the ADR's order:
 - every `phase_routing` port is an outlet of its point's side (and the point is declared);
 - at most one `variant_of` level: the model a variant names is not itself a variant;
 - every `holdup_balance` row names a declared control volume;
-- control-volume ids and state-point ids are disjoint.
+- control-volume ids and state-point ids are disjoint;
+- `reactions` is declared iff an internal variable or a row has `index: reaction` (Amendment 9-1);
+- a `domain.values_from` parameter is structural, not manipulable, dimensionless, without
+  `values`, `min` or `max` (Amendment 9-2), and the manifest's `reactions` has multiplicity 1;
+- an `index: carried` parameter is not structural, not manipulable, on a unit with a material
+  port (Amendment 9-3).
+
+The D16 `coverage` block (Amendment 8 (2)) is the schema's alone: its optional `min_components`
+(an integer >= 1; absent, `registry.capability.MIN_COMPONENTS_DEFAULT`, 1) is what admission step
+0b reads, and a coverage parameter given as `{from: bases}` is resolved by the coverage matrix's
+generator from the method's bases entry; neither is a rule here.
 
 Validation is typed and happens at registration: a refused manifest is refused
 `extension_invalid(<entry point>, <pointer>)` (ADR 0060 D7's code, the pointer into the package
@@ -304,6 +314,49 @@ def _volume_point_ids_disjoint(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _reactions_declared(manifest: Mapping[str, Any]) -> str | None:
+    indexed = [
+        f"/{member}/{index}/index"
+        for member in ("internal_variables", "rows")
+        for index, entry in enumerate(manifest[member])
+        if entry.get("index") == "reaction"
+    ]
+    if "reactions" in manifest:
+        return None if indexed else "/reactions"
+    return indexed[0] if indexed else None
+
+
+def _values_from_form(manifest: Mapping[str, Any]) -> str | None:
+    for index, parameter in enumerate(manifest["parameters"]):
+        domain = parameter["domain"]
+        if "values_from" in domain and (
+            parameter["structural"] is not True
+            or parameter["manipulable"] is not False
+            or parameter["quantity_kind"] != "dimensionless"
+            or any(member in domain for member in ("values", "min", "max"))
+        ):
+            return f"/parameters/{index}"
+    return None
+
+
+def _values_from_multiplicity(manifest: Mapping[str, Any]) -> str | None:
+    single = manifest.get("reactions", {}).get("multiplicity") == 1
+    for index, parameter in enumerate(manifest["parameters"]):
+        if "values_from" in parameter["domain"] and not single:
+            return f"/parameters/{index}/domain/values_from"
+    return None
+
+
+def _carried_form(manifest: Mapping[str, Any]) -> str | None:
+    material = any(port["kind"] == "material" for port in manifest["ports"])
+    for index, parameter in enumerate(manifest["parameters"]):
+        if parameter.get("index") == "carried" and (
+            parameter["structural"] or parameter["manipulable"] or not material
+        ):
+            return f"/parameters/{index}/index"
+    return None
+
+
 def manifest_problem(
     manifest: Mapping[str, Any], context: ManifestContext | None = None
 ) -> str | None:
@@ -328,6 +381,10 @@ def manifest_problem(
         _one_variant_level(manifest, context),
         _volumes_declared(manifest),
         _volume_point_ids_disjoint(manifest),
+        _reactions_declared(manifest),
+        _values_from_form(manifest),
+        _values_from_multiplicity(manifest),
+        _carried_form(manifest),
     ):
         if found is not None:
             return found

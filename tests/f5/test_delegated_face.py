@@ -384,11 +384,53 @@ def test_retry_mechanics_fill_the_zero_column() -> None:
     assert list(root.derivatives["h"]) == ["T", "P", *flows]
 
 
-def test_wilson_retry_refused_splits_the_call() -> None:
-    """Ruling LINE07-F5-WO2b1-R4: wilson-ig-v2 refuses `s` with any n-derivative while any
-    amount is zero (the retry too), so the face splits the call: h and ln φ with the retry's
-    derivatives (the zero column +0.0), `s` with T, P only and its n-columns NaN."""
+class _NoEntropyColumns(ComposedProvider):
+    """A delegate stub: wilson-ig-v2 with its pre-F6GAP rule (ruling LINE07-F5-WO2b1-R4): `s`
+    with any n-derivative refused `derivative_singular` while any amount is zero."""
+
+    def __init__(self, inner: ComposedProvider) -> None:
+        self.inner = inner
+
+    def describe(self):  # type: ignore[no-untyped-def]
+        return self.inner.describe()
+
+    def describe_method(self):  # type: ignore[no-untyped-def]
+        return self.inner.describe_method()
+
+    def evaluate_phase(self, request, context):  # type: ignore[no-untyped-def]
+        components = self.describe().components
+        zero = [c for c, a in zip(components, request.state.n, strict=True) if a == 0.0]
+        if (
+            "s" in request.properties
+            and zero
+            and any(d.startswith("n_") for d in request.derivatives)
+        ):
+            return PropertyResult(
+                status="unsupported",
+                phase_signature=None,
+                values={},
+                message=f"derivative_singular: ds/dn_{zero[0]} at n_{zero[0]} = 0",
+            )
+        return self.inner.evaluate_phase(request, context)
+
+
+def test_wilson_s_takes_the_retry() -> None:
+    """F6GAP GAP-2 (S11.A78 restated): wilson-ig-v2 answers `s` with the present components'
+    n-derivatives, so the face's retry succeeds: the zero column +0.0, the others finite."""
     face = _face(composed(WILSON))
+    values = _evaluate(face, "LIQUID", [("LIQUID", 350.0, 1e5, (0.5, 0.0, 0.5))])
+    assert values.present.tolist() == [[True]]
+    found = _slots(face, values, "s", 0)
+    assert all(math.isfinite(x) for x in found)
+    assert _bits(found[3 + 1]) == _bits(0.0)
+
+
+def test_wilson_retry_refused_splits_the_call() -> None:
+    """Ruling LINE07-F5-WO2b1-R4: a delegate that refuses `s` with any n-derivative while any
+    amount is zero (the retry too; wilson-ig-v2 before F6GAP, here a stub) makes the face split
+    the call: h and ln φ with the retry's derivatives (the zero column +0.0), `s` with T, P only
+    and its n-columns NaN."""
+    face = DelegatedFace(_NoEntropyColumns(composed(WILSON)))
     t, p, n = 350.0, 1e5, (0.5, 0.0, 0.5)
     values = _evaluate(face, "LIQUID", [("LIQUID", t, p, n)])
     assert values.present.tolist() == [[True]]

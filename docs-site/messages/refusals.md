@@ -1145,6 +1145,50 @@ The state the solver claims at a state point does not match the solved values (c
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claim_unbound
 ```
 
+<a id="claimed_incipient"></a>
+
+## `claimed_incipient`: The phase about to appear at a claimed phase boundary could not be completed
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: &lt;cause&gt;), so the point was not evaluated.
+- **Why:** At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified.
+- **Do:** Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `point` (text), `cause` (text)
+
+Example:
+
+```text
+At S_top#xp the claimed state lies on a phase boundary, but the phase about to appear there could not be found (cause: unsolved), so the point was not evaluated.
+  Why:     At a vapour fraction of exactly 0 or 1 on a method with one fluid model the claim holds one phase, and the verifier completes it with the phase about to appear before it evaluates the point. At one component that phase has the feed's composition; at more it is the tangent-plane stationary point at the claimed temperature and pressure, searched from a Wilson estimate on the other density root. Cause `unsolved`: no estimate was available, an iterate had no value on that root, or the search did not converge. Cause `trivial`: the completion landed on the claimed phase itself (the same root and, at more than one component, the same composition within the composition tolerance). Either way there is no boundary to judge, so the point's `state_point` row fails and the run is not verified.
+  Do:      Check that the point is a genuine dew or bubble point of the mixture at the solved state; if it is, re-solve with the vapour fraction slightly inside the two-phase region, and report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claimed_incipient (openflowsheet explain claimed_incipient)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claimed_incipient
+```
+
+<a id="claimed_rows"></a>
+
+## `claimed_rows`: The equations at a claimed state point are singular
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the equations of the claimed state are singular (cause: &lt;cause&gt;), so the point was not evaluated.
+- **Why:** To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified.
+- **Do:** Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `point` (text), `cause` (text)
+
+Example:
+
+```text
+At S_top#xp the equations of the claimed state are singular (cause: singular), so the point was not evaluated.
+  Why:     To evaluate a claimed state point the verifier rebuilds the point's equilibrium equations at the claimed phases and solves their linearization for the derivatives of the state. When that linear system is singular (cause `singular`), as near a critical point, at a claim with two phases of the same root and composition, or at a phase boundary whose phase about to appear is missing, the derivatives do not exist. The point's `state_point` row fails instead of the verification stopping, and the run is not verified.
+  Do:      Re-solve; if the point lies near a critical point or a phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claimed_rows (openflowsheet explain claimed_rows)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claimed_rows
+```
+
 <a id="closure_route"></a>
 
 ## `closure_route`: Closure route
@@ -1805,6 +1849,84 @@ The feed of substream liquid on connection C1 is not electroneutral.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#feed_not_electroneutral
 ```
 
+<a id="fit_data_insufficient"></a>
+
+## `fit_data_insufficient`: A table has too few distinct temperatures to fit
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The table has &lt;distinct&gt; distinct temperatures; the fit needs at least &lt;required&gt;.
+- **Why:** A fit determines at most one coefficient per distinct temperature: with fewer distinct temperatures than coefficients, many sets of coefficients fit the table equally well and none is the fit. Repeated points at one temperature count once.
+- **Do:** Add points at further temperatures, so that the table has at least as many distinct temperatures as the form has coefficients.
+- **Parameters:** `distinct` (number), `required` (number)
+
+Example:
+
+```text
+The table has 4.000 distinct temperatures; the fit needs at least 5.000.
+  Why:     A fit determines at most one coefficient per distinct temperature: with fewer distinct temperatures than coefficients, many sets of coefficients fit the table equally well and none is the fit. Repeated points at one temperature count once.
+  Do:      Add points at further temperatures, so that the table has at least as many distinct temperatures as the form has coefficients.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fit_data_insufficient (openflowsheet explain fit_data_insufficient)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_data_insufficient
+```
+
+<a id="fit_form_unsupported"></a>
+
+## `fit_form_unsupported`: Fitting this correlation form is not supported yet
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Fitting the correlation form &lt;form&gt; to a table is not supported.
+- **Why:** This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another.
+- **Do:** Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8.
+- **Parameters:** `form` (text)
+- **Not supported:** missing capability: fits of correlation forms other than cp_ig_poly4_theta
+
+Example:
+
+```text
+Fitting the correlation form ln_psat_abcd_theta to a table is not supported.
+  Why:     This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another.
+  Do:      Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    fit_form_unsupported (openflowsheet explain fit_form_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_form_unsupported
+```
+
+<a id="fit_table_invalid"></a>
+
+## `fit_table_invalid`: A table to fit is not a valid table
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The table to fit is not valid at &lt;pointer&gt;.
+- **Why:** A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+- **Do:** Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
+- **Parameters:** `pointer` (text)
+
+Example:
+
+```text
+The table to fit is not valid at /points/2/1.
+  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+  Do:      Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fit_table_invalid (openflowsheet explain fit_table_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_table_invalid
+```
+
+Example:
+
+```text
+The table to fit is not valid at /result/unit.
+  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+  Do:      Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fit_table_invalid (openflowsheet explain fit_table_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_table_invalid
+```
+
 <a id="flash_failed"></a>
 
 ## `flash_failed`: The phase split of a stream could not be computed
@@ -2029,6 +2151,28 @@ Row U1.energy reads an output of phase LIQUID directly, and that phase is not pr
 
 - **Summary:** Refused: initialization failed.
 
+<a id="initialization_hint_invalid"></a>
+
+## `initialization_hint_invalid`: A stream's start guess cannot be read
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The initialization hint of &lt;connection&gt; cannot be read at key &lt;key&gt;.
+- **Why:** A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature &lt;connection&gt;~T and pressure &lt;connection&gt;~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules.
+- **Do:** Correct or remove the hint entry &lt;key&gt; on &lt;connection&gt;: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range.
+- **Parameters:** `connection` (text), `key` (text)
+
+Example:
+
+```text
+The initialization hint of S16 cannot be read at key S16~T.
+  Why:     A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature S16~T and pressure S16~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules.
+  Do:      Correct or remove the hint entry S16~T on S16: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initialization_hint_invalid (openflowsheet explain initialization_hint_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initialization_hint_invalid
+```
+
 <a id="initializer_failed"></a>
 
 ## `initializer_failed`: The first pass over the flowsheet stopped at a unit
@@ -2152,6 +2296,28 @@ The solve stopped before its first iteration: unit 'T' could not compute its out
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#isentropic_state_two_phase
 ```
 
+<a id="isotherm_parameter_invalid"></a>
+
+## `isotherm_parameter_invalid`: An isotherm parameter set has an entry that breaks its rule
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The isotherm parameter set &lt;set&gt; has an invalid &lt;property&gt; entry for the component &lt;key&gt;.
+- **Why:** An isotherm parameter set states, for each adsorbate on the sorbent, a saturation loading and an affinity that must be above zero, a heat of adsorption, and a reference temperature above zero. An entry indexed on the sorbent alone as if it were an adsorbate, or a value outside these rules, describes no isotherm.
+- **Do:** Correct the entry for that component and property so that it is above zero (the heat of adsorption may have either sign) and indexed on the sorbent and one adsorbate, then select the set again.
+- **Parameters:** `set` (text), `key` (text), `property` (text)
+
+Example:
+
+```text
+The isotherm parameter set S-iast-eq has an invalid isotherm_q_sat entry for the component CO2.
+  Why:     An isotherm parameter set states, for each adsorbate on the sorbent, a saturation loading and an affinity that must be above zero, a heat of adsorption, and a reference temperature above zero. An entry indexed on the sorbent alone as if it were an adsorbate, or a value outside these rules, describes no isotherm.
+  Do:      Correct the entry for that component and property so that it is above zero (the heat of adsorption may have either sign) and indexed on the sorbent and one adsorbate, then select the set again.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    isotherm_parameter_invalid (openflowsheet explain isotherm_parameter_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#isotherm_parameter_invalid
+```
+
 <a id="kernel_disagrees"></a>
 
 ## `kernel_disagrees`: Kernel disagrees
@@ -2171,6 +2337,30 @@ The solve stopped before its first iteration: unit 'T' could not compute its out
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: kernel refused.
+
+<a id="legacy_family_closed"></a>
+
+## `legacy_family_closed`: A legacy unit family is closed for new-format revisions
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The legacy family &lt;family&gt; is closed in compiled revisions; use &lt;std_model&gt; instead.
+- **Why:** A legacy family whose every unit has been proved equivalent to its standard ('std.*') counterpart on the whole corpus is closed: a compiled revision must use the standard unit. Revisions in the legacy format, and lowered revisions, still run the legacy unit unchanged.
+- **Do:** Replace the legacy unit by &lt;std_model&gt;, or keep the revision in the legacy format.
+- **Parameters:** `family` (text), `std_model` (text)
+- **Not supported:** missing capability: a legacy unit of family {family!raw} in a compiled revision
+- **See also:** [`legacy_unit_not_adaptable`](#legacy_unit_not_adaptable)
+
+Example:
+
+```text
+The legacy family thermal is closed in compiled revisions; use std.heater instead.
+  Why:     A legacy family whose every unit has been proved equivalent to its standard ('std.*') counterpart on the whole corpus is closed: a compiled revision must use the standard unit. Revisions in the legacy format, and lowered revisions, still run the legacy unit unchanged.
+  Do:      Replace the legacy unit by std.heater, or keep the revision in the legacy format.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    legacy_family_closed (openflowsheet explain legacy_family_closed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#legacy_family_closed
+```
 
 <a id="legacy_record_drift"></a>
 
@@ -2203,6 +2393,30 @@ The record H2 of the built-in record file benchmarks/m01/components.yaml differs
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: legacy route not admitted.
+
+<a id="legacy_unit_not_adaptable"></a>
+
+## `legacy_unit_not_adaptable`: A legacy unit cannot be wrapped for a new-format revision
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The legacy unit &lt;model&gt; cannot be used in a compiled revision beside standard units.
+- **Why:** The legacy-unit adapter wraps only units without a phase-selecting point (no phase split, no phase regime): carrying a legacy phase split into the standard units' phase controller would be a second phase contract inside the first.
+- **Do:** Use the std.* counterpart or keep the revision v1-expressible.
+- **Parameters:** `model` (text)
+- **Not supported:** missing capability: the legacy unit {model!raw} beside standard units in one compiled revision
+- **See also:** [`legacy_family_closed`](#legacy_family_closed), [`unit_coordinate_unsupported`](#unit_coordinate_unsupported)
+
+Example:
+
+```text
+The legacy unit thermal.flash cannot be used in a compiled revision beside standard units.
+  Why:     The legacy-unit adapter wraps only units without a phase-selecting point (no phase split, no phase regime): carrying a legacy phase split into the standard units' phase controller would be a second phase contract inside the first.
+  Do:      Use the std.* counterpart or keep the revision v1-expressible.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    legacy_unit_not_adaptable (openflowsheet explain legacy_unit_not_adaptable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#legacy_unit_not_adaptable
+```
 
 <a id="lifted_split_definition_disagrees"></a>
 
@@ -3465,6 +3679,28 @@ The property method composed.pr-c1-v1 cannot be composed on substream mixed: its
 
 - **Summary:** Refused: reference convention not reaction consistent.
 
+<a id="references_invalid"></a>
+
+## `references_invalid`: A unit's reaction references cannot be used
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The reactions referenced by unit &lt;instance&gt; cannot be used (&lt;reason&gt;).
+- **Why:** A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+- **Do:** Correct the references of &lt;instance&gt;, or the reaction sets they name, so that reason &lt;reason&gt; no longer holds.
+- **Parameters:** `instance` (text), `reason` (text)
+
+Example:
+
+```text
+The reactions referenced by unit R1 cannot be used (count).
+  Why:     A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+  Do:      Correct the references of R1, or the reaction sets they name, so that reason count no longer holds.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    references_invalid (openflowsheet explain references_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#references_invalid
+```
+
 <a id="registry_closed"></a>
 
 ## `registry_closed`: Something tried to register an extension after the registry was built
@@ -3636,6 +3872,28 @@ The grant to revoke holds a right this credential does not hold.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: routing order changed.
+
+<a id="saturation_absent"></a>
+
+## `saturation_absent`: The pure component has no saturation at the given pressure or temperature
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Component &lt;component&gt; has no vapour-liquid saturation at the given &lt;variable&gt;: it lies at or above the property method's critical point.
+- **Why:** A bubble or dew specification of a pure component asks for the temperature (at a given pressure) or the pressure (at a given temperature) at which its liquid and vapour coexist. At or above the method's critical pressure or temperature the method gives one fluid root only, so no such state exists, and no number is returned.
+- **Do:** Give a pressure below the component's critical pressure (or a temperature below its critical temperature) under this method, or specify the state by temperature and pressure instead.
+- **Parameters:** `component` (text), `variable` (text)
+
+Example:
+
+```text
+Component NH3 has no vapour-liquid saturation at the given P: it lies at or above the property method's critical point.
+  Why:     A bubble or dew specification of a pure component asks for the temperature (at a given pressure) or the pressure (at a given temperature) at which its liquid and vapour coexist. At or above the method's critical pressure or temperature the method gives one fluid root only, so no such state exists, and no number is returned.
+  Do:      Give a pressure below the component's critical pressure (or a temperature below its critical temperature) under this method, or specify the state by temperature and pressure instead.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    saturation_absent (openflowsheet explain saturation_absent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#saturation_absent
+```
 
 <a id="saturation_ambiguous"></a>
 
@@ -4485,6 +4743,30 @@ Definition aqueous uses a thermal coordinate that differs from the one the docum
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#thermal_coordinate_mismatch
 ```
 
+<a id="too_few_components"></a>
+
+## `too_few_components`: The unit model needs more components than the property method represents
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt;: the method represents fewer components than the unit's equations need.
+- **Why:** A unit model declares the fewest distinct components its equations can be posed on (its coverage `min_components`); a conversion reaction, for example, needs two, since with one component no stoichiometry conserves mass. The property method declares the most components it can represent (`max_components`; a single-substance method such as composed.iapws95-v1 represents one). With fewer components than the unit needs, the unit cannot be operated on the method at all, so it is refused at admission.
+- **Do:** Choose a property method that represents a mixture of the components the unit needs (for example cubic.pr-v1), or a unit model that can be posed on one component.
+- **Parameters:** `unit` (text), `method` (text)
+- **Not supported:** missing capability: a property method that represents at least as many components as the unit model needs
+- **See also:** [`capability_missing`](#capability_missing), [`liquid_components_excluded`](#liquid_components_excluded)
+
+Example:
+
+```text
+Unit model std.conversion_reactor is not admitted with property method composed.iapws95-v1: the method represents fewer components than the unit's equations need.
+  Why:     A unit model declares the fewest distinct components its equations can be posed on (its coverage `min_components`); a conversion reaction, for example, needs two, since with one component no stoichiometry conserves mass. The property method declares the most components it can represent (`max_components`; a single-substance method such as composed.iapws95-v1 represents one). With fewer components than the unit needs, the unit cannot be operated on the method at all, so it is refused at admission.
+  Do:      Choose a property method that represents a mixture of the components the unit needs (for example cubic.pr-v1), or a unit model that can be posed on one component.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    too_few_components (openflowsheet explain too_few_components)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#too_few_components
+```
+
 <a id="tpd_unanswered"></a>
 
 ## `tpd_unanswered`: No stability search job answered for a model
@@ -4697,8 +4979,8 @@ At drum#drum every stability trial of model FLUID was refused, so stability is n
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** Unit &lt;instance&gt; does not support the thermal coordinate &lt;coordinate&gt;.
-- **Why:** In a revision whose thermal coordinate is 'h_mass', every unit must be a standard ('std.*') unit.
-- **Do:** Use the thermal coordinate 'T', or replace &lt;instance&gt; by a standard ('std.*') unit.
+- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+- **Do:** Replace &lt;instance&gt; by a unit that supports the thermal coordinate &lt;coordinate&gt;, or change the document's thermal coordinate.
 - **Parameters:** `instance` (text), `coordinate` (text)
 - **See also:** [`thermal_coordinate_mismatch`](#thermal_coordinate_mismatch)
 
@@ -4706,8 +4988,8 @@ Example:
 
 ```text
 Unit R1 does not support the thermal coordinate h_mass.
-  Why:     In a revision whose thermal coordinate is 'h_mass', every unit must be a standard ('std.*') unit.
-  Do:      Use the thermal coordinate 'T', or replace R1 by a standard ('std.*') unit.
+  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+  Do:      Replace R1 by a unit that supports the thermal coordinate h_mass, or change the document's thermal coordinate.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    unit_coordinate_unsupported (openflowsheet explain unit_coordinate_unsupported)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#unit_coordinate_unsupported
@@ -4797,6 +5079,16 @@ The value H_flow of S6 is not a finite number, so it is not given.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: value outside model domain.
+
+<a id="vanishing_slot"></a>
+
+## `vanishing_slot`: Vanishing slot
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: vanishing slot.
 
 <a id="vapour_only_form_disagrees"></a>
 

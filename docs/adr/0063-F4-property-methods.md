@@ -300,6 +300,15 @@ by the record's M, so a record with another M moves every Ä¥ by M_kernel/M_rec â
 constant). Ruling 1: D2 is a decision clause and M2 (i) a proof obligation written before S11's fill rule; `flashes`
 equals the legacy `("TP",)` anyway.
 
+## Amendment PRISMA-A3 (Accepted 2026-12-17, LINE07-PRISMA): composition of an isotherm phase model
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* A method may compose a `SOLID(model=<id>)` phase model of kind `langmuir-iast-v1` whose parameters are one
+`parameter_set` (ADR 0061:10); the model reads the method's ideal-gas `h_ig`, `s_ig` of each adsorbate (Q2.R9 (b))
+and the sorbent record's constants. Other isotherm kinds are `construct_unavailable(isotherm:<kind>)`. *Migration:*
+none. *Evidence:* A1-A8, A18.
+
 ## Amendment X17-A2 (Accepted 2026-12-17, LINE07-X17): transport items in `vocab-v2` and `property_source` routing (D1, D3; additive)
 
 **Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/X17-registration.md` (section 11; decisions section 1; register R-1100 to R-1104).

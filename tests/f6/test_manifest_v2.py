@@ -58,6 +58,11 @@ RULES = {
     "a port input's quantity is T, P or h",
     "a variable input names an x variable without index",
     "a variable input has the spec entry's kind",
+    # Amendment 9 (E-F6-2: one invalid fixture per new rule).
+    "reactions declared iff a reaction index exists",
+    "values_from form: structural, not manipulable, dimensionless, no values/min/max",
+    "a values_from parameter needs reactions of multiplicity 1",
+    "carried form: not structural, not manipulable, a material port",
 }
 
 

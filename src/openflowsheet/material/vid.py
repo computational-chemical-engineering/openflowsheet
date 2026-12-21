@@ -28,7 +28,8 @@ holdup; no index) and `K[<holdup kind id>]` (non-material holdup); a control vol
 phase. **Parameter ids** of v2-compiled problems use the same grammar: `p[<name>]` (a unit
 parameter) and `z[<name>]` (a discrete state held as a pinned input), one index, no point, no
 substream; `p` without an index is a specification's value, owned by the specification id
-(`<S>~p`, ADR 0065 D4 as amended by Amendment 6). The field and the number of indices tell a
+(`<S>~p`, ADR 0065 D4 as amended by Amendment 6), and `p[<name>][<c>]` one entry of a
+carried-indexed unit parameter (Amendment 9-3). The field and the number of indices tell a
 connection's `Q` from a unit's `Q[<port>]`, and a specification's `p` from a unit's `p[<name>]`,
 so the rendering stays injective.
 
@@ -86,8 +87,9 @@ _VOLUME_SHAPE: Final = {
 }
 #: A unit-owned or parameter field off any point: one index, no substream.
 _OWNED_SHAPE: Final = (False, 1, 1)
-#: `p` also without an index: a specification's value (ADR 0065 D4, Amendment 6).
-_SPECIFICATION_VALUE_SHAPE: Final = (False, 0, 1)
+#: `p` also without an index, a specification's value (ADR 0065 D4, Amendment 6), and with two,
+#: one entry of a carried-indexed unit parameter (Amendment 9-3).
+_SPECIFICATION_VALUE_SHAPE: Final = (False, 0, 2)
 
 
 def _shape_problem(
@@ -156,8 +158,8 @@ class VariableId:
 
     def _check_off_point(self) -> None:
         """A connection field, or (ADR 0065 D4) a unit-owned or parameter field: a connection's
-        `Q` and `W` take no index, a unit's one; `p` takes one (a unit's) or none (a
-        specification's)."""
+        `Q` and `W` take no index, a unit's one; `p` takes one (a unit's), two (a carried-indexed
+        unit parameter's entry) or none (a specification's)."""
         problems = []
         if self.field in CONNECTION_FIELDS:
             shape = _CONNECTION_SHAPE[self.field]

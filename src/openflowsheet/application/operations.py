@@ -333,6 +333,28 @@ REGISTER_RECORD_REQUEST: Final = {
     "dependentRequired": {"defaults": ["file"]},
     "dependentSchemas": {"record": {"maxProperties": 1}},
 }
+#: X11 registration 1.5 `fit_record`: the stored component to fit onto, the correlation (its
+#: property and form), the table (judged by `records.fit`, which names the first defect by its
+#: pointer: only an object is required here), the origins and the source (id, version and
+#: citation required; `licence_stated` and `url` optional), and the optional rounding (null, or
+#: `{decimals}`, judged by `records.fit`).
+FIT_RECORD_REQUEST: Final = _object(
+    {
+        "record_sha256": RECORD_SHA,
+        "property": _TEXT,
+        "form": _TEXT,
+        "table": {"type": "object"},
+        "origin": {"type": "array", "maxItems": 64, "items": _TEXT},
+        "source": _object(
+            {"id": _TEXT, "version": _TEXT, "citation": {"type": "string", "maxLength": 4096}},
+            {
+                "licence_stated": {"type": ["string", "null"], "maxLength": 4096},
+                "url": {"type": ["string", "null"], "maxLength": 4096},
+            },
+        ),
+    },
+    {"rounding": {"type": ["object", "null"]}},
+)
 #: ADR 0061 D13 `validate_record`. A reaction's ν is a JSON number, never a boolean, and every
 #: stoichiometry key must be a `components` key (checked by the operation; F3 decision WO5a-3).
 VALIDATE_RECORD_REQUEST: Final = {
@@ -800,6 +822,16 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
             _result("record_registration_result"),
             ("POST", "/v1/records"),
             decode=_members("record", "file", "defaults"),
+        ),
+        _row(
+            "fit_record",
+            "draft",
+            FIT_RECORD_REQUEST,
+            _result("record_registration_result"),
+            ("POST", "/v1/records/fit"),
+            decode=_members(
+                "record_sha256", "property", "form", "table", "origin", "source", "rounding"
+            ),
         ),
         _row(
             "validate_record",

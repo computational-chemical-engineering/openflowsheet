@@ -5,6 +5,13 @@
 schema = 1
 profile = "python@0"
 
+[diff]
+# Anti-gaming (cce-code-health 73465f0; DECISION LINE07-CH-GAMING-1): fail a new allow suppression and a
+# config change that drops a file from scope or lowers the head's debt. max_relocated is left unset: it is
+# per file, and CH07's planned moves into new module-set files (e.g. verify/phase_check_reads.py) would trip it;
+# CH07 judges displacement with the `debt flow` line against its module set instead.
+strict = true
+
 [scope]
 # fnmatch on repository paths; '*' also matches '/'. Only .py files are in scope, and a step may
 # touch only in-scope files.
@@ -259,6 +266,10 @@ order = [
     "openflowsheet.models.syn001.column_acceptance",
     "openflowsheet.models.syn001.column_compile",
     "openflowsheet.models.syn001.cascade_solve",
+    # ADR 0065 E-F6-1 (F6WO6 review S4): the v1 adapter is the one sanctioned `units_v2 -> models`
+    # importer; it wraps a legacy unit, so it sits above `orchestrator` and `models`. The package
+    # placement of `units_v2` stays F8 CI1-1's question.
+    "openflowsheet.units_v2.adapter_v1",
     "openflowsheet.orchestrator",
     "openflowsheet.run.solution_state",
     "openflowsheet.models",

@@ -1,0 +1,52 @@
+# X10G-registration section 2.2 and X10G.C7 (ADR 0065 D16; proposed Amendment 8): the stated
+# limitations of the coverage matrix. Every `limitation` row of `coverage-matrix.json` is matched
+# by exactly one entry (method, capability: the refusal's `capability`); an entry that matches no
+# row is stale. `scripts/coverage_matrix.py --check` judges both.
+limitations_format: openflowsheet-coverage-limitations-v1
+limitations:
+  - method: syn001
+    capability: conn:mat-v1
+    reason: >-
+      A selectable legacy method with no delegating v2 composition (ADR 0063 D2); its rows are
+      refused on every std.* unit. The v1 route keeps serving it.
+    remedy: >-
+      composed.syn001-v1, a later additive ADR 0063 amendment mapping lnK onto lnphi (a specifier
+      mapping), in the package that retires syn001 (ADR 0065 D17 A4-a).
+    owner: the package that retires syn001 (ADR 0065 D17 A4-a); not 0.7 scope
+    register: R-1097
+  - method: composed.pr-c1-v1
+    capability: vocab:s:1
+    reason: >-
+      An isentropic machine (std.compressor, std.turbine) on an ammonia-loop gas is physically
+      meaningful, but the delegate pr-c1-v1 computes h, Z, v and lnphi and no entropy.
+    remedy: >-
+      cubic.pr-v1 on the m01 records, which provides s (X09-WO1 binds those records for
+      cubic.pr-v1); entropy for the composed method would be new science and is not planned.
+    owner: X09-WO1 (cubic.pr-v1 on the m01 records)
+    register: R-1096
+  - method: composed.pr-c1-v1
+    capability: flash:PBETA
+    reason: >-
+      A separator on this method's fluid is physically meaningful, but the delegated face has no
+      beta/P state-point route (the registration of a vapor-fraction point is refused on a
+      ComposedProvider: construct_unavailable, state_point_spec:beta/P), so std.component_separator
+      requires flash:PBETA and is refused here at admission. The separator's T mode (both outlets
+      derived T), which needs no beta/P point, is refused with it (W3 rulings 21.2).
+    remedy: >-
+      Two foundations (W3 rulings 21.4, S3-c): beta/P registration on the delegated face, and the
+      beta edge on a split face (ADR 0064 D6 / Q5.R7, the incipient family inactive).
+    owner: a later ADR 0064 amendment (not 0.7 scope)
+    register: R-1122
+  - method: composed.wilson-ig-v2
+    capability: flash:PBETA
+    reason: >-
+      A separator on this method's fluid is physically meaningful, but the delegated face has no
+      beta/P state-point route (the registration of a vapor-fraction point is refused on a
+      ComposedProvider: construct_unavailable, state_point_spec:beta/P), so std.component_separator
+      requires flash:PBETA and is refused here at admission. The separator's T mode (both outlets
+      derived T), which needs no beta/P point, is refused with it (W3 rulings 21.2).
+    remedy: >-
+      Two foundations (W3 rulings 21.4, S3-c): beta/P registration on the delegated face, and the
+      beta edge on a split face (ADR 0064 D6 / Q5.R7, the incipient family inactive).
+    owner: a later ADR 0064 amendment (not 0.7 scope)
+    register: R-1122

@@ -299,11 +299,11 @@ axes:
     title: Interfaces
     statement: >-
       Python (`LocalApplication`), CLI, HTTP (`/v1`), and MCP over stdio and over streamable HTTP at
-      `/mcp` of `serve-http` (ADR 0078 D1); the thirty-nine operations
+      `/mcp` of `serve-http` (ADR 0078 D1); the forty operations
       of `OPERATIONS`, each on the transports listed (`explain`, ADR 0058 D7, reads the message catalogue
       only; `get_stream_table`, ADR 0068, computes a finished run's stream table from its bundle and
       stores nothing; `list_capabilities` and `check_admission`, ADR 0060 D11, read the extension
-      registry only; the protocol `Records`, ADR 0061 D13, reads and writes the project's record
+      registry only; the protocol `Records`, ADR 0061 D13 and X11 (`fit_record`), reads and writes the project's record
       store and rights register over the read-only legacy store; the protocol `Branches`, ADR 0078
       D2, names refs of the project store and moves only them; the protocol `SolvePolicies`, ADR
       0078 D4, registers immutable `user.` solve policies as job-less artifacts; the protocol
@@ -324,6 +324,7 @@ axes:
       delete_branch: [python, cli, http, mcp]
       diff_revisions: [python, cli, http, mcp]
       explain: [python, cli, http, mcp]
+      fit_record: [python, cli, http, mcp]
       get_artifact: [python, cli, http, mcp]
       get_job: [python, cli, http, mcp]
       get_job_result: [python, cli, http, mcp]
@@ -10426,7 +10427,7 @@ harvest:
   sha256: 48c30b13a8aa1f8199a7c00166f3e4d5743ac1d14ae1e75c146bc9225916a557
   class: P
   to: []
-  note: "process note: F6-WO6 (equivalence, retirement, adapter; E-F6-5, -6, -20, -21) not built in the 0.7 slice"
+  note: "process note: F6-WO6 (equivalence, retirement, adapter; E-F6-5, -6, -20, -21) not built in the 0.7 slice; built after it on wp/F6WO6 (evidence/F6WO6): E-F6-20, -21 met, E-F6-5, -6 not met"
 - manifest: evidence/F6/ab11af662b1da4a821b2edb804070a8f2fa23bcd/manifest.json
   item: limitations[6]
   sha256: 5b0e099ba5971c4425b0c422762e6aab36b264ce58121b7fc6f5d423c6bdbf20
@@ -10477,7 +10478,7 @@ harvest:
   sha256: 8adeb2ec13bc40c2f0298b1582bd0966db50f118d16ba13cdb8a89649ef7b8bc
   class: P
   to: []
-  note: "process note: E-F6-5, -6, -20, -21 not built in the 0.7 slice (F6-WO6)"
+  note: "process note: E-F6-5, -6, -20, -21 not built in the 0.7 slice (F6-WO6); built after it on wp/F6WO6 (evidence/F6WO6): E-F6-20, -21 met, E-F6-5, -6 not met"
 - manifest: evidence/F6/ab11af662b1da4a821b2edb804070a8f2fa23bcd/manifest.json
   item: checks[11]
   check_id: F6.E-F6-7
@@ -11399,6 +11400,429 @@ harvest:
   class: P
   to: []
   note: "process note: E0 registry_sha256 re-take (E0-3, pre-1.0 policy; bundles recorded before E0 with legacy-yaml differ), for the E0 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[0]
+  sha256: fd4a92df2e4a4533db036e344475a44a1fa8539023782a10ff81fffc6182881c
+  class: P
+  to: []
+  note: "process note: X11 evidence scope (tested not reviewed, no reviewer pass yet, no numerical sign-off), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[1]
+  sha256: 9bef14370edacd9e606d43b0cf6375a666dcb09b82da25b82cd433e35d749eb8
+  class: P
+  to: []
+  note: "process note: X11 two held reds (V17-c3 effect-class row for fit_record; fit_record description review pending), merge conditions for the design lane"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[2]
+  sha256: 88606ca35f49fc3db2abeaac9adf5995e526e75878f224eba7382671fd05bcc0
+  class: P
+  to: []
+  note: "process note: X11 E4 released-codes half is REL070's (the list exists; X11's four codes enter it at the release freeze), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[3]
+  sha256: 4ca8fd5c95c54948877b289cfaad69c922f41f92e6e32ef5998248667fbfa56c
+  class: P
+  to: []
+  note: "process note: X11 WO4 not run (W3 not merged), for the W3 close-out"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[4]
+  sha256: e7760e016dd728b08fc025bc07a156088cce34945f6b18b3ce815e5353939812
+  class: P
+  to: []
+  note: "process note: X11 what the registration section 11 does not establish (no validation against experiment, no estimated value in 0.7, Constants not flagged), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[5]
+  sha256: 91cf53801f4d0ca9615866dd3e9917bbaa54c1cc412c4e8fbed0f2248654d9d8
+  class: P
+  to: []
+  note: "process note: X11 moved pins (catalogue sha256 twice, served digest D_18, search_records snapshot), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[6]
+  sha256: 9a06a779b4603e57af16e9d275dc30896f97b5ca115394d056ccb0d1cdf49fbb
+  class: P
+  to: []
+  note: "process note: X11 code health debt rise from the frozen fit_record signature, for the X11 reviewer"
+- manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
+  item: limitations[0]
+  sha256: 41dd9a359d35158e0f2d901a26c8116485d039f176213edc0b66f938ed4739ea
+  class: P
+  to: []
+  note: "process note: X10G evidence scope (tested not reviewed, WO list and SHAs, checks at 58875472), for the X10G reviewer"
+- manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
+  item: limitations[1]
+  sha256: 5ccff1d2b9b0d643eca5de21008b506214815f306d4d791f62ca81f6cba00708
+  class: P
+  to: []
+  note: "process note: X10G registered digest moves (ruling S1-R2: registry, data_lock, unit source rows, compiler), for the X10G reviewer"
+- manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
+  item: limitations[2]
+  sha256: f250fc442bb741b28d1b801c935230da1557d96f474ad718c90093a894895031
+  class: P
+  to: []
+  note: "process note: X10G 132-row base judged here, W3's 156-row counts are W3's; evidence directory X10g (X10G-WO4-1), for the X10G reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[0]
+  sha256: 18f706b73e6f1a827cda07f901172bebbce1d4f52c63396b936da8d89c15389a
+  class: P
+  to: []
+  note: "process note: X09 evidence scope (tested not reviewed, no reviewer pass yet, no numerical sign-off; thermo wall_s null), for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[1]
+  sha256: e692e4772714653d7a2b3619adc7884f63a02adb8e85c764f9eb59fa8fced2f0
+  class: P
+  to: []
+  note: "process note: X09-WO7-6 v4 timeout_s 7560 against the note's 2000-3000 s, a reviewer ruling"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[2]
+  sha256: a396a3700f164cd0c7406238d491e5d393f54e86574fedf72a5d2efbd2e8dea4
+  class: P
+  to: []
+  note: "process note: X09-WO2-1 beta named vapour_like/liquid_like on a single face, for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[3]
+  sha256: f8a1957f6a47d50d76babb7710c1abbf6518e86e2fb2d446495cd55cca51c241
+  class: P
+  to: []
+  note: "process note: X09 code health rise (multiphase.py +47.0, v2_compiled_run.py +0.1), paydown item CH07"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[4]
+  sha256: ac439941ff95d35661d5ffc0192e9d21049fcc7dc0908603d50bd9ec03c49a37
+  class: P
+  to: []
+  note: "process note: X09 what registration section 14 does not establish (PR accuracy for ammonia, liquid volume, critical region, reactor correctness, M05 wider box), for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[5]
+  sha256: cda76d420c46c6806860aae8e7c5b54cc97b55820ff6d020d8d61c552101b97f
+  class: P
+  to: []
+  note: "process note: X09 moved pins (compiler digest, PERF certificates, Q4.A8 HALF_MASSES, catalogue digest, v4 registry row), for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[6]
+  sha256: 25cc736e5f1313008825e9179ee8d4d15d1a6e1d3c43e96f7cd26346aee8088a
+  class: P
+  to: []
+  note: "process note: X09 main defect (derived T target on the public route) fixed only on wp/X09, a merge condition note for the design lane"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[7]
+  sha256: 67071af239c6605f9d92bc6695e6374da8f4884c9523694cd8c9b0a30eb2d728
+  class: P
+  to: []
+  note: "process note: X09 reactor box W1 by explicit v4 choice, hot-side points on the round-2 trigger, a regression not validation, for the X09 reviewer"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[0]
+  sha256: 30a66276c071d154f4d88ab3d3eb40d579e1d8efe42f2bd3b277a2d76c89162d
+  class: P
+  to: []
+  note: "process note: X09 evidence scope after the fix round (tested not reviewed, the review's must-fix answered, no re-review, no numerical sign-off; thermo wall_s null)"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[1]
+  sha256: 78c9fbc7ad0f1875528df6884e9f755c4c3922ebc9e4f19b82e4752e3fc490e4
+  class: P
+  to: []
+  note: "process note: X09 v4 timeout_s 7560 kept by the review's ruling Q4, the next variant's rate rule recorded"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[2]
+  sha256: d6992ce90f584b178837847ae034d8fbc6e09119b014630b2e59702ff8ec9b05
+  class: P
+  to: []
+  note: "process note: X09 code health rise after the fix round (multiphase.py +25.0, v2_compiled_run.py +0.1), paydown item CH07"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[3]
+  sha256: ac439941ff95d35661d5ffc0192e9d21049fcc7dc0908603d50bd9ec03c49a37
+  class: P
+  to: []
+  note: "process note: X09 what registration section 14 does not establish (PR accuracy for ammonia, liquid volume, critical region, reactor correctness, M05 wider box)"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[4]
+  sha256: 9eb3f1b46d93507050b0dcaf7650aa35b3b0fdaa9fd6dc2170043fec173b8c4e
+  class: P
+  to: []
+  note: "process note: X09 moved pins (WO2-6 and the X09-FIX re-take of the compiler digest and PERF certificates, catalogue digest, v4 registry row)"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[5]
+  sha256: 25cc736e5f1313008825e9179ee8d4d15d1a6e1d3c43e96f7cd26346aee8088a
+  class: P
+  to: []
+  note: "process note: X09 main defect (derived T target on the public route) fixed only on wp/X09, a merge condition note for the design lane"
+- manifest: evidence/X09/74ec881eef4ef050db95b97dda312b2a350099bb/manifest.json
+  item: limitations[6]
+  sha256: 67071af239c6605f9d92bc6695e6374da8f4884c9523694cd8c9b0a30eb2d728
+  class: P
+  to: []
+  note: "process note: X09 reactor box W1 by explicit v4 choice, hot-side points on the round-2 trigger, a regression not validation"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[0]
+  sha256: 6be1eeed3237950e72a6c68beda902f653de51f57d1eaadbd8dbcb75e4922576
+  class: P
+  to: []
+  note: "provenance note: status tested not reviewed; review pending; no requirement id; for the design-lane reviewer"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[1]
+  sha256: 9a3e2e1b18dbecb49cf583f824a8e23f378b7377b2008b0eda06c7624853826c
+  class: P
+  to: []
+  note: "provenance note: registration section 10, numerical verification on synthetic sets, nothing validated against PrISMa or experiment"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[2]
+  sha256: dc68b0e7230ce6f1c6c2b2b60458be598eaf2e61afd7d0bf2b1d2403877a1bfe
+  class: P
+  to: []
+  note: "process note: A21 blocked, WO4 (Zenodo extract) waits for the user's download approval"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[3]
+  sha256: 552d4c6cad3f52e7e1792e41aef8e7961e0dfeaaa823540f7a77001cacff62d5
+  class: P
+  to: []
+  note: "provenance note: A27's equality clause ran on the X08 decanter case, not the registered std.flash (review Q5); no std.flash runs the adsorbed phase"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[4]
+  sha256: 81fbb1240e77f31ec0712ed726d5f95ff2f0ec96e8e5487a3996499beb4592f6
+  class: P
+  to: []
+  note: "provenance note: A13 through std.heater forms no certificate; no other unit or recycle exercised with the adsorbed phase"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[5]
+  sha256: e88065309e9cc32ee5a3c9cee5b7f62135918f1af5c3c6c92029cbfda6c22ae8
+  class: P
+  to: []
+  note: "process note: FIX-2 QUESTION (backtrack or refuse) open for the design lane; N2 typed failure not a proof; claim C12 left"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[6]
+  sha256: bb75600d4426bae2789a8467ef7dab5feb27a5c61218bdfa50cab7325ef9298c
+  class: P
+  to: []
+  note: "process note: FINDING PRISMA-FIX-F1 left; PERF-2 pack-gated proofs skip on TR09"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[7]
+  sha256: 942d9d7c639e26ffa8ca8e37b0539d373c9c3d93fe886cc2506415652f3ca3a5
+  class: P
+  to: []
+  note: "provenance note: moved pins listed with causes (compiler, registry, PERF certificates, served D_18)"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: limitations[8]
+  sha256: 2a30524f05c326b3f82f550bed37470e3fc14eb8be611bb077fe33c1df0ac9e2
+  class: P
+  to: []
+  note: "process note: code health, no file rose; the 20 drifted doc anchors re-pointed"
+- manifest: evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json
+  item: checks[20]
+  check_id: PRISMA.A21
+  sha256: 929af96e4940b7344a6d61acba581f7b5a1c0c260c3484fd5b96bf4af05185d6
+  class: P
+  to: []
+  note: "process note: A21 blocked on WO4, the user's download approval"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[0]
+  sha256: 2294401ad911651eced5db2ebdfa3f734b4af837228a06a6e86f6ab380b64799
+  class: P
+  to: []
+  note: "process note: W3 evidence scope (tested not reviewed, not pushed, CI not run at the head), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[1]
+  sha256: 193de27ab0d7d27ac2ec3678a986e378466b7b05fe310b2fc256f077d22b774d
+  class: P
+  to: []
+  note: "process note: W3 code health DIFF FAIL 1830.30 -> 1934.20 (+103.9, W3's own, none from the merge), paydown item CH07, for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[2]
+  sha256: 1dc73f04c8c9388d5e64d26e4b467ffe93064426706757059609a37e2b1650a7
+  class: P
+  to: []
+  note: "process note: W3 strict xfail HR phi 0.001 (ill-conditioned, K04 rcond_1 3.765e-10 < 1e-8, rulings 15.5), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[3]
+  sha256: 134e8355211cc88e0d30337d129234e968ecf245d77e31c680e0083f1f14e4b9
+  class: P
+  to: []
+  note: "process note: W3 strict xfail C9 W3-WO4-F1 (labelled_at lists present forms only), design lane"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[4]
+  sha256: 2d027394fb6c1746a400730dd128bb5b70d798c435f0750ece2fed2ff8e8613f
+  class: P
+  to: []
+  note: "process note: W3 strict xfails MG ambiguous-root, 10 cells (X08-WO4 step-0 table), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[5]
+  sha256: 705705e75ade24251c54b9b0b8665983588f4e6b48b0051ad95c4267e64761d2
+  class: P
+  to: []
+  note: "process note: W3 strict xfail F5-W2a4-1 (settle re-flashes onto the vapour-like root), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[6]
+  sha256: 3b3af2d2bfceb28609575e4b13031c000a526b5dd68c956272694325be6db391
+  class: P
+  to: []
+  note: "process note: W3 strict xfail F5-W2d2-F2 (no v2 unit carries a solid substream), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[7]
+  sha256: 45ea48bafc244df50259dd583f5ef158b9eaf6eb94b2d733e2b81dd5a79c1703
+  class: P
+  to: []
+  note: "process note: W3 strict xfail F5-W2d-F1 (BOUND_BLOCKED disappearance needs a watched variable), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[8]
+  sha256: 56ebd6a0e3758538c5ce3eeca70be0431f9e0518d9d21a37a0f4c28fd0710635
+  class: P
+  to: []
+  note: "process note: W3 reviewer batch items open (W3-S2-F1, W3-WO6d, W3-WO7, W3-WO3b and others listed in LINE07_STATE), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[9]
+  sha256: ceb8a07f1c78df15d3a87b6e6e6f2a3a86cdd82eef30b2a75ad34ff3f8f2541b
+  class: P
+  to: []
+  note: "process note: W3 card batch open (rulings texts, Q questions, ADR 0064 Amendment 6, K03 5.3 (e) Proposed), a card item for the user"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[10]
+  sha256: b420187f57292875de1d12b560f2a23a5c5b1e4dc5411b299cb64eb501f0bbd9
+  class: P
+  to: []
+  note: "process note: W3 catalogue entry vanishing_slot complete false (stub), for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[11]
+  sha256: 32b53e6732b606488257316a90b3133aa649ee99249bc1f7c910e01d7926bd38
+  class: P
+  to: []
+  note: "process note: W3 A13 compares specified T and P at tolerance (a) (W3-WO6d-1, registration erratum), numerical verification not validation, for the W3 reviewer"
+- manifest: evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json
+  item: limitations[12]
+  sha256: 98305121c4b0e5f6bac76b6b032ab46c685f95cefadcd7b5cdd2306d80d14018
+  class: P
+  to: []
+  note: "process note: W3 grading choices W3-WO6c-1 to -4 (incomplete grade raises, stream 13 re-flash, A16 wall, error/bound), for the W3 reviewer"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[0]
+  sha256: 1919039bf68c723fef5cd1f7c4b3bc9fe1542244daaed467a62da689ad242f9a
+  class: P
+  to: []
+  note: "process note: PERF-VCM code-health rise (+0.10 in MaterialModel._evaluate_face), paydown to CH07, for the CH07 engineer"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[1]
+  sha256: c2783646fbe1b59e2ed2be18cf48f2d750f017d9a223bbcb1165b559e8169d8b
+  class: P
+  to: []
+  note: "process note: PERF-VCM provider store unbounded within a run (5394 entries, about 31 MB), cap only past 500 MB, for the PERF-VCM reviewer"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[2]
+  sha256: 244f4ffadea908ba9ccb4b4888832ee91346da29bfdbb90c4ce113604e2f44da
+  class: P
+  to: []
+  note: "process note: PERF-VCM new-z edge bracket left (2653 evaluations), design-lane question parked to 0.8, for the design lane"
+- manifest: evidence/PERF-VCM/0eed07735e17329cb6e5002b6892dc1b0cb5abd9/manifest.json
+  item: limitations[3]
+  sha256: eafe9742831494aa650e5c71537dbab02acea004ccfc8251aba033a7c5ba9355
+  class: P
+  to: []
+  note: "process note: PERF-VCM stale comment N2 in cubic_pr.py, fixed with the next compiler edit (CH07), for the CH07 engineer"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[0]
+  sha256: 18402da846980339bc33d051f01bdd014888ee7fbbd377d88a46d17c2836cbfc
+  class: P
+  to: []
+  note: "provenance note: F6WO6 tested by local runs at bc83ec7a, no CI run, reviewer pass and fix round done, not reviewed"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[1]
+  sha256: a502c38bcdfa1c49da6a9f294e63d086129f787fc7cd2b22bf38eb5531c202ff
+  class: P
+  to: []
+  note: "process note: E-F6-5, -6 not met; F6-WO6 not done; the 0.7 line item std.* equivalence stays open"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[2]
+  sha256: 1ce5eb3b3e678d8cf50ed3e0cfe01470dab1015bdf166c35ec9c2aa98dd4c8a1
+  class: P
+  to: []
+  note: "process note: GAP-1, GAP-2 std capability gaps for 0.7, for the design lane"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[3]
+  sha256: b1dbcc8de9ad20fb6912de57213a10e85276bdbdfa34260e444bb8c2d6ccc9e3
+  class: P
+  to: []
+  note: "process note: GAP-3 harness tear left for the build lane"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[4]
+  sha256: 12879e1c718a3e983908cb84feedc3c22c5a34f0e7eda2e81f7189d466776989
+  class: P
+  to: []
+  note: "process note: GAP-4 ruled legacy_refused (card gap4 A, ADR 0065 Amendment 10 (7))"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[5]
+  sha256: 926230e525322db70c5ec4a6555e3a2eab256339d26a94d6815b8a5d1170ba2b
+  class: P
+  to: []
+  note: "process note: v1 adapter bridge limit until the bridge ADR, for the design lane"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[6]
+  sha256: 751dd7019cc059fa14f868a0fef9aaeda2b00dccd1917fe4aaf5d2fe89d059ed
+  class: P
+  to: []
+  note: "process note: codehealth diff FAIL under the base config, cleared after the merge"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: limitations[7]
+  sha256: fcc6ef2abeb2bec1afbbae792164c8235eb8b45c196700f5eebc40f8d51eb546
+  class: P
+  to: []
+  note: "process note: ADR 0065 Amendment 10 Accepted (card am10 A); merge after CI green"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: checks[0]
+  check_id: F6WO6.E-F6-5
+  sha256: c222aab32ac4dbc58f21220da94d0d41d1b465616d7578c543484ea40fbba105
+  class: P
+  to: []
+  note: "process note: E-F6-5 not met (4 of 9; GAP-1 to GAP-4), F6-WO6"
+- manifest: evidence/F6WO6/bc83ec7aff43ac033f2c2000d1f3ef69fc86da24/manifest.json
+  item: checks[1]
+  check_id: F6WO6.E-F6-6
+  sha256: 4f2a328a1d4d991a773ff86e1429bb90ec9b7c0ce55b814c40bed1a24a08c13f
+  class: P
+  to: []
+  note: "process note: E-F6-6 not met (1 of 4 composable), F6-WO6"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[0]
+  sha256: 1b50f3cf1b150b3f17810cab8806c3c34aab3389c144ee397517ccea1fcf1f17
+  class: P
+  to: []
+  note: "provenance note: CH07 tested by local runs at the merged head 05113094, CI on four legs and F0 on main at the merge"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[1]
+  sha256: 33863b48155f601ec2dc4f323f96ea47d837f5640a5e5b80cabf032039db308a
+  class: P
+  to: []
+  note: "provenance note: CH07 G2 full-suite tiers of PC, VC, VR harvested from docs/CH07_DECISIONS.md (CH07-PC-RULE-1, CH07-VR-RULE-1)"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[2]
+  sha256: bb7dd86593d508c8816e1e08da902c2597c95add0ddc1c412a574f83a1ee4ca1
+  class: P
+  to: []
+  note: "provenance note: CH07 G3a 4665 vs WO-0 baseline 4628, the 37 extra are tests/f6 files from main's F6WO6 merge"
+- manifest: evidence/CH07/051130949704631719d4b44b5580505b51f7be89/manifest.json
+  item: limitations[3]
+  sha256: 142f222e8f58bb8e0ba7a4ce7460ae77ccc7ee7da8a59476a608925606636db3
+  class: P
+  to: []
+  note: "provenance note: CH07 one reviewer pass, not reviewed as a status, no human numerical sign-off"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[0]
+  sha256: 9b8f36f9ddf8f2435b32527e30aca381971eafa5fbe0793819384dbfb16e5d96
+  class: P
+  to: []
+  note: "provenance note: F6GAP tested by local runs at e23a708b and the fix round, no CI run, reviewer pass and fix round done, not reviewed"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[1]
+  sha256: 46e779ed6db8e03b75409d58a808c8906a98913810503afa1dc07f2cfe784e07
+  class: P
+  to: []
+  note: "process note: F6GAP closes GAP-1, GAP-2 (E-F6-5 7 of 9, E-F6-6 3 of 4); GAP-3, GAP-4 open; E-F6-5, -6 not judged here"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[2]
+  sha256: cd47c34b28434b0c4af202e4ea6c8e18616b742c2a7ed4e73e99a35377bcb04d
+  class: P
+  to: []
+  note: "process note: F6GAP code-health rises logged and read; paydown items LINE07-CH-BL-SATBETA, -TWOPHASE on the backlog"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[3]
+  sha256: 3c4da92c514b71ad9ba68f95aca638dc4e09d318c8b01edcce325558004189c7
+  class: P
+  to: []
+  note: "provenance note: F6GAP B8 at the fix round's final head recorded in docs/CAP2_ACCEPTANCE.md"
 - manifest: evidence/X17/874acc1cb26b86586ecb3a60f927eae9fccd368d/manifest.json
   item: limitations[0]
   sha256: 25841f0cc06f5e7ce38729a8a58512bbe5a6d47a9e6fcb22565f56cc2bb66ddd

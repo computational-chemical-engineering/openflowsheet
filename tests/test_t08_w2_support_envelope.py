@@ -64,7 +64,7 @@ def test_a20_the_axes_equal_the_code(envelope: dict[str, Any], facts: dict[str, 
     # `get_stream_table`, ADR 0060 D11's `list_capabilities` and `check_admission`, and ADR 0061
     # D13's five `Records` operations, and ADR 0078 D2.5's three `Branches` operations and D4.5's
     # two `SolvePolicies` operations and D5.2's four `Administration` operations.
-    assert len(facts["operations"]) == 39
+    assert len(facts["operations"]) == 40
     # Spec §9's 13 SYN-001 models, literal unchanged; M02's join adds the eight C1 models (R-280),
     # the stand-in synthetic only (R-280 (c)); W27 Amendment 3 adds M04's surrogate (R-301), which
     # has no variant, so it is not synthetic only. S11 binds S02's column (ADR 0050, R-810;
@@ -208,12 +208,21 @@ def test_a21_every_item_is_classified_once_and_resolves(
     items = harvest_context["items"]
     # Spec §10's quoted size: 18 manifests of P00-T07, 87 + 145 limitations; plus every non-pass
     # check. Later packages' manifests (T08's since the alpha, MR-3; v0.2's M01 on) are harvested
-    # too, but are not in the quote (LINE07's PERF, a P-initial package, among them).
+    # too, but are not in the quote (LINE07's PERF, PERF-VCM, POL and PrISMa, P-initial packages,
+    # among them).
     v0_1 = {
         key
         for key in items
         if key[0].split("/")[1][0] in "PKT"
-        and not key[0].startswith(("evidence/T08/", "evidence/PERF/", "evidence/POL/"))
+        and not key[0].startswith(
+            (
+                "evidence/T08/",
+                "evidence/PERF/",
+                "evidence/POL/",
+                "evidence/PrISMa/",
+                "evidence/PERF-VCM/",
+            )
+        )
     }
     manifests = {path for path, _ in v0_1}
     limitations = [key for key in v0_1 if key[1].startswith("limitations")]

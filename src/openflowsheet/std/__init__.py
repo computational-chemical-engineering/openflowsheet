@@ -155,12 +155,15 @@ def descriptor(
     modules: Sequence[str],
     *,
     factory: str,
+    requires: Sequence[Sequence[str]] = (("conn:mat-v1",),),
 ) -> dict[str, Any]:
     """The unit's `unit_model` descriptor (ADR 0060 D2): status `implemented` until F6's
     close-out; its payload is the kind's v2 form, so the registry gives it stability `preview`
     while ADR 0065 is Proposed (ADR 0060 D1; F6 decision S18a-1). Its factory (D7) is
     `BUILDERS[model_id]` of the module `factory`, the descriptor's own, so the module's digest
-    covers the builder (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1)."""
+    covers the builder (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1). `requires` is the descriptor's
+    capability clauses: the material connection, plus (the component separator) the `flash:` token
+    of a state point the unit needs (W3 rulings §21.3)."""
     return {
         "descriptor_format": "openflowsheet-extension-v1",
         "kind": "unit_model",
@@ -168,7 +171,7 @@ def descriptor(
         "version": VERSION,
         "title": title,
         "status": "implemented",
-        "requires": [["conn:mat-v1"]],
+        "requires": [list(clause) for clause in requires],
         "provides": [],
         "limitations": [],
         "platforms": ["any"],

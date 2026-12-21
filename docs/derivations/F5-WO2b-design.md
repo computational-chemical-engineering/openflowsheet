@@ -83,10 +83,10 @@ method's identity for no numeric gain).
 **Q3. Missing items: refused typed, at admission for the machines.** No convention supplies `s`
 (`methods/convention.py:22`: "A method without `s` gets no S shift at all"). A PS point or an `s` output on a method
 whose properties lack `s` is already refused at point registration, at every C, before any flash:
-`material/model.py:388-391`, `construct_unavailable(property:s:composed.pr-c1-v1, F4-WO4)`. That refusal is typed but
+`material/model.py:415-418`, `construct_unavailable(property:s:composed.pr-c1-v1, F4-WO4)`. That refusal is typed but
 leaves an admitted triple that can never be VERIFIED, which `coverage_matrix --check` counts as a miss. So
 `std.compressor` and `std.turbine` gain the `requires` clause `vocab:s:1` (ADR 0060 D5 step 2,
-`registry/capability.py:61`): pr-c1 is then refused at admission `capability_missing(std.compressor,
+`registry/capability.py:66`): pr-c1 is then refused at admission `capability_missing(std.compressor,
 composed.pr-c1-v1, vocab:s:1)` (same for the turbine), a catalogued code. Every other method admitted to them provides
 `vocab:s:1` (coolprop-heos, iapws95, wilson-ig-v2, cubic.pr-v1), so no VERIFIED row moves; admitted 55 -> 53. `std.pump`
 is unchanged (its `work_model` is structural; an incompressible pump on pr-c1 is legitimate): see part c. Wilson's

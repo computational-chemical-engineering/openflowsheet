@@ -468,7 +468,7 @@ these groups:
 - **F-1.** *(Written 2026-10-23, D2: ADR 0001 D5 item 4 and `interfaces-frozen.md` §3.)* When ADR 0045 is accepted, ADR 0001 D5's list of reference conventions and `interfaces-frozen.md` need an
   `IAPWS95-ref-v1` line, as ADR 0026 added `PR-C1-ref-v1`. It is not reaction-consistent, so ADR 0011 D2's set is
   unchanged. This is a design-lane ADR amendment and is not written by C10.
-- **F-2.** The T08 support envelope's library-only registry (`tests/test_t08_w2_support_envelope.py:329`
+- **F-2.** The T08 support envelope's library-only registry (`tests/test_t08_w2_support_envelope.py:331`
   `LIBRARY_ONLY_PROVIDERS`, and the `scanned_providers` list at line 73) gains `iapws95-v1`. This is build lane, inside
   WO-S05-2, under R-568's existing rule, so it is not a new decision.
 - **F-3.** W27's `package_methods` names `iapws95`. Mapping W27's method string to `iapws95-v1` is a binding-package

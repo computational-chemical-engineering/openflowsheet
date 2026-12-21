@@ -1,0 +1,228 @@
+"""A v2 unit instance against its manifest and the revision's reaction sets (ADR 0065 Amendment
+9-1 to 9-3), for the v2-compiled route (`application.v2_compiled_run`) and owned-id discovery
+(`units_v2.binding`).
+
+- `referenced_reactions`: an instance's reactions, those of the reaction sets its `references`
+  name, in `references` order and then each set's `reactions` order (9-1); a reference naming no
+  set adds none.
+- `references_refusals`: `references_invalid(<instance>, <reason>)` for an instance whose manifest
+  declares `reactions`, at most one per reason, in 9-1's order (`REASONS`).
+- `key_admitted`: a component parameter's value (9-2): a string naming a component whose
+  coefficient in the instance's one reaction is negative.
+- `indexed`: whether an instance parameter value is 9-3's map `{<component id>: Quantity}` (a
+  Quantity's members are not all objects, a string is not a mapping).
+- `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
+- `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
+- `reaction_terms`: `verify.v2_certificate.UnitTerms.reactions` (9-5), ν from the revision.
+- `reaction_heat_notices`: 9-6's `reaction_heat_datum(<instance>, <component>)` evidence notices.
+
+A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); its sign is p's.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any, Final
+
+from openflowsheet.material.vid import VariableId
+from openflowsheet.methods.convention import ELEMENTAL
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.thermo.conventions import is_reaction_consistent
+from openflowsheet.units_v2.types import BoundReaction
+
+__all__ = [
+    "REASONS",
+    "bound_reactions",
+    "carried_refusals",
+    "indexed",
+    "key_admitted",
+    "reaction_heat_notices",
+    "reaction_terms",
+    "referenced_reactions",
+    "references_refusals",
+]
+
+#: `references_invalid`'s reasons in 9-1's order.
+REASONS: Final = ("unknown", "count", "duplicate", "not_carried", "one_sided")
+
+
+def _sign(coefficient: Sequence[int]) -> int:
+    """The sign of p / q: q >= 1 and p != 0 (the schema's `coefficient`)."""
+    return 1 if coefficient[0] > 0 else -1
+
+
+def _sets(document: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    return {found["id"]: found for found in document.get("reaction_sets", ())}
+
+
+def referenced_reactions(
+    document: Mapping[str, Any], instance: Mapping[str, Any]
+) -> list[Mapping[str, Any]]:
+    """The instance's reactions (module docstring)."""
+    sets = _sets(document)
+    return [
+        reaction
+        for name in instance.get("references", ())
+        if name in sets
+        for reaction in sets[name]["reactions"]
+    ]
+
+
+def _count_broken(multiplicity: int | str, count: int) -> bool:
+    return count == 0 or (multiplicity != "many" and count != multiplicity)
+
+
+def references_refusals(
+    document: Mapping[str, Any],
+    instance: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    carried: Sequence[Sequence[str]],
+) -> list[Coded]:
+    """9-1's `references_invalid` of `instance` (none when its manifest declares no `reactions`);
+    `carried` is the carried index of each material connection of the unit."""
+    declared = manifest.get("reactions")
+    if declared is None:
+        return []
+    sets = _sets(document)
+    reactions = referenced_reactions(document, instance)
+    ids = [reaction["id"] for reaction in reactions]
+    involved = [
+        [(c, _sign(coefficient)) for c, coefficient in r["stoichiometry"].items()]
+        for r in reactions
+    ]
+    broken = {
+        "unknown": any(name not in sets for name in instance.get("references", ())),
+        "count": _count_broken(declared["multiplicity"], len(reactions)),
+        "duplicate": len(set(ids)) != len(ids),
+        "not_carried": any(
+            c not in index for terms in involved for c, _ in terms for index in carried
+        ),
+        "one_sided": any(not ({-1, 1} <= {sign for _, sign in terms}) for terms in involved),
+    }
+    return [
+        Coded("references_invalid", {"instance": instance["id"], "reason": reason})
+        for reason in REASONS
+        if broken[reason]
+    ]
+
+
+def key_admitted(value: Any, reactions: Sequence[Mapping[str, Any]]) -> bool:
+    """9-2: `value` names a component whose coefficient in the one reaction is negative."""
+    if not isinstance(value, str) or len(reactions) != 1:
+        return False
+    coefficient = reactions[0]["stoichiometry"].get(value)
+    return coefficient is not None and _sign(coefficient) < 0
+
+
+def indexed(value: Any) -> bool:
+    """9-3's map arm: a non-empty mapping whose members are all mappings (Quantities)."""
+    return (
+        isinstance(value, Mapping)
+        and bool(value)
+        and all(isinstance(member, Mapping) for member in value.values())
+    )
+
+
+def carried_refusals(
+    instance: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    carried: tuple[str, ...] | None,
+) -> list[Coded]:
+    """9-3 against the unit's carried index `carried` (`None` when a connection's carried index is
+    not one component per amount): each carried-indexed parameter is
+    `construct_unavailable(parameter_index:<instance>.<name>, F6)` then, or else each member
+    naming no carried amount `parameter_quantity_invalid(<instance>, <name>[<c>])` (map order)
+    and each carried amount without a member `parameter_missing(<instance>, <name>[<c>])`
+    (carried order). A parameter the instance omits or gives in another form is not judged
+    here (`_parameter_refusals`)."""
+    found: list[Coded] = []
+    values = instance["parameters"]
+    for declared in manifest.get("parameters") or ():
+        name = declared["name"]
+        if declared.get("index") != "carried" or not indexed(values.get(name)):
+            continue
+        if carried is None:
+            construct = f"parameter_index:{instance['id']}.{name}"
+            found.append(
+                Coded("construct_unavailable", {"construct": construct, "foundation": "F6"})
+            )
+            continue
+        given = values[name]
+        found.extend(
+            Coded(
+                "parameter_quantity_invalid",
+                {"instance": instance["id"], "parameter": f"{name}[{c}]"},
+            )
+            for c in given
+            if c not in carried
+        )
+        found.extend(
+            Coded("parameter_missing", {"instance": instance["id"], "parameter": f"{name}[{c}]"})
+            for c in carried
+            if c not in given
+        )
+    return found
+
+
+def bound_reactions(
+    reactions: Sequence[Mapping[str, Any]], order: Sequence[str]
+) -> tuple[BoundReaction, ...]:
+    """9-1's `UnitBinding.reactions`: (component, p, q) of each coefficient (none is zero) in
+    `order` (a component outside `order` is left out: `references_invalid(not_carried)` refuses
+    it on the route)."""
+    return tuple(
+        BoundReaction(
+            reaction["id"],
+            tuple(
+                (c, *reaction["stoichiometry"][c]) for c in order if c in reaction["stoichiometry"]
+            ),
+        )
+        for reaction in reactions
+    )
+
+
+def reaction_terms(
+    instance: str, reactions: Sequence[Mapping[str, Any]]
+) -> tuple[tuple[str, Mapping[str, float]], ...]:
+    """9-5: per reaction of `instance` its extent's id `<instance>~xi[<r>]` (D4) and ν by
+    component, the double nearest p / q of each coefficient, in the stoichiometry's order (read
+    from the revision, never from the unit's declaration)."""
+    return tuple(
+        (
+            VariableId(tuple(instance.split("/")), "xi", (reaction["id"],)).render(),
+            {c: p / q for c, (p, q) in reaction["stoichiometry"].items()},
+        )
+        for reaction in reactions
+    )
+
+
+def _formation_datum(record: Mapping[str, Any], convention: str) -> bool:
+    """9-6: whether a component's enthalpy carries a formation datum on `convention`: on
+    `ELEMENTAL-ref-v1` its record has a `formation` entry in its anchor phase (ADR 0063 D4 step
+    4's Δf h°, not Q2.R4's datum 0); on a native convention, the convention is in ADR 0011 D2's
+    reaction-consistent set."""
+    if convention != ELEMENTAL:
+        return is_reaction_consistent(convention)
+    anchor = record.get("anchor_phase")
+    return any(entry["phase"] == anchor for entry in record.get("formation") or ())
+
+
+def reaction_heat_notices(
+    document: Mapping[str, Any], records: Mapping[str, Mapping[str, Any]], convention: str
+) -> tuple[Coded, ...]:
+    """9-6: `reaction_heat_datum(<instance>, <c>)` for each instance with reactions and each
+    component c with a coefficient in one of them, once per pair (instance order, then first
+    appearance), unless c's enthalpy carries a formation datum on the run's `convention`;
+    `records` are the locked records by component id. Evidence, not verification: the writer
+    (`run.evidence.run_evidence`) sorts them with D6's other notices."""
+    pairs = dict.fromkeys(
+        (instance["id"], c)
+        for instance in document["instances"]
+        for reaction in referenced_reactions(document, instance)
+        for c in reaction["stoichiometry"]
+    )
+    return tuple(
+        Coded("reaction_heat_datum", {"instance": instance, "component": c})
+        for instance, c in pairs
+        if not _formation_datum(records[c], convention)
+    )

@@ -20922,6 +20922,518 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
 
+## R-1105: X11 rest in 0.7 is regression and the estimated flag; estimation and fetchers wait for 0.8 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.1; generator
+`docs/derivations/scripts/x11_reference.py --check`, 19 claims; base d9afa91f. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A); the scope narrows
+card `ofs-line07-scope` B's "X11 rest" (registration 10.3).)
+
+**Chosen.** 0.7: `fit_record` for the ideal-gas c_p correlation `cp_ig_poly4_theta`, and the estimated flag (search
+`origins`, run-evidence notice). 0.8: group-contribution estimation, web fetchers, X17's core record ids, other fit
+forms and objectives, fits from records, k_ij regression.
+
+**Rejected.** Joback in 0.7 (no consumer: W3's data are CoolProp-derived, none estimated); a web fetcher in 0.7 (no
+consumer; X17 defers fetchers to 0.8); operations that could only answer "unsupported".
+
+**What would reopen it.** The user choosing B or C on the card; a 0.7 consumer that needs an estimate or a fetch.
+
+## R-1106: "Derived" is a derivation, not an origin; c_p^0 fitted to a reference EOS is {measured} (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.2, 1.2a, 9
+(X11-FD1); ADR 0061 D12 as written. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** No origin `derived`. W3's values map onto D4 per value: M and T_c, P_c {measured} direct; ω {measured}
+generated; b_k {measured} fitted. Origin classifies the cited source (a reference EOS: {measured}, D12, W1 P1 ruling 1);
+how the EOS's ideal-gas part was obtained is inside the source and belongs in `note`. Profile `w3`'s `ideal_gas_cp`
+row changes from {computed} to {measured} (W3-WO5-1 asked for this ruling); five W3 record SHAs move on `wp/W3`.
+
+**Rejected.** {computed} for c_p^0 from an EOS (W3-WO5-1; it would give a fit to one CoolProp EOS a different origin
+from s10's fit to another); a new origin value.
+
+**What would reopen it.** A ruling that origin should trace the data inside a source (it would reclassify s10 and m01
+too).
+
+## R-1107: A fit is the correctly rounded exact least-squares solution, identified by its table's SHA (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.3, 4, 5;
+ADR 0061 Amendment 1 item 1. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** Table `openflowsheet-fit-table-v1`, normalised by sorting, identified by `document_sha256`; inputs `{file,
+sha, path: null}`; exact rational OLS on c_p/R with R the exact decimal and θ = T/1000 exact; one correctly rounded
+conversion (optional half-even decimals first); residual statistics with the stored coefficients; validity the data's
+T span; fit description as canonical JSON in `transformation`. Coefficients judged bitwise; the same request gives one
+record SHA on every IEEE-754 platform. A legacy base is refused `reserved_namespace(legacy)`.
+
+**Rejected.** Binary64 least squares with a tolerance (98 to 42 400 ulps off on the registered tables, so
+platform-dependent record SHAs); a repository path in identity; a `record-v2` schema member for the statistics.
+
+**What would reopen it.** A form whose fit is not linear in its coefficients, or a table size at which exact
+arithmetic is too slow (measured 0.51 s at 10 000 points).
+
+## R-1108: Estimated data is flagged in search and in the run evidence, never in a verdict (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.4; ADR 0061
+Amendment 1 items 3 and 4 (item 4 amends ADR 0067 D6 by pointer). Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** `search_records` items gain `origins` (union over entries and Constants); `run-evidence.json` notices gain
+`estimated_data_read(<component>, <entry>)` per validation row of origin `estimated`. Certificate, verdict, identity and
+`RunResult` unchanged (ADR 0067 D14, Q9.A4). Estimated Constants in run evidence and the v2 stream table are named
+obligations of the 0.8 estimator and of the v2 stream table amendment.
+
+**Rejected.** A `RunResult` warning; a refusal of estimated data.
+
+**What would reopen it.** The 0.8 estimator (Constants), or a user who needs the flag at a surface not listed.
+
+## R-1109: One new records operation, `fit_record` (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.5; ADR 0019
+Amendment 19. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
+
+**Chosen.** `fit_record` (right `draft`, `POST /v1/records/fit`, MCP tool, CLI `records fit --request`), returning the
+existing `RecordRegistrationResult`, audited, idempotent by content.
+
+**Rejected.** A fit mode of `register_record` (a computing verb hidden in a storing one); `estimate_record` and
+`fetch_record` without an implementation behind them.
+
+**What would reopen it.** The 0.8 estimator and fetchers, each adding its operation by the same pattern.
+
+**Served surface (X11-WO2, chain link c_18).** The served MCP tool list gains the one tool `fit_record` (one request
+schema; the response is F3's `record_registration_result`, so no existing `$def` moves) and its text
+(`bindings/descriptions/fit_record.md`, reviews pending in `REVIEW.json`). The served digest moves from SL-18d's
+`D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` to `D_18` = `eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6`
+(`X11_SERVED_SHA256`, `scripts/m07a_rc.py` link c_18; WO2's tool alone gave `1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06`,
+and WO3's `origins` member of `search_records` items (R-1108) moved it to the value above); `without_x11`
+(`tests/x11_schema_support.py`) restores `D_17` exactly. The HTTP route list gains `POST /v1/records/fit`. No record, index or registry SHA moves.
+
+## R-1110: Fetched records are identified by content and replay never fetches (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.6. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A); binding on the 0.8 fetcher package.)
+
+**Chosen.** Network facts only in D2's volatile set; replay resolves by SHA from the store stack, a miss is
+`data_unavailable`; CI never opens a connection (injected transport, recorded responses with their request and SHA);
+a failed fetch is a typed result; a web source gets a rights row before any of its records is embedded.
+
+**Rejected.** Re-fetching on a store miss; network tests in CI.
+
+**What would reopen it.** A source whose terms forbid storing its responses (then recorded-response tests need another
+form, decided with that source's rights row).
+## R-1096: X10G's meaningful-pair rule: a triple is meaningful iff its inlet state exists in the method's model (MP-1) and its equations can be posed on the method's component set (MP-2); every coverage row is in one of five classes (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 2 and 4;
+generator `docs/derivations/scripts/x10g_reference.py --check`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** MP-1: the D16 coverage feed's phase is one the method models, and a liquid feed can hold the method's
+components (today's step 0a, `liquid_components_excluded`). MP-2: `coverage.min_components` ≤ the method's
+`max_components` (proposed step 0b, `too_few_components`; the conversion reactor needs two). Classes, by the first
+failing admission step: `built` (must be `VERIFIED`), `not_meaningful`, `limitation` (a capability not provided, stated
+in `benchmarks/f6/coverage-limitations.yaml` with remedy and owner), `built_as` (a legacy method whose delegating v2
+counterpart is registered), `internal` (a legacy method not selectable). `composed.pr-c1-v1` at the compressor and
+turbine is a `limitation` (no entropy; remedy `cubic.pr-v1` on the m01 records); at the pump, flash and decanter
+`not_meaningful`. Structural modes are not an axis; the incompressible pump on Wilson is a typed run refusal (measured).
+
+**Rejected.** "A decanter needs two liquid phases" (single-liquid operation is a registered valid state; two-liquid
+formation depends on components and state, which admission does not see); a hand list; a physics token space; refusing
+at case time.
+
+**What would reopen it.** A unit whose need is neither an inlet phase nor a component count, or a user need for a mode
+axis.
+
+## R-1097: The 77 legacy-method rows stay refused `capability_missing(conn:mat-v1)`; four are `built_as`, two `internal`, `syn001` a stated limitation (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 3. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** `coolprop-heos-v1`, `iapws95-v1`, `pr-c1-v1`, `wilson-ig-v2`: `built_as` their `composed.*` delegates.
+`pr-lib-v1`, `wilson-ig-v1`: `internal` (`selectable: false`). `syn001`: `limitation`, remedy `composed.syn001-v1`
+(ADR 0065 D17 A4-a), owner the package that retires `syn001`, not 0.7. No new refusal code.
+
+**Rejected.** `conn:mat-v1` on the released legacy descriptors (moves frozen bytes to duplicate ADR 0063 D2); D17's v1
+adapter (it wraps legacy units, not methods); a new legacy-method refusal code (moves served admission responses).
+
+**What would reopen it.** `composed.syn001-v1` being scheduled, or a user need for a non-selectable legacy method.
+
+## R-1098: "A complete coverage matrix" is `coverage_matrix.py --check` with X10G.C1-C15: 0 unclassified rows and 0 rule-admission disagreements over 132 rows at the base and 156 at 0.7.0 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 6 to 8.
+Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** Class counts built/not_meaningful/limitation/built_as/internal: base 50/3/13/44/22 (agreement with the
+committed table executed over all 132 rows by the reference); 0.7.0 projected 58/5/15/52/26 with W3's two units; a
+projected W3 row may move built to limitation one for one with a stated entry. The 50 base-built triples stay built.
+Mutation controls M1-M6. E-F6-4's case half closed at X08-DA; E-F6-4 closes when C1-C15 pass at the release head.
+
+**Rejected.** "Complete" as "every refusal typed" alone (a matrix of refusals would pass); a count without the
+no-regression floor.
+
+**What would reopen it.** W3's rows failing Q1 beyond the move rule, or a change to the axes.
+
+## R-1099: ADR 0065 Amendment 8 accepted: D5 step 0b (`too_few_components`), `coverage.min_components`, method `max_components`, bases `units` sub-entries, table v3 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 9. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** The amendment text of section 9; `max_components: 1` on `composed.iapws95-v1` and
+`composed.coolprop-heos-v1`. No legacy byte moves; registry and catalogue digests re-pinned in the same commit.
+
+**Rejected.** Deriving the component bound inside `admit` from the factory (admission reads three descriptors only);
+a "multicomponent" capability token (would read as a buildable limitation).
+
+**What would reopen it.** A delegating method whose component bound is not 1, or a unit whose need is not a count.
+
+## R-1092: X09's PR liquid regime is lifted on the v2 route with `cubic.pr-v1`; the legacy C1 refusals and `liquid_components_excluded` stay (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 1;
+generator `docs/derivations/scripts/x09_reference.py --check`. Status: **proposed**.)
+
+**Chosen.** N5 (M02 §12) is lifted by route: liquid and two-phase NH3 states are evaluated on the v2 route by
+`cubic.pr-v1` with the C1 records (states SEP, TP1, PH1, PH2, PS2; X09.A4-A9, A12, A13). The legacy `c1.tp_flash`
+(`pure_nh3_flash_unsupported`) and the legacy verifier (`pr_liquid_regime_unsupported`) are not changed (ADR 0065 D17
+byte freeze, F0 M9); `composed.pr-c1-v1` stays refused at `std.flash`, `std.pump`, `std.decanter` (ADR 0065 D5
+amendment, card `ofs-line07-prc1-liquid-2` A). X09.A14 asserts all three refusals unchanged.
+
+**Rejected.** Admitting LIQUID in the legacy `c1.tp_flash` (moves frozen modules for nothing the v2 route lacks);
+reopening `composed.pr-c1-v1`'s liquid (the user's signed option A; option B needs a new card).
+
+**What would reopen it.** A user need for a legacy-route revision with a pure-NH3 feed, or a new card on option B.
+
+## R-1093: At C_active = 1, PH, PS, PBETA and TBETA take the saturation route; above the EOS critical point `saturation_absent` (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 4; X09.A1-A11.
+Status: **proposed**.)
+
+**Chosen.** T_sat(P) (or P_sat(T)) by safeguarded Newton on ln φ^L − ln φ^V from Edmister's seed, then the lever rule
+in h or s, or a 1-D single-phase solve outside the dome; PBETA and TBETA give the same T (P) for β = 0 and 1; no
+three-root interval gives the typed refusal `saturation_absent(<component>, P|T)` (new catalogue code). Budget: at most
+20 face evaluations per state from a cold start (X09.A10).
+
+**Rejected.** The F5 core's T bisection to 1e-12 relative before the union (about 43 halvings per in-dome state,
+DECISION LINE07-F5-speed-stop's cost pattern); answering a supercritical PBETA with a number.
+
+**What would reopen it.** A measured count above 20 (the registration is amended, not the test), or a method whose
+pure face lacks a liquid-like or vapour-like root inside the dome.
+
+## R-1094: X09's reactor box: W1 (T_in 573.15-773.15 K) then W2 (643.15-733.15 K), V5's other bounds, 21 points, two full runs; start strategy architect first (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 6; X09.R1-R6;
+amends nothing in R-315. Status: **proposed**.)
+
+**Chosen.** The widest candidate whose 21 registered points all end `ok` in two full runs is appended as variant v4 with
+a new start profile; v3 (V5), its profile and M05's `REAL_BOX` are unchanged in X09. The start strategy is a pure,
+count-limited function of the request and the variant (N6 stands), designed by X09-WO4 (architect first), and must
+reproduce v3's outlets within 1e-6 relative at v3's points (X09.R3). Outside the selected box: `out_of_domain` naming
+the bound. If neither candidate qualifies, v3 stays and N7 goes to the user.
+
+**Rejected.** Widening v3 in place (variants are append-only); a warm start from another request (history-dependent);
+widening P and H2/N2 in the same step (no measurement; Q2).
+
+**What would reopen it.** The architect finding no start that meets the requirements, or the user's answer to Q1.
+
+## R-1095: X09 registers no W3 or X08 state; shared capabilities are implemented once (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 4 and
+finding F5. Status: **proposed**.)
+
+**Chosen.** X09's states are NH3 (pure) and the C1 five-component separator; W3 keeps the Seider VC/EDC/HCl liquid
+states (VCM.A6-A11) and X08 the W/H/HO liquid-liquid states. PBETA at C_active = 1 on `cubic.pr-v1` is implemented by
+whichever of W3-WO3/WO5 and X09-WO2 lands first; the other adds only its states.
+
+**Rejected.** Re-registering W3's liquid checks under X09 ids (two expectations for one behaviour).
+
+**What would reopen it.** W3 or X08 dropping a state X09 relies on.
+
+## R-1121: Production C_active = 1 PH/PS on a `single` face is X09 §4's saturation route; FL1's pure-W assertions judge the early union with the route off (ADR 0064 Amendment 7, accepted) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09-FL1; ruling DECISION X09-FL1-1 in `docs/X09_DECISIONS.md`; text: ADR
+0064 Amendment 7 (64-o to 64-q), `docs/derivations/FL1-ph-flash-set-change.md` §8, X09 registration §12 F8;
+measurements `docs/derivations/scripts/x09_fl1_probe.py` at 706d2315. Status: **accepted** 2026-12-17 (the user,
+Decision Desk `ofs-line07-x09-fl1`, choice A).)
+
+**Chosen.** ADR 0064 D1 gains the saturation route for a PH, PS, PBETA or TBETA flash with one component of positive
+amount on a `single` FLUID face that states critical constants, without a given opening (64-o). `_PURE_SATURATION`
+is a private test switch (64-p). FL1.A9, A10's pure half and A13's `pure_W` are split (64-q): (a) the early union with
+the route off, the accepted text unchanged (N_TP 4 at k = 2); (b) production on the route, the same values against
+`fl1_reference.json`, the `pure_saturation` record, no bracket record, within (γ) of (a), and at most 20 face
+evaluations (measured 16 against the early union's 246 to 1 297). With the route off the results are bitwise
+00ee594c's. R-1093's premise ("about 43 halvings per in-dome state") is EU off's. The route is kept for cost.
+
+**Rejected.** The early union as the production path at C_active = 1 (15 to 80 times the face evaluations); a §4
+carve-out for faces FL1 registers; FL1 asserting the route only (G2's one-root key loses its state); dropping the
+record clause at the defaults (then (γ) of EU off compares the route with itself).
+
+**What would reopen it.** A one-component state where the route and the core's bracket differ in a discrete field or
+beyond (γ); a route count above 20 at a registered state; the user choosing option B on the card.
+
+## R-1111: PrISMa in 0.7 is the adsorbed phase (Langmuir-IAST), TP and PH flash, records; the cycle and KPIs wait for 0.8 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-PrISMa-spec; text: `docs/derivations/PrISMa-registration.md` section 1.1;
+generator `docs/derivations/scripts/prisma_reference.py --check`, 61 claims; base ba4a7ed5. Status: **accepted**
+2026-12-17 (the user, Decision Desk `ofs-line07-prisma-adr`, choice A, scope A); R-1112 to R-1116 with it.)
+
+**Chosen.** 0.7: isotherm phase model `langmuir-iast-v1` (single-site Langmuir per adsorbate, van 't Hoff b(T),
+constant q_sat, IAST mixture) behind `SOLID(model=<id>)`; the flash with an active adsorbed slot at TP and PH; sorbent
+record, isotherm `parameter_set`, Zenodo rights row. 0.8: dual-site and tabulated GCMC isotherms with Clausius-Clapeyron,
+the cycle as a steady-state chain of bed sub-step units with the CSS as a recycle tear (ruled faithful to PrISMa's
+ideal equilibrium model), the KPI reproduction, kinetics, a `kg` sorbent, PS/TV/PBETA/TBETA with a sorbent. Refused:
+PrISMa's TEA CAPEX and LCA (licensed inputs).
+
+**Rejected.** Extended Langmuir as the mixture rule (no Gibbs energy at unequal capacities); the cycle in 0.7 (two new
+unit kinds and the extract, a design pass); PrISMa's tabulated isotherm in 0.7 (nested inverse, loading-dependent heat).
+
+**What would reopen it.** The user choosing B or C on the card; a 0.7 consumer that needs dual-site Langmuir.
+
+## R-1112: The adsorbed phase's fugacities; the sorbent's carries the spreading pressure; the sorbent is `mol` basis (2026-12-17)
+
+(Same pass; registration 1.2, 2.2, 2.3; claims C2, C4, C6, N2, N5.)
+
+**Chosen.** Adsorbate ln f = the gas fugacity in equilibrium with the loadings (inverse IAST); sorbent
+ln f_s = v̂_s (P − P°)/(RT) − M_s ψ, so Gibbs-Duhem holds over the whole support and the TP Gibbs descent sees the true
+Gibbs energy; `ln_phi` derived by `ln_fugacity`'s identity; absent root outside Σθ < 1. Sorbent: `mol` basis with the
+formula unit's molar mass (results invariant at fixed mass); loading per kg of activated framework, absolute.
+
+**Rejected.** A constant sorbent fugacity (Gibbs-Duhem residual of order one); a `kg`-basis sorbent in 0.7 (mixes kinds
+in one slot's n_tot, h, v̂); a nominal M = 1 kg/mol (a convention without a formula unit).
+
+**What would reopen it.** A sorbent with no formula unit that a user needs in 0.7.
+
+## R-1113: Adsorbed-phase enthalpy by Gibbs-Helmholtz; PH admitted with an adsorbed slot (2026-12-17)
+
+(Same pass; registration 1.3, 2.4; claims C3, C5, C11, N3.)
+
+**Chosen.** h̄_i = h_i^ig(T) − Q_i; h̄_s = h_s^0(T) + v̂_s (P − P°); s̄ and V as in section 2.4; the isosteric heat is
+exactly Q_i for this model; PH with an active adsorbed slot admitted; PS, TV, PBETA, TBETA keep today's refusal bytes.
+
+**Rejected.** PrISMa's accounting formula (m c_p ΔT + Σ Q_i n_i) as the model's enthalpy (neglects gas sensible heat;
+not a state function of the slot); admitting PS and TV without a registered flash case.
+
+**What would reopen it.** A 0.7 unit that needs PS or TV with a sorbent.
+
+## R-1114: Isotherm parameters as `parameter_set` entries; the sorbent record; the Zenodo deposit as a CC-BY source (2026-12-17)
+
+(Same pass; registration 1.4; assertions A19, A21.)
+
+**Chosen.** Entries `isotherm_q_sat`, `isotherm_b_ref`, `isotherm_q` on [sorbent, adsorbate], `isotherm_t_ref` on
+[sorbent], phase `SOLID(model=<id>)`, validity T only; new code `isotherm_parameter_invalid`; sorbent record with
+formula-unit M, molar c_p and crystal density for `s:<form>`; rights row `zenodo.11244258` permitted, conditions the
+CC-BY-4.0 attribution; a hashed extract of the rows 0.8's first cases need, never the archives.
+
+**Rejected.** A new isotherm record type (ADR 0061:10 rules it out); committing the 180 MB archive.
+
+**What would reopen it.** ADR 0061 D4's vocabulary lacking a needed property name (the build lane logs the mapping).
+
+## R-1115: Validity and tolerances of the PrISMa 0.7 cases (2026-12-17)
+
+(Same pass; registration 1.5, 5, 6.)
+
+**Chosen.** T outside the set's validity is `out_of_domain`; ln f 1e-11 absolute; derivatives 1e-9 row-relative;
+Gibbs-Duhem 1e-10; h, s 1e-11 relative to abs(value) + RT; V 1e-14; flash amounts 1e-9 relative, PH T 1e-6 K, duty
+1e-9; Q8.A7 1e-12 (unchanged). Floors measured by a binary64 replica: ≤ 1e-13 (ln f, derivatives), ≤ 1e-15 (flash).
+
+**Rejected.** Extrapolation outside the declared T range with a notice (the property-method rule stops instead).
+
+**What would reopen it.** A measured implementation floor above a tolerance/10 (amend the registration, not the test).
+
+## R-1116: The Zenodo extract is a workstation work order; PrISMa numbers are reported, not gated, in 0.7 (2026-12-17)
+
+(Same pass; registration 8 F1, 10.)
+
+**Chosen.** The specifier session could not download (Zenodo 403 to the default client; the retry was refused by the
+permission layer). WO4 commits the extract with each archive's SHA-256 and the Zenodo md5 on the workstation; A21 is
+blocked until then; the scoping digest's KPI numbers are reported and may not be cited as evidence before WO4.
+
+**Rejected.** Using the digest's numbers as references (no file hash); retrying the download around the refusal.
+
+**What would reopen it.** WO4's extract disagreeing with the digest's numbers or units.
+
+## R-1117: a unit's reactions come from the revision's reaction sets by `references`; component and carried-indexed unit parameters (ADR 0065 Amendment 9-1 to 9-4, accepted) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: ADR 0065 Amendment 9 (Proposed,
+`docs/adr/0065-F6-unit-model-framework.md`), DECISION W3-S1-1 in `docs/W3_DECISIONS.md`; evidence: W3-WO2's STOP
+W3-WO2-S1 at 10fc6c3b; card text `docs/derivations/W3-S1-card-text.md`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).
+Register entry added by the specifier.)
+
+**Chosen.** A manifest `reactions` member; an instance's `references` name reaction sets whose reactions bind to the
+unit (`UnitBinding.reactions`, `xi[<reaction id>]`); `references_invalid(<instance>, <reason>)`; a component
+parameter (`domain.values_from: reactants`) for the reactor's key; a carried-indexed quantity parameter (`index:
+carried`, a map by component, ids `p[<name>][<c>]`) for split fractions; the configuration source keeps an indexed
+parameter's keys.
+
+**Rejected.** A general component-indexed grammar carrying ν as a `stoich` parameter (a second copy of the
+stoichiometry, hidden from the configuration source, and the verifier reading the unit's own parameter); undeclared
+per-component parameters; flat `split_top:<c>` names; a component list for perfect splits only.
+
+**What would reopen it.** A unit whose reaction data cannot live in a revision reaction set (for example a
+correlation-defined yield), or a need for indexed parameters that are structural or manipulable.
+
+## R-1118: the conversion reactor's outlet T and the component separator's dew and bubble states are specifications (W3 registration §2.1, §2.2 amended) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: W3 registration §2.1, §2.2 (amended), DECISION W3-S1-2;
+evidence: `docs/derivations/scripts/w3_s1_zero_flow.py --check`, 9 claims, `benchmarks/w3/zero_flow_forms.json`; the
+STOP W3-WO2-S3. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).)
+
+**Chosen.** Sheet C3's `{derived: T}` and `{derived: vapor_fraction}` specifications on the outlets, as `std.heater`'s
+T mode; zero-flow forms on the outlet ports swapping the energy row, so C5 swaps the specification row and the energy
+row keeps Q. Blocks: reactor C + 5 (T) or C + 4 (duty); separator 2C + 7 or 2C + 6; every outlet pattern regular.
+
+**Rejected.** §2.1 as written (not square on `h_mass`; with a link row and `rx_energy` swapped, Q's column empty at
+dormancy); an owned `t_out` with a tie row and the link row swapped (regular, but larger and a second T-mode
+mechanism).
+
+**What would reopen it.** A unit whose outlet state cannot be a derived specification (for example one fixed by an
+internal state point that no connection carries).
+
+## R-1119: the reaction-heat notice is evidence, not verification (ADR 0065 Amendment 9-6; VCM.A14 amended) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-6, DECISION W3-S1-3, VCM.A14 as amended; the
+STOP W3-WO2-S4. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).)
+
+**Chosen.** `reaction_heat_datum(<instance>, <component>)` in `run-evidence.json` `notices` (ADR 0067 D6) for each
+reacting component without a formation datum on the run's convention; the certificate unchanged; VCM.A14 asserts the
+six notices and that no assertion compares a reactor duty (a generator claim).
+
+**Rejected.** Taking the duty out of the certificate (ADR 0067 D6, Q9.A4); refusing reaction uses of h without
+formation data as v1 does (would refuse W3.1a; card option D).
+
+**What would reopen it.** Formation data registered for the W3 components (W3 registration Q3), or a consumer that
+reads a reactor duty as a reaction heat.
+
+## R-1120: a reacting unit's material balance includes ν ξ read from the revision, and its outlet amounts are checked non-negative (ADR 0065 Amendment 9-5, accepted) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-5, DECISION W3-S1-4; found in the ruling: the
+v2 certificate's `material_balance` is Σ_out − Σ_in and would miss by 201.6 mol/s at R-100. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A);
+W3-WO2c builds it under a `reviewer` pass.)
+
+**Chosen.** Check (3) subtracts ν_c,r ξ_r for each reaction of the unit, ν from the revision's referenced sets, ξ from
+x; check (7) gains `bounds_and_domain.<unit>.outlet_amounts`; both at K04's flow tolerance; non-reacting units bitwise
+unchanged.
+
+**Rejected.** Reading ν from the unit's declaration (not independent of the unit's code); an element balance instead
+(open as A9-Q4, default no).
+
+**What would reopen it.** A reacting unit whose extents are not owned `xi` variables.
+
+## R-1122: the separator's four delegating rows are `limitation` on `flash:PBETA` (W3 rulings §21, S3-a and S3-b) (2026-12-18)
+
+(2026-12-18; design lane `specifier`, LINE07-W3-S3; text: W3 rulings §21.2, §21.3; the STOP W3-WO3b-S2; status
+**Accepted 2026-12-19**, card `ofs-line07-w3-accept` A.)
+
+**Chosen.** The static `flash` space is ADR 0062 D2's six names (`TP, PH, PS, TV, PBETA, TBETA`); `cubic.pr-v1` provides
+`flash:PBETA` (the material layer serves its beta/P points) and `std.component_separator` requires it, so the separator
+on the four delegating methods is `capability_missing(flash:PBETA)` at admission and its four matrix rows move `built`
+to `limitation` (X10G section 6's move rule; counts 54 / 5 / 19 / 52 / 26 of 156). The price is that the separator's T
+mode is refused with it on those four methods.
+
+**Rejected.** beta/P on the delegated face now (two foundations, outside 0.7); re-specifying the case in T mode (not
+VERIFIED on two methods, needs a grammar extension); a new token name or a sixth class.
+
+**What would reopen it.** A delegated-face beta/P registration and a beta edge on a `split` face (ADR 0064 amendment).
+
+## R-1123: K03's Newton keeps a component pinned by a closed singleton row exactly where it is (K03 §5.3 (e), Accepted; W3 rulings §22) (2026-12-19)
+
+(2026-12-19; design lane `specifier`, LINE07-W3-S4, on FINDING W3-WO6b-F1; text: W3 rulings §22.2, §22.3, §22.5;
+built by W3-S4-WO; status **Accepted 2026-12-19**, card `ofs-line07-w3-accept` A, Q-S4-3.)
+
+**Chosen.** K03 §5.3 (e): a row with exactly one nonzero entry `J_rk` of the unscaled `J` (duplicates summed) and
+`F_r == 0.0` bitwise fixes the exact Newton step on `k` at zero, so `d_k := +0.0` with its step-record entry, before
+`α_max`. Built under §22.5's pre-ruled fallback **S4-a′** (DECISION W3-S4-WO-3): only the components a problem lists in
+`Problem.exact_columns` (empty by default; the v2 compiled problem's derived `vapor_fraction` X inputs), because the
+generic rule moved F0 M4 (two SYN-001 state trails) and five pinned tests. Falsifier: the specifier's scratch patch
+(§22.1, VCM probe CONVERGED VERIFIED). Gates: W3S4.A2, the Q7 probe at the WO's head, `P1 PASS P2 PASS P3 PASS P4 met |
+CONVERGED VERIFIED, attempts 1, iterations [2]`; W3S4.A4, 54/54 start digests bitwise equal to c462a449.
+
+**Rejected.** A rounding band in `_edge_solve` (a tolerance where an exact criterion exists; moves the compiler pin);
+the X input out of the unknowns (ADR-level shape change); a reduced factorization; `d_k := −F_r/J_rk` for `F_r ≠ 0`;
+the generic (unrestricted) rule, measured not neutral (W3-S4-WO census).
+
+**What would reopen it.** A registered case whose PTC or Anderson attempt meets a βP edge (Q-S4-1); a pinned input that
+opens off its spec (Q-S4-2); a need for (e) on columns other than βP X inputs (restate §5.3 (e) with the census).
+
+## R-1124: D17's equivalence runs `std.*` on `h_mass` against the legacy units on `T`; the v1 adapter refuses units that own a variable (ADR 0065 Amendment 10 (1)-(6), Accepted) (2026-12-20)
+
+(2026-12-20; design lane `specifier`, F6WO6-S1, `docs/derivations/F6WO6-S1-ruling.md` §6 at f4086100; status
+**Accepted 2026-12-20**, card `ofs-line07-adr0065-am10` A.)
+
+**Chosen.** Step 1: `std.*` on an `h_mass` flowsheet (`mat-v1`, native convention) against the legacy units on their
+`T` flowsheet; step 2: native against `ELEMENTAL-ref-v1` at every flowing connection, a non-composing basis reports the
+composition's refusal and does not pass. E-F6-21 as the ruling's assertions 14 to 17; a revision mixing an adapted unit
+and a `std.*` unit is refused typed; the adapter refuses a unit that owns a variable or has a non-material port
+(`AdapterLimitError`, 9 of 18 adaptable models). Admission refuses a v2 unit in a `T` document
+(`unit_coordinate_unsupported`). Measured in the trial: E-F6-5 4 of 9, E-F6-6 1 of 4 (NOT MET, GAP-1..3 open).
+
+**Rejected.** T-form `std.*` variants (a second manifest per unit and a `T` path through compiler and certificate, CH07
+modules, for code only this proof uses); deferring the equivalence exits to 0.8 (drops a 0.7 line item).
+
+**What would reopen it.** An ADR adding a T ↔ ĥ port bridge (then the adapter's limit and the mixing refusal go).
+
+## R-1125: a corpus case whose legacy leg is a registered typed refusal is `legacy_refused` and neither counts toward nor blocks parity (ADR 0065 Amendment 10 (7), Accepted, prospective) (2026-12-20)
+
+(2026-12-20; orchestrator on reviewer F6WO6 GAP-4 (`docs/reviews/F6WO6-review.md`); status **Accepted 2026-12-20**,
+card `ofs-line07-f6wo6-gap4` A.)
+
+**Chosen.** `legacy_refused`: reported with both legs' outcomes, excluded from the family's `compared` count and from
+its blocking list. Prospective: the trial's registered A1 verdict (GP-M2 `not_equivalent`, E-F6-5 4 of 9) is unchanged.
+
+**Rejected.** GP-M2 blocks `thermal` parity until the legacy turbine handles a two-phase outlet (the weaker leg would
+hold the retirement of the stronger one).
+
+**What would reopen it.** A legacy refusal that is not registered (then the case is a defect of the legacy leg, not
+`legacy_refused`).
+
+## R-1126: a beta/P state point on a delegating one-component method is the saturated pair at T = Tsat(P), edges included; the two methods provide flash:PBETA (ADR 0064 Amendment 9, Accepted) (2026-12-20)
+
+(2026-12-20; design lane `specifier`, `docs/derivations/F6GAP-rulings.md` section 2 on wp/F6GAP; status **Accepted
+2026-12-20**, card `ofs-line07-f6gap-am` A.)
+
+**Chosen.** On `composed.iapws95-v1` and `composed.coolprop-heos-v1` a `{beta, P}` point is the saturated pair at the
+method's own Tsat(P) for every beta in [0, 1]; the empty phase stays at amount +0.0 with live derivative columns (edge
+rules E1, E2), certified by a saturation row; beta outside [0, 1] is `invalid_spec`, P outside the saturation range is
+`no_saturation`, mixtures stay `construct_unavailable`. Both methods provide `flash:PBETA`; the separator's two coverage
+rows move to built when their cases verify, with ADR 0062 D2's and ADR 0065's count sentences corrected in that commit.
+
+**Rejected.** The edge as bulk plus incipient (amends ADR 0065 D6 and Q5.R7; the measured 13.5 % and 53.6 % column
+errors); T-specified condensers in the equivalence map (reads the legacy solution, forbidden by ADR 0065 Amendment 10
+(1)); state point only, without `flash:PBETA` (card choice B); deferring (card choice C).
+
+**What would reopen it.** A G1 assertion of the rulings failing at build (section 2.7), or a saturation row that does
+not resolve a 1e-5 K shift at the registered states.
+
+
+## R-1127: a component at exactly +0.0 takes no part in a delegated PS point (F6GAP rulings §3; reverses F5-WO2b-3a-2 for the point; S11.A78 restated) (2026-12-21)
+
+(2026-12-21; design lane `specifier`, `docs/derivations/F6GAP-rulings.md` §3.1 to §3.3 on wp/F6GAP, finding F2; built
+in `thermo/wilson_ig_v2.py` and `phase/flash.py` on wp/F6GAP; no ADR text.)
+
+**Chosen.** At a PS point on a delegated face a component whose amount is exactly +0.0 (after signed-zero
+normalisation, ADR 0001 D1.5; the predicate of ADR 0062 D4's dormancy) is absent: the point is the PS point of the
+present components, every column of the absent component is +0.0 (structurally absent, not a derivative) and its amount
+in every phase is +0.0. The point's values are the trace-amount limit (P11). This reverses the X08 review's DECISION
+F5-WO2b-3a-2 ("adopt ... not a gap") for the point; its column reasoning stands (∂S/∂n_c is unbounded at n_c = 0, P13).
+S11.A78 is restated accordingly.
+
+**Rejected.** A threshold on the amount (a positive trace, however small, takes part); keeping the refusal
+`flash:PS:zero_amount` (the column multiplies a Newton update the balances force to zero, X08 review F-9, ruling R4).
+
+**What would reopen it.** A G2 assertion failing at build (rulings §3.4), or a structural +0.0 drifting in GP-M1's run
+(OQ-4).
+
+## R-1128: F0's M3 rows are judged through what they cover: the registered identity strings put back, the R0 projection must hash to the registered digest (F6GAP rulings A1 §9.2 item 2; a reading of ADR 0080) (2026-12-21)
+
+(2026-12-21; design lane `specifier`, `docs/derivations/F6GAP-rulings.md` §9.2 item 2 and A2 §10.2 item 2 on wp/F6GAP,
+finding F5; built as `scripts/f0_diff.py`'s `judge_m3`; ADR 0080 erratum pending at its next amendment, finding F4.)
+
+**Chosen.** A moved M3 row (R0 structural projection) is judged as ADR 0080 D4.4 judges an M6 key (D4.1, "a moved hash
+is judged only through what it covers"): in run k's measured R0 projection every JSON string value equal as a whole to
+k's measured `model_version` (and `constants_sha256` if it moved) is replaced by k's registered one, and under a key
+named `plan_id` a value starting with k's measured label followed by `-` gets the registered label; the row is explained
+iff `r0_sha256` of the substituted projection equals the registered `artifact_r0_sha256`, and only when run k's M2 row
+moved without a stop. Structural content stays kept exact; no tolerance touches a hash.
+
+**Rejected.** The literal reading (every M3 move a STOP: every edit of a provider with corpus runs would be
+unexplainable and ADR 0080 D2.11 and D3.3 could never apply); a substring or prefix substitution outside `plan_id`.
+
+**What would reopen it.** An M3 row whose substituted projection does not reproduce the registered digest, or an ADR
+0080 amendment that words D2.7 otherwise.
+
 ## R-1100: X17 serves μ, λ of gas and liquid phases and gas Đ_ij from two property sources (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X17; text: `docs/derivations/X17-registration.md` section 1.1; generator
@@ -20957,7 +21469,10 @@ restores `D_17` exactly. R4-G3: `list_models` 854fab33… -> c75074f7…, no oth
 served schema. X17-WO4 (R-1103) extends the link with `get_stream_table`'s optional input property `transport`
 (`{"type": "boolean"}`), which moves `D_18` to `0b168aaa6872a7dbc46011a254a1982d883b3d986d7a18139f4cd3f681687628`
 (the value above is `D_18` before X17-WO4); `without_x17` strips both and still restores `D_17` exactly; no description
-text moves.
+text moves. **Renumbered c_20** at the merge of `main` 2d019182 into `wp/X17` (R-1072's merge-order rule: X11's c_18 and
+PrISMa's c_19 reached `main` first; `docs/X17_DECISIONS.md` X17-MM-2): `D_20` =
+`724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c37e36`, and `without_x17` restores PrISMa's `D_19` =
+`9724cb2ad9e08040b7ceaab086fddba59e3ed710d477dd8f06f457fe00741938` exactly.
 
 ## R-1102: X17's record values ship as a namespaced parameter set (2026-12-17)
 

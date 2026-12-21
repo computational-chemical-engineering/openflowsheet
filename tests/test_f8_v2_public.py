@@ -451,8 +451,10 @@ def test_e8_g1_v2_compiled_iff_a_bundle_v2(
 
 #: `F6-compiled-v1`'s members the v1 kind registry refuses (E-X06-11c, DECISION F8-SL18d-7).
 V2_KIND_MEMBERS: Final = (
+    ("residual_tolerances", "dimensionless"),  # W3-R5 (W3 rulings §18): a v2 kind too
     ("residual_tolerances", "entropy_flow"),
     ("residual_tolerances", "specific_enthalpy"),  # X08-R3: the row tolerance is a v2 kind too
+    ("scales", "dimensionless"),
     ("scales", "entropy_flow"),
     ("scales", "power"),
     ("scales", "specific_enthalpy"),

@@ -4,8 +4,9 @@ flow bound, and `ExecutionFailure` in the evaluation seam.
 - **G6 (b), the pin test.** Every registered variant loads, its `document_sha256` is the
   registry's, the directory holds exactly the registered documents, and no registered document
   carries a test-only member; an out-of-process variant's `overlay_sha256` and discretization
-  estimate are the overlay's and `reference_values.yaml`'s. At most one out-of-process variant,
-  the current one, has this child's `runner_sha256`; every other is superseded (append-only,
+  estimate are the overlay's and `reference_values.yaml`'s. The current out-of-process variants
+  hold a packaged script's `runner_sha256` (v3 `child.py`; v4, from X09-WO5, `child_cont.py`,
+  which loads v3's `child.py` under its hash); every other is superseded (append-only,
   §3.1: a changed child is a new variant) — `...-v1`, the child before R-251, and `...-v2`, the
   child before §14.5 D1/D2; the child refuses a superseded one at its environment check
   (`test_m02_pymrm_child.py`). WO-12b registered v3, the current one: the provisional evidence
@@ -63,8 +64,13 @@ VARIANT_DIR = REPO_ROOT / "src" / "openflowsheet" / "adapters" / "variants"
 STANDIN_ID = "standin-x025-v1"
 #: The current real variants and the ones superseded (their runner is an earlier child). v3 is
 #: current from WO-12b (§14.5 D4); the provisional evidence variant it was measured on is never
-#: registered.
-CURRENT_IDS: tuple[str, ...] = ("pymrm-6089593-g2-nz800-s123-v3",)
+#: registered. v4 (X09-WO5) runs `child_cont.py`, which loads v3's `child.py` under its hash: a
+#: current variant is one whose runner is a packaged script's hash.
+CURRENT_IDS: tuple[str, ...] = (
+    "pymrm-6089593-g2-nz800-s123-v3",
+    "pymrm-6089593-g2-nz800-s123-v4",
+)
+PACKAGED_SCRIPTS = ("child.py", "child_cont.py")
 SUPERSEDED_IDS = ("pymrm-6089593-g2-nz800-s123-v1", "pymrm-6089593-g2-nz800-s123-v2")
 PROVISIONAL = REPO_ROOT / "benchmarks" / "m02" / "variant-v3-provisional.json"
 PROBE: dict[str, Any] = load_json(REPO_ROOT / "benchmarks" / "m01" / "reactor-probe.json")
@@ -101,7 +107,8 @@ def test_g6b_every_registered_variant_loads_at_its_pinned_hash() -> None:
     assert documents == sorted([variants.REGISTRY_FILE, *(f"{key}.json" for key in registered)])
     reference = load_yaml(REPO_ROOT / "benchmarks" / "m01" / "reference_values.yaml")
     estimate = reference["derived_from_measured"]["discretization_estimate"]
-    child = REPO_ROOT / "src" / "openflowsheet" / "adapters" / "pymrm" / "child.py"
+    pymrm = REPO_ROOT / "src" / "openflowsheet" / "adapters" / "pymrm"
+    packaged = {file_sha256(pymrm / name) for name in PACKAGED_SCRIPTS}
     current: list[str] = []
     superseded: list[str] = []
     for variant_id, pinned in registered.items():
@@ -111,7 +118,7 @@ def test_g6b_every_registered_variant_loads_at_its_pinned_hash() -> None:
         assert not set(TEST_ONLY) & set(variant.evaluation), "a test-only member is registered"
         if variant.kind == "out_of_process":
             runner = variant.evaluation["runner_sha256"]
-            (current if runner == file_sha256(child) else superseded).append(variant_id)
+            (current if runner in packaged else superseded).append(variant_id)
             overlay = REPO_ROOT / "benchmarks" / "m01" / "reactor-overlay.json"
             assert variant.evaluation["overlay_sha256"] == file_sha256(overlay)
             assert variant.accuracy["discretization_estimate"] == estimate

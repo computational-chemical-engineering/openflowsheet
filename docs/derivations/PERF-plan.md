@@ -87,7 +87,7 @@ route's P1 items (designed after P0's count runs show its duplicates; none are d
   `tests/test_m07a_surface_chain.py`); every P0 fixture's `x` digest, certificate document digest and bundle
   structural digest equal to P0's. A changed digit is a STOP.
 - **I4 Registered code-hash moves.** `material/model.py`, `phase/flash.py`, `methods/cubic_pr.py` and
-  `methods/native.py` are in `COMPILER_MODULES` (`compile/structure_v2.py:85-130`), so PERF-2 moves
+  `methods/native.py` are in `COMPILER_MODULES` (`compile/structure_v2.py:84-141`), so PERF-2 moves
   `compiler_sha256` and with it `model_version` by construction. The WO records old -> new in
   `docs/PERF_DECISIONS.md` (as F6-W5b6b-4 did, `tests/f6/test_coverage_cases.py:16`); `test_fr2_f6_*` proves only
   the compiler row moved (F8-FR2-PIN, `tests/test_f8_v2_route.py:405`). No served digest moves; if one does it is
@@ -99,7 +99,7 @@ route's P1 items (designed after P0's count runs show its duplicates; none are d
 - **I7 Work counts may change; outputs may not.** Internal call counts are not identity unless an artifact
   records them; any artifact byte change is a STOP until the reviewer classifies it.
 - **I8 Determinism premise.** One thread (`OMP/OPENBLAS/MKL_NUM_THREADS=1`); identical input bytes and shapes give
-  identical output bytes in one process. `_dot` uses no BLAS (`cubic_pr.py:433`); the pilot's 8 repeated flashes
+  identical output bytes in one process. `_dot` uses no BLAS (`cubic_pr.py:439`); the pilot's 8 repeated flashes
   gave 8 equal result digests.
 
 ## 3. P0 protocol (frozen in `benchmarks/perf/protocol.json` before the first sample)
@@ -250,15 +250,15 @@ Each item states: evidence, full context, key, scope, invalidation, location, pr
 ### P1-1 Native flash reuse within one material model
 
 - **Evidence.** §4: seq 3, 4, 6, 7 repeat seq 1 on M0; seq 10 repeats seq 9 on M1 (that hit is P1-5).
-- **Full context, proved.** `MaterialModel._flash` (`material/model.py:598`) reads only: the registered `_Point`
+- **Full context, proved.** `MaterialModel._flash` (`material/model.py:625`) reads only: the registered `_Point`
   (spec, masses, candidates, composition and with it the provider: face parameters, `describe()`, `keys`, the T
   domain), the input bits and `point_id`. On the native path it calls
   `native_flash(tuple(inputs), point.spec, "method", provider, FlashBasis(point.masses), point=point_id)` with no
   `opening` and no `reverse_trials`. The flash code holds no module-level mutable state (`phase/*.py`,
   `methods/cubic_pr.py`, `methods/native.py`: no globals, counters, clocks or randomness); the one global counter,
-  `LABEL_INPUTS` (`model.py:691`), is incremented before the flash and stays outside the reuse. Call 1 and call 2 run
+  `LABEL_INPUTS` (`model.py:718`), is incremented before the flash and stays outside the reuse. Call 1 and call 2 run
   on the same instance (`_Run.model = problem.model`, `contract.py:424`) and the same `_Point`. Ruling F5-W2a3 R2
-  already states the flash "a function of the inputs alone" (`model.py:575`). Measured: 8 equal input digests give 8
+  already states the flash "a function of the inputs alone" (`model.py:602`). Measured: 8 equal input digests give 8
   equal result digests across three instances.
 - **Key.** `(point is entry.point, _bits(inputs) == entry.bits)`, with `_bits` the existing exact helper
   (`model.py:317`, the key the point `_cache` already uses).
@@ -284,8 +284,8 @@ Each item states: evidence, full context, key, scope, invalidation, location, pr
 ### P1-2 Peng-Robinson reuse within one native flash call
 
 - **Evidence.** 14 937 calls, 5 628 distinct per PH flash: 62.3 % repeats (§4).
-- **Full context, proved.** `CubicPR.evaluate` (`cubic_pr.py:288`) reads its constructor arrays (`_p`, `_tc`,
-  `_kappa`, `_sqrt_ac`, `_b`, `_one_minus_k`, `_cp`, `_mass`, set only in `__init__`, `cubic_pr.py:231-241`) and its
+- **Full context, proved.** `CubicPR.evaluate` (`cubic_pr.py:294`) reads its constructor arrays (`_p`, `_tc`,
+  `_kappa`, `_sqrt_ac`, `_b`, `_one_minus_k`, `_cp`, `_mass`, set only in `__init__`, `cubic_pr.py:237-247`) and its
   arguments; it writes nothing outside its locals; it calls no BLAS. PERF-2 makes those arrays read-only in
   `__init__`, so the premise is enforced, and adds the class attribute `pure_evaluate = True`: the opt-in a face needs.
 - **Key.** `(phase, t.shape, t.tobytes(), p.shape, p.tobytes(), n.shape, n.tobytes())` after the same

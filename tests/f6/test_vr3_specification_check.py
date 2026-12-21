@@ -640,10 +640,13 @@ def test_sc18_the_correction_cancels_a_moved_solver_variable(capsys: Any) -> Non
 def test_sc20_the_coverage_matrix_and_f0_hold() -> None:
     """§8's expected effect: run as their own gates (`scripts/coverage_matrix.py --check`,
     `scripts/corpus_identity.py --check`), recorded in `docs/VR_DECISIONS.md` ## VR-3; here the
-    committed table still says 50 `VERIFIED`."""
+    committed table still says 50 `VERIFIED`, 53 with W3-WO2b's three reactor cases, 54 with
+    W3-WO3b's separator on `cubic.pr-v1` (its four delegating rows `limitation` on `flash:PBETA`,
+    W3 rulings §21), 56 with F6GAP's separator rows on `composed.iapws95-v1` and
+    `composed.coolprop-heos-v1` (F6GAP rulings §2.5, G1.11)."""
     table = json.loads(cm.TABLE.read_text("utf-8"))
     statuses = [(row.get("case") or {}).get("status") for row in table["rows"]]
-    assert statuses.count("VERIFIED") == 50
+    assert statuses.count("VERIFIED") == 56
 
 
 def test_sc21_fb04_r0_moves_only_by_the_new_rows(tmp_path: Path) -> None:

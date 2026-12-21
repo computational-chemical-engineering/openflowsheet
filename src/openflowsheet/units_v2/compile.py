@@ -34,14 +34,14 @@ point's X (sheet C3; DECISION F6-W5b4a2-1): the XP point is at that point's amou
 the row is ṁ ĥ - Σ_p n_p h_p on its ĥ input (std.flash's drum: ṁ_D ĥ_D - Ḣ^TP(n_D, T, P_D),
 applicable while the drum flows whatever S's phase), and C5's pin is that ĥ (ĥ_D). A routed
 point that is not PH on one port's one substream refuses `derived_stream:<S>`.
-`specification_degenerate(<S>)` is the point's opening check (`MaterialModel.open`). Refused: S
+`specification_degenerate(<S>)` is the T point's opening check (`MaterialModel.open`). Refused: S
 not a material connection of the problem
 (`specification_target_unknown`), S without an `h` slot or of more than one substream
 (`construct_unavailable(derived_stream:<S>, F6-WO5)`), an X input that is already a variable
 (an instance sharing S's id owns `x[X]`: `construct_unavailable(derived_input:<S>~x[X],
-F6-WO5)`), X = `vapor_fraction`: no βP point
-exists (`construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)`; finding
-F6-W5b2b-F1).
+F6-WO5)`), an X without an XP point (`construct_unavailable(state_point_spec:<X>/P, F5-WO1)`).
+X = `vapor_fraction` is a βP point (`("beta", "dimensionless")`, W3 rulings §17.4; finding
+F6-W5b2b-F1 closed): served where the material model serves it, else its typed refusals.
 
 A binding whose mode is not `steady` is refused `mode_unsupported(<mode>)` (ADR 0065 D18,
 E-F6-13; `CompileRefusedError`).
@@ -148,6 +148,7 @@ _SPEC_KINDS: Final[Mapping[tuple[str, str], str]] = {
     ("s", "specific"): "specific_entropy",
     ("s", "molar"): "molar_entropy",
     ("s", "extensive"): "entropy_flow",
+    ("beta", "molar"): "dimensionless",  # the molar vapour fraction (W3 rulings §17.4 item 1)
 }
 _MIXTURE: Final = frozenset({"T", "enthalpy_flow", "entropy_flow"})
 
@@ -484,8 +485,12 @@ def xform_row_id(specification: str) -> str:
     return f"{specification}#xform"
 
 
-#: Sheet C3's X -> the XP point's D2 spec entry; `vapor_fraction` has no point (F6-W5b2b-F1).
-_XP_SPECS: Final[Mapping[str, tuple[str, str]]] = {"T": ("T", "specific")}
+#: Sheet C3's X -> the XP point's D2 spec entry; `vapor_fraction` is the βP point (W3 rulings
+#: §17.4; finding F6-W5b2b-F1 closed).
+_XP_SPECS: Final[Mapping[str, tuple[str, str]]] = {
+    "T": ("T", "specific"),
+    "vapor_fraction": ("beta", "molar"),
+}
 _XP_POINT: Final = "xp"
 
 
@@ -574,15 +579,23 @@ def _derived(
     h, pressure = inputs.h, inputs.pressure
     spec = (_XP_SPECS[quantity], ("P", "specific"))
     point = point_id(row.id, _XP_POINT)
-    symbols = material.state_point(
-        point,
-        StateInputs(amounts, (row.target, pressure)),
-        material_spec(spec),
-        substream.substream,
-        PhasePolicy("method", "equilibrium"),
-        OutputRequest(per_phase=("h", "n"), mixture=()),
-        degenerate=Coded("specification_degenerate", {"specification": row.id}),
-    )
+    try:
+        symbols = material.state_point(
+            point,
+            StateInputs(amounts, (row.target, pressure)),
+            material_spec(spec),
+            substream.substream,
+            PhasePolicy("method", "equilibrium"),
+            OutputRequest(per_phase=("h", "n"), mixture=()),
+            # (T, P) may not fix the state (sheet C3); (β, P) is refused typed where it would not
+            degenerate=(
+                Coded("specification_degenerate", {"specification": row.id})
+                if quantity == "T"
+                else None
+            ),
+        )
+    except StatePointRefusedError as refused:  # a method without a βP point (W3 rulings §17.4)
+        return [refused.coded]
     slots = tuple(dict.fromkeys(name.partition(".")[0] for name in symbols.outputs))
     bound = BoundPoint(
         _XP_POINT,

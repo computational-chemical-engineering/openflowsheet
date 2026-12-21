@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/parameters/0/domain/values_from": "reactants"
+  },
+  "rule": "values_from form: structural, not manipulable, dimensionless, no values/min/max",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/parameters/0"
+  }
+}

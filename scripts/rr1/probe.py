@@ -13,6 +13,7 @@ sys.path.insert(0, sys.argv[0].rsplit("/", 1)[0])
 from analyse import kkt40
 
 import openflowsheet.phase.multiphase as mp
+from openflowsheet.phase import rachford_rice
 
 d = pickle.load(open(sys.argv[1], "rb"))
 capped = [c for c in d["calls"] if c["passes"] >= 500]
@@ -58,11 +59,11 @@ def direction_v1(beta, g, r, h, free, tau):
     diagonal = np.diag(h)
     dd = np.where(diagonal > 0.0, diagonal, 1.0)
     on = free
-    step = mp._rr_newton(h, dd, g, on)
+    step = rachford_rice._rr_newton(h, dd, g, on)
     out = (beta[on] == 0.0) & (step[on] < 0.0)
     while out.any():
         on = on[~out]
-        step = mp._rr_newton(h, dd, g, on)
+        step = rachford_rice._rr_newton(h, dd, g, on)
         out = (beta[on] == 0.0) & (step[on] < 0.0)
     q = h[np.ix_(on, on)] @ step[on]
     rho = g[on] + q
@@ -84,7 +85,7 @@ def direction_v1(beta, g, r, h, free, tau):
     return original_direction(beta, g, r, h, free, tau)
 
 
-original_direction = mp._rr_direction
+original_direction = rachford_rice._rr_direction
 calls = {"n": 0}
 
 
@@ -93,7 +94,7 @@ def counting(*a, **k):
     return direction_v1(*a, **k)
 
 
-mp._rr_direction = counting
+rachford_rice._rr_direction = counting
 passes, k40v, gapv = [], [], []
 for c in uniq:
     calls["n"] = 0

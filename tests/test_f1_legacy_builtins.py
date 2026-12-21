@@ -508,10 +508,12 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # the re-implemented `cubic.pr-v1` in `methods.json` (ADR 0063 D2); 86 once F5-W1 registered
     # the trial set `F5-trials-v1` in `phase.json` (ADR 0064 D2); 94 once X08-WO2 registered
     # `std.decanter` in `std.json`; 95 once STAB1-WO1 registered the trial set `F5-trials-v2` in
-    # `phase.json` (ADR 0064 Amendment 5, D2.11); 96 once X17-WO2 registered the property source
-    # `transport.kinetic-gas-v1` in `methods.json` (ADR 0063 Amendment X17-A2); 97 once X17-WO3
+    # `phase.json` (ADR 0064 Amendment 5, D2.11); 96 once W3-WO2b registered
+    # `std.conversion_reactor` in `std.json` (ADR 0065 Amendment 9-7); 97 once W3-WO3b registered
+    # `std.component_separator` there; 98 once X17-WO2 registered the property source
+    # `transport.kinetic-gas-v1` in `methods.json` (ADR 0063 Amendment X17-A2); 99 once X17-WO3
     # registered `transport.coolprop-v1` there.
-    assert line.startswith("registry_builtin --check: clean, 97 descriptors in 8 tables")
+    assert line.startswith("registry_builtin --check: clean, 99 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -593,11 +595,13 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
     }
     # SL-18a (ADR 0065 D16): `std.json`'s seed units too (F6-W5b1: `std.valve`;
     # F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3: `std.pump`,
-    # `std.compressor`; X08-WO2: `std.decanter`).
+    # `std.compressor`; X08-WO2: `std.decanter`; W3-WO2b: `std.conversion_reactor`; W3-WO3b:
+    # `std.component_separator`).
     std = {entry.id for entry in held if entry.id.startswith("std.")}
     assert std == {
         "std.feed", "std.sink", "std.turbine", "std.valve", "std.splitter", "std.mixer",
         "std.heater", "std.pump", "std.compressor", "std.flash", "std.decanter",
+        "std.conversion_reactor", "std.component_separator",
     }  # fmt: skip
     # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
     native = {entry.id for entry in held if entry.id.startswith("cubic.")}

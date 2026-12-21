@@ -6,7 +6,7 @@
 # entry `<profile>.p`, phase null), `critical` (critical constants, `ideal_gas_cp` with its
 # validity, formation `ig`), `wilson` (`ideal_gas_cp`, `vapour_pressure`, formation `ig`, and the
 # file's `wilson_lambda` as one parameter set), `pr` (`critical` without formation, and the file's
-# `pr_kij` as one parameter set) or `none` (no parameters).
+# `pr_kij`, when it states one, as one parameter set) or `none` (no parameters).
 #
 # `provenance` is D12's classification table as the W1 P1 review confirmed it (ruling 1), by the
 # field it classifies: `molar_mass`, `formation`, a core property id, `wilson_lambda` or `pr_kij`
@@ -156,3 +156,22 @@ profiles:
     # for Q4.R3's water key: escalated, F4_DECISIONS F4-WO5c).
     dropped_identifiers:
       W: [formula, inchikey]
+
+  # W3-WO5: the W3 records of `cubic.pr-v1` (registration W3 section 3), mapped as `x08`'s, with no
+  # `pr_kij` set (k_ij = 0 for every pair, section 3 Q2; DECISION W3-WO5-2). Every value is derived
+  # from CoolProp 8.0.0's reference EOS; the classification follows s07 (molar mass), m01 (the EOS
+  # critical point) and s10 (a fit to the EOS), with the two values this project computed from the
+  # EOS without an input file as `generated` (omega by its definition) and `fitted` (the c_p
+  # least squares), each `fit_inputs_unhashed` (DECISION W3-WO5-1).
+  - profile: w3
+    file: benchmarks/w3/components.yaml
+    source: legacy.w3
+    citation: "CoolProp 8.0.0 (MIT License, Copyright (c) Ian H. Bell and the CoolProp contributors); the
+      equation of state of each fluid is named in its molar mass note"
+    mapping: pr
+    provenance:
+      molar_mass: {origin: [measured], derivation: direct}
+      critical_temperature: {origin: [measured], derivation: direct}
+      critical_pressure: {origin: [measured], derivation: direct}
+      acentric_factor: {origin: [measured], derivation: generated}
+      ideal_gas_cp: {origin: [computed], derivation: fitted}

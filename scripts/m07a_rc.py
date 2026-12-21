@@ -139,13 +139,28 @@ function, a registered digest and Frank's carry extended to name it):
   (`tests/test_t08_w2_surface_digest.py`'s `F8_ROUTE_SERVED_SHA256`), which decomposes onto F6's
   c_16 (`D_16` = `046edf69…`). SL-18d adds no tool and changes no description text, so item 4 is
   unchanged by it.
-- c_18, R-1101 (X17-WO1, ruling LINE07-X17-WO1-R4): R-1101's four quantity kinds and one sentence
+- c_18, R-1109 (ADR 0019 Amendment 19, ADR 0061 Amendment 1 item 3; X11-WO2): the tool `fit_record`
+  (X11 registration 1.5) and, from X11-WO3, the member `origins` of each `search_records` item
+  (registration 1.4), both stripped by `tests/x11_schema_support.py`'s `without_x11`; `D_18` is
+  `tests/test_t08_w2_surface_digest.py`'s `X11_SERVED_SHA256`, which decomposes onto SL-18d's c_17
+  (`D_17` = `46ab5311…`). Its one new file is pinned at its own hash (`X11_FILE_SHA256`); X11
+  changes no existing text.
+- c_19, PRISMA-A2 (ADR 0062 Amendment PRISMA-A2; PRISMA-WO3): the three isotherm quantity kinds
+  (`specific_amount`, `reciprocal_pressure`, `mass_density`) and one sentence, appended to the
+  kind enum of `quantity.schema.json` that `list_models`' `outputSchema` embeds, stripped by
+  `tests/prisma_schema_support.py`'s `without_prisma`; `D_19` = `9724cb2a…`
+  (`tests/test_t08_w2_surface_digest.py`'s `PRISMA_SERVED_SHA256`), re-taken at the merge of
+  `main` into `wp/PRISMA` (`68933ab5…` before, onto SL-18d's c_17). X11 merges first, so c_19
+  decomposes onto X11's c_18 (`D_18` = `eff1f10a…`). It adds no tool and changes no description
+  text, so item 4 is unchanged by it.
+- c_20, R-1101 (X17-WO1, ruling LINE07-X17-WO1-R4): R-1101's four quantity kinds and one sentence
   in the kind enum, served twice in `list_models`' `outputSchema`, stripped by
   `tests/x17_schema_support.py`'s `without_x17`, and (X17-WO4, R-1103) `get_stream_table`'s
-  optional input property `transport`, stripped by the same link; `D_18` = `0b168aaa…`
-  (`e5c04710…` before X17-WO4; `tests/test_t08_w2_surface_digest.py`'s `X17_SERVED_SHA256`), which
-  decomposes onto SL-18d's c_17 (`D_17` = `46ab5311…`). X17 adds no tool and changes no
-  description text, so item 4 is unchanged by it.
+  optional input property `transport`, stripped by the same link; `D_20` = `724a4809…`
+  (`tests/test_t08_w2_surface_digest.py`'s `X17_SERVED_SHA256`), re-taken at the merge of `main`
+  into `wp/X17` (`0b168aaa…` before, as c_18 onto SL-18d's c_17; `e5c04710…` before X17-WO4).
+  X11 and PrISMa merge first, so c_20 decomposes onto PrISMa's c_19 (`D_19` = `9724cb2a…`). X17
+  adds no tool and changes no description text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -246,6 +261,11 @@ X06_FILE_SHA256: Final = {
     "grant_capability": "c85ad53d684ee83f63dd20e8b4c534bb8c0f7a049db21faa5bf314ca58e8e87f",
     "revoke_capability": "a2b603410c53121a938b1a1473400df1b022c8092cd646d6aa07d3e88b660194",
     "set_ambient_pressure": "e48673d10cadd0de650e8d25aad857fc17936abca9bdecab1242d54e89b96573",
+}
+#: c_18 (R-1109): the tool X11-WO2 added, its file pinned as F3's are. Its reviews are pending in
+#: `REVIEW.json`.
+X11_FILE_SHA256: Final = {
+    "fit_record": "ca6f9fde86862bcb860774b5746df5c5b3266506ade60eecd2031eaff2095cfc",
 }
 #: The two changed files as R-133 carried them: their reviewed hashes in `REVIEW.json` as v0.1.0
 #: released it (`PUBLIC_ROOT`).
@@ -453,8 +473,29 @@ def strip_f8_route(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_x11(tools: Tools) -> Tools:
+    """s_18 (R-1109): `tools` without X11's `fit_record` (`x11_schema_support.without_x11`)."""
+    t08_rc._tests_on_path()
+    from x11_schema_support import without_x11  # noqa: PLC0415
+
+    stripped = without_x11(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
+def strip_prisma(tools: Tools) -> Tools:
+    """s_19 (PRISMA-A2): `tools` without the three isotherm kinds and their sentence in the kind
+    enum (`prisma_schema_support.without_prisma`)."""
+    t08_rc._tests_on_path()
+    from prisma_schema_support import without_prisma  # noqa: PLC0415
+
+    stripped = without_prisma(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def strip_x17(tools: Tools) -> Tools:
-    """s_18 (R-1101): `tools` without R-1101's four quantity kinds and their sentence
+    """s_20 (R-1101): `tools` without R-1101's four quantity kinds and their sentence
     (`x17_schema_support.without_x17`)."""
     t08_rc._tests_on_path()
     from x17_schema_support import without_x17  # noqa: PLC0415
@@ -580,9 +621,21 @@ LINKS: Final = (
     ),
     Link(
         "c_18",
+        "R-1109",
+        strip_x11,
+        "eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6",
+    ),
+    Link(
+        "c_19",
+        "PRISMA-A2",
+        strip_prisma,
+        "9724cb2ad9e08040b7ceaab086fddba59e3ed710d477dd8f06f457fe00741938",
+    ),
+    Link(
+        "c_20",
         "R-1101",
         strip_x17,
-        "0b168aaa6872a7dbc46011a254a1982d883b3d986d7a18139f4cd3f681687628",
+        "724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c37e36",
     ),
 )
 
@@ -676,7 +729,7 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16, F8's c_17 and X17's c_18 changed no file and added none)."""
+    c_16, F8's c_17, PRISMA's c_19 and X17's c_20 changed no file and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415
@@ -699,8 +752,8 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
     """§5.3 item 4 on `texts` (operation name -> description file): one line per failure. The
     tools are `v17-c2`'s 17, MSG's `explain` (c_4), ST's `get_stream_table` (c_7), F1's
     `list_capabilities` and `check_admission` (c_9), F3's five `Records` tools (c_10) and X06's
-    nine tools (c_12: `Branches`, `SolvePolicies`, `Administration`), each file at its pinned
-    hash."""
+    nine tools (c_12: `Branches`, `SolvePolicies`, `Administration`) and X11's `fit_record`
+    (c_18), each file at its pinned hash."""
     problems: list[str] = []
     pinned = {
         **V17_C2_FILE_SHA256,
@@ -709,12 +762,13 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
         **F1_FILE_SHA256,
         **F3_FILE_SHA256,
         **X06_FILE_SHA256,
+        **X11_FILE_SHA256,
     }
     if sorted(texts) != sorted(pinned):
         problems.append(
             f"tools {sorted(texts)} are not v17-c2's 17, MSG's explain, ST's get_stream_table, "
             "F1's list_capabilities and check_admission, F3's five Records tools and X06's three "
-            "Branches, two SolvePolicies and four Administration tools"
+            "Branches, two SolvePolicies and four Administration tools and X11's fit_record"
         )
     for name in sorted(set(texts) & set(pinned)):
         if name in CHANGED:
@@ -729,6 +783,8 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
             expected, source = F3_FILE_SHA256[name], "F3's"
         elif name in X06_FILE_SHA256:
             expected, source = X06_FILE_SHA256[name], "X06's"
+        elif name in X11_FILE_SHA256:
+            expected, source = X11_FILE_SHA256[name], "X11's"
         else:
             expected, source = V17_C2_FILE_SHA256[name], "v17-c2's"
         found = hashlib.sha256(texts[name].encode("utf-8")).hexdigest()

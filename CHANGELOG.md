@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Current restrictions (X11, tested, not yet reviewed)
+
+- Fit is available: `fit_record` fits the ideal-gas heat-capacity correlation `cp_ig_poly4_theta` to a table of
+  (T, c_p) points (Python, HTTP `POST /v1/records/fit`, MCP and `records fit --request`), and a record search shows
+  each record's origins; a run that reads an estimated entry carries an `estimated_data_read` notice.
+- Estimation (group contribution) and the web fetchers are in 0.8; no estimated value is produced in this line, and no
+  other correlation form can be fitted.
+
+### X09 — the PR liquid regime, pure-ammonia flash and the wider reactor box (registration `docs/derivations/X09-registration.md`)
+
+- **Pure ammonia on `cubic.pr-v1`.** PH, PS, PBETA and TBETA at one active component (C_active = 1) take a saturation
+  route (record `pure_saturation`; 13 to 17 face evaluations a state against 60 to 1632 on the old path), and a
+  saturation request above the critical point is the typed refusal `saturation_absent`. The route cases (a `std.flash`
+  letdown, `std.valve`, `std.compressor`, the separator with a T specification) run on the public v2 route and verify;
+  PR minus HEOS stays inside the registered band (T_sat 0.27 K, P_sat 0.99 %, dh_vap 3.75 % at worst). The legacy
+  route's refusals are unchanged. PR with k_ij = 0 is not validated for ammonia, and its liquid NH3 volume is 11.7 %
+  high at TP1.
+- **Derived T specification on the public route.** A `{derived: T}` target on a routed outlet (`std.flash` T mode) ran
+  into an untyped `KeyError`; the route now types and starts the derived specification's X input (X09-WO3b).
+- **The wider reactor box (variant v4, W1).** `pymrm-6089593-g2-nz800-s123-v4` (start profile `M01-S123C-v2`: a
+  continuation in T_in with a round-2 step after C) is registered for T_in 573.15 to 773.15 K (v3's box was 643.15 to
+  733.15 K); 21 of 21 points of W1 ran `ok` in each of two bitwise-equal full runs. v3 and M05's `REAL_BOX` are
+  unchanged; v4 is chosen by explicit variant choice. Results are a regression at the pin, not a validation.
+### PrISMa — the adsorbed phase (registration `docs/derivations/PrISMa-registration.md`; ADR 0064 Amendment 8, ADR 0061 Amendment 2, ADR 0062 and 0063 PRISMA-A2 and A3)
+
+- A gas can be flashed against a solid sorbent. The sorbent carries an adsorbed phase, `SOLID(model=<isotherm set id>)`,
+  of the phase model `langmuir-iast-v1` (multi-component single-site Langmuir isotherm, ideal adsorbed solution theory in
+  the inverse direction), composed on `cubic.pr-v1`. TP flashes and PH flashes with the adsorbed phase are available;
+  the property method gains the phase's fugacities, enthalpy, entropy and volume. User page: "Adsorbed phase".
+- Records: isotherm parameters are an ordinary parameter set (`isotherm_q_sat`, `isotherm_b_ref`, `isotherm_q`,
+  `isotherm_t_ref`, with a temperature `validity`); the sorbent is a `mol`-basis component whose amount is per formula
+  unit. Three quantity kinds are added to the served list (chain link `c_19`), and the message `isotherm_parameter_invalid`
+  to the catalogue.
+- Current restrictions, each a typed refusal and never a number: a temperature outside the set's validity
+  (`out_of_domain`); an adsorbed-only state (`flash_face:adsorbed_alone`); PS, TV, PBETA and TBETA flashes with the
+  adsorbed phase; a `kg`-basis sorbent; a reaction naming the sorbent; several isotherm sets in one substream.
+- Evidence is numerical verification on synthetic parameter sets: nothing is validated against PrISMa data or an
+  experiment, and the Zenodo extract (A21) is not made. Tested, not reviewed (`evidence/PrISMa/`).
+
 ### X17 — transport properties (registration `docs/derivations/X17-registration.md`)
 
 - Transport properties are available: the stream table (`get_stream_table(transport=True)`) adds each phase's

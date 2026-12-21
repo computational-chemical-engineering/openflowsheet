@@ -45,7 +45,8 @@ from openflowsheet.material.model import (  # noqa: E402
 )
 from openflowsheet.material.scales import energy_scales  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
-from openflowsheet.phase.multiphase import _rachford_rice, _rr_direction, flash_face  # noqa: E402
+from openflowsheet.phase.multiphase import flash_face  # noqa: E402
+from openflowsheet.phase.rachford_rice import _rachford_rice, _rr_direction  # noqa: E402
 
 CUBIC: Final = "cubic.pr-v1"
 P_ATM: Final = 101325.0

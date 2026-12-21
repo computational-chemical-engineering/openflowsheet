@@ -165,7 +165,10 @@ CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
 #: 64-m: the claim of an `unsupported` test whose search is incomplete or refused (never a pass).
 CLAIM_INCONCLUSIVE: Final = "inconclusive"
-#: Q5.R3: the near-threshold band of |tm*_min| (ADR 0007 D2.4).
+#: Q5.R3: the near-threshold band of |tm*_min| (ADR 0007 D2.4). tm_min's decision is its sign
+#: (threshold 0, τ_tm its tolerance), so the flag is `|tm_min| <= NEAR_BAND[1]` and the band
+#: contains 0 (rulings §4); the lower edge is kept for the readers that bound a band test away
+#: from it.
 NEAR_BAND: Final = (1e-9, 1e-7)
 #: Q5.R4: λ_min below τ_spin with every trial trivial is `unsupported`; |c3| < τ_crit names it
 #: `near_critical`, else `near_spinodal`.
@@ -427,7 +430,7 @@ def tangent_plane(
     if result == "pass":
         claim = CLAIM_EXACT if exhaustive else CLAIM_LOCAL
     limitation = None if result != "pass" or exhaustive else LOCAL_LIMITATION
-    near = tm_min is not None and NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]
+    near = tm_min is not None and abs(tm_min) <= NEAR_BAND[1]
     if starts is not None:
         reported = "test-double"
     else:

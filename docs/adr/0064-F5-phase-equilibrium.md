@@ -224,7 +224,7 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
   > stable (stable within τ_β included, below) or the slot limit below is reached". Append to *Removal and collapse*:
   > "At C ≥ 2, a witness whose slot, staged and solved at the point's (T, P), is dropped by this rule while every other
   > slot of the set survives lies below τ_β, and the attempt closes on the set without it. The stage-wise loop detects
-  > this when the test returns that witness again (same model and root, W within τ_comp) on the set from which its slot
+  > this when the test returns that witness again (same model and its root's declared branch at W, W within τ_comp) on the set from which its slot
   > was dropped. A bracketed search's closure (its in-set solve or the union) stages and solves the witness's slot once
   > at TP. `phase_stability` is then `stable` with reason `within_tau_beta` and claim `local`, `tm_min` keeps the
   > witness's tm*, and the record `stable_within_tau_beta(<point>, <label>: <trial>, tm* <tm>, <the removal's value>)`
@@ -480,8 +480,10 @@ narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
   - (k) An exception of another type (a `TypeError` double) propagates out of the flash.
 - **FL1.A9** *C = 1.* Pure W at θ = 1/4, 1/2 and 3/4: 2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8 of θ,
   the acceptance record, and within (γ) of EU off with every discrete field equal.
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
 - **FL1.A10** *PS.* Drum θ = 1/2 and pure W θ = 1/2, with the target rule on s: the T, x and β of A1 and A9 (θ is
   convention-free), and the acceptance record.
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
 - **FL1.A11** *Derivatives* (the implicit rows).
   - At drum θ = 1/2, dβ_p/dĥ is within 1e-6 relative of `dbeta_dh_per_J_per_mol`.
   - At the same state, |dT/dĥ| ≤ 1e-6 × the value at `drum_below`. The derivative vanishes there: FL1 OQ-2 measures
@@ -490,6 +492,7 @@ narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
 - **FL1.A12** *Unchanged paths.* E-F5-1 and E-F5-2 pass bitwise. A PH flash with a given opening carries no
   `early union` record and is bitwise equal with EU on and off.
 - **FL1.A13** *Cost* (re-measured by the fix round, FL1 §2.7).
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
   - On the X08 drum point, `_tp` calls per PH flash = 2 + k, where k is read from the accepted record's bracket width
     (800/2^k K).
   - Prediction: k = 4, bracket [300.0, 350.0] K, N_TP = 6 (`bisection_drum.first_gate`); pure W θ = 1/2: k = 2,
@@ -895,3 +898,215 @@ not re-measured. Reference: 111 claims (was 100); the nine X08 states' values ar
 Not applied: nothing of the brief. New measurement scripts: `stab1_panel_probe.py` and the counters added to
 `stab1_f5_count.py`. Open for the user: STAB1-Q4 (now defaulting to "not a pass"), Q5, Q6, and the new Q7 (admit S0 or
 S0x) and Q8 (A12's band), with defaults in STAB1 §12.
+
+## Amendment 6 (Accepted 2026-12-19, LINE07-W3-A2): the near band at C > 1 contains 0
+
+**Status: Accepted, 2026-12-19** (card `ofs-line07-w3-accept` A; proposed 2026-12-17, design lane, `specifier`; DECISION
+W3-A2-1 in `docs/W3_DECISIONS.md`; finding W3-MM-F1). Takes effect with the merge of wp/W3 (A6-Q2 closed at its default:
+the W3 amendment card). Amends, once accepted: Q5.R3 as adopted by this ADR (its near band at C > 1) and
+Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1 derivation or
+`stab1_reference.json` changes.
+
+### Decisions
+
+1. **Q5.R3's near band at C > 1** (adopts W3 rulings §4, W3-R1-5, as ADR text): `near_threshold` at C > 1 is set iff
+   tm_min is defined and |tm_min| ≤ 1e-7 (10 τ_tm). The band contains 0. Q5.R3's "|tm*_min| ∈ [1e-9, 1e-7]" is
+   withdrawn at C > 1. C = 1 keeps |tm| ≤ τ_tm on a method without a phase-model face (`phase.stability`); on a face the
+   one-component report is `tangent_plane`'s and is flagged at |tm_min| ≤ 1e-7, as at C > 1 (W3 rulings §19.5, W3-F1-F1). τ_tm, the witness rule (tm* < −τ_tm) and the
+   result words do not change. `phase/stability.py` on wp/W3 implements this (`near = tm_min is not None and
+   abs(tm_min) <= NEAR_BAND[1]`). `NEAR_BAND[0]` decides nothing.
+2. **STAB1.A2 as amended** (the full bullet, replacing Amendment 5's):
+   - **STAB1.A2** *Stable side and the vanishing state.* WH-338: `pass`, `local`, tm_min within 1e-10 of
+     `….expected.v2.tm_min` (0.0137120896, the vapour), and not `near_threshold` (tm_min above 1e-7); v1 forced:
+     tm_min of `….expected.v1` (0.5274583469). At z of WH-340 and T = `bubble.T_double`: `pass`; job 2 runs and sets
+     tm_min, |tm_min| ≤ 1e-12 (the reference −1.34e-16; the floor about 3e-15); `near_threshold` (the phase boundary
+     lies inside the C > 1 band |tm_min| ≤ 1e-7, Amendment 6).
+3. **The C = 1 witness rule** (W3 rulings §19, F1-a, F1-b; card `ofs-line07-w3-accept` A, 2026-12-19): "At C = 1 the
+   verifier's scalar test takes Q5.R3's witness rule, as the solver's one-component test on a phase-model face does: a
+   witness iff tm* < −τ_tm. An evaluated `stability` pass with tm_min < 0 carries `near_threshold` (W3 rulings §19,
+   F1-a, F1-b)."
+4. **The witness's slot** (W3 rulings §13.1 (c), (d); card `ofs-line07-w3-accept` A, 2026-12-19): a witness's slot is born
+   holding its root's declared density branch at W; the 64-c sentence "(same model and root, W within τ_comp)" reads "(same
+   model and its root's declared branch at W, W within τ_comp)".
+5. **The βP point** (W3 rulings §17.5, S1-d; card `ofs-line07-w3-accept` A, item 1d, 2026-12-19): adopts as ADR text
+   W3 rulings §17.2 (S1-a) items 1 to 3 and 7 (β's phase on a `single` face at C_active > 1; the incipient sign),
+   §17.3 (S1-b), the table of §17.4 (S1-c) item 2, and §17.7's two rows, which extend Amendment 1 D7's phase_check
+   spec row.
+
+### Why
+
+- **What the flag means here.** It marks a stability answer that an input change too small for the run to resolve
+  would reverse. The phase boundary is tm_min = 0; τ_tm only keeps round-off from producing a witness. A band with a
+  lower edge turns the flag off as the state approaches the boundary. Along WH-340's z, tm_min is about linear in T near
+  T_b (+0.013712089641861769 at 338 K, −0.014464108540475973 at 339 K, measured at bcfc91c0; slope about −0.028 per K,
+  an estimate), so [1e-9, 1e-7] flags roughly 3.5e-8 K ≤ |T − T_b| ≤ 3.5e-6 K and leaves the boundary itself
+  unflagged. A flag that is off on the boundary and on beside it serves no reading of "near".
+- **ADR 0007 D2.4.** Its ratio band is written for a quantity against a non-zero threshold. Q5.R3 applied it to |tm|,
+  which already was not D2.4's literal threshold (−τ_tm). It took D2.4's scale, not its logic. The result word `pass` is
+  indeed robust at tm_min = −1e-15, but the phase layer's flag also carries the phase set's ambiguity (W3 rulings §14.2,
+  §14.3: the phase report and the verifier's `near_threshold` limitation). That ambiguity is largest at 0.
+- **Consistency.** C = 1 already flags |tm| ≤ τ_tm. STAB1's own §11 lists the bubble state as sitting in the τ_tm band
+  (not established). Amendment 5's clause gives no argument of its own: it states what the code band at its base gave.
+  Over-flagging is the safe direction, because the flag adds a limitation and never removes one.
+- **Rejected.** (a) Keep the lower edge at C > 1: this reopens W3-R1-5, PB-C prop loses its flag (tm_min
+  4.5166315132405543e-11, R5.A4), and the non-monotonicity above remains. (b) A special case for boundary states: a rule
+  keyed on a state is not a rule. (c) Drop A2's flag clause: the vanishing state would then carry no assertion on the
+  flag that exists for it.
+
+### Exit test (E-F5-12, STAB1.A2): the assertions it implies
+
+- At the bubble state, `found.near_threshold` is True. Measured at bcfc91c0: tm_min −1.1102230246251565e-15, flag True.
+- At WH-338 (v2), `report.near_threshold` is False and tm_min > 1e-7. Measured: 0.013712089641861769, flag False.
+- **Margins.** The band edge 1e-7 sits 5 decades above A2's own bound 1e-12 and about 8 decades above the measured
+  value. WH-338's tm_min sits 5.1 decades above the edge. A platform effect (floor about 3e-15) cannot flip either flag.
+- **What the pair catches.** A lower edge put back fails the bubble clause. A dropped flag fails the bubble clause. A
+  flag stuck on, or a band with no upper edge, fails the WH-338 clause.
+
+### Affected requirements and migration impact
+
+- **Code:** none; wp/W3 already implements decision 1. **Test:** two lines in `tests/f5/test_stab1_coverage.py`
+  (DECISION W3-A2-1).
+- **Nothing pinned moves.** No reference value, generator claim, pin, digest or registered run moves.
+  `stab1_reference.py --check` keeps 111 claims; its bubble claim is |tm*| < 1e-12, unchanged. F0 passed on the merged
+  tree cf0cdd6e with decision 1 in force (W3-MM2: M1 50/50 to M9 42/42), so U-1 (a released flag flip) does not arise.
+- **Order:** `main` keeps the lower edge and Amendment 5's clause until wp/W3 merges. This amendment takes effect with
+  that merge.
+- **Not changed:** `tests/f5/test_stability_cgt1.py:231` and `:359` test |tm_min| against [1e-9, 1e-7] without reading
+  the flag. Both stay true; `:232` asserts the flag itself at the MG feeds. E-F5-3's parenthetical (A6-Q1).
+
+### Open questions (each with a default)
+
+| id | question | kind | default | what settles it |
+| --- | --- | --- | --- | --- |
+| A6-Q1 | E-F5-3 says "every registered feed outside [1e-9, 1e-7]". Under decision 1, "not flagged" means \|tm_min\| > 1e-7. Should it read that? | needs a fact | Leave the text unchanged. It stays literally true, and `test_x08_a8_feeds` asserts the flag off at the MG feeds. | tm_min of each registered Q5.A1–A10 feed at C > 1 on wp/W3. If all exceed 1e-7, rewrite the parenthetical. If any lies below 1e-9, that is a U-1 flip and goes to the user. |
+| A6-Q2 | Which card carries this amendment? | the user's preference | The W3 amendment card (U-2 (a)), action "accept ADR 0064 Amendment 6 (the C > 1 near band contains 0; STAB1.A2's vanishing state is near_threshold)". wp/W3 does not merge before it. | the user |
+
+### What this amendment does not establish
+
+- That any stability verdict near tm_min = 0 is reproducible across platforms. It changes only when the flag is set.
+- Anything about C = 1's band, or a unified upper edge for C = 1 and C > 1 (W3 rulings Q-3 stays open).
+- That registered runs beyond the tests carry no new flag. F0's result is the evidence for that, not this text.
+
+## Amendment 7 (Accepted 2026-12-17, LINE07-X09-FL1): the saturation route at C_active = 1
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x09-fl1`, choice A, signed 2026-12-17T07:33:40Z;
+proposed 2026-12-17). Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at
+706d2315; ruling DECISION X09-FL1-1 (`docs/X09_DECISIONS.md`). Registration of the route: `docs/derivations/
+X09-registration.md` §4 (X09.A1 to A11, A17). Amended assertion text: `docs/derivations/FL1-ph-flash-set-change.md` §8.
+Measurements: `docs/derivations/scripts/x09_fl1_probe.py` (exits non-zero when a claim fails). Motive: X09-WO2 built
+§4's route, and E-F5-11's FL1.A9, A10 and A13 (Amendment 4, Accepted) assert the early union for exactly that class
+(X09-WO2-7). D1's "non-TP specs: a bracketed search" has no exception for it. The X09 registration stated that it
+amends no ADR, and that statement fails at D1 and at E-F5-11. Both are Accepted text, so they change by amendment.
+
+### Decisions
+
+- **64-o** (D1, *Unrestricted flash, non-TP specs*, appended). "A PH, PS, PBETA or TBETA flash without a given opening,
+  whose feed has exactly one component with a positive amount (C_active = 1, every other amount exactly 0.0), on a
+  face with `fluid_model == "single"` whose only phase model is the unconfined `FLUID`, holding that component and
+  stating `critical_constants`, is answered by the saturation route of the X09 registration §4, not by the bracketed
+  search: T_sat(P) (P_sat(T) for TBETA) by safeguarded Newton on ln φ^L − ln φ^V between the smallest and largest
+  roots, then the lever rule in h or s, or a one-phase solve in T outside the dome. Where no three-root interval
+  exists the request is refused `saturation_absent(<component>, P|T)`. The closure (stability report, slots, labels)
+  is the core's. The record is `pure_saturation(<point>, <saturation steps | none>, <one-phase steps>)`. On a `single`
+  face PBETA and TBETA name β's phase by character, `vapour_like` or `liquid_like` (DECISION X09-WO2-1); `phase=
+  "FLUID"` keeps its old path. Every other flash keeps the core's path, 64-i included: C_active = 1 on a `split` face,
+  on a face without `critical_constants` or with more than one phase model, and any flash with a given opening."
+- **64-p** (the switch). `multiphase._PURE_SATURATION` is a private module switch for tests, as EU off is. False
+  restores the core's path bit for bit for the class of 64-o (measured: FL1's pure-W results, EU on and off, are
+  bitwise 00ee594c's; FL1 §8). It is not a policy, schema field or public option.
+- **64-q** (E-F5-11, FL1.A9, A10 and A13 amended). Each pure-W assertion is split in two:
+  - (a) the early union with the route off: the accepted text unchanged, including A13's N_TP = 4 at k = 2;
+  - (b) production at the defaults: the same values against `fl1_reference.json`, the route's record and no
+    `early union` or `set change at` record, within (γ) of (a) with every discrete field equal; for A13 (b), at most
+    20 face evaluations (X09 §4's budget).
+
+  The text is FL1 §8. The drum and hexane-side parts of A10 and A13 are unchanged. On acceptance a pointer line
+  ("amended by Amendment 7, 64-q; FL1 §8") is added under FL1.A9, A10 and A13 in Amendment 4's E-F5-11. Their text
+  above is kept.
+
+### Alternatives rejected
+
+- *Keep the early union as the production path at C_active = 1* (withdraw §4 for PH and PS). It answers correctly: on
+  FL1's pure-W states it is within 4.6e-16 relative in T and 6.7e-16 in β_V of the route. But it costs 246 to 1 297
+  face evaluations there against the route's 16, and 60 to 1 632 against 13 to 17 at X09's NH3 states. The user's
+  speed requirement (2026-12-13) and X09.A10's budget of 20 decide against it. This is option B on the card.
+- *Restrict 64-o to faces FL1 does not register* (rejected by the engineer, X09-WO2-7). X08's W face and M01's NH3
+  face are the same kind of face, so the line would run by record set, and production behaviour would then depend on
+  which registration names a component.
+- *Rewrite FL1's pure-W assertions to assert the route only.* G2's one-root key ("a one-root vapour end has the
+  liquid's key", 64-i; FL1 §2.7) would lose its only registered state, and it is still live code for C_active = 1
+  outside 64-o's class.
+- *Drop only the record clause and keep (γ) at the defaults.* At the defaults the EU switch does not reach these
+  states (measured: bitwise equal), so "within (γ) of EU off" would compare the route with itself. That relaxes a
+  check.
+- *Reach the core's path through a face that hides `critical_constants`.* It works without a private switch, but it
+  ties FL1's tests to 64-o's "when" (Edmister's seed), which may change. The switch is the established pattern
+  (`_EARLY_UNION`, `_union_solve`, `_union_test`).
+
+### Affected requirements and migration impact
+
+- ADR 0064 D1 (64-o) and E-F5-11 (64-q). R-1093 (X09 §4) rests on this amendment. Its stated premise, "about 43
+  halvings per in-dome state", predates Amendment 4. With the early union the core's cost is 4 TP flashes, and the
+  route is kept for its face-evaluation count (R-1121).
+- No frozen interface or schema changes, and no certificate field. Two catalogue codes are added by X09-WO2:
+  `saturation_absent` (refusal) and `pure_saturation` (notice).
+- ADR 0080: D2.9 holds by construction, since the verifier and the solver run the same `phase/multiphase.py`. Discrete
+  results are equal at every measured state (D2.8). Floats move within (γ) where the route replaces the bracket. The
+  moved pins are X09-WO2-6's registered re-pins (a) to (d) under the pre-1.0 policy, and F0 is unchanged there.
+- `wp/X09` merges only after this amendment is Accepted on a signed card (LINE07 rules, Proposed ADRs).
+
+### Exit evidence
+
+E-F5-11 as amended: FL1.A9 (a) and (b), A10 and A13 (a) and (b) pass in `tests/f5/test_fl1_early_union.py`, every
+other FL1 assertion unchanged. X09.A1 to A11 and A17 pass in `tests/x09/test_x09_pure.py`. `x09_fl1_probe.py` prints
+`claims OK`, and its route-off digest equals the one it prints on a 00ee594c tree. Two mutations are each caught,
+reported in `docs/X09_DECISIONS.md` and not committed: the route forced off in the (b) calls fails each (b), and the
+route left on in the (a) calls fails each (a) at its record line.
+
+## Amendment 8 (Accepted 2026-12-17, LINE07-PRISMA): the adsorbed phase model
+
+*Numbered after Amendment 6 (wp/W3) and Amendment 7 (wp/X09).*
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* D1 gains: "An active adsorbed slot `SOLID(model=<id>)` takes TP and PH; PS, TV, PBETA and TBETA stay
+refused `construct_unavailable`. Its phase model gives ln f for every component of its support: for an adsorbate the
+fugacity of the gas in equilibrium with its loadings; for the confined sorbent ln f_s = v̂_s (P − P°)/(RT) − M_s ψ,
+ψ the reduced spreading pressure, so that Σ n ln f is the slot's Gibbs energy over RT and Gibbs-Duhem holds over the
+whole support. Outside the isotherm's domain the root is absent." D2 is unchanged (Q8.R7: no trial). *Alternatives
+rejected:* the sorbent's ln f constant (breaks Gibbs-Duhem, so the TP Gibbs descent minimises the wrong function);
+extended Langmuir at unequal capacities (no Gibbs energy); refusing PH (no heater or flash energy balance with a
+sorbent, which every TSA step needs). *Affected requirements:* Q8.R7, Q8.A7 (now also on the production model).
+*Migration:* the `construct_unavailable` refusal for PH with an adsorbed slot is lifted (`multiphase.py:957, :1424`;
+`tests/f5/test_adsorbed.py`'s refusal parametrisation loses PH); no released number, hash or replay moves (no released
+case carries a sorbent); F0 unchanged. *Acceptance evidence:* exit test E-F5-13 = PRISMA.A1-A15, A18, A20 on
+`wp/PRISMA`, CI green, F0.
+
+## Amendment 9 (Accepted 2026-12-20, LINE07-F6GAP): the βP point on a delegating pure-fluid method
+
+**Status: Accepted, 2026-12-20** (the user, Decision Desk `ofs-line07-f6gap-am`, choice A (the two methods provide
+`flash:PBETA`), signed 2026-12-20T13:42:35Z). Design lane (`specifier`), rulings `docs/derivations/F6GAP-rulings.md`
+section 2 (semantics, rows, edges, refusals, certificate; this text is its section 2.6), assertions F6GAP.G1.1 to
+G1.12 (section 2.7); register R-1126. Built by the second capability-contract trial (card `ofs-line07-cap-pilot-2`
+A), after CH07's MM work order merges.
+
+*Decision.* Amendment 6 item 5's table (W3
+rulings §17.4 item 2) gains, above its last row, the row "a method that is not a `NativeProvider`, lists one component
+and answers `Tsat` | β* ∈ {0, 1}: served | 0 < β* < 1: served", with the semantics, rows, edge rules E1 and E2, the
+refusals and the certificate rows of `docs/derivations/F6GAP-rulings.md` §2.1 to §2.4; its last row reads "`beta_phase`
+None and not that route, or the provider neither a `NativeProvider` nor that route". Amendment 6 item 5's adopted
+§17.7 rows gain §2.4 items 2 and 3 for that route. Errata in the same commit as the matrix move: ADR 0062 D2's "Today
+`flash:PBETA` is provided by `cubic.pr-v1`" names the methods that then provide it; ADR 0065's errata line "0.7.0
+counts 54 / 5 / 19 / 52 / 26 of 156" reads the counts the move measures. *Alternatives rejected:* the edge as bulk plus
+incipient (amends ADR 0065 D6 and Q5.R7 for an inactive family's column; §17.4's measured 13.5 % and 53.6 % column
+errors are exactly what it would have to avoid); T-specified condensers in the equivalence map (reads the legacy
+run's solution, forbidden by Amendment 10 (1)); deferring (TH-C1, TH-C2 stay refused, the canonical Rankine
+specification stays unserved on the two methods `thermal.heater` serves it on). *Affected:* E-F6-5, -6 (TH-C1, TH-C2),
+X10G's 0.7.0 counts, W3S1.A10's third clause, W3S3.A4. *Migration:* no released number; the moved pins of §2.7 G1.12.
+
+*Card choice A, in its words:* "on a delegating property method with one component that answers Tsat
+(composed.iapws95-v1, composed.coolprop-heos-v1), a beta/P state point is the saturated pair at T = Tsat(P) for every
+beta in [0, 1], the empty phase kept at amount zero so that the edges beta = 0 and 1 are served with exact derivatives
+and certified by a saturation row; mixtures stay refused. Those two methods then provide flash:PBETA, and the
+component separator's two coverage rows on them move from limitation to built when their cases verify (0.7.0 counts
+56 / 5 / 17 / 52 / 26 of 156), with ADR 0062 D2's and ADR 0065's count sentences corrected in the same commit."

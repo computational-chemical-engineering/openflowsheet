@@ -132,3 +132,53 @@ and import cost, E0-1 to E0-3 in `docs/PERF_DECISIONS.md`, branch `wp/E0`) are n
 (`POL1`, `pol` and `e0` stay refused). It is applied in one isolated commit (subject `POLE0-close: work-package ids POL
 and E0 (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py` updated; revertible by that
 commit.
+
+## Amendment 7 (2026-12-19, by D3): `W3`
+
+The LINE07 package W3 (Seider's vinyl chloride process, registration `docs/derivations/W3-seider-vcm-registration.md`,
+`docs/W3_DECISIONS.md`, branch `wp/W3`) has its own evidence package (`evidence/W3/<commit>/`). The alternative `|W3` is
+appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after
+Amendment 6's `|E0`. The change is additive: every id the previous pattern accepts is still accepted, and no other id is
+admitted (`W1`, `W2`, `W31` and `w3` stay refused). It is applied in one isolated commit (subject `W3-close:
+work-package id W3 (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py` updated;
+revertible by that commit.
+
+## Amendment 8 (2026-12-19, by D3): `PERF-VCM`
+
+The LINE07 work order PERF-VCM-a (card `ofs-line07-perf-vcm-1` A; brief `docs/briefs/LINE07-PERF-VCM-a.md`,
+`docs/PERF-VCM_DECISIONS.md`, branch `wp/PERF-VCM`) has its own evidence package (`evidence/PERF-VCM/<commit>/`). The
+alternative `|PERF-VCM` is appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`,
+before `)$` and after Amendment 7's `|W3`. It is the first id with a hyphen, matching the branch name. The change is
+additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`PERF`, `PERF-VC` and
+`perf-vcm` keep their previous verdicts). It was applied in the close-out commit c3d8905d (with
+`PERF_VCM_ALTERNATIVE` in `tests/test_evidence_manifests.py`) rather than in an isolated commit; recorded here
+afterwards by the orchestrator.
+
+## Amendment 9 (2026-12-20, by D3): `F6WO6` (recorded) and `F6GAP`
+
+`F6WO6`: the first capability-contract trial (card `ofs-line07-cap-pilot-1` A; record `docs/briefs/CAP-PILOT-F6WO6.md`,
+branch `wp/F6WO6`) has its own evidence package (`evidence/F6WO6/<commit>/`). The alternative `|F6WO6` was appended
+after Amendment 8's `|PERF-VCM` in the manifest commit 172adbce (with `F6WO6_ALTERNATIVE` in
+`tests/test_evidence_manifests.py`) without its amendment; recorded here afterwards by the orchestrator (codex review
+CAP-PILOT-2-R1 found the gap).
+
+`F6GAP`: the second capability-contract trial (card `ofs-line07-cap-pilot-2` A; record `docs/briefs/CAP-PILOT-2.md`,
+rulings `docs/derivations/F6GAP-rulings.md`, branch `wp/F6GAP`) has its own evidence package
+(`evidence/F6GAP/<commit>/`). The alternative `|F6GAP` is appended after `|F6WO6`, before `)$`, in one isolated commit
+with `F6GAP_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern accepts is
+still accepted, and no other id is admitted (`F6`, `F6G`, `F6GAPS` and `f6gap` keep their previous verdicts).
+
+## Amendment 10 (2026-12-21, by D3): `CH07`
+
+The LINE07 code-health package CH07 (card `ofs-line07-codehealth` A; plan `docs/design/CH07-split-plan.md`,
+`docs/CH07_DECISIONS.md`, branch `wp/CH07`) has its own evidence package (`evidence/CH07/<commit>/`). The alternative
+`|CH07` is appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and
+after `|F6WO6` (added with F6WO6's close-out commit 172adbce, PERF-VCM precedent, not recorded here before). The change
+is additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`CH0`, `CH071` and
+`ch07` stay refused). It is applied in one isolated commit (subject `CH07-close: work-package id CH07 (ADR 0059 D3)`)
+with the pinned pattern string in `tests/test_evidence_manifests.py` updated; revertible by that commit.
+
+Merge note (2026-12-21, at the merge of `main` into `wp/F6GAP`): this amendment was written on `main` as Amendment 9
+while Amendment 9 above (2026-12-20) stood on `wp/F6GAP`; it is renumbered 10, and in the merged pattern `|CH07`
+follows Amendment 9's `|F6GAP` (`...|F6WO6|F6GAP|CH07)$`, with `CH07_ALTERNATIVE` after `F6GAP_ALTERNATIVE`).
+Frozen evidence that cites "ADR 0059 Am9" for `CH07` means this amendment.

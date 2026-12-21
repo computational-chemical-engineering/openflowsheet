@@ -88,7 +88,7 @@ acceptance by the F2 review, `docs/reviews/F2-review.md`.) **[departure]** from 
 `FlashResult` and `FlashRequest` are **not** widened (the fact above). v2 capability fields live in ADR-F4's new
 `MethodDescription`; N-phase results in ADR-F5's `EquilibriumResult`; providers are asked TP flashes and phase
 evaluations only, and every other specification is solved by ADR-F5's service. The static `flash` token space (ADR 0060
-D4) is `TP, PH, PS, TV, PBETA, TBETA`; only `TP` is a provider capability. `thermo/cache.py` keys an `EvaluationState`
+D4) is `TP, PH, PS, TV, PBETA, TBETA`; only `TP` is a provider capability. A property method's descriptor provides `flash:<spec>` for a specification other than TP when the material layer serves that specification's state points on the method's face (ADR-F5's service over the method, not the provider's own flash); value-dependent refusals at such a point stay typed run refusals. Today `flash:PBETA` is provided by `cubic.pr-v1`, `composed.iapws95-v1` and `composed.coolprop-heos-v1` (the last two by ADR 0064 Amendment 9, F6GAP rulings §2.5; erratum with the matrix move) and required by `std.component_separator` (W3 rulings §21). *(Amended 2026-12-19, Accepted, card `ofs-line07-w3-accept` A.)* `thermo/cache.py` keys an `EvaluationState`
 by n, T, P **and** `attributes`, and a `PhaseId` by its rendering (D6); a `StreamState` key is byte-unchanged (M6).
 
 ### D3. Connection definitions (F1 kind `connection_definition`; `schemas/connection-definition.schema.json`)
@@ -441,6 +441,20 @@ Status stays Proposed. Cross-ADR edits from the W1 P3 review's consolidated list
 | B-7 | D10: a `{derived: X, stream: S}` target on an `h_mass` connection compiles by the F6 sheet's C3. |
 
 Not applied: none of the edits for this ADR.
+
+## Amendment PRISMA-A2 (Accepted 2026-12-17, LINE07-PRISMA): the sorbent's amount basis
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* A component confined to an adsorbed phase has `amount_basis: mol` with the formula unit's molar mass; a
+`kg`-basis one is refused `construct_unavailable(sorbent_basis:kg)` in 0.7. *Alternative rejected:* `kg` basis now
+(mixes amount kinds inside one slot's n_tot, h and v̂; ADR 0064 D1's rows assume one kind). *Affected:* Q7.R1's NC
+rule gains this exception for stoichiometric frameworks. *Migration:* none. *Evidence:* A11, A16.
+
+*Addition (the user, Decision Desk `ofs-line07-prisma-r1`, choice A, signed 2026-12-18T01:00:37Z; ruling R1 in
+`docs/derivations/PrISMa-registration.md` section 14).* D1 gains three quantity kinds (additive): specific_amount
+mol/kg (0,-1,0,0,1,0,0), reciprocal_pressure 1/Pa (1,-1,2,0,0,0,0), mass_density kg/m3 (-3,1,0,0,0,0,0); exclusive
+lower bounds none, none and 0.
 
 ## Amendment X17-A1 (Accepted 2026-12-17, LINE07-X17): transport quantity kinds in D1 (additive)
 

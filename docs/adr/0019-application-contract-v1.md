@@ -442,6 +442,15 @@ schema stays `t07-store-v1`:
   X06-FR0 merged F2); with X06's additions removed (`tests/x06_schema_support.py`, `without_x06`) it is F2's
   `8eee5313…` exactly (F2 merges first, R-1072/R-1073).
 
+## Amendment 19 (Accepted 2026-12-17, LINE07-X11; X11 rest) — pointer to ADR 0061 Amendment 1
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x11-adr`, choice A (X11 rest's 0.7 scope A), signed 2026-12-17T07:32:03Z; proposed 2026-12-17). Additive. Protocol `Records`
+gains `fit_record(*, record_sha256, property, form, table, origin, source, rounding=None) ->
+RecordRegistrationResult` on all four transports (route `POST /v1/records/fit`, MCP tool `fit_record`, CLI `records
+fit --request`), right `draft`, one audit row per call; no new result type. `RecordPage` items gain the member
+`origins`. `docs/interfaces-frozen.md` §2's Records line gains both; the served MCP tool list moves by one tool
+(chain link `without_x11`). Built by X11-WO2 (`docs/X11_DECISIONS.md`).
+
 ## Amendment 20 (Accepted 2026-12-17, LINE07-X17) — pointer to ADR 0068 Amendment X17-A3
 
 **Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Additive. `get_stream_table` gains the keyword `transport: bool = False` on all four

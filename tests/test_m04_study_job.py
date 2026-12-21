@@ -31,11 +31,13 @@ from f8_schema_support import without_f8
 from m04_schema_support import without_m04
 from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import without_opt
+from prisma_schema_support import without_prisma
 from st_schema_support import ST_OPERATIONS
 from t07_jobs_support import lifecycle_violations, response_schema_violations
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
+from x11_schema_support import X11_OPERATIONS
 from x17_schema_support import without_x17
 
 from openflowsheet.adapters import variants
@@ -294,9 +296,16 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
     }
     moved = []
     for name, operation in OPERATIONS.items():
-        # MSG's `explain` row (ADR 0058 D7), ST's `get_stream_table` row (ADR 0068) and F1's, F3's
-        # and X06's (ADR 0078) rows postdate M04.
-        if name in MSG_OPERATIONS | ST_OPERATIONS | F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS:
+        # MSG's `explain` row (ADR 0058 D7), ST's `get_stream_table` row (ADR 0068) and F1's, F3's,
+        # X06's (ADR 0078) and X11's (`fit_record`, ADR 0019 Amendment 19) rows postdate M04.
+        if name in (
+            MSG_OPERATIONS
+            | ST_OPERATIONS
+            | F1_OPERATIONS
+            | F3_OPERATIONS
+            | X06_OPERATIONS
+            | X11_OPERATIONS
+        ):
             continue
         # MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062
         # D1), X06's (ADR 0078), F8's (ADR 0067 D3, D5) and SL-18d's v2-compiled route (ADR 0065
@@ -308,7 +317,9 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
                         without_f2(
                             without_x06(
                                 without_f8(
-                                    without_f8_route(without_x17(r4.resolved_response(operation)))
+                                    without_f8_route(
+                                        without_prisma(without_x17(r4.resolved_response(operation)))
+                                    )
                                 )
                             )
                         )

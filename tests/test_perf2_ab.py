@@ -47,9 +47,13 @@ DRUM: Final = "decanter#drum"
 #: 14 937 / 5 628. Re-taken on wp/STAB1 (ADR 0080 D4), measured per step: RR's stop rule 8 685 /
 #: 4 272 (wp/RR f713c95d, not re-pinned there), STAB1's F5-trials-v2 8 997 / 4 575 (e94c384f),
 #: FL1's early union (ADR 0064 Amendment 4; FL1.A13, drum `solve_set` 219 -> 13) 640 / 415
-#: (abf7b5d8), unchanged by VS1.
-PR_CALLS: Final = 640
-PR_DISTINCT: Final = 415
+#: (abf7b5d8), unchanged by VS1. W3-D2-1 (83cc2c19, W3 rulings §13.1): `_born` evaluates the
+#: face once at W per staged witness, 4 on the drum, all exact-reuse hits: 644 / 415
+#: (DECISION W3-CI1-perf2-1). PERF-VCM-a (DECISION PERF-VCM-2): the P1-2 store is the provider's,
+#: so the drum flash reads the keys the run's earlier flashes on that provider stored: on 415 -> 333
+#: (off unchanged).
+PR_CALLS: Final = 644
+PR_DISTINCT: Final = 333
 #: The machine class (`m04_schema_fixtures.machine_class()`, CPU architecture and OpenBLAS kernel)
 #: the counts were measured on: TR09 and CI's Haswell-kernel x86-64 runners. The OpenBLAS kernel
 #: is chosen at load time from the CPU; another kernel moves the drum flash's iterates and so its

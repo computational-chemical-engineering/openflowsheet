@@ -1,0 +1,157 @@
+{
+  "work_package": "F6GAP",
+  "commit": "f40c695caf45a4ced9a31b7bbc5e797b6417944a",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "F6WO6 capability gaps GAP-1 and GAP-2 as ruled by docs/derivations/F6GAP-rulings.md (G1.1-12, G2.1-9, amendments A1-A5); capability-contract trial docs/briefs/CAP-PILOT-2.md (B1-B12); acceptance record docs/CAP2_ACCEPTANCE.md; review docs/reviews/F6GAP-review.md; build decisions docs/F6GAP_DECISIONS.md",
+    "case_hash": "11d8ccb00e5bd286cad010f045ae2cc7512a6aa4c3befab6a3974ef164af3adb",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -s -rxXs -q -p no:cacheprovider tests/f5/test_f6gap_gap1.py; python docs/derivations/scripts/f6gap_reference.py --check (at e23a708b, job f6gap-merge-m, log ~/.cache/line07/f6gap-merge-m.log): 102 passed, 0 xfailed, skipped or xpassed (115 s); reference PASS (38 claims), output byte-identical to 08851961's",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -s -rxXs -q -p no:cacheprovider tests/f5/test_f6gap_gap2.py tests/test_s11_wilson_v2.py; python ~/.cache/line07/f6gap-e10/probe/g2_9.py (at e23a708b): 39 passed (7 s); G2.9: GP-M1 std VERIFIED, S1 and S2 n[C2H5OH] hex 0x0.0p+0 sign +1; GP-M2 std VERIFIED, not refused flash:PS:zero_amount",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_equivalence.py --write; python scripts/f6_parity.py --write; python scripts/f6_parity.py --check; python scripts/f6_equivalence.py --summary (at e23a708b): all rc 0; benchmarks/f6/equivalence.json sha256 65fedc99 unchanged, tree clean after the writes; step 1 7 of 9 equivalent (prediction 7), step 2 3 of 4 (prediction 3); parity PASS 3 families, closed []",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at e23a708b): F0 PASS M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv-testmap/bin/python -m pytest -n 8 tests/f6 tests/f5 tests/w3 tests/test_evidence_manifests.py tests/test_f1_builtin_identity.py tests/test_perf2_reconstruct.py tests/test_perf3_verifier_bookkeeping.py tests/test_s11_wilson_v2.py tests/test_m07a_harvest.py tests/test_m07a_surface_chain.py tests/test_t07_*.py tests/test_t08_w2_*.py; tests/test_t07_w2d_noncanonical.py serial; tests/x08 tests/x09; the CH07-touched suites (at e23a708b): 5208 passed, 57 skipped, 15 xfailed, 0 failed (1045 s); noncanonical 95 passed; x08, x09 160 passed; CH07-touched 952 passed; registry_builtin --check clean (97 descriptors, registry_sha256 b3c3d6be)",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check .; ruff format --check .; mypy (at e23a708b): all checks passed; 1729 files already formatted; no issues in 534 source files",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv-codehealth/bin/codehealth diff --base main --head e23a708b: DIFF FAIL, 8 touched files, debt 160.30 -> 179.90 (shape functions 240 -> 253, cognitive 1381 -> 1469); each rise DECISION F6GAP-B9, read by the orchestrator (LINE07-F6GAP-B9); --base ba10a9ae: DIFF PASS, debt 459.10 -> 253.70",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5/test_f6gap_gap1.py -k g1_3 (fix round, at f40c695c's tests): 10 passed; with a temporary positional split (beta n, n - beta n) over active in phase/fixed_set.py::_beta_split (reverted, not committed): 4 failed (the new reversed-order cases), 6 passed; compiler_sha256 4884c0fb before and after the fix round's docstring edit",
+      "cwd": ".claude/worktrees/f6gap",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F6GAP.B1",
+      "description": "GAP-1: F6GAP.G1.1-12, A4.1-A4.6, A5.1-A5.3 mapped, collected and passed; f6gap_reference.py --check",
+      "result": "pass",
+      "value": "102 passed at e23a708b (115 s), reference PASS 38 claims; the fix round adds 4 G1.3 cases (active reversed)"
+    },
+    {
+      "id": "F6GAP.B2",
+      "description": "GAP-2: F6GAP.G2.1-9; G2.9 hard assertion (GP-M1 std VERIFIED with S2 C2H5OH +0.0 bitwise; GP-M2 not refused flash:PS:zero_amount)",
+      "result": "pass",
+      "value": "39 passed at e23a708b; G2.9 held (4 amounts 0x0.0p+0 sign +1, 2 std VERIFIED)"
+    },
+    {
+      "id": "F6GAP.B3",
+      "description": "E-F6-5 step 1 at the candidate: (a) measurement complete, (b) no GAP-1/GAP-2 refusal, (c) the earlier equivalent ids stay equivalent; count against the prediction 7 (advisory)",
+      "result": "pass",
+      "value": "(a) 9 ids, 9 document_sha256 equal frozen; (b) met; (c) met; 7 of 9 (GP-C1, GP-C2, GP-C3, GP-M1, TH-C1, TH-C2, TH-V1), denominators corpus 87, compared 9, pending 78, skipped 0"
+    },
+    {
+      "id": "F6GAP.B4",
+      "description": "E-F6-6 step 2: the 4 ids, Wilson's 5 refusals counted refused; count against 3 (advisory)",
+      "result": "pass",
+      "value": "TH-C1, TH-C2, TH-V1 equivalent, 3 of 4; Wilson's 5 refused anchor_unavailable(out_of_domain)"
+    },
+    {
+      "id": "F6GAP.B5",
+      "description": "GAP-3 line: TH-R1's step 1 and step 2 outcomes on their own line",
+      "result": "pass",
+      "value": "step 1 not_equivalent REFUSED/VERIFIED construct_unavailable(initializer:cycle, F6-WO5); step 2 REFUSED/REFUSED"
+    },
+    {
+      "id": "F6GAP.B6",
+      "description": "GAP-4 line: GP-M2's std and legacy outcomes, legacy_refused; parity closes nothing",
+      "result": "pass",
+      "value": "std VERIFIED, legacy INITIALIZATION_FAILED; parity.json legacy_refused; f6_parity --check PASS, closed []"
+    },
+    {
+      "id": "F6GAP.B7a",
+      "description": "F0 on the branch (scripts/corpus_identity.py --check)",
+      "result": "pass",
+      "value": "PASS M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42"
+    },
+    {
+      "id": "F6GAP.B8",
+      "description": "preflight (1)-(7): gensweep, moved pins and consumers, whole-tree lint, mypy, merge, POSIX paths, manifest schema",
+      "result": "pass",
+      "value": "(1)-(6) met at e23a708b (gensweep 37 nonzero rows, all standing on main 907ca69d; suites 0 failed); (7) is this manifest; B8 in full at the fix round's final head: docs/CAP2_ACCEPTANCE.md 'After the fix round'"
+    },
+    {
+      "id": "F6GAP.B9",
+      "description": "code health: DIFF PASS, or each rise logged with a reason and read by the orchestrator",
+      "result": "pass",
+      "value": "DIFF FAIL 160.30 -> 179.90 over F6GAP's 8 touched files; every rise logged (F6GAP-B9, F6GAP-B9-BL) and read (LINE07-F6GAP-B9); paydown (2) done, (1) and the material/model.py rise on the backlog"
+    },
+    {
+      "id": "F6GAP.B10",
+      "description": "one reviewer pass over the whole branch: no open must-fix",
+      "result": "pass",
+      "value": "docs/reviews/F6GAP-review.md at 18596dd0: approve, 0 must-fix, 3 should-fix, all 3 done in the fix round"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/f6/equivalence.json",
+      "sha256": "65fedc992331ccbf913a98a4f5ed9c777b605c51c29adc41818424270df2740b",
+      "description": "E-F6-5, -6 step 1 and step 2 record (f6_equivalence.py --write)"
+    },
+    {
+      "path": "benchmarks/f6/parity.json",
+      "sha256": "691472f4e5934779bf08d106fd03310940cda3093c2c7c4847d9dc3c0ff7ef48",
+      "description": "parity record (f6_parity.py --write)"
+    },
+    {
+      "path": "docs/derivations/F6GAP-rulings.md",
+      "sha256": "11d8ccb00e5bd286cad010f045ae2cc7512a6aa4c3befab6a3974ef164af3adb",
+      "description": "the GAP-1/GAP-2 rulings with amendments A1-A5"
+    },
+    {
+      "path": "docs/derivations/scripts/f6gap_reference.json",
+      "sha256": "3cd83f173ded4fb6c57b3d29ec82a79b61cf0b8b9efdcd91abeeae344cd36894",
+      "description": "G1 reference states and expectations"
+    },
+    {
+      "path": "evidence/F6GAP/f0-repin-A1/f0-diff.json",
+      "sha256": "e649d0ca820fd8d3ad9b33558ddf9b581efad459027ef2abb13c87aa8b5e300a",
+      "description": "the 13-row F0 re-pin of rulings A1 section 9.2"
+    },
+    {
+      "path": "docs/reviews/F6GAP-review.md",
+      "sha256": "096e76597b4794c63e3b9a25b4fdfea5214c5f3b1be7c950bd073a73f0ecbe6f",
+      "description": "B10 reviewer pass (18596dd0)"
+    }
+  ],
+  "limitations": [
+    "Status tested by local runs: B1-B9 at the merge candidate e23a708b, and the fix round at f40c695c (one decision line, one test, one docstring; compiler_sha256 4884c0fb unchanged); no CI run yet (B11 pending), F0 on main after the merge pending (B12); one reviewer pass (docs/reviews/F6GAP-review.md, approve, 0 must-fix) and its fix round done; not reviewed as a status; no human numerical sign-off.",
+    "requirements is empty: F6GAP maps to no D/A requirement. It closes the std capability gaps GAP-1 (state_point_spec:beta/P on a delegating pure-fluid method) and GAP-2 (flash:PS:zero_amount) found by F6WO6; E-F6-5 step 1 now counts 7 of 9 equivalent and E-F6-6 step 2 3 of 4, with GAP-3 (TH-R1, initializer:cycle) and GAP-4 (GP-M2, legacy_refused) still open. Whether E-F6-5 and E-F6-6 are met is not judged here.",
+    "Code health: F6GAP's own diff against main raises debt over its touched files 160.30 -> 179.90 (phase/flash.py, phase/fixed_set.py, material/model.py, verify/phase_check.py), each rise logged (DECISION F6GAP-B9) and read by the orchestrator; paydown (1) (LINE07-CH-BL-SATBETA) and the material/model.py rise (LINE07-CH-BL-TWOPHASE) are on the code-health backlog, not done.",
+    "B8 in full at the fix round's final head (after this manifest's commit, which adds only docs, harvest rows and HARVEST_SIZE) is recorded in docs/CAP2_ACCEPTANCE.md 'After the fix round', not in this manifest."
+  ],
+  "review": {
+    "numerical": "reviewer pass docs/reviews/F6GAP-review.md (design lane, 2026-12-21, at 18596dd0; approve, no must-fix, 3 should-fix, all fixed in the fix round); no human numerical sign-off",
+    "process_model": "pending"
+  }
+}

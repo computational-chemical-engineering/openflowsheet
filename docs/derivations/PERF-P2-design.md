@@ -70,7 +70,7 @@ PH flashes = 12 `_bracketed` calls, 525.7 s):
 | in-set fixed-set solve + its test | 324 + 324 | 10.8 + 25.5 | 7 % |
 
 All 8 drum flashes run the bisection to its floor (`hi - lo <= 1e-12 hi`, about 42 steps) and end in the union path.
-Cause (from the code, `multiphase.py:1526-1609`, and X08's case: components W, H; the drum outlet sits at T3, "outlet
+Cause (from the code, `multiphase.py:1590-1673`, and X08's case: components W, H; the drum outlet sits at T3, "outlet
 T within 1e-8 relative of T3", `tests/x08/test_decanter.py:12`): the drum is a **C + 1 invariant point**, three phases
 of a binary at fixed P. H_eq(T) jumps at T3, so no bracket ever has one set on both sides; the two-slot in-set solve
 (`same` compares model multisets, and every slot is the one PR model) lands on a metastable state every step; its test
@@ -186,13 +186,13 @@ can convert. Zero conversions in F5 is corpus evidence, not a proof.
   sites are unchanged.
 
 **Lemma (a sufficient condition for nonconversion).** (L1) Inside `solve_set` the label set only shrinks: slots leave
-by `_substitution`'s beta <= tau_beta n rule or by `_VanishedError` (`multiphase.py:556-564`); `_newton`'s return,
+by `_substitution`'s beta <= tau_beta n rule or by `_VanishedError` (`multiphase.py:578-586`); `_newton`'s return,
 `_NotDescentError.slots` and `replace(..., n=...)` keep labels; nothing adds a slot (the `incipient` branch is not
 reached from a closure). (L2) The closure returns non-`None` only if `{s.phase for s in solved} == {s.phase for s in
 slots}` (`multiphase.py:1150`); the staged label is fresh (`_next`). So once an original label is removed, the closure
 returns `None` whatever the rest of the solve does, provided the rest returns or raises `FlashError`. The one exception:
 after the exit point a non-`FlashError` exception can escape `solve_set` today (on main, `np.linalg.solve` at
-`multiphase.py:779` raises an uncaught `LinAlgError` on an exactly singular Jacobian); there today's flash ends in an
+`multiphase.py:801` raises an uncaught `LinAlgError` on an exactly singular Jacobian); there today's flash ends in an
 unhandled internal error and the early exit would return `None` instead. The shadow counts that case as a changed
 exception; any hit is a STOP (OQ-16), never absorbed. L1 is the P2-1 engineer's obligation: verified by reading
 `solve_set`, `_substitution`, `_newton` (file:line in `docs/PERF_DECISIONS.md`) and asserted in the shadow (no label
@@ -624,7 +624,7 @@ controller residual and c2 (closures at c2 cost H-where's multiple even natively
 | OQ-13 | Stable ABI wheels | fact (K0) | abi3 cp312 if it builds and passes on four legs; else one wheel per Python |
 | OQ-14 | Lazy store's eager integrity cost | fact (E0) | raw-byte hashing at open; parse lazily |
 | OQ-15 | Does the early exit save >= 20 % of closure time? | fact (P2-0a) | not adopted until measured; P2-1 is `ideal_gas` once |
-| OQ-16 | Which exception types can escape `solve_set` after an original slot's removal? | fact (P2-1 engineer by reading; P2-0a census) | `LinAlgError` at `multiphase.py:779` is known; any shadow hit is a STOP, and the design lane rules whether it is a defect to fix first as its own registered change |
+| OQ-16 | Which exception types can escape `solve_set` after an original slot's removal? | fact (P2-1 engineer by reading; P2-0a census) | `LinAlgError` at `multiphase.py:801` is known; any shadow hit is a STOP, and the design lane rules whether it is a defect to fix first as its own registered change |
 | OQ-17 | Budgets on the first card or a later one | preference | a later card line, after P2-0b, K0, K5-0, E0-0 |
 | OQ-18 | Does every leg qualify every kernel? | fact (G-K) | an unqualified leg runs the reference path (§7.8) |
 

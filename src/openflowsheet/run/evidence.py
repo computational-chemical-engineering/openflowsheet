@@ -18,7 +18,10 @@ separation; Q9.R6; ADR 0060 D9):
 - **extensions** and **notices**: one row per `extensions_used` entry with ADR 0060 D9's evidence
   fields from the run's registry snapshot, and D9's flag, `extension_unreviewed(<id>, <origin>)`
   per `unreviewed` descriptor and `preview_kind(<kind>, <id>)` per `preview` one, sorted by
-  (code, params) and each once.
+  (code, params) and each once; with X11's `estimated_data_read(<component>, <entry>)` per
+  validation row whose origin contains `estimated`, and the notices the producer hands in
+  (`notices`: the v2-compiled route's `reaction_heat_datum(<instance>, <component>)`, ADR 0065
+  Amendment 9-6), in the same order.
 
 **Outside every identity.** The document is an artifact: the manifest's `artifacts` index is
 `NON_STRUCTURAL`, `run.identity.r0_projection` drops it by name (`R0_EXCLUDED`), and no certificate
@@ -65,6 +68,7 @@ def run_evidence(
     converged: Mapping[str, Mapping[str, float]],
     records: Callable[[str], Mapping[str, Any]],
     optimality: Mapping[str, str] = SIMULATION,
+    notices: Iterable[Coded] = (),
 ) -> dict[str, Any]:
     """D6's `run-evidence.json` of the v2 run `manifest` records.
 
@@ -74,18 +78,22 @@ def run_evidence(
     converged state, `{variable: value}` with every variable a validity box of a read entry names
     (`T`, `P`); `records` returns a locked record by SHA (`StoreStack.record`). `model` is `None`
     only for a run without a material model, which reads no entry through the F4 hook; it then
-    takes no `converged` state. Raises `ValueError` for inputs that do not describe one run."""
+    takes no `converged` state. `notices` are the producer's own evidence notices (module
+    docstring), sorted and made unique with the others. Raises `ValueError` for inputs that do
+    not describe one run."""
     if model is None and converged:
         raise ValueError("converged states were given for a run without a material model")
+    validation = {"entries": [] if model is None else validation_entries(model, converged, records)}
     return {
         "evidence_format": EVIDENCE_FORMAT,
         "verification": _verification(artifacts),
-        "validation": {
-            "entries": [] if model is None else validation_entries(model, converged, records)
-        },
+        "validation": validation,
         "optimality": dict(optimality),
         "extensions": (rows := extension_rows(manifest.extensions_used, snapshot)),
-        "notices": [notice.as_document() for notice in evidence_notices(rows)],
+        "notices": [
+            notice.as_document()
+            for notice in evidence_notices(rows, validation["entries"], notices)
+        ],
     }
 
 
@@ -229,15 +237,28 @@ def extension_rows(
     return found
 
 
-def evidence_notices(rows: Iterable[Mapping[str, Any]]) -> tuple[Coded, ...]:
+def evidence_notices(
+    rows: Iterable[Mapping[str, Any]],
+    entries: Iterable[Mapping[str, Any]] = (),
+    given: Iterable[Coded] = (),
+) -> tuple[Coded, ...]:
     """ADR 0060 D9's flag over D6's `extensions` rows, as `registry.ExtensionsUsed.notices` gives
     it: `extension_unreviewed(<id>, <origin>)` per `unreviewed` row, `preview_kind(<kind>, <id>)`
-    per `preview` row, sorted by (code, params), each once."""
+    per `preview` row; X11's `estimated_data_read(<component>, <entry>)` per validation row
+    of `entries` whose origin contains `estimated` (registration 1.4); and the `given` notices
+    (ADR 0065 Amendment 9-6). Sorted by (code, params), each once. Evidence only: no
+    verification verdict or identity reads it."""
     found = []
     for row in rows:
         if row["evidence_class"] == "unreviewed":
             found.append(Coded("extension_unreviewed", {"id": row["id"], "origin": row["origin"]}))
         if row["stability"] == "preview":
             found.append(Coded("preview_kind", {"kind": row["kind"], "id": row["id"]}))
+    found.extend(
+        Coded("estimated_data_read", {"component": row["component"], "entry": row["entry"]})
+        for row in entries
+        if "estimated" in row["origin"]
+    )
+    found.extend(given)
     unique = {notice.sort_key(): notice for notice in found}
     return tuple(unique[key] for key in sorted(unique))

@@ -1,0 +1,491 @@
+{
+ "claims": [
+  "W-450: |P_double - p_sigma(450 K)| * dTsat/dP < 1e-12 K",
+  "W-450: the dropped-slot column differs from the latent by > 0.3 relative at both edges",
+  "W-101325: P inside the IAPWS-95 Tsat domain",
+  "W-1.0e6: P inside the IAPWS-95 Tsat domain",
+  "W-450: a 1e-5 K claim error moves the saturation row above 10 TAU_TM",
+  "W-450: P inside the IAPWS-95 Tsat domain",
+  "R-327353: a 1e-5 K claim error moves the saturation row above 10 TAU_TM",
+  "TH-C1/C: P inside the IAPWS-95 Tsat domain",
+  "P 500.0 outside the IAPWS-95 Tsat domain [611.6547710078955, 22038405.72692240]",
+  "P 22050000.0 outside the IAPWS-95 Tsat domain [611.6547710078955, 22038405.72692240]",
+  "P 22064000.0 outside the IAPWS-95 Tsat domain [611.6547710078955, 22038405.72692240]",
+  "P 23000000.0 outside the IAPWS-95 Tsat domain [611.6547710078955, 22038405.72692240]",
+  "p_sigma(647 K) < P_c, so the band (p_sigma(647 K), P_c] is outside the domain",
+  "trace 1e-300 is a normal double and so is t/1.0 (no underflow to +0.0)",
+  "trace 1e-12 is a normal double and so is t/1.0 (no underflow to +0.0)",
+  "1e-300 mol/s contributes < 1e-290 W/K to S",
+  "the frozen ids are exactly equivalence.json's compared cases",
+  "corpus counts 87 / 9 / 78",
+  "S11-GP-C1: every trial-1 refusal maps to a registered gap",
+  "S11-GP-C1: a step-1 case is equivalent iff it has no refusal",
+  "S11-GP-C2: every trial-1 refusal maps to a registered gap",
+  "S11-GP-C2: a step-1 case is equivalent iff it has no refusal",
+  "S11-GP-C3: every trial-1 refusal maps to a registered gap",
+  "S11-GP-C3: a step-1 case is equivalent iff it has no refusal",
+  "S11-GP-M1: every trial-1 refusal maps to a registered gap",
+  "S11-GP-M1: a step-1 case is equivalent iff it has no refusal",
+  "S11-GP-M2: every trial-1 refusal maps to a registered gap",
+  "S11-GP-M2: a step-1 case is equivalent iff it has no refusal",
+  "S11-TH-C1: every trial-1 refusal maps to a registered gap",
+  "S11-TH-C1: a step-1 case is equivalent iff it has no refusal",
+  "S11-TH-C2: every trial-1 refusal maps to a registered gap",
+  "S11-TH-C2: a step-1 case is equivalent iff it has no refusal",
+  "S11-TH-R1: every trial-1 refusal maps to a registered gap",
+  "S11-TH-R1: a step-1 case is equivalent iff it has no refusal",
+  "S11-TH-V1: every trial-1 refusal maps to a registered gap",
+  "S11-TH-V1: a step-1 case is equivalent iff it has no refusal",
+  "trial-1 counts 4 of 9 and 1 of 4 reproduce",
+  "GAP-1 holds TH-C1, TH-C2; GAP-2 GP-M1, GP-M2; GAP-3 TH-R1; GAP-4 GP-M2"
+ ],
+ "format": "f6gap-reference-v1",
+ "gap1": {
+  "refusals": {
+   "beta_outside_unit_interval": {
+    "betas": [
+     -0.001,
+     1.001,
+     "nan",
+     "inf"
+    ]
+   },
+   "mixture_face": {
+    "methods": [
+     "composed.wilson-ig-v2",
+     "composed.pr-c1-v1"
+    ],
+    "refusal": "construct_unavailable(state_point_spec:beta/P, design-lane)"
+   },
+   "pressure_outside_tsat_domain": {
+    "P": [
+     500.0,
+     22050000.0,
+     22064000.0,
+     23000000.0
+    ],
+    "domain": [
+     "611.6547710078955380941009",
+     "22038405.72692240287054348"
+    ],
+    "method": "composed.iapws95-v1",
+    "pattern": "no_saturation: Tsat at {P!r} Pa outside [611.6547710078928, 22038405.726924013] Pa"
+   }
+  },
+  "states": [
+   {
+    "P": 101325.0,
+    "T": "373.1242958476830796311715",
+    "betas": [
+     0.0,
+     0.25,
+     1.0
+    ],
+    "component": "H2O",
+    "dT_dP": "0.0002765036676554914736773789",
+    "id": "W-101325",
+    "method": "composed.iapws95-v1",
+    "source": "s05_reference.json tsat/101325",
+    "why": "both edges and an interior beta at a published boiling point"
+   },
+   {
+    "P": 1000000.0,
+    "T": "453.0280078816741627829458",
+    "betas": [
+     0.0,
+     1.0
+    ],
+    "component": "H2O",
+    "dT_dP": "0.00004345329423966079133875527",
+    "id": "W-1.0e6",
+    "method": "composed.iapws95-v1",
+    "source": "s05_reference.json tsat/1.0e6",
+    "why": "both edges at a second pressure (dTsat/dP 6.4x smaller)"
+   },
+   {
+    "P": 932203.5636282015,
+    "T": "450",
+    "T_shift_from_P_rounding_K": "1.569835346309494087544070e-15",
+    "beta_column_per_mol": "36485.40701250152415697134",
+    "betas": [
+     0.0,
+     0.25,
+     1.0
+    ],
+    "component": "H2O",
+    "dT_dP": "0.00004592556587137100434931347",
+    "dropped_zero_slot_column": {
+     "0.0": "-13496.34672929887025771109",
+     "1.0": "49981.75374180039441468243"
+    },
+    "enthalpy_flow_per_mol": {
+     "0.0": "13496.34672929887025771109",
+     "0.25": "22617.69848242425129695392",
+     "1.0": "49981.75374180039441468243"
+    },
+    "h_L": "13496.34672929887025771109",
+    "h_V": "49981.75374180039441468243",
+    "id": "W-450",
+    "latent": "36485.40701250152415697134",
+    "method": "composed.iapws95-v1",
+    "saturation_row_at_1e-5_K": "2.167005346255222903036419e-7",
+    "source": "s05_reference.json saturation/450",
+    "why": "closed-form enthalpy flow and its beta column from h' and h'' at 450 K"
+   },
+   {
+    "P": 327353.0,
+    "T": "276.26855769845736",
+    "betas": [
+     0.0,
+     1.0
+    ],
+    "component": "R134a",
+    "id": "R-327353",
+    "method": "composed.coolprop-heos-v1",
+    "saturation_row_at_1e-5_K": "3.154703591911218070204194e-7",
+    "source": "s07_reference.json fluids/R134a/tsat/tsat_mid (CoolProp 8.0.0)",
+    "why": "the second delegating pure-fluid method, both edges"
+   }
+  ],
+  "tau_tm": "1e-8",
+  "trial_states": [
+   {
+    "P": 10000.0,
+    "betas": [
+     0.0
+    ],
+    "id": "TH-C1/C",
+    "method": "composed.iapws95-v1",
+    "why": "TH-C1's condenser outlet (trial-1 refusal)"
+   },
+   {
+    "P": 1000000.0,
+    "betas": [
+     0.0
+    ],
+    "id": "TH-C2/C",
+    "method": "composed.coolprop-heos-v1",
+    "why": "TH-C2's condenser outlet"
+   },
+   {
+    "P": 200000.0,
+    "betas": [
+     1.0
+    ],
+    "id": "TH-C2/E",
+    "method": "composed.coolprop-heos-v1",
+    "why": "TH-C2's evaporator outlet"
+   }
+  ]
+ },
+ "gap2": {
+  "absent": "C2H5OH",
+  "components": [
+   "CH3OH",
+   "C2H5OH",
+   "H2O"
+  ],
+  "full_support_control": [
+   0.4,
+   0.2,
+   0.4
+  ],
+  "method": "composed.wilson-ig-v2",
+  "molar_masses": [
+   0.03204,
+   0.04607,
+   0.018015
+  ],
+  "signed_zero": "-0.0",
+  "states": [
+   {
+    "P": 50000.0,
+    "T0": 380.0,
+    "id": "Z1",
+    "phases": "VAPOR",
+    "why": "one-phase vapour round trip (GP-M1-like)"
+   },
+   {
+    "P": 90000.0,
+    "T0": 357.0,
+    "id": "Z2",
+    "phases": "VAPOR+LIQUID",
+    "why": "two-phase round trip (GP-M2's outlet is two-phase)"
+   },
+   {
+    "P": 50000.0,
+    "id": "GP-M1",
+    "inlet": [
+     370.0,
+     40000.0
+    ],
+    "why": "the trial case's isentropic outlet"
+   },
+   {
+    "P": 90000.0,
+    "id": "GP-M2",
+    "inlet": [
+     375.0,
+     150000.0
+    ],
+    "why": "the trial case's isentropic outlet"
+   }
+  ],
+  "trace_amounts": [
+   1e-300,
+   1e-12
+  ],
+  "z": [
+   0.4,
+   0.0,
+   0.6
+  ]
+ },
+ "generator": "docs/derivations/scripts/f6gap_reference.py",
+ "ruling": "docs/derivations/F6GAP-rulings.md",
+ "trial": {
+  "cases": [
+   {
+    "basis": "Wilson",
+    "case": "benchmarks/s11/gp/GP-C1.json",
+    "document_sha256": "9c0c75143d18ef26d70cc13aeb50e610b3d6256e2583d01684135e534d928c77",
+    "revision_id": "S11-GP-C1",
+    "step1_trial1": {
+     "equivalent": true,
+     "gaps": [],
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": false,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "step2-wilson-P3"
+     ]
+    }
+   },
+   {
+    "basis": "Wilson",
+    "case": "benchmarks/s11/gp/GP-C2.json",
+    "document_sha256": "12d71ee7f0b98a749232839727e94edcc4d56c8f67ccefe937f058826458b2a1",
+    "revision_id": "S11-GP-C2",
+    "step1_trial1": {
+     "equivalent": true,
+     "gaps": [],
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": false,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "step2-wilson-P3"
+     ]
+    }
+   },
+   {
+    "basis": "Wilson",
+    "case": "benchmarks/s11/gp/GP-C3.json",
+    "document_sha256": "f277f3acfba8daf883c813b0b6ad62bc85a8d5a45496e4dac344aa67084de439",
+    "revision_id": "S11-GP-C3",
+    "step1_trial1": {
+     "equivalent": true,
+     "gaps": [],
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": false,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "step2-wilson-P3"
+     ]
+    }
+   },
+   {
+    "basis": "Wilson",
+    "case": "benchmarks/s11/gp/GP-M1.json",
+    "document_sha256": "22e7ec7b9e78c020bc317d4f4cf90f4b0f9b8614c4777c6223d501bccd9567f2",
+    "revision_id": "S11-GP-M1",
+    "step1_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-2"
+     ],
+     "verdicts": [
+      "REFUSED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": false,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-2",
+      "step2-wilson-P3"
+     ]
+    }
+   },
+   {
+    "basis": "Wilson",
+    "case": "benchmarks/s11/gp/GP-M2.json",
+    "document_sha256": "646b197873216aa0f8d2410b7252d06c0f6c2fdca4df992908a6d714d14b2396",
+    "revision_id": "S11-GP-M2",
+    "step1_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-2",
+      "GAP-4"
+     ],
+     "verdicts": [
+      "REFUSED",
+      "INITIALIZATION_FAILED"
+     ]
+    },
+    "step2_in_denominator": false,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-2",
+      "step2-wilson-P3"
+     ]
+    }
+   },
+   {
+    "basis": "IAPWS-95",
+    "case": "benchmarks/s11/thermal/TH-C1.json",
+    "document_sha256": "fb3ae2f22e87e95379b3ad599a93a9d199cfef976327932fb7aaf020dc6f735c",
+    "revision_id": "S11-TH-C1",
+    "step1_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-1"
+     ],
+     "verdicts": [
+      "REFUSED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": true,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-1"
+     ]
+    }
+   },
+   {
+    "basis": "CoolProp",
+    "case": "benchmarks/s11/thermal/TH-C2.json",
+    "document_sha256": "3605a359257664d73eb0fdf0e56becaac7401006ca9da9685d9851de0b6f8374",
+    "revision_id": "S11-TH-C2",
+    "step1_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-1"
+     ],
+     "verdicts": [
+      "REFUSED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": true,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-1"
+     ]
+    }
+   },
+   {
+    "basis": "IAPWS-95",
+    "case": "benchmarks/s11/thermal/TH-R1.json",
+    "document_sha256": "04cede0719e4e11daa25528b43516df238e22ca97d66ce6002b1e5e521edbdf5",
+    "revision_id": "S11-TH-R1",
+    "step1_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-3"
+     ],
+     "verdicts": [
+      "REFUSED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": true,
+    "step2_trial1": {
+     "equivalent": false,
+     "gaps": [
+      "GAP-3"
+     ]
+    }
+   },
+   {
+    "basis": "IAPWS-95",
+    "case": "benchmarks/s11/thermal/TH-V1.json",
+    "document_sha256": "873436079bae1a91424e4351b3699dd1e494ff18d532d04412730b4d26ef138e",
+    "revision_id": "S11-TH-V1",
+    "step1_trial1": {
+     "equivalent": true,
+     "gaps": [],
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED"
+     ]
+    },
+    "step2_in_denominator": true,
+    "step2_trial1": {
+     "equivalent": true,
+     "gaps": []
+    }
+   }
+  ],
+  "cases_per_gap": {
+   "GAP-1": [
+    "S11-TH-C1",
+    "S11-TH-C2"
+   ],
+   "GAP-2": [
+    "S11-GP-M1",
+    "S11-GP-M2"
+   ],
+   "GAP-3": [
+    "S11-TH-R1"
+   ],
+   "GAP-4": [
+    "S11-GP-M2"
+   ]
+  },
+  "frozen_case_ids": [
+   "S11-GP-C1",
+   "S11-GP-C2",
+   "S11-GP-C3",
+   "S11-GP-M1",
+   "S11-GP-M2",
+   "S11-TH-C1",
+   "S11-TH-C2",
+   "S11-TH-R1",
+   "S11-TH-V1"
+  ],
+  "inputs_sha256": {
+   "corpus": "7dd9827343acfde367188adf590cdcede7cb9dc58b24abf871cda55ad7ea8a8f",
+   "equivalence": "421808633cf2928f8043eaf84446243921e8cb341c5f55ec897cc778f3a734e4"
+  },
+  "trial1_counts": {
+   "step1": [
+    4,
+    9
+   ],
+   "step2": [
+    1,
+    4
+   ]
+  }
+ }
+}

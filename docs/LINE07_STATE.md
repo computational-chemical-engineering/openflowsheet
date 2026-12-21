@@ -10,37 +10,17 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-17, about 07:00Z, clock `date -u`)
+## Position (2026-12-21, 19:50Z; see Next action for the current state, clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
+- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1129** (R-1126..R-1128 now on main via F6GAP) (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- **wp/E0 (POL + E0) at 575d709b, pushed; CI 49981808796 running** (watch shell: completion notice prints `SUMMARY
-  pole0 ci 49981808796 ...`; log `~/.cache/line07/pole0-ci-49981808796.watch`; if no notice, `gh run view 49981808796
-  --json status,conclusion` at most every 300 s). Earlier runs red on 9 (+1 Windows CRLF) tests, all fixed
-  (POLE0-CI1-1..4 in docs/POL_DECISIONS.md). On green: `git merge --no-ff wp/E0` on main citing the standing approval,
-  F0 + pre-push checks (harvest test in a clean detached worktree), push main (`git -c credential.helper= -c
-  credential.helper='!gh auth git-credential' push`), remove worktrees e0, pol, w3-mainref. Then merge main into the X
-  branches and wp/W3 (E0 touches only records/importers/legacy.py, records/stack.py, run/compare.py,
-  studies/surrogate/conformal.py; low conflict risk).
-- **wp/X09** c91a576c (X09-WO3 judged: Part 1 PASS, Part 2 PASS except A13 as registered MISS, strict xfail
-  X09-WO3-1; fix brief LINE07-X09-WO3b): WO1, WO4 (design `docs/design/X09-reactor-start.md`, profile M01-S123C-v1, runner
-  child_cont.py), WO2 (saturation route, tests/x09 31 passed) PASS; ruling X09-FL1 (ADR 0064 **Amendment 7** Proposed,
-  renumbered from 6 because wp/W3 holds Am. 6). **X09-WO3 running** (Part 1 FL1 test split per X09-FL1-WO; Part 2
-  route cases A12-A16; brief docs/briefs/LINE07-X09-WO3.md). Then WO5 (reactor box runs, Opus, workstation, about
-  60-70 min of runs), close-out, reviewer (incl. X09-WO2-1 beta naming), card x09-fl1, CI, merge.
-- **wp/X10G** 8cf4a24a: WO1 PASS (classes 50/3/13/44/22), WO2 PASS (tests/f6/test_coverage_ci.py 13 passed, 2 strict
-  xfail M4/M5 "X10G-WO3": `max_components` absent from src). Next: the am8 ADR write (below), then X10G-WO3 (Opus;
-  must turn M4, M5 into real tests), WO4 close-out, reviewer, CI, merge.
-- **wp/W3** c53ed777: W3-WO2 STOPPED (574df78b); ruling W3-S1 = ADR 0065 **Amendment 9** Proposed (reactions by
-  reference; new WOs WO2a, WO2c, WO3a, WO2b, WO3b in ADR 0065 Am. 9 "Work orders"); card w3-s1 filed. Before signing
-  only **W3-WO3a** (βP state point; edits material/model.py, phase/multiphase implicit_rows) may start, and it waits
-  for X09-WO2's code to reach main or at least to be merged into wp/W3 (same file; DECISION LINE07-W3-order).
-  W3 also holds ADR 0064 Am. 6 (W3-A2) for card U-2; X11-FD1 pending.
-- **wp/X17** 692663e2 (card x17-adr open), **wp/X11** 639427ba (card x11-adr open; WO1 Opus may start: no option
-  changes it), **wp/PRISMA** ab9ae46e (card prisma-adr open; Zenodo download waits for the user).
-- Worktrees: e0, pol, w3, w3-mainref (stale, remove), x09, x10g, x17, x11, prisma, k0, k1p (0.8), codex-review-20261212.
+- On main as well: F6GAP (221aea96, 12-21 19:14Z, pushed 1655ebea; CAP-PILOT-2), CH07 (7754d2e3, 12-21, pushed), F6WO6 (1926d913, 12-20; E-F6-5/6 NOT MET), W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
+  for the user's Zenodo approval). main last pushed 1655ebea (12-21 19:40Z, F6GAP merge).
+- **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
+  renumber), CI, merge.
+- Worktrees: x17, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -51,6 +31,8 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
 | E0 (cold start) | 12-16 14:50Z | 12-16 15:58Z (8d41ab21); review + fixes ec107bab | | F5 cold 3.56 -> 2.54 s |
 | STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 12:02Z (37 min); VS1-WO4 from 12:10Z |
+| W3 (Seider VCM, row 5) | 12-11 (registration 330e1248) | 12-19 b1bcead6 (WO6/WO7 PASS 12-18; CI1 fixes 12-19) | 12-19 16:00Z (2ce21054) | CI 50489237428 about 3 h; one count re-pin |
+| F6GAP (CAP-PILOT-2) | 12-21 01:33Z (design F6GAP-S 12-20 11:03Z) | 12-21 13:01Z (5cf48f1a) | 12-21 19:14Z (221aea96) | CI 2 runs, CI1 red 4 categories; report CAP-PILOT-2-report.md |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -80,28 +62,54 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-At most 2 agents. Running at this write: no agent. CI 49981808796 (wp/E0) watched by a background shell from the previous segment;
-its notice prints `SUMMARY pole0 ci 49981808796 ...`.
+**Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
+context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-1. Judge each report on its brief's acceptance alone; log in LINE07_DECISIONS.
-2. When CI 49981808796 is green: the E0 merge in Position, then main into the branches.
-3. Next slots, in order: **X09-WO3b** (`docs/briefs/LINE07-X09-WO3b.md`: std.flash T-spec KeyError at
-   v2_compiled_run.py:577; X09.A13 as registered is a MISS until it passes), **X09-WO5** (`docs/briefs/LINE07-X09-WO5.md`;
-   after WO3b, same tree), X10G-WO3 (after the am8 ADR write), X11-WO1, W3-WO3a after X09's route is on wp/W3. Cards
-   signed later unlock: X10G-WO3 (am8), W3-WO2a/2c (w3-s1), X17 WO2-4, X11/PrISMa WOs, X09 merge (x09-fl1).
-4. Then per-branch reviewer, close-out, CI, merge; exit harvest; line items; REL070.
+Position 2026-12-21 19:50Z. **F6GAP DONE:** CI2 50847992927 green on four legs at a9de9cc8; merged into main 221aea96
+(19:14Z); F0 PASS on main; main pushed 1655ebea; card `ofs-line07-f6gap-m3-reading` `executed` (v4); worktree f6gap
+removed, wp/F6GAP deleted locally. CAP-PILOT-2 report `docs/briefs/CAP-PILOT-2-report.md` (88cb5932) sent to the user
+via hub 19:50Z; card `ofs-line07-cap-pilot-2`'s rule has lapsed until the user evaluates. No agent running.
+Main push CI 50878528393 at 1655ebea in progress (informational for main; if red, read every leg before REL070).
 
+**Next: wp/X17** (worktree x17, head 59e389f7, manifest tested at 93f58df0): merge main into wp/X17 (c_18 -> c_19
+renumber; expect conflicts in shared ids, check the register next free R-1129 and ADR 0059's amendment numbers, now
+Am9 F6GAP and Am10 CH07), touched tests, pre-push checks (LINE07_RULES:112-115), push, CI, merge (standing merge
+approval), F0 on main, push. Then exit harvest, line items, REL070 (add `msg_catalogue.py freeze` + `check` at the RC
+head; close X17 Q1 by reading NSRDS-NBS 10).
 
-**Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
-ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
+Owed: ADR 0080 text for F6GAP A1 F4 and A2 F7 at ADR 0080's next amendment; at REL070, wilson-ig-v2 hash fff6d9ebaea2
+-> 5d3b7b9d70d8 in the notes. Backlog (not critical path): drifted doc anchors after CH07 -> CH docs-only sweep;
+LINE07-CH-BL-TWOPHASE (material/model.py `_TwoPhase` field at the next COMPILER_SHA256_PIN move);
+LINE07-CH-BL-SATBETA (saturated-beta flash route to its own module); CI1-4, CI1-5 (aarch64 CoolProp digits judged off
+ref-x86-64; G1.9 erratum) and F6GAP-6/-7 follow-ups to the design lane at the next ruling round; RES-1 backlog
+(LINE07-TESTHEALTH-MPDPS, P6 installed-package smoke test). Push needs
+`git -c credential.helper= -c credential.helper='!gh auth git-credential' push` (LINE07_RULES:97).
 
-Cards open at hub: none. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
-`executed` is written when wp/CH07 merges.
-Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
-ADR 0080 D7.9 question.
+Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
+`ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
+
+- Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
+  run.sh/jobwatch job end instead.
+
+Cards: waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
+Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- Closed: CAP-PILOT-RES-1 (codex 09:33Z, `docs/reviews/CAP-PILOT-RES-1-codex.md`; adopted 10:20Z: report corrected, run.sh guards c387790e). **Card `ofs-line07-cap-pilot-2` A VERIFIED 10:22Z** (rule in LINE07_RULES; start after CH07 MM merges and the GAP-1/GAP-2 rulings exist; the rulings go to a specifier when a slot is free; `executed` at the start) (text `docs/briefs/CAP-PILOT-2-card.md`; A: second trial on GAP-1/GAP-2 after CH07 MM and their rulings). Line backlog from RES-1 (not critical path): `w3_vcm_reference.py` to `mp.workdps` (bit-identical outputs; test-health item, LINE07-TESTHEALTH-MPDPS); P6 installed-package smoke test with explicit required collection before the next push of a branch with `scripts/` consumers; P2 acceptance-record format and judge, tested on the A2/A6/A7 calls, at the second trial's start.
+- **Open: CAP-PILOT** (codex-OpenFlowsheet mail 21:08Z, hubmsg inbox `20261219T210811-codex-OpenFlowsheet-0a4c.md`;
+  reply sent 21:10Z `20261219T211028-OpenFlowsheet-TR09-bf86.md`). Capability-contract procedure pilot. Owed by me: draft
+  `docs/briefs/CAP-PILOT-claude.md` (Claude-side operating instructions, mapped onto the line07 skill); check X10G
+  remainder touches none of CH07's five modules; then a Desk card via hub 'run X10G under the capability contract'.
+  Live pilot only on a VERIFIED card (it changes LINE07 rules). Dry run on W3 with codex's trial tool
+  (`.claude/worktrees/codex-review-20261212`), which I check against LINE07_DECISIONS (grep W3-).
+  21:15Z: DECISION-REQUEST sent to hub for card `ofs-line07-cap-pilot-1` (A: one trial, single outcome brief, local
+  preflight, named capability recorded first; excludes CH07 and releases. B: dry runs only). Act only on VERIFIED with
+  the exact A text (in the hub message 21:15Z; hub files it). **Signed A 21:14Z, VERIFIED 21:25Z**; rule in LINE07_RULES.
+  **Capability chosen: F6-WO6** (std.* equivalence, retirement rule, v1 adapter; ADR 0065 D17; E-F6-5, -6, -20, -21).
+  Record and outcome brief `docs/briefs/CAP-PILOT-F6WO6.md`. **START it by its section 8 checklist right after
+  CH07-M1 is launched** (slot 2; PC waits). Write `executed` on the card at the start.
+  Next: choose the capability, commit its record, start, write `executed` on the card.
 - Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
 - Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
 - Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
@@ -124,6 +132,12 @@ ADR 0080 D7.9 question.
 
 ## Open decisions (defaults stand until the user says otherwise)
 
+- 0.8 workflow (OFS-08-WORKFLOW with codex, closed 12-21 15:16Z): joint proposal in worktree review/codex-2026-12 at 20273031, `docs/reviews/OFS-08-workflow.md`; agreed points in LINE07_DECISIONS 15:20Z and 15:25Z. Targets only (1.5x elapsed, 2x throughput); input to 0.8 planning, no rule change.
+  **Code health for 0.8 (the user 12-21 ~16:00Z, chat): keep it high, above 9.0 preferably, not gamed.** Measured (codehealth scan, python@0): v0.5.0 9.07, v0.6.0 9.04, main 1212fe75 8.82 (debt 2156 -> 3182, +1025; 833 of it in 15 files new in 0.7: units_v2/reactivation 5.8, units_v2/compile 4.8, phase/multiphase 6.0, verify/tpd_search 5.7, phase/trials 5.9, phase/stability 7.4, application/v2_compiled_run 5.2, ...), wp/F6GAP 53cfbf9b 8.81. Proposal given to the user (0.8 planning): new and rewritten files land at health >= 9.0 or with a reviewer-accepted reason; repo health never lower at a package's merge than at its start; a CH08 paydown (CH07 procedure, bit-identical) on the worst 0.7 files early in 0.8; the codehealth PostToolUse hook on for engineers (not enabled now); anti-gaming kept: `[diff] strict`, profile pinned, no scope change without a decision, reviewer reads relocations, F0 bitwise, report debt/kNLOC, functions with debt, brain and suppressions beside the score. CI job stays informational (a blocking ratchet invites gaming).
+  Infrastructure agreed with the user 12-21 ~15:40Z (chat): first 0.8 work order (Opus + reviewer) = (1) reviewed check-command manifest and runner in `scripts/` (thread pins, cheapest-first, prerequisites separate, affected-only mode, coverage test, replay on F6GAP cand-1 and its fix; full set under 30 min), replacing the uncommitted `~/.cache/line07/gensweep.sh`; (2) path-portability pytest for generated files. Docs by the orchestrator: `line08` skill, state, rules, decisions; shared-ID reservation table; outcome-brief and engineer-prompt templates from CAP-PILOT-2. Optional: reviewer.md "attack a plausible wrong solution". Outcome briefs as the 0.8 default need a Desk card, filed at 0.8 planning after 0.7.0. Parallel sweep later, measured.
+- Codex open source fund application submitted 2026-12-20 about 10:45Z (research repo 85e8bd2,
+  `proposals/2026/openai-codex-open-source-fund/form-input.md` "After submission"): if granted, Codex develops 0.8-0.10
+  with a month-1 pilot. No change to LINE07 until the user decides; relevant at 0.8 planning.
 - 0.7 size: about 2.5 to 3 times 0.6 (below). Default: the roadmap's scope as recorded. Not yet asked as a card.
 - Codex review 2026-11-29: rows decided 2026-11-29 (LINE07_DECISIONS). Row 10 (1.0 contract draft on main 1d9f0484)
   waits for the user's review (Q1-Q8); card `ofs-line07-codex-row10` `executed` not yet written.

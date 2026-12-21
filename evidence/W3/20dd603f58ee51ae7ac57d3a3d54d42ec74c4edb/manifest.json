@@ -1,0 +1,256 @@
+{
+  "work_package": "W3",
+  "commit": "20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 W3 on wp/W3 (Seider VCM flowsheet, registration docs/derivations/W3-seider-vcm-registration.md section 14; orders and commits in docs/W3_DECISIONS.md W3-CLOSE; close-out docs/briefs/LINE07-W3-CLOSE.md)",
+    "case_hash": "ecd08f04ab74e1bffe802795b6c9cee47318587e7c9eee2e90f2576c69285ddf",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/slice_e2e.py --case w3-seider-vcm (run.sh w3-close-e2e, wheel built from 20dd603f): SUMMARY slice_e2e w3-seider-vcm PASS 2/2; ledger row verified, iterations 2, wall_s 24.70, replay identical",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/slice_e2e.py --case x08-decanter (run.sh w3-close-x08): SUMMARY slice_e2e x08-decanter PASS 2/2",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/w3 tests/f6 and the f1 identity, legacy and registry_core tests (W3-MM5 acceptance at 20dd603f): 1072 passed, 2 xfailed",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/w3/test_seider_vcm.py (W3-MM5 acceptance): 29 passed; grade verified, iterations [2], A13 0 of 160, solve 26.0 s",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5 (W3-MM5 acceptance): 688 passed, 1 skipped, 13 xfailed",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/prisma tests/x09 (W3-MM5 acceptance): prisma 119 passed, x09 118 passed",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py (W3-MM5 acceptance): 2559 passed, 28 skipped",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (W3-MM5 acceptance at 20dd603f): F0 PASS: M1 50/50 .. M9 42/42",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check; python scripts/coverage_matrix.py --check (156 triples); python scripts/doc_pages.py --check (W3-MM5 acceptance): clean",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/msg_catalogue.py check (W3-CLOSE): MSG check PASS: 513 entries (210 complete, 303 stubs), G1 0 missing, G2 0 missing, G4 0 violations, G5 clean",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check . and ruff format --check . (W3-MM5 acceptance, 1705 files): clean; mypy 0 errors (527 files)",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base main --head HEAD (W3-MM5 acceptance at 20dd603f): DIFF FAIL 1830.30 -> 1934.20 (W3's own +103.9)",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5/test_boundary_diagnostics.py (W3-CLOSE, strict xfail inventory): 113 passed, 10 xfailed",
+      "cwd": ".claude/worktrees/w3",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "VCM.A1",
+      "description": "met: component flows of streams 1-16 (80 cells; 54 exact zeros, 26 non-zero) worst 2.21e-14 mol/s against 2.016e-7; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A2",
+      "description": "met: recycle closed, n_EDC(15)=n_EDC(16)=n_EDC(7), worst 2.21e-14 mol/s against 2.016e-7; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A3",
+      "description": "met: molar total and mass flow of each stream, worst 1.68e-16 relative against 1e-9; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A4",
+      "description": "met: P of each stream, 0.0 difference, stream 4 = 1.5 atm; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A5",
+      "description": "met: T of the 8 specified streams, worst <= 3.7e-16 relative against 1e-8; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A6",
+      "description": "met: T11, T14, T15 pure dew and bubble points, <= 3.7e-16 relative against 1e-8; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A7",
+      "description": "met: T12 = 366.72242697504479 K, <= 3.7e-16 relative against 1e-8; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A8",
+      "description": "met: stream 13 T, beta, x_VC, y_VC, 3.34e-8 of the bound; graded as error/bound (W3-WO6c-4, see limitations); judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A9",
+      "description": "met: T4 and T10, <= 3.7e-16 relative; also W3-WO5 T4 1.04e-15, T10 5.52e-16 (LINE07_DECISIONS 'W3-WO5-judged'); judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py; tests/w3/test_w3_pr_states.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A10",
+      "description": "met: T5 and P-100 work, 4.30e-8 of the bound (W3-WO6c-4, see limitations); judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py; tests/w3/test_w3_pr_states.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A11",
+      "description": "met: beta of the 15 single-phase streams exact, 7.83e-15 relative (W3-WO6d-2: single-phase vf via A11's root identification, see limitations); judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py; tests/w3/test_w3_pr_states.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A12",
+      "description": "met: duties of E-101, V-100, E-103, E-108, T-100, T-101, 3.44e-8 of the bound (W3-WO6c-4, see limitations); judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py; tests/w3/test_w3_heaters.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A13",
+      "description": "met: Table 2.7, 160 cells, 0 mismatch rows (b_mismatch empty; worst T computed 2.3546 K of 3.0, vf13 0.019459 of 0.05, mass 90.86 lb/h of 100, T12 1.0276 K); specified T and P at (a)'s tolerance by W3-WO6d-1, see limitations; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6d judged PASS' (wp/W3 36befca1); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A14",
+      "description": "met: exactly six reaction_heat_datum notices (R-100 C2H4, Cl2, EDC; F-100 EDC, HCl, VC), none in the certificate; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py; tests/w3/test_w3s1_notice.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A15",
+      "description": "met: benchmarks/w3/components.yaml equals reference.json inputs, 0 faults; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8); carried by tests/w3/test_seider_vcm.py; tests/w3/test_w3_records.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A16",
+      "description": "met: start and budget: 2 iterations, one attempt, 24.70 s of 300 s in the ledger row at 20dd603f; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6c judged PASS' (wp/W3 0ceed5e8) and LINE07_DECISIONS 2026-12-19 'W3-WO7 judged PASS' (wp/W3 d97e79da); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A17",
+      "description": "met: negative control (F-100 X = 0.5): converged VERIFIED in 1 iteration, graded failed with A1, A2, A3, A7-A12; A1 miss 67.19886962962963 mol/s at S7.EDC; judged by LINE07_DECISIONS 2026-12-19 'W3-WO6d judged PASS' (wp/W3 36befca1); carried by tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "VCM.A18",
+      "description": "met: public route on the wheel, v2 bundle, replay identical both directions; ledger row evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/ledger.jsonl (verified, iterations 2, wall_s 24.70, replay identical, a_failed [], b_mismatch []); judged by LINE07_DECISIONS 2026-12-19 'W3-WO7 judged PASS' (wp/W3 d97e79da); carried by scripts/slice_e2e.py --case w3-seider-vcm; tests/test_sl19_slice_e2e.py; tests/w3/test_seider_vcm.py",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.AM9-1",
+      "description": "met: ADR 0065 Amendment 9 row 1 (reaction path and parameter grammar): 4 fixtures refused at their pointers (E-F6-2 fixtures), 12 typed refusals, E-F6-17 coefficient clause, vid_parse shapes (E-F2-5 generator), tests/w3/test_w3s1_grammar.py; judged by LINE07_DECISIONS 2026-12-18 'W3-WO2a PASS' (wp/W3 027dd083); W3_DECISIONS W3-WO2a",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.AM9-2",
+      "description": "met: Amendment 9 row 2 (reacting units in the certificate and the evidence, 9-5, 9-6): tests/w3/test_w3s1_certificate.py, test_w3s1_notice.py; judged by LINE07_DECISIONS 2026-12-18 'W3-WO2c PASS' (wp/W3 cf3cbd49); W3_DECISIONS W3-WO2c",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.AM9-3",
+      "description": "met: Amendment 9 row 3 (the beta-P state point): F6S.A4 quality passes; tests/w3/test_w3s1_beta_point.py, test_w3s1_beta_rows.py; judged by LINE07_DECISIONS 2026-12-18 'W3-WO3a-R judged PASS' (wp/W3 62c68f7a) and 'W3-WO3c judged PASS'; W3_DECISIONS W3-WO3a-R, W3-WO3c",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.AM9-4",
+      "description": "met: Amendment 9 row 4 (std.conversion_reactor): E-F6-4 and E-F6-9 on the reactor, blocks 10/10 and 9/9; tests/w3/test_conversion_reactor.py; judged by LINE07_DECISIONS 2026-12-18 'W3-WO2b PASS' (wp/W3 83d9fe8d); W3_DECISIONS W3-WO2b",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.AM9-5",
+      "description": "met: Amendment 9 row 5 (std.component_separator, heaters' T mode): E-F6-4 and E-F6-9 on T-100 (24 judged, 0 failures), blocks 17/17 and 16/16; the separator's four delegating rows are limitation on flash:PBETA (W3-S3, see limitations); tests/w3/test_component_separator.py, tests/w3/test_w3_heaters.py; judged by LINE07_DECISIONS 2026-12-18 'W3-WO3b-3 judged' and 'W3-S3-WO judged PASS' (wp/W3 d6738078); W3_DECISIONS W3-WO3b, W3-S3-WO",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.E-F3-6",
+      "description": "met: E-F3-6 clean: 158 records in 9 files on profile w3; judged by LINE07_DECISIONS LINE07-W3-WO5-judged (wp/W3 0a27a1fb); W3_DECISIONS W3-WO5",
+      "result": "pass"
+    },
+    {
+      "id": "W3.EXIT.E-F5-3",
+      "description": "met: E-F5-3's stale text left by default (no behaviour change); F5 suites at 688 passed 1 skipped 13 xfailed (see limitations); judged by W3_DECISIONS W3-MM2 (line 1142) and W3-MM5 acceptance",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/W3_DECISIONS.md",
+      "sha256": "4a555a507ca3f564467306876c092fa2693094e0f5b102745f63629887cebf1e",
+      "description": "W3-WO1 to W3-MM5 build decisions and the W3-CLOSE index"
+    },
+    {
+      "path": "docs/derivations/W3-seider-vcm-registration.md",
+      "sha256": "aa4716b03a65ae6bd6c1b889c4a30b83c3986c10e9ee38a3a4400062320156d5",
+      "description": "the registration: assertions VCM.A1-A18, work orders, ledger form (section 9)"
+    },
+    {
+      "path": "benchmarks/w3/reference.json",
+      "sha256": "ecd08f04ab74e1bffe802795b6c9cee47318587e7c9eee2e90f2576c69285ddf",
+      "description": "the registered reference and Table 2.7 values"
+    },
+    {
+      "path": "evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/ledger.jsonl",
+      "sha256": "ce0d30a3bff25d101bd38dcdf1e50c0d9634acf6b4ec10d341a890b36fd17f35",
+      "description": "the ledger row of w3-seider-vcm at 20dd603f (verified, replay identical)"
+    },
+    {
+      "path": "tests/w3/test_seider_vcm.py",
+      "sha256": "6adbb2a40e362e3a46a604860f2bca8cdc0df60fe45c879eb930c161c38a9144",
+      "description": "the VCM case test (A1-A17 and the real-run grade)"
+    },
+    {
+      "path": "scripts/slice_e2e.py",
+      "sha256": "59d75a8dc92a165f6f102dd996087d1437873ec431ca850e78d3b592d16d018e",
+      "description": "slice_e2e --case w3-seider-vcm (A18) and --case x08-decanter"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: no W3 reviewer pass has run on the merged head (the reviewer pass of 773aa1a5 preceded the later work), no human numerical or process-modelling sign-off; the branch is not pushed and CI has not run at this head.",
+    "Code health, codehealth diff --base main --head HEAD at 20dd603f: DIFF FAIL, debt 1830.30 -> 1934.20 over 32 touched files (+103.9, W3's own rise; multiphase.py huge_file is W3's; none from the merge of a4c82ef6); no `met`; paydown item CH07, for the W3 reviewer.",
+    "Strict xfail tests/w3/test_row5_hr.py:363 (HR phi 0.001, A16 VERIFIED): converges in one attempt but K04's regularity screen reads rcond_1 3.765e-10 < TAU_ILL 1e-8 (rank_limitation ILL_CONDITIONED), a conditioning result under K04-check-policy-v1, W3 rulings section 15.5 (W3-D4-2); not a solver wall.",
+    "Strict xfail tests/f6/test_cycle_start.py:391 (C9, finding W3-WO4-F1): `labelled_at` lists the targets of present forms only, so a dormant tear's h label is not listed and reactivation does not see it; design lane.",
+    "Strict xfails tests/f5/test_boundary_diagnostics.py:308 (10 cells, MG ambiguous-root: not producible, the MG face has no root choice, X08-WO4 step-0 table).",
+    "Strict xfail tests/f5/test_fluid_roots.py:199 (finding F5-W2a4-1: the closure's settle re-flashes onto the vapour-like root under the unchanged rendering {FLUID}; no attempt fails, no root_switch).",
+    "Strict xfail tests/f5/test_adsorbed.py:144 (finding F5-W2d2-F2: no v2 unit carries a solid substream through a solve; no v2 heater in std).",
+    "Strict xfail tests/f5/test_salt_disappearance.py:193 (finding F5-W2d-F1: Q8.A5's BOUND_BLOCKED disappearance needs a watched variable the v3 contract does not declare, and 'the bracket' is unruled).",
+    "W3 reviewer batch, open for the reviewer (LINE07_STATE): W3-S2-F1; W3-WO6d-1..-4; W3-WO7-1..-6; W3-WO3b-1..-5, W3-WO3c-3, W3-S3-WO-2 (std/__init__.py debt +1.0), W3-HR1-WO-2; HR1-Q2 (21 G2 pairs in _early_union); WO3a-R A7 2.46e-7 at stream 7; R-3, R-4, R-6 (codehealth +27.9); W3-WO2c-3, -5; the admission verdict change on four triples (separator x coolprop, iapws95, pr-c1, wilson); and W3-MM5-5, W3-MM5-7.",
+    "W3 card batch open (default U-2 (a)): texts of rulings sections 13.1, 14.3, 16.4, 17.5, 19.5, 20.6, 21.6 and the Q-R5, Q-F1, Q-S1, Q-S2, Q-S3 questions, ADR 0064 Amendment 6 Proposed; K03 5.3 (e) is Proposed (R-1123).",
+    "Message catalogue: `vanishing_slot` is `complete: false` (a stub entry); every other code W3 adds has a complete entry; msg_catalogue check PASS, G2 0 missing.",
+    "A13 (W3-WO6d-1): specified T and P are compared at (a)'s tolerance because the registration gives no (b) tolerance for them (a registration erratum, card item); A13 is a comparison with a published flowsheet within the registered (b) tolerance, numerical verification not empirical validation.",
+    "A8, A10 and A12 are graded as error against bound and A1-A12's incomplete grade raises (W3-WO6c-1, -4), stream 13's beta/x/y come from the verifier's re-flash with the VC-richer phase labelled vapour (W3-WO6c-2), A16's wall is taken around run_v2_compiled (W3-WO6c-3): graded as judged, see the decisions."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

@@ -68,7 +68,7 @@ def x2_change_set() -> Document:
     duty, on FB-04's header, as `scripts/coverage_matrix.py` `case_revision` builds the heater's
     coverage case; expected `SPECIFICATION_CONFLICT` with `zero_flow_conflict(unit.htr_energy)`."""
     sys.path.insert(0, str(ROOT / "scripts"))
-    import coverage_matrix as cm  # type: ignore[import-not-found]
+    import coverage_matrix as cm  # type: ignore[import-not-found,import-untyped,unused-ignore]
 
     from openflowsheet.registry import default_registry
 

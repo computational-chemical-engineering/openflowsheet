@@ -156,10 +156,11 @@ def _only_failing(found: dict[str, bool]) -> set[str]:
 
 
 def test_the_registered_m3_at_c() -> None:
-    # F0's registry (D-5's sanity values, measured at 43f0b7f5, are these).
+    # F0's registry (D-5's sanity values, measured at 43f0b7f5; GP-C1's moved with F6GAP's
+    # 13-row re-pin, F6GAP.A1, `evidence/F6GAP/f0-repin-A1/f0-diff.json`).
     assert REGISTERED == {
         "g8/SYN-001-T06-NET02": "414fba515c51d5477b25c21a8395616a9c04b2b76bb0365772c7cd4b865a78e7",
-        "s11-gp/GP-C1": "6e6ab158c5c1b7a52067bab786a5f3c0bc64c9600995f6be64605ad0d7e56f88",
+        "s11-gp/GP-C1": "28cead06ddc0d7a1fe62967158f04a275d4a4f72231b9bf0fcd0826e65548ad2",
     }
 
 
@@ -250,7 +251,7 @@ def test_a_run_both_versions_answer_wrongly_alike_fails_wv4(
 def test_control_d_the_refusal_string_altered(probes: dict[str, dict[str, Any]], side: str) -> None:
     pair = dict(zip(("installed", "checkout"), _passing(probes), strict=True))
     raised = pair[side]["refusal"]["N"]["raised"]
-    raised["unbound"] = raised["unbound"].replace("F6-WO6", "F6-WO7")
+    raised["unbound"] = raised["unbound"].replace("design-lane", "F6-WO6")
     assert _only_failing(_findings(pair["installed"], pair["checkout"])) == {"refusal"}
 
 

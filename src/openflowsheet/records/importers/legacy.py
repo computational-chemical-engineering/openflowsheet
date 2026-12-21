@@ -1,7 +1,8 @@
 """The legacy importer (ADR 0061 D12; the `data_source` `legacy-yaml` 1.0.0), F3-WO3.
 
-One profile per v1 record file (`records/legacy_profiles.yaml`): the eight files give 150
-component records and 3 parameter sets (X08's `pr` file, F4-WO5c, the eighth). D12's mapping
+One profile per v1 record file (`records/legacy_profiles.yaml`): the nine files give 155
+component records and 3 parameter sets (X08's `pr` file, F4-WO5c, the eighth; W3's `pr` file
+without a `pr_kij` set, W3-WO5, the ninth). D12's mapping
 is a closed table, so a v1 key it neither maps nor drops, in any file, is a
 `LegacyImportError`, and every record passes D2 (`identify`) or the import fails. The files are
 read, never edited; their loaders (`pr_c1`, `pr_lib`, `wilson_ig`) are untouched, and
@@ -186,7 +187,7 @@ def import_file(profile: Profile, data: bytes, *, registry: Registry | None = No
         for position, record in enumerate(document["components"])
     )
     records = components
-    if profile.mapping in _SET_FILE_KEYS:
+    if _has_set(profile, document):
         records += (_identified(_parameter_set(context, document, components), registry),)
     return ImportedFile(
         profile.profile,
@@ -196,6 +197,15 @@ def import_file(profile: Profile, data: bytes, *, registry: Registry | None = No
         records,
         _redistribution(document["components"], profile.file),
     )
+
+
+def _has_set(profile: Profile, document: Mapping[str, Any]) -> bool:
+    """Whether the file has D12's parameter set: every `wilson` file; a `pr` file only when it
+    states `pr_kij` (one without states no k_ij, so k_ij = 0 for every pair: W3 registration
+    section 3, DECISION W3-WO5-2)."""
+    if profile.mapping == "pr":
+        return "pr_kij" in document
+    return profile.mapping in _SET_FILE_KEYS
 
 
 def _redistribution(components: Iterable[Mapping[str, Any]], where: str) -> str:

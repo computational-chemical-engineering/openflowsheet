@@ -265,7 +265,9 @@ def test_d4_token_grammar_levels_and_satisfaction() -> None:
     ("token", "providing", "builtin", "namespace", "code"),
     [
         ("nope:a", False, True, None, "capability_unknown"),
-        ("flash:PH", False, True, None, "capability_unknown"),
+        ("flash:PH", False, True, None, None),
+        ("flash:PQ", False, True, None, "capability_unknown"),
+        ("flash:PBeta", False, True, None, "capability_unknown"),
         ("convention:SYN-001-ref-v1", False, False, "acme", None),
         ("convention:WILSON-IG-ref-v1", True, False, "acme", None),
         ("convention:S10-VER-ref-v1", True, False, "acme", None),
@@ -292,6 +294,13 @@ def test_d4_token_validation(
     assert (None if found is None else found.code) == code
     if found is not None:
         assert dict(found.params) == {"token": parse(token).spelling}
+
+
+def test_the_flash_space_is_adr_0062_d2s_six_names() -> None:
+    """W3S3.A5 (W3 rulings §21.3): the static `flash` space is ADR 0062 D2's table."""
+    from openflowsheet.registry.tokens import STATIC_SPACES
+
+    assert STATIC_SPACES["flash"] == {"TP", "PH", "PS", "TV", "PBETA", "TBETA"}
 
 
 def test_the_convention_table_is_held_to_the_frozen_interfaces() -> None:

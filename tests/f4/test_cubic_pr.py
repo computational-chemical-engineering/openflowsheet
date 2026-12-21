@@ -231,6 +231,36 @@ def test_face_thermodynamic_identities() -> None:
     assert np.all(np.isnan(values.h.value[~values.present]))
 
 
+def test_w3_r1_7_entropy_column_at_an_exact_zero() -> None:
+    """W3-R1-7 (W3-round1-rulings §6): at n_j = +0.0 the ideal-mixing term contributes 0 to
+    ∂s/∂n_j; the column is the ideal-gas and residual parts' limit as n_j -> 0, every other
+    entry of s is continuous there, and the column of every other field is untouched."""
+    model = _ternary()
+    zero = STATE_N.copy()
+    zero[:, 1] = 0.0
+    at_zero = model.evaluate("FLUID", STATE_T, STATE_P, zero)
+    s = at_zero.s
+    assert np.all(np.isfinite(s.d_n[at_zero.present]))
+    # The limit: the column at n_1 = eps * n_tot less the ideal-mixing term there.
+    eps = 1e-10
+    near = zero.copy()
+    near[:, 1] = eps * zero.sum(axis=1)
+    off = model.evaluate("FLUID", STATE_T, STATE_P, near)
+    total = near.sum(axis=1)
+    x = near / total[:, None]
+    mixing = -R * (np.log(x[:, 1]) - (x * np.log(x)).sum(axis=1)) / total
+    limit = off.s.d_n[..., 1] - mixing[None, :]
+    scale = np.nanmax(np.abs(s.d_n), axis=-1)
+    assert np.nanmax(np.abs(s.d_n[..., 1] - limit) / scale) <= 1e-8
+    # The value and the other columns are continuous at the face (x ln x -> 0).
+    assert np.nanmax(np.abs(s.value - off.s.value) / np.abs(s.value)) <= 1e-8
+    for k in (0, 2):
+        assert np.nanmax(np.abs(s.d_n[..., k] - off.s.d_n[..., k]) / scale) <= 1e-8
+    # Every other field is evaluated as before: finite at the zero (no mixing term).
+    for name in ("ln_phi", "h", "v", "rho"):
+        assert np.all(np.isfinite(getattr(at_zero, name).d_n[at_zero.present]))
+
+
 def test_roots_are_the_cubics() -> None:
     rng = np.random.default_rng(20261204)
     big_a, big_b = rng.uniform(0.0, 2.0, 2000), rng.uniform(1e-4, 0.3, 2000)

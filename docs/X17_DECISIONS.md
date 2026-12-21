@@ -397,3 +397,82 @@ card's sentence verbatim; ADR 0019 Amendment 20's tool-list sentence is replaced
   6 passed; `doc_pages.py --check` up to date; `test_doc_pages`, `test_m02_schemas`, `test_m04_study_job` 36 passed;
   `ruff check .` clean, `ruff format --check .` 1644 files; mypy (pyproject list) no issues in 522 files;
   `codehealth diff --base main`: 18 touched files, debt 67.20 -> 67.30 (X17-WO4-6 only).
+
+## X17-mergemain (build lane, opus-engineer, 2026-12-21; wp/X17 59e389f7 + main 2d019182, base 1698d8b9)
+
+Brief `docs/briefs/LINE07-X17-mergemain.md`. Merged `main` at 2d019182 (F6GAP merged; main's later f9fb6b75 only adds
+the brief). 33 conflicted paths; generated and pinned values regenerated, never hand-merged.
+
+- **DECISION X17-MM-1** Text conflicts are unions in append-only order, main's side first (PRISMA-MM-1's method):
+  CHANGELOG (X11's restrictions, X09's and PrISMa's sections, then X17's), ADR 0019 (Amendment 19, X11, then
+  Amendment 20, X17), ADR 0062 (PRISMA-A2 then X17-A1), ADR 0063 (PRISMA-A3 then X17-A2), the decision register
+  (R-1105..R-1128 then R-1100..R-1104; no heading number twice, grep), `refusals.yaml` (main's entries then X17's four
+  transport refusals), `support_envelope.yaml` rows, `pyproject.toml` per-file ignores (PrISMa's generator then X17's
+  two). Quantity kinds (`units/__init__.py`'s three tables, `schemas/units.json`, `quantity.schema.json`'s kind enum):
+  PrISMa's three then X17's four; the enum description keeps both sentences in that order
+  (`... (PRISMA-WO3). The 4 after them are R-1101's (X17-WO1).`), so `without_x17` then `without_prisma` strip them as
+  suffixes. Alternative: X17 first (breaks main's enum and every PrISMa pin). Reversible by: reordering text only.
+- **DECISION X17-MM-2** Surface chain (R-1072's merge-order rule): X11 keeps c_18, PrISMa c_19, exactly as on main;
+  X17's link becomes **c_20** (register label R-1101 kept) onto PrISMa's c_19. Measured on the merged tree: served
+  `D_20` = 724a4809; minus `without_x17` 9724cb2a (= main's `D_19`); then minus `without_prisma` eff1f10a (= `D_18`);
+  then minus `without_x11` 46ab5311 (= `D_17`). The strips do not commute here (PrISMa's and X17's kinds append to the
+  same enum, so `without_prisma` on the served list leaves it unchanged); every `_before_*` helper and strip chain takes
+  X17's additions out first (`test_t08_w2_surface_digest.py`, `test_m07a_surface_chain.py`, `test_x06_mcp_http.py`,
+  `test_t07_w5e_application_results.py`, `test_m02_schemas.py`, `test_m04_study_job.py`, `scripts/m07a_rc.py`). The
+  chain test's counts are each one more than main's (one more link); X17's link and control tests become
+  `test_x17_link_c_20_*` and `test_x17_control_c_20_*` onto L18. `SNAPSHOT_X17` (`list_models`) re-taken over
+  `SNAPSHOT_PRISMA`: c75074f7 -> c638b956; with X17's additions removed it is `SNAPSHOT_PRISMA`'s 7e52d1e4. R-1101's
+  register entry gains one sentence recording c_20, `D_20` and `D_19` (the chain test reads both digests from it).
+  ADR 0019 Amendment 20 keeps its accepted text ("c_18", `0b168aaa…`) verbatim; the renumber lives in R-1101, the
+  chain and the tests. Alternative: amend Amendment 20's sentence (design lane; not in this brief). Reversible by: a
+  one-sentence note in Amendment 20.
+- **DECISION X17-MM-3** `test_f8_v2_route.py`: main's restore helpers (`FB04_DATA_LOCK_BEFORE_X10G`,
+  `FB04_IAPWS_DESCRIPTOR_BEFORE_X10G`, `FB04_IAPWS_SELF_BEFORE_W3S3`) are kept; X17's `*_BEFORE_X17` constants held the
+  same three base values (aececa47, f1b63c05, 1b6c459e), so restoring the pre-X10G values undoes both sides' moves; a
+  comment names X17-WO1's. `test_f3_lock_rights.py`: 15 rows (main's 11, then X17's four whole-source rows at
+  `rows[11:]`). `test_f1_legacy_builtins.py`: 99 descriptors (W3's 96, 97, then X17's 98, 99).
+- **DECISION X17-MM-4** Derived values regenerated: `scripts/registry_builtin.py --write` (`methods` table a4994767,
+  `registry_sha256` **7485945a**; b3c3d6be on main; every other table came out of git's merge as the generator writes
+  it); `scripts/t07_schema_fixtures.py --write` (the four capability fixtures' descriptor and self digests, the two
+  message fixtures' catalogue sha256 57a2a97d); `scripts/t08_support_matrix.py --emit` (`--check` 0 problems).
+  `test_perf2_reconstruct.py`: `X17_SOURCES` joins W3's units in the left-out set; `PRIOR_REGISTRY_PIN`
+  1134d5d6 (main) / a95574e5 (X17) -> 817b5dd0, `WITH_STAB1_REGISTRY_PIN` 47375d80 / f884e42b -> a8336435,
+  `P0_SNAPSHOT_SHA256` 5f1ec715 / 26db03eb -> 50e24881 (each measured by the test; both parents' histories kept in
+  the comments).
+- **DECISION X17-MM-5** Ride-along (brief): registration decision 4's "(one input schema)" replaced by the full
+  statement of the move, as ruling 5 replaced ADR 0019 Amendment 20's sentence (`docs/derivations/X17-registration.md`
+  section 1, item 4); the review's line 114 and X17-FIX part 2's note stay as historical record.
+- **DECISION X17-MM-6** Identity re-pin, once: `COMPILER_SHA256_PIN` 20810088 (wp/X17) and 4884c0fb (main) ->
+  **76f2c644** (`tests/f6/test_structure_v2.py`, both parents' histories kept). Hashed modules X17 edited:
+  `methods/compose.py`, `methods/vocabulary.py`, `resources.py`, `units/__init__.py`; main edited 24, of which only
+  `units/__init__.py` is shared (both sides add kinds, unioned). `MERGE_X17_MOVED` (first in `CERTIFICATE_MOVED`, so
+  each key resolves to the merged tree's value): F1 cold/replay **ab7e9675**, F5D **b74a4bc7**; X17's own `X17_MOVED`
+  (338db23f, b8c84579) kept as history in the chain after `X10G_MOVED`.
+
+### X17-MM identity
+
+PERF count pilot (`benchmarks.perf.run --mode count --pilot`, thread pins 1) at main 2d019182 (detached worktree
+`.claude/worktrees/x17-mm-main`) and on the merged tree, 43 samples each (logs `~/.cache/line07/x17mm-pilot-*.log`,
+out `~/.cache/line07/x17mm/{main,merged}`). Leaf by leaf: 2006 equal, 830 timing/host/path leaves, 85 differing, all
+digests: `certificate_sha256` (22), `certificate_canonical_sha256` (22), `bundle_certificate_sha256` (21),
+`structural_sha256` (20). `x_sha256`, `checks_sha256` (values and reasons), outcome, verification status, solve path,
+refusal code, route message, Newton counters and boundary calls equal in all 43 (559 key fields compared, 0 differ);
+`--compare-counts`: "PASS count identity files=15 differing=-". Moved: F1 (cold, warm, replay) c9fa29e7 -> ab7e9675,
+F1 c1 8b272a6c -> 16cd6d0c, c2 31ba915c -> c9c7307a; F5 31320d74 -> c3f3a0ce (c1, c2 likewise); F5D e3910dfe ->
+b74a4bc7; S1-U10..U100 each. Unmoved: F2, F3, F4 (legacy_eo de76bd51). Cause of every move: `model_version`, through
+`compiler_sha256` and the composed methods' descriptor and implementation digests (X17's `vocab-v2`, `compose.py`,
+`resources.py`) over main's. No x, value, check, reason or outcome differs: no STOP. F0 PASS (M1 50/50, M2 61/61, M3
+61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42), unmoved.
+
+### X17-mergemain gates (merged tree, before the merge commit; serial, thread pins 1)
+
+`HARVEST_SIZE` measured **(145, 1437, 198)** = main (142, 1413, 196) + X17's delta (3, 24, 2), as the brief predicted.
+`tests/x17` 123 passed (123 before). `tests/x17 tests/x09 tests/x11 tests/prisma tests/w3` 757 passed, 1 xfailed.
+`tests/f4 tests/f5 tests/f6` 1668 passed, 1 skipped, 14 xfailed (main's 13 + 1). Surface: `tests/test_t07_*.py
+tests/test_t08_w2_*.py` 2507 passed, 28 skipped. Every conflicted test file with `test_m07a_surface_chain`,
+`test_x06_mcp_http`, `test_doc_pages`, `test_f1_builtin_identity`, `test_t08_w2_support_envelope`, `test_msg_*`: 446
+passed, 8 skipped, 3 xfailed. F0 PASS (as above). `registry_builtin.py --check` clean, 99 descriptors, 7485945a;
+`doc_pages.py --check` up to date; `t08_support_matrix.py --check` 0 problems; `x17_reference`, `x10g_reference`,
+`prisma_reference`, `x11_reference` `--check` PASS; whole-tree `ruff check .` clean, `ruff format --check .` 1744
+files; `mypy` (pyproject list) no issues in 539 files. No conflict marker (`git grep -n '^<<<<<<<'` empty); no
+register heading number twice.

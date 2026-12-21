@@ -45,7 +45,12 @@ from openflowsheet.verify.phase_report import (  # noqa: E402
 from openflowsheet.verify.verdict import CheckPolicy, grade  # noqa: E402
 
 ROOT: Final = Path(__file__).resolve().parents[2]
-MODULE: Final = ROOT / "src" / "openflowsheet" / "verify" / "phase_check.py"
+#: The phase check's source: the check and the reads it imports (CH07-PC), and its saturated-β
+#: route (F6GAP-B9 paydown (2)).
+MODULES: Final = tuple(
+    ROOT / "src" / "openflowsheet" / "verify" / name
+    for name in ("phase_check.py", "phase_check_reads.py", "phase_check_saturated.py")
+)
 FB04: Final[dict[str, Any]] = json.loads(
     (ROOT / "benchmarks/f5/fb04/reference.json").read_text(encoding="utf-8")
 )
@@ -283,27 +288,29 @@ def test_a_mutated_report_fails(points: Any, fresh: ComposedProvider) -> None:
 
 
 def test_the_check_does_not_import_phase() -> None:
-    tree = ast.parse(MODULE.read_text(encoding="utf-8"))
-    imported = {
-        node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
-    } | {
-        alias.name
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Import)
-        for alias in node.names
-    }
-    assert imported
     banned = (
         "openflowsheet.phase",
         "openflowsheet.material.point_eval",
         "openflowsheet.material.model",
     )
-    assert not [name for name in imported if name.startswith(banned)]
+    for module in MODULES:
+        tree = ast.parse(module.read_text(encoding="utf-8"))
+        imported = {
+            node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+        } | {
+            alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        }
+        assert imported, module.name
+        assert not [name for name in imported if name.startswith(banned)], module.name
     loaded = subprocess.run(
         [
             sys.executable,
             "-c",
-            "import sys, openflowsheet.verify.phase_check; "
+            "import sys, openflowsheet.verify.phase_check, openflowsheet.verify.phase_check_reads, "
+            "openflowsheet.verify.phase_check_saturated; "
             "print(sorted(m for m in sys.modules if m.startswith(('openflowsheet.phase', "
             "'openflowsheet.material.point_eval', 'openflowsheet.material.model'))))",
         ],

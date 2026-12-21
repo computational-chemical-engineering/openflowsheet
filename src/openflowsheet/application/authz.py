@@ -91,6 +91,8 @@ OPERATION_RIGHTS: Final[Mapping[str, Right]] = {
     "search_records": "read",
     "get_record": "read",
     "register_record": "draft",
+    # X11 (ADR 0019 Amendment 19): a fit computes and stores a record, as `register_record`
+    "fit_record": "draft",
     "validate_record": "read",
     "assess_rights": "policy",
     # ADR 0078 D2.5 (X06, ADR 0019 Amendment 18): branches; a write moves only a named ref

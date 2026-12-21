@@ -140,6 +140,9 @@ entries:
     complete: true
     title: A phase's density root does not exist at a state
     args: [point, slot, root]
+    # W3-WO13-5 (MSG-G3, finding W3-WO8-F4): the flash's message `root_absent: <slot> root <k> is
+    # absent at T = <T> K, P = <P> Pa` (its point the run's `point` detail) binds slot and root.
+    detail_pattern: '^(?P<slot>\S+) root (?P<root>[0-9]+) is absent at T = '
     params:
       point: {type: text, label: state point}
       slot: {type: text, label: phase slot}
@@ -169,3 +172,53 @@ entries:
     action: "Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in."
     examples:
       - params: {point: "decanter#heavy", slot: FLUID.2, trial: "near_pure[H]", tm: "-8.2e+22", amount: "8.1e-17"}
+  # X09 registration §4 (X09-WO2): a PH, PS, PBETA or TBETA flash with one component present took
+  # the saturation route; its Newton steps on the saturation (`none` where the method has no
+  # saturation at the pressure) and on the one-phase leg. Emitter: `phase/multiphase.py`.
+  - code: pure_saturation
+    family: notice
+    kind: notice
+    complete: true
+    title: A one-component flash was solved through the saturation point
+    args: [point, saturation, one_phase]
+    params:
+      point: {type: text, label: state point}
+      saturation: {type: text, label: saturation steps}
+      one_phase: {type: text, label: one-phase steps}
+    summary: "At {point!raw} the flash of one component was solved through its saturation point ({saturation!raw} saturation steps, {one_phase!raw} one-phase steps)."
+    why: "With one component present, a two-phase state at a given pressure lies at one temperature only, the saturation temperature, so an enthalpy or entropy specification cannot be met by searching temperature for a change of phases. The flash first solves the saturation (equal fugacity of the liquid and vapour roots), then compares the specification with the saturated liquid and vapour: between them the vapour fraction follows from the lever rule, outside them one phase is solved in temperature. `none` means the method has no saturation at that pressure (at or above its critical pressure), and one fluid phase was solved directly."
+    action: "Nothing is needed; the record names the route the flash took."
+    examples:
+      - params: {point: "valve#outlet", saturation: "4", one_phase: "0"}
+  # ADR 0065 Amendment 9-6 (ADR 0067 D6; DECISION W3-S1-3): a reacting component whose enthalpy has
+  # no formation datum on the run's convention (evidence, not verification). Emitter:
+  # `application/v2_instances.py` (`reaction_heat_notices`), written by `run/evidence.py`.
+  - code: reaction_heat_datum
+    family: notice
+    kind: notice
+    complete: true
+    title: A reacting component's enthalpy has no formation datum
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Component {component!raw} reacts in {instance!raw}, but its enthalpy carries no heat of formation on the run's convention, so a heat of reaction cannot be read from the run's duties."
+    why: "On the elemental convention a component's enthalpy includes its heat of formation only when its record gives one in its anchor phase; without it the enthalpy takes a datum of zero there. On a method's own convention only some conventions are consistent across reactions. The energy balances still hold as computed, and flows and temperatures that do not depend on a reaction's heat are unaffected; what is not supported is reading a duty of the reacting unit as a heat of reaction. No verification verdict or identity changes."
+    action: "Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions."
+    examples:
+      - params: {instance: R-100, component: EDC}
+
+  # F6-WO6 (ADR 0065 D17, "New catalogue codes"): `scripts/f6_equivalence.py`.
+  - code: equivalence_pending
+    family: notice
+    kind: notice
+    complete: true
+    title: The equivalence of the standard units is not yet shown on a family
+    args: [family]
+    params:
+      family: {type: text, label: family or basis}
+    summary: "The equivalence of the standard units with the legacy units is not yet shown for {family!raw}."
+    why: "The standard ('std.*') units are compared with the legacy units case by case. A case is pending when one of its units has no standard counterpart yet, or when its property basis has no delegating composition the standard units can run on."
+    action: "Nothing to do; the legacy units of {family!raw} stay available. The comparison runs once the missing counterpart or composition exists."
+    examples:
+      - params: {family: syn001}

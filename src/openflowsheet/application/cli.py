@@ -907,15 +907,16 @@ RECORDS_ACTIONS: Final[Mapping[str, tuple[str, Callable[[argparse.Namespace], An
     "search": ("search_records", _search_request),
     "get": ("get_record", lambda arguments: {"record_sha256": arguments.record_sha256}),
     "register": ("register_record", _register_request),
+    "fit": ("fit_record", lambda arguments: _load(Path(arguments.request))),
     "validate": ("validate_record", _validate_request),
     "rights": ("assess_rights", _rights_request),
 }
 
 
 def command_records(arguments: argparse.Namespace) -> int:
-    """ADR 0061 D13: the protocol `Records` on a project — `search`, `get`, `register`,
-    `validate`, `rights` (`search_records`, `get_record`, `register_record`, `validate_record`,
-    `assess_rights`)."""
+    """ADR 0061 D13: the protocol `Records` on a project — `search`, `get`, `register`, `fit`,
+    `validate`, `rights` (`search_records`, `get_record`, `register_record`, `fit_record`,
+    `validate_record`, `assess_rights`)."""
     import yaml
 
     name, build = RECORDS_ACTIONS[arguments.records_command]
@@ -928,7 +929,7 @@ def command_records(arguments: argparse.Namespace) -> int:
 
 
 def _add_records_parser(commands: Any) -> None:
-    """`records search|get|register|validate|rights` (ADR 0061 D13)."""
+    """`records search|get|register|fit|validate|rights` (ADR 0061 D13, X11)."""
     records_command = commands.add_parser(
         "records",
         help="search, read, register, validate and assess component data records",
@@ -953,6 +954,10 @@ def _add_records_parser(commands: Any) -> None:
     registered.add_argument("--file", default=None, help="a user data file (with --format)")
     register.add_argument("--format", default=None, help="the user file's format")
     register.add_argument("--defaults", default=None, help="a v1 file's defaults (JSON or YAML)")
+    fit = actions.add_parser(
+        "fit", help="fit_record: fit a correlation to a table, store the record"
+    )
+    fit.add_argument("--request", required=True, help="the whole fit_record request (JSON or YAML)")
     validate_records = actions.add_parser("validate", help="validate_record: check records")
     checked = validate_records.add_mutually_exclusive_group(required=True)
     checked.add_argument("--record", default=None, help="a record document (JSON or YAML)")
@@ -964,7 +969,7 @@ def _add_records_parser(commands: Any) -> None:
     rights.add_argument("--assessment", choices=("permitted", "unknown", "refused"), required=True)
     rights.add_argument("--basis", required=True, help="why (a licence, a contract, ...)")
     rights.add_argument("--conditions", default=None, help="conditions of use, if any")
-    for action in (search, get, register, validate_records, rights):
+    for action in (search, get, register, fit, validate_records, rights):
         action.add_argument("--project", required=True, help="the project directory")
     records_command.set_defaults(handler=command_records)
 

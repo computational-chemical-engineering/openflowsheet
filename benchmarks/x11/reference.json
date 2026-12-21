@@ -1,0 +1,592 @@
+{
+ "R": "8.31446261815324",
+ "cases": {
+  "s1-exact": {
+   "file": "benchmarks/x11/tables/s1-exact.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 3.5,
+      "b1": -1.25,
+      "b2": 2.0,
+      "b3": 0.75,
+      "b4": -0.5
+     },
+     "margin": "5.0e-7",
+     "residuals": {
+      "max_abs": 2.164828661557287e-15,
+      "max_rel": 6.576304338994934e-17,
+      "rms": 9.929442225280542e-16
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":17,\"objective\":\"ols\",\"residuals\":{\"max_abs\":2.164828661557287e-15,\"max_rel\":6.576304338994934e-17,\"rms\":9.929442225280542e-16,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      200.0,
+      1000.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 3.5,
+      "b1": -1.2500000000000009,
+      "b2": 2.0000000000000013,
+      "b3": 0.7500000000000009,
+      "b4": -0.5000000000000017
+     },
+     "margin": "1.84e-17",
+     "residuals": {
+      "max_abs": 3.010237796176174e-15,
+      "max_rel": 8.729899214000289e-17,
+      "rms": 1.5418246438287147e-15
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":17,\"objective\":\"ols\",\"residuals\":{\"max_abs\":3.010237796176174e-15,\"max_rel\":8.729899214000289e-17,\"rms\":1.5418246438287147e-15,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      200.0,
+      1000.0
+     ]
+    }
+   },
+   "n_points": 17,
+   "table_sha256": "ae354e8ac0aa43e9aaf3397f94cc942555e2cf0225f86075267d94c413f9176e"
+  },
+  "s2-perturbed": {
+   "file": "benchmarks/x11/tables/s2-perturbed.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 3.524948,
+      "b1": -1.457482,
+      "b2": 2.596491,
+      "b3": 0.038927,
+      "b4": -0.200226
+     },
+     "margin": "1.43e-7",
+     "residuals": {
+      "max_abs": 0.041889001306331726,
+      "max_rel": 0.0011584676707210877,
+      "rms": 0.029974448108769248
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":17,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.041889001306331726,\"max_rel\":0.0011584676707210877,\"rms\":0.029974448108769248,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      200.0,
+      1000.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 3.5249482107644674,
+      "b1": -1.4574818246407872,
+      "b2": 2.596491357466064,
+      "b3": 0.038927319996822,
+      "b4": -0.20022588711597847
+     },
+     "margin": "5.4e-17",
+     "residuals": {
+      "max_abs": 0.04189786677552664,
+      "max_rel": 0.001158712851057878,
+      "rms": 0.029974447603796847
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":17,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.04189786677552664,\"max_rel\":0.001158712851057878,\"rms\":0.029974447603796847,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      200.0,
+      1000.0
+     ]
+    }
+   },
+   "n_points": 17,
+   "table_sha256": "381473e38f6bed8d660ff341d4fc41f528ec6f3d7383c2f770c2c8657087773b"
+  },
+  "seider-C2H4": {
+   "file": "benchmarks/x11/tables/seider-C2H4.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 3.781088,
+      "b1": -7.70325,
+      "b2": 63.428583,
+      "b3": -85.130455,
+      "b4": 37.758185
+     },
+     "margin": "9.82e-8",
+     "residuals": {
+      "max_abs": 0.1615105052144207,
+      "max_rel": 0.00426586449966263,
+      "rms": 0.05595471203452275
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.1615105052144207,\"max_rel\":0.00426586449966263,\"rms\":0.05595471203452275,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 3.7810883208123203,
+      "b1": -7.703249685272346,
+      "b2": 63.42858340179162,
+      "b3": -85.13045463486604,
+      "b4": 37.75818520711754
+     },
+     "margin": "1.5e-20",
+     "residuals": {
+      "max_abs": 0.16150696969761585,
+      "max_rel": 0.004265771118519368,
+      "rms": 0.05595471171184074
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.16150696969761585,\"max_rel\":0.004265771118519368,\"rms\":0.05595471171184074,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    }
+   },
+   "n_points": 57,
+   "table_sha256": "4de6d04cb2621bb8d8f7b91f808cbee57569193871f9eb06df2f691a2bbe743e"
+  },
+  "seider-Cl2": {
+   "file": "benchmarks/x11/tables/seider-Cl2.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 2.667442,
+      "b1": 8.501385,
+      "b2": -16.89269,
+      "b3": 16.150081,
+      "b4": -6.003375
+     },
+     "margin": "1.66e-7",
+     "residuals": {
+      "max_abs": 0.009798621702220121,
+      "max_rel": 0.0002637495876053944,
+      "rms": 0.003974434188039445
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.009798621702220121,\"max_rel\":0.0002637495876053944,\"rms\":0.003974434188039445,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 2.6674419940169165,
+      "b1": 8.501384977021852,
+      "b2": -16.892689665683452,
+      "b3": 16.150081219935814,
+      "b4": -6.003374948726369
+     },
+     "margin": "3.55e-18",
+     "residuals": {
+      "max_abs": 0.009795934419636014,
+      "max_rel": 0.0002636772539961505,
+      "rms": 0.003974433972363849
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.009795934419636014,\"max_rel\":0.0002636772539961505,\"rms\":0.003974433972363849,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    }
+   },
+   "n_points": 57,
+   "table_sha256": "ea2315f8caf2d80228ed752f0b05328f53045129b79fb977cefb33eb1001959d"
+  },
+  "seider-EDC": {
+   "file": "benchmarks/x11/tables/seider-EDC.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 13.187508,
+      "b1": -42.70504,
+      "b2": 151.87217,
+      "b3": -174.407706,
+      "b4": 69.608137
+     },
+     "margin": "5.09e-8",
+     "residuals": {
+      "max_abs": 0.09036035534860425,
+      "max_rel": 0.0007045360906027846,
+      "rms": 0.03223184794958082
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.09036035534860425,\"max_rel\":0.0007045360906027846,\"rms\":0.03223184794958082,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 13.187508031304143,
+      "b1": -42.70503955087691,
+      "b2": 151.87216964232024,
+      "b3": -174.4077064190676,
+      "b4": 69.60813693981456
+     },
+     "margin": "3.1e-17",
+     "residuals": {
+      "max_abs": 0.09035971075312206,
+      "max_rel": 0.0007045310647174913,
+      "rms": 0.03223184793978193
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.09035971075312206,\"max_rel\":0.0007045310647174913,\"rms\":0.03223184793978193,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    }
+   },
+   "n_points": 57,
+   "table_sha256": "fab8eb2f96aabfe21b8aa8c8ce78c82706d9e81bac0cf8a988c9c7a932d4cee9"
+  },
+  "seider-HCl": {
+   "file": "benchmarks/x11/tables/seider-HCl.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 3.435371,
+      "b1": 0.759163,
+      "b2": -3.022544,
+      "b3": 4.827475,
+      "b4": -2.227201
+     },
+     "margin": "1.22e-7",
+     "residuals": {
+      "max_abs": 0.0021143614110041334,
+      "max_rel": 6.933038629098599e-05,
+      "rms": 0.0007540848447368162
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.0021143614110041334,\"max_rel\":0.00006933038629098599,\"rms\":0.0007540848447368162,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 3.4353708480306606,
+      "b1": 0.7591626533543636,
+      "b2": -3.022543738225852,
+      "b3": 4.8274752221248844,
+      "b4": -2.227200621701915
+     },
+     "margin": "7.02e-18",
+     "residuals": {
+      "max_abs": 0.0021143038047272836,
+      "max_rel": 6.932849736820959e-05,
+      "rms": 0.0007540833258527016
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.0021143038047272836,\"max_rel\":0.00006932849736820959,\"rms\":0.0007540833258527016,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    }
+   },
+   "n_points": 57,
+   "table_sha256": "bddb45ff6715e48595d3187067b2f71f114d9e288d026e89a03cd515830ce22e"
+  },
+  "seider-VC": {
+   "file": "benchmarks/x11/tables/seider-VC.json",
+   "fits": {
+    "decimal6": {
+     "coefficients": {
+      "b0": 1.463623,
+      "b1": 17.875243,
+      "b2": 0.894533,
+      "b3": -19.211839,
+      "b4": 11.611304
+     },
+     "margin": "1.2e-7",
+     "residuals": {
+      "max_abs": 0.08104876473032839,
+      "max_rel": 0.0017444723981385375,
+      "rms": 0.02656455883332225
+     },
+     "rounding": {
+      "decimals": 6
+     },
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.08104876473032839,\"max_rel\":0.0017444723981385375,\"rms\":0.02656455883332225,\"unit\":\"J/(mol K)\"},\"rounding\":{\"decimals\":6}}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    },
+    "none": {
+     "coefficients": {
+      "b0": 1.463623380255567,
+      "b1": 17.87524321794939,
+      "b2": 0.8945328689111829,
+      "b3": -19.211839209874416,
+      "b4": 11.611304207397032
+     },
+     "margin": "2.15e-17",
+     "residuals": {
+      "max_abs": 0.08104524937974032,
+      "max_rel": 0.0017443967346525973,
+      "rms": 0.026564558580472165
+     },
+     "rounding": null,
+     "transformation": "{\"fit_format\":\"openflowsheet-fit-v1\",\"n_points\":57,\"objective\":\"ols\",\"residuals\":{\"max_abs\":0.08104524937974032,\"max_rel\":0.0017443967346525973,\"rms\":0.026564558580472165,\"unit\":\"J/(mol K)\"},\"rounding\":null}",
+     "validity_T": [
+      240.0,
+      800.0
+     ]
+    }
+   },
+   "n_points": 57,
+   "table_sha256": "a4258897bf1b108bcb19fc0166faeb6272f5702bbf3871414b06f485cd7f497b"
+  }
+ },
+ "claims": "19 distinct claims asserted (C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19)",
+ "fit_format": "openflowsheet-fit-v1",
+ "generator": "docs/derivations/scripts/x11_reference.py",
+ "n_max": 10000,
+ "refusals": {
+  "R1": {
+   "code": "fit_data_insufficient",
+   "params": {
+    "distinct": "4",
+    "required": "5"
+   },
+   "points": [
+    [
+     300.0,
+     27.641607240657947
+    ],
+    [
+     300.0,
+     27.58637925416313
+    ],
+    [
+     400.0,
+     27.924581661404176
+    ],
+    [
+     400.0,
+     27.868788291451324
+    ],
+    [
+     500.0,
+     28.60954621515166
+    ],
+    [
+     500.0,
+     28.55238428465186
+    ],
+    [
+     600.0,
+     29.68901040252771
+    ],
+    [
+     600.0,
+     29.62969170042476
+    ]
+   ],
+   "what": "8 points, 4 distinct temperatures (300, 400, 500, 600 K, each twice)"
+  },
+  "R2": {
+   "code": "fit_form_unsupported",
+   "params": {
+    "form": "ln_psat_abcd_theta"
+   },
+   "what": "form ln_psat_abcd_theta with the S1 table"
+  },
+  "R3": {
+   "code": "fit_table_invalid",
+   "params": {
+    "pointer": "/points/2/1"
+   },
+   "what": "S1's table with the c_p of its third submitted point set to 0"
+  },
+  "R4": {
+   "code": "fit_table_invalid",
+   "params": {
+    "pointer": "/result/unit"
+   },
+   "what": "S1's table with result unit J/(kg K)"
+  },
+  "R5": {
+   "code": "fit_table_invalid",
+   "params": {
+    "pointer": "/points/0/0"
+   },
+   "what": "S1's table with the first submitted T set to 0"
+  },
+  "R6": {
+   "code": "fit_table_invalid",
+   "params": {
+    "pointer": "/points"
+   },
+   "what": "10001 points (T = 200 + 0.08 i K, c_p from the S1 truth)"
+  }
+ },
+ "s1_truth": [
+  "3.5",
+  "-1.25",
+  "2.0",
+  "0.75",
+  "-0.5"
+ ],
+ "schema": "openflowsheet-x11-reference-v1",
+ "seider": {
+  "C2H4": {
+   "coolprop_name": "Ethylene",
+   "cp0molar_check_worst_rel": "2.22e-16",
+   "data_effect_on_b_abs": "1.26e-13",
+   "eos": "Smukala-JPCRD-2000",
+   "r_eos": 8.31451,
+   "r_eos_over_r_minus_1": "5.699e-6",
+   "w3_b": [
+    "3.781088",
+    "-7.703250",
+    "63.428583",
+    "-85.130455",
+    "37.758185"
+   ],
+   "w3_max_rel": "4.27e-3"
+  },
+  "Cl2": {
+   "coolprop_name": "Chlorine",
+   "cp0molar_check_worst_rel": "2.45e-16",
+   "data_effect_on_b_abs": "4.36e-14",
+   "eos": "Thol-AICHE-2021",
+   "r_eos": 8.3144598,
+   "r_eos_over_r_minus_1": "-3.389e-7",
+   "w3_b": [
+    "2.667442",
+    "8.501385",
+    "-16.892690",
+    "16.150081",
+    "-6.003375"
+   ],
+   "w3_max_rel": "2.64e-4"
+  },
+  "EDC": {
+   "coolprop_name": "Dichloroethane",
+   "cp0molar_check_worst_rel": "1.39e-15",
+   "data_effect_on_b_abs": "4.63e-13",
+   "eos": "Thol-THESIS-2015",
+   "r_eos": 8.3144621,
+   "r_eos_over_r_minus_1": "-6.232e-8",
+   "w3_b": [
+    "13.187508",
+    "-42.705040",
+    "151.872170",
+    "-174.407706",
+    "69.608137"
+   ],
+   "w3_max_rel": "7.05e-4"
+  },
+  "HCl": {
+   "coolprop_name": "HydrogenChloride",
+   "cp0molar_check_worst_rel": "2.15e-16",
+   "data_effect_on_b_abs": "1.29e-14",
+   "eos": "Thol-JCED-2018-HCl",
+   "r_eos": 8.3144598,
+   "r_eos_over_r_minus_1": "-3.389e-7",
+   "w3_b": [
+    "3.435371",
+    "0.759163",
+    "-3.022544",
+    "4.827475",
+    "-2.227201"
+   ],
+   "w3_max_rel": "6.93e-5"
+  },
+  "VC": {
+   "coolprop_name": "VinylChloride",
+   "cp0molar_check_worst_rel": "2.8e-16",
+   "data_effect_on_b_abs": "2.96e-13",
+   "eos": "Thol-IJT-2022-VinylChloride",
+   "r_eos": 8.314462618,
+   "r_eos_over_r_minus_1": "-1.843e-11",
+   "w3_b": [
+    "1.463623",
+    "17.875243",
+    "0.894533",
+    "-19.211839",
+    "11.611304"
+   ],
+   "w3_max_rel": "1.74e-3"
+  }
+ },
+ "sensitivities": {
+  "s1-exact": {
+   "drop_last_point_max_rel": "1.91e-14",
+   "interpolation_5_max_rel": "6.17e-12",
+   "lstsq_float64_max_ulps": "3.16e+2",
+   "r_binary64_coefficients_changed": 2,
+   "relative_weighting_max_rel": "3.73e-13"
+  },
+  "s2-perturbed": {
+   "drop_last_point_max_rel": "1.97e+1",
+   "interpolation_5_max_rel": "1.09e+4",
+   "lstsq_float64_max_ulps": "4.24e+4",
+   "r_binary64_coefficients_changed": 4,
+   "relative_weighting_max_rel": "1.09"
+  },
+  "seider-C2H4": {
+   "drop_last_point_max_rel": "1.0e-1",
+   "interpolation_5_max_rel": "2.16",
+   "lstsq_float64_max_ulps": "1.36e+3",
+   "r_binary64_coefficients_changed": 3,
+   "relative_weighting_max_rel": "3.58e-1"
+  },
+  "seider-Cl2": {
+   "drop_last_point_max_rel": "2.7e-2",
+   "interpolation_5_max_rel": "1.45e+1",
+   "lstsq_float64_max_ulps": "1.22e+3",
+   "r_binary64_coefficients_changed": 1,
+   "relative_weighting_max_rel": "9.01e-3"
+  },
+  "seider-EDC": {
+   "drop_last_point_max_rel": "2.15e-2",
+   "interpolation_5_max_rel": "8.76",
+   "lstsq_float64_max_ulps": "3.0e+2",
+   "r_binary64_coefficients_changed": 2,
+   "relative_weighting_max_rel": "2.08e-2"
+  },
+  "seider-HCl": {
+   "drop_last_point_max_rel": "1.85e-2",
+   "interpolation_5_max_rel": "2.4",
+   "lstsq_float64_max_ulps": "9.8e+1",
+   "r_binary64_coefficients_changed": 1,
+   "relative_weighting_max_rel": "1.9e-3"
+  },
+  "seider-VC": {
+   "drop_last_point_max_rel": "1.35",
+   "interpolation_5_max_rel": "1.81e+2",
+   "lstsq_float64_max_ulps": "2.16e+4",
+   "r_binary64_coefficients_changed": 1,
+   "relative_weighting_max_rel": "4.07"
+  }
+ },
+ "source": "docs/derivations/X11-registration.md",
+ "table_format": "openflowsheet-fit-table-v1",
+ "versions": {
+  "coolprop": "8.0.0",
+  "mpmath": "1.3.0"
+ }
+}

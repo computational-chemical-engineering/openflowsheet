@@ -131,11 +131,17 @@
           },
           "parameters": {
             "type": "object",
-            "description": "A quantity, or for a choice parameter (ADR 0065 D2: `structural`, not `manipulable`, string `domain.values`) a string from its `values` (LINE07-X08 ruling 6); the manifest check is the run route's.",
+            "description": "A quantity, or for a choice parameter (ADR 0065 D2: `structural`, not `manipulable`, string `domain.values`) a string from its `values` (LINE07-X08 ruling 6), or for a component parameter (ADR 0065 Amendment 9-2) a component id; for a carried-indexed parameter (Amendment 9-3) a map from component id to quantity; the manifest check is the run route's.",
             "additionalProperties": {
               "oneOf": [
                 { "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json" },
-                { "type": "string", "minLength": 1 }
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": { "$ref": "#/$defs/uid" },
+                  "additionalProperties": { "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json" }
+                }
               ]
             }
           },

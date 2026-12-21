@@ -124,6 +124,9 @@ class CheckResult:
     reason: str = ""
     near_threshold: bool = False
     independence_qualification: str | None = None
+    #: (quantity, threshold) of a `near_threshold` flag whose quantity is not this row's `value`
+    #: (W3 rulings §14.3); not in `as_document`.
+    margin: tuple[float, float] | None = None
 
     def __post_init__(self) -> None:
         if self.scope == "evaluated":

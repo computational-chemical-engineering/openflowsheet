@@ -5,7 +5,9 @@
 # store's and resolution's (F3-WO2) from `records/store.py`, `records/stack.py` (D8) and
 # `records/resolve.py` (D9); the legacy import's (F3-WO3) from `records/importers/legacy.py`
 # (D12); the data lock's (F3-WO4) from `records/lock.py` (D10, D5); reaction consistency's (D7,
-# Q7.A3; F3-WO5a) from `records/reactions.py`, where `<component>` is the reaction's component key.
+# Q7.A3; F3-WO5a) from `records/reactions.py`, where `<component>` is the reaction's component key;
+# the fit's (X11 registration section 6; X11-WO1) from `records/fit.py`, where `<pointer>` points
+# into the submitted table.
 catalogue: openflowsheet-messages-v1
 namespace: null
 entries:
@@ -260,6 +262,23 @@ entries:
     examples:
       - params: {set: S10-wilson-ig-real-v1, key: CH3OH}
 
+  # PrISMa registration 1.4, 1.5 (ADR 0061 Amendment 2): an isotherm entry breaks its rule.
+  - code: isotherm_parameter_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: An isotherm parameter set has an entry that breaks its rule
+    args: [set, key, property]
+    params:
+      set: {type: text, label: parameter set}
+      key: {type: text, label: component key}
+      property: {type: text, label: property}
+    summary: "The isotherm parameter set {set!raw} has an invalid {property!raw} entry for the component {key!raw}."
+    why: "An isotherm parameter set states, for each adsorbate on the sorbent, a saturation loading and an affinity that must be above zero, a heat of adsorption, and a reference temperature above zero. An entry indexed on the sorbent alone as if it were an adsorbate, or a value outside these rules, describes no isotherm."
+    action: "Correct the entry for that component and property so that it is above zero (the heat of adsorption may have either sign) and indexed on the sorbent and one adsorbate, then select the set again."
+    examples:
+      - params: {set: S-iast-eq, key: CO2, property: isotherm_q_sat}
+
   # D8: a project path too long for the record store on Windows without long paths.
   - code: store_path_too_long
     family: refusal
@@ -379,3 +398,63 @@ entries:
     examples:
       - params: {reaction: water_formation}
       - params: {definition: aqueous, substream: liquid, species: HCO3}
+
+  # X11 registration 1.3, 6: a fit of a correlation form other than the one fitted in 0.7.
+  - code: fit_form_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: Fitting this correlation form is not supported yet
+    args: [form]
+    params: {form: {type: text, label: correlation form}}
+    summary: "Fitting the correlation form {form!raw} to a table is not supported."
+    why: "This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another."
+    action: "Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8."
+    gap: {limitation: null, capability: "fits of correlation forms other than cp_ig_poly4_theta"}
+    examples:
+      - params: {form: ln_psat_abcd_theta}
+
+  # X11 registration 1.3, 6: a fit table that is not a valid table (the first failing pointer).
+  - code: fit_table_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A table to fit is not a valid table
+    args: [pointer]
+    params: {pointer: {type: text, label: location in the table}}
+    summary: "The table to fit is not valid at {pointer!raw}."
+    why: "A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location."
+    action: "Correct the table at the location given, in the stated units, and keep it to at most 10000 points."
+    examples:
+      - params: {pointer: /points/2/1}
+      - params: {pointer: /result/unit}
+
+  # X11 registration 1.3, 6: fewer distinct temperatures than the form has coefficients.
+  - code: fit_data_insufficient
+    family: refusal
+    kind: input
+    complete: true
+    title: A table has too few distinct temperatures to fit
+    args: [distinct, required]
+    params: {distinct: {type: number, label: distinct temperatures}, required: {type: number, label: coefficients}}
+    summary: "The table has {distinct} distinct temperatures; the fit needs at least {required}."
+    why: "A fit determines at most one coefficient per distinct temperature: with fewer distinct temperatures than coefficients, many sets of coefficients fit the table equally well and none is the fit. Repeated points at one temperature count once."
+    action: "Add points at further temperatures, so that the table has at least as many distinct temperatures as the form has coefficients."
+    examples:
+      - params: {distinct: "4", required: "5"}
+
+  # X11 registration 1.4, 6: a run read an entry whose origin contains `estimated` (evidence, not verification).
+  - code: estimated_data_read
+    family: notice
+    kind: notice
+    complete: true
+    title: A run read an estimated property value
+    args: [component, entry]
+    params:
+      component: {type: text, label: component}
+      entry: {type: text, label: property entry}
+    summary: "The run read the estimated entry {entry!raw} of {component!raw}."
+    why: "An estimated value comes from a method that predicts a property rather than from a measurement or a reference calculation, so its validation is weaker. The result is not wrong for that reason, and no verification verdict or identity changes; the notice records which entries carry this weaker validation."
+    action: "Check the entry's provenance in the run evidence, and replace it with a measured or reference-computed value where the result needs that confidence."
+    examples:
+      - params: {component: water, entry: "cp_ig:ig"}

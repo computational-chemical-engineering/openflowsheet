@@ -72,7 +72,8 @@ def pointer(parent: str, key: str | int) -> str:
 
 
 class CoreProperty(NamedTuple):
-    """D4: a core property id's form, the kind of its value or result, and its phase."""
+    """D4: a core property id's form, the kind of its value or result, and its phase (`None`, a
+    phase token, or the class `s:` that any `s:<form>` token satisfies)."""
 
     form: str
     kind: str
@@ -89,10 +90,20 @@ CORE_PROPERTIES: Final[Mapping[str, Mapping[str, CoreProperty]]] = MappingProxyT
                 "acentric_factor": CoreProperty("constant", "dimensionless", None),
                 "ideal_gas_cp": CoreProperty("cp_ig_poly4_theta", "molar_heat_capacity", "ig"),
                 "vapour_pressure": CoreProperty("ln_psat_abcd_theta", "pressure", "l"),
+                # PrISMa registration 14.4 (ADR 0061 Amendment 2): a solid's, on any `s:<form>`.
+                "solid_cp": CoreProperty("constant", "molar_heat_capacity", PHASE_CLASSES[-1]),
+                "solid_density": CoreProperty("constant", "mass_density", PHASE_CLASSES[-1]),
             }
         ),
         "parameter_set": MappingProxyType(
-            {"wilson_lambda": CoreProperty("constant", "dimensionless", None)}
+            {
+                "wilson_lambda": CoreProperty("constant", "dimensionless", None),
+                # PrISMa registration 14.4: the isotherm set's entries, phase null (14.2).
+                "isotherm_q_sat": CoreProperty("constant", "specific_amount", None),
+                "isotherm_b_ref": CoreProperty("constant", "reciprocal_pressure", None),
+                "isotherm_q": CoreProperty("constant", "molar_enthalpy", None),
+                "isotherm_t_ref": CoreProperty("constant", "temperature", None),
+            }
         ),
     }
 )

@@ -2,7 +2,7 @@
   "expect_error": "'descriptor_format' is a required property",
   "document": {
     "data_rights": null,
-    "descriptor_sha256": "2ef0fc9634e25abe9b3f7ab3486ab748dcf7540bccda75e8d75538d2c70fed9d",
+    "descriptor_sha256": "70cd8656a3f9a356d913f41af23fc3ea75f530d582873d9bcdc0ba79838855a9",
     "distribution": "openflowsheet",
     "distribution_version": "0.7.0.dev0",
     "effective_status": "implemented",
@@ -61,6 +61,7 @@
         "domain": "delegate"
       },
       "family": "helmholtz",
+      "max_components": 1,
       "phase_models": [
         {
           "phase": "LIQUID"
@@ -92,6 +93,7 @@
     ],
     "provides": [
       "conn:mat-v1",
+      "flash:PBETA",
       "vocab:Psat:1",
       "vocab:Tsat:1",
       "vocab:Z:1",
@@ -102,7 +104,7 @@
       "vocab:v:1"
     ],
     "requires": [],
-    "self_sha256": "49e1478489006840980ca90a146f933c8c44ba1bb308f5070a2c322fdf9ca4ce",
+    "self_sha256": "0e2cdf7fac8d99cd72ab8e6267b912f453310a45f05c293c757a9eddbe7647a8",
     "stability": "preview",
     "status": "implemented",
     "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",

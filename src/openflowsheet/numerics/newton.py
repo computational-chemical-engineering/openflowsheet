@@ -34,6 +34,11 @@ Four things here are not the textbook and each is a rule from the blueprint or t
   every such component lands at `α_max`, crossing or not (§5.3 (d), R-1086): the exact step is
   the full one, and the split between landed members and residues is the factorization's
   rounding.
+- **A component pinned by a closed singleton row does not move** (§5.3 (e), W3 rulings §22): where
+  a row has one nonzero Jacobian entry `J_rk` and `F_r == 0.0` bitwise, the exact step on `k` is
+  zero, so its factorization rounding is discarded before `α_max` is computed; an evaluator that
+  accepts only the pinned value (the βP edge) is never asked for another. Restricted to the
+  problem's `exact_columns` (S4-a′, §22.5): the generic rule moved pinned trajectories.
 
 One more is optional and off unless the caller supplies it (ADR 0018, `eo_core =
 "newton_refined"`): a `CONVERGED` exit at `k ≥ 1` whose chord correction — one back-solve against
@@ -175,6 +180,19 @@ def _notify_landing(
 ResidualEvaluator = Callable[[npt.NDArray[np.float64]], Evaluation]
 #: Returns the unscaled Jacobian of `F` at `x`, in any form `scipy.sparse` accepts.
 JacobianEvaluator = Callable[[npt.NDArray[np.float64]], sp.spmatrix | npt.NDArray[np.float64]]
+#: A problem's trial map (W3 rulings §15.4): `(x, d, α, trial, landed)` -> the trial point that
+#: is evaluated, where `trial` is `_trial_point`'s `x + α d` (landed) and `landed` the indices it
+#: put on their bounds (empty after a halving). It returns a new array and leaves `landed` alone.
+TrialMap = Callable[
+    [
+        npt.NDArray[np.float64],
+        npt.NDArray[np.float64],
+        float,
+        npt.NDArray[np.float64],
+        tuple[int, ...],
+    ],
+    npt.NDArray[np.float64],
+]
 
 
 @dataclass(frozen=True)
@@ -198,6 +216,12 @@ class NewtonResult:
     best_x: npt.NDArray[np.float64] | None = None
     #: On `BOUND_BLOCKED`: the variables on their bound that the direction points out of.
     blocked_by: tuple[str, ...] = ()
+    #: On `BOUND_BLOCKED` (W3 rulings §8, R1-4): the blocked Newton direction, unscaled, as the
+    #: bound-aware step returned it; `None` on every other outcome. Out of every render, hash
+    #: and serialization.
+    blocked_direction: npt.NDArray[np.float64] | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 @dataclass(frozen=True)
@@ -243,6 +267,15 @@ class Problem:
     #: only recorded solve is the 3 x 3 reduced system, and the trace understates both the
     #: factorization count and the evidence by the larger of the two.
     jacobian_evidence: Callable[[], Sequence[LinearSolveRecord]] | None = None
+    #: The trial point's map (W3 rulings §15.4, K03 §5.4 as amended): when set, every line-search
+    #: trial is `trial_map`'s image of §5.3's landed `x + α d` -- same direction, `α_max`, landing,
+    #: merit and Armijo test. A v2 compiled problem with a cycle supplies the enthalpy-flow path;
+    #: `None` (every other problem) is K03 §5.4's trial unchanged. PTC and Anderson never read it.
+    trial_map: TrialMap | None = None
+    #: The columns K03 §5.3 (e) may pin (W3 rulings §22.5, S4-a′): only a component listed here
+    #: has its step on a closed singleton row discarded. Empty (every problem but a v2 compiled
+    #: one with a derived `vapor_fraction` specification) is the core without (e), bit for bit.
+    exact_columns: frozenset[str] = frozenset()
 
     def tolerance_vector(self) -> npt.NDArray[np.float64]:
         return np.array([self.row_tolerance[name] for name in self.row_ids], dtype=np.float64)
@@ -365,9 +398,9 @@ def solve_newton(
         solved = run._linear_step(iteration, scaled, infinity, merit)
         if isinstance(solved, NewtonResult):
             return solved
-        step_scaled = solved
 
-        newton_direction = problem.scaling.unscale_state(step_scaled, problem.variable_ids)
+        # §5.3 (e): a closed singleton row fixes its component's exact step at zero.
+        newton_direction, step_scaled = _pinned_step(problem, solved, run.values, unscaled)
         direction, alpha_max, landing, released = _bound_aware_step(
             run.x,
             newton_direction,
@@ -392,6 +425,9 @@ def solve_newton(
                 "BOUND_BLOCKED",
                 run.values,
                 blocked_by=tuple(problem.variable_ids[index] for index in landing),
+                blocked_direction=_blocked_direction(
+                    run.x, direction, run.lower, run.opened, run.values, unscaled
+                ),
                 message=(
                     "a component sits on its lower bound and the Newton direction points out of "
                     "the feasible set; no trial can be taken along it"
@@ -473,6 +509,7 @@ class _NewtonRun:
         iterations: int,
         accepted_any: bool,
         blocked_by: tuple[str, ...] = (),
+        blocked_direction: npt.NDArray[np.float64] | None = None,
         linear: LinearRecord | None = None,
     ) -> NewtonResult:
         """Write `attempt_closed` on `trace` and return the attempt's result at `x`.
@@ -524,6 +561,7 @@ class _NewtonRun:
             message=message,
             accepted_any=accepted_any,
             blocked_by=blocked_by,
+            blocked_direction=blocked_direction,
         )
 
     def digest(self, vector: npt.NDArray[np.float64]) -> str:
@@ -783,16 +821,18 @@ class _NewtonRun:
 
     def _line_search(self, iteration: int, merit: float, step: _Step) -> bool | NewtonResult:
         """K03 §5.4's halving search along `step` from `x`, whose residual has the merit `merit`:
-        evaluates each trial (`_trial_point`, landing on the bounds only at the full step); an
-        `error` trial writes its rejected `trial` event and closes as `EVALUATION_ERROR` through
-        `finish`; a trial `_rejection` refuses goes to `_reject`; the first other is
-        `_accept`ed, and the observer hears of a landing at the full step. True when a trial was
-        accepted, False when `step_halvings_max` halvings found none."""
+        evaluates each trial (`_trial_point`, landing on the bounds only at the full step, then
+        the problem's `trial_map` when it has one, told the landed indices); an `error` trial
+        writes its rejected `trial` event and closes as `EVALUATION_ERROR` through `finish`; a
+        trial `_rejection` refuses goes to `_reject`; the first other is `_accept`ed, and the
+        observer hears of a landing at the full step. True when a trial was accepted, False when
+        `step_halvings_max` halvings found none."""
         for halving in range(self.policy.step_halvings_max + 1):
             alpha = step.alpha_max / (2.0**halving)
-            point = _trial_point(
-                self.x, step.direction, alpha, self.lower, step.landing if halving == 0 else ()
-            )
+            landed = step.landing if halving == 0 else ()
+            point = _trial_point(self.x, step.direction, alpha, self.lower, landed)
+            if self.problem.trial_map is not None:  # W3 rulings §15.4
+                point = self.problem.trial_map(self.x, step.direction, alpha, point, landed)
             trial_evaluation, self.running = self.evaluate(point)
             step_inf = float(np.max(np.abs(step.step_scaled))) * alpha
             if trial_evaluation.status == "error":
@@ -1010,6 +1050,56 @@ def _bound_aware_alpha(
     return alpha, landing
 
 
+def _pinned_step(
+    problem: Problem,
+    step_scaled: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    """The Newton direction, unscaled, and the scaled step it is recorded by, with §5.3 (e)
+    applied: each component `_pinned_components` names that is in `problem.exact_columns` (S4-a′)
+    takes `+0.0` in both (on copies), so the factorization's rounding there is discarded in the
+    direction and in its record. Without exact columns the helper is not called."""
+    direction = problem.scaling.unscale_state(step_scaled, problem.variable_ids)
+    if not problem.exact_columns:
+        return direction, step_scaled
+    pinned = [
+        k
+        for k in _pinned_components(direction, residual, jacobian)
+        if problem.variable_ids[k] in problem.exact_columns
+    ]
+    if not pinned:
+        return direction, step_scaled
+    direction = direction.copy()
+    direction[pinned] = 0.0
+    step_scaled = step_scaled.copy()
+    step_scaled[pinned] = 0.0
+    return direction, step_scaled
+
+
+def _pinned_components(
+    direction: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> tuple[int, ...]:
+    """§5.3 (e) (W3 rulings §22.2): the components whose exact Newton step a closed singleton row
+    fixes at zero, ascending.
+
+    A row `r` of the unscaled `J` (duplicate entries summed) with exactly one nonzero entry `J_rk`
+    and `F_r(x) == 0.0` reads `J_rk d_k = 0` in `J d = −F`; the factorization just succeeded, so
+    `J` is nonsingular and `d_k = 0` exactly, whatever the rest of `J`. A `k` is named only when
+    its `d_k != 0.0`: the caller sets it to `+0.0`, discarding the factorization's rounding as
+    R-064 does on `Z*`. Every comparison is exact; a stored `0.0` is not an entry."""
+    rows = sp.csr_matrix(jacobian, copy=True)
+    rows.sum_duplicates()
+    nonzero = rows.data != 0.0
+    row_of = np.repeat(np.arange(rows.shape[0]), np.diff(rows.indptr))
+    count = np.bincount(row_of[nonzero], minlength=rows.shape[0])
+    closed = (count == 1) & (np.asarray(residual, dtype=np.float64) == 0.0)
+    columns = rows.indices[nonzero & closed[row_of]]
+    return tuple(int(k) for k in np.unique(columns[direction[columns] != 0.0]))
+
+
 def _bound_aware_step(
     x: npt.NDArray[np.float64],
     direction: npt.NDArray[np.float64],
@@ -1178,6 +1268,26 @@ def _release_step(
     if alpha_kept == 0.0:
         return direction, alpha_max, landing, ()
     return kept, alpha_kept, landing_kept, released
+
+
+def _blocked_direction(
+    x: npt.NDArray[np.float64],
+    direction: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
+    opening: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> npt.NDArray[np.float64]:
+    """`NewtonResult.blocked_direction` (W3 rulings §8, R1-4; DECISION W3-R1-4-2): the blocked
+    direction with its entries on the released set `Z*` (`_released`) set to zero exactly, the
+    exact Newton step there, as every step taken has them. The blockers stay the direction's as
+    `_bound_aware_step` returned it; only this record of the direction drops the roundoff."""
+    released = _released(x, opening, lower, residual, jacobian)
+    if not released:
+        return direction
+    exact = direction.copy()
+    exact[list(released)] = 0.0
+    return exact
 
 
 def _released(

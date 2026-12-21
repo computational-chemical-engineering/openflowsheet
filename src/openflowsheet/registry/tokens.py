@@ -45,8 +45,11 @@ LEGACY_PROVIDERS: Final = frozenset(
         "wilson-ig-v2",
     }
 )
-#: The flash specifications ADR-F2/F5 own; `TP` today.
-FLASHES: Final = frozenset({"TP"})
+#: The flash specifications: ADR 0062 D2's static `flash` space (`TP, PH, PS, TV, PBETA, TBETA`;
+#: only `TP` is a provider capability), the table ADR 0060 D4 gives to ADR-F2/F5. A method provides
+#: `flash:<spec>` for a specification other than TP when the material layer serves it on the
+#: method's face (W3 rulings §21.3); names no descriptor uses change no admission.
+FLASHES: Final = frozenset({"TP", "PH", "PS", "TV", "PBETA", "TBETA"})
 #: The six reference conventions of `docs/interfaces-frozen.md` §3 (ADR 0001 D5 and its amendments,
 #: the S10 note included): D4's static `convention:` space (ADR 0060 D4, erratum W1-8). ADR-F4 adds
 #: to this table.

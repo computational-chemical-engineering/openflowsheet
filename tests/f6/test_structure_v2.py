@@ -195,6 +195,55 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `phase/multiphase.py`); no later order edits a hashed module (the three decisions logs).
 #: -> b85bace6 (wp/STAB1F, the STAB1 review's should-fix 3: `material/model.py`'s `open_claimed`
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
+#: -> b3fc8ab8 (merge of main into wp/W3, 5597418b, D7.12: W3's edits to `material/model.py`,
+#: `methods/cubic_pr.py`, `methods/native.py`, `methods/phase_model.py`, `phase/multiphase.py`,
+#: `phase/stability.py`, `phase/trials.py`; `docs/W3_DECISIONS.md` "W3-MM").
+#: On main instead: -> a5f4c18f (wp/X10G, WO3: `registry/capability.py`, step 0b of ADR 0065
+#: Amendment 8; `docs/X10G_DECISIONS.md` S1, ruling S1-R) -> 23b7d596 (main at ccaee322).
+#: Both -> 3f01a2e6 (merge of main 7c958ae5 into wp/W3, W3-MM3: main's `registry/__init__.py`,
+#: `registry/capability.py`, `units_v2/manifest.py` with W3's seven modules above;
+#: `docs/W3_DECISIONS.md` "W3-MM3-1").
+#: -> 61ed3a07 (W3-WO2a, ADR 0065 Amendment 9-1 to 9-4: `units_v2/manifest.py`'s four rules,
+#: `units_v2/types.py`'s `BoundReaction`, `material/vid.py`'s two-index `p`,
+#: `compile/structure_v2.py`'s carried-map reduction; `docs/W3_DECISIONS.md` "W3-WO2a").
+#: On main at 19626c66 instead (its history):
+#: -> a5f4c18f (wp/X10G, WO3: `registry/capability.py`, step 0b of ADR 0065 Amendment 8;
+#: `docs/X10G_DECISIONS.md` S1, ruling S1-R) -> 23b7d596 (X10G-FIX S1: `registry/__init__.py`).
+#: On wp/X09, from b85bace6: -> 93fb7943 (X09-WO2: `phase/multiphase.py`'s saturation route at
+#: C_active = 1, registration §4; `docs/X09_DECISIONS.md` X09-WO2-6). -> 0c8e9186 (X09-FIX: the
+#: X09 review's M1, S1, S2 and Q2 edit `phase/multiphase.py`; the route's answers in the box
+#: unchanged; `docs/X09_DECISIONS.md` X09-FIX-6).
+#: -> 6fb51d62 (wp/X09's merge of main at ccaee322: main's `registry/` edits and X09's
+#: `phase/multiphase.py` together; `docs/X09_DECISIONS.md` X09-MM-1).
+#: Both -> 76de5411 (merge of main 19626c66 into wp/W3, W3-MM4: X09's `phase/multiphase.py`
+#: saturation route with W3's edits to it and W3's other modules above;
+#: `docs/W3_DECISIONS.md` "W3-MM4-1").
+#: wp/PRISMA's own history from b85bace6 (the base 1698d8b9's pin):
+#: -> 5bff6cc6 (wp/PRISMA, PRISMA-WO3: `units/__init__.py` registers ADR 0062 Amendment PRISMA-A2's
+#: three quantity kinds; x, state values, check values, reasons and outcomes bitwise equal to
+#: b2467c1e, `docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity").
+#: -> 5c333187 (wp/PRISMA, PRISMA-WO2 part 1: `phase/multiphase.py` admits PH with an active
+#: adsorbed slot; x, check values and reasons, outcomes bitwise equal to a705632b on F1 cold and
+#: replay, F4 cold, F5 cold, F5D cold, `docs/PRISMA_DECISIONS.md` "PRISMA-WO2 identity").
+#: -> 530eb2dd (wp/PRISMA, PRISMA-WO2 part 2: `methods/native.py` binds an isotherm set and
+#: `methods/isotherm.py` joins the closure; x, checks, outcomes and the 15 count files equal to
+#: 9430faae, `docs/PRISMA_DECISIONS.md` "PRISMA-WO2 identity (part 2)").
+#: -> d1a99170 (wp/PRISMA, PRISMA-FIX: `phase/multiphase.py` types isotherm refusals and takes PH's
+#: box within the active sets' validity, `methods/isotherm.py` (validity, N1), `methods/native.py`
+#: (S1); x, checks, outcomes and the count files equal to 84230a4c, `docs/PRISMA_DECISIONS.md`
+#: "PRISMA-FIX identity").
+#: -> bf5e58a7 (wp/PRISMA, PRISMA-FIX2: `material/model.py` types isotherm refusals off the flash
+#: and drops a non-held NaN partial from an output row, `phase/multiphase.py` (`carries` public),
+#: `methods/isotherm.py` (N2, N3); x, checks, outcomes and the 15 count files equal to e3fa7781,
+#: `docs/PRISMA_DECISIONS.md` "PRISMA-FIX2 identity").
+#: -> 65cca388 (the merge of main ccaee322 into wp/PRISMA: the union of both parents' modules,
+#: no hashed module edited on both sides; x, values, checks, reasons and outcomes equal to main's
+#: and PRISMA's own counts as at 43548594, `docs/PRISMA_DECISIONS.md` "PRISMA-MM identity").
+#: -> c7f787fd (the merge of main 19626c66 (wp/X09) into wp/PRISMA: `phase/multiphase.py` edited
+#: on both sides, X09's saturation route and PrISMa's adsorbed phase taken together,
+#: `docs/PRISMA_DECISIONS.md` PRISMA-MM2-1; x, values, checks, reasons, outcomes and Newton
+#: counters equal to main's at 19626c66, `docs/PRISMA_DECISIONS.md` "PRISMA-MM2 identity").
+#: wp/X17's own history from b85bace6 (the base 1698d8b9's pin):
 #: -> c088e230 (wp/X17, WO1: `methods/vocabulary.py` (`vocab-v2`) and `units/__init__.py` (four
 #: kinds), ruling LINE07-X17-WO1-R3; `docs/X17_DECISIONS.md` X17-WO1-6).
 #: -> 17feda87 (wp/X17, WO3: `methods/compose.py`, per-(item, family) source routing;
@@ -211,7 +260,47 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "20810088e61acb92bc3f361bebffb185c13f15ba71d7ad86224a6480fcdc1953"
+#: -> 3fceeeca (W3-WO3a-R, the βP point, W3 rulings §17.5 (v): `phase/multiphase.py`,
+#: `phase/flash.py`, `phase/types.py`, `material/model.py`, `units_v2/compile.py`; old 76de5411;
+#: `docs/W3_DECISIONS.md` "W3-WO3a-R").
+#: -> 9facce4f (W3-S2-WO, the claimed opening at a β edge, W3 rulings §20.5: `phase/flash.py`;
+#: old 3fceeeca; `docs/W3_DECISIONS.md` "W3-S2-WO").
+#: -> f120257c (W3-S3-WO, DECISION LINE07-W3-S3-WO-1; old 9facce4f).
+#: -> 0245b67b (W3-WO6 step 0, the two typed refusals: `material/model.py`; old f120257c;
+#: `docs/W3_DECISIONS.md` "W3-WO6").
+#: -> 4c026e7a (W3-WO6b step 2, a singular fixed-set Newton step is its `FlashError`, DECISION
+#: W3-WO6b-1: `phase/multiphase.py`; old 0245b67b; `docs/W3_DECISIONS.md` "W3-WO6b").
+#: On main at a4c82ef6 instead, after c7f787fd (above): -> 1a46d3ae (PRISMA-CI-2, FINDING
+#: PRISMA-CI-3): annotation-only edit to `material/model.py` (`NDArray[np.bool_]` on `_chained`,
+#: `_held_terms`); identity evidence `docs/PRISMA_DECISIONS.md` "PRISMA-CI-3 identity".
+#: Both -> ea1fbb08 (merge of main a4c82ef6 (wp/PRISMA) into wp/W3, W3-MM5: `material/model.py`,
+#: `methods/native.py`, `phase/multiphase.py` edited on both sides, each side's hunks kept; old
+#: 4c026e7a (W3) and 1a46d3ae (main); `docs/W3_DECISIONS.md` "W3-MM5").
+#: -> 31cdf471 (PERF-VCM-a, P1-2's store per provider and the model's solved-state reads on it:
+#: `phase/reuse.py`, `phase/flash.py`, `methods/native.py`, `material/model.py`; old ea1fbb08;
+#: `docs/PERF-VCM_DECISIONS.md` "PERF-VCM-PIN-1").
+#: -> c3387a9e (wp/CH07 M1: `phase/multiphase.py` restructured, `phase/pure_saturation.py` and
+#: `phase/rachford_rice.py` split off it and added to `COMPILER_MODULES`, `compile/structure_v2.py`;
+#: old 31cdf471; `docs/CH07_DECISIONS.md` "CH07-M1-PIN").
+#: -> a96f1e20 (wp/CH07 M1FIX: `phase/pure_saturation.py` refuses without `Coded`,
+#: `phase/multiphase.py` builds `saturation_absent`; old c3387a9e; "CH07-M1FIX-PIN").
+#: -> 30270884 (wp/CH07 M2: `phase/multiphase.py` set logic and spec flashes restructured; old
+#: a96f1e20; "CH07-M2-PIN").
+#: -> 84ede3cd (wp/CH07 MM: `material/model.py` restructured, `phase/multiphase.py`'s early union
+#: on `_TCase`, `methods/cubic_pr.py` comment; old 30270884; "CH07-MM-PIN").
+#: -> 5e6421d3 (wp/F6GAP GAP-2: `phase/flash.py` serves a delegated PS point at an exactly
+#: zero amount, F6GAP-rulings §3.2 item 3; old 84ede3cd; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-1").
+#: -> 12bbc29b (wp/F6GAP GAP-1: `phase/flash.py` and `phase/fixed_set.py` serve the saturated βP
+#: pair, `material/model.py` registers and opens it, F6GAP-rulings §2.1 to §2.4; old 5e6421d3;
+#: `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-4").
+#: -> 4884c0fb (wp/F6GAP: `material/model.py` forms a βP point's o_p rows from §2.2's table,
+#: F6GAP-rulings A4 §12.2; old 12bbc29b; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-5").
+#: wp/X17's own history continues above (c088e230 -> 17feda87 -> 20810088, from b85bace6).
+#: Both -> 76f2c644 (merge of main 2d019182 into wp/X17, X17-MM: main's modules as at 4884c0fb
+#: with X17's `methods/compose.py`, `methods/vocabulary.py`, `resources.py`, `units/__init__.py`
+#: (both sides add kinds); old 20810088 (X17) and 4884c0fb (main); x, values, checks, reasons and
+#: outcomes equal to main's at 2d019182, `docs/X17_DECISIONS.md` "X17-MM identity").
+COMPILER_SHA256_PIN = "76f2c644821b41b8d8becb0a36860fc222f8aecbf77c04d5ab16221eef6eb91e"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

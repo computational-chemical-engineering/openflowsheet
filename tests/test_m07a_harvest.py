@@ -145,12 +145,36 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: case; LINE07 STAB1-close, 2026-12-16) moves it.
 #: POL's and E0's manifests (c39f3d97, 3 limitations each, 0 non-pass checks; LINE07 POLE0-close,
 #: 2026-12-17) move it.
+#: X10G's manifest (58875472, 3 limitations, 0 non-pass checks; LINE07 X10G-WO4, 2026-12-17)
+#: moves it.
+#: X11's manifest (0ecfa3e4, 7 limitations, 0 non-pass checks; LINE07 X11-WO5, 2026-12-17) moves it.
+#: X09's manifest (e6778f68, 8 limitations, 0 non-pass checks; LINE07 X09-WO6, 2026-12-17) moves it.
+#: X09's fix-round manifest (74ec881e, 7 limitations, 0 non-pass checks; LINE07 X09-FIX, 2026-12-18)
+#: moves it.
+#: The merge of main into wp/X09 (2026-12-18): base (132, 1346) + main's (2, 10) + X09's (2, 15).
+#: PrISMa's tested manifest (0d7017a8, 9 limitations, 1 non-pass check: PRISMA.A21, blocked on WO4;
+#: LINE07 PRISMA-WO5) moves it; the merge of `main` into `wp/PRISMA` adds both deltas over
+#: 1698d8b9's (132, 1346, 193).
+#: The merge of main 19626c66 into wp/PRISMA (2026-12-18): ccaee322's (134, 1356, 193) + main's
+#: (2, 15, 0) + PrISMa's (1, 9, 1).
+#: W3's tested manifest (20dd603f, 13 limitations, 0 non-pass checks; LINE07 W3-CLOSE,
+#: 2026-12-19) moves it.
+#: PERF-VCM's tested manifest (0eed0773, 4 limitations, 0 non-pass checks; LINE07 PERF-VCM-close,
+#: 2026-12-19) moves it.
+#: F6WO6's tested manifest (bc83ec7a, 8 limitations, 2 non-pass checks: E-F6-5, -6 not met; LINE07
+#: capability-contract trial, 2026-12-20) moves it.
+#: CH07's tested manifest (9530152f at the merged head 05113094, 4 limitations, 0 non-pass checks;
+#: LINE07 CH07 close, CI 50714211303 fix-up, 2026-12-21) moves it.
+#: F6GAP's tested manifest (f40c695c, 4 limitations, 0 non-pass checks; LINE07 CAP-PILOT-2 fix
+#: round, 2026-12-21) moves it.
 #: X17's manifest (874acc1c, 8 limitations, 0 non-pass checks; LINE07 X17-WO5, 2026-12-17) moves it.
 #: X17's fix-round manifest (09e4ef56, 8 limitations, 1 non-pass check: X17.B1, reported not gated;
 #: LINE07 X17-FIX, 2026-12-17) moves it.
 #: X17's fix-round part 2 manifest (93f58df0, 8 limitations, 1 non-pass check: X17.B1; LINE07
 #: X17-FIX2, 2026-12-18) moves it.
-HARVEST_SIZE = (135, 1370, 195)
+#: The merge of main 2d019182 into wp/X17 (X17-MM): main's (142, 1413, 196) + X17's (3, 24, 2)
+#: over 1698d8b9's (132, 1346, 193).
+HARVEST_SIZE = (145, 1437, 198)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

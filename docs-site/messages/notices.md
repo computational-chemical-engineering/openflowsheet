@@ -137,6 +137,50 @@ Component H2O has no third-law entropy in its record, so its entropy is zero in 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#entropy_datum
 ```
 
+<a id="equivalence_pending"></a>
+
+## `equivalence_pending`: The equivalence of the standard units is not yet shown on a family
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The equivalence of the standard units with the legacy units is not yet shown for &lt;family&gt;.
+- **Why:** The standard ('std.*') units are compared with the legacy units case by case. A case is pending when one of its units has no standard counterpart yet, or when its property basis has no delegating composition the standard units can run on.
+- **Do:** Nothing to do; the legacy units of &lt;family&gt; stay available. The comparison runs once the missing counterpart or composition exists.
+- **Parameters:** `family` (text)
+
+Example:
+
+```text
+The equivalence of the standard units with the legacy units is not yet shown for syn001.
+  Why:     The standard ('std.*') units are compared with the legacy units case by case. A case is pending when one of its units has no standard counterpart yet, or when its property basis has no delegating composition the standard units can run on.
+  Do:      Nothing to do; the legacy units of syn001 stay available. The comparison runs once the missing counterpart or composition exists.
+  Kind:    Notice: not a failure.
+  Code:    equivalence_pending (openflowsheet explain equivalence_pending)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#equivalence_pending
+```
+
+<a id="estimated_data_read"></a>
+
+## `estimated_data_read`: A run read an estimated property value
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The run read the estimated entry &lt;entry&gt; of &lt;component&gt;.
+- **Why:** An estimated value comes from a method that predicts a property rather than from a measurement or a reference calculation, so its validation is weaker. The result is not wrong for that reason, and no verification verdict or identity changes; the notice records which entries carry this weaker validation.
+- **Do:** Check the entry's provenance in the run evidence, and replace it with a measured or reference-computed value where the result needs that confidence.
+- **Parameters:** `component` (text), `entry` (text)
+
+Example:
+
+```text
+The run read the estimated entry cp_ig:ig of water.
+  Why:     An estimated value comes from a method that predicts a property rather than from a measurement or a reference calculation, so its validation is weaker. The result is not wrong for that reason, and no verification verdict or identity changes; the notice records which entries carry this weaker validation.
+  Do:      Check the entry's provenance in the run evidence, and replace it with a measured or reference-computed value where the result needs that confidence.
+  Kind:    Notice: not a failure.
+  Code:    estimated_data_read (openflowsheet explain estimated_data_read)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#estimated_data_read
+```
+
 <a id="extension_unreviewed"></a>
 
 ## `extension_unreviewed`: A result used an extension nobody has reviewed
@@ -280,6 +324,28 @@ The functional_contributor acme.cost is of a kind whose format is still in previ
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#preview_kind
 ```
 
+<a id="pure_saturation"></a>
+
+## `pure_saturation`: A one-component flash was solved through the saturation point
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the flash of one component was solved through its saturation point (&lt;saturation&gt; saturation steps, &lt;one_phase&gt; one-phase steps).
+- **Why:** With one component present, a two-phase state at a given pressure lies at one temperature only, the saturation temperature, so an enthalpy or entropy specification cannot be met by searching temperature for a change of phases. The flash first solves the saturation (equal fugacity of the liquid and vapour roots), then compares the specification with the saturated liquid and vapour: between them the vapour fraction follows from the lever rule, outside them one phase is solved in temperature. `none` means the method has no saturation at that pressure (at or above its critical pressure), and one fluid phase was solved directly.
+- **Do:** Nothing is needed; the record names the route the flash took.
+- **Parameters:** `point` (text), `saturation` (text), `one_phase` (text)
+
+Example:
+
+```text
+At valve#outlet the flash of one component was solved through its saturation point (4 saturation steps, 0 one-phase steps).
+  Why:     With one component present, a two-phase state at a given pressure lies at one temperature only, the saturation temperature, so an enthalpy or entropy specification cannot be met by searching temperature for a change of phases. The flash first solves the saturation (equal fugacity of the liquid and vapour roots), then compares the specification with the saturated liquid and vapour: between them the vapour fraction follows from the lever rule, outside them one phase is solved in temperature. `none` means the method has no saturation at that pressure (at or above its critical pressure), and one fluid phase was solved directly.
+  Do:      Nothing is needed; the record names the route the flash took.
+  Kind:    Notice: not a failure.
+  Code:    pure_saturation (openflowsheet explain pure_saturation)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#pure_saturation
+```
+
 <a id="reaction_element_unchecked"></a>
 
 ## `reaction_element_unchecked`: A reaction's element balance could not be checked
@@ -300,6 +366,28 @@ The element balance of reaction cracking was not checked, because component NBP_
   Kind:    Notice: not a failure.
   Code:    reaction_element_unchecked (openflowsheet explain reaction_element_unchecked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_element_unchecked
+```
+
+<a id="reaction_heat_datum"></a>
+
+## `reaction_heat_datum`: A reacting component's enthalpy has no formation datum
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Component &lt;component&gt; reacts in &lt;instance&gt;, but its enthalpy carries no heat of formation on the run's convention, so a heat of reaction cannot be read from the run's duties.
+- **Why:** On the elemental convention a component's enthalpy includes its heat of formation only when its record gives one in its anchor phase; without it the enthalpy takes a datum of zero there. On a method's own convention only some conventions are consistent across reactions. The energy balances still hold as computed, and flows and temperatures that do not depend on a reaction's heat are unaffected; what is not supported is reading a duty of the reacting unit as a heat of reaction. No verification verdict or identity changes.
+- **Do:** Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions.
+- **Parameters:** `instance` (text), `component` (text)
+
+Example:
+
+```text
+Component EDC reacts in R-100, but its enthalpy carries no heat of formation on the run's convention, so a heat of reaction cannot be read from the run's duties.
+  Why:     On the elemental convention a component's enthalpy includes its heat of formation only when its record gives one in its anchor phase; without it the enthalpy takes a datum of zero there. On a method's own convention only some conventions are consistent across reactions. The energy balances still hold as computed, and flows and temperatures that do not depend on a reaction's heat are unaffected; what is not supported is reading a duty of the reacting unit as a heat of reaction. No verification verdict or identity changes.
+  Do:      Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions.
+  Kind:    Notice: not a failure.
+  Code:    reaction_heat_datum (openflowsheet explain reaction_heat_datum)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_heat_datum
 ```
 
 <a id="root_absent"></a>

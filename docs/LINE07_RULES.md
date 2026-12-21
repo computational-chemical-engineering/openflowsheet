@@ -104,12 +104,15 @@
   runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded), **never** `nohup`,
   `setsid` or a scratchpad script of your own: run.sh registers the job with hub's jobwatch (procedure
   `~/session_communicator/shared/procedures/jobwatch.md`). Set `LINE07_EXPECT=<seconds>` for any run over an hour
-  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one, no `LINE07_QUIET` (jobwatch's quiet
-  windows are not enabled on TR09: jobrun refuses `--quiet`; timing runs get a quiet host arranged by hand, no agent
-  or test job running). GitHub: poll CI every
+  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one. `LINE07_QUIET=1` (jobwatch v2,
+  2026-12-17) only for PERF timings, at night, at most 30 min, one at a time, and only after telling hub; otherwise a
+  quiet host is arranged by hand (no agent or test job running). A withdrawn job is stopped with `jobrun --cancel NAME
+  REASON` (no alert). GitHub: poll CI every
   300 s at most (shared API quota).
 - **Before any push** (Codex 12-12, triage 3.2a): `tests/test_f1_builtin_identity.py` and
   `scripts/registry_builtin.py --check` at the head to be pushed (a stale pin turned CI 48998122709 red on every leg).
+  Also `ruff check .` and `ruff format --check .` over the whole tree (CI's first step; three E501 comment lines
+  turned X10G's CI 50075398222 red on every leg after 3 h, DECISION LINE07-PUSH-LINT-1).
   A merge card names the manifest at the candidate head and the delta from the tested SHA (triage 3.2c).
 - **Admission is public:** an edit to a method's `coverage.feed` (or any input of `registry/capability.py`'s
   selection) changes which triples are admitted; list the affected triples in the work order's report for the
@@ -123,3 +126,23 @@
   package file with the file, the rise, the reason, and the paydown item it goes to. The `reviewer` checks the diff's
   rises as a should-fix finding. A work order that raises debt with no logged reason is a miss on its acceptance.
   Moving or restructuring code never changes numerics (F0 and the touched tests bitwise).
+- **Capability-contract trial, one time (the user, card `ofs-line07-cap-pilot-1` A, signed 2026-12-19 21:14Z,
+  VERIFIED; text in `docs/briefs/CAP-PILOT-card.md`).** For the next eligible already-authorized capability that would
+  otherwise span several work orders (never CH07, never a release procedure): one outcome brief and one integrated
+  build judgment replace the serial work-order briefs and judgments. Before it starts, the orchestrator commits a record
+  `docs/briefs/CAP-PILOT-<capability>.md`: the named capability, scope, acceptance, exceptions (every scientific and
+  identity STOP of these rules) and a comparison baseline. Fresh engineers continue from a checkpoint file written before
+  each context cap; agent and context limits hold. A local preflight (every generator `--check`, the tests consuming
+  each moved pin or digest, the exact merge with main, whole-tree ruff) passes before the single CI submission. Reviews,
+  CI, F0, approvals and signed package constraints unchanged. Afterwards: a report of elapsed time, cost, rework and
+  defects; then this rule lapses and the standing process returns pending the user's evaluation.
+- **Second capability-contract trial (the user, card `ofs-line07-cap-pilot-2` A, signed 2026-12-20 10:21:48Z, VERIFIED;
+  text in `docs/briefs/CAP-PILOT-2-card.md`).** On closing F6WO6 GAP-1 and GAP-2, after CH07's MM merges and after the
+  design lane's rulings on both gaps. Same as the first trial, plus: corpus case ids frozen before start; GAP-3 and GAP-4
+  reported apart; E-F6-5 and E-F6-6 re-run at the end; an acceptance record per criterion (candidate SHA, case ids
+  expected and observed, exclusions, counts, verdict); waits by job id only; engineers checkpoint by 120k context;
+  metrics from the start (critical path, unique blocked minutes, handovers, total tokens including orchestration and
+  review). Per-work-order rules stay the default meanwhile. `executed` on the card at the start.
+- **Host runs (FINDINGS LINE07-JOBWATCH-CORES, LINE07-TMP-INODES, 2026-12-20).** Every `run.sh` launch sets
+  `LINE07_CORES` to its worker count (run.sh refuses without it); run.sh points `TMPDIR` at `~/.cache/line07/tmp/<name>`.
+  A pytest run outside run.sh passes `--basetemp` under `~/.cache/line07/pt/`. Timestamps come from `date -u`.
