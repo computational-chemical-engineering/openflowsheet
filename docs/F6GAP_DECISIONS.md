@@ -323,3 +323,36 @@ is otherwise unchanged): the two composed methods' P0 `provides` (no `flash:PBET
 their descriptor digests; asserted load-bearing (without it `registry_sha256` != 1134d5d6), and
 every other leg of the test passes it so that each still isolates its own move.
 `tests/test_perf2_reconstruct.py` (thread pins 1): 32 passed, 8 skipped (was 2 failed).
+
+## MEASURED F6GAP-B3 (engineer 9, 2026-12-21T06:01Z): the end measurement at 5bab4d67 (rulings §4.4)
+`~/.cache/line07/f6gap-e9/b3.sh` through run.sh (serial, thread pins 1; log `~/.cache/line07/f6gap-e9-b3.log`):
+`f6_equivalence.py --write` rc 0, `f6_parity.py --write` and `--check` PASS (3 families, closed []),
+`f6gap_reference.py --check` PASS (38 claims). Summary: record sha256 65fedc99...; ids frozen 9 observed 9, missing,
+extra, duplicates, skipped all empty; the 9 `document_sha256` equal frozen = corpus = case file. Step 1 equivalent 7
+of 9 (GP-C1, GP-C2, GP-C3, GP-M1, TH-C1, TH-C2, TH-V1; prediction 7 held); GP-M2 std VERIFIED, legacy
+INITIALIZATION_FAILED `isentropic_state_two_phase(M)` (GAP-4, `legacy_refused` in parity.json); TH-R1 std REFUSED
+`initializer:cycle` (GAP-3). Step 2 equivalent 3 of 4 (TH-C1, TH-C2, TH-V1; TH-R1 refused on both legs; prediction 3
+held). Controls (A4.6): Wilson GP-C1, IAPWS-95 TH-C1, CoolProp TH-C2, all `fails: true` (3 fails). No
+`state_point_spec:beta/P` or `flash:PS:zero_amount` refusal left. `tests/f6/test_parity.py` E-F6-20's non-equivalent
+list moves to the measured [GP-M2, TH-R1] (rulings §4.2's expected movement; thermal still not at parity);
+`tests/f6/test_equivalence_run.py` 10 passed (`test_9_th_c2_live_matches_the_record` passes after the write).
+
+## DECISION F6GAP-B9 (engineer 9, 2026-12-21): the code-health rises against ba10a9ae, each with its reason (for the orchestrator)
+`codehealth diff --base ba10a9ae --head <head>`: DIFF FAIL, debt over touched files 160.3 -> 179.9 (fell 2.0 in 1
+file, rose 21.6 in 4; shape functions 240 -> 253, cognitive 1381 -> 1469). Attributed per commit (`codehealth diff
+--base c^ --head c`):
+- `phase/flash.py` 46.0 -> 55.4: cc1f3a06 +1.0 (GAP-2's zero-amount screen in the delegated PS retry, rulings §3.2),
+  29220f19 +6.2 (the saturated-β route in `flash()`, rulings §2.2: "one implementation, the flash layer and the
+  material layer read it alike"), 53aa034e +2.2 (`_checked_beta`, DECISION F6GAP-5). New capability where the ruling
+  puts it.
+- `phase/fixed_set.py` 36.8 -> 39.0: 29220f19 (PBETA in the C = 1 two-phase reduction, rulings §2.2 names it).
+- `material/model.py` 22.0 -> 30.0: 95a61be0 +11.0 (E1 and E2, rulings §2.2), b5588929 -3.0 (A4 `_chained_row`).
+- `verify/phase_check.py` 8.0 -> 10.0 and `large_file` (nloc 1024 > 1000): f28c99b8 (the saturation row on this
+  route, `_saturated_pair`, `_incipient`, `_recreated`, `_saturation_pair`, rulings §2.4 items 2 and 3).
+- `thermo/wilson_ig_v2.py` 38.0 -> 36.0 (fell); `verify/v2_certificate.py` rose at f28c99b8 and fell back at 3cefd57d.
+No paydown in the trial: a move out of `phase/` or `material/` changes `compiler_sha256` (pin, PERF-2 `F6GAP_MOVED`,
+F0 M2) and the candidate after B3 was measured. Paydown items: (1) the saturated-β flash route to its own module
+(`phase/saturated_beta.py`, the CH07 `pure_saturation.py` pattern); (2) the four saturated-β certificate functions to a
+module beside `phase_check_reads.py`, which brings `phase_check.py` under nloc 1000 without a compiler move (no `verify/`
+module is in `COMPILER_MODULES`, checked). Alternative: pay (2) down before the candidate (bit-identical; B3 then re-run at that SHA). Reversible
+by: doing (2) in its own commit and re-running B9.
