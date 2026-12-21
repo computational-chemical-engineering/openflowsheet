@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 03:45Z. G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 04:30Z. G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** watched by
@@ -73,13 +73,13 @@ On green on four legs: merge wp/CH07 into main (standing approval; merge commit)
 on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git merge main` into wp/F6GAP (only when
 no agent works in f6gap). On red: read failing lines only, fix-up WO.
 
-**CAP-PILOT-2:** engineer 1 ended at checkpoint b1098dd2 (`docs/CAP2_CHECKPOINT.md`): GAP-2 built (cc1f3a06), GAP-1
-not started. Two STOPs: S1 (G2.4's 1e2 bound vs the ruling's P13 at 1e-12, 357 K: -47.7) and S2 (the ruled
-wilson_ig_v2.py edit moves F0: M2/M3 5/61 s11-gp GP-C1..C3, M1, M2; M6 2/85; M9 1/42; registry pin moved too).
-**Running: specifier** on `docs/briefs/LINE07-F6GAP-S12.md` (172bbb09), in the f6gap worktree; it appends
-rulings §9 A1 and, if needed, a card text `docs/briefs/F6GAP-S12-card.md`. When it reports: if a card is needed,
-DECISION-REQUEST to hub and wait for VERIFIED; then record the rulings in `docs/CAP2_CHECKPOINT.md` and launch
-engineer 2 (opus-engineer, same prompt as engineer 1: brief CAP-PILOT-2.md, continue from the checkpoint).
+**CAP-PILOT-2:** STOPs S1, S2 ruled by specifier A1 (wp/F6GAP 55a9fbf8; LINE07-F6GAP-A1-accepted), recorded in
+the checkpoint 638837a9; B8 (2) amended on main. **Running: engineer 2** (opus-engineer, launched 04:30Z) in the
+f6gap worktree: A1 §9.3 (G2.4 closed form, `judge_m3` + T1-T6, 13-row F0 re-pin, surface suites), then GAP-1.
+When it reports: at a checkpoint, launch a fresh engineer with the same prompt (log the launch); at the candidate SHA,
+the integrated judgment (brief §7.5). **Card `ofs-line07-f6gap-m3-reading`** requested from hub 04:25Z: must be
+VERIFIED A before wp/F6GAP merges (does not block the trial). Owed at the merge: A1 F4 (ADR 0080 text), F5 (register
+entry); at REL070: wilson-ig-v2 hash fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes.
 
 CH07 review state: reviewer approve, no must-fix (`docs/reviews/CH07-review.md` 1cb574c6); S3 by the orchestrator
 (ab761927); RFIX (S1, S2) MET (b2b3bde6).
