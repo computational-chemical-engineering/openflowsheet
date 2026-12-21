@@ -15,6 +15,7 @@ from typing import Any, Final
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from compose_support import composed  # noqa: E402
@@ -35,6 +36,11 @@ STATES: Final = (("Z1", 380.0, 5e4, ["VAPOR"]), ("Z2", 357.0, 9e4, ["VAPOR", "LI
 REL: Final = 1e-12
 FD_STEP: Final = 1e-5
 FD_TOL: Final = 1e-6
+#: G2.4's traces (a, b) and its trace identity's tolerance (rulings A1 §9.1).
+TRACES: Final = (1e-300, 1e-12)
+IDENTITY_REL: Final = 1e-10
+#: The exact SI value N_A k, the provider's own constant (`thermo/wilson_ig.py`).
+R_GAS: Final = 8.31446261815324
 
 
 def _entropy(provider: ComposedProvider, z: tuple[float, ...], t: float, p: float) -> float:
@@ -99,17 +105,42 @@ def test_g2_4_exactness(
     assert repr(_ps(wilson, (0.4, -0.0, 0.6), s, p)) == repr(zero)
 
 
-@pytest.mark.parametrize("trace", [1e-300, 1e-12])
+def _trace_columns(
+    provider: ComposedProvider, t0: float, p: float, trace: float
+) -> tuple[EquilibriumResult, float, float]:
+    """The PS point at the trace with the +0.0 point's S_target; T's C2H5OH and S columns."""
+    found = _ps(provider, (0.4, trace, 0.6), _entropy(provider, Z, t0, p), p)
+    return found, found.temperature_row[1], found.temperature_row[3]
+
+
+@pytest.mark.parametrize("trace", TRACES)
 @pytest.mark.parametrize(("name", "t0", "p", "families"), STATES)
 def test_g2_4_a_trace_takes_part(
     wilson: ComposedProvider, name: str, t0: float, p: float, families: list[str], trace: float
 ) -> None:
-    """G2.4: a trace amount is a three-component point: its C2H5OH column of T's row finite
-    with |.| > 1e2. (Z2, 1e-12) measures -47.676, the ruling's own P13 value: STOP F6GAP-S1."""
-    found = _ps(wilson, (0.4, trace, 0.6), _entropy(wilson, Z, t0, p), p)
-    column = found.temperature_row[1]
-    print(f"G2.4 {name}: trace {trace:.0e}: dT/dn_C2H5OH {column:.3e}")
-    assert math.isfinite(column) and abs(column) > 1e2
+    """G2.4 (amended A1, rulings §9.1): a trace amount is a three-component point with the +0.0
+    point's signature; T's C2H5OH column c and S column s finite and nonzero."""
+    found, c, s = _trace_columns(wilson, t0, p, trace)
+    print(f"G2.4 {name}: trace {trace:.0e}: c {c!r}, s {s!r}")
+    assert [phase.family for phase in found.signature] == families
+    assert math.isfinite(c) and c != 0.0
+    assert math.isfinite(s) and s != 0.0
+
+
+@pytest.mark.parametrize(("name", "t0", "p", "families"), STATES)
+def test_g2_4_the_trace_identity(
+    wilson: ComposedProvider, name: str, t0: float, p: float, families: list[str]
+) -> None:
+    """G2.4 (amended A1, rulings §9.1): c/s = -(dS/dn_c)_{T,P,eq} carries -R ln t, so
+    c/s at 1e-300 minus c/s at 1e-12 is R ln(1e-300/1e-12) within 1e-10 rel."""
+    a, b = TRACES
+    _, c_a, s_a = _trace_columns(wilson, t0, p, a)
+    _, c_b, s_b = _trace_columns(wilson, t0, p, b)
+    difference = c_a / s_a - c_b / s_b
+    expected = R_GAS * (math.log(a) - math.log(b))
+    rel = abs(difference - expected) / abs(expected)
+    print(f"G2.4 {name}: difference {difference!r}, expected {expected!r}, rel {rel:.1e}")
+    assert rel <= IDENTITY_REL
 
 
 @pytest.mark.parametrize(("name", "t0", "p", "families"), STATES)
