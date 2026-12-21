@@ -5548,3 +5548,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   for the design lane's next ruling round (a note on the amendment), not blocking.
 - wp/X17 pushed d0c8bd32 (pre-push checks above); CI 50891485071 running (background waiter, 300 s polls). Main push CI
   50878528393 at 1655ebea still running.
+- 2026-12-21 ~20:45Z LINE07-REL070-PRESIGN: the user asked (chat) whether release cards can be pre-signed so 0.7.0
+  runs unattended. DECISION-REQUEST `ofs-line07-rel070-presign` sent to hub (text `docs/briefs/REL070-presign-card.md`;
+  A recommended: conditional carry-through incl. dispatch, RP §8.5 timing waived for unchanged standing rows at 0.7.0
+  only; PyPI stays the user's `pypi` environment approval). Act only on VERIFIED. Meanwhile REL070 L1 (line file) is
+  prepared; X17 CI 50891485071 running (codehealth job red, informational: net debt +0.1, one doc ref that main holds).
