@@ -64,13 +64,12 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 ~12:10Z. **No agent running, no job running.** CH07 merged (below).
+Position 2026-12-21 09:45Z (clock `date -u`; the earlier "12:10Z" was a mislabel). **One agent running: opus-engineer on `docs/briefs/LINE07-F6GAP-MERGE.md`, launched 09:44Z (background), worktree f6gap.** On its report: `git status` in f6gap, ListAgents, then judge as below. CH07 merged (below).
 
 **CAP-PILOT-2 / wp/F6GAP: B1-B9 MET at candidate 08851961** (orchestrator judgment, LINE07_DECISIONS 12:05Z); branch
 head 9175f733 (`docs/CAP2_ACCEPTANCE.md`). The final `git merge main` was tried and aborted: conflicts in ADR 0059
-(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: launch a fresh
-opus-engineer (background) on `docs/briefs/LINE07-F6GAP-MERGE.md`** (merge, resolve, re-measure B1-B9 at the merge
-commit). On its report: judge the re-measure (deltas only), then B10 `reviewer` over the whole branch incl. the merge
+(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: wait for the merge engineer
+(launched 09:44Z on `docs/briefs/LINE07-F6GAP-MERGE.md`: merge, resolve, re-measure B1-B9 at the merge commit).** On its report: judge the re-measure (deltas only), then B10 `reviewer` over the whole branch incl. the merge
 resolution, fix-round engineer, manifest `evidence/F6GAP/<commit>/manifest.json` tested with its harvest rows, B8 in
 full, push (credential helper per RULES), CI (B11: every attempt and red recorded), merge into main (card
 `ofs-line07-f6gap-m3-reading` VERIFIED A covers it; write `executed` at the merge), F0 on main, push main, the trial
