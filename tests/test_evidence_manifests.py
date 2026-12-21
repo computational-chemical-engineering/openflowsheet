@@ -155,6 +155,7 @@ E0_ALTERNATIVE = "|E0"
 W3_ALTERNATIVE = "|W3"
 PERF_VCM_ALTERNATIVE = "|PERF-VCM"
 F6WO6_ALTERNATIVE = "|F6WO6"
+F6GAP_ALTERNATIVE = "|F6GAP"
 CH07_ALTERNATIVE = "|CH07"
 RID_SET = (0, 1, 2, 9, 10, 11, 99, 100, 101, 999, 1000, 1001, 9999)
 
@@ -188,6 +189,7 @@ def test_rid_a01_pattern_is_one_alternative_added(manifest_schema: dict[str, Any
         + W3_ALTERNATIVE
         + PERF_VCM_ALTERNATIVE
         + F6WO6_ALTERNATIVE
+        + F6GAP_ALTERNATIVE
         + CH07_ALTERNATIVE
         + ")$"
     )

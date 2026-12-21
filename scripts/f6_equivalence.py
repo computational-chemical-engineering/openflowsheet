@@ -9,7 +9,8 @@ f6wo6_corpus.json`, written by its generator); the legacy -> `std.*` corresponde
 `compared` case: the legacy instance and connection ids, one `mat-v1` definition on `h_mass`, the
 case's `std_method` and convention, every legacy parameter and specification through the map.
 
-Run: `PYTHONPATH=src .venv/bin/python scripts/f6_equivalence.py [--case ID ...]`.
+Run: `PYTHONPATH=src .venv/bin/python scripts/f6_equivalence.py [--case ID ...] [--write]`;
+`--summary` prints CAP-PILOT-2's summary of the written record (`summary`).
 """
 
 from __future__ import annotations
@@ -406,6 +407,9 @@ class Leg:
     #: disagreement between a run's own point and the detached sibling's at its connections.
     own_checked: int = 0
     own_differ: list[str] = field(default_factory=list)
+    #: Rulings F6GAP A4 §12.5: each connection whose Π is the run's own point there,
+    #: `"<connection> <- <point id>"` (`_own_pi`).
+    own_pi: list[str] = field(default_factory=list)
 
 
 def _rendered(coded: Any) -> str:
@@ -513,6 +517,68 @@ def _std_streams(
     return streams, shift
 
 
+def _amount_ids(run: Any) -> dict[str, tuple[str, ...]]:
+    """Each connection's carried amount variable ids."""
+    from openflowsheet.application.v2_compiled_run import _carried
+
+    return {
+        name: tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
+        for name, layout in run.problem.topology.layouts.items()
+    }
+
+
+def _at_connections(point: Any, amounts: Mapping[str, tuple[str, ...]]) -> list[str]:
+    """The connections a run's own point is at (review S5; F6GAP rulings A4 §12.5): its amount
+    variables are `c`'s and its P variable is `c~P`. Any other point is a content point."""
+    p_id = point.inputs.spec[1]
+    return [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
+
+
+def _own_pi(run: Any, siblings: Mapping[str, Stream]) -> tuple[dict[str, Stream], list[str]]:
+    """F6GAP rulings A4 §12.5 (F6WO6-S1 §2.3 assertion 5): at a flowing connection where the run
+    has its own point (`_at_connections`, the first in registration order), Π's T and per-phase
+    amounts are that point's at x: the slots of its rendered signature with amount > 0.0 by
+    legacy label (a declared-phase point: its phase). n, P and Ḣ stay the PH sibling's
+    (`_std_streams`), which is Π elsewhere (DECISION F6WO6-4) and stays the cross-check
+    (`_own_points` is handed `siblings`). Returns Π and `own_pi`."""
+    from openflowsheet.phase.labels import label
+
+    at = run.state()
+    model = run.problem.model
+    amounts = _amount_ids(run)
+    streams = dict(siblings)
+    own: list[str] = []
+    read: set[str] = set()
+    for pid, point in model._points.items():  # the run's own points, in registration order
+        targets = [
+            c for c in _at_connections(point, amounts) if c not in read and not streams[c].dormant
+        ]
+        if not targets:
+            continue
+        evaluation = model.evaluate(
+            pid, tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+        )
+        rendered = model.signature(pid)
+        if rendered is None:
+            phases = {label(point.phase).render(): tuple(evaluation.phase_amounts[0])}
+        else:
+            phases = {
+                label(f).render(): tuple(float(v) for v in n)
+                for f, total, n in zip(
+                    rendered, evaluation.amounts, evaluation.phase_amounts, strict=True
+                )
+                if total > 0.0
+            }
+        for c in targets:
+            sibling = siblings[c]
+            streams[c] = Stream(
+                False, sibling.n, evaluation.temperature, sibling.p, sibling.h_flow, phases
+            )
+            own.append(f"{c} <- {pid}")
+            read.add(c)
+    return streams, own
+
+
 def _own_points(
     run: Any, document: Mapping[str, Any], streams: Mapping[str, Stream]
 ) -> tuple[int, list[str]]:
@@ -526,16 +592,11 @@ def _own_points(
     phases (one flowing outlet: the same signature). The signature is
     R1's (a phase counts above τ_molar_flow; a declared-phase point is its phase). Returns the
     points checked and the disagreements."""
-    from openflowsheet.application.v2_compiled_run import _carried
     from openflowsheet.phase.labels import label
 
     at = run.state()
     model = run.problem.model
-    layouts = run.problem.topology.layouts
-    amounts = {
-        name: tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
-        for name, layout in layouts.items()
-    }
+    amounts = _amount_ids(run)
     outlets: dict[str, list[str]] = {}
     for connection in document["connections"]:
         outlets.setdefault(connection["from"]["instance"], []).append(connection["id"])
@@ -544,8 +605,12 @@ def _own_points(
     differ: list[str] = []
     for pid, point in model._points.items():  # the run's own points, in registration order
         p_id = point.inputs.spec[1]
-        targets = [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
+        targets = _at_connections(point, amounts)
         content = not targets
+        if content and point.spec[0][0] == "s":
+            # DECISION F6GAP-8: an isentropic reference (the inlet's amounts and entropy at the
+            # outlet's P) is at no connection's state; the outlet is at h_in + Δh_s/η
+            continue
         if content:
             mine = outlets.get(pid.partition("#")[0], [])
             inlet = any(n == point.inputs.n for n in amounts.values())
@@ -598,8 +663,9 @@ def std_leg(document: Mapping[str, Any]) -> Leg:
     if document["convention"] == SHIFTED:
         (composition,) = run.problem.model._compositions.values()  # one substream (`mixed`)
         shifts = composition.provider.describe_method().shifts
-    leg.streams, leg.shift = _std_streams(run, shifts)
-    leg.own_checked, leg.own_differ = _own_points(run, document, leg.streams)
+    siblings, leg.shift = _std_streams(run, shifts)
+    leg.own_checked, leg.own_differ = _own_points(run, document, siblings)
+    leg.streams, leg.own_pi = _own_pi(run, siblings)
     at = run.state()
     for instance in (i["id"] for i in document["instances"]):
         for name, (suffix, _) in _INSTANCE_QUANTITIES.items():
@@ -677,6 +743,7 @@ def compare(left: Leg, right: Leg) -> dict[str, Any]:
     report.update(
         flowing=flowing,
         own_points=[left.own_checked, right.own_checked],
+        own_pi=[left.own_pi, right.own_pi],
         max_ratio={k: float(f"{v:.3g}") for k, v in sorted(worst.items())},
         failures=failures,
         r1=r1,
@@ -791,11 +858,110 @@ def run_all(only: Sequence[str] = (), *, controls: bool = True) -> dict[str, Any
     }
 
 
+#: The second trial's frozen record (F6GAP rulings §4.1): the 9 ids, their documents' digests and
+#: the step-2 denominator.
+FROZEN: Final = ROOT / "docs" / "derivations" / "scripts" / "f6gap_reference.json"
+
+
+def _with_duplicates(text: str) -> tuple[dict[str, Any], list[str]]:
+    """`text` parsed as JSON, and every key that an object holds more than once."""
+    duplicates: list[str] = []
+
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        keys = [k for k, _ in items]
+        duplicates.extend(sorted({k for k in keys if keys.count(k) > 1}))
+        return dict(items)
+
+    return json.loads(text, object_pairs_hook=pairs), duplicates
+
+
+def _file_sha256(document: Path) -> str:
+    """A case document's digest as `f6wo6_corpus.py` forms it (sorted keys, UTF-8)."""
+    import hashlib
+
+    loaded = json.loads(document.read_text(encoding="utf-8"))
+    text = json.dumps(loaded, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _outcome(step: Mapping[str, Any]) -> str:
+    """One step's verdict line: `equivalent`, else `not_equivalent` with the legs' verdicts."""
+    if step["equivalent"]:
+        return "equivalent"
+    return f"not_equivalent {'/'.join(step['verdicts'])} {step['refusals'] or step.get('failures')}"
+
+
+def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha: str) -> list[str]:
+    """CAP-PILOT-2 B3/B4's structured summary of a written record (`text`, the JSON of
+    `RESULT`): SHA; frozen ids against observed, duplicates, skips; each frozen document digest
+    against the corpus and the case file at this SHA; ids per verdict and step; the counts over
+    their denominators (E-F6-5 over the 9; E-F6-6 over the frozen step-2 set); the GAP-3 (TH-R1)
+    and GAP-4 (GP-M2) lines; the controls."""
+    import hashlib
+
+    result, duplicates = _with_duplicates(text)
+    cases = result["cases"]
+    ids = [c["revision_id"] for c in frozen["cases"]]
+    step2_ids = [c["revision_id"] for c in frozen["cases"] if c["step2_in_denominator"]]
+    in_corpus = {c["revision_id"]: c for c in corpus["cases"]}
+    skipped = sorted(k for k, v in cases.items() if "skipped" in v)
+    lines = [
+        f"SHA {sha} record {hashlib.sha256(text.encode('utf-8')).hexdigest()}",
+        f"ids frozen {len(ids)} observed {len(cases)} missing {sorted(set(ids) - set(cases))} "
+        f"extra {sorted(set(cases) - set(ids))} duplicates {duplicates} skipped {skipped}",
+    ]
+    for case in frozen["cases"]:
+        rid, pinned = case["revision_id"], case["document_sha256"]
+        listed = in_corpus.get(rid, {}).get("document_sha256")
+        held = _file_sha256(ROOT / case["case"])
+        verdict = "equal" if pinned == listed == held else "DIFFERS"
+        lines.append(
+            f"document {rid} {verdict} frozen {pinned[:12]} corpus "
+            f"{str(listed)[:12]} file {held[:12]}"
+        )
+    counted = {"step1": ids, "step2": step2_ids}
+    for step, denominator in counted.items():
+        held = [rid for rid in denominator if rid in cases and "skipped" not in cases[rid]]
+        good = [rid for rid in held if cases[rid][step]["equivalent"]]
+        lines.append(f"{step} equivalent {len(good)} of {len(denominator)}: {good}")
+        for rid in held:
+            if rid not in good:
+                lines.append(f"{step} {rid}: {_outcome(cases[rid][step])}")
+    for gap, rid in (("GAP-3", "S11-TH-R1"), ("GAP-4", "S11-GP-M2")):
+        if rid in cases and "skipped" not in cases[rid]:
+            entry = cases[rid]
+            lines.append(
+                f"{gap} {rid}: step1 {_outcome(entry['step1'])}; step2 {_outcome(entry['step2'])}"
+            )
+    lines.append(f"controls {json.dumps(result['controls'], sort_keys=True)}")
+    return lines
+
+
+def _head() -> str:
+    import subprocess
+
+    found = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    )
+    return found.stdout.strip() or "unknown"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--case", action="append", default=[], help="a revision id (repeatable)")
     parser.add_argument("--write", action="store_true", help=f"write {RESULT.name}")
+    parser.add_argument(
+        "--summary",
+        action="store_true",
+        help=f"print the trial's summary of the written {RESULT.name} (runs nothing)",
+    )
     args = parser.parse_args(argv)
+    if args.summary:
+        frozen = json.loads(FROZEN.read_text(encoding="utf-8"))["trial"]
+        text = RESULT.read_text(encoding="utf-8")
+        for line in summary(text, frozen, load_corpus(), _head()):
+            print(line)
+        return 0
     result = run_all(args.case)
     for item in result["pending"]:
         print(f"{item['revision_id']}: {item['status']}: {item['reason']}")

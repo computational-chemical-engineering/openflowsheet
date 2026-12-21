@@ -281,7 +281,14 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: a96f1e20; "CH07-M2-PIN").
 #: -> 84ede3cd (wp/CH07 MM: `material/model.py` restructured, `phase/multiphase.py`'s early union
 #: on `_TCase`, `methods/cubic_pr.py` comment; old 30270884; "CH07-MM-PIN").
-COMPILER_SHA256_PIN = "84ede3cde911ba031b9657222c6c78e517cc3c915f9ad43f7739f5e122ae5270"
+#: -> 5e6421d3 (wp/F6GAP GAP-2: `phase/flash.py` serves a delegated PS point at an exactly
+#: zero amount, F6GAP-rulings §3.2 item 3; old 84ede3cd; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-1").
+#: -> 12bbc29b (wp/F6GAP GAP-1: `phase/flash.py` and `phase/fixed_set.py` serve the saturated βP
+#: pair, `material/model.py` registers and opens it, F6GAP-rulings §2.1 to §2.4; old 5e6421d3;
+#: `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-4").
+#: -> 4884c0fb (wp/F6GAP: `material/model.py` forms a βP point's o_p rows from §2.2's table,
+#: F6GAP-rulings A4 §12.2; old 12bbc29b; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-5").
+COMPILER_SHA256_PIN = "4884c0fb2a0f5f90d307997fa78c0d1794b3727781e932ba1318d177e43de23d"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

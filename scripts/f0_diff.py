@@ -8,7 +8,13 @@ M4 fields kept as raw binary64 (`corpus_identity.m4_fields`), and judges every m
   each numeric field within its drift tolerance of A0 and, where an anchor registers it, within
   the anchor's tolerance (d); A0 and the anchors are `benchmarks/f0/anchors.json` (`f0_anchors.py`);
 - M2, M9 (D4.3): each moved term or file explained by a file the change edits; M6 (D4.4);
-- M1, M3, M5, M7, M8 are kept exact (D2): a move is a STOP.
+- M1, M3, M5, M7, M8 are kept exact (D2): a move is a STOP. An M3 row is judged through what it
+  covers (D4.1) by D4.4's substitution (F6GAP rulings A1 §9.2, A2 §10, `judge_m3`): the R0
+  projection carries two identity strings, its run's `model_version` and `constants_sha256`
+  (M2's own terms), and the model_version label at the start of each `plan_id`; with the
+  registered strings and label put back it must hash bitwise to the registered
+  `artifact_r0_sha256`, and only when the run's M2 row moved and is explained. Its structural
+  content stays exact; an M3 move with an unmoved M2 row stays a STOP.
 
 The report is `f0-diff.json` (schema `benchmarks/f0/f0-diff.schema.json`), with one summary line
 and the verdict PASS, RE-PIN, INVESTIGATE or STOP (D4.5). "The change" is every file that differs
@@ -612,6 +618,110 @@ def judge_m6_sample(rows: Sequence[Row], m6: M6Identity | None, edited: set[str]
             )
 
 
+def _pointer_token(name: str) -> str:
+    """RFC 6901's escape of one key in a JSON pointer."""
+    return name.replace("~", "~0").replace("/", "~1")
+
+
+def substitute_strings(
+    node: Any,
+    replacements: Mapping[str, str],
+    pointer: str = "",
+    label: tuple[str, str] | None = None,
+    *,
+    plan_id: bool = False,
+) -> tuple[Any, list[str]]:
+    """`node` with every string *value* equal as a whole to a key of `replacements` replaced by
+    its value, at any depth; keys are untouched and a substring is never replaced (F6GAP rulings
+    A1 §9.2 item 3 (iii)). One exception (rulings A2 §10.2 item 2): with `label` = (measured,
+    registered) model_version labels, a value held under a key named exactly `plan_id` that
+    starts with `measured + "-"` gets `registered + "-"` in that place. Returns the new node and
+    the JSON pointers of the replaced values, in document order (one pass)."""
+    if isinstance(node, str):
+        if node in replacements:
+            return replacements[node], [pointer]
+        if plan_id and label is not None and node.startswith(f"{label[0]}-"):
+            return f"{label[1]}-{node[len(label[0]) + 1 :]}", [pointer]
+        return node, []
+    found: list[str] = []
+    if isinstance(node, Mapping):
+        out: dict[str, Any] = {}
+        for name, value in node.items():
+            out[name], at = substitute_strings(
+                value,
+                replacements,
+                f"{pointer}/{_pointer_token(str(name))}",
+                label,
+                plan_id=name == "plan_id",
+            )
+            found += at
+        return out, found
+    if isinstance(node, list):
+        items: list[Any] = []
+        for index, value in enumerate(node):
+            item, at = substitute_strings(value, replacements, f"{pointer}/{index}", label)
+            items.append(item)
+            found += at
+        return items, found
+    return node, []
+
+
+def plan_labels(registered: str | None, measured: str | None) -> tuple[str, str] | None:
+    """(measured, registered) `split_model_version` labels for rulings A2's plan-id clause, or
+    None when the model_version did not move, either value does not parse, or the labels are
+    equal (§10.2 item 2)."""
+    from openflowsheet.canonical import split_model_version  # noqa: PLC0415
+
+    if registered is None or measured is None or registered == measured:
+        return None
+    try:
+        new, old = split_model_version(measured)[0], split_model_version(registered)[0]
+    except (TypeError, ValueError):
+        return None
+    return (new, old) if new != old else None
+
+
+def judge_m3(row: Row, m2: Row | None, raw: Mapping[str, Any]) -> None:
+    """One moved M3 row judged through what it covers (F6GAP rulings A1 §9.2, A2 §10; ADR 0080
+    D4.1 with D4.4's method). Explained iff (i) the run's measured R0 projection (`raw`'s
+    `r0_projection`, kept by `corpus_identity.runs`) hashes to the row's `new`; (ii) the run's M2
+    row moved and carries no `stop` or `investigate` finding; and (iv) with (iii) every string
+    value equal as a whole to the run's measured `model_version` (and `constants_sha256`, if it
+    moved) replaced by the registered one, and the measured model_version label at the start of
+    a `plan_id` value replaced by the registered label (A2 §10.2 item 2, `substitute_strings`),
+    the projection hashes bitwise to the registered `artifact_r0_sha256`. Otherwise D2.7's STOP
+    stands."""
+    from openflowsheet.run.identity import r0_sha256  # noqa: PLC0415
+
+    kept = f"kept exact: {KEPT_EXACT['M3']}"
+    projection = raw.get("r0_projection")
+    if projection is None or r0_sha256(projection) != row.document["new"]["artifact_r0_sha256"]:
+        row.flag("stop", f"{kept}; R0 projection does not reproduce the measured hash")
+        return
+    if m2 is None:
+        row.flag("stop", f"{kept}; the run's M2 row did not move")
+        return
+    if m2.level != "ok":
+        row.flag("stop", f"{kept}; the run's M2 row is not explained ({m2.level})")
+        return
+    old, new = m2.document["old"], m2.document["new"]
+    replacements = {
+        new[name]: old[name]
+        for name in ("model_version", "constants_sha256")
+        if old.get(name) != new.get(name)
+    }
+    label = plan_labels(old.get("model_version"), new.get("model_version"))
+    substituted, pointers = substitute_strings(projection, replacements, label=label)
+    found = r0_sha256(substituted)
+    row.document["explanation"].update({"substituted": pointers, "substituted_r0_sha256": found})
+    if found != row.document["old"]["artifact_r0_sha256"]:
+        row.flag(
+            "stop",
+            f"{kept}; with its run's registered identity strings put back the projection does "
+            "not hash to the registered value",
+        )
+
+
 def judge_trails(trails: Sequence[Row], rows: Sequence[Row]) -> None:
     """POL-1-4 on the runs' M6 key trails: a count change is a discrete result; a digest move is
     explained by that run's own moved M4 state, or by that run's own M2 row with an explained
@@ -655,6 +765,7 @@ def judge(
     row is a STOP."""
     rows: list[Row] = []
     trails: list[Row] = []
+    r0_rows: list[Row] = []
     counts: dict[str, dict[str, int]] = {}
     for measure, actual in measured.items():
         expected = registered["measures"][measure]
@@ -685,7 +796,9 @@ def judge(
                 else "measured, not registered",
             )
             continue
-        if measure in KEPT_EXACT:
+        if measure == "M3":
+            r0_rows.append(row)
+        elif measure in KEPT_EXACT:
             row.flag("stop", f"kept exact: {KEPT_EXACT[measure]}")
         if second is not None and key in moved_runs:
             again = second[0].get(key, {}).get(measure)
@@ -722,6 +835,9 @@ def judge(
                 )
             judge_m4(row, raw[key], anchors)
     judge_trails(trails, rows)
+    m2_rows = {r.document["key"]: r for r in rows if r.document["measure"] == "M2"}
+    for row in r0_rows:
+        judge_m3(row, m2_rows.get(row.document["key"]), raw.get(row.document["key"], {}))
     judge_m6_sample(
         [
             r

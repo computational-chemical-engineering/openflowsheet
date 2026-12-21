@@ -154,7 +154,21 @@ additive: every id the previous pattern accepts is still accepted, and no other 
 `PERF_VCM_ALTERNATIVE` in `tests/test_evidence_manifests.py`) rather than in an isolated commit; recorded here
 afterwards by the orchestrator.
 
-## Amendment 9 (2026-12-21, by D3): `CH07`
+## Amendment 9 (2026-12-20, by D3): `F6WO6` (recorded) and `F6GAP`
+
+`F6WO6`: the first capability-contract trial (card `ofs-line07-cap-pilot-1` A; record `docs/briefs/CAP-PILOT-F6WO6.md`,
+branch `wp/F6WO6`) has its own evidence package (`evidence/F6WO6/<commit>/`). The alternative `|F6WO6` was appended
+after Amendment 8's `|PERF-VCM` in the manifest commit 172adbce (with `F6WO6_ALTERNATIVE` in
+`tests/test_evidence_manifests.py`) without its amendment; recorded here afterwards by the orchestrator (codex review
+CAP-PILOT-2-R1 found the gap).
+
+`F6GAP`: the second capability-contract trial (card `ofs-line07-cap-pilot-2` A; record `docs/briefs/CAP-PILOT-2.md`,
+rulings `docs/derivations/F6GAP-rulings.md`, branch `wp/F6GAP`) has its own evidence package
+(`evidence/F6GAP/<commit>/`). The alternative `|F6GAP` is appended after `|F6WO6`, before `)$`, in one isolated commit
+with `F6GAP_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern accepts is
+still accepted, and no other id is admitted (`F6`, `F6G`, `F6GAPS` and `f6gap` keep their previous verdicts).
+
+## Amendment 10 (2026-12-21, by D3): `CH07`
 
 The LINE07 code-health package CH07 (card `ofs-line07-codehealth` A; plan `docs/design/CH07-split-plan.md`,
 `docs/CH07_DECISIONS.md`, branch `wp/CH07`) has its own evidence package (`evidence/CH07/<commit>/`). The alternative
@@ -163,3 +177,8 @@ after `|F6WO6` (added with F6WO6's close-out commit 172adbce, PERF-VCM precedent
 is additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`CH0`, `CH071` and
 `ch07` stay refused). It is applied in one isolated commit (subject `CH07-close: work-package id CH07 (ADR 0059 D3)`)
 with the pinned pattern string in `tests/test_evidence_manifests.py` updated; revertible by that commit.
+
+Merge note (2026-12-21, at the merge of `main` into `wp/F6GAP`): this amendment was written on `main` as Amendment 9
+while Amendment 9 above (2026-12-20) stood on `wp/F6GAP`; it is renumbered 10, and in the merged pattern `|CH07`
+follows Amendment 9's `|F6GAP` (`...|F6WO6|F6GAP|CH07)$`, with `CH07_ALTERNATIVE` after `F6GAP_ALTERNATIVE`).
+Frozen evidence that cites "ADR 0059 Am9" for `CH07` means this amendment.

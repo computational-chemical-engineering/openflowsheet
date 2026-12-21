@@ -62,9 +62,10 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
     # 55 less pr-c1's compressor and turbine (F5-WO2b 5.6) and its pump, flash and decanter
     # (`liquid_components_excluded`, ADR 0065 D5 amendment; DECISION X08-DA-3); W3-WO2b adds
     # `std.conversion_reactor` on pr-c1-v1, wilson-ig-v2 and cubic.pr-v1 (X10G registration §5.4);
-    # W3-WO3b `std.component_separator` on `cubic.pr-v1` only (its four delegating rows are
-    # `limitation` on `flash:PBETA`, W3 rulings §21): 50 + 3 + 1.
-    assert len(ADMITTED) == 54
+    # W3-WO3b `std.component_separator` on `cubic.pr-v1` (W3 rulings §21), and by GAP-1 (F6GAP
+    # rulings §2.5, G1.11) on `composed.iapws95-v1` and `composed.coolprop-heos-v1` (its two
+    # delegating mixture rows stay `limitation` on `flash:PBETA`): 50 + 3 + 1 + 2.
+    assert len(ADMITTED) == 56
     if MISSES:
         expected = f"; 1 problems: {len(MISSES)} admitted cases not VERIFIED: {', '.join(MISSES)}; "
         assert code == 1

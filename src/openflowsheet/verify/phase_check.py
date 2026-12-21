@@ -32,7 +32,13 @@ Its checks, each with id `phase_admissibility.<point>.<name>`, in this order:
   value of the `stability` row's own search (`SearchResult.value`; no second search), its
   stationary end (or witness) evaluated at its W on its root. `unsupported` when `stability` is
   (same reason), on a `split` face (its edges are refused at the opening, §17.4 item 2), or when
-  no search ran or it ended at no non-trivial stationary point.
+  no search ran or it ended at no non-trivial stationary point. On the **saturated-β route**
+  (F6GAP rulings §2.4: a faceless method of one component answering `Tsat`) the claim at an edge
+  holds the bulk alone; the `signature` row reads the entry's saturated pair as the claim's
+  label with the incipient family re-created (VAPOR at β* = 0, LIQUID at 1), `equilibrium` has
+  one phase, the `spec` row counts the VAPOR family, and `saturation` is two-sided: |tm*| ≤ τ_tm,
+  tm* = ln φ_incipient − ln φ_bulk through `evaluate_phase` at the claim's (T, P) and the
+  point's amounts, failed when the incipient is refused or is the claimed bulk.
 
 The spec row is what fixes the lever rule at π = 2: with T = Tsat(P), ln f, the balance and the
 amounts' signs are all unchanged by moving amount from one phase to the other, so a shifted β is
@@ -138,6 +144,14 @@ from openflowsheet.verify.phase_check_reads import (
     _slot_family,
     _worst,
 )
+from openflowsheet.verify.phase_check_saturated import (
+    CATEGORY,
+    TAU_TM,
+    _edge,
+    _recreated,
+    _saturated_pair,
+    _saturation_pair,
+)
 from openflowsheet.verify.phase_report import PointPhaseReport, StabilityWitness
 from openflowsheet.verify.tangent_plane import recheck_witness
 from openflowsheet.verify.tpd_search import ClaimedPhase, SearchResult, scan, tpd_search
@@ -168,9 +182,6 @@ WITHIN_TAU_BETA: Final = "within_tau_beta"
 #: A claim of a local search (Q5.R4; the solver's `CLAIM_LOCAL`, restated) and its limitation.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
-#: Q5.R3's τ_tm: a trial is a witness iff its tm* is below −τ_tm.
-TAU_TM: Final = 1e-8
-CATEGORY: Final = "phase_admissibility"
 #: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
 #: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
 PHASE_RULE_REFUSAL: Final = "phase_not_stable"
@@ -250,7 +261,10 @@ def phase_check(
         return _refused(prefix, point, reason)
     (component,) = support
     lnphi = f"lnphi_{component}"
-    one = _One(prefix, point, description, components, candidates, labels, families, single, face)
+    pair = _saturated_pair(method, face, components)
+    one = _One(
+        prefix, point, description, components, candidates, labels, families, single, face, pair
+    )
     results = _one_rows(one, entry)
     ask, trials = _askers(one, method, context, component, lnphi)
     items = (lnphi,) if point.spec is None or point.spec[0] == "beta" else (lnphi, point.spec[0])
@@ -263,6 +277,8 @@ def phase_check(
     # stability
     stability = _band(_near(entry, _stability(prefix, name, entry, reference, trials, lnphi)))
     results.append(stability)
+    if pair and _edge(point):
+        return (*results, _saturation_pair(one, ask, lnphi, reference, stability))
     return (*results, *_saturation_one(face, single, point, component, stability))
 
 
@@ -281,6 +297,8 @@ class _One:
     families: list[str | None]
     single: bool
     face: Any
+    #: The method is on the saturated-β route (`_saturated_pair`, F6GAP rulings §2.4).
+    pair: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,7 +375,8 @@ def _one_rows(one: _One, entry: PointPhaseReport) -> list[CheckResult]:
     results: list[CheckResult] = []
 
     # signature
-    agrees = entry.point_id == name and entry.labels == labels and len(set(labels)) == len(labels)
+    expected = _recreated(one, entry.labels) or labels
+    agrees = entry.point_id == name and entry.labels == expected and len(set(labels)) == len(labels)
     results.append(
         CheckResult(
             id=f"{prefix}.signature",
@@ -483,11 +502,6 @@ CHECKS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stab
 _SPLIT_EDGE: Final = (
     "phase_check: saturation on a split face is not built (state_point:PBETA:split_edge)"
 )
-
-
-def _edge(point: PhasePoint) -> bool:
-    """A βP point at β* ∈ {0, 1}, whose `saturation` row applies (W3 rulings §17.7)."""
-    return point.spec is not None and point.spec[0] == "beta" and point.spec[1] in (0.0, 1.0)
 
 
 def _rows(point: PhasePoint) -> tuple[str, ...]:

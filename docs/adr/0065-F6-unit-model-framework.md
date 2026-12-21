@@ -1076,9 +1076,10 @@ Order: WO2a and WO3a now (at most two agents); WO2c after WO2a; WO2b and WO3b af
   (`capability_missing(flash:PBETA)`, X10G §6's move rule) on the four delegating v2 methods (W3 rulings §21)."
 - **9-5, check (7)** (batch item 9, DECISION LINE07-W3-RV2-M1): "A miss grades the run UNVERIFIED" reads "A miss grades
   the run FAILED (`bounds_and_domain`, as the turbine's rows)". Code unchanged (`verify/verdict.py`).
-- **Amendment 8 and X10G registration §6** (W3 rulings §21.6): "0.7.0 counts 54 / 5 / 19 / 52 / 26 of 156 after the move
-  rule (W3 rulings §21: the separator's four delegating rows on `flash:PBETA`); the projection 58 / 5 / 15 / 52 / 26 stays
-  X10G's."
+- **Amendment 8 and X10G registration §6** (W3 rulings §21.6; F6GAP rulings §2.5, G1.11): "0.7.0 counts 56 / 5 / 17 / 52 /
+  26 of 156 after the move rule (W3 rulings §21: the separator's two delegating mixture rows on `flash:PBETA`; its rows on
+  `composed.iapws95-v1` and `composed.coolprop-heos-v1` `built` by ADR 0064 Amendment 9, from 54 / 5 / 19 / 52 / 26); the
+  projection 58 / 5 / 15 / 52 / 26 stays X10G's."
 
 ## Amendment 10 (Accepted, 2026-12-20, F6WO6-S1): D17 on the `h_mass` seed, the v1 adapter's limit, `legacy_refused`
 

@@ -27,9 +27,11 @@ R Σ x_i (c_p,i^ig/R)/T for the vapour and R Σ x_i [(c_p,i^ig/R)/T − dλ_i/dT
 (v1's T-derivative) for the liquid, which is c_p^L/T; ∂s/∂P is −R/P for the vapour and the model
 identity `0.0` for the liquid (the method's liquid g does not depend on P); ∂s/∂n_j, projected as
 v1 projects, is R (a_j − ln x_j − ln(P/P₀) − s/R)/n_tot with a_j = σ_j − [λ_j for the liquid] −
-ln φ_j, by Gibbs–Duhem (Σ_i x_i ∂ ln φ_i/∂n_j = 0). At a zero mole fraction ∂s/∂n of that component
-is singular, and a request for any n-derivative of `s` there is refused `unsupported` with
-"derivative_singular: ds/dn_<c> at n_<c> = 0"; its T and P derivatives are answered.
+ln φ_j, by Gibbs–Duhem (Σ_i x_i ∂ ln φ_i/∂n_j = 0). At a zero amount of component c, ∂s/∂n_c is
+singular: a request naming that n-derivative is refused `unsupported` with
+"derivative_singular: ds/dn_<c> at n_<c> = 0"; T, P and the present components' n-derivatives are
+answered (the formula holds for j ≠ c, the c term of the Gibbs–Duhem sum vanishes; S11.A78 as
+restated by `docs/derivations/F6GAP-rulings.md` §3.2).
 
 **Not offered: `v` or `Z`.** The method's liquid has no molar volume (S10 §3.4); a declared v^L = 0
 would make a pump compute W = 0 silently.
@@ -153,9 +155,12 @@ class WilsonIdealGasProviderV2:
 
         state = request.state
         ids = self._records.components
-        wants_n = [name for name in request.derivatives if name in self._flows]
-        zero = [c for c, value in zip(ids, state.n, strict=True) if value == 0.0]
-        if wants_n and zero:
+        zero = [
+            c
+            for c, flow, value in zip(ids, self._flows, state.n, strict=True)
+            if value == 0.0 and flow in request.derivatives
+        ]
+        if zero:
             return PropertyResult(
                 status="unsupported",
                 phase_signature=None,

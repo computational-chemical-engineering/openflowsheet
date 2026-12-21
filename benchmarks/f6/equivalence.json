@@ -7,12 +7,19 @@
     "failures": [],
     "flowing": 4,
     "max_ratio": {
-     "dimensionless": 0.0001,
+     "dimensionless": 9.68e-05,
      "heat_rate": 2.88e-06,
-     "molar_flow": 6.8e-07,
+     "molar_flow": 6.66e-07,
      "pressure": 0.0,
      "temperature": 5.12e-07
     },
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S2 <- SPEC-H-T#xp"
+     ],
+     []
+    ],
     "own_points": [
      3,
      0
@@ -51,6 +58,12 @@
      "pressure": 0.0,
      "temperature": 4.55e-06
     },
+    "own_pi": [
+     [
+      "S1 <- F#feed"
+     ],
+     []
+    ],
     "own_points": [
      2,
      0
@@ -85,10 +98,18 @@
     "max_ratio": {
      "dimensionless": 0.000126,
      "heat_rate": 3.05e-06,
-     "molar_flow": 9.79e-07,
+     "molar_flow": 9.85e-07,
      "pressure": 0.0,
      "temperature": 1.59e-06
     },
+    "own_pi": [
+     [
+      "S1 <- FA#feed",
+      "S2 <- FB#feed",
+      "S4 <- SPEC-H-T#xp"
+     ],
+     []
+    ],
     "own_points": [
      3,
      0
@@ -117,23 +138,43 @@
   "S11-GP-M1": {
    "basis": "Wilson",
    "step1": {
-    "equivalent": false,
-    "refusals": [
-     "construct_unavailable(flash:PS:zero_amount, design-lane)"
+    "equivalent": true,
+    "failures": [],
+    "flowing": 2,
+    "max_ratio": {
+     "dimensionless": 0.0,
+     "heat_rate": 5.76e-08,
+     "molar_flow": 0.0,
+     "pressure": 0.0,
+     "temperature": 7.39e-07
+    },
+    "own_pi": [
+     [
+      "S1 <- F#feed"
+     ],
+     []
     ],
+    "own_points": [
+     2,
+     0
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 4,
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "VERIFIED"
     ]
    },
    "step2": {
     "equivalent": false,
     "refusals": [
-     "construct_unavailable(flash:PS:zero_amount, design-lane)",
      "anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)"
     ],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "REFUSED"
     ]
    }
@@ -143,22 +184,20 @@
    "step1": {
     "equivalent": false,
     "refusals": [
-     "construct_unavailable(flash:PS:zero_amount, design-lane)",
      "initializer_failed(M): isentropic_state_two_phase(M)"
     ],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "INITIALIZATION_FAILED"
     ]
    },
    "step2": {
     "equivalent": false,
     "refusals": [
-     "construct_unavailable(flash:PS:zero_amount, design-lane)",
      "anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)"
     ],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "REFUSED"
     ]
    }
@@ -166,48 +205,158 @@
   "S11-TH-C1": {
    "basis": "IAPWS-95",
    "step1": {
-    "equivalent": false,
-    "refusals": [
-     "construct_unavailable(state_point_spec:beta/P, design-lane)"
+    "equivalent": true,
+    "failures": [],
+    "flowing": 5,
+    "max_ratio": {
+     "dimensionless": 3.69e-07,
+     "heat_rate": 4.86e-07,
+     "molar_flow": 1.07e-08,
+     "pressure": 0.0,
+     "temperature": 5.46e-06
+    },
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S3 <- T#in",
+      "S5 <- C.outlet_vapor_fraction#xp"
+     ],
+     []
     ],
+    "own_points": [
+     5,
+     0
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 8,
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "VERIFIED"
     ]
    },
    "step2": {
-    "equivalent": false,
-    "refusals": [
-     "construct_unavailable(state_point_spec:beta/P, design-lane)",
-     "construct_unavailable(state_point_spec:beta/P, design-lane)"
+    "control_fails": [
+     true,
+     true
     ],
+    "equivalent": true,
+    "failures": [],
+    "flowing": 5,
+    "max_abs_shift_W": 45902.6,
+    "max_ratio": {
+     "dimensionless": 3.69e-07,
+     "heat_rate": 7.97e-08,
+     "molar_flow": 1.07e-08,
+     "pressure": 0.0,
+     "temperature": 3.98e-07
+    },
+    "non_vacuous": true,
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S3 <- T#in",
+      "S5 <- C.outlet_vapor_fraction#xp"
+     ],
+     [
+      "S1 <- F#feed",
+      "S3 <- T#in",
+      "S5 <- C.outlet_vapor_fraction#xp"
+     ]
+    ],
+    "own_points": [
+     5,
+     5
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 9,
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
-     "REFUSED"
+     "VERIFIED",
+     "VERIFIED"
     ]
    }
   },
   "S11-TH-C2": {
    "basis": "CoolProp",
    "step1": {
-    "equivalent": false,
-    "refusals": [
-     "construct_unavailable(state_point_spec:beta/P, design-lane)"
+    "equivalent": true,
+    "failures": [],
+    "flowing": 5,
+    "max_ratio": {
+     "dimensionless": 0.0,
+     "heat_rate": 3.6e-09,
+     "molar_flow": 0.0,
+     "pressure": 0.0,
+     "temperature": 0.0
+    },
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S3 <- C.outlet_vapor_fraction#xp",
+      "S5 <- E.outlet_vapor_fraction#xp"
+     ],
+     []
     ],
+    "own_points": [
+     4,
+     0
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 8,
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "VERIFIED"
     ]
    },
    "step2": {
-    "equivalent": false,
-    "refusals": [
-     "construct_unavailable(state_point_spec:beta/P, design-lane)",
-     "construct_unavailable(state_point_spec:beta/P, design-lane)"
+    "control_fails": [
+     true,
+     true
     ],
+    "equivalent": true,
+    "failures": [],
+    "flowing": 5,
+    "max_abs_shift_W": 43501.9,
+    "max_ratio": {
+     "dimensionless": 0.0,
+     "heat_rate": 7.2e-09,
+     "molar_flow": 0.0,
+     "pressure": 0.0,
+     "temperature": 0.0
+    },
+    "non_vacuous": true,
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S3 <- C.outlet_vapor_fraction#xp",
+      "S5 <- E.outlet_vapor_fraction#xp"
+     ],
+     [
+      "S1 <- F#feed",
+      "S3 <- C.outlet_vapor_fraction#xp",
+      "S5 <- E.outlet_vapor_fraction#xp"
+     ]
+    ],
+    "own_points": [
+     4,
+     4
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 9,
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
-     "REFUSED"
+     "VERIFIED",
+     "VERIFIED"
     ]
    }
   },
@@ -246,8 +395,14 @@
      "heat_rate": 5.76e-08,
      "molar_flow": 0.0,
      "pressure": 0.0,
-     "temperature": 3.98e-07
+     "temperature": 1.71e-07
     },
+    "own_pi": [
+     [
+      "S1 <- F#feed"
+     ],
+     []
+    ],
     "own_points": [
      2,
      0
@@ -279,6 +434,14 @@
      "temperature": 0.0
     },
     "non_vacuous": true,
+    "own_pi": [
+     [
+      "S1 <- F#feed"
+     ],
+     [
+      "S1 <- F#feed"
+     ]
+    ],
     "own_points": [
      2,
      2
@@ -297,12 +460,11 @@
  },
  "controls": {
   "CoolProp": {
-   "case": null,
-   "fails": null,
-   "reason": "no case holds"
+   "case": "S11-TH-C2",
+   "fails": true
   },
   "IAPWS-95": {
-   "case": "S11-TH-V1",
+   "case": "S11-TH-C1",
    "fails": true
   },
   "Wilson": {
@@ -315,8 +477,8 @@
   "corpus": 87,
   "pending": 78,
   "skipped": 0,
-  "step1_equivalent": 4,
-  "step2_equivalent": 1
+  "step1_equivalent": 7,
+  "step2_equivalent": 3
  },
  "format": "openflowsheet-f6-equivalence-v1",
  "pending": [

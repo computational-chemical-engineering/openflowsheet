@@ -385,23 +385,34 @@ def test_a77_iv_the_isentropic_block_jacobian(pair: tuple[str, Any, Any]) -> Non
 # -- S11.A78 -------------------------------------------------------------------------------------
 
 
-def test_a78_n_derivatives_of_s_at_a_zero_fraction_are_refused(pair: tuple[str, Any, Any]) -> None:
+def test_a78_n_derivative_of_s_wrt_a_zero_amount_is_refused(pair: tuple[str, Any, Any]) -> None:
+    """S11.A78 as restated by F6GAP.G2.1-2 (`docs/derivations/F6GAP-rulings.md` §3.2 item 1): the
+    n-derivative of `s` with respect to a component at zero amount is refused; T, P and the
+    present components' n-derivatives are answered, within 1e-12 rel of the 1e-300 trace."""
     name, _, v2 = pair
     ids = v2.records.components
     zero = [entry for entry in _reference(name) if 0.0 in entry["state"]["n"]]
     assert zero
     for entry in zero:
         missing = ids[entry["state"]["n"].index(0.0)]
-        for wrt in ids:
-            refused = _ask(v2, entry, ("T", f"n_{wrt}"))
-            assert refused.status == "unsupported"
-            assert refused.values == {}
-            assert refused.message == (f"derivative_singular: ds/dn_{missing} at n_{missing} = 0")
-            assert refused.provider_id == PROVIDER_ID
-        answered = _ask(v2, entry, ("T", "P"))
+        present = [c for c, value in zip(ids, entry["state"]["n"], strict=True) if value != 0.0]
+        refused = _ask(v2, entry, ("T", f"n_{missing}"))
+        assert refused.status == "unsupported"
+        assert refused.values == {}
+        assert refused.message == (f"derivative_singular: ds/dn_{missing} at n_{missing} = 0")
+        assert refused.provider_id == PROVIDER_ID
+        wrt = ("T", "P", *(f"n_{c}" for c in present))
+        answered = _ask(v2, entry, wrt)
         assert answered.status == "ok"
         assert answered.provider_id == PROVIDER_ID
-        assert set(answered.derivatives["s"]) == {"T", "P"}
+        assert set(answered.derivatives["s"]) == set(wrt)
+        assert all(math.isfinite(value) for value in answered.derivatives["s"].values())
+        trace_n = [1e-300 if value == 0.0 else value for value in entry["state"]["n"]]
+        trace = _ask(v2, {**entry, "state": {**entry["state"], "n": trace_n}}, wrt)
+        assert trace.status == "ok"
+        for key in wrt:
+            got, want = answered.derivatives["s"][key], trace.derivatives["s"][key]
+            assert abs(got - want) <= 1e-12 * abs(want), (name, key, got, want)
 
 
 def test_a78_v1s_refusals_are_returned_labelled_v2(pair: tuple[str, Any, Any]) -> None:

@@ -36,11 +36,10 @@ def test_e_f6_20_the_parity_table_is_current_and_closes_nothing() -> None:
     assert table["closed"] == [] and parity.CLOSED_MODELS == {}
     thermal = table["families"]["thermal"]
     assert thermal["unmapped"] == [] and not thermal["parity"]
+    # F6GAP (rulings §4.2, CAP-PILOT-2 B3): GAP-1 and GAP-2 made TH-C1, TH-C2 and GP-M1 step-1
+    # equivalent; TH-R1 (GAP-3) still blocks and GP-M2 is `legacy_refused` (GAP-4).
     assert sorted(rid for rid, outcome in thermal["cases"].items() if outcome != "equivalent") == [
-        "S11-GP-M1",
         "S11-GP-M2",
-        "S11-TH-C1",
-        "S11-TH-C2",
         "S11-TH-R1",
     ]
     # ADR 0065 Amendment 10 (7) (R-1125): GP-M2's legacy leg is S11.A81's typed refusal.

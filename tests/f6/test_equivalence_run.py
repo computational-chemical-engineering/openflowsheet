@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
+from conftest import HOST_PLATFORM
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -66,11 +69,35 @@ def _run_or_skip(rid: str) -> dict[str, object]:
     return entry
 
 
+def _without_ratios(entry: Any) -> Any:
+    if isinstance(entry, dict):
+        return {k: _without_ratios(v) for k, v in entry.items() if k != "max_ratio"}
+    if isinstance(entry, list):
+        return [_without_ratios(v) for v in entry]
+    return entry
+
+
+def _ratios(entry: Any) -> list[float]:
+    if isinstance(entry, dict):
+        found = [float(v) for v in entry.get("max_ratio", {}).values()]
+        return found + [r for k, v in entry.items() if k != "max_ratio" for r in _ratios(v)]
+    if isinstance(entry, list):
+        return [r for v in entry for r in _ratios(v)]
+    return []
+
+
 def test_9_th_c2_live_matches_the_record() -> None:
-    entry = _run_or_skip("S11-TH-C2")
-    assert json.loads(json.dumps(entry)) == {
-        k: v for k, v in RECORD["cases"]["S11-TH-C2"].items() if k in entry
-    }
+    entry = json.loads(json.dumps(_run_or_skip("S11-TH-C2")))
+    record = {k: v for k, v in RECORD["cases"]["S11-TH-C2"].items() if k in entry}
+    if HOST_PLATFORM == ("x86_64", "Linux"):
+        # The record was written on ref-x86-64; there the live run is the record, bit for bit.
+        assert entry == record
+        return
+    # Elsewhere CoolProp's last digits move the max_ratio values (aarch64, CI 50806480342:
+    # heat_rate 3.6e-09 -> 7.2e-09, temperature 0.0 -> 1.71e-07): every other field exactly, and
+    # every max_ratio within the equivalence criterion, <= 1 (DECISION F6GAP-CI1-5).
+    assert _without_ratios(entry) == _without_ratios(record)
+    assert all(r <= 1.0 for r in _ratios(entry)), _ratios(entry)
 
 
 def test_9_without_coolprop_th_c2_skips_and_eight_are_compared(
@@ -138,3 +165,63 @@ def test_s5_own_points_agree_with_the_sibling_and_a_divergence_is_caught() -> No
     )
     checked, differ = fe._own_points(run, document, hotter)
     assert checked == 3 and any(f"at {vapor}: T" in d for d in differ), differ
+
+
+#: Rulings F6GAP P14: GP-M1's isentropic outlet at the trace proxy (370 K, 4e4 -> 5e4 Pa).
+P14_GP_M1_ISEN_T = 387.41007090234444
+
+
+def test_s5_an_isentropic_reference_is_at_no_stream_state() -> None:
+    """DECISION F6GAP-8: a compressor's isentropic point (the inlet's amounts and entropy at the
+    outlet's P) is at no connection's state, so S5 does not hold it against the outlet's T (the
+    actual outlet is h_in + Δh_s/η). On GP-M1 the point is P14's state, about 4.3 K below S2;
+    the feed and the inlet point stay checked against S1."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-GP-M1"])
+    document, _ = fe.std_document(case, fe.legacy_document(case), fe.load_map())
+    run = fe.run_std(document)
+    streams, _ = fe._std_streams(run, {})
+    assert fe._own_points(run, document, streams) == (2, [])
+    model, at = run.problem.model, run.state()
+    point = model._points["M#isen"]
+    isen = model.evaluate(
+        "M#isen", tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+    ).temperature
+    assert fe.ratio("temperature", isen, P14_GP_M1_ISEN_T) <= 1.0
+    s2 = streams["S2"].t
+    assert s2 is not None and fe.ratio("temperature", isen, s2) > 1e3
+
+
+def test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point() -> None:
+    """F6GAP rulings A4.5 (§12.5, FINDING F6GAP-E7-1): TH-C1's S5 is the βP point's saturated
+    liquid. Π(S5) reads the run's own point there (β bitwise +0.0, the phase LIQUID alone), not
+    the PH sibling's re-flash one ulp above h_L (VAPOR 1.06e-17 mol/s), so step 1 is equivalent
+    with no R1 band entry; the own-point cross-check is unchanged (5 points)."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-TH-C1"])
+    report, std, _ = fe.step1(case, fe.load_map())
+    assert report["equivalent"], report["failures"]
+    assert report["failures"] == report["r1"] == report["r1_near"] == report["r2_differ"] == []
+    assert "S5 <- C.outlet_vapor_fraction#xp" in report["own_pi"][0]
+    assert report["own_pi"][1] == []
+    s5 = std.streams["S5"]
+    assert s5.beta() == 0.0 and math.copysign(1.0, s5.beta()) > 0.0
+    assert set(s5.phases) == {"LIQUID"}
+    assert report["own_points"] == [5, 0]
+
+
+def test_the_summary_reads_the_frozen_record_and_flags_a_duplicate_and_a_moved_document() -> None:
+    """CAP-PILOT-2 B3's summary on trial 1's frozen record: the 9 ids observed, no duplicate,
+    no skip, every document digest equal to the corpus and the case file; a duplicated case key
+    and a changed frozen digest are reported."""
+    frozen = json.loads(fe.FROZEN.read_text(encoding="utf-8"))["trial"]
+    text = (ROOT / "benchmarks/f6/equivalence-trial1.json").read_text(encoding="utf-8")
+    lines = fe.summary(text, frozen, fe.load_corpus(), "sha")
+    assert lines[1] == ("ids frozen 9 observed 9 missing [] extra [] duplicates [] skipped []")
+    assert sum(" equal frozen " in line for line in lines) == 9
+    assert "step1 equivalent 4 of 9: " in "\n".join(lines)
+    doubled = text.replace('"S11-GP-C1": {', '"S11-GP-C1": {"x": 1}, "S11-GP-C1": {', 1)
+    assert "duplicates ['S11-GP-C1']" in fe.summary(doubled, frozen, fe.load_corpus(), "sha")[1]
+    moved = json.loads(json.dumps(frozen))
+    moved["cases"][0]["document_sha256"] = "0" * 64
+    assert " DIFFERS frozen 000000000000" in "\n".join(
+        fe.summary(text, moved, fe.load_corpus(), "sha")
+    )

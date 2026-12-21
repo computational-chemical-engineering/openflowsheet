@@ -946,16 +946,34 @@ def self_at(into: Path, keys: Iterable[tuple[str, str, str]]) -> dict[tuple[str,
     `sources_at` extracted into `into`: each module set read from that SHA's built-in tables,
     each hash by the production function."""
     root = into / "src"
-    rows = [
-        row
-        for table in sorted((root / "openflowsheet/registry/builtin").glob("*.json"))
-        for row in json.loads(table.read_text("utf-8"))
-    ]
+    rows = _rows_at(into)
     found: dict[tuple[str, str, str], str] = {}
     for key in keys:
         (row,) = [r for r in rows if (r["kind"], r["id"], r["version"]) == key]
         found[key] = self_sha256(root, row["implementation"]["modules"])
     return found
+
+
+def provides_at(
+    into: Path, keys: Iterable[tuple[str, str, str]]
+) -> dict[tuple[str, str, str], tuple[str, ...]]:
+    """The `provides` lists of the (kind, id, version) descriptors `keys`, from the sources
+    `sources_at` extracted into `into` (that SHA's built-in tables)."""
+    rows = _rows_at(into)
+    found: dict[tuple[str, str, str], tuple[str, ...]] = {}
+    for key in keys:
+        (row,) = [r for r in rows if (r["kind"], r["id"], r["version"]) == key]
+        found[key] = tuple(row["provides"])
+    return found
+
+
+def _rows_at(into: Path) -> list[dict[str, Any]]:
+    """Every row of the built-in tables in the sources extracted into `into`."""
+    return [
+        row
+        for table in sorted((into / "src/openflowsheet/registry/builtin").glob("*.json"))
+        for row in json.loads(table.read_text("utf-8"))
+    ]
 
 
 def _at_p0(
@@ -983,12 +1001,24 @@ def _at_p0(
     return replace(restored, document=document, descriptor_sha256=descriptor_sha256(document))
 
 
+def _with_provides(entry: Registered, provides: tuple[str, ...]) -> Registered:
+    """`entry` with its `provides` list replaced by `provides` (asserted to differ) and the
+    descriptor digest of that document."""
+    assert list(entry.document["provides"]) != list(provides), (
+        f"{entry.id}: a `provides_moved` list did not move"
+    )
+    document = copy.deepcopy(dict(entry.document))
+    document["provides"] = list(provides)
+    return replace(entry, document=document, descriptor_sha256=descriptor_sha256(document))
+
+
 def without_perf2(
     old: Sources,
     added: frozenset[tuple[str, str, str]] = frozenset(),
     moved: Mapping[tuple[str, str, str], str] | None = None,
     modules_moved_by: str | None = None,
     provides_moved_by: str | None = None,
+    provides_moved: Mapping[tuple[str, str, str], tuple[str, ...]] | None = None,
 ) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
     sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
@@ -999,21 +1029,32 @@ def without_perf2(
     closure gained `methods/isotherm.py` and `methods/description.py`): P0's set is restored with
     its `descriptor_sha256`; without it the head's set stays, explicit and load-bearing as `moved`
     (PrISMa review S3). `provides_moved_by` likewise names the package that changed the method's
-    `provides` after PERF-2 (W3-S3-WO: `flash:PBETA`, W3 rulings §21): P0's list is restored."""
+    `provides` after PERF-2 (W3-S3-WO: `flash:PBETA`, W3 rulings §21): P0's list is restored.
+    `provides_moved` maps other descriptors whose `provides` another package changed after
+    PERF-2 to their P0 list (`provides_at`; F6GAP GAP-1: `flash:PBETA` on the two delegating
+    pure-fluid methods, F6GAP rulings §2.5): restored with its descriptor digest, as `moved`
+    restores `self_sha256`."""
     from openflowsheet.registry import Registry, discovery
 
     moved = moved or {}
+    provides_moved = provides_moved or {}
     registry = Registry.build(builtin_tables=discovery.builtin_tables())
     held = {(e.kind, e.id, e.version) for e in registry.descriptors()}
     assert set(moved) <= held - {METHOD}, "a `moved` id is not held, or is the method"
+    assert set(provides_moved) <= held - {METHOD}, "a `provides_moved` id is not held"
+
+    def restored(entry: Registered) -> Registered:
+        key = (entry.kind, entry.id, entry.version)
+        if key == METHOD:
+            return _at_p0(entry, old, modules_moved_by, provides_moved_by)
+        if key in moved:
+            entry = replace(entry, self_sha256=moved[key])
+        if key in provides_moved:
+            entry = _with_provides(entry, provides_moved[key])
+        return entry
+
     entries = [
-        _at_p0(e, old, modules_moved_by, provides_moved_by)
-        if (e.kind, e.id, e.version) == METHOD
-        else replace(e, self_sha256=moved[(e.kind, e.id, e.version)])
-        if (e.kind, e.id, e.version) in moved
-        else e
-        for e in registry.descriptors()
-        if (e.kind, e.id, e.version) not in added
+        restored(e) for e in registry.descriptors() if (e.kind, e.id, e.version) not in added
     ]
     assert len(entries) == len(registry.descriptors()) - len(added), "an `added` id is not held"
     assert sum((e.kind, e.id, e.version) == METHOD for e in entries) == 1

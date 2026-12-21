@@ -6,7 +6,8 @@
 
 **A native method** (`methods.native.NativeProvider`, its phase models on a face) flashes at any
 C by `phase.multiphase.flash_face` (`native_flash`; TP, PH, PS, and PBETA with β's phase
-`beta_phase(face)`, W3 rulings §17.4; any other method refuses PBETA `flash_spec:beta/P`): the
+`beta_phase(face)`, W3 rulings §17.4; a method off the saturated-β route below refuses PBETA
+`flash_spec:beta/P`): the
 spec value goes to the face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c
 (ADR 0063 D4); the result carries every active slot, the tangent-plane report, the face's
 records, and dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged
@@ -43,6 +44,13 @@ increasing along the isobar (∂F/∂T > 0 at one phase, a jump up where the set
   r at the two sides as above; a sign change across a change without coexistence is refused.
 Then `phase.fixed_set` solves the set and `phase.stability` tests it.
 
+**PBETA on a delegating pure fluid** (`saturated_beta`: not native, one component, answers
+`Tsat`; F6GAP rulings §2, ADR 0064 Amendment 9): the set is the saturated pair at every
+β ∈ [0, 1], edges included, with no search; `phase.fixed_set`'s C = 1 reduction takes β as
+given. β is checked before any provider call (−0.0 is +0.0; not finite or outside [0, 1] is
+refused `invalid_spec`, DECISION F6GAP-5) and a family of amount +0.0 is evaluated at the whole
+amount (edge rule E1); its outlet keeps the +0.0 amount.
+
 **A claimed state** (ADR 0081 D2, `claimed_flash`) is read on the face without a flash; at a βP
 edge of a `single` face the opening completes the claim with the incipient slot, which the rows
 need and the claim does not carry (W3 rulings §20).
@@ -51,7 +59,7 @@ need and the claim does not carry (W3 rulings §20).
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Protocol
 
@@ -115,6 +123,8 @@ __all__ = [
     "native_report",
     "native_target",
     "provider_opening",
+    "saturated_beta",
+    "saturated_pair",
 ]
 
 
@@ -137,6 +147,34 @@ def _refusal(construct: str, foundation: str) -> FlashRefusedError:
     return FlashRefusedError(
         Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
     )
+
+
+def saturated_beta(method: ComposedProvider | NativeProvider) -> bool:
+    """Whether a {β, P} point on `method` is the saturated pair (F6GAP rulings §2.1): a method
+    that is not a `NativeProvider`, lists one component and answers `Tsat`. Static, by the
+    method, never by the amounts."""
+    if isinstance(method, NativeProvider):
+        return False
+    capabilities = method.describe()
+    return len(capabilities.components) == 1 and "Tsat" in capabilities.properties
+
+
+def saturated_pair() -> PhaseSet:
+    """The signature of a {β, P} point on the saturated-β route (`saturated_beta`): VAPOR and
+    LIQUID in canonical order at every β, edges included (F6GAP rulings §2.1)."""
+    return canonical((label("VAPOR"), label("LIQUID")))
+
+
+def _checked_beta(values: tuple[float, ...], spec: Spec, count: int) -> tuple[float, ...]:
+    """`values` with β normalised (−0.0 to +0.0, ADR 0001 D1.5); a β not finite or outside
+    [0, 1] is refused `invalid_spec` (F6GAP rulings §2.3; DECISION F6GAP-5)."""
+    index = count + [name for name, _ in spec].index("beta")
+    beta = values[index] + 0.0
+    if not 0.0 <= beta <= 1.0:
+        raise FlashRefusedError(
+            Coded("invalid_spec", {"quantity": "beta", "value": repr(values[index])})
+        )
+    return (*values[:index], beta, *values[index + 1 :])
 
 
 def _tp_label(
@@ -168,7 +206,9 @@ def flash(
     spec order). Raises `FlashRefusedError` (typed, not built) or `FlashError` (this state)."""
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
-    if form is None or (form == "PBETA" and not isinstance(method, NativeProvider)):
+    if form is None or (
+        form == "PBETA" and not (isinstance(method, NativeProvider) or saturated_beta(method))
+    ):
         raise _refusal(f"flash_spec:{names}", "F5-WO1")
     capabilities = method.describe()
     components = capabilities.components
@@ -183,6 +223,8 @@ def flash(
         raise FlashError(f"amounts {n} are not finite and non-negative")
     if not support:
         raise _refusal("flash:zero_flow", "F6-WO4")
+    if form == "PBETA" and not isinstance(method, NativeProvider):
+        values = _checked_beta(values, spec, len(components))
     if isinstance(method, NativeProvider):
         result, _ = native_flash(values, spec, candidates, method, basis)
         return result
@@ -206,8 +248,9 @@ def flash(
     outlets = []
     for phase, amount in zip(active, solution.amounts, strict=True):
         own = tuple(amount if c in support else 0.0 for c in components)
+        at = n if form == "PBETA" and amount == 0.0 else own  # E1 (F6GAP rulings §2.2)
         found = evaluate_state(
-            method, phase.family, own, solution.temperature, pressure, ("v",), context
+            method, phase.family, at, solution.temperature, pressure, ("v",), context
         )
         if isinstance(found, str):
             raise FlashError(f"{phase.render()}: {found}")
@@ -238,9 +281,11 @@ def native_flash(
     *,
     point: str = "point",
     opening: Opening | None = None,
+    screen: Callable[[FaceFlash, float], None] | None = None,
 ) -> tuple[EquilibriumResult, FaceFlash]:
     """A native method's flash (module docstring) and the face's answer it was read from;
-    `opening` a delegating method's (`delegated_flash`). Raises `FlashRefusedError` or
+    `opening` a delegating method's (`delegated_flash`), `screen` its check of the converged
+    point at its pressure before the rows are formed. Raises `FlashRefusedError` or
     `FlashError` as `flash`."""
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
@@ -269,6 +314,8 @@ def native_flash(
         t_box=method.describe().domain["T"], keys=method.keys, point=point,
         phase=beta_phase(face) if form == "PBETA" else None, opening=opening,
     )  # fmt: skip
+    if screen is not None:
+        screen(found, pressure)
     return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
 
 
@@ -463,15 +510,33 @@ def delegated_flash(
     point: str = "point",
 ) -> tuple[EquilibriumResult, FaceFlash]:
     """A delegating method's flash at several components (module docstring): `native_flash` on
-    its delegated face, opened by its own TP flash. Raises as `native_flash`; a PS point with a
-    zero amount is refused `construct_unavailable(flash:PS:zero_amount, design-lane)`: the face
-    gives ds/dn there as NaN (ruling LINE07-F5-WO2b1-R4; DECISION F5-WO2b-3a-2)."""
+    its delegated face, opened by its own TP flash. Raises as `native_flash`. A component at
+    exactly zero amount takes no part in a PS point (`docs/derivations/F6GAP-rulings.md` §3.2
+    item 3): its columns are the face's +0.0. Such a point is refused
+    `construct_unavailable(flash:PS:zero_amount, design-lane)` iff the face's `s` answer carries a
+    non-finite column of a present component (a delegate that refuses ds/dn there: the face's R4
+    split) or an implicit row is non-finite: no NaN row leaves the flash."""
     count = len(provider.describe().components)
-    if spec_form(spec) == "PS" and any(float(a) == 0.0 for a in inputs[:count]):
-        raise _refusal("flash:PS:zero_amount", "design-lane")
     face = provider.face
     opening = provider_opening(face.provider, face.context)
-    return native_flash(inputs, spec, candidates, provider, basis, point=point, opening=opening)
+    if spec_form(spec) != "PS" or all(float(a) != 0.0 for a in inputs[:count]):
+        return native_flash(inputs, spec, candidates, provider, basis, point=point, opening=opening)
+
+    def screen(found: FaceFlash, pressure: float) -> None:
+        for slot in found.slots:
+            present = [f"n_{c}" for c, a in zip(face.components, slot.n, strict=True) if a != 0.0]
+            answer = face.call(slot.model, found.temperature, pressure, slot.n, ("s",))
+            row = answer.derivatives.get("s", {}) if answer.status == "ok" else {}
+            if not all(math.isfinite(row.get(f, math.nan)) for f in present):
+                raise _refusal("flash:PS:zero_amount", "design-lane")
+
+    result, found = native_flash(
+        inputs, spec, candidates, provider, basis, point=point, opening=opening, screen=screen
+    )
+    rows = (result.temperature_row, *result.amount_rows)
+    if not all(math.isfinite(x) for row in rows for x in row):
+        raise _refusal("flash:PS:zero_amount", "design-lane")
+    return result, found
 
 
 def provider_opening(method: ComposedProvider, context: EvaluationContext) -> Opening:
@@ -566,6 +631,8 @@ def discover(
     values = dict(zip((name for name, _ in spec), inputs[count:], strict=True))
     pressure = values["P"]
     form = spec_form(spec)
+    if form == "PBETA":  # the saturated pair, no search (`saturated_beta`)
+        return _admitted(saturated_pair(), candidates), ("saturation: beta/P at Tsat(P)",)
     if form == "TP":
         found = _tp_label(method, n, values["T"], pressure, context)
         if isinstance(found, str):

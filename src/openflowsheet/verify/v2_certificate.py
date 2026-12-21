@@ -139,6 +139,7 @@ from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of,
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
+from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
 from openflowsheet.verify.specification_check import specification_checks
@@ -273,10 +274,28 @@ def _off_claim(claim: ClaimedState, evaluation: PointEvaluation) -> int:
     evaluation at the claim's signature does not hold bitwise, a length difference counting
     each missing float (STAB1 review should-fix 2)."""
     claimed = [claim.temperature, *(a for slot in claim.slots for a in slot.n)]
-    found = [evaluation.temperature, *(a for n in evaluation.phase_amounts for a in n)]
+    slots = evaluation.phase_amounts
+    if len(slots) != len(claim.slots) and len(evaluation.phase_models) == len(slots):
+        # F6GAP rulings §2.4 item 1: the slot the opening re-created at a βP edge (a family
+        # the claim does not name, every amount +0.0) holds no claimed float
+        slots = tuple(
+            n
+            for n, model in zip(slots, evaluation.phase_models, strict=True)
+            if model in claim.signature or any(_bits(a) != _bits(0.0) for a in n)
+        )
+    found = [evaluation.temperature, *(a for n in slots for a in n)]
     return sum(_bits(a) != _bits(b) for a, b in zip(claimed, found, strict=False)) + abs(
         len(claimed) - len(found)
     )
+
+
+def _evaluated_slot(claim: ClaimedState, evaluation: PointEvaluation, j: int) -> int:
+    """The evaluation's slot of the claim's slot `j`: `j`, except where the opening re-created
+    an unclaimed empty slot at a βP edge (F6GAP rulings §2.4 item 1), then the slot of the
+    claimed family."""
+    if len(evaluation.phase_amounts) == len(claim.slots):
+        return j
+    return evaluation.phase_models.index(claim.signature[j])
 
 
 def _fractions(n: Sequence[float]) -> tuple[float, ...]:
@@ -395,6 +414,8 @@ class _Verifier:
         self.recomposed_floats = 0
         self.stream_points: tuple[StreamPoint, ...] = ()
         self.state_sha256 = ""
+        #: Whether the method is on the saturated-β route (`_saturated_pair`), read lazily.
+        self.saturated_beta: bool | None = None
         #: R2's selection per (instance, form); the opened system at `x` (CF-7).
         self.selection: dict[tuple[str, str], str | None] = {}
         #: R3/R10's routing per routed instance, in the fresh compile's order.
@@ -446,18 +467,38 @@ class _Verifier:
                 claims[point] = f"{point}: not opened"
                 continue
             roots: Sequence[int | None] = found.roots or (None,) * len(found.phase_amounts)
+            slots = tuple(
+                ClaimedSlot(model, root, tuple(n))
+                for model, root, n in zip(
+                    found.phase_models, roots, found.phase_amounts, strict=True
+                )
+            )
+            rendered, slots = self._claimed_slots(spec, tuple(signature), slots)
             claims[point] = ClaimedState(
-                tuple(signature),
+                rendered,
                 found.temperature,
                 values[count + [name for name, _ in spec].index("P")],
-                tuple(
-                    ClaimedSlot(model, root, tuple(n))
-                    for model, root, n in zip(
-                        found.phase_models, roots, found.phase_amounts, strict=True
-                    )
-                ),
+                slots,
             )
         return claims
+
+    def _claimed_slots(
+        self, spec: Sequence[tuple[str, str]], rendered: tuple[str, ...], slots: tuple[Any, ...]
+    ) -> tuple[tuple[str, ...], tuple[Any, ...]]:
+        """The capture's signature and slots (F6GAP rulings §2.4 item 1, A4 §12.4): on the
+        saturated-β route a βP edge's empty slot (amount +0.0) is never written into a claim (the
+        opening re-creates it); on any other route a zero slot stays and reaches D1.1 cause 4."""
+        kept = [k for k, slot in enumerate(slots) if _total(slot.n) != 0.0]
+        if len(kept) == len(slots) or "beta" not in (name for name, _ in spec):
+            return rendered, slots
+        if self.saturated_beta is None:  # read once per verifier, only at such a slot
+            provider = self.e.fresh_material()[1]
+            components = provider.describe().components
+            face = getattr(provider, "face", None)
+            self.saturated_beta = _saturated_pair(provider, face, components)
+        if not self.saturated_beta:
+            return rendered, slots
+        return tuple(rendered[k] for k in kept), tuple(slots[k] for k in kept)
 
     def bind(
         self, point: str, claim: ClaimedState, model: MaterialModel, provider: Any
@@ -1477,7 +1518,12 @@ class _Verifier:
             assert isinstance(claim, ClaimedState) and evaluation is not None
             assert indices is not None
             members = tuple(
-                SourceSlot(j, claim.signature[j], claim.slots[j].n, evaluation.phase_enthalpies[j])
+                SourceSlot(
+                    j,
+                    claim.signature[j],
+                    claim.slots[j].n,
+                    evaluation.phase_enthalpies[_evaluated_slot(claim, evaluation, j)],
+                )
                 for j in indices
             )
             # the point's own candidates (its registration succeeded, so this does not refuse)

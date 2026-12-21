@@ -11799,3 +11799,27 @@ harvest:
   class: P
   to: []
   note: "provenance note: CH07 one reviewer pass, not reviewed as a status, no human numerical sign-off"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[0]
+  sha256: 9b8f36f9ddf8f2435b32527e30aca381971eafa5fbe0793819384dbfb16e5d96
+  class: P
+  to: []
+  note: "provenance note: F6GAP tested by local runs at e23a708b and the fix round, no CI run, reviewer pass and fix round done, not reviewed"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[1]
+  sha256: 46e779ed6db8e03b75409d58a808c8906a98913810503afa1dc07f2cfe784e07
+  class: P
+  to: []
+  note: "process note: F6GAP closes GAP-1, GAP-2 (E-F6-5 7 of 9, E-F6-6 3 of 4); GAP-3, GAP-4 open; E-F6-5, -6 not judged here"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[2]
+  sha256: cd47c34b28434b0c4af202e4ea6c8e18616b742c2a7ed4e73e99a35377bcb04d
+  class: P
+  to: []
+  note: "process note: F6GAP code-health rises logged and read; paydown items LINE07-CH-BL-SATBETA, -TWOPHASE on the backlog"
+- manifest: evidence/F6GAP/f40c695caf45a4ced9a31b7bbc5e797b6417944a/manifest.json
+  item: limitations[3]
+  sha256: 3c4da92c514b71ad9ba68f95aca638dc4e09d318c8b01edcce325558004189c7
+  class: P
+  to: []
+  note: "provenance note: F6GAP B8 at the fix round's final head recorded in docs/CAP2_ACCEPTANCE.md"

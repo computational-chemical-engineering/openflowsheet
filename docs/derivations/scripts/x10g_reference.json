@@ -16,10 +16,10 @@
    "not_meaningful": 3
   },
   "committed": {
-   "built": 54,
+   "built": 56,
    "built_as": 52,
    "internal": 26,
-   "limitation": 19,
+   "limitation": 17,
    "not_meaningful": 5
   }
  },
@@ -37,6 +37,7 @@
     ],
     "provides": [
      "conn:mat-v1",
+     "flash:PBETA",
      "vocab:Psat:1",
      "vocab:Tsat:1",
      "vocab:Z:1",
@@ -60,6 +61,7 @@
     ],
     "provides": [
      "conn:mat-v1",
+     "flash:PBETA",
      "vocab:Psat:1",
      "vocab:Tsat:1",
      "vocab:Z:1",
@@ -380,16 +382,6 @@
  },
  "format": "openflowsheet-x10g-reference-v1",
  "moved": [
-  {
-   "capability": "flash:PBETA",
-   "method": "composed.coolprop-heos-v1",
-   "unit": "std.component_separator"
-  },
-  {
-   "capability": "flash:PBETA",
-   "method": "composed.iapws95-v1",
-   "unit": "std.component_separator"
-  },
   {
    "capability": "flash:PBETA",
    "method": "composed.pr-c1-v1",
