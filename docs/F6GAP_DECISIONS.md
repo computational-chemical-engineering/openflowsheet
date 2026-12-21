@@ -399,3 +399,13 @@ the pinned base ba10a9ae (B9's base run, tests/f6 0 failed), so it is a consumer
 not a standing failure. The assertion moves to the ruled 56 and the docstring names the move; no other count moved.
 Reading: the ruling names the count, so this is a consumer of a named move (B8 (2)), not a re-pin of an equivalence
 check. Alternative: a STOP to the orchestrator. Reversible by: reverting this commit. Test: 1 passed.
+
+## MEASURED F6GAP-B9-2 (engineer 10, 2026-12-21): B9 re-run after paydown (2)
+`codehealth diff --base ba10a9ae --head 74eba913` (log `~/.cache/line07/f6gap-e10/b9.log`): DIFF FAIL, 8 touched files,
+debt 160.30 -> 179.90 (fell 2.0 in 1 file, rose 21.6 in 4; relocated share 10.80); shape functions 240 -> 253,
+cognitive 1381 -> 1469, params 656 -> 697, function nloc 4382 -> 4564. Per file: `material/model.py` 22.0 -> 30.0,
+`phase/fixed_set.py` 36.8 -> 39.0, `phase/flash.py` 46.0 -> 55.4, `thermo/wilson_ig_v2.py` 38.0 -> 36.0,
+`verify/phase_check.py` 8.0 -> 10.0 (function smells of f28c99b8's rows; no `large_file`: nloc 986 < 1000);
+`verify/phase_check_saturated.py` new, debt 0. Difference from F6GAP-B9: `large_file` cleared, debt totals unchanged
+(the smell carried no debt points). Every rise is DECISION F6GAP-B9's, read and accepted by the orchestrator
+(LINE07-F6GAP-B9); paydown (1) (flash route to its own module) is on the code-health backlog.
