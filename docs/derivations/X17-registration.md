@@ -71,8 +71,11 @@ correlations; water: IAPWS R12-08 and R15-11). Oracle: `chemicals` 1.5.2 (MIT), 
 4. **Exposure.** `Inspection.get_stream_table` gains the keyword `transport: bool = False` (all four transports; MCP
    `get_stream_table` input schema; CLI `streams --transport`); when true each stream phase gains an optional
    `transport` object `{mu, lambda, D_ms}` whose cells are `{value, unit, kind, source}` or `{refused: <code>, params}`.
-   False: the document is byte-identical to today's. The served MCP tool list moves (one input schema), registered by
-   a `without_x17` chain link as X04 did. No new tool, no stored field.
+   False: the document is byte-identical to today's. The served MCP tool list moves, with no tool added or removed and
+   no tool description changed: `get_stream_table`'s input schema gains the optional boolean `transport`, and the
+   quantity-kind enum in `list_models`' output schema gains decision 2a's four kinds and its description one sentence;
+   registered by a `without_x17` chain link as X04 did (c_20, R-1101). No new tool, no stored field. (Corrected at
+   X17-MM as ruling 5 corrected ADR 0019 Amendment 20; the text read "moves (one input schema)".)
 5. **References and tolerances**: section 6. **6. ADR text**: section 11.
 
 ## 2. The registered states (values in the JSON)
