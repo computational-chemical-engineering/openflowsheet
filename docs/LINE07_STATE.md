@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 03:50Z (engineer 4 running in f6gap; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 04:05Z (engineer 5 running in f6gap on GAP-1; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -74,9 +74,9 @@ on card `ofs-line07-codehealth`, remove ch07-tbase and ch07 worktrees, then `git
 no agent works in f6gap). On red: read failing lines only, fix-up WO.
 
 **CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
-LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS). **Engineer 4
-(opus-engineer) running since 03:50Z** in f6gap from checkpoint 4c578437: A3 §11.4-11.5 (acceptance in the checkpoint:
-consumers 88 passed, surface 2464/28 skipped, perf2 32/8, ...), then GAP-1. When it reports: `git status` in f6gap,
+LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS); consumers green (6df291d5: consumers 88, surface 2464/28 skipped, perf2 32/8;
+engineer 4, ended at the cap 04:00Z, checkpoint 5e03c387). **Engineer 5 (opus-engineer) running since 04:05Z** on
+GAP-1 from the checkpoint (flash layer first; build choices as DECISIONs). When it reports: `git status` in f6gap,
 ListAgents; a STOP goes to a specifier brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer from the
 checkpoint, or the integrated judgment at the brief's outcome.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
