@@ -9,7 +9,8 @@ f6wo6_corpus.json`, written by its generator); the legacy -> `std.*` corresponde
 `compared` case: the legacy instance and connection ids, one `mat-v1` definition on `h_mass`, the
 case's `std_method` and convention, every legacy parameter and specification through the map.
 
-Run: `PYTHONPATH=src .venv/bin/python scripts/f6_equivalence.py [--case ID ...]`.
+Run: `PYTHONPATH=src .venv/bin/python scripts/f6_equivalence.py [--case ID ...] [--write]`;
+`--summary` prints CAP-PILOT-2's summary of the written record (`summary`).
 """
 
 from __future__ import annotations
@@ -857,11 +858,110 @@ def run_all(only: Sequence[str] = (), *, controls: bool = True) -> dict[str, Any
     }
 
 
+#: The second trial's frozen record (F6GAP rulings §4.1): the 9 ids, their documents' digests and
+#: the step-2 denominator.
+FROZEN: Final = ROOT / "docs" / "derivations" / "scripts" / "f6gap_reference.json"
+
+
+def _with_duplicates(text: str) -> tuple[dict[str, Any], list[str]]:
+    """`text` parsed as JSON, and every key that an object holds more than once."""
+    duplicates: list[str] = []
+
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        keys = [k for k, _ in items]
+        duplicates.extend(sorted({k for k in keys if keys.count(k) > 1}))
+        return dict(items)
+
+    return json.loads(text, object_pairs_hook=pairs), duplicates
+
+
+def _file_sha256(document: Path) -> str:
+    """A case document's digest as `f6wo6_corpus.py` forms it (sorted keys, UTF-8)."""
+    import hashlib
+
+    loaded = json.loads(document.read_text(encoding="utf-8"))
+    text = json.dumps(loaded, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _outcome(step: Mapping[str, Any]) -> str:
+    """One step's verdict line: `equivalent`, else `not_equivalent` with the legs' verdicts."""
+    if step["equivalent"]:
+        return "equivalent"
+    return f"not_equivalent {'/'.join(step['verdicts'])} {step['refusals'] or step.get('failures')}"
+
+
+def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha: str) -> list[str]:
+    """CAP-PILOT-2 B3/B4's structured summary of a written record (`text`, the JSON of
+    `RESULT`): SHA; frozen ids against observed, duplicates, skips; each frozen document digest
+    against the corpus and the case file at this SHA; ids per verdict and step; the counts over
+    their denominators (E-F6-5 over the 9; E-F6-6 over the frozen step-2 set); the GAP-3 (TH-R1)
+    and GAP-4 (GP-M2) lines; the controls."""
+    import hashlib
+
+    result, duplicates = _with_duplicates(text)
+    cases = result["cases"]
+    ids = [c["revision_id"] for c in frozen["cases"]]
+    step2_ids = [c["revision_id"] for c in frozen["cases"] if c["step2_in_denominator"]]
+    in_corpus = {c["revision_id"]: c for c in corpus["cases"]}
+    skipped = sorted(k for k, v in cases.items() if "skipped" in v)
+    lines = [
+        f"SHA {sha} record {hashlib.sha256(text.encode('utf-8')).hexdigest()}",
+        f"ids frozen {len(ids)} observed {len(cases)} missing {sorted(set(ids) - set(cases))} "
+        f"extra {sorted(set(cases) - set(ids))} duplicates {duplicates} skipped {skipped}",
+    ]
+    for case in frozen["cases"]:
+        rid, pinned = case["revision_id"], case["document_sha256"]
+        listed = in_corpus.get(rid, {}).get("document_sha256")
+        held = _file_sha256(ROOT / case["case"])
+        verdict = "equal" if pinned == listed == held else "DIFFERS"
+        lines.append(
+            f"document {rid} {verdict} frozen {pinned[:12]} corpus "
+            f"{str(listed)[:12]} file {held[:12]}"
+        )
+    counted = {"step1": ids, "step2": step2_ids}
+    for step, denominator in counted.items():
+        held = [rid for rid in denominator if rid in cases and "skipped" not in cases[rid]]
+        good = [rid for rid in held if cases[rid][step]["equivalent"]]
+        lines.append(f"{step} equivalent {len(good)} of {len(denominator)}: {good}")
+        for rid in held:
+            if rid not in good:
+                lines.append(f"{step} {rid}: {_outcome(cases[rid][step])}")
+    for gap, rid in (("GAP-3", "S11-TH-R1"), ("GAP-4", "S11-GP-M2")):
+        if rid in cases and "skipped" not in cases[rid]:
+            entry = cases[rid]
+            lines.append(
+                f"{gap} {rid}: step1 {_outcome(entry['step1'])}; step2 {_outcome(entry['step2'])}"
+            )
+    lines.append(f"controls {json.dumps(result['controls'], sort_keys=True)}")
+    return lines
+
+
+def _head() -> str:
+    import subprocess
+
+    found = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    )
+    return found.stdout.strip() or "unknown"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--case", action="append", default=[], help="a revision id (repeatable)")
     parser.add_argument("--write", action="store_true", help=f"write {RESULT.name}")
+    parser.add_argument(
+        "--summary",
+        action="store_true",
+        help=f"print the trial's summary of the written {RESULT.name} (runs nothing)",
+    )
     args = parser.parse_args(argv)
+    if args.summary:
+        frozen = json.loads(FROZEN.read_text(encoding="utf-8"))["trial"]
+        text = RESULT.read_text(encoding="utf-8")
+        for line in summary(text, frozen, load_corpus(), _head()):
+            print(line)
+        return 0
     result = run_all(args.case)
     for item in result["pending"]:
         print(f"{item['revision_id']}: {item['status']}: {item['reason']}")

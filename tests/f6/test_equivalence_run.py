@@ -180,3 +180,22 @@ def test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point() -> None:
     assert s5.beta() == 0.0 and math.copysign(1.0, s5.beta()) > 0.0
     assert set(s5.phases) == {"LIQUID"}
     assert report["own_points"] == [5, 0]
+
+
+def test_the_summary_reads_the_frozen_record_and_flags_a_duplicate_and_a_moved_document() -> None:
+    """CAP-PILOT-2 B3's summary on trial 1's frozen record: the 9 ids observed, no duplicate,
+    no skip, every document digest equal to the corpus and the case file; a duplicated case key
+    and a changed frozen digest are reported."""
+    frozen = json.loads(fe.FROZEN.read_text(encoding="utf-8"))["trial"]
+    text = (ROOT / "benchmarks/f6/equivalence-trial1.json").read_text(encoding="utf-8")
+    lines = fe.summary(text, frozen, fe.load_corpus(), "sha")
+    assert lines[1] == ("ids frozen 9 observed 9 missing [] extra [] duplicates [] skipped []")
+    assert sum(" equal frozen " in line for line in lines) == 9
+    assert "step1 equivalent 4 of 9: " in "\n".join(lines)
+    doubled = text.replace('"S11-GP-C1": {', '"S11-GP-C1": {"x": 1}, "S11-GP-C1": {', 1)
+    assert "duplicates ['S11-GP-C1']" in fe.summary(doubled, frozen, fe.load_corpus(), "sha")[1]
+    moved = json.loads(json.dumps(frozen))
+    moved["cases"][0]["document_sha256"] = "0" * 64
+    assert " DIFFERS frozen 000000000000" in "\n".join(
+        fe.summary(text, moved, fe.load_corpus(), "sha")
+    )
