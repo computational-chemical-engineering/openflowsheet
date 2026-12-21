@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 05:00Z (specifier on S5 running in f6gap; CH07 CI in progress). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 05:20Z (no agent running; CH07 CI 50714211303 in progress, watcher PID 470266 `~/.cache/line07/watch_run.sh` prints `SUMMARY run ... completed <conclusion>` as a background-shell notice). G-END-T PASS 01:33Z (worst 1.0033).
 
 **CH07:** closed on the branch: merged main 05113094, all checks PASS (F0, G3a 4665/0, G3b 309/0), schema id
 23c4b14a (ADR 0059 Am9), manifest `tested` 9530152f; wp/CH07 pushed 02:25Z. **CI 50714211303** (02:55Z: four check legs in progress, codehealth success) watched by
@@ -83,10 +83,14 @@ reviewer**, `flash:PBETA` b496f09a registry_sha256 b3c3d6be, COMPILER_SHA256_PIN
 8c99fbc3). Engineer 7 ended 04:55Z at 652fdbfc: TH-C2 Watch was a harness defect (F6GAP-8 b7fadc9f; std vs legacy
 agree within D2.1 everywhere), G1 tests 1f691b44 (46 passed, 1 strict xfail = S5), matrix move 4fca68a0 (2 rows to
 VERIFIED, 56/5/17/52/26 of 156, ADR 0062/0065 errata), then **STOP F6GAP-S5** (G1.5 bitwise +0.0 columns: 9.1e-13 at
-W-101325) plus FINDING E7-1 (TH-C1 one-ulp beta). **Specifier running since 05:00Z** on
-`docs/briefs/LINE07-F6GAP-S5.md` (A4: S5 with F6GAP-6, -7, E7-1 batched). When it reports: record A4 in the
-checkpoint; card/B8 change if it says so; launch engineer 8 (same prompt pattern as engineer 7: A4 first, then step 4a
-G1.7, G1.10, PERF-2 re-take, step 5 register, B3-B9, CAP2_ACCEPTANCE). Not done yet: those items.
+W-101325) plus FINDING E7-1. **All ruled by A4** (6d7a274d, rulings §12; accepted, LINE07_DECISIONS 05:18Z; card v2 and B8 (2)
+unchanged; checkpoint dd6e05b9 carries the order). **Next action: launch engineer 8** (opus-engineer, background) with
+`docs/briefs/CAP2-ENGINEER-PROMPT.md`: N 8, HEAD dd6e05b9, STATE "GAP-2 and the F0 re-pin done; GAP-1 steps 1-3 done
+except A4's edits; G1 tests in, matrix moved; A4 rules S5, F6GAP-6, -7, E7-1", FIRST "A4's order in the checkpoint
+(§12.6, §12.7): record every Jacobian row before any edit; the S5 edit and re-pin (A4.1, A4.2, A4.4); the capture
+amendment (A4.3); the harness fix and step 1 on the 9 frozen ids (A4.5, A4.6); then G1.7, G1.10, the PERF-2 re-take,
+B3-B9, `docs/CAP2_ACCEPTANCE.md`". When it reports: `git status` in f6gap, ListAgents; a STOP goes to a specifier
+brief `docs/briefs/LINE07-F6GAP-S<n>.md`; else the next engineer, or the integrated judgment at the brief's outcome.
 Card replaced by hub as version 2 (v1 was unsigned), A action cites A2 byte for byte; hub rings on sign-off.
 **Card `ofs-line07-f6gap-m3-reading`** open on the Desk (filed by hub, rec A); must be VERIFIED A before wp/F6GAP
 merges. Owed at that merge: A1 F4 (ADR 0080 text), F5 (register entry); at REL070: wilson-ig-v2 hash

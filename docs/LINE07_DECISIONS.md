@@ -5447,3 +5447,12 @@ same identity move (label at `models/revision_flowsheet.py:1127-1149`), re-pinne
 consumers of moves already named. Card `ofs-line07-f6gap-m3-reading` v2 unchanged (13 rows and the M3 rule untouched;
 W5c/PERF-2 re-pins with cause under the signed pre-1.0 policy card and ADR 0080 D3.5). Orchestrator accepts; B8 (2) of
 `docs/briefs/CAP-PILOT-2.md` replaced with A3 §11.2 item 4's wording. Engineer 4 next (A3 §11.4-11.5, then GAP-1).
+
+## 2026-12-21 05:18Z F6GAP A4 (STOP S5, F6GAP-6, -7, E7-1) accepted for the branch
+Specifier ruling A4 (wp/F6GAP 6d7a274d, rulings §12). S5: G1.5 bitwise +0.0 stands (one component: h_L depends on P
+only; the 1e-12 is the generic quotient rule's rounding); rows on the PBETA route from §2.2's table without the amount
+term; F6GAP-PIN-5. F6GAP-6: E2 stays at the material layer; G1.4 asserts a zero, not its sign (ADR 0001 D1.5);
+ADR 0064 Am9 erratum proposed (F12). F6GAP-7 accepted with `capture` narrowed to the saturated-beta route. E7-1: the
+harness reads the run's own point at a connection (F6WO6-S1 §2.3 assertion 5); no beta tolerance. Card v2 and B8 (2)
+unchanged. Earlier in this segment accepted without a ruling: F6GAP-5 (flash-layer beta refusal), F6GAP-8 (TH-C2
+harness defect; std vs legacy agree within D2.1). Engineer 8 next from checkpoint dd6e05b9.
