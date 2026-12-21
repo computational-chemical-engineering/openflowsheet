@@ -135,3 +135,13 @@ Nothing changed after ca3a6da2 except this record. GAP-1 not started.
   key order equal; head differs in exactly those two rows); STOP F6GAP-S4 ruled by A3.
 - DECISION F6GAP-PIN-3: PERF-2 consumers of F6GAP-PIN-1 and PIN-2: F1 576693d8 → c2fc75c6, F5D e4871014 → 3ecf8e05
   (`F6GAP_MOVED`); `without_perf2` restores wilson-ig-v2's P0 `self_sha256` (rulings A3 §11.2 item 6).
+
+## DECISION F6GAP-5 (engineer 5, 2026-12-21): the flash layer's refusal of a β outside [0, 1]
+On the saturated-β route (`phase.flash.saturated_beta`), `flash()` normalises β (`β + 0.0`) and
+refuses a β that is not finite or outside [0, 1] with `FlashRefusedError(Coded("invalid_spec",
+{"quantity": "beta", "value": repr(β)}))` before any provider call (`_checked_beta`). The rulings
+fix only the material layer's form (§2.3, with `point`); the flash has no point id, so the params
+are the other two, and the material layer, which checks first, raises its own form. A typed
+refusal, not `FlashError`: β is a document value, never an iterate (§2.3's reason). Native
+methods unchanged. Alternative: `ValueError` (malformed request) or `FlashError`. Revert:
+`phase/flash.py` `_checked_beta` and its call in `flash()`.

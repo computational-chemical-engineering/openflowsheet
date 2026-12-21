@@ -47,8 +47,9 @@ Then `phase.fixed_set` solves the set and `phase.stability` tests it.
 **PBETA on a delegating pure fluid** (`saturated_beta`: not native, one component, answers
 `Tsat`; F6GAP rulings §2, ADR 0064 Amendment 9): the set is the saturated pair at every
 β ∈ [0, 1], edges included, with no search; `phase.fixed_set`'s C = 1 reduction takes β as
-given. A family of amount +0.0 is evaluated at the whole amount (edge rule E1); its outlet
-keeps the +0.0 amount.
+given. β is checked before any provider call (−0.0 is +0.0; not finite or outside [0, 1] is
+refused `invalid_spec`, DECISION F6GAP-5) and a family of amount +0.0 is evaluated at the whole
+amount (edge rule E1); its outlet keeps the +0.0 amount.
 
 **A claimed state** (ADR 0081 D2, `claimed_flash`) is read on the face without a flash; at a βP
 edge of a `single` face the opening completes the claim with the incipient slot, which the rows
@@ -157,6 +158,18 @@ def saturated_beta(method: ComposedProvider | NativeProvider) -> bool:
     return len(capabilities.components) == 1 and "Tsat" in capabilities.properties
 
 
+def _checked_beta(values: tuple[float, ...], spec: Spec, count: int) -> tuple[float, ...]:
+    """`values` with β normalised (−0.0 to +0.0, ADR 0001 D1.5); a β not finite or outside
+    [0, 1] is refused `invalid_spec` (F6GAP rulings §2.3; DECISION F6GAP-5)."""
+    index = count + [name for name, _ in spec].index("beta")
+    beta = values[index] + 0.0
+    if not 0.0 <= beta <= 1.0:
+        raise FlashRefusedError(
+            Coded("invalid_spec", {"quantity": "beta", "value": repr(values[index])})
+        )
+    return (*values[:index], beta, *values[index + 1 :])
+
+
 def _tp_label(
     method: ComposedProvider,
     n: tuple[float, ...],
@@ -203,6 +216,8 @@ def flash(
         raise FlashError(f"amounts {n} are not finite and non-negative")
     if not support:
         raise _refusal("flash:zero_flow", "F6-WO4")
+    if form == "PBETA" and not isinstance(method, NativeProvider):
+        values = _checked_beta(values, spec, len(components))
     if isinstance(method, NativeProvider):
         result, _ = native_flash(values, spec, candidates, method, basis)
         return result
