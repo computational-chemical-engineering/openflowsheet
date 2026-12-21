@@ -166,6 +166,7 @@ Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 ## Open decisions (defaults stand until the user says otherwise)
 
 - 0.8 workflow (OFS-08-WORKFLOW with codex, closed 12-21 15:16Z): joint proposal in worktree review/codex-2026-12 at 20273031, `docs/reviews/OFS-08-workflow.md`; agreed points in LINE07_DECISIONS 15:20Z and 15:25Z. Targets only (1.5x elapsed, 2x throughput); input to 0.8 planning, no rule change.
+  Infrastructure agreed with the user 12-21 ~15:40Z (chat): first 0.8 work order (Opus + reviewer) = (1) reviewed check-command manifest and runner in `scripts/` (thread pins, cheapest-first, prerequisites separate, affected-only mode, coverage test, replay on F6GAP cand-1 and its fix; full set under 30 min), replacing the uncommitted `~/.cache/line07/gensweep.sh`; (2) path-portability pytest for generated files. Docs by the orchestrator: `line08` skill, state, rules, decisions; shared-ID reservation table; outcome-brief and engineer-prompt templates from CAP-PILOT-2. Optional: reviewer.md "attack a plausible wrong solution". Outcome briefs as the 0.8 default need a Desk card, filed at 0.8 planning after 0.7.0. Parallel sweep later, measured.
 - Codex open source fund application submitted 2026-12-20 about 10:45Z (research repo 85e8bd2,
   `proposals/2026/openai-codex-open-source-fund/form-input.md` "After submission"): if granted, Codex develops 0.8-0.10
   with a month-1 pilot. No change to LINE07 until the user decides; relevant at 0.8 planning.
