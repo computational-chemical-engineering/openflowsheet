@@ -211,3 +211,22 @@ no floor for `dimensionless` and R1's band holds any phase amount in [0, 2 τ]. 
 a prediction miss under brief §6 (reported, not a STOP). Not changed here: a β floor relaxes D2.1,
 and reading Π from the run's own point at a connection reverses F6WO6-4; both are design-lane.
 Default if asked: read Π from the run's own point where one is at the connection.
+
+## STOP F6GAP-S5 (engineer 7, 2026-12-21): G1.5's intensive n and β columns are not bitwise +0.0
+G1.5 (rulings §2.2's table, §2.7): "every entry of ... each o_p's n and β columns bitwise as
+written" (+0.0). Measured at the material layer's XP point (native convention, per_phase (h, n)),
+G1.2's states, n 1 and 2.5, (∂h/∂n, ∂h/∂β):
+W-101325 β 0.25 n 1, h_L: (9.094947017729282e-13, -1.2126596023639042e-12);
+W-1.0e6 β 0 n 2.5, h_L: (7.275957614183426e-13, -1.8189894035458565e-12);
+W-1.0e6 β 1 n 2.5, h_L: (0.0, -1.8189894035458565e-12);
+W-450 β 0 n 2.5, h_L: (-7.275957614183426e-13, 1.8189894035458565e-12);
+W-450 β 1 n 2.5, h_L: (0.0, 1.8189894035458565e-12).
+Every other (state, β, n), h_V everywhere and both R-327353 edges: (+0.0, +0.0). The flash layer's
+T and amount rows are bitwise §2.2's (G1.3, G1.5, G1.8 pass). Source (as DECISION F6GAP-6 notes
+for n 2.5): `output_partials`' quotient rule on the per-phase molar output; F6GAP-6 recorded n 1
+as bitwise +0.0, which W-101325 β 0.25 contradicts. Not chosen here: dropping y_n for PBETA
+intensive outputs (F6GAP-6's alternative) changes a derivative path, and a tolerance on G1.5
+widens the ruling. Held in `tests/f5/test_f6gap_gap1.py::test_g1_5_an_intensive_outputs_n_and_
+beta_columns_are_positive_zero` as `xfail(strict=True)` (the deviations listed, never hidden).
+Default if asked: form an intensive output's n and β columns as +0.0 on the saturated-β route
+(the table's rows, no quotient), with F6GAP-6's `amount_weighted` question in the same ruling.
