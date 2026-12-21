@@ -476,3 +476,13 @@ passed, 8 skipped, 3 xfailed. F0 PASS (as above). `registry_builtin.py --check` 
 `prisma_reference`, `x11_reference` `--check` PASS; whole-tree `ruff check .` clean, `ruff format --check .` 1744
 files; `mypy` (pyproject list) no issues in 539 files. No conflict marker (`git grep -n '^<<<<<<<'` empty); no
 register heading number twice.
+- **Manifest at the merged head** `evidence/X17/29d23fc7d5d06ae3fbf12f3ab91697cc4ec4da19/manifest.json` (status `tested`; code equal to the
+  merge commit f220d795; supersedes 93f58df0's): 8 limitations (0, 4, 6, 7 updated for the merge), 1 non-pass check
+  (X17.B1, reported not gated). Its 9 harvest rows in `support_envelope.yaml` (93f58df0's classes and notes, new
+  text sha256), `HARVEST_SIZE` (145, 1437, 198) -> **(146, 1445, 199)**, support matrix re-emitted (`--check` 0
+  problems); `test_t08_w2_support_envelope`, `test_m07a_harvest`, `test_evidence_manifests`: 939 passed, 19
+  skipped. Codehealth `diff --base main --head HEAD` at 29d23fc7d5d06ae3fbf12f3ab91697cc4ec4da19: 18 touched files, debt 71.20 -> 71.30 (X17's own
+  X17-WO4-6 rise: `application/contract.py`, `local.py`, `stream_table.py` 1.0 each, `artifact_service.py` 0.1;
+  `methods/compose.py` 18.0 -> 15.0); 17 doc anchors the merge shifted re-pointed (29d23fc7). One docs warning
+  left: this file's reference to `docs/briefs/LINE07-X17-mergemain.md` resolves only once main's f9fb6b75 (the brief)
+  is merged.

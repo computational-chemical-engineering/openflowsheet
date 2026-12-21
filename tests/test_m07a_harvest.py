@@ -174,7 +174,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: X17-FIX2, 2026-12-18) moves it.
 #: The merge of main 2d019182 into wp/X17 (X17-MM): main's (142, 1413, 196) + X17's (3, 24, 2)
 #: over 1698d8b9's (132, 1346, 193).
-HARVEST_SIZE = (145, 1437, 198)
+#: X17's manifest at the merged head (8 limitations, 1 non-pass check: X17.B1; LINE07 X17-mergemain,
+#: 2026-12-21) moves it.
+HARVEST_SIZE = (146, 1445, 199)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
