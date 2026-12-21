@@ -83,3 +83,19 @@ of each `plan_id` value reproduces the registered 6e6ab158 bitwise. Proposed (de
 the measured stem `<configuration>-<impl12>-<data12>` by the registered one where a value under a key named `plan_id`
 starts with it followed by `-`; T6 stays (no other prefix replaced); a T7 for the plan_id case. Without a ruling the
 re-pin commit cannot be made, and GAP-1's G1.12 F0 PASS is not checkable.
+
+## DECISION F6GAP-REPIN-1 (engineer 3, 2026-12-21T03:14:32Z): the F0 re-pin of the wilson edit (rulings A1 §9.2 item 4, A2 §10.3)
+Parent P = a6578740 (F6GAP.A2.C: `-k "a1_ or a2_"` 10 passed; the three f0 files 18 failed, 63 passed, the same 18
+ids as `~/.cache/line07/f6gap-a1-f0diff.log`). Driver `~/.cache/line07/f6gap-repin/repin.sh` (A2 reason and §10.3
+pointer checks added), job `f6gap-repin-a2`, log `~/.cache/line07/f6gap-repin-a2.log`: SUMMARY PASS (a)-(f).
+(a) pin PASS |E| 1, pinned 1, unpinned 0, inner F0 PASS M1-M9; (b) F0 FAIL with exactly fact 1's line, predict PASS
+M2 5, M3 5, M6 2, M9 1; (c) `F0 DIFF RE-PIN: 13 moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7
+0/52, M8 0/105, M9 1/42)`. The 13 rows: M2 and M3 of s11-gp/GP-C1, GP-C2, GP-C3, GP-M1, GP-M2; M6
+sample/provider/wilson-ig-v2/evaluate_phase and /flash; M9 src/openflowsheet/thermo/wilson_ig_v2.py. Each M3 row's
+substituted_r0_sha256 equals its registered value (6e6ab158, f7ab5873, aa3f4988, 219d884e, 9a2e05d0); each has the
+same 6 pointers (4 `/model_version`, 2 `/plan_id` under `/execution_plan/`, none `/constants_sha256`), GP-C1's set
+exactly facts 2 and 3's: OQ-9 answered yes. (d) record rc 0, exactly the two registry files modified; m6-identity.json
+moves only the two wilson members' implementation_sha256 (fff6d9eb... -> 5d3b7b9d...). (e) report sha256
+e649d0ca820fd8d3ad9b33558ddf9b581efad459027ef2abb13c87aa8b5e300a = the registry's repins[-1].report_sha256 (copy at
+`evidence/F6GAP/f0-repin-A1/f0-diff.json`). (f) `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6
+85/85, M7 52/52, M8 105/105, M9 42/42`. Reason: F6GAP GAP-2: wilson-ig-v2 answers ds/dn of the present components at a zero amount (F6GAP-rulings 3.2 item 1); its source-hash implementation_sha256 moves; identity rows only, no number moves (rulings A1 9.2, A2 10).

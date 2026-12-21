@@ -1,0 +1,421 @@
+{
+ "anchor_files": {
+  "benchmarks/s11/thermal_reference.yaml": "52a51526500ca15568aeb3b82f16dcd7cbdbfbec3224624b37cc92ff8e0c3dff",
+  "benchmarks/syn001/reference_values.yaml": "1e70fc3a41dd7215e447f81974f6f993e08f1885412ed9171cd4769646fb3668",
+  "benchmarks/t05/reference_values.yaml": "af4a543f8dab3d95c32764117be00afbc9e8d49478998e8538a1daf359385a6a",
+  "benchmarks/t05b/reference_values.yaml": "cf1a86067f3de92266b1e121ee9711e6e5f235d0bf87657afd231996f5fc807b",
+  "benchmarks/t06/reference_values.yaml": "e97f61ce4a7d13c3cd22edccb2fba637dbebf59fd990fd64ad32ccde970cd2d4"
+ },
+ "anchors_sha256": "cf467f52bc2d6cf667c34e80aa754b21bce8c27b8daaa14a039d9a8fc1afcc51",
+ "base_commit": "ba10a9ae95d79220b89a7701e5e0197269f1d163",
+ "commit": "a65787402cb90042f9a7d0985db1b0377bbb975e",
+ "dirty": false,
+ "edited_files": [
+  "docs/CAP2_CHECKPOINT.md",
+  "docs/F6GAP_DECISIONS.md",
+  "docs/briefs/F6GAP-S12-card.md",
+  "docs/derivations/F6GAP-rulings.md",
+  "scripts/corpus_identity.py",
+  "scripts/f0_diff.py",
+  "src/openflowsheet/methods/delegated_face.py",
+  "src/openflowsheet/phase/flash.py",
+  "src/openflowsheet/thermo/wilson_ig_v2.py",
+  "tests/f5/test_delegated_face.py",
+  "tests/f5/test_delegated_route.py",
+  "tests/f5/test_f6gap_gap2.py",
+  "tests/f6/test_structure_v2.py",
+  "tests/fixtures/registry/builtin-sha256.txt",
+  "tests/test_f0_diff.py",
+  "tests/test_s11_wilson_v2.py"
+ ],
+ "fingerprint": {
+  "libc": "glibc-2.41",
+  "machine_class": "ref-x86-64",
+  "numpy": "2.2.4",
+  "platform": "Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  }
+ },
+ "format": "f0-diff-v1",
+ "measures": {
+  "M1": {
+   "compared": 50,
+   "equal": 50,
+   "moved": 0
+  },
+  "M2": {
+   "compared": 61,
+   "equal": 56,
+   "moved": 5
+  },
+  "M3": {
+   "compared": 61,
+   "equal": 56,
+   "moved": 5
+  },
+  "M4": {
+   "compared": 61,
+   "equal": 61,
+   "moved": 0
+  },
+  "M5": {
+   "compared": 61,
+   "equal": 61,
+   "moved": 0
+  },
+  "M6": {
+   "compared": 131,
+   "equal": 129,
+   "moved": 2
+  },
+  "M7": {
+   "compared": 52,
+   "equal": 52,
+   "moved": 0
+  },
+  "M8": {
+   "compared": 105,
+   "equal": 105,
+   "moved": 0
+  },
+  "M9": {
+   "compared": 42,
+   "equal": 41,
+   "moved": 1
+  }
+ },
+ "reason": "F6GAP GAP-2: wilson-ig-v2 answers ds/dn of the present components at a zero amount (F6GAP-rulings 3.2 item 1); its source-hash implementation_sha256 moves; identity rows only, no number moves (rulings A1 9.2, A2 10)",
+ "registry_sha256": "ef90572681df27297f68d186a4051f8c2a05d7b105ffd60d367b0603da8ab892",
+ "rows": [
+  {
+   "discrete": [],
+   "explanation": {
+    "implementation": {
+     "edited_sources": [
+      "src/openflowsheet/thermo/wilson_ig_v2.py"
+     ],
+     "providers": [
+      "wilson-ig-v2"
+     ]
+    },
+    "implementation_explained": true,
+    "moved_terms": [
+     "implementation"
+    ]
+   },
+   "key": "s11-gp/GP-C1",
+   "measure": "M2",
+   "new": {
+    "constants_sha256": "94c628556a895f61ba908aa50db316dce7b47c5bd5d64eeb8439fa08668d6bd1",
+    "model_version": "FSR1-bc372927fece-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151@43a1f36996d053fa4ca5a85e9b56c8434afca9f71346fe710e1bcf32592a72eb"
+   },
+   "old": {
+    "constants_sha256": "94c628556a895f61ba908aa50db316dce7b47c5bd5d64eeb8439fa08668d6bd1",
+    "model_version": "FSR1-bc372927fece-wilson-ig-v2-fff6d9ebaea2-033e10b3f151@43a1f36996d053fa4ca5a85e9b56c8434afca9f71346fe710e1bcf32592a72eb"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "implementation": {
+     "edited_sources": [
+      "src/openflowsheet/thermo/wilson_ig_v2.py"
+     ],
+     "providers": [
+      "wilson-ig-v2"
+     ]
+    },
+    "implementation_explained": true,
+    "moved_terms": [
+     "implementation"
+    ]
+   },
+   "key": "s11-gp/GP-C2",
+   "measure": "M2",
+   "new": {
+    "constants_sha256": "32f4345a5df501e1721f237b9bc59bc1bf22c81d27c21432314881adf0cedbbb",
+    "model_version": "FSR1-aff94a030d73-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151@bce7e738ae9992b8fe96e9e214d6cdc06e9e3c8cf772e1fb0ff6fb8425428136"
+   },
+   "old": {
+    "constants_sha256": "32f4345a5df501e1721f237b9bc59bc1bf22c81d27c21432314881adf0cedbbb",
+    "model_version": "FSR1-aff94a030d73-wilson-ig-v2-fff6d9ebaea2-033e10b3f151@bce7e738ae9992b8fe96e9e214d6cdc06e9e3c8cf772e1fb0ff6fb8425428136"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "implementation": {
+     "edited_sources": [
+      "src/openflowsheet/thermo/wilson_ig_v2.py"
+     ],
+     "providers": [
+      "wilson-ig-v2"
+     ]
+    },
+    "implementation_explained": true,
+    "moved_terms": [
+     "implementation"
+    ]
+   },
+   "key": "s11-gp/GP-C3",
+   "measure": "M2",
+   "new": {
+    "constants_sha256": "294d47fcb08593e2114c5a480a6f4749fdfc1fd79c7367675ebfdfefb345bd6d",
+    "model_version": "FSR1-6ce36671e43b-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151@89dd8aa26f108d7363e74beb56ffd029b510b61ce225c15358785dfbe0a3310b"
+   },
+   "old": {
+    "constants_sha256": "294d47fcb08593e2114c5a480a6f4749fdfc1fd79c7367675ebfdfefb345bd6d",
+    "model_version": "FSR1-6ce36671e43b-wilson-ig-v2-fff6d9ebaea2-033e10b3f151@89dd8aa26f108d7363e74beb56ffd029b510b61ce225c15358785dfbe0a3310b"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "implementation": {
+     "edited_sources": [
+      "src/openflowsheet/thermo/wilson_ig_v2.py"
+     ],
+     "providers": [
+      "wilson-ig-v2"
+     ]
+    },
+    "implementation_explained": true,
+    "moved_terms": [
+     "implementation"
+    ]
+   },
+   "key": "s11-gp/GP-M1",
+   "measure": "M2",
+   "new": {
+    "constants_sha256": "7063401bba76c0c1d3f18dc42510e64ef67b2983ded20d92c28e329af7475115",
+    "model_version": "FSR1-84c29c236fb5-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151@424ce3c9defa0df43ad354c04ad2752a019be1222f265e78f13a97915f4fff3c"
+   },
+   "old": {
+    "constants_sha256": "7063401bba76c0c1d3f18dc42510e64ef67b2983ded20d92c28e329af7475115",
+    "model_version": "FSR1-84c29c236fb5-wilson-ig-v2-fff6d9ebaea2-033e10b3f151@424ce3c9defa0df43ad354c04ad2752a019be1222f265e78f13a97915f4fff3c"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "implementation": {
+     "edited_sources": [
+      "src/openflowsheet/thermo/wilson_ig_v2.py"
+     ],
+     "providers": [
+      "wilson-ig-v2"
+     ]
+    },
+    "implementation_explained": true,
+    "moved_terms": [
+     "implementation"
+    ]
+   },
+   "key": "s11-gp/GP-M2",
+   "measure": "M2",
+   "new": {
+    "constants_sha256": "6b93717d758aac49205555a3ae59196aab555f7930c5878778d2f4a33c5f72d2",
+    "model_version": "FSR1-e3b79b180658-wilson-ig-v2-5d3b7b9d70d8-033e10b3f151@86725ea068b699ce0c7a9d8fb8c7503ad14aaa80d07c6a104374d090d759624b"
+   },
+   "old": {
+    "constants_sha256": "6b93717d758aac49205555a3ae59196aab555f7930c5878778d2f4a33c5f72d2",
+    "model_version": "FSR1-e3b79b180658-wilson-ig-v2-fff6d9ebaea2-033e10b3f151@86725ea068b699ce0c7a9d8fb8c7503ad14aaa80d07c6a104374d090d759624b"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "substituted": [
+     "/structural/model_version",
+     "/execution_plan/model_version",
+     "/execution_plan/plan_id",
+     "/execution_plan/steps/0/solve_plan/model_version",
+     "/execution_plan/steps/0/solve_plan/plan_id",
+     "/execution_plan/structural_report_ref/model_version"
+    ],
+    "substituted_r0_sha256": "6e6ab158c5c1b7a52067bab786a5f3c0bc64c9600995f6be64605ad0d7e56f88"
+   },
+   "key": "s11-gp/GP-C1",
+   "measure": "M3",
+   "new": {
+    "artifact_r0_sha256": "28cead06ddc0d7a1fe62967158f04a275d4a4f72231b9bf0fcd0826e65548ad2"
+   },
+   "old": {
+    "artifact_r0_sha256": "6e6ab158c5c1b7a52067bab786a5f3c0bc64c9600995f6be64605ad0d7e56f88"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "substituted": [
+     "/structural/model_version",
+     "/execution_plan/model_version",
+     "/execution_plan/plan_id",
+     "/execution_plan/steps/0/solve_plan/model_version",
+     "/execution_plan/steps/0/solve_plan/plan_id",
+     "/execution_plan/structural_report_ref/model_version"
+    ],
+    "substituted_r0_sha256": "f7ab5873b25c38a724dddf2a3262dd64e83e27ebfb70b1427cfbfb9213150461"
+   },
+   "key": "s11-gp/GP-C2",
+   "measure": "M3",
+   "new": {
+    "artifact_r0_sha256": "163e22d82255d06143fd75b480b03193d76e723db2f13c79cd8898f71d70e416"
+   },
+   "old": {
+    "artifact_r0_sha256": "f7ab5873b25c38a724dddf2a3262dd64e83e27ebfb70b1427cfbfb9213150461"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "substituted": [
+     "/structural/model_version",
+     "/execution_plan/model_version",
+     "/execution_plan/plan_id",
+     "/execution_plan/steps/0/solve_plan/model_version",
+     "/execution_plan/steps/0/solve_plan/plan_id",
+     "/execution_plan/structural_report_ref/model_version"
+    ],
+    "substituted_r0_sha256": "aa3f4988178983cd5a74aad6fe7372a255528702cd6b8ed70db53cd3200e0585"
+   },
+   "key": "s11-gp/GP-C3",
+   "measure": "M3",
+   "new": {
+    "artifact_r0_sha256": "c93a7470e49b856aaa375b4c851cf9bbe56f44394cf70215998df72006537ce0"
+   },
+   "old": {
+    "artifact_r0_sha256": "aa3f4988178983cd5a74aad6fe7372a255528702cd6b8ed70db53cd3200e0585"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "substituted": [
+     "/structural/model_version",
+     "/execution_plan/model_version",
+     "/execution_plan/plan_id",
+     "/execution_plan/steps/0/solve_plan/model_version",
+     "/execution_plan/steps/0/solve_plan/plan_id",
+     "/execution_plan/structural_report_ref/model_version"
+    ],
+    "substituted_r0_sha256": "219d884e4c2f833c6d250d438f17deca04f1c72e77711286eccf070451d950de"
+   },
+   "key": "s11-gp/GP-M1",
+   "measure": "M3",
+   "new": {
+    "artifact_r0_sha256": "182bbd35481868aeb910e060cb722f707ddb3b5b57985b9bf286d32398315273"
+   },
+   "old": {
+    "artifact_r0_sha256": "219d884e4c2f833c6d250d438f17deca04f1c72e77711286eccf070451d950de"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "substituted": [
+     "/structural/model_version",
+     "/execution_plan/model_version",
+     "/execution_plan/plan_id",
+     "/execution_plan/steps/0/solve_plan/model_version",
+     "/execution_plan/steps/0/solve_plan/plan_id",
+     "/execution_plan/structural_report_ref/model_version"
+    ],
+    "substituted_r0_sha256": "9a2e05d0129ad43a9d791325767f76c89bf733309641ac79ca89f2b82eba3399"
+   },
+   "key": "s11-gp/GP-M2",
+   "measure": "M3",
+   "new": {
+    "artifact_r0_sha256": "2823205f6a1eb0c4ad199e4f8b3fbac5632cedd149ffab31c155e46c7c6e34fe"
+   },
+   "old": {
+    "artifact_r0_sha256": "9a2e05d0129ad43a9d791325767f76c89bf733309641ac79ca89f2b82eba3399"
+   },
+   "reasons": [],
+   "reproduced": true,
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "edited_sources": [
+     "src/openflowsheet/thermo/wilson_ig_v2.py"
+    ],
+    "moved_members": [
+     "implementation_sha256"
+    ],
+    "substituted_key": "63ebec8ca401852eccda4daba9eb452907af285217bdc61664d59b9d6134a9f4"
+   },
+   "key": "sample/provider/wilson-ig-v2/evaluate_phase",
+   "measure": "M6",
+   "new": "45e33d09e33509b580066485668bca9b090614725ce4561bbc4b216e02266334",
+   "old": "63ebec8ca401852eccda4daba9eb452907af285217bdc61664d59b9d6134a9f4",
+   "reasons": [],
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "edited_sources": [
+     "src/openflowsheet/thermo/wilson_ig_v2.py"
+    ],
+    "moved_members": [
+     "implementation_sha256"
+    ],
+    "substituted_key": "a5e3f2d12aec0ce466639b25b6bb676028dae6c3917733c28c1523c5dc65ac77"
+   },
+   "key": "sample/provider/wilson-ig-v2/flash",
+   "measure": "M6",
+   "new": "66f96b2fd620ae14f95315d19d4398af7cf08c7266196a10664364f347581946",
+   "old": "a5e3f2d12aec0ce466639b25b6bb676028dae6c3917733c28c1523c5dc65ac77",
+   "reasons": [],
+   "verdict": "RE-PIN"
+  },
+  {
+   "discrete": [],
+   "explanation": {
+    "edited": true
+   },
+   "key": "src/openflowsheet/thermo/wilson_ig_v2.py",
+   "measure": "M9",
+   "new": "0979773aa4c2f579b4f5ff82b3dc1231744fc31c05a51bac3fd1c3f024d1c5b7",
+   "old": "aa65ae1b6af66156c89434b338bc723f66524644f5cb59dd76e857d98868e689",
+   "reasons": [],
+   "verdict": "RE-PIN"
+  }
+ ],
+ "seam": null,
+ "summary": "F0 DIFF RE-PIN: 13 moved (M1 0/50, M2 5/61, M3 5/61, M4 0/61, M5 0/61, M6 2/131, M7 0/52, M8 0/105, M9 1/42)",
+ "verdict": "RE-PIN"
+}
