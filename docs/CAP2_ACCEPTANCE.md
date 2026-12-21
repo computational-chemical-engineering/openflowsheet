@@ -100,3 +100,32 @@ from 08851961 only; the table above is not changed.
 | B8 (6) | 16 non-`.py` json/yaml/tsv files changed since ba10a9ae, 0 hold a backslash | wider filter than 08851961's 10 generated files (every json/yaml/tsv changed since ba10a9ae, CH07's included); 0 backslashes either way | met |
 | B8 (7) | `tests/test_evidence_manifests.py` passes over every manifest (CH07's included) with the merged pattern `...\|F6WO6\|F6GAP\|CH07)$`; the F6GAP manifest still follows the judgment | pending as before | (7) pending |
 | B9 | `--base ba10a9ae --head e23a708b`: DIFF PASS, 11 touched files, debt 459.10 -> 253.70 (CH07's paydown after 77fbdfcf lies in this range: `v2_compiled_run.py` 226.2 -> 49.4, `phase/contract.py` 68.6 -> 20.4). `--base main --head e23a708b` (F6GAP's own diff after the merge): DIFF FAIL, 8 touched files, debt 160.30 -> 179.90, shape functions 240 -> 253, cognitive 1381 -> 1469, params 656 -> 697, nloc 4382 -> 4564; per file `material/model.py` 22.0 -> 30.0, `phase/fixed_set.py` 36.8 -> 39.0, `phase/flash.py` 46.0 -> 55.4, `thermo/wilson_ig_v2.py` 38.0 -> 36.0, `verify/phase_check.py` 8.0 -> 10.0. `phase/multiphase.py` is touched by neither range (CH07 moved it before ba10a9ae, at 77fbdfcf). Each rise is DECISION F6GAP-B9's, unchanged | F6GAP's own rises identical to 08851961's; no new rise | met (logged, read) |
+
+## After the fix round at 4b5d8084
+
+**Head 4b5d80844f0c5d947c9327c3d0454be7dd0eb2a9** (wp/F6GAP, clean): e23a708b plus the B10 review (18596dd0) and the
+fix round, fix-round engineer, 2026-12-21: 613d6840 should-fix 1 (DECISION F6GAP-B9-BL, backlog ids
+LINE07-CH-BL-SATBETA, LINE07-CH-BL-TWOPHASE), 85b1bc16 should-fix 2 (G1.3 with `active` reversed, 4 cases; a
+temporary positional split over `active` fails all 4 while the 6 older G1.3 cases pass, reverted), f40c695c should-fix
+3 (`_saturation_pair` docstring), 4b5d8084 the manifest `evidence/F6GAP/f40c695c.../manifest.json` (tested) with its
+harvest rows and `HARVEST_SIZE` (141, 1409, 196) -> (142, 1413, 196). No pin moved: `compiler_sha256` 4884c0fb before
+and after; registry_sha256 b3c3d6be. Run: `~/.cache/line07/f6gap-fix/b8.sh` through `.claude/skills/line07/run.sh`
+(job `f6gap-fix-b8`, 11:35Z to 13:00Z, log `~/.cache/line07/f6gap-fix-b8.log`, outputs `~/.cache/line07/f6gap-fix/out/`),
+thread pins 1, the same environments and commands as at e23a708b. B3 was not re-written (`--write`); its record,
+parity and summary were read at the head.
+
+| # | Observed at 4b5d8084 | Delta from e23a708b | Verdict |
+| --- | --- | --- | --- |
+| B1 | `test_f6gap_gap1.py` 106 passed (118 s); `f6gap_reference.py --check` output byte-identical | +4 passed (should-fix 2) | met |
+| B2 | 39 passed (7 s); G2.9 probe output byte-identical | none | met |
+| B3-B5 | `f6_equivalence.py --summary` identical but for its SHA line (record sha256 65fedc99... unchanged): step 1 7 of 9, step 2 3 of 4, TH-R1 as before | none | met |
+| B6 | `f6_parity --check` output byte-identical (3 families, closed []) | none | met |
+| B7a / F0 | F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 | none | met |
+| B8 (1) | gensweep 127 scripts, 37 nonzero; against e23a708b's rows the only difference is the F0 line's log path. The 37 run on `main` 907ca69d (detached tree, removed after): 37 nonzero, same rc, last lines equal after path normalisation but for 2 rows cut at 160 characters inside a longer path (`c2_openidaes450_facts_v2.py`, `m06_w27_acquire.py`: archive absent) | none | met |
+| B8 (2) | pins: none moved by the fix round (compiler_sha256, registry, F0 unchanged); `HARVEST_SIZE` moved with its consumers below. Suites: 5218 passed, 57 skipped, 15 xfailed, 0 failed (864 s); noncanonical serial 95 passed; tests/x08, tests/x09 160 passed; CH07-touched suites 952 passed; test_f1_builtin_identity 6 passed, `registry_builtin --check` clean (97 descriptors) | +10 passed (4 G1.3 cases, 6 from the harvest rows' parametrisation), 0 failed | met |
+| B8 (3) | `ruff check .` all passed; `ruff format --check .` 1729 files formatted | none | met |
+| B8 (4) | mypy: no issues in 534 source files | none | met |
+| B8 (5) | touched suites: `test_f6gap_gap1.py` 106 passed; `test_m07a_harvest.py`, `test_t08_w2_support_envelope.py`, `test_evidence_manifests.py` 915 passed, 19 skipped | gap1 +4 | met |
+| B8 (6) | 17 non-`.py` json/yaml/tsv files changed since ba10a9ae (the manifest is the 17th), 0 hold a backslash | +1 file | met |
+| B8 (7) | `tests/test_evidence_manifests.py` validates every manifest, the F6GAP manifest included | was pending | met |
+| B9 | `codehealth diff --base main`: DIFF FAIL, 8 touched files, debt 160.30 -> 179.90 (as at e23a708b); `--base e23a708b`: DIFF PASS, 1 touched file, debt 0.00 -> 0.00 | no new rise | met (logged, read) |
