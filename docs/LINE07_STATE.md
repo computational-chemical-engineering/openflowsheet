@@ -64,16 +64,21 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Position 2026-12-21 05:45Z. **Running:** engineer 10 (opus-engineer, background, from 50d00450, launched 06:55Z): A5's G1.7 edit, paydown (2),
-B9 re-run, candidate SHA, B3 re-run, B1, B2, B7a, B8, `docs/CAP2_ACCEPTANCE.md`. STOP S6 ruled by A5 (50d00450:
-reference noise, column exact to 8.9e-12 rel against a 50-digit IAPWS-95; D4 at r 2e-3 for all G1.7 outputs, worst
-4.68e-9, bound 1e-6 kept; no card or B8 change). Engineer 9 ended
-a724106c (G1.10 met; G1.7 STOP S6; PERF-2 PIN-6; B3-B6 measured, predictions held). CH07 **merged** (below). G-END-T PASS 01:33Z (worst 1.0033).
+Position 2026-12-21 ~12:10Z. **No agent running, no job running.** CH07 merged (below).
+
+**CAP-PILOT-2 / wp/F6GAP: B1-B9 MET at candidate 08851961** (orchestrator judgment, LINE07_DECISIONS 12:05Z); branch
+head 9175f733 (`docs/CAP2_ACCEPTANCE.md`). The final `git merge main` was tried and aborted: conflicts in ADR 0059
+(two "Amendment 9"), the manifest schema pattern, tests/test_evidence_manifests.py. **Next action: launch a fresh
+opus-engineer (background) on `docs/briefs/LINE07-F6GAP-MERGE.md`** (merge, resolve, re-measure B1-B9 at the merge
+commit). On its report: judge the re-measure (deltas only), then B10 `reviewer` over the whole branch incl. the merge
+resolution, fix-round engineer, manifest `evidence/F6GAP/<commit>/manifest.json` tested with its harvest rows, B8 in
+full, push (credential helper per RULES), CI (B11: every attempt and red recorded), merge into main (card
+`ofs-line07-f6gap-m3-reading` VERIFIED A covers it; write `executed` at the merge), F0 on main, push main, the trial
+report (CAP-PILOT-2 section 7/8 metrics) to the user via hub.
 
 **CH07: DONE.** Merged into main 7754d2e3 (08:30Z; CI 50734509682 success on four legs at bf8d71f2 after the harvest
 fix-up), F0 PASS on main (M1-M9 all equal), main pushed 7754d2e3, card `ofs-line07-codehealth` `executed` (v3),
-worktrees ch07 and ch07-tbase removed, wp/CH07 deleted locally. Owed: `git merge main` into wp/F6GAP when no agent works
-in f6gap (engineer 10 running), then B3 re-run at the new candidate (the merge is part of the candidate).
+worktrees ch07 and ch07-tbase removed, wp/CH07 deleted locally.
 
 **CAP-PILOT-2:** S1, S2 ruled by A1 (55a9fbf8); S3 by A2 (60187239); S4 by **A3** (f70b2297, rulings §11; accepted,
 LINE07_DECISIONS 03:46Z; B8 (2) amended df2be9b3; card v2 unchanged). Re-pin done (ca3a6da2, F0 PASS); consumers green (6df291d5: consumers 88, surface 2464/28 skipped, perf2 32/8;
