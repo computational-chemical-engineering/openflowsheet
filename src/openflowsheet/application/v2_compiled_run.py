@@ -113,6 +113,7 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
+from openflowsheet.application.plugin_identity import misdeclared
 from openflowsheet.application.v2_controllers import (
     Loops,
     RegimeRow,
@@ -231,7 +232,6 @@ from openflowsheet.units_v2.energy import (
     port_reads,
     port_values,
 )
-from openflowsheet.units_v2.plugin_identity import misdeclared
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -638,9 +638,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
         {p: tuple(found) for p, found in ports.items()}, signals.variables, signals.kinds
     )
     declaration = unit.declare(binding)
-    if (wrong := misdeclared(registered, declaration)) is not None:
-        refusals.append(wrong)
-        return
+    refusals.extend(misdeclared(registered, declaration))
     # a connected energy port owns no variable (L07-SPEC1 S1-R2)
     contribution = connected(
         unit.contribute(declaration, wiring, None, "steady"),

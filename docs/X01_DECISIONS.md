@@ -92,7 +92,7 @@ nav line), `examples/plugins/demo/`, `examples/README.md`, `tests/test_x01_examp
   Alternative: keep the rule, and 0.7 has plugin methods but no plugin units. Reversible by: reverting the one condition in
   `revision_v2/validate.py` `coordinate_rules`.
 - **DECISION X01-SEL-2: a plugin whose identity does not cover its code -> refused where it is selected,
-  `factory_unavailable(<kind>, <id>)`** (`units_v2/plugin_identity.py`): the factory's module is not in `modules`
+  `factory_unavailable(<kind>, <id>)`** (`application/plugin_identity.py`): the factory's module is not in `modules`
   (validation), or the unit declares digests other than its registered descriptor's (the run). Not in
   `registry/__init__.py`, as a quarantine: that file is in `COMPILER_MODULES`, so an edit moves every v2 `model_version`.
   Limit: helper modules a plugin forgets to list are not found (built-ins have `registry_builtin.py --check`); the guide
