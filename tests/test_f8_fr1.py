@@ -178,7 +178,7 @@ def _reaction_set(document: dict[str, Any]) -> None:
 
 def _template(document: dict[str, Any]) -> None:
     (turbine,) = (i for i in document["instances"] if i["id"] == "turbine")
-    turbine["template"] = {}
+    turbine["template"] = {"revision": "0" * 64, "ports": {}, "parameters": {}}
 
 
 def _work(document: dict[str, Any]) -> None:

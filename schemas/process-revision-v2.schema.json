@@ -146,7 +146,17 @@
             }
           },
           "references": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-          "template": { "description": "Preview (ADR-F6)." },
+          "template": {
+            "description": "ADR 0065 D13: this instance is the v2 revision whose `content_hash` is `revision`, flattened at bind time under `<id>/`. `ports` and `parameters` map each exposed name to `<inner instance>.<name>`; the instance's `parameters` hold exposed parameters only, and its `model.id` is `template`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["revision", "ports", "parameters"],
+            "properties": {
+              "revision": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "ports": { "$ref": "#/$defs/exposed" },
+              "parameters": { "$ref": "#/$defs/exposed" }
+            }
+          },
           "policy": {
             "type": "object",
             "additionalProperties": false,
@@ -199,6 +209,12 @@
       "description": "A revision-local id (the v1 id pattern, ADR 0062 D11).",
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "exposed": {
+      "description": "Exposed name to `<inner instance>.<name>` (ADR 0065 D13).",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/uid" },
+      "additionalProperties": { "type": "string", "pattern": "^.+\\..+$" }
     },
     "f1_id": {
       "type": "string",
