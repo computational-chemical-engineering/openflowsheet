@@ -16,7 +16,7 @@ Position, numbers and rules live in files on `main` (`/home/eajfpeters/Code/Open
 4. The package's ADR by section only (`grep -n '^#'`): 0063 (F4), 0064 (F5), 0065 (F6), 0067 (F8 WO4, WO6):
    Decisions, Exit tests, Work orders, Risks. For V17: `docs/derivations/V17-c3-registration.md` once it exists, and
    the T07 spec by section.
-5. For the release: the `rel050` skill's order (read REL050/REL051 for "wp/REL050"), RP by section, LINE06's release
+5. For the release (only when `python3 scripts/wo_ledger.py --ready` prints YES): the `rel050` skill's order (read REL050/REL051 for "wp/REL050"), RP by section, LINE06's release
    entries in `docs/LINE06_DECISIONS.md` as the latest precedent. The release merge commit goes straight to `main`.
 
 ## Roles
