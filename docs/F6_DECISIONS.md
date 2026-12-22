@@ -4329,3 +4329,54 @@ canonical documents: `std.heater`'s `htr_energy`, `std.pump`'s incompressible `m
   `repo-layers` for the unlisted `expressions` package, because `diff` reads `.codehealth/config.toml` from the base;
   with the config commit (d150621a) as base: `DIFF PASS ... debt 0.00 -> 0.00, 0 failure(s)`, each new module
   health 10.0. The config commit must land on `main` first (or with the merge).
+
+## F6-WO7 (build lane, `opus-engineer`: ADR 0065 D10 first paragraph, constructs), 2026-12-22 (base 396ac540)
+
+**STOP F6-WO7-S1 (sign and port direction of an energy connection; brief: "a sign ... STOP and report").**
+Acceptance (1) asks for two `std.heater`s joined by `heat-v1` with duties +Q and −Q. Every `std.*` energy port is
+`direction: inlet` (`std/heater.py:65`, `component_separator.py:97`, `conversion_reactor.py:84`, `decanter.py:75`,
+`flash.py:69`, `machines.py:150`), and F2 requires `from` on an outlet port (`revision_v2/validate.py:410`). Measured
+(scratch script, `heater_revision("E-101")` of `tests/w3/test_w3_heaters.py` plus a second heater `E-102` and
+`Q1: E-101.duty -> E-102.duty`): `v2_admission` refuses `port_direction_conflict(Q1, E-101.duty)`; `admit` alone gives
+only `construct_unavailable(energy:Q1, F6-WO7)` (`run_v2_compiled` reads `admit`, not F2). So no revision the public
+route admits can carry an energy connection between registered units, and the two readings of D10's "D4.1's sign
+(inlet port: into the unit)" disagree exactly on acceptance (1)'s case: by port, both heaters read +Q (Σ Q = 2Q, the
+overall balance cannot close); by end (ADR 0062 D9's "Value = energy flow from `from` to `to`"), `to` reads +Q and
+`from` −Q. On every revision F2 admits the two readings coincide. Needed from the design lane, one of:
+(A) by end, and F2's direction rule waived for energy ports (a validate change and an ADR 0062 D9 amendment);
+(B) by port, F2's rule kept, and std units that may give heat away get an outlet energy port (a manifest change: every
+std descriptor and `builtin-sha256` move); (C) acceptance (1) moves to WO7c's condenser–reboiler with a unit that has an
+outlet heat port. Default if asked to proceed: (A) (conserves energy on any connection; equal to (B) on admitted
+revisions). The energy part (shared `~Q`/`~W`, `{energy: c}` specification and probe targets, the heater's D16 duty
+specification on a connected port) waits on this; nothing was built for it.
+
+**DECISION F6-WO7-1 (lowering keeps its codes).** `revision_v2/lower.py:230-238`'s `construct_unavailable(energy|signal|
+probe|parameter, F6)` are ADR 0062 D12's v1-expressibility criterion: `application/validation.py:571` discards them
+and takes the compiled branch; `tests/test_f2_lowering.py:326-347` pins them; `reaction_set` and `thermal_coordinate`
+already keep their lowering code while the compiled route admits them. Acceptance (5)'s grep is read as scoped to the
+compiled route (`units_v2/`, `application/v2_*`, `verify/v2_*`). Alternative: re-code the lowering refusals (moves
+pinned bytes). Reversible by: widening the grep and re-pinning `test_f2_lowering`.
+**DECISION F6-WO7-2.** `application/v2_instances.py:147` `parameter_index` (a carried-indexed parameter on a connection
+whose carried index is not one component per amount) is not a D10 construct; it stays.
+**DECISION F6-WO7-3.** The specification-sink / time-input `parameter_binding_conflict` (`validate.py:632`) is vacuous
+until TX builds ADR 0066 D5's time inputs; the check stays as is.
+
+**Where this WO stopped (context cap; no code committed).** The signal part has no sign question and is buildable now.
+Plan for the next engineer, anchors at 396ac540:
+1. `units_v2/compile.py` `compile_units` (:660): a keyword `signals` of per-connection lowerings (connection id, kind,
+   dimension, probe target as a `SpecificationRow` with `id` = the connection, sinks = parameter ids). Variables
+   `<c>~s` after the derived inputs; probe row `<c>#probe` = x[`<c>~s`] − x[target] (origin `signal#probe`); a derived
+   probe target reuses `_derived` (:552) with target `<c>~x[X]`, no `<c>#spec`. Sinks: a parameters view that maps
+   each sunk id (`<U>~p[<name>]`, `<S>~p`) to `symbols[<c>~s]`, wrapped around every row builder as `_lowered` (:454)
+   wraps outputs and passed to `record_raw_reads`; sunk ids leave `parameter_ids`/`parameters` (one variable). This is
+   a `COMPILER_MODULES` edit: every v2 `model_version` moves once (re-pin pattern `tests/test_perf2_reconstruct.py:444-539`).
+2. `units_v2/binding.py` `_unbuilt` (:304-307): admit signal connections whose ends are a probe, a parameter or a
+   specification; a unit signal port end stays refused (no std unit has one; `std.pid` is WO7b). `_specification`
+   (:325-327): `{signal: c}` -> target `<c>~s`.
+3. `application/v2_compiled_run.py` `_topology` (:615): build the lowerings; a sunk unit parameter goes into
+   `UnitTerms` (new member, name -> `<c>~s`) so `verify/v2_certificate.py:1711, :1732` read x, not the instance value.
+4. `_start` (:1508): `<c>~s` starts at its target's start value; a derived target's `<c>~x[X]` from the stream's start
+   state (T of a PH point on the detached sibling, as `_TearSeeding` uses it).
+5. Tests on `tests/w3/test_w3_heaters.py`'s revision helpers and `test_component_separator._run`: probe on `{derived:
+   T, stream}`; probe -> `std.heater.pressure_drop` (manipulable) and a non-manipulable parameter refused; probe ->
+   `{specification}` sink; the grep test of (5).
