@@ -1,0 +1,80 @@
+{
+ "cases": {
+  "CR-1": {
+   "Q_connection": "120000.0000000000000000000",
+   "Q_connection_reversed": "-120000.0000000000000000000",
+   "by_port_receiver_T_as_liquid": "-100.0000000000000000000000",
+   "condenser_h_in": "131850.0000000000154182223",
+   "condenser_h_out": "-268149.9999999999623773173",
+   "duty_condenser": "-120000.0000000000000000000",
+   "duty_reboiler": "120000.0000000000000000000",
+   "heat_direction_value": "-130.0000000000000000000000",
+   "reboiler_T_out": "400.0000000000000000000000",
+   "reboiler_h_in": "-298149.9999999999607119827",
+   "reboiler_h_out": "101850.0000000000170835568"
+  },
+  "HD-a-by-port": {
+   "Q_connection": "-6000.000000000000000000000",
+   "receiver_out": "280.0000000000000000000000",
+   "sum_D41_inputs": "-12000.00000000000000000000"
+  },
+  "PR-1": {
+   "E-103_out": "320.0000000000000000000000",
+   "E-103_out_negated_probe": "280.0000000000000000000000",
+   "signal": "6000.000000000000000000000"
+  },
+  "SP-1": {
+   "donor_out": "320.0000000000000000000000",
+   "receiver_out": "320.0000000000000000000000",
+   "spec_value": "6000.000000000000000000000",
+   "spec_value_reversed": "-6000.000000000000000000000"
+  },
+  "sigma": {
+   "from/inlet": -1,
+   "from/outlet": 1,
+   "to/inlet": 1,
+   "to/outlet": -1
+  }
+ },
+ "claims": [
+  "sigma: from inlet, to inlet: D4.1 inputs (-Q, +Q)",
+  "sigma: from inlet, to outlet: D4.1 inputs (-Q, +Q)",
+  "sigma: from outlet, to inlet: D4.1 inputs (-Q, +Q)",
+  "sigma: from outlet, to outlet: D4.1 inputs (-Q, +Q)",
+  "HD-a by-port receiver outlet: (280.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "HD-a by-port receiver outlet: liquid below its bubble point 347.441181981 K",
+  "HD-a by-port: receiver outlet off 320 K by more than 10 K",
+  "CR-1 condenser inlet: (430.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "CR-1 condenser inlet: vapour above its dew point 374.270304118 K",
+  "CR-1 condenser outlet: (330.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "CR-1 condenser outlet: liquid below its bubble point 347.441181981 K",
+  "CR-1 reboiler inlet: (300.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "CR-1 reboiler inlet: liquid below its bubble point 347.441181981 K",
+  "CR-1 reboiler outlet: (400.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "CR-1 reboiler outlet: vapour above its dew point 374.270304118 K",
+  "CR-1: the reboiler's enthalpy rise equals Q",
+  "CR-1: Q = 120000 W and T_R,out = 400 K exactly",
+  "CR-1: heat_direction passes (value < 0)",
+  "CR-1 by-port: the receiver has no in-domain liquid state",
+  "SP-1 donor outlet: (320.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "SP-1 donor outlet: liquid below its bubble point 347.441181981 K",
+  "SP-1 receiver outlet: (320.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "SP-1 receiver outlet: liquid below its bubble point 347.441181981 K",
+  "SP-1: both outlets at 320 K (HD-a's states)",
+  "PR-1 E-103 outlet: (320.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "PR-1 E-103 outlet: liquid below its bubble point 347.441181981 K",
+  "PR-1 E-103 outlet under a negated probe: (280.0000000000000000000000 K, 100000.0000000000000000000 Pa) inside SYN-001's domain",
+  "PR-1 E-103 outlet under a negated probe: liquid below its bubble point 347.441181981 K",
+  "PR-1: a negated probe moves E-103's outlet by 40 K"
+ ],
+ "flows": "(1, 1, 1) mol/s of (A, B, C) on every side",
+ "generator": "docs/derivations/scripts/l07_spec1_reference.py",
+ "ruling": "docs/derivations/L07-SPEC1-rulings.md",
+ "sheet": "docs/derivations/F6-std-seed.md (sheet method test.syn001-elemental, P = P_r)",
+ "units": {
+  "Q": "W",
+  "T": "K",
+  "h": "J/kg",
+  "n": "mol/s"
+ }
+}
