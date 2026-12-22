@@ -564,12 +564,17 @@ def test_f3_n1_released_blockers_leave_the_vanishing_slot(tmp_path: Path) -> Non
 
 
 @pytest.mark.parametrize("entry", [-1e-3, -math.ulp(0.0)], ids=["minus-1e-3", "minus-denormal"])
-def test_f3_n2_genuine_slotless_blockers_stay_blocked(tmp_path: Path, entry: float) -> None:
+def test_f3_n2_genuine_slotless_blockers_stay_blocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, entry: float
+) -> None:
     """F3-N2 (W3 rulings §24.4, the control): the same injection with the injected entries of
     `blocked_direction` set to `entry` < 0 (genuine blockers that map to no slot): the hook returns
     `None` and the run ends BOUND_BLOCKED, one attempt, FAILED, class zero flow. A filter by name
     or by `phase_amounts` instead of by the exact direction fails here; the smallest negative
-    double (review W3-CI1-F3 should-fix) pins the exact comparison: any `< -tol` filter fails."""
+    double (review W3-CI1-F3 should-fix) pins the exact comparison: any `< -tol` filter fails.
+    The subject is one solve: the run's second start (D08-SCALE §5.1), which the injection does not
+    reach and which converges to PB-B's state, is off (DECISION SCALE-A-5)."""
+    monkeypatch.setattr(v2_compiled_run, "repropagated", lambda *_: None)
     case, returned = _injected(tmp_path, entry)
     result = case.run.result
     print(f"PB-B hint (F3-N2): {result.outcome}, {len(result.attempts)} attempt(s)")
