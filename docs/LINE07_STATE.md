@@ -23,8 +23,8 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 - **F5** (wp/F5-W3, worktree f5w3): W3, W5, W5b, WO6 judged PASS; review done (`docs/reviews/F5-review.md`: merge after M-1
   to M-3); **F5-FIX running** from be290bea. Then: my check, manifest re-taken at the fixed head (Sonnet; S-4: E-F5-2's
   value says "all 7 disappearance restarts", strike open point (a), cite Amendment 10), **card
-  `ofs-line07-f5-adr-am10`** (hub, on the Desk; A recommended; on VERIFIED: status Accepted, three items into roadmap 0.8,
-  release notes), merge main in, CI (with wp/X11-T1), merge, F0.
+  `ofs-line07-f5-adr-am10` A VERIFIED** (roadmap and notes list done; owed after F5-FIX's run: status Accepted on wp/F5-W3,
+  then `executed` on the card, version 2), merge main in, CI (with wp/X11-T1), merge, F0.
 - **F6** (wp/F6-WO7, worktree f6wo7): WO7s, WO7b3, WO7b4 PASS (b8b45106); **F6-WO7b last part running** (Q5.A11 at C = 3,
   dormant pv). Beside it from b8b45106, merged back when judged: **F6-WO3b** (worktree f6wo3b), **F6-WO8** templates
   (worktree f6wo8), both running. Then F6-WO7c (energy connection, heat_direction; L07-SPEC1 §1 S1.1-S1.12), F6-WO8b
@@ -92,7 +92,8 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k); keep splitting. Name `tests/f6` and
 `test_perf2_reconstruct.py` in every code brief, and a temporary directory per work order.
 
-Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+Owed at REL070: the notes name E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
+Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
 anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6
@@ -103,7 +104,7 @@ Every code brief names the code-health rule and the pre-push lint rule (whole-tr
 **Decisions only via the Desk** (the user 12-22): never end a turn waiting on the user without a card filed through
 hub; an interruption stops that one action, not the independent work.
 
-Cards waiting for the user: `ofs-line07-f5-adr-am10`; PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
+Cards waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)

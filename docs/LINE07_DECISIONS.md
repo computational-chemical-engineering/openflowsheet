@@ -6003,3 +6003,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   without a root at 600 K, 5 MPa) is a refused job: CONVERGED and UNVERIFIED (`trial_search_refused`), where it was a false
   `pass` on a NaN; `boundary.py` debt 4.0 -> 1.0. **Orchestrator run at dc3bd812 (f4, f5, f6, w3, x08, surface, msg, imports,
   F1, perf2): 227 files, 4854 passed, 0 failed, F0 PASS.** The F4 review accepts it (ruling 5).
+- 2026-12-22 13:48Z **Card `ofs-line07-f5-adr-am10` A VERIFIED** (signed 13:46:50Z, no note; verifier run with the A text of
+  `docs/briefs/LINE07-F5-ADR-card.md`). Done: the three items in the roadmap's 0.8; the release-notes line in the state
+  file's "Owed at REL070". Owed: status Accepted on wp/F5-W3 (the text there is unchanged since be290bea), after F5-FIX's wide
+  run, which reads that tree; then `executed`.
