@@ -1726,6 +1726,29 @@ The expression is not valid at /body/args/1.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_invalid
 ```
 
+<a id="expression_kind_mismatch"></a>
+
+## `expression_kind_mismatch`: An expression misuses an absolute temperature
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The expression has a &lt;found&gt; at &lt;pointer&gt; where a &lt;expected&gt; is required.
+- **Why:** An absolute temperature and a temperature difference have the same dimension but are different quantities. The sum of two absolute temperatures, and a temperature difference minus an absolute temperature, have no physical meaning. The difference of two absolute temperatures is a temperature difference, and a temperature difference can be added to or subtracted from an absolute temperature. Operands are combined from left to right.
+- **Do:** Change the node at &lt;pointer&gt; to a &lt;expected&gt;, for example the difference of two temperatures, or correct the quantity kind of the variable or parameter it reads.
+- **Parameters:** `pointer` (text), `expected` (text), `found` (text)
+- **See also:** [`expression_dimension_mismatch`](#expression_dimension_mismatch)
+
+Example:
+
+```text
+The expression has a temperature at /body/args/1 where a temperature_difference is required.
+  Why:     An absolute temperature and a temperature difference have the same dimension but are different quantities. The sum of two absolute temperatures, and a temperature difference minus an absolute temperature, have no physical meaning. The difference of two absolute temperatures is a temperature difference, and a temperature difference can be added to or subtracted from an absolute temperature. Operands are combined from left to right.
+  Do:      Change the node at /body/args/1 to a temperature_difference, for example the difference of two temperatures, or correct the quantity kind of the variable or parameter it reads.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    expression_kind_mismatch (openflowsheet explain expression_kind_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_kind_mismatch
+```
+
 <a id="extension_changed"></a>
 
 ## `extension_changed`: An extension the run used has changed

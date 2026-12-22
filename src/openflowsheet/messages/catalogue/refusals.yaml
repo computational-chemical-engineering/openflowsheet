@@ -2599,6 +2599,23 @@ entries:
     see_also: [expression_invalid]
     examples:
       - params: {pointer: /body/args/1, expected: "[2,1,-3,0,0,0,0]", found: "[0,0,-1,0,1,0,0]"}
+  # L07-SPEC1 section 6 (F6-WO3b): ADR 0001 D1.3's two undefined temperature operations.
+  - code: expression_kind_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: An expression misuses an absolute temperature
+    args: [pointer, expected, found]
+    params:
+      pointer:  {type: text, label: position in the expression}
+      expected: {type: text, label: expected quantity kind}
+      found:    {type: text, label: quantity kind found}
+    summary: "The expression has a {found!raw} at {pointer!raw} where a {expected!raw} is required."
+    why: "An absolute temperature and a temperature difference have the same dimension but are different quantities. The sum of two absolute temperatures, and a temperature difference minus an absolute temperature, have no physical meaning. The difference of two absolute temperatures is a temperature difference, and a temperature difference can be added to or subtracted from an absolute temperature. Operands are combined from left to right."
+    action: "Change the node at {pointer!raw} to a {expected!raw}, for example the difference of two temperatures, or correct the quantity kind of the variable or parameter it reads."
+    see_also: [expression_dimension_mismatch]
+    examples:
+      - params: {pointer: /body/args/1, expected: temperature_difference, found: temperature}
 
   # ADR 0065 Amendment 9-1 (card ofs-line07-w3-s1, 2026-12-17; W3-WO2a): a reacting unit's
   # `references`, `application/v2_instances.py`.

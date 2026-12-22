@@ -1,8 +1,9 @@
 """Each node's quantity kind and dimension (ADR 0065 D12; ADR 0001 D1.2 exponent vectors).
 
 `check` infers, bottom up, the dimension of every node, and its kind where one follows: a leaf's
-from the `Scope`, `add`/`sub` by `units.combine_kinds` (`None` where it defines none), `neg` and a
-`regime` its operands' common kind, `exp`/`log` `dimensionless`, every other node `None`. It
+from the `Scope`, `add`/`sub` by `units.combine_kinds` (`None` where it defines none), `neg` its
+operand's (`None` for a `temperature`: an absolute temperature negated is not one), a `regime` its
+cases' common kind, `exp`/`log` `dimensionless`, every other node `None`. It
 refuses `expression_dimension_mismatch(<pointer>, <expected>, <found>)` at the node that breaks a
 rule, the dimensions written as their exponent lists:
 
@@ -14,6 +15,11 @@ rule, the dimensions written as their exponent lists:
 - a `sqrt` of odd exponents, a `pow` exponent that is not dimensionless, and a dimensioned `pow`
   base whose exponent is not a constant giving integral exponents: D1.2's vectors are integral
   (DECISION F6-WO3-3).
+
+Of the kinds it refuses ADR 0001 D1.3's two undefined operations only, `temperature + temperature`
+and `temperature_difference - temperature`, as `expression_kind_mismatch(<pointer>,
+temperature_difference, temperature)` at the right operand (L07-SPEC1 EX-R2, EX-R3); any other two
+kinds of equal dimension combine (`heat_rate + power`).
 
 A constant is dimensionless: the grammar gives it no unit, so a dimensioned constant is a
 parameter (DECISION F6-WO3-3). A name the `Scope` does not hold, a kind `units.dimension_of` does
@@ -47,6 +53,12 @@ __all__ = ["Quantity", "Scope", "check"]
 type Dimension = tuple[int, ...]
 
 _NONE: Dimension = (0,) * 7
+
+#: ADR 0001 D1.3's undefined operations. Each has a `temperature` on the right where only a
+#: `temperature_difference` is defined.
+_UNDEFINED = frozenset(
+    {("temperature", "add", "temperature"), ("temperature_difference", "sub", "temperature")}
+)
 
 
 @dataclass(frozen=True)
@@ -84,6 +96,15 @@ def mismatch(pointer: str, expected: Dimension | str, found: Dimension) -> Expre
         Coded(
             "expression_dimension_mismatch",
             {"pointer": pointer, "expected": _text(expected), "found": _text(found)},
+        )
+    )
+
+
+def _kind_mismatch(pointer: str) -> ExpressionRefusedError:
+    return ExpressionRefusedError(
+        Coded(
+            "expression_kind_mismatch",
+            {"pointer": pointer, "expected": "temperature_difference", "found": "temperature"},
         )
     )
 
@@ -150,7 +171,7 @@ def _operation(node: Operation, args: Sequence[Quantity]) -> Quantity:
                 None, tuple(a - b for a, b in zip(left.dimension, right.dimension, strict=True))
             )
         case "neg":
-            return args[0]
+            return Quantity(None, args[0].dimension) if args[0].kind == "temperature" else args[0]
         case "exp" | "log":
             if args[0].dimension != _NONE:
                 raise mismatch(node.args[0].pointer, _NONE, args[0].dimension)
@@ -166,6 +187,8 @@ def _additive(node: Operation, args: Sequence[Quantity]) -> Quantity:
     for arg, quantity in zip(node.args[1:], args[1:], strict=True):
         if quantity.dimension != first.dimension:
             raise mismatch(arg.pointer, first.dimension, quantity.dimension)
+        if (kind, node.op, quantity.kind) in _UNDEFINED:
+            raise _kind_mismatch(arg.pointer)
         kind = _combined(kind, "+" if node.op == "add" else "-", quantity.kind)
     return Quantity(kind, first.dimension)
 

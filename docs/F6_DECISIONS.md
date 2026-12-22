@@ -4849,3 +4849,23 @@ whole-tree ruff clean.
 **Where this WO stopped: done**, but for S1.7's `heat_direction` clause. F6-WO7d starts from: `_Topology.energies`
 (resolved ends), `V2Evidence.energies` and `_Verifier.heats` (D4.1 heats by unit), `heat_ports` empty in
 `std/__init__.py`, CR-1's registered value -130 K.
+
+## F6-WO3b (build lane, `opus-engineer`: L07-SPEC1 §6, EX.1 to EX.5, `expression_kind_mismatch`), 2026-12-22 (base b8b45106)
+
+Brief `docs/briefs/LINE07-F6-WO3b.md`. Built at afa2a4e0: `expressions/dimensions.py` refuses `temperature +
+temperature` and `temperature_difference - temperature` (`_UNDEFINED`) as `expression_kind_mismatch(<pointer>,
+temperature_difference, temperature)` at the right operand; `neg(temperature)` has no kind. Closes the kind question of
+DECISION F6-WO3-3 (EX-R2); its other half, a unit on a constant, stays refused (EX-R1).
+**DECISION F6-WO3b-1 (an explicit pair set).** The two operations are listed in `_UNDEFINED`, not derived from
+`units.combine_kinds` raising, which also raises on distinct kinds of equal dimension (`heat_rate + power`, admitted by
+EX-R2). Alternative: a typed error in `combine_kinds`. Reversible in `dimensions.py` alone.
+**DECISION F6-WO3b-2 (a kind lost stays lost).** Once a running kind is `None`, a later `temperature` operand passes:
+`T1 + neg(T2) + T3` is admitted, as EX-R2 names a pair of known kinds only. Alternative: none in EX-R2.
+**Pin moved (one).** Message catalogue sha 2c43008a -> bbc2a27c in the two T07 `message_entry` fixtures, cause: the one
+new refusal (`refusals.yaml` 291 -> 292 entries, the 291 equal). `schemas/expression.schema.json` is not edited.
+**Gates.** `tests/f6/test_expressions.py` 57 passed; with the refusal removed the three `test_ex1_undefined_*` cases
+fail and the other 54 pass. The three fixtures' `document_sha256` are pinned at their base values (EX.3). Wide run at
+afa2a4e0: 5499 passed, 37 skipped, 18 xfailed, 1 deselected, 0 failed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7
+52/52, M8 105/105, M9 42/42). msg_catalogue, registry (99), doc_pages, coverage_matrix (168 triples) checks clean; mypy
+on `src/openflowsheet/expressions`, whole-tree ruff and format clean. Codehealth `--base b8b45106 --head afa2a4e0`:
+DIFF PASS, 3 touched files, debt 0.00 -> 0.00, 0 failures.
