@@ -741,9 +741,20 @@ F6_WO9A_MOVED: Final = {
     "F1-replay-1": "a0312874982d458dab93dd5911bae854e5d9e5cb2e775ea19fe2fe79f1b322e1",
     "F5D-cold-1": "49000127b097d695f0d4b01d4ba18e0b839d2c458d065e185f425012d47b8a77",
 }
+#: Re-taken once on wp/F6-INT (F6-SATB, `docs/F6_DECISIONS.md` "F6-SATB-PIN"), two causes:
+#: `model_version` follows `compiler_sha256` (e6f21188 -> 6da5174a: F6-FIX and F6-SAT ruling 1), and
+#: the turbine's `bounds_and_domain.<unit>.work` records its work row's tolerance (F6-SAT-F2). With
+#: e6f21188 forced and that tolerance 0 the samples give the pins above; x_sha256, checks_sha256 and
+#: every count are equal on all four. F4 unmoved.
+F6_SATB_MOVED: Final = {
+    "F1-cold-1": "0ec55f5e7e619a81f9582aea71db4d0c36a0331aa10a1c6f04c414d6b5fa63ea",
+    "F1-replay-1": "0ec55f5e7e619a81f9582aea71db4d0c36a0331aa10a1c6f04c414d6b5fa63ea",
+    "F5D-cold-1": "32fa424aeb6b00a170b66d874420cabe72cc8c2a4680483f329a315d909a932c",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_SATB_MOVED,
     F6_WO9A_MOVED,
     F6_MM_MOVED,
     F6_WO7D_MOVED,

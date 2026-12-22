@@ -5409,3 +5409,15 @@ under the brief's stop of 1e-6. The margin is small: a registered pump case belo
 
 **Ruling 2.** `thermal`: 16 triples, 10 `equivalent`, 1 `legacy_refused`, 5 `no_case`, and those five are its whole `blocking`;
 `syn001` 14 (2 `no_case`); `c1` 5 (all `no_case`), as the ruling counts them.
+
+**F6-SATB-PIN** (one re-pin on the integrated tree; causes F6-FIX, F6-WO9a, F6-SATB).
+- `compiler_sha256` e6f21188 -> 6da5174a: F6-FIX's `phase/stability.py` and `phase/trials.py`, F6-WO9a's `registry/__init__.py`
+  (in e6f21188), ruling 1's `phase/flash.py`, `phase/stability.py`, `material/model.py`.
+- PERF-2 F1 cold and replay a0312874 -> 0ec55f5e, F5D 49000127 -> 32fa424a, F4 de76bd51 unmoved. Proof: count samples of the
+  head with e6f21188 forced and F2's tolerance back at 0 give a0312874 and 49000127 exactly; between the two trees
+  x_sha256, checks_sha256 and every count are equal on all four samples.
+- `policy_sha256(F6-compiled-v1)` 21cc1f66 -> 1cbd22c1 (M3): with `cycle_rule` set back it is 21cc1f66 (test d4).
+- M2: exactly the ruling's eleven rows moved, T by at most 29 ulp. M1: E-F6-6 4 of 4, E-F6-5 8 + 1 of 9.
+- `heat-capacity.json` moves beyond M1's TH-R1 row: O2 of two E-F6-4 cases and S5 of two E-F6-6 legs, saturated liquids that the
+  script re-flashes, were two-phase by round-off and are one phase (M2's mechanism; no run moved). Runs 63 -> 64, points
+  148 -> 159, not one-phase 13 -> 11, none not `VERIFIED`; the median 1708.49 -> 1975.2 follows the added points.
