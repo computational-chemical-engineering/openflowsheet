@@ -605,6 +605,46 @@ def test_s1_10_mutation_a_negated_probe_gives_280_k(
     assert abs(found.t["O3"] - float(REFERENCE["PR-1"]["E-103_out_negated_probe"])) <= T_BOUND
 
 
+def test_a_controller_sets_the_connection(sheet_route: dict[str, Any]) -> None:
+    """`std.pid` holds O1 at 320 K through `{energy: Q1}`: HD-a's states, and the start is
+    already there (both heaters start at the setpoint's duty, not the declared 0 W)."""
+    document = _document((340.0, 300.0), [_q1(0.0)])
+    heat_rate = [2, 1, -3, 0, 0, 0, 0]
+    controller = {
+        "sp": _quantity("temperature", "K", HD_T, TEMPERATURE),
+        "out_min": _quantity("heat_rate", "W", 0.0, heat_rate),
+        "out_max": _quantity("heat_rate", "W", 1.0e4, heat_rate),
+        "action": "direct",
+        "law": "pi",
+        "gain": _quantity("dimensionless", "1", 1.0, [0] * 7),
+    }
+    document["instances"].append(
+        {**_instance("P-1", "std.pid", controller), "semantic_role": "controller"}
+    )
+    signal = {"kind": "signal", "definition": "signal-v1"}
+    document["connections"] += [
+        {
+            **signal,
+            "id": "C1",
+            "from": {"probe": {"derived": "T", "version": "1.0.0", "stream": "O1"}},
+            "to": {"instance": "P-1", "port": "pv"},
+            "quantity_kind": "temperature",
+        },
+        {
+            **signal,
+            "id": "C2",
+            "from": {"instance": "P-1", "port": "out"},
+            "to": {"specification": "Q_1"},
+            "quantity_kind": "heat_rate",
+        },
+    ]
+    found = Solved(document, "HD-a under a controller")
+    _hd_a_holds(found, HD_Q)
+    start = dict(zip(found.run.problem.variable_ids, route._start(found.run.problem), strict=True))
+    assert abs(start["Q1~Q"] - HD_Q) <= Q_BOUND
+    assert abs(start["O2~h"] - found.h["O2"]) <= H_BOUND
+
+
 # -- a dormant side, a port taken twice, replay --
 
 

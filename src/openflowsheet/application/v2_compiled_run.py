@@ -1701,12 +1701,13 @@ def _start_unit(
 ) -> None:
     """One ready unit of `_start`: its outlet states into `states` (a declared tear keeps its
     seed), then the unit's own `initialize` values into `values`. Its code reads and writes its
-    connected energy ports' variables: a connection whose value is known is a fixed duty there,
+    connected energy ports' variables: a connection whose value is known (the partner's start of
+    it before its specification's) is a fixed duty there,
     and `values` keeps the connection's variable alone (`units_v2.energy`)."""
     unit, terms, decl = item
     reads = port_reads(problem.topology.energies, terms.instance)
     if reads:
-        fixed = {**fixed, **port_values(reads, {**values, **fixed})}
+        fixed = {**fixed, **port_values(reads, {**fixed, **values})}
     inlets = {
         port: [states[c.connection] for c in found]
         for port, found in unit.wiring.material.items()
