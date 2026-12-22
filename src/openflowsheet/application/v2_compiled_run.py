@@ -2530,9 +2530,8 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
     reports = boundary_jumps(reports, keys, evidence, result.converged)
-    notices += tuple(report.as_notice() for report in reports)
+    lock, notices = material.lock.document, _notices(parsed, material, solver[1], reports)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, reports
     )
@@ -2552,14 +2551,19 @@ def _boundaries(
         raise V2RunRefusedError((refused.coded,)) from refused
 
 
-def _reaction_notices(
-    revision: RevisionV2, material: _Material, provider: ComposedProvider | NativeProvider
+def _notices(
+    revision: RevisionV2,
+    material: _Material,
+    provider: ComposedProvider | NativeProvider,
+    boundaries: Sequence[BoundaryReport],
 ) -> tuple[Coded, ...]:
-    """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention."""
+    """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention,
+    then each method boundary's (F4-BND D6, `BoundaryReport.as_notice`)."""
     lock = material.lock
     records = {c: lock.record(sha) for s in material.substreams for c, sha in lock.components(s)}
     convention = provider.describe_method().convention
-    return reaction_heat_notices(revision.document, records, convention)
+    reactions = reaction_heat_notices(revision.document, records, convention)
+    return reactions + tuple(report.as_notice() for report in boundaries)
 
 
 def _components(layout: ConnectionLayout) -> list[str]:
