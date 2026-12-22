@@ -715,11 +715,13 @@ def _method(document: Mapping[str, Any], registry: Registry) -> Registered | Non
         return None
 
 
-def _method_refusal(methods: Mapping[str, Any]) -> Coded:
-    """The refusal of a method set `_method` does not give: an unregistered method by its id."""
+def _method_refusals(methods: Mapping[str, Any], method: Registered | None) -> list[Coded]:
+    """The refusal of a set `_method` gives no `method` for: an unregistered method by its id."""
+    if method is not None:
+        return []
     if methods["overrides"] or not isinstance(methods["default"], str):
-        return _unavailable("property_methods", "F6-WO5")
-    return _unavailable(f"property_method:{methods['default']}", "F4")
+        return [_unavailable("property_methods", "F6-WO5")]
+    return [_unavailable(f"property_method:{methods['default']}", "F4")]
 
 
 def _side_templates(
@@ -780,6 +782,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)
+    refusals.extend(_method_refusals(document["property_methods"], method))
     for instance in document["instances"]:
         model = instance["model"]
         unit = units.get((model["id"], model["version"]))
@@ -797,7 +800,6 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         if role is not None:
             refusals.append(role)
         if method is None:
-            refusals.append(_method_refusal(document["property_methods"]))
             continue
         side = _sides(
             unit, method, _side_templates(instance["id"], manifest, document), found_registry

@@ -5293,7 +5293,8 @@ and kinds that differ within the loop: `sp` against pv's, `out_min` and `out_max
 `construct_unavailable(<construct>, F4)` previews: a controller with `law: p` was told that `derived:T` and its property
 method are unavailable, which they are not. The outcome is unchanged: the compiler judged them before too, and a document
 with previews alone was already admitted. An unregistered method is one refusal with its id (D11):
-`construct_unavailable(property_method:<id>, F4)`. Five expected lists changed in `tests/f6/test_record_admission.py` and
+`construct_unavailable(property_method:<id>, F4)`, said for every document, also one without a `std.*` unit (there only
+the preview said it: `tests/test_f2_amendment9.py`). Five expected lists changed in `tests/f6/test_record_admission.py` and
 one in `tests/test_f8_v2_route.py`; each lost a preview or gained the id.
 **DECISION F6-PUB-3 (messages).** D5, D6, D7 as the audit's defaults; the stream table has its own code
 `stream_table_unavailable(<bundle_format>)`; the three template and four controller stubs are written; D12's docstring.
@@ -5304,3 +5305,10 @@ is far from the declared 515.15 K: at 510 K and 480 K the run ends CONVERGED wit
 compiled entry gives the same. Never VERIFIED wrongly.
 **FINDING F6-PUB-F2.** A heat curve has no public operation (REL070N D4): `heat_curves` takes a `V2CompiledRun`. The
 public test covers the energy connection between two units that declare a curve, not the curve.
+**Pins.** The message catalogue's digest (`tests/fixtures/schemas/application_results/message_entry/`, two files) is
+re-taken once: seven stubs written, three texts changed, `stream_table_unavailable` added, and F6-FIX's two codes, which
+had left it stale; `docs-site/messages/` re-emitted for the same causes.
+**FINDING F6-PUB-F3 (already red at the base 7d981b9e, not re-pinned).**
+`tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`: certificate
+`c6ccc90f...` against the pin `e4099543...`, the same value at the base and here, so F6-PUB does not move it.
+**Left out (budget).** The refusal of an instance parameter the manifest does not declare (F7 refresh review).
