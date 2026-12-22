@@ -116,6 +116,8 @@ from openflowsheet.application.v2_controllers import (
     Loops,
     RegimeRow,
     controller_refusals,
+    regime_notices,
+    saturated_rows,
     setpoint_target,
     signal_ports,
     sink_start,
@@ -630,6 +632,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
             tuple(v.vid for v in owned if v.role in _DUTY_ROLES),
             {n: v for n, v in parameters.items() if isinstance(v, float)},
             reaction_terms(instance["id"], reactions),
+            choices={n: v for n, v in parameters.items() if isinstance(v, str)},
         )
     )
 
@@ -1530,8 +1533,9 @@ class V2Problem:
 
 def _claimed(result: ContractResult) -> tuple[tuple[str, str, str], ...]:
     """The run's claim to the certificate (ruling LINE07-F6-cert R7): its last attempt's
-    `zero_flow_form` and `phase_routing` entries."""
-    return tuple(e for e in result.signature if e[0] in (ZERO_FLOW_FORM, PHASE_ROUTING))
+    `zero_flow_form`, `phase_routing` and `controller_regime` entries."""
+    claimed = (ZERO_FLOW_FORM, PHASE_ROUTING, CONTROLLER_REGIME)
+    return tuple(e for e in result.signature if e[0] in claimed)
 
 
 def _routed_enthalpy(topology: _Topology) -> dict[str, dict[str, str]]:
@@ -1545,16 +1549,22 @@ def _routed_enthalpy(topology: _Topology) -> dict[str, dict[str, str]]:
 
 
 def _label_scales(
-    compiled: CompiledUnitsV2, policy: SolvePolicy
+    compiled: CompiledUnitsV2, policy: SolvePolicy, saturated: Mapping[str, str] | None = None
 ) -> tuple[dict[str, float], dict[str, float]]:
     """`label_tolerance` and `label_nominal` (ruling LINE07-F6-cert §5): every label row of
-    `compiled` by id, at the policy's tolerance and nominal of its kind; a kind the policy does
-    not carry is left out."""
-    rows = [row for found in compiled.labels.values() for row in found]
+    `compiled` and every controller's `saturated` row (id -> kind,
+    `v2_controllers.saturated_rows`) by id, at the policy's tolerance and nominal of its kind; a
+    kind the policy does not carry is left out."""
+    kinds = {row.row: row.kind for found in compiled.labels.values() for row in found}
+    kinds.update(saturated or {})
     tolerance = {
-        r.row: _tolerance(policy, r.kind) for r in rows if r.kind in policy.residual_tolerances
+        row: _tolerance(policy, kind)
+        for row, kind in kinds.items()
+        if kind in policy.residual_tolerances
     }
-    return tolerance, {r.row: _nominal(policy, r.kind) for r in rows if r.kind in policy.scales}
+    return tolerance, {
+        r: _nominal(policy, kind) for r, kind in kinds.items() if kind in policy.scales
+    }
 
 
 def _nominal(policy: SolvePolicy, kind: str) -> float:
@@ -2443,7 +2453,8 @@ class V2CompiledRun:
     #: The data lock document, whose SHA is `data_lock_sha256` (the bundle v2 writes it).
     data_lock: Mapping[str, Any]
     #: ADR 0065 Amendment 9-6: the evidence notices of the revision's reactions on the locked
-    #: records (`reaction_heat_notices`), for `run.evidence.run_evidence`; never certified.
+    #: records (`reaction_heat_notices`) and Q5.R9's of a converged run's saturated controllers
+    #: (`v2_controllers.regime_notices`), for `run.evidence.run_evidence`; never certified.
     notices: tuple[Coded, ...] = ()
 
     @property
@@ -2554,7 +2565,6 @@ def run_v2_compiled(
         # (`contract.solve`: `EVALUATION_ERROR`, no attempt), at the start's state so far
         # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
-    report = _phase_report(problem, result)
     x = tuple(float(v) for v in result.x)
 
     def fresh_compile(
@@ -2585,7 +2595,7 @@ def run_v2_compiled(
         )
         for pid, bound in compiled.points.items()
     }
-    label_tolerance, label_nominal = _label_scales(compiled, policy)
+    label_tolerance, label_nominal = _label_scales(compiled, policy, saturated_rows(topology.units))
     evidence = V2Evidence(
         variable_ids=problem.variable_ids,
         x=x,
@@ -2599,7 +2609,7 @@ def run_v2_compiled(
         units=topology.terms,
         streams=streams,
         energy=material.scales,
-        phase_report=report,
+        phase_report=_phase_report(problem, result),
         fresh_material=material.fresh,
         fresh_compile=fresh_compile,
         model_version=problem.backend.metadata.model_version,
@@ -2632,6 +2642,7 @@ def run_v2_compiled(
         "solution-state.json": state,
     }
     lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
+    notices += regime_notices(result.outcome, evidence.claimed)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
     )

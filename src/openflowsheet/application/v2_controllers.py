@@ -15,12 +15,14 @@ its instance refusals.
 - **Regime** (`Loops`): each loop's reading at a state (`units_v2.controller.Reading`; e = sp - pv
   is the declared `pid` row's residual, so a sunk sp reads its signal) and its rows: a saturated
   regime's `x[out] - limit` (`RegimeRow`, out's kind) in place of `<pid>.pid`, as a label row
-  without a source replaces its row (`V2Problem.open_regime`).
+  without a source replaces its row (`V2Problem.open_regime`); `saturated_rows` gives every
+  loop's saturated row ids with out's kind (the certificate's tolerances).
+- **Notice** (`regime_notices`): `controller_saturated(<instance>, <regime>)` per saturated loop.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Final
 
@@ -31,10 +33,13 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, convert_input_value
 from openflowsheet.units_v2.compile import UnitToCompile
 from openflowsheet.units_v2.controller import (
+    COORDINATE,
     MODEL,
+    REGIMES,
     SATURATED_HIGH,
     TRACKING,
     Reading,
+    notice,
 )
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
 from openflowsheet.units_v2.types import BoundConnection, SpecificationRow
@@ -46,6 +51,8 @@ __all__ = [
     "RegimeRow",
     "SignalPorts",
     "controller_refusals",
+    "regime_notices",
+    "saturated_rows",
     "setpoint_target",
     "signal_ports",
     "sink_start",
@@ -146,6 +153,29 @@ def setpoint_target(
         if probe is not None and probe.derived == ("T", outlet):
             return replace(probe, value=unit.model.sp)  # type: ignore[attr-defined]
     return None
+
+
+def saturated_rows(units: Sequence[UnitToCompile]) -> dict[str, str]:
+    """Each loop's saturated rows' ids `<pid>.<regime>` -> out's kind."""
+    return {
+        f"{unit.binding.instance}.{regime}": unit.wiring.kinds[unit.wiring.variables["out"][0]][0]
+        for unit in units
+        if getattr(unit.model, "model_id", None) == PID
+        for regime in REGIMES
+        if regime != TRACKING
+    }
+
+
+def regime_notices(outcome: str, signature: Iterable[tuple[str, str, str]]) -> tuple[Coded, ...]:
+    """Q5.R9's notice of each saturated loop in a solve's last `signature`; none unless it
+    closed (`outcome` `CONVERGED`)."""
+    return tuple(
+        Coded(code, {"instance": instance, "regime": regime})
+        for coordinate, instance, regime in signature
+        if outcome == "CONVERGED"
+        and coordinate == COORDINATE
+        and (code := notice(regime)) is not None
+    )
 
 
 @dataclass(frozen=True)

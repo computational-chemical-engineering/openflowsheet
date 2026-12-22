@@ -222,3 +222,20 @@ entries:
     action: "Nothing to do; the legacy units of {family!raw} stay available. The comparison runs once the missing counterpart or composition exists."
     examples:
       - params: {family: syn001}
+
+  # ADR 0065 D10 (Q5.R9; F6-WO7b4): a converged run with a `std.pid` at one of its limits. Emitter:
+  # `application/v2_controllers.py` (`regime_notices`), written by `run/evidence.py`.
+  - code: controller_saturated
+    family: notice
+    kind: notice
+    complete: true
+    title: A controller ended at one of its limits
+    args: [instance, regime]
+    params:
+      instance: {type: text, label: controller}
+      regime: {type: text, label: regime}
+    summary: "Controller {instance!raw} ended at a limit of its output ({regime!raw}), so its measured value does not equal its setpoint."
+    why: "A controller with integral action holds its measured value at the setpoint only while its output lies between out_min and out_max. Here the setpoint needs an output beyond a limit, so the steady state has the output at that limit (`saturated_high`: out_max, `saturated_low`: out_min) and a remaining control error. The solution is checked as such a state."
+    action: "Nothing is needed if the limit is real. To reach the setpoint, widen the limit of {instance!raw}, change the setpoint, or change the process the output acts on; if the output is at the wrong limit, check `action`."
+    examples:
+      - params: {instance: TC-101, regime: saturated_high}

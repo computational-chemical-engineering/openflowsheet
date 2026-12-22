@@ -93,6 +93,28 @@ The capability conn:acme.slurry names something that is not registered, so it is
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#capability_unresolved
 ```
 
+<a id="controller_saturated"></a>
+
+## `controller_saturated`: A controller ended at one of its limits
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Controller &lt;instance&gt; ended at a limit of its output (&lt;regime&gt;), so its measured value does not equal its setpoint.
+- **Why:** A controller with integral action holds its measured value at the setpoint only while its output lies between out_min and out_max. Here the setpoint needs an output beyond a limit, so the steady state has the output at that limit (`saturated_high`: out_max, `saturated_low`: out_min) and a remaining control error. The solution is checked as such a state.
+- **Do:** Nothing is needed if the limit is real. To reach the setpoint, widen the limit of &lt;instance&gt;, change the setpoint, or change the process the output acts on; if the output is at the wrong limit, check `action`.
+- **Parameters:** `instance` (text), `regime` (text)
+
+Example:
+
+```text
+Controller TC-101 ended at a limit of its output (saturated_high), so its measured value does not equal its setpoint.
+  Why:     A controller with integral action holds its measured value at the setpoint only while its output lies between out_min and out_max. Here the setpoint needs an output beyond a limit, so the steady state has the output at that limit (`saturated_high`: out_max, `saturated_low`: out_min) and a remaining control error. The solution is checked as such a state.
+  Do:      Nothing is needed if the limit is real. To reach the setpoint, widen the limit of TC-101, change the setpoint, or change the process the output acts on; if the output is at the wrong limit, check `action`.
+  Kind:    Notice: not a failure.
+  Code:    controller_saturated (openflowsheet explain controller_saturated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#controller_saturated
+```
+
 <a id="display_out_of_range"></a>
 
 ## `display_out_of_range`: A value too large to show in the display unit asked for

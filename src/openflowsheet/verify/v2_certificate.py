@@ -92,6 +92,11 @@ dormant point; `unsupported(routing_undetermined)` when R3 cannot route). Limita
 verifier reuses `units_v2.routing.route`, D9's rule itself, as the run does; E-F6-10's registered
 vectors check that function independently.
 
+Controllers (ADR 0065 D10, Q5.R9; `verify/v2_controller.py`). The claimed `controller_regime` of a
+`std.pid` chooses its row: the declared `<pid>.pid`, or a saturated claim's `<pid>.<regime>` in its
+place in check (1) and in check (8)'s matrix, at the run's `label_tolerance` and `label_nominal`.
+After the routing checks, `phase_admissibility.<pid>.controller_regime` judges the claim at `x`.
+
 The audit (ADR 0081 D6; `certify(..., audit=True)` only: on request, in two CI tests and at each
 release candidate's preflight, never in a default run). After the default checks, on a third
 fresh composition: per non-dormant point `audit.rediscovery.<point>` (the point opened by the
@@ -152,6 +157,7 @@ from openflowsheet.verify.stream_point import (
     reflash,
     stream_point_checks,
 )
+from openflowsheet.verify.v2_controller import Controllers, RegimeRow
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -167,6 +173,10 @@ _ROUTING: Final = "phase_routing"
 #: Check (5)'s rows, in order (`phase_check`), each `unsupported` at a point without a bound
 #: claim (ADR 0081 D1, D1.1).
 _PHASE_ROWS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
+
+#: A row the verifier evaluates in a declared row's place: a form's label row or a saturated
+#: controller's (`v2_controller.Controllers.rows`).
+type _Swap = zero_flow.LabelRow | RegimeRow
 
 #: ADR 0081 D1's claim-override seam (tests only): handed the captured claims by point (a
 #: `ClaimedState`, or a capture's refusal as its message; dormant points absent) after the
@@ -205,6 +215,8 @@ class UnitTerms:
     reactions: tuple[tuple[str, Mapping[str, float]], ...] = ()
     #: ADR 0065 D10: each parameter a signal sinks into -> the signal's variable `<c>~s`.
     sunk: Mapping[str, str] = field(default_factory=dict)
+    #: Its choice parameters' strings by name (`std.pid`'s `action`, read by `v2_controller`).
+    choices: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def balanced(self) -> bool:
@@ -253,11 +265,11 @@ class V2Evidence:
     outcome: str
     #: The composed method's id (the evaluation context of the phase check's calls).
     method_id: str
-    #: The run's last-attempt `zero_flow_form` and `phase_routing` signature entries
-    #: `(coordinate, subject, rendering)`; `()` for a state no contract solved (R7).
+    #: The run's last-attempt `zero_flow_form`, `phase_routing` and `controller_regime` signature
+    #: entries `(coordinate, subject, rendering)`; `()` for a state no contract solved (R7).
     claimed: tuple[tuple[str, str, str], ...]
-    #: Each label row's residual tolerance and nominal, by label row id, for the kinds the policy
-    #: carries (R5; a missing kind is left out).
+    #: Each label row's and each saturated controller row's residual tolerance and nominal, by row
+    #: id, for the kinds the policy carries (R5; a missing kind is left out).
     label_tolerance: Mapping[str, float]
     label_nominal: Mapping[str, float]
     #: The revision document's `specifications` list as written (VR-3, ADR 0065 Amendment VR):
@@ -331,7 +343,7 @@ def _dormant(values: Sequence[float]) -> bool:
     return bool(values) and all(value == 0.0 for value in values)
 
 
-def _label_entries(swaps: Mapping[int, zero_flow.LabelRow]) -> list[tuple[int, str, float]]:
+def _label_entries(swaps: Mapping[int, _Swap]) -> list[tuple[int, str, float]]:
     """R6: the label rows' Jacobian entries `(row index, variable, value)`, in row order."""
     entries = []
     for at, label in sorted(swaps.items()):
@@ -385,7 +397,7 @@ class _Sourcing:
 
 def _opened(
     matrix: sp.csc_matrix,
-    swaps: Mapping[int, zero_flow.LabelRow],
+    swaps: Mapping[int, _Swap],
     columns: Sequence[str],
     routed: Sequence[tuple[int, str, float]] = (),
     replaced: frozenset[int] = frozenset(),
@@ -404,13 +416,16 @@ def _opened(
     return sp.csc_matrix((data, (rows, cols)), shape=matrix.shape)
 
 
-def _swapped_check(label: zero_flow.LabelRow, declared: CheckResult) -> CheckResult:
-    """R4: a selected form's swapped row's check (`declared` is its check as declared)."""
+def _swapped_check(label: _Swap, declared: CheckResult) -> list[CheckResult]:
+    """R4: a selected form's swapped row's check (`declared` is its check as declared); none for
+    a controller's, whose claim replaces the declared row outright."""
+    if isinstance(label, RegimeRow):
+        return []
     if not label.tested:
-        return dormant(id=declared.id, category="residual", subject=declared.subject)
+        return [dormant(id=declared.id, category="residual", subject=declared.subject)]
     if declared.result == "fail":
-        return replace(declared, reason=f"zero_flow_conflict({label.swapped})")
-    return declared
+        return [replace(declared, reason=f"zero_flow_conflict({label.swapped})")]
+    return [declared]
 
 
 class _Verifier:
@@ -648,7 +663,14 @@ class _Verifier:
         self.routing = {
             name: self.route(fresh, model, name, evaluations) for name in fresh.compiled.routed
         }
-        points.extend(self.form_checks(fresh))
+        controllers = Controllers(
+            self.e.units,
+            self.e.signals,
+            self.e.claimed,
+            self.at,
+            {**self.e.row_tolerance, **self.e.label_tolerance},
+        )
+        points.extend([*self.form_checks(fresh), *controllers.checks()])
         x = np.array(self.e.x, dtype=np.float64)
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
@@ -664,14 +686,7 @@ class _Verifier:
                 points,
                 _unscreened("fresh_residual_unavailable"),
             )
-        # R1, R4, R5: each selected form's swapped rows by index, replaced by their label rows
-        index = {row: at for at, row in enumerate(residual.equation_ids)}
-        swaps = {
-            index[label.swapped]: label
-            for key, labels in fresh.compiled.labels.items()
-            if self.selection.get(key) == zero_flow.PRESENT
-            for label in labels
-        }
+        swaps = self._swaps(fresh, residual.equation_ids, controllers)
         # R3, R10: the routed rows (replaced in place) and the routed enthalpy rows (added to)
         routes = {
             row: (name, part)
@@ -684,6 +699,21 @@ class _Verifier:
         jac = fresh.backend.jacobian(x, context)
         regularity = self._regularity(fresh, residual, jac, swaps, opened)
         return opened.rows, points, regularity
+
+    def _swaps(
+        self, fresh: FreshCompile, rows: Sequence[str], controllers: Controllers
+    ) -> dict[int, _Swap]:
+        """R1, R4, R5: each selected form's swapped rows by index, replaced by their label rows;
+        then each saturated controller's declared row, by its claimed regime's."""
+        index = {row: at for at, row in enumerate(rows)}
+        swaps: dict[int, _Swap] = {
+            index[label.swapped]: label
+            for key, labels in fresh.compiled.labels.items()
+            if self.selection.get(key) == zero_flow.PRESENT
+            for label in labels
+        }
+        swaps.update((index[row], found) for row, found in controllers.rows().items())
+        return swaps
 
     def _point_rows(
         self, model: MaterialModel, provider: Any, fresh: FreshCompile
@@ -774,7 +804,7 @@ class _Verifier:
     def _opened_rows(
         self,
         residual: Any,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
         routes: Mapping[str, tuple[str, Mapping[str, Any]]],
     ) -> _OpenedRows:
         """Check (1)'s residual rows at `x` in the compile's order, each routed row replaced
@@ -814,7 +844,7 @@ class _Verifier:
                 opened.append(float(value))
                 nominal.append(self.e.row_nominal[row])
                 continue
-            rows.append(_swapped_check(label, check))
+            rows.extend(_swapped_check(label, check))
             labelled = label.value(self.at)
             tolerance = self.e.label_tolerance.get(label.row)
             reference = self.e.label_nominal.get(label.row)
@@ -849,7 +879,7 @@ class _Verifier:
         fresh: FreshCompile,
         residual: Any,
         jac: Any,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
         opened_rows: _OpenedRows,
     ) -> RegularityEvidence:
         """Check (1)'s specification rows appended to `opened_rows.rows`; the verifier's opened
@@ -889,7 +919,7 @@ class _Verifier:
     def _opened_matrix(
         self,
         matrix: sp.csc_matrix,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
         columns: Sequence[str],
         routed: Mapping[int, tuple[tuple[str, float], ...]],
         energy: Mapping[int, tuple[tuple[str, float], ...]],
@@ -914,7 +944,7 @@ class _Verifier:
         residual: Any,
         jac: Any,
         matrix: sp.csc_matrix,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
     ) -> list[CheckResult]:
         """Check (1)'s `specification.<S>` rows (`verify/specification_check.py`): the declared
         specifications at their declared tolerances, on the fresh compile's residual and (unopened)

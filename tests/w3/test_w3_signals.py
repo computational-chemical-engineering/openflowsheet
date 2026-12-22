@@ -8,12 +8,14 @@ F6-compiled-v1, with signal connections added. Run with `-s` for the numbers.
 
 from __future__ import annotations
 
+import json
+import math
 import re
 from pathlib import Path
 from typing import Any, Final
 
 import pytest
-from test_component_separator import _run, _spec, separator_revision
+from test_component_separator import _run, _spec, separator_revision, stack
 from test_w3_heaters import heater_revision
 from test_w3_pr_states import _instance, _quantity
 
@@ -152,7 +154,6 @@ def _pid_loop(
     out_min: float = 0.0,
     out_max: float = 1.0e9,
     law: str = "pi",
-    q: float = 0.0,
     sp: float = T_6,
 ) -> dict[str, Any]:
     """E-101 with `T_out` replaced by a duty specification `Q_E101` sunk from `P-1`'s `out`, and
@@ -160,7 +161,7 @@ def _pid_loop(
     document = heater_revision("E-101")
     document["specifications"] = [s for s in document["specifications"] if s["id"] != "T_out"]
     duty = {"variable": "E-101~Q[duty]"}
-    document["specifications"].append(_spec("Q_E101", duty, "heat_rate", "W", q))
+    document["specifications"].append(_spec("Q_E101", duty, "heat_rate", "W", 0.0))
     meaning = "F6-WO7b compile case"
     parameters = {
         "sp": _quantity("temperature", "K", sp, _TEMPERATURE, meaning),
@@ -234,11 +235,8 @@ def test_wo7b_a_pid_loop_compiles(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Q_E101~p" not in problem.compiled.spec.parameter_ids
 
 
-#: F6-WO7b2's loop cases start the duty at 8 MW (`_pid_loop(q=...)`, DECISION F6-WO7b-8): S6 then
-#: starts as a vapour, on the face the converged outlet holds (at the default 0 W it starts at
-#: S5's liquid T and the probe's XP point keeps the liquid face to 515 K, which the closure's
-#: flash replaces: the verifier's `residual.C1#xform` fails by about n times the latent heat).
-Q_START: Final = 8.0e6
+#: The verifier's check of the claimed regime (F6-WO7b4).
+REGIME: Final = "phase_admissibility.P-1.controller_regime"
 
 
 def _regimes(run: Any) -> list[str]:
@@ -247,9 +245,9 @@ def _regimes(run: Any) -> list[str]:
 
 def test_wo7b2_a_reachable_setpoint_converges_tracking() -> None:
     """Acceptance 1: the loop opens `tracking` and converges there with S6's T at sp (the
-    probe's `C1~s`) within the row's certificate tolerance; every verifier check passes but none
-    of the regime yet (F6-WO7b step 5)."""
-    run = _run(_pid_loop(q=Q_START))
+    probe's `C1~s`) within the row's certificate tolerance. F6-WO7b4: the declared duty is 0 W
+    (FINDING F6-WO7s-F1's case), the heater starts at T = sp, and the run is `VERIFIED`."""
+    run = _run(_pid_loop())
     problem, result = run.problem, run.result
     at = {v: i for i, v in enumerate(problem.variable_ids)}
     pv, out = result.x[at["C1~s"]], result.x[at["C2~s"]]
@@ -260,16 +258,34 @@ def test_wo7b2_a_reachable_setpoint_converges_tracking() -> None:
     assert _regimes(run) == ["tracking"]
     assert abs(pv - T_6) <= tolerance
     assert result.near_threshold["P-1"] == ()
-    assert [c.id for c in run.certificate.checks if c.result == "fail"] == []
+    checks = _checks(run)
+    print(f"tracking: residual.C1#xform = {checks['residual.C1#xform'].value!r}")
+    assert run.certificate.verification_status == "VERIFIED"
+    assert (checks["residual.P-1.pid"].result, checks[REGIME].result) == ("pass", "pass")
+    assert checks["residual.C1#xform"].result == "pass"
+    assert run.notices == ()
+
+
+def test_wo7b4_the_loop_starts_at_its_setpoint() -> None:
+    """FINDING F6-WO7s-F1, DECISION F6-WO7b-12: with the duty declared 0 W the start holds S6's T
+    at sp, and the duty and the controller's `out` at the duty that T needs, so every row of the
+    loop holds at x0."""
+    from openflowsheet.application import v2_compiled_run
+
+    problem = _run(_pid_loop()).problem
+    x = v2_compiled_run._start(problem)
+    start = dict(zip(problem.variable_ids, x, strict=True))
+    assert start["C1~s"] == pytest.approx(T_6, abs=1e-9)
+    assert start["C2~s"] == start["E-101~Q[duty]"] > 1.0e7
 
 
 def test_wo7b2_an_unreachable_setpoint_saturates_high() -> None:
     """Acceptance 2: sp 530 K above what out_max = 14.1 MW reaches: tracking converges above
     out_max, the closure restarts in `saturated_high` (cause `controller_regime_changed(P-1)`),
-    which closes with out = out_max and sigma e > 0. The verifier still checks the declared
-    `P-1.pid` (sp - pv) until F6-WO7b step 5: that check alone fails."""
+    which closes with out = out_max and sigma e > 0. The verifier evaluates the claimed regime's
+    row in place of `P-1.pid`: `VERIFIED`, with the notice `controller_saturated`."""
     out_max = 1.41e7
-    run = _run(_pid_loop(q=Q_START, out_max=out_max, sp=530.0))
+    run = _run(_pid_loop(out_max=out_max, sp=530.0))
     problem, result = run.problem, run.result
     at = {v: i for i, v in enumerate(problem.variable_ids)}
     pv, out = result.x[at["C1~s"]], result.x[at["C2~s"]]
@@ -281,7 +297,211 @@ def test_wo7b2_an_unreachable_setpoint_saturates_high() -> None:
     assert out == out_max
     assert pv < 530.0
     assert "P-1.saturated_high" in problem.row_ids and "P-1.pid" not in problem.row_ids
-    assert [c.id for c in run.certificate.checks if c.result == "fail"] == ["residual.P-1.pid"]
+    checks = _checks(run)
+    assert run.certificate.verification_status == "VERIFIED"
+    assert run.evidence.claimed[-1] == ("controller_regime", "P-1", "saturated_high")
+    assert checks["residual.P-1.saturated_high"].value == 0.0
+    assert checks[REGIME].result == "pass" and "residual.P-1.pid" not in checks
+    assert [n.as_document() for n in run.notices] == [
+        {"code": "controller_saturated", "params": {"instance": "P-1", "regime": "saturated_high"}}
+    ]
+
+
+def test_wo7b4_an_unreachable_low_setpoint_saturates_low() -> None:
+    """sp 300 K below S5's 364 K: `saturated_low` at out_min = 0 W, `VERIFIED`."""
+    run = _run(_pid_loop(sp=300.0))
+    assert _regimes(run) == ["tracking", "saturated_low"]
+    assert run.certificate.verification_status == "VERIFIED"
+    assert run.state()["C2~s"] == 0.0
+    assert _checks(run)["residual.P-1.saturated_low"].result == "pass"
+
+
+def _recertified(run: Any, **changes: Any) -> tuple[str, dict[str, str]]:
+    """The verdict on `run`'s evidence with `changes`, and its failed checks' reasons by id."""
+    from dataclasses import replace
+
+    from openflowsheet.verify.v2_certificate import certify
+
+    certificate = certify(replace(run.evidence, **changes)).certificate
+    failed = {c.id: c.reason or "" for c in certificate.checks if c.result == "fail"}
+    return certificate.verification_status, failed
+
+
+@pytest.fixture(scope="module")
+def loops() -> dict[str, Any]:
+    """The loop's run per regime it closes in."""
+    return {
+        "tracking": _run(_pid_loop()),
+        "saturated_high": _run(_pid_loop(out_max=1.41e7, sp=530.0)),
+        "saturated_low": _run(_pid_loop(sp=300.0)),
+    }
+
+
+@pytest.mark.parametrize(
+    ("solved", "claimed", "row"),
+    [
+        ("tracking", "saturated_high", "residual.P-1.saturated_high"),
+        ("tracking", "saturated_low", "residual.P-1.saturated_low"),
+        ("saturated_high", "tracking", "residual.P-1.pid"),
+        ("saturated_high", "saturated_low", "residual.P-1.saturated_low"),
+        ("saturated_low", "tracking", "residual.P-1.pid"),
+        ("saturated_low", "saturated_high", "residual.P-1.saturated_high"),
+    ],
+)
+def test_wo7b4_an_altered_claim_fails(
+    loops: dict[str, Any], solved: str, claimed: str, row: str
+) -> None:
+    """Each other regime claimed on a solved state fails at that regime's own equation; between the
+    two saturated claims the regime check fails too (sigma e has the other sign)."""
+    run = loops[solved]
+    assert _recertified(run) == ("VERIFIED", {})
+    status, failed = _recertified(run, claimed=(("controller_regime", "P-1", claimed),))
+    assert status == "FAILED"
+    wrong_sign = "tracking" not in (solved, claimed)
+    assert set(failed) == ({row, REGIME} if wrong_sign else {row})
+
+
+@pytest.mark.parametrize(
+    ("claimed", "reason"),
+    [
+        ((), "controller_regime_unknown(unclaimed)"),
+        ((("controller_regime", "P-1", "manual"),), "controller_regime_unknown(manual)"),
+        (
+            (("controller_regime", "P-1", "tracking"), ("controller_regime", "P-1", "tracking")),
+            "controller_regime_unknown(tracking|tracking)",
+        ),
+    ],
+)
+def test_wo7b4_a_missing_or_unknown_claim_fails(
+    loops: dict[str, Any], claimed: tuple[tuple[str, str, str], ...], reason: str
+) -> None:
+    assert _recertified(loops["tracking"], claimed=claimed) == ("FAILED", {REGIME: reason})
+
+
+def test_wo7b4_a_claim_on_no_controller_fails(loops: dict[str, Any]) -> None:
+    claimed = (*loops["tracking"].evidence.claimed, ("controller_regime", "E-101", "tracking"))
+    status, failed = _recertified(loops["tracking"], claimed=claimed)
+    check = "phase_admissibility.E-101.controller_regime"
+    assert (status, failed) == ("FAILED", {check: "undeclared_coordinate"})
+
+
+@pytest.mark.parametrize("solved", ["saturated_high", "saturated_low"])
+def test_wo7b4_a_saturated_claim_with_the_wrong_sign_fails(
+    loops: dict[str, Any], solved: str
+) -> None:
+    """The same state and claim under the other `action` (sigma e of the other sign): every row
+    holds and the regime check alone fails."""
+    from dataclasses import replace
+
+    run = loops[solved]
+    units = tuple(
+        replace(u, choices={**u.choices, "action": "direct"}) if u.instance == "P-1" else u
+        for u in run.evidence.units
+    )
+    reason = f"controller_regime_open({solved})"
+    assert _recertified(run, units=units) == ("FAILED", {REGIME: reason})
+
+
+def test_wo7b4_the_verifier_does_not_trust_the_run_s_closure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`controller.closes` patched to accept everything and the solve opened in `saturated_high` at
+    out_max = 15 MW: the run converges there with S6 above sp (the wrong sign for a reverse-acting
+    loop) and says CONVERGED; the verifier's own condition fails it, by the control error."""
+    from openflowsheet.phase import contract
+    from openflowsheet.units_v2 import controller
+
+    monkeypatch.setattr(contract, "_OPENS", "saturated_high")
+    monkeypatch.setattr(controller, "closes", lambda regime, reading: True)
+    run = _run(_pid_loop(out_max=1.5e7))
+    checks = _checks(run)
+    assert (run.result.outcome, _regimes(run)) == ("CONVERGED", ["saturated_high"])
+    assert run.certificate.verification_status == "FAILED"
+    assert [c for c in checks if checks[c].result == "fail"] == [REGIME]
+    error = run.state()["C1~s"] - T_6
+    print(f"\nwrong regime: T - sp = {error!r} K, check value {checks[REGIME].value!r}")
+    assert error > 1.0
+    assert checks[REGIME].value == error
+
+
+def test_wo7b4_the_condition_at_its_edges() -> None:
+    """Q5.R9's inequalities at the verifier's tolerances: at out = out_max and e = 0 `tracking` and
+    `saturated_high` both hold, near threshold; one tolerance off holds, two fail, a NaN fails."""
+    from types import SimpleNamespace
+
+    from openflowsheet.verify.v2_controller import Controllers
+
+    signals = [
+        {"id": "C1", "from": {}, "to": {"instance": "P", "port": "pv"}},
+        {"id": "C2", "from": {"instance": "P", "port": "out"}, "to": {}, "quantity_kind": "k"},
+    ]
+    values = {"sp": 5.0, "out_min": 0.0, "out_max": 1.0}
+    unit = SimpleNamespace(
+        instance="P",
+        model_id="std.pid",
+        choices={"action": "reverse"},
+        parameter=lambda name, at: values[name],
+    )
+    tolerance = {"P.pid": 0.125, "P.saturated_high": 0.25, "P.saturated_low": 0.25}
+
+    def judged(regime: str, pv: float, out: float) -> tuple[str, bool]:
+        claimed = [("controller_regime", "P", regime)]
+        at = {"C1~s": pv, "C2~s": out}
+        (check,) = Controllers([unit], signals, claimed, at, tolerance).checks()
+        return check.result, check.near_threshold
+
+    assert judged("tracking", 5.0, 1.0) == judged("saturated_high", 5.0, 1.0) == ("pass", True)
+    assert judged("tracking", 5.0, 1.25)[0] == judged("tracking", 5.0, -0.25)[0] == "pass"
+    assert judged("tracking", 5.0, 1.5)[0] == judged("tracking", 5.0, -0.5)[0] == "fail"
+    assert judged("saturated_high", 5.125, 1.0)[0] == "pass"
+    assert judged("saturated_high", 5.25, 1.0)[0] == "fail"
+    assert judged("saturated_low", 4.875, 0.0)[0] == "pass"
+    assert judged("saturated_low", 4.75, 0.0)[0] == "fail"
+    assert judged("saturated_high", 3.0, 1.0) == ("pass", False)
+    assert judged("tracking", 5.0, math.nan)[0] == "fail"
+    assert judged("saturated_low", math.nan, 0.0)[0] == "fail"
+
+
+@pytest.mark.parametrize("regime", ["tracking", "saturated_high"])
+def test_wo7b4_a_loop_s_run_replays_equal(regime: str, tmp_path: Path) -> None:
+    """The run's bundle reproduced by the served path: `MATCH`, the rerun's certificate and state
+    byte-equal, the regime's row and check in both."""
+    from openflowsheet.application.revision_replay import reproduce_bundle
+    from openflowsheet.application.revision_run import run_v2_compiled_session
+    from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+    from openflowsheet.verify.verdict import CheckPolicy
+
+    tracking = regime == "tracking"
+    document = _pid_loop() if tracking else _pid_loop(out_max=1.41e7, sp=530.0)
+    recorded = run_v2_compiled_session(
+        document,
+        tmp_path / "run",
+        run_id="wo7b4",
+        store=stack(),
+        policy=F6_COMPILED_V1,
+        check_policy=CheckPolicy(),
+        policy_requested=F6_COMPILED_V1.policy_id,
+    )
+    assert recorded.verification_status == "VERIFIED"
+    result = reproduce_bundle(
+        tmp_path / "run",
+        rerun=True,
+        rerun_directory=tmp_path / "rerun",
+        run_id="wo7b4-rerun",
+        store=stack(),
+    )
+    assert result.report.verdict == "MATCH", result.report
+    names = ("solution-certificate.json", "solution-state.json", "run-evidence.json")
+    first, second = (
+        {n: (tmp_path / run / "artifacts" / n).read_bytes() for n in names}
+        for run in ("run", "rerun")
+    )
+    assert first["solution-certificate.json"] == second["solution-certificate.json"]
+    assert first["solution-state.json"] == second["solution-state.json"]
+    checks = {c["id"] for c in json.loads(second["solution-certificate.json"])["checks"]}
+    assert {REGIME, f"residual.P-1.{'pid' if tracking else regime}"} <= checks
+    notices = [n["code"] for n in json.loads(second["run-evidence.json"])["notices"]]
+    assert ("controller_saturated" in notices) == (not tracking)
 
 
 def test_wo7b2_a_wrong_sign_saturated_start_opens_tracking(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -292,7 +512,7 @@ def test_wo7b2_a_wrong_sign_saturated_start_opens_tracking(monkeypatch: pytest.M
     from openflowsheet.phase import contract
 
     monkeypatch.setattr(contract, "_OPENS", "saturated_high")
-    run = _run(_pid_loop(q=Q_START, out_max=1.5e7))
+    run = _run(_pid_loop(out_max=1.5e7))
     at = {v: i for i, v in enumerate(run.problem.variable_ids)}
     assert _regimes(run) == ["saturated_high", "tracking"]
     assert run.result.attempts[0].cause == "controller_regime_changed(P-1)"
@@ -318,7 +538,7 @@ def test_wo7b2_an_exhausted_search_ends_cycling(monkeypatch: pytest.MonkeyPatch)
         return replace(found, error=-1.0 if opened == ["P-1.saturated_high"] else 1.0)
 
     monkeypatch.setattr(v2_compiled_run.V2Problem, "controller_reading", never_closes)
-    run = _run(_pid_loop(q=Q_START))
+    run = _run(_pid_loop())
     assert _regimes(run) == ["tracking", "saturated_high", "saturated_low"]
     assert run.result.outcome == "ACTIVE_SET_CYCLING"
     assert run.result.attempts[-1].cause == "controller_regime_changed(P-1)"

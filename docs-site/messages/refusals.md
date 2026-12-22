@@ -1327,6 +1327,36 @@ property_methods is not available in this version; it needs foundation F4.
 
 - **Summary:** Refused: controller regime changed.
 
+<a id="controller_regime_open"></a>
+
+## `controller_regime_open`: Controller regime open
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: controller regime open.
+
+<a id="controller_regime_unknown"></a>
+
+## `controller_regime_unknown`: Controller regime unknown
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: controller regime unknown.
+
+<a id="controller_tolerance_missing"></a>
+
+## `controller_tolerance_missing`: Controller tolerance missing
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: controller tolerance missing.
+
 <a id="convention_mismatch"></a>
 
 ## `convention_mismatch`: A property method cannot be used on the flowsheet's reference convention

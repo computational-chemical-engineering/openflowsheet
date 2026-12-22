@@ -560,6 +560,24 @@ entries:
     complete: false
     title: Controller regime changed
     summary: 'Refused: controller regime changed.'
+  - code: controller_regime_open
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Controller regime open
+    summary: 'Refused: controller regime open.'
+  - code: controller_regime_unknown
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Controller regime unknown
+    summary: 'Refused: controller regime unknown.'
+  - code: controller_tolerance_missing
+    family: refusal
+    kind: input
+    complete: false
+    title: Controller tolerance missing
+    summary: 'Refused: controller tolerance missing.'
   - code: declaration_mismatch
     family: refusal
     kind: input
