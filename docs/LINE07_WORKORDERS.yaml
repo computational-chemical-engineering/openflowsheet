@@ -448,11 +448,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5777 (fix of F4-WO4d item 8)'
     closes: ['F4-WO4d item 8 (v2_compiled_run.py debt at most main 49.4, bit-identical)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 20
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4e.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5814'
     merge: null
     note: 'on wp/F4-WO4b f172408b; small refactor; F0 and bnd tests unchanged'
   - id: 'F6-WO7b'

@@ -5811,3 +5811,12 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   **Split** (two capped engineers on one WO): rows F6-WO7b1 (checkpoint (i): registration, coordinate, catalogue
   reason, re-pin, F0; hard budget 100k) and F6-WO7b2 (plan steps 3-4); row F6-WO7b keeps the rest (verifier, acceptance
   cases, F6-WO7s-F1, dormant pv) and its exits. F6-WO7b1 launched from 61d70ae6.
+- 2026-12-22 LINE07-F4-WO4e-JUDGED: **PASS** (opus-engineer, about 108k tokens, 42 min, over its 80k budget; wp/F4-WO4b
+  5a3f07aa, 2 commits on f172408b, unpushed). `v2_compiled_run.py` debt 49.4 (main) -> 45.6 (`run_v2_compiled` 105 ->
+  86 lines, debt 5.5 -> 1.6: `_stream_slots`, `_evidence_points` helpers, pure reads); no other file higher than at
+  f172408b; F0 PASS (M1 50/50 ... M9 42/42); `compiler_sha256` ca840fff unchanged; three-revision probe (E-101, x08
+  `case_revision`, f5 decanter) all bytes equal; `tests/f4` 172 passed 1 xfailed, surface 2559 passed, msg/imports 214
+  passed; ruff/mypy clean. DECISION F4-WO4e-1. Orchestrator spot-check: `codehealth diff --base main` shows
+  `v2_compiled_run.py` 49.4 -> 45.6; `tests/f4/test_bnd_boundary.py tests/f4/test_bnd_plumbing.py` 14 passed, 1
+  xfailed. Owed at F4-WO6: 8 doc anchors into `v2_compiled_run.py` drifted (codehealth docs warning; CH docs anchor
+  sweep). F4 line next: F4-WO6 (close-out, Sonnet), then the F4 reviewer.
