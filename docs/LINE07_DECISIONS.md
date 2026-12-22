@@ -6149,3 +6149,13 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   1.383 against 1.3, **missed**. N = 10, 20, 40, 70: 2.75, 5.50, 11.2, 19.6 s, all VERIFIED (N = 20 did not end in 30 min before);
   N = 100: 98.2 s, 23 residual evaluations against 7, STAGNATION, certificate FAILED. The miss is N = 100's globalization, not the
   cost per evaluation. FINDING F6-WO8b-F1 closed on the branch.
+- 2026-12-22 19:21Z LINE07-F6-MM-JUDGED: **PASS** (opus-engineer, about 196k tokens against a 110k budget; wp/F6-WO7 07e52128). wp/F6-WO8 at 99d867f3 merged;
+  templates hold with energy connections, probes and a controller: x bitwise the flat twin's, rows equal but for the prefix; the
+  planted by-port and negated-probe faults inside a template are FAILED, naming `U/...`. Wide run at efea1d82: 255 files, 5990 passed,
+  0 failed, F0 PASS. Pins once: compiler d9db315e, catalogue 717f5be3, F1 e4099543, F5D 538ebf24; forced-digest proof given.
+  Codehealth prints DIFF FAIL against the base's layer list only (F6-WO8-8); debt 244.20 -> 243.90: accepted.
+- 2026-12-22 19:21Z wp/F6-WO8 (213c6a74, F6-WO8c) merged into wp/F6-WO7: **4b87cf7c, the F6 stack**; only the log conflicted. My complete run on it:
+  `line07-chk-f6stack` (worktree chk-f6). DECISION: F6-WO9 split: **F6-WO9a** (Opus: GAP-3, E-F6-1, E-F6-19, preview refusals) and
+  F6-WO9 (Sonnet: manifest, after the review). Launched in parallel: F6-WO9a and **F6-REVIEW** (worktree f6rev, wp/F6-REVIEW).
+  Alternative: review after WO9a; rejected for calendar time, since WO9a changes no `src/` semantics. **Slot 7 (templates) confirmed**
+  for the freeze (L07-SPEC1 FR.3): E-F6-11 met, the column of E-F6-15 built from the unchanged shape.

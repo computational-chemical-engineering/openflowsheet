@@ -676,17 +676,43 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6111'
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
+  - id: 'F6-REVIEW'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_RULES.md (one reviewer pass per package)'
+    closes: ['review of 6f732a43..4b87cf7c']
+    lane: reviewer
+    status: running
+    order: 36
+    branch: 'wp/F6-REVIEW'
+    brief: 'docs/briefs/LINE07-F6-REVIEW.md'
+    judgment: null
+    merge: null
+    note: 'docs/reviews/F6-review.md'
+  - id: 'F6-WO9a'
+    aliases: []
+    package: 'F6'
+    source: 'split of F6-WO9 (docs/adr/0065-F6-unit-model-framework.md:604); L07-SPEC1 2.4, 3.4'
+    closes: ['E-F6-1; E-F6-19; E-F6-5 (GAP-3); E-F6-6 (GAP-3); E-F6-10 (a); FR.2']
+    lane: Opus
+    status: running
+    order: 35
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO9a.md'
+    judgment: null
+    merge: null
+    note: 'GAP-3 is a harness fix: a declared tear'
   - id: 'F6-MM'
     aliases: []
     package: 'F6'
     source: 'ADR 0065 D13 with D10, D11 (docs/F6_DECISIONS.md sections F6-WO7c to F6-WO8)'
     closes: ['templates with energy connections, probes and controllers; one re-pin of the F6 stack']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 34
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-MM.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6152'
     merge: null
     note: 'merges wp/F6-WO8 at 99d867f3'
   - id: 'F6-WO8c'
@@ -3049,11 +3075,11 @@ exits:
     moved_by: null
     note: '(a) holds only on E-F6-5''s 7 equivalent cases'
   - id: E-F6-11
-    status: partly
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-11 (not_in_scope: F6-WO8), limitations[7]'
+    status: met
+    evidence: 'wp/F6-WO7 4b87cf7c tests/f6/test_templates.py, tests/f6/test_template_energy.py'
     by: ['F6-WO8']
     moved_by: null
-    note: 'units_v2/templates.py absent'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-12
     status: open
     evidence: 'wp/F6-WO3 396ac540 tests/f6/test_expressions.py (judged PASS, unmerged); manifest re-take at F6-WO9'
