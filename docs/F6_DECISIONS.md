@@ -5278,3 +5278,84 @@ energy ports: two streams on `E-101.inlet` are `port_multiplicity_unsupported(S7
 **DECISION F6-FIX-5 (`application/v2_fresh_compile.py`, new).** M3's second compile took `v2_compiled_run.py` over the
 2000-line health limit (2012), so what the route hands the verifier (`routed_enthalpy`, the fresh and the pinned compile's
 record, the connections as written) moved there, code unchanged. Part of M3: revert this commit with M3's.
+
+## F6-WO9a (build lane, `opus-engineer`: GAP-3, E-F6-1, E-F6-19, FR.1/FR.2/O-FR-2), 2026-12-22 (base 4b87cf7c)
+
+**GAP-3 is not closed: step 1 holds, step 2 does not.** `scripts/f6_equivalence.py --write` over the 9 frozen ids:
+corpus 87, compared 9, pending 78, skipped 0; every document digest as frozen; the other 8 cases unchanged in the record.
+Step-1 statuses (G4.1): 8 `equivalent`, 1 `legacy_refused` (GP-M2), 0 `not_equivalent`, 0 `refused`. Step 2: 3 of 4.
+
+| TH-R1 | std | other leg | largest ratio to D2.1's bound (at most 1 is within) |
+| --- | --- | --- | --- |
+| step 1 | VERIFIED | legacy VERIFIED | T 1.05e-5, beta 1.38e-6, heat rate 1.27e-6, n 3.58e-8, P 0; equivalent |
+| step 2 | native VERIFIED | `ELEMENTAL-ref-v1` FAILED | none formed: `ACTIVE_SET_CYCLING`; not equivalent |
+
+The bound per kind is max(1e-9 max(abs a, abs b), floor), floors n 3.1e-8 mol/s, heat rate 1.01e-3 W, T 1e-6 K, P 1e-2 Pa.
+
+- **DECISION F6-WO9a-1** *The start.* The legacy route starts its traversal with a dormant stream at the torn unit's first
+  computed inlet's `(T, P)` (`RevisionFlowsheet._tear`): S8 gets n = 0, T = 300 K, P = 5e5 Pa, the feed's specified
+  values. `legacy_tears` asks the legacy flowsheet itself (one causal pass, no solve, no run read), so tear and seed
+  cannot drift from the route's rule. Chosen before any run. Alternative: G(0), the value the first pass computes for
+  S8 and the route's second pass starts from. Reversible by: `first.computed_torn` for `first.streams`.
+- **FINDING F6-WO9a-F1** *The std pump's inlet point sits on a phase boundary.* S6 leaves the drum as saturated liquid, so
+  `P#in` flips between LIQUID and VAPOR+LIQUID. On `ELEMENTAL-ref-v1` the attempt with VAPOR+LIQUID is asked back to
+  LIQUID, a signature already tried: `active_set_cycling(... phase_wall(patience, phase_set:P#in:VAPOR+LIQUID->LIQUID))`.
+  Diagnostic only, not adopted: from G(0) (n 0.273787 mol/s, 393.410 K) the outcome is reversed, the native leg
+  CONVERGED but certificate FAILED, the elemental leg VERIFIED. Neither start passes both, so the outcome depends on
+  the start and on the convention, not on the tear. A solver question (design lane): the phase contract at a saturated
+  machine inlet. The start was not tuned.
+- **DECISION F6-WO9a-2** *One status per case.* `f6_parity.case_status` gives G4.1's four statuses; `legacy_refused` now also
+  needs the std leg `VERIFIED` (L07-SPEC1 2.3 (ii), not checked before), else `refused`. G4.2's test mutates the
+  committed GP-M2 record both ways. No committed status moves by it.
+- **STOP F6-WO9a-S1** *E-F6-20's table cannot be regenerated.* With TH-R1 step-1 equivalent, `thermal` passes every leg of
+  D17's parity that the script reads, and `scripts/f6_parity.py` stops by design (`matrix-triple leg of D17's parity
+  needs a design-lane reading`; review ruling on F6WO6-10: fail rather than claim parity on part of the rule). So
+  `tests/f6/test_parity.py::test_e_f6_20_the_parity_table_is_current_and_closes_nothing` fails, `parity.json` is the
+  base's (stale for TH-R1), and `CLOSED_MODELS` stays empty: nothing is closed. Not worked around. The design lane
+  rules (a) which matrix triples D17 means, and (b) whether `thermal` closes while E-F6-6 is open. My choice if asked:
+  record `parity: false` with the blocker `matrix_triples(unread)` until (a) is ruled.
+- **E-F6-10 (a).** Split points (the drum's S5, S6; the splitter's S8, S9): each phase leaves by the same connection on both
+  legs, exactly. The amounts are not bitwise on TH-R1: 5 ulp on all four. TH-V1 is bitwise (0 ulp); GP-C1 at most 519
+  ulp, GP-C2 at most 11144 ulp. The legs solve in different coordinates (h against T), so the literal "bitwise" holds
+  for the route, not for the amounts. S3 of the review holds (`test_s3_...`).
+- **E-F6-1.** `tests/f6/test_architecture_imports.py`: no finding outside `adapter_v1`; ten planted imports are found
+  (function-level, relative, `import_module`, `__import__`, and a call with no literal module name).
+- **E-F6-19.** `scripts/f6_heat_capacity.py`, table `benchmarks/f6/heat-capacity.json`: 63 VERIFIED runs (56 of E-F6-4, 7 of
+  E-F6-6; TH-R1's elemental leg is not VERIFIED), 148 flowing one-phase points, 13 connections not one-phase.
+  c_p,eff min 793.194, median 1708.49, max 4392.43 J/(kg K). Smallest energy-check margin 4.38e6, at
+  `std.conversion_reactor` on `composed.wilson-ig-v2`; 33 runs have every energy value exactly 0.0.
+- **DECISION F6-WO9a-3** *A point is a flowing connection*, its derivative that of a PH point at the run's state (the harness's
+  detached sibling), since a run's own TP and PS points have no dT/dh. Also fixed: `coverage_matrix.py`'s log read the
+  category `energy_check`, which no check carries (`energy_balance` is the name), so its E-F6-19 part was never printed.
+
+**FR.1, FR.2** (`tests/f6/test_preview_slots.py`, all rows but 2 and 7; "also" names a test that existed before):
+
+| Row | Refusal (code and construct) | Status |
+| --- | --- | --- |
+| 1 | `construct_unavailable(property_methods, F4)`, object `default` | new fixture `..._property_methods_default.yaml` |
+| 2 | per-instance `overrides` admitted | at the merge (wp/F4-WO4b) |
+| 3 | `construct_unavailable(property_methods:side, F4)` | new fixture `..._side.yaml`; the construct is new here (F6-WO9a-4) |
+| 4 | `construct_unavailable(property_methods, F4)`, object `method_set` | new fixture `..._method_set.yaml`; also `construct_unavailable_property_methods.yaml` |
+| 5 | `construct_unavailable(phase_assertion:S2, F5)` | also `test_f8_fr1.py`, `test_f2_lowering.py` |
+| 6 | manifest list: `extension_invalid` at `/payload/state_points/0/candidates` | new |
+| 6 | descriptor list: `construct_unavailable(derived_quantity:candidates, F6)` | new refusal (F6-WO9a-5) |
+| 7 | templates, frozen as D13 | existing, `test_templates.py` (F6-WO8) |
+| 8 | `extension_invalid` at `/payload/ports/0` | new |
+| 9 | `construct_unavailable(expression:rs, F6-WO3)` | also `test_f8_v2_public.py` |
+| 10 | `construct_unavailable(reaction_set:rs, F6)` | also `test_w3s1_grammar.py`, `test_f2_lowering.py` |
+| 11 | `extension_invalid` at `/payload/expression` | also `test_f2_definitions.py` (schema level) |
+| 12 | no `equipment_class` descriptor, no `std.*` manifest with `equipment` | new |
+| 13 | `construct_unavailable(section:ext.notes, F6)` | also `test_f8_fr1.py`, `test_f2_lowering.py` |
+
+Rows 6 and 8 say `schema_invalid`; a manifest's schema refusal carries the registered code `extension_invalid`.
+
+- **DECISION F6-WO9a-4** *Row 3's construct.* This branch refused a `side` as `property_methods`; the validator now names
+  `property_methods:side`, as wp/F4-WO4b does. At the merge take F4's `method_overrides`.
+- **DECISION F6-WO9a-5** *O-FR-2, measured.* A non-`builtin` `expression` was already refused at registration by the payload
+  schema (`const`), so the ruling's default code is not needed. A `candidates` list was refused nowhere: the schema
+  admits it (ADR 0062 D5, `test_f2_definitions.py`). Registration now refuses it, in a package (quarantine) and in a
+  built-in table (build error), with the ruling's form: `derived_quantity:candidates`. No registered descriptor has one.
+
+**Sentence owed to ADR 0065 Amendment 10** (ruling 2.1): "The map also declares a tear where the legacy route tears: an
+`initialization_hint` on that connection, seeded by the legacy route's own tear-start rule (a dormant stream at the
+`(T, P)` of the torn unit's first computed inlet) from document data, never from the legacy run's solution."

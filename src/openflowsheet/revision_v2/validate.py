@@ -201,8 +201,11 @@ class _Checker:
         if methods["overrides"] or not (
             isinstance(default, str) and default in self.context.providers
         ):
+            # a per-side override is its own preview slot (L07-SPEC1 3.3 row 3)
+            sided = any("side" in entry for entry in methods["overrides"])
+            construct = "property_methods:side" if sided else "property_methods"
             self.errors.append(
-                _coded("construct_unavailable", construct="property_methods", foundation="F4")
+                _coded("construct_unavailable", construct=construct, foundation="F4")
             )
 
     # -- reaction sets ------------------------------------------------------------------------

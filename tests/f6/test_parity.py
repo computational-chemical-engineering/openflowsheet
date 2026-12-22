@@ -97,6 +97,23 @@ def test_am10_7_legacy_refused_neither_counts_nor_blocks() -> None:
     assert f"{rid}: not_equivalent" in entry["blocking"] and entry["legacy_refused"] == {}
 
 
+def test_g4_2_a_mutated_record_is_not_legacy_refused() -> None:
+    """L07-SPEC1 G4.2: the committed GP-M2 record is `legacy_refused`, its refusal a catalogued
+    code. Mutated, it is not: a legacy leg failing without the registered code is
+    `not_equivalent`, a std leg that is not `VERIFIED` is `refused`; an unlisted case never is."""
+    rid = "S11-GP-M2"
+    record = json.loads((ROOT / "benchmarks/f6/equivalence.json").read_text(encoding="utf-8"))
+    step1 = record["cases"][rid]["step1"]
+    assert f6_parity.case_status(rid, step1) == "legacy_refused"
+    assert "isentropic_state_two_phase" in f6_parity.LEGACY_REFUSALS[rid][2]
+    assert CATALOGUE.entry("isentropic_state_two_phase") is not None
+    uncoded = {**step1, "refusals": ["initializer_failed(M): error"]}
+    assert f6_parity.case_status(rid, uncoded) == "not_equivalent"
+    unverified = {**step1, "verdicts": ["FAILED", step1["verdicts"][1]]}
+    assert f6_parity.case_status(rid, unverified) == "refused"
+    assert f6_parity.case_status("S11-GP-M1", step1) == "not_equivalent"
+
+
 @pytest.fixture
 def thermal_closed(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[str, str]]:
     table = json.loads((ROOT / "benchmarks/f6/parity.json").read_text(encoding="utf-8"))
