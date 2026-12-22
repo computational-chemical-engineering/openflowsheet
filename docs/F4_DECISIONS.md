@@ -887,3 +887,11 @@ Merge of c6ea558f (F5's head, main c7d43871 included) into wp/F4-WO4b at 9587b97
 - **Wide run** at 930d8c758 (`wide.sh f4wo6-wide`): 265 files, 7138 passed, 56 skipped, 25 xfailed, 1 deselected,
   0 failed, F0 PASS. Preflight clean (`registry_builtin --check`, `msg_catalogue check`, `doc_pages --check`,
   `coverage_matrix --check`, F1 identity, ruff check and format, mypy). Pin proof in F4-WO6-PIN above.
+
+## F4 close-out: Q1.A1 (orchestrator, 2026-12-22)
+
+**DECISION F4-CLOSE-1.** Q1.A1 is built as registered instead of ruling `test_ph_at_the_wet_points` sufficient (other P, beta and a looser
+tolerance): `tests/f5/test_flash_c1.py::test_q1_a1_pure_fluid_degeneracy`, native and `ELEMENTAL-ref-v1`. |T - T_sat| 0.0 K (bound 1e-9), beta
+error at most 5.6e-17 (1e-10). Control: h 1 % of the latent part short fails both. T_sat and the saturation enthalpies come from one-phase
+evaluations, not from the flash. **E-F4-4 pass**; `HARVEST_SIZE` 206 -> 205 non-pass checks. No source change after 930d8c758.
+**F4-CLOSE-2 (health).** `material/boundary.py` 0 -> 1.0 at the merged head: the residue of F4-WO4b's 4.0 that F4-WO4e paid down to 1.0; accepted.

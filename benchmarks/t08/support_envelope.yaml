@@ -12212,10 +12212,10 @@ harvest:
   note: "provenance note: F4's close-out at the merged head, tested, no CI run, no sign-off"
 - manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
   item: limitations[1]
-  sha256: b63665d7774b18cb2c54caaeee9c929b9600400faad5a2c0b52cd7bd4e9903f4
+  sha256: 168cf9c17b27c6ce2504c7d6f62681eca47d62ad3cdb1d212c7222b1e24bdc0c
   class: P
   to: []
-  note: "process note: E-F4-4 not met, Q1.A1 has no test as registered"
+  note: "process note: Q1.A1's test added after the wide run, no source change between"
 - manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
   item: limitations[2]
   sha256: edb6fc0f957c7c128afffd1250545432a796c62fa6051f71057d8fd3f1b3dd84
@@ -12264,10 +12264,3 @@ harvest:
   class: P
   to: []
   note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
-- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
-  item: checks[3]
-  check_id: F4.E-F4-4
-  sha256: 6df1dc09171b7e4eaa652055783015a2eefc3af71fc3912f9a0be1e85adbc0be
-  class: P
-  to: []
-  note: "process note: E-F4-4 fail (Q1.A1 missing); Q1.A2, A6 and O-1 evidenced"

@@ -18,6 +18,11 @@
       "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 bash ~/.cache/line07/wide.sh f4wo6-wide tests/f4 tests/f5 tests/f6 tests/w3 tests/x08 tests/x11 tests/x17 tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_*.py tests/test_f2*.py tests/test_f8_*.py tests/test_msg_*.py tests/test_package_imports.py tests/test_f1_builtin_identity.py tests/test_perf2_reconstruct.py tests/test_evidence_manifests.py: 265 files, 7138 passed, 56 skipped, 25 xfailed, 1 deselected, 0 failed, F0 PASS",
       "cwd": ".claude/worktrees/f4wo4b",
       "exit_code": 0
+    },
+    {
+      "cmd": "python -m pytest -q tests/f5/test_flash_c1.py (at 3e9e88bd): 20 passed",
+      "cwd": ".claude/worktrees/f4wo4b",
+      "exit_code": 0
     }
   ],
   "checks": [
@@ -42,8 +47,8 @@
     {
       "id": "F4.E-F4-4",
       "description": "Q1.A1, Q1.A2 (IAPWS-95 through the thermo face, O-1 reported), Q1.A6",
-      "result": "fail",
-      "value": "Q1.A1 has no test as registered (docs/roadmap/foundation-rulings.md: water at 101325 Pa, PH at beta 0.25, 0.5, 0.75, T = T_sat within 1e-9 K, beta within 1e-10): searched Q1.A1, q1_a1 and IAPWS-95 PH in tests/ and F5's manifests. Closest, not the same assertion: tests/f5/test_flash_c1.py::test_ph_at_the_wet_points (other P and beta, 3e-9 K; LINE07-slice SL-10 assigns Q1.A1 to this file). The other clauses have evidence: Q1.A2 and O-1 by tests/f4/test_material_model.py::test_q1_a2_off_degenerate_control and ::test_o1_achieved_ph_residual; Q1.A6 by tests/f4/test_bnd_boundary.py (::test_wo_b_2_q1_a6_run on M-1's native h_res, ::test_wo_b_2_mutation_control, ::test_q1_a6_registered_pairs: m01 jump 0.22948 K, s07 jump -2.75e-11 K)"
+      "result": "pass",
+      "value": "Q1.A1 by tests/f5/test_flash_c1.py::test_q1_a1_pure_fluid_degeneracy (added at 3e9e88bd, after the commit above; src unchanged between them): 1 mol/s water, 101325 Pa, beta 0.25, 0.5, 0.75, native and ELEMENTAL-ref-v1: |T - T_sat| 0.0 K (1e-9), beta error at most 5.6e-17 (1e-10). Q1.A2 and O-1 by tests/f4/test_material_model.py::test_q1_a2_off_degenerate_control and ::test_o1_achieved_ph_residual; Q1.A6 by tests/f4/test_bnd_boundary.py (::test_wo_b_2_q1_a6_run on M-1's native h_res, ::test_wo_b_2_mutation_control, ::test_q1_a6_registered_pairs: m01 jump 0.22948 K, s07 jump -2.75e-11 K)"
     },
     {
       "id": "F4.E-F4-5",
@@ -95,7 +100,7 @@
   ],
   "limitations": [
     "Evidence class: software verification of F4 (ADR 0063) by local runs at the merged head; no CI run has judged it and no human has signed it off.",
-    "E-F4-4 is not met: Q1.A1 (pure water, PH at beta 0.25, 0.5, 0.75 at 101325 Pa, T = T_sat within 1e-9 K) has no test.",
+    "Q1.A1's test was added at 3e9e88bd, after the wide run at the tested commit; no source file differs between the two, and tests/f5/test_flash_c1.py was run on its own (20 passed).",
     "Q1.A6 has the registered pairs m01 and s07; its other cases rest on a test-only ideal-gas method.",
     "m2 is not a gamma-phi method.",
     "Q2.A5's reacting refusal is a function no route calls; the v2 route gives the notice reaction_heat_datum (ADR 0065 Amendment 9-6).",

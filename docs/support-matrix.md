@@ -193,7 +193,7 @@ Envelope `v0.2-envelope-dev` (T08 release spec §5). **Unlisted is unsupported**
 
 ## Harvest (T08.A21)
 
-1682 items — every `limitations[]` entry and non-`pass` check of the 96 manifests under `evidence/` — each classified once: **E** user-facing (a row above), **S** superseded or closed, **P** provenance or process note (stays in its manifest), **B** v0.2 backlog (spec §6.3). The classification is a build-lane draft for the design-lane review.
+1681 items — every `limitations[]` entry and non-`pass` check of the 96 manifests under `evidence/` — each classified once: **E** user-facing (a row above), **S** superseded or closed, **P** provenance or process note (stays in its manifest), **B** v0.2 backlog (spec §6.3). The classification is a build-lane draft for the design-lane review.
 
 | Package | E | S | P | B |
 | --- | --- | --- | --- | --- |
@@ -203,7 +203,7 @@ Envelope `v0.2-envelope-dev` (T08 release spec §5). **Unlisted is unsupported**
 | F1 | 0 | 0 | 9 | 0 |
 | F2 | 0 | 0 | 8 | 0 |
 | F3 | 0 | 0 | 6 | 0 |
-| F4 | 0 | 0 | 20 | 0 |
+| F4 | 0 | 0 | 19 | 0 |
 | F5 | 0 | 0 | 44 | 0 |
 | F6 | 0 | 0 | 20 | 0 |
 | F6GAP | 0 | 0 | 4 | 0 |
@@ -293,4 +293,4 @@ Envelope `v0.2-envelope-dev` (T08 release spec §5). **Unlisted is unsupported**
 | X11 | 0 | 0 | 7 | 0 |
 | X17 | 0 | 0 | 35 | 0 |
 | X32 | 0 | 0 | 1 | 0 |
-| **all** | 388 | 99 | 1181 | 14 |
+| **all** | 388 | 99 | 1180 | 14 |
