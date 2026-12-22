@@ -115,7 +115,10 @@ def test_the_search_omits_and_records() -> None:
     ]
     assert (found.result, found.witness, found.value) == ("pass", None, 0.0)
     plain = tpd_search(_face(False), T_HOT, P, claim, 0)
-    assert (plain.result, plain.jobs) == ("fail", ("as_is[FLUID(water)]", "near_pure[water]"))
+    assert (plain.result, plain.jobs) == (
+        "fail",
+        ("as_is[FLUID(water)]", "near_pure[water]", "pure_phase[water]"),
+    )
 
 
 def test_mutation_exclusion_or_omission_removed(monkeypatch: pytest.MonkeyPatch) -> None:

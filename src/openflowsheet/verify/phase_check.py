@@ -1153,7 +1153,8 @@ def _least_trial(
     lnphi: str,
 ) -> tuple[float | None, str | None, str]:
     """The least tm* over the candidates the method answers and its candidate, and the record of
-    those ADR 0064 D6 bars as witnesses (`; excluded <candidate> (tm* = ...)`, else empty)."""
+    those ADR 0064 D6 bars as witnesses (`; excluded <candidate> (tm* = ...)`, else empty). A NaN
+    tm* (a model that does not hold the component) is no answer: skipped, it hides none."""
     amounts = _face_amounts(one)
     tm_min: float | None = None
     trial: str | None = None
@@ -1162,6 +1163,8 @@ def _least_trial(
         if isinstance(found, str):
             continue  # the method's admissibility decision (Q5.R5), not a witness
         tm = found[lnphi] - reference
+        if math.isnan(tm):
+            continue
         if barred(one.face, FLUID if family.startswith("root[") else family, amounts)[0]:
             excluded += f"; excluded {family} (tm* = {tm!r})"
         elif tm_min is None or tm < tm_min:

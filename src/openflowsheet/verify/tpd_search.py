@@ -19,8 +19,9 @@ base b = x_j: `as_is[<label>]` (W = b), `wilson_vapour[<label>]` (b·K), `wilson
 (b/K); then the `bases` a caller adds (the audit's z, D6) the same way; then `near_pure[<c>]` per
 support component (others 1e-10); then `pure_phase[<c>]`, the scalar test (one evaluation at the
 unit vector of c, tm* = ln φ_c − d_c), for each fluid model whose declared support meets the
-point's in c alone (DECISION VS1-WO1-3) and for each pure solid `SOLID(<c>[,<form>])` with c in the
-support (the solver's final test runs it, ADR 0081 D7; STAB1 review should-fix 1); then
+point's in c alone (DECISION VS1-WO1-3; every one-component confined model, F5 review M-2) and for
+each pure solid `SOLID(<c>[,<form>])` with c in the support (the solver's final test runs it, ADR
+0081 D7; STAB1 review should-fix 1); then
 `ideal_vapour` (W = exp(d) on the support) on a `single` model whose face has R ≥ 2 roots and no
 composition-free K. Every job but `ideal_vapour` takes
 ln φ on the least-Gibbs present root at every evaluation (the envelope); `ideal_vapour` runs on
@@ -60,8 +61,8 @@ candidate model, on the least-Gibbs present root at w; fail iff a grid point has
 **`confined_exclusive`** (ADR 0064 D6; `verify.confined_exclusive`): for a component k the face
 declares, `near_pure[<k>]` is not run on an unconfined model; no evaluation there led by k is
 retained, a converged non-trivial end led by k has the class `excluded` (kept in `ends`, no
-minimum), and a grid point led by k is counted in `ScanResult.excluded` alone; `pure_phase[<k>]`
-runs on k's confined fluid models. Without a declaration nothing changes.
+minimum), and a grid point led by k is counted in `ScanResult.excluded` alone. Without a
+declaration nothing changes.
 """
 
 from __future__ import annotations
@@ -401,10 +402,11 @@ def search_jobs(
 def _pure_jobs(
     face: PhaseModelEvaluator, narrow: Mapping[str, int | None], on: NDArray[np.bool_]
 ) -> list[tuple[str, str, str, Array]]:
-    """The scalar tests `pure_phase[<c>]`: the `narrow` fluid models, the confined ones of the
-    components a face declares `confined_exclusive` (ADR 0064 D6), then the pure solids."""
+    """The scalar tests `pure_phase[<c>]`: the `narrow` fluid models, every other fluid model
+    confined to one component (ADR 0064 D2), then the pure solids."""
     solids = {m: _solid(face, m, on) for m in face.phase_models}
-    scalar = [*narrow.items(), *((m, i) for m, i in confined(face) if on[i]), *solids.items()]
+    others = [(m, i) for m, i in confined(face) if on[i] and m not in narrow]
+    scalar = [*narrow.items(), *others, *solids.items()]
     units = np.eye(on.size)
     return [
         (f"pure_phase[{face.components[i]}]", model, "pure", units[i])

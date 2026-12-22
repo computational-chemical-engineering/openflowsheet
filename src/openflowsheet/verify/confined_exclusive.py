@@ -10,9 +10,10 @@ of components whose rich phase is the confined model's alone. For a declared k, 
   is no witness (`barred`); the search and the reasons keep it on record;
 - the claim may hold no such active phase, and claims at most `local` (`breach`);
 
-and a pass states the limitation `confined_exclusion(<k>)` (`limited`). The search then tests
-the declared component's confined models itself (`confined`): the representation left to k is
-the only one that can show a k-rich witness. Without a declaration every function is inert.
+and a pass states the limitation `confined_exclusion(<k>)` (`limited`). Without a declaration
+these are inert. Declared or not, the search tests every one-component confined fluid model
+itself (`confined`; ADR 0064 D2's scalar test, F5 review M-2): a `local` claim runs no closed
+form, so no other check would see such a witness.
 """
 
 from __future__ import annotations
@@ -60,12 +61,11 @@ def barred(face: Any, model: str, n: Any) -> NDArray[np.bool_]:
 
 
 def confined(face: Any) -> list[tuple[str, int]]:
-    """The fluid models whose support is one declared component, with that component's index."""
-    names = _names(face)
+    """The fluid models whose support is one component, with that component's index."""
     found = []
-    for model in face.phase_models if names else ():
+    for model in face.phase_models:
         held = _holds(face, model)
-        if model.split("(")[0] in _FLUIDS and len(held) == 1 and held <= set(names):
+        if model.split("(")[0] in _FLUIDS and len(held) == 1:
             found.append((model, face.components.index(*held)))
     return found
 
