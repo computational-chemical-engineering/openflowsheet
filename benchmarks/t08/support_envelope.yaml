@@ -12204,3 +12204,70 @@ harvest:
   class: P
   to: []
   note: "process note: E-F5-5 not met: kinetic heater and salt disappearance, 0.8"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[0]
+  sha256: 63ad509c62dd68be91ecedff51a510aaf6acd15e3974e78b299777b1c11e5492
+  class: P
+  to: []
+  note: "provenance note: F4's close-out at the merged head, tested, no CI run, no sign-off"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[1]
+  sha256: b63665d7774b18cb2c54caaeee9c929b9600400faad5a2c0b52cd7bd4e9903f4
+  class: P
+  to: []
+  note: "process note: E-F4-4 not met, Q1.A1 has no test as registered"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[2]
+  sha256: edb6fc0f957c7c128afffd1250545432a796c62fa6051f71057d8fd3f1b3dd84
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[3]
+  sha256: 5927550afac68c057b97bdfc16a35881a82969b0860ec6f36929dffc9757a050
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[4]
+  sha256: e8c0b22e9ff6432e833f76e8042aafbe20b047a9e8c51fb3ad7406cee868a9b7
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[5]
+  sha256: 6338aac8f941ffe72472a1659fc79e6358799994ac6204c1f52f8aea3d6945d8
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[6]
+  sha256: e9d9e712bcbfb295b63995f8fdb1920fe5f85c44eef5411d6f0206961cc61701
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[7]
+  sha256: 6c35241f6442597fe415b0225306d8497a834e86e5e30243f8e2ebb03d8db5ae
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[8]
+  sha256: 25c1f55df405a0611618731d32e188d75298872d629e8ef61372fb7bf30286f7
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: limitations[9]
+  sha256: e6cea5337f596a8018c07057a4ef8f5b8393fc3523871164740bcf6d9912ab91
+  class: P
+  to: []
+  note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/manifest.json
+  item: checks[3]
+  check_id: F4.E-F4-4
+  sha256: 6df1dc09171b7e4eaa652055783015a2eefc3af71fc3912f9a0be1e85adbc0be
+  class: P
+  to: []
+  note: "process note: E-F4-4 fail (Q1.A1 missing); Q1.A2, A6 and O-1 evidenced"

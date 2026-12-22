@@ -181,7 +181,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: The merge of main c7d43871 into wp/F5-W3 (F5-MM): main's (146, 1445, 199) + F5's (1, 11, 3).
 #: F5's manifest at the merged head (76212487, 10 limitations, 3 non-pass checks; LINE07 F5-MM,
 #: 2026-12-22) moves it.
-HARVEST_SIZE = (148, 1466, 205)
+#: F4's close-out manifest (930d8c758, 10 limitations, 1 non-pass check; LINE07 F4-WO6,
+#: 2026-12-22) moves it.
+HARVEST_SIZE = (149, 1476, 206)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

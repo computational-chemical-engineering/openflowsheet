@@ -880,3 +880,10 @@ Merge of c6ea558f (F5's head, main c7d43871 included) into wp/F4-WO4b at 9587b97
 - **F4-WO6-HOOK.** The merge and this package's commits use `--no-verify`, as the pre-commit hook allows with a logged
   reason: its WO-ledger check names three merges that arrive with c6ea558f (2d509343, 76212487, fc0c550d) and have no
   row in this branch's `docs/LINE07_WORKORDERS.yaml`. The ledger is the orchestrator's; it is not edited here.
+- **F4-WO6-manifest.** `evidence/F4/930d8c758af17aa609cd70592a3b2f5fa303a166/`, status `tested`, review pending the human
+  sign-off. E-F4-1 to -3 and -5 to -8 pass; **E-F4-4 fail**: Q1.A1 has no test as registered (searched by name and by
+  IAPWS-95 PH states in `tests/` and F5's manifests; `tests/f5/test_flash_c1.py`, which LINE07-slice SL-10 assigns to it,
+  uses other P and beta at 3e-9 K). No test built (brief). `HARVEST_SIZE` (148, 1466, 205) -> (149, 1476, 206).
+- **Wide run** at 930d8c758 (`wide.sh f4wo6-wide`): 265 files, 7138 passed, 56 skipped, 25 xfailed, 1 deselected,
+  0 failed, F0 PASS. Preflight clean (`registry_builtin --check`, `msg_catalogue check`, `doc_pages --check`,
+  `coverage_matrix --check`, F1 identity, ruff check and format, mypy). Pin proof in F4-WO6-PIN above.
