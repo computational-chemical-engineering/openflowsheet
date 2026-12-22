@@ -576,7 +576,7 @@ entries:
     args: [regime]
     params:
       regime: {type: text, label: regime}
-    summary: "The solution does not satisfy the regime reported for this controller ({regime!raw}), so the check fails."
+    summary: "The solution does not fit the state reported for this controller ({regime!raw}), so the check fails."
     why: "`tracking` needs the measured value at the setpoint and the output between out_min and out_max. `saturated_high` and `saturated_low` need the remaining control error to push the output against that limit. The verifier recomputed this from the solution and it does not hold within the tolerance."
     action: "Do not use the result as verified. Check the setpoint, the limits and `action` of the controller and solve again; if it fails again, report it with the replay bundle."
     see_also: [controller_saturated, controller_regime_unknown]
@@ -590,7 +590,7 @@ entries:
     args: [claims]
     params:
       claims: {type: text, label: regimes stated}
-    summary: "The run states no single known regime for this controller (stated: {claims!raw})."
+    summary: "The run does not say once whether this controller tracks its setpoint or is at a limit (stated: {claims!raw})."
     why: "The verifier checks a controller in the one regime the run reports: `tracking`, `saturated_low` or `saturated_high`. Here the run reports none (`unclaimed`), more than one, or an unknown one, so the check fails."
     action: "Solve the revision again. A run made by this version always states one regime, so if this returns, report it with the replay bundle."
     see_also: [controller_regime_open]
@@ -604,7 +604,7 @@ entries:
     args: [row]
     params:
       row: {type: text, label: controller row}
-    summary: "The controller's regime cannot be checked: there is no tolerance for row {row!raw}."
+    summary: "This controller cannot be checked against its setpoint and limits: there is no tolerance for row {row!raw}."
     why: "The verifier compares the controller's output with its limits, and its measured value with its setpoint, within the check policy's tolerance for that quantity kind. The policy used gives none for {row!raw}, so the check is unsupported, not passed."
     action: "Use a check policy with a tolerance for the quantity kinds of the controller's measured value and output, then solve again."
     see_also: [controller_regime_open]
