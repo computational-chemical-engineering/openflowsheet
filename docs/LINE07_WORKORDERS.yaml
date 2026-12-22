@@ -617,11 +617,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
     closes: ['E-F6-18 (condenser-reboiler closes energy)', 'D10 energy connection (S1.1-S1.12)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 15
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7c.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6047'
     merge: null
     note: 'energy connection per L07-SPEC1 §1; heat_direction split off as F6-WO7d'
   - id: 'F6-WO7d'
@@ -630,13 +630,26 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:347 (D11; split of row F6-WO7c)'
     closes: ['E-F6-18 (heat_direction), Q5.A12']
     lane: Opus
-    status: open
+    status: running
     order: 30
-    branch: null
-    brief: null
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7d.md'
     judgment: null
     merge: null
     note: 'heat_ports, heat_curve, heat_direction verifier check, Q5.A12, S1.7 last clause; stacks on F6-WO7c'
+  - id: 'F6-WO7e'
+    aliases: []
+    package: 'F6'
+    source: 'FINDING F6-WO7c-F1 (docs/F6_DECISIONS.md on wp/F6-WO7, section F6-WO7c)'
+    closes: ['F6-WO7c-F1: the verifier reads each probe itself']
+    lane: Opus
+    status: running
+    order: 32
+    branch: 'wp/F6-WO7e'
+    brief: 'docs/briefs/LINE07-F6-WO7e.md'
+    judgment: null
+    merge: null
+    note: 'own worktree, merges into wp/F6-WO7; may owe an ADR 0065 sentence'
   - id: 'F6-WO8'
     aliases: []
     package: 'F6'

@@ -6044,3 +6044,14 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   registry, messages, doc pages, coverage matrix, F1 identity, harvest, structure pin, whole-tree ruff and mypy: clean.
   Correction to my brief F5-MM: it asked for the whole `tests` directory locally, which CI repeats (gate rule of 11-29); the
   local wide run now covers the touched directories and goes on beside CI.
+- 2026-12-22 15:00Z LINE07-F6-WO7c-JUDGED: **PASS** (opus-engineer, about 358k tokens, 94 min, against a 150k budget; wp/F6-WO7
+  e16046f0, code 3d20ae84). An energy connection compiles as one variable with one sign function. HD-a 6000 W and 320 K, CR-1
+  120 kW and 400 K, both spellings, VERIFIED; the by-port reading planted: CONVERGED at 280 K, certificate FAILED by
+  `energy_balance` (12000 W). Evidence: diff read; its wide run's own log (242 files, 5651 passed, 0 failed, F0 PASS).
+  `compiler_sha256` 973c1959 -> 53a88e26. My complete run is owed on the finished F6 stack.
+- 2026-12-22 15:00Z **A gap in my own checks:** three `tests/test_f8_fr1.py` tests had failed since F6-WO7s (stale refusal pins, no wrong
+  number); neither the briefs nor my runs listed `tests/test_f8_*.py`. F6-WO7c fixed them. The list now has them;
+  `test_f8_fr1.py` and `test_f8_v2_public.py` pass on F4's and F5's heads (103 each).
+- 2026-12-22 15:00Z wp/F6-WO3b merged into wp/F6-WO7 (f5a20438). Launched in parallel: **F6-WO7d** (`heat_direction`, worktree f6wo7) and
+  **F6-WO7e** (new: the verifier reads probes itself; FINDING F6-WO7c-F1, a negated probe row certifies VERIFIED; worktree
+  f6wo7e). Alternative for WO7e: leave it to the F6 reviewer. Rejected: it is a certified wrong answer.
