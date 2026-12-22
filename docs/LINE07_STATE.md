@@ -104,7 +104,7 @@ Every code brief names the code-health rule and the pre-push lint rule (whole-tr
 **Decisions only via the Desk** (the user 12-22): never end a turn waiting on the user without a card filed through
 hub; an interruption stops that one action, not the independent work.
 
-Cards waiting for the user: `ofs-line07-prisma-zenodo` (requested 12-22; check that hub filed it); code_health's card cce-antigaming-markers (theirs).
+Card `ofs-line07-prisma-zenodo` A VERIFIED (PRISMA-WO4 waits for the files in ~/Downloads; then `executed`). Waiting for the user: code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)

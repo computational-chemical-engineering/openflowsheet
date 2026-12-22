@@ -6016,3 +6016,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 14:05Z **Correction (my error):** the state file listed "PrISMa WO4's Zenodo approval" as a card waiting for the user, and I
   repeated it in chat; no such card exists on the Desk (all 354 checked; it is context text on two signed cards). Card
   `ofs-line07-prisma-zenodo` requested from hub now (`docs/briefs/LINE07-ZENODO-card.md`; A recommended).
+- 2026-12-22 14:09Z **Card `ofs-line07-prisma-zenodo` A VERIFIED.** The user offered the browser on TR09 (they tick the human check) and
+  asked for all eight files of the deposit for later reference (chat; about 187 MB, kept outside the repository; only the
+  extract is committed). Page read: md5 of both needed files equal the registered values, CC-BY-4.0, and a newer version v3
+  (10.5281/zenodo.12793408, 2024-07-17) exists; the registration names v2 and stays on it. Three download attempts through the
+  connected browser gave no file in ~/Downloads, no error and no human check. PRISMA-WO4 waits for the files.
