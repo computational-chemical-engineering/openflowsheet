@@ -6233,3 +6233,5 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   for **D08-X13-CHECK2** (a fresh derivation-checker, on the new proofs).
 - 2026-12-22 21:32Z LINE07-F4-CI: run 51151766086 at 14a4a3bf: `default-install` 1 failed, 21832 passed: `tests/f4/test_bnd_boundary.py::test_q1_a6_registered_pairs[s07]` needs CoolProp and did not skip without it. Test fixed on wp/F4-WO4b; `tests/f4` and `tests/f5` run with CoolProp hidden (`~/.cache/line07/nocp/`)
   before the next push, F6's suites too before its first CI. The other three legs finish first, so that one push carries every fix.
+- 2026-12-22 21:34Z LINE07-BRAKE: hub relays the user: tune the use down, finish what is best completed; about 1.9 % per hour until Thu 2026-12-24 13:00 CET. **At most 2 working agents, 0.7's critical path only, no new side lanes, specified work on Sonnet.** Supersedes the pace of 21:00. D08-X13-CHECK2 stopped at its start (nothing written; brief stands);
+  D08-S0 and SCALE-B told to finish within about 25k tokens or commit and park. Hub says when agents may be added.
