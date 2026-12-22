@@ -5350,3 +5350,35 @@ substream (optional member, same edit as A). A T jump at a method boundary then 
 
 **Next action after a ruling for A:** amend the schema and ADR 0068, split `run_v2_compiled`, then a new module
 `application/stream_table_v2.py`, called where `from_bundle` and the service refuse today.
+
+### ST-V2b: built (option A; brief `LINE07-ST-V2b.md`), 2026-12-22
+
+ADR 0068 "Amendment (Proposed)" holds the rules. Code: `application/stream_table_v2.py` (document), `application/v2_reopen.py`
+(checks and rebuild), `application/stream_table_records.py` (records shared with v1), `application/v2_run_report.py` (moved
+out of `v2_compiled_run.py`, which would have passed the size limit). Tests: `tests/test_st_v2.py`, `tests/test_f8_v2_public.py`.
+
+- **DECISION ST-V2-3:** `run_v2_compiled` is `compile_v2` (no solve), the solve, `evidence_at` (the verifier's evidence at an
+  x). Alternative: a second builder of the evidence; rejected, two truths. The four certificate digests of
+  `test_perf2_reconstruct.py` are the same before and after the split.
+- **DECISION ST-V2-4:** `Certified` carries the verified sources, the claims and the units' energy terms as side numbers; the
+  certificate document has nothing new.
+- **DECISION ST-V2-5:** a stream's `H_flow` is m·h of the recorded state (the verifier's energy arithmetic), not the phases'
+  sum; it is given also when the phases are not. The two agree within the verifier's own tolerance.
+- **DECISION ST-V2-6:** one point of the producer with another phase set blocks every outlet of that producer. Alternative:
+  only the source point's stream; less strict.
+- **DECISION ST-V2-7:** environment differences alone do not refuse a table (v1 does not either); a used extension that
+  changed does, built-in ones included.
+
+**v1 unchanged:** documents, text and CSV of the ST corpus (53 documents, 9 refusals): one SHA-256 over all,
+`0a07f4baff17...`, at dd96168e and here.
+
+**Not shown.** No decanter, and no plant with an energy connection, was read from disk: their materials are patched in by the
+tests, so they are tested on `build`, below the public route (the energy connection as well as the decanter). A template plant
+needs a store that holds the template: from a bundle directory alone (`streams BUNDLE_DIR`) it is refused typed. No failed
+run was read. FB-04's UNVERIFIED case is an edited certificate, not a real unverified run.
+
+**Lines for the guide page and the example** (files held by wp/REL070-NOTES):
+`openflowsheet streams --project DIR --job JOB_ID` prints each stream's temperature, pressure, vapour fraction and phases,
+for `std.*` flowsheets too; `--format csv` gives one row per phase. In Python:
+`table = app.get_stream_table(job_id).value; print([(s["id"], s["T"]) for s in table["streams"]])`.
+For FB-04 this gives S1 623.15 K (VAPOR) and S2 364.908 K (VAPOR+LIQUID, vapour fraction 0.933).
