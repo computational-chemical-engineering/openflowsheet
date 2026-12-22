@@ -5791,3 +5791,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   deleted pytest's temp-dir parent (about 1200 spurious errors, re-run clean): runner hygiene for the next brief.
   Fix row **F4-WO4e** (Opus, small): `v2_compiled_run.py` debt back to at most main's 49.4, bit-identical (F0, the bnd
   tests, the three-revision byte probe); then the F4 line goes to F4-WO6 (close-out) and the F4 reviewer.
+- 2026-12-22 **F4-WO4e launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4e.md`, wp/F4-WO4b from f172408b, worktree
+  f4wo4b; `v2_compiled_run.py` debt <= main 49.4, bit-identical; hard budget 80k) and **F6-WO7b launched**
+  (opus-engineer, `docs/briefs/LINE07-F6-WO7b.md`, wp/F6-WO7 from 97c38e33, worktree f6wo7; `std.pid`,
+  `controller_regime`, E-F6-14, Q5.A11, FINDING F6-WO7s-F1; hard budget 150k). Agents now: F4-WO4e, F6-WO7b.
