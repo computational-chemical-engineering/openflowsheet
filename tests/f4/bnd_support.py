@@ -191,6 +191,13 @@ def revision_p(disjoint: bool = False) -> dict[str, Any]:
     return _document(revision_id, instances, connections, specifications, overrides)
 
 
+def _chain(feed: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The instances and connections of `feed` F -> c1 -> H1 -> c2 -> H2 -> c3 -> sink K."""
+    sink = _instance("K", "std.sink", "product_sink", {})
+    ends = (("c1", "F", "H1"), ("c2", "H1", "H2"), ("c3", "H2", "K"))
+    return [feed, _heater("H1"), _heater("H2"), sink], [_connection(*end) for end in ends]
+
+
 #: WO-B item 2's outlet temperatures of H1 and H2 (K).
 T_H1, T_H2 = 320.0, 600.0
 
@@ -203,12 +210,7 @@ def revision_q(
     `t4.ig-v1` on H2 and K, so c2 is the one boundary)."""
     assigned = {"H2": IG_ID, "K": IG_ID} if overrides is None else overrides
     feed, rows = _feed("F", "c1", amounts)
-    instances = [feed, _heater("H1"), _heater("H2"), _instance("K", "std.sink", "product_sink", {})]
-    connections = [
-        _connection("c1", "F", "H1"),
-        _connection("c2", "H1", "H2"),
-        _connection("c3", "H2", "K"),
-    ]
+    instances, connections = _chain(feed)
     specifications = [*rows, _t_out("T_H1", "c2", T_H1), _t_out("T_H2", "c3", T_H2)]
     listed = [{"instance": i, "method_set": m} for i, m in assigned.items()]
     return _document("f4-bnd-q", instances, connections, specifications, listed)
@@ -369,14 +371,32 @@ def revision_s(sha: str) -> dict[str, Any]:
     `t4.ig-v1`, which reaches X's `l` anchor by the bridge l -> ig."""
     x = [("X", sha)]
     feed, rows = _feed("F", "c1", (1.0,), components=x, state=(600.0, 1.0e5))
-    instances = [feed, _heater("H1"), _heater("H2"), _instance("K", "std.sink", "product_sink", {})]
-    connections = [
-        _connection("c1", "F", "H1"),
-        _connection("c2", "H1", "H2"),
-        _connection("c3", "H2", "K"),
-    ]
+    instances, connections = _chain(feed)
     specifications = [*rows, _t_out("T_H1", "c2", 700.0), _t_out("T_H2", "c3", 800.0)]
     overrides = [{"instance": i, "method_set": IG_ID} for i in ("H2", "K")]
     return _document(
         "f4-bnd-s", instances, connections, specifications, overrides, components=x, default=M1_ID
+    )
+
+
+def water() -> list[tuple[str, str]]:
+    """`s07`'s water record, (id, SHA)."""
+    rows = indexed("benchmarks/s07/components.yaml")
+    return [(r["id"], r["sha256"]) for r in rows if r["id"] == "H2O"]
+
+
+def revision_w(overrides: Mapping[str, str], default: str) -> dict[str, Any]:
+    """Q's flowsheet on `s07`'s water: feed (1.0 mol/s, 300 K, 1e5 Pa) -> 350 K -> 500 K."""
+    feed, rows = _feed("F", "c1", (1.0,), components=water(), state=(300.0, 1.0e5))
+    instances, connections = _chain(feed)
+    specifications = [*rows, _t_out("T_H1", "c2", 350.0), _t_out("T_H2", "c3", 500.0)]
+    listed = [{"instance": i, "method_set": m} for i, m in overrides.items()]
+    return _document(
+        "f4-bnd-w",
+        instances,
+        connections,
+        specifications,
+        listed,
+        components=water(),
+        default=default,
     )

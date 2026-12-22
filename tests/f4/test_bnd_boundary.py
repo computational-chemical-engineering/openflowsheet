@@ -59,7 +59,7 @@ from openflowsheet.methods.cubic_pr import CubicPR  # noqa: E402
 from openflowsheet.methods.native import compose_method, native_factory  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.records.stack import StoreStack  # noqa: E402
-from openflowsheet.registry import Registry  # noqa: E402
+from openflowsheet.registry import Registry, default_registry  # noqa: E402
 from openflowsheet.schema_check import schema_errors  # noqa: E402
 from openflowsheet.units_v2 import compile as units_compile  # noqa: E402
 from openflowsheet.verify.stream_point import StreamPointInput, reflash  # noqa: E402
@@ -67,6 +67,8 @@ from openflowsheet.verify.verdict import CheckPolicy  # noqa: E402
 
 FLOW: Final = OutputRequest(mixture=("enthalpy_flow",))
 PRC1: Final = "composed.pr-c1-v1"
+IAPWS: Final = "composed.iapws95-v1"
+COOLPROP: Final = "composed.coolprop-heos-v1"
 ZERO: Final = (0.0,) * len(bs.N)
 
 
@@ -106,10 +108,18 @@ def _side_temperature(run: V2CompiledRun, key: str) -> float:
     return float(evaluation.values[0])
 
 
-def _fresh(found: Registry, method_id: str, n: tuple[float, ...], t: float, p: float) -> Any:
-    """Ḣ (W) and ṁ (kg/s) of a TP point at (t, p, n) on a fresh composition of `method_id`."""
+def _fresh(
+    found: Registry,
+    method_id: str,
+    n: tuple[float, ...],
+    t: float,
+    p: float,
+    components: list[tuple[str, str]] | None = None,
+) -> Any:
+    """Ḣ (W) and ṁ (kg/s) of a TP point at (t, p, n) on a fresh composition of `method_id` on
+    `components` (default: `m01`'s records)."""
     descriptor = found.resolve("property_method", method_id)
-    lock = lock_of(bs.records(), (), [descriptor], stack())
+    lock = lock_of(components or bs.records(), (), [descriptor], stack())
     provider = compose_method(descriptor, lock, bs.SUBSTREAM, convention=ELEMENTAL)
     composition = Composition(bs.SUBSTREAM, descriptor.id, descriptor.version, provider)
     model = MaterialModel(lock, [composition], energy_scales(F6_COMPILED_V1.as_document()))
@@ -471,6 +481,59 @@ def test_wo_b_4_registered_method_alone(registry: Registry) -> None:
         run = run_v2_compiled(document, stack(), F6_COMPILED_V1)
     _unassessed_liquid(run)
     assert run.boundaries == ()
+
+
+# -- review F4 ruling 6: Q1.A6 on the two registered pairs with a common record set --------------
+
+
+def _pair_m01() -> dict[str, Any]:
+    """Q with c2 two-phase: the feed at 250 K, 5 MPa, 0.4 of 0.61 mol/s NH3, H1 to 260 K, H2 to
+    330 K; `cubic.pr-v1` | `composed.pr-c1-v1`."""
+    amounts = (0.1, 0.05, 0.4, 0.01, 0.05)
+    document = bs.revision_q({"H2": PRC1, "K": PRC1}, amounts)
+    document["instances"][0]["parameters"]["t_spec"]["value"] = 250.0
+    for row, value in zip(document["specifications"][-2:], (260.0, 330.0), strict=True):
+        row["value"] = value
+    return document
+
+
+def _pair_s07() -> dict[str, Any]:
+    """Water, 1 mol/s at 300 K, 1e5 Pa -> 350 K -> 500 K; `composed.iapws95-v1` |
+    `composed.coolprop-heos-v1`, two independent codes of one formulation."""
+    return bs.revision_w({"H2": COOLPROP, "K": COOLPROP}, default=IAPWS)
+
+
+@pytest.mark.parametrize(
+    ("document", "components", "jump", "tolerance", "phases"),
+    [
+        pytest.param(_pair_m01, bs.records, 0.2295, 5.0e-5, 2, id="m01"),
+        pytest.param(_pair_s07, bs.water, 0.0, 1.0e-9, 1, id="s07"),
+    ],
+)
+def test_q1_a6_registered_pairs(
+    document: Any, components: Any, jump: float, tolerance: float, phases: int
+) -> None:
+    """`VERIFIED`, every energy row a pass, c2 with `phases` phases under its producer, and each
+    side's fresh Ḣ at its own temperature is the carried ṁ ĥ; the jump is the registered one."""
+    run = run_v2_compiled(document(), stack(), F6_COMPILED_V1)
+    assert run.certificate.verification_status == "VERIFIED"
+    energy = [c.result for c in run.certificate.checks if c.id.startswith("energy_balance.")]
+    assert energy and set(energy) == {"pass"}
+    (report,) = run.boundaries
+    found = report.temperature_jump
+    assert found is not None
+    (c2,) = [s for s in run.certified.stream_points if s.connection == "c2"]
+    assert len(c2.signature) == phases
+    n, h, pressure = _stream(run, "c2")
+    keys, registered = _keys(run), default_registry()
+    closure = []
+    for method_id in (report.producer, report.consumer):
+        t = _side_temperature(run, keys[method_id])
+        flow, mass = _fresh(registered, method_id, n, t, pressure, components())
+        closure.append(abs(flow - mass * h) / abs(mass * h))
+    print(f"\n{report.producer} | {report.consumer}: jump {found!r} K; closure {closure}")
+    assert abs(found - jump) <= tolerance
+    assert max(closure) <= 1e-9
 
 
 # -- (5) replay and the assignment in identity -----------------------------------------------------
