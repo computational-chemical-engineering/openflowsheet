@@ -266,10 +266,10 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5844 (F5-W5 judgment, left-over)'
     closes: ['E-F5-8 (verifier half: phase_check and tpd_search read confined_exclusive; warm-start/Newton water-led slot guarded)']
     lane: Opus
-    status: open
+    status: running
     order: 23
-    branch: null
-    brief: null
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-W5b.md'
     judgment: null
     merge: null
     note: 'on wp/F5-W3 after 2b63a50c; before F5-WO6'

@@ -5881,3 +5881,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   acceptance names (in the background), not only the new test files. Fix row **F6-WO7b3** (Opus): each of the 8 as a
   stale expectation re-pinned with its cause or as a defect fixed; the start-digest and rc10 tests are identity checks,
   so a moved digest needs its cause shown, not a bare re-pin.
+- 2026-12-22 09:54Z **Opus 5.6 check:** an `opus-engineer` agent (`model: opus`) states `claude-opus-5-6`; the agent files
+  stay as they are. Commit trailer in briefs from now on: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+- 2026-12-22 09:54Z **F5-W5b launched** (opus-engineer, `docs/briefs/LINE07-F5-W5b.md`, wp/F5-W3 from 2b63a50c, worktree
+  f5w3; hard budget 130k). Agents now: F5-W5b.
