@@ -5,9 +5,10 @@
 fault it names no code for, the existing catalogue's: `id_duplicate(id)`, `component_unknown
 (component)`, `instance_missing(instance)`, `model_unsupported(instance, model)`,
 `port_unsupported(instance, port)`, `connection_kind_unsupported(connection, port)`,
-`port_direction_conflict(connection, port)`, `specification_target_unknown(specification)`, and
-`schema_invalid(pointer)` for a rule of D3 or D11 the catalogue has no code for (a reference that
-resolves to nothing, a reduced coefficient, one `mixed` substream, increasing grid edges; F2
+`port_direction_conflict(connection, port)` (a material or signal connection's; an energy port's
+direction is its sign convention, L07-SPEC1 S1-R3), `specification_target_unknown(specification)`,
+and `schema_invalid(pointer)` for a rule of D3 or D11 the catalogue has no code for (a reference
+that resolves to nothing, a reduced coefficient, one `mixed` substream, increasing grid edges; F2
 decision WO4-4). A port is named `<instance>.<port>`.
 
 `context` holds what the document refers to and does not contain: each component's facts (from
@@ -68,6 +69,8 @@ CONVENTION_ELEMENTAL: Final = "ELEMENTAL-ref-v1"
 ELECTRONEUTRALITY_TOLERANCE: Final = 1e-12
 #: Amount kinds a `kg`-basis component refuses (Q7.R5: a molar input, `amount_basis_mismatch`).
 _MOLAR_KINDS: Final = frozenset({"molar_flow", "segment_molar_flow"})
+#: The kinds whose port direction is a sign convention, not a rule (L07-SPEC1 S1-R3).
+_UNDIRECTED: Final = frozenset({"energy"})
 _ENERGY_KINDS: Final = {"heat-v1": "heat_rate", "work-v1": "power"}
 _SOLID_KINDS: Final = frozenset({"solid", "nonconventional"})
 
@@ -407,7 +410,8 @@ class _Checker:
                 _coded("connection_kind_unsupported", connection=connection["id"], port=name)
             )
             return None
-        if port.direction != ("outlet" if end == "from" else "inlet"):
+        directed = connection["kind"] not in _UNDIRECTED
+        if directed and port.direction != ("outlet" if end == "from" else "inlet"):
             self.errors.append(
                 _coded("port_direction_conflict", connection=connection["id"], port=name)
             )
