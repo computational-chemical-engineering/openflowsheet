@@ -49,12 +49,12 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     _declared_spec,
     _label_scales,
     _phase_report,
-    _routed_enthalpy,
     _signal_kinds,
     _Topology,
     carried_index,
 )
 from openflowsheet.application.v2_controllers import saturated_rows, signal_ports  # noqa: E402
+from openflowsheet.application.v2_fresh_compile import routed_enthalpy  # noqa: E402
 from openflowsheet.compile.casadi_backend import compile_problem  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
@@ -502,7 +502,7 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
     """The verifier's evidence of `result` (the route's, `run_v2_compiled`)."""
     compiled, model = problem.compiled, problem.model
     triggers = {key: f.trigger for key, f in problem.topology.forms.items()}
-    enthalpy = _routed_enthalpy(problem.topology)
+    enthalpy = routed_enthalpy(problem.topology.units)
 
     def fresh_compile(pair: tuple[MaterialModel, NativeProvider]) -> FreshCompile:
         again = sheet.compile(pair)

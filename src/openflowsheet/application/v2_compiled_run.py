@@ -123,6 +123,12 @@ from openflowsheet.application.v2_controllers import (
     signal_ports,
     sink_start,
 )
+from openflowsheet.application.v2_fresh_compile import (
+    connection_documents,
+    fresh_record,
+    pinned_record,
+    unsunk,
+)
 from openflowsheet.application.v2_instances import (
     bound_reactions,
     carried_refusals,
@@ -1571,16 +1577,6 @@ def _claimed(result: ContractResult) -> tuple[tuple[str, str, str], ...]:
     return tuple(e for e in result.signature if e[0] in claimed)
 
 
-def _routed_enthalpy(topology: _Topology) -> dict[str, dict[str, str]]:
-    """Each routed instance's routed enthalpy rows, port -> compiled row id, from its unit's
-    `routed_enthalpy_rows` (the verifier's `FreshCompile.routed_enthalpy`)."""
-    return {
-        u.binding.instance: {port: f"{u.binding.instance}.{row}" for port, row in found.items()}
-        for u in topology.units
-        if (found := getattr(u.model, "routed_enthalpy_rows", None))
-    }
-
-
 def _label_scales(
     compiled: CompiledUnitsV2, policy: SolvePolicy, saturated: Mapping[str, str] | None = None
 ) -> tuple[dict[str, float], dict[str, float]]:
@@ -2567,6 +2563,10 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
     return PhaseReport(tuple(entries))
 
 
+#: A fresh composition: the material model and its provider.
+type _Fresh = tuple[MaterialModel, ComposedProvider | NativeProvider]
+
+
 def _admitted_revision(
     revision: RevisionV2 | Mapping[str, Any], store: StoreStack
 ) -> tuple[RevisionV2, tuple[tuple[str, str], ...]]:
@@ -2624,21 +2624,14 @@ def run_v2_compiled(
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
     x = tuple(float(v) for v in result.x)
 
-    def fresh_compile(
-        fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
-    ) -> FreshCompile:
-        again = _compile(parsed, topology, fresh, lock_sha, templates)
-        return _fresh_compile(topology, again)
+    parts = (topology.units, topology.forms)
 
-    def pinned_compile(
-        fresh: tuple[MaterialModel, ComposedProvider | NativeProvider], pinned: Mapping[str, Pin]
-    ) -> FreshCompile:
-        unsunk = tuple(replace(s, sink=None) if s.id in pinned else s for s in topology.signals)
-        again = _compile(parsed, replace(topology, signals=unsunk), fresh, lock_sha, templates)
-        parameters = {**again.spec.parameters, **dict(pinned.values())}
-        return _fresh_compile(
-            topology, replace(again, spec=replace(again.spec, parameters=parameters))
-        )
+    def fresh_compile(fresh: _Fresh) -> FreshCompile:
+        return fresh_record(_compile(parsed, topology, fresh, lock_sha, templates), *parts)
+
+    def pinned_compile(fresh: _Fresh, pinned: Mapping[str, Pin]) -> FreshCompile:
+        free = replace(topology, signals=unsunk(topology.signals, pinned))
+        return pinned_record(_compile(parsed, free, fresh, lock_sha, templates), *parts, pinned)
 
     streams = tuple(
         StreamSlots(
@@ -2685,8 +2678,8 @@ def run_v2_compiled(
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
-        signals=_connection_documents(parsed, "signal"),
-        energies=_connection_documents(parsed, "energy"),
+        signals=connection_documents(parsed, "signal"),
+        energies=connection_documents(parsed, "energy"),
         pinned_compile=pinned_compile,
     )
     certified = certify(evidence, check_policy)
@@ -2712,20 +2705,6 @@ def run_v2_compiled(
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
     )
-
-
-def _fresh_compile(topology: _Topology, compiled: CompiledUnitsV2) -> FreshCompile:
-    """The verifier's `FreshCompile` of `compiled`."""
-    triggers = {key: f.trigger for key, f in topology.forms.items()}
-    backend = compile_problem(compiled.spec)
-    return FreshCompile(compiled, backend, triggers, _routed_enthalpy(topology))
-
-
-def _connection_documents(revision: RevisionV2, kind: str) -> tuple[dict[str, Any], ...]:
-    """The revision's connections of `kind` as written (`V2Evidence.signals`, `.energies`; ADR
-    0065 D10)."""
-    connections = revision.document["connections"]
-    return tuple(copy.deepcopy(c) for c in connections if c["kind"] == kind)
 
 
 def _material_inputs(revision: RevisionV2, topology: _Topology) -> tuple[ConnectionInput, ...]:

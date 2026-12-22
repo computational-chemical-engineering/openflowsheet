@@ -1924,6 +1924,18 @@ entries:
       - params: {subject: S6, quantity: H_flow}
 
   # ADR 0062 (F2-WO4): the v2 revision validator's codes; incomplete until F2-WO7 writes their prose.
+  - code: sink_rows_missing
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Sink rows missing
+    summary: 'Refused: sink rows missing.'
+  - code: sink_unread
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Sink unread
+    summary: 'Refused: sink unread.'
   - code: solid_role_conflict
     family: refusal
     kind: input

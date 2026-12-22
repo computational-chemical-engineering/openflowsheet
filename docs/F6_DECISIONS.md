@@ -5274,3 +5274,7 @@ that nothing dormant reaches is not touched. The verifier's `signal_probe_dorman
 energy ports: two streams on `E-101.inlet` are `port_multiplicity_unsupported(S7, E-101.inlet)` at admission (the run raised
 `ValueError` after `compiled`). `std.mixer.inlet` (`many`) takes any number. The one port of multiplicity 2
 (a `std` outlet) is not counted here. An unregistered unit has no manifest and is refused elsewhere.
+
+**DECISION F6-FIX-5 (`application/v2_fresh_compile.py`, new).** M3's second compile took `v2_compiled_run.py` over the
+2000-line health limit (2012), so what the route hands the verifier (`routed_enthalpy`, the fresh and the pinned compile's
+record, the connections as written) moved there, code unchanged. Part of M3: revert this commit with M3's.
