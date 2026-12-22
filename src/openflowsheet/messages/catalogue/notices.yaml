@@ -208,6 +208,41 @@ entries:
     examples:
       - params: {instance: R-100, component: EDC}
 
+  # ADR 0063 D5 (F4-BND, DECISION F4-BND-2): a method boundary's report (evidence, not verification).
+  # Emitter: `application/v2_method_sets.py`, written by `run/evidence.py`.
+  - code: method_boundary
+    family: notice
+    kind: notice
+    complete: true
+    title: A stream is produced under one property method and read under another
+    args: [connection, producer, consumer, temperature_jump]
+    params:
+      connection: {type: text, label: stream}
+      producer: {type: text, label: producing method}
+      consumer: {type: text, label: consuming method}
+      temperature_jump: {type: text, label: temperature difference in K}
+    summary: "Stream {connection!raw} is produced under {producer!raw} and read under {consumer!raw}; at the stream's specific enthalpy the consumer's temperature minus the producer's is {temperature_jump!raw} K."
+    why: "Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes."
+    action: "Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream."
+    examples:
+      - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.wilson-ig-v2, temperature_jump: "-12.5"}
+  - code: method_boundary_unevaluated
+    family: notice
+    kind: notice
+    complete: true
+    title: A method boundary's temperature difference could not be evaluated
+    args: [connection, producer, consumer, reason]
+    params:
+      connection: {type: text, label: stream}
+      producer: {type: text, label: producing method}
+      consumer: {type: text, label: consuming method}
+      reason: {type: text, label: reason}
+    summary: "Stream {connection!raw} crosses from {producer!raw} to {consumer!raw}; the temperature difference was not evaluated ({reason!raw})."
+    why: "The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it."
+    action: "Nothing is needed. A converged run with flow in the stream reports the difference."
+    examples:
+      - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.wilson-ig-v2, reason: zero_flow}
+
   # F6-WO6 (ADR 0065 D17, "New catalogue codes"): `scripts/f6_equivalence.py`.
   - code: equivalence_pending
     family: notice

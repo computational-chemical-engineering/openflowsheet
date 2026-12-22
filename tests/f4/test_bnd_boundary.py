@@ -1,0 +1,377 @@
+"""F4-BND WO-B (`docs/derivations/F4-BND-design.md` §6): a method boundary in a v2-compiled run.
+Each test is named by the WO-B acceptance item it decides: (2) Q1.A6 at run level on revision Q
+(`bnd_support.revision_q`: `cubic.pr-v1` produces c2, `t4.ig-v1` reads it), (3) its notice and
+the written `run-evidence.json`, (4) the registered pair's mechanics, (5) replay and the
+assignment in identity, (6) and (7) Q2.A9 (a)'s run half on the synthetic X with its mutation
+control; item 1 is `test_boundary.py`'s, item 8 the identity gates (`docs/F4_DECISIONS.md`
+F4-WO4d)."""
+
+from __future__ import annotations
+
+import json
+import struct
+import subprocess
+import sys
+from collections.abc import Iterator, Mapping
+from pathlib import Path
+from typing import Any, Final, cast
+
+import numpy as np
+import pytest
+
+HERE: Final = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import bnd_support as bs  # noqa: E402
+from compose_support import lock_of, method, stack  # noqa: E402
+from material_support import TP  # noqa: E402
+from t4_methods import (  # noqa: E402
+    IG_ID,
+    M1_ID,
+    M2_ID,
+    IdealGasFace,
+    IgAnchors,
+    M1Anchors,
+    M2Anchors,
+)
+from test_boundary import former_anchor_rule  # noqa: E402
+
+from openflowsheet.application import v2_compiled_run as route  # noqa: E402
+from openflowsheet.application.revision_run import run_v2_compiled_session  # noqa: E402
+from openflowsheet.application.v2_compiled_run import (  # noqa: E402
+    V2CompiledRun,
+    V2RunRefusedError,
+    run_v2_compiled,
+)
+from openflowsheet.application.v2_method_sets import distinct_methods  # noqa: E402
+from openflowsheet.material.model import (  # noqa: E402
+    Composition,
+    MaterialModel,
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+)
+from openflowsheet.material.scales import energy_scales  # noqa: E402
+from openflowsheet.methods import native  # noqa: E402
+from openflowsheet.methods.convention import ELEMENTAL  # noqa: E402
+from openflowsheet.methods.native import compose_method, native_factory  # noqa: E402
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.registry import Registry  # noqa: E402
+from openflowsheet.schema_check import schema_errors  # noqa: E402
+from openflowsheet.verify.stream_point import StreamPointInput, reflash  # noqa: E402
+from openflowsheet.verify.verdict import CheckPolicy  # noqa: E402
+
+FLOW: Final = OutputRequest(mixture=("enthalpy_flow",))
+PRC1: Final = "composed.pr-c1-v1"
+ZERO: Final = (0.0,) * len(bs.N)
+
+
+@pytest.fixture(scope="module")
+def registry() -> Registry:
+    return bs.registry()
+
+
+def _run(found: Registry, overrides: Mapping[str, str] | None = None, **kw: Any) -> V2CompiledRun:
+    with pytest.MonkeyPatch.context() as patch:
+        bs.serve(found, patch)
+        return run_v2_compiled(bs.revision_q(overrides, **kw), stack(), F6_COMPILED_V1)
+
+
+@pytest.fixture(scope="module")
+def runs(registry: Registry) -> Iterator[tuple[V2CompiledRun, V2CompiledRun]]:
+    """Q and Q without overrides (no boundary)."""
+    yield _run(registry), _run(registry, {})
+
+
+def _value(run: V2CompiledRun, variable: str) -> float:
+    return run.evidence.x[run.evidence.variable_ids.index(variable)]
+
+
+def _stream(run: V2CompiledRun, connection: str) -> tuple[tuple[float, ...], float, float]:
+    """The connection's carried amounts (mol/s), ĥ (J/kg) and P (Pa) in the run's state."""
+    (slots,) = [s for s in run.evidence.streams if s.connection == connection]
+    n = tuple(_value(run, a) for a in slots.amounts)
+    return n, _value(run, slots.h), _value(run, slots.pressure)
+
+
+def _side_temperature(run: V2CompiledRun, key: str) -> float:
+    """c2's T re-flashed under `key` on a detached copy of the solver model (§4.6)."""
+    n, h, pressure = _stream(run, "c2")
+    stream = StreamPointInput("c2", n, h, pressure, key)
+    _, evaluation, _ = reflash(run.problem.model.detached(), stream)
+    return float(evaluation.values[0])
+
+
+def _fresh(found: Registry, method_id: str, n: tuple[float, ...], t: float, p: float) -> Any:
+    """Ḣ (W) and ṁ (kg/s) of a TP point at (t, p, n) on a fresh composition of `method_id`."""
+    descriptor = found.resolve("property_method", method_id)
+    lock = lock_of(bs.records(), (), [descriptor], stack())
+    provider = compose_method(descriptor, lock, bs.SUBSTREAM, convention=ELEMENTAL)
+    composition = Composition(bs.SUBSTREAM, descriptor.id, descriptor.version, provider)
+    model = MaterialModel(lock, [composition], energy_scales(F6_COMPILED_V1.as_document()))
+    names = tuple(f"q_n{i}" for i in range(len(n)))
+    model.state_point(
+        "q",
+        StateInputs(names, ("q_T", "q_P")),
+        TP,
+        bs.SUBSTREAM,
+        PhasePolicy("method", "equilibrium"),
+        FLOW,
+    )
+    inputs = (*n, t, p)
+    model.open("q", inputs)
+    (flow,) = model.evaluate("q", inputs).values
+    mass = sum(m * a for m, a in zip(model._points["q"].masses, n, strict=True))
+    return float(flow), float(mass)
+
+
+def _keys(run: V2CompiledRun) -> dict[str, str]:
+    """Method id -> composition key in the run's model."""
+    return {c.method: c.key for c in run.problem.model._compositions.values()}
+
+
+def _close(a: float, b: float, tol: float = 1e-9) -> bool:
+    return abs(a - b) <= tol * abs(b)
+
+
+# -- (2) Q1.A6 at run level ----------------------------------------------------------------------
+
+
+def test_wo_b_2_q1_a6_run(registry: Registry, runs: tuple[V2CompiledRun, V2CompiledRun]) -> None:
+    q, plain = runs
+    assert [r.certificate.verification_status for r in runs] == ["VERIFIED"] * 2
+    energy = [
+        [(c.id, c.result) for c in r.certificate.checks if c.id.startswith("energy_balance.")]
+        for r in runs
+    ]
+    assert energy[0] and all(result == "pass" for _, result in energy[0])
+    assert {i for i, _ in energy[0]} == {i for i, _ in energy[1]}
+    assert plain.boundaries == ()
+    (report,) = q.boundaries
+    assert (report.connection, report.producer, report.consumer) == ("c2", bs.PR, IG_ID)
+    assert report.conversion == tuple(tuple(int(g == s) for s in range(5)) for g in range(5))
+    assert report.limitations == () and report.identity
+    for run in runs:  # one phase everywhere (else the note raises F, H1 by 50 K steps)
+        assert all(
+            len(run.problem.model.signature(p) or ()) == 1 for p in run.problem.model._points
+        )
+    keys = _keys(q)
+    t_a, t_b = (_side_temperature(q, keys[m]) for m in (bs.PR, IG_ID))
+    jump = report.temperature_jump
+    assert jump is not None and jump == t_b - t_a
+    n, h, pressure = _stream(q, "c2")
+    total = sum(n)
+    flow_pr, mass = _fresh(registry, bs.PR, n, t_a, pressure)
+    flow_ig, _ = _fresh(registry, IG_ID, n, t_a, pressure)
+    h_res = (flow_pr - flow_ig) / total
+    face = IdealGasFace(native_factory(method(bs.PR)).parameters(_records(), {}))  # type: ignore[union-attr]
+    values = face.evaluate("FLUID", np.array([t_a]), np.array([pressure]), np.array([n]))
+    cp_ig = float(values.h.d_t[0, 0])
+    first_order = h_res / cp_ig
+    flow_b, _ = _fresh(registry, IG_ID, n, t_b, pressure)
+    n3, h3, p3 = _stream(q, "c3")
+    flow_3, mass_3 = _fresh(registry, IG_ID, n3, bs.T_H2, p3)
+    print(
+        f"\nT_A {t_a!r} K, T_B {t_b!r} K, jump {jump!r} K; h_res {h_res!r} J/mol, "
+        f"c_p^ig {cp_ig!r} J/(mol K), h_res/c_p^ig {first_order!r} K "
+        f"(rel. diff {abs(jump - first_order) / abs(jump):.3e}); "
+        f"IG(T_B) vs m h {abs(flow_b - mass * h) / abs(mass * h):.3e}, "
+        f"PR(T_A) vs m h {abs(flow_pr - mass * h) / abs(mass * h):.3e}, "
+        f"c3 vs IG(600 K) {abs(h3 - flow_3 / mass_3) / abs(flow_3 / mass_3):.3e}"
+    )
+    assert abs(jump) >= 1.0
+    assert abs(jump - first_order) <= 0.03 * abs(jump) and np.sign(jump) == np.sign(first_order)
+    assert _close(flow_b, mass * h) and _close(flow_pr, mass * h)
+    assert _close(h3, flow_3 / mass_3)
+
+
+def _records() -> list[tuple[str, Any]]:
+    lock = lock_of(bs.records(), (), [], stack())
+    return [(i, lock.record(s)) for i, s in lock.components(bs.SUBSTREAM)]
+
+
+# -- (3) the notice, the written evidence, the zero-flow variant ---------------------------------
+
+
+def _evidence(found: Registry, directory: Path) -> dict[str, Any]:
+    with pytest.MonkeyPatch.context() as patch:
+        bs.serve(found, patch)
+        run_v2_compiled_session(
+            bs.revision_q(),
+            directory,
+            run_id="f4-wo4d-q",
+            store=stack(),
+            policy=F6_COMPILED_V1,
+            check_policy=CheckPolicy(),
+            policy_requested=F6_COMPILED_V1.policy_id,
+        )
+    text = (directory / "artifacts" / "run-evidence.json").read_text(encoding="utf-8")
+    document: dict[str, Any] = json.loads(text)
+    return document
+
+
+def test_wo_b_3_notice(
+    registry: Registry, runs: tuple[V2CompiledRun, V2CompiledRun], tmp_path: Path
+) -> None:
+    q = runs[0]
+    (report,) = q.boundaries
+    (notice,) = [n for n in q.notices if n.code == "method_boundary"]
+    jump = report.temperature_jump
+    assert dict(notice.params) == {
+        "connection": "c2",
+        "producer": bs.PR,
+        "consumer": IG_ID,
+        "temperature_jump": repr(jump),
+    }
+    assert float(notice.params["temperature_jump"]) == jump
+    document = _evidence(registry, tmp_path / "q")
+    assert schema_errors("run-evidence.schema.json", document) == []
+    written = [n for n in document["notices"] if n["code"].startswith("method_boundary")]
+    assert written == [notice.as_document()]
+    dormant = _run(registry, amounts=ZERO)
+    (zero,) = dormant.boundaries
+    print(f"\nzero flow: {dormant.result.outcome}, {dormant.certificate.verification_status}")
+    assert zero.temperature_jump is None
+    assert zero.as_notice().as_document() == {
+        "code": "method_boundary_unevaluated",
+        "params": {"connection": "c2", "producer": bs.PR, "consumer": IG_ID, "reason": "zero_flow"},
+    }
+    assert zero.as_notice() in dormant.notices
+
+
+# -- (4) the registered pair's mechanics ----------------------------------------------------------
+
+
+@pytest.mark.xfail(
+    raises=ValueError,
+    strict=True,
+    reason="FINDING F4-WO4d-F1: composed.pr-c1-v1 on this heater flowsheet raises "
+    "`phase_report: tm_min is not finite (nan)`, with or without a boundary; item 4 dropped",
+)
+def test_wo_b_4_registered_pair(registry: Registry) -> None:
+    run = _run(registry, {"H2": PRC1, "K": PRC1})
+    assert run.certificate.verification_status == "VERIFIED"
+    (report,) = run.boundaries
+    assert report.temperature_jump is not None and abs(report.temperature_jump) <= 1e-9
+
+
+def test_wo_b_4_registered_pair_fails_alone(registry: Registry) -> None:
+    """The finding's evidence: the same error with `composed.pr-c1-v1` the run's one method."""
+    document = bs.revision_q({})
+    document["property_methods"]["default"] = PRC1
+    with pytest.MonkeyPatch.context() as patch:
+        bs.serve(registry, patch)
+        with pytest.raises(ValueError, match="tm_min is not finite"):
+            run_v2_compiled(document, stack(), F6_COMPILED_V1)
+
+
+# -- (5) replay and the assignment in identity -----------------------------------------------------
+
+_REPLAY: Final = """
+import hashlib, json, sys
+sys.path[:0] = [{here!r}]
+import pytest
+import bnd_support as bs
+from compose_support import stack
+from openflowsheet.application.v2_compiled_run import run_v2_compiled
+from openflowsheet.canonical import canonical_json
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+from openflowsheet.run.identity import r0_projection, r0_sha256
+with pytest.MonkeyPatch.context() as patch:
+    bs.serve(bs.registry(), patch)
+    run = run_v2_compiled(bs.revision_q(), stack(), F6_COMPILED_V1)
+certificate = canonical_json(run.certificate.as_document())
+written = json.loads(canonical_json(dict(run.artifacts)))
+print(hashlib.sha256(certificate).hexdigest(), r0_sha256(r0_projection(written)))
+"""
+
+
+def test_wo_b_5_replay_and_assignment(
+    registry: Registry, runs: tuple[V2CompiledRun, V2CompiledRun]
+) -> None:
+    env = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    import os  # noqa: PLC0415
+
+    found = [
+        subprocess.run(
+            [sys.executable, "-c", _REPLAY.format(here=str(HERE))],
+            capture_output=True,
+            text=True,
+            check=True,
+            env={**os.environ, **env},
+        ).stdout.split()[-2:]
+        for _ in range(2)
+    ]
+    print(f"\nfresh processes: certificate sha256 and R0 {found}")
+    assert found[0] == found[1]
+    moved = _run(registry, {"H1": IG_ID, "K": IG_ID})
+    versions = [r.problem.backend.metadata.model_version for r in (runs[0], moved)]
+    print(f"model_version Q {versions[0]}, moved {versions[1]}")
+    assert versions[0] != versions[1]
+
+
+# -- (6) Q2.A9 (a) run half, (7) its mutation control -------------------------------------------
+
+
+def _r(found: Registry, disjoint: str | None) -> V2CompiledRun:
+    store = stack()
+    with pytest.MonkeyPatch.context() as patch:
+        bs.serve(found, patch)
+        return run_v2_compiled(bs.revision_r(bs.x_record(store), disjoint), store, F6_COMPILED_V1)
+
+
+def _stored(run: V2CompiledRun) -> dict[str, bytes]:
+    """Every stored ĥ of R1's connections, as bytes."""
+    return {c: struct.pack("<d", _stream(run, c)[1]) for c in ("S1", "S2")}
+
+
+def _q2_a9_a(found: Registry) -> tuple[V2CompiledRun, V2CompiledRun]:
+    """Item 6: R1, R2 `VERIFIED`; R1's stored ĥ bitwise kept in R2; m1's Δ_X = −1.0e5 exactly
+    in both; R3 refused `anchor_unavailable(t4.ig-v1, X, l)`."""
+    r1, r2 = _r(found, None), _r(found, M2_ID)
+    assert [r.certificate.verification_status for r in (r1, r2)] == ["VERIFIED"] * 2
+    assert _stored(r1) == _stored(r2)
+    for run in (r1, r2):
+        shifts = run.problem.model.composition(_keys(run)[M1_ID]).provider.describe_method().shifts
+        assert struct.pack("<d", shifts["X"]) == struct.pack("<d", -1.0e5)
+    with pytest.raises(V2RunRefusedError) as refused:
+        _r(found, IG_ID)
+    expected = ("anchor_unavailable", {"method": IG_ID, "component": "X", "phase": "l"})
+    assert expected in [(c.code, dict(c.params)) for c in refused.value.refusals]
+    return r1, r2
+
+
+def test_wo_b_6_q2_a9_a_run_half(registry: Registry) -> None:
+    r1, r2 = _q2_a9_a(registry)
+    print(f"\nR1 S1, S2 h {[_stream(r1, c)[1] for c in ('S1', 'S2')]} J/kg; R2's equal bitwise")
+
+
+def test_wo_b_7_mutation_control(registry: Registry, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`native.shifts` re-anchors each record by the former clause over the run's method set
+    (the default and the distinct overrides `_Material.fresh` composes: {m1} for R1, {m1, m2}
+    for R2): R1 still passes, R2 is refused `anchor_unavailable(t4.m1-v1, X, ig)`, so item 6's
+    helper raises."""
+    anchors = {M1_ID: M1Anchors, M2_ID: M2Anchors, IG_ID: IgAnchors}
+    shifts, fresh = native.shifts, route._Material.fresh  # type: ignore[attr-defined]
+    run_set: list[Any] = []
+
+    def former(evaluator: Any, convention: str, records: Any) -> Any:
+        rows = [(c, former_anchor_rule(record, run_set)) for c, record in records]
+        return shifts(evaluator, convention, rows)
+
+    def composed(material: Any) -> Any:
+        ids = [material.descriptor.id, *(d.id for d in distinct_methods(material.overrides))]
+        run_set[:] = [anchors[i](cast("Any", None)) for i in ids]  # phases() reads no parameter
+        return fresh(material)
+
+    monkeypatch.setattr(native, "shifts", former)
+    monkeypatch.setattr(route._Material, "fresh", composed)
+    assert _r(registry, None).certificate.verification_status == "VERIFIED"
+    assert [a.method for a in run_set] == [M1_ID]
+    with pytest.raises(V2RunRefusedError) as refused:
+        _q2_a9_a(registry)
+    assert [a.method for a in run_set] == [M1_ID, M2_ID]
+    found = [(c.code, dict(c.params)) for c in refused.value.refusals]
+    print(f"\nmutated R2: {found}")
+    assert ("anchor_unavailable", {"method": M1_ID, "component": "X", "phase": "ig"}) in found

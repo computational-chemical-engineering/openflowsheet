@@ -7,7 +7,11 @@ the mixing term by `CubicPR`'s convention, nothing at n_j = +0.0), so c_p = Σ x
 ln φ_i = 0, v = R T/P, ρ = M/v; every derivative analytic (∂/∂n at fixed T, P and the other
 amounts, as `CubicPR._split` projects it). Π (Venkatarathnam and Oellrich) of an ideal gas is
 exactly 1: vapour-like (`LIQUID_LIKE_ABOVE` is a strict bound). Its anchors are `CubicAnchors`'
-under its own id. Served to tests as an extension package (`bnd_support.registry`)."""
+under its own id. Served to tests as an extension package (`bnd_support.registry`).
+
+`t4.m1-v1` and `t4.m2-v1` (D8, Q2.A9 (a)'s run half) are the same face with other anchors on the
+synthetic X (`bnd_support.x_record`): m1 evaluates X only in `l`, at the face's ideal-gas (h, s)
+at T° (exactly (0.0, 0.0) by the native datum); m2 in `l` (−4.0e4, −100.0) and `ig` (0.0, 0.0)."""
 
 from __future__ import annotations
 
@@ -17,7 +21,7 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
-from openflowsheet.methods.convention import P_STD
+from openflowsheet.methods.convention import P_STD, AnchorValue
 from openflowsheet.methods.cubic_pr import (
     PHASE,
     ROOTS,
@@ -33,6 +37,8 @@ from openflowsheet.methods.phase_model import Field, PhaseModelValues
 Array = NDArray[np.float64]
 
 IG_ID: Final = "t4.ig-v1"
+M1_ID: Final = "t4.m1-v1"
+M2_ID: Final = "t4.m2-v1"
 
 
 def _sum(a: Array, b: Array) -> Array:
@@ -132,3 +138,45 @@ class IgAnchors(CubicAnchors):
 
 
 METHOD: Final = NativeMethod(IG_ID, parameters_from_records, IdealGasFace, IgAnchors, adsorbed_face)
+
+
+@dataclass(frozen=True, slots=True)
+class M1Anchors(CubicAnchors):
+    """m1: X anchored in `l` only, at the face's ideal-gas (h, s) at T° (module docstring)."""
+
+    @property
+    def method(self) -> str:
+        return M1_ID
+
+    def phases(self, component: str) -> tuple[str, ...]:
+        return ("l",)
+
+    def evaluate(self, component: str, phase: str) -> AnchorValue | str:
+        if phase != "l":
+            return f"anchor_phase_unsupported: {M1_ID} evaluates only l at the anchor"
+        return CubicAnchors.evaluate(self, component, "ig")
+
+
+@dataclass(frozen=True, slots=True)
+class M2Anchors(CubicAnchors):
+    """m2: X in `l` at (−4.0e4, −100.0) and in `ig` at the face's (0.0, 0.0) (module docstring)."""
+
+    @property
+    def method(self) -> str:
+        return M2_ID
+
+    def phases(self, component: str) -> tuple[str, ...]:
+        return ("l", "ig")
+
+    def evaluate(self, component: str, phase: str) -> AnchorValue | str:
+        if phase == "l":
+            return AnchorValue(-4.0e4, -100.0)
+        return CubicAnchors.evaluate(self, component, phase)
+
+
+METHOD_M1: Final = NativeMethod(
+    M1_ID, parameters_from_records, IdealGasFace, M1Anchors, adsorbed_face
+)
+METHOD_M2: Final = NativeMethod(
+    M2_ID, parameters_from_records, IdealGasFace, M2Anchors, adsorbed_face
+)

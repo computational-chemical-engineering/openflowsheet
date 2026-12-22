@@ -124,6 +124,9 @@ from openflowsheet.application.v2_instances import (
     references_refusals,
 )
 from openflowsheet.application.v2_method_sets import (
+    admit_boundaries,
+    boundary_jumps,
+    boundary_keys,
     distinct_methods,
     lock_rows,
     resolve_overrides,
@@ -132,7 +135,11 @@ from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
-from openflowsheet.material.boundary import method_boundaries
+from openflowsheet.material.boundary import (
+    BoundaryRefusedError,
+    BoundaryReport,
+    method_boundaries,
+)
 from openflowsheet.material.definitions import definition_sha256
 from openflowsheet.material.layout import (
     ConnectionLayout,
@@ -501,6 +508,8 @@ class _Topology:
     seeds: Mapping[str, TearSeed] = field(default_factory=dict)
     #: By connection, its producer side's `state_point` key (F4-BND §4.4, `stream_methods`).
     stream_methods: Mapping[str, str] = field(default_factory=dict)
+    #: ADR 0063 D5's method boundaries, first-seen order (F4-BND §4.5, `method_boundaries`).
+    boundaries: tuple[str, ...] = ()
 
     def stream_key(self, layout: ConnectionLayout) -> str:
         """`layout`'s producer key; a connection no unit produces keeps the bare key of its
@@ -678,9 +687,6 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     )
     for instance in document["instances"]:
         _instance_terms(building, instance)
-    # ADR 0063 D5's seam: a connection between two method sets (DECISION F4-WO4b-1)
-    boundaries = method_boundaries(unit.binding for unit in units)
-    refusals.extend(_unavailable(f"method_boundary:{c}", "F4") for c in boundaries)
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
     # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
@@ -699,6 +705,8 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         specifications,
         seeds,
         stream_methods(units),
+        # ADR 0063 D5's seam: a connection between two method sets (F4-BND §4.5)
+        method_boundaries(unit.binding for unit in units),
     )
 
 
@@ -2332,6 +2340,9 @@ class V2CompiledRun:
     #: ADR 0065 Amendment 9-6: the evidence notices of the revision's reactions on the locked
     #: records (`reaction_heat_notices`), for `run.evidence.run_evidence`; never certified.
     notices: tuple[Coded, ...] = ()
+    #: F4-BND D6: the run's method boundaries, each with its jump or why it is absent; their
+    #: notices (`BoundaryReport.as_notice`) follow the reaction notices in `notices`.
+    boundaries: tuple[BoundaryReport, ...] = ()
 
     @property
     def certificate(self) -> Any:
@@ -2426,6 +2437,7 @@ def run_v2_compiled(
         # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
         raise V2RunRefusedError((refused.coded,)) from refused
     model = solver[0]
+    keys, reports = _boundaries(parsed, topology, material, model)
     compiled = _compile(parsed, topology, solver, lock_sha)
     problem = V2Problem(compiled, model, topology, policy)
     try:
@@ -2519,9 +2531,25 @@ def run_v2_compiled(
         "solution-state.json": state,
     }
     lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
+    reports = boundary_jumps(reports, keys, evidence, result.converged)
+    notices += tuple(report.as_notice() for report in reports)
     return V2CompiledRun(
-        result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
+        result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, reports
     )
+
+
+def _boundaries(
+    revision: RevisionV2, topology: _Topology, material: _Material, model: MaterialModel
+) -> tuple[dict[str, tuple[str, str]], tuple[BoundaryReport, ...]]:
+    """F4-BND §4.5: the boundaries' side keys and reports; a refused boundary is the run's typed
+    refusal."""
+    keys = boundary_keys(revision.document, topology)
+    try:
+        return keys, admit_boundaries(
+            revision.document, keys, model, _facts(revision, material.lock)
+        )
+    except BoundaryRefusedError as refused:
+        raise V2RunRefusedError((refused.coded,)) from refused
 
 
 def _reaction_notices(

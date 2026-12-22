@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final
 
@@ -26,7 +27,7 @@ for _path in (EXT, HERE, HERE.parent):
         sys.path.insert(0, str(_path))
 
 from compose_support import indexed  # noqa: E402
-from t4_methods import IG_ID  # noqa: E402
+from t4_methods import IG_ID, M1_ID, M2_ID  # noqa: E402
 
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.registry import (  # noqa: E402
@@ -53,13 +54,13 @@ def records() -> list[tuple[str, str]]:
     return [(r["id"], r["sha256"]) for r in rows]
 
 
-def _descriptor() -> dict[str, Any]:
+def _descriptor(ident: str = IG_ID, attribute: str = "METHOD") -> dict[str, Any]:
     document = copy.deepcopy(dict(default_registry().resolve("property_method", PR).document))
-    document["id"] = IG_ID
-    document["title"] = "Property method t4.ig-v1 (test only: cubic.pr-v1's ideal-gas form)"
+    document["id"] = ident
+    document["title"] = f"Property method {ident} (test only: cubic.pr-v1's ideal-gas form)"
     document["implementation"] = {
         "modules": ["t4_methods.py"],
-        "factory": {"module": "t4_methods", "attribute": "METHOD", "key": None},
+        "factory": {"module": "t4_methods", "attribute": attribute, "key": None},
     }
     return document
 
@@ -73,7 +74,11 @@ def registry() -> Registry:
         document={
             "package_format": "openflowsheet-extension-package-v1",
             "namespace": "t4",
-            "descriptors": [_descriptor()],
+            "descriptors": [
+                _descriptor(),
+                _descriptor(M1_ID, "METHOD_M1"),
+                _descriptor(M2_ID, "METHOD_M2"),
+            ],
         },
     )
     found = Registry.build(builtin_tables=discovery.builtin_tables(), packages=[package])
@@ -134,12 +139,19 @@ def _spec(ident: str, target: dict[str, Any], kind: str, unit: str, value: float
     }
 
 
-def _feed(ident: str, connection: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _feed(
+    ident: str,
+    connection: str,
+    amounts: tuple[float, ...] = N,
+    *,
+    components: list[tuple[str, str]] | None = None,
+    state: tuple[float, float] = (T_FEED, P_FEED),
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     parameters = {
-        "t_spec": _quantity("temperature", "K", T_FEED, [0, 0, 0, 1, 0, 0, 0]),
-        "p_spec": _quantity("pressure", "Pa", P_FEED, [-1, 1, -2, 0, 0, 0, 0]),
+        "t_spec": _quantity("temperature", "K", state[0], [0, 0, 0, 1, 0, 0, 0]),
+        "p_spec": _quantity("pressure", "Pa", state[1], [-1, 1, -2, 0, 0, 0, 0]),
     }
-    amounts = [
+    rows = [
         _spec(
             f"n_{connection}_{c}",
             {"variable": f"{connection}@{SUBSTREAM}~n[{c}]"},
@@ -147,24 +159,27 @@ def _feed(ident: str, connection: str) -> tuple[dict[str, Any], list[dict[str, A
             "mol/s",
             n,
         )
-        for (c, _), n in zip(records(), N, strict=True)
+        for (c, _), n in zip(components or records(), amounts, strict=True)
     ]
-    return _instance(ident, "std.feed", "feed", parameters), amounts
+    return _instance(ident, "std.feed", "feed", parameters), rows
+
+
+def _heater(ident: str) -> dict[str, Any]:
+    pressure_drop = _quantity("pressure", "Pa", 0.0, [-1, 1, -2, 0, 0, 0, 0])
+    return _instance(ident, "std.heater", "heater", {"pressure_drop": pressure_drop})
+
+
+def _t_out(ident: str, stream: str, value: float) -> dict[str, Any]:
+    target = {"derived": "T", "version": "1.0.0", "stream": stream}
+    return _spec(ident, target, "temperature", "K", value)
 
 
 def revision_p(disjoint: bool = False) -> dict[str, Any]:
     """P, or P' with `disjoint` (module docstring)."""
     feed, amounts = _feed("F", "S1")
-    heater = _instance(
-        "H1",
-        "std.heater",
-        "heater",
-        {"pressure_drop": _quantity("pressure", "Pa", 0.0, [-1, 1, -2, 0, 0, 0, 0])},
-    )
-    target = {"derived": "T", "version": "1.0.0", "stream": "S2"}
-    instances = [feed, heater, _instance("K", "std.sink", "product_sink", {})]
+    instances = [feed, _heater("H1"), _instance("K", "std.sink", "product_sink", {})]
     connections = [_connection("S1", "F", "H1"), _connection("S2", "H1", "K")]
-    specifications = [*amounts, _spec("T_out", target, "temperature", "K", T_OUT)]
+    specifications = [*amounts, _t_out("T_out", "S2", T_OUT)]
     overrides: list[dict[str, str]] = []
     if disjoint:
         feed_g, amounts_g = _feed("G", "S3")
@@ -172,14 +187,52 @@ def revision_p(disjoint: bool = False) -> dict[str, Any]:
         connections.append(_connection("S3", "G", "L"))
         specifications += amounts_g
         overrides = [{"instance": "G", "method_set": IG_ID}, {"instance": "L", "method_set": IG_ID}]
-    ids = [c for c, _ in records()]
+    revision_id = "f4-bnd-p-prime" if disjoint else "f4-bnd-p"
+    return _document(revision_id, instances, connections, specifications, overrides)
+
+
+#: WO-B item 2's outlet temperatures of H1 and H2 (K).
+T_H1, T_H2 = 320.0, 600.0
+
+
+def revision_q(
+    overrides: Mapping[str, str] | None = None, amounts: tuple[float, ...] = N
+) -> dict[str, Any]:
+    """WO-B item 2's Q: feed F (300 K, 5 MPa, `amounts`) -> c1 -> H1 (T mode, 320 K) -> c2 -> H2
+    (T mode, 600 K) -> c3 -> sink K, default `cubic.pr-v1`, `overrides` by instance (default:
+    `t4.ig-v1` on H2 and K, so c2 is the one boundary)."""
+    assigned = {"H2": IG_ID, "K": IG_ID} if overrides is None else overrides
+    feed, rows = _feed("F", "c1", amounts)
+    instances = [feed, _heater("H1"), _heater("H2"), _instance("K", "std.sink", "product_sink", {})]
+    connections = [
+        _connection("c1", "F", "H1"),
+        _connection("c2", "H1", "H2"),
+        _connection("c3", "H2", "K"),
+    ]
+    specifications = [*rows, _t_out("T_H1", "c2", T_H1), _t_out("T_H2", "c3", T_H2)]
+    listed = [{"instance": i, "method_set": m} for i, m in assigned.items()]
+    return _document("f4-bnd-q", instances, connections, specifications, listed)
+
+
+def _document(
+    revision_id: str,
+    instances: list[dict[str, Any]],
+    connections: list[dict[str, Any]],
+    specifications: list[dict[str, Any]],
+    overrides: list[dict[str, str]],
+    *,
+    components: list[tuple[str, str]] | None = None,
+    default: str = PR,
+) -> dict[str, Any]:
+    rows = components or records()
+    ids = [c for c, _ in rows]
     return {
         "schema_version": 2,
-        "revision_id": "f4-bnd-p-prime" if disjoint else "f4-bnd-p",
+        "revision_id": revision_id,
         "parent_revision": None,
         "convention": "ELEMENTAL-ref-v1",
         "component_set": {
-            "components": [{"id": c, "record": sha} for c, sha in records()],
+            "components": [{"id": c, "record": sha} for c, sha in rows],
             "parameter_sets": [],
         },
         "materials": {
@@ -203,7 +256,7 @@ def revision_p(disjoint: bool = False) -> dict[str, Any]:
             ],
         },
         "reaction_sets": [],
-        "property_methods": {"default": PR, "overrides": overrides},
+        "property_methods": {"default": default, "overrides": overrides},
         "instances": instances,
         "connections": connections,
         "specifications": specifications,
@@ -214,3 +267,91 @@ def revision_p(disjoint: bool = False) -> dict[str, Any]:
             "timestamp": "2026-12-22T00:00:00Z",
         },
     }
+
+
+# -- WO-B items 6 and 7: Q2.A9 (a)'s run half on the synthetic X --------------------------------
+
+#: The provenance of every X datum (D8: origin `synthetic`).
+_SYNTHETIC: Final = {"derivation": "direct", "origin": ["synthetic"], "source": "test.f4-bnd"}
+
+
+def _datum(meaning: str, kind: str, unit: str, value: float) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "meaning": meaning,
+        "provenance": _SYNTHETIC,
+        "unit": unit,
+        "value": value,
+    }
+
+
+def _constant(prop: str, kind: str, unit: str, value: float) -> dict[str, Any]:
+    meaning = f"{prop} of the synthetic X (F4-BND D8)"
+    return {"form": "constant", "property": prop, **_datum(meaning, kind, unit, value)}
+
+
+def x_record(store: Any) -> str:
+    """D8's synthetic X (one component, no InChIKey, M = 0.1 kg/mol, formation only in `l`:
+    Δf h° = −1.0e5 J/mol, s° = 150.0 J/(mol K); no bridge datum; PR entries T_c = 600 K,
+    P_c = 3.0e6 Pa, ω = 0.3, c_p/R = 150.0/R), built on `m01`'s argon record's layout and
+    registered in `store`'s project store; its SHA."""
+    from openflowsheet.records.identity import identify  # noqa: PLC0415
+
+    record = copy.deepcopy(dict(store.record(records()[3][1])))
+    record.pop("legacy")
+    cp = {"b0": 150.0 / 8.31446261815324, "b1": 0, "b2": 0, "b3": 0, "b4": 0}
+    formation = {
+        "phase": "l",
+        "h": _datum("Δf h° of the synthetic X in l", "molar_enthalpy", "J/mol", -1.0e5),
+        "s": _datum("s° of the synthetic X in l", "molar_entropy", "J/(mol K)", 150.0),
+    }
+    record.update(
+        id="X",
+        name="synthetic X",
+        synthetic=True,
+        anchor_phase="l",
+        identifiers={},
+        elements=None,
+        elemental_verification="NOT_APPLICABLE",
+        sources={"test.f4-bnd": {"citation": "F4-BND design note D8 (test only)", "version": "1"}},
+        molar_mass=_datum("Molar mass of the synthetic X", "molar_mass", "kg/mol", 0.1),
+        entries=[
+            _constant("acentric_factor", "dimensionless", "1", 0.3),
+            _constant("critical_pressure", "pressure", "Pa", 3.0e6),
+            _constant("critical_temperature", "temperature", "K", 600.0),
+            {
+                "coefficients": cp,
+                "form": "cp_ig_poly4_theta",
+                "phase": "ig",
+                "property": "ideal_gas_cp",
+                "provenance": _SYNTHETIC,
+                "validity": {"T": [200, 1000]},
+            },
+        ],
+        formation=[formation],
+    )
+    outcome = identify(record)
+    assert outcome.errors == (), outcome.errors
+    sha: str = store.register(outcome, principal="tester").record_sha256
+    return sha
+
+
+def revision_r(sha: str, disjoint: str | None = None) -> dict[str, Any]:
+    """WO-B item 6's R1 on X (`sha`): feed F (1.0 mol/s, 350 K, 1e5 Pa) -> heater H (T mode,
+    400 K) -> sink K, default `t4.m1-v1`; with `disjoint` a method id, R1 plus feed G (1.0 mol/s,
+    400 K, 1e5 Pa) -> sink L, both overridden to that method (R2: `t4.m2-v1`, R3: `t4.ig-v1`)."""
+    x = [("X", sha)]
+    feed, rows = _feed("F", "S1", (1.0,), components=x, state=(350.0, 1.0e5))
+    instances = [feed, _heater("H"), _instance("K", "std.sink", "product_sink", {})]
+    connections = [_connection("S1", "F", "H"), _connection("S2", "H", "K")]
+    specifications = [*rows, _t_out("T_H", "S2", 400.0)]
+    overrides: list[dict[str, str]] = []
+    if disjoint is not None:
+        feed_g, rows_g = _feed("G", "S3", (1.0,), components=x, state=(400.0, 1.0e5))
+        instances += [feed_g, _instance("L", "std.sink", "product_sink", {})]
+        connections.append(_connection("S3", "G", "L"))
+        specifications += rows_g
+        overrides = [{"instance": i, "method_set": disjoint} for i in ("G", "L")]
+    return _document(
+        "f4-bnd-r", instances, connections, specifications, overrides, components=x, default=M1_ID
+    )
