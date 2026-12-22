@@ -5906,3 +5906,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   4fbad62e PASS, debt 0.00 -> 0.00. DECISION F6-WO7b-10 for the F6 reviewer (the predicate reads material ports, not a
   missing `feed`). The acceptance item F6-WO7b1 and F6-WO7b2 missed (their 8 tests) is met at this head; their
   `judged-miss` records stand. F0 not re-run (`src/` unchanged since F6-WO7b2's PASS).
+- 2026-12-22 11:31Z **F4-WO6 split, F4-WO6a launched** (opus-engineer, `docs/briefs/LINE07-F4-WO6a.md`, wp/F4-WO4b from
+  5a3f07aa, worktree f4wo4b; hard budget 100k): FINDING F4-WO4d-F1 has an unknown cause, so it is not Sonnet's; the
+  manifest (F4-WO6) follows on the finished code. F5-W5b reported (1e44280c); its judgment waits for the orchestrator's
+  run (chk-f5w5b). **FINDING LINE07-SCRATCH-SHARED:** two agents used the same scratchpad file `dec.md`; F5-W5b committed
+  F6-WO7b3's log text (08613a64, removed in 1e44280c). Briefs now name a temporary directory per work order.

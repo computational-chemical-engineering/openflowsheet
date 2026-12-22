@@ -130,6 +130,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:1272'
     merge: ['75dd6206', 'b0ededd3']
     note: 'built in W2 on wp/X08 (X08 registration row 2); WO5c via wp/X08-F4C'
+  - id: 'F4-WO6a'
+    aliases: []
+    package: 'F4'
+    source: 'docs/F4_DECISIONS.md FINDING F4-WO4d-F1 and DECISION F4-WO4d-5 (split of row F4-WO6)'
+    closes: ['FINDING F4-WO4d-F1 (untyped ValueError of composed.pr-c1-v1); boundary.py paydown']
+    lane: Opus
+    status: running
+    order: 24
+    branch: 'wp/F4-WO4b'
+    brief: 'docs/briefs/LINE07-F4-WO6a.md'
+    judgment: null
+    merge: null
+    note: 'on wp/F4-WO4b 5a3f07aa; before F4-WO6'
   - id: 'F4-WO6'
     aliases: ['F4 close-out', 'F4-CLOSE']
     package: 'F4'
