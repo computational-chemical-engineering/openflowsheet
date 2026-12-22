@@ -630,11 +630,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:347 (D11; split of row F6-WO7c)'
     closes: ['E-F6-18 (heat_direction), Q5.A12']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 30
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7d.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6102'
     merge: null
     note: 'heat_ports, heat_curve, heat_direction verifier check, Q5.A12, S1.7 last clause; stacks on F6-WO7c'
   - id: 'F6-WO7e'
@@ -3065,11 +3065,11 @@ exits:
     moved_by: null
     note: ''
   - id: E-F6-18
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-14 (covers -18), limitations[6]'
+    status: met
+    evidence: 'wp/F6-WO7 5d680ea1 tests/f6/test_heat_direction.py (Q5.A12 (a) to (f), CR-1)'
     by: ['F6-WO7c', 'F6-WO7d']
     moved_by: null
-    note: 'no heat-v1 construct, no heat_direction check'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-19
     status: partly
     evidence: 'evidence/F6/ab11af66 F6.E-F6-19 (not_in_scope: F6-WO9)'

@@ -6099,3 +6099,10 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   (`docs/briefs/LINE07-F4-ADR-card.md`). DECISION: S-1 (b), the independent check of a method's reference state -> 0.8
   (F4R-4). Alternative: before 0.7.0 (the card's B). Ruling 5's `absent` class stays an F5 tail item for 0.8.
 - 2026-12-22 17:01Z ADR 0063 Amendment F4-REVIEW corrected at fbfd5072 before the card was signed: `method_boundary_conversion` is an argument of `construct_unavailable`, not a code of its own. The four decisions F4R-1 to F4R-4 and the card's texts are unchanged.
+- 2026-12-22 17:18Z LINE07-F6-WO7d-JUDGED: **PASS** (opus-engineer, about 242k tokens against a 110k budget; wp/F6-WO7 5d680ea1). `src/` diff read.
+  Q5.A12 (a) to (f) with their values and words, CR-1 -130.0 K, not flagged; the mutation that ignores the sign of Q is caught
+  by (f). Wide run at 596f52da: 5912 passed, **1 failed**, F0 PASS: `tests/f6/test_std_decanter.py::
+  test_x08_a20_flash_and_sheet_byte_unchanged[.../flash.py]`, caused by D11's four lines in `std/flash.py`. Fixed after the run
+  (DECISION F6-WO7d-8): the test removes exactly those four lines and checks the registered hash; accepted, stricter than a
+  re-pin. The list was not re-run at 5d680ea1 (a test and the log changed); my run on the stack covers it.
+  Pins: registry a77781c4, compiler cd38a253. For the reviewer: F6-WO7d-1, -2, -6, -7, -8.
