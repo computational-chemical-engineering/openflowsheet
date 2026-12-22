@@ -285,6 +285,9 @@ order = [
     "openflowsheet.numerics",
     "openflowsheet.compile",
     "openflowsheet.records",
+    # ADR 0065 D12 (F6-WO3): expression documents; read by `std` (D16), above the registry's
+    # `Coded`, `units`' dimensions, `schema_check` and `canonical`; never the compiler.
+    "openflowsheet.expressions",
     "openflowsheet.registry",
     "openflowsheet.messages",
     "openflowsheet.units",
