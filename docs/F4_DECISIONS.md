@@ -807,3 +807,51 @@ the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_
   PASS, debt 66.50 -> 52.40, no file rises (`stability.py` 62.5 -> 51.4, `boundary.py` 4.0 -> 1.0).
 - **Left for F4-WO6.** The manifest, the harvest rows, and 23 doc anchors into
   `phase/stability.py` that this order shifted (`codehealth diff` lists them).
+
+## F4-FIX (2026-12-22, wp/F4-WO4b; brief `docs/briefs/LINE07-F4-FIX.md`; the must-fixes of `docs/reviews/F4-review.md`)
+
+- **M-1.** `test_wo_b_2_q1_a6_run` takes h_res from the native PR face (`CubicPR.evaluate` h minus
+  `ideal_gas`' mixture h): -321.5934392641443 J/mol. With `t4.ig-v1`'s NH3 anchor 1.0e4 J/mol off
+  (`test_wo_b_2_mutation_control`) the run is still `VERIFIED`, jump -34.33369513521154 K; the
+  composed difference is -1079.1691968399005 J/mol and agrees with it, the native one does not.
+- **DECISION F4-FIX-1. The assignment lives in `verify/method_assignment.py`** (`MethodAssignment`),
+  read from `V2Evidence.property_methods` and `.connections` (copies of the document's) with
+  `.specifications`; a sibling of `specification_check.py`, so `v2_certificate.py`'s debt does not
+  rise. The failing reason is `method_not_assigned(<method>, <assigned>)`, a new catalogue code
+  (`msg_catalogue.py check` requires one). Alternative: an uncatalogued free-text reason.
+  Reversible by: reverting the M-2 commit.
+- **DECISION F4-FIX-2. The row is replaced, the state is still evaluated.** A misassigned point is
+  opened and judged as before and only its `state_point` (or `stream_point`) row is failed, so the
+  residual and phase rows keep their values. Refusing the point instead leaves the fresh residual
+  unevaluable (`residual.all` unsupported), which hides them. The fresh and the solver's
+  composition are both compared. A dormant point or stream fails too. Reversible as above.
+- **M-2's evidence.** (a) H2's override ignored: `state_point.T_H2#xp`, `stream_point.c3`; (b) c2
+  keyed by the wrong side: `state_point.T_H1#xp`, `stream_point.c2`; (c) H1's override on H2: all
+  four. Each `CONVERGED`, `FAILED`. Seven runs without a fault (P, P', Q, Q on H1, Q without
+  overrides, at zero flow, on `composed.pr-c1-v1`): certificates byte-equal at 8cceb1bf and at the
+  M-2 commit. Two test supports named another method than they composed and now name it
+  (`tests/f6/sheet_method.py`, `tests/f6/test_route_c3.py` `revision`: FB-04's `composed.iapws95-v1`
+  header over a `cubic.pr-v1` composition).
+- **M-3, S-2.** The `refused` text is a catalogue variant (code and args unchanged).
+  **DECISION F4-FIX-3. A bridge is listed once per run**: `_notices` adds each report's bridges,
+  leaving out one already listed (two boundaries into one method carry the same bridge).
+  Alternative: once per boundary. Reversible by: reverting the S-2 commit. X with formation in `l`
+  and `ig`: jump -266.66666666666663 K and `anchor_bridged(t4.ig-v1, X, l->ig)` in
+  `run-evidence.json`.
+- **S-1 (a).** `t4.ig-v1` naming `ELEMENTAL-ref-v1` as its native convention: jump
+  -10.164007175308484 K and x bitwise the correct run's.
+- **F4-FIX-PIN (wider than the review states).** `compiler_sha256` 32e29090 -> a061bd49
+  (`methods/convention.py`). The file is also a declared module of the five methods that shift
+  (`cubic.pr-v1`, `composed.{pr-c1,wilson-ig,iapws95,coolprop-heos}`), so their
+  `implementation_sha256` and `registry_sha256` b3c3d6be -> 9dffd82f move
+  (`registry_builtin.py --write`; no table byte moved), and with them the lock rows and
+  `model_version`. `tests/test_perf2_reconstruct.py` `F4FIX_MOVED`: F1 3cbba69b -> 0fa1e1b2, F5D
+  11c8042b -> 8db4e664, x digests unchanged, F4 unmoved. **DECISION F4-FIX-4:** re-pinned in the S-1 (a)
+  commit under the pre-1.0 policy, F0 being unmoved. Reversible by: reverting that commit alone.
+- **Catalogue sha** 4a1b86d5 -> b2b8fab3 in two `message_entry` fixtures (`t07_schema_fixtures.py
+  --write`): M-2's code and M-3's variant.
+- **Ruling 6.** `test_q1_a6_registered_pairs`: `m01` (PR | PR-C1, c2 two-phase at 260 K) jump
+  0.22948198485391913 K; `s07` water (IAPWS-95 | CoolProp) -2.751221472863108e-11 K; both
+  `VERIFIED`, each side's fresh enthalpy flow within 4.6e-15 relative of the carried one.
+- **DECISION F4-FIX-5 (code health).** `v2_compiled_run.py` 45.6 -> 45.8: two evidence fields and
+  the bridge loop in `_notices`. Paydown: the file's own item (F4-WO4e). Touched files together fall.
