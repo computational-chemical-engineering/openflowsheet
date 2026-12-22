@@ -87,8 +87,8 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
    d08tx, d08scale, rel070n; branches wp/<name>). Judge each, merge the documents into main (docs only); none delays F4, F6, REL070.
 0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2b (stv2; stream table for `std.*` runs, option A; its ADR 0068 amendment goes on F6's card), X01-SEL (x01sel; roadmap item that had no row), all from
    wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
-0c. **SCALE-A** (worktree scalea) and **SCALE-B** (scaleb), from wp/F6-INT dffbc547: into 0.7 only if judged before the final F6 head; they do not hold it. D08-F7, D08-X13, D08-SCALE judged met and in main; running: D08-F7-R2 (d08f7),
-   D08-X13-R2 (d08x13; the spec is BLOCKED until it and a second check pass), D08-TX (d08tx).
+0c. **SCALE-A** (worktree scalea) and **SCALE-B** (scaleb), from wp/F6-INT dffbc547: into 0.7 only if judged before the final F6 head; they do not hold it. D08-F7, D08-X13, D08-SCALE judged met and in main; D08-TX and D08-F7-R2 too; running: D08-S0 (d08f7: last rulings, then file `docs/briefs/F7-ADR-card.md` through hub, after inserting the amendment as Proposed),
+   D08-X13-R2 (d08x13; the spec is BLOCKED until it and a second check pass).
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Running: F6-FIX (its wide run), F6-SATB (worktree f6int, **wp/F6-INT, the integration branch**: ruling F6-SAT; L07-6 depends on it; its ADR 0064 Am. 11 goes on F6's card); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
