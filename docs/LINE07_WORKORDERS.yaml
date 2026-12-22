@@ -689,17 +689,30 @@ workorders:
     judgment: null
     merge: null
     note: 'roadmap item of 0.7 that had no ledger row until 2026-12-22'
+  - id: 'ST-V2b'
+    aliases: []
+    package: 'F6'
+    source: 'docs/F6_DECISIONS.md section ST-V2 on wp/ST-V2; ADR 0068'
+    closes: ['stream table for v2-compiled runs']
+    lane: Opus
+    status: running
+    order: 42
+    branch: 'wp/ST-V2'
+    brief: 'docs/briefs/LINE07-ST-V2b.md'
+    judgment: null
+    merge: null
+    note: 'option A; ADR 0068 amendment on the F6 card'
   - id: 'ST-V2'
     aliases: []
     package: 'F6'
     source: 'docs/REL070_DOC_AUDIT.md D4; ADR 0068'
     closes: ['stream table for v2-compiled runs']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 40
     branch: 'wp/ST-V2'
     brief: 'docs/briefs/LINE07-ST-V2.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6191'
     merge: null
     note: 'addition to 0.7 by DECISION LINE07-ST-V2; falls to 0.8 with a stated limit if it needs a frozen schema'
   - id: 'F6-PUB'

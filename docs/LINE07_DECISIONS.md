@@ -6188,3 +6188,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   on the public route; every F6 controller test uses the internal entry. Consequences: **F6-PUB** (fix, public tests per construct, messages D5 to D8, D11, D12). DECISION LINE07-ST-V2: **ST-V2** tries D4
   (no temperatures or phases for a `std.*` run) in 0.7; alternative, the audit's default (0.8, stated limit), stays the fallback. **X01-SEL**: roadmap.md:87 had **no ledger row**: a
   bookkeeping miss of the harvest, now a row. Defaults taken: D3, F2 (a temperature cross passes; text now, 0.8 for the check). D9 (L12's numbers to `v17-c3`'s) at REL070.
+- 2026-12-22 20:14Z LINE07-ST-V2-JUDGED: **PASS as the design half** (opus-engineer, about 164k tokens, 4 min; wp/ST-V2 dd96168e; it stopped as the brief says). T and phase sets rebuilt at the bundle's x equal the certificate's
+  bitwise on six cases (FB-04 S2 364.9079988854087 K against 364.90799888540881). DECISION: option A, an additive edit of `stream-table-v1` by an ADR 0068 amendment, on F6's card. Alternative B (new
+  schema) costs every reader a branch; C states a false rule; D moves every v2 digest. Built by **ST-V2b** (fresh engineer, same branch).
+- 2026-12-22 20:14Z LINE07-MAIN-CI-51133378047: main's run at 2d509343 is **red by bookkeeping**: `default-install` 1 failed, 21790 passed (`tests/test_wo_ledger.py::test_live_ledger_passes`: the merge was pushed before
+  its ledger rows were committed; the rows are in dfff921d, local). My error. No push for it (a 3 h run); F4's push carries the rows. RULE (LINE07_RULES): commit the merge's rows on top of the
+  merge, run `tests/test_wo_ledger.py` on main, then push both. The other legs will show the same failure; anything else they show is looked at.

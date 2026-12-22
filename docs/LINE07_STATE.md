@@ -13,14 +13,14 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 226 (merged 185, judged-pass 25, running 6, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 227 (merged 185, judged-pass 26, running 6, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
   resets the limit tonight; then full speed until Thu 12-24 13:00 CET. No approval for anything. Cores stay at about 7.
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
-  main's own CI run: 51133378047 (watch; a failure there is fixed before F4's push).
+  main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4** (wp/F4-WO4b 14a4a3bf, worktree f4wo4b): **all WOs PASS, E-F4-1 to -8 met**, ADR amendment Accepted, main merged in, manifest
   `evidence/F4/930d8c75...`. **In CI: run 51151766086.** Green on four legs -> merge into main (`--no-ff`), F0 on main, push, ledger rows
   (F4 WOs `merged`), remove the worktree. No card needed.
@@ -85,7 +85,7 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
    (F6-SAT), then a fresh agent continues each brief from the commits. My jobs live on: `~/.cache/line07/line07-chk-f6stack.log`; F4's CI run above.
 0a. **Side lanes until Thu 12-24 13:00** (usage limit reset 12-22 20:53; briefs `docs/briefs/LINE07-{D08-F7,D08-X13,D08-TX,D08-SCALE,REL070-NOTES}.md`; worktrees d08f7, d08x13,
    d08tx, d08scale, rel070n; branches wp/<name>). Judge each, merge the documents into main (docs only); none delays F4, F6, REL070.
-0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2 (stv2; stream table for `std.*` runs), X01-SEL (x01sel; roadmap item that had no row), all from
+0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2b (stv2; stream table for `std.*` runs, option A; its ADR 0068 amendment goes on F6's card), X01-SEL (x01sel; roadmap item that had no row), all from
    wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SAT (specifier, worktree f6sat: TH-R1 step 2 and
