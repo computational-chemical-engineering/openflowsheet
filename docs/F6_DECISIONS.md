@@ -4869,3 +4869,50 @@ afa2a4e0: 5499 passed, 37 skipped, 18 xfailed, 1 deselected, 0 failed; F0 PASS (
 52/52, M8 105/105, M9 42/42). msg_catalogue, registry (99), doc_pages, coverage_matrix (168 triples) checks clean; mypy
 on `src/openflowsheet/expressions`, whole-tree ruff and format clean. Codehealth `--base b8b45106 --head afa2a4e0`:
 DIFF PASS, 3 touched files, debt 0.00 -> 0.00, 0 failures.
+
+## F6-WO7d (build lane, `opus-engineer`: ADR 0065 D11, `heat_ports`, `heat_direction`, `heat_curve`), 2026-12-22 (base f5a20438)
+
+Tests: `tests/f6/test_heat_direction.py`; admission in `tests/f6/test_manifest_v2.py` (four new invalid fixtures).
+
+**Built.** `heat_ports` of `std.heater` and `std.conversion_reactor` (inlet to outlet), `std.flash` and `std.decanter`
+(inlet to the point `drum`, since their outlets are routed). `units_v2/manifest.py` admits the member: an energy port, once; a
+declared side; `from` `inlet` or a point of the side, `to` `outlet` or a point of the side; `heat_curve` names a
+`heat_ports` entry. `verify/v2_heat.py`: `heat_direction.<connection>`, category `bounds_and_domain`, after the
+`stream_point` rows; Q by `v2_energy.connection_flow`, T from check (6)'s derived streams and the bound claims' points.
+`application/v2_heat_curve.py`: `heat_curves(run)`, on request; in no artifact, certificate or digest.
+
+**DECISION F6-WO7d-1 (no row).** A `heat-v1` connection with an end that has no `heat_ports` entry for its port, and
+every `work-v1` connection, have no `heat_direction` row: D11 defines the check on two intervals and gives no word for
+their absence. Alternative: `not_applicable` with a new word.
+**DECISION F6-WO7d-2 (component separator).** `std.component_separator` has no `heat_ports`: its duty is the net of a
+condenser and a reboiler whose split is not modelled, so no one interval belongs to it. A connection there has no row.
+Alternative: inlet to both outlets.
+**DECISION F6-WO7d-3 (order and several streams).** `zero_flow` is read before |Q| <= tau_Q (Q5.A12 (e) has Q = 0). An end
+of several streams (the reactor's inlet) takes its flowing ones, and is dormant when all are. Reasons are spelled as
+Q5.A12 has them, lower case (`zero_flow`), where the older rows say `ZERO_FLOW`.
+**DECISION F6-WO7d-4 (no temperature).** A flowing end whose `stream_point` or claim did not pass makes the row
+`unsupported`; that run is not `VERIFIED` anyway.
+**DECISION F6-WO7d-5 (tolerances).** tau_hd = 1e-6 K and tau_Q = 1.01e-3 W are `KIND_TOLERANCE`'s, as the exchanger's
+cross check reads them, not the solve policy's a + r s.
+**DECISION F6-WO7d-6 (which curves).** `heat_curve` (21 points) on `std.heater` and `std.flash`. Not on `std.decanter`
+(no VLLE curve was tested) nor `std.conversion_reactor` (composition changes along the side, so "PH points between
+`from` and `to`" does not say which). Only a `VERIFIED` run has curves (ADR 0068, rule C5); a dormant side has none.
+**DECISION F6-WO7d-7 (a valid fixture corrected).** `fixtures/manifest-v2/valid/exchanger-two-sides.json` named the
+material port `hot_in` in `heat_ports`. D11 says "that energy port" and the exchanger has none: the member is now `[]`.
+Alternative: admit material ports there.
+
+**Numbers (sheet method).** Q5.A12: (a) -40.0 K `pass`; (b) 20.0 K `fail`, the only failing row, certificate `FAILED`;
+(c) 0.0 K `pass`; (d) `not_applicable(no_heat_flow)`; (e) `not_applicable(zero_flow)`; (f) 20.0 K `fail`; none flagged.
+Mutation |Q| for Q: (f) reads -40.0 K `pass`, `VERIFIED`; (b) does not see it. CR-1 forward and reversed: -130.0 K, `pass`,
+not flagged, `VERIFIED`. Curves against the `decimal` closed forms (inverted by bisection), max |T - closed| 5.7e-14 K
+on HD-a, CR-1 (16 of 21 points between bubble and dew point) and a flash; last Q 5999.999999999984 W (HD-a receiver) and
+119999.99999999997 W (CR-1 reboiler).
+
+**F6-WO7d-PIN.** Cause for all: D11's manifest members and their admission. `registry_sha256` e0a1e3cb -> a77781c4, table
+`std` 56f1c86e -> 67a75269 (`std/__init__.py`, four units). `compiler_sha256` 53a88e26 -> cd38a253
+(`units_v2/manifest.py`). `F6_WO7D_MOVED`: F1 cold/replay 81148196 -> 35dceaf0, F5D 65ac5d73 -> 9fe9d3f0, F4 unmoved. Count
+runs (`--fixture F1 F4 F5D --kinds cold replay --core 3`) at f5a20438 and e6f09c12: `counts_equal --moved` (the certificate digests and
+`structural_sha256`) PASS counts files=3 samples=4; x_sha256 and checks_sha256 equal on all four samples. The P0 registry reconstruction
+(`test_perf2_reconstruct.py`) restores three payloads and eleven `std.*` sources, asserted load-bearing.
+
+**Codehealth (LINE07-CH-1).** `diff --base f5a20438 --head 6e9fbe3c`: PASS, 13 touched files, debt 68.90 -> 68.90, no rise.
