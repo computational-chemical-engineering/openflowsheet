@@ -6180,3 +6180,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   lanes beside the critical path, one core each, branches unmerged until judged: **D08-F7** (architect, ADR 0066 refresh), **D08-X13** (specifier), **D08-TX**
   (specifier, dynamic cases), **D08-SCALE** (architect, E-F6-15's cause), **REL070-NOTES** (opus-engineer, draft notes and doc audit). They may not
   delay F4, F6 or REL070. Alternative: more reviews of F4 and F5; rejected, each had its one reviewer pass. ADR acceptances stay the user's.
+- 2026-12-22 20:05Z LINE07-D08-F7-JUDGED: **met as a design note** (architect, about 300k tokens, 9 min; `docs/design/F7-refresh.md`, 5af9ee53, merged): six premises of ADR 0066 fell, five
+  forced decisions, 11 work orders and a rulings pass S0. Its three questions (mid-solve resume, vented tank, owner of `study`) keep their defaults and go on the ADR's card. Not accepted: untested
+  premise in WO4 (`open_claimed` with a zero-amount phase). **D08-F7-REVIEW** (reviewer) launched, with first order only (BDF1) as its main question.
