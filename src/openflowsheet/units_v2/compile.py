@@ -647,6 +647,25 @@ def _xform(
     )
 
 
+def _specification_rows(
+    specifications: Sequence[SpecificationRow],
+    derived: Sequence[_Derived],
+    variable_ids: Sequence[str],
+    outputs: Sequence[str],
+    parameter_ids: Sequence[str],
+) -> list[tuple[RowSpecV2, EquationSpec]]:
+    """Each `<S>#spec`, a derived one's `<S>#xform` after it (`_xform`; the raw reads are point
+    reads only, so the parameter ids read are immaterial)."""
+    xforms = {d.specification.id: d for d in derived}
+    found: list[tuple[RowSpecV2, EquationSpec]] = []
+    for specification in specifications:
+        row = _specification_row(specification)
+        found.append((row, row.equation))
+        if specification.id in xforms:
+            found.append(_xform(xforms[specification.id], variable_ids, outputs, parameter_ids))
+    return found
+
+
 def _probe_row(signal: SignalRow) -> RowSpecV2:
     """The row `<c>#probe`: `x[<c>~s] - x[t]` (`units_v2.signals`)."""
     variable, target = signal.variable, signal.probe.target
@@ -691,20 +710,25 @@ def _sunk(
     )
 
 
-def _probes(
-    signals: Sequence[SignalRow],
+def _derived_rows(
+    rows: Sequence[SpecificationRow],
+    kinds: Mapping[str, str],
     layouts: Mapping[str, ConnectionLayout],
     material: MaterialModel,
     routed: Mapping[str, _DerivedInputs | None],
     refusals: list[Coded],
 ) -> list[_Derived]:
-    """Each derived probe target lowered as a derived specification under the connection's id
-    (`units_v2.signals`); its refusals appended to `refusals`."""
+    """Each derived row of `rows` (a specification's, or a probe's under its connection id,
+    `units_v2.signals`) lowered by `_derived`, in order; its refusals appended to `refusals`.
+    An X input that is already a variable (`kinds`) is `derived_input`."""
     found: list[_Derived] = []
-    for signal in signals:
-        if signal.probe.derived is None:
+    for row in rows:
+        if row.derived is None:
             continue
-        lowered = _derived(signal.probe, layouts, material, routed)
+        if row.target in kinds:  # a unit's own `x[X]` under the specification's id
+            refusals.append(_unavailable(f"derived_input:{row.target}"))
+            continue
+        lowered = _derived(row, layouts, material, routed)
         if isinstance(lowered, list):
             refusals.extend(lowered)
         else:
@@ -835,27 +859,15 @@ def compile_units(
 
     layouts = {c.connection: c for c in connections}
     routed_inputs = _routed_inputs(staged)
-    derived: list[_Derived] = []
-    for specification in specifications:
-        if specification.derived is None:
-            continue
-        if specification.target in kinds:  # a unit's own `x[X]` under the specification's id
-            refusals.append(_unavailable(f"derived_input:{specification.target}"))
-            continue
-        lowered_derived = _derived(specification, layouts, material, routed_inputs)
-        if isinstance(lowered_derived, list):
-            refusals.extend(lowered_derived)
-            continue
-        derived.append(lowered_derived)
-        points[point_id(specification.id, _XP_POINT)] = lowered_derived.point
-        variable_ids.append(specification.target)
-        kinds[specification.target] = specification.kind
-    probes = _probes(signals, layouts, material, routed_inputs, refusals)
-    added = [(s.variable, s.kind) for s in signals]
+    lowering = (kinds, layouts, material, routed_inputs, refusals)
+    derived = _derived_rows(specifications, *lowering)
+    probes = _derived_rows([s.probe for s in signals], *lowering)
+    added = [(d.specification.target, d.specification.kind) for d in derived]
+    added += [(s.variable, s.kind) for s in signals]
     added += [(p.specification.target, p.specification.kind) for p in probes]
     variable_ids.extend(vid for vid, _ in added)
     kinds.update(added)
-    points.update((point_id(p.specification.id, _XP_POINT), p.point) for p in probes)
+    points.update((point_id(d.specification.id, _XP_POINT), d.point) for d in (*derived, *probes))
     outputs = [name for block in material.blocks() for name in _outputs_of(block)]
     pins = {s.target: specification_row_id(s.id) for s in specifications}
     # C5: a derived specification's X-form row reads the point S's `h` leaves dormant at
@@ -907,24 +919,20 @@ def compile_units(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         refusals.extend(opening_refusals(recorded, inactive))
-    xforms = {d.specification.id: d for d in derived}
-    checked = [s for s in specifications if s.derived is None or s.id in xforms]
+    lowered = {d.specification.id for d in derived}
+    checked = [s for s in specifications if s.derived is None or s.id in lowered]
     refusals.extend(_specification_refusals(checked, kinds))
-    for specification in specifications:
-        lowered = _specification_row(specification)
-        rows[lowered.equation.equation_id] = lowered
-        equations.append(lowered.equation)
-        parameter_ids.append(specification_value_id(specification.id))
-        parameters[specification_value_id(specification.id)] = specification.value
-        found_derived = xforms.get(specification.id)
-        if found_derived is not None:
-            xform, equation = _xform(found_derived, variable_ids, outputs, parameter_ids)
-            rows[xform.equation.equation_id] = xform
-            equations.append(equation)
     refusals.extend(_signal_refusals(signals, kinds, frozenset(p.specification.id for p in probes)))
-    for row, equation in _signal_rows(signals, probes, variable_ids, outputs, parameter_ids):
+    reading = (variable_ids, outputs, parameter_ids)
+    for row, equation in [
+        *_specification_rows(specifications, derived, *reading),
+        *_signal_rows(signals, probes, *reading),
+    ]:
         rows[row.equation.equation_id] = row
         equations.append(equation)
+    for specification in specifications:
+        parameter_ids.append(specification_value_id(specification.id))
+        parameters[specification_value_id(specification.id)] = specification.value
     equations, parameter_ids, parameters = _sunk(signals, equations, parameter_ids, parameters)
     if refusals:
         raise CompileRefusedError(refusals)

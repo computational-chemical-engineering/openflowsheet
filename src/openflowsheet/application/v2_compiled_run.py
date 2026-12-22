@@ -1575,25 +1575,35 @@ def _signal_start(
     problem: V2Problem, seeding: _TearSeeding, x: npt.NDArray[np.float64]
 ) -> npt.NDArray[np.float64]:
     """D10: each signal's `<c>~s` at its probe target's start value, in document order; a
-    derived `T` target's X input `<c>~x[T]` the T of its flowing stream's start (n, ĥ, P), a PH
-    point on the detached sibling (`_TearSeeding`); any other X input starts at 0.0."""
+    derived `T` target's X input `<c>~x[T]` first (`_probe_t`); any other X input starts at
+    0.0."""
     at = problem._position
     for signal in problem.topology.signals:
         probe = signal.probe
         if probe.derived is not None and probe.derived[0] == "T":
-            layout = problem.topology.layouts[probe.derived[1]]
-            amounts = [float(x[at[layout.variable_id(layout.slots[i])]]) for i in _carried(layout)]
-            h, p = (float(x[at[layout.variable_id(slot)]]) for slot in layout.slots[-2:])
-            if not zero_flow.port_dormant(tuple(amounts)):
-                inputs = (*amounts, h, p)
-                try:
-                    x[at[probe.target]] = seeding.mixture(
-                        f"probe_start:{signal.id}", layout, _PH, inputs, output="T"
-                    )
-                except DomainError as error:
-                    raise _StartFailedError(signal.id, x.copy(), error) from error
+            _probe_t(problem, seeding, signal, x)
         x[at[signal.variable]] = x[at[probe.target]]
     return x
+
+
+def _probe_t(
+    problem: V2Problem, seeding: _TearSeeding, signal: SignalRow, x: npt.NDArray[np.float64]
+) -> None:
+    """A derived `T` probe target's `<c>~x[T]` in `x`: the T of its flowing stream's start (n,
+    ĥ, P), a PH point `probe_start:<c>` on the detached sibling (`_TearSeeding.mixture`)."""
+    at, probe = problem._position, signal.probe
+    assert probe.derived is not None
+    layout = problem.topology.layouts[probe.derived[1]]
+    amounts = [float(x[at[layout.variable_id(layout.slots[i])]]) for i in _carried(layout)]
+    h, p = (float(x[at[layout.variable_id(slot)]]) for slot in layout.slots[-2:])
+    if zero_flow.port_dormant(tuple(amounts)):
+        return
+    try:
+        x[at[probe.target]] = seeding.mixture(
+            f"probe_start:{signal.id}", layout, _PH, (*amounts, h, p), output="T"
+        )
+    except DomainError as error:
+        raise _StartFailedError(signal.id, x.copy(), error) from error
 
 
 def _start_unit(
