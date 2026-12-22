@@ -5,8 +5,8 @@ identity of the run.
 An instance whose manifest has `heat_curve: {port, side, points}` gives `points` PH points of its
 process side, evenly spaced in ĥ from the `from` to the `to` end of the port's `heat_ports` entry,
 at the `to` end's P and the side's amounts, each opened by the method's unrestricted flash on a
-fresh composition (`verify.stream_point.reflash`). The cumulative Q is ṁ (ĥ - ĥ_from), the heat into the
-side up to there, so the last one is the heat the side took up.
+fresh composition (`verify.stream_point.reflash`). The cumulative Q is ṁ (ĥ - ĥ_from), the heat
+into the side up to there, so the last one is the heat the side took up.
 """
 
 from __future__ import annotations

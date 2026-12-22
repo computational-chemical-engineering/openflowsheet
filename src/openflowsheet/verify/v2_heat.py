@@ -80,7 +80,7 @@ def _check(
         return not_applicable("no_heat_flow")
     spans = [(*start, *stop) for start, stop in found if start is not None and stop is not None]
     if len(spans) != len(found):
-        reason = f"heat_direction_unsourced({connection})"
+        reason = "no derived temperature at an end of the heat connection"
         return unsupported(id=check_id, category=CATEGORY, subject=connection, reason=reason)
     source, sink = spans if flow > 0.0 else spans[::-1]
     return _judged(check_id, connection, min(sink) - max(source))
