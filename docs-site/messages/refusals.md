@@ -2574,10 +2574,10 @@ Unit model std.pump is not admitted with property method composed.pr-c1-v1: the 
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run's mode &lt;mode&gt; is not supported here.
-- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
+- **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;).
+- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
 - **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;.
-- **Parameters:** `mode` (text)
+- **Parameters:** `mode` (text), `reason` (text, optional)
 - **Not supported:** missing capability: unit models and runs in mode {mode!raw}
 - **See also:** [`construct_unavailable`](#construct_unavailable)
 
@@ -2585,8 +2585,19 @@ Example:
 
 ```text
 The run's mode dynamic is not supported here.
-  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
+  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
   Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    mode_unsupported (openflowsheet explain mode_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#mode_unsupported
+```
+
+Example:
+
+```text
+A proportional-only controller (law p) has no steady state of its own: a steady run needs integral action (law pi).
+  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in steady.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    mode_unsupported (openflowsheet explain mode_unsupported)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#mode_unsupported

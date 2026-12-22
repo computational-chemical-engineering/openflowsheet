@@ -2409,16 +2409,22 @@ entries:
     kind: not_supported
     complete: true
     title: A unit does not run in this mode
-    args: [mode]
+    args: [mode, reason]
     params:
       mode: {type: text, label: mode}
-    summary: "The run's mode {mode!raw} is not supported here."
-    why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run."
+      # F6-WO7b (ruling Q-F6-WO7b-C): why the unit cannot run in the mode, when it is the unit's
+      reason: {type: text, optional: true, label: reason}
+    summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})]."
+    why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
     action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}."
+    variants:
+      - when: {equals: {reason: proportional_only}}
+        summary: "A proportional-only controller (law p) has no steady state of its own: a {mode!raw} run needs integral action (law pi)."
     gap: {limitation: null, capability: "unit models and runs in mode {mode!raw}"}
     see_also: [construct_unavailable]
     examples:
       - params: {mode: dynamic}
+      - params: {mode: steady, reason: proportional_only}
 
   # ADR 0065 (F6-S1): D6's no-read rule at an opening.
   - code: inactive_phase_read
