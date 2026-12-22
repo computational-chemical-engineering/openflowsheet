@@ -1317,6 +1317,16 @@ property_methods is not available in this version; it needs foundation F4.
 
 - **Summary:** Refused: continuation level.
 
+<a id="controller_regime_changed"></a>
+
+## `controller_regime_changed`: Controller regime changed
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: controller regime changed.
+
 <a id="convention_mismatch"></a>
 
 ## `convention_mismatch`: A property method cannot be used on the flowsheet's reference convention

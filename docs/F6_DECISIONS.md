@@ -4589,8 +4589,68 @@ cognitive 82 -> 84), both from the WIP 61d70ae6; `v2_compiled_run.py` did not ri
 `COMPILER_MODULES`, so a split would take another compiler re-pin and count proof. Paydown: F6-WO7b2, which re-pins
 the compiler anyway: lift `signal_rows`' sink branch into a helper and `compile_units`' probe filter into
 `_probed_signals`.
-**Next (resume here, F6-WO7b2):** plan steps 3-4 above: `phase/contract.py`'s `controller_regime` coordinate
-(`_open` value `tracking`, `_step` via `controller.step`, closure after `_routing_closure`, `controller_regime_changed`
-cause, `exhausted` -> ADR 0005's cycle status, `_reopen`); `V2Problem.open_regime` in `application/v2_controllers.py`
-(the saturated row `x[out] - limit` in place of `<pid>.pid`); the start of a port-ended `~s` (`_start` skips it
-today); the DECISION F6-WO7b-7 paydown; then steps 5-8. Acceptance case: `tests/w3/test_w3_signals._pid_loop`.
+**F6-WO7b2 (2026-12-22, from 5df1a8fa; plan steps 3-4 and the F6-WO7b-7 paydown).** Commits fab3ea6a (coordinate,
+row swap, start; checkpoints (i) and (ii) in one commit, the coordinate cannot run without the swap), 27f4d3da
+(paydown), f72eb6b7 (re-pin), then this log. Built: `phase/contract.py`'s `controller_regime` (`CONTROLLER_REGIME`;
+opens `_OPENS` = `tracking`; `_step` by `controller.step`; `_open_regimes` at every opening, last, marks the regime
+visited and tells the problem `open_regime` only on a change; `_Run._controller_closure` after `_routing_closure`
+through `_discrete_closure`, cause `controller_regime_changed(<instance>)`, a closed regime's flag
+`near_threshold[<pid>] = (controller_regime,)` or `()`); `V2Problem.controller_reading`/`open_regime` through
+`application/v2_controllers.Loops` (e = the declared `<pid>.pid` row's residual, so a sunk sp reads its signal; tau_pv,
+tau_out the policy's tolerances of pv's and out's kinds) and `RegimeRow` `x[out] - limit`, id `<pid>.<regime>`, out's
+kind, in place of `<pid>.pid`; `open_forms`' row bookkeeping lifted into `_apply_rows` over label and regime rows
+(`_replaced`; residual, Jacobian and pattern read it; `settle`, `swapped_rows`, `mark_labelled` and the no-read rule
+still read label rows only). Tests `tests/w3/test_w3_signals.py` (5 new; numbers below).
+**DECISION F6-WO7b-8 (start).** A unit port's `<c>~s` (`std.pid`'s `out`) starts at its sink's declared value, a
+specification's `<S>~p` or a unit parameter's `<U>~p[<name>]` (SI; `v2_controllers.sink_start`), so the sunk row holds
+at the start and the unit downstream starts from the same value (`_start`'s `fixed`). Not clamped into [out_min,
+out_max] (tracking opens regardless). Alternative: start the loop at sp (plan step 7's heater start). Reversible by:
+`sink_start` and its call in `_signal_start`.
+**DECISION F6-WO7b-9 (cycle).** A conversion into a visited regime (`controller.exhausted`) in a signature not yet used
+(another coordinate moved since) ends the solve at `_restart_opening` as `decide`'s `ACTIVE_SET_CYCLING`, same message
+grammar (`_cycling`); in a used signature `decide` itself ends it. Alternative: `decide` alone (the search can then run
+past Q5.R9's three attempts). Reversible by: the two lines in `_restart_opening`.
+**Finding Q-F6-WO7b-E (design lane; for the reviewer).** The closure's `MaterialModel.settle` replaces an XP point's
+face by the flash's at x*, and nothing re-checks the rows after it. With the duty starting at its declared 0 W, S6
+starts at S5's liquid T, the probe point `C1#xp` opens on that face and tracking converges on it to 515.15 K at
+Q = 7.96 MW; after `settle` the state violates `C1#xform` by 6.2e6 (the contract says CONVERGED, the verifier fails
+`residual.C1#xform`, value 6.2e6 against 1e5). The same at a saturated state below about 510 K (507.1 K at 13.8 MW:
+6.4e6). The cases start the duty at 8 MW (vapour; Q 14.17 MW at sp). Default: plan step 7's heater start; whether the
+contract should re-test the rows after `settle` is the design lane's. Also seen, not investigated: attempts that end
+at S6's T = 535.156 K (sp 560 K, out_max 14.1 MW: LINE_SEARCH_FAILED; the wrong-sign start at 20 MW: STAGNATION).
+**F6-WO7b2-PIN.** `compiler_sha256` b417e4ec -> 973c1959 (`tests/f6/test_structure_v2.py`), cause
+`units_v2/compile.py`'s `_lowered_probes` (paydown); `F6_WO7B2_MOVED` first in `CERTIFICATE_MOVED`: F1 cold/replay
+59ea58c9 -> 0f9cd36b, F5D 43a28ffb -> 2ba9b3b7, F4 de76bd51 unmoved. Count pilot (`--fixture F1 F4 F5D --kinds cold
+replay --core 3`, `~/.cache/line07/f6wo7b2/{base,head}`) at 5df1a8fa and 27f4d3da: `counts_equal` PASS counts
+files=3 samples=4 (no mask); x_sha256 and checks_sha256 equal on all four; F1 cold structural 021f3add -> 3d2057fb
+(moved with the compiler). The certificate documents were not leaf-diffed this time.
+**Catalogue.** `controller_regime_changed` (the cause, MSG-G2) gets a stub refusal entry (kind numerical, as
+`routing_order_changed`); `docs-site/messages/refusals.md` regenerated; message catalogue sha 827e850a -> a5c59a48 in
+the two T07 fixtures (`tests/fixtures/schemas/application_results/message_entry/`).
+**Acceptance numbers.** (1) `test_wo7b2_a_reachable_setpoint_converges_tracking`: one attempt, `tracking`, T = 515.15
+K = sp (|T - sp| = 0.0 <= 1e-9, the `P-1.pid` row's tolerance), Q = 14.167154 MW, every verifier check passes. (2)
+`..._unreachable_setpoint_saturates_high` (sp 530 K, out_max 14.1 MW): [tracking, saturated_high], cause
+`controller_regime_changed(P-1)`, out = 1.41e7 W exactly, T = 513.658 K; the run is CONVERGED, the verifier fails
+`residual.P-1.pid` alone (16.34 K = e, step 5). (3) wrong-sign start (`_OPENS` patched, out_max 15 MW):
+[saturated_high, tracking], converges at sp; never-closing reading: [tracking, saturated_high, saturated_low] then
+`ACTIVE_SET_CYCLING`; `_restart_opening`'s cycle path by itself.
+**Gates (code head f72eb6b7, battery in a detached worktree; catalogue fix after).** F0 PASS (M1 50/50, M2-M5 61/61,
+M6 85/85, M7 52/52, M8 105/105, M9 42/42; no case moved; also at fab3ea6a). tests/f5 810 passed; tests/x08 42 passed;
+tests/w3 324 passed, 2 failed; surface + msg + package imports + F1 identity 2779 passed, 1 failed (MSG-G2, fixed by
+the catalogue entry: the msg, msg-docs and T07 application-result suites then 69 passed); tests/f6 752 passed, 6
+failed. **The 8 remaining failures fail identically at 5df1a8fa** (F6-WO7b1's, not run there): f6
+`test_admission_sides::test_the_verdict_rows_cover_the_v2_native_units`, `test_binding::test_validation_context_adds_the_v2_units`,
+`test_coverage_ci::test_coverage_matrix_check_on_the_builtin_registry` and `::test_x10g_c13_class_counts_are_pinned`
+(std.pid's registration and DECISION F6-WO7b-6's 12 triples), `test_modes_refused::test_mode_unsupported_is_catalogued`
+(the `reason` argument), `test_vr2_reconciliation::test_rc10_every_compiled_point_id_carries_a_hash` (`KeyError:
+'feed'`, DECISION F6-WO7b-5); w3 `test_w3_start_rules::test_cases_without_the_new_units_keep_their_start_digests`,
+`test_w3s1_grammar::test_every_std_manifest_and_both_probes_are_valid`. msg_catalogue check, registry --check (99
+descriptors), doc_pages --check, coverage_matrix --check (168 triples), whole-tree ruff and format: PASS; mypy clean on
+the 5 touched modules. Codehealth `diff --base 97c38e33 --head f72eb6b7`: PASS, debt 174.20 -> 170.20 over 9 files;
+binding.py 4.0, compile.py 98.5, v2_compiled_run.py 49.3 -> 45.3, contract.py 20.4 unchanged, v2_controllers.py 10.0.
+**Next (resume here, row F6-WO7b steps 5-8):** 5 verifier (`_claimed`'s `controller_regime` chooses `<pid>.pid` or
+`<pid>.<regime>` in `compiled_checks`, v2_certificate.py; `phase_admissibility.<pid>.controller_regime`; the
+`controller_saturated` notice; new `verify/v2_controller.py`): acceptance 2's run then certifies (today
+`residual.P-1.pid` fails, value 16.34 K = e); 6 Sheet-harness Q5.A11 cases (C = 3); 7 F6-WO7s-F1 heater start (would
+remove the 8 MW start of the tests, Q-F6-WO7b-E); 8 dormant pv. First: the 8 tests F6-WO7b1 left failing (list above;
+each is a stale expectation of std.pid's registration, coverage or `reason`, to be re-pinned with its cause).
