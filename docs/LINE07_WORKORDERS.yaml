@@ -602,15 +602,28 @@ workorders:
     aliases: []
     package: 'F6'
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
-    closes: ['E-F6-18 (condenser-reboiler, heat_direction)', 'Q5.A12', 'D10 energy connection (shared ~Q/~W, sign per L07-SPEC1 S1)']
+    closes: ['E-F6-18 (condenser-reboiler closes energy)', 'D10 energy connection (S1.1-S1.12)']
+    lane: Opus
+    status: running
+    order: 15
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7c.md'
+    judgment: null
+    merge: null
+    note: 'energy connection per L07-SPEC1 §1; heat_direction split off as F6-WO7d'
+  - id: 'F6-WO7d'
+    aliases: []
+    package: 'F6'
+    source: 'docs/adr/0065-F6-unit-model-framework.md:347 (D11; split of row F6-WO7c)'
+    closes: ['E-F6-18 (heat_direction), Q5.A12']
     lane: Opus
     status: open
-    order: 15
+    order: 30
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'heat_ports intervals, heat_curve, heat_direction verifier check; energy connection per L07-SPEC1 §1 (S1.1-S1.12, card ofs-line07-spec1 item 1); stacks on wp/F6-WO7b'
+    note: 'heat_ports, heat_curve, heat_direction verifier check, Q5.A12, S1.7 last clause; stacks on F6-WO7c'
   - id: 'F6-WO8'
     aliases: []
     package: 'F6'
@@ -3028,7 +3041,7 @@ exits:
   - id: E-F6-18
     status: open
     evidence: 'evidence/F6/ab11af66 F6.E-F6-14 (covers -18), limitations[6]'
-    by: ['F6-WO7']
+    by: ['F6-WO7c', 'F6-WO7d']
     moved_by: null
     note: 'no heat-v1 construct, no heat_direction check'
   - id: E-F6-19

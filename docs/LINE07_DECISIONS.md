@@ -5992,3 +5992,10 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   S-2 (bridge notice), the two registered pairs. Not: S-1 (b) (reference check; design line, tail item), the `absent` end class
   (F5 tail item), S-3 (a stated limitation of 0.7). Alternative: must-fixes only. Reversible by: S-1 (a) is one commit. The
   ADR 0063 text for D4, D5, D8 goes to the user as one amendment card after F4-FIX is judged. F4-FIX launched.
+- 2026-12-22 13:25Z F6-WO7b's last part reported (opus-engineer, about 160k tokens, 54 min; wp/F6-WO7 064bb3bd): Q5.A11 (a)-(d)
+  VERIFIED at C = 3, both mutations fail, a dormant derived `pv` refused; judgment waits for my run chk-f6wo7blast. For the
+  F6 reviewer: FINDING F6-WO7s-F2 (a probe on a dormant stream without a controller: LINEAR_SOLVE_FAILED, certificate FAILED;
+  not a wrong answer, but no typed refusal).
+- 2026-12-22 13:25Z DECISION: F6-WO7c split -> F6-WO7c (energy connection, S1.1 to S1.12) and F6-WO7d (`heat_ports`, `heat_curve`,
+  `heat_direction`, Q5.A12, S1.7's last clause). Reason: today's engineers all passed their budgets. Alternative: one work order.
+  F6-WO7c launched on 064bb3bd before my check of it ends: a failure there goes to F6-WO7c's engineer or a fix on top.
