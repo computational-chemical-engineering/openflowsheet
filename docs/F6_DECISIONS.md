@@ -5238,3 +5238,11 @@ it is 5e-7 K now, the assertion otherwise the same.
 `U/Q1` in a template: both VERIFIED before, FAILED now by that row alone (5.0 K). A passing check keeps its value and
 tolerance. `test_wo7b4_an_altered_claim_fails`: a saturated state claimed `tracking` now fails the regime check besides
 `residual.P-1.pid`; its status was FAILED and stays so.
+
+**M3.** `verify/v2_sink.py`: a row `sink.<c>` per signal into a unit's parameter, from a second compile
+(`V2Evidence.pinned_compile`) with no parameter sunk and `<U>~p[<name>]` a constant of value x[`<c>~s`]. The sink halved:
+`sink.C3` fails by -878150.0 Pa (row `E-101.htr_p`, C3~s 1756300.0 Pa), the only failing row; in a template `sink.U/C3` by
+-33333.3 Pa. Without the fault both differences are 0.0.
+**DECISION F6-FIX-4 (which rows a connection answers for).** The rows of the unit it sinks into and of the units without a
+parameter sink: a signal read by the wrong unit then shows too, and two sinks do not blame each other. Two sinks into one
+unit both fail. One second compile for all sinks, points opened from the claims; none without a parameter sink.

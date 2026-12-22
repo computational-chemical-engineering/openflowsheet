@@ -256,6 +256,7 @@ from openflowsheet.verify.v2_certificate import (
     V2Evidence,
     certify,
 )
+from openflowsheet.verify.v2_sink import Pin
 from openflowsheet.verify.verdict import CheckPolicy
 
 __all__ = [
@@ -2627,9 +2628,16 @@ def run_v2_compiled(
         fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
     ) -> FreshCompile:
         again = _compile(parsed, topology, fresh, lock_sha, templates)
-        triggers = {key: f.trigger for key, f in topology.forms.items()}
-        return FreshCompile(
-            again, compile_problem(again.spec), triggers, _routed_enthalpy(topology)
+        return _fresh_compile(topology, again)
+
+    def pinned_compile(
+        fresh: tuple[MaterialModel, ComposedProvider | NativeProvider], pinned: Mapping[str, Pin]
+    ) -> FreshCompile:
+        unsunk = tuple(replace(s, sink=None) if s.id in pinned else s for s in topology.signals)
+        again = _compile(parsed, replace(topology, signals=unsunk), fresh, lock_sha, templates)
+        parameters = {**again.spec.parameters, **dict(pinned.values())}
+        return _fresh_compile(
+            topology, replace(again, spec=replace(again.spec, parameters=parameters))
         )
 
     streams = tuple(
@@ -2679,6 +2687,7 @@ def run_v2_compiled(
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
         signals=_connection_documents(parsed, "signal"),
         energies=_connection_documents(parsed, "energy"),
+        pinned_compile=pinned_compile,
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
@@ -2703,6 +2712,13 @@ def run_v2_compiled(
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
     )
+
+
+def _fresh_compile(topology: _Topology, compiled: CompiledUnitsV2) -> FreshCompile:
+    """The verifier's `FreshCompile` of `compiled`."""
+    triggers = {key: f.trigger for key, f in topology.forms.items()}
+    backend = compile_problem(compiled.spec)
+    return FreshCompile(compiled, backend, triggers, _routed_enthalpy(topology))
 
 
 def _connection_documents(revision: RevisionV2, kind: str) -> tuple[dict[str, Any], ...]:

@@ -105,6 +105,10 @@ Probes (ADR 0065 D10; `verify/v2_signal.py`). After check (1)'s `specification.<
 `signal.<c>` per signal connection from a probe: x[`<c>~s`] against the verifier's own reading of
 the probed quantity, the connections as written. A run without a probe has none.
 
+Parameter sinks (ADR 0065 D10; `verify/v2_sink.py`). Then one row `sink.<c>` per signal connection
+into a unit's parameter: the unit's rows against those of a second fresh compile that holds the
+parameter at x[`<c>~s`]. A run without such a connection has neither.
+
 The audit (ADR 0081 D6; `certify(..., audit=True)` only: on request, in two CI tests and at each
 release candidate's preflight, never in a default run). After the default checks, on a third
 fresh composition: per non-dormant point `audit.rediscovery.<point>` (the point opened by the
@@ -175,6 +179,7 @@ from openflowsheet.verify.v2_controller import Controllers, RegimeRow
 from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
 from openflowsheet.verify.v2_heat import HeatInterval, HeatReads, heat_direction_checks
 from openflowsheet.verify.v2_signal import Solved, signal_checks
+from openflowsheet.verify.v2_sink import Pin, pins, sink_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -300,6 +305,15 @@ class V2Evidence:
     signals: Sequence[Mapping[str, Any]] = ()
     #: The revision's energy connections as written (D10; `verify.v2_energy`).
     energies: Sequence[Mapping[str, Any]] = ()
+    #: A fresh compile with each parameter sink's parameter a constant (`v2_sink.pins`, by
+    #: connection) and none sunk; read only for a revision with one.
+    pinned_compile: (
+        Callable[
+            [tuple[MaterialModel, ComposedProvider | NativeProvider], Mapping[str, Pin]],
+            FreshCompile,
+        ]
+        | None
+    ) = None
 
 
 def _bits(value: float) -> bytes:
@@ -986,7 +1000,28 @@ class _Verifier:
             row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
         }
         found = self.specification_rows(fresh, values, entry, swaps)
-        return found + self.signal_rows(values, entry)
+        found += self.signal_rows(values, entry)
+        pinned = pins(self.e.signals, self.at)
+        if pinned:
+            found += sink_checks(
+                self.e.signals, values, self.pinned_residual(pinned), self.e.row_tolerance
+            )
+        return found
+
+    def pinned_residual(self, pinned: Mapping[str, Pin]) -> dict[str, float] | None:
+        """The declared rows' residuals at `x` of the compile with `pinned` held constant
+        (`verify/v2_sink.py`), its points opened as check (2)'s; `None` when there is none."""
+        if self.e.pinned_compile is None:
+            return None
+        built = self.e.fresh_material()
+        fresh = self.e.pinned_compile(built, pinned)
+        self._point_rows(*built, fresh)
+        meta = fresh.backend.metadata
+        context = EvaluationContext(meta.model_version, meta.constants_sha256)
+        found = fresh.backend.residual(np.array(self.e.x, dtype=np.float64), context)
+        if found.status != "ok" or found.values is None:
+            return None
+        return {row: float(v) for row, v in zip(found.equation_ids, found.values, strict=True)}
 
     def specification_rows(
         self,

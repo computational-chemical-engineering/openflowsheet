@@ -28,11 +28,14 @@ from test_std_flash import FEED_1  # noqa: E402
 from test_template_energy import _q5_a11_b, _within  # noqa: E402
 from test_template_energy import _run as _run_template  # noqa: E402
 from test_templates import Library  # noqa: E402
-from test_w3_signals import _pid_loop, _run, _two_trains  # noqa: E402
+from test_w3_heaters import heater_revision  # noqa: E402
+from test_w3_signals import _pid_loop, _run, _signal, _two_trains  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
 from openflowsheet.std.pid import Pid  # noqa: E402
 from openflowsheet.units_v2 import compile as compiler  # noqa: E402
+from openflowsheet.units_v2 import signals  # noqa: E402
+from openflowsheet.verify.v2_certificate import certify  # noqa: E402
 
 VERIFIED = "VERIFIED"
 
@@ -245,3 +248,74 @@ def test_m2_a_tracking_loop_in_a_template_on_a_heat_connection(
     assert (run.result.outcome, run.certificate.verification_status) == ("CONVERGED", "FAILED")
     assert (result, reason) == ("fail", "controller_regime_open(tracking)")
     assert abs(value - 5.0) <= 1e-9
+
+
+# -- M3 --
+
+
+def _pressure_sink() -> dict[str, Any]:
+    """E-101 with P(S6) probed into its own `pressure_drop`, so P_6 = P_5 - P_6."""
+    document = heater_revision("E-101")
+    sink = {"instance": "E-101", "parameter": "pressure_drop"}
+    document["connections"].append(_signal("C3", {"variable": "S6~P"}, sink, "pressure"))
+    return document
+
+
+def _sinks_halved(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every sunk parameter read as half its signal."""
+    read = signals._SunkParameters.__getitem__
+
+    def halved(self: Any, key: str) -> Any:
+        return (0.5 if key in self._sinks else 1.0) * read(self, key)
+
+    monkeypatch.setattr(signals._SunkParameters, "__getitem__", halved)
+
+
+def _sink_case(solve: Callable[[], Any], prefix: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    right = solve()
+    assert right.certificate.verification_status == VERIFIED
+    rows = {c.id: c for c in right.certificate.checks if c.id.startswith("sink.")}
+    assert {k: (c.result, c.value) for k, c in rows.items()} == {f"sink.{prefix}C3": ("pass", 0.0)}
+    _sinks_halved(monkeypatch)
+    wrong = solve()
+    _shown(f"{prefix}C3 halved, C3~s {wrong.state()[f'{prefix}C3~s']!r} Pa", wrong)
+    assert wrong.result.outcome == "CONVERGED"
+    assert wrong.certificate.verification_status == "FAILED"
+    assert set(_failing(wrong)) == {f"sink.{prefix}C3"}
+
+
+def test_m3_a_parameter_sink_read_as_half_its_signal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The applied drop is 878150 Pa for a signal of 1756300 Pa."""
+    _sink_case(lambda: _run(_pressure_sink()), "", monkeypatch)
+
+
+def test_m3_a_parameter_sink_in_a_template(
+    monkeypatch: pytest.MonkeyPatch,
+    sheet_route: dict[str, Any],  # noqa: F811
+) -> None:
+    """Q5.A11 (b)'s heater alone, P(O1) probed into its `pressure_drop`, in a template."""
+    document = _q5_a11_b()
+    document["instances"] = [i for i in document["instances"] if i["id"] != "tic"]
+    document["connections"] = [c for c in document["connections"] if c["kind"] != "signal"]
+    sink = {"instance": "E-101", "parameter": "pressure_drop"}
+    document["connections"].append(_signal("C3", {"variable": "O1~P"}, sink, "pressure"))
+
+    def solve() -> Any:
+        library = Library()
+        return _run_template(_within(document, library, "U"), library)
+
+    _sink_case(solve, "U/", monkeypatch)
+
+
+def test_m3_a_run_without_a_parameter_sink_compiles_no_second_time() -> None:
+    run = _run(_pid_loop())
+    assert not [c.id for c in run.certificate.checks if c.id.startswith("sink.")]
+    without = replace(run.evidence, pinned_compile=None)
+    assert certify(without).certificate.as_document() == run.certificate.as_document()
+    sunk = _run(_pressure_sink())
+    (row,) = [
+        c
+        for c in certify(replace(sunk.evidence, pinned_compile=None)).certificate.checks
+        if c.id == "sink.C3"
+    ]
+    assert (row.result, row.reason) == ("unsupported", "sink_unread(C3)")
