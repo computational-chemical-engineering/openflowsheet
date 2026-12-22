@@ -306,7 +306,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F6_DECISIONS.md` "F6-WO8-1").
 #: -> d9db315e (LINE07-F6-MM, wp/F6-WO8 merged into wp/F6-WO7: both causes above, no other edit;
 #: old cd38a253 and f530ce11; `docs/F6_DECISIONS.md` "F6-MM-PIN").
-COMPILER_SHA256_PIN = "d9db315e4d39332630083d7a8013de1e51f91ad28e8133c00ab8f32d47b01d15"
+#: -> 87851324 (wp/F6-FIX S5: `phase/trials.py` and `phase/stability.py` turn a `LinAlgError` into
+#: the point's refusal; old d9db315e; `docs/F6_DECISIONS.md` "F6-FIX-PIN").
+COMPILER_SHA256_PIN = "87851324b66c0b738300e6dd2c78dd2a536a3b14b6a5e26e08a35138e831dba7"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

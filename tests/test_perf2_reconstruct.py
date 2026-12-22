@@ -732,9 +732,18 @@ F6_MM_MOVED: Final = {
     "F1-replay-1": "e40995435ae28ba5754c2ae4aafaef5a3d56a2b411dbfd95b56280bdfec4aa9d",
     "F5D-cold-1": "538ebf247105791121c5cafcaf4e91bd23a653fd189ea6289f2a5dd8437b2376",
 }
+#: Re-taken on wp/F6-FIX (`docs/F6_DECISIONS.md` "F6-FIX-PIN"): `model_version` follows
+#: `compiler_sha256` (d9db315e -> 87851324, S5's two modules), nothing else: F1 e4099543 ->
+#: c6ccc90f, F5D 538ebf24 -> 1bc61e63; with S5's modules at base the old digests hold. F4 unmoved.
+F6_FIX_MOVED: Final = {
+    "F1-cold-1": "c6ccc90f56cc65720436223383ee2530576773ed77c6b66ef46e6862430c4d0f",
+    "F1-replay-1": "c6ccc90f56cc65720436223383ee2530576773ed77c6b66ef46e6862430c4d0f",
+    "F5D-cold-1": "1bc61e63f37d7cb0a573ec35ca40afdbed7f011ee493224e6ec1cfe93d631f9c",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_FIX_MOVED,
     F6_MM_MOVED,
     F6_WO7D_MOVED,
     F6_WO7C_MOVED,
