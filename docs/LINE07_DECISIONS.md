@@ -5820,3 +5820,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   `v2_compiled_run.py` 49.4 -> 45.6; `tests/f4/test_bnd_boundary.py tests/f4/test_bnd_plumbing.py` 14 passed, 1
   xfailed. Owed at F4-WO6: 8 doc anchors into `v2_compiled_run.py` drifted (codehealth docs warning; CH docs anchor
   sweep). F4 line next: F4-WO6 (close-out, Sonnet), then the F4 reviewer.
+- 2026-12-22 **F5-W5 launched** (opus-engineer, `docs/briefs/LINE07-F5-W5.md`, wp/F5-W3 from b178b735, worktree f5w3;
+  D6 `confined_exclusive` both ways on Q4.A10's fixture (E-F5-8), E-F5-9 O-2 at the registered states and O-8 N = 50
+  timing; hard budget 130k, four checkpoints). Agents now: F6-WO7b1, F5-W5.

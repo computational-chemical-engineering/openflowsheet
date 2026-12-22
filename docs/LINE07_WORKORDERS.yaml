@@ -253,10 +253,10 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:143'
     closes: ['E-F5-8', 'E-F5-9 (O-8)']
     lane: Opus
-    status: open
+    status: running
     order: 6
-    branch: null
-    brief: null
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-W5.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 4): D6 confined_exclusive, O-8 N = 50 timing; F5-WO5''s E-F5-6 part merged in F5-S1'
