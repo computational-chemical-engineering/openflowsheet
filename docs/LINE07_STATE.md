@@ -43,8 +43,12 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 - **F5 line:** wp/F5-W3 2b63a50c (F5-W5 PASS: D6 `confined_exclusive` at the solver, E-F5-9 O-2 and O-8; worktree
   f5w3). Next: **F5-W5b** (Opus: verifier reads the declaration, warm-start guard), F5-WO6 (close-out), F5 reviewer
   (Risk 1 finding of F5-W3; X21 question: water-led feed opening under the declaration).
-- Agents pin `model: opus` (claude-opus-5-5). The user may switch the session to Opus 5.6 at a natural break; after
-  it, check one agent's model and, if still 5.5, change `model: opus` in the five design/build agent files (logged).
+- **Opus 5.6 switch at the next reset (the user, 2026-12-22 ~08:05Z, chat).** At the reset after F6-WO7b2 is judged:
+  do NOT run `self_reset.py`; rewrite this file, commit, push-notify the user, and stop. The user switches the session
+  (`/model`), then `/clear` and "Resume LINE07: invoke the line07 skill." First thing in the new session: check one
+  agent's model (a small recon call; ask it to state its model id); if still 5.5, change `model: opus` in the five
+  design/build agent files (`.claude/agents/` and `~/.claude/agents/`), log it in LINE07_DECISIONS, and update the commit
+  trailer `Co-Authored-By` to the new model's name in the brief template. Agents pin `model: opus` (claude-opus-5-5).
 - Worktrees: f6wo7, f4wo4b, f5w3, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
