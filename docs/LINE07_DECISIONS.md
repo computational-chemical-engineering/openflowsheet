@@ -5999,3 +5999,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 13:25Z DECISION: F6-WO7c split -> F6-WO7c (energy connection, S1.1 to S1.12) and F6-WO7d (`heat_ports`, `heat_curve`,
   `heat_direction`, Q5.A12, S1.7's last clause). Reason: today's engineers all passed their budgets. Alternative: one work order.
   F6-WO7c launched on 064bb3bd before my check of it ends: a failure there goes to F6-WO7c's engineer or a fix on top.
+- 2026-12-22 13:45Z LINE07-F4-WO6a-JUDGED: **PASS** (opus-engineer; wp/F4-WO4b dc3bd812). An unanswered scalar trial (pure NH3 LIQUID
+  without a root at 600 K, 5 MPa) is a refused job: CONVERGED and UNVERIFIED (`trial_search_refused`), where it was a false
+  `pass` on a NaN; `boundary.py` debt 4.0 -> 1.0. **Orchestrator run at dc3bd812 (f4, f5, f6, w3, x08, surface, msg, imports,
+  F1, perf2): 227 files, 4854 passed, 0 failed, F0 PASS.** The F4 review accepts it (ruling 5).
