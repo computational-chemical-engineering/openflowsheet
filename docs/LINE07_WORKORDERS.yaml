@@ -227,11 +227,11 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:143'
     closes: ['E-F5-2']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 4
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-W3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5762'
     merge: null
     note: 'never built (harvest item 3): forced-controller test seam, R0 sequences bitwise; reviewer-adjacent; F5-WO3''s S2a, S2b merged'
   - id: 'F5-W4'
@@ -2696,11 +2696,11 @@ exits:
     moved_by: null
     note: ''
   - id: E-F5-2
-    status: open
-    evidence: 'evidence/F5/bc6bbfc5 F5.E-F5-2 (not_in_scope: F5-W3), limitations[4]'
+    status: partly
+    evidence: 'wp/F5-W3 b178b735 tests/f5/test_dispatch.py (E-F5-2: 75 of 82 identical, 7 strict xfail), benchmarks/f5/e-f5-2-differing.json'
     by: ['F5-W3']
     moved_by: null
-    note: 'no test forces the generalised controller'
+    note: 'Risk 1 finding to the F5 reviewer (7 heater restarts after phase_disappeared); manifest at F5-WO6'
   - id: E-F5-3
     status: partly
     evidence: 'evidence/X08/26932a44 X08.E-F5-3; evidence/W3/20dd603f W3.EXIT.E-F5-3'

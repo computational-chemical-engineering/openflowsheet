@@ -5759,3 +5759,18 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   X17-WO1..WO5, X17-REVIEW -> merged. Main pushed next; worktree x17 removed. The push run is main's fresh run for
   FINDING LINE07-MAIN-CI-X11 (the X11 2 s test may fail again on a CI leg until X11-T1 lands).
 - 2026-12-22 **F4-WO4d launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4d.md`, wp/F4-WO4b from 87865cc1, worktree f4wo4b; F4-BND design WO-B items 1-8, FINDING-8 checked first; hard budget 150k). Agents now: F5-W3, F4-WO4d.
+- 2026-12-22 LINE07-F5-W3-JUDGED: **PASS** (opus-engineer, about 219k tokens, 74 min, over the 150k hard budget;
+  wp/F5-W3 b178b735, unpushed; `git diff main...HEAD -- src/` empty). E-F5-2 test seam in `tests/f5/test_dispatch.py`
+  (monkeypatch only): 61 cases, 82 two-candidate points in 50 cases, 112 forced openings, 8 forced restart selections
+  (all 8 equal T05b's); bundles bitwise equal in all cases (only the policy differs); 75 points identical, **7 differ**
+  (`benchmarks/f5/e-f5-2-differing.json`, strict xfail each, list asserted equal to the file). Mutations bite (first-
+  candidate restart: 13 differences on A02-355-liquid-guess; all-liquid opening: 3 + 1). F0 PASS, no pin moved; tests/f5
+  842 passed, 20 xfailed; surface 2559 passed; ruff clean; mypy one pre-existing error on an unchanged line. Orchestrator
+  spot-check at b178b735: `tests/f5/test_dispatch.py` 10 passed, 7 xfailed (89 s). **Risk 1 finding for the F5
+  reviewer:** all 7 are heater restarts after `phase_disappeared` where T05b opens LIQUID at the last accepted iterate
+  while the provider's TP flash there still says TWO_PHASE (vapour 6.08e-05 mol on SYN-001-nominal up to 2.25 of 4.64
+  mol on A02-355-dew-guess); the generalised controller would not open LIQUID there. Not a lattice difference; dispatch
+  keeps E-F5-1 (ADR 0064 Risk 1 default). Exit E-F5-2 -> partly (test built; 7 of 82 differ, reviewer's finding).
+  Decisions F5-W3-1 ("forced" = the controller's decisions forced, T05b's cores kept), -2 (PH splits open through the PH
+  closure; a TP flash at the split's T gave 5 false differences), -3 (a differing opening is recorded, not substituted)
+  for the reviewer. Anchor drift noted: E-F5-1 is now `tests/f5/test_dispatch.py:178`.
