@@ -5723,3 +5723,18 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   F4-WO4c. Both touch `units_v2/compile.py` and `application/v2_compiled_run.py` on separate package lines: the
   second package to merge resolves the conflict (the reviewer reads the resolution).
 - 2026-12-22 hub filed card `ofs-line07-spec1` (v1, open; action texts A/B/C checked identical to docs/briefs/L07-SPEC1-card.md @89434c65). Act only on VERIFIED with the exact text.
+- 2026-12-22 LINE07-F6-WO7s-JUDGED: **PASS** (opus-engineer, about 320k tokens, 63 min, over the 150k budget; wp/F6-WO7
+  97c38e33, 6 commits on a0f25db6, unpushed). (2) probe on S6's derived T: `C1~s` 515.15 K = certificate re-flash
+  515.15 K, VERIFIED; (3) parameter sink S6~P -> E-101.pressure_drop: `C3~s` 1317225.0 Pa = P5/2, the parameter left
+  the parameter set, VERIFIED; T-100 `p_top` refused `parameter_not_manipulable` on both routes; (4) specification sink:
+  T(S8) 515.1500000000001 K, check target the signal, VERIFIED; `{signal}` target S5 EDC 335.99434814814816 mol/s; (5)
+  grep test, energy still refused; (6) t07 2357 passed, F6/f1/f2/msg/m07a/perf2 1410 passed, w3 317 passed, ruff/mypy
+  clean. `compiler_sha256` 4884c0fb -> 02afedcf (`units_v2/signals.py` joins COMPILER_MODULES), table F6_WO7S_MOVED
+  (F1 c9fa29e7 -> e25dce5b, F5D e3910dfe -> 3fc0b77a). PERF count proof equal only with a `load` flag masked (another
+  process at 100 % CPU): an environment flag, not a count; accepted. Codehealth touched debt 185.90 -> 183.30;
+  `specification_check.py` 18 -> 20 logged, paydown in WO7c. Orchestrator spot-check at 97c38e33: F0 PASS (M1 50/50 ...
+  M9 42/42); `tests/w3/test_w3_signals.py tests/f6/test_binding.py tests/f6/test_specifications.py` 22 passed.
+  Decisions F6-WO7s-1..7 stand for the reviewer (F6-WO7s-3: the verifier takes a sunk spec's target from x: same
+  function at the same state; reviewer to confirm). Findings for later WOs: F1 a derived-T probe replacing E-101's T
+  spec starts in duty mode and lands on the liquid root (certificate fail; WO7b's `std.pid` meets the same start);
+  F2 a derived probe on a dormant stream is untreated (F6-WO9 backlog).

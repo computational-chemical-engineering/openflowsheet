@@ -435,13 +435,13 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5669 (split of F6-WO7)'
     closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable on the compiled route)', 'D10 signal constructs']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 16
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7s.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5726'
     merge: null
-    note: 'on wp/F6-WO7 a0f25db6; plan in docs/F6_DECISIONS.md F6-WO7 section'
+    note: 'wp/F6-WO7 97c38e33; findings F1 (pid start), F2 (dormant probe)'
   - id: 'F6-WO7b'
     aliases: []
     package: 'F6'
