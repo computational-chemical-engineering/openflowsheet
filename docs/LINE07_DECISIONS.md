@@ -5962,3 +5962,10 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   (`docs/briefs/LINE07-F5-ADR-card.md`; A recommended). **F5-FIX launched** (opus-engineer,
   `docs/briefs/LINE07-F5-FIX.md`, from be290bea; hard budget 110k). After it: my check, the manifest re-taken at the
   fixed head (Sonnet), CI, merge once the card is VERIFIED.
+- 2026-12-22 13:03Z **More agents allowed** (the user, chat: "You can use more agents if needed."). Reading: the cap of two is
+  lifted for independent work on separate worktrees; the 7-core limit until 12-24 and the per-agent budgets stand.
+  Alternative: keep two. Reversible by: launching no third. All wide runs now go through `~/.cache/line07/wide.sh` (two slots
+  of 3 cores over all agents).
+- 2026-12-22 13:03Z **Launched in parallel:** F6-WO3b (Opus, worktree f6wo3b), F6-WO8 (Opus, worktree f6wo8; scaling split off
+  as row F6-WO8b), both from wp/F6-WO7 b8b45106 and merged back into it when judged; X11-T1 (Sonnet, worktree x11t1, from main);
+  F4-REVIEW (reviewer, wp/F4-WO4b dc3bd812, before the close-out manifest so that it is taken once).
