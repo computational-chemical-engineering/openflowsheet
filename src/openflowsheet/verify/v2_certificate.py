@@ -907,17 +907,12 @@ class _Verifier:
         swaps: Mapping[int, _Swap],
         opened_rows: _OpenedRows,
     ) -> RegularityEvidence:
-        """Check (1)'s specification rows appended to `opened_rows.rows`; the verifier's opened
+        """Check (1)'s declared rows appended to `opened_rows.rows`; the verifier's opened
         system at `x` kept; check (8)'s screen of it, scaled, or why it is not screened."""
         rows, opened, nominal, routed, energy, unscaled = opened_rows
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
-        entry = _entries(jac, matrix)
-        values = {
-            row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
-        }
-        rows.extend(self.specification_rows(fresh, values, entry, swaps))
-        rows.extend(self.signal_rows(values, entry))
+        rows.extend(self.declared_rows(fresh, residual, _entries(jac, matrix), swaps))
         matrix = self._opened_matrix(matrix, swaps, jac.col_ids, routed, energy)
         #: The verifier's opened system at `x` (CF-7, CR-7): residual values and Jacobian.
         self.opened = (tuple(opened), matrix)
@@ -967,6 +962,16 @@ class _Verifier:
         elif swaps:
             matrix = _opened(matrix, swaps, columns)
         return matrix
+
+    def declared_rows(
+        self, fresh: FreshCompile, residual: Any, entry: Jacobian, swaps: Mapping[int, _Swap]
+    ) -> list[CheckResult]:
+        """Check (1)'s rows on what the revision declares: its specifications, then its probes."""
+        values = {
+            row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
+        }
+        found = self.specification_rows(fresh, values, entry, swaps)
+        return found + self.signal_rows(values, entry)
 
     def specification_rows(
         self,
