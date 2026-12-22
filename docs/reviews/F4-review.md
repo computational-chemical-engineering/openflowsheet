@@ -48,7 +48,8 @@ assignment should be checked. The codes and args stay.
 read. Probe: `t4.ig-v1` so declared: `VERIFIED`, `energy_balance.overall` pass, shifts `{}`, H2's duty **23784.28 W for 6599.58 W**,
 the boundary notice `refused` ("Nothing is needed"). No registered method does this (native ids `PR-C1-ref-v1`, `IAPWS95-ref-v1`,
 `COOLPROP-DEF-ref-v1`, `WILSON-IG-ref-v1`); an extension can. Correction: shift on `ELEMENTAL` always
-(`... == native_convention and convention != ELEMENTAL`); probe `p26.py` then gives −10.164007175308484 K. (b) An anchor evaluator that
+(`... == native_convention and convention != ELEMENTAL`); probe `p26.py` then gives −10.164007175308484 K. `convention.py` is in
+`COMPILER_MODULES`, so this moves `compiler_sha256` once and nothing else (no registered method takes the branch). (b) An anchor evaluator that
 disagrees with its own face (M-1's fault) cannot be seen by any energy row: both sides share one ĥ, so the rows close by
 construction. An independent check exists: pure c on both sides at (T°, low P), both on the convention. `cubic.pr-v1` against
 `t4.ig-v1` at 1 Pa: at most 5.6e-4 J/mol over the five components; 1.0e4 under the fault, 4.6e4 and 7.5e4 under (a). State, tolerance and
