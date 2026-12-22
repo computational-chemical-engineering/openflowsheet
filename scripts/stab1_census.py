@@ -45,7 +45,6 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -339,11 +338,11 @@ def report(paths: Sequence[Path]) -> int:
 
 @contextmanager
 def _counted(force_v1: bool, skip: bool = True) -> Iterator[Counter[str]]:
-    """The jobs' face evaluations inside each trial set, from the outcomes (a merged job counted
-    once): what job-by-job driving calls, so a job 2 that lockstep evaluated and dropped, and a
-    batched call, do not change them; job 2's share of them (`job2_evaluations`) and the tests
-    where job 2 ran after an earlier job retained a witness (`job2_after_witness`). `skip=False`
-    turns S off (the falsifier of A12' (i))."""
+    """The jobs' face evaluations inside each trial set, as job-by-job driving calls them: the
+    points each v1 job asks for, and those of a job 2 that ran (from its outcome: one that
+    lockstep evaluated and dropped does not count); job 2's share of them (`job2_evaluations`)
+    and the tests where job 2 ran after an earlier job retained a witness (`job2_after_witness`).
+    `skip=False` turns S off (the falsifier of A12' (i))."""
     import importlib  # noqa: PLC0415
 
     # by module path: `openflowsheet.phase` re-exports a function named `stability`
@@ -351,6 +350,20 @@ def _counted(force_v1: bool, skip: bool = True) -> Iterator[Counter[str]]:
     trials = importlib.import_module("openflowsheet.phase.trials")
     counts: Counter[str] = Counter()
     run_set = stability.run_trial_set
+    job_steps = trials._job_steps
+
+    def counted_steps(*arguments: Any, **keywords: Any) -> Any:
+        steps = job_steps(*arguments, **keywords)
+        if keywords["held"]:
+            return (yield from steps)
+        n = next(steps)
+        while True:
+            counts["evaluations"] += 1
+            values = yield n
+            try:
+                n = steps.send(values)
+            except StopIteration as end:
+                return end.value
 
     def counted_set(evaluator: Any, *arguments: Any, **keywords: Any) -> Any:
         if force_v1:
@@ -358,25 +371,25 @@ def _counted(force_v1: bool, skip: bool = True) -> Iterator[Counter[str]]:
         if not skip:
             keywords["skip"] = False
         run = run_set(evaluator, *arguments, **keywords)
-        ideal_id = trials.IDEAL_VAPOUR
-        for job in {o if o.trial == ideal_id else replace(o, trial="") for o in run.outcomes}:
-            # `evaluation` is the last answered iterate's index, or a refused one's
-            counts["evaluations"] += job.evaluation + 1
-            counts["job2_evaluations"] += (job.evaluation + 1) * (job.trial == ideal_id)
         counts["tests"] += 1
         counts["skipped"] += bool(run.skipped)
         ideal = [j for j, o in enumerate(run.outcomes) if o.trial.startswith(trials.IDEAL_VAPOUR)]
         counts["job2"] += bool(ideal)
+        for job in ideal:  # `evaluation`: the last answered iterate's index, or a refused one's
+            counts["job2_evaluations"] += run.outcomes[job].evaluation + 1
+            counts["evaluations"] += run.outcomes[job].evaluation + 1
         counts["job2_after_witness"] += any(
             any(w is not None for w in run.witnesses[:j]) for j in ideal
         )
         return run
 
     stability.run_trial_set = counted_set
+    trials._job_steps = counted_steps
     try:
         yield counts
     finally:
         stability.run_trial_set = run_set
+        trials._job_steps = job_steps
 
 
 def measure(force_v1: bool, skip: bool = True) -> tuple[Counter[str], str, str]:
