@@ -15,9 +15,10 @@ out - out_max = 0.
   limit-equal case on rounding).
 - **Transitions** (`transition`): from `tracking` above out_max, `saturated_high`; below out_min,
   `saturated_low`; from a saturated regime with the wrong sign, `tracking` unless this solve has
-  visited it, else the other saturated regime (a recorded non-adjacent restart, ADR 0005 D4). A
-  next regime already visited is the end of the search (`exhausted`): the solve ends with ADR
-  0005's cycle status, after at most three attempts.
+  visited it since another controller last moved, else the other saturated regime (a recorded
+  non-adjacent restart, ADR 0005 D4). A joint regime of all controllers opened before is the end
+  of the search (`exhausted`): the solve ends with ADR 0005's cycle status, with one controller
+  after at most three attempts.
 - **Adjacency** (`step`): `tracking` is one step from each saturated value; the two saturated
   values are two apart.
 - **Flags** (`near_threshold`): a saturated regime with |e| <= 10 tau_pv, `tracking` with
@@ -117,8 +118,8 @@ def transition(regime: str, reading: Reading, visited: Collection[str]) -> str |
     return SATURATED_LOW if regime == SATURATED_HIGH else SATURATED_HIGH
 
 
-def exhausted(following: str, visited: Collection[str]) -> bool:
-    """Whether the regime `transition` opens was visited in this solve: the search ends with
+def exhausted(following: object, visited: Collection[object]) -> bool:
+    """Whether the (joint) regime `transition` opens was visited in this solve: the search ends with
     ADR 0005's cycle status."""
     return following in visited
 

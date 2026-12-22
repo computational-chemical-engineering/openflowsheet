@@ -5246,3 +5246,15 @@ tolerance. `test_wo7b4_an_altered_claim_fails`: a saturated state claimed `track
 **DECISION F6-FIX-4 (which rows a connection answers for).** The rows of the unit it sinks into and of the units without a
 parameter sink: a signal read by the wrong unit then shows too, and two sinks do not blame each other. Two sinks into one
 unit both fail. One second compile for all sinks, points opened from the claims; none without a parameter sink.
+
+**S1.** `phase/contract.py`: a move of one controller clears the other controllers' `visited`; the search ends
+`ACTIVE_SET_CYCLING` on a joint regime opened before (`_joint_regime`). With one loop the joint regime is that loop's, so
+nothing moves. Route case (`tests/f6/test_controllers_interacting.py`, sheet method, two heaters in series, feed 380 K):
+`tic2` holds T(O2) = 400 K with 0 to 7000 W, `tic1` T(O1) = 375 K. Before: `ACTIVE_SET_CYCLING`, FAILED. Now CONVERGED,
+VERIFIED in 4 attempts, (tic2, tic1): tracking/tracking, saturated_high/tracking, saturated_high/saturated_low,
+tracking/saturated_low; duties 0 and 6000 W. The contract's own closure on the review's three gains, 2000 set points each:
+all close, at most 5 attempts.
+**FINDING F6-FIX-F1 (limit, not changed).** The policy allows 5 attempts and a phase-set change costs one: the same
+flowsheet with 8000 W and T(O1) = 370 K meets two and ends `ATTEMPTS_EXHAUSTED` in the right direction, typed.
+**FINDING F6-FIX-F2 (not in scope).** The sheet case with a 300 K feed ends `EVALUATION_ERROR` at the start (`probe_start:PV1`
+outside the T box): a start of the derived T probe on O1 at 300 to 310 K in series, before any attempt.

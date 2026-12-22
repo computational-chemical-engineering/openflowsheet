@@ -63,9 +63,10 @@ entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4).
 regime when it changes (`open_regime`). After the routings, a controller whose regime does not
 close at the converged state (`controller.transition`, the `controller_reading` there) restarts
 in the regime the transition opens, cause `controller_regime_changed(<instance>)`, every other
-coordinate as frozen; a regime this solve visited ends it `ACTIVE_SET_CYCLING` (ADR 0005's cycle
-status, `controller.exhausted`), and a closed regime's ADR 0007 D2.4 flag is its
-`near_threshold` entry.
+coordinate as frozen. A move of one controller clears the other controllers' visited regimes (the
+move changed their problem), and a joint regime (every controller's) this solve opened before ends
+it `ACTIVE_SET_CYCLING` (ADR 0005's cycle status, `controller.exhausted`); a closed regime's ADR
+0007 D2.4 flag is its `near_threshold` entry.
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -491,10 +492,12 @@ class _Run:
         self.flags: dict[str, int] = {}
         #: Each routing's `near_threshold` flags (`ContractResult.near_threshold`).
         self.near_threshold: dict[str, tuple[str, ...]] = {}
-        #: ADR 0065 D10: each controller's regimes opened in this solve, the regime the problem
-        #: applies (`open_regime`; the declared row is `tracking`'s), and the core signature of
-        #: a conversion into a visited regime (`controller.exhausted`).
+        #: ADR 0065 D10: each controller's regimes opened since another one last moved, the joint
+        #: regimes (`_joint_regime`) opened in this solve, the regime the problem applies
+        #: (`open_regime`; the declared row is `tracking`'s), and the core signature of a
+        #: conversion into a joint regime opened before (`controller.exhausted`).
         self.visited: dict[str, set[str]] = {}
+        self.joint: set[tuple[str, ...]] = set()
         self.regimes: dict[str, str] = {}
         self.exhausted: AttemptSignature | None = None
         #: Ruling 1, per attempt (`begin`): the refused screens' ι and tm_min by trial state
@@ -745,8 +748,9 @@ class _Run:
     def _controller_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
         """ADR 0065 D10's closure (Q5.R9, module docstring): the first controller whose regime
         does not close at `x` restarts in the regime `controller.transition` opens, cause
-        `controller_regime_changed(<instance>)`; one into a visited regime is `exhausted`. A
-        closed regime's flag is its `near_threshold` entry."""
+        `controller_regime_changed(<instance>)` and clears the others' visited regimes; one into a
+        joint regime opened before is `exhausted`. A closed regime's flag is its
+        `near_threshold` entry."""
         for index, slot in enumerate(self.frozen):
             if slot.coordinate != CONTROLLER_REGIME:
                 continue
@@ -760,8 +764,11 @@ class _Run:
             signature = list(self.frozen)
             signature[index] = replace(slot, value=following)
             core = self.remember(tuple(signature))
-            if controller.exhausted(following, visited):
+            if controller.exhausted(_joint_regime(signature), self.joint):
                 self.exhausted = core
+            for subject, seen in self.visited.items():
+                if subject != slot.subject:
+                    seen.clear()
             return Conversion(
                 signature=core,
                 opening=x,
@@ -1105,10 +1112,16 @@ def _open_forms(run: _Run, signature: Signature) -> None:
         run.forms = present
 
 
+def _joint_regime(signature: Sequence[Slot]) -> tuple[str, ...]:
+    """Every controller's regime in `signature`, in its order."""
+    return tuple(cast(str, s.value) for s in signature if s.coordinate == CONTROLLER_REGIME)
+
+
 def _open_regimes(run: _Run, signature: Signature) -> None:
-    """ADR 0065 D10: each controller's regime counts as visited in this solve; the problem is
+    """ADR 0065 D10: each controller's regime and their joint one count as visited; the problem is
     told it only when it changes (the declared row is `tracking`'s). Called last at an opening,
     after every point that can refuse."""
+    run.joint.add(_joint_regime(signature))
     for slot in signature:
         if slot.coordinate != CONTROLLER_REGIME:
             continue
@@ -1289,7 +1302,7 @@ def _restart_opening(
 
 def _cycling(conversion: Conversion) -> Decision:
     """ADR 0005's cycle status, as `decide` words it, for a controller search that meets a
-    regime this solve visited (`controller.exhausted`) in a signature not yet used."""
+    joint regime this solve opened (`controller.exhausted`) in a signature not yet used."""
     return Decision(
         "terminal",
         "ACTIVE_SET_CYCLING",
