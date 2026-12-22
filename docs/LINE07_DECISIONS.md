@@ -6070,3 +6070,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 15:22Z Wide-run gate: `f4fix-wide` had waited 83 min while later runs took the slots (no order in the queue).
   `~/.cache/line07/wide.sh` is now first in, first out for new runs; the waiting F6-WO7d and F6-WO7e runs are held (SIGSTOP,
   released by a helper) until F4-FIX has a slot. No run is dropped.
+- 2026-12-22 15:22Z Correction to the entry above: SIGSTOP made the harness end the two waiting runs (F6-WO7d, F6-WO7e). Neither had
+  started, so no result is lost; both agents queue them again. F4-FIX keeps the first place by a ticket in
+  `~/.cache/line07/wide-queue`. Do not SIGSTOP an agent's job.
