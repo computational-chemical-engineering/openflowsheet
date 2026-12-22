@@ -112,6 +112,7 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
+from openflowsheet.application.v2_controllers import controller_refusals, signal_ports
 from openflowsheet.application.v2_instances import (
     bound_reactions,
     carried_refusals,
@@ -596,8 +597,12 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
         return
     parameters = {n: _in_order(_parameter(n, e), order) for n, e in instance["parameters"].items()}
     unit = builder(parameters)
+    signals = signal_ports(document, instance["id"])
     binding = _unit_binding(building, instance, ports, reactions, order)
-    wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
+    binding = replace(binding, ports={**binding.ports, **signals.bound})
+    wiring = WiringV2(
+        {p: tuple(found) for p, found in ports.items()}, signals.variables, signals.kinds
+    )
     declaration = unit.declare(binding)
     contribution = unit.contribute(declaration, wiring, None, "steady")
     if _unserved(building, declaration, contribution):
@@ -765,6 +770,7 @@ def _instance_refusals(
     carried = [carried_index(layout) for layout in connected]
     invalid = _parameter_refusals(payload, instance, reactions)
     invalid.extend(references_refusals(document, instance, payload, carried))
+    invalid.extend(controller_refusals(instance))
     order, single = _unit_carried(connected)
     if not invalid:
         invalid = [

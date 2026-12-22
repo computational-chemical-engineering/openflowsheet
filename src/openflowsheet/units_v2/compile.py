@@ -668,7 +668,7 @@ def _specification_rows(
 
 def _probe_row(signal: SignalRow) -> RowSpecV2:
     """The row `<c>#probe`: `x[<c>~s] - x[t]` (`units_v2.signals`)."""
-    variable, target = signal.variable, signal.probe.target
+    variable, target = signal.variable, signal.probed.target
 
     def probe(x, o, p, a):  # type: ignore[no-untyped-def]
         return x[variable] - x[target]
@@ -698,7 +698,7 @@ def _sunk(
 ) -> tuple[list[EquationSpec], list[str], dict[str, float]]:
     """D10's sinks: every equation reading each sunk id as its signal's symbol, the sunk ids out
     of the parameters; the inputs themselves when nothing is sunk."""
-    sinks = {signal.sink: signal.variable for signal in signals}
+    sinks = {s.sink: s.variable for s in signals if s.sink is not None}
     if not sinks:
         return equations, parameter_ids, parameters
     if any(sink not in parameters for sink in sinks):
@@ -743,8 +743,8 @@ def _signal_refusals(
     derived target not `lowered` was refused by `_probes`."""
     found: list[Coded] = []
     for signal in signals:
-        target = signal.probe.target
-        if signal.probe.derived is not None and signal.id not in lowered:
+        target = signal.probed.target
+        if signal.probed.derived is not None and signal.id not in lowered:
             continue
         if target not in kinds:
             found.append(Coded("specification_target_unknown", {"specification": signal.id}))
@@ -861,9 +861,11 @@ def compile_units(
     routed_inputs = _routed_inputs(staged)
     lowering = (kinds, layouts, material, routed_inputs, refusals)
     derived = _derived_rows(specifications, *lowering)
-    probes = _derived_rows([s.probe for s in signals], *lowering)
+    # a signal from a unit port (`std.pid`'s `out`) has no probe: its `<c>~s` is the unit's
+    probed = [s for s in signals if s.probe is not None]
+    probes = _derived_rows([s.probed for s in probed], *lowering)
     added = [(d.specification.target, d.specification.kind) for d in derived]
-    added += [(s.variable, s.kind) for s in signals]
+    added += [(s.variable, s.kind) for s in probed]
     added += [(p.specification.target, p.specification.kind) for p in probes]
     variable_ids.extend(vid for vid, _ in added)
     kinds.update(added)
@@ -922,11 +924,11 @@ def compile_units(
     lowered = {d.specification.id for d in derived}
     checked = [s for s in specifications if s.derived is None or s.id in lowered]
     refusals.extend(_specification_refusals(checked, kinds))
-    refusals.extend(_signal_refusals(signals, kinds, frozenset(p.specification.id for p in probes)))
+    refusals.extend(_signal_refusals(probed, kinds, frozenset(p.specification.id for p in probes)))
     reading = (variable_ids, outputs, parameter_ids)
     for row, equation in [
         *_specification_rows(specifications, derived, *reading),
-        *_signal_rows(signals, probes, *reading),
+        *_signal_rows(probed, probes, *reading),
     ]:
         rows[row.equation.equation_id] = row
         equations.append(equation)

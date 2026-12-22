@@ -98,6 +98,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
+from openflowsheet.units_v2.controller import MODEL as CONTROLLER
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -314,8 +315,9 @@ def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()
             found.append(_unavailable(f"references:{instance['id']}", "F6"))
     for namespace in document.get("sections", {}):
         found.append(_unavailable(f"section:{namespace}", "F6"))
+    models = {i["id"]: i["model"]["id"] for i in document["instances"]}
     for connection in document["connections"]:
-        refused = _connection_unbuilt(connection)
+        refused = _connection_unbuilt(connection, models)
         if refused is not None:
             found.append(refused)
         if "phase_assertion" in connection:
@@ -383,17 +385,20 @@ def specification_rows(
     return tuple(rows), tuple(refusals)
 
 
-def _connection_unbuilt(connection: Mapping[str, Any]) -> Coded | None:
-    """An energy connection (F6-WO7c), a signal one with a unit port end (F6-WO7b)."""
+def _connection_unbuilt(connection: Mapping[str, Any], models: Mapping[str, str]) -> Coded | None:
+    """An energy connection (F6-WO7c), a signal one with a port end on a unit other than
+    `std.pid` (F6-WO7b builds `std.pid`'s `pv` and `out`)."""
     if connection["kind"] == "energy":
         return _unavailable(f"energy:{connection['id']}", "F6-WO7")
-    if connection["kind"] == "signal" and _port_ended(connection):
+    if connection["kind"] == "signal" and _foreign_port(connection, models):
         return _unavailable(f"signal_port:{connection['id']}", "F6-WO7b")
     return None
 
 
-def _port_ended(connection: Mapping[str, Any]) -> bool:
-    return "port" in connection["from"] or "port" in connection["to"]
+def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> bool:
+    """A signal connection with a port end on a unit other than `std.pid`."""
+    ends = (connection["from"], connection["to"])
+    return any("port" in e and models.get(e.get("instance")) != CONTROLLER for e in ends)
 
 
 def _probe(cid: str, target: Mapping[str, Any], kind: str) -> SpecificationRow | Coded:
@@ -433,17 +438,21 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     refusals: list[Coded] = []
     sinks: set[str] = set()
     kinds = {s["id"]: s["kind"] for s in revision.document["specifications"]}
+    models = {i["id"]: i["model"]["id"] for i in revision.document["instances"]}
     for connection in revision.document["connections"]:
-        if connection["kind"] != "signal" or _port_ended(connection):
+        if connection["kind"] != "signal" or _foreign_port(connection, models):
             continue
         cid, kind, to = connection["id"], connection["quantity_kind"], connection["to"]
-        probe = _probe(cid, connection["from"]["probe"], kind)
-        sink, name = _sink(to)
-        if sink in sinks:
-            refusals.append(Coded("parameter_binding_conflict", {"target": name}))
+        source = connection["from"]
+        probe = _probe(cid, source["probe"], kind) if "probe" in source else None
+        sink: str | None = None
+        if "port" not in to:
+            sink, name = _sink(to)
+            if sink in sinks:
+                refusals.append(Coded("parameter_binding_conflict", {"target": name}))
+            sinks.add(sink)
         if kinds.get(to.get("specification"), kind) != kind:
             refusals.append(Coded("signal_kind_mismatch", {"connection": cid}))
-        sinks.add(sink)
         if isinstance(probe, Coded):
             refusals.append(probe)
         else:

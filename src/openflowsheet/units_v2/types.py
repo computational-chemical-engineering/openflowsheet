@@ -208,14 +208,18 @@ class UnitDeclaration:
 @dataclass(frozen=True)
 class WiringV2:
     """D1: each material port's connections as `MaterialLayout` connection parts (ADR 0062 D8),
-    and each energy or signal port's variable ids, in the port's connection order."""
+    and each energy or signal port's variable ids, in the port's connection order; `kinds` each
+    signal port variable's quantity kind and its dimension (ADR 0001 D1.2), its connection's
+    (`std.pid`'s kinds are its loop's, read at binding: DECISION F6-WO7b-2)."""
 
     material: Mapping[str, tuple[ConnectionLayout, ...]]
     variables: Mapping[str, tuple[str, ...]]
+    kinds: Mapping[str, tuple[str, tuple[int, ...]]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "material", _frozen(self.material))
         object.__setattr__(self, "variables", _frozen(self.variables))
+        object.__setattr__(self, "kinds", _frozen(self.kinds))
 
 
 @dataclass(frozen=True, order=True)

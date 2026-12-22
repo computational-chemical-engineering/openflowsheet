@@ -11,8 +11,8 @@ from S's ĥ, so it pins nothing for the zero-flow labels).
 Its sink is one parameter id that the rows read the signal symbol in place of (`sunk`): a unit's
 manipulable parameter `<U>~p[<name>]` (the parameter is the column `<c>~s`, one variable) or a
 specification's value `<S>~p` (its row `<S>#spec` reads `x[<c>~s]`). A sunk id leaves the
-problem's parameters. A unit signal port (no `std` unit has one; `std.pid` is F6-WO7b) is
-refused before a compile (`units_v2.binding`).
+problem's parameters. A unit signal port end (`std.pid`'s `pv`, `out`; F6-WO7b) is a
+`SignalRow` without a probe (from the port: the unit owns `<c>~s`) or without a sink (into it).
 """
 
 from __future__ import annotations
@@ -45,17 +45,25 @@ class SignalRow:
     """One signal connection resolved (module docstring): its id, quantity kind and dimension,
     its probe target as a `SpecificationRow` under the connection's id (`target` the target's
     variable id, or the X input `<c>~x[X]` with `derived`; `value` unused, 0.0) and the
-    parameter id it sinks into."""
+    parameter id it sinks into; `probe` is `None` from a unit port (`std.pid`'s `out`: the unit
+    owns `<c>~s`), `sink` `None` into one (`pv`: the unit's row reads `<c>~s`)."""
 
     id: str
     kind: str
     dimension: tuple[int, ...]
-    probe: SpecificationRow
-    sink: str
+    probe: SpecificationRow | None
+    sink: str | None
 
     @property
     def variable(self) -> str:
         return signal_variable_id(self.id)
+
+    @property
+    def probed(self) -> SpecificationRow:
+        """The probe target of a signal from a probe (`units_v2.compile` reads only those)."""
+        if self.probe is None:
+            raise ValueError(f"signal {self.id}: from a unit port, no probe")
+        return self.probe
 
 
 class _SunkParameters(Mapping[str, Any]):

@@ -4524,3 +4524,30 @@ level only. Plan for the next engineer, anchors at bf30d32f:
   (`_parameter_refusals`' instance code); no domain check exists for instance parameters today.
 - **Q-F6-WO7b-C:** `mode_unsupported` is catalogued with args `[mode]`; `(steady, proportional_only)` needs a second
   arg (`reason`): a catalogue edit and the `msg_catalogue` sha re-pin.
+
+**Continuation 1 (2026-12-22, from cc8fda3c; stopped at the context cap, checkpoint (i) partial).** Built, unregistered,
+in one WIP commit (see the log): `std/pid.py` (manifest: signal ports `pv`/`out` and parameters `sp`, `out_min`,
+`out_max` of kind `from_port`, choices `action`, `law`, `gain`; one row `pid` built as tracking `p[sp] - x[pv]` of pv's
+kind; owned `out~s`, role `signal`); `WiringV2.kinds` (signal variable -> (kind, dimension), default empty);
+`application/v2_controllers.py` (`signal_ports`: a pid's signal ports' `~s`, kinds and `BoundConnection(c, None, ())`;
+`controller_refusals`: `parameter_quantity_invalid(<U>, out_min)` and `mode_unsupported(steady, proportional_only)`),
+called from `_instance_terms`/`_instance_refusals`; `binding._connection_unbuilt` lifts `signal_port:<c>` only for
+`std.pid` ends (`_foreign_port`), `signal_rows` yields port-ended rows (`probe`/`sink` `None`); `compile` reads only
+probe-ended signals for `~s`, probe rows and refusals (`SignalRow.probed`), `_sunk` only sink-ended. Tests at the WIP
+head: `tests/w3/test_w3_signals.py`, `tests/f6/test_controller_regime.py`, `test_binding.py`, `test_specifications.py`
+pass; **`test_structure_v2::test_the_compiler_digest_is_pinned` FAILS: 02afedcf -> b417e4ec**, cause the
+`COMPILER_MODULES` edits above; the re-pin waits for the PERF count proof vs 97c38e33 (pattern F6-WO7s-PIN). Not
+yet proved bit-identical: F0 not run.
+**DECISION F6-WO7b-2** (ruling A): kinds `from_port`, bound from the connections through `WiringV2.kinds`; the
+manifest row `pid` states `from_port` with the zero dimension vector (the schema requires one; the bound row carries
+pv's). D2 amendment text owed at F6's ADR acceptance. **DECISION F6-WO7b-4:** integral action is the structural
+choice `law: pi | p` (no time kind exists in `units.KINDS` for a reset time); `gain` dimensionless, unused in steady.
+**Q-F6-WO7b-D (blocks registration; build-lane default):** `registry._builtin` refuses an `implemented` v2 payload
+without `coverage` (`extension_invalid(/payload/coverage)`), and D16's coverage case needs a material feed; `std.pid`
+has no material port. Default: register `std.pid` with a coverage block that `scripts/coverage_matrix.py` skips for
+a unit without a material port (or status below `implemented`), logged; the design lane confirms.
+**Next (resume here):** (a) Q-D, then add `("openflowsheet.std.pid", "DESCRIPTOR")` to `STD_UNITS`
+(scripts/registry_builtin.py:838), `--write`, re-pin F1 identity; `controller_regime` into `unit_coordinates`
+(v2_compiled_run.py:1071); catalogue `reason` arg (ruling C); (b) the compiler re-pin with the PERF proof; then plan
+steps 3-8 above. The acceptance case: E-101 (`tests/w3/test_w3_heaters.heater_revision`) with `T_out` replaced by a
+duty specification sunk from the pid's `out`, the pid's `pv` a probe of S6's derived T (also F6-WO7s-F1's shape).

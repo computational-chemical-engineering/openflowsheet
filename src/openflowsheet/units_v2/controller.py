@@ -36,6 +36,7 @@ from typing import Final
 __all__ = [
     "ACTIONS",
     "COORDINATE",
+    "MODEL",
     "NOTICE",
     "REGIMES",
     "SATURATED_HIGH",
@@ -50,6 +51,8 @@ __all__ = [
     "transition",
 ]
 
+#: The unit whose coordinate this is.
+MODEL: Final = "std.pid"
 #: The F1 `discrete_coordinate` this module computes.
 COORDINATE: Final = "controller_regime"
 TRACKING: Final = "tracking"
