@@ -6199,3 +6199,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 20:26Z LINE07-D08-X13-JUDGED: **met as a specification** (specifier, about 367k tokens against 200k, 30 min; `docs/derivations/X13-spec.md`, a9f7f210, merged): potentials of basis species with the modified RAND step;
   plug flow by Radau IIA; 25 assertions, 80 generator claims. Fact: today no shipped record has s0, so every Gibbs reactor would be refused (its WO1). Six work orders; an ADR before WO3. **D08-X13-CHECK**
   (derivation-checker) launched on the support theorem and the step, which nobody has checked. Its three user questions keep their defaults until 0.8's card.
+- 2026-12-22 20:28Z LINE07-D08-F7-REVIEW-JUDGED: **PASS as a review** (`docs/reviews/F7-refresh-review.md`, ca82b9bc, merged). The architecture stands; five must-fixes in the text. Measured on surrogates, steps at 1e-6: BDF1 against BDF
+  1 to 5: level loop 74000 / 73, drum 500000 / 170, stiff batch 800000 / 130, co-simulation 7e6 / 2400 (BDF1 extrapolated). A zero-amount phase cannot be opened; the event locator did not stop. DECISION: **D08-F7-R2**
+  (architect) corrects the note for variable order from the start and writes the level-loop document (SQ-F7-6) and the card text. Its F6 finding (an undeclared parameter is accepted) goes to F6-PUB.
