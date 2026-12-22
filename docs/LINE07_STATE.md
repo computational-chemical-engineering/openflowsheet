@@ -10,10 +10,10 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, about 02:45Z; clock `date -u`)
+## Position (2026-12-22, about 03:15Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 199 (merged 168, judged-pass 12, running 1, briefed 0, open 12, moved 4, dropped 0, judged-miss 2); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 200 (merged 168, judged-pass 13, running 0, briefed 0, open 13, moved 4, dropped 0, judged-miss 2); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
   the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
@@ -76,23 +76,26 @@ with F8), one per package at its widening end.
 
 **Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path.
 
-1. **X17:** CI2 50930552008 (background watcher in this session, 300 s). Green on four legs: merge wp/X17 into main
+1. **X17:** CI2 50930552008 (a background shell of the pre-reset context watches it every 300 s and prints `X17 CI2:
+   completed <conclusion>` plus the legs; its notice may arrive in the new context: that is what it is). Green on four legs: merge wp/X17 into main
    (merge commit, standing approval), F0 on main, push main, delete worktree x17, ledger row X17 -> merged. Red: read
    every leg, fix in the worktree. Main's push run 50878528393 was red on the X11 2 s timing test only
    (LINE07-MAIN-CI-X11; ruling in L07-SPEC1 before REL070).
-2. **Running (1 agent):** F4-BND-D (architect, worktree f4wo4b, writes `docs/derivations/F4-BND-design.md`): judge the
-   note; if it needs an ADR amendment, file the card via hub; then brief F4-WO4c (Opus) on wp/F4-WO4b's line.
-   Judged so far: F6-WO3 PASS (wp/F6-WO3 396ac540, unmerged); F4-WO4b MISS on the run-level item (split F4-BND-D,
-   F4-WO4c); F6-WO7 MISS (STOP S1: energy sign by end vs by port, F2 port direction; split F6-WO7s, energy to WO7c).
-   F6 WOs stack (LINE07-F6-STACK: one reviewer, one CI, one merge at F6's end).
-3. **Self-reset is due** (context above 140k at 02:45Z): reset as soon as F4-BND-D is judged (no agent running). Then
-   two slots, in this order: **F6-WO7s** (Opus; brief from the plan in `docs/F6_DECISIONS.md` F6-WO7 section on
-   wp/F6-WO7 a0f25db6; worktree f6wo7 continues) and **L07-SPEC1** (specifier, batched, now on the F6 critical path:
-   F6-WO7-S1 sign ruling with options A/B/C in LINE07_DECISIONS "LINE07-F6-WO7-JUDGED"; GAP-4 reading; preview-schema
-   freeze (note F4-BND-D's overrides decision); turbine line item; X11 2 s budget; F6-WO3-3's two questions). Then
-   F4-WO4c, F5-W3 (premise judged in PC-B2: the seam forcing the generalised controller is the WO; E-F5-1 at
-   `tests/f5/test_dispatch.py:164`), F6-WO7b (pid), F6-WO7c (heat + energy connection), F6-WO8, F5-W5, F6-WO9 (+GAP-3),
-   F4-WO6, F5-WO6.
+2. **No agent running.** Judged this segment (LINE07_DECISIONS 12-22): F6-WO3 PASS (wp/F6-WO3 396ac540, unmerged);
+   F4-WO4b MISS on the run-level item; F4-BND-D PASS (design note `docs/derivations/F4-BND-design.md` on wp/F4-WO4b
+   e3e550d6; no ADR card; rows F4-WO4c = its WO-A, F4-WO4d = its WO-B); F6-WO7 MISS (STOP S1, energy sign by end vs by
+   port and F2's port-direction rule; split F6-WO7s, energy part to F6-WO7c). F6 and F4 WOs stack on their lines
+   (LINE07-F6-STACK: one reviewer, one CI, one merge per package at its end).
+3. **Two slots, in this order:** (a) **F6-WO7s** (Opus): brief `docs/briefs/LINE07-F6-WO7s.md` from the engineer's
+   five-step plan in `docs/F6_DECISIONS.md` (F6-WO7 section, wp/F6-WO7 a0f25db6; worktree f6wo7 continues; a
+   COMPILER_MODULES edit, one model_version re-pin); acceptance = LINE07-F6-WO7.md items (2)-(5) minus the energy
+   part, plus its gates. (b) **L07-SPEC1** (specifier, batched; on F6's critical path because WO7c needs S1): S1 with
+   options A/B/C (LINE07_DECISIONS "LINE07-F6-WO7-JUDGED"); GAP-4 reading; preview-schema freeze (taking F4-BND-D's
+   `overrides` admission into account); turbine line item; X11 2 s budget; F6-WO3-3's two questions. Then: **F4-WO4c**
+   (brief from the note §6 WO-A; worktree f4wo4b), F5-W3 (PC-B2 judged: the seam forcing the generalised controller is
+   the WO; E-F5-1 at `tests/f5/test_dispatch.py:164`), F4-WO4d, F6-WO7b (pid), F6-WO7c (heat + energy connection),
+   F6-WO8, F5-W5, F6-WO9 (+GAP-3), F4-WO6, F5-WO6. Each code WO: premise check first (recon, a location table; the
+   PC-B1 lesson: also ask whether the run/validator *admits* the construct at all, not only where it plugs in).
 4. REL070 when `--ready` = YES (rel050 order; presign card A; PyPI the user's click).
 
 Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash

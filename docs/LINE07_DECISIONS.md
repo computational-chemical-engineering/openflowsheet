@@ -5682,3 +5682,18 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   question; the engineer's five-step plan in `docs/F6_DECISIONS.md` F6-WO7 section on wp/F6-WO7 a0f25db6; a
   `COMPILER_MODULES` edit, one `model_version` re-pin expected). The energy part (shared `~Q`/`~W`) moves to F6-WO7c
   after the S1 ruling. Budget: the engineer spent most of its context on premise reading; the next brief carries the plan.
+- 2026-12-22 LINE07-F4-BND-D-JUDGED: **PASS** (architect, about 314k tokens, 25 min; note
+  `docs/derivations/F4-BND-design.md` on wp/F4-WO4b e3e550d6, 473 lines, §6 two WOs with numbered acceptance, §8 R1-R8
+  each with a default). Decisions: overrides admitted per instance with `method_set` a registered method id (the
+  `default` form; schema unchanged), `side` and the MethodSet object form stay refused; one MaterialModel keyed
+  `<substream>@<digest>` per (substream, method set), the lock gains a row per override method, unit-side points use the
+  side's key, connection points the producer's, a bare key raises when two compositions share a substream; the verifier
+  reads each judged point's provider (bitwise unchanged on one-method runs); the boundary report as two catalogued
+  notices `method_boundary(...)`, `method_boundary_unevaluated(...)` in run-evidence; Q1.A6 pair `cubic.pr-v1` vs a
+  test-only ideal-gas form `t4.ig-v1` (expected jump about −10 to −30 K); identity: `compiler_sha256` and every v2
+  `model_version` move once in WO-A as a registered move, nothing else for existing cases. No ADR amendment and no card
+  (D5 built as written inside the preview field; the notice is a no-byte-change reading). Option kept for the user, not
+  asked now (default stands): a structured run-evidence member instead of the notice needs an ADR 0067 D6 amendment and
+  a card. For L07-SPEC1: the preview-schema freeze must take this admission of `overrides` (per instance, id form) into
+  account. Rows: **F4-WO4c** = note's WO-A (plumbing, test face, disjoint runs), **F4-WO4d** = WO-B (boundary, report,
+  Q1.A6, Q2.A9 (a) run half), both Opus, stacking on wp/F4-WO4b.

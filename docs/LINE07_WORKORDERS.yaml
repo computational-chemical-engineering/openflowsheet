@@ -84,18 +84,18 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5638 (split of F4-WO4b)'
     closes: ['design of a v2 run with two method sets (overrides preview, ADR 0062 D11, ADR 0065 D5/D19)', 'boundary report place in run evidence', 'Q1.A6 method pair']
     lane: architect
-    status: running
+    status: judged-pass
     order: 12
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-BND-D.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5685'
     merge: null
     note: 'design note docs/derivations/F4-BND-design.md; an ADR amendment needs the user card'
   - id: 'F4-WO4c'
     aliases: []
     package: 'F4'
     source: 'docs/LINE07_DECISIONS.md:5638 (split of F4-WO4b)'
-    closes: ['E-F4-4 (Q1.A6 run level)', 'E-F4-2 (Q2.A9 (a) flowsheet half)']
+    closes: ['F4-BND-design WO-A: overrides admission, per-method-set material and lock, verifier per provider, disjoint runs']
     lane: Opus
     status: open
     order: 13
@@ -103,7 +103,20 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after F4-BND-D; on wp/F4-WO4b line'
+    note: 'docs/derivations/F4-BND-design.md §6 WO-A (9 acceptance items) on wp/F4-WO4b e3e550d6; compiler_sha256 and v2 model_version move once'
+  - id: 'F4-WO4d'
+    aliases: []
+    package: 'F4'
+    source: 'docs/LINE07_DECISIONS.md:5685 (F4-BND-design WO-B)'
+    closes: ['E-F4-4 (Q1.A6 run level)', 'E-F4-2 (Q2.A9 (a) flowsheet half)', 'method_boundary notices']
+    lane: Opus
+    status: open
+    order: 17
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'docs/derivations/F4-BND-design.md §6 WO-B (8 acceptance items); after F4-WO4c'
   - id: 'F4-WO5'
     aliases: ['F4-WO5b', 'F4-WO5c', 'X08-F4C']
     package: 'F4'
