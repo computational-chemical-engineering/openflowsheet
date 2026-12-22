@@ -1640,6 +1640,52 @@ The energy balance of unit 'X1' (external.coupled) is not given: the solution's 
 
 - **Summary:** Refused: exchanger specification.
 
+<a id="expression_dimension_mismatch"></a>
+
+## `expression_dimension_mismatch`: An expression combines quantities of different dimensions
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The expression has dimension &lt;found&gt; at &lt;pointer&gt; where &lt;expected&gt; is required.
+- **Why:** Each node of an expression has a dimension, written as its exponents of length, mass, time, temperature, amount, current and luminous intensity. Operands of add and sub must have the same dimension, the argument of exp and log must be dimensionless, all cases of a regime must have the same dimension, and the whole expression must have the dimension of its declared quantity kind. A constant is dimensionless, so a dimensioned constant must be a parameter.
+- **Do:** Change the node at &lt;pointer&gt; to have dimension &lt;expected&gt;, or declare the quantity kind the expression has.
+- **Parameters:** `pointer` (text), `expected` (text), `found` (text)
+- **See also:** [`expression_invalid`](#expression_invalid)
+
+Example:
+
+```text
+The expression has dimension [0,0,-1,0,1,0,0] at /body/args/1 where [2,1,-3,0,0,0,0] is required.
+  Why:     Each node of an expression has a dimension, written as its exponents of length, mass, time, temperature, amount, current and luminous intensity. Operands of add and sub must have the same dimension, the argument of exp and log must be dimensionless, all cases of a regime must have the same dimension, and the whole expression must have the dimension of its declared quantity kind. A constant is dimensionless, so a dimensioned constant must be a parameter.
+  Do:      Change the node at /body/args/1 to have dimension [2,1,-3,0,0,0,0], or declare the quantity kind the expression has.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    expression_dimension_mismatch (openflowsheet explain expression_dimension_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_dimension_mismatch
+```
+
+<a id="expression_invalid"></a>
+
+## `expression_invalid`: An expression cannot be read
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The expression is not valid at &lt;pointer&gt;.
+- **Why:** An expression is a closed document: constants, named variables, parameters and state-point outputs, the operations add, mul, sub, div, pow, neg, exp, log and sqrt with their number of operands, and regimes over a declared discrete coordinate. Every name it uses must be bound where the expression is used, and a regime needs a case for the coordinate's value. The node at this position breaks one of these rules.
+- **Do:** Correct the node at &lt;pointer&gt;: use a listed operation with its number of operands, a name the use binds, or a regime value the coordinate takes.
+- **Parameters:** `pointer` (text)
+- **See also:** [`expression_dimension_mismatch`](#expression_dimension_mismatch)
+
+Example:
+
+```text
+The expression is not valid at /body/args/1.
+  Why:     An expression is a closed document: constants, named variables, parameters and state-point outputs, the operations add, mul, sub, div, pow, neg, exp, log and sqrt with their number of operands, and regimes over a declared discrete coordinate. Every name it uses must be bound where the expression is used, and a regime needs a case for the coordinate's value. The node at this position breaks one of these rules.
+  Do:      Correct the node at /body/args/1: use a listed operation with its number of operands, a name the use binds, or a regime value the coordinate takes.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    expression_invalid (openflowsheet explain expression_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_invalid
+```
+
 <a id="extension_changed"></a>
 
 ## `extension_changed`: An extension the run used has changed

@@ -2538,6 +2538,38 @@ entries:
     examples:
       - params: {connection: S16, key: S16~T}
 
+  # ADR 0065 D12 (F6-WO3): an expression document, `openflowsheet.expressions`.
+  - code: expression_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: An expression cannot be read
+    args: [pointer]
+    params:
+      pointer: {type: text, label: position in the expression}
+    summary: "The expression is not valid at {pointer!raw}."
+    why: "An expression is a closed document: constants, named variables, parameters and state-point outputs, the operations add, mul, sub, div, pow, neg, exp, log and sqrt with their number of operands, and regimes over a declared discrete coordinate. Every name it uses must be bound where the expression is used, and a regime needs a case for the coordinate's value. The node at this position breaks one of these rules."
+    action: "Correct the node at {pointer!raw}: use a listed operation with its number of operands, a name the use binds, or a regime value the coordinate takes."
+    see_also: [expression_dimension_mismatch]
+    examples:
+      - params: {pointer: /body/args/1}
+  - code: expression_dimension_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: An expression combines quantities of different dimensions
+    args: [pointer, expected, found]
+    params:
+      pointer:  {type: text, label: position in the expression}
+      expected: {type: text, label: expected dimension}
+      found:    {type: text, label: dimension found}
+    summary: "The expression has dimension {found!raw} at {pointer!raw} where {expected!raw} is required."
+    why: "Each node of an expression has a dimension, written as its exponents of length, mass, time, temperature, amount, current and luminous intensity. Operands of add and sub must have the same dimension, the argument of exp and log must be dimensionless, all cases of a regime must have the same dimension, and the whole expression must have the dimension of its declared quantity kind. A constant is dimensionless, so a dimensioned constant must be a parameter."
+    action: "Change the node at {pointer!raw} to have dimension {expected!raw}, or declare the quantity kind the expression has."
+    see_also: [expression_invalid]
+    examples:
+      - params: {pointer: /body/args/1, expected: "[2,1,-3,0,0,0,0]", found: "[0,0,-1,0,1,0,0]"}
+
   # ADR 0065 Amendment 9-1 (card ofs-line07-w3-s1, 2026-12-17; W3-WO2a): a reacting unit's
   # `references`, `application/v2_instances.py`.
   - code: references_invalid

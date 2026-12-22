@@ -16,6 +16,7 @@
   "evidence-manifest.schema.json",
   "execution-plan.schema.json",
   "experiment.schema.json",
+  "expression.schema.json",
   "extension-descriptor.schema.json",
   "failure-bundle.schema.json",
   "jacobian-result.schema.json",

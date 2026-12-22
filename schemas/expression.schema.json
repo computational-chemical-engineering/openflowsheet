@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/expression.schema.json",
+  "title": "ExpressionDocument",
+  "description": "DRAFT until ADR 0065 is Accepted (F6-WO3). ADR 0065 D12: an expression document, kept as written. `add` and `mul` are n-ary and evaluated left to right as written; no reordering, folding or simplification in canonical form, so the document's `document_sha256` pins the floating-point evaluation order. `v` names a unit-local variable `<field>[index]` (D4), `p` a parameter, `q` a state-point output read through D6's accessors (`point_output` without `phase`, `raw` with it, `amount_weighted` with `weighted`). A `regime` node is piecewise through a declared discrete coordinate (E01 D3). Dimensions are checked by `openflowsheet.expressions.dimensions` (`expression_dimension_mismatch`). Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["expression_format", "quantity_kind", "body"],
+  "properties": {
+    "expression_format": {
+      "const": "openflowsheet-expression-v1"
+    },
+    "quantity_kind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "body": {
+      "$ref": "#/$defs/expr"
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\[[^\\[\\]]+\\])?$"
+    },
+    "expr": {
+      "oneOf": [
+        {"$ref": "#/$defs/constant"},
+        {"$ref": "#/$defs/variable"},
+        {"$ref": "#/$defs/parameter"},
+        {"$ref": "#/$defs/output"},
+        {"$ref": "#/$defs/nary"},
+        {"$ref": "#/$defs/binary"},
+        {"$ref": "#/$defs/unary"},
+        {"$ref": "#/$defs/regime"}
+      ]
+    },
+    "constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["c"],
+      "properties": {
+        "c": {"type": "number"}
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v"],
+      "properties": {
+        "v": {"$ref": "#/$defs/name"}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["p"],
+      "properties": {
+        "p": {"$ref": "#/$defs/name"}
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["q", "at"],
+      "dependentRequired": {"weighted": ["phase"]},
+      "properties": {
+        "q": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+        "at": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"},
+        "phase": {"type": "string", "minLength": 1},
+        "weighted": {"const": true}
+      }
+    },
+    "nary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "args"],
+      "properties": {
+        "op": {"enum": ["add", "mul"]},
+        "args": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/expr"}}
+      }
+    },
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "args"],
+      "properties": {
+        "op": {"enum": ["sub", "div", "pow"]},
+        "args": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/expr"}}
+      }
+    },
+    "unary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "args"],
+      "properties": {
+        "op": {"enum": ["neg", "exp", "log", "sqrt"]},
+        "args": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"$ref": "#/$defs/expr"}}
+      }
+    },
+    "regime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["regime", "cases"],
+      "properties": {
+        "regime": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "cases": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"minLength": 1},
+          "additionalProperties": {"$ref": "#/$defs/expr"}
+        }
+      }
+    }
+  }
+}
