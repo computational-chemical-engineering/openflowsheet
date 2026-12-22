@@ -8,6 +8,9 @@ description: Resume or run OpenFlowsheet's 0.7 line campaign (LINE07) - v17-c3 f
 Position, numbers and rules live in files on `main` (`/home/eajfpeters/Code/OpenFlowsheet`). Read, in order:
 
 1. `docs/LINE07_STATE.md`: position, gate table, next action, open cards, running jobs.
+1a. The work-order ledger: run `python3 scripts/wo_ledger.py --check` (one line) and `--next` (the open WOs in
+   order). `docs/LINE07_WORKORDERS.yaml` is the only list of the line's WOs, exits and line items; the state file
+   points into it and never replaces it. A problem count above 0 is fixed before any new brief.
 2. `docs/LINE07_RULES.md`: the user's words, stops, lanes, agents, git, runs. Every brief names it.
 3. `docs/LINE07_DECISIONS.md` and the package files `docs/{F4,F5,F6,V17C3}_DECISIONS.md`: append-only; `grep` them.
 4. The package's ADR by section only (`grep -n '^#'`): 0063 (F4), 0064 (F5), 0065 (F6), 0067 (F8 WO4, WO6):
@@ -33,7 +36,14 @@ Brief file: the task in one paragraph; the ADR sections and `file:line` anchors;
 what was tried and rejected; the acceptance check (exit ids, the test command, F0, the surface suites); "Do not spawn
 sub-agents yourself"; `docs/LINE07_RULES.md`; a 200-300 word report. The engineer works in the package worktree,
 commits named paths, logs DECISIONs in the package file, does not push. Judge it on the acceptance check alone; a miss
-is a miss. After it reports: `git status` in the worktree and ListAgents before the next agent on the same tree.
+is a miss.
+
+**Ledger discipline (the user 2026-12-22: the bookkeeping of work orders went wrong).** A WO exists only as a ledger
+row with its canonical id (no new spellings; an alias goes in `aliases`). Every state change is written to its row in
+the same commit as the event: brief written (`briefed`, `brief`), launched (`running`, `branch`), judged
+(`judged-pass`/`judged-miss`, `judgment` anchor), merged (`merged`, `merge`), moved by a card (`moved`). A fix WO or a
+split gets its row before its brief. When an exit's evidence changes, its `exits` row changes in the same commit.
+A package's close-out re-takes its manifest, so no manifest stays at slice time. After it reports: `git status` in the worktree and ListAgents before the next agent on the same tree.
 
 ## The one capability-contract trial (card `ofs-line07-cap-pilot-1` A, VERIFIED 2026-12-19)
 
@@ -58,6 +68,7 @@ Act only on VERIFIED (`python3 ~/.claude/tools/decision_desk_verify.py D <id> --
 ## Milestones and self-reset
 
 At a milestone (a WO judged, a package merged) or above ~150k context, with no agent of this session running:
-rewrite `docs/LINE07_STATE.md` (and every running job's PID, log, what to do when it ends), commit on main (local),
+run `scripts/wo_ledger.py --check` (problems 0) and quote its summary line in the state file's Position; rewrite
+`docs/LINE07_STATE.md` (and every running job's PID, log, what to do when it ends), commit on main (local),
 then run `python3 ~/.claude/tools/self_reset.py "Resume LINE07: invoke the line07 skill."` and end the turn. While
 0.6.0's release is open, resume with the line06 skill first.

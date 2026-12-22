@@ -5576,3 +5576,13 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - DECISION LINE07-B-ORDER: two Opus slots, slot 1 F6-WO3 -> WO7 -> WO8 -> WO9+GAP-3; slot 2 F4-WO4b -> F5-W3 -> F5-W5
   -> F4/F5 close-outs; one batched specifier pass (GAP-4 reading, v2 preview freeze, turbine line item).
   Alternative: one slot, F6 first. Reversible by: reordering the next briefs.
+- 2026-12-22 ~01:10Z The user (chat): "Something is not going fully right with the bookkeeping of workorders etc. Try
+  to improve this." Diagnosis (orchestrator): no single list of the line's WOs (four ADR tables, line notes, the slice
+  note, X registrations); the state file shows only the next action, so never-started WOs fall out of view; WO ids
+  spelt several ways (F5-W3/F5-WO3, F4-WO4/WO4a/WO4b, unnamed close-outs); slice-time manifests never re-taken;
+  nothing checks that every exit has an owner. Remedy: LINE07-LEDGER (opus-engineer, brief
+  `docs/briefs/LINE07-LEDGER.md`): `docs/LINE07_WORKORDERS.yaml` (every WO, exit, line item; canonical ids with
+  aliases), `scripts/wo_ledger.py --check/--next` (one summary line; problems: unowned open exits, unknown spellings
+  in the ADR tables, merges not on main, dangling briefs or judgment anchors), `tests/test_wo_ledger.py`. Skill
+  line07 updated: the ledger is read at resume, every WO event updates its row in the same commit, milestones quote the
+  `--check` line, close-outs re-take their manifests.

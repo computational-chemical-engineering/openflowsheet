@@ -72,6 +72,9 @@ makes all nine WOs critical path).
 1. **X17:** when CI2 50930552008 is green on four legs: merge wp/X17 into main (merge commit, standing approval), F0 on
    main, push main, delete worktree x17. If red: read every leg (`--log-failed`, grep FAILED), fix in the worktree.
    Then X17 Q1 (NSRDS-NBS 10 dipole values) stays on REL070's list.
+0. **Bookkeeping:** `docs/LINE07_WORKORDERS.yaml` + `scripts/wo_ledger.py --check/--next` (LINE07-LEDGER, opus-engineer
+   running since ~01:10Z, brief `docs/briefs/LINE07-LEDGER.md`). Judge it on the brief's acceptance; then the ledger,
+   not this list, holds the WO order and status (skill "Ledger discipline").
 2. **The nine WOs (scope B).** Each starts with a premise check of its ADR work-order section against main (recon
    location table, orchestrator judges; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), then a brief file
    `docs/briefs/LINE07-<WO>.md`, one branch `wp/<WO>` per WO in its own worktree. Proposed slots (DECISION
