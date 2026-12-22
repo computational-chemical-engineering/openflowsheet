@@ -561,22 +561,28 @@ def test_sl18f_1_a_dormant_feed_opens_dormant_and_reaches_the_label_rows(
     assert "feed#feed" in recorded
 
 
-def test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed(
-    project: tuple[LocalApplication, str], public_run: dict[str, Any]
+def test_stv2_the_stream_table_of_a_v2_job_shows_its_temperatures(
+    project: tuple[LocalApplication, str],
+    public_run: dict[str, Any],
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """LINE07-SL-18-R2 §12.4 (G18): a v2 bundle's stream table is refused `unsupported`, never
-    `internal_error`."""
+    """ADR 0068, the amendment on v2 runs (it replaces LINE07-SL-18-R2 §12.4's refusal): the
+    operation, and the CLI on the project's job and on the bundle, give the same streams."""
+    from openflowsheet.application import cli
+
     app, _ = project
-    error = _refusal(lambda: app.get_stream_table(public_run["job_id"]))
-    message = "construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)"
-    assert (error["code"], error["message"]) == ("unsupported", message)
-    detail = error["detail"]
-    assert detail["job_id"] == public_run["job_id"]
-    assert detail["construct"] == "stream_table:openflowsheet-bundle-v2"
-    assert detail["foundation"] == "unassigned"
-    assert detail["bundle_format"] == "openflowsheet-bundle-v2"
-    audited = app.list_audit(operation="get_stream_table", order="descending", limit=1)
-    assert [(r.outcome, r.code) for r in audited.items] == [("refused", "unsupported")]
+    job = public_run["job_id"]
+    view = app.get_stream_table(job).value
+    assert view["verification_status"] == "VERIFIED"
+    outlet = pytest.approx(364.90799888540881, abs=1e-9)
+    assert [s["T"] for s in view["streams"]] == [623.15, outlet]
+    places = (["--project", str(app.store.directory), "--job", job], [str(_bundle(app, job))])
+    for place in places:
+        assert cli.main(["streams", *place]) == 0
+        text = capsys.readouterr().out
+        assert "364.908" in text and "VAPOR+LIQUID" in text
+        assert cli.main(["streams", *place, "--format", "csv"]) == 0
+        assert "364.90799" in capsys.readouterr().out
 
 
 def test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_reason_alone(

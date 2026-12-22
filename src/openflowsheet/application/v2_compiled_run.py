@@ -266,10 +266,13 @@ from openflowsheet.verify.v2_sink import Pin
 from openflowsheet.verify.verdict import CheckPolicy
 
 __all__ = [
+    "V2Compilation",
     "V2CompiledRun",
     "V2RunRefusedError",
     "bound_reactions",
+    "compile_v2",
     "converged_states",
+    "evidence_at",
     "referenced_reactions",
     "references_refusals",
     "run_v2_compiled",
@@ -2583,19 +2586,26 @@ def _admitted_revision(
     return parsed, templates
 
 
-def run_v2_compiled(
-    revision: RevisionV2 | Mapping[str, Any],
-    store: StoreStack,
-    policy: SolvePolicy,
-    check_policy: CheckPolicy | None = None,
-) -> V2CompiledRun:
-    """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
-    `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
-    the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
-    `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
-    (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
-    `PolicyScalesError` for a policy without a constant the run needs. Template instances are
-    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
+@dataclass(frozen=True)
+class V2Compilation:
+    """A v2 revision compiled on its records, before any solve (`compile_v2`): what the solve and
+    the verifier's evidence are both built from (DECISION ST-V2-3)."""
+
+    parsed: RevisionV2
+    templates: tuple[tuple[str, str], ...]
+    material: _Material
+    data_lock_sha256: str
+    topology: _Topology
+    provider: ComposedProvider | NativeProvider
+    problem: V2Problem
+    policy: SolvePolicy
+
+
+def compile_v2(
+    revision: RevisionV2 | Mapping[str, Any], store: StoreStack, policy: SolvePolicy
+) -> V2Compilation:
+    """`revision` compiled on the records of `store` under `policy`; its refusals are
+    `run_v2_compiled`'s, in the same order."""
     parsed, templates = _admitted_revision(revision, store)
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
@@ -2606,24 +2616,27 @@ def run_v2_compiled(
         # A substream the method does not compose (`records_not_delegable`, ...) is the run's
         # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
         raise V2RunRefusedError((refused.coded,)) from refused
-    model = solver[0]
     compiled = _compile(parsed, topology, solver, lock_sha, templates)
-    problem = V2Problem(compiled, model, topology, policy)
-    try:
-        start = _start(problem)
-        start = problem.reactivate(start, reactivation.labelled_at(problem, start))
-        result = solve(problem, start, policy, trace=Trace())
-    except StatePointRefusedError as refused:
-        # a point the material model refuses at an opening (`specification_degenerate`,
-        # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
-        raise V2RunRefusedError((refused.coded,)) from refused
-    except _StartFailedError as failed:
-        # a unit's own start the material model refuses ends as the contract's first opening
-        # (`contract.solve`: `EVALUATION_ERROR`, no attempt), at the start's state so far
-        # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
-        result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
-    x = tuple(float(v) for v in result.x)
+    problem = V2Problem(compiled, solver[0], topology, policy)
+    return V2Compilation(
+        parsed, templates, material, lock_sha, topology, solver[1], problem, policy
+    )
 
+
+def evidence_at(
+    compilation: V2Compilation,
+    x: tuple[float, ...],
+    phase_report: PhaseReport | None,
+    outcome: str,
+    claimed: tuple[tuple[str, str, str], ...],
+) -> V2Evidence:
+    """What the verifier is handed at the state `x` of `compilation`'s problem, whose model's
+    points the caller has opened there: by the solve (`run_v2_compiled`) or from a bundle's
+    recorded state (`stream_table_v2`)."""
+    parsed, templates = compilation.parsed, compilation.templates
+    material, lock_sha = compilation.material, compilation.data_lock_sha256
+    topology, problem, policy = compilation.topology, compilation.problem, compilation.policy
+    compiled = problem.compiled
     parts = (topology.units, topology.forms)
 
     def fresh_compile(fresh: _Fresh) -> FreshCompile:
@@ -2653,7 +2666,7 @@ def run_v2_compiled(
         for pid, bound in compiled.points.items()
     }
     label_tolerance, label_nominal = _label_scales(compiled, policy, saturated_rows(topology.units))
-    evidence = V2Evidence(
+    return V2Evidence(
         variable_ids=problem.variable_ids,
         x=x,
         # the declared rows' (the fresh compile's), not an opened form's label rows: the same
@@ -2661,26 +2674,62 @@ def run_v2_compiled(
         row_tolerance=problem.declared_tolerance,
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
-        solver_model=model,
+        solver_model=problem.model,
         points=points,
         units=topology.terms,
         streams=streams,
         energy=material.scales,
-        phase_report=_phase_report(problem, result),
+        phase_report=phase_report,
         fresh_material=material.fresh,
         fresh_compile=fresh_compile,
         model_version=problem.backend.metadata.model_version,
         constants_sha256=problem.backend.metadata.constants_sha256,
         policy_id=policy.policy_id,
-        outcome=result.outcome,
+        outcome=outcome,
         method_id=material.descriptor.id,
-        claimed=_claimed(result),
+        claimed=claimed,
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
         signals=connection_documents(parsed, "signal"),
         energies=connection_documents(parsed, "energy"),
         pinned_compile=pinned_compile,
+    )
+
+
+def run_v2_compiled(
+    revision: RevisionV2 | Mapping[str, Any],
+    store: StoreStack,
+    policy: SolvePolicy,
+    check_policy: CheckPolicy | None = None,
+) -> V2CompiledRun:
+    """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
+    `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
+    the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
+    `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
+    (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
+    `PolicyScalesError` for a policy without a constant the run needs. Template instances are
+    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
+    compilation = compile_v2(revision, store, policy)
+    parsed, material = compilation.parsed, compilation.material
+    problem, topology = compilation.problem, compilation.topology
+    compiled, model = problem.compiled, problem.model
+    try:
+        start = _start(problem)
+        start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+        result = solve(problem, start, policy, trace=Trace())
+    except StatePointRefusedError as refused:
+        # a point the material model refuses at an opening (`specification_degenerate`,
+        # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
+        raise V2RunRefusedError((refused.coded,)) from refused
+    except _StartFailedError as failed:
+        # a unit's own start the material model refuses ends as the contract's first opening
+        # (`contract.solve`: `EVALUATION_ERROR`, no attempt), at the start's state so far
+        # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
+        result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
+    x = tuple(float(v) for v in result.x)
+    evidence = evidence_at(
+        compilation, x, _phase_report(problem, result), result.outcome, _claimed(result)
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
@@ -2700,7 +2749,8 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
+    lock_sha, lock = compilation.data_lock_sha256, material.lock.document
+    notices = _reaction_notices(parsed, material, compilation.provider)
     notices += regime_notices(result.outcome, evidence.claimed)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices

@@ -276,3 +276,40 @@ Affected requirements: the same as D3's; no interface, schema, catalogue entry o
 none, because no served 0.3.0 document and no G7, G8 or G8u result moves (the review's F3: the served degeneracy rows
 are SC-1's and SC-3's own U-VLV rows and NP-1's and SC-2's U-PHF rows on a declared S1). Acceptance evidence: the
 review's DC-1…DC-6 and the byte-identity of the 44 served documents.
+
+## Amendment (Proposed) — the stream table of v2-compiled runs (2026-12-22, ST-V2)
+
+**Status: Proposed.** It takes effect when the user accepts it. It replaces D2's line note of 2026-11-30 (a v2 bundle is
+refused `construct_unavailable(stream_table:...)`). v1 documents and every v1 path are unchanged.
+
+**Reason.** A `solution-state-v2` stores (n, h, P) per connection and no temperature, so a user of a `std.*` run could not
+see a stream's T or phases. The rule `st-phase-rule-v1` (D3) reads a stored T and does not describe such a run.
+
+**A1. The phase rule `st-phase-rule-v2`.** The run is compiled again from its bundle, without a solve; each state point is
+opened at the recorded state and ADR 0081 D5's own code gives each stream's state. First match wins:
+- a dormant stream: R0 as it stands (`zero_flow`, no property call);
+- a producer with a point whose reopened phase set is not the recorded one: no T, no phases,
+  `flash_failed(<stream>, phase_set_differs)`;
+- a verified source: the claimed state's T, phases, amounts and molar enthalpies (`phase_source` `claimed_point` or
+  `claimed_routed`), bitwise the verifier's;
+- otherwise the method's unrestricted flash at (n, h, P) (`flash`); a refused one is `flash_failed(<stream>, refused)`.
+
+**A2. Quantities.** D5's members, with three precisions. `H_flow` of a stream is m·h of the recorded state, as the
+verifier's energy check sums it, so it is given also where the phases are not. The vapour group is the family VAPOR and, on
+a `single` method, the phases of character `vapour_like`: a gas is listed as `FLUID` with vapour fraction 1.
+`flash_near_phase_boundary` is `false`: v2 has no unsnapped second flash to compare.
+
+**A3. Refusals, before any number.** `unsupported`, with ADR 0067 D5's reasons in `reasons`: a failed integrity check, a used
+extension that is unavailable or changed, a record that is missing or corrupt, a data lock or policy that does not recompute,
+a compile refusal (a template that the store does not hold, since a bundle embeds none). Another environment is not a
+refusal. Another `bundle_format` is `bundle_format_unsupported(<value>)`. A run that is not `VERIFIED` is served with its
+`verification_status`.
+
+**A4. Schema, additive (`stream-table-v1`).** `evaluator.phase_rule` becomes the enum of the two rules. New optional members:
+`energy.connections` (id, definition, from, to, value in W), root `signals` (id, quantity kind, from, to, value in SI) and
+`property_method` on a substream (the id of the method it is evaluated with, for F4's method per unit;
+`basis.provider_id` stays). `judged_at` is null for a v2 run.
+
+**Affected requirements:** D2 (the refusal), D3, D5 (vapour group). **Migration:** none; a client that validates with the
+old schema rejects a v2 run's table, where today it gets a refusal. **Acceptance evidence:** `tests/test_st_v2.py`,
+`tests/test_f8_v2_public.py::test_stv2_...`, and the v1 documents, text and CSV of the ST corpus byte-identical.

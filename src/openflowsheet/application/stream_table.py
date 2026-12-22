@@ -22,7 +22,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, Protocol
 
 from openflowsheet import __version__
 from openflowsheet.compiled import EvaluationContext
@@ -57,6 +57,7 @@ from openflowsheet.verify.flowsheet_rows import (
 
 if TYPE_CHECKING:
     from openflowsheet.models.lifted import LiftedSplit
+    from openflowsheet.records.stack import StoreStack
 
 SCHEMA_VERSION: Final = "stream-table-v1"
 #: §4.2's phase rule, named in every document's header.
@@ -175,7 +176,7 @@ def _array(values: Sequence[Quantity]) -> list[float] | Absent:
     return [value for value in values if isinstance(value, float)]
 
 
-class _Record:
+class Record:
     """One document object's members and its `absent` map, kept in step: a member is `None` iff
     it has an entry."""
 
@@ -222,6 +223,20 @@ class _Inputs:
     #: Ruling 5: the streams the verifier's `unlifted` set holds, read off its own reason
     #: `temperature_degenerate_unlifted(<S>)`; they get no number.
     unlifted: frozenset[str]
+
+
+class Basis(Protocol):
+    """The component facts every record is built on: the provider's order, the declared order and
+    the molar masses (kg/mol)."""
+
+    @property
+    def components(self) -> tuple[str, ...]: ...
+
+    @property
+    def declared(self) -> tuple[str, ...]: ...
+
+    @property
+    def molar_mass(self) -> Mapping[str, float]: ...
 
 
 class StreamTableError(Exception):
@@ -372,7 +387,7 @@ def _unit_ids(revision: Mapping[str, Any], view: RevisionView, route: str | None
     return {instance: legacy.get(instance, instance) for instance in own}
 
 
-def _quote(index: int, row: Mapping[str, Any]) -> dict[str, Any]:
+def quote(index: int, row: Mapping[str, Any]) -> dict[str, Any]:
     """§4.4: a certificate row, quoted verbatim, with its position in `checks`."""
     return {
         "index": index,
@@ -387,7 +402,7 @@ def _quote(index: int, row: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _quotes(inputs: _Inputs, keep: Callable[[Mapping[str, Any]], bool]) -> list[dict[str, Any]]:
-    return [_quote(index, row) for index, row in inputs.rows if keep(row)]
+    return [quote(index, row) for index, row in inputs.rows if keep(row)]
 
 
 # -- the phases of one substream (§4.2, §4.3) -----------------------------------------------------
@@ -526,10 +541,11 @@ def _decide(inputs: _Inputs, name: str, st: StreamState) -> _Decision:
 
 
 @dataclass(frozen=True)
-class _PhaseValues:
-    """One listed phase's extensive values, kept for the substream's sums."""
+class PhaseValues:
+    """One listed phase's extensive values, kept for the substream's sums; `vapour` when the
+    vapour fraction counts it."""
 
-    family: Phase
+    vapour: bool
     n_total: float
     m_total: float
     enthalpy: Quantity
@@ -595,7 +611,7 @@ class _Properties:
         return _finite(float(values[prop]), self.name, prop)
 
 
-def _mass(inputs: _Inputs, n: Sequence[float]) -> tuple[list[float], float]:
+def _mass(inputs: Basis, n: Sequence[float]) -> tuple[list[float], float]:
     """`m_c = M_c n_c` and `m_tot = Σ_c m_c` from 0.0, provider order."""
     masses = [inputs.molar_mass[c] * flow for c, flow in zip(inputs.components, n, strict=True)]
     total = 0.0
@@ -604,14 +620,14 @@ def _mass(inputs: _Inputs, n: Sequence[float]) -> tuple[list[float], float]:
     return masses, total
 
 
-def _by_id(inputs: _Inputs, values: Sequence[Quantity]) -> list[Quantity]:
+def _by_id(inputs: Basis, values: Sequence[Quantity]) -> list[Quantity]:
     """Provider-order values in the declared order, by component id (§4.1)."""
     keyed = dict(zip(inputs.components, values, strict=True))
     return [keyed[c] for c in inputs.declared]
 
 
 def _fractions(
-    inputs: _Inputs, values: Sequence[float], total: float, name: str, quantity: str
+    inputs: Basis, values: Sequence[float], total: float, name: str, quantity: str
 ) -> list[float] | Absent:
     return _array(_by_id(inputs, [_quotient(v, total, name, quantity) for v in values]))
 
@@ -622,28 +638,50 @@ def _phase(
     phase: _Listed,
     decision: _Decision,
     properties: _Properties,
-) -> tuple[_Record, _PhaseValues]:
-    n_total = sum(phase.n)
-    masses, m_total = _mass(inputs, phase.n)
-    record = _Record(id={"family": phase.family, "qualifier": None, "ordinal": 1})
-    record.put("n", [v + 0.0 for v in _by_id(inputs, phase.n) if isinstance(v, float)])
-    record.put("m", [v + 0.0 for v in _by_id(inputs, masses) if isinstance(v, float)])
-    record.put("x", _fractions(inputs, phase.n, n_total, name, "x"))
-    record.put("w", _fractions(inputs, masses, m_total, name, "w"))
-    record.put("n_total", n_total)
-    record.put("m_total", m_total)
+) -> tuple[Record, PhaseValues]:
     if decision.blocked is not None:
         enthalpy: Quantity = decision.blocked
-        entropy: Quantity = decision.blocked
-        volume: Quantity = decision.blocked
         s_value: Quantity = decision.blocked
         v_value: Quantity = decision.blocked
     else:
-        enthalpy = properties.enthalpy_flow(phase, n_total, accumulate=decision.accumulate)
+        enthalpy = properties.enthalpy_flow(phase, sum(phase.n), accumulate=decision.accumulate)
         s_value = properties.mixture(phase, "s")
         v_value = properties.mixture(phase, "v")
-        entropy = _product(n_total, s_value, name, "S_flow")
-        volume = _product(n_total, v_value, name, "V_flow")
+    phase_id = {"family": phase.family, "qualifier": None, "ordinal": 1}
+    vapour = phase.family in VAPOUR_GROUP
+    return phase_record(inputs, name, phase_id, phase.n, (enthalpy, s_value, v_value), vapour)
+
+
+def _put_amounts(
+    record: Record, basis: Basis, name: str, n: Sequence[float]
+) -> tuple[float, float]:
+    """`n`, `m`, `x`, `w` and the totals of amounts `n` (provider order) on `record`."""
+    n_total = sum(n)
+    masses, m_total = _mass(basis, n)
+    record.put("n", [v + 0.0 for v in _by_id(basis, n) if isinstance(v, float)])
+    record.put("m", [v + 0.0 for v in _by_id(basis, masses) if isinstance(v, float)])
+    record.put("x", _fractions(basis, n, n_total, name, "x"))
+    record.put("w", _fractions(basis, masses, m_total, name, "w"))
+    record.put("n_total", n_total)
+    record.put("m_total", m_total)
+    return n_total, m_total
+
+
+def phase_record(
+    basis: Basis,
+    name: str,
+    phase_id: Mapping[str, Any],
+    n: Sequence[float],
+    properties: tuple[Quantity, Quantity, Quantity],
+    vapour: bool,
+) -> tuple[Record, PhaseValues]:
+    """One listed phase of the stream `name`: its amounts `n` (provider order) and its enthalpy
+    flow (W), molar entropy and molar volume `properties`."""
+    enthalpy, s_value, v_value = properties
+    record = Record(id=dict(phase_id))
+    n_total, m_total = _put_amounts(record, basis, name, n)
+    entropy = _product(n_total, s_value, name, "S_flow")
+    volume = _product(n_total, v_value, name, "V_flow")
     record.put("H_flow", enthalpy)
     record.put("S_flow", entropy)
     record.put("V_flow", volume)
@@ -653,19 +691,19 @@ def _phase(
     record.put("s_mass", _quotient(entropy, m_total, name, "s_mass"))
     record.put("v", v_value)
     record.put("rho", _quotient(m_total, volume, name, "rho"))
-    return record, _PhaseValues(phase.family, n_total, m_total, enthalpy, entropy, volume)
+    return record, PhaseValues(vapour, n_total, m_total, enthalpy, entropy, volume)
 
 
 # -- one stream -----------------------------------------------------------------------------------
 
 
-def _dormant_substream(inputs: _Inputs, name: str, st: StreamState) -> _Record:
+def dormant_substream(basis: Basis, name: str, n: Sequence[float], convention: str) -> Record:
     """R0 (Q1.R11): no provider call; every amount and extensive exactly `+0.0`."""
     zero_flow = absent("zero_flow", stream=name)
-    masses, _ = _mass(inputs, st.n)
-    record = _substream_header(inputs, "zero_flow", near_boundary=False)
-    record.put("n", [v + 0.0 for v in _by_id(inputs, st.n) if isinstance(v, float)])
-    record.put("m", [v + 0.0 for v in _by_id(inputs, masses) if isinstance(v, float)])
+    masses, _ = _mass(basis, n)
+    record = substream_header(basis, convention, "zero_flow", near_boundary=False)
+    record.put("n", [v + 0.0 for v in _by_id(basis, n) if isinstance(v, float)])
+    record.put("m", [v + 0.0 for v in _by_id(basis, masses) if isinstance(v, float)])
     for member in ("n_total", "m_total", "H_flow", "S_flow", "V_flow"):
         record.put(member, 0.0)
     for member in ("x", "w", "h", "h_mass", "s", "s_mass", "rho"):
@@ -676,53 +714,65 @@ def _dormant_substream(inputs: _Inputs, name: str, st: StreamState) -> _Record:
     return record
 
 
-def _substream_header(inputs: _Inputs, source: str, *, near_boundary: bool) -> _Record:
-    return _Record(
+def substream_header(basis: Basis, convention: str, source: str, *, near_boundary: bool) -> Record:
+    return Record(
         id=SUBSTREAM,
         kind=SUBSTREAM,
-        components=list(inputs.declared),
-        convention=inputs.provider.describe().reference_convention,
+        components=list(basis.declared),
+        convention=convention,
         phase_source=source,
         flash_near_phase_boundary=near_boundary,
     )
 
 
-def _flowing_substream(inputs: _Inputs, name: str, st: StreamState) -> tuple[_Record, Quantity]:
+def _flowing_substream(inputs: _Inputs, name: str, st: StreamState) -> tuple[Record, Quantity]:
     decision = _decide(inputs, name, st)
     properties = _Properties(inputs, name)
     phases = [_phase(inputs, name, phase, decision, properties) for phase in decision.phases]
-    values = [value for _, value in phases]
+    record = substream_header(
+        inputs,
+        inputs.provider.describe().reference_convention,
+        decision.source,
+        near_boundary=decision.near_boundary,
+    )
+    enthalpy = decision.undecided or _total((v.enthalpy for _, v in phases), name, "H_flow")
+    fill_substream(record, inputs, name, st.n, phases, enthalpy, decision.undecided)
+    return record, enthalpy
 
-    n_listed, m_listed, n_vapour, m_vapour = 0.0, 0.0, 0.0, 0.0
-    for value in values:
-        n_listed += value.n_total
-        m_listed += value.m_total
-    for value in values:
-        if value.family in VAPOUR_GROUP:
-            n_vapour += value.n_total
-            m_vapour += value.m_total
-    for record, value in phases:
-        record.put(
-            "phase_fraction_molar", _quotient(value.n_total, n_listed, name, "phase_fraction_molar")
-        )
-        record.put(
-            "phase_fraction_mass", _quotient(value.m_total, m_listed, name, "phase_fraction_mass")
-        )
 
-    n_total = sum(st.n)
-    masses, m_total = _mass(inputs, st.n)
-    record = _substream_header(inputs, decision.source, near_boundary=decision.near_boundary)
-    record.put("n", [v + 0.0 for v in _by_id(inputs, st.n) if isinstance(v, float)])
-    record.put("m", [v + 0.0 for v in _by_id(inputs, masses) if isinstance(v, float)])
-    record.put("x", _fractions(inputs, st.n, n_total, name, "x"))
-    record.put("w", _fractions(inputs, masses, m_total, name, "w"))
-    record.put("n_total", n_total)
-    record.put("m_total", m_total)
+def _vapour_fraction(
+    phases: Sequence[tuple[Record, PhaseValues]], basis: str, name: str
+) -> Quantity:
+    """Q4.R10: the vapour phases' share of the listed phases' sum, on `molar` or `mass`; each
+    phase's own share is put on its record."""
+    totals = [v.n_total if basis == "molar" else v.m_total for _, v in phases]
+    listed, vapour = 0.0, 0.0
+    for (_, value), total in zip(phases, totals, strict=True):
+        listed += total
+        if value.vapour:
+            vapour += total
+    member = f"phase_fraction_{basis}"
+    for (record, _), total in zip(phases, totals, strict=True):
+        record.put(member, _quotient(total, listed, name, member))
+    return _quotient(vapour, listed, name, f"vapor_fraction_{basis}")
 
-    blocked = decision.undecided
-    enthalpy = blocked or _total((v.enthalpy for v in values), name, "H_flow")
-    entropy = blocked or _total((v.entropy for v in values), name, "S_flow")
-    volume = blocked or _total((v.volume for v in values), name, "V_flow")
+
+def fill_substream(
+    record: Record,
+    basis: Basis,
+    name: str,
+    n: Sequence[float],
+    phases: Sequence[tuple[Record, PhaseValues]],
+    enthalpy: Quantity,
+    undecided: Absent | None,
+) -> None:
+    """The members of a flowing substream on `record` (its header): amounts `n` (provider order),
+    the enthalpy flow `enthalpy`, the sums over `phases` (absent with `undecided` when the phase
+    list is not known) and the vapour fractions."""
+    vapour = {kind: _vapour_fraction(phases, kind, name) for kind in ("molar", "mass")}
+    n_total, m_total = _put_amounts(record, basis, name, n)
+    entropy = undecided or _total((v.entropy for _, v in phases), name, "S_flow")
+    volume = undecided or _total((v.volume for _, v in phases), name, "V_flow")
     record.put("H_flow", enthalpy)
     record.put("S_flow", entropy)
     record.put("V_flow", volume)
@@ -731,16 +781,9 @@ def _flowing_substream(inputs: _Inputs, name: str, st: StreamState) -> tuple[_Re
     record.put("s", _quotient(entropy, n_total, name, "s"))
     record.put("s_mass", _quotient(entropy, m_total, name, "s_mass"))
     record.put("rho", _quotient(m_total, volume, name, "rho"))
-    record.put(
-        "vapor_fraction_molar",
-        blocked or _quotient(n_vapour, n_listed, name, "vapor_fraction_molar"),
-    )
-    record.put(
-        "vapor_fraction_mass",
-        blocked or _quotient(m_vapour, m_listed, name, "vapor_fraction_mass"),
-    )
+    record.put("vapor_fraction_molar", undecided or vapour["molar"])
+    record.put("vapor_fraction_mass", undecided or vapour["mass"])
     record.members["phases"] = [phase.document() for phase, _ in phases]
-    return record, enthalpy
 
 
 def _stream(
@@ -752,9 +795,10 @@ def _stream(
         temperature=state[temperature_id(name)],
         pressure=state[pressure_id(name)],
     )
-    record = _Record(id=name, **{"from": ends[0], "to": ends[1]})
+    record = Record(id=name, **{"from": ends[0], "to": ends[1]})
     if st.is_dormant:
-        substream = _dormant_substream(inputs, name, st)
+        convention = inputs.provider.describe().reference_convention
+        substream = dormant_substream(inputs, name, st.n, convention)
         enthalpy: Quantity = 0.0
         record.put("T", absent("zero_flow", stream=name))
     else:
@@ -834,7 +878,7 @@ def _unit(
     for port, streams in instance.ports.items():
         direction = instance.directions[port]
         flow = _stream_sum(streams, enthalpy, unit)
-        entry = _Record(port=port, direction=direction, streams=list(streams))
+        entry = Record(port=port, direction=direction, streams=list(streams))
         entry.put("H_flow", flow)
         ports.append(entry.document())
         flows.append((direction, flow))
@@ -843,7 +887,7 @@ def _unit(
         inputs,
         lambda row: row.get("category") == "energy_balance" and row.get("subject") == subject,
     )
-    record = _Record(id=unit, model=instance.model_id, ports=ports, Q=duty, W=work, checks=quoted)
+    record = Record(id=unit, model=instance.model_id, ports=ports, Q=duty, W=work, checks=quoted)
     h_in = _sum_by_direction(flows, "inlet", unit, "H_in")
     h_out = _sum_by_direction(flows, "outlet", unit, "H_out")
     record.put("H_in", h_in)
@@ -853,11 +897,11 @@ def _unit(
             "closure", absent("energy_balance_undefined", unit=unit, model=instance.model_id)
         )
     else:
-        record.put("closure", _closure(duty, work, h_out, h_in, unit))
+        record.put("closure", closure(duty, work, h_out, h_in, unit))
     return record.document()
 
 
-def _closure(duty: float, work: float, out: Quantity, into: Quantity, subject: str) -> Quantity:
+def closure(duty: float, work: float, out: Quantity, into: Quantity, subject: str) -> Quantity:
     """`(Q + W) − (Ḣ_out − Ḣ_in)`: the verifier's residual sign (C-5)."""
     missing = _first_absent(out, into)
     if missing is not None:
@@ -878,7 +922,7 @@ def _overall(inputs: _Inputs, enthalpy: Mapping[str, Quantity]) -> dict[str, Any
     for instance in view.instances:
         if instance.model_id in WORK_MODELS:
             work += _work(inputs, instance)
-    record = _Record(
+    record = Record(
         feeds=feeds,
         products=products,
         Q=duty,
@@ -889,7 +933,7 @@ def _overall(inputs: _Inputs, enthalpy: Mapping[str, Quantity]) -> dict[str, Any
     h_feeds = _stream_sum(feeds, enthalpy, "flowsheet")
     record.put("H_feeds", h_feeds)
     record.put("H_products", h_products)
-    record.put("closure", _closure(duty, work, h_products, h_feeds, "flowsheet"))
+    record.put("closure", closure(duty, work, h_products, h_feeds, "flowsheet"))
     return record.document()
 
 
@@ -1111,17 +1155,21 @@ def _read(directory: Path, relative: str, present: Sequence[str]) -> Any:
 
 
 def from_bundle(
-    directory: str | Path, *, source: Mapping[str, str | None] | None = None
+    directory: str | Path,
+    *,
+    source: Mapping[str, str | None] | None = None,
+    store: StoreStack | None = None,
 ) -> dict[str, Any]:
     """The `stream-table-v1` document of the bundle in `directory` (note §6.2; a library helper,
     not contract). 0.3.0 bundles included. `source` is `build`'s (the `job_id` and `bundle_id`
     the caller knows); both are null when it is omitted.
 
     Raises `StreamTableError`: `not_found` naming the first missing member, `unsupported` when the
-    revision's basis cannot be bound here (`basis_unavailable(<id>)`, its hint in `detail`), and
-    also when the manifest declares a `bundle_format` (a v2 bundle, ADR 0067):
-    `construct_unavailable(stream_table:<bundle_format>, unassigned)`, decided before any member is
-    read (LINE07-SL-18-R2 §12.4); and `internal_error` as `build` does.
+    revision's basis cannot be bound here (`basis_unavailable(<id>)`, its hint in `detail`); and
+    `internal_error` as `build` does. A v2 bundle (ADR 0067) is read by `stream_table_v2`, its
+    records from the bundle before `store` (by default what this installation provides), with
+    that module's refusals; another `bundle_format` is `bundle_format_unsupported(<value>)`,
+    decided before any member is read (ADR 0067 D5's code).
     """
     from openflowsheet.application.binding_common import Unbound  # noqa: PLC0415
     from openflowsheet.application.revision_binding import provider_for  # noqa: PLC0415
@@ -1132,14 +1180,9 @@ def from_bundle(
     present = sorted(p.name for p in artifacts.iterdir()) if artifacts.is_dir() else []
     manifest = _read(root, MANIFEST, present)
     if isinstance(manifest, dict) and "bundle_format" in manifest:
-        fmt = str(manifest["bundle_format"])
-        raise StreamTableError(
-            "unsupported",
-            f"construct_unavailable(stream_table:{fmt}, unassigned)",
-            construct=f"stream_table:{fmt}",
-            foundation="unassigned",
-            bundle_format=fmt,
-        )
+        from openflowsheet.application import stream_table_v2  # noqa: PLC0415
+
+        return stream_table_v2.from_bundle(root, manifest["bundle_format"], source, store)
     revision, state_doc, certificate = (
         _read(root, f"{ARTIFACT_DIR}/{member}", present) for member in ARTIFACTS
     )
