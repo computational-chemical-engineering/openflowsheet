@@ -4916,3 +4916,16 @@ runs (`--fixture F1 F4 F5D --kinds cold replay --core 3`) at f5a20438 and e6f09c
 (`test_perf2_reconstruct.py`) restores three payloads and eleven `std.*` sources, asserted load-bearing.
 
 **Codehealth (LINE07-CH-1).** `diff --base f5a20438 --head 6e9fbe3c`: PASS, 13 touched files, debt 68.90 -> 68.90, no rise.
+
+**DECISION F6-WO7d-8 (X08.A20's byte guard on `std/flash.py`).** The registration has `std.flash`'s manifest
+byte-unchanged by X08-WO2; this order gives it D11's members. The registered hash 19c05bf2 stays: the test removes exactly
+the four D11 lines (each asserted present once) and hashes the rest. Alternative: re-pin to ff8e7b4a, which guards less.
+For the F6 reviewer: a registered assertion's test was edited.
+
+**Gates.** Wide run `f6wo7d-wide` at 596f52da: 250 files, 5912 passed, 1 failed, 37 skipped, 18 xfailed, 1 deselected; F0
+PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). The failure, caused here (the base's file has the
+pinned hash): `tests/f6/test_std_decanter.py::test_x08_a20_flash_and_sheet_byte_unchanged[src/openflowsheet/std/flash.py]`,
+closed by DECISION F6-WO7d-8 and rerun with its file and `test_heat_direction.py`; the wide run was not repeated, as only
+that test and this log changed after it. A first launch was killed in the slot queue (code 147) and ran no test.
+`msg_catalogue check`, `registry_builtin --check`, `doc_pages --check`, `coverage_matrix --check`, mypy on the 14 touched
+`src` modules, whole-tree ruff check and format: clean.

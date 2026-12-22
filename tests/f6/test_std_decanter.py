@@ -66,6 +66,16 @@ UNCHANGED: Final = {
         "985d1654ec890382d58d997091a233a823bde68875ed2bdae9d30d0f907c3e2a"
     ),
 }
+#: The lines F6-WO7d added to `std/flash.py` after X08-WO2 (ADR 0065 D11's heat port and curve;
+#: DECISION F6-WO7d-8): each once, and without them the file is X08-WO2's base byte for byte.
+D11_LINES: Final = {
+    "src/openflowsheet/std/flash.py": (
+        "    HEAT_CURVE,\n",
+        "    heat_port,\n",
+        '    heat_ports=[heat_port("drum")],\n',
+        "    heat_curve=HEAT_CURVE,\n",
+    ),
+}
 PORTS: Final = ("vapor", "light", "heavy")
 CASE: Final = REFERENCE["values"]["PR_DECANTER"]
 #: Registration §4's routing (the labels do not follow the characters; routing does).
@@ -139,7 +149,11 @@ def test_x08_a20_rows_forms_reactivation_are_the_sheets_over_three_ports() -> No
 
 @pytest.mark.parametrize("path", sorted(UNCHANGED))
 def test_x08_a20_flash_and_sheet_byte_unchanged(path: str) -> None:
-    assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == UNCHANGED[path]
+    text = (ROOT / path).read_bytes()
+    for line in D11_LINES.get(path, ()):
+        assert text.count(line.encode()) == 1, line
+        text = text.replace(line.encode(), b"")
+    assert hashlib.sha256(text).hexdigest() == UNCHANGED[path]
 
 
 def test_x08_a20_flash_manifest_unchanged_in_the_registry() -> None:
