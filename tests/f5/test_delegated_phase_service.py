@@ -14,7 +14,7 @@ import struct
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import numpy as np
 import pytest
@@ -26,8 +26,13 @@ from compose_support import composed  # noqa: E402
 from openflowsheet.methods.delegated_face import DelegatedFace, delegated_face  # noqa: E402
 from openflowsheet.phase.labels import label  # noqa: E402
 from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, solve_set  # noqa: E402
-from openflowsheet.phase.stability import TAU_TM  # noqa: E402
-from openflowsheet.phase.trials import UNANSWERED  # noqa: E402
+from openflowsheet.phase.stability import (  # noqa: E402
+    CLAIM_INCONCLUSIVE,
+    TAU_TM,
+    ActivePhase,
+    tangent_plane,
+)
+from openflowsheet.phase.trials import UNANSWERED, ModelPoint, evaluate_point  # noqa: E402
 from openflowsheet.phase.types import FlashError, FlashRefusedError  # noqa: E402
 from openflowsheet.thermo import FlashRequest, StreamState  # noqa: E402
 
@@ -157,6 +162,38 @@ def test_unanswered_trial() -> None:
     assert f"{UNANSWERED}(VAPOR, near_pure[NH3], {PR_T!r}, {PR_P!r})" in report.records
     assert all(m.tm != math.inf for m in report.minima)
     assert report.tm_min is not None and math.isfinite(report.tm_min)
+
+
+def test_unanswered_scalar_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FINDING F4-WO4d-F1's point: pr-c1's LIQUID is pure NH3 only, and at 600 K (NH3's Tc is
+    405.4 K) it has no root, so its one job is refused: 64-m's `trial_search_refused`, never a
+    pass, no `tm_min`. At 320 K, 5 MPa the same test answers and the point passes. Control: with
+    the refusal dropped the NaN is back in `tm_min`."""
+    z = np.array((0.3, 0.1, 0.05, 0.01, 0.2)) / 0.66
+    active = [ActivePhase("VAPOR", tuple(z))]
+    face, models = _face(PR_C1), ("LIQUID", "VAPOR")
+    report = tangent_plane(face, 600.0, 5e6, active, models)
+    assert (report.result, report.reason) == ("unsupported", "trial_search_refused")
+    assert report.claim_level == CLAIM_INCONCLUSIVE
+    assert report.tm_min is None and report.witness is None and not report.near_threshold
+    assert report.solids == (("LIQUID", math.inf),)
+    (refused,) = [o for o in report.trials if o.end == "refused"]
+    assert (refused.trial, refused.model, refused.w) == ("pure_phase", "LIQUID", (0, 0, 1, 0, 0))
+    assert len(report.retained) == len(report.trials)
+    assert report.records[-2:] == (
+        f"{UNANSWERED}(LIQUID, pure_phase, 600.0, 5000000.0)",
+        "trial_search_refused((600.0, 5000000.0), LIQUID)",
+    )
+    answered = tangent_plane(face, 320.0, 5e6, active, models)
+    assert (answered.result, answered.reason) == ("pass", "stable")
+    assert answered.tm_min is not None and answered.tm_min == dict(answered.solids)["LIQUID"] > 0.0
+
+    def unchecked(*args: Any, answered: bool = False) -> ModelPoint:
+        return evaluate_point(*args)
+
+    monkeypatch.setattr(sys.modules[tangent_plane.__module__], "evaluate_point", unchecked)
+    former = tangent_plane(face, 600.0, 5e6, active, models)
+    assert former.result == "pass" and former.tm_min is not None and math.isnan(former.tm_min)
 
 
 def test_check_heads_refuses_a_several_component_support() -> None:

@@ -243,27 +243,38 @@ def test_wo_b_3_notice(
 # -- (4) the registered pair's mechanics ----------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    raises=ValueError,
-    strict=True,
-    reason="FINDING F4-WO4d-F1: composed.pr-c1-v1 on this heater flowsheet raises "
-    "`phase_report: tm_min is not finite (nan)`, with or without a boundary; item 4 dropped",
-)
+def _unassessed_liquid(run: V2CompiledRun) -> None:
+    """`run` converged, and its one check that is neither a pass nor not applicable is H2's
+    outlet stability, `unsupported` `trial_search_refused` (ADR 0064 64-m): at 600 K the
+    method's LIQUID, pure NH3, has no root, so that candidate is not assessed."""
+    assert run.result.outcome == "CONVERGED"
+    assert run.certificate.verification_status == "UNVERIFIED"
+    checks = run.certificate.checks
+    odd = [c for c in checks if c.result not in ("pass", "not_applicable")]
+    assert [(c.id, c.result, c.reason) for c in odd] == [
+        ("phase_admissibility.T_H2#xp.stability", "unsupported", "trial_search_refused")
+    ]
+    report = dict(run.result.closure)["T_H2#xp"]
+    assert (report.tm_min, report.witness, report.claim) == (None, None, "inconclusive")
+
+
 def test_wo_b_4_registered_pair(registry: Registry) -> None:
     run = _run(registry, {"H2": PRC1, "K": PRC1})
-    assert run.certificate.verification_status == "VERIFIED"
+    _unassessed_liquid(run)
     (report,) = run.boundaries
     assert report.temperature_jump is not None and abs(report.temperature_jump) <= 1e-9
 
 
-def test_wo_b_4_registered_pair_fails_alone(registry: Registry) -> None:
-    """The finding's evidence: the same error with `composed.pr-c1-v1` the run's one method."""
+def test_wo_b_4_registered_method_alone(registry: Registry) -> None:
+    """The same outcome with `composed.pr-c1-v1` the run's one method: it is the method's at
+    that state, not the boundary's (FINDING F4-WO4d-F1)."""
     document = bs.revision_q({})
     document["property_methods"]["default"] = PRC1
     with pytest.MonkeyPatch.context() as patch:
         bs.serve(registry, patch)
-        with pytest.raises(ValueError, match="tm_min is not finite"):
-            run_v2_compiled(document, stack(), F6_COMPILED_V1)
+        run = run_v2_compiled(document, stack(), F6_COMPILED_V1)
+    _unassessed_liquid(run)
+    assert run.boundaries == ()
 
 
 # -- (5) replay and the assignment in identity -----------------------------------------------------
