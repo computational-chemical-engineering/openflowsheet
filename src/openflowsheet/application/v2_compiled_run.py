@@ -126,6 +126,7 @@ from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.material.boundary import method_boundaries
 from openflowsheet.material.definitions import definition_sha256
 from openflowsheet.material.layout import (
     ConnectionLayout,
@@ -646,6 +647,9 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     )
     for instance in document["instances"]:
         _instance_terms(building, instance)
+    # ADR 0063 D5's seam: a connection between two method sets (DECISION F4-WO4b-1)
+    boundaries = method_boundaries(unit.binding for unit in units)
+    refusals.extend(_unavailable(f"method_boundary:{c}", "F4") for c in boundaries)
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
     # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
