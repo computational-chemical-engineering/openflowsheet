@@ -4546,8 +4546,51 @@ choice `law: pi | p` (no time kind exists in `units.KINDS` for a reset time); `g
 without `coverage` (`extension_invalid(/payload/coverage)`), and D16's coverage case needs a material feed; `std.pid`
 has no material port. Default: register `std.pid` with a coverage block that `scripts/coverage_matrix.py` skips for
 a unit without a material port (or status below `implemented`), logged; the design lane confirms.
-**Next (resume here):** (a) Q-D, then add `("openflowsheet.std.pid", "DESCRIPTOR")` to `STD_UNITS`
-(scripts/registry_builtin.py:838), `--write`, re-pin F1 identity; `controller_regime` into `unit_coordinates`
-(v2_compiled_run.py:1071); catalogue `reason` arg (ruling C); (b) the compiler re-pin with the PERF proof; then plan
-steps 3-8 above. The acceptance case: E-101 (`tests/w3/test_w3_heaters.heater_revision`) with `T_out` replaced by a
-duty specification sunk from the pid's `out`, the pid's `pv` a probe of S6's derived T (also F6-WO7s-F1's shape).
+**F6-WO7b1 (2026-12-22, from 61d70ae6; checkpoint (i) closed).** Commits 78d99c17 (catalogue), 12f9ebd8
+(registration), 8718492a (tests), 56a03c62 (start guard, lint), 1def72c8 (compiler re-pin), then the T07 fixture
+re-pin and this log. Built: `std.pid` in `std.json` (`STD_UNITS`); the discrete coordinate `controller_regime`
+(`registry_builtin.unit_coordinates`, payload `{}` as `zero_flow_form`'s; values and opening `tracking` from
+`units_v2.controller.REGIMES`; the brief's "v2_compiled_run.py:1071" is `scripts/registry_builtin.py:1072`);
+`Pid.declare` declares its owned `out~s`; `mode_unsupported` gains the optional `reason` (args `[mode, reason]`, a
+`proportional_only` summary variant); `_signal_kinds`, `_start`, `_seed_signals`, `_probe_t` read probe-ended signals
+only (inert for every existing case: all of them are probe-ended). Tests (`tests/w3/test_w3_signals.py`, 4 new):
+registration and coordinate; `out_min > out_max` -> `parameter_quantity_invalid(P-1, out_min)`; `law: p` ->
+`mode_unsupported(steady, proportional_only)`; E-101 with `T_out` replaced by `Q_E101` (target `E-101~Q[duty]`) sunk
+from `P-1.out`, `P-1.pv` probing S6's derived T: compiles with `P-1.pid`, `C1#probe`, `C1~s`, `C2~s`, no
+`Q_E101~p` (stopped at `_start`, which F6-WO7b2 extends for the port-ended `C2~s`).
+**DECISION F6-WO7b-5 (ruling Q-F6-WO7b-D).** `std.pid`'s `coverage` is `{parameters: {}, specifications: []}`, no
+`feed`: the manifest schema's `coverage.feed` is no longer required (described as absent only for a unit with no
+material port). `zero_flow_coverage`: `SHEET_4_10["std.pid"] = ((), {}, "-")`, matched (11 of 11 rows; no other row
+differs from §4.10), no generated case (`NO_FEED`), `OUT_OF_SCOPE` removed. Alternative: a `feed` enum value `none`.
+Reversible by: the schema's `required` and the two generators' `NO_FEED` branches.
+**DECISION F6-WO7b-6.** `coverage_matrix`: a unit without a material port is crossed with `mat-v1` only (no
+connection definition applies; both definitions gave C2/C7 problems on `nTP-v1`); its admitted triples carry
+`case: {status: no_material_case}` and are no miss. Admission is public: 12 new triples, `std.pid` x {composed.
+coolprop-heos-v1, composed.iapws95-v1, composed.pr-c1-v1, composed.wilson-ig-v2, cubic.pr-v1} admitted (`built`);
+{coolprop-heos-v1, iapws95-v1, pr-c1-v1, wilson-ig-v2} `built_as`, {pr-lib-v1, wilson-ig-v1} `internal`, syn001
+`limitation`, all `capability_missing`; the 156 existing rows byte-equal. Alternative: leave pid out of the matrix.
+**F6-WO7b1-PIN.** `compiler_sha256` 02afedcf -> b417e4ec (`tests/f6/test_structure_v2.py`), cause the WIP's
+`units_v2/signals.py`, `compile.py`, `types.py` (port-ended signals, `WiringV2.kinds`); `F6_WO7B_MOVED` first in
+`CERTIFICATE_MOVED`: F1 cold/replay e25dce5b -> 59ea58c9, F5D 3fc0b77a -> 43a28ffb, F4 de76bd51 unmoved. Count pilot
+(`--fixture F1 F4 F5D --kinds cold replay --core 3`) at 97c38e33 and 8718492a: `counts_equal` PASS counts files=3
+samples=4 (no mask needed); x_sha256, checks_sha256 equal on all four; F1 `solution-certificate.json` (525 leaves)
+differs in `/model_version` alone, `solution-state.json` (52) equal. Other pins: registry b3c3d6be -> e0a1e3cb
+(`std.pid`, `controller_regime`; PERF-2's reconstruction leaves both out, `F6_WO7B_REGISTERED`); message catalogue
+db2aa74d -> 827e850a in two T07 fixtures (the `reason` argument).
+**Gates (head 1def72c8 + fixture re-pin).** F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+42/42; no case moved). pytest (tests/f6, w3 signals, structure_v2, surface suites, msg, package imports, F1
+identity, perf2 reconstruct): 2828 passed, 36 skipped, 3 xfailed, 1 failed (the T07 fixture pin, then re-pinned: 52
+passed). msg_catalogue check, registry --check, doc_pages, coverage_matrix, zero_flow_coverage, whole-tree ruff and
+format: PASS; mypy clean on the 8 touched modules.
+**DECISION F6-WO7b-7 (code health).** `codehealth diff --base 97c38e33`: debt 153.80 -> 160.90 over 8 files. Rises:
+`std/pid.py` new at health 9.8 (debt 1.0, `Pid.__init__`'s 6 params); `units_v2/binding.py` 4.0 -> 8.0
+(`signal_rows` cognitive 12 -> 18, `_unbuilt` 17 -> 18) and `units_v2/compile.py` 99.5 -> 101.6 (`compile_units`
+cognitive 82 -> 84), both from the WIP 61d70ae6; `v2_compiled_run.py` did not rise. Not paid here: both are
+`COMPILER_MODULES`, so a split would take another compiler re-pin and count proof. Paydown: F6-WO7b2, which re-pins
+the compiler anyway: lift `signal_rows`' sink branch into a helper and `compile_units`' probe filter into
+`_probed_signals`.
+**Next (resume here, F6-WO7b2):** plan steps 3-4 above: `phase/contract.py`'s `controller_regime` coordinate
+(`_open` value `tracking`, `_step` via `controller.step`, closure after `_routing_closure`, `controller_regime_changed`
+cause, `exhausted` -> ADR 0005's cycle status, `_reopen`); `V2Problem.open_regime` in `application/v2_controllers.py`
+(the saturated row `x[out] - limit` in place of `<pid>.pid`); the start of a port-ended `~s` (`_start` skips it
+today); the DECISION F6-WO7b-7 paydown; then steps 5-8. Acceptance case: `tests/w3/test_w3_signals._pid_loop`.
