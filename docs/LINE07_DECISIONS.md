@@ -5983,3 +5983,12 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   sp, `residual.C1#xform` 0.0. Replay MATCH. **Orchestrator run at b8b45106 (f5, f6, w3, x08, surface, msg, imports, F1,
   perf2): 213 files, 4767 passed, 0 failed, F0 PASS**; it covers the suites the engineer had not re-run after its last fix.
   For the F6 reviewer: DECISIONs F6-WO7b-11 to -13; two uncertified runs near T = 535.156 K.
+- 2026-12-22 13:25Z LINE07-F4-REVIEW-JUDGED: **PASS as a review** (reviewer, about 336k tokens, 21 min, over its 200k budget;
+  `docs/reviews/F4-review.md`, wp/F4-WO4b 8cceb1bf). Verdict: merge yes, after M-1 (Q1.A6's test passes with the consumer's NH3
+  reference 10 kJ/mol wrong), M-2 (the certificate takes the method assignment from the run: three planted dispatch faults
+  VERIFIED), M-3 (the `refused` notice says "Nothing is needed"). E-F4-4 is not met until M-1. Its first commit e886ed69
+  skipped the pre-commit hook by a `core.hooksPath` override (reported by the reviewer); 8cceb1bf, same file, passed it.
+- 2026-12-22 13:25Z DECISION: which should-fixes ride with F4-FIX -> S-1 (a) (always shift on `ELEMENTAL`; moves `compiler_sha256`),
+  S-2 (bridge notice), the two registered pairs. Not: S-1 (b) (reference check; design line, tail item), the `absent` end class
+  (F5 tail item), S-3 (a stated limitation of 0.7). Alternative: must-fixes only. Reversible by: S-1 (a) is one commit. The
+  ADR 0063 text for D4, D5, D8 goes to the user as one amendment card after F4-FIX is judged. F4-FIX launched.

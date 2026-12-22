@@ -149,13 +149,26 @@ workorders:
     source: 'docs/LINE07_RULES.md (one reviewer pass per package before its merge)'
     closes: ['the F4 package review (wp/F4-WO4b)']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 28
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-REVIEW.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5986'
     merge: null
     note: 'on wp/F4-WO4b dc3bd812; before the close-out manifest, so that it is taken once'
+  - id: 'F4-FIX'
+    aliases: []
+    package: 'F4'
+    source: 'docs/reviews/F4-review.md M-1, M-2, M-3, S-1 (a), S-2, ruling 6 (wp/F4-WO4b)'
+    closes: ['F4 review M-1, M-2, M-3 (E-F4-4 depends on M-1)']
+    lane: Opus
+    status: running
+    order: 29
+    branch: 'wp/F4-WO4b'
+    brief: 'docs/briefs/LINE07-F4-FIX.md'
+    judgment: null
+    merge: null
+    note: 'on wp/F4-WO4b from 8cceb1bf; then the ADR 0063 amendment (D4, D5, D8) and its card, then F4-WO6'
   - id: 'F4-WO6'
     aliases: ['F4 close-out', 'F4-CLOSE']
     package: 'F4'
