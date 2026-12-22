@@ -643,11 +643,11 @@ workorders:
     source: 'FINDING F6-WO7c-F1 (docs/F6_DECISIONS.md on wp/F6-WO7, section F6-WO7c)'
     closes: ['F6-WO7c-F1: the verifier reads each probe itself']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 32
     branch: 'wp/F6-WO7e'
     brief: 'docs/briefs/LINE07-F6-WO7e.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6123'
     merge: null
     note: 'own worktree, merges into wp/F6-WO7; may owe an ADR 0065 sentence'
   - id: 'F6-WO8'
@@ -676,6 +676,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6111'
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
+  - id: 'F6-MM'
+    aliases: []
+    package: 'F6'
+    source: 'ADR 0065 D13 with D10, D11 (docs/F6_DECISIONS.md sections F6-WO7c to F6-WO8)'
+    closes: ['templates with energy connections, probes and controllers; one re-pin of the F6 stack']
+    lane: Opus
+    status: running
+    order: 34
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-MM.md'
+    judgment: null
+    merge: null
+    note: 'merges wp/F6-WO8 at 99d867f3'
   - id: 'F6-WO8c'
     aliases: []
     package: 'F6'

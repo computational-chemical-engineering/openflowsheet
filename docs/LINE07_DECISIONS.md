@@ -6120,3 +6120,15 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   of units may never end. Alternative: leave it to 0.8 and state the limit. Reversible by: one commit in `numerics/`.
   Not in 0.7 unless the user decides so: N = 100's stagnation (start or globalization) and the interpreted property cost;
   ADR 0065 R1 makes both an architect question. The miss goes on F6's ADR acceptance card with F6-WO8c's numbers.
+- 2026-12-22 18:05Z LINE07-F6-WO7e-JUDGED: **PASS** (opus-engineer, about 230k tokens against a 90k budget; wp/F6-WO7e b5a9de17). `src/` diff read.
+  The verifier reads each probe itself, row `signal.<c>`; one planted fault per target form is CONVERGED and FAILED with that
+  row alone; 71 existing certificates equal but for the new rows; a run without signals byte-equal. FINDING F6-WO7c-F1 closed.
+  Wide run at 74a9af6f: 5903 passed, **1 failed**, F0 PASS: `tests/w3/test_w3_signals.py::
+  test_wo7b4_the_verifier_does_not_trust_the_run_s_closure`, the order's own misplaced assertion, removed in e453b1ca (49 passed).
+  For the reviewer, DECISION F6-WO7e-3: the remainder r/J comes from the fresh compile; |r| is bounded, r/J is not, so a compiler
+  fault that makes J far too small could hide an error in a derived probe. Same rule as `specification_check`.
+  FINDING F6-WO7e-F1 (at base too): a vapour-fraction probe at beta = 1 fails from its 0.0 start; one drum case ends in an
+  untyped `LinAlgError`: tail items, on the reviewer's list. ADR 0065 D10 sentence owed (F6's amendment).
+- 2026-12-22 18:05Z wp/F6-WO7e merged into wp/F6-WO7 (f4cd81de; both sides kept in `v2_certificate.py`'s docstring and imports). **F6-MM** launched
+  (Opus): merges wp/F6-WO8 at 99d867f3 and tests templates with energy connections, probes and controllers, which neither
+  branch could. F6-WO8c's fix follows as a second, small merge; then my complete run on the stack.
