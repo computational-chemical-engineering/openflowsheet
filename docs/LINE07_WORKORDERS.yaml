@@ -422,10 +422,10 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5669 (split of F6-WO7)'
     closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable on the compiled route)', 'D10 signal constructs']
     lane: Opus
-    status: open
+    status: running
     order: 16
-    branch: null
-    brief: null
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7s.md'
     judgment: null
     merge: null
     note: 'on wp/F6-WO7 a0f25db6; plan in docs/F6_DECISIONS.md F6-WO7 section'
@@ -2593,10 +2593,10 @@ workorders:
     source: 'docs/LINE07_STATE.md (Next action 3)'
     closes: ['GAP-4 reading of ''proved'' (GP-M2 legacy_refused)', 'preview-schema freeze registration', 'turbine line-item judgment', 'X11 2 s fit budget on CI legs (FINDING LINE07-X09-CI-1, LINE07-MAIN-CI-X11)', 'F6-WO7-S1 energy connection sign (by end vs by port) and F2 port direction', 'F6-WO3-3 constants with units; kind rules beyond dimensions']
     lane: specifier
-    status: open
+    status: running
     order: 10
-    branch: null
-    brief: null
+    branch: 'wp/L07-SPEC1'
+    brief: 'docs/briefs/LINE07-L07-SPEC1.md'
     judgment: null
     merge: null
     note: 'one batched specifier pass when a slot frees; the freeze registration after F6-WO3 and F6-WO8 land'

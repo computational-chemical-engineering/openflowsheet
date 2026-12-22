@@ -5697,3 +5697,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   a card. For L07-SPEC1: the preview-schema freeze must take this admission of `overrides` (per instance, id form) into
   account. Rows: **F4-WO4c** = note's WO-A (plumbing, test face, disjoint runs), **F4-WO4d** = WO-B (boundary, report,
   Q1.A6, Q2.A9 (a) run half), both Opus, stacking on wp/F4-WO4b.
+- 2026-12-22 01:58Z **F6-WO7s launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7s.md`, wp/F6-WO7 from a0f25db6,
+  worktree f6wo7; the previous engineer's five-step plan, acceptance (2)-(6) of LINE07-F6-WO7.md minus energy) and
+  **L07-SPEC1 launched** (specifier, `docs/briefs/LINE07-L07-SPEC1.md`, wp/L07-SPEC1 from main, worktree l07spec1; S1
+  first, then GAP-4, preview freeze (F6-WO8-shaped slots marked "confirm at F6-WO8"), turbine L07-3, X11 budget,
+  F6-WO3-3). Note for S1: ADR 0065 D19 freezes "D10's endpoint semantics" as core, so a ruling that changes them needs a
+  card. X17 CI2 50930552008 still running (macOS, default-install green; codehealth job red, informational).
