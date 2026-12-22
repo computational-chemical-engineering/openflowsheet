@@ -26,7 +26,7 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   (F4 WOs `merged`), remove the worktree. No card needed.
 - **F6** (wp/F6-WO7 4b87cf7c, worktree f6wo7): every feature WO PASS and merged on the branch (WO3, 3b, 7s, 7b to 7e, 8, 8b, 8c, MM). E-F6-15 is a
   recorded **MISS** (iteration slope 1.383; N = 100 stagnates). **Running:** F6-WO9a (GAP-3, E-F6-1, E-F6-19, preview refusals), F6-FIX
-  (worktree f6rev, wp/F6-FIX: the review's M1 to M3, S1, S3 to S5; the review is done), my complete run `line07-chk-f6stack` (worktree chk-f6). Then: merge wp/F6-FIX in, F6-WO9 (Sonnet: merge main with F5 and F4
+  (worktree f6rev, wp/F6-FIX: the review's M1 to M3, S1, S3 to S5; the review is done). Then: merge wp/F6-FIX in, F6-WO9 (Sonnet: merge main with F5 and F4
   in, one re-pin, manifest, preflight; model LINE07-F5-MM.md), one ADR 0065 amendment and its card (all text in
   `docs/reviews/F6-review.md` "ADR text owed": D2 `from_port`, `coverage.feed`, D10
   `signal.<c>`, D19 per L07-SPEC1 3.5, F6-WO8-1 to -4, the E-F6-15 miss), CI, merge.
@@ -82,14 +82,14 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
 0. **Usage (hub relays the user, 2026-12-22 evening): no pause at 98%; continue; the user resets the limit soon.** Pace only. If the limit cut the agents
    off: check `git status` and `git log` in f6wo7 (F6-WO9a: only its wide run and report were left), f6rev (F6-FIX: one commit per item) and f6sat
-   (F6-SAT), then a fresh agent continues each brief from the commits. My jobs live on: `~/.cache/line07/line07-chk-f6stack.log`; F4's CI run above.
+   (F6-SAT), then a fresh agent continues each brief from the commits. F4's CI run (above) goes on by itself.
 0a. **Side lanes until Thu 12-24 13:00** (usage limit reset 12-22 20:53; briefs `docs/briefs/LINE07-{D08-F7,D08-X13,D08-TX,D08-SCALE,REL070-NOTES}.md`; worktrees d08f7, d08x13,
    d08tx, d08scale, rel070n; branches wp/<name>). Judge each, merge the documents into main (docs only); none delays F4, F6, REL070.
 0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2b (stv2; stream table for `std.*` runs, option A; its ADR 0068 amendment goes on F6's card), X01-SEL (x01sel; roadmap item that had no row), all from
    wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SAT (specifier, worktree f6sat: TH-R1 step 2 and
-   D17's triples; L07-6 depends on it); F4's CI; my job line07-chk-f6stack.
+   D17's triples; L07-6 depends on it); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.

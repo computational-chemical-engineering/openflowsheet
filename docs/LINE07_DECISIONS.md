@@ -6194,3 +6194,5 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 20:14Z LINE07-MAIN-CI-51133378047: main's run at 2d509343 is **red by bookkeeping**: `default-install` 1 failed, 21790 passed (`tests/test_wo_ledger.py::test_live_ledger_passes`: the merge was pushed before
   its ledger rows were committed; the rows are in dfff921d, local). My error. No push for it (a 3 h run); F4's push carries the rows. RULE (LINE07_RULES): commit the merge's rows on top of the
   merge, run `tests/test_wo_ledger.py` on main, then push both. The other legs will show the same failure; anything else they show is looked at.
+- 2026-12-22 20:20Z My complete run on the F6 stack 4b87cf7c (`line07-chk-f6stack`): 333 files, **8214 passed, 0 failed**, 39 skipped, 18 xfailed, 1 deselected, F0 PASS. The run owed on the merged features is done; the final head (F6-WO9a,
+  F6-FIX, F6-PUB, ST-V2b, X01-SEL, F6-SAT, F4 merged) gets one more. Worktree chk-f6 removed.
