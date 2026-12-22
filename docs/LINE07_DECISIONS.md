@@ -5934,3 +5934,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   items); its judgment waits for the orchestrator's run (chk-f6wo7b4), which also covers the suites the engineer did
   not re-run after its last fix. For the F6 reviewer: DECISIONs F6-WO7b-11 to -13, and two uncertified runs near T =
   535.156 K (LINE_SEARCH_FAILED, STAGNATION).
+- 2026-12-22 12:37Z **F5-WO6 launched** (sonnet-implementer, `docs/briefs/LINE07-F5-WO6.md`, wp/F5-W3 from 1e44280c):
+  F5's whole-package manifest; E-F5-2 and E-F5-5 are recorded as `fail`, E-F5-3 as partial. F4-WO6a reported (dc3bd812):
+  the NaN was an unanswered scalar trial (pure NH3 LIQUID without a root at 600 K, 5 MPa) recorded under a `pass`; now
+  a `refused` job, the run CONVERGED and UNVERIFIED with `trial_search_refused` (64-m). On main the same state raises,
+  so no released certificate carries the false pass. Judgment waits for the orchestrator's run (chk-f4wo6a), queued
+  behind chk-f6wo7b4 to keep LINE07 within its 7 cores.

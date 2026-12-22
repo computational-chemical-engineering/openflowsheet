@@ -292,10 +292,10 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:152'
     closes: ['all E-F5 (manifest)']
     lane: Sonnet
-    status: open
+    status: running
     order: 9
-    branch: null
-    brief: null
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-WO6.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 5)'
