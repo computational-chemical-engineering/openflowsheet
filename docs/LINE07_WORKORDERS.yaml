@@ -2872,6 +2872,7 @@ line_items:
 
 non_wo_briefs:
   - docs/briefs/LINE07-PC-B1.md
+  - docs/briefs/LINE07-PC-B2.md
   - docs/briefs/LINE07-ADR0080-card.md
   - docs/briefs/LINE07-FASTLANE-card.md
   - docs/briefs/LINE07-K1P-card.md

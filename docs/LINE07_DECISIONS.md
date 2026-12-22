@@ -5634,3 +5634,4 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   WO7's, WO9 (close-out) from WO8's; one reviewer pass, one CI run and one merge at F6's widening end (one CI run per
   package, CLAUDE.md gate rule). F4 likewise: F4-WO6 branches from wp/F4-WO4b. Alternative: merge each WO to main on its
   own CI (2.5 h per run, four runs). Reversible by: merging wp/F6-WO3 alone after a reviewer pass.
+- 2026-12-22 LINE07-PC-B2 launched (recon, `docs/briefs/LINE07-PC-B2.md`): premise checks for F6-WO7 (slot 1, on wp/F6-WO3) and F5-W3 (slot 2's next).
