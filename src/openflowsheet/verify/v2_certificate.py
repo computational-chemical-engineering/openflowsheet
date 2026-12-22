@@ -48,11 +48,12 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    no entry stays `unsupported("no phase_report entry")`; without closure no row is written);
 6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
-   `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
-   judged exactly as v1's (review F6F8-slice F-3), `phase_admissibility.<unit>.inlet` closed
-   `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID); then per
-   unit with reactions `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min)
-   over its outlets' carried amounts, within K04's flow tolerance;
+   `bounds_and_domain.<unit>.work` W <= 0 within its work row's tolerance (F6-SAT-F2),
+   `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1 judged exactly as v1's (review F6F8-slice
+   F-3), `phase_admissibility.<unit>.inlet` closed `inadmissible_phase(inlet, LIQUID)` when the
+   verifier's `<unit>#in` holds LIQUID); then per unit with reactions
+   `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min) over its outlets'
+   carried amounts, within K04's flow tolerance;
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
 
@@ -1877,6 +1878,22 @@ class _Verifier:
 
     # -- (7): the units' one-sided checks --
 
+    def work_sign(self, unit: UnitTerms, sign: float) -> CheckResult:
+        """`bounds_and_domain.<unit>.work`: W has the sign `sign`, judged at the tolerance of the
+        unit's own work row (F6-SAT-F2; ADR 0064 Amendment 11): a sign below the accuracy of W
+        carries no information (a method whose liquid enthalpy ignores P makes a pump's W round-off
+        about 0). An excess inside the tolerance is flagged; without the row it is 0."""
+        excess = max(0.0, *(-sign * w for w in self.works(unit)))
+        tolerance = self.e.row_tolerance.get(f"{unit.instance}.mch_work", 0.0)
+        found = evaluated(
+            id=f"bounds_and_domain.{unit.instance}.work",
+            category="bounds_and_domain",
+            subject=unit.instance,
+            value=excess,
+            tolerance=tolerance,
+        )
+        return replace(found, near_threshold=True) if 0.0 < excess <= tolerance else found
+
     def unit_checks(self) -> list[CheckResult]:
         # Sheet §4.8 per machine: the sign s of the pressure rise and work (P_spec - P_I and W
         # have sign s, else the excess fails) and the inlet phase that is inadmissible; the
@@ -1905,15 +1922,7 @@ class _Verifier:
                     tolerance=0.0,
                 )
             )
-            found.append(
-                evaluated(
-                    id=f"bounds_and_domain.{name}.work",
-                    category="bounds_and_domain",
-                    subject=name,
-                    value=max(0.0, *(-sign * w for w in self.works(unit))),
-                    tolerance=0.0,
-                )
-            )
+            found.append(self.work_sign(unit, sign))
             # `0 < eta <= 1`, judged exactly (a parameter): v1's `outside`
             # (`verify/thermal.py` `_machine_bounds`; review F6F8-slice F-3).
             eta = unit.parameter("eta", self.at)

@@ -29,6 +29,7 @@ from s07_coolprop_support import require_coolprop  # noqa: E402
 
 import openflowsheet.material.model as mm  # noqa: E402
 import openflowsheet.phase.contract as contract  # noqa: E402
+import openflowsheet.verify.v2_certificate as vc  # noqa: E402
 
 #: The package binds both names to its functions.
 flash: Any = importlib.import_module("openflowsheet.phase.flash")
@@ -65,9 +66,9 @@ def test_sat_a3_a_drum_whose_liquid_is_pumped(name: str) -> None:
     assert found["failing"] == []
 
 
-@pytest.mark.parametrize("name", ["FP0", "FP0e", "FP2", "FP2e"])
+@pytest.mark.parametrize("name", ["FP0", "FP0e", "FP1", "FP2", "FP2e"])
 def test_sat_a4_the_outcome_does_not_follow_round_off(name: str) -> None:
-    """The duty times 1 + k 1e-13, k = -4 to 4: 9 of 9."""
+    """The duty times 1 + k 1e-13, k = -4 to 4: 9 of 9 (FP1 since F6-SAT-F2)."""
     _coolprop(name)
     ends = [_solved(probe.flash_pump(name, ulp=k), f"{name} {k}") for k in range(-4, 5)]
     assert [(e["status"], e["sets"][-1]) for e in ends] == [("VERIFIED", "LIQUID")] * 9
@@ -94,6 +95,35 @@ def test_sat_a5_a_real_vapour_fraction_at_a_pump_inlet_fails(beta: float) -> Non
     assert (found["outcome"], found["status"]) == ("CONVERGED", "FAILED")
     assert found["sets"][-1] == "VAPOR+LIQUID"
     assert found["failing"] == ["phase_admissibility.P.inlet"]
+
+
+def test_f2_a_work_of_the_wrong_sign_fails() -> None:
+    """F6-SAT-F2's control: FP0's pump asked for half the drum's pressure has W < 0 far above the
+    work row's tolerance."""
+    document = probe.flash_pump("FP0")
+    (pump,) = [i for i in document["instances"] if i["id"] == "P"]
+    pump["parameters"]["p_spec"]["value"] = 1.0e5
+    found = _solved(document, "FP0 down")
+    assert found["x"]["P~W[work]"] < -1.0
+    assert (found["outcome"], found["status"]) == ("CONVERGED", "FAILED")
+    assert "bounds_and_domain.P.work" in found["failing"]
+
+
+@pytest.mark.parametrize(
+    ("work", "result", "near"),
+    [(0.0, "pass", False), (-2.4e-11, "pass", True), (-1.0e-6, "pass", True)]
+    + [(-2.0e-6, "fail", True), (-1.0, "fail", False), (1.0, "pass", False)],
+)
+def test_f2_the_sign_is_judged_at_the_work_rows_tolerance(
+    monkeypatch: pytest.MonkeyPatch, work: float, result: str, near: bool
+) -> None:
+    """The row's tolerance is `residual.P.mch_work`'s, 1e-6 W; an excess inside it is flagged."""
+    monkeypatch.setattr(vc._Verifier, "works", lambda self, unit: (work,))  # noqa: SLF001
+    certificate = probe.fe.run_std(probe.flash_pump("FP0", duty=1000.0, drum=False)).certificate
+    rows = {c.id: c for c in certificate.checks}
+    row = rows["bounds_and_domain.P.work"]
+    assert row.tolerance == rows["residual.P.mch_work"].tolerance == 1e-6
+    assert (row.value, row.result, row.near_threshold) == (max(0.0, -work), result, near)
 
 
 def _without_tie(patch: pytest.MonkeyPatch) -> None:
