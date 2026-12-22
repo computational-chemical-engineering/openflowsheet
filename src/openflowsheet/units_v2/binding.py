@@ -557,14 +557,16 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     return tuple(rows), tuple(refusals)
 
 
+#: The manifest kind of a port or parameter whose kind is its connection's (`std.pid.FROM_PORT`).
+_FROM_PORT: Final = "from_port"
+
+
 def _manipulable_refusals(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
 ) -> list[Coded]:
     """A signal sink into a v2 unit's parameter its manifest does not declare `manipulable`, or
     declares of another kind than the signal's (F2's codes); a `from_port` kind is the loop's,
-    `loop_refusals`' check."""
-    from openflowsheet.revision_v2.validate import FROM_PORT
-
+    `application.v2_controllers.loop_refusals`' check."""
     models = {i["id"]: (i["model"]["id"], i["model"]["version"]) for i in document["instances"]}
     found: list[Coded] = []
     for connection in document["connections"]:
@@ -579,7 +581,7 @@ def _manipulable_refusals(
         if sink["parameter"] not in kinds:
             params = {"instance": sink["instance"], "parameter": sink["parameter"]}
             found.append(Coded("parameter_not_manipulable", params))
-        elif kinds[sink["parameter"]] not in (connection["quantity_kind"], FROM_PORT):
+        elif kinds[sink["parameter"]] not in (connection["quantity_kind"], _FROM_PORT):
             found.append(Coded("signal_kind_mismatch", {"connection": connection["id"]}))
     return found
 
@@ -764,8 +766,6 @@ def _sides(
 def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded, ...]:
     """The compiler's admission of `revision` (module docstring): its refusals, sorted and
     unique; `()` admits it."""
-    from openflowsheet.application.v2_controllers import loop_refusals
-
     found_registry = _registry(registry)
     document = revision.document
     units = v2_units(found_registry)
@@ -777,7 +777,6 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     refusals.extend(derived_targets(document, rows))
     refusals.extend(signal_rows(revision)[1])
     refusals.extend(_manipulable_refusals(document, units))
-    refusals.extend(loop_refusals(document))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)

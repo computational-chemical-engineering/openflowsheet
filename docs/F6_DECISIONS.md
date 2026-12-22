@@ -5284,7 +5284,8 @@ record, the connections as written) moved there, code unchanged. Part of M3: rev
 **REL070N-F1.** `revision_v2/validate.py`: a port or parameter of the manifest kind `from_port` takes its connection's
 kind (`FROM_PORT`); a fixed kind is compared as before. `_pid_loop()` through `LocalApplication`: CONVERGED, VERIFIED, x
 bitwise the compiled entry's, replay MATCH (`tests/w3/test_w3_signals.py`, `tests/f6/test_public_constructs.py`).
-**DECISION F6-PUB-1 (what `admit` now says of a controller).** `v2_controllers.loop_refusals`: `out_min > out_max` and
+**DECISION F6-PUB-1 (what admission now says of a controller).** `v2_controllers.loop_refusals`, read beside `admit` by
+`v2_admission` and by the run (inside `admit` it broke the `repo-layers` rule): `out_min > out_max` and
 `law: p` (before only the run refused them, after a READY `validate`), an unconnected `pv` or `out` (`port_unconnected`),
 and kinds that differ within the loop: `sp` against pv's, `out_min` and `out_max` against out's
 (`parameter_quantity_invalid`; `signal_kind_mismatch` for a signal sunk into `sp`). Nothing compared these kinds before.

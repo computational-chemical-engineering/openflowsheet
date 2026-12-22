@@ -785,5 +785,7 @@ def test_the_public_route_solves_the_loop_bitwise_as_the_compiled_entry(tmp_path
 def test_from_port_is_one_name() -> None:
     from openflowsheet.revision_v2 import validate
     from openflowsheet.std import pid
+    from openflowsheet.units_v2 import binding
 
     assert sys.modules[validate.__module__].FROM_PORT == pid.FROM_PORT
+    assert binding._FROM_PORT == pid.FROM_PORT

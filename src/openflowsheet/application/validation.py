@@ -558,6 +558,7 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     A revision with template instances is flattened first, from the revisions of `records`
     (`v2_templates.flattened`, ADR 0065 D13); what does not flatten is `refused`. Every step reads
     the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12)."""
+    from openflowsheet.application.v2_controllers import loop_refusals
     from openflowsheet.application.v2_templates import flattened
     from openflowsheet.revision_v2 import validate as v2_validate
     from openflowsheet.units_v2.binding import admit, validation_context
@@ -573,7 +574,7 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     if lowered is None:
         errors, notices = _compiled_findings(revision, context, records, (errors, notices))
         judged = tuple(coded for coded in errors if not _f4_preview(coded))
-        errors = (*judged, *admit(revision))
+        errors = (*judged, *admit(revision), *loop_refusals(revision.document))
         if not errors:
             return V2Admission("compiled", None, (), notices)
     elif not errors:
