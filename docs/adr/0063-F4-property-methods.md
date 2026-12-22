@@ -319,7 +319,8 @@ on `wp/F4-WO4b` (`docs/F4_DECISIONS.md`, F4-FIX).
 - **F4R-2 (D5, as built in 0.7).** A unit has one method set, and an override is a registered method id. `side` and the object form
   of `MethodSet` in an override are refused. A stream's T, its derived specifications and its `stream_point` check are its
   producer's. The boundary report is the notice `method_boundary`, or `method_boundary_unevaluated` when a side has no state, with
-  the consumer's `anchor_bridged`. A non-identity C is refused `method_boundary_conversion`; within 0.7 both sides have one species
+  the consumer's `anchor_bridged`. A non-identity C is refused
+  `construct_unavailable(method_boundary_conversion:<c>, ...)`; within 0.7 both sides have one species
   basis, so `species_basis_incompatible`, `species_dropped` and `method_boundary_conversion` cannot occur in a run. The jump
   `T_B(h) - T_A(h)` is computed on the solver's model, for information; no certificate row judges it.
 - **F4R-3 (D8).** The verifier reads each instance's method set from the revision. A point or a stream composed under another method
@@ -329,8 +330,7 @@ on `wp/F4-WO4b` (`docs/F4_DECISIONS.md`, F4-FIX).
   (each pure component at T0 and low P on both sides) is designed in 0.8. The registered pairs agree within 2.3e-13 J/mol
   (`cubic.pr-v1`, `composed.pr-c1-v1`) and 2.7e-9 J/mol (`composed.iapws95-v1`, `composed.coolprop-heos-v1`), so the limit
   concerns methods added by an extension.
-- **New catalogue codes.** `method_boundary`, `method_boundary_unevaluated` (notices), `method_boundary_conversion`,
-  `method_not_assigned`.
+- **New catalogue codes.** `method_boundary`, `method_boundary_unevaluated` (notices), `method_not_assigned`.
 
 *Migration:* F4R-1 moves `compiler_sha256` and the `implementation_sha256` of the five methods that shift; no computed value moves
 (F0 PASS). *Evidence:* `tests/f4`; the wide run of F4-FIX at ef8fa2c3 (5428 passed, 0 failed).
