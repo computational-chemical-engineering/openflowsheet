@@ -248,7 +248,7 @@
     "max_abs_shift_W": 45902.6,
     "max_ratio": {
      "dimensionless": 3.69e-07,
-     "heat_rate": 7.97e-08,
+     "heat_rate": 2.55e-07,
      "molar_flow": 1.07e-08,
      "pressure": 0.0,
      "temperature": 3.98e-07
@@ -395,11 +395,44 @@
     ]
    },
    "step2": {
-    "equivalent": false,
+    "control_fails": [
+     true,
+     true
+    ],
+    "equivalent": true,
+    "failures": [],
+    "flowing": 9,
+    "max_abs_shift_W": 71032.7,
+    "max_ratio": {
+     "dimensionless": 6.9e-07,
+     "heat_rate": 1.9e-07,
+     "molar_flow": 1.43e-08,
+     "pressure": 0.0,
+     "temperature": 5.12e-07
+    },
+    "non_vacuous": true,
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S6 <- P#in"
+     ],
+     [
+      "S1 <- F#feed",
+      "S6 <- P#in"
+     ]
+    ],
+    "own_points": [
+     3,
+     3
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 13,
     "refusals": [],
     "verdicts": [
      "VERIFIED",
-     "FAILED"
+     "VERIFIED"
     ]
    }
   },
@@ -497,7 +530,7 @@
   "pending": 78,
   "skipped": 0,
   "step1_equivalent": 8,
-  "step2_equivalent": 3
+  "step2_equivalent": 4
  },
  "format": "openflowsheet-f6-equivalence-v1",
  "pending": [
