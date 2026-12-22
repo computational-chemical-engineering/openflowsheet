@@ -300,7 +300,15 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: with X17's `methods/compose.py`, `methods/vocabulary.py`, `resources.py`, `units/__init__.py`
 #: (both sides add kinds); old 20810088 (X17) and 4884c0fb (main); x, values, checks, reasons and
 #: outcomes equal to main's at 2d019182, `docs/X17_DECISIONS.md` "X17-MM identity").
-COMPILER_SHA256_PIN = "76f2c644821b41b8d8becb0a36860fc222f8aecbf77c04d5ab16221eef6eb91e"
+#: -> c4276c09 (wp/F5-W3, F5-W5 and F5-W5b: `phase/exclusion.py` added to `COMPILER_MODULES`,
+#: read by `phase/multiphase.py`, `phase/stability.py`, `phase/trials.py`; old 4884c0fb;
+#: `docs/F5_DECISIONS.md` "F5-W5b-6").
+#: -> 86e9df42 (wp/F5-W3, F5-FIX: `phase/exclusion.py` `unconfined` counts no sorbent, F5 review
+#: M-3; old c4276c09; `docs/F5_DECISIONS.md` "F5-FIX-3").
+#: Both -> c8dca8b1 (merge of main c7d43871 into wp/F5-W3, F5-MM: main's modules as at
+#: 76f2c644 with F5's `phase/` changes; old 86e9df42 (F5) and 76f2c644 (main);
+#: `docs/F5_DECISIONS.md` "F5-MM").
+COMPILER_SHA256_PIN = "c8dca8b1690e212877273bb32bf0290ec505c9ddc85c7aec21aa081f52b39b98"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

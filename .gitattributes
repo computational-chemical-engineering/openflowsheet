@@ -16,3 +16,5 @@
 *.jsonl             text eol=lf
 *.log               text eol=lf
 SHA256SUMS          text eol=lf
+# PRISMA-WO4: the Zenodo extract keeps the deposit's own bytes (two of its files are CRLF).
+benchmarks/prisma/zenodo/**/*.csv -text

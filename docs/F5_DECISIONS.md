@@ -1977,3 +1977,227 @@ no retention):
 
 Open questions with defaults: FL1 OQ-1 (partly measured), OQ-2 to OQ-4 unchanged, OQ-5 (the user's preference)
 unchanged, OQ-6 and OQ-7 new (derivation §6).
+
+## F5-W3 (LINE07-F5-W3): E-F5-2, the generalised controller forced on the corpus (2026-12-22)
+
+Branch `wp/F5-W3` from `main` 9dd7cbc5. `git diff main -- src/` is empty: the seam is test-only
+(`tests/f5/test_dispatch.py` `_forced`, monkeypatches), so no production behaviour changes and F0 cannot move.
+
+- **DECISION F5-W3-1** (what "forced" means on a v1-path run). The generalised controller (`phase/contract.py`) runs on
+  a compiled v2 problem; a v1-path run has none, so the seam forces its *decisions* at every two-candidate point and
+  keeps T05b's cores, screen and closure (D3: at two-candidate points the legacy admissibility decision is kept).
+  (a) Restart selection, the one T05b decision that reads its lattice (`WallObserver.choose`), is replaced by
+  `phase.contract.select_restart` over translated signatures and its candidate is the one taken. Translation:
+  LIQUID/VAPOR/TWO_PHASE to the phase sets {LIQUID}, {VAPOR}, {VAPOR, LIQUID}; T05b's unit `ZERO_FLOW` to the empty set
+  (the dormant point's opening, `MaterialModel.open`); a dormancy-form item to `zero_flow_form` present/absent.
+  (b) Openings: each point an attempt opens (all at attempt 0, the changed ones at a restart, D4) is opened again by
+  the bare provider (no meter, budget or exact cache: with them, cache_hits and property_calls moved in 50, then 45
+  cases) and compared. Alternative: wrap the v1 path as a `CompiledProblem` and run `phase.contract.solve`; that is
+  new architecture, which ADR 0064 "Alternatives rejected" declines. Reversible by: replacing `_forced`.
+- **DECISION F5-W3-2** (PH-type openings). A PH-type split (T05b `ph_units`) opens by the PH closure over the
+  provider's TP flashes (`region_phase._ph_closure`; ADR 0064 D1: providers answer TP flashes, the service solves PH),
+  the TP flash at its own `T` only when the closure gives none (as `_contract_kernel`). Evidence: a TP flash at the
+  split's `T` column read 5 false differences (T05b:SC-1/2/3, U-VLV and U-PHF at 360 K, V = 0 against the traversal's
+  TWO_PHASE): that column is not the PH solution at the initializer. Alternative: the TP flash at the column
+  (literal "TP flash"). Reversible by: dropping the `ph_units` branch in `forced_of`.
+- **DECISION F5-W3-3** (openings checked, not substituted). A differing forced opening is recorded and the attempt
+  runs T05b's: substituting it needs T05b's opening layout rebuilt (pinned columns per regime) inside a test. The
+  first differing decision is still exact (case, attempt, point, both values), and every agreeing decision is the
+  run's own, so "bundles bitwise and no differing decision" is the forced run. Restart selections are substituted.
+- **DECISION F5-W3-4** (runtime). E-F5-2 takes 38.7 s (E-F5-1 41.2 s); under 60 s, so not marked. No `slow` marker
+  is registered in `pyproject.toml` and E-F5-1 carries none.
+
+**Result.** 61 cases, 82 two-candidate points in 50 cases (DZ-7's `U-HX.hot_outlet` is a dormancy item, not a
+point), 112 forced openings, 8 forced restart selections. Bundles differ in 0 cases (attempt and event sequences,
+signatures, state hashes and every float bitwise; only the policy). Restart selections: 8 of 8 T05b's. Points: 75
+identical, 7 differ, recorded in `benchmarks/f5/e-f5-2-differing.json`, each a strict xfail
+(`test_e_f5_2_at_a_point_where_t05b_s_opening_is_not_the_flash_s`); the corpus test asserts the differing list
+equals the file.
+
+**Finding for the reviewer (ADR 0064 Risk 1).** All seven are T03 §4.6 restarts, `phase_disappeared(<heater>, vapor,
+S3.vap.<i>)`: one component's vapour flow reached its bound and T05b opens the heater LIQUID at the pinned last
+accepted iterate, where the provider's TP flash reports TWO_PHASE (vapour 6.08e-05 of 3.896 mol in SYN-001-nominal;
+0.453, 1.149, 2.252 of 4.639 mol in A02-340, A02-352-410, A02-355-dew). Points: SYN-001-nominal, T06-STA03-degC,
+T06-STA03-kgs (`heater`, attempt 1); A02-340-two-phase-guess, A02-355-dew-guess, A02-355-dew-guess-377 (`U-HEAT`,
+attempt 1); A02-352-vapor-guess-410 (`U-HEAT`, attempt 2). The generalised controller opens a changed point by the
+flash at the restart state (D4) and requires it to report the new set (ADR 0005 D6 `active_set`; W3 rulings R1-4's
+`vanishing_slot` asks the kernel at the full step). Not a count-lattice difference: a T05b restart rule whose
+opening is not the flash's. Default (Risk 1): dispatch keeps E-F5-1; no production phase logic changed.
+
+**Mutations (the test bites).** Restart selection without the lattice (always the largest-α candidate) on
+g8/SYN-001-A02-355-liquid-guess: 13 bundle differences, first `artifacts/failure-bundle.json:<file>`. Every
+TWO_PHASE forced opening read LIQUID: same case 3 differences, first `attempt_opened:U-FLASH: TWO_PHASE -> LIQUID`;
+k05/SYN-001-nominal (tear path) 1 difference. Committed as `test_the_forced_path_bites`.
+
+## F5-W5 (LINE07-F5-W5): D6 `confined_exclusive` both ways (E-F5-8) and E-F5-9 in full (2026-12-22)
+
+Branch `wp/F5-W3` from b178b735. D6 lives in `src/openflowsheet/phase/exclusion.py` (declaration, validation,
+omission, exclusion, limitation), read by `phase/trials.py` `run_trial_set` (the omitted `near_pure[<k>]` jobs),
+`phase/stability.py` `tangent_plane` (`_admitted`, `_pass_claim`) and `phase/multiphase.py` (`_opening`, the flash
+entry's validation). No existing method declares it, so no existing job, witness or claim changes.
+
+- **DECISION F5-W5-1** (where the declaration lives). D6's `confined_exclusive: [<component>]` is a face attribute
+  beside `supports` and `composition_free_k` (a sequence of component names), validated at the flash entry and at each
+  read: a name outside the face's components is refused `component_unknown(<component>)` (the catalogued input
+  refusal). A registered `property_method` payload has no payload schema (`registry/descriptor.py` `PAYLOAD_DEFS`;
+  adding one would move every method descriptor's `stability` and so F0), so the payload field and its schema wait
+  for X21, which decides its method's declaration. Alternative: a payload field read by `compose_native`. Reversible
+  by: moving the validation into the descriptor schema when X21 adds the field.
+- **DECISION F5-W5-2** (the limitation when both apply). Under the declaration every pass is `local` (also at a point
+  where nothing was excluded: D6 says "every pass"); the limitation is `confined_exclusion(<k>)` (one per declared
+  component, `; `-joined, definition order), after `LOCAL_LIMITATION` and `; ` when the test is not exhaustive. An
+  excluded end stays in `trials` (the record) and is out of the witness, the minima and `tm_min`; its retained point is
+  `None`. `within_tau_beta` keeps its own limitation (it never sees the face). New notice `confined_exclusion`
+  (component) in `messages/catalogue/notices.yaml`.
+- **DECISION F5-W5-3** (an opening D6 forbids). "No unconfined slot ... is opened" applies to D1's opening too: an
+  unconfined model whose feed's largest mole fraction is a declared component is no opening candidate. A feed with
+  no candidate left (water-led and holding a component the confined model does not, e.g. water 0.6, N2 0.4) is refused
+  `construct_unavailable(flash_face:confined_exclusive_opening, design-lane)`: what such a feed should open is a design
+  question for X21 (escalated). Without a declaration the old `assert` path is unchanged. Not covered: a warm-start
+  slot or a Newton iterate that becomes water-led (neither is opened by the test); the verifier
+  (`verify/phase_check.py`, `verify/tpd_search.py`) does not read the declaration, so a declaring method's certificate
+  would still search the excluded representation: left to X21 / F5-WO6.
+
+**E-F5-8 result** (`tests/f5/test_confined_exclusive.py`, 9 tests). (a) Default, {FLUID(water)} at pure water,
+380 K, 1e5 Pa: `fail`, witness FLUID w = (1, 0), tm = -0.24934667125269883 (closed form ln P - ln P_sat(380 K) within
+1e-12); pure water flashes to {FLUID}, `exact`; Q4.A10 at T_d -/+ 0.01 K unchanged (`exact`, `near_pure[water]` on
+FLUID run). (b) `confined_exclusive: [water]`: the same state `pass`, claim `local`, limitation
+`confined_exclusion(water)`; pure water flashes to {FLUID(water)}; Q4.A10 keeps {FLUID, FLUID(water)} / {FLUID}, each
+`local` with the limitation, `near_pure[water]` absent from FLUID's jobs. Mutations: the exclusion forced on the
+default face passes the failing state; the witness filter removed fails (b)'s state with the FLUID witness; the
+omission removed brings `near_pure[water]` back.
+- **DECISION F5-W5-4** (O-2's "registered converged states of F5's exit tests"). `tests/f5/test_e_f5_9.py` reads
+  E-F5-4's five registered states (X08.A2-A5: MG-LL, MG-VLLE third and two_thirds, PR-LL, PR-VLLE), E-F5-5's Q8.A3
+  ice-water at f = 0.25, 0.75 and E-F5-8's Q4.A10 two-phase state at T_d - 0.01 K. E-F5-6's C = 1 states keep their
+  own test (`test_fb04_probe.test_o2_at_the_probe_states`); Q8.A7's adsorbed slot takes no part in a stability test
+  (Q8.R7). A fluid phase takes tm*(x) on its held root against `reference_plane`; a pure solid or a one-component
+  confined fluid the scalar ln phi_k - d_k. Alternative: every E-F5-3 assertion's state. Reversible by: adding states.
+
+**E-F5-9 result.** O-2: max |tm*| = 1.776e-15 at E-F5-4 PR-VLLE (8 states; MG-VLLE 8.9e-16 and 1.0e-15, the rest
+0.0); E-F5-6's states 5.659e-15 (`test_fb04_probe`). Bound 1e-10 met with five decades: tau_tm = 1e-8 stands. Mutation:
+each state read 0.01 K off and its last slot's first amount scaled by 1 + 1e-3 exceeds 1e-10 (the T shift alone
+leaves MG-LL in equilibrium: its ln gamma has no T). O-8: a synthetic 50-pseudo-component `cubic.pr-v1` assay
+(T_c 190-700 K, P_c 4.6-1.5 MPa, omega 0.01-0.9, k_ij = 0), equimolar, 1e5 Pa, stability test of the converged state,
+F5-trials-v2: 53 jobs (50 near_pure, 2 Wilson, job 2), all components (no reduced set; claim `local` as tested).
+Median of 3: **1.510 s at 800 K (1 slot, 28.5 ms/job), 1.721 s at 450 K (2 slots, 32.5 ms/job)**; host SMM-TR09,
+AMD Ryzen Threadripper 2950X, one thread (OMP/MKL/OPENBLAS = 1). Probe: N = 10 at 800 K 0.190 s (13 jobs).
+
+**Gates (head after this entry).** F0 PASS (M1 50/50 ... M9 42/42). Suites (tests/f5, x08, w3, the surface suites,
+test_msg_*, test_package_imports, test_f1_builtin_identity; three parallel shards, no xdist in the venv): 3958 passed,
+41 skipped, 24 xfailed, 1 failed -> re-pinned (below) and that file 52 passed. msg_catalogue check PASS (517
+entries); doc_pages --check clean after regenerating `docs-site/messages/notices.md`; coverage_matrix --check clean;
+registry_builtin --check clean; mypy on the four touched modules clean; whole-tree ruff check and format clean.
+Codehealth `diff --base main`: PASS, 5 touched files, debt 232.60 -> 225.30 (stability.py 62.5 -> 57.4, trials.py
+67.1 -> 64.9; multiphase.py and types.py unchanged; no rise). Doc anchors into multiphase/stability/trials/x08_methods
+drifted by a line or so (warnings only; not rewritten).
+**Pin moved:** the messages catalogue sha256 e7b8b561... -> e1ce58db2fcddeddf88265f3512cb461ca82e6396f23fa7e3665179e723847c4,
+cause: the new notice `confined_exclusion`; re-pinned in the two `message_entry` fixtures
+(`tests/fixtures/schemas/application_results/message_entry/{valid/phase_regime_mismatch,invalid/missing_code}.json`).
+
+## F5-W5b (LINE07-F5-W5b): the verifier reads `confined_exclusive`; warm and converged slots guarded (2026-12-22)
+
+From 2b63a50c. The verifier's own reading of D6 is `src/openflowsheet/verify/confined_exclusive.py` (`omitted`,
+`barred`, `confined`, `breach`, `limited`), used by `tpd_search` (jobs, retention, end class, scan) and `phase_check`
+(the `stability` row at either C, the audit's two rows). It imports nothing of `openflowsheet.phase`
+(`test_phase_check_c1.test_the_check_does_not_import_phase`, extended to it).
+
+- **DECISION F5-W5b-1** (confined slots become checkable). Contrary to the brief's premise, `phase_check` did not fail
+  the fixture's states at 2b63a50c: it returned every row `unsupported` (a `FLUID(<c>)` slot was not checked at C = 1
+  or at C > 1). Acceptance 1 and 2 need the row judged, so a `single` face's `FLUID(<c>)` slot whose support the face
+  declares (Q4.R8) is now read on its own model, and at C = 1 such an inactive model is a candidate beside FLUID's
+  roots. No registered method has one. Still `unsupported`: a `split` method's confined slot at C > 1, a confined slot
+  at a βP point of C = 1, an ordinal (`FLUID(<c>).2`). Alternative: judge declaring faces only (the default face's
+  failure is then not shown). Reversible by: `_single_family` returning `_fluid(label)`.
+- **DECISION F5-W5b-2** (C = 1 and the claim). D6 says "every pass", so under a declaration the scalar test's claim is
+  `local` too: `exact` fails at every C; `local` without a declaration still fails at C = 1. A pass's reason at C = 1
+  is `confined_exclusion(water)`, then the barred candidates with their tm* (the record); at C > 1 the limitation
+  follows `LOCAL_LIMITATION`. A breach (an `exact` claim, an active unconfined slot led by k, a declared name that is
+  no component) fails the row before anything else, also for a claim that says `unsupported`.
+- **DECISION F5-W5b-3** (the confined model is tested). Under a declaration the search adds `pure_phase[<k>]` on k's
+  confined fluid models. Without it the declaration opened a hole: {FLUID} at (0.1, 0.9), T_d - 5 K failed by default
+  (the `exact` claim's closed forms) and passed declared (a `local` claim runs none); now it fails, tm*
+  -0.24700001350273615. Without a declaration the jobs are unchanged.
+- **DECISION F5-W5b-4** (warm slots). `flash_face` drops the warm slots D6 forbids before any use (start and relabel
+  record). None left, or a fed component no kept slot carries: the ordinary cold opening.
+- **DECISION F5-W5b-5** (a converged forbidden slot). F5-W5-3's code fits: `construct_unavailable(
+  flash_face:confined_exclusive_slot, design-lane)`, raised in `_closure`, the one place a flash result is made. A
+  claimed state (`claimed_face`, ADR 0081 D2) is exempt: it opens as given and the verifier fails it.
+- **DECISION F5-W5b-6** (the compiler digest, one re-take for F5-W5 and F5-W5b). F5-W5 put `phase/exclusion.py` in
+  the v2 compiler's import closure but not in `COMPILER_MODULES`: at 2b63a50c
+  `tests/f6/test_structure_v2.py::test_f5_the_compiler_closure_holds_the_material_face`,
+  `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` and
+  `tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes` already failed. The
+  module is added; `COMPILER_SHA256_PIN` 4884c0fb -> c4276c09 and, through `model_version` alone, the PERF-2 samples
+  F1 c9fa29e7 -> e060e2d0 and F5D e3910dfe -> f0574da1 (with 4884c0fb forced, that test passes on the old digests).
+
+**Results** (`tests/f5/test_confined_exclusive_verifier.py`, `tests/f5/test_confined_exclusive.py`). Declared, pure
+water, 380 K, 1e5 Pa: pass, "confined_exclusion(water); excluded root[0] (tm* = -0.24934667125269883)"; default: fail,
+"witness root[0] (tm* = -0.24934667125269883)". Q4.A10 at T_d -/+ 0.01 K declared: pass, "local search; global
+stability not established; confined_exclusion(water)"; default: pass, "stable". Controls: the exclusion removed fails
+the declaring state (row and search). The omission removed brings `near_pure[water]` back but does **not** fail the
+state by itself: that job's end is water-led, so the exclusion still bars it. MG with MA declared at (0.45, 0.55),
+300 K fails on the MB-rich LIQUID, tm* -0.01257750208757169, the MA-rich end `excluded`. A water-led warm slot, alone
+or beside FLUID(water), gives the cold slots and records: FLUID+FLUID(water) at T_d - 0.01 K, FLUID at T_d + 0.01 K.
+The same MG feed flashed with MA declared converges to an MA-led slot and ends in `confined_exclusive_slot`.
+
+**Open, for F5-WO6 and the reviewer.** (a) Without a declaration the verifier's C > 1 search still tests no inactive
+confined fluid model for a `local` claim (older than this work order; no registered method has one). (b) What a flash
+refused by F5-W5b-5 should return instead is F5-W5-3's design question (X21).
+
+**Gates (at 45577e68; only this file changed after).** F0 PASS (M1 50/50 ... M9 42/42). tests/f5, x08, w3, f6, the
+surface suites, test_msg_*, test_package_imports, test_f1_builtin_identity, test_perf2_reconstruct, test_f8_v2_route:
+4732 passed, 37 skipped, 25 xfailed, 0 failed. The first run, at 2aefb3fb, failed the two `test_structure_v2` tests
+of F5-W5b-6. msg_catalogue, registry_builtin, doc_pages, coverage_matrix, mypy, ruff check and format clean.
+Codehealth `diff --base 2b63a50c`: PASS, 7 touched files, debt 208.60 -> 194.00, no file rose; the new
+`verify/confined_exclusive.py` at 10.0.
+
+## F5-FIX (LINE07-F5-FIX): the review's must-fixes M-1 to M-3 (2026-12-22)
+
+From be290bea; `docs/reviews/F5-review.md`. Tests in `tests/f5/test_f5_review_fixes.py`, on wrappers of Q4.A10's
+fixture: no registered method has such a face.
+
+- **M-1** (`verify/phase_check.py` `_one_equality_row`). ln f of every further active slot minus the first's, the
+  worst signed value in the row. Pure water, 380 K, 1e5 Pa: {FLUID 0.4, FLUID.2 0.3, FLUID(water) 0.3}, and three
+  FLUID slots with the third on another root, fail `equilibrium` at 0.24934667125269883, the two-slot control's value.
+- **M-2** (`verify/confined_exclusive.py` `confined`). Every one-component confined fluid model gets its scalar test
+  `pure_phase[<k>]`, declared or not; FLUID(N2) against {FLUID} at (0.1, 0.9), T_d + 5 K, claim `local`, fails at tm*
+  -0.5877866649021191 with water declared and by default. This replaces F5-W5b-3's "without a declaration the jobs
+  are unchanged" and closes F5-W5b's open point (a).
+- **M-3** (`phase/exclusion.py` `unconfined`, `verify/confined_exclusive.py` `_unconfined`, written separately). An
+  unconfined model holds every component some fluid model of the face holds. On (water, N2, sorbent), water declared:
+  {FLUID} at (0.6, 0.4, 0), 400 K is refused (`flash_face:confined_exclusive_opening`) and fails; {FLUID(water)} at
+  pure water, 380 K passes both.
+- **DECISION F5-FIX-1** (a NaN worst value). A NaN difference is the row's value before any finite one, so the row
+  fails, as it did at two slots. Alternative: skip it (the row could then pass an unanswered slot). Reversible by: the
+  `key` in `_one_equality_row`.
+- **DECISION F5-FIX-2** (no job twice). A model `_narrow` already tests (a `split` family's first model with a
+  one-component support, such as a delegated `LIQUID: (NH3)`) is not added again by `confined`; its jobs are
+  unchanged. Alternative: both, a duplicate `pure_phase` job in registered certificates. Reversible by: the filter in
+  `tpd_search._pure_jobs`.
+- **NaN trials** (review note; `_least_trial`). A NaN tm* is no answer: skipped, it hides no later trial and is not
+  recorded as excluded. With no other trial the value is `None` ("no inactive candidate answered"), before NaN.
+- **DECISION F5-FIX-3** (the compiler digest, one re-take). M-3 edits `phase/exclusion.py`: `COMPILER_SHA256_PIN`
+  c4276c09 -> 86e9df42 and, through `model_version` alone, the PERF-2 samples F1 e060e2d0 -> 17d9685b and F5D f0574da1
+  -> 6b449e9b (with c4276c09 forced, that test passes on the old digests). M-1 and M-2 touch no compiler module.
+
+**Each test fails with its fix removed** (the `src` diff of each fix reversed, the tests run, the diff restored). M-1:
+the three three-slot claims and the three-in-equilibrium pass fail, the two-slot control passes. M-2: both rows, the
+NaN test and `test_the_search_omits_and_records` fail. M-3: both tests fail with either module alone reversed.
+
+**Open, for X21.** M-3's rule makes a confined model unconfined where the face's fluid models hold one component between
+them (FLUID and FLUID(water) on (water) or (water, sorbent)): a declaration there bars FLUID(water) too, in solver and
+verifier alike. On (water) this is older than M-3. No registered method declares.
+
+## F5-MM (LINE07-F5-MM): merge main, X11-T1 and PRISMA-WO4; manifest re-taken (2026-12-22)
+
+Merges: main c7d43871 (79207fb4), wp/X11-T1 b54fc919 (fc0c550d), wp/PRISMA-WO4 6e23415e (76212487).
+
+- **DECISION F5-MM-1** (one re-pin, unions with main's side first). `COMPILER_SHA256_PIN` 86e9df42 (F5) and 76f2c644
+  (main) -> c8dca8b1 (F5's `phase/` changes over main's modules). Message fixtures' catalogue sha256 e1ce58db (F5) and
+  57a2a97d (main) -> 2a9b3e34. PERF-2 new table `MERGE_F5_MAIN_MOVED`: F1 cold and replay ab7e9675 (main) / 17d9685b (F5)
+  -> f084a2ec, F5D b74a4bc7 / 6b449e9b -> 880cfda2. Proof: with 76f2c644 forced (a `sitecustomize.py`, so the sample
+  subprocess sees it) and main's F1 and F5D digests in that table, `tests/test_perf2_reconstruct.py` passes (32 passed,
+  8 skipped): digest and x unmoved. `HARVEST_SIZE` (143, 1424, 199) (F5) and (146, 1445, 199) (main) -> (147, 1456, 202).
+  `docs/support-matrix.md` re-emitted; registry unmoved (7485945a, main's). F0 PASS at 76212487.
+- **DECISION F5-MM-2** (manifest). `evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/`, from 1e44280c's (which
+  stays). `HARVEST_SIZE` -> (148, 1466, 205). Status `tested`; review pending the human sign-off.

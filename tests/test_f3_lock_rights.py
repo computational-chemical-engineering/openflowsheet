@@ -489,7 +489,8 @@ def test_d11_the_register_holds_one_seed_row_per_legacy_source_and_r880() -> Non
     entry, F3 decisions WO4-0 and WO3-5 as ruled in F3 ruling round 1), then D11's one S10 row
     (R-880), then the `s07` row of H2O's condition (ruling round 1, B5); eleven in all (X08's seed,
     F4-WO5c, the eighth; W3's, W3-WO5, the ninth). Then the four whole-source rows of the
-    `x17-transport-v1` record (ruling LINE07-X17-WO1-R2), fifteen in all. Every
+    `x17-transport-v1` record (ruling LINE07-X17-WO1-R2), and the Zenodo deposit's whole-source
+    row (PRISMA-WO4, PrISMa-registration §1.4), sixteen in all. Every
     legacy record's every source is effectively `permitted`, S10's by the R-880 row and S07's by
     the `s07` row."""
     rows = rights.repository_rows()
@@ -516,20 +517,21 @@ def test_d11_the_register_holds_one_seed_row_per_legacy_source_and_r880() -> Non
             "NOTICE Wilson block",
         )
     (s07,) = {sha for ident, sha in pairs if ident == "legacy.s07"}
-    assert len(rows) == 15 and rows[9] == r880[0]
+    assert len(rows) == 16 and rows[9] == r880[0]
     assert rows[10] == {**S07_ROW, "source_sha256": s07}
     x17 = identify(
         json.loads((REPO_ROOT / "benchmarks/x17/x17-transport-v1.json").read_text(encoding="utf-8"))
     ).record
-    assert [(row["source_id"], row["source_sha256"]) for row in rows[11:]] == [
+    assert [(row["source_id"], row["source_sha256"]) for row in rows[11:15]] == [
         (ident, rights.record_sources(x17)[ident]) for ident in X17_SOURCES
     ]
-    for row in rows[11:]:
+    for row in rows[11:15]:
         assert (row["record_sha256"], row["assessment"], row["decided_by"]) == (
             None,
             "permitted",
             X17_DECIDED_BY,
         )
+    assert (rows[15]["source_id"], rows[15]["assessment"]) == ("zenodo.11244258", "permitted")
     deciding = {"s10": r880[0], "s07": rows[10]}
     for item in imported:
         for outcome in item.records:

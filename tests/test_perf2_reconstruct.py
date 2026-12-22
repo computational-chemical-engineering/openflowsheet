@@ -687,9 +687,39 @@ F6GAP_MOVED: Final = {
     "F1-replay-1": "c9fa29e7efe1ba4be0519c690290e88082a98b78aebec44cf9f9d00b923849f6",
     "F5D-cold-1": "e3910dfe540b95c1f79dabc14fad2c785c55613eb16485b828f360eba9214758",
 }
+#: Re-taken for F5-W5 and F5-W5b (DECISION F5-W5b-6): `model_version` follows `compiler_sha256`
+#: (4884c0fb -> c4276c09: `phase/exclusion.py` new, read by `phase/multiphase.py`,
+#: `phase/stability.py`, `phase/trials.py`), nothing else: with the old compiler digest forced,
+#: every sample keeps its previous digest. F1 c9fa29e7 -> e060e2d0, F5D e3910dfe -> f0574da1.
+F5W5_MOVED: Final = {
+    "F1-cold-1": "e060e2d008faa7cc2f0851de20732f71428a7b7d94c349aa448223d0ea883bda",
+    "F1-replay-1": "e060e2d008faa7cc2f0851de20732f71428a7b7d94c349aa448223d0ea883bda",
+    "F5D-cold-1": "f0574da1bbd47078b0cc36dfe1d92a13a7309f862e4a208aa3e51f8f68a22d73",
+}
+#: Re-taken for F5-FIX (DECISION F5-FIX-3): `model_version` follows `compiler_sha256`
+#: (c4276c09 -> 86e9df42: `phase/exclusion.py` `unconfined`, F5 review M-3), nothing else: with
+#: the old compiler digest forced, every sample keeps its previous digest. F1 e060e2d0 ->
+#: 17d9685b, F5D f0574da1 -> 6b449e9b.
+F5FIX_MOVED: Final = {
+    "F1-cold-1": "17d9685b3fbbc23de120f22d3120408b9847546837f4e83a6e0d7cf59af64873",
+    "F1-replay-1": "17d9685b3fbbc23de120f22d3120408b9847546837f4e83a6e0d7cf59af64873",
+    "F5D-cold-1": "6b449e9b6ee916348cce245249b9572aab684618a7d3907dbf4ea52e8f3693f4",
+}
+#: Re-taken at the merge of main c7d43871 into wp/F5-W3 (F5-MM, `docs/F5_DECISIONS.md` "F5-MM"):
+#: `model_version` follows `compiler_sha256` (86e9df42 (F5) / 76f2c644 (main) -> c8dca8b1: F5's
+#: `phase/` changes over main's modules), nothing else: with the old compiler digest forced, main's
+#: digests hold. First in the chain, so each key resolves to the merged tree's value.
+MERGE_F5_MAIN_MOVED: Final = {
+    "F1-cold-1": "f084a2ec173b42cfacd618f4411f7726e0e7a25ee3d1a1fcbafbed7a5c728283",
+    "F1-replay-1": "f084a2ec173b42cfacd618f4411f7726e0e7a25ee3d1a1fcbafbed7a5c728283",
+    "F5D-cold-1": "880cfda2e3ec3326fb20d81d110e79ee03ccb6a327ac30eb0551b9fe557b510e",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    MERGE_F5_MAIN_MOVED,
+    F5FIX_MOVED,
+    F5W5_MOVED,
     MERGE_X17_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,

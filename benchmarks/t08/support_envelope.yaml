@@ -12036,3 +12036,171 @@ harvest:
   class: P
   to: []
   note: "process note: X17 B1 reported, not gated (outcome verified, registration section 9; X17-FIX-5)"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[0]
+  sha256: fefae768545f8b534d674f907520524e4ef1f523d42ca4023ab4a11e877cefef
+  class: P
+  to: []
+  note: "provenance note: F5 software verification by local runs at 1e44280c, tested, no CI run, reviewer not run"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[1]
+  sha256: 0a9e037725d79b06918dd9b4e58cde166c6d10e5e4a6a66330f6ab0baf435c9a
+  class: P
+  to: []
+  note: "provenance note: F5 is an ADR exit package and maps to no D or A requirement"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[2]
+  sha256: 6a3160d3c815aa72c711d87ed902af43db7b2c23ff0ce97b3e913c0c81cefb54
+  class: P
+  to: []
+  note: "process note: E-F5-2 not met at 7 of 82 points (heater restarts), strict xfails, for the F5 reviewer"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[3]
+  sha256: 63b6f6a835578d7b656c9f1fde665a997fc972cc3444f68dab6a085133c17826
+  class: P
+  to: []
+  note: "process note: E-F5-3 partial: Q5.A10 (a) attempt level moved to 0.8; Q-F5-W1-1 open"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[4]
+  sha256: 975a6148c92b1c773145521379dd10c78ede19fb365dda5d73c39f220aa3e592
+  class: P
+  to: []
+  note: "process note: E-F5-5 not met (X08.A14, A15), moved to 0.8"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[5]
+  sha256: 4e64cf91ed4de6623907875629752a0df51e8c429c6336b11455f81126edf1a3
+  class: P
+  to: []
+  note: "process note: E-F5-8 rests on fixtures; no registered method declares confined_exclusive (X21)"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[6]
+  sha256: 24257f39db3d475587f3173d10ab0cb904941e9f77c4045f57b21fe457c41b44
+  class: P
+  to: []
+  note: "process note: F5-W5b open (a): verifier does not test an inactive confined model without a declaration"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[7]
+  sha256: dc73adb439ab507d949748b91ffeae52bc85749ee1a67c070c9e57407860cbe2
+  class: P
+  to: []
+  note: "process note: F5-W5b open (b): what a refused confined slot or water-led feed returns is X21's question"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[8]
+  sha256: fee0af37fa91a9c56551c77be7228f4d685e5d9fa0c703a570f1f5055a24b424
+  class: P
+  to: []
+  note: "provenance note: compiler_sha256 4884c0fb -> c4276c09 on this branch"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[9]
+  sha256: 97655d0b90d5b213f854bc48383a3954e9dc0f80cfb8e38dd70f6c12ee30deb9
+  class: P
+  to: []
+  note: "provenance note: earlier exits rest on the cited manifests; their limitations stand"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: limitations[10]
+  sha256: 32d209a5f24a5679b6237bd026c4c6807fd9842230f08d250331762cab8a9a50
+  class: P
+  to: []
+  note: "provenance note: the manifest's own commit adds the file, its harvest rows and the pin"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: checks[1]
+  check_id: F5.E-F5-2
+  sha256: 0b197cd005f004ca633b125172d69d4824bc2f02dec36315ada947a1ac582a44
+  class: P
+  to: []
+  note: "process note: E-F5-2 not met: 75 of 82 identical, strict xfails; default keeps E-F5-1"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: checks[2]
+  check_id: F5.E-F5-3
+  sha256: dc6af4edaeec0dbb40badf881a4feda5435a9adcd4f0419a33f909076d15cfaa
+  class: P
+  to: []
+  note: "process note: E-F5-3 partial: Q5.A10 (a) attempt level open, 0.8"
+- manifest: evidence/F5/1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb/manifest.json
+  item: checks[4]
+  check_id: F5.E-F5-5
+  sha256: 45f2ab853b7e8890aed2d6b933b498e60488b3d7412b2e2bb8e53bfa6b079251
+  class: P
+  to: []
+  note: "process note: E-F5-5 not met: kinetic heater and salt disappearance, 0.8"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[0]
+  sha256: 539fd15f2abb71f4bf06b47cd12bd00ff7cf066e5879d93ce5c8247312d70663
+  class: P
+  to: []
+  note: "provenance note: F5 software verification by local runs at 76212487, tested, no CI run, review fixed, sign-off pending"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[1]
+  sha256: 0a9e037725d79b06918dd9b4e58cde166c6d10e5e4a6a66330f6ab0baf435c9a
+  class: P
+  to: []
+  note: "provenance note: F5 is an ADR exit package and maps to no D or A requirement"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[2]
+  sha256: 6a3160d3c815aa72c711d87ed902af43db7b2c23ff0ce97b3e913c0c81cefb54
+  class: P
+  to: []
+  note: "process note: E-F5-2 not met at 7 of 82 points (heater restarts), strict xfails, for the F5 reviewer"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[3]
+  sha256: 63b6f6a835578d7b656c9f1fde665a997fc972cc3444f68dab6a085133c17826
+  class: P
+  to: []
+  note: "process note: E-F5-3 partial: Q5.A10 (a) attempt level moved to 0.8; Q-F5-W1-1 open"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[4]
+  sha256: 975a6148c92b1c773145521379dd10c78ede19fb365dda5d73c39f220aa3e592
+  class: P
+  to: []
+  note: "process note: E-F5-5 not met (X08.A14, A15), moved to 0.8"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[5]
+  sha256: 4e64cf91ed4de6623907875629752a0df51e8c429c6336b11455f81126edf1a3
+  class: P
+  to: []
+  note: "process note: E-F5-8 rests on fixtures; no registered method declares confined_exclusive (X21)"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[6]
+  sha256: abe84ed20435d65cfde10b8eb4c4799aadc64b7bb4d47f214495fc97b7061e2a
+  class: P
+  to: []
+  note: "process note: F5-W5b open (b) and F5-FIX's M-3 note: X21's design question"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[7]
+  sha256: dbf8194d9df4666556dfd7fb53963b80bf7a0f9a5df35fc875acd4c4b0208c5a
+  class: P
+  to: []
+  note: "provenance note: compiler_sha256 4884c0fb -> c4276c09 -> 86e9df42 -> c8dca8b1 on this branch"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[8]
+  sha256: 97655d0b90d5b213f854bc48383a3954e9dc0f80cfb8e38dd70f6c12ee30deb9
+  class: P
+  to: []
+  note: "provenance note: earlier exits rest on the cited manifests; their limitations stand"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: limitations[9]
+  sha256: ad4d7486302f5574d91117f7246a071224a3914beabc0c6c9c866dce7a99e163
+  class: P
+  to: []
+  note: "provenance note: the manifest's own commit adds the file, its harvest rows and the pin"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: checks[1]
+  check_id: F5.E-F5-2
+  sha256: 399ced5f1dd540aa651dc3d500a2ea11517e8db7d07c3bed5bda1f9b32d7c72c
+  class: P
+  to: []
+  note: "process note: E-F5-2 not met: 75 of 82 identical (ADR 0064 A10-1); default keeps E-F5-1"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: checks[2]
+  check_id: F5.E-F5-3
+  sha256: adac041fa65e5952becd4502b8de7edfe93a3d7b84260d8d60cc157238e306f5
+  class: P
+  to: []
+  note: "process note: E-F5-3 partial: Q5.A10 (a) attempt level open, 0.8"
+- manifest: evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json
+  item: checks[4]
+  check_id: F5.E-F5-5
+  sha256: 81ad387ca8d3376db56fba843d2c16af6d846e6696607eb9c8e408adf729c09d
+  class: P
+  to: []
+  note: "process note: E-F5-5 not met: kinetic heater and salt disappearance, 0.8"

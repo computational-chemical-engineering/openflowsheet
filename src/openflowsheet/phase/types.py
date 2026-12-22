@@ -61,6 +61,11 @@ class FlashRefusedError(Exception):
         super().__init__(coded.code)
         self.coded = coded
 
+    @classmethod
+    def of(cls, code: str, **params: str) -> FlashRefusedError:
+        """The refusal of the catalogued `code` with `params`."""
+        return cls(Coded(code, params))
+
 
 class FlashError(Exception):
     """The flash could not be evaluated at this state (the method's refusal, or a solve that did

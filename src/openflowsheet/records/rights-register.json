@@ -150,6 +150,16 @@
       "basis": "benchmarks/x17/x17-transport-v1.json: one published constant (Q of H2) quoted with its citation; same reading as the l01/m01 seed rows (published numerical constants quoted with their citations)",
       "decided_by": "orchestrator ruling LINE07-X17-WO1-R2 (F3 ruling round 1 reading); design-lane rights check at the X17 reviewer pass",
       "date": "2026-12-17"
+    },
+    {
+      "source_id": "zenodo.11244258",
+      "source_sha256": "538b9b4b8bd06ef868b17f0f7a4f23ec607e588e96910ffd31aa8283987cc5e9",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": "CC-BY-4.0: attribute Charalambous et al., Nature 632 (2024) 89-94, doi:10.1038/s41586-024-07683-8, data doi:10.5281/zenodo.11244258",
+      "basis": "the licence field of the Zenodo deposit 10.5281/zenodo.11244258 (CC-BY-4.0); extract benchmarks/prisma/zenodo/",
+      "decided_by": "LINE07-PRISMA-WO4 (PrISMa-registration §1.4)",
+      "date": "2026-12-22"
     }
   ]
 }

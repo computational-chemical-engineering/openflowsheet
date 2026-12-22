@@ -150,6 +150,7 @@ from openflowsheet.methods.phase_model import (
     PhaseModelEvaluator,
     held_root,
 )
+from openflowsheet.phase import exclusion
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.pure_saturation import (
@@ -1382,7 +1383,9 @@ def _merge(
 def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     """D1: the candidate single phase (model and root) of least Gibbs energy at the feed, among
     the models that hold the whole feed (Q4.R8). An adsorbed model is no candidate, and the
-    feed's sorbents are left to its slot (Q8.R7)."""
+    feed's sorbents are left to its slot (Q8.R7). Under D6's `confined_exclusive` an unconfined
+    model whose feed's largest mole fraction is a declared component is no candidate
+    (`phase.exclusion`); with no candidate left the flash is refused (DECISION F5-W5-3)."""
     held = _adsorbed(face)
     if held:
         confined = np.logical_or.reduce(list(held.values()))
@@ -1391,9 +1394,13 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     for model in face.phase_models:
         if model in held or not bool(carries(face, model)[z > 0.0].all()):
             continue
+        if exclusion.excluded(face, model, z):
+            continue
         root, gibbs, _ = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
             best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
+    if best is None and exclusion.declared(face).any():
+        raise exclusion.refusal("opening")
     assert best is not None
     return best[1]
 
@@ -1588,6 +1595,19 @@ class _TPCall:
     limit: int
 
 
+def _admitted_warm(
+    face: PhaseModelEvaluator, warm: Sequence[Slot] | None, z: Array
+) -> Sequence[Slot] | None:
+    """The warm slots D6's `confined_exclusive` lets open (all without a declaration); `None`,
+    the cold start, where the dropped ones leave none or a fed component no slot carries
+    (DECISION F5-W5b-4)."""
+    kept = [s for s in warm or () if not exclusion.excluded(face, s.model, s.n)]
+    if not warm or len(kept) == len(warm):
+        return warm
+    held = [carries(face, s.model) for s in kept]
+    return kept if held and bool(np.logical_or.reduce(held)[z > 0.0].all()) else None
+
+
 def _tp_start(call: _TPCall, warm: Sequence[Slot] | None) -> list[Slot]:
     """The stage-wise loop's first slots: the warm slots rescaled, else the opening and the
     active adsorbed models' starts."""
@@ -1775,6 +1795,8 @@ def flash_face(
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
     _check_heads(face)
+    exclusion.declared(face)  # D6: a declared name outside the components is refused
+    warm = _admitted_warm(face, warm, feed)
     if form not in _ADSORBED_FORMS and _active_adsorbed(face, feed):
         raise FlashRefusedError(
             Coded(
@@ -2650,7 +2672,11 @@ def _closure(
     face: PhaseModelEvaluator, slots: list[Slot], t: float, p: float, report: TangentPlaneReport,
     records: list[str], residual: float, iterations: int, closing: _Closing,
 ) -> FaceFlash:  # fmt: skip
-    """Q4.R3's labels, Q4.R4's relabel record, the characters."""
+    """Q4.R3's labels, Q4.R4's relabel record, the characters. A converged set that holds a slot
+    D6's `confined_exclusive` forbids is no result: refused (DECISION F5-W5b-5). A claimed state
+    (`_UNTESTED`) is opened as it is: the verifier fails it."""
+    if report is not _UNTESTED:
+        exclusion.refuse_slots(face, slots)
     masses = np.asarray(closing.molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []

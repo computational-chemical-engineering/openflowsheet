@@ -222,3 +222,18 @@ entries:
     action: "Nothing to do; the legacy units of {family!raw} stay available. The comparison runs once the missing counterpart or composition exists."
     examples:
       - params: {family: syn001}
+  # F5 (ADR 0064 D6; F5-W5): the stability limitation of a method that declares
+  # `confined_exclusive`. Emitter: `phase/exclusion.py`.
+  - code: confined_exclusion
+    family: notice
+    kind: notice
+    complete: true
+    title: A stability test left out the unconfined phase rich in a confined component
+    args: [component]
+    params:
+      component: {type: text, label: component}
+    summary: "The stability test did not consider an unconfined phase rich in {component!raw}: the method represents that phase only by its confined model, so the stability claim is at most local."
+    why: "A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure {component!raw}, and no unconfined phase whose largest mole fraction is {component!raw} is a witness or opened. Stability against that representation is not tested, so a pass is local."
+    action: "Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove {component!raw} from the method's confined_exclusive declaration."
+    examples:
+      - params: {component: water}

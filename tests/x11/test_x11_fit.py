@@ -4,7 +4,8 @@
 
 Assertions at library level: X11.F1 to F4, F6, F7 and X11.R1 to R3, R5; coefficients, residual
 statistics and `validity_T` bitwise, texts and SHAs byte-exact (registration 5). Timings (12, row
-1): each registered fit <= 50 ms, R6's 10001-point refusal <= 1 s, a 10000-point fit <= 2 s.
+1; L07-SPEC1 section 5): each registered fit <= 50 ms and R6's 10001-point refusal <= 1 s on every
+machine class; a 10000-point fit <= 2 s on `ref-x86-64` only; t(10000)/t(1000) <= 30 on every class.
 """
 
 from __future__ import annotations
@@ -19,7 +20,9 @@ from pathlib import Path
 from typing import Any, Final
 
 import pytest
+from conftest import TERMINAL_REPORT
 
+import benchmarks.t06.ensemble as ensemble
 from openflowsheet import __version__
 from openflowsheet.records import fit
 from openflowsheet.records.identity import identify
@@ -38,7 +41,10 @@ SOURCE: Final = {"id": "x11-test", "version": "1", "citation": "X11 registration
 #: Registration 12, row 1: the acceptance timings, seconds.
 FIT_BUDGET: Final = 0.050
 REFUSAL_BUDGET: Final = 1.0
+#: A reference-host bound, its margin being below 10x (L07-SPEC1 X11-R1, R2).
 LARGE_FIT_BUDGET: Final = 2.0
+#: X11-R3: t(10000)/t(1000), on every machine class; 9.6 measured, a quadratic fit gives about 100.
+SCALING_LIMIT: Final = 30.0
 
 
 def _table(case: str) -> dict[str, Any]:
@@ -434,16 +440,37 @@ def test_x11_a_fit_that_overflows_is_refused_at_points(scale: tuple[float, float
     assert _refused(outcome) == Coded("fit_table_invalid", {"pointer": "/points"})
 
 
-# -- timing: a 10000-point fit (registration 1.3: 0.51 s measured) ---------------------------------
+# -- timing: a 10000-point fit (registration 1.3; L07-SPEC1 section 5) ---------------------------
+
+
+def _random_points_request(n: int) -> dict[str, Any]:
+    rng = random.Random(20261217)
+    points = [[rng.uniform(200.0, 1000.0), rng.uniform(20.0, 60.0)] for _ in range(n)]
+    return _request({**_table("s1-exact"), "points": points}, rounding=None)
 
 
 def test_x11_a_10000_point_fit_within_two_seconds() -> None:
-    rng = random.Random(20261217)
-    points = [[rng.uniform(200.0, 1000.0), rng.uniform(20.0, 60.0)] for _ in range(fit.N_MAX)]
-    table = {**_table("s1-exact"), "points": points}
-    start = time.perf_counter()
-    outcome = fit.fit_record(_base(), _request(table, rounding=None))
-    elapsed = time.perf_counter() - start
-    assert outcome.record_sha256 is not None
-    print(f"X11 10000-point fit: {elapsed:.3f} s")
+    base, request = _base(), _random_points_request(fit.N_MAX)
+    outcomes: list[RecordOutcome] = []
+    elapsed = _best_time(lambda: outcomes.append(fit.fit_record(base, request)))
+    assert outcomes[-1].record_sha256 is not None
+    TERMINAL_REPORT.append(f"X11 10000-point fit: {elapsed:.3f} s")
+    machine = ensemble.machine_class()
+    if machine != ensemble.REFERENCE_CLASS:
+        pytest.skip(f"wall-clock budget registered for ref-x86-64; this host is {machine}")
     assert elapsed <= LARGE_FIT_BUDGET
+
+
+def test_x11_the_fit_time_scales_linearly_in_the_points() -> None:
+    base = _base()
+    small, large = _random_points_request(1000), _random_points_request(fit.N_MAX)
+    t_small = t_large = float("inf")
+    # Interleaved, so that one slow period of the host hits both sizes.
+    for _ in range(3):
+        t_small = min(t_small, _best_time(lambda: fit.fit_record(base, small), repeats=1))
+        t_large = min(t_large, _best_time(lambda: fit.fit_record(base, large), repeats=1))
+    ratio = t_large / t_small
+    TERMINAL_REPORT.append(
+        f"X11 scaling: t(1000) = {t_small:.4f} s, t(10000) = {t_large:.4f} s, ratio {ratio:.2f}"
+    )
+    assert ratio <= SCALING_LIMIT
