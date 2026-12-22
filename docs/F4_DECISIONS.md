@@ -855,3 +855,9 @@ the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_
   `VERIFIED`, each side's fresh enthalpy flow within 4.6e-15 relative of the carried one.
 - **DECISION F4-FIX-5 (code health).** `v2_compiled_run.py` 45.6 -> 45.8: two evidence fields and
   the bridge loop in `_notices`. Paydown: the file's own item (F4-WO4e). Touched files together fall.
+- **Gates (F4-FIX, run at ef8fa2c3; threads 1).** `tests/f4 f5 f6 w3 x08`, the surface suites,
+  `test_f2*`, `test_msg_*`, `test_package_imports`, `test_f1_builtin_identity`,
+  `test_perf2_reconstruct` (236 files, `wide.sh f4fix-wide`): 5428 passed, 37 skipped, 18 xfailed,
+  1 deselected, 0 failed. F0 PASS M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+  `msg_catalogue`, `registry_builtin`, `doc_pages`, `coverage_matrix`, mypy (537 files) and
+  whole-tree ruff clean. `codehealth diff --base 8cceb1bf`: DIFF PASS, debt 62.90 -> 62.10.
