@@ -20,8 +20,8 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   resets the limit tonight; then full speed until Thu 12-24 13:00 CET. No approval for anything. Cores stay at about 7.
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
 - **F5** (wp/F5-W3, worktree f5w3): every WO, the review and F5-FIX PASS; ADR 0064 Amendment 10 Accepted (card executed).
-  **F5-MM running** (Sonnet): merges main, wp/X11-T1 (b54fc919) and wp/PRISMA-WO4 (6e23415e), re-pins, manifest at the merged
-  head, whole `tests` run. Then: judge, push the branch, CI on four legs, merge, F0 on main, push main; log the legs'
+  **Pushed c6ea558f** with main, wp/X11-T1 and wp/PRISMA-WO4 merged in; **CI run 51084207181**; F5-MM's local wide run
+  goes on beside it. Then: judge F5-MM, CI green on four legs, merge, F0 on main, push main; log the legs'
   "X11 scaling:" ratios (X11.4); `executed` on card `ofs-line07-prisma-zenodo` (version 2); delete worktrees f5w3, x11t1,
   prismawo4.
 - **F4** (wp/F4-WO4b, worktree f4wo4b): WO6a PASS; review done (`docs/reviews/F4-review.md`: merge after M-1 to M-3); **F4-FIX

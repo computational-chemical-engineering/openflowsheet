@@ -6039,3 +6039,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   a line of the deposit's files. Q3: spec_heat_tot = spec_heat x 1000 / 44.0098 at all three materials (6.8e-6 from the
   registered 44.0095), so the inferred units hold up to the deposit's CO2 molar mass. DECISION PRISMA-WO4-1 (the `sources`
   entry 0.8's records must carry) accepted. It merges with F5; the card's `executed` is written at that merge.
+- 2026-12-22 14:37Z F5 pushed: wp/F5-W3 c6ea558f (main c7d43871, wp/X11-T1 and wp/PRISMA-WO4 merged in; manifest
+  `evidence/F5/76212487...`; `compiler_sha256` -> c8dca8b1). CI run **51084207181**. Preflight by the orchestrator at that head:
+  registry, messages, doc pages, coverage matrix, F1 identity, harvest, structure pin, whole-tree ruff and mypy: clean.
+  Correction to my brief F5-MM: it asked for the whole `tests` directory locally, which CI repeats (gate rule of 11-29); the
+  local wide run now covers the touched directories and goes on beside CI.
