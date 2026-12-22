@@ -5718,3 +5718,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   One card `ofs-line07-spec1`, three items (ADR 0065 D10/D4 + ADR 0062 D9; ADR 0065 D19 + ADR 0062 D13; ADR 0065
   catalogue :586 + D12 :370), text `docs/briefs/L07-SPEC1-card.md`. Default while pending: F6-WO7c builds on S1; F6's
   merge and the ADR text wait for the card.
+- 2026-12-22 **F4-WO4c launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4c.md`, wp/F4-WO4b from e3e550d6, worktree
+  f4wo4b; F4-BND design WO-A items 1-9). Card `ofs-line07-spec1` DECISION-REQUEST sent to hub. Agents now: F6-WO7s,
+  F4-WO4c. Both touch `units_v2/compile.py` and `application/v2_compiled_run.py` on separate package lines: the
+  second package to merge resolves the conflict (the reviewer reads the resolution).
