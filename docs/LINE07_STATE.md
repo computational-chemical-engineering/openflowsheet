@@ -88,7 +88,8 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2b (stv2; stream table for `std.*` runs, option A; its ADR 0068 amendment goes on F6's card), X01-SEL (x01sel; roadmap item that had no row), all from
    wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
 0c. **SCALE-A** (worktree scalea) and **SCALE-B** (scaleb), from wp/F6-INT dffbc547: into 0.7 only if judged before the final F6 head; they do not hold it. D08-F7, D08-X13, D08-SCALE judged met and in main; D08-TX and D08-F7-R2 too; running: D08-S0 (d08f7: last rulings, then file `docs/briefs/F7-ADR-card.md` through hub, after inserting the amendment as Proposed),
-   D08-X13-R2 (d08x13; the spec is BLOCKED until it and a second check pass).
+   D08-X13-CHECK2 (d08x13; WO2 and WO3 of the spec wait for it).
+0e. **F4's CI 51151766086 failed in `default-install`** on one missing CoolProp skip; fixed in worktree f4wo4b (commit after `tests/f4 tests/f5` pass with CoolProp hidden: `-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Push once the other legs of that run have ended.
 0d. ST-V2 and X01-SEL judged PASS, not merged yet. X01-SEL needs an ADR 0062 D11 amendment (plugin units on `h_mass`) on the F6 card. Wide run `f6rest-wide` (worktree stv2, log `~/.cache/line07/f6rest-wide.log`): the 450-odd test files outside every
    earlier F6 wide run; each failure is triaged as inherited, a pin F6-SATB re-takes, or a defect. At integration: add the public stream-table test of the heat-recovery plant to `tests/test_heat_recovery_example.py`.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
