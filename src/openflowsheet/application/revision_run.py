@@ -965,8 +965,10 @@ def run_v2_compiled_session(
     G-2, `_refused_typed`). The admitted `check_policy` is the certificate's (G-1)."""
     from openflowsheet.application.run_session import EXTERNAL_PROVIDERS, _numerical_policy_id
     from openflowsheet.application.v2_compiled_run import converged_states, run_v2_compiled
+    from openflowsheet.application.v2_templates import flattened
     from openflowsheet.canonical import document_sha256
     from openflowsheet.registry import default_registry, usage
+    from openflowsheet.revision_v2 import parse
     from openflowsheet.run import bundle_v2
     from openflowsheet.run.evidence import run_evidence
     from openflowsheet.run.manifest_v2 import EnvironmentRegistry, extensions_used_rows
@@ -991,7 +993,8 @@ def run_v2_compiled_session(
         }
         written = json.loads(canonical_json(artifacts))
         snapshot = registry.snapshot()
-        extensions = registry.extensions_used(_v2_references(document, run.data_lock, store))
+        flat, _ = flattened(parse(document), store)  # the units a template brings are used too
+        extensions = registry.extensions_used(_v2_references(flat.document, run.data_lock, store))
         # `admit` resolved every unit model, the method and each template before the run, and
         # every locked record was read: an unregistered reference is a producer defect.
         assert not extensions.unregistered, extensions.unregistered

@@ -343,6 +343,16 @@ class ProjectStore:
         return Revision(revision_id=revision_id, document=_load(row[0]), parent_revision=row[1])
 
     @staticmethod
+    def document_by_content(connection: sqlite3.Connection, sha: str) -> Mapping[str, Any] | None:
+        """The document of the first committed revision whose `content_hash` is `sha`, or `None`."""
+        row = connection.execute(
+            "SELECT document FROM revisions WHERE content_sha256 = ? ORDER BY ordinal LIMIT 1",
+            (sha,),
+        ).fetchone()
+        document: Mapping[str, Any] | None = None if row is None else _load(row[0])
+        return document
+
+    @staticmethod
     def revision_ids(connection: sqlite3.Connection) -> tuple[str, ...]:
         rows = connection.execute("SELECT revision_id FROM revisions ORDER BY ordinal").fetchall()
         return tuple(str(row[0]) for row in rows)

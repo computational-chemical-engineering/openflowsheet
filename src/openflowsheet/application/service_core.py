@@ -65,8 +65,9 @@ class ServiceCore:
         #: An in-memory project's files (bundles, imports) live in a directory of its own,
         #: removed on `close`.
         self._scratch: tempfile.TemporaryDirectory[str] | None = None
-        #: ADR 0061 D8, D11: the record stack and, in its project store, the project register.
-        self.records: StoreStack = record_stack(store.directory)
+        #: ADR 0061 D8, D11: the record stack and, in its project store, the project register;
+        #: with the project's v2 revisions, its templates (ADR 0065 D13).
+        self.records: StoreStack = record_stack(store.directory, store)
         #: ADR 0078 D5.3: the serving process binds a non-loopback interface (`serve-http`
         #: sets it before serving); in-band policy writes are then refused. Stdio and
         #: in-process callers are local. `acting_as` views share it.

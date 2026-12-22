@@ -1656,6 +1656,24 @@ entries:
     complete: false
     title: Temperature outside domain
     summary: 'Refused: temperature outside domain.'
+  - code: template_cycle
+    family: refusal
+    kind: input
+    complete: false
+    title: Template cycle
+    summary: 'Refused: template cycle.'
+  - code: template_port_unknown
+    family: refusal
+    kind: input
+    complete: false
+    title: Template port unknown
+    summary: 'Refused: template port unknown.'
+  - code: template_unavailable
+    family: refusal
+    kind: input
+    complete: false
+    title: Template unavailable
+    summary: 'Refused: template unavailable.'
   - code: terminal_refinement
     family: refusal
     kind: input
