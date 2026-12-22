@@ -559,3 +559,9 @@ F2's default as ruled (`docs/LINE07_DECISIONS.md` 2026-12-04): no formation, anc
   in run evidence) is a design change beyond "a call into boundary.py"; PC-B1 did not list it. Needed to decide: a
   design-lane ruling on the per-side material in the v2 run and its certificate (an `architect` pass), then a WO.
   Built here instead: Q1.A6 and Q2.A9 (a)'s "stored ĥ bitwise" at the material/convention level.
+- **Gates at 1b214c81** (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`, threads pinned to 1, serial):
+  `tests/f4/test_boundary.py` 8 passed; `tests/f4 tests/f6 test_f2_revision_v2 test_f1_builtin_identity test_msg_*
+  test_m07a_harvest test_package_imports` 1197 passed, 4 xfailed; surface suites 2559 passed, 28 skipped; F0 PASS (M1
+  50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `msg_catalogue check` PASS (516 entries);
+  `doc_pages --check` up to date; `registry_builtin --check` clean; mypy clean on the new module and test; whole-tree
+  `ruff check`/`ruff format --check` clean (1733 files). No pin moved; `COMPILER_MODULES` not edited.
