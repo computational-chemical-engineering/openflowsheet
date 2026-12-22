@@ -5652,3 +5652,17 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   **F4-WO4c** (Opus, after the note): the run-level Q1.A6 and Q2.A9 (a) flowsheet half. Both on wp/F4-WO4b's line.
   Scope stays (card `ofs-line07-scope-2` B: every never-built WO before REL070).
 - 2026-12-22 **F4-BND-D launched** (architect, worktree f4wo4b, head ad3d9416). Slot 2; F5-W3 waits for it.
+- 2026-12-22 LINE07-PC-B2 judged (recon, about 63k tokens): 0 unresolved rows, no STOP. F6-WO7: the constructs are parsed
+  and validated, refused at lowering (`lower.py:230-238`, `binding.py:51`, `v2_instances.py:147`); no shared variable
+  built; `controller_regime`, `std.pid`, `heat_direction`, `heat_ports`, `heat_curve`, near-threshold notices, the D2
+  `out_min <= out_max` rule absent (WO content); ADR 0066 D5 time inputs absent (reading: the sink/time-input conflict
+  is vacuous until TX, the check stays); `phase_routing` defined in code, not in registry JSON (noted, not this WO's).
+  Split by seam (recon estimate four parts of about 150k): rows **F6-WO7** (constructs: lowering, shared energy/signal
+  variable, probe, parameter and specification sinks), **F6-WO7b** (`std.pid`, `controller_regime`, Q5.R9, D2 rule,
+  `mode_unsupported`; E-F6-14, Q5.A11), **F6-WO7c** (heat intervals, curves, `heat_direction`; E-F6-18's condenser-
+  reboiler and heat_direction clauses, Q5.A12). F5-W3: dispatch and attempt loop exist (`contract_dispatch.py:50, :55`,
+  `orchestrator/attempts.py:223`); no seam forces the generalised controller on v1-path runs and no E-F5-2 test
+  exists: that seam is the WO itself (E-F5-1 at `tests/f5/test_dispatch.py:164`; seam patterns
+  `test_dispatch.py:96`, `test_settle.py:102`).
+- 2026-12-22 **F6-WO7 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7.md`, wp/F6-WO7 from wp/F6-WO3 396ac540,
+  worktree f6wo7). Agents now: F4-BND-D (architect), F6-WO7.

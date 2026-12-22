@@ -394,15 +394,41 @@ workorders:
     aliases: []
     package: 'F6'
     source: 'docs/adr/0065-F6-unit-model-framework.md:602'
-    closes: ['E-F6-14', 'E-F6-18', 'Q5.A11', 'Q5.A12']
+    closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable)', 'D10 energy/signal constructs']
+    lane: Opus
+    status: running
+    order: 3
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7.md'
+    judgment: null
+    merge: null
+    note: 'never built (harvest item 7): std/pid.py, specification sink, heat-v1, heat_direction; 2 to 3 WOs, design-lane rulings likely'
+  - id: 'F6-WO7b'
+    aliases: []
+    package: 'F6'
+    source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
+    closes: ['E-F6-14', 'Q5.A11']
     lane: Opus
     status: open
-    order: 3
+    order: 14
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'never built (harvest item 7): std/pid.py, specification sink, heat-v1, heat_direction; 2 to 3 WOs, design-lane rulings likely'
+    note: 'std.pid, controller_regime, Q5.R9 transitions, D2 out_min<=out_max, mode_unsupported(steady, proportional_only); stacks on wp/F6-WO7'
+  - id: 'F6-WO7c'
+    aliases: []
+    package: 'F6'
+    source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
+    closes: ['E-F6-18 (condenser-reboiler, heat_direction)', 'Q5.A12']
+    lane: Opus
+    status: open
+    order: 15
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'heat_ports intervals, heat_curve, heat_direction verifier check; stacks on wp/F6-WO7b'
   - id: 'F6-WO8'
     aliases: []
     package: 'F6'
