@@ -4808,6 +4808,36 @@ A change is checked for the task "simulation" only; this version cannot check it
 
 - **Summary:** Refused: temperature outside domain.
 
+<a id="template_cycle"></a>
+
+## `template_cycle`: Template cycle
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: template cycle.
+
+<a id="template_port_unknown"></a>
+
+## `template_port_unknown`: Template port unknown
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: template port unknown.
+
+<a id="template_unavailable"></a>
+
+## `template_unavailable`: Template unavailable
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: template unavailable.
+
 <a id="terminal_refinement"></a>
 
 ## `terminal_refinement`: Terminal refinement

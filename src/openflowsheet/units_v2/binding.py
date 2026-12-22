@@ -15,8 +15,8 @@ only on D-S5's compiled branch (`application.validation.v2_admission`).
 
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
-today), `template:<instance>` (F6-WO8), `signal_port:<connection>`
-for a signal connection with a unit port end (F6-WO7b: no `std` unit has a signal port),
+today), `signal_port:<connection>` for a signal connection with a unit port end (F6-WO7b: no
+`std` unit has a signal port),
 `phase_assertion:<connection>` (F5), `references:<instance>` on an instance whose
 manifest declares no `reactions`, `section:<namespace>` and `reaction_set:<reaction set>` for a
 non-`expression` one with kinetics or one no such instance references (F6; ADR 0065 Amendment
@@ -28,7 +28,9 @@ F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refu
 `legacy_unit_not_adaptable(<model>)`, and one of a family at parity `legacy_family_closed(<family>,
 <std model>)`, ADR 0065 D17), and
 `property_methods` when the revision's default method set is not one registered
-`property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). An instance of a
+`property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). `admit` takes the
+flattened revision (`units_v2.templates`): a template instance left in it is
+`template_unavailable(<hash>)`. An instance of a
 model the registry does not hold is F2's to refuse
 (`validation_context` has no facts for it).
 
@@ -317,7 +319,8 @@ def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()
     ]
     for instance in document["instances"]:
         if "template" in instance:
-            found.append(_unavailable(f"template:{instance['id']}", "F6-WO8"))
+            sha = instance["template"]["revision"]
+            found.append(Coded("template_unavailable", {"revision": sha}))
         if "references" in instance and instance["id"] not in reacting:
             found.append(_unavailable(f"references:{instance['id']}", "F6"))
     for namespace in document.get("sections", {}):
@@ -370,7 +373,7 @@ def _specification(
         code = "value" if error.reason == "value" else "unit"
         return [Coded(f"specification_{code}_unsupported", {"specification": sid})]
     if derived is not None:
-        x_input = VariableId((sid,), "x", (derived,)).render()
+        x_input = VariableId(tuple(sid.split("/")), "x", (derived,)).render()
         dims = tuple(KINDS[kind])
         return SpecificationRow(sid, x_input, kind, float(value), dims, (derived, target["stream"]))
     variable = _target_variable(target, energies)
@@ -483,7 +486,7 @@ def _probe(
             return _unavailable(f"derived:{derived}", "F6-WO5")
         if kind != DERIVED[derived]:
             return Coded("signal_kind_mismatch", {"connection": cid})
-        x_input = VariableId((cid,), "x", (derived,)).render()
+        x_input = VariableId(tuple(cid.split("/")), "x", (derived,)).render()
         return SpecificationRow(cid, x_input, kind, 0.0, dims, (derived, target["stream"]))
     if not target.keys() & {"variable", "signal", "energy"}:
         return _unavailable("specification_target:legacy", LEGACY_FOUNDATION)
@@ -494,7 +497,7 @@ def _sink(sink: Mapping[str, Any]) -> tuple[str, str]:
     """A sink's parameter id and F2's `parameter_binding_conflict` target name."""
     if "specification" in sink:
         name = sink["specification"]
-        return VariableId((name,), "p").render(), f"specification:{name}"
+        return VariableId(tuple(name.split("/")), "p").render(), f"specification:{name}"
     instance, parameter = sink["instance"], sink["parameter"]
     owner = tuple(instance.split("/"))
     return VariableId(owner, "p", (parameter,)).render(), f"{instance}.{parameter}"

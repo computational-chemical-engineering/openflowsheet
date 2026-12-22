@@ -279,6 +279,9 @@ order = [
     "openflowsheet.thermo",
     # ADR 0062 D11 (F2-WO4): v2 revisions (parse, validate, canonical), above `material`.
     "openflowsheet.revision_v2",
+    # ADR 0065 D13 (F6-WO8): the pure flattening of v2 revision documents, above `material`'s
+    # definitions, `registry` and `canonical`; `application` reads it, no compiler module does.
+    "openflowsheet.units_v2.templates",
     # ADR 0062 D2 (F2-WO1): the provider-level state types, re-exported by `thermo`.
     "openflowsheet.material",
     "openflowsheet.graph",

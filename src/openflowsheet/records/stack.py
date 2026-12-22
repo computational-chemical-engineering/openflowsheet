@@ -134,11 +134,18 @@ INSTALLATION_LEGACY: Final = LegacyStore.by_digest(available_parts)
 
 class StoreStack:
     """D8's stack over a project store and, when given, the legacy store. It is the `KeyIndex`
-    resolution (`records.resolve`) reads."""
+    resolution (`records.resolve`) reads. `revisions`, when given, reads the project's v2 revision
+    of a `content_hash`: the template store of ADR 0065 D13."""
 
-    def __init__(self, project: RecordStore, legacy: LegacyStore | None = None) -> None:
+    def __init__(
+        self,
+        project: RecordStore,
+        legacy: LegacyStore | None = None,
+        revisions: Callable[[str], Mapping[str, Any] | None] | None = None,
+    ) -> None:
         self.project = project
         self.legacy = legacy
+        self.revisions = revisions
 
     def layers(self) -> tuple[RecordStore, ...]:
         """The stores in read order: the project store, then the legacy store."""

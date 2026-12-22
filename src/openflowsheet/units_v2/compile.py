@@ -479,7 +479,7 @@ def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
 
 def specification_value_id(specification: str) -> str:
     """D4 (Amendment 6): a specification's value, `<S>~p` (`p` without an index)."""
-    return VariableId((specification,), "p").render()
+    return VariableId(tuple(specification.split("/")), "p").render()
 
 
 def specification_row_id(specification: str) -> str:
@@ -841,6 +841,17 @@ def _contributed(
     return given, decl, connected(contribution, reads)
 
 
+def _own_sources(
+    connections: Sequence[ConnectionLayout], declarations: Sequence[UnitDeclaration]
+) -> list[tuple[str, str, str]]:
+    """The structure sources the compiler reads itself (ADR 0065 D3)."""
+    return [
+        ("compiler", COMPILER_ID, compiler_sha256()),
+        *{("definition", c.definition, c.definition_sha256) for c in connections},
+        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+    ]
+
+
 def compile_units(
     units: Sequence[UnitToCompile],
     connections: Sequence[ConnectionLayout],
@@ -853,6 +864,7 @@ def compile_units(
     specifications: Sequence[SpecificationRow] = (),
     signals: Sequence[SignalRow] = (),
     energies: Sequence[EnergyConnection] = (),
+    templates: Sequence[tuple[str, str]] = (),
 ) -> CompiledUnitsV2:
     """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
     docstring). `connections` are the problem's material connections in variable order; `state`
@@ -860,7 +872,9 @@ def compile_units(
     `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
     lowered after every unit's rows and parameters; `signals` (`units_v2.binding.signal_rows`,
     `units_v2.signals`) after the specifications. Each energy connection (`units_v2.energy`) is
-    one variable after the units' own; the units it joins read it in place of their port's."""
+    one variable after the units' own; the units it joins read it in place of their port's.
+    `templates` (`units_v2.templates.flatten`: each flattened instance path and its template's
+    `content_hash`) are the `template` sources (D13)."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
     kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
     declarations: list[UnitDeclaration] = []
@@ -998,11 +1012,10 @@ def compile_units(
         block_inputs=material.block_inputs(),
     )
     sources = [
-        ("compiler", COMPILER_ID, compiler_sha256()),
         ("configuration", "", configuration_sha256),
         ("data_lock", "", data_lock_sha256),
-        *{("definition", c.definition, c.definition_sha256) for c in connections},
-        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+        *(("template", path, template) for path, template in templates),
+        *_own_sources(connections, declarations),
     ]
     structure = structure_document_v2(
         spec.variable_ids,

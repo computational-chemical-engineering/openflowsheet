@@ -4990,3 +4990,116 @@ the file rerun there: 49 passed. The wide run was not repeated. msg_catalogue, r
 (168 triples, 56 VERIFIED) clean at e453b1ca; mypy on the three touched
 modules, whole-tree ruff and format clean. No pin moved. Codehealth `--base f5a20438`: PASS, 3 touched files, debt 11.50
 -> 11.50.
+
+## F6-WO8 (build lane, `opus-engineer`: templates and flattening, ADR 0065 D13, E-F6-11), 2026-12-22 (base b8b45106)
+
+**Built.** `units_v2/templates.py`: `flatten(document, read, root)`, pure, recursive, with every D13 refusal.
+`application/v2_templates.py`: `stored_revision` (the project's v2 revision of a `content_hash`, recomputed) and
+`flattened`, which `v2_admission`, `run_v2_compiled` and `_v2_references` call; the reader travels with the record
+stack (`StoreStack.revisions`, set by `jobs.runner.record_stack`), so a reproduce's rerun has it too. The v2 schema
+closes `instances[].template` to the registered shape. The run compiles the flattened document; `revision.json` in the
+bundle is the authored one. New codes `template_unavailable(revision)`, `template_cycle(revision)`,
+`template_port_unknown(instance, port)` (catalogue stubs).
+**DECISION F6-WO8-1 (compiler self-hash moves; for the reviewer).** `VariableId` was built with the whole id as one owner
+part in `material/layout.py` (connection ids) and `units_v2/compile.py` (specification ids), so a flattened id
+`<outer>/<inner>` raised `ValueError`. Both are `COMPILER_MODULES`: D13's ids cannot be compiled without an edit there,
+and any edit moves `compiler_sha256` and with it every v2-compiled `model_version` (ADR 0065 D3, risk 4). So the brief's
+"`model_version` unchanged" holds for v1-compiled problems and, for v2-compiled ones, for all structure sources but the
+`compiler` row (`test_a_revision_without_a_template_keeps_its_identity` recomputes the base's FB-04 `model_version`
+071a7d20 with the base's compiler row). `compile_units` takes the `template` sources in the same move. Alternative: no
+prefix on specification ids plus a layout subclass outside the compiler; two instances of one template then collide.
+Reversible by: commits 1c72e16a and its paydown.
+The connection's path is data, not parsed there: `ConnectionInput.owner` and `ConnectionLayout.owner`, set by
+`revision_v2.parse` and `run.solution_state` (E-F2-6: `material/layout.py` splits no string).
+**DECISION F6-WO8-2 (`model` of a template instance).** D11 requires `model`; D13 gives it no meaning. Its id must be
+`template`, else `model_unsupported(<instance>, <model>)`: a template instance that also names a unit would be ignored
+silently. Not in the schema, so the registered slot shape is as registered. Alternative: ignore `model`. Reversible by:
+one check in `_Flattener.template`.
+**DECISION F6-WO8-3 (document-wide members).** D13 is silent on a template whose `convention`, `component_set`,
+`materials`, `reaction_sets` or default method set differs from the outer revision's. Refused
+`construct_unavailable(template_<member>:<instance>, design-lane)`; its definitions and reaction sets may be a subset of
+the outer's, by id and body. No merging rule is invented. A template's `sections`: `section:<namespace>`, F6.
+**DECISION F6-WO8-4 (codes D13 does not name).** Depth above 8: `construct_unavailable(template_depth:<instance>,
+design-lane)`; a parameter not exposed: `parameter_unsupported(<instance>, <parameter>)`; an outer target on a flattened
+id: `specification_target_unknown(<S>)` (F2's); a connection end on one: `schema_invalid` (no authored id holds `/`).
+Alternative: new codes. An unavailable, cyclic or too deep template ends the flattening; the others are all reported.
+**DECISION F6-WO8-5 (`sources`).** One `template` row per template instance, nested ones included, `(<instance path>,
+<content_hash>)`; not one per inner unit instance (`unit` rows have those). Alternative: a row per flattened unit.
+**DECISION F6-WO8-6 (order).** Inner instances take their template instance's place; inner connections and
+specifications follow the outer ones. Ids do not depend on it; column order does, as for any revision.
+**DECISION F6-WO8-7 (no lowering).** A revision with templates never lowers to v1: its ids are not v1 ids.
+**DECISION F6-WO8-8 (layer entry).** `openflowsheet.units_v2.templates` is listed in `repo-layers` above
+`material`, as `adapter_v1` was; `units_v2` has no layer of its own yet (F8 CI1-1).
+**DECISION F6-WO8-9 (health).** `units_v2/compile.py` debt 98.5 -> 99.5: the `templates` argument and its source row
+(a frozen interface's one new input). Paydown: the compile.py split (F6-WO7b-7's item).
+**Limits.** A bundle embeds no template: a replay where the store lacks it is `inspected`,
+`rerun_unsupported(template_unavailable(<hash>))`. `check_admission` on a draft with templates has no store, so it
+answers `template_unavailable`. An outer specification cannot target an inner variable: the shape exposes ports and
+parameters only.
+**Identity.** FB-04 through a two-level template against the same document flat: x, residuals, point inputs, property
+evaluations and state equal bitwise; the certificates differ in `model_version` only, `structure_sources` in the two
+`template` rows; the revision hash and id differ. One-off sweep (not a test): all 56 admitted coverage cases wrapped in
+a template: 56 VERIFIED, x equal bitwise, ids equal but for the prefix, 0 differences.
+**Pins.** `compiler_sha256` 973c1959 -> f530ce11 (F6-WO8-1); PERF-2 certificates F1 0f9cd36b -> 47a6b4d2, F5D 2ba9b3b7 ->
+666315a4 (`model_version` only: x_sha256, checks_sha256 and counts equal on all four samples); message catalogue
+2c43008a -> 5dc10e8e (three stubs; two T07 fixtures).
+**Gates.** The one wide run, at 2ff31432: 6206 passed, 37 skipped, 18 xfailed, 6 failed, F0 PASS. Three were stale at the
+base (`tests/test_f8_fr1.py::test_f2_parity_admit_refuses_each_refused_kind[parameter|probe|signal]`, fixed on
+wp/F6-WO7 by 7e212ab4). Three were this work order's: E-F2-6 `[layout.py]` (code changed: the owner path above) and two
+pins of the preview slot, `tests/f6/test_binding.py::test_the_constructs_not_built_are_refused_typed` (now
+`template_unavailable(<hash>)`) and `tests/test_f2_lowering.py::test_refused_instance_preview_field[template]` (the slot
+now has the closed shape; the refusal is unchanged). No second wide run: after the fix the touched files, `tests/test_f2_*.py`
+and F0 were rerun.
+
+## F6-WO8b (build lane, `opus-engineer`: the scaling measurement, E-F6-15), 2026-12-22 (base acb1a0a2)
+
+**Verdict: E-F6-15 is a MISS.** Compile: slope 0.528, within 1.3. Time per Newton iteration: no slope exists on the code
+as it is, because N = 20 did not end in 30 min; with the blocking call replaced (a diagnostic, not the criterion) the
+slope is 1.384, and N = 100 does not converge.
+**Built.** `scripts/f6_scaling.py` (column, clocks, JSON, summary line) and `tests/f6/test_scaling_column.py` (5 and 10
+stages: one template, ids, squareness, flat twin; the 5-stage solution bitwise). No change under `src/`. The data:
+`benchmarks/f6/scaling/diagnostic.json` and `probe.json` (one process, BLAS threads 1, 1-min load 8 to 15).
+**DECISION F6-WO8b-1 (the case).** An adiabatic counter-current absorber: gas below stage N, liquid (EDC) above stage 1,
+`cubic.pr-v1`, k_ij = 0, ten components of the registered profiles `l01` (N2, CH4, CO2, C2H6, C3H8) and `w3` (C2H4, HCl,
+Cl2, VC, EDC). One template revision (`std.mixer` -> `std.flash`, duty 0, `pressure_drop` exposed, 200 Pa), N instances
+of the registered slot shape, unchanged. The rising vapours are the tears, each hinted with the gas feed's state. ADR
+0065 fixes none of this. Alternative: another mixture or start. The start was not tuned after the N = 100 result.
+**DECISION F6-WO8b-2 (the clock).** CPU time. Compile: the run's begin to its start, flatten included. Iteration: all of
+`solve_newton` over its accepted iterations, so rejected line-search trials count. The certificate runs in the first
+repeat only (it is in neither quantity). Alternative: time per residual evaluation, which would hide the N = 100 miss.
+**FINDING F6-WO8b-F1 (blocks every larger flowsheet of this kind).** `numerics/linear.py:121` calls scipy 1.15.3's
+`structural_rank` before each factorization. On this column's Jacobian it takes 0.018, 0.53 and 17.2 s at N = 8, 10 and
+12: about 5.5-fold per stage, exponential. SuperLU itself takes 0.7 ms at N = 10. `maximum_bipartite_matching` and
+`min_weight_full_bipartite_matching` are as slow; the transpose only delays it (1.3 s at N = 12).
+**DECISION F6-WO8b-3 (not fixed here).** The brief allows a fix of a plain O(N^2) loop only; this is an exponential
+library call in the solver's core, so it is reported. `--rank-check matching` replaces it in the script's process by
+`graph.matching`'s augmenting paths. Proposed fix: the same in `factorize`, made iterative. Only the integer is used, so
+no value should move: the two ranks were equal on 412 matrices (12 Jacobians, 400 random, 280 of them deficient). F0
+and a bitwise run must confirm it.
+**Series** (diagnostic, median of 3, CPU s; compile does not reach the replaced call):
+
+| N | variables | nonzeros | flatten | compile | iteration | residual | Jacobian | linear | iterations / evaluations | outcome |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10 | 406 | 3940 | 0.0128 | 0.729 | 2.82 | 2.80 | 0.011 | 0.003 | 4 / 5 | CONVERGED, VERIFIED |
+| 20 | 786 | 7830 | 0.0238 | 0.943 | 5.58 | 5.54 | 0.020 | 0.007 | 5 / 6 | CONVERGED, VERIFIED |
+| 40 | 1546 | 15610 | 0.0484 | 1.30 | 11.1 | 11.0 | 0.044 | 0.022 | 5 / 6 | CONVERGED, VERIFIED |
+| 70 | 2686 | 27280 | 0.0808 | 1.89 | 20.0 | 19.8 | 0.084 | 0.059 | 6 / 7 | CONVERGED, VERIFIED |
+| 100 | 3826 | 38950 | 0.114 | 2.48 | 101.1 | 100.8 | 0.135 | 0.135 | 6 / 23 | STAGNATION, FAILED |
+
+Slopes: compile 0.528 (a fixed part of about 0.5 s flattens it; 0.70 over N = 40 to 100), flatten 0.956, iteration
+1.384 (1.005 over N = 10 to 70, information only), Jacobian 1.10, linear 1.70. As-is, N = 10: compile 0.727, iteration
+3.43, of which linear 0.532; CONVERGED, VERIFIED.
+**N = 100.** The jump is in evaluations, not in the cost of one (26 s against 17 s at N = 70). The trace: the first trial
+step is alpha 0.058, later ones 0.002 to 0.0002, the merit falls 6.99 to 6.987 in five steps, and the largest rows are
+the drums' `fls_h_vapor`, 3e10 times their tolerance at the start and at the end. So the cold start is far off and the
+step is cut; it is no rounding floor. Not diagnosed further: start or globalization, a design-lane question.
+Of `solve_newton` at N = 100 (profile, 769 s) 87 % is the stability test of the screened residual
+(`phase/stability.py` `tangent_plane`, 2200 calls of 13 trials) and 89 % is `methods/cubic_pr.py` `evaluate` (229747
+calls, 3 ms each, interpreted); both are linear in N per evaluation. Outside the criterion at N = 100: start 218 s,
+certificate 210 s.
+**The 1e4-variable probe is not buildable.** `std` has no rate-based stage: missing are a unit with interphase mass and
+heat transfer rows, a transfer-coefficient or diffusivity source, and points along a stage. Nearest case: the same
+column at N = 263, 10020 variables, 85416 nonzeros, one sample, diagnostic rank check: flatten 0.29 s, compile 6.25 s,
+iteration 240 s (residual 238, Jacobian 0.79, linear 1.41; 2 iterations, 13 evaluations), start 691 s, certificate 661 s;
+BOUND_BLOCKED, FAILED.
+**For the architect (ADR 0065 R1).** Its trigger is met: a slope above 1.3 and absolute times of minutes per iteration.

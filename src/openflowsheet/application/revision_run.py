@@ -903,16 +903,20 @@ def _v2_references(
     document: Mapping[str, Any], lock: Mapping[str, Any], store: StoreStack
 ) -> list[tuple[str, str, str | None]]:
     """ADR 0060 D8's references of a v2-compiled run, derived from its documents (LINE07
-    SL-18-R §5.3 F-2): each instance's `unit_model` at its version, each data-lock method row's
+    SL-18-R §5.3 F-2): each instance's `unit_model` at its version (a template's instances
+    included: the document is flattened, ADR 0065 D13), each data-lock method row's
     `property_method` at its version, each distinct `materials.definitions[*].template` as a
     `connection_definition` (the highest registered version, as the run resolves it), and each
     distinct locked record's `record_type` at its `type_version` (D8's "record types it
     reads"). The route uses no contributor."""
+    from openflowsheet.application.v2_templates import flattened
+    from openflowsheet.revision_v2 import parse
     from openflowsheet.run.bundle_v2 import locked_records
 
+    flat, _ = flattened(parse(document), store)
     references: list[tuple[str, str, str | None]] = [
         ("unit_model", instance["model"]["id"], instance["model"]["version"])
-        for instance in document["instances"]
+        for instance in flat.document["instances"]
     ]
     references.extend(("property_method", row["method"], row["version"]) for row in lock["methods"])
     references.extend(

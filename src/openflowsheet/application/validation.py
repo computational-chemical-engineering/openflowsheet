@@ -552,41 +552,67 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     `admit` judges such a target against the variables the instance owns
     (`units_v2.binding.unit_field_targets`), refusing an unknown one with the compiler's same
     code (DECISION LINE07-X08-WO3a-ii, as F8-SL18b-1 does for F4 previews). An instance the run
-    does not build keeps F2's refusal. Connection targets and the lowered branch: F2's."""
-    from openflowsheet.application.confinement import with_confined
-    from openflowsheet.models.revision_flowsheet import legacy_providers
-    from openflowsheet.revision_v2 import LoweringError, lower
-    from openflowsheet.revision_v2 import validate as v2_validate
-    from openflowsheet.units_v2.binding import (
-        admit,
-        unit_field_targets,
-        validation_context,
-        with_record_components,
-    )
+    does not build keeps F2's refusal. Connection targets and the lowered branch: F2's.
 
+    A revision with template instances is flattened first, from the revisions of `records`
+    (`v2_templates.flattened`, ADR 0065 D13); what does not flatten is `refused`. Every step reads
+    the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12)."""
+    from openflowsheet.application.v2_templates import flattened
+    from openflowsheet.revision_v2 import validate as v2_validate
+    from openflowsheet.units_v2.binding import admit, validation_context
+    from openflowsheet.units_v2.templates import TemplateRefusedError
+
+    try:
+        revision, templates = flattened(revision, records)
+    except TemplateRefusedError as refused:
+        return V2Admission("refused", None, refused.refusals, ())
     context = validation_context(revision)
     errors, notices = v2_validate(revision, context)
-    try:
-        lowered = lower(revision, legacy_providers())
-    except LoweringError:
-        if records is not None:
-            widened = with_confined(
-                with_record_components(context, revision, records), revision, records
-            )
-            if widened is not context:
-                errors, notices = v2_validate(revision, widened)
-        judged = unit_field_targets(revision)
-        errors = tuple(coded for coded in errors if not _judged_target(coded, judged))
+    lowered = None if templates else _lowering(revision)
+    if lowered is None:
+        errors, notices = _compiled_findings(revision, context, records, (errors, notices))
         compiler = admit(revision)
         if not compiler and all(_f4_preview(coded) for coded in errors):
             return V2Admission("compiled", None, (), notices)
-        refusals = [*errors, *compiler]
-    else:
-        if not errors:
-            return V2Admission("lowered", lowered, (), notices)
-        refusals = list(errors)
-    unique = {coded.sort_key(): coded for coded in refusals}
+        errors = (*errors, *compiler)
+    elif not errors:
+        return V2Admission("lowered", lowered, (), notices)
+    unique = {coded.sort_key(): coded for coded in errors}
     return V2Admission("refused", None, tuple(unique[key] for key in sorted(unique)), notices)
+
+
+def _compiled_findings(
+    revision: RevisionV2,
+    context: ValidationContext,
+    records: StoreStack | None,
+    found: tuple[tuple[Coded, ...], tuple[Coded, ...]],
+) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
+    """F2's `(errors, notices)` on the compiled branch (`v2_admission`): `found`, or F2's again
+    against `context` widened from `records`, without the targets `admit` judges."""
+    from openflowsheet.application.confinement import with_confined
+    from openflowsheet.revision_v2 import validate as v2_validate
+    from openflowsheet.units_v2.binding import unit_field_targets, with_record_components
+
+    errors, notices = found
+    if records is not None:
+        widened = with_confined(
+            with_record_components(context, revision, records), revision, records
+        )
+        if widened is not context:
+            errors, notices = v2_validate(revision, widened)
+    judged = unit_field_targets(revision)
+    return tuple(coded for coded in errors if not _judged_target(coded, judged)), notices
+
+
+def _lowering(revision: RevisionV2) -> Mapping[str, Any] | None:
+    """`revision`'s v1 document (ADR 0062 D12), or `None` when it is not v1-expressible."""
+    from openflowsheet.models.revision_flowsheet import legacy_providers
+    from openflowsheet.revision_v2 import LoweringError, lower
+
+    try:
+        return lower(revision, legacy_providers())
+    except LoweringError:
+        return None
 
 
 def _judged_target(coded: Coded, judged: Mapping[str, Coded | None]) -> bool:

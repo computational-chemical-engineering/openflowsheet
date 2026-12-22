@@ -135,6 +135,7 @@ from openflowsheet.application.v2_instances import (
     references_refusals,
 )
 from openflowsheet.application.v2_start_order import next_start
+from openflowsheet.application.v2_templates import flattened
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
@@ -227,6 +228,7 @@ from openflowsheet.units_v2.energy import (
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
+from openflowsheet.units_v2.templates import TemplateRefusedError
 from openflowsheet.units_v2.types import (
     BoundConnection,
     ContributionV2,
@@ -875,7 +877,7 @@ def _hint_seeds(
             refusals.append(_unavailable(f"initialization_hint:{c}", "unassigned"))
             continue
         amounts = [layout.variable_id(layout.slots[i]) for i in _carried(layout)]
-        t_id = VariableId((c,), "T", (), None).render()
+        t_id = VariableId(tuple(c.split("/")), "T", (), None).render()
         p_id = layout.variable_id(layout.slots[-1])
         expected = {
             a: layout.slots[i].quantity_kind for a, i in zip(amounts, _carried(layout), strict=True)
@@ -928,6 +930,7 @@ def _compile(
     topology: _Topology,
     fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
     lock_sha: str,
+    templates: Sequence[tuple[str, str]] = (),
 ) -> CompiledUnitsV2:
     """Every point an `equilibrium` point whose candidates are the method's phase models (ADR
     0064 D4), on the material model of `fresh`."""
@@ -950,6 +953,7 @@ def _compile(
             specifications=topology.specifications,
             signals=topology.signals,
             energies=topology.energies,
+            templates=templates,
         )
     except CompileRefusedError as refused:
         # an admitted revision the compiler then refuses reaches the caller typed, the same
@@ -2562,6 +2566,22 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
     return PhaseReport(tuple(entries))
 
 
+def _admitted_revision(
+    revision: RevisionV2 | Mapping[str, Any], store: StoreStack
+) -> tuple[RevisionV2, tuple[tuple[str, str], ...]]:
+    """`revision` parsed, flattened and admitted, and its `template` sources; its refusals raise
+    `V2RunRefusedError`."""
+    authored = revision if isinstance(revision, RevisionV2) else parse(revision)
+    try:
+        parsed, templates = flattened(authored, store)
+    except TemplateRefusedError as refused:
+        raise V2RunRefusedError(refused.refusals) from refused
+    refusals = admit(parsed)
+    if refusals:
+        raise V2RunRefusedError(refusals)
+    return parsed, templates
+
+
 def run_v2_compiled(
     revision: RevisionV2 | Mapping[str, Any],
     store: StoreStack,
@@ -2573,11 +2593,9 @@ def run_v2_compiled(
     the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
     `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
     (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
-    `PolicyScalesError` for a policy without a constant the run needs."""
-    parsed = revision if isinstance(revision, RevisionV2) else parse(revision)
-    refusals = admit(parsed)
-    if refusals:
-        raise V2RunRefusedError(refusals)
+    `PolicyScalesError` for a policy without a constant the run needs. Template instances are
+    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
+    parsed, templates = _admitted_revision(revision, store)
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
     topology = _topology(parsed, material)
@@ -2588,7 +2606,7 @@ def run_v2_compiled(
         # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
         raise V2RunRefusedError((refused.coded,)) from refused
     model = solver[0]
-    compiled = _compile(parsed, topology, solver, lock_sha)
+    compiled = _compile(parsed, topology, solver, lock_sha, templates)
     problem = V2Problem(compiled, model, topology, policy)
     try:
         start = _start(problem)
@@ -2608,7 +2626,7 @@ def run_v2_compiled(
     def fresh_compile(
         fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
     ) -> FreshCompile:
-        again = _compile(parsed, topology, fresh, lock_sha)
+        again = _compile(parsed, topology, fresh, lock_sha, templates)
         triggers = {key: f.trigger for key, f in topology.forms.items()}
         return FreshCompile(
             again, compile_problem(again.spec), triggers, _routed_enthalpy(topology)

@@ -301,7 +301,12 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F6_DECISIONS.md` "F6-WO7c-PIN").
 #: -> cd38a253 (wp/F6-WO7 F6-WO7d: `units_v2/manifest.py` admits `heat_ports` and `heat_curve`,
 #: ADR 0065 D11; old 53a88e26; `docs/F6_DECISIONS.md` "F6-WO7d-PIN").
-COMPILER_SHA256_PIN = "cd38a253ddaf1e7e93e87881b11f508a92b48605bb52bc8c884ec93dc706cdb1"
+#: -> f530ce11 (wp/F6-WO8: owner paths in `material/layout.py` and `units_v2/compile.py`, whose
+#: `compile_units` takes the `template` sources, ADR 0065 D13; old 973c1959;
+#: `docs/F6_DECISIONS.md` "F6-WO8-1").
+#: -> d9db315e (LINE07-F6-MM, wp/F6-WO8 merged into wp/F6-WO7: both causes above, no other edit;
+#: old cd38a253 and f530ce11; `docs/F6_DECISIONS.md` "F6-MM-PIN").
+COMPILER_SHA256_PIN = "d9db315e4d39332630083d7a8013de1e51f91ad28e8133c00ab8f32d47b01d15"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

@@ -139,7 +139,7 @@ def _subject(sid: str, target: Any, kind: Any) -> str:
     if not isinstance(target, Mapping):
         return ""
     if target.get("derived") is not None:
-        return VariableId((sid,), "x", (str(target["derived"]),)).render()
+        return VariableId(tuple(sid.split("/")), "x", (str(target["derived"]),)).render()
     if "signal" in target:
         return signal_variable_id(str(target["signal"]))
     if "energy" in target:

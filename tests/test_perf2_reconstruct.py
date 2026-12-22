@@ -712,11 +712,33 @@ F6_WO7D_MOVED: Final = {
     "F1-replay-1": "35dceaf03dd5a5bd154772bd73f70de154a9be768506a95923d0fe15b1a72e79",
     "F5D-cold-1": "9fe9d3f08d24017c9074f877003d247f6b78a6b4146d5382126e1d402ae8d94b",
 }
+#: Re-taken on wp/F6-WO8 (`docs/F6_DECISIONS.md` "F6-WO8-1"): `model_version` follows
+#: `compiler_sha256` (973c1959 -> f530ce11: owner paths in `material/layout.py` and
+#: `units_v2/compile.py`, whose `compile_units` takes the `template` sources, ADR 0065 D13), nothing
+#: else: F1 0f9cd36b -> 47a6b4d2, F5D 2ba9b3b7 -> 666315a4; base b8b45106 and head count samples
+#: equal but for those digests, times and F1's `structural_sha256` (it reads `model_version`),
+#: x_sha256 and checks_sha256 equal on all four.
+F6_WO8_MOVED: Final = {
+    "F1-cold-1": "47a6b4d263b5670ddc1f1fc4210b78b00abe19d9a6f85b2b6a5ecb05f9aedfa4",
+    "F1-replay-1": "47a6b4d263b5670ddc1f1fc4210b78b00abe19d9a6f85b2b6a5ecb05f9aedfa4",
+    "F5D-cold-1": "666315a4d947ad2ab8aabdc94506f87bbe2f643a5503d7780aee68747ac684ff",
+}
+#: Re-taken on wp/F6-WO7 (LINE07-F6-MM, `docs/F6_DECISIONS.md` "F6-MM-PIN"): the merge of wp/F6-WO8.
+#: `model_version` follows `compiler_sha256` (cd38a253 and f530ce11 -> d9db315e: both sides' causes),
+#: nothing else: F1 35dceaf0 / 47a6b4d2 -> e4099543, F5D 9fe9d3f0 / 666315a4 -> 538ebf24; x_sha256,
+#: checks_sha256 and counts equal to both sides' on all four samples. F4 unmoved.
+F6_MM_MOVED: Final = {
+    "F1-cold-1": "e40995435ae28ba5754c2ae4aafaef5a3d56a2b411dbfd95b56280bdfec4aa9d",
+    "F1-replay-1": "e40995435ae28ba5754c2ae4aafaef5a3d56a2b411dbfd95b56280bdfec4aa9d",
+    "F5D-cold-1": "538ebf247105791121c5cafcaf4e91bd23a653fd189ea6289f2a5dd8437b2376",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_MM_MOVED,
     F6_WO7D_MOVED,
     F6_WO7C_MOVED,
+    F6_WO8_MOVED,
     F6_WO7B2_MOVED,
     F6_WO7B_MOVED,
     F6_WO7S_MOVED,

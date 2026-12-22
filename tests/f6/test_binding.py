@@ -78,7 +78,7 @@ def test_the_role_and_the_sides_refuse_typed(probed: Registry) -> None:
 
 def test_the_constructs_not_built_are_refused_typed(probed: Registry) -> None:
     document = _probe_revision()
-    document["instances"][1]["template"] = {"id": "t1"}
+    document["instances"][1]["template"] = {"revision": "a" * 64, "ports": {}, "parameters": {}}
     energy = copy.deepcopy(document["connections"][0])
     energy.update(id="Q1", kind="energy", definition="heat-v1")
     signal = copy.deepcopy(document["connections"][0])
@@ -88,7 +88,8 @@ def test_the_constructs_not_built_are_refused_typed(probed: Registry) -> None:
     found = _rendered(admit(type("R", (), {"document": document})(), probed))
     for expected in (
         "construct_unavailable(expression:rs, F6-WO3)",
-        "construct_unavailable(template:lsink, F6-WO8)",
+        # `admit` reads the flattened revision; a template left in it had no store (F6-WO8)
+        f"template_unavailable({'a' * 64})",
         # a unit signal port end (F6-WO7b's `std.pid`); a probe end compiles (F6-WO7s)
         "construct_unavailable(signal_port:Y1, F6-WO7b)",
     ):
