@@ -33,6 +33,7 @@ from openflowsheet.application.stream_table_records import (
     closure,
     dormant_substream,
     fill_substream,
+    finite,
     phase_record,
     quote,
     substream_header,
@@ -42,11 +43,11 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.material.point_eval import evaluate_state
-from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, held_root
+from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator, held_root
 from openflowsheet.phase.labels import label
 from openflowsheet.units_v2.energy import energy_variable_id
 from openflowsheet.units_v2.signals import signal_variable_id
-from openflowsheet.verify.stream_point import reflash, rendered_members
+from openflowsheet.verify.stream_point import StreamPointInput, reflash, rendered_members
 
 if TYPE_CHECKING:
     from openflowsheet.application.v2_compiled_run import V2Compilation
@@ -90,6 +91,43 @@ class _Basis:
     components: tuple[str, ...]
     declared: tuple[str, ...]
     molar_mass: Mapping[str, float]
+
+
+def _on_face(
+    face: PhaseModelEvaluator, slot: _Slot, at: tuple[float, float]
+) -> tuple[dict[str, float] | str, bool]:
+    """`slot`'s molar s and v on its held root at `at` (T, P), or why there are none, and
+    whether the root is `vapour_like` (Π is NaN for a phase that is not a fluid's)."""
+    values = face.evaluate(slot.model, np.array([at[0]]), np.array([at[1]]), np.array([slot.n]))
+    root = held_root(values, slot.root or 0)
+    if root is None:
+        return "root_absent", False
+    found = {"s": float(values.s.value[root, 0]), "v": float(values.v.value[root, 0])}
+    return found, float(values.character[root, 0]) <= LIQUID_LIKE_ABOVE
+
+
+def _properties(
+    provider: Any, context: EvaluationContext, slot: _Slot, name: str, at: tuple[float, float]
+) -> tuple[Quantity, Quantity, bool]:
+    """`slot`'s molar s and v at `at` (T, P), and whether it is vapour (its family, or on a
+    `single` method the closure character of its held root)."""
+    described, family = provider.describe(), label(slot.rendering).family
+    face = getattr(provider, "face", None)
+    on_face, vapour_like = ({}, False) if face is None else _on_face(face, slot, at)
+
+    def read(item: str) -> Quantity:
+        if item not in described.properties:
+            return absent("property_not_provided", provider=described.provider_id, property=item)
+        found: Any = on_face
+        if face is None:
+            result = evaluate_state(provider, slot.model, slot.n, *at, (item,), context)
+            found = "refused" if isinstance(result, str) else result.values
+        if isinstance(found, str):
+            where = {"stream": name, "phase": slot.rendering, "property": item}
+            return absent("property_evaluation_failed", **where, status=found)
+        return finite(float(found[item]), name, item)
+
+    return read("s"), read("v"), family == "VAPOR" or (family == "FLUID" and vapour_like)
 
 
 class _Table:
@@ -150,8 +188,6 @@ class _Table:
         return _Phases(kind, point.temperature, slots)
 
     def _flashed(self, stream: StreamSlots) -> _Phases:
-        from openflowsheet.verify.stream_point import StreamPointInput  # noqa: PLC0415
-
         inputs = StreamPointInput(
             stream.connection,
             tuple(self.at[a] for a in stream.amounts),
@@ -175,57 +211,12 @@ class _Table:
         )
         return _Phases("flash", found.temperature, tuple(_Slot(*member) for member in members))
 
-    def _properties(
-        self, slot: _Slot, name: str, temperature: float, pressure: float
-    ) -> tuple[Quantity, Quantity, bool]:
-        """`slot`'s molar s and v, and whether it is vapour (its family, or on a `single` method
-        the closure character of its held root)."""
-        offered = self.described.properties
-        family = label(slot.rendering).family
-        face = getattr(self.provider, "face", None)
-        found: dict[str, float] = {}
-        failed: str | None = None
-        vapour = family == "VAPOR"
-        if face is not None:
-            at = (np.array([temperature]), np.array([pressure]), np.array([slot.n]))
-            values = face.evaluate(slot.model, *at)
-            root = held_root(values, slot.root or 0)
-            if root is None:
-                failed = "root_absent"
-            else:
-                found = {p: float(getattr(values, p).value[root, 0]) for p in ("s", "v")}
-                if family == "FLUID":  # Π is NaN for a phase that is not a fluid's root
-                    vapour = float(values.character[root, 0]) <= LIQUID_LIKE_ABOVE
-        quantities: list[Quantity] = []
-        for item in ("s", "v"):
-            status = failed
-            if item not in offered:
-                missing = absent(
-                    "property_not_provided", provider=self.described.provider_id, property=item
-                )
-                quantities.append(missing)
-                continue
-            if face is None:
-                result = evaluate_state(
-                    self.provider, slot.model, slot.n, temperature, pressure, (item,), self.context
-                )
-                if isinstance(result, str):
-                    status = "refused"
-                else:
-                    found[item] = float(result.values[item])
-            if status is not None:
-                where = {"stream": name, "phase": slot.rendering, "property": item}
-                quantities.append(absent("property_evaluation_failed", **where, status=status))
-            elif math.isfinite(found[item]):
-                quantities.append(found[item])
-            else:
-                quantities.append(absent("value_not_finite", subject=name, quantity=item))
-        return quantities[0], quantities[1], vapour
-
     def _phase(
         self, basis: _Basis, name: str, slot: _Slot, temperature: float, pressure: float
     ) -> tuple[Record, PhaseValues]:
-        s_value, v_value, vapour = self._properties(slot, name, temperature, pressure)
+        s_value, v_value, vapour = _properties(
+            self.provider, self.context, slot, name, (temperature, pressure)
+        )
         found = label(slot.rendering)
         phase_id = {"family": found.family, "qualifier": found.qualifier, "ordinal": found.ordinal}
         properties = (sum(slot.n) * slot.h, s_value, v_value)
