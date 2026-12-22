@@ -4467,3 +4467,60 @@ K, `specification.T_8` target 515.15 K (declared 443.15); all VERIFIED.
 specification and probe targets (both still `construct_unavailable(energy:<c>, F6-WO7)` in `units_v2/binding.py`), the
 heater's D16 duty on a connected port, and the `check_specification` split above. For F6-WO7b: unit signal ports
 (`signal_port:<c>`), and FINDING F6-WO7s-F1's start.
+
+## F6-WO7b (build lane, `opus-engineer`: ADR 0065 D10, `std.pid` and `controller_regime`), 2026-12-22 (base 97c38e33)
+
+**Built (bf30d32f).** `units_v2/controller.py`: Q5.R9 as pure functions of a `Reading` (sigma, e = sp - pv, out,
+limits, tau_pv, tau_out): `closes`, `transition(regime, reading, visited)`, `exhausted`, `step` (tracking 1 from each
+saturated value, low-high 2), `near_threshold`, `notice` (`controller_saturated`); `REGIMES[0]` = `tracking` opens
+every solve. Not in `COMPILER_MODULES`: no pin moved. `tests/f6/test_controller_regime.py` (14 passed): Q5.A11 (a)-(d)
+on the closed form T = 300 K + Q/(300 W/K) (sequences [tracking]; [tracking, saturated_high] Q 3000 e +10;
+[tracking, saturated_high, saturated_low] Q 0 sigma e -20; (d) tracking flagged), the wrong-sign start opening
+`tracking` and the visited case opening the other saturated regime, both mutation controls, the cycle end.
+Codehealth `diff --base 97c38e33 --head bf30d32f`: PASS, debt 0.00 -> 0.00 (7 functions, cognitive 13).
+
+**DECISION F6-WO7b-1 (closure at tolerance; for the reviewer).** Q5.R9's inequalities are read at the certificate
+tolerance of the signal each bounds: tracking iff out_min - tau_out <= out <= out_max + tau_out, saturated_high iff
+sigma e >= -tau_pv, saturated_low iff sigma e <= tau_pv. Reason: a solved state holds its rows only to tolerance; the
+exact test fails Q5.A11 (d) on rounding (out = out_max + 1e-9 fails tracking, then e = -1e-12 fails saturated_high and
+the search goes to saturated_low: test `test_decision_1_tolerant_reading`). Alternative: exact (d) can cycle.
+Reversible by: three comparisons in `controller.closes`.
+
+**Where this WO stopped (context cap, 130k).** Acceptance 1, 2, 4, 5 and 6 are not built; 3 holds at the function
+level only. Plan for the next engineer, anchors at bf30d32f:
+1. `std/pid.py` on the `std/heater.py` pattern: ports `pv` (signal, inlet), `out` (signal, outlet); one row `pid`
+   declared as tracking `p[sp] - x[pv]`, kind pv's; owned variable `wiring.variables["out"][0]` (kind out's, role not
+   work/duty); `action` a choice parameter (`_choice`, v2_compiled_run.py:405). Register in `std.json`
+   (`scripts/registry_builtin.py`), and `controller_regime` as a discrete coordinate in `unit_coordinates` (:1071).
+2. Wiring: `_instance_terms` (v2_compiled_run.py:600) passes `WiringV2(..., {})`; give signal ports their `<c>~s`.
+   `binding._connection_unbuilt` (:386) lifts `signal_port:<c>` for pid ports; `signal_rows` (:429) yields a
+   `SignalRow` with `probe=None` (from a unit port) or `sink=None` (into one) (make both optional in
+   `units_v2/signals.py`). `compile.py`: `_probe_row`/`_derived_rows`/`_signal_refusals` skip `probe None`; `added`
+   (:866) only probe-ended `~s` (the out `~s` is the pid's owned variable); `_sunk` (:693) skips `sink None`. A
+   `COMPILER_MODULES` edit: one `model_version` re-pin with the PERF count proof (pattern F6-WO7s-PIN above).
+3. `phase/contract.py`: coordinate `controller_regime` in `_open` (:967, value `tracking`), `_step` (:215) via
+   `controller.step`, `_Run.visited[instance]`; closure after `_routing_closure` in `converged` (:648):
+   `problem.controller_reading(instance, x)` -> `controller.transition`, a `Conversion` cause
+   `controller_regime_changed(<instance>)`; `exhausted` -> ADR 0005's cycle status; `_reopen` (:1040) tells the problem
+   the regime; flags into `run.near_threshold[instance]`.
+4. `V2Problem.open_regime`: the saturated row `x[out] - limit` (+1 at out, out's kind, nominal and tolerance) in place
+   of `<pid>.pid`, as `open_forms` (:1209) swaps (keep `mark_labelled` on label rows only). Put it in a new
+   `application/v2_controllers.py` so `v2_compiled_run.py` does not regrow.
+5. Verifier: the claimed `controller_regime` entry (`_claimed`, :1487) chooses the row in `compiled_checks`
+   (v2_certificate.py:634) and a check `phase_admissibility.<pid>.controller_regime` (`controller.closes` at x); the
+   notice as `_reaction_notices` (v2_compiled_run.py:2574). New module `verify/v2_controller.py`.
+6. Tests: Q5.A11 is C = 3 (liquid (1, 1, 1)); the route refuses C > 1, so the cases run on `tests/f6/sheet_method.Sheet`
+   (hand-assembled `V2Problem`), which then needs `signals=` in `compile` and `_Topology.signals`.
+7. F6-WO7s-F1: `_heater_start` (v2_compiled_run.py:2065) keys the T-mode seed on a derived specification; extend the
+   key to a specification sunk by a signal whose probe is the outlet's derived T. Not started.
+8. Dormant `pv`: `inactive_phase_read(<c>#probe, <point>)` at the opening when the probe's stream is dormant; this is
+   F6-WO7s-F2's dormant probe (its X-form row is 0 = 0 there).
+
+**Open questions (each with a default; batch for the package's ruling round).**
+- **Q-F6-WO7b-A (design lane):** D2 fixes one `quantity_kind` per manifest parameter, but `sp` has pv's kind and
+  `out_min`/`out_max` out's, which vary by loop. Default: the kind is read from the `pv`/`out` connection at binding
+  (an ADR 0065 D2 amendment: a parameter kind `from_port`). Alternative: a `std.pid` per kind pair (not generic).
+- **Q-F6-WO7b-B:** the code of `out_min > out_max`. Default `parameter_quantity_invalid(<instance>, out_min)`
+  (`_parameter_refusals`' instance code); no domain check exists for instance parameters today.
+- **Q-F6-WO7b-C:** `mode_unsupported` is catalogued with args `[mode]`; `(steady, proportional_only)` needs a second
+  arg (`reason`): a catalogue edit and the `msg_catalogue` sha re-pin.
