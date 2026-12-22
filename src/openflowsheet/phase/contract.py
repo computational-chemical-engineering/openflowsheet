@@ -87,6 +87,7 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from typing import Any, Final, Protocol, cast
 
@@ -134,6 +135,7 @@ from openflowsheet.orchestrator.phase_contract import (
     restart_message,
 )
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
+from openflowsheet.phase.observations import observed_direction, screen_values
 from openflowsheet.phase.types import EquilibriumResult, StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
@@ -612,7 +614,7 @@ class _Run:
             reported[index] = replace(slot, value=kernel)
             if flag == "indicator" and indicators is not None:  # ruling 1: the refused screen
                 self.refused_at.setdefault(x.tobytes(), {}).update(
-                    _screen_values(slot.subject, indicators)
+                    screen_values(slot.subject, indicators)
                 )
             elif failure is not None:  # ruling 1: a slot the point removed, its amount
                 self.refused_at.setdefault(x.tobytes(), {}).update(
@@ -832,7 +834,7 @@ class _Run:
         if x_hat is None or not self._drops_only(point, x_hat, frozen, phase):
             return None
         signature, _ = self.kernel_signature(x_hat)
-        observed = _observed(blockers, amounts, result)
+        observed = observed_direction(blockers, amounts, result.x)
         return Conversion(
             signature=self.remember(signature),
             opening=x_hat,
@@ -1039,24 +1041,6 @@ class _Run:
             trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
             exact_columns=getattr(problem, "exact_columns", frozenset()),  # W3 rulings §22.5
         )
-
-
-def _observed(blockers: tuple[str, ...], amounts: Any, result: NewtonResult) -> dict[str, float]:
-    """`_Run.blocked`'s observations: each blocker's `amount:<P>:<L>` at `result.x`, first
-    reading kept (W3 rulings §14.1 (b) v)."""
-    observed: dict[str, float] = {}
-    for vid in blockers:
-        for at, slot, value in amounts(vid, result.x):
-            observed.setdefault(f"amount:{at}:{slot}", value)
-    return observed
-
-
-def _screen_values(point: str, indicators: Indicators) -> dict[str, float]:
-    """Ruling 1 (Q1): a refused screen's ι per slot and its closure's tm_min, as computed."""
-    found = {f"iota:{point}:{phase.render()}": value for phase, value in indicators.iota}
-    if indicators.closure is not None and indicators.closure.tm_min is not None:
-        found[f"tm_min:{point}"] = indicators.closure.tm_min
-    return found
 
 
 def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray[np.float64]]:
@@ -1321,49 +1305,40 @@ def _restart_opening(
 
 
 def _recurrence(
-    run: _Run, cycling: Decision
+    run: _Run, ended: Decision
 ) -> tuple[tuple[Signature, npt.NDArray[np.float64]] | None, Decision]:
-    """F6-SAT ruling 1, item 4 (ADR 0064 Amendment 11): the opening `decide` ended as `cycling`,
+    """F6-SAT ruling 1, item 4 (ADR 0064 Amendment 11): the opening `decide` ended as `ended`,
     when it returns with progress to a signature that differs from the frozen one in `phase_set`
     entries only, and its restart decision. Otherwise, a refused opening included, `None` and
-    `cycling` itself, with every opening as it was. `decide` has checked the attempt budget; the
+    `ended` itself, with every opening as it was. `decide` has checked the attempt budget; the
     controllers' `exhausted` is tested first and still ends the solve."""
-    conversion = cycling.conversion
+    conversion = ended.conversion
     if run.policy.cycle_rule != WITHOUT_PROGRESS or conversion is None:
-        return None, cycling
+        return None, ended
     target = run.signatures[conversion.signature]
     changed = {n.coordinate for n, o in zip(target, run.frozen, strict=True) if n != o}
-    if conversion.signature == run.exhausted or changed != {PHASE_SET}:
-        return None, cycling
-    if run.opening_check(conversion) is not None:
-        return None, cycling
-    restart = Decision(
-        "restart",
-        "PHASE_UPDATE_REQUIRED",
-        restart_message(conversion),
-        cause=conversion.cause,
-        conversion=conversion,
-        observations=conversion.observations,
-    )
+    held = conversion.signature == run.exhausted or changed != {PHASE_SET}
+    if held or run.opening_check(conversion) is not None:
+        return None, ended
+    message = restart_message(conversion)
+    restart = replace(ended, kind="restart", outcome="PHASE_UPDATE_REQUIRED", message=message)
     saved = _saved(run)
     opened, _ = _restart_opening(run, restart)
-    if opened is None:
-        return None, cycling
-    if _progressed(run, conversion.signature, opened[1]):
+    if opened is not None and _progressed(run, conversion.signature, opened[1]):
         return opened, restart
-    _restore(run, saved)
-    _open_forms(run, run.frozen)
-    return None, cycling
+    if opened is not None:
+        _restore(run, saved)
+        _open_forms(run, run.frozen)
+    return None, ended
 
 
 def _progressed(run: _Run, signature: AttemptSignature, opening: npt.NDArray[np.float64]) -> bool:
     """Whether the scaled residual norm at the re-opened `opening` is at most θ times the norm at
     the last opening of `signature`; a residual the point refuses there is no progress."""
-    try:
-        reached = run.scaled_norm(run.problem.residual(opening))
-    except DomainError:
-        return False
-    return reached <= RECURRENCE_THETA * run.opened_at.get(signature, 0.0)
+    limit = RECURRENCE_THETA * run.opened_at.get(signature, 0.0)
+    with suppress(DomainError):
+        return run.scaled_norm(run.problem.residual(opening)) <= limit
+    return False
 
 
 def _cycling(conversion: Conversion) -> Decision:

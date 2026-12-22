@@ -682,12 +682,21 @@ def discover(
         raise FlashError("the spec row changes sign across a label change without coexistence")
     active = canonical((below, above))
     lever = lever_rule(method, active, n, name, target, pressure, context)
-    for phase, other, amount in zip(active, reversed(active), lever.amounts, strict=True):
-        if amount < TAU_BETA * sum(n):  # F6-SAT ruling 1, item 1
+    active, vanished = _held(active, lever.amounts, sum(n))
+    return _admitted(active, candidates), (*records, *vanished)
+
+
+def _held(
+    active: PhaseSet, amounts: Sequence[float], total: float
+) -> tuple[PhaseSet, tuple[str, ...]]:
+    """The pair less a slot below τ_β n_tot, with its record (F6-SAT ruling 1, item 1)."""
+    for phase, other, amount in zip(active, reversed(active), amounts, strict=True):
+        if amount < TAU_BETA * total:
             size = "0.0" if amount == 0.0 else "below tau_beta"
-            records.append(f"lever amount of {phase.render()} is {size}: {other.render()} alone")
-            return _admitted((other,), candidates), tuple(records)
-    return _admitted(active, candidates), tuple(records)
+            return (other,), (
+                f"lever amount of {phase.render()} is {size}: {other.render()} alone",
+            )
+    return active, ()
 
 
 def _admitted(active: PhaseSet, candidates: PhaseSet) -> PhaseSet:

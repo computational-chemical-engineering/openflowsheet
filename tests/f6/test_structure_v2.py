@@ -309,8 +309,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> e6f21188 (F6-WO9a: `registry/__init__.py` refuses a derived quantity's listed candidates at
 #: registration, L07-SPEC1 O-FR-2; old d9db315e; `docs/F6_DECISIONS.md` "F6-WO9a-PIN").
 #: -> 6da5174a (wp/F6-INT, one re-pin for F6-FIX, F6-WO9a and F6-SATB merged: F6-FIX's
-#: `phase/stability.py` and `phase/trials.py`, WO9a's above, F6-SAT ruling 1's
-#: `phase/flash.py`, `phase/stability.py`, `material/model.py`; old e6f21188; `docs/F6_DECISIONS.md` "F6-SATB-PIN").
+#: `phase/stability.py` and `phase/trials.py`, WO9a's above, F6-SAT ruling 1's `phase/flash.py`,
+#: `phase/stability.py` and `material/model.py`; old e6f21188; `docs/F6_DECISIONS.md`
+#: "F6-SATB-PIN").
 COMPILER_SHA256_PIN = "6da5174ab8f6efc8fc98a702e668da4970cc8a8f4ae9393aac4626b4d1a2fb8f"
 
 
