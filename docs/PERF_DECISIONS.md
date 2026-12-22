@@ -1202,3 +1202,48 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   - Follow-ups, not E0: the parse-equality test checks nothing on a host without libyaml (note); the message catalogue
     and extension discovery already send extension YAML to the C loader, so a deeply nested extension file can crash
     the process (pre-existing; to the next code-health item).
+
+## SCALE-B: the trial jobs of a stability test in lockstep (D08 WO-B, 2026-12-22)
+
+Specification `docs/design/D08-scale.md` §5.2 (main checkout). Commits on wp/SCALE-B from dffbc547. New module
+`phase/lockstep.py` (the drivers); `ExactEvaluate.prefetch`; `PhaseModelValues.point`; `CubicPR.batch_exact`;
+`trials._minimise` and `_job_steps` over one generator, `_minimisation`; `verify/tpd_search.py` with its own driver
+(it still imports nothing of `phase/`); `multiphase._slot_states` prefetches.
+
+- DECISION SCALE-B-1: `batch_exact` is read from the face's **class** and must be `True`, as `pure_evaluate` is
+  (D08 §5.2 item 8 writes `getattr(face, ...)`). An instance attribute or a truthy value does not opt in, and a wrapper
+  that delegates attributes does not inherit the declaration. `CubicPR` is the one class that declares it;
+  `tests/f5/test_lockstep.py` fails for a declaring class of `openflowsheet.methods` it does not check.
+- DECISION SCALE-B-2: B1 is bitwise on every field and mask for every point without a NaN amount. At a NaN amount (no
+  root present, every field NaN) numpy's vector and scalar loops choose the NaN's sign bit differently; there the test
+  compares with one NaN pattern. Measured at the head: no number and no mask differs anywhere, 0 differences at
+  points without NaN amounts. Nothing reads those fields: the point is refused on `present`. Alternative: evaluate
+  such points alone; not taken, it would add a scan of every batch for no reader.
+- DECISION SCALE-B-3: an exception met in lockstep is not kept per job (D08 §5.2 item 6): the test's jobs are driven
+  again job by job, in both drivers. The exception raised, its message and the order that decides it are then today's by
+  construction, `reverse` included, and a job 2 that is never asked for raises nothing. Price: that one failing test is
+  evaluated twice. Reversible by keeping the exceptions with the jobs.
+- DECISION SCALE-B-4: `scripts/stab1_census.py` counts the points the jobs ask for, not the calls of the face, and job 2
+  only where it ran. Its numbers on F5 equal the parent's: 447 and 481 evaluations, job 2 67 in 10 and 101 in 15 runs.
+- DECISION SCALE-B-5: item 9 is kept: N = 10 with certificate 5275 -> 4721 PR calls (554 fewer; the rule was 500).
+
+**State: PARKED at a clean point (budget brake, 2026-12-22). The branch is not mergeable: pins are not re-taken.**
+
+Done, with numbers:
+- B1: PASS here (x86_64), at the first commit 8dc3a4029: C = 2 and 10, batches 1 to 64 (SCALE-B-2). Other CI legs unmeasured.
+- B3, refusals, exceptions, false declaration: `tests/f5/test_lockstep.py` passed at 8dc3a4029 (44 passed with
+  `test_exact_reuse.py` and `test_cubic_pr.py`). **Not re-run** after the restructuring commit 65022c252.
+- B4: PASS at 4de7854c9, N = 10 with certificate: 4721 PR calls (at most 5300). Not re-run after 65022c252.
+- Code health against dffbc547: debt 278.90 -> 254.60, PASS. Ruff clean on `src`, and on the tests and script touched.
+
+Open (unmeasured): every test at 65022c252; B2 and the bitwise comparison with the parent (column 10, 20, 40, VCM, decanter,
+FB-04, coverage matrix); B5 and the timing table; mypy; the neighbour tests; F0; the pins (`compiler_sha256`, and the
+registry, catalogue, F1 and F5D digests that may follow) with the forced-digest proof; whole-tree ruff.
+
+Next step: read the two jobs queued on the core queue, `~/.cache/jobwatch/logs/scaleb-full.log` (timings, then the
+comparison with the parent, the compiler digest forced in both; the head is a copy of `src` at 65022c252 in
+`~/.cache/line07/scaleb/headB`) and `scaleb-narrow.log` (mypy, registry check, neighbour tests, F0, on the worktree).
+Relaunch: `bash ~/.cache/line07/scaleb/full.sh ~/.cache/line07/scaleb/headB` and `bash
+~/.cache/line07/scaleb/narrow.sh <worktree>`, each through `jobrun --cores 1`. B5: `sc_base*.json` against `sc_head*.json`
+(`f6_scaling.py` at N = 10). `full.sh` compares with the parent only; `x_sha256` against `series.json` (B2) is a separate
+check. Then re-take the pins once and repeat the narrow run.
