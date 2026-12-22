@@ -266,11 +266,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:598'
     closes: ['E-F6-12']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 1
     branch: 'wp/F6-WO3'
     brief: 'docs/briefs/LINE07-F6-WO3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5619'
     merge: null
     note: 'never built (harvest item 6): expressions/ package and schema; likely 2 WOs'
   - id: 'F6-S1'
@@ -2731,10 +2731,10 @@ exits:
     note: 'units_v2/templates.py absent'
   - id: E-F6-12
     status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-12 (not_in_scope: F6-WO3), limitations[3]'
-    by: ['F6-WO3']
+    evidence: 'wp/F6-WO3 396ac540 tests/f6/test_expressions.py (judged PASS, unmerged); manifest re-take at F6-WO9'
+    by: ['F6-WO3', 'F6-WO9']
     moved_by: null
-    note: 'no expressions/ package'
+    note: 'built on wp/F6-WO3; met once merged and in the F6 manifest'
   - id: E-F6-13
     status: met
     evidence: 'evidence/X08/26932a44 X08.E-F6-13'

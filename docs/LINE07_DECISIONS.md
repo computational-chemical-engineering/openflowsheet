@@ -5616,3 +5616,21 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 00:50Z **F6-WO3 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO3.md`, wp/F6-WO3, worktree f6wo3) and
   **F4-WO4b launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4b.md`, wp/F4-WO4b, worktree f4wo4b): the two Opus slots
   of LINE07-B-ORDER.
+- 2026-12-22 LINE07-F6-WO3-JUDGED: **PASS** on its acceptance (wp/F6-WO3 396ac540; opus-engineer, about 247k tokens,
+  63 min). E-F6-12: (1) 3 fixtures byte-identical round trip, SHA stable over >= 50 key orders each; (2) 6 refusal
+  clauses typed `expression_dimension_mismatch` with pointers; (3) heater `htr_energy`, pump `mch_work`, an every-operator
+  row with `regime`: value, Jacobian and sparsity equal by `float.hex` at 100 states each (casadi and FloatAlgebra),
+  falsifier (regrouped sum) fails; (4) evaluator max relative deviation 0.0 over 500 states; (5) negative log/sqrt an
+  invalid trial on both paths; (6) evaluate.py imports no compiler. F0 PASS; battery 3576 passed; catalogue sha re-pin
+  e7b8b561 -> db2aa74d (two new refusals: `expression_dimension_mismatch`, `expression_invalid`). Spot-check by the
+  orchestrator: `tests/f6/test_expressions.py tests/test_package_imports.py` 67 passed at 396ac540. Codehealth: debt
+  0 -> 0, new modules 10.0; `diff` against main fails 6 layer checks only because the `expressions` layer entry
+  (`.codehealth/config.toml`, d150621a) is on the branch; it reaches main with the merge.
+  Design questions for the batched pass (F6-WO3-3, strict reading taken, not blocking): may a constant carry a unit
+  (now dimensionless; the heater's molar masses became parameters `M[c]`)? Should ADR 0001 D1.3 kind rules refuse
+  beyond dimensions (`temperature + temperature` passes now)? Also F6-WO3-5's new code `expression_invalid` (not in D12)
+  for the F6 reviewer. Backlog: `std/__init__.py:54` `_DIMENSIONS` duplicates `units.dimension_of`.
+- DECISION LINE07-F6-STACK: F6's remaining WOs stack on one line: wp/F6-WO7 branches from wp/F6-WO3's head, WO8 from
+  WO7's, WO9 (close-out) from WO8's; one reviewer pass, one CI run and one merge at F6's widening end (one CI run per
+  package, CLAUDE.md gate rule). F4 likewise: F4-WO6 branches from wp/F4-WO4b. Alternative: merge each WO to main on its
+  own CI (2.5 h per run, four runs). Reversible by: merging wp/F6-WO3 alone after a reviewer pass.
