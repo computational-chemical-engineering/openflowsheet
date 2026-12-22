@@ -5592,3 +5592,13 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   L07-SPEC1 10, PRISMA-WO4 11. Engineer choices 1-8 accepted (report in this session; revertible in script/ledger).
   46 merged rows rest on the merge commit alone (no judgment anchor): accepted, historical. Triggers wired next:
   SessionStart hook (.claude/settings.json) and pre-commit hook (scripts/githooks/pre-commit).
+- 2026-12-22 00:30Z FINDING LINE07-MAIN-CI-X11: main's push run 50878528393 at 1655ebea is red on one leg, ubuntu-latest:
+  `tests/x11/test_x11_fit.py::test_x11_a_10000_point_fit_within_two_seconds` 2.393 s > 2.0 s (1 failed, 25284 passed,
+  2:50 h); the other three legs green. Second occurrence (first: X09 macOS 12-18, LINE07-X09-CI-1). Same reading: a
+  wall-clock budget on a shared runner; no check relaxed, no rerun (the X17 merge pushes main again and gives a fresh
+  run). The design question (budget on CI legs, reference host only, or CPU time) joins L07-SPEC1's batch (ledger row).
+  Release rule (memory "release waits for main CI"): REL070's dispatch needs a green main push run, so this is ruled
+  before REL070.
+- 2026-12-22 00:30Z LINE07-PC-B1 launched (recon, brief `docs/briefs/LINE07-PC-B1.md`): premise-check location tables
+  for F6-WO3 (slot 1) and F4-WO4b (slot 2), the first two open WOs. X17 CI2 50930552008 running (codehealth job red,
+  informational).

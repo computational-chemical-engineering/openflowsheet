@@ -2513,7 +2513,7 @@ workorders:
     aliases: []
     package: 'LINE07'
     source: 'docs/LINE07_STATE.md (Next action 3)'
-    closes: ['GAP-4 reading of ''proved'' (GP-M2 legacy_refused)', 'preview-schema freeze registration', 'turbine line-item judgment']
+    closes: ['GAP-4 reading of ''proved'' (GP-M2 legacy_refused)', 'preview-schema freeze registration', 'turbine line-item judgment', 'X11 2 s fit budget on CI legs (FINDING LINE07-X09-CI-1, LINE07-MAIN-CI-X11)']
     lane: specifier
     status: open
     order: 10
@@ -2871,6 +2871,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE07-PC-B1.md
   - docs/briefs/LINE07-ADR0080-card.md
   - docs/briefs/LINE07-FASTLANE-card.md
   - docs/briefs/LINE07-K1P-card.md
