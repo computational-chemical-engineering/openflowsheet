@@ -19,7 +19,7 @@ import numpy as np
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, held_root
 
 if TYPE_CHECKING:
-    from openflowsheet.verify.phase_check import PhasePoint
+    from openflowsheet.verify.phase_check import PhasePoint, _One
     from openflowsheet.verify.tpd_search import SearchResult
 
 
@@ -87,6 +87,23 @@ def _slot_family(label: str, candidates: Sequence[str]) -> str | None:
     if "(" in label or head not in candidates:
         return None
     return head if not ordinal or ordinal.isdigit() else None
+
+
+def _confined_models(face: Any) -> tuple[str, ...]:
+    """A `single` face's confined fluid models `FLUID(<c>)`, each with its declared support."""
+    return tuple(m for m in getattr(face, "supports", {}) if m.startswith("FLUID("))
+
+
+def _confined_fluid(label: str, face: Any) -> str | None:
+    """The model of a `single` face's first confined fluid slot (`FLUID(<c>)`), else `None`."""
+    return label if face is not None and label in _confined_models(face) else None
+
+
+def _face_amounts(one: _One) -> list[float]:
+    """The point's amounts at C = 1 in the face's component order (the method's without one)."""
+    if one.face is None or sorted(one.face.components) != sorted(one.components):
+        return list(one.point.n)
+    return [one.point.n[one.components.index(c)] for c in one.face.components]
 
 
 def _closed_forms(

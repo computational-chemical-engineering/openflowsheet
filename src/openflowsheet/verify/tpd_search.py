@@ -56,6 +56,12 @@ answered job; else `pass`, value the least tm* over the `stationary` ends (`None
 **The scan** (D6, `audit.scan`): at a binary support, tm(w) = Σ_i w_i (ln w_i + ln φ_i(w) − d_i)
 at the 961 compositions u = ln(w_1/w_2) ∈ {m/2 : 41 ≤ |m| ≤ 320} ∪ {k/10 : |k| ≤ 200} on every
 candidate model, on the least-Gibbs present root at w; fail iff a grid point has tm < −τ_tm.
+
+**`confined_exclusive`** (ADR 0064 D6; `verify.confined_exclusive`): for a component k the face
+declares, `near_pure[<k>]` is not run on an unconfined model; no evaluation there led by k is
+retained, a converged non-trivial end led by k has the class `excluded` (kept in `ends`, no
+minimum), and a grid point led by k is counted in `ScanResult.excluded` alone; `pure_phase[<k>]`
+runs on k's confined fluid models. Without a declaration nothing changes.
 """
 
 from __future__ import annotations
@@ -69,6 +75,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
+from openflowsheet.verify.confined_exclusive import barred, confined, omitted
 
 __all__ = [
     "EVALUATIONS",
@@ -240,13 +247,15 @@ def scan_grid() -> Array:
 @dataclass(frozen=True, slots=True)
 class ScanResult:
     """D6's scan: the result (`fail`, `pass` or `not_applicable`), the least grid tm, its u and
-    model, and per model (least tm, its u, the grid witnesses, the unanswered grid points)."""
+    model, and per model (least tm, its u, the grid witnesses, the unanswered grid points);
+    `excluded` the answered grid points ADR 0064 D6 bars as witnesses (out of the other counts)."""
 
     result: str
     value: float | None
     u: float | None
     model: str | None
     by_model: Mapping[str, tuple[float | None, float | None, int, int]]
+    excluded: int = 0
 
 
 def _plane(
@@ -314,16 +323,19 @@ def scan(
     n[:, support[1]] = 1.0 / (1.0 + np.exp(u))
     t, p = np.full(points, temperature), np.full(points, pressure)
     by_model: dict[str, tuple[float | None, float | None, int, int]] = {}
+    excluded = 0
     for model in models:
         values = face.evaluate(model, t, p, n)
         ln_phi = values.ln_phi.value  # (R, N, C)
         gibbs = np.where(values.present, np.nansum(ln_phi * n[None], axis=2), np.inf)
         root = np.argmin(gibbs, axis=0)
         answered = values.present[root, np.arange(points)]
+        out = answered & barred(face, model, n)
+        excluded += int(np.count_nonzero(out))
         least: tuple[float, float] | None = None
         witnesses = 0
         for k in range(points):
-            if not answered[k]:
+            if not answered[k] or out[k]:
                 continue
             w, at = n[k], ln_phi[root[k], k]
             tm = float(sum(w[i] * (math.log(w[i]) + at[i] - d[i]) for i in support))
@@ -342,8 +354,8 @@ def scan(
             best = (low, at_u, model)
     result = "fail" if any(v[2] for v in by_model.values()) else "pass"
     if best is None:
-        return ScanResult(result, None, None, None, by_model)
-    return ScanResult(result, *best, by_model)
+        return ScanResult(result, None, None, None, by_model, excluded)
+    return ScanResult(result, *best, by_model, excluded)
 
 
 def _k_values(
@@ -411,7 +423,15 @@ def _jobs(
             start = np.where(on, NEAR_PURE_OTHERS, 0.0)
             start[i] = 1.0
             starts.append((f"near_pure[{component}]", start))
-    jobs = [(name, model, "envelope", start) for name, start in starts for model in models]
+    left_out = {(f"near_pure[{c}]", m) for c in face.components for m in models
+                if omitted(face, m, c)}  # fmt: skip
+    jobs = [
+        (name, model, "envelope", start)
+        for name, start in starts
+        for model in models
+        if (name, model) not in left_out
+    ]
+    narrow |= {m: i for m, i in confined(face) if on[i]}
     for model, met in narrow.items():
         if met is not None:
             pure = np.eye(on.size)[met]
@@ -535,6 +555,8 @@ def _job(
             return None
         if _reached(model, w, point.report_ln_v, active, single, policy) is not None:
             return None
+        if barred(face, model, w)[0]:  # ADR 0064 D6
+            return None
         tm = _tm(w, point.report_ln_phi, d, on)
         return tm if math.isfinite(tm) and tm < -TAU_TM else None
 
@@ -591,6 +613,8 @@ def _job(
         cls = "trivial"
     elif converged:
         cls = "superseded" if point.run_root != point.report_root else "stationary"
+        if barred(face, model, w)[0]:  # ADR 0064 D6: on the record, no minimum
+            cls = "excluded"
     else:
         cls = "capped"
     end = JobEnd(name, model, tuple(float(v) for v in w), tm, point.report_root, converged,
@@ -705,7 +729,7 @@ def _judge(
     if witness is not None:
         return result("fail", f"witness {witness.job} on {witness.model} (tm* = {witness.tm!r} "
                       f"< -{TAU_TM!r}, evaluation {witness.evaluation})", witness.tm)  # fmt: skip
-    answered = [e for e in ends if e.job != IDEAL_VAPOUR and e.end != "refused"]
+    answered = [e for e in ends if e.job != IDEAL_VAPOUR and e.end not in ("refused", "excluded")]
     if answered and all(e.end == "trivial" for e in answered):
         lam, c3 = _stability_matrix(face, t, p, ref, x, on, values)
         evaluations += 2
