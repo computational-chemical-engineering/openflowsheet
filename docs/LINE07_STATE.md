@@ -32,8 +32,10 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   acb1a0a2, templates), not yet merged in. **Running:** F6-WO7d (`heat_direction`, code at 596f52da), F6-WO7e (worktree
   f6wo7e: the verifier reads probes itself), F6-WO8b (scaling, worktree f6wo8), my run chk-f6wo7blast at 064bb3bd (worktree
   chk-f6). Then: judge them, merge wp/F6-WO7e and wp/F6-WO8 into wp/F6-WO7 (re-pin `compiler_sha256` once), **one complete
-  run of mine on the stack** (owed; it also covers what F6-WO8 did not re-run), F6-WO9, reviewer (F6-WO8-1 to -4), ADR items
+  run of mine on the stack** (owed; it also covers what F6-WO8 did not re-run), F6-WO9, reviewer, ADR items
   (D2 `from_port`, `coverage.feed` optional, a possible sentence from F6-WO7e), CI, merge. Slot 7's freeze waits for F6-WO8b.
+  For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -15, F6-WO3b-2, F6-WO7c-2, -3, F6-WO8-1 to -4, FINDING F6-WO7s-F2,
+  two failing runs near T = 535.156 K.
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
 - Worktrees: f4wo4b, f5w3, f6wo3 (old), f6wo7, f6wo3b, f6wo8, x11t1, prismawo4, chk-f6 (mine), k0, k1p (0.8),
   codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
