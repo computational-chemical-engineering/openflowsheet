@@ -47,7 +47,10 @@ SI; the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material 
 sibling (ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point when every amount is
 zero (W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is refused
-`initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A derived
+`initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A first solve
+that fails with an outcome of `v2_repropagation.RETRY` is answered once: the start is repeated on
+a fresh problem with each tear at the outlet state the first pass discarded, and solved again; the
+second result is used only when it converged (`repropagated`; D08-SCALE §5.1). A derived
 specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value (DECISIONs
 W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A
 routed drum whose ĥ is pinned by a derived specification starts at that specification's state: ĥ_D
@@ -140,6 +143,7 @@ from openflowsheet.application.v2_instances import (
     referenced_reactions,
     references_refusals,
 )
+from openflowsheet.application.v2_repropagation import StartSource, repropagated, start_source
 from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.application.v2_templates import flattened
 from openflowsheet.compile.casadi_backend import compile_problem
@@ -1119,6 +1123,9 @@ class V2Problem:
         self._checked: tuple[object, ...] | None = None
         #: D8: the `h` targets a label row wrote that no re-seed has replaced (`reactivate`).
         self.labelled: frozenset[str] = frozenset()
+        #: The outlet state `_start` computed for each declared tear and discarded (W4-D1): the
+        #: tears' states of a second start (`v2_repropagation`).
+        self.discarded: dict[str, tuple[float, ...]] = {}
         #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
         #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
         cyclic = _cyclic(topology.terms)
@@ -1620,8 +1627,11 @@ def _families(signature: tuple[str, ...] | None, slots: tuple[str, ...]) -> froz
     return frozenset(phase.partition(".")[0] for phase in signature)
 
 
-def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
-    """Upstream propagation (module docstring)."""
+def _start(
+    problem: V2Problem, given: Mapping[str, tuple[float, ...]] | None = None
+) -> npt.NDArray[np.float64]:
+    """Upstream propagation (module docstring). A tear in `given` starts at its state there, as
+    it stands (no point), any other at its hint."""
     topology, compiled = problem.topology, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
     # D10: a `{signal: c}` specification fixes the target c probes as well
@@ -1630,17 +1640,17 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     # a derived specification's X input `<S>~x[X]` starts at its value (sheet C3; DECISIONs
     # W3-WO13-1 and X09-WO3b-2, as `tests/f6`'s hand-assembled C3 cases start it)
     values = _derived_values(topology.specifications)
-    states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
+    states = dict(given or {})  # connection -> (n..., h, P)
     tears = frozenset(topology.seeds)  # W4-D4: empty without a hint, so nothing below moves
     seeding = _TearSeeding(problem)
-    for connection in sorted(tears):
+    for connection in sorted(tears - states.keys()):
         states[connection] = seeding.state(connection, topology.seeds[connection])
     pending = list(zip(topology.units, topology.terms, compiled.contributed, strict=True))
-    given = (topology.energies, topology.specifications)
+    declared = (topology.energies, topology.specifications)
     at = 0
     while pending:
         waiting = [terms for _, terms, _ in pending]
-        found = next_start(waiting, at, states, values.keys() | fixed.keys(), *given)
+        found = next_start(waiting, at, states, values.keys() | fixed.keys(), *declared)
         if found is None:
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
         at = found
@@ -1717,7 +1727,9 @@ def _start_unit(
         if all(c.connection in terms.inlets for c in found)
     }
     new = _outlet_states(problem, item, states, fixed, values)
-    # a declared tear keeps its seed: its source unit's outlet state is discarded (W4-D1)
+    # a declared tear keeps its seed: its source unit's outlet state is discarded (W4-D1), kept
+    # aside for a second start
+    problem.discarded.update((c, state) for c, state in new.items() if c in tears)
     states.update((c, state) for c, state in new.items() if c not in tears)
     initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
     if initialize is not None:
@@ -2500,6 +2512,11 @@ class V2CompiledRun:
     def certificate(self) -> Any:
         return self.certified.certificate
 
+    @property
+    def start_source(self) -> StartSource:
+        """The start behind `result`: the hints', or the re-propagated one (`v2_repropagation`)."""
+        return start_source(self.result)
+
     def state(self) -> dict[str, float]:
         return {v: float(self.result.x[i]) for i, v in enumerate(self.problem.variable_ids)}
 
@@ -2583,6 +2600,12 @@ def _admitted_revision(
     return parsed, templates
 
 
+def _solved_from(problem: V2Problem, start: npt.NDArray[np.float64]) -> ContractResult:
+    """The contract's solve of `problem` from `_start`'s state, its labelled ĥ re-seeded."""
+    start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+    return solve(problem, start, problem.policy, trace=Trace())
+
+
 def run_v2_compiled(
     revision: RevisionV2 | Mapping[str, Any],
     store: StoreStack,
@@ -2606,13 +2629,15 @@ def run_v2_compiled(
         # A substream the method does not compose (`records_not_delegable`, ...) is the run's
         # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
         raise V2RunRefusedError((refused.coded,)) from refused
-    model = solver[0]
-    compiled = _compile(parsed, topology, solver, lock_sha, templates)
-    problem = V2Problem(compiled, model, topology, policy)
+
+    def problem_on(made: _Fresh) -> V2Problem:
+        compiled = _compile(parsed, topology, made, lock_sha, templates)
+        return V2Problem(compiled, made[0], topology, policy)
+
+    problem = problem_on(solver)
     try:
         start = _start(problem)
-        start = problem.reactivate(start, reactivation.labelled_at(problem, start))
-        result = solve(problem, start, policy, trace=Trace())
+        result = _solved_from(problem, start)
     except StatePointRefusedError as refused:
         # a point the material model refuses at an opening (`specification_degenerate`,
         # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
@@ -2622,6 +2647,16 @@ def run_v2_compiled(
         # (`contract.solve`: `EVALUATION_ERROR`, no attempt), at the start's state so far
         # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
+    else:
+        again = repropagated(
+            (start, result, problem.discarded),
+            lambda: (made := material.fresh(), problem_on(made)),
+            _start,
+            _solved_from,
+        )
+        if again is not None:
+            solver, problem, result = again
+    model, compiled = problem.model, problem.compiled
     x = tuple(float(v) for v in result.x)
 
     parts = (topology.units, topology.forms)
