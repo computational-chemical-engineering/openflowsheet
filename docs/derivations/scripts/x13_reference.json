@@ -638,7 +638,8 @@
     "h0 datum of every component set to 0": "1.18422",
     "P0 = 101325 Pa": "8.25512e-3",
     "ln phi dropped": "9.77089e-3"
-   }
+   },
+   "duty_W_from_the_feed_at_the_same_T_and_P": "1.024240223451006570444561807490158743364e+5"
   },
   "EQ4": {
    "why": "strong non-ideality; an inert",
@@ -1042,6 +1043,28 @@
    "Da": "3.0",
    "extent": "7.5e-1"
   },
+  "KC4": {
+   "why": "closed form with a mole change, on a method without entropy",
+   "species": [
+    "N2",
+    "H2",
+    "NH3"
+   ],
+   "feed": [
+    1.0,
+    3.0,
+    0.0
+   ],
+   "T": 700.0,
+   "P": 200000.0,
+   "law": [
+    2.0,
+    80000.0,
+    700.0
+   ],
+   "V_m3": 1.5,
+   "extent": "6.972243622680053534403893662647520268744e-1"
+  },
   "KC2": {
    "why": "reversible; tends to the Gibbs reactor's state",
    "feed": [
@@ -1196,6 +1219,7 @@
   "EQ6: element amounts summed in binary64 lose the trace or fail",
   "EQ2 and EQ3 differ by more than 1e-4 mol/s in every amount",
   "EQ3: every mutation moves an amount by more than 1e-3 mol/s",
+  "EQ3: the isothermal duty is positive and above 1e5 W",
   "EQ8: CH4 is conserved exactly",
   "EQ8: the unrestricted equilibrium differs by more than 0.1 mol/s of CH4",
   "binary64 floor of the one-phase cases below 1e-11 relative",
@@ -1221,12 +1245,16 @@
   "VL1: the one-phase state has a witness",
   "VL1: the appearance temperature solves tm* = 0 at 1e-12",
   "VL1: one phase 0.5 K above, two 0.5 K below",
+  "KC4: xi = D x_N2 at n_tot = 4 - 2 xi",
+  "KC4: D = 6 and xi = (10 - sqrt(52))/4",
   "KC2: the rate vanishes at the equilibrium of the same method",
   "KC2 at V = 0.1: residual at 1e-38",
   "KC2 at V = 10.0: residual at 1e-38",
   "KC2 at V = 1000000.0: residual at 1e-38",
   "KC2: below equilibrium, approaching it as 1/V",
   "KC3: three steady states",
+  "KC3: Newton from xi = 0.0 reaches root 1",
+  "KC3: Newton from xi = 0.97 reaches root 3",
   "KC3: the roots are distinct and ordered",
   "Radau IIA(3): row sums are the nodes, the last row the weights with B(5)",
   "one element on x' = 1 - x is 1 - R(-z)",

@@ -311,6 +311,9 @@ def equilibria():
         str(moved),
     )
     out["EQ3"]["mutations_max_change_mol_per_s"] = moved
+    duty = f.enthalpy(t, p, ref) - f.enthalpy(t, p, [MP.num(a) for a in feed])
+    claim("EQ3: the isothermal duty is positive and above 1e5 W", duty > 1e5, str(duty))
+    out["EQ3"]["duty_W_from_the_feed_at_the_same_T_and_P"] = s(duty)
     # restricted equilibrium: only the shift reacts, CH4 is conserved
     nu5 = [0, -1, -1, 1, 1]
     keep = k.null_space([nu5], 5)
@@ -534,6 +537,23 @@ def stirred():
         "Da": s(da),
         "extent": s(da / (1 + da)),
     }
+    # KC4: a mole change: N2 + 3 H2 -> 2 NH3, r = k a_N2, D = k V P/P0 = 6
+    d = 2 * da
+    x = ((4 + d) - mp.sqrt((4 + d) ** 2 - 8 * d)) / 4
+    claim("KC4: xi = D x_N2 at n_tot = 4 - 2 xi", abs(x - d * (1 - x) / (4 - 2 * x)) < 1e-45)
+    claim(
+        "KC4: D = 6 and xi = (10 - sqrt(52))/4", d == 6 and abs(x - (10 - mp.sqrt(52)) / 4) < 1e-45
+    )
+    out["KC4"] = {
+        "why": "closed form with a mole change, on a method without entropy",
+        "species": ["N2", "H2", "NH3"],
+        "feed": [1.0, 3.0, 0.0],
+        "T": 700.0,
+        "P": p,
+        "law": law,
+        "V_m3": v,
+        "extent": s(x),
+    }
     # KC2: reversible, isothermal
     feed, p, law = [1.0, 2.0, 0.1, 0.0], 25e5, (0.05, 6e4, 700.0)
     f, t = Face(WGS), mp.mpf(700)
@@ -601,6 +621,14 @@ def stirred():
             (mp.mpf("0.968"), mp.mpf("0.972")),
         )
     ]
+    for start, want in ((mp.mpf(0), 0), (mp.mpf("0.97"), 2)):
+        x = start
+        for _ in range(12):  # Newton on the extent, a forward difference at 50 digits
+            e = mp.mpf(10) ** -25
+            x -= gap3(x) * e / (gap3(x + e) - gap3(x))
+        claim(
+            f"KC3: Newton from xi = {start} reaches root {want + 1}", abs(x - roots[want]) < 1e-20
+        )
     claim(
         "KC3: the roots are distinct and ordered",
         0 < roots[0] < 0.01 < roots[1] < 0.6 < 0.9 < roots[2] < 1,
