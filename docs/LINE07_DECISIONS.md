@@ -6141,3 +6141,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   0.1171, 1.1280, 9.64; macos 0.0731, 0.7591, 10.38. **X11.4 met.** Runner time: Windows was the last leg, about 3.6 h after the start.
 - 2026-12-22 18:15Z **F5 MERGED into main**: 2d509343 (wp/F5-W3 c6ea558f with X11-T1 and PRISMA-WO4). Tree equal to CI's outside `docs/` and
   `.claude/`. F0 on main PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Pushed; main's CI run 51133378047.
+- 2026-12-22 19:16Z LINE07-F6-WO8c-JUDGED: **PASS; exit E-F6-15 stays a MISS** (opus-engineer, about 129k tokens, 103 min; wp/F6-WO8 213c6a74). scipy's
+  exponential `structural_rank` replaced by our Hopcroft-Karp (`numerics/transversal.py`, O(sqrt(n) (n + nnz))); 2.2 to 19.4 ms at
+  N = 10 to 100, slope 0.94. My own check: 4000 random patterns, 3381 deficient, 0 mismatches with scipy. Wide run at c3c3459f:
+  329 files, 8099 passed, 3 failed (the three `tests/test_f8_fr1.py` ids stale at its base, fixed on wp/F6-WO7), F0 PASS; no pin moved.
+  **E-F6-15 on the code as it is** (`benchmarks/f6/scaling/series.json`, median of 3, CPU): compile slope 0.595, met; Newton iteration
+  1.383 against 1.3, **missed**. N = 10, 20, 40, 70: 2.75, 5.50, 11.2, 19.6 s, all VERIFIED (N = 20 did not end in 30 min before);
+  N = 100: 98.2 s, 23 residual evaluations against 7, STAGNATION, certificate FAILED. The miss is N = 100's globalization, not the
+  cost per evaluation. FINDING F6-WO8b-F1 closed on the branch.

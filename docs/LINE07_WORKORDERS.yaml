@@ -695,11 +695,11 @@ workorders:
     source: 'FINDING F6-WO8b-F1 (docs/F6_DECISIONS.md on wp/F6-WO8, section F6-WO8b)'
     closes: ['E-F6-15 (re-measured on the code as it is)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 33
     branch: 'wp/F6-WO8'
     brief: 'docs/briefs/LINE07-F6-WO8c.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6144'
     merge: null
     note: 'structural_rank is exponential on column patterns; numerics/linear.py'
   - id: 'F6-WO9'
@@ -3074,10 +3074,10 @@ exits:
     note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-15
     status: partly
-    evidence: 'wp/F6-WO8 99d867f3 benchmarks/f6/scaling/diagnostic.json (compile 0.528 met; iteration MISS)'
+    evidence: 'wp/F6-WO8 213c6a74 benchmarks/f6/scaling/series.json (compile 0.595 met; iteration 1.383 MISS)'
     by: ['F6-WO8', 'F6-WO8b', 'F6-WO8c']
     moved_by: null
-    note: 'MISS on the Newton iteration; F6-WO8c re-measures; the miss goes on the F6 ADR card'
+    note: 'MISS: N = 100 stagnates; the miss goes on the F6 ADR card'
   - id: E-F6-16
     status: met
     evidence: 'evidence/F6/ab11af66 F6.E-F6-16; evidence/F8/eca9f965 F8.S-2'
