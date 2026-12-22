@@ -28,7 +28,7 @@ import pytest
 
 from openflowsheet.material.phase_id import PhaseId, render_phase_set
 from openflowsheet.phase import exclusion
-from openflowsheet.phase.multiphase import Slot, flash_face
+from openflowsheet.phase.multiphase import Slot, claimed_face, flash_face
 from openflowsheet.phase.multiphase import test_set as stability_of
 from openflowsheet.phase.stability import TangentPlaneReport
 from openflowsheet.phase.types import FlashRefusedError
@@ -179,3 +179,6 @@ def test_f5_w5b_a_converged_forbidden_slot_is_refused() -> None:
         "code": "construct_unavailable",
         "params": {"construct": "flash_face:confined_exclusive_slot", "foundation": "design-lane"},
     }
+    # a claimed state (ADR 0081 D2) opens as it is; the verifier fails it
+    claimed = claimed_face(face, default.slots, 300.0, P, (0, 1), xm.MG_M)
+    assert len(claimed.slots) == 2

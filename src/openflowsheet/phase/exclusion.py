@@ -14,6 +14,7 @@ the face is refused `component_unknown(<component>)` (`declared`).
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.typing import NDArray
@@ -21,6 +22,9 @@ from numpy.typing import NDArray
 from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.labels import FLUID_FAMILIES
 from openflowsheet.phase.types import FlashRefusedError
+
+if TYPE_CHECKING:
+    from openflowsheet.phase.multiphase import Slot
 
 
 def declared(face: PhaseModelEvaluator) -> NDArray[np.bool_]:
@@ -69,6 +73,12 @@ def refusal(where: str) -> FlashRefusedError:
     return FlashRefusedError.of(
         "construct_unavailable", construct=construct, foundation="design-lane"
     )
+
+
+def refuse_slots(face: PhaseModelEvaluator, slots: Sequence[Slot]) -> None:
+    """Refuses a converged set that holds a slot D6 forbids (`excluded`)."""
+    if any(excluded(face, s.model, s.n) for s in slots):
+        raise refusal("slot")
 
 
 def limitation(face: PhaseModelEvaluator) -> str | None:

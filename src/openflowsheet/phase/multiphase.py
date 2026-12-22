@@ -1602,7 +1602,7 @@ def _admitted_warm(
     the cold start, where the dropped ones leave none or a fed component no slot carries
     (DECISION F5-W5b-4)."""
     kept = [s for s in warm or () if not exclusion.excluded(face, s.model, s.n)]
-    if len(kept) == len(warm or ()):
+    if not warm or len(kept) == len(warm):
         return warm
     held = [carries(face, s.model) for s in kept]
     return kept if held and bool(np.logical_or.reduce(held)[z > 0.0].all()) else None
@@ -2673,9 +2673,10 @@ def _closure(
     records: list[str], residual: float, iterations: int, closing: _Closing,
 ) -> FaceFlash:  # fmt: skip
     """Q4.R3's labels, Q4.R4's relabel record, the characters. A converged set that holds a slot
-    D6's `confined_exclusive` forbids is no result: refused (DECISION F5-W5b-5)."""
-    if any(exclusion.excluded(face, s.model, s.n) for s in slots):
-        raise exclusion.refusal("slot")
+    D6's `confined_exclusive` forbids is no result: refused (DECISION F5-W5b-5). A claimed state
+    (`_UNTESTED`) is opened as it is: the verifier fails it."""
+    if report is not _UNTESTED:
+        exclusion.refuse_slots(face, slots)
     masses = np.asarray(closing.molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []
