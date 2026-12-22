@@ -4104,6 +4104,26 @@ The quantity kind of signal S1 does not match the quantity at one of its ends.
 
 - **Summary:** Refused: single phase admissible.
 
+<a id="sink_rows_missing"></a>
+
+## `sink_rows_missing`: Sink rows missing
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: sink rows missing.
+
+<a id="sink_unread"></a>
+
+## `sink_unread`: Sink unread
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: sink unread.
+
 <a id="solid_role_conflict"></a>
 
 ## `solid_role_conflict`: A component is given a role that conflicts with its solid role
