@@ -487,11 +487,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md (F6-WO7b split, 2026-12-22)'
     closes: ['F6-WO7b checkpoint (i): std.pid registered (coverage per F6-std-seed 4.10), controller_regime coordinate, mode_unsupported reason, compiler re-pin with PERF proof, refusal tests, F0']
     lane: Opus
-    status: judged-pass
+    status: judged-miss
     order: 14
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b1.md'
-    judgment: 'docs/LINE07_DECISIONS.md:5826'
+    judgment: 'docs/LINE07_DECISIONS.md:5873'
     merge: null
     note: 'continues WIP 61d70ae6'
   - id: 'F6-WO7b2'
@@ -500,13 +500,26 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md (F6-WO7b split, 2026-12-22)'
     closes: ['F6-WO7b plan steps 3-4: controller_regime in phase/contract.py, regime row swap in application/v2_controllers.py']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 21
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b2.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5858'
     merge: null
     note: 'after F6-WO7b1'
+  - id: 'F6-WO7b3'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_DECISIONS.md:5858 (re-judgment of F6-WO7b1, judgment of F6-WO7b2)'
+    closes: ['F6-WO7b1 and F6-WO7b2 acceptance (tests/f6, tests/w3 green): the 8 tests failing since 5df1a8fa, each fixed as a stale expectation re-pinned with cause or as a defect']
+    lane: Opus
+    status: open
+    order: 13
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'on wp/F6-WO7 4fbad62e; before row F6-WO7b (steps 5-8)'
   - id: 'F6-WO7c'
     aliases: []
     package: 'F6'

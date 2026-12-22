@@ -5855,3 +5855,29 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   a warm start or Newton step is not guarded; E-F5-8 stays `partly` until it lands. Design question for the F5 reviewer
   and X21: what a water-led feed opens when FLUID(water) cannot hold the other components (F5-W5-3 refuses it
   `construct_unavailable(flash_face:confined_exclusive_opening)`). E-F5-9 evidence updated (met at F5-WO6's manifest).
+- 2026-12-22 LINE07-F6-WO7b2-JUDGED: **MISS** on acceptance 4 only (opus-engineer, about 261k tokens, 145 min, over its
+  130k hard budget; wp/F6-WO7 4fbad62e, unpushed). Items 1-3 and 5 met: tracking one attempt, T 515.15 K = sp, |T - sp|
+  0.0, Q 14.167 MW, all verifier checks pass; sp 530 K out of reach: tracking -> `saturated_high`, cause
+  `controller_regime_changed(P-1)`, out 1.41e7 W exactly, T 513.66 K, CONVERGED (verifier fails only
+  `residual.P-1.pid` 16.34 K: step 5's); wrong-sign start opens tracking; a never-closing reading ends
+  `ACTIVE_SET_CYCLING`; codehealth vs 97c38e33 PASS 174.20 -> 170.20 (`binding.py` 4.0, `compile.py` 98.5,
+  `v2_compiled_run.py` 45.3, `contract.py` 20.4, `v2_controllers.py` 10.0). Pins: `compiler_sha256` b417e4ec ->
+  973c1959 (count proof `counts_equal` PASS vs 5df1a8fa), F1 59ea58c9 -> 0f9cd36b, F5D 43a28ffb -> 2ba9b3b7, catalogue
+  827e850a -> a5c59a48. F0 PASS. **Acceptance 4 not met:** 8 tests fail in `tests/f6` (6) and `tests/w3` (2).
+  Orchestrator run at 4fbad62e: `tests/f6 tests/w3` 8 failed, 1076 passed, 2 xfailed (28 min); the same 8 ids at
+  5df1a8fa in a detached worktree: 8 failed. DECISIONs F6-WO7b-8 (out starts at its sink's declared value), -9 (a
+  visited regime in a new signature ends with the cycle status). Design question **Q-F6-WO7b-E** for the F6 reviewer:
+  with the duty starting at 0 W the probe point opens on the liquid side and the contract reports CONVERGED while
+  `C1#xform` misses by about 6.2e6 (the verifier catches it; F6-WO7s-F1's shape); tests start the duty at 8 MW; some
+  attempts stall at T = 535.156 K (not investigated).
+- 2026-12-22 **LINE07-F6-WO7b1 RE-JUDGED: MISS** (was PASS at the entry above, commit bc81055a). Its acceptance named
+  `tests/f6`; the 8 tests above already fail at 5df1a8fa (`test_admission_sides::test_the_verdict_rows_cover_the_v2_native_units`,
+  `test_binding::test_validation_context_adds_the_v2_units`, `test_coverage_ci::test_coverage_matrix_check_on_the_builtin_registry`,
+  `test_coverage_ci::test_x10g_c13_class_counts_are_pinned`, `test_modes_refused::test_mode_unsupported_is_catalogued`,
+  `test_vr2_reconciliation::test_rc10_every_compiled_point_id_carries_a_hash`,
+  `w3/test_w3_start_rules::test_cases_without_the_new_units_keep_their_start_digests`,
+  `w3/test_w3s1_grammar::test_every_std_manifest_and_both_probes_are_valid`). The engineer reported f6 green; my
+  spot-check ran three files only. **Process fix:** the orchestrator's spot-check runs every test directory the
+  acceptance names (in the background), not only the new test files. Fix row **F6-WO7b3** (Opus): each of the 8 as a
+  stale expectation re-pinned with its cause or as a defect fixed; the start-digest and rc10 tests are identity checks,
+  so a moved digest needs its cause shown, not a bare re-pin.
