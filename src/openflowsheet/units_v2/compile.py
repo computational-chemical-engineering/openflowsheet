@@ -43,6 +43,13 @@ F6-WO5)`), an X without an XP point (`construct_unavailable(state_point_spec:<X>
 X = `vapor_fraction` is a βP point (`("beta", "dimensionless")`, W3 rulings §17.4; finding
 F6-W5b2b-F1 closed): served where the material model serves it, else its typed refusals.
 
+**Signals** (ADR 0065 D10, `units_v2.signals`). After the derived X inputs, each signal's
+`<c>~s`, then each derived probe target's X input `<c>~x[X]` (its XP point `<c>#xp`); after the
+specifications' rows, each `<c>#probe`, then each derived probe's `<c>#xform`. Every row reads a
+sunk parameter id as its signal's symbol, and the sunk ids leave the parameters. A probe target
+that is not a variable of the problem is `specification_target_unknown(<c>)`, one of another kind
+`signal_kind_mismatch(<c>)`.
+
 A binding whose mode is not `steady` is refused `mode_unsupported(<mode>)` (ADR 0065 D18,
 E-F6-13; `CompileRefusedError`).
 
@@ -110,6 +117,7 @@ from openflowsheet.units_v2.points import (
     record_raw_reads,
 )
 from openflowsheet.units_v2.routing import Routing
+from openflowsheet.units_v2.signals import SignalRow, probe_row, sunk
 from openflowsheet.units_v2.types import (
     ContributionV2,
     PointInput,
@@ -624,6 +632,59 @@ def _derived(
     return _Derived(row, h, found, bound, spec)
 
 
+def _xform(
+    found: _Derived,
+    variable_ids: Sequence[str],
+    outputs: Sequence[str],
+    parameter_ids: Sequence[str],
+) -> tuple[RowSpecV2, EquationSpec]:
+    """A derived lowering's X-form row with its raw reads, and its equation over its XP point."""
+    local = {_XP_POINT: found.point}
+    build = found.row.equation.build
+    reads = record_raw_reads(build, local, variable_ids, outputs, parameter_ids)
+    return replace(found.row, raw_reads=reads), replace(
+        found.row.equation, build=_lowered(build, local)
+    )
+
+
+def _probes(
+    signals: Sequence[SignalRow],
+    layouts: Mapping[str, ConnectionLayout],
+    material: MaterialModel,
+    routed: Mapping[str, _DerivedInputs | None],
+    refusals: list[Coded],
+) -> list[_Derived]:
+    """Each derived probe target lowered as a derived specification under the connection's id
+    (`units_v2.signals`); its refusals appended to `refusals`."""
+    found: list[_Derived] = []
+    for signal in signals:
+        if signal.probe.derived is None:
+            continue
+        lowered = _derived(signal.probe, layouts, material, routed)
+        if isinstance(lowered, list):
+            refusals.extend(lowered)
+        else:
+            found.append(lowered)
+    return found
+
+
+def _signal_refusals(
+    signals: Sequence[SignalRow], kinds: Mapping[str, str], lowered: frozenset[str]
+) -> list[Coded]:
+    """A probe target that is not a variable of the problem, or not of the signal's kind; a
+    derived target not `lowered` was refused by `_probes`."""
+    found: list[Coded] = []
+    for signal in signals:
+        target = signal.probe.target
+        if signal.probe.derived is not None and signal.id not in lowered:
+            continue
+        if target not in kinds:
+            found.append(Coded("specification_target_unknown", {"specification": signal.id}))
+        elif kinds[target] != signal.kind:
+            found.append(Coded("signal_kind_mismatch", {"connection": signal.id}))
+    return found
+
+
 def _specification_refusals(
     specifications: Sequence[SpecificationRow], kinds: Mapping[str, str]
 ) -> list[Coded]:
@@ -667,12 +728,14 @@ def compile_units(
     data_lock_sha256: str,
     state: Mapping[str, float] | None = None,
     specifications: Sequence[SpecificationRow] = (),
+    signals: Sequence[SignalRow] = (),
 ) -> CompiledUnitsV2:
     """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
     docstring). `connections` are the problem's material connections in variable order; `state`
     (by variable id) is the opening's state, read only by port-triggered zero-flow forms;
     `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
-    lowered after every unit's rows and parameters."""
+    lowered after every unit's rows and parameters; `signals` (`units_v2.binding.signal_rows`,
+    `units_v2.signals`) after the specifications."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
     kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
     declarations: list[UnitDeclaration] = []
@@ -743,6 +806,14 @@ def compile_units(
         points[point_id(specification.id, _XP_POINT)] = lowered_derived.point
         variable_ids.append(specification.target)
         kinds[specification.target] = specification.kind
+    probes = _probes(signals, layouts, material, routed_inputs, refusals)
+    for signal in signals:
+        variable_ids.append(signal.variable)
+        kinds[signal.variable] = signal.kind
+    for probe in probes:
+        points[point_id(probe.specification.id, _XP_POINT)] = probe.point
+        variable_ids.append(probe.specification.target)
+        kinds[probe.specification.target] = probe.specification.kind
     outputs = [name for block in material.blocks() for name in _outputs_of(block)]
     pins = {s.target: specification_row_id(s.id) for s in specifications}
     # C5: a derived specification's X-form row reads the point S's `h` leaves dormant at
@@ -805,12 +876,25 @@ def compile_units(
         parameters[specification_value_id(specification.id)] = specification.value
         found_derived = xforms.get(specification.id)
         if found_derived is not None:
-            local_xp = {_XP_POINT: found_derived.point}
-            xform = found_derived.row
-            build = xform.equation.build
-            reads = record_raw_reads(build, local_xp, variable_ids, outputs, parameter_ids)
-            rows[xform.equation.equation_id] = replace(xform, raw_reads=reads)
-            equations.append(replace(xform.equation, build=_lowered(build, local_xp)))
+            xform, equation = _xform(found_derived, variable_ids, outputs, parameter_ids)
+            rows[xform.equation.equation_id] = xform
+            equations.append(equation)
+    refusals.extend(_signal_refusals(signals, kinds, frozenset(p.specification.id for p in probes)))
+    for signal in signals:
+        lowered = probe_row(signal)
+        rows[lowered.equation.equation_id] = lowered
+        equations.append(lowered.equation)
+    for probe in probes:
+        xform, equation = _xform(probe, variable_ids, outputs, parameter_ids)
+        rows[xform.equation.equation_id] = xform
+        equations.append(equation)
+    sinks = {signal.sink: signal.variable for signal in signals}
+    if any(sink not in parameters for sink in sinks):
+        raise ValueError(f"a signal sink is not a parameter of the problem: {sorted(sinks)}")
+    if sinks:
+        equations = [replace(e, build=sunk(e.build, sinks)) for e in equations]
+        parameter_ids = [p for p in parameter_ids if p not in sinks]
+        parameters = {p: v for p, v in parameters.items() if p not in sinks}
     if refusals:
         raise CompileRefusedError(refusals)
 
@@ -854,7 +938,9 @@ def compile_units(
         version,
         MappingProxyType(labels),
         MappingProxyType(routed),
-        MappingProxyType({point_id(d.specification.id, _XP_POINT): d.spec for d in derived}),
+        MappingProxyType(
+            {point_id(d.specification.id, _XP_POINT): d.spec for d in (*derived, *probes)}
+        ),
     )
 
 

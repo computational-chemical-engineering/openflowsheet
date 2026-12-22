@@ -105,7 +105,7 @@ from __future__ import annotations
 import copy
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
 import numpy as np
@@ -186,6 +186,7 @@ from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.binding import (
     admit,
     record_component_facts,
+    signal_rows,
     specification_rows,
     validation_context,
 )
@@ -201,6 +202,7 @@ from openflowsheet.units_v2.compile import (
 from openflowsheet.units_v2.compile import point_id as v2_point
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
+from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
 from openflowsheet.units_v2.types import (
     BoundConnection,
     ContributionV2,
@@ -474,6 +476,8 @@ class _Topology:
     specifications: tuple[SpecificationRow, ...]
     #: Declared tears by connection (W4-D1); empty for a revision without a non-empty hint.
     seeds: Mapping[str, TearSeed] = field(default_factory=dict)
+    #: ADR 0065 D10's signal connections from a probe (`units_v2.signals`), in document order.
+    signals: tuple[SignalRow, ...] = ()
 
 
 def _builder(
@@ -531,8 +535,10 @@ def _layouts(
     revision: RevisionV2, registry: Registry, facts: MaterialFacts
 ) -> dict[str, ConnectionLayout]:
     """`_topology`'s connection layouts: each material definition's `definition_sha256`
-    through its template, then each connection drafted against the facts."""
+    through its template, then each material connection drafted against the facts (a signal's
+    `<c>~s` is the compiler's, `units_v2.signals`)."""
     document = revision.document
+    material = {c["id"] for c in document["connections"] if c["kind"] == "material"}
     shas = {}
     for definition in document["materials"]["definitions"]:
         template = registry.resolve("connection_definition", definition["template"])
@@ -543,6 +549,7 @@ def _layouts(
     return {
         given.connection: draft_connection(given, facts)
         for given in revision.connection_inputs(shas)
+        if given.connection in material
     }
 
 
@@ -651,11 +658,34 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
     # `units_v2.compile`; an instance owning it is the compiler's refusal)
     kinds.update(_derived_kinds(specifications))
+    signals, refused = signal_rows(revision)
+    refusals.extend(refused)
+    kinds.update(_signal_kinds(signals))
     seeds, unread = _hint_seeds(document, layouts)
     refusals.extend(unread)
     if refusals:
         raise V2RunRefusedError(refusals)
-    return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications, seeds)
+    sunk = tuple(_sunk(t, document) for t in terms)
+    return _Topology(layouts, tuple(units), sunk, forms, kinds, specifications, seeds, signals)
+
+
+def _signal_kinds(signals: Sequence[SignalRow]) -> dict[str, str]:
+    """Each signal's `<c>~s` and each derived probe target's X input `<c>~x[X]` -> its kind."""
+    found = {s.variable: s.kind for s in signals}
+    found.update((s.probe.target, s.kind) for s in signals if s.probe.derived is not None)
+    return found
+
+
+def _sunk(terms: UnitTerms, document: Mapping[str, Any]) -> UnitTerms:
+    """`terms` with its parameters a signal sinks into (D10: the certificate reads them from x)."""
+    sunk = {
+        c["to"]["parameter"]: signal_variable_id(c["id"])
+        for c in document["connections"]
+        if c["kind"] == "signal"
+        and "parameter" in c["to"]
+        and c["to"]["instance"] == terms.instance
+    }
+    return replace(terms, sunk=sunk) if sunk else terms
 
 
 def _unit_binding(
@@ -871,6 +901,7 @@ def _compile(
             configuration_sha256=configuration_sha256(revision.document),
             data_lock_sha256=lock_sha,
             specifications=topology.specifications,
+            signals=topology.signals,
         )
     except CompileRefusedError as refused:
         # an admitted revision the compiler then refuses reaches the caller typed, the same
@@ -1509,6 +1540,9 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, compiled = problem.topology, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
+    # D10: a `{signal: c}` specification fixes the target c probes as well
+    probed = {s.variable: s.probe.target for s in topology.signals}
+    fixed.update([(probed[t], v) for t, v in fixed.items() if t in probed])
     # a derived specification's X input `<S>~x[X]` starts at its value (sheet C3; DECISIONs
     # W3-WO13-1 and X09-WO3b-2, as `tests/f6`'s hand-assembled C3 cases start it)
     values = _derived_values(topology.specifications)
@@ -1529,7 +1563,36 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
             _start_unit(problem, item, states, fixed, values, tears)
         if not progressed:
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
-    return _filled(problem, states, values)
+    return _signal_start(problem, seeding, _filled(problem, states, values))
+
+
+#: A PH point's D2 spec (`_signal_start`'s derived probe target).
+_PH: Final = (("h", "specific_enthalpy"), ("P", "pressure"))
+
+
+def _signal_start(
+    problem: V2Problem, seeding: _TearSeeding, x: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64]:
+    """D10: each signal's `<c>~s` at its probe target's start value, in document order; a
+    derived `T` target's X input `<c>~x[T]` the T of its flowing stream's start (n, ĥ, P), a PH
+    point on the detached sibling (`_TearSeeding`); any other X input starts at 0.0."""
+    at = problem._position
+    for signal in problem.topology.signals:
+        probe = signal.probe
+        if probe.derived is not None and probe.derived[0] == "T":
+            layout = problem.topology.layouts[probe.derived[1]]
+            amounts = [float(x[at[layout.variable_id(layout.slots[i])]]) for i in _carried(layout)]
+            h, p = (float(x[at[layout.variable_id(slot)]]) for slot in layout.slots[-2:])
+            if not zero_flow.port_dormant(tuple(amounts)):
+                inputs = (*amounts, h, p)
+                try:
+                    x[at[probe.target]] = seeding.mixture(
+                        f"probe_start:{signal.id}", layout, _PH, inputs, output="T"
+                    )
+                except DomainError as error:
+                    raise _StartFailedError(signal.id, x.copy(), error) from error
+        x[at[signal.variable]] = x[at[probe.target]]
+    return x
 
 
 def _start_unit(
@@ -1689,9 +1752,21 @@ class _TearSeeding:
         inputs: tuple[float, ...],
         degenerate: Coded | None = None,
     ) -> float:
-        """The mixture Ḣ of the point `pid` (`spec`, on `layout`'s carried amounts and first
-        substream, the method's equilibrium candidates) at `inputs` = (n..., X, P), registered
-        once and opened on the detached sibling. A refusal at the opening raises
+        """The mixture Ḣ of the point `pid` (`mixture`)."""
+        return self.mixture(pid, layout, spec, inputs, degenerate)
+
+    def mixture(
+        self,
+        pid: str,
+        layout: ConnectionLayout,
+        spec: tuple[tuple[str, str], tuple[str, str]],
+        inputs: tuple[float, ...],
+        degenerate: Coded | None = None,
+        output: str = "enthalpy_flow",
+    ) -> float:
+        """The mixture `output` of the point `pid` (`spec`, on `layout`'s carried amounts and
+        first substream, the method's equilibrium candidates) at `inputs` = (n..., X, P),
+        registered once and opened on the detached sibling. A refusal at the opening raises
         `StatePointRefusedError` (`degenerate` where the spec does not fix the state)."""
         if self.detached is None:
             self.detached = self.problem.model.detached()
@@ -1706,7 +1781,7 @@ class _TearSeeding:
                 spec,
                 layout.substreams[0].substream,
                 PhasePolicy("method", "equilibrium"),
-                OutputRequest(mixture=("enthalpy_flow",)),
+                OutputRequest(mixture=(output,)),
                 degenerate=degenerate,
             )
         self.detached.open(pid, inputs)
@@ -2446,12 +2521,14 @@ def run_v2_compiled(
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
+        signals=tuple(
+            copy.deepcopy(c) for c in parsed.document["connections"] if c["kind"] == "signal"
+        ),
     )
     certified = certify(evidence, check_policy)
+    shas = {c.definition: c.definition_sha256 for c in topology.layouts.values()}
     layout = MaterialLayout.build(
-        parsed.connection_inputs(
-            {c.definition: c.definition_sha256 for c in topology.layouts.values()}
-        ),
+        tuple(c for c in parsed.connection_inputs(shas) if c.connection in topology.layouts),
         _facts(parsed, material.lock),
         problem.variable_ids,
     )

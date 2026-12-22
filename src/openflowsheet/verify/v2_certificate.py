@@ -106,7 +106,7 @@ from __future__ import annotations
 import math
 import struct
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple, cast
 
@@ -128,6 +128,7 @@ from openflowsheet.methods.phase_model import PhaseModelEvaluator, held_root
 from openflowsheet.phase.labels import candidates_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.routing import Phase, route
+from openflowsheet.units_v2.signals import signal_variable_id
 from openflowsheet.verify import (
     STATEMENTS,
     CheckResult,
@@ -202,10 +203,17 @@ class UnitTerms:
     #: ADR 0065 Amendment 9-5: per reaction its extent's variable id and ν by component (the
     #: doubles p / q of the revision's reaction set, non-zero only); `()` without reactions.
     reactions: tuple[tuple[str, Mapping[str, float]], ...] = ()
+    #: ADR 0065 D10: each parameter a signal sinks into -> the signal's variable `<c>~s`.
+    sunk: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def balanced(self) -> bool:
         return bool(self.inlets) and bool(self.outlets)
+
+    def parameter(self, name: str, x: Mapping[str, float]) -> float:
+        """The parameter `name` at `x`: its signal's value where one sinks into it (D10)."""
+        signal = self.sunk.get(name)
+        return (self.parameters or {})[name] if signal is None else x[signal]
 
 
 @dataclass(frozen=True)
@@ -255,6 +263,9 @@ class V2Evidence:
     #: The revision document's `specifications` list as written (VR-3, ADR 0065 Amendment VR):
     #: check (1)'s `specification.<S>` rows read the declared targets and tolerances from it.
     specifications: Sequence[Mapping[str, Any]]
+    #: The revision document's signal connections as written (ADR 0065 D10): a specification sink
+    #: makes the specification's target its signal's `<c>~s`.
+    signals: Sequence[Mapping[str, Any]] = ()
 
 
 def _bits(value: float) -> bytes:
@@ -931,6 +942,11 @@ class _Verifier:
                 row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
             },
             jacobian=entry,
+            sinks={
+                c["to"]["specification"]: signal_variable_id(c["id"])
+                for c in self.e.signals
+                if "specification" in c["to"]
+            },
         )
 
     # -- R2, R7: the zero-flow forms --
@@ -1708,7 +1724,7 @@ class _Verifier:
             sign, inadmissible = machines[unit.model_id]
             name = unit.instance
             inlet = self.streams[unit.inlets[0]]
-            p_spec = (unit.parameters or {})["p_spec"]
+            p_spec = unit.parameter("p_spec", self.at)
             found.append(
                 evaluated(
                     id=f"bounds_and_domain.{name}.p_out",
@@ -1729,7 +1745,7 @@ class _Verifier:
             )
             # `0 < eta <= 1`, judged exactly (a parameter): v1's `outside`
             # (`verify/thermal.py` `_machine_bounds`; review F6F8-slice F-3).
-            eta = (unit.parameters or {})["eta"]
+            eta = unit.parameter("eta", self.at)
             found.append(
                 evaluated(
                     id=f"bounds_and_domain.{name}.efficiency",

@@ -90,7 +90,8 @@ def test_the_constructs_not_built_are_refused_typed(probed: Registry) -> None:
         "construct_unavailable(expression:rs, F6-WO3)",
         "construct_unavailable(template:lsink, F6-WO8)",
         "construct_unavailable(energy:Q1, F6-WO7)",
-        "construct_unavailable(signal:Y1, F6-WO7)",
+        # a unit signal port end (F6-WO7b's `std.pid`); a probe end compiles (F6-WO7s)
+        "construct_unavailable(signal_port:Y1, F6-WO7b)",
     ):
         assert expected in found
     assert found == sorted(set(found), key=lambda s: s.encode())

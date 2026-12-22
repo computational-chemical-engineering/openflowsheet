@@ -10,6 +10,8 @@ declarations as written and reconstructs, independently of the compiled paramete
 - the actual: `x[v]` for `{variable: v}`; for `{derived: X, stream: S'}` the stream's X at first
   order, `x[<S>~x[X]] - r/J`, `r` the fresh residual of the X-form row `<S>#xform` and `J` its
   fresh Jacobian entry in column `<S>~x[X]` (§9 Q2);
+- for a `{signal: c}` target the actual is `x[<c>~s]`; for a specification a signal sinks into
+  (ADR 0065 D10, the connections as written) the target `t` is `x[<c>~s]`, not the declared value;
 - the error `e = x[v] - t`, or `fl(fl(x[<S>~x[X]] - t) - fl(r/J))` in that order, a signed zero
   normalised to `+0.0`;
 - the tolerance `τ = RN(a·D(absolute) + D(relative)·s)` in exact rationals with one rounding (ADR
@@ -46,6 +48,7 @@ from openflowsheet.units import (
     convert_input_value,
 )
 from openflowsheet.units_v2.compile import point_id, specification_row_id, xform_row_id
+from openflowsheet.units_v2.signals import signal_variable_id
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 
 __all__ = [
@@ -113,8 +116,8 @@ def applied_tolerance(
 
 
 def _form(declaration: Mapping[str, Any]) -> bool:
-    """§4.2's first refusal: a `fixed` specification with a value and a `{variable}` or
-    `{derived}` target (the forms the binding lowers)."""
+    """§4.2's first refusal: a `fixed` specification with a value and a `{variable}`,
+    `{derived}` or `{signal}` target (the forms the binding lowers)."""
     if declaration.get("role") != "fixed" or "bounds" in declaration:
         return False
     if "value" not in declaration:
@@ -124,7 +127,18 @@ def _form(declaration: Mapping[str, Any]) -> bool:
         return False
     if "derived" in target:
         return "stream" in target and not any(k in target for k in _UNLOWERED)
-    return set(target) == {"variable"}
+    return set(target) in ({"variable"}, {"signal"})
+
+
+def _subject(sid: str, target: Any) -> str:
+    """The target's variable id: `<S>~x[X]` for a derived one, `<c>~s` for a signal."""
+    if not isinstance(target, Mapping):
+        return ""
+    if target.get("derived") is not None:
+        return VariableId((sid,), "x", (str(target["derived"]),)).render()
+    if "signal" in target:
+        return signal_variable_id(str(target["signal"]))
+    return str(target.get("variable", ""))
 
 
 def check_specification(
@@ -135,21 +149,17 @@ def check_specification(
     asleep: frozenset[str] = frozenset(),
     residual: Mapping[str, float] | None = None,
     jacobian: Jacobian | None = None,
+    signal: str | None = None,
 ) -> CheckResult:
     """The row `specification.<S>` of one declaration (module docstring). `state` is `x` by
     variable id; `swapped` the row ids the verifier's selected forms swap; `asleep` the point ids
     dormant in `x`; `residual` and `jacobian` the fresh compile's, read for a derived target
-    only."""
+    only; `signal` the variable `<c>~s` of a signal that sinks into the specification (ADR 0065
+    D10: the target is `x[<c>~s]` in place of the declared value)."""
     sid = str(declaration.get("id"))
     target = declaration.get("target")
     derived = target.get("derived") if isinstance(target, Mapping) else None
-    subject = (
-        VariableId((sid,), "x", (str(derived),)).render()
-        if derived is not None
-        else str(target.get("variable", ""))
-        if isinstance(target, Mapping)
-        else ""
-    )
+    subject = _subject(sid, target)
     if not _form(declaration):
         return _refused(sid, subject, "specification_form_unsupported")
     kind, unit = declaration.get("kind"), declaration.get("unit")
@@ -161,6 +171,10 @@ def check_specification(
         code = "value" if error.reason == "value" else "unit"
         return _refused(sid, subject, f"specification_{code}_unsupported")
     t = float(found)
+    if signal is not None:
+        if signal not in state:
+            return _refused(sid, signal, "specification_target_absent")
+        t = float(state[signal])
     tolerance = declaration.get("tolerance")
     applied = (
         applied_tolerance(tolerance, kind, unit, t) if isinstance(tolerance, Mapping) else None
@@ -206,13 +220,21 @@ def specification_checks(
     asleep: frozenset[str],
     residual: Mapping[str, float],
     jacobian: Jacobian,
+    sinks: Mapping[str, str] | None = None,
 ) -> list[CheckResult]:
-    """Every declaration's row in document order, then `unsupported(
-    specification_declaration_missing(<S>))` for each compiled row `<S>#spec` (in `compiled`, the
-    fresh compile's row ids) that no declaration names."""
+    """Every declaration's row in document order (`sinks`: specification id -> the variable of
+    the signal sinking into it), then `unsupported(specification_declaration_missing(<S>))` for
+    each compiled row `<S>#spec` (in `compiled`, the fresh compile's row ids) that no declaration
+    names."""
     found = [
         check_specification(
-            d, state, swapped=swapped, asleep=asleep, residual=residual, jacobian=jacobian
+            d,
+            state,
+            swapped=swapped,
+            asleep=asleep,
+            residual=residual,
+            jacobian=jacobian,
+            signal=(sinks or {}).get(str(d.get("id"))),
         )
         for d in declarations
     ]
