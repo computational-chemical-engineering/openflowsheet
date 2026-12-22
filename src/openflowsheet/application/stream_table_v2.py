@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 
 from openflowsheet import __version__
-from openflowsheet.application.stream_table import (
+from openflowsheet.application.stream_table_records import (
     ENVELOPE_ROW,
     SCHEMA_VERSION,
     Absent,

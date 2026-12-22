@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from openflowsheet.application.stream_table import StreamTableError
+from openflowsheet.application.stream_table_records import StreamTableError
 from openflowsheet.application.v2_compiled_run import (
     V2Compilation,
     V2RunRefusedError,

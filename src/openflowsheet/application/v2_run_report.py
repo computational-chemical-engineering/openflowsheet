@@ -1,0 +1,96 @@
+"""What a v2-compiled run tells its verifier about its solve: the phase report of the converged
+points, and the policy's scales of its label rows. Split out of `v2_compiled_run`."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+from openflowsheet.material.scales import PolicyScalesError
+from openflowsheet.numerics.solve_record import SolvePolicy
+from openflowsheet.phase.contract import ContractResult
+from openflowsheet.phase.labels import label
+from openflowsheet.units_v2.compile import CompiledUnitsV2
+from openflowsheet.verify.phase_report import (
+    UNSUPPORTED_REASONS,
+    PhaseReport,
+    PhaseStabilityEntry,
+    PointPhaseReport,
+    StabilityWitness,
+)
+
+if TYPE_CHECKING:
+    from openflowsheet.application.v2_compiled_run import V2Problem
+
+
+def _label_scales(
+    compiled: CompiledUnitsV2, policy: SolvePolicy, saturated: Mapping[str, str] | None = None
+) -> tuple[dict[str, float], dict[str, float]]:
+    """`label_tolerance` and `label_nominal` (ruling LINE07-F6-cert §5): every label row of
+    `compiled` and every controller's `saturated` row (id -> kind,
+    `v2_controllers.saturated_rows`) by id, at the policy's tolerance and nominal of its kind; a
+    kind the policy does not carry is left out."""
+    kinds = {row.row: row.kind for found in compiled.labels.values() for row in found}
+    kinds.update(saturated or {})
+    tolerance = {
+        row: _tolerance(policy, kind)
+        for row, kind in kinds.items()
+        if kind in policy.residual_tolerances
+    }
+    return tolerance, {
+        r: _nominal(policy, kind) for r, kind in kinds.items() if kind in policy.scales
+    }
+
+
+def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
+    if not result.converged:
+        return None
+    entries = []
+    for point_id, report in result.closure:
+        if problem.model.opened_dormant(point_id):
+            # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
+            # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
+            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3)
+            continue
+        families = problem.model.signature(point_id) or ()
+        labels = tuple(label(f).render() for f in families)
+        witness = None
+        if report.witness is not None:
+            witness = StabilityWitness((1.0,), float(report.tm_min or 0.0), report.witness.render())
+        entries.append(
+            PointPhaseReport(
+                point_id,
+                "+".join(labels),
+                labels,
+                (),
+                PhaseStabilityEntry(
+                    # an `unsupported` test is told by its reason (ADR 0064 Amendment 5, 64-m:
+                    # `inconclusive` is never read as a pass; DECISION STAB1-WO1-3)
+                    "witness"
+                    if witness is not None
+                    else "unsupported"
+                    if report.reason in UNSUPPORTED_REASONS
+                    else "stable",
+                    report.claim,
+                    witness,
+                    report.trial_set,
+                    report.reason,
+                    report.near_threshold,
+                    report.tm_min,
+                ),
+            )
+        )
+    return PhaseReport(tuple(entries))
+
+
+def _nominal(policy: SolvePolicy, kind: str) -> float:
+    if kind not in policy.scales:
+        raise PolicyScalesError(f"the policy carries no nominal for kind {kind!r}")
+    return float(policy.scales[kind])
+
+
+def _tolerance(policy: SolvePolicy, kind: str) -> float:
+    entry = policy.residual_tolerances.get(kind)
+    if entry is None:
+        raise PolicyScalesError(f"the policy carries no residual tolerance for kind {kind!r}")
+    return float(entry["absolute"]) + float(entry["relative"]) * float(entry["scale"])
