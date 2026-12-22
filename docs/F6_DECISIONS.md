@@ -4688,3 +4688,54 @@ No digest, matrix or evidence file changed from 4fbad62e.
 package imports, F1 identity 2780 passed, 28 skipped, 3 xfailed; 0 failed in all. `coverage_matrix --check` (168
 triples, 61 admitted, 56 VERIFIED), `zero_flow_coverage --check` (12 cases of 14 units), `registry_builtin --check`
 (99), `doc_pages --check`, whole-tree ruff and format: PASS. F0 not run: `src/` unchanged.
+
+## F6-WO7b4 (build lane, `opus-engineer`: verifier regime, heater start under a signal), 2026-12-22 (base af4d214a)
+
+**Built.** `verify/v2_controller.py` (new; does not import `units_v2/controller.py`): `Controllers` reads each
+`std.pid` from the evidence (pv, out and out's kind from `V2Evidence.signals`; sp and limits through
+`UnitTerms.parameter`, a sunk one from x; sigma from the new `UnitTerms.choices["action"]`) and the run's claims
+(`_claimed` now also hands `controller_regime`). A saturated claim's `out - limit` replaces `<pid>.pid` in place, as
+`residual.<pid>.<regime>`, in check (1) and check (8)'s matrix, at out's kind (`_label_scales` carries the saturated
+rows). `phase_admissibility.<pid>.controller_regime`: the violation of the claim's inequality at x (tracking
+out_min <= out <= out_max at tau_out; saturated_high sigma e >= 0, saturated_low sigma e <= 0 at tau_pv; DECISION
+F6-WO7b-1), near threshold within 10 tolerances of the edge (Q5.R9). Unknown, missing or doubled claim:
+`controller_regime_unknown(<claims>)`, fails; a claim on no `std.pid`: `undeclared_coordinate`, fails. Notice
+`controller_saturated(<instance>, <regime>)` on a CONVERGED saturated run (`v2_controllers.regime_notices`), evidence
+only. Heater: `v2_controllers.setpoint_target`, `_duty_target`, `_heater_start`.
+**DECISION F6-WO7b-11 (no check for the replaced row).** Under a saturated claim the certificate holds no
+`residual.<pid>.pid` (e is judged by the regime check), as a routed row is replaced, not followed, by its opened form.
+Alternative: keep it as `not_applicable`. Reversible by: `_replaced_checks`.
+**DECISION F6-WO7b-12 (start; amends F6-WO7b-8).** A heater duty set by a controller whose `pv` probes that heater's
+outlet T starts at the duty of T = sp, not at its declared value, and `out` starts at the start value of the variable
+its specification sink targets, so the sunk row still holds at x0. Without such a controller the two values are equal
+(the start honours a fixed duty). Not clamped into [out_min, out_max]. Alternative: F6-WO7b-8's declared value (F1
+then stays FAILED). Reversible by: commit d6838ef9 alone.
+**DECISION F6-WO7b-13 (the check's subject).** The regime check reads e = sp - pv itself, not the fresh compile's
+declared row, so the two are independent readings. Alternative: the row's value. Reversible by: `_loops`.
+**Not changed.** `settle`, the contract's re-check of rows (Q-F6-WO7b-E, the reviewer's). Seen again, not
+investigated: attempts passing S6's T = 535.156 K fail (sp 560 K with out_max 14.1 MW: LINE_SEARCH_FAILED; sp 460 K
+with out_min 14.1 MW: STAGNATION, in `saturated_low`); both runs are FAILED, none certified.
+**Acceptance numbers.** (1) sp 530 K, out_max 14.1 MW: VERIFIED, [tracking, saturated_high], out = 14100000.0 W, T =
+513.6583865422999 K, `residual.P-1.saturated_high` 0.0, notice present; reachable: VERIFIED, `tracking`. Also sp 300 K:
+VERIFIED, `saturated_low`, out = 0.0 W. (2) `test_wo7b4_an_altered_claim_fails` (6 swaps),
+`_a_missing_or_unknown_claim_fails` (3), `_a_claim_on_no_controller_fails`, `_a_saturated_claim_with_the_wrong_sign_
+fails` (2; the regime check alone fails), `_the_verifier_does_not_trust_the_run_s_closure` (`closes` accepts all,
+opened saturated_high at 15 MW: run CONVERGED, T - sp = 19.036 K, verifier FAILED by the regime check alone). (3)
+F6-WO7s-F1's case, declared duty 0 W: VERIFIED, T = 515.15 K = sp, `residual.C1#xform` = 0.0 (was -6.2e6), Q =
+14167154.253907189 W; no test starts the duty at 8 MW any more. (4) `test_wo7b4_a_loop_s_run_replays_equal`
+(tracking, saturated_high): `MATCH`, certificate and state byte-equal.
+**Pins.** Message catalogue sha a5c59a48 -> 2c43008a (two T07 fixtures; the notice entry and three stub refusals
+`controller_regime_open`, `controller_regime_unknown`, `controller_tolerance_missing`). `compiler_sha256` unmoved (no
+`COMPILER_MODULES` edit).
+**Gates.** Wide run at 182e2185: tests/f6 758 passed, 1 failed:
+`tests/f6/test_v2_certificate_forms.py::test_cf3_duty_into_a_dormant_inlet_fails_htr_energy`, this work order's defect
+(`_swapped_check`'s return type, which the test's mutation patches), fixed in 72074d8d, the test unchanged. At 72074d8d:
+tests/f6 759 passed, 1 xfailed; tests/w3 344 passed, 1 xfailed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8
+105/105, M9 42/42). At 182e2185 only (not rerun after the fix): tests/f5 810 passed, 1 skipped, 13 xfailed; tests/x08 42
+passed; surface, msg, package imports, F1 identity 2780 passed, 28 skipped, 3 xfailed; msg_catalogue, registry (99),
+doc_pages, coverage_matrix (168 triples, 56 VERIFIED) checks PASS. Mypy, whole-tree ruff and format PASS at the fix.
+Codehealth `diff --base af4d214a --head 72074d8d`: PASS, debt 52.80 -> 52.80; v2_controller.py health 10.0,
+v2_certificate.py 7.5, v2_compiled_run.py 45.3, v2_controllers.py 0.0 (each unchanged).
+**Next (resume here, row F6-WO7b):** step 6, the Sheet-harness Q5.A11 cases at C = 3 (`tests/f6/sheet_method.py`: its
+`UnitTerms` need `choices`, its `V2Evidence` `signals`, its `_label_scales` call the `saturated_rows`); step 8,
+dormant pv.
