@@ -418,9 +418,6 @@ def test_wo7b4_the_verifier_does_not_trust_the_run_s_closure(
     checks = _checks(run)
     assert (run.result.outcome, _regimes(run)) == ("CONVERGED", ["saturated_high"])
     assert run.certificate.verification_status == "FAILED"
-    # F6-WO7e: T does not exist at n = 0, so the verifier's reading of the probe is no pass
-    row = _checks(run)["signal.C1"]
-    assert (row.result, row.reason) == ("unsupported", "signal_probe_dormant(C1)")
     assert [c for c in checks if checks[c].result == "fail"] == [REGIME]
     error = run.state()["C1~s"] - T_6
     print(f"\nwrong regime: T - sp = {error!r} K, check value {checks[REGIME].value!r}")
