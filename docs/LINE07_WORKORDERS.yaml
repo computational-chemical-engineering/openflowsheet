@@ -169,6 +169,19 @@ workorders:
     judgment: null
     merge: null
     note: 'on wp/F4-WO4b from 8cceb1bf; then the ADR 0063 amendment (D4, D5, D8) and its card, then F4-WO6'
+  - id: 'F5-MM'
+    aliases: []
+    package: 'F5'
+    source: 'docs/LINE07_RULES.md (merge order; Before any push)'
+    closes: ['F5 manifest at the merged head; main, X11-T1 and PRISMA-WO4 merged in']
+    lane: Sonnet
+    status: running
+    order: 31
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-MM.md'
+    judgment: null
+    merge: null
+    note: 'then push, CI on four legs, merge, F0 on main, push main, delete worktrees f5w3 and x11t1'
   - id: 'F4-WO6'
     aliases: ['F4 close-out', 'F4-CLOSE']
     package: 'F4'
@@ -344,11 +357,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5955 (F5 review, must-fixes M-1 to M-3)'
     closes: ['F5 review M-1, M-2, M-3; the manifest re-taken at the fixed head (S-4)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 26
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6029'
     merge: null
     note: 'on wp/F5-W3 be290bea; then manifest re-take, card ofs-line07-f5-adr-am10, CI, merge'
   - id: 'F6-WO1'
@@ -2268,11 +2281,11 @@ workorders:
     source: 'docs/derivations/PrISMa-registration.md:434'
     closes: ['PRISMA.A21']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 11
     branch: 'wp/PRISMA-WO4'
     brief: 'docs/briefs/LINE07-PRISMA-WO4.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6037'
     merge: null
     note: 'card ofs-line07-prisma-zenodo A VERIFIED; files in ~/Downloads/zenodo-11244258 on TR09; rides on a package CI like X11-T1'
   - id: 'PRISMA-REVIEW'

@@ -6026,3 +6026,16 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   worked; they land in `~/.local/share/pubbrowser/cic-home/Downloads`. I drove the browser without asking hub or taking its
   lock (hub's README); reported to hub with a proposal for clearer instructions, at the user's request.
 - 2026-12-22 14:13Z PRISMA-WO4 launched (Sonnet, worktree prismawo4 from main; no wide run). Its merge rides on a package CI.
+- 2026-12-22 14:18Z LINE07-F5-FIX-JUDGED: **PASS** (opus-engineer, about 172k tokens, over its 110k budget; wp/F5-W3 5953a5c9). M-1: a
+  three-slot claim fails `equilibrium` at 0.24934667; M-2: every one-component confined fluid model is searched, declared or
+  not (-0.58778666 found); M-3: a sorbent does not count for "unconfined", solver and verifier separately. Reversing any fix
+  fails its tests. Evidence: the `src/` diff read; the wide run's own summary line (227 files, 5030 passed, 0 failed, F0
+  PASS). My complete run is owed at the merged head (F5-MM), which goes to CI. `compiler_sha256` c4276c09 -> 86e9df42.
+- 2026-12-22 14:18Z Card `ofs-line07-f5-adr-am10` A applied: ADR 0064 Amendment 10 Accepted on wp/F5-W3 ae5b5faa; `executed` written.
+- 2026-12-22 14:18Z F5-MM launched (Sonnet): main, wp/X11-T1 and wp/PRISMA-WO4 merged into wp/F5-W3, re-pins, manifest at the merged head,
+  preflight with the whole `tests` directory. Then push and CI.
+- 2026-12-22 14:18Z LINE07-PRISMA-WO4-JUDGED: **PASS** (sonnet-implementer, about 112k tokens, 5 min; wp/PRISMA-WO4 6e23415e). PRISMA.A21 met:
+  `prisma_extract.py --check` passes with and without the archives; my own check: every line of the three committed CSVs is
+  a line of the deposit's files. Q3: spec_heat_tot = spec_heat x 1000 / 44.0098 at all three materials (6.8e-6 from the
+  registered 44.0095), so the inferred units hold up to the deposit's CO2 molar mass. DECISION PRISMA-WO4-1 (the `sources`
+  entry 0.8's records must carry) accepted. It merges with F5; the card's `executed` is written at that merge.
