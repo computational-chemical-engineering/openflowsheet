@@ -26,11 +26,11 @@ feed(s) at the state of the method's entry in `benchmarks/f6/coverage-bases.yaml
 specifications) -> sink(s), through `run_v2_compiled` under FB-04's policy `F6-compiled-v1`. A
 row's `case` holds the outcome's stable members: `status` (the certificate's
 `verification_status`, or `refused` with the typed refusal, `error` with the exception, `missing`
-with the reason: no `coverage` block, no bases entry, no such state; `no_material_case` for a unit
-without a material port, whose `coverage` names no feed, DECISION F6-WO7b-6), the solve `outcome`, the
-number of `attempts` and the `failing` check ids. The log adds per case the worst residual check
-against its tolerance and the energy check's value and tolerance (E-F6-19); `null` for a refused
-triple.
+with the reason: no `coverage` block, no bases entry, no such state; `no_material_case` for a
+unit without a material port, whose `coverage` names no feed, DECISION F6-WO7b-6), the solve
+`outcome`, the number of `attempts` and the `failing` check ids. The log adds per case the worst
+residual check against its tolerance and the energy check's value and tolerance (E-F6-19); `null`
+for a refused triple.
 
 **Classes** (X10G-registration section 2.2; ADR 0065 Amendment 8 (3), proposed): each row is in
 one of `CLASSES`, decided by `predict` from declared descriptor facts alone by the first failing

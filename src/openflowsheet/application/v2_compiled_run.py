@@ -1552,7 +1552,7 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     topology, compiled = problem.topology, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
     # D10: a `{signal: c}` specification fixes the target c probes as well
-    probed = {s.variable: s.probe.target for s in topology.signals}
+    probed = {s.variable: s.probed.target for s in topology.signals if s.probe is not None}
     fixed.update([(probed[t], v) for t, v in fixed.items() if t in probed])
     # a derived specification's X input `<S>~x[X]` starts at its value (sheet C3; DECISIONs
     # W3-WO13-1 and X09-WO3b-2, as `tests/f6`'s hand-assembled C3 cases start it)
@@ -1589,7 +1589,9 @@ def _signal_start(
     0.0."""
     at = problem._position
     for signal in problem.topology.signals:
-        probe = signal.probe
+        if signal.probe is None:
+            continue  # a unit port's `<c>~s` is that unit's owned variable (F6-WO7b2 starts it)
+        probe = signal.probed
         if probe.derived is not None and probe.derived[0] == "T":
             _probe_t(problem, seeding, signal, x)
         x[at[signal.variable]] = x[at[probe.target]]
@@ -1601,7 +1603,7 @@ def _probe_t(
 ) -> None:
     """A derived `T` probe target's `<c>~x[T]` in `x`: the T of its flowing stream's start (n,
     ĥ, P), a PH point `probe_start:<c>` on the detached sibling (`_TearSeeding.mixture`)."""
-    at, probe = problem._position, signal.probe
+    at, probe = problem._position, signal.probed
     assert probe.derived is not None
     layout = problem.topology.layouts[probe.derived[1]]
     amounts = [float(x[at[layout.variable_id(layout.slots[i])]]) for i in _carried(layout)]

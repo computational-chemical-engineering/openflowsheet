@@ -2,8 +2,8 @@
 
 - C1/C2: `zero_flow_coverage --check` on the built-in registry passes (every registered `std.*`
   unit's case generated from its manifest's `coverage`, every pattern x its one specification set,
-  sheet §4.10's eleven rows, `pid`'s without a material case); a generated case of a formless mixer fails naming
-  `mix_energy` (the generator's own mutation control).
+  sheet §4.10's eleven rows, `pid`'s without a material case); a generated case of a formless
+  mixer fails naming `mix_energy` (the generator's own mutation control).
 - C2: `coverage_matrix --check` on the built-in registry passes (a plain test since X08-DA,
   DECISION X08-DA-3: no admitted miss remains).
 - C3 (E-F6-4): `--check` fails naming the problem when one bases entry is deleted, one named state

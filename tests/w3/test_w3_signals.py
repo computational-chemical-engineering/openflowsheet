@@ -208,17 +208,18 @@ def test_wo7b_a_proportional_only_law_is_refused_in_steady_mode() -> None:
 def test_wo7b_a_pid_loop_compiles(monkeypatch: pytest.MonkeyPatch) -> None:
     """The loop compiles: the pid's row `P-1.pid` (tracking: sp - pv, in K) and its owned variable
     `C2~s`, the probe row `C1#probe` and variable `C1~s`; the duty specification reads `C2~s` in
-    place of its parameter. It need not start or solve yet (F6-WO7b2): the run stops at its start."""
+    place of its parameter. It need not start or solve yet (F6-WO7b2): the run stops at its
+    start."""
     from openflowsheet.application import v2_compiled_run
 
-    class _Compiled(Exception):
+    class _CompiledError(Exception):
         pass
 
     def stop(problem: Any, *_: Any, **__: Any) -> None:
-        raise _Compiled(problem)
+        raise _CompiledError(problem)
 
     monkeypatch.setattr(v2_compiled_run, "_start", stop)
-    with pytest.raises(_Compiled) as compiled:
+    with pytest.raises(_CompiledError) as compiled:
         _run(_pid_loop())
     problem = compiled.value.args[0]
     rows, variables = problem.compiled.rows, problem.variable_ids
