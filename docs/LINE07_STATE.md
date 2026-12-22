@@ -10,47 +10,34 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, about 10:40Z; clock `date -u`)
+## Position (2026-12-22, 13:10Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 207 (merged 176, judged-pass 11, running 0, briefed 0, open 11, moved 4, dropped 0, judged-miss 5); exits 47 (met 29, partly 12, open 6, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 213 (merged 176, judged-pass 17, running 6, briefed 0, open 5, moved 4, dropped 0, judged-miss 5); exits 47 (met 31, partly 10, open 6, moved 0); line items 8 (met 6, open 2); problems 0`
 
-- **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
-  the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
-  commit (skill "Ledger discipline"); the pre-commit hook refuses a bookkeeping commit while `--check` reports problems.
-- 0.6.0 released. **wp/X17 merged** 6378b1d0 (CI2 green, F0 PASS on main); main pushed 67271cfb (its push run is the
-  fresh main run for LINE07-MAIN-CI-X11; the X11 2 s test may fail on a leg until X11-T1 lands). Register next free:
-  **R-1129** (X17 proposes R-1100..R-1104; R-1124, R-1125 F6WO6).
-- **L07-SPEC1 judged PASS, on main** (`docs/derivations/L07-SPEC1-rulings.md`, aafa3ba0): S1 sign by end (feeds
-  F6-WO7c S1.1-S1.12), GAP-4 reading (feeds F6-WO9), preview freeze as "registered" (rows 2 at F4-WO4d, 7 at F6-WO8),
-  turbine L07-3 met (test at RC head), X11 budget (new row X11-T1, Sonnet), F6-WO3-3 (new row F6-WO3b).
-  **Card `ofs-line07-spec1` filed by hub (open)**, text `docs/briefs/L07-SPEC1-card.md`; A recommended. On VERIFIED:
-  apply the ADR text (rulings §1.9, §3.5, §6.4 per the signed option) in one docs commit, write `executed`.
-  B: L07-7 moves to 0.8. C: also no F6-WO3b (row dropped by card).
-- **F6 line** (stacked, LINE07-F6-STACK): wp/F6-WO3 396ac540 (WO3 PASS) -> wp/F6-WO7 (worktree f6wo7, head 4fbad62e):
-  F6-WO7s PASS 97c38e33; F6-WO7b split: F6-WO7b1 (5df1a8fa, `std.pid` registered) **re-judged MISS** and F6-WO7b2
-  (4fbad62e, regime in the contract, paydown, `compiler_sha256` 973c1959) **MISS**, both on the same 8 tests in
-  `tests/f6` (6) and `tests/w3` (2) failing since 5df1a8fa (ids in LINE07_DECISIONS, entry "F6-WO7b1 RE-JUDGED").
-  **Next on it: fix row F6-WO7b3** (Opus, brief owed: the 8 tests, each a stale expectation re-pinned with cause or a
-  defect; start-digest and rc10 are identity checks), then row F6-WO7b (steps 5-8: verifier `verify/v2_controller.py`,
-  Sheet-harness E-F6-14/Q5.A11, F6-WO7s-F1 heater start, dormant pv; "Next (resume here)" in `docs/F6_DECISIONS.md`
-  F6-WO7b section), F6-WO7c, F6-WO3b, F6-WO8, F6-WO9. For the F6 reviewer: Q-F6-WO7b-E (contract CONVERGED while
-  `C1#xform` misses by 6.2e6 from a 0 W duty start; verifier catches it). Owed at F6's ADR acceptance card: D2
-  `from_port` (F6-WO7b-2), `coverage.feed` optional (F6-WO7b-5).
-- **F4 line:** wp/F4-WO4b 5a3f07aa (F4-WO4e PASS: `v2_compiled_run.py` 45.6 < main 49.4; worktree f4wo4b). Next:
-  F4-WO6 (Sonnet close-out: manifest, harvest rows, FINDING F4-WO4d-F1 untyped ValueError in `composed.pr-c1-v1`, F2
-  `validate` for native ids, `boundary.py` paydown, 8 drifted doc anchors into `v2_compiled_run.py`), then the F4
-  reviewer. F6 and F4 both moved `compiler_sha256` from 4884c0fb (F6 now b417e4ec, F4 ca840fff): the second package to
-  merge re-pins once with both causes.
-- **F5 line:** wp/F5-W3 2b63a50c (F5-W5 PASS: D6 `confined_exclusive` at the solver, E-F5-9 O-2 and O-8; worktree
-  f5w3). Next: **F5-W5b** (Opus: verifier reads the declaration, warm-start guard), F5-WO6 (close-out), F5 reviewer
-  (Risk 1 finding of F5-W3; X21 question: water-led feed opening under the declaration).
-- **Opus 5.6 switch (the user, 2026-12-22, via hub).** The user restarts this session on 5.6 and pastes "Resume LINE07:
-  invoke the line07 skill." First thing in the new session: check one
-  agent's model (a small recon call; ask it to state its model id); if still 5.5, change `model: opus` in the five
-  design/build agent files (`.claude/agents/` and `~/.claude/agents/`), log it in LINE07_DECISIONS, and update the commit
-  trailer `Co-Authored-By` to the new model's name in the brief template. Agents pin `model: opus` (claude-opus-5-5).
-- Worktrees: f6wo7, f4wo4b, f5w3, k0, k1p (0.8), codex-review-20261212.
+- **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
+- 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
+- **L07-SPEC1 accepted** (card A VERIFIED, executed; ADR 0062 D9/D13, 0065 D4/D10/D12/D19 amended, 2430ff47). Owed: the
+  0.7 release notes state "frozen" = "registered"; template slot conditional on F6-WO8.
+- **Opus 5.6** confirmed for all agents; trailer `Claude Opus 5.6`.
+- **F5** (wp/F5-W3, worktree f5w3): W3, W5, W5b, WO6 judged PASS; review done (`docs/reviews/F5-review.md`: merge after M-1
+  to M-3); **F5-FIX running** from be290bea. Then: my check, manifest re-taken at the fixed head (Sonnet; S-4: E-F5-2's
+  value says "all 7 disappearance restarts", strike open point (a), cite Amendment 10), **card
+  `ofs-line07-f5-adr-am10`** (hub, on the Desk; A recommended; on VERIFIED: status Accepted, three items into roadmap 0.8,
+  release notes), merge main in, CI (with wp/X11-T1), merge, F0.
+- **F6** (wp/F6-WO7, worktree f6wo7): WO7s, WO7b3, WO7b4 PASS (b8b45106); **F6-WO7b last part running** (Q5.A11 at C = 3,
+  dormant pv). Beside it from b8b45106, merged back when judged: **F6-WO3b** (worktree f6wo3b), **F6-WO8** templates
+  (worktree f6wo8), both running. Then F6-WO7c (energy connection, heat_direction; L07-SPEC1 §1 S1.1-S1.12), F6-WO8b
+  (scaling, needs a quiet slot), F6-WO9, reviewer. For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -13, two
+  failing runs near T = 535.156 K. Owed at F6's ADR card: D2 `from_port`, `coverage.feed` optional.
+- **F4** (wp/F4-WO4b, worktree f4wo4b): WO4e PASS; **F4-WO6a reported** (dc3bd812: an unanswered scalar trial is a refused
+  job; `composed.pr-c1-v1` UNVERIFIED there), judgment waits for my run chk-f4wo6a (worktree chk-f4); **F4-REVIEW
+  running** on dc3bd812; then fixes, F4-WO6 (manifest, harvest, 23 drifted anchors; Sonnet), card if ADR text, CI.
+- **X11-T1** judged PASS (wp/X11-T1 b54fc919, worktree x11t1): rides on the first package CI; X11.4 owes the four legs'
+  ratios from that log ("X11 scaling:").
+- `compiler_sha256` differs on each branch (F4 32e29090, F5 c4276c09, F6 973c1959): each merge after the first re-pins once
+  with both causes. The branches' ledger copies are old: a branch commit may meet "merge without ledger row 6378b1d0".
+- Worktrees: f4wo4b, f5w3, f6wo3 (old), f6wo7, f6wo3b, f6wo8, x11t1, chk-f4 (mine), k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -92,19 +79,18 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path. Engineers
-ran 300k+ against a 150k budget this segment: briefs now say "hard budget" and name the narrow-read rule.
+**Agents (the user, 2026-12-22): more than two allowed** for independent work on separate worktrees. **Cores: about 7 of 14
+until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <tag> <paths>` (two slots of 3 cores; from the
+worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
-1. **No agent running.** Judged this segment: F4-WO4e PASS, F5-W5 PASS, F6-WO7b2 MISS, F6-WO7b1 re-judged MISS.
-   **Spot-check rule (new):** run every test directory the acceptance names (in the background), not only new files;
-   engineers' "green" reports were wrong once.
-2. **Next slots, in order (two agents, critical path):** F6-WO7b3 (fix row, Opus), F5-W5b (Opus, brief owed; anchors
-   `docs/F5_DECISIONS.md` F5-W5-3 at :2052-2059 and the F5-W5 entry in LINE07_DECISIONS), then F6-WO7b (steps 5-8),
-   F4-WO6 (Sonnet), F6-WO7c, F5-WO6, F6-WO3b (if card A/B), F6-WO8, F6-WO9 (+GAP-3, GAP-4 per L07-SPEC1 §2), X11-T1.
-   Every brief: hard budget, narrow reads, named checkpoints (engineers ran 150k-260k this segment).
-3. Card `ofs-line07-spec1`: on hub's ring, verify (`decision_desk_verify.py D ofs-line07-spec1 --action "<exact
-   text>"`), act, write `executed`.
+1. Judge each running agent on its brief: run every test directory the brief names at its head (detached worktree), log,
+   ledger row, commit. Running: F5-FIX, F6-WO7b (last), F6-WO3b, F6-WO8, F4-REVIEW; my job chk-f4wo6a.
+2. **Reset the context as soon as no agent runs** (it is far above 150k); launch F6-WO7c after the reset if possible.
+3. Merge order: F5 first (nearest), then F4, then F6. Each: main merged in, preflight (LINE07_RULES "Before any push"), one
+   CI run, merge, F0 on main.
 4. REL070 when `--ready` = YES (rel050 order; presign card A, verify with `docs/briefs/REL070-presign-card.md` A).
+Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k); keep splitting. Name `tests/f6` and
+`test_perf2_reconstruct.py` in every code brief, and a temporary directory per work order.
 
 Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
@@ -117,7 +103,7 @@ Every code brief names the code-health rule and the pre-push lint rule (whole-tr
 **Decisions only via the Desk** (the user 12-22): never end a turn waiting on the user without a card filed through
 hub; an interruption stops that one action, not the independent work.
 
-Cards waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
+Cards waiting for the user: `ofs-line07-f5-adr-am10`; PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
