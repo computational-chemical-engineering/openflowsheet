@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Final
 
 import pytest
+from conftest import TERMINAL_REPORT
 
 import benchmarks.t06.ensemble as ensemble
 from openflowsheet import __version__
@@ -453,7 +454,7 @@ def test_x11_a_10000_point_fit_within_two_seconds() -> None:
     outcomes: list[RecordOutcome] = []
     elapsed = _best_time(lambda: outcomes.append(fit.fit_record(base, request)))
     assert outcomes[-1].record_sha256 is not None
-    print(f"X11 10000-point fit: {elapsed:.3f} s")
+    TERMINAL_REPORT.append(f"X11 10000-point fit: {elapsed:.3f} s")
     machine = ensemble.machine_class()
     if machine != ensemble.REFERENCE_CLASS:
         pytest.skip(f"wall-clock budget registered for ref-x86-64; this host is {machine}")
@@ -469,5 +470,7 @@ def test_x11_the_fit_time_scales_linearly_in_the_points() -> None:
         t_small = min(t_small, _best_time(lambda: fit.fit_record(base, small), repeats=1))
         t_large = min(t_large, _best_time(lambda: fit.fit_record(base, large), repeats=1))
     ratio = t_large / t_small
-    print(f"X11 scaling: t(1000) = {t_small:.4f} s, t(10000) = {t_large:.4f} s, ratio {ratio:.2f}")
+    TERMINAL_REPORT.append(
+        f"X11 scaling: t(1000) = {t_small:.4f} s, t(10000) = {t_large:.4f} s, ratio {ratio:.2f}"
+    )
     assert ratio <= SCALING_LIMIT

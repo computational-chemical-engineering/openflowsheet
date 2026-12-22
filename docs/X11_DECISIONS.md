@@ -219,5 +219,5 @@ Review `docs/reviews/X11-review.md`: M1, S1-S5, ruling 4 (a). Brief `docs/briefs
   interleaved, the 1000-point table being the prefix of the same seeded points. TR09: 0.932 s; 0.0992 s, 0.9547 s,
   ratio 9.62. Mutation (not committed; a plugin re-summing the exact-rational prefix for each point before the normal
   equations): 0.5675 s, 47.69 s, ratio 84.04, fails. By the guard's arithmetic a quadratic term under about 2.7 s at
-  10000 points still passes 30. Open for X11.4's second half: CI runs `pytest -q -rsfE`, which does not show a passing
-  test's print, so the legs' ratios do not reach the CI log as written.
+  10000 points still passes 30. Both times go through
+  `tests/conftest.py`'s `TERMINAL_REPORT`, so CI's `-q` log carries each leg's ratio (X11.4's second half).
