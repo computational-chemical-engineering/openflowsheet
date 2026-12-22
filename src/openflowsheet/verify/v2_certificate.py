@@ -158,6 +158,7 @@ from openflowsheet.verify.stream_point import (
     stream_point_checks,
 )
 from openflowsheet.verify.v2_controller import Controllers, RegimeRow
+from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -201,7 +202,8 @@ class StreamSlots:
 @dataclass(frozen=True)
 class UnitTerms:
     """One instance as the balances read it: inlet and outlet connections, the owned variables
-    that are work and heat into the fluid, its numeric parameters (SI) by name."""
+    that are work and heat into the fluid (its unconnected energy ports'; `V2Evidence.energies`
+    holds the connected ones), its numeric parameters (SI) by name."""
 
     instance: str
     model_id: str
@@ -278,6 +280,8 @@ class V2Evidence:
     #: The revision document's signal connections as written (ADR 0065 D10): a specification sink
     #: makes the specification's target its signal's `<c>~s`.
     signals: Sequence[Mapping[str, Any]] = ()
+    #: The revision's energy connections as written (D10; `verify.v2_energy`).
+    energies: Sequence[Mapping[str, Any]] = ()
 
 
 def _bits(value: float) -> bytes:
@@ -1315,6 +1319,16 @@ class _Verifier:
             )
         return found
 
+    def heats(self, unit: UnitTerms) -> tuple[float, ...]:
+        """The heat into `unit` (ADR 0001 D4.1) per energy port, the unconnected ones first."""
+        owned = tuple(self.at[v] for v in unit.duties)
+        return owned + connected_inputs(self.e.energies, self.at, unit.instance, HEAT)
+
+    def works(self, unit: UnitTerms) -> tuple[float, ...]:
+        """The work into `unit`, as `heats`."""
+        owned = tuple(self.at[v] for v in unit.works)
+        return owned + connected_inputs(self.e.energies, self.at, unit.instance, WORK)
+
     def energy_units(self) -> list[UnitEnergy]:
         if self._energy_units is None:
             self._energy_units = self._build_energy_units()
@@ -1331,8 +1345,8 @@ class _Verifier:
                 u.instance,
                 tuple(energy(c) for c in u.inlets),
                 tuple(energy(c) for c in u.outlets),
-                tuple(self.at[v] for v in u.duties),
-                tuple(self.at[v] for v in u.works),
+                self.heats(u),
+                self.works(u),
             )
             for u in self.e.units
             if u.balanced
@@ -1620,8 +1634,8 @@ class _Verifier:
             return None
         return energy_tolerance(
             self.e.energy,
-            [self.at[v] for v in unit.duties],
-            [self.at[v] for v in unit.works],
+            self.heats(unit),
+            self.works(unit),
             [self.mass_flow(self.streams[c]) for c in (*unit.inlets, *unit.outlets)],
         )
 
@@ -1772,7 +1786,7 @@ class _Verifier:
                     id=f"bounds_and_domain.{name}.work",
                     category="bounds_and_domain",
                     subject=name,
-                    value=max(0.0, *(-sign * self.at[w] for w in unit.works)),
+                    value=max(0.0, *(-sign * w for w in self.works(unit))),
                     tolerance=0.0,
                 )
             )

@@ -10,7 +10,9 @@ declarations as written and reconstructs, independently of the compiled paramete
 - the actual: `x[v]` for `{variable: v}`; for `{derived: X, stream: S'}` the stream's X at first
   order, `x[<S>~x[X]] - r/J`, `r` the fresh residual of the X-form row `<S>#xform` and `J` its
   fresh Jacobian entry in column `<S>~x[X]` (§9 Q2);
-- for a `{signal: c}` target the actual is `x[<c>~s]`; for a specification a signal sinks into
+- for a `{signal: c}` target the actual is `x[<c>~s]`, for an `{energy: c}` one the connection's
+  own `x[<c>~Q]` (declared kind `heat_rate`) or `x[<c>~W]` (`power`), the flow from its `from` to
+  its `to` unit (L07-SPEC1 S1-R5); for a specification a signal sinks into
   (ADR 0065 D10, the connections as written) the target `t` is `x[<c>~s]`, not the declared value;
 - the error `e = x[v] - t`, or `fl(fl(x[<S>~x[X]] - t) - fl(r/J))` in that order, a signed zero
   normalised to `+0.0`;
@@ -118,7 +120,7 @@ def applied_tolerance(
 
 def _form(declaration: Mapping[str, Any]) -> bool:
     """§4.2's first refusal: a `fixed` specification with a value and a `{variable}`,
-    `{derived}` or `{signal}` target (the forms the binding lowers)."""
+    `{derived}`, `{signal}` or `{energy}` target (the forms the binding lowers)."""
     if declaration.get("role") != "fixed" or "bounds" in declaration:
         return False
     if "value" not in declaration:
@@ -128,18 +130,46 @@ def _form(declaration: Mapping[str, Any]) -> bool:
         return False
     if "derived" in target:
         return "stream" in target and not any(k in target for k in _UNLOWERED)
-    return set(target) in ({"variable"}, {"signal"})
+    return set(target) in ({"variable"}, {"signal"}, {"energy"})
 
 
-def _subject(sid: str, target: Any) -> str:
-    """The target's variable id: `<S>~x[X]` for a derived one, `<c>~s` for a signal."""
+def _subject(sid: str, target: Any, kind: Any) -> str:
+    """The target's variable id: `<S>~x[X]` for a derived one, `<c>~s` for a signal, `<c>~Q` or
+    `<c>~W` (declared `kind` `power`) for an energy connection."""
     if not isinstance(target, Mapping):
         return ""
     if target.get("derived") is not None:
         return VariableId((sid,), "x", (str(target["derived"]),)).render()
     if "signal" in target:
         return signal_variable_id(str(target["signal"]))
+    if "energy" in target:
+        return f"{target['energy']}~{'W' if kind == 'power' else 'Q'}"
     return str(target.get("variable", ""))
+
+
+def _target(
+    declaration: Mapping[str, Any], state: Mapping[str, float], subject: str, signal: str | None
+) -> tuple[float, tuple[float, float]] | CheckResult:
+    """The target `t` of a declaration of a lowered form (SI; a sinking `signal`'s `x[<c>~s]`)
+    with its applied `(τ, s)`, or §4.2's refusal."""
+    sid, unit, kind = str(declaration.get("id")), declaration.get("unit"), declaration.get("kind")
+    if not isinstance(kind, str) or kind not in KIND_SI_UNITS or not isinstance(unit, str):
+        return _refused(sid, subject, "specification_unit_unsupported")
+    try:
+        found, _ = convert_input_value(sid, declaration["value"], unit, kind, kind, "", None, {})
+    except UnitConversionError as error:
+        code = "value" if error.reason == "value" else "unit"
+        return _refused(sid, subject, f"specification_{code}_unsupported")
+    if signal is not None and signal not in state:
+        return _refused(sid, signal, "specification_target_absent")
+    t = float(found if signal is None else state[signal])
+    tolerance = declaration.get("tolerance")
+    applied = (
+        applied_tolerance(tolerance, kind, unit, t) if isinstance(tolerance, Mapping) else None
+    )
+    if applied is None:
+        return _refused(sid, subject, "specification_tolerance_unsupported")
+    return t, applied
 
 
 def check_specification(
@@ -160,29 +190,13 @@ def check_specification(
     sid = str(declaration.get("id"))
     target = declaration.get("target")
     derived = target.get("derived") if isinstance(target, Mapping) else None
-    subject = _subject(sid, target)
+    subject = _subject(sid, target, declaration.get("kind"))
     if not _form(declaration):
         return _refused(sid, subject, "specification_form_unsupported")
-    kind, unit = declaration.get("kind"), declaration.get("unit")
-    if not isinstance(kind, str) or kind not in KIND_SI_UNITS or not isinstance(unit, str):
-        return _refused(sid, subject, "specification_unit_unsupported")
-    try:
-        found, _ = convert_input_value(sid, declaration["value"], unit, kind, kind, "", None, {})
-    except UnitConversionError as error:
-        code = "value" if error.reason == "value" else "unit"
-        return _refused(sid, subject, f"specification_{code}_unsupported")
-    t = float(found)
-    if signal is not None:
-        if signal not in state:
-            return _refused(sid, signal, "specification_target_absent")
-        t = float(state[signal])
-    tolerance = declaration.get("tolerance")
-    applied = (
-        applied_tolerance(tolerance, kind, unit, t) if isinstance(tolerance, Mapping) else None
-    )
-    if applied is None:
-        return _refused(sid, subject, "specification_tolerance_unsupported")
-    tau, reference = applied
+    judged = _target(declaration, state, subject, signal)
+    if isinstance(judged, CheckResult):
+        return judged
+    t, (tau, reference) = judged
     rows = {specification_row_id(sid)} | ({xform_row_id(sid)} if derived is not None else set())
     if rows & swapped or (derived is not None and point_id(sid, _XP_POINT) in asleep):
         return dormant(id=f"specification.{sid}", category=CATEGORY, subject=subject)
@@ -209,7 +223,7 @@ def check_specification(
         tolerance=tau,
         reference=reference,
     )
-    return replace(check, reason=f"target {t!r} {KIND_SI_UNITS[kind]}")
+    return replace(check, reason=f"target {t!r} {KIND_SI_UNITS[declaration['kind']]}")
 
 
 def specification_checks(

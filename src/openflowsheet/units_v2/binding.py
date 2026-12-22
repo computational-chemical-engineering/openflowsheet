@@ -15,7 +15,7 @@ only on D-S5's compiled branch (`application.validation.v2_admission`).
 
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
-today), `template:<instance>` (F6-WO8), `energy:<connection>` (F6-WO7), `signal_port:<connection>`
+today), `template:<instance>` (F6-WO8), `signal_port:<connection>`
 for a signal connection with a unit port end (F6-WO7b: no `std` unit has a signal port),
 `phase_assertion:<connection>` (F5), `references:<instance>` on an instance whose
 manifest declares no `reactions`, `section:<namespace>` and `reaction_set:<reaction set>` for a
@@ -48,8 +48,7 @@ reader (`unit-conversion-v2`, no component: a `{variable}` target names none and
 parsed). Every other form is refused, and `admit` carries those refusals: a role other than
 `fixed` `specification_role_unsupported(<S>)`; `bounds`
 `construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target other than C3's
-below `construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`
-`construct_unavailable(energy:<c>, F6-WO7)`; v1's target form
+below `construct_unavailable(derived:<derived id>, F6-WO5)`; v1's target form
 `construct_unavailable(specification_target:legacy, design-lane)`; a unit the reader refuses (one
 needing a molecular weight, or a component, included) `specification_unit_unsupported(<S>)`, a
 value it refuses (an overflow) `specification_value_unsupported(<S>)`. The compiler checks the
@@ -70,16 +69,22 @@ such a target to the compiler's rule wherever that rule reads the revision alone
 <X>/P, F5-WO1)` (none of `DERIVED` since `vapor_fraction`'s βP point, W3 rulings §17.4, admitted
 through `units_v2.compile._XP_SPECS`), the codes `units_v2.compile` gives. What
 reads the compiled units (`derived_stream:<S>`, `derived_input:<S>~x[X]`) stays the compile's.
-A `{signal: c}` target is the signal's variable `<c>~s` (ADR 0065 D10, `units_v2.signals`).
+A `{signal: c}` target is the signal's variable `<c>~s` (ADR 0065 D10, `units_v2.signals`), an
+`{energy: c}` one the connection's `<c>~Q` or `<c>~W` (`units_v2.energy`; L07-SPEC1 S1-R5).
+
+`energy_connections(document, registry)` resolves the energy connections (ADR 0065 D10,
+`units_v2.energy`): each end's port with its sigma, from the port's direction in the unit's
+manifest. `admit` refuses an energy port with more than one end
+`port_multiplicity_unsupported(<c>, <instance>.<port>)`, once per connection after the first (or
+for the one that joins the port to itself).
 
 `signal_rows(revision)` resolves the signal connections from a probe into a parameter or a
 specification (ADR 0065 D10, `units_v2.signals`): the probe target as a specification's
 (`{variable}`, `{signal}`, a C3 `{derived}` one with the same refusals, the derived kind's
-mismatch `signal_kind_mismatch(<c>)`; `{energy}` `construct_unavailable(energy:<c>, F6-WO7)`,
-v1's form as above), the sink a unit's `<U>~p[<name>]` or a specification's `<S>~p`; two sinks
-into one id are `parameter_binding_conflict` (F2's target names), a specification sink of
-another kind `signal_kind_mismatch(<c>)`. `admit` carries those refusals and refuses a sink into
-a v2 unit's parameter its manifest does not declare `manipulable`
+mismatch `signal_kind_mismatch(<c>)`; v1's form as above), the sink a unit's `<U>~p[<name>]` or a
+specification's `<S>~p`; two sinks into one id are `parameter_binding_conflict` (F2's target
+names), a specification sink of another kind `signal_kind_mismatch(<c>)`. `admit` carries those
+refusals and refuses a sink into a v2 unit's parameter its manifest does not declare `manipulable`
 `parameter_not_manipulable(<instance>, <parameter>)`, or of another kind
 `signal_kind_mismatch(<c>)`, F2's codes.
 """
@@ -87,7 +92,7 @@ a v2 unit's parameter its manifest does not declare `manipulable`
 from __future__ import annotations
 
 import itertools
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
@@ -96,9 +101,10 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
-from openflowsheet.units_v2 import parity
+from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
 from openflowsheet.units_v2.controller import MODEL as CONTROLLER
+from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -114,6 +120,7 @@ __all__ = [
     "DERIVED",
     "admit",
     "record_component_facts",
+    "energy_connections",
     "signal_rows",
     "specification_rows",
     "v2_units",
@@ -325,8 +332,11 @@ def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()
     return found
 
 
-def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
-    """One specification resolved, or its refusals (module docstring)."""
+def _specification(
+    spec: Mapping[str, Any], energies: Mapping[str, str]
+) -> SpecificationRow | list[Coded]:
+    """One specification resolved, or its refusals (module docstring); `energies` is
+    `_energy_variables`'."""
     sid = spec["id"]
     target = spec["target"]
     found = []
@@ -340,9 +350,7 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
             found.append(_unavailable(f"derived:{derived}", "F6-WO5"))
         elif spec["kind"] != DERIVED[derived]:
             found.append(Coded("quantity_kind_mismatch", {"specification": sid}))
-    elif "energy" in target:
-        found.append(_unavailable(f"energy:{target['energy']}", "F6-WO7"))
-    elif "variable" not in target and "signal" not in target:
+    elif not target.keys() & {"variable", "signal", "energy"}:
         found.append(_unavailable("specification_target:legacy", LEGACY_FOUNDATION))
     if found:
         return found  # the schema gives every other specification a `value` (value xor bounds)
@@ -365,7 +373,7 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
         x_input = VariableId((sid,), "x", (derived,)).render()
         dims = tuple(KINDS[kind])
         return SpecificationRow(sid, x_input, kind, float(value), dims, (derived, target["stream"]))
-    variable = signal_variable_id(target["signal"]) if "signal" in target else target["variable"]
+    variable = _target_variable(target, energies)
     return SpecificationRow(sid, variable, kind, float(value), tuple(KINDS[kind]))
 
 
@@ -376,8 +384,9 @@ def specification_rows(
     refusals of those that are not lowered yet (module docstring)."""
     rows: list[SpecificationRow] = []
     refusals: list[Coded] = []
+    energies = _energy_variables(revision.document)
     for spec in revision.document["specifications"]:
-        found = _specification(spec)
+        found = _specification(spec, energies)
         if isinstance(found, SpecificationRow):
             rows.append(found)
         else:
@@ -385,11 +394,68 @@ def specification_rows(
     return tuple(rows), tuple(refusals)
 
 
+def _energy_variables(document: Mapping[str, Any]) -> dict[str, str]:
+    """Each energy connection's variable id by connection id."""
+    return {
+        c["id"]: energy_variable_id(c["id"], c["definition"])
+        for c in document["connections"]
+        if c["kind"] == "energy"
+    }
+
+
+def _target_variable(target: Mapping[str, Any], energies: Mapping[str, str]) -> str:
+    """The variable of a `{variable}`, `{signal}` or `{energy}` target (module docstring); one
+    that names no energy connection is no variable (F2's `specification_target_unknown`)."""
+    if "signal" in target:
+        return signal_variable_id(target["signal"])
+    if "energy" in target:
+        return energies.get(target["energy"], str(target["energy"]))
+    return str(target["variable"])
+
+
+def energy_connections(
+    document: Mapping[str, Any], registry: Registry
+) -> tuple[EnergyConnection, ...]:
+    """The document's energy connections resolved, in `connections` order (module docstring). An
+    end on no instance or no energy port of its unit is F2's refusal, and left out here."""
+    models = {i["id"]: (i["model"]["id"], i["model"]["version"]) for i in document["instances"]}
+
+    def ports(connection: Mapping[str, Any]) -> Iterator[EnergyPort]:
+        for end in ("from", "to"):
+            instance, name = connection[end]["instance"], connection[end]["port"]
+            if instance not in models:
+                continue
+            payload = registry.resolve("unit_model", *models[instance]).document["payload"]
+            for port in payload["ports"]:
+                if (port["name"], port["kind"]) == (name, "energy"):
+                    yield EnergyPort(instance, name, energy.sigma(end, port["direction"]))
+
+    return tuple(
+        EnergyConnection(c["id"], c["definition"], tuple(ports(c)))
+        for c in document["connections"]
+        if c["kind"] == "energy"
+    )
+
+
+def _multiplicity_refusals(document: Mapping[str, Any]) -> list[Coded]:
+    """The energy ports with more than one end (module docstring)."""
+    found: list[Coded] = []
+    taken: set[tuple[str, str]] = set()
+    for connection in document["connections"]:
+        if connection["kind"] != "energy":
+            continue
+        for end in ("from", "to"):
+            at = (connection[end]["instance"], connection[end]["port"])
+            if at in taken:
+                params = {"connection": connection["id"], "port": ".".join(at)}
+                found.append(Coded("port_multiplicity_unsupported", params))
+            taken.add(at)
+    return found
+
+
 def _connection_unbuilt(connection: Mapping[str, Any], models: Mapping[str, str]) -> Coded | None:
-    """An energy connection (F6-WO7c), a signal one with a port end on a unit other than
-    `std.pid` (F6-WO7b builds `std.pid`'s `pv` and `out`)."""
-    if connection["kind"] == "energy":
-        return _unavailable(f"energy:{connection['id']}", "F6-WO7")
+    """A signal connection with a port end on a unit other than `std.pid` (F6-WO7b builds
+    `std.pid`'s `pv` and `out`)."""
     if connection["kind"] == "signal" and _foreign_port(connection, models):
         return _unavailable(f"signal_port:{connection['id']}", "F6-WO7b")
     return None
@@ -406,7 +472,9 @@ def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> b
     return any("port" in e and models.get(e.get("instance")) != CONTROLLER for e in ends)
 
 
-def _probe(cid: str, target: Mapping[str, Any], kind: str) -> SpecificationRow | Coded:
+def _probe(
+    cid: str, target: Mapping[str, Any], kind: str, energies: Mapping[str, str]
+) -> SpecificationRow | Coded:
     """A probe target as a specification's (module docstring), or its refusal."""
     dims = tuple(KINDS[kind])
     derived = target.get("derived")
@@ -417,13 +485,9 @@ def _probe(cid: str, target: Mapping[str, Any], kind: str) -> SpecificationRow |
             return Coded("signal_kind_mismatch", {"connection": cid})
         x_input = VariableId((cid,), "x", (derived,)).render()
         return SpecificationRow(cid, x_input, kind, 0.0, dims, (derived, target["stream"]))
-    if "energy" in target:
-        return _unavailable(f"energy:{target['energy']}", "F6-WO7")
-    if "signal" in target:
-        return SpecificationRow(cid, signal_variable_id(target["signal"]), kind, 0.0, dims)
-    if "variable" not in target:
+    if not target.keys() & {"variable", "signal", "energy"}:
         return _unavailable("specification_target:legacy", LEGACY_FOUNDATION)
-    return SpecificationRow(cid, target["variable"], kind, 0.0, dims)
+    return SpecificationRow(cid, _target_variable(target, energies), kind, 0.0, dims)
 
 
 def _sink(sink: Mapping[str, Any]) -> tuple[str, str]:
@@ -456,12 +520,13 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     sinks: set[str] = set()
     kinds = {s["id"]: s["kind"] for s in revision.document["specifications"]}
     models = _models(revision.document)
+    energies = _energy_variables(revision.document)
     for connection in revision.document["connections"]:
         if connection["kind"] != "signal" or _foreign_port(connection, models):
             continue
         cid, kind, to = connection["id"], connection["quantity_kind"], connection["to"]
         source = connection["from"]
-        probe = _probe(cid, source["probe"], kind) if "probe" in source else None
+        probe = _probe(cid, source["probe"], kind, energies) if "probe" in source else None
         sink = _sunk_into(to, sinks, refusals)
         if kinds.get(to.get("specification"), kind) != kind:
             refusals.append(Coded("signal_kind_mismatch", {"connection": cid}))
@@ -531,6 +596,7 @@ def _owned_variables(
     build its unit: `declare`'s `owned_variables` on the unit the run builds (its `_builder` from
     the instance's parameters as `_parameter` gives them, after `_parameter_refusals` and the
     instance-level `references_refusals`), bound on its material ports as the run binds them,
+    and its energy ports (a connected one owns no variable, L07-SPEC1 S1-R6),
     with its reactions (Amendment 9-1; the stoichiometry in component-set order: the owned ids
     `xi[<r>]` read the reaction ids only). `compile_units` adds exactly these to its kinds
     (`_checked` holds the contribution's owned variables to them). The binding carries no
@@ -556,7 +622,7 @@ def _owned_variables(
         return None
     ports: dict[str, list[BoundConnection]] = {}
     for connection in document["connections"]:
-        if connection["kind"] != "material":
+        if connection["kind"] == "signal":
             continue
         for end in ("from", "to"):
             if connection[end].get("instance") == instance["id"]:
@@ -672,6 +738,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     document = revision.document
     units = v2_units(found_registry)
     refusals = _unbuilt(document, _reacting(document, units))
+    refusals.extend(_multiplicity_refusals(document))
     refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
     refusals.extend(refused)

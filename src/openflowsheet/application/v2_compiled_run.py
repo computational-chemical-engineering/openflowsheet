@@ -198,6 +198,7 @@ from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.binding import (
     admit,
+    energy_connections,
     record_component_facts,
     signal_rows,
     specification_rows,
@@ -214,6 +215,12 @@ from openflowsheet.units_v2.compile import (
 )
 from openflowsheet.units_v2.compile import point_id as v2_point
 from openflowsheet.units_v2.controller import Reading
+from openflowsheet.units_v2.energy import (
+    EnergyConnection,
+    connection_values,
+    port_reads,
+    port_values,
+)
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -492,6 +499,8 @@ class _Topology:
     seeds: Mapping[str, TearSeed] = field(default_factory=dict)
     #: ADR 0065 D10's signal connections from a probe (`units_v2.signals`), in document order.
     signals: tuple[SignalRow, ...] = ()
+    #: Its energy connections (`units_v2.energy`), in document order.
+    energies: tuple[EnergyConnection, ...] = ()
 
 
 def _builder(
@@ -584,6 +593,7 @@ class _Building:
     terms: list[UnitTerms]
     forms: dict[tuple[str, str], ZeroFlowFormInstance]
     kinds: dict[str, str]
+    energies: tuple[EnergyConnection, ...] = ()
 
 
 def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
@@ -620,7 +630,9 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     if _unserved(building, declaration, contribution):
         return
     units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
-    owned = contribution.owned_variables
+    # a connected energy port owns no variable (L07-SPEC1 S1-R2)
+    reads = port_reads(building.energies, instance["id"])
+    owned = [v for v in contribution.owned_variables if v.vid not in reads]
     kinds.update((v.vid, v.quantity_kind) for v in owned)
     forms.update(((instance["id"], f.id), f) for f in contribution.forms)
     terms.append(
@@ -656,6 +668,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     terms: list[UnitTerms] = []
     forms: dict[tuple[str, str], ZeroFlowFormInstance] = {}
     kinds = {c.variable_id(s): s.quantity_kind for c in layouts.values() for s in c.slots}
+    energies = energy_connections(document, registry)
     building = _Building(
         document,
         registry,
@@ -669,7 +682,9 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         terms,
         forms,
         kinds,
+        energies,
     )
+    kinds.update((e.variable, e.kind) for e in energies)
     for instance in document["instances"]:
         _instance_terms(building, instance)
     specifications, refused = specification_rows(revision)
@@ -685,7 +700,9 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     if refusals:
         raise V2RunRefusedError(refusals)
     sunk = tuple(_sunk(t, document) for t in terms)
-    return _Topology(layouts, tuple(units), sunk, forms, kinds, specifications, seeds, signals)
+    return _Topology(
+        layouts, tuple(units), sunk, forms, kinds, specifications, seeds, signals, energies
+    )
 
 
 def _signal_kinds(signals: Sequence[SignalRow]) -> dict[str, str]:
@@ -926,6 +943,7 @@ def _compile(
             data_lock_sha256=lock_sha,
             specifications=topology.specifications,
             signals=topology.signals,
+            energies=topology.energies,
         )
     except CompileRefusedError as refused:
         # an admitted revision the compiler then refuses reaches the caller typed, the same
@@ -1610,19 +1628,47 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     seeding = _TearSeeding(problem)
     for connection in sorted(tears):
         states[connection] = seeding.state(connection, topology.seeds[connection])
-    pending = list(zip(topology.units, topology.terms, compiled.declarations, strict=True))
+    pending = list(zip(topology.units, topology.terms, compiled.contributed, strict=True))
     while pending:
         progressed = False
+        waiting = []
         for item in list(pending):
             terms = item[1]
             if not all(c in states for c in terms.inlets):
                 continue
+            if _waits_for_energy(topology, terms, [t for _, t, _ in pending], {**values, **fixed}):
+                waiting.append(item)
+                continue
             pending.remove(item)
             progressed = True
             _start_unit(problem, item, states, fixed, values, tears)
-        if not progressed:
+        if not progressed and waiting:  # no partner can start first: this one does, at 0
+            pending.remove(waiting[0])
+            _start_unit(problem, waiting[0], states, fixed, values, tears)
+        elif not progressed:
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
     return _signal_start(problem, seeding, _filled(problem, states, values))
+
+
+def _waits_for_energy(
+    topology: _Topology,
+    terms: UnitTerms,
+    pending: Sequence[UnitTerms],
+    known: Mapping[str, float],
+) -> bool:
+    """A unit that an energy connection of no `known` start value joins to a unit still `pending`,
+    and that has no derived specification on an outlet to give that value itself: its partner
+    starts first (ADR 0065 D10; DECISION F6-WO7c-3)."""
+    derived = [s.derived[1] for s in topology.specifications if s.derived is not None]
+    if set(derived) & set(terms.outlets):
+        return False
+    others = {t.instance for t in pending} - {terms.instance}
+    return any(
+        e.variable not in known
+        and terms.instance in (joined := {end.instance for end in e.ends})
+        and joined & others
+        for e in topology.energies
+    )
 
 
 #: A PH point's D2 spec (`_signal_start`'s derived probe target).
@@ -1680,8 +1726,13 @@ def _start_unit(
     tears: frozenset[str],
 ) -> None:
     """One ready unit of `_start`: its outlet states into `states` (a declared tear keeps its
-    seed), then the unit's own `initialize` values into `values`."""
+    seed), then the unit's own `initialize` values into `values`. Its code reads and writes its
+    connected energy ports' variables: a connection whose value is known is a fixed duty there,
+    and `values` keeps the connection's variable alone (`units_v2.energy`)."""
     unit, terms, decl = item
+    reads = port_reads(problem.topology.energies, terms.instance)
+    if reads:
+        fixed = {**fixed, **port_values(reads, {**values, **fixed})}
     inlets = {
         port: [states[c.connection] for c in found]
         for port, found in unit.wiring.material.items()
@@ -1693,6 +1744,10 @@ def _start_unit(
     initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
     if initialize is not None:
         values.update(initialize(decl, inlets, problem.model))
+    if reads:
+        found = connection_values(reads, values)
+        values.clear()
+        values.update(found)
 
 
 def _outlet_states(
@@ -2147,6 +2202,8 @@ def _duty_target(
     `_outlet_target` gives a derived specification: the probe's row at sp, its XP point's D2
     spec; `None` for a duty no such controller sets."""
     topology = problem.topology
+    # a connected port's duty is set on its connection
+    duty = {end.variable: e.variable for e in topology.energies for end in e.ends}.get(duty, duty)
     found = setpoint_target(duty, outlet, topology.specifications, topology.signals, topology.units)
     return None if found is None else (found, problem.compiled.derived[v2_point(found.id, "xp")])
 
@@ -2625,7 +2682,8 @@ def run_v2_compiled(
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
-        signals=_signal_documents(parsed),
+        signals=_connection_documents(parsed, "signal"),
+        energies=_connection_documents(parsed, "energy"),
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
@@ -2652,10 +2710,11 @@ def run_v2_compiled(
     )
 
 
-def _signal_documents(revision: RevisionV2) -> tuple[dict[str, Any], ...]:
-    """The revision's signal connections as written (`V2Evidence.signals`, ADR 0065 D10)."""
+def _connection_documents(revision: RevisionV2, kind: str) -> tuple[dict[str, Any], ...]:
+    """The revision's connections of `kind` as written (`V2Evidence.signals`, `.energies`; ADR
+    0065 D10)."""
     connections = revision.document["connections"]
-    return tuple(copy.deepcopy(c) for c in connections if c["kind"] == "signal")
+    return tuple(copy.deepcopy(c) for c in connections if c["kind"] == kind)
 
 
 def _material_inputs(revision: RevisionV2, topology: _Topology) -> tuple[ConnectionInput, ...]:

@@ -109,6 +109,12 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import dimension_of
 from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2.energy import (
+    EnergyConnection,
+    connected,
+    connected_binding,
+    port_reads,
+)
 from openflowsheet.units_v2.points import (
     BoundPoint,
     PointOutputs,
@@ -233,6 +239,11 @@ class CompiledUnitsV2:
     #: Each derived specification's XP point (module docstring): compiled point id -> its D2
     #: spec as a declaration records it (`material_spec` reads it), as `state_points` do.
     derived: Mapping[str, tuple[tuple[str, str], tuple[str, str]]] = MappingProxyType({})
+    #: Per unit the declaration its own code reads (`reseed`, `initialize`), its energy ports
+    #: unconnected (`units_v2.energy`); `declarations`' where it has no energy connection.
+    contributed: tuple[UnitDeclaration, ...] = ()
+    #: The energy connections the rows read (ADR 0065 D10).
+    energies: tuple[EnergyConnection, ...] = ()
 
     @property
     def row_ids(self) -> tuple[str, ...]:
@@ -802,6 +813,21 @@ def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[s
         raise ValueError(f"{decl.instance}: owned variables differ from the declaration")
 
 
+def _contributed(
+    unit: UnitToCompile, material: MaterialModel, energies: Sequence[EnergyConnection]
+) -> tuple[UnitDeclaration, UnitDeclaration, ContributionV2]:
+    """The unit's declaration with its energy ports unconnected (its own code's), its D3
+    declaration, and its contribution reading its energy connections (`units_v2.energy`)."""
+    given = unit.model.declare(unit.binding)
+    contribution = unit.model.contribute(given, unit.wiring, material, "steady")
+    _checked(given, contribution.rows, [v.vid for v in contribution.owned_variables])
+    reads = port_reads(energies, unit.binding.instance)
+    if not reads:
+        return given, given, contribution
+    decl = unit.model.declare(connected_binding(unit.binding, energies))
+    return given, decl, connected(contribution, reads)
+
+
 def compile_units(
     units: Sequence[UnitToCompile],
     connections: Sequence[ConnectionLayout],
@@ -813,16 +839,19 @@ def compile_units(
     state: Mapping[str, float] | None = None,
     specifications: Sequence[SpecificationRow] = (),
     signals: Sequence[SignalRow] = (),
+    energies: Sequence[EnergyConnection] = (),
 ) -> CompiledUnitsV2:
     """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
     docstring). `connections` are the problem's material connections in variable order; `state`
     (by variable id) is the opening's state, read only by port-triggered zero-flow forms;
     `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
     lowered after every unit's rows and parameters; `signals` (`units_v2.binding.signal_rows`,
-    `units_v2.signals`) after the specifications."""
+    `units_v2.signals`) after the specifications. Each energy connection (`units_v2.energy`) is
+    one variable after the units' own; the units it joins read it in place of their port's."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
     kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
     declarations: list[UnitDeclaration] = []
+    contributed: list[UnitDeclaration] = []
     equations: list[EquationSpec] = []
     rows: dict[str, RowSpecV2] = {}
     points: dict[str, BoundPoint] = {}
@@ -837,9 +866,8 @@ def compile_units(
         instance = unit.binding.instance
         if unit.binding.mode != "steady":
             raise CompileRefusedError([Coded("mode_unsupported", {"mode": unit.binding.mode})])
-        decl = unit.model.declare(unit.binding)
-        contribution = unit.model.contribute(decl, unit.wiring, material, "steady")
-        _checked(decl, contribution.rows, [v.vid for v in contribution.owned_variables])
+        given, decl, contribution = _contributed(unit, material, energies)
+        contributed.append(given)
         local: dict[str, BoundPoint] = {}
         owned = {v.vid: v.quantity_kind for v in contribution.owned_variables}
         for request in contribution.state_points:
@@ -873,6 +901,8 @@ def compile_units(
         declarations.append(decl)
         staged.append((unit, decl, contribution, local))
 
+    variable_ids.extend(e.variable for e in energies)
+    kinds.update((e.variable, e.kind) for e in energies)
     layouts = {c.connection: c for c in connections}
     routed_inputs = _routed_inputs(staged)
     lowering = (kinds, layouts, material, routed_inputs, refusals)
@@ -996,6 +1026,8 @@ def compile_units(
         MappingProxyType(
             {point_id(d.specification.id, _XP_POINT): d.spec for d in (*derived, *probes)}
         ),
+        tuple(contributed),
+        tuple(energies),
     )
 
 
