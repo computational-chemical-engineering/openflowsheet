@@ -8,9 +8,9 @@ its instance refusals.
   `parameter_quantity_invalid(<instance>, out_min)` (Q-F6-WO7b-B); steady mode without integral
   action (`law: p`) is `mode_unsupported(steady, proportional_only)` (Q-F6-WO7b-C).
 - **Admission** (`loop_refusals`, read beside `units_v2.binding.admit` by the public `validate` and
-  by the run; DECISION F6-PUB-1): those two, a port without a connection, and a kind that differs within
-  the loop: `sp` has pv's kind, `out_min` and `out_max` out's (`parameter_quantity_invalid`, or
-  `signal_kind_mismatch(<c>)` for a signal sunk into `sp`).
+  by the run; DECISION F6-PUB-1): those two, a port without a connection, and a kind that differs
+  within the loop: `sp` has pv's kind, `out_min` and `out_max` out's
+  (`parameter_quantity_invalid`, or `signal_kind_mismatch(<c>)` for a signal sunk into `sp`).
 - **Start** (`sink_start`): a unit port's `<c>~s` (`std.pid`'s `out`) starts at the start value of
   the variable its specification sink targets (the declared value where the start honours it), or
   at a unit parameter sink's declared value (SI), so that the row reading it holds at the start
