@@ -6073,3 +6073,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 15:22Z Correction to the entry above: SIGSTOP made the harness end the two waiting runs (F6-WO7d, F6-WO7e). Neither had
   started, so no result is lost; both agents queue them again. F4-FIX keeps the first place by a ticket in
   `~/.cache/line07/wide-queue`. Do not SIGSTOP an agent's job.
+- 2026-12-22 15:58Z F5-MM reported (sonnet-implementer, about 134k tokens; c6ea558f). Its local wide run `f5mm-wide` is a **FAIL**: 5968
+  passed, 1 failed, F0 PASS; `tests/x11/test_x11_fit.py::test_x11_a_10000_point_fit_within_two_seconds` measured 2.071 s
+  against 2.0 s. The same fit took 1.262 s later in that run. My rerun of the test alone at that head, three times at load 9
+  to 10: 0.958, 0.975, 0.972 s, pass; ratio 9.57, 9.48, 9.54. Read as host load; the limit is not changed. The budget holds on
+  ref-x86-64 only, so CI may skip it: these three local runs are its evidence. **Not judged yet:** the complete suite at this
+  head is CI run 51084207181. The manifest's `fail` on E-F5-2, -3, -5 is what ADR 0064 Amendment 10 (card
+  `ofs-line07-f5-adr-am10` A) accepts.
+  Owed at F5's merge: the wide run's result in `docs/F5_DECISIONS.md`, section F5-MM (the manifest points there).

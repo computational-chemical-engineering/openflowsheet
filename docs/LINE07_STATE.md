@@ -20,8 +20,9 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   resets the limit tonight; then full speed until Thu 12-24 13:00 CET. No approval for anything. Cores stay at about 7.
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
 - **F5** (wp/F5-W3, worktree f5w3): every WO, the review and F5-FIX PASS; ADR 0064 Amendment 10 Accepted (card executed).
-  **Pushed c6ea558f** with main, wp/X11-T1 and wp/PRISMA-WO4 merged in; **CI run 51084207181**; F5-MM's local wide run
-  goes on beside it. Then: judge F5-MM, CI green on four legs, merge, F0 on main, push main; log the legs'
+  **Pushed c6ea558f** with main, wp/X11-T1 and wp/PRISMA-WO4 merged in; **CI run 51084207181**; F5-MM's local wide run:
+  5968 passed, 1 failed (X11 timing under load; 3 of 3 pass alone), F0 PASS. Then: CI green on four legs, judge F5-MM, write
+  that run into `docs/F5_DECISIONS.md` F5-MM, merge, F0 on main, push main; log the legs'
   "X11 scaling:" ratios (X11.4); `executed` on card `ofs-line07-prisma-zenodo` (version 2); delete worktrees f5w3, x11t1,
   prismawo4.
 - **F4** (wp/F4-WO4b, worktree f4wo4b): WO6a PASS; review done (`docs/reviews/F4-review.md`: merge after M-1 to M-3); **F4-FIX
@@ -85,7 +86,7 @@ until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <t
 worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F5-MM, F4-FIX, F6-WO7d, F6-WO7e, F6-WO8b; my job chk-f6wo7blast.
+   merged head. Log, ledger row, commit. Running: F4-FIX, F6-WO7d, F6-WO7e, F6-WO8b; my job chk-f6wo7blast.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F5 first (nearest), then F4, then F6. Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
