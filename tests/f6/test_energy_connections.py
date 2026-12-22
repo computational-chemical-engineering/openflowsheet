@@ -603,6 +603,9 @@ def test_s1_10_mutation_a_negated_probe_gives_280_k(
     monkeypatch.setattr(compiler, "_probe_row", negated)
     found = Solved(_pr_1(), "PR-1 negated")
     assert abs(found.t["O3"] - float(REFERENCE["PR-1"]["E-103_out_negated_probe"])) <= T_BOUND
+    # F6-WO7e: the verifier's own reading of the probe, `verify/v2_signal.py`
+    assert found.run.certificate.verification_status == "FAILED"
+    assert _failed(found) == {"signal.C1"}
 
 
 def test_a_controller_sets_the_connection(sheet_route: dict[str, Any]) -> None:
