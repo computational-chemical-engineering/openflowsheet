@@ -97,11 +97,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5638 (split of F4-WO4b)'
     closes: ['F4-BND-design WO-A: overrides admission, per-method-set material and lock, verifier per provider, disjoint runs']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 13
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4c.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5742'
     merge: null
     note: 'docs/derivations/F4-BND-design.md §6 WO-A (9 acceptance items) on wp/F4-WO4b e3e550d6; compiler_sha256 and v2 model_version move once'
   - id: 'F4-WO4d'

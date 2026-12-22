@@ -5739,3 +5739,17 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   spec starts in duty mode and lands on the liquid root (certificate fail; WO7b's `std.pid` meets the same start);
   F2 a derived probe on a dormant stream is untreated (F6-WO9 backlog).
 - 2026-12-22 **F5-W3 launched** (opus-engineer, `docs/briefs/LINE07-F5-W3.md`, new wp/F5-W3 from main, worktree f5w3; E-F5-2 seam and test; a failing point is a finding (ADR 0064 Risk 1), not a STOP). Agents now: F4-WO4c, F5-W3.
+- 2026-12-22 LINE07-F4-WO4c-JUDGED: **PASS** (opus-engineer, about 334k tokens, 69 min, over the 150k budget; wp/F4-WO4b
+  87865cc1, unpushed). WO-A items 1-9: admission refusals exact (`property_methods:side`, `property_methods`,
+  `instance_missing(nowhere)`, `id_duplicate(L)`); face h, s, c_p within 1e-15, v = RT/P bitwise, ln phi 0.0,
+  derivatives within 1e-6; equal override bitwise no-op; disjoint run P, P' VERIFIED, two blocks, G's outlet h
+  -2179922.4960076152 J/kg equal to a fresh `t4.ig-v1` point (diff 0.0), PR differs 1.37e-2 relative; stale bare key
+  ValueError; verifier mutation FAILED on `state_point.G#feed`; F0 PASS; three-revision byte probe vs ad3d9416 equal
+  except `model_version`; suites f6 702, f4/f5/w3/x08 1696, surface 2559 passed (failing files fixed and re-run);
+  registry, msg (516), mypy, ruff clean. Codehealth vs main: v2_compiled_run 49.4 -> 49.3, compile.py 103.0 -> 101.9,
+  v2_certificate 7.5 -> 7.3; the FAIL line is WO4b's boundary.py +3.0 (F4-WO4b-5). Pins: `compiler_sha256` 4884c0fb ->
+  ca840fff; F1 c9fa29e7 -> 9103b405, F5D e3910dfe -> 0000a511. Note: wp/F6-WO7 moved the same pins to other values;
+  the second package to merge re-pins once with both causes. Orchestrator spot-check at 87865cc1: F0 PASS (M1 50/50 ...
+  M9 42/42); `tests/f4/test_bnd_plumbing.py` 8 passed. Decisions F4-WO4c-1..9 stand for the reviewer (F4-WO4c-9:
+  `revision_run` now reads the data lock's method rows, not `V2Evidence.method_id`). FINDING-8 for F4-WO4d: F2's
+  `validate` accepts only legacy providers as method ids (refuses `cubic.pr-v1`); check before WO-B's public route.
