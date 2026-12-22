@@ -121,6 +121,7 @@ from openflowsheet.phase.indicators import (
 )
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import (
+    TAU_BETA,
     FaceFlash,
     Slot,
     carries,
@@ -1102,6 +1103,8 @@ class MaterialModel:
             solution = solve_fixed_set(provider, active, inputs, point.spec, point.masses, context)
         except FlashError as error:
             raise DomainError(f"{point.point_id}: {error}") from error
+        if point.form != "PBETA":  # a βP point keeps its pair (ADR 0064 Amendment 9)
+            _refuse_vanished(point, signature, solution.amounts, n[index])
         temperature = solution.temperature
         is_p = tuple(False for _ in n) + tuple(name == "P" for name, _ in point.spec)
         width = len(inputs)
@@ -1788,6 +1791,21 @@ def _face_solve(
         )
     by_phase = {s.phase: s for s in solved}
     return tuple(by_phase[s.phase] for s in found.slots), t, ln_f, iterations, None
+
+
+def _refuse_vanished(
+    point: _Point, signature: tuple[str, ...], amounts: Sequence[float], total: float
+) -> None:
+    """ADR 0064 D1's removal rule at C = 1 (F6-SAT ruling 1, item 2): a slot of the frozen pair
+    below τ_β n_tot is not a slot, so the frozen set does not hold there (`SetChangedError`)."""
+    removals = tuple(
+        (label(family).render(), amount / total)
+        for family, amount in zip(signature, amounts, strict=True)
+        if amount < TAU_BETA * total
+    )
+    if removals:
+        text = "; ".join(f"removed {name}: amount fraction {value!r}" for name, value in removals)
+        raise SetChangedError(f"{point.point_id}: {text} (the set changed)", removals)
 
 
 def _edge_solve(

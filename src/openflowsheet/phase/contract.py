@@ -67,6 +67,11 @@ coordinate as frozen. A move of one controller clears the other controllers' vis
 move changed their problem), and a joint regime (every controller's) this solve opened before ends
 it `ACTIVE_SET_CYCLING` (ADR 0005's cycle status, `controller.exhausted`); a closed regime's ADR
 0007 D2.4 flag is its `near_threshold` entry.
+*Recurrence* (F6-SAT ruling 1, item 4; ADR 0064 Amendment 11): under the policy's `cycle_rule`
+`no_repeated_signature_without_progress`, a restart into a signature this solve has attempted that
+differs from the frozen one in `phase_set` entries only opens iff the scaled residual norm at its
+opening is at most `RECURRENCE_THETA` times the norm at that signature's last opening
+(`_recurrence`); otherwise the solve ends `ACTIVE_SET_CYCLING` as under `no_repeated_signature`.
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -126,6 +131,7 @@ from openflowsheet.orchestrator.phase_contract import (
     decide,
     format_signature,
     jacobian_pattern,
+    restart_message,
 )
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
 from openflowsheet.phase.types import EquilibriumResult, StabilityReport
@@ -159,6 +165,10 @@ PHASE_ROUTING: Final = "phase_routing"
 CONTROLLER_REGIME: Final = controller.COORDINATE
 #: Every solve's opening regime (Q5.A11 (b), (c)).
 _OPENS: Final = controller.REGIMES[0]
+#: ADR 0064 Amendment 11: the `cycle_rule` `_recurrence` acts under, and its θ: an opening's scaled
+#: residual norm against the norm at the signature's last opening (F6-SAT ruling 1, item 4).
+WITHOUT_PROGRESS: Final = "no_repeated_signature_without_progress"
+RECURRENCE_THETA: Final = 0.1
 #: ADR 0065 D7: `zero_flow_form`'s values.
 ZERO_FLOW_VALUES: Final = ("absent", "present")
 #: The identity the six opening checks compare (ADR 0005 D6): one compiled problem per solve, so
@@ -500,6 +510,8 @@ class _Run:
         self.joint: set[tuple[str, ...]] = set()
         self.regimes: dict[str, str] = {}
         self.exhausted: AttemptSignature | None = None
+        #: F6-SAT ruling 1, item 4: ‖S_F⁻¹ F‖_∞ at each attempted signature's last opening.
+        self.opened_at: dict[AttemptSignature, float] = {}
         #: Ruling 1, per attempt (`begin`): the refused screens' ι and tm_min by trial state
         #: (its bytes), the closure's tm_min of an inadmissible point, and the notes met.
         self.refused_at: dict[bytes, dict[str, float]] = {}
@@ -980,6 +992,11 @@ class _Run:
 
     # -- one attempt ------------------------------------------------------------------------------
 
+    def scaled_norm(self, values: Sequence[float]) -> float:
+        """‖S_F⁻¹ F‖_∞ of the residual `values`."""
+        scaled = self.problem.scaling.scale_residual(values, self.problem.row_ids)
+        return float(np.max(np.abs(scaled)))
+
     def attempt_problem(self, opening: npt.NDArray[np.float64]) -> Problem:
         """The attempt's own `Problem` (ADR 0005 D5): the screened residual, the Jacobian, and
         the compiled problem's trial map when it has one (W3 rulings §15.4)."""
@@ -988,7 +1005,8 @@ class _Run:
         nan = tuple(math.nan for _ in problem.row_ids)
 
         def residual(x: npt.NDArray[np.float64]) -> Evaluation:
-            if not np.array_equal(x, opening):  # D3: the opening state is not screened
+            at_opening = np.array_equal(x, opening)
+            if not at_opening:  # D3: the opening state is not screened
                 reported, refused = self.screen(x)
                 if reported != self.frozen:
                     # a phase-rejected trial's values are never read (`newton._rejection`)
@@ -1000,6 +1018,8 @@ class _Run:
             except DomainError as error:
                 self.note_root_absent(str(error))
                 return Evaluation("out_of_domain", message=str(error))
+            if at_opening:
+                self.opened_at[frozen] = self.scaled_norm(values)
             return Evaluation("ok", values=values, signature=frozen)
 
         def jacobian(x: npt.NDArray[np.float64]) -> sp.spmatrix | npt.NDArray[np.float64]:
@@ -1300,6 +1320,52 @@ def _restart_opening(
         )
 
 
+def _recurrence(
+    run: _Run, cycling: Decision
+) -> tuple[tuple[Signature, npt.NDArray[np.float64]] | None, Decision]:
+    """F6-SAT ruling 1, item 4 (ADR 0064 Amendment 11): the opening `decide` ended as `cycling`,
+    when it returns with progress to a signature that differs from the frozen one in `phase_set`
+    entries only, and its restart decision. Otherwise, a refused opening included, `None` and
+    `cycling` itself, with every opening as it was. `decide` has checked the attempt budget; the
+    controllers' `exhausted` is tested first and still ends the solve."""
+    conversion = cycling.conversion
+    if run.policy.cycle_rule != WITHOUT_PROGRESS or conversion is None:
+        return None, cycling
+    target = run.signatures[conversion.signature]
+    changed = {n.coordinate for n, o in zip(target, run.frozen, strict=True) if n != o}
+    if conversion.signature == run.exhausted or changed != {PHASE_SET}:
+        return None, cycling
+    if run.opening_check(conversion) is not None:
+        return None, cycling
+    restart = Decision(
+        "restart",
+        "PHASE_UPDATE_REQUIRED",
+        restart_message(conversion),
+        cause=conversion.cause,
+        conversion=conversion,
+        observations=conversion.observations,
+    )
+    saved = _saved(run)
+    opened, _ = _restart_opening(run, restart)
+    if opened is None:
+        return None, cycling
+    if _progressed(run, conversion.signature, opened[1]):
+        return opened, restart
+    _restore(run, saved)
+    _open_forms(run, run.frozen)
+    return None, cycling
+
+
+def _progressed(run: _Run, signature: AttemptSignature, opening: npt.NDArray[np.float64]) -> bool:
+    """Whether the scaled residual norm at the re-opened `opening` is at most θ times the norm at
+    the last opening of `signature`; a residual the point refuses there is no progress."""
+    try:
+        reached = run.scaled_norm(run.problem.residual(opening))
+    except DomainError:
+        return False
+    return reached <= RECURRENCE_THETA * run.opened_at.get(signature, 0.0)
+
+
 def _cycling(conversion: Conversion) -> Decision:
     """ADR 0005's cycle status, as `decide` words it, for a controller search that meets a
     joint regime this solve opened (`controller.exhausted`) in a signature not yet used."""
@@ -1389,6 +1455,8 @@ def solve(
         opened: tuple[Signature, npt.NDArray[np.float64]] | None = None
         if decision.kind == "restart":
             opened, decision = _restart_opening(run, decision)
+        elif decision.outcome == "ACTIVE_SET_CYCLING":
+            opened, decision = _recurrence(run, decision)
         records.append(_attempt_record(run, attempt, source, trial, x, result, decision, pattern))
         if decision.kind != "restart":
             return _final(run, attempt, result, decision, records, nearest)
