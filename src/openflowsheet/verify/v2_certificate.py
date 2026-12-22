@@ -416,16 +416,19 @@ def _opened(
     return sp.csc_matrix((data, (rows, cols)), shape=matrix.shape)
 
 
-def _swapped_check(label: _Swap, declared: CheckResult) -> list[CheckResult]:
-    """R4: a selected form's swapped row's check (`declared` is its check as declared); none for
-    a controller's, whose claim replaces the declared row outright."""
-    if isinstance(label, RegimeRow):
-        return []
+def _swapped_check(label: zero_flow.LabelRow, declared: CheckResult) -> CheckResult:
+    """R4: a selected form's swapped row's check (`declared` is its check as declared)."""
     if not label.tested:
-        return [dormant(id=declared.id, category="residual", subject=declared.subject)]
+        return dormant(id=declared.id, category="residual", subject=declared.subject)
     if declared.result == "fail":
-        return [replace(declared, reason=f"zero_flow_conflict({label.swapped})")]
-    return [declared]
+        return replace(declared, reason=f"zero_flow_conflict({label.swapped})")
+    return declared
+
+
+def _replaced_checks(label: _Swap, declared: CheckResult) -> list[CheckResult]:
+    """The replaced row's own checks: a form's `_swapped_check`; none for a controller's, whose
+    claim replaces the declared row outright (DECISION F6-WO7b-11)."""
+    return [] if isinstance(label, RegimeRow) else [_swapped_check(label, declared)]
 
 
 class _Verifier:
@@ -844,7 +847,7 @@ class _Verifier:
                 opened.append(float(value))
                 nominal.append(self.e.row_nominal[row])
                 continue
-            rows.extend(_swapped_check(label, check))
+            rows.extend(_replaced_checks(label, check))
             labelled = label.value(self.at)
             tolerance = self.e.label_tolerance.get(label.row)
             reference = self.e.label_nominal.get(label.row)
