@@ -5265,3 +5265,7 @@ Both calls now raise `FlashError` (`trials.unscreened`), which the material mode
 the case ends `EVALUATION_ERROR`, `opening: C1#xp: stability: LIQUID at T 0.0 K, P 100000.0 Pa refused: Eigenvalues did not
 converge`, certificate FAILED. The start itself is not changed (a start rule: 0.8, with the beta = 1 start).
 `stability.py`'s call is tested with a planted error.
+
+**S4.** `Loops.dormant_reads` collects every derived probe, not a `pv`'s only: S6 dormant and probed into V-100's `T_8` is
+refused `inactive_phase_read(C1#probe, C1#xp)`; it ended `LINEAR_SOLVE_FAILED` (FINDING F6-WO7s-F2, closed). A derived probe
+that nothing dormant reaches is not touched. The verifier's `signal_probe_dormant` stays, tested alone.

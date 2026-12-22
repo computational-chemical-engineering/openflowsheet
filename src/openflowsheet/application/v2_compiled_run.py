@@ -64,8 +64,8 @@ signature does not hold, and every slot of a point its opening found dormant. At
 `pattern()` or `residual()` after an opening (the points' signatures, their dormancy or the
 swapped rows changed), each declared row not swapped by a present form that raw-reads an inactive
 slot is refused `inactive_phase_read(<row>, <phase>)`: `V2RunRefusedError`, out of the contract,
-as `open_forms`' refusal (DECISION F6-W4b3a-4). A `std.pid`'s `pv` read from a dormant stream's
-point is refused so too (sheet §4.9; `v2_controllers.Loops.dormant_reads`).
+as `open_forms`' refusal (DECISION F6-W4b3a-4). A derived probe of a dormant stream is
+refused so too (sheet §4.9; `v2_controllers.Loops.dormant_reads`).
 
 **Zero-flow forms** (ADR 0065 D7; F6-W4b1). The spec holds the declared rows only (its
 `model_version` never moves); `V2Problem` applies the swap of the forms the contract opens

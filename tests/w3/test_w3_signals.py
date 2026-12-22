@@ -609,17 +609,27 @@ def test_wo7b_a_pv_s_dormant_read_follows_the_signals() -> None:
     assert reads(probing("S6@mixed~n[EDC]"), out) == []
 
 
-def test_wo7b_a_probe_without_a_controller_is_not_refused_when_dormant() -> None:
-    """FINDING F6-WO7s-F2 stands: S6 dormant and probed into V-100's `T_8` is no refusal of this
-    rule (the probe's X-form row is 0 = 0 there, so the solve does not converge)."""
+def test_a_dormant_probe_without_a_controller_is_refused() -> None:
+    """F6 review S4 (it closes FINDING F6-WO7s-F2, which ended `LINEAR_SOLVE_FAILED`): S6 dormant
+    and probed into V-100's `T_8`, no controller in the revision."""
     document = _dormant(_two_trains())
     probe = {"derived": "T", "version": "1.0.0", "stream": "S6"}
     document["connections"].append(_signal("C1", probe, {"specification": "T_8"}, "temperature"))
-    run = _run(document)
-    print(f"\nno controller, dormant: {run.result.outcome} {run.result.message}")
-    assert run.certificate.verification_status == "FAILED"
-    # F6-WO7e: T does not exist at n = 0, so the verifier's reading of the probe is no pass
-    row = _checks(run)["signal.C1"]
+    with pytest.raises(V2RunRefusedError) as refused:
+        _run(document)
+    assert [r.as_document() for r in refused.value.refusals] == [
+        {"code": "inactive_phase_read", "params": {"row": "C1#probe", "phase": "C1#xp"}}
+    ]
+
+
+def test_wo7e_the_verifier_reads_no_dormant_probe() -> None:
+    """T does not exist at n = 0, so the verifier's own reading of the probe is no pass."""
+    from openflowsheet.verify.stream_point import StreamPointInput
+    from openflowsheet.verify.v2_signal import signal_checks
+
+    signal = _signal("C1", _T_6, {"specification": "S"}, "temperature")
+    streams = {"S6": StreamPointInput("S6", (0.0, 0.0), 0.0, 1e5, "mixed")}
+    (row,) = signal_checks([signal], _solved(streams=streams))
     assert (row.result, row.reason) == ("unsupported", "signal_probe_dormant(C1)")
 
 
