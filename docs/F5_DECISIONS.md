@@ -1977,3 +1977,54 @@ no retention):
 
 Open questions with defaults: FL1 OQ-1 (partly measured), OQ-2 to OQ-4 unchanged, OQ-5 (the user's preference)
 unchanged, OQ-6 and OQ-7 new (derivation §6).
+
+## F5-W3 (LINE07-F5-W3): E-F5-2, the generalised controller forced on the corpus (2026-12-22)
+
+Branch `wp/F5-W3` from `main` 9dd7cbc5. `git diff main -- src/` is empty: the seam is test-only
+(`tests/f5/test_dispatch.py` `_forced`, monkeypatches), so no production behaviour changes and F0 cannot move.
+
+- **DECISION F5-W3-1** (what "forced" means on a v1-path run). The generalised controller (`phase/contract.py`) runs on
+  a compiled v2 problem; a v1-path run has none, so the seam forces its *decisions* at every two-candidate point and
+  keeps T05b's cores, screen and closure (D3: at two-candidate points the legacy admissibility decision is kept).
+  (a) Restart selection, the one T05b decision that reads its lattice (`WallObserver.choose`), is replaced by
+  `phase.contract.select_restart` over translated signatures and its candidate is the one taken. Translation:
+  LIQUID/VAPOR/TWO_PHASE to the phase sets {LIQUID}, {VAPOR}, {VAPOR, LIQUID}; T05b's unit `ZERO_FLOW` to the empty set
+  (the dormant point's opening, `MaterialModel.open`); a dormancy-form item to `zero_flow_form` present/absent.
+  (b) Openings: each point an attempt opens (all at attempt 0, the changed ones at a restart, D4) is opened again by
+  the bare provider (no meter, budget or exact cache: with them, cache_hits and property_calls moved in 50, then 45
+  cases) and compared. Alternative: wrap the v1 path as a `CompiledProblem` and run `phase.contract.solve`; that is
+  new architecture, which ADR 0064 "Alternatives rejected" declines. Reversible by: replacing `_forced`.
+- **DECISION F5-W3-2** (PH-type openings). A PH-type split (T05b `ph_units`) opens by the PH closure over the
+  provider's TP flashes (`region_phase._ph_closure`; ADR 0064 D1: providers answer TP flashes, the service solves PH),
+  the TP flash at its own `T` only when the closure gives none (as `_contract_kernel`). Evidence: a TP flash at the
+  split's `T` column read 5 false differences (T05b:SC-1/2/3, U-VLV and U-PHF at 360 K, V = 0 against the traversal's
+  TWO_PHASE): that column is not the PH solution at the initializer. Alternative: the TP flash at the column
+  (literal "TP flash"). Reversible by: dropping the `ph_units` branch in `forced_of`.
+- **DECISION F5-W3-3** (openings checked, not substituted). A differing forced opening is recorded and the attempt
+  runs T05b's: substituting it needs T05b's opening layout rebuilt (pinned columns per regime) inside a test. The
+  first differing decision is still exact (case, attempt, point, both values), and every agreeing decision is the
+  run's own, so "bundles bitwise and no differing decision" is the forced run. Restart selections are substituted.
+- **DECISION F5-W3-4** (runtime). E-F5-2 takes 38.7 s (E-F5-1 41.2 s); under 60 s, so not marked. No `slow` marker
+  is registered in `pyproject.toml` and E-F5-1 carries none.
+
+**Result.** 61 cases, 82 two-candidate points in 50 cases (DZ-7's `U-HX.hot_outlet` is a dormancy item, not a
+point), 112 forced openings, 8 forced restart selections. Bundles differ in 0 cases (attempt and event sequences,
+signatures, state hashes and every float bitwise; only the policy). Restart selections: 8 of 8 T05b's. Points: 75
+identical, 7 differ, recorded in `benchmarks/f5/e-f5-2-differing.json`, each a strict xfail
+(`test_e_f5_2_at_a_point_where_t05b_s_opening_is_not_the_flash_s`); the corpus test asserts the differing list
+equals the file.
+
+**Finding for the reviewer (ADR 0064 Risk 1).** All seven are T03 §4.6 restarts, `phase_disappeared(<heater>, vapor,
+S3.vap.<i>)`: one component's vapour flow reached its bound and T05b opens the heater LIQUID at the pinned last
+accepted iterate, where the provider's TP flash reports TWO_PHASE (vapour 6.08e-05 of 3.896 mol in SYN-001-nominal;
+0.453, 1.149, 2.252 of 4.639 mol in A02-340, A02-352-410, A02-355-dew). Points: SYN-001-nominal, T06-STA03-degC,
+T06-STA03-kgs (`heater`, attempt 1); A02-340-two-phase-guess, A02-355-dew-guess, A02-355-dew-guess-377 (`U-HEAT`,
+attempt 1); A02-352-vapor-guess-410 (`U-HEAT`, attempt 2). The generalised controller opens a changed point by the
+flash at the restart state (D4) and requires it to report the new set (ADR 0005 D6 `active_set`; W3 rulings R1-4's
+`vanishing_slot` asks the kernel at the full step). Not a count-lattice difference: a T05b restart rule whose
+opening is not the flash's. Default (Risk 1): dispatch keeps E-F5-1; no production phase logic changed.
+
+**Mutations (the test bites).** Restart selection without the lattice (always the largest-α candidate) on
+g8/SYN-001-A02-355-liquid-guess: 13 bundle differences, first `artifacts/failure-bundle.json:<file>`. Every
+TWO_PHASE forced opening read LIQUID: same case 3 differences, first `attempt_opened:U-FLASH: TWO_PHASE -> LIQUID`;
+k05/SYN-001-nominal (tear path) 1 difference. Committed as `test_the_forced_path_bites`.
