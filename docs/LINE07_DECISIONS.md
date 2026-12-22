@@ -6081,3 +6081,10 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   head is CI run 51084207181. The manifest's `fail` on E-F5-2, -3, -5 is what ADR 0064 Amendment 10 (card
   `ofs-line07-f5-adr-am10` A) accepts.
   Owed at F5's merge: the wide run's result in `docs/F5_DECISIONS.md`, section F5-MM (the manifest points there).
+- 2026-12-22 16:08Z LINE07-F6-WO7b-JUDGED: **PASS** (opus-engineer, parts b1 to b4 and last; wp/F6-WO7 064bb3bd). My own complete run at
+  064bb3bd (`line07-chk-f6wo7blast`, 214 files): 4777 passed, 0 failed, F0 PASS, the same count as the engineer's at e5ebfb6d.
+  Q5.A11 (a) to (d) VERIFIED within 4.6e-12 W and 5.7e-14 K of the closed form (bounds 1.01e-3 W, 3.4e-6 K); the regime
+  sequences are as registered; a dormant `{derived}` `pv` is refused `inactive_phase_read`. E-F6-14 met on the branch.
+  Limit of that run: its file list lacked `tests/test_f8_*.py` (three stale pins there, fixed by F6-WO7c). For the reviewer:
+  DECISIONs F6-WO7b-10 to -15, Q-F6-WO7b-E, FINDING F6-WO7s-F2 (a dormant probe without a controller ends
+  LINEAR_SOLVE_FAILED, certificate FAILED).

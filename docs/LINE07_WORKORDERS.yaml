@@ -565,11 +565,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
     closes: ['E-F6-14', 'Q5.A11']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 22
     branch: 'wp/F6-WO7'
     brief: ['docs/briefs/LINE07-F6-WO7b.md', 'docs/briefs/LINE07-F6-WO7b-last.md']
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6084'
     merge: null
     note: 'split 2026-12-22 after two capped engineers (cc8fda3c, 61d70ae6): this row is the last part (Sheet-harness acceptance cases E-F6-14/Q5.A11, dormant pv); steps 5 and 7 split off as F6-WO7b4; after F6-WO7b4'
   - id: 'F6-WO7b1'
@@ -3041,8 +3041,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F6-14
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-14 (not_in_scope: F6-WO7), limitations[6]'
+    status: met
+    evidence: 'wp/F6-WO7 064bb3bd tests/f6/test_q5_a11.py (Q5.A11 (a) to (d) VERIFIED)'
     by: ['F6-WO7']
     moved_by: null
     note: 'no std/pid.py, no specification sink'
