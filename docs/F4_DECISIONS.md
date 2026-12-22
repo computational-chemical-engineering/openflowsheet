@@ -521,3 +521,41 @@ F2's default as ruled (`docs/LINE07_DECISIONS.md` 2026-12-04): no formation, anc
   `slice_e2e.py` SUMMARY PASS 8/8; F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
   `registry_builtin --check` clean (86 in 8, 5e03c78f…); `records_legacy_index --check` clean (153 in 8); ruff,
   ruff format clean (1288 files).
+
+## F4-WO4b (2026-12-22, wp/F4-WO4b; brief `docs/briefs/LINE07-F4-WO4b.md`)
+
+- **DECISION F4-WO4b-1. The seam** sits in `application/v2_compiled_run.py` `_topology`, after the instance loop: one
+  call `material.boundary.method_boundaries(unit.binding for unit in units)` pairs each connection's endpoint sides
+  (a port's side is the binding's one side; ADR 0065 D5's port groups pass `side_of`) and returns the connections whose
+  method sets differ; each is refused `construct_unavailable(method_boundary:<c>, F4)` (no placeholder success: a run
+  cannot evaluate two method sets yet, see STOP below). Today every connection has one method set, so no run moves (F0
+  PASS). `material/boundary.py` reads the binding through a `Protocol` (`units_v2` is a layer above `material`).
+- **DECISION F4-WO4b-2. `species_basis_incompatible` params.** Q3.R5 writes `(<method>, <S>)`; the catalogue entry
+  (refusals.yaml:1914, released) has args `[definition, substream]`. Reading that changes no byte: the boundary emits
+  the catalogued form with the connection's material definition and substream; the pointer
+  (`/connections/<c>`) and the C solve's reason ride on `BoundaryRefusedError`. Adding optional `method`/`species`
+  params is F4 close-out's catalogue item. `species_dropped`, `solid_candidate_dropped` stay `basis.Limitation`s on
+  the report (uncatalogued; F4 close-out).
+- **DECISION F4-WO4b-3. Q1.A6's methods.** No registered pure ideal-gas method composes on records shared with
+  `cubic.pr-v1`: `composed.wilson-ig-v2` refuses `records_not_delegable` on `m01` (its records are `s10`, which carry no
+  critical constants for `cubic.pr-v1`). The test pairs `composed.pr-c1-v1` (VAPOR, producer) with `cubic.pr-v1`
+  (FLUID, consumer) on `m01`'s five records at 5 MPa. Measured: T_B − T_A = 2.27e-13 K (non-zero, but the two PR forms
+  agree to rounding: the jump is R0 noise, not a physical method difference). Energy: U1 0.0 W, U2 −3.64e-12 W,
+  overall 0.0 W against τ_E 7.53e-5, 7.76e-5, 1.11e-4 W.
+- **DECISION F4-WO4b-4. Anchor rule as a parameter.** `method_set_shifts(..., anchor_rule=record_anchor)` exists only
+  for Q2.A9's mutation control (as `basis.former_boundary_rule` for Q3.A6); the former clause is test-side
+  (`former_anchor_rule`: `ig` when any method of the set evaluates c as an ideal gas, with Q2.R4's datum). Under it the
+  A9 test fails (`anchor_unavailable(test.m1, X, ig)`), measured.
+- **DECISION F4-WO4b-5. Codehealth.** `codehealth diff`: touched debt 49.40 -> 52.40, all of it the new module's
+  `admit` (8 params, debt 3.0); `material/boundary.py` health 9.8; `v2_compiled_run.py` debt 49.4 unchanged. The
+  parameters are D5's inputs (connection, two sides, consumer evaluator, convention, records, definition, substream);
+  paydown: fold the evaluator and records into the consumer's `BoundarySide` when the run widens (STOP below).
+- **STOP (escalated, not chosen). Acceptance (1)'s VERIFIED v2-compiled run and Q2.A9 (a)'s run-level flowsheet half
+  are not buildable in this WO.** A run cannot carry two method sets: `property_methods.overrides` is refused at
+  `revision_v2/validate.py:198` (`construct_unavailable(property_methods, F4)`) and `units_v2/binding.py:490`
+  (`…, F6-WO5`); the run builds one `_Material` (`v2_compiled_run.py:362-381`, one method, one substream), and the
+  verifier rebuilds through one `fresh_material` (`verify/v2_certificate.py:240`). Widening that (per-side material in
+  the problem and the lock, per-point dispatch, the verifier's per-side recomposition, where the boundary report lands
+  in run evidence) is a design change beyond "a call into boundary.py"; PC-B1 did not list it. Needed to decide: a
+  design-lane ruling on the per-side material in the v2 run and its certificate (an `architect` pass), then a WO.
+  Built here instead: Q1.A6 and Q2.A9 (a)'s "stored ĥ bitwise" at the material/convention level.
