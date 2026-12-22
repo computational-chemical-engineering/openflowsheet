@@ -468,6 +468,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:5814'
     merge: null
     note: 'on wp/F4-WO4b f172408b; small refactor; F0 and bnd tests unchanged'
+  - id: 'F6-WO7b4'
+    aliases: []
+    package: 'F6'
+    source: 'docs/F6_DECISIONS.md F6-WO7b plan steps 5 and 7 (split of row F6-WO7b)'
+    closes: ['E-F6-14 (verifier half: controller_regime in the certificate; F6-WO7s-F1 heater start)']
+    lane: Opus
+    status: running
+    order: 21
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7b4.md'
+    judgment: null
+    merge: null
+    note: 'on wp/F6-WO7 af4d214a; before row F6-WO7b (steps 6 and 8)'
   - id: 'F6-WO7b'
     aliases: []
     package: 'F6'
@@ -480,7 +493,7 @@ workorders:
     brief: 'docs/briefs/LINE07-F6-WO7b.md'
     judgment: null
     merge: null
-    note: 'split 2026-12-22 after two capped engineers (cc8fda3c, 61d70ae6): this row is the last part (verifier step 5, Sheet-harness acceptance cases E-F6-14/Q5.A11, F6-WO7s-F1 heater start, dormant pv); after F6-WO7b1 and F6-WO7b2'
+    note: 'split 2026-12-22 after two capped engineers (cc8fda3c, 61d70ae6): this row is the last part (Sheet-harness acceptance cases E-F6-14/Q5.A11, dormant pv); steps 5 and 7 split off as F6-WO7b4; after F6-WO7b4'
   - id: 'F6-WO7b1'
     aliases: []
     package: 'F6'

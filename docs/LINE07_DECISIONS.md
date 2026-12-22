@@ -5893,3 +5893,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   D19 and "New catalogue codes", ADR 0062 D9 and D13 amended as L07-SPEC1 §1.9, §3.5, §6.4 write them. Two readings: the
   `template` slot stays conditional in the text ("confirmed when F6-WO8 passes"), as §3.5's bracket says; `W`'s row in D4
   gets the same clause as `Q`. L07-7 stays in 0.7; F6-WO3b stays. The 0.7 release notes owe the reading of "frozen".
+- 2026-12-22 10:47Z **F6-WO7b split again** (both earlier parts passed 130k by wide margins): new row **F6-WO7b4** (steps 5
+  and 7: verifier reads `controller_regime`, heater start under a signal); F6-WO7b keeps steps 6 and 8. **F6-WO7b4
+  launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b4.md`, wp/F6-WO7 from af4d214a; hard budget 130k). F6-WO7b3
+  reported green at af4d214a; its judgment waits for the orchestrator's complete `tests/f6 tests/w3` run in a detached
+  worktree (chk-f6). The launch does not depend on it: a miss is fixed on the same branch.
