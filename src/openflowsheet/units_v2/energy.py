@@ -9,7 +9,8 @@ The unit's code knows none of this. It declares and contributes with the port un
 compiler then has its rows read the port variable as `+<c>~Q` or `-<c>~Q` (`connected`) and drops
 the port variable from the problem, so the unit owns none and no coupling row exists. The
 declaration D3 records is the connected one (`connected_binding`). The starts and the re-seeds use
-the same port readings (`port_values`, `connection_values`).
+the same port readings (`port_values`, `connection_values`). The ids are spelled here as
+`material.vid` renders them (as `units_v2.signals` does; the module imports no compiler layer).
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final
 
-from openflowsheet.material.vid import VariableId
 from openflowsheet.units_v2.types import BoundConnection, ContributionV2, UnitBinding
 
 if TYPE_CHECKING:
@@ -51,7 +51,7 @@ def sigma(end: str, direction: str) -> float:
 
 def energy_variable_id(connection: str, definition: str) -> str:
     """D10: an energy connection's variable, `<c>~Q` or `<c>~W`."""
-    return VariableId((connection,), _DEFINITIONS[definition][0]).render()
+    return f"{connection}~{_DEFINITIONS[definition][0]}"
 
 
 @dataclass(frozen=True)
@@ -65,8 +65,7 @@ class EnergyPort:
     @property
     def variable(self) -> str:
         """D4's id of the port's variable, the unit's own while the port is unconnected."""
-        field = "W" if self.port == "work" else "Q"
-        return VariableId(tuple(self.instance.split("/")), field, (self.port,)).render()
+        return f"{self.instance}~{'W' if self.port == 'work' else 'Q'}[{self.port}]"
 
 
 @dataclass(frozen=True)

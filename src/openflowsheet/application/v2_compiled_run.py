@@ -133,6 +133,7 @@ from openflowsheet.application.v2_instances import (
     referenced_reactions,
     references_refusals,
 )
+from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
@@ -217,6 +218,7 @@ from openflowsheet.units_v2.compile import point_id as v2_point
 from openflowsheet.units_v2.controller import Reading
 from openflowsheet.units_v2.energy import (
     EnergyConnection,
+    connected,
     connection_values,
     port_reads,
     port_values,
@@ -612,8 +614,8 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     ]
     reactions = referenced_reactions(document, instance)
     ports, inlets, outlets = _unit_ports(document, instance["id"], layouts)
-    connected = [layouts[c] for c in inlets + outlets]
-    invalid, order = _instance_refusals(document, instance, payload, reactions, connected)
+    streams = [layouts[c] for c in inlets + outlets]
+    invalid, order = _instance_refusals(document, instance, payload, reactions, streams)
     if invalid:
         refusals.extend(r for r in invalid if r not in refusals)
         return
@@ -626,13 +628,15 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
         {p: tuple(found) for p, found in ports.items()}, signals.variables, signals.kinds
     )
     declaration = unit.declare(binding)
-    contribution = unit.contribute(declaration, wiring, None, "steady")
+    # a connected energy port owns no variable (L07-SPEC1 S1-R2)
+    contribution = connected(
+        unit.contribute(declaration, wiring, None, "steady"),
+        port_reads(building.energies, instance["id"]),
+    )
     if _unserved(building, declaration, contribution):
         return
     units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
-    # a connected energy port owns no variable (L07-SPEC1 S1-R2)
-    reads = port_reads(building.energies, instance["id"])
-    owned = [v for v in contribution.owned_variables if v.vid not in reads]
+    owned = contribution.owned_variables
     kinds.update((v.vid, v.quantity_kind) for v in owned)
     forms.update(((instance["id"], f.id), f) for f in contribution.forms)
     terms.append(
@@ -1629,46 +1633,16 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     for connection in sorted(tears):
         states[connection] = seeding.state(connection, topology.seeds[connection])
     pending = list(zip(topology.units, topology.terms, compiled.contributed, strict=True))
+    given = (topology.energies, topology.specifications)
+    at = 0
     while pending:
-        progressed = False
-        waiting = []
-        for item in list(pending):
-            terms = item[1]
-            if not all(c in states for c in terms.inlets):
-                continue
-            if _waits_for_energy(topology, terms, [t for _, t, _ in pending], {**values, **fixed}):
-                waiting.append(item)
-                continue
-            pending.remove(item)
-            progressed = True
-            _start_unit(problem, item, states, fixed, values, tears)
-        if not progressed and waiting:  # no partner can start first: this one does, at 0
-            pending.remove(waiting[0])
-            _start_unit(problem, waiting[0], states, fixed, values, tears)
-        elif not progressed:
+        waiting = [terms for _, terms, _ in pending]
+        found = next_start(waiting, at, states, values.keys() | fixed.keys(), *given)
+        if found is None:
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
+        at = found
+        _start_unit(problem, pending.pop(at), states, fixed, values, tears)
     return _signal_start(problem, seeding, _filled(problem, states, values))
-
-
-def _waits_for_energy(
-    topology: _Topology,
-    terms: UnitTerms,
-    pending: Sequence[UnitTerms],
-    known: Mapping[str, float],
-) -> bool:
-    """A unit that an energy connection of no `known` start value joins to a unit still `pending`,
-    and that has no derived specification on an outlet to give that value itself: its partner
-    starts first (ADR 0065 D10; DECISION F6-WO7c-3)."""
-    derived = [s.derived[1] for s in topology.specifications if s.derived is not None]
-    if set(derived) & set(terms.outlets):
-        return False
-    others = {t.instance for t in pending} - {terms.instance}
-    return any(
-        e.variable not in known
-        and terms.instance in (joined := {end.instance for end in e.ends})
-        and joined & others
-        for e in topology.energies
-    )
 
 
 #: A PH point's D2 spec (`_signal_start`'s derived probe target).

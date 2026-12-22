@@ -813,6 +813,19 @@ def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[s
         raise ValueError(f"{decl.instance}: owned variables differ from the declaration")
 
 
+def _port_amounts(unit: UnitToCompile, state: Mapping[str, float]) -> dict[str, list[float]]:
+    """Each material port's carried amounts at the opening's `state`, NaN where it has none."""
+    return {
+        port: [
+            state.get(c.variable_id(c.slots[i]), float("nan"))
+            for c in layouts
+            for sub in c.substreams
+            for i in sub.carried
+        ]
+        for port, layouts in unit.wiring.material.items()
+    }
+
+
 def _contributed(
     unit: UnitToCompile, material: MaterialModel, energies: Sequence[EnergyConnection]
 ) -> tuple[UnitDeclaration, UnitDeclaration, ContributionV2]:
@@ -878,20 +891,13 @@ def compile_units(
                 instance, request, unit.wiring, owned, material, opening[compiled]
             )
             points[compiled] = local[request.id]
-        port_amounts = {
-            port: [
-                (state or {}).get(c.variable_id(c.slots[i]), float("nan"))
-                for c in layouts
-                for sub in c.substreams
-                for i in sub.carried
-            ]
-            for port, layouts in unit.wiring.material.items()
-        }
         inactive = frozenset(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         values.update(
-            zero_flow.coordinate_values(instance, contribution.forms, port_amounts, inactive)
+            zero_flow.coordinate_values(
+                instance, contribution.forms, _port_amounts(unit, state or {}), inactive
+            )
         )
         variable_ids.extend(v.vid for v in contribution.owned_variables)
         kinds.update((v.vid, v.quantity_kind) for v in contribution.owned_variables)
@@ -901,14 +907,13 @@ def compile_units(
         declarations.append(decl)
         staged.append((unit, decl, contribution, local))
 
-    variable_ids.extend(e.variable for e in energies)
-    kinds.update((e.variable, e.kind) for e in energies)
     layouts = {c.connection: c for c in connections}
     routed_inputs = _routed_inputs(staged)
     lowering = (kinds, layouts, material, routed_inputs, refusals)
     derived = _derived_rows(specifications, *lowering)
     probed, probes = _lowered_probes(signals, lowering)
-    added = [(d.specification.target, d.specification.kind) for d in derived]
+    added = [(e.variable, e.kind) for e in energies]
+    added += [(d.specification.target, d.specification.kind) for d in derived]
     added += [(s.variable, s.kind) for s in probed]
     added += [(p.specification.target, p.specification.kind) for p in probes]
     variable_ids.extend(vid for vid, _ in added)
