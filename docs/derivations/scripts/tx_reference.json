@@ -1012,6 +1012,16 @@
     "from": "1.2527629684953680e+2",
     "to": "200"
    },
+   "scope": {
+    "TX": {
+     "grid_to": "120",
+     "ends": "drained"
+    },
+    "X26": {
+     "grid_from": "140",
+     "content": "dormancy and refill (F7-refresh U-1)"
+    }
+   },
    "mutations": [
     {
      "mutation": "the vessel emptied at the last output before the event",
@@ -1597,7 +1607,17 @@
    },
    "rule": "back_calculation",
    "bound": "2.9e-26",
-   "bound_event_relative": "5.9e-26"
+   "bound_event_relative": "5.9e-26",
+   "mutations": [
+    {
+     "mutation": "the integral frozen while saturated (TX-7)",
+     "E": "1.152e+0"
+    },
+    {
+     "mutation": "no anti-windup: the integral runs while saturated",
+     "E": "1.491e+0"
+    }
+   ]
   },
   "TX-7S": {
    "title": "TX-7 with a faster integral and a smaller recovery: the frozen rule has no solution",
@@ -3064,7 +3084,17 @@
    },
    "rule": "back_calculation",
    "bound": "3.2e-20",
-   "bound_event_relative": "2.0e-20"
+   "bound_event_relative": "2.0e-20",
+   "mutations": [
+    {
+     "mutation": "the integral frozen while saturated (TX-9)",
+     "E": "4.072e-1"
+    },
+    {
+     "mutation": "no anti-windup: the integral runs while saturated",
+     "E": "3.130e+0"
+    }
+   ]
   }
  },
  "bdf": {
@@ -3190,6 +3220,9 @@
   "TX-7 at out_max_left: rcond_1 of the algebraic block is above 1e-7",
   "TX-7B: both orders give one event sequence",
   "TX-7B: two collocation orders agree below 1e-16 (normalised; events relative)",
+  "TX-7B: closed form equals the collocation below 1e-18, events below 1e-16 s",
+  "TX-7B mutation (the integral frozen while saturated (TX-7)) moves E by more than 10 times the loosest band",
+  "TX-7B mutation (no anti-windup: the integral runs while saturated) moves E by more than 10 times the loosest band",
   "TX-7B out_max_reached: g crosses transversally, rising",
   "TX-7B out_max_left: g crosses transversally, falling",
   "TX-7B at 0: rcond_1 of the algebraic block is above 1e-7",
@@ -3199,6 +3232,7 @@
   "TX-7SB: both orders give one event sequence",
   "TX-7SB: two collocation orders agree below 1e-16 (normalised; events relative)",
   "TX-7S under back-calculation: one saturation, one return, no sliding",
+  "TX-7SB: closed form equals the collocation below 1e-18, events below 1e-16 s",
   "TX-7SB out_max_reached: g crosses transversally, rising",
   "TX-7SB out_max_left: g crosses transversally, falling",
   "TX-8: with the mean flux the heat the child gives up is the heat the owner receives",
@@ -3253,6 +3287,10 @@
   "TX-9B: equal chemical potentials of both components at every two-phase grid point",
   "TX-9B: P stays above the back pressure, no outlet reverses",
   "TX-9B: the void fraction stays below 1/2",
+  "TX-9B: the event sequence is TX-9's, 4 events",
+  "TX-9B: while saturated r is its closed form, at 200, 400, 2400, 3000, 4000 s and the exit",
+  "TX-9B mutation (the integral frozen while saturated (TX-9)) moves E by more than 10 times the loosest band",
+  "TX-9B mutation (no anti-windup: the integral runs while saturated) moves E by more than 10 times the loosest band",
   "TX-9B vapour_appears: g crosses transversally, rising",
   "TX-9B out_max_left: g crosses transversally, falling",
   "TX-9B out_max_reached: g crosses transversally, rising",
