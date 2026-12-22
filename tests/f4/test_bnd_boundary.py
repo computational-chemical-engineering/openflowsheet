@@ -58,6 +58,7 @@ from openflowsheet.methods.convention import ELEMENTAL, AnchorValue  # noqa: E40
 from openflowsheet.methods.cubic_pr import CubicPR  # noqa: E402
 from openflowsheet.methods.native import compose_method, native_factory  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.records.stack import StoreStack  # noqa: E402
 from openflowsheet.registry import Registry  # noqa: E402
 from openflowsheet.schema_check import schema_errors  # noqa: E402
 from openflowsheet.units_v2 import compile as units_compile  # noqa: E402
@@ -320,14 +321,20 @@ def test_m2_the_other_correct_run_is_verified(registry: Registry) -> None:
 # -- (3) the notice, the written evidence, the zero-flow variant ---------------------------------
 
 
-def _evidence(found: Registry, directory: Path) -> dict[str, Any]:
+def _evidence(
+    found: Registry,
+    directory: Path,
+    document: dict[str, Any] | None = None,
+    store: StoreStack | None = None,
+) -> dict[str, Any]:
+    """The written `run-evidence.json` of `document` (default: Q)."""
     with pytest.MonkeyPatch.context() as patch:
         bs.serve(found, patch)
         run_v2_compiled_session(
-            bs.revision_q(),
+            document or bs.revision_q(),
             directory,
             run_id="f4-wo4d-q",
-            store=stack(),
+            store=store or stack(),
             policy=F6_COMPILED_V1,
             check_policy=CheckPolicy(),
             policy_requested=F6_COMPILED_V1.policy_id,
@@ -387,6 +394,28 @@ def test_m3_refused_notice(registry: Registry) -> None:
     assert str(refused["action"]).startswith("Check which method is assigned")
     dormant = render_code(notice.code, {**params, "reason": "zero_flow"}, strict=True)
     assert str(dormant["action"]).startswith("Nothing is needed.")
+
+
+def test_s2_bridge_notice(registry: Registry, tmp_path: Path) -> None:
+    """Review F4 S-2 (Q2.R8): the consumer reaches X's anchor by the bridge l -> ig, so the jump
+    contains the bridge's datum, and the run and its written evidence say so."""
+    store = stack()
+    document = bs.revision_s(bs.x_record(store, h_ig=-6.0e4))
+    with pytest.MonkeyPatch.context() as patch:
+        bs.serve(registry, patch)
+        run = run_v2_compiled(document, store, F6_COMPILED_V1)
+    assert run.certificate.verification_status == "VERIFIED"
+    (report,) = run.boundaries
+    (bridge,) = report.bridges
+    print(f"\njump {report.temperature_jump!r} K; {bridge.as_document()}")
+    assert report.temperature_jump == pytest.approx(-4.0e4 / 150.0, abs=1e-6)
+    assert bridge.code == "anchor_bridged"
+    params = dict(bridge.params)
+    assert (params["method"], params["component"], params["bridge"]) == (IG_ID, "X", "l->ig")
+    assert run.notices == (report.as_notice(), bridge)
+    written = _evidence(registry, tmp_path / "s", document, store)
+    assert schema_errors("run-evidence.schema.json", written) == []
+    assert [n for n in written["notices"] if n["code"] == bridge.code] == [bridge.as_document()]
 
 
 # -- (4) the registered pair's mechanics ----------------------------------------------------------

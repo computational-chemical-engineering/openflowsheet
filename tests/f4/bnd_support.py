@@ -290,11 +290,12 @@ def _constant(prop: str, kind: str, unit: str, value: float) -> dict[str, Any]:
     return {"form": "constant", "property": prop, **_datum(meaning, kind, unit, value)}
 
 
-def x_record(store: Any) -> str:
+def x_record(store: Any, h_ig: float | None = None) -> str:
     """D8's synthetic X (one component, no InChIKey, M = 0.1 kg/mol, formation only in `l`:
     Δf h° = −1.0e5 J/mol, s° = 150.0 J/(mol K); no bridge datum; PR entries T_c = 600 K,
     P_c = 3.0e6 Pa, ω = 0.3, c_p/R = 150.0/R), built on `m01`'s argon record's layout and
-    registered in `store`'s project store; its SHA."""
+    registered in `store`'s project store; its SHA. With `h_ig` (J/mol) the record also has a
+    formation entry in `ig` (s° = 250.0 J/(mol K)): the datum an ig-only method bridges by."""
     from openflowsheet.records.identity import identify  # noqa: PLC0415
 
     record = copy.deepcopy(dict(store.record(records()[3][1])))
@@ -305,6 +306,11 @@ def x_record(store: Any) -> str:
         "h": _datum("Δf h° of the synthetic X in l", "molar_enthalpy", "J/mol", -1.0e5),
         "s": _datum("s° of the synthetic X in l", "molar_entropy", "J/(mol K)", 150.0),
     }
+    formations = [formation]
+    if h_ig is not None:
+        h = _datum("Δf h° of the synthetic X in ig", "molar_enthalpy", "J/mol", h_ig)
+        s = _datum("s° of the synthetic X in ig", "molar_entropy", "J/(mol K)", 250.0)
+        formations.append({"phase": "ig", "h": h, "s": s})
     record.update(
         id="X",
         name="synthetic X",
@@ -328,7 +334,7 @@ def x_record(store: Any) -> str:
                 "validity": {"T": [200, 1000]},
             },
         ],
-        formation=[formation],
+        formation=formations,
     )
     outcome = identify(record)
     assert outcome.errors == (), outcome.errors
@@ -354,4 +360,23 @@ def revision_r(sha: str, disjoint: str | None = None) -> dict[str, Any]:
         overrides = [{"instance": i, "method_set": disjoint} for i in ("G", "L")]
     return _document(
         "f4-bnd-r", instances, connections, specifications, overrides, components=x, default=M1_ID
+    )
+
+
+def revision_s(sha: str) -> dict[str, Any]:
+    """Review F4 S-2's S on X (`sha`): feed F (1.0 mol/s, 600 K, 1e5 Pa) -> c1 -> H1 (T mode,
+    700 K) -> c2 -> H2 (T mode, 800 K) -> c3 -> sink K, default `t4.m1-v1`, H2 and K overridden to
+    `t4.ig-v1`, which reaches X's `l` anchor by the bridge l -> ig."""
+    x = [("X", sha)]
+    feed, rows = _feed("F", "c1", (1.0,), components=x, state=(600.0, 1.0e5))
+    instances = [feed, _heater("H1"), _heater("H2"), _instance("K", "std.sink", "product_sink", {})]
+    connections = [
+        _connection("c1", "F", "H1"),
+        _connection("c2", "H1", "H2"),
+        _connection("c3", "H2", "K"),
+    ]
+    specifications = [*rows, _t_out("T_H1", "c2", 700.0), _t_out("T_H2", "c3", 800.0)]
+    overrides = [{"instance": i, "method_set": IG_ID} for i in ("H2", "K")]
+    return _document(
+        "f4-bnd-s", instances, connections, specifications, overrides, components=x, default=M1_ID
     )

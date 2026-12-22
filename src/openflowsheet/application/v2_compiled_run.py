@@ -2541,12 +2541,17 @@ def _notices(
     boundaries: Sequence[BoundaryReport],
 ) -> tuple[Coded, ...]:
     """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention,
-    then each method boundary's (F4-BND D6, `BoundaryReport.as_notice`)."""
+    then each method boundary's (F4-BND D6, `BoundaryReport.as_notice`) with its consumer's
+    bridges (Q2.R8, `anchor_bridged`; each distinct one once: a bridge is its method's)."""
     lock = material.lock
     records = {c: lock.record(sha) for s in material.substreams for c, sha in lock.components(s)}
     convention = provider.describe_method().convention
     reactions = reaction_heat_notices(revision.document, records, convention)
-    return reactions + tuple(report.as_notice() for report in boundaries)
+    found = [*reactions]
+    for report in boundaries:
+        found.append(report.as_notice())
+        found += [bridge for bridge in report.bridges if bridge not in found]
+    return tuple(found)
 
 
 def _stream_slots(topology: _Topology) -> tuple[StreamSlots, ...]:
