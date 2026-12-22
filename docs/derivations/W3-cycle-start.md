@@ -47,7 +47,7 @@ the registered start, budget or policy.
 8. No test asserts `initializer:cycle` (grep over `tests/`, `scripts/`, `src/`).
 9. The catalogue has no code for a malformed start guess with arguments (`refusals.yaml`: `missing_initial_guess`,
    `initial_state_incomplete` take none). Unit conversion of an input quantity is `convert_input_value`, raising
-   `UnitConversionError` (`units/__init__.py:615-672`); the route reads instance parameters through it (`_si`, :240).
+   `UnitConversionError` (`units/__init__.py:628-685`); the route reads instance parameters through it (`_si`, :240).
 10. Seider's loop (registration §2): conversions and component splits are fixed numbers, the mixer sums, so every
     material row on the cycle is linear in the amounts and no material row reads T, ĥ or P. The energy path round the
     loop is cut twice by T-mode heaters (E-101 sets T6, E-108 sets T16) and by the separators' dew/bubble specs.

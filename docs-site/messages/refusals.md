@@ -3561,6 +3561,28 @@ Stream S2 flows at this opening, its specific enthalpy was last written by a zer
 
 - **Summary:** Refused: reactor not accepted.
 
+<a id="record_parameter_missing"></a>
+
+## `record_parameter_missing`: A component record lacks a parameter the property source needs
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property source &lt;source&gt; needs parameter &lt;id&gt; of component &lt;component&gt;, and neither its record nor a matched parameter set gives it.
+- **Why:** A property source reads stated parameters of each component's record or of a parameter set matched to it. A quantity whose formula needs a parameter that is not there is not given; the quantities that do not need it are still given.
+- **Do:** Add &lt;id&gt; for &lt;component&gt; in a parameter set matched to its record, or use a source that does not need it.
+- **Parameters:** `source` (text), `component` (text), `id` (text)
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 needs parameter x17.dipole_moment of component NH3, and neither its record nor a matched parameter set gives it.
+  Why:     A property source reads stated parameters of each component's record or of a parameter set matched to it. A quantity whose formula needs a parameter that is not there is not given; the quantities that do not need it are still given.
+  Do:      Add x17.dipole_moment for NH3 in a parameter set matched to its record, or use a source that does not need it.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    record_parameter_missing (openflowsheet explain record_parameter_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#record_parameter_missing
+```
+
 <a id="record_schema_invalid"></a>
 
 ## `record_schema_invalid`: A record does not match the record format
@@ -4787,6 +4809,123 @@ The verifier's stability search did not converge in job ideal_vapour, so stabili
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    tpd_unconverged (openflowsheet explain tpd_unconverged)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tpd_unconverged
+```
+
+<a id="transport_component_unsupported"></a>
+
+## `transport_component_unsupported`: The transport property source has no model of this component
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The property source &lt;source&gt; has no transport model of component &lt;component&gt;.
+- **Why:** The CoolProp source identifies a component by the CAS number of its record and serves a transport property only where CoolProp has a fluid of that CAS number with a correlation of that property. Without one it gives no number rather than an estimate.
+- **Do:** Assign the transport properties of &lt;component&gt; to another source, or leave them unreported.
+- **Parameters:** `source` (text), `component` (text)
+- **Not supported:** missing capability: transport properties of {component!raw} from {source!raw}
+- **See also:** [`transport_mixture_unsupported`](#transport_mixture_unsupported)
+
+Example:
+
+```text
+The property source transport.coolprop-v1 has no transport model of component NH3.
+  Why:     The CoolProp source identifies a component by the CAS number of its record and serves a transport property only where CoolProp has a fluid of that CAS number with a correlation of that property. Without one it gives no number rather than an estimate.
+  Do:      Assign the transport properties of NH3 to another source, or leave them unreported.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    transport_component_unsupported (openflowsheet explain transport_component_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_component_unsupported
+```
+
+<a id="transport_mixture_unsupported"></a>
+
+## `transport_mixture_unsupported`: The transport property source covers pure fluids only
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The property source &lt;source&gt; gives transport properties of a one-component phase only, and this &lt;family&gt; phase holds more than one component.
+- **Why:** The CoolProp source evaluates the pure-fluid transport correlations of one fluid at the phase's temperature and pressure. A phase with more than one component present has no such correlation, and the source does not mix pure-fluid values into a guess.
+- **Do:** Assign the transport properties of mixed &lt;family&gt; phases to a source that covers mixtures, or leave them unreported.
+- **Parameters:** `source` (text), `family` (text)
+- **Not supported:** missing capability: transport properties of a mixed {family!raw} phase from {source!raw}
+- **See also:** [`transport_component_unsupported`](#transport_component_unsupported), [`transport_phase_unsupported`](#transport_phase_unsupported)
+
+Example:
+
+```text
+The property source transport.coolprop-v1 gives transport properties of a one-component phase only, and this VAPOR phase holds more than one component.
+  Why:     The CoolProp source evaluates the pure-fluid transport correlations of one fluid at the phase's temperature and pressure. A phase with more than one component present has no such correlation, and the source does not mix pure-fluid values into a guess.
+  Do:      Assign the transport properties of mixed VAPOR phases to a source that covers mixtures, or leave them unreported.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    transport_mixture_unsupported (openflowsheet explain transport_mixture_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_mixture_unsupported
+```
+
+<a id="transport_out_of_domain"></a>
+
+## `transport_out_of_domain`: The state lies outside the transport property source's domain
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property source &lt;source&gt; gives no transport properties here: &lt;variable&gt; is &lt;value&gt;, beyond the bound &lt;bound&gt;.
+- **Why:** The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+- **Do:** Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
+- **Parameters:** `source` (text), `variable` (text), `value` (text), `bound` (text)
+- **See also:** [`transport_phase_unsupported`](#transport_phase_unsupported)
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 gives no transport properties here: reduced_density is 0.18437870623, beyond the bound 0.05.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
+```
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 gives no transport properties here: critical_compressibility is 0.3, beyond the bound 0.292.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
+```
+
+Example:
+
+```text
+The property source transport.coolprop-v1 gives no transport properties here: state is (298.15 K, 101325.0 Pa), beyond the bound the VAPOR branch of CoolProp Water.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
+```
+
+<a id="transport_phase_unsupported"></a>
+
+## `transport_phase_unsupported`: The transport property source does not cover this phase
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The property source &lt;source&gt; does not give transport properties of a &lt;family&gt; phase.
+- **Why:** Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one.
+- **Do:** Assign the transport properties of &lt;family&gt; phases to a source that covers them, or leave them unreported.
+- **Parameters:** `source` (text), `family` (text)
+- **Not supported:** missing capability: transport properties of a {family!raw} phase from {source!raw}
+- **See also:** [`transport_out_of_domain`](#transport_out_of_domain), [`transport_mixture_unsupported`](#transport_mixture_unsupported)
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 does not give transport properties of a LIQUID phase.
+  Why:     Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one.
+  Do:      Assign the transport properties of LIQUID phases to a source that covers them, or leave them unreported.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    transport_phase_unsupported (openflowsheet explain transport_phase_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_phase_unsupported
 ```
 
 <a id="trial_search_incomplete"></a>

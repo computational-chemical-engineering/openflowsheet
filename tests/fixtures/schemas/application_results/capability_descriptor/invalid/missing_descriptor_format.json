@@ -2,7 +2,7 @@
   "expect_error": "'descriptor_format' is a required property",
   "document": {
     "data_rights": null,
-    "descriptor_sha256": "0ef240aa3f28324c997f3d5e844bd7a43c2bf857af7cf1611634278d2be06971",
+    "descriptor_sha256": "70cd8656a3f9a356d913f41af23fc3ea75f530d582873d9bcdc0ba79838855a9",
     "distribution": "openflowsheet",
     "distribution_version": "0.7.0.dev0",
     "effective_status": "implemented",
@@ -84,7 +84,7 @@
           "Psat",
           "Tsat"
         ],
-        "version": "vocab-v1"
+        "version": "vocab-v2"
       }
     },
     "pip_extra": "coolprop",
@@ -104,7 +104,7 @@
       "vocab:v:1"
     ],
     "requires": [],
-    "self_sha256": "7785a9ad6c61e77ed9da02d6906509ff5122a9201db9a517ecd5289912a96eab",
+    "self_sha256": "0e2cdf7fac8d99cd72ab8e6267b912f453310a45f05c293c757a9eddbe7647a8",
     "stability": "preview",
     "status": "implemented",
     "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",

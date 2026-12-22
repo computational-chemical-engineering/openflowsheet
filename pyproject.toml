@@ -109,6 +109,8 @@ openflowsheet = [
     # in NOTICE.
     "_data/benchmarks/s10/records.yaml",
     "_data/benchmarks/s10/vle/kurihara1993_binaries.csv",
+    # X17 (registration §13 row 5): the transport parameter set, with its sources' notices in NOTICE.
+    "_data/benchmarks/x17/x17-transport-v1.json",
     # M06 (ADR 0030 D2): the diagnostic web shell, `_data/web` → `apps/web/`, one glob per
     # directory (`serve-http --ui`).
     "_data/web/*.html",
@@ -173,6 +175,13 @@ select = ["E", "F", "I", "B", "UP", "N"]
 # literals written into reference.json. Those checks are waived for that one file (DECISION
 # PRISMA-WO1-6); `--check` proves the reference bytes unchanged.
 "docs/derivations/scripts/prisma_reference.py" = ["B023", "E501", "E731", "N802", "N803", "N806"]
+# The X17 reference generator (mpmath) and its chemicals oracle use the physical symbols of
+# docs/derivations/X17-registration.md sections 4 and 6 (T, P, M, Tc, Pc, Tr, FP, FQ, sig_A,
+# Mab, ...) as identifiers, and import CoolProp's module under its usual name `CP`, so
+# pep8-naming's rules for arguments (N803), local variables (N806) and a CamelCase module imported
+# as an acronym (N817) are switched off for these two files only (X17-WO4, DECISION X17-WO4-1).
+"docs/derivations/scripts/x17_reference.py" = ["N803", "N806", "N817"]
+"docs/derivations/scripts/x17_oracle.py" = ["N806"]
 
 [tool.ruff.format]
 # The S03 tool scripts are not reformatted either: an edit means a new qualification run (S03 §19.5,

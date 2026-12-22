@@ -208,6 +208,7 @@ class Inspection(Protocol):
         cursor: str | None = None,
         limit: int = 50,
         display_units: str | None = None,
+        transport: bool = False,
     ) -> Projection: ...
 
     def list_audit(

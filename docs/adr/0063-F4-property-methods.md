@@ -308,3 +308,15 @@ equals the legacy `("TP",)` anyway.
 `parameter_set` (ADR 0061:10); the model reads the method's ideal-gas `h_ig`, `s_ig` of each adsorbate (Q2.R9 (b))
 and the sorbent record's constants. Other isotherm kinds are `construct_unavailable(isotherm:<kind>)`. *Migration:*
 none. *Evidence:* A1-A8, A18.
+
+## Amendment X17-A2 (Accepted 2026-12-17, LINE07-X17): transport items in `vocab-v2` and `property_source` routing (D1, D3; additive)
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/X17-registration.md` (section 11; decisions section 1; register R-1100 to R-1104).
+
+"`vocab-v2` adds `mu`, `lambda` (index none) and `D_ms` (component_pair, i < j),
+phase-specific, not reference-dependent, one kind on every basis, derivative order 0. A `property_source` descriptor
+is `{id, version, provides: [vocab tokens], phases: [families], requires: [record ids with their condition],
+options}`. Routing is per (item, family): `assign` keys `<item>` or `<item>@<FAMILY>`, the specific key first;
+conflict `source_conflict(<item>@<FAMILY>, a, b)`. Transport items are output-only: no residual, Jacobian,
+certificate or stored state reads them. `transport.coolprop-v1` and `transport.kinetic-gas-v1` are the first
+sources (X17-registration); every other source id keeps `construct_unavailable(property_source:<id>, X17)`."

@@ -1,0 +1,498 @@
+{
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "parameter_set",
+  "type_version": "1.0.0",
+  "id": "x17-transport-v1",
+  "name": "X17 transport parameters: critical volume, dipole moment, Lucas quantum parameter",
+  "sources": {
+    "coolprop": {
+      "version": "8.0.0",
+      "citation": "Bell, Wronski, Quoilin, Lemort, Ind. Eng. Chem. Res. 53 (2014) 2498; V_c = 1/rho_c of the CoolProp 8.0.0 reference EOS of each fluid",
+      "licence_stated": "MIT",
+      "url": "https://coolprop.org"
+    },
+    "nsrdsnbs10": {
+      "version": "1967",
+      "citation": "Nelson, Lide and Maryott, Selected Values of Electric Dipole Moments for Molecules in the Gas Phase, NSRDS-NBS 10 (1967)",
+      "licence_stated": null,
+      "url": null
+    },
+    "symmetry": {
+      "version": "1",
+      "citation": "Dipole moment zero by molecular symmetry (atoms, homonuclear diatomics, linear CO2, tetrahedral CH4, ethane)",
+      "licence_stated": null,
+      "url": null
+    },
+    "lucas1981": {
+      "version": "1981",
+      "citation": "Lucas, Chem. Ing. Tech. 53 (1981) 959; Poling, Prausnitz and O'Connell, The Properties of Gases and Liquids, 5th ed. (2001), eq. 9-4.17: quantum parameter Q of H2",
+      "licence_stated": null,
+      "url": null
+    }
+  },
+  "components": [
+    {
+      "key": "H2",
+      "match": {
+        "inchikey": "UFHFLCQGNIYNRP-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "N2",
+      "match": {
+        "inchikey": "IJGRMHOSHXDMSA-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "Ar",
+      "match": {
+        "inchikey": "XKRFYHLGVUSROY-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "CH4",
+      "match": {
+        "inchikey": "VNWKTOKETHGBQD-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "H2O",
+      "match": {
+        "inchikey": "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "CO2",
+      "match": {
+        "inchikey": "CURLTUGMZLYLDI-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "O2",
+      "match": {
+        "inchikey": "MYMOFIZGZYHOMD-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "C2H6",
+      "match": {
+        "inchikey": "OTMSDBZUPAUEDD-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "C3H8",
+      "match": {
+        "inchikey": "ATUOYWHBWRKTHZ-UHFFFAOYSA-N"
+      }
+    },
+    {
+      "key": "NH3",
+      "match": {
+        "inchikey": "QGZKDVFQNNGYKY-UHFFFAOYSA-N"
+      }
+    }
+  ],
+  "entries": [
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "H2"
+      ],
+      "form": "constant",
+      "value": 6.450829084413639e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "N2"
+      ],
+      "form": "constant",
+      "value": 8.941423556372945e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "Ar"
+      ],
+      "form": "constant",
+      "value": 7.458551157576277e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "CH4"
+      ],
+      "form": "constant",
+      "value": 9.862771707430452e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "H2O"
+      ],
+      "form": "constant",
+      "value": 5.594803742735565e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "CO2"
+      ],
+      "form": "constant",
+      "value": 9.411848338746791e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "O2"
+      ],
+      "form": "constant",
+      "value": 7.495021794079308e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "C2H6"
+      ],
+      "form": "constant",
+      "value": 0.0001458387816423405,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "C3H8"
+      ],
+      "form": "constant",
+      "value": 0.00019999997506140975,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.critical_volume",
+      "indices": [
+        "NH3"
+      ],
+      "form": "constant",
+      "value": 7.301402054520916e-05,
+      "unit": "m3/mol",
+      "kind": "molar_volume",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "coolprop",
+        "transformation": "V_c = 1 / rho_c of the CoolProp 8.0.0 reference EOS"
+      },
+      "meaning": "Critical molar volume"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "H2"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "N2"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "Ar"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "CH4"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "H2O"
+      ],
+      "form": "constant",
+      "value": 6.170935761165813e-30,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "nsrdsnbs10",
+        "transformation": "1 D = 1e-21/c C m exactly"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "CO2"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "O2"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "C2H6"
+      ],
+      "form": "constant",
+      "value": 0.0,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "computed"
+        ],
+        "derivation": "direct",
+        "source": "symmetry",
+        "transformation": "zero by molecular symmetry"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "C3H8"
+      ],
+      "form": "constant",
+      "value": 2.8019383996644774e-31,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "nsrdsnbs10",
+        "transformation": "1 D = 1e-21/c C m exactly"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.dipole_moment",
+      "indices": [
+        "NH3"
+      ],
+      "form": "constant",
+      "value": 4.903392199412835e-30,
+      "unit": "C m",
+      "kind": "electric_dipole_moment",
+      "provenance": {
+        "origin": [
+          "measured"
+        ],
+        "derivation": "direct",
+        "source": "nsrdsnbs10",
+        "transformation": "1 D = 1e-21/c C m exactly"
+      },
+      "meaning": "Molecular dipole moment"
+    },
+    {
+      "property": "x17.lucas_quantum_parameter",
+      "indices": [
+        "H2"
+      ],
+      "form": "constant",
+      "value": 0.76,
+      "unit": "1",
+      "kind": "dimensionless",
+      "provenance": {
+        "origin": [
+          "estimated"
+        ],
+        "derivation": "direct",
+        "source": "lucas1981",
+        "transformation": "Q of H2 as tabulated by Lucas"
+      },
+      "meaning": "Lucas quantum parameter Q"
+    }
+  ],
+  "synthetic": false,
+  "data_set": "x17-transport-v1"
+}
