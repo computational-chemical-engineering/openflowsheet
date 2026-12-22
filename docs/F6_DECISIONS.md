@@ -4739,3 +4739,33 @@ v2_certificate.py 7.5, v2_compiled_run.py 45.3, v2_controllers.py 0.0 (each unch
 **Next (resume here, row F6-WO7b):** step 6, the Sheet-harness Q5.A11 cases at C = 3 (`tests/f6/sheet_method.py`: its
 `UnitTerms` need `choices`, its `V2Evidence` `signals`, its `_label_scales` call the `saturated_rows`); step 8,
 dormant pv.
+
+## F6-WO7b (last part) (build lane, `opus-engineer`: Q5.A11's registered cases, dormant `pv`), 2026-12-22 (base b8b45106)
+
+**Built.** Step 6: `Sheet.loop` (`tests/f6/sheet_method.py`, test-only) adds a `std.pid` with its two signals; the problem,
+the compile and the evidence carry them (`choices`, `signals`, `saturated_rows`). `tests/f6/test_q5_a11.py`. Step 8:
+`v2_controllers.Loops.dormant_reads`, called by `V2Problem._check_opening`.
+**DECISION F6-WO7b-14 (what is refused).** A `pv` whose probe is `{derived}`, also when reached through `{signal: c}`
+probe targets, is refused at any opening that finds the probe's XP point dormant: `inactive_phase_read(<c>#probe,
+<c>#xp)` (the code's `phase` parameter holds the point, sheet §4.9). A `pv` on a `{variable}` target is not refused: an
+amount or P is defined at n = 0. Alternative: refuse every `pv` on a dormant stream. Reversible by: commit e5ebfb6d.
+**DECISION F6-WO7b-15 (start of the A11 cases).** One start for all: Q = 0 W, outlet amounts 0.5 mol/s, h_O = 0 J/kg,
+T = sp; it holds no case's answer except (c)'s Q. Reversible by: `Case` in the test.
+**FINDING F6-WO7s-F2 stands.** The rule does not cover a probe without a controller. Measured: S6 dormant, probed into
+V-100's `T_8`: no refusal, LINEAR_SOLVE_FAILED (singular factor), certificate FAILED.
+**Acceptance numbers** (differences from the closed form; bounds 1.01e-3 W, 3.4e-6 K), each VERIFIED:
+
+| case | regimes | dQ (W) | dT (K) | also |
+| --- | --- | --- | --- | --- |
+| (a) | tracking | 4.547e-12 | 0 | no notice |
+| (b) | tracking, saturated_high | 0 | -5.684e-14 | `controller_saturated` |
+| (c) | tracking, saturated_high, saturated_low | 0 | -5.684e-14 | `controller_saturated` |
+| (d) | tracking | 4.547e-12 | 0 | `near_threshold` |
+
+Mutations: sigma flipped closes (b) at `saturated_low`, (c) at `saturated_high`; `closes` accepting all leaves (b) at
+`tracking`, Q = 6000.000000000005 W. The verifier's regime check alone fails all three.
+**Gates, all at e5ebfb6d** (this section is the only later change). Wide run, 214 files: 4777 passed, 37 skipped, 18
+xfailed, 0 failed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). msg_catalogue, registry
+(99), doc_pages, coverage_matrix (168 triples, 56 VERIFIED), mypy on the two touched modules, whole-tree ruff and format:
+PASS. No pin moved. Codehealth `diff --base b8b45106`: PASS, 2 touched files, debt 45.30 -> 45.30.
+**Next.** F6-WO7b is complete; F6-WO7c starts from this head (the energy part, "Left for F6-WO7c" in section F6-WO7s).
