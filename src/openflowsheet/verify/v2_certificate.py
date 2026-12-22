@@ -101,6 +101,10 @@ Heat connections (ADR 0065 D11, Q5.R10; `verify/v2_heat.py`). After check (6), o
 `heat_direction.<connection>` per `heat-v1` connection between two heat ports: the source side is
 not wholly colder than the sink side, the direction from the sign of the connection's Q.
 
+Probes (ADR 0065 D10; `verify/v2_signal.py`). After check (1)'s `specification.<S>` rows, one row
+`signal.<c>` per signal connection from a probe: x[`<c>~s`] against the verifier's own reading of
+the probed quantity, the connections as written. A run without a probe has none.
+
 The audit (ADR 0081 D6; `certify(..., audit=True)` only: on request, in two CI tests and at each
 release candidate's preflight, never in a default run). After the default checks, on a third
 fresh composition: per non-dormant point `audit.rediscovery.<point>` (the point opened by the
@@ -152,7 +156,7 @@ from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_che
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
-from openflowsheet.verify.specification_check import specification_checks
+from openflowsheet.verify.specification_check import Jacobian, specification_checks
 from openflowsheet.verify.stream_point import (
     SourceSlot,
     StreamPoint,
@@ -164,6 +168,7 @@ from openflowsheet.verify.stream_point import (
 from openflowsheet.verify.v2_controller import Controllers, RegimeRow
 from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
 from openflowsheet.verify.v2_heat import HeatInterval, HeatReads, heat_direction_checks
+from openflowsheet.verify.v2_signal import Solved, signal_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -440,6 +445,19 @@ def _replaced_checks(label: _Swap, declared: CheckResult) -> list[CheckResult]:
     """The replaced row's own checks: a form's `_swapped_check`; none for a controller's, whose
     claim replaces the declared row outright (DECISION F6-WO7b-11)."""
     return [] if isinstance(label, RegimeRow) else [_swapped_check(label, declared)]
+
+
+def _entries(jac: Any, matrix: sp.csc_matrix) -> Jacobian:
+    """The entries of `matrix` by `jac`'s row and column ids."""
+    rows = {row: at for at, row in enumerate(jac.row_ids)}
+    cols = {col: at for at, col in enumerate(jac.col_ids)}
+
+    def entry(row: str, col: str) -> float | None:
+        if row not in rows or col not in cols:
+            return None
+        return float(matrix[rows[row], cols[col]])
+
+    return entry
 
 
 class _Verifier:
@@ -896,12 +914,12 @@ class _Verifier:
         swaps: Mapping[int, _Swap],
         opened_rows: _OpenedRows,
     ) -> RegularityEvidence:
-        """Check (1)'s specification rows appended to `opened_rows.rows`; the verifier's opened
+        """Check (1)'s declared rows appended to `opened_rows.rows`; the verifier's opened
         system at `x` kept; check (8)'s screen of it, scaled, or why it is not screened."""
         rows, opened, nominal, routed, energy, unscaled = opened_rows
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
-        rows.extend(self.specification_rows(fresh, residual, jac, matrix, swaps))
+        rows.extend(self.declared_rows(fresh, residual, _entries(jac, matrix), swaps))
         matrix = self._opened_matrix(matrix, swaps, jac.col_ids, routed, energy)
         #: The verifier's opened system at `x` (CF-7, CR-7): residual values and Jacobian.
         self.opened = (tuple(opened), matrix)
@@ -952,25 +970,26 @@ class _Verifier:
             matrix = _opened(matrix, swaps, columns)
         return matrix
 
+    def declared_rows(
+        self, fresh: FreshCompile, residual: Any, entry: Jacobian, swaps: Mapping[int, _Swap]
+    ) -> list[CheckResult]:
+        """Check (1)'s rows on what the revision declares: its specifications, then its probes."""
+        values = {
+            row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
+        }
+        found = self.specification_rows(fresh, values, entry, swaps)
+        return found + self.signal_rows(values, entry)
+
     def specification_rows(
         self,
         fresh: FreshCompile,
-        residual: Any,
-        jac: Any,
-        matrix: sp.csc_matrix,
+        residual: Mapping[str, float],
+        entry: Jacobian,
         swaps: Mapping[int, _Swap],
     ) -> list[CheckResult]:
         """Check (1)'s `specification.<S>` rows (`verify/specification_check.py`): the declared
         specifications at their declared tolerances, on the fresh compile's residual and (unopened)
         Jacobian at `x`, the verifier's own swaps and the fresh points dormant in `x`."""
-        rows = {row: at for at, row in enumerate(jac.row_ids)}
-        cols = {col: at for at, col in enumerate(jac.col_ids)}
-
-        def entry(row: str, col: str) -> float | None:
-            if row not in rows or col not in cols:
-                return None
-            return float(matrix[rows[row], cols[col]])
-
         asleep = frozenset(
             point
             for point, bound in fresh.compiled.points.items()
@@ -979,18 +998,42 @@ class _Verifier:
         return specification_checks(
             self.e.specifications,
             self.at,
-            compiled=residual.equation_ids,
+            compiled=tuple(residual),
             swapped=frozenset(label.swapped for label in swaps.values()),
             asleep=asleep,
-            residual={
-                row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
-            },
+            residual=residual,
             jacobian=entry,
             sinks={
                 c["to"]["specification"]: signal_variable_id(c["id"])
                 for c in self.e.signals
                 if "specification" in c["to"]
             },
+        )
+
+    def signal_rows(self, residual: Mapping[str, float], entry: Jacobian) -> list[CheckResult]:
+        """Check (1)'s `signal.<c>` rows (`verify/v2_signal.py`): each probe as the revision
+        writes it, read by the verifier at `x`."""
+        return signal_checks(
+            self.e.signals,
+            Solved(
+                self.at,
+                {s.connection: self.stream_input(s) for s in self.e.streams},
+                self.e.energies,
+                self.e.row_tolerance,
+                residual,
+                entry,
+                lambda: self.e.fresh_material()[0],
+            ),
+        )
+
+    def stream_input(self, stream: StreamSlots) -> StreamPointInput:
+        """The connection `stream` as `x` gives it."""
+        return StreamPointInput(
+            stream.connection,
+            tuple(self.at[a] for a in stream.amounts),
+            self.at[stream.h],
+            self.at[stream.pressure],
+            stream.substream,
         )
 
     # -- R2, R7: the zero-flow forms --
@@ -1521,16 +1564,7 @@ class _Verifier:
     ) -> tuple[list[StreamPointInput], dict[str, StreamSource]]:
         """Check (6)'s inputs per connection from `x`, and each flowing connection's source
         (ADR 0081 D5; kept with its kind in `stream_sources` and `sources`)."""
-        streams = [
-            StreamPointInput(
-                s.connection,
-                tuple(self.at[a] for a in s.amounts),
-                self.at[s.h],
-                self.at[s.pressure],
-                s.substream,
-            )
-            for s in self.e.streams
-        ]
+        streams = [self.stream_input(s) for s in self.e.streams]
         sources: dict[str, StreamSource] = {}
         kinds: list[tuple[str, str]] = []
         for stream, inputs in zip(self.e.streams, streams, strict=True):
@@ -1749,13 +1783,7 @@ class _Verifier:
             return unsupported(
                 id=check_id, category="bounds_and_domain", subject=connection, reason=reason
             )
-        inputs = StreamPointInput(
-            connection,
-            tuple(self.at[a] for a in stream.amounts),
-            self.at[stream.h],
-            self.at[stream.pressure],
-            stream.substream,
-        )
+        inputs = self.stream_input(stream)
         try:
             _, evaluation, signature = reflash(model, inputs)
             state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)

@@ -618,3 +618,132 @@ def test_wo7b_a_probe_without_a_controller_is_not_refused_when_dormant() -> None
     run = _run(document)
     print(f"\nno controller, dormant: {run.result.outcome} {run.result.message}")
     assert run.certificate.verification_status == "FAILED"
+    # F6-WO7e: T does not exist at n = 0, so the verifier's reading of the probe is no pass
+    row = _checks(run)["signal.C1"]
+    assert (row.result, row.reason) == ("unsupported", "signal_probe_dormant(C1)")
+
+
+# -- F6-WO7e: the verifier's own reading of a probe (`verify/v2_signal.py`) ---------------------
+
+
+def _probing(*signals: tuple[str, dict[str, Any], dict[str, Any], str]) -> dict[str, Any]:
+    document = _two_trains()
+    document["connections"] += [_signal(*signal) for signal in signals]
+    return document
+
+
+_N_7: Final = {"variable": "S7@mixed~n[EDC]"}
+_T_6: Final = {"derived": "T", "version": "1.0.0", "stream": "S6"}
+#: One case per target form (`{energy}`: `tests/f6/test_energy_connections.py`, PR-1).
+_FORMS: Final[dict[str, tuple[tuple[str, dict[str, Any], dict[str, Any], str], ...]]] = {
+    "variable": (("C1", _N_7, {"specification": "n_5_EDC"}, "molar_flow"),),
+    "derived": (("C1", _T_6, {"specification": "T_8"}, "temperature"),),
+    "signal": (
+        ("C0", _N_7, {"specification": "n_7_HCl"}, "molar_flow"),
+        ("C1", {"signal": "C0"}, {"specification": "n_5_EDC"}, "molar_flow"),
+    ),
+}
+
+
+def _planted(monkeypatch: pytest.MonkeyPatch, form: str) -> None:
+    """The compiler (so the verifier's fresh compile too) lowers `C1` wrongly: another amount's
+    variable, S7's T for S6's, or a factor 1/2 on the signal it reads."""
+    from dataclasses import replace
+
+    from openflowsheet.units_v2 import compile as compiler
+
+    lowered, row = compiler._lowered_probes, compiler._probe_row
+
+    def other_stream(signals: Any, lowering: Any) -> Any:
+        read = [replace(s, probe=replace(s.probe, derived=("T", "S7"))) for s in signals]
+        return lowered(read, lowering)
+
+    def other_variable(signal: Any) -> Any:
+        return row(replace(signal, probe=replace(signal.probe, target="S7@mixed~n[VC]")))
+
+    def halved(signal: Any) -> Any:
+        found = row(signal)
+        if signal.id != "C1":
+            return found
+
+        def probe(x: Any, o: Any, p: Any, a: Any) -> Any:
+            return x[signal.variable] - 0.5 * x[signal.probed.target]
+
+        return replace(found, equation=replace(found.equation, build=probe))
+
+    if form == "derived":
+        monkeypatch.setattr(compiler, "_lowered_probes", other_stream)
+    else:
+        monkeypatch.setattr(
+            compiler, "_probe_row", {"variable": other_variable, "signal": halved}[form]
+        )
+
+
+@pytest.mark.parametrize("form", list(_FORMS))
+def test_wo7e_a_planted_probe_fault_is_not_verified(
+    form: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run converges on the wrong signal and every other row passes: only `signal.C1` fails.
+    Without the fault the case is VERIFIED with one passing row per probe."""
+    run = _run(_probing(*_FORMS[form]))
+    assert run.certificate.verification_status == "VERIFIED"
+    rows = {k: c.result for k, c in _checks(run).items() if k.startswith("signal.")}
+    assert rows == {f"signal.{signal[0]}": "pass" for signal in _FORMS[form]}
+    _planted(monkeypatch, form)
+    wrong = _run(_probing(*_FORMS[form]))
+    row = _checks(wrong)["signal.C1"]
+    print(f"\n{form}: {wrong.result.outcome} {row.value!r} (tau {row.tolerance!r}), {row.reason}")
+    assert wrong.result.outcome == "CONVERGED"
+    assert wrong.certificate.verification_status == "FAILED"
+    failed = {c.id for c in wrong.certificate.checks if c.result not in ("pass", "not_applicable")}
+    assert failed == {"signal.C1"}
+
+
+def _solved(**changes: Any) -> Any:
+    from openflowsheet.verify.v2_signal import Solved
+
+    at = {"C1~s": 5.0, "Q1~Q": 5.0, "W1~W": -5.0, "C0~s": 5.0}
+    energies = [{"id": "Q1", "definition": "heat-v1"}, {"id": "W1", "definition": "work-v1"}]
+    given = {
+        "at": at,
+        "streams": {},
+        "energies": energies,
+        "tolerance": {"C1#probe": 1e-6, "C1#xform": 1e-6},
+        "residual": {},
+        "entry": lambda row, column: None,
+        "material": lambda: None,
+    }
+    return Solved(**{**given, **changes})
+
+
+@pytest.mark.parametrize(
+    ("target", "changes", "expected"),
+    [
+        ({"energy": "Q1"}, {}, ("pass", "probe 5.0 W")),
+        ({"energy": "W1"}, {}, ("fail", "probe -5.0 W")),
+        ({"signal": "C0"}, {}, ("pass", "probe 5.0 W")),
+        ({"energy": "Q9"}, {}, ("unsupported", "signal_target_absent(C1)")),
+        ({"variable": "Q1~W"}, {}, ("unsupported", "signal_target_absent(C1)")),
+        ({"derived": "T", "stream": "S1"}, {}, ("unsupported", "signal_target_absent(C1)")),
+        ({"derived": "v", "stream": "S1"}, {}, ("unsupported", "signal_form_unsupported(C1)")),
+        ({"signal": "C0"}, {"tolerance": {}}, ("unsupported", "signal_tolerance_missing(C1)")),
+        ({"signal": "C0"}, {"at": {"C0~s": 5.0}}, ("unsupported", "signal_target_absent(C1)")),
+    ],
+)
+def test_wo7e_the_reading_of_a_target(
+    target: dict[str, Any], changes: dict[str, Any], expected: tuple[str, str]
+) -> None:
+    from openflowsheet.verify.v2_signal import signal_checks
+
+    from_port = {"id": "C2", "from": {"instance": "P-1", "port": "out"}}
+    signal = _signal("C1", target, {"specification": "S"}, "heat_rate")
+    (row,) = signal_checks([signal, from_port], _solved(**changes))
+    assert (row.id, row.subject, row.result, row.reason) == ("signal.C1", "C1~s", *expected)
+
+
+def test_wo7e_only_a_remainder_within_the_row_s_tolerance_is_taken_out() -> None:
+    column = "C1~x[T]"
+    for r, j, expected in ((5e-7, 2.0, 2.5e-7), (2e-6, 2.0, 0.0), (5e-7, 0.0, 0.0)):
+        solved = _solved(residual={"C1#xform": r}, entry=lambda row, col, j=j: j)
+        assert solved.remainder("C1#xform", column) == expected
+    assert _solved(residual={"C1#xform": 5e-7}).remainder("C1#xform", column) == 0.0
