@@ -10,7 +10,6 @@ declared tear, its hint the gas feed's state.
 
     PYTHONPATH=src python scripts/f6_scaling.py --out scaling.json
     PYTHONPATH=src python scripts/f6_scaling.py --stages 5 10 --repeats 1 --out trial.json
-    PYTHONPATH=src python scripts/f6_scaling.py --rank-check matching --out diagnostic.json
 
 One process; the sizes are interleaved over the repeats. Each sample is one `run_v2_compiled` (the
 certificate in the first repeat only), its functions timed in place (`_timed`), in CPU time of the
@@ -26,12 +25,6 @@ process and in wall time:
 
 The slopes are least squares of log(median CPU time) on log(stages); `compile` and `iteration`
 against `LIMIT` are the verdict, every other part's slope is information.
-
-**`--rank-check matching` is a diagnostic, not E-F6-15.** `numerics.linear.factorize` calls scipy's
-`structural_rank`, whose time grows about 5.6-fold per stage of this column (0.018 s at N = 8, 0.53
-at 10, 17 at 12), so with the code as it is (`--rank-check src`) N = 20 did not end in 30 min. The
-diagnostic puts the same integer from `graph.matching` in its place, for this process only, to
-measure everything else; its summary line says so.
 """
 
 from __future__ import annotations
@@ -39,6 +32,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import dataclasses
+import hashlib
 import json
 import math
 import os
@@ -54,8 +48,7 @@ from typing import Any, Final
 from unittest import mock
 
 from openflowsheet.application import v2_compiled_run as route
-from openflowsheet.graph.matching import _match_indices
-from openflowsheet.numerics import linear, newton
+from openflowsheet.numerics import newton
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.phase import contract
 from openflowsheet.records.importers.legacy import available_records
@@ -379,15 +372,6 @@ def _timing(clock: Clock, certify: bool, solved: dict[str, Any]) -> Iterator[Non
         yield
 
 
-def matching_rank(csc: Any) -> int:
-    """The structural rank of the stored pattern, by augmenting paths (`--rank-check matching`)."""
-    columns = [
-        frozenset(csc.indices[csc.indptr[j] : csc.indptr[j + 1]].tolist())
-        for j in range(csc.shape[1])
-    ]
-    return len(_match_indices(columns, csc.shape[0], range(csc.shape[1])))
-
-
 def _parts(clock: Clock, at: int, begin: float, iterations: int) -> dict[str, float]:
     """`PARTS` of one sample in CPU (`at` 0) or wall time (1)."""
     total = {part: spent[at] for part, spent in clock.items() if len(spent) == 3}
@@ -425,6 +409,7 @@ def sample(stages: int, certify: bool = True) -> dict[str, Any]:
         "outcome": result.outcome,
         "message": result.message,
         "certificate": status,
+        "x_sha256": hashlib.sha256(result.x.tobytes()).hexdigest(),
         "attempts": len(result.attempts),
         "iterations": iterations,
         "calls": {p: int(s[2]) for p, s in clock.items() if len(s) == 3},
@@ -479,9 +464,8 @@ def _summary(document: Mapping[str, Any]) -> str:
     }
     met = all(slopes[p] is not None and slopes[p] <= LIMIT for p in verdict)
     certificates = [s["certificate"] for s in document["samples"] if s["certificate"]]
-    name = "E-F6-15" if document["rank_check"] == "src" else "DIAGNOSTIC(rank-check=matching)"
     return (
-        f"SUMMARY {name} slope compile={verdict['compile']} iteration={verdict['iteration']} "
+        f"SUMMARY E-F6-15 slope compile={verdict['compile']} iteration={verdict['iteration']} "
         f"limit={LIMIT} {'MET' if met else 'MISS'} "
         f"verified={certificates.count('VERIFIED')}/{len(certificates)} "
         f"last N={last['stages']} vars={last['variables']} {last['outcome']}"
@@ -493,16 +477,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--stages", type=int, nargs="+", default=list(STAGES))
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--rank-check", choices=("src", "matching"), default="src")
     options = parser.parse_args(argv)
-    if options.rank_check == "matching":
-        sys.setrecursionlimit(100_000)  # an augmenting path may pass every column
-        with mock.patch.object(linear, "structural_rank", matching_rank):
-            return _series(options)
-    return _series(options)
-
-
-def _series(options: argparse.Namespace) -> int:
     samples: list[dict[str, Any]] = []
     sample(2)  # imports, caches and the interpreter warm; not counted
     for repeat in range(options.repeats):
@@ -518,9 +493,8 @@ def _series(options: argparse.Namespace) -> int:
                 flush=True,
             )
     medians = _medians(samples)
-    document = {
+    document: dict[str, Any] = {
         "criterion": "E-F6-15",
-        "rank_check": options.rank_check,
         "provenance": _provenance(),
         "samples": samples,
         "median_cpu_s": {str(n): row for n, row in medians.items()},
