@@ -5774,3 +5774,20 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   Decisions F5-W3-1 ("forced" = the controller's decisions forced, T05b's cores kept), -2 (PH splits open through the PH
   closure; a TP flash at the split's T gave 5 false differences), -3 (a differing opening is recorded, not substituted)
   for the reviewer. Anchor drift noted: E-F5-1 is now `tests/f5/test_dispatch.py:178`.
+- 2026-12-22 LINE07-F4-WO4d-JUDGED: **MISS** on one clause (item 8 "code health as WO-A item 9": `v2_compiled_run.py`
+  debt at most base; measured 49.4 -> 49.5 vs main at f172408b by the orchestrator's own `codehealth diff`); every
+  scientific item met (opus-engineer, about 250k tokens, 124 min, over the 150k hard budget; wp/F4-WO4b f172408b,
+  unpushed). (1) identity cases, `admit_composed` == `admit`; (2) Q1.A6 run VERIFIED, energy rows same id set, one
+  boundary c2 cubic.pr-v1 -> t4.ig-v1, C = I5, T_A 320.00000000000017 K, T_B 309.836 K, jump -10.164007 K, first-order
+  -10.135 K (2.84e-3 relative, signs agree), fresh points 2.1e-16 and 0.0, one phase everywhere; (3) notice `repr(jump)`
+  round-trips, run-evidence validates against the unchanged schema, zero-flow `method_boundary_unevaluated`; (4)
+  dropped as the note allows: FINDING F4-WO4d-F1 `composed.pr-c1-v1` raises an untyped ValueError ("phase_report:
+  tm_min is not finite") on this flowsheet even alone (strict xfail; a defect for the reviewer); (5) replay certificate
+  a58b0a02, R0 461ce703 in two processes, override move changes `model_version`; (6) Q2.A9 (a) R1/R2 bitwise, shift
+  -1.0e5, R3 `anchor_unavailable(t4.ig-v1, X, l)`; (7) mutation control bites; (8) F0 PASS, `compiler_sha256` ca840fff
+  unchanged, catalogue 516 -> 518 (two fixture re-pins, notices.md regenerated). FINDING-8 closed: the session path does
+  not call F2's `validate`. `boundary.py` 0 -> 4.0 logged (F4-WO4d-5; not a capped file). Orchestrator spot-check:
+  F0 PASS; `tests/f4/test_bnd_boundary.py tests/f4/test_bnd_plumbing.py` 14 passed, 1 xfailed. The engineer's runner
+  deleted pytest's temp-dir parent (about 1200 spurious errors, re-run clean): runner hygiene for the next brief.
+  Fix row **F4-WO4e** (Opus, small): `v2_compiled_run.py` debt back to at most main's 49.4, bit-identical (F0, the bnd
+  tests, the three-revision byte probe); then the F4 line goes to F4-WO6 (close-out) and the F4 reviewer.

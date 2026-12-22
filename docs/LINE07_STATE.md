@@ -10,10 +10,10 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, about 04:30Z; clock `date -u`)
+## Position (2026-12-22, about 06:40Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 202 (merged 176, judged-pass 8, running 2, briefed 0, open 10, moved 4, dropped 0, judged-miss 2); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 203 (merged 176, judged-pass 9, running 0, briefed 0, open 11, moved 4, dropped 0, judged-miss 3); exits 47 (met 29, partly 11, open 7, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
   the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
@@ -29,10 +29,13 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   B: L07-7 moves to 0.8. C: also no F6-WO3b (row dropped by card).
 - **F6 line** (stacked, LINE07-F6-STACK): wp/F6-WO3 396ac540 (WO3 PASS) -> wp/F6-WO7 97c38e33 (F6-WO7s PASS; worktree
   f6wo7). Next on it: F6-WO7b (pid; finding F1 start problem), F6-WO7c (heat + energy per S1), F6-WO3b, F6-WO8, F6-WO9.
-- **F4 line:** wp/F4-WO4b 87865cc1 (F4-WO4c PASS; worktree f4wo4b); **F4-WO4d running** there (brief
-  `docs/briefs/LINE07-F4-WO4d.md`). F6 and F4 both moved `compiler_sha256` from 4884c0fb (F6 02afedcf, F4 ca840fff):
-  the second package to merge re-pins once with both causes.
-- **F5 line:** **F5-W3 running** (new wp/F5-W3 from main, worktree f5w3, brief `docs/briefs/LINE07-F5-W3.md`).
+- **F4 line:** wp/F4-WO4b f172408b (F4-WO4c PASS; F4-WO4d MISS on the code-health clause only: `v2_compiled_run.py`
+  49.4 -> 49.5 vs main; all science met; worktree f4wo4b). Fix row **F4-WO4e** next on it, then F4-WO6 (close-out:
+  manifest, harvest rows, FINDING F4-WO4d-F1 untyped ValueError in `composed.pr-c1-v1`, F2 `validate` for native ids,
+  `boundary.py` paydown) and the F4 reviewer. F6 and F4 both moved `compiler_sha256` from 4884c0fb (F6 02afedcf, F4
+  ca840fff): the second package to merge re-pins once with both causes.
+- **F5 line:** wp/F5-W3 b178b735 (F5-W3 PASS; E-F5-2 partly: 7 of 82 points differ, Risk 1 finding for the F5
+  reviewer; worktree f5w3). Next on it: F5-W5, then F5-WO6 (close-out) and the F5 reviewer.
 - Agents pin `model: opus` (claude-opus-5-5). The user may switch the session to Opus 5.6 at a natural break; after
   it, check one agent's model and, if still 5.5, change `model: opus` in the five design/build agent files (logged).
 - Worktrees: f6wo7, f4wo4b, f5w3, k0, k1p (0.8), codex-review-20261212.
@@ -80,9 +83,11 @@ with F8), one per package at its widening end.
 **Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path. Engineers
 ran 300k+ against a 150k budget this segment: briefs now say "hard budget" and name the narrow-read rule.
 
-1. **Judge F5-W3 and F4-WO4d** as their reports arrive (acceptance in their briefs; spot-check F0 and the new test
-   file at the head; log the judgment and the ledger row in one commit).
-2. **Next slots, in order:** F6-WO7b (`std.pid`, `controller_regime`, E-F6-14, Q5.A11; on wp/F6-WO7 97c38e33; finding
+1. **No agent running.** Judged this segment: L07-SPEC1 PASS, F6-WO7s PASS, F4-WO4c PASS, F5-W3 PASS, F4-WO4d MISS
+   (code health only), X17 merged.
+2. **Next slots, in order:** F4-WO4e (Opus, small; brief: pay `v2_compiled_run.py` back to <= 49.4, bit-identical:
+   F0, `tests/f4/test_bnd_*.py`, the three-revision byte probe of WO-A item 7; runner must not delete pytest's temp
+   dir), F6-WO7b (`std.pid`, `controller_regime`, E-F6-14, Q5.A11; on wp/F6-WO7 97c38e33; finding
    F6-WO7s F1: a probe-driven heater starts in duty mode and lands on the liquid root), then F6-WO7c (heat intervals,
    curves, `heat_direction`, energy connection per L07-SPEC1 §1 S1.1-S1.12), F5-W5, F6-WO3b (if card A/B), F6-WO8,
    F6-WO9 (+GAP-3, GAP-4 per L07-SPEC1 §2), F4-WO6, F5-WO6, X11-T1 (rides with the next package merge to main).
