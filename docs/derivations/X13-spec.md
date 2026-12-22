@@ -1,5 +1,7 @@
 # X13: equilibrium (Gibbs) and kinetic reactors as `std.*` units
 
+**BLOCKED (2026-12-22): do not build on this text.** The derivation check (`docs/reviews/X13-derivation-check.md`) found the basis choice, the line search on G and the least-G definition at (h, P) false. WO2 and WO3 wait for the correction (D08-X13-R2).
+
 **Status:** specification, design lane (`specifier`), 2026-12-22, brief `docs/briefs/LINE07-D08-X13.md`. Not reviewed.
 **Generator:** `docs/derivations/scripts/x13_reference.py` (model in `x13_kernel.py`), values in `x13_reference.json`,
 `--check` recomputes byte for byte (about 2 min on one core). It imports nothing of `openflowsheet`.

@@ -3339,6 +3339,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE07-D08-X13-R2.md
   - docs/briefs/LINE07-D08-F7-R2.md
   - docs/briefs/LINE07-D08-X13-CHECK.md
   - docs/briefs/LINE07-D08-F7-REVIEW.md
