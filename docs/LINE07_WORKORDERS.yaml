@@ -721,11 +721,11 @@ workorders:
     source: 'docs/REL070_DOC_AUDIT.md on wp/REL070-NOTES (REL070N-F1, D5 to D8, D11, D12)'
     closes: ['std.pid refused on the public route; one public test per F6 construct']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 39
     branch: 'wp/F6-PUB'
     brief: 'docs/briefs/LINE07-F6-PUB.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6246'
     merge: null
     note: 'must be in 0.7.0: REL070N-F1'
   - id: 'SCALE-B'
