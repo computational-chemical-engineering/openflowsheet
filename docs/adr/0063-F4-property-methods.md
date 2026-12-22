@@ -309,9 +309,10 @@ equals the legacy `("TP",)` anyway.
 and the sorbent record's constants. Other isotherm kinds are `construct_unavailable(isotherm:<kind>)`. *Migration:*
 none. *Evidence:* A1-A8, A18.
 
-## Amendment F4-REVIEW (Proposed 2026-12-22, LINE07-F4-REVIEW): F4's close at 0.7
+## Amendment F4-REVIEW (Accepted 2026-12-22, LINE07-F4-REVIEW): F4's close at 0.7
 
-**Status: Proposed, 2026-12-22.** Source: `docs/reviews/F4-review.md` (must-fixes M-1 to M-3, S-1, S-2, rulings 1 to 8), as built
+**Status: Accepted, 2026-12-22** (the user, Decision Desk `ofs-line07-f4-adr-review`, choice A, signed
+2026-12-22T17:29:45Z; proposed the same day). Source: `docs/reviews/F4-review.md` (must-fixes M-1 to M-3, S-1, S-2, rulings 1 to 8), as built
 on `wp/F4-WO4b` (`docs/F4_DECISIONS.md`, F4-FIX).
 
 - **F4R-1 (D4).** On `ELEMENTAL-ref-v1` the shifts are always computed. A method that names `ELEMENTAL-ref-v1` as its own native
