@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 27, running 8, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 28, running 7, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 40, partly 6, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -90,7 +90,7 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 0c. **SCALE-A** (worktree scalea) and **SCALE-B** (scaleb), from wp/F6-INT dffbc547: into 0.7 only if judged before the final F6 head; they do not hold it. D08-F7, D08-X13, D08-SCALE judged met and in main; running: D08-F7-R2 (d08f7),
    D08-X13-CHECK (d08x13), D08-TX (d08tx).
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SATB (worktree f6int, **wp/F6-INT, the integration branch**: ruling F6-SAT; L07-6 depends on it; its ADR 0064 Am. 11 goes on F6's card); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
+   merged head. Log, ledger row, commit. Running: F6-FIX (its wide run), F6-SATB (worktree f6int, **wp/F6-INT, the integration branch**: ruling F6-SAT; L07-6 depends on it; its ADR 0064 Am. 11 goes on F6's card); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.

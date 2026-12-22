@@ -812,11 +812,11 @@ workorders:
     source: 'split of F6-WO9 (docs/adr/0065-F6-unit-model-framework.md:604); L07-SPEC1 2.4, 3.4'
     closes: ['E-F6-1; E-F6-19; E-F6-5 (GAP-3); E-F6-6 (GAP-3); E-F6-10 (a); FR.2']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 35
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO9a.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6214'
     merge: null
     note: 'GAP-3 is a harness fix: a declared tear'
   - id: 'F6-MM'
@@ -3132,11 +3132,11 @@ exits:
     moved_by: null
     note: 'ADR 0064 Am. 8 (:1082)'
   - id: E-F6-1
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-1 (not_in_scope: F6-WO9)'
+    status: met
+    evidence: 'wp/F6-WO7 d66b6fb8 tests/f6/test_architecture_imports.py'
     by: ['F6-WO9']
     moved_by: null
-    note: 'no AST test for std/units_v2 imports'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-2
     status: met
     evidence: 'evidence/F6/ab11af66 F6.E-F6-2; evidence/W3/20dd603f W3.EXIT.AM9-1'
@@ -3156,17 +3156,17 @@ exits:
     moved_by: null
     note: ''
   - id: E-F6-5
-    status: partly
-    evidence: 'evidence/F6GAP/f40c695c F6GAP.B3, B5, B6; evidence/F6WO6/bc83ec7a F6WO6.E-F6-5 (fail)'
+    status: met
+    evidence: 'wp/F6-WO7 d66b6fb8 scripts/f6_equivalence.py: 8 equivalent + 1 legacy_refused of 9 (L07-SPEC1 G4.3)'
     by: ['F6-WO9', 'L07-SPEC1']
     moved_by: null
-    note: '7 of 9 compared cases; GAP-3 (TH-R1) open; GAP-4 (GP-M2) legacy_refused, not counted'
+    note: 'on the branch; re-taken by F6-SATB; manifest at F6-WO9'
   - id: E-F6-6
     status: partly
-    evidence: 'evidence/F6GAP/f40c695c F6GAP.B4, B5; evidence/F6WO6/bc83ec7a F6WO6.E-F6-6 (fail)'
+    evidence: 'wp/F6-WO7 d66b6fb8: 3 of 4'
     by: ['F6-WO9']
     moved_by: null
-    note: '3 of 4; TH-R1 refused on both legs (GAP-3)'
+    note: 'TH-R1 step 2 ACTIVE_SET_CYCLING on the elemental leg; F6-SATB builds the ruling'
   - id: E-F6-7
     status: met
     evidence: 'evidence/X08/26932a44 X08.E-F6-7'
@@ -3240,11 +3240,11 @@ exits:
     moved_by: null
     note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-19
-    status: partly
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-19 (not_in_scope: F6-WO9)'
+    status: met
+    evidence: 'wp/F6-WO7 d66b6fb8 benchmarks/f6/heat-capacity.json'
     by: ['F6-WO9']
     moved_by: null
-    note: 'the c_p,eff min/median/max log is not built'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-20
     status: met
     evidence: 'evidence/F6WO6/bc83ec7a F6WO6.E-F6-20'
