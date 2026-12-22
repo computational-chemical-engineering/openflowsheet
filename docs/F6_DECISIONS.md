@@ -4758,6 +4758,8 @@ and any edit moves `compiler_sha256` and with it every v2-compiled `model_versio
 071a7d20 with the base's compiler row). `compile_units` takes the `template` sources in the same move. Alternative: no
 prefix on specification ids plus a layout subclass outside the compiler; two instances of one template then collide.
 Reversible by: commits 1c72e16a and its paydown.
+The connection's path is data, not parsed there: `ConnectionInput.owner` and `ConnectionLayout.owner`, set by
+`revision_v2.parse` and `run.solution_state` (E-F2-6: `material/layout.py` splits no string).
 **DECISION F6-WO8-2 (`model` of a template instance).** D11 requires `model`; D13 gives it no meaning. Its id must be
 `template`, else `model_unsupported(<instance>, <model>)`: a template instance that also names a unit would be ignored
 silently. Not in the schema, so the registered slot shape is as registered. Alternative: ignore `model`. Reversible by:
@@ -4787,6 +4789,13 @@ parameters only.
 evaluations and state equal bitwise; the certificates differ in `model_version` only, `structure_sources` in the two
 `template` rows; the revision hash and id differ. One-off sweep (not a test): all 56 admitted coverage cases wrapped in
 a template: 56 VERIFIED, x equal bitwise, ids equal but for the prefix, 0 differences.
-**Pins.** `compiler_sha256` 973c1959 -> b602a07f (F6-WO8-1); PERF-2 certificates F1 0f9cd36b -> ded3ec6f, F5D 2ba9b3b7 ->
-a2d86538 (`model_version` only: x_sha256, checks_sha256 and counts equal on all four samples); message catalogue
+**Pins.** `compiler_sha256` 973c1959 -> f530ce11 (F6-WO8-1); PERF-2 certificates F1 0f9cd36b -> 47a6b4d2, F5D 2ba9b3b7 ->
+666315a4 (`model_version` only: x_sha256, checks_sha256 and counts equal on all four samples); message catalogue
 2c43008a -> 5dc10e8e (three stubs; two T07 fixtures).
+**Gates.** The one wide run, at 2ff31432: 6206 passed, 37 skipped, 18 xfailed, 6 failed, F0 PASS. Three were stale at the
+base (`tests/test_f8_fr1.py::test_f2_parity_admit_refuses_each_refused_kind[parameter|probe|signal]`, fixed on
+wp/F6-WO7 by 7e212ab4). Three were this work order's: E-F2-6 `[layout.py]` (code changed: the owner path above) and two
+pins of the preview slot, `tests/f6/test_binding.py::test_the_constructs_not_built_are_refused_typed` (now
+`template_unavailable(<hash>)`) and `tests/test_f2_lowering.py::test_refused_instance_preview_field[template]` (the slot
+now has the closed shape; the refusal is unchanged). No second wide run: after the fix the touched files, `tests/test_f2_*.py`
+and F0 were rerun.

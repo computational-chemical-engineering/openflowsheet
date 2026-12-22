@@ -77,7 +77,8 @@ class RevisionV2:
             instance = self.definition(connection)
             if instance is not None:
                 name = connection["definition"]
-                found.append(ConnectionInput(connection["id"], name, instance, shas.get(name, "")))
+                cid, sha = connection["id"], shas.get(name, "")
+                found.append(ConnectionInput(cid, name, instance, sha, tuple(cid.split("/"))))
         return tuple(found)
 
 
