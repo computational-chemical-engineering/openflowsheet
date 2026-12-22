@@ -8,6 +8,7 @@ F4-WO4d)."""
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import struct
 import subprocess
@@ -507,7 +508,14 @@ def _pair_s07() -> dict[str, Any]:
     ("document", "components", "jump", "tolerance", "phases"),
     [
         pytest.param(_pair_m01, bs.records, 0.2295, 5.0e-5, 2, id="m01"),
-        pytest.param(_pair_s07, bs.water, 0.0, 1.0e-9, 1, id="s07"),
+        pytest.param(
+            *(_pair_s07, bs.water, 0.0, 1.0e-9, 1),
+            id="s07",
+            marks=pytest.mark.skipif(
+                importlib.util.find_spec("CoolProp") is None,
+                reason="the coolprop extra is not installed",
+            ),
+        ),
     ],
 )
 def test_q1_a6_registered_pairs(
