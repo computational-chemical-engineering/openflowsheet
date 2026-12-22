@@ -28,7 +28,7 @@ the largest present root. K is ADR 0064 D2's: `saturation_pressures(T)/P`, else 
 φ^L/φ^V, else Wilson's from `critical_constants`, else the Wilson jobs are skipped and recorded.
 Jobs merge (run once, reported under each id) only when identical in model, root policy and start
 W bitwise. On a face whose class declares `batch_exact = True` (a call at N points is N one-point
-calls bitwise) the jobs advance together, one face call per round and model (`_ends`, this
+calls bitwise) the jobs advance together, one face call per round of a model (`_ends`, this
 module's own driver; `docs/design/D08-scale.md` §5.2 item 8); else each runs to its end in turn.
 The results, the evaluation counts and the caps are the same.
 
@@ -64,8 +64,9 @@ candidate model, on the least-Gibbs present root at w; fail iff a grid point has
 from __future__ import annotations
 
 import math
-from collections.abc import Generator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import Final
 
 import numpy as np
@@ -92,6 +93,8 @@ __all__ = [
 type Array = NDArray[np.float64]
 #: One job: it yields the W it wants evaluated and receives the face's one-point answer there.
 type _Steps = Generator[Array, PhaseModelValues, tuple[JobEnd, WitnessRecord | None]]
+#: A job: its phase model and what starts it.
+type _Start = tuple[str, Callable[[], _Steps]]
 
 #: Q5.R3's τ_tm: a retained point scores below −τ_tm.
 TAU_TM: Final = 1e-8
@@ -463,7 +466,7 @@ def tpd_search(
     jobs, records = _jobs(face, phases, bases, d, on, k, int(values.present.shape[0]))
     jobs = [job for job in jobs if job[0] not in drop]
     evaluations += len(phases)
-    distinct: dict[tuple[str, str, bytes], tuple[str, _Steps]] = {}
+    distinct: dict[tuple[str, str, bytes], _Start] = {}
     for name, model, held, start in jobs:
         key = (model, held, start.tobytes())
         if key in distinct:
@@ -471,7 +474,10 @@ def tpd_search(
         steps = (SUBSTITUTIONS, NEWTON_STEPS, EVALUATIONS) if held != "pure" else (0, 0, 1)
         if limits is not None and name in limits:
             steps = limits[name]
-        distinct[key] = (model, _job(name, model, held, start, d, on, active, single, steps))
+        distinct[key] = (
+            model,
+            partial(_job, name, model, held, start, d, on, active, single, steps),
+        )
     found = dict(
         zip(distinct, _ends(face, temperature, pressure, list(distinct.values())), strict=True)
     )
@@ -487,69 +493,38 @@ def tpd_search(
 
 
 def _ends(
-    face: PhaseModelEvaluator, t: float, p: float, jobs: Sequence[tuple[str, _Steps]]
+    face: PhaseModelEvaluator, t: float, p: float, jobs: Sequence[_Start]
 ) -> list[tuple[JobEnd, WitnessRecord | None]]:
-    """Every job (its model and steps) to its end, together where the face declares
-    `batch_exact`, else in turn (module docstring). The exception raised is the first in job
-    order, as in turn."""
-    if getattr(type(face), "batch_exact", False) is not True:
-        return [found for job in jobs for found in _together(face, t, p, [job])]
-    return _together(face, t, p, jobs)
+    """Every job to its end: together where the face declares `batch_exact`, else in turn (module
+    docstring). An exception met together is met again in turn, so the first in job order is
+    raised."""
+    if getattr(type(face), "batch_exact", False) is True:
+        try:
+            return _together(face, t, p, jobs)
+        except Exception:  # noqa: BLE001 - raised below, in turn
+            pass
+    return [end for job in jobs for end in _together(face, t, p, [job])]
 
 
 def _together(
-    face: PhaseModelEvaluator, t: float, p: float, jobs: Sequence[tuple[str, _Steps]]
+    face: PhaseModelEvaluator, t: float, p: float, jobs: Sequence[_Start]
 ) -> list[tuple[JobEnd, WitnessRecord | None]]:
+    """The jobs round by round, one face call per round and model."""
+    steps = [start() for _, start in jobs]
     ends: dict[int, tuple[JobEnd, WitnessRecord | None]] = {}
-    errors: dict[int, Exception] = {}
-    pending = {job: next(steps) for job, (_, steps) in enumerate(jobs)}
+    pending = {job: next(asked) for job, asked in enumerate(steps)}
     while pending:
-        for job, answer in _answers(face, t, p, jobs, pending).items():
+        model = jobs[min(pending)][0]
+        asking = [job for job in pending if jobs[job][0] == model]
+        amounts = np.stack([pending[job] for job in asking])
+        values = face.evaluate(model, np.full(len(asking), t), np.full(len(asking), p), amounts)
+        for at, job in enumerate(asking):
             try:
-                if isinstance(answer, Exception):
-                    raise answer
-                pending[job] = jobs[job][1].send(answer)
-                continue
+                pending[job] = steps[job].send(values if len(asking) == 1 else values.point(at))
             except StopIteration as end:
                 ends[job] = end.value
-            except Exception as error:  # noqa: BLE001 - raised below, the first in job order
-                errors[job] = error
-            del pending[job]
-    if errors:
-        raise errors[min(errors)]
+                del pending[job]
     return [ends[job] for job in range(len(jobs))]
-
-
-def _answers(
-    face: PhaseModelEvaluator,
-    t: float,
-    p: float,
-    jobs: Sequence[tuple[str, _Steps]],
-    pending: Mapping[int, Array],
-) -> dict[int, PhaseModelValues | Exception]:
-    """The face's answer at each pending job's W, one call per model; where that call raises, one
-    call per job, so each job meets its own exception."""
-    answers: dict[int, PhaseModelValues | Exception] = {}
-    for model in dict.fromkeys(jobs[job][0] for job in pending):
-        asking = [job for job in pending if jobs[job][0] == model]
-        count = len(asking)
-        if count > 1:
-            try:
-                values = face.evaluate(
-                    model, np.full(count, t), np.full(count, p),
-                    np.stack([pending[job] for job in asking]),
-                )  # fmt: skip
-            except Exception:  # noqa: BLE001 - each job asks alone below
-                pass
-            else:
-                answers.update((job, values.point(at)) for at, job in enumerate(asking))
-                continue
-        for job in asking:
-            try:
-                answers[job] = _evaluate(face, model, t, p, pending[job])
-            except Exception as error:  # noqa: BLE001 - `_together` keeps it with the job
-                answers[job] = error
-    return dict(sorted(answers.items()))
 
 
 def _reached(

@@ -11,14 +11,13 @@ face's one-point answer there and returns its result. One arithmetic, two driver
   ordinary one-point call and advances. It needs a face whose class declares `batch_exact = True`,
   so each job receives the bits it would receive alone.
 
-A job's exception is kept with the job and raised when its result is asked for, so the caller's
-order of asking decides which one it sees, as job by job.
+An exception met in lockstep ends it, and the jobs are driven again job by job: the caller sees the
+exception that order meets first, or none where the job is never asked for (DECISION SCALE-B-3).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Generator, Sequence
-from typing import Never
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,9 +25,11 @@ from numpy.typing import NDArray
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
 from openflowsheet.phase.reuse import ExactEvaluate
 
-__all__ = ["Steps", "job_results", "prefetched", "run_alone", "run_together"]
+__all__ = ["Job", "Steps", "job_results", "prefetched", "run_alone", "run_together"]
 
 type Steps[R] = Generator[NDArray[np.float64], PhaseModelValues, R]
+#: A job: its phase model and what starts it.
+type Job[R] = tuple[str, Callable[[], Steps[R]]]
 
 
 def _ask(
@@ -54,26 +55,20 @@ def run_alone[R](
 
 
 def run_together[R](
-    face: ExactEvaluate,
-    temperature: float,
-    pressure: float,
-    jobs: Sequence[tuple[str, Steps[R]]],
-) -> list[Callable[[], R]]:
-    """Every job (its model and steps) to its end, round by round; per job, what gives its result
-    or raises its exception."""
-    ends: dict[int, Callable[[], R]] = {}
-    pending = {job: next(steps) for job, (_, steps) in enumerate(jobs)}
+    face: PhaseModelEvaluator, temperature: float, pressure: float, jobs: Sequence[Job[R]]
+) -> list[R]:
+    """Every job to its end, round by round; any exception passes through."""
+    steps = [start() for _, start in jobs]
+    ends: dict[int, R] = {}
+    pending = {job: next(asked) for job, asked in enumerate(steps)}
     while pending:
         prefetched(face, temperature, pressure, [(jobs[job][0], n) for job, n in pending.items()])
         for job, n in list(pending.items()):
-            model, steps = jobs[job]
+            values = _ask(face, jobs[job][0], temperature, pressure, n)
             try:
-                pending[job] = steps.send(_ask(face, model, temperature, pressure, n))
+                pending[job] = steps[job].send(values)
             except StopIteration as end:
-                ends[job] = _given(end.value)
-            except Exception as error:  # noqa: BLE001 - raised when the job's result is asked for
-                ends[job] = _raising(error)
-            if job in ends:
+                ends[job] = end.value
                 del pending[job]
     return [ends[job] for job in range(len(jobs))]
 
@@ -92,26 +87,19 @@ def prefetched(
             face.prefetch(model, temperature, pressure, amounts)
 
 
-def _given[R](value: R) -> Callable[[], R]:
-    return lambda: value
-
-
-def _raising(error: Exception) -> Callable[[], Never]:
-    def ask() -> Never:
-        raise error
-
-    return ask
-
-
 def job_results[R](
-    face: PhaseModelEvaluator,
-    temperature: float,
-    pressure: float,
-    jobs: Sequence[tuple[str, Steps[R]]],
+    face: PhaseModelEvaluator, temperature: float, pressure: float, jobs: Sequence[Job[R]]
 ) -> Callable[[int], R]:
-    """The result of job k (once per job): from lockstep where the face allows it, else by running
-    the job when asked (module docstring)."""
-    if isinstance(face, ExactEvaluate) and face.batches:
-        ends = run_together(face, temperature, pressure, jobs)
-        return lambda job: ends[job]()
-    return lambda job: run_alone(face, temperature, pressure, *jobs[job])
+    """The result of job k: from lockstep where the face allows it, else by running the job when
+    asked (module docstring)."""
+
+    def alone(job: int) -> R:
+        model, start = jobs[job]
+        return run_alone(face, temperature, pressure, model, start())
+
+    if not (isinstance(face, ExactEvaluate) and face.batches):
+        return alone
+    try:
+        return run_together(face, temperature, pressure, jobs).__getitem__
+    except Exception:  # noqa: BLE001 - met again job by job, in that order
+        return alone
