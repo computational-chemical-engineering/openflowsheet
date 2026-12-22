@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 227 (merged 185, judged-pass 26, running 6, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 228 (merged 185, judged-pass 27, running 6, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -88,8 +88,7 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2b (stv2; stream table for `std.*` runs, option A; its ADR 0068 amendment goes on F6's card), X01-SEL (x01sel; roadmap item that had no row), all from
    wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SAT (specifier, worktree f6sat: TH-R1 step 2 and
-   D17's triples; L07-6 depends on it); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
+   merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SATB (worktree f6int, **wp/F6-INT, the integration branch**: ruling F6-SAT; L07-6 depends on it; its ADR 0064 Am. 11 goes on F6's card); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.

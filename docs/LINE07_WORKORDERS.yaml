@@ -728,17 +728,30 @@ workorders:
     judgment: null
     merge: null
     note: 'must be in 0.7.0: REL070N-F1'
+  - id: 'F6-SATB'
+    aliases: []
+    package: 'F6'
+    source: 'docs/derivations/F6-SAT-rulings.md on wp/F6-SAT'
+    closes: ['E-F6-6; E-F6-5; E-F6-20; F6-SAT-F2']
+    lane: Opus
+    status: running
+    order: 43
+    branch: 'wp/F6-INT'
+    brief: 'docs/briefs/LINE07-F6-SATB.md'
+    judgment: null
+    merge: null
+    note: 'closes L07-6 if it passes; ADR 0064 Am. 11 on the F6 card'
   - id: 'F6-SAT'
     aliases: []
     package: 'F6'
     source: 'FINDING F6-WO9a-F1 and STOP F6-WO9a-S1 (docs/F6_DECISIONS.md on wp/F6-WO7)'
     closes: ['ruling for E-F6-6 (GAP-3) and E-F6-20']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 38
     branch: 'wp/F6-SAT'
     brief: 'docs/briefs/LINE07-F6-SAT.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6205'
     merge: null
     note: 'a unit inlet on a phase boundary; D17 matrix triples'
   - id: 'F6-FIX'
