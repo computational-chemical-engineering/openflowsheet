@@ -25,9 +25,8 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   that run into `docs/F5_DECISIONS.md` F5-MM, merge, F0 on main, push main; log the legs'
   "X11 scaling:" ratios (X11.4); `executed` on card `ofs-line07-prisma-zenodo` (version 2); delete worktrees f5w3, x11t1,
   prismawo4.
-- **F4** (wp/F4-WO4b fbfd5072, worktree f4wo4b): WO6a and **F4-FIX PASS**; ADR 0063 Amendment F4-REVIEW written (Proposed), **card
-  `ofs-line07-f4-adr-review` requested from hub**. When VERIFIED A: status Accepted, F4R-4 into the roadmap's 0.8 and "Owed at
-  REL070", `executed`. After F5 is in main: F4-WO6 (Sonnet: merge main in, one re-pin, manifest at the merged head with ruling
+- **F4** (wp/F4-WO4b 9587b97d, worktree f4wo4b): WO6a and **F4-FIX PASS**; **ADR 0063 Amendment F4-REVIEW
+  Accepted** (card A, VERIFIED, applied). After F5 is in main: F4-WO6 (Sonnet: merge main in, one re-pin, manifest at the merged head with ruling
   7's limitations; model: `docs/briefs/LINE07-F5-MM.md`), CI, merge.
 - **F6** (wp/F6-WO7, worktree f6wo7): F6-WO7b PASS (064bb3bd, my run 4777 passed), F6-WO7c PASS (e16046f0), wp/F6-WO3b merged in (f5a20438). F6-WO8 PASS (wp/F6-WO8
   acb1a0a2, templates), not yet merged in. F6-WO7d PASS (5d680ea1, `heat_direction`). **Running:** F6-WO7e (worktree
@@ -94,7 +93,8 @@ Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k)
 `test_perf2_reconstruct.py` in every code brief, and a temporary directory per work order.
 
 Owed at REL070: the notes name E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
-Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A), and that a run does not detect a property method whose own reference state is
+wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
 anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6

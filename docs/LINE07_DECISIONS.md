@@ -6106,3 +6106,5 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   (DECISION F6-WO7d-8): the test removes exactly those four lines and checks the registered hash; accepted, stricter than a
   re-pin. The list was not re-run at 5d680ea1 (a test and the log changed); my run on the stack covers it.
   Pins: registry a77781c4, compiler cd38a253. For the reviewer: F6-WO7d-1, -2, -6, -7, -8.
+- 2026-12-22 17:30Z Card `ofs-line07-f4-adr-review`: A, **VERIFIED** (signed 2026-12-22T17:29:45Z, key 50ad2f71). Applied: ADR 0063 Amendment
+  F4-REVIEW Accepted (wp/F4-WO4b 9587b97d); F4R-4 in the roadmap's 0.8; the release-notes line under "Owed at REL070".
