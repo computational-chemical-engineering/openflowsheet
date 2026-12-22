@@ -93,6 +93,28 @@ The capability conn:acme.slurry names something that is not registered, so it is
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#capability_unresolved
 ```
 
+<a id="confined_exclusion"></a>
+
+## `confined_exclusion`: A stability test left out the unconfined phase rich in a confined component
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The stability test did not consider an unconfined phase rich in &lt;component&gt;: the method represents that phase only by its confined model, so the stability claim is at most local.
+- **Why:** A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure &lt;component&gt;, and no unconfined phase whose largest mole fraction is &lt;component&gt; is a witness or opened. Stability against that representation is not tested, so a pass is local.
+- **Do:** Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove &lt;component&gt; from the method's confined_exclusive declaration.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+The stability test did not consider an unconfined phase rich in water: the method represents that phase only by its confined model, so the stability claim is at most local.
+  Why:     A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure water, and no unconfined phase whose largest mole fraction is water is a witness or opened. Stability against that representation is not tested, so a pass is local.
+  Do:      Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove water from the method's confined_exclusive declaration.
+  Kind:    Notice: not a failure.
+  Code:    confined_exclusion (openflowsheet explain confined_exclusion)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#confined_exclusion
+```
+
 <a id="display_out_of_range"></a>
 
 ## `display_out_of_range`: A value too large to show in the display unit asked for

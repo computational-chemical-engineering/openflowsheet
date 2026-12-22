@@ -51,6 +51,7 @@ from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
 from x11_schema_support import X11_MOVED_OPERATIONS, X11_OPERATIONS, without_x11
+from x17_schema_support import X17_KINDS, X17_MOVED_OPERATIONS, without_x17
 
 from openflowsheet.application.operations import OPERATIONS, Operation
 from openflowsheet.canonical import canonical_json
@@ -452,6 +453,15 @@ SNAPSHOT_F8_ROUTE: dict[str, str | None] = {
 SNAPSHOT_PRISMA: dict[str, str | None] = {
     "list_models": "7e52d1e449d48dd4aea7ae34b77d016df13320b19ea63c722ce1d543cf6c3d04",
 }
+#: X17-WO1 (R-1101; ruling LINE07-X17-WO1-R4): R-1101's four quantity kinds and their sentence
+#: widen `quantity.schema.json`'s kind enum, which `list_models`' `model_registry_view` reaches (as
+#: F2's 14 did). Taken over `SNAPSHOT_F2` on `wp/X17` (`c75074f7…`) and re-taken over
+#: `SNAPSHOT_PRISMA` at the merge of `main` (X17-MM); with X17's additions removed
+#: (`tests/x17_schema_support.py`) it is `SNAPSHOT_PRISMA`'s value again, and no other snapshot
+#: moves (`test_x17_without_its_additions_every_response_is_its_pre_x17_snapshot`).
+SNAPSHOT_X17: dict[str, str | None] = {
+    "list_models": "c638b956f761d6ea44fc0ed2eef38991a0d50b046085595fd21aa5801694a9f1",
+}
 #: The rows later than X04, each with its own snapshot (F1's, F3's, X06's and X11's; F2 adds no
 #: row).
 LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS
@@ -497,8 +507,10 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_F4,
         **SNAPSHOT_F8_ROUTE,
         **SNAPSHOT_PRISMA,
+        **SNAPSHOT_X17,
     }
     assert set(SNAPSHOT_PRISMA) == PRISMA_MOVED_OPERATIONS
+    assert set(SNAPSHOT_X17) == X17_MOVED_OPERATIONS
     assert set(SNAPSHOT_F8_ROUTE) == F8_ROUTE_MOVED_OPERATIONS
     assert set(SNAPSHOT_F4) == F4_MOVED_OPERATIONS
     assert set(SNAPSHOT_F5) == F5_MOVED_OPERATIONS
@@ -544,7 +556,7 @@ def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> N
         if name in X06_OPERATIONS:
             continue
         resolved = without_f8(
-            without_f8_route(without_prisma(resolved_response(operation)))
+            without_f8_route(without_prisma(without_x17(resolved_response(operation))))
         )  # F8's additions postdate X06
         assert _digest(without_x06(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -574,7 +586,11 @@ def test_x04_without_its_additions_every_response_is_its_pre_x04_snapshot() -> N
             continue
         # F2's, X06's and F8's additions postdate X04
         resolved = without_f2(
-            without_x06(without_f8(without_f8_route(without_prisma(resolved_response(operation)))))
+            without_x06(
+                without_f8(
+                    without_f8_route(without_prisma(without_x17(resolved_response(operation))))
+                )
+            )
         )
         assert _digest(without_x04(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -604,7 +620,9 @@ def test_opt_without_its_additions_every_response_is_its_pre_opt_snapshot() -> N
         resolved = without_x04(
             without_f2(
                 without_x06(
-                    without_f8(without_f8_route(without_prisma(resolved_response(operation))))
+                    without_f8(
+                        without_f8_route(without_prisma(without_x17(resolved_response(operation))))
+                    )
                 )
             )
         )
@@ -640,7 +658,9 @@ def test_msg_g10_without_failure_every_response_is_its_pre_msg_snapshot() -> Non
                     without_f2(
                         without_x06(
                             without_f8(
-                                without_f8_route(without_prisma(resolved_response(operation)))
+                                without_f8_route(
+                                    without_prisma(without_x17(resolved_response(operation)))
+                                )
                             )
                         )
                     )
@@ -676,7 +696,11 @@ def test_x02_without_warm_start_every_response_is_its_pre_x02_snapshot() -> None
             without_x04(
                 without_f2(
                     without_x06(
-                        without_f8(without_f8_route(without_prisma(resolved_response(operation))))
+                        without_f8(
+                            without_f8_route(
+                                without_prisma(without_x17(resolved_response(operation)))
+                            )
+                        )
                     )
                 )
             )
@@ -715,7 +739,7 @@ def test_f8_without_its_additions_every_response_is_its_pre_f8_snapshot() -> Non
     for name, operation in OPERATIONS.items():
         # F5 (F5-S2a) moved `get_solve_policy` after F8: its additions are taken out first.
         resolved = without_f5(
-            without_f4(without_f8_route(without_prisma(resolved_response(operation))))
+            without_f4(without_f8_route(without_prisma(without_x17(resolved_response(operation)))))
         )
         assert _digest(without_f8(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -755,7 +779,7 @@ def test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot() -> Non
     moved = []
     for name, operation in OPERATIONS.items():
         resolved = without_f4(
-            without_f8_route(without_prisma(resolved_response(operation)))
+            without_f8_route(without_prisma(without_x17(resolved_response(operation))))
         )  # F4's additions postdate F5
         assert _digest(without_f5(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -797,7 +821,7 @@ def test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot() -> Non
     assert set(before) == set(OPERATIONS)  # F4 adds no operation
     moved = []
     for name, operation in OPERATIONS.items():
-        resolved = without_f8_route(without_prisma(resolved_response(operation)))
+        resolved = without_f8_route(without_prisma(without_x17(resolved_response(operation))))
         assert _digest(without_f4(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -840,7 +864,7 @@ def test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot
     assert set(before) == set(OPERATIONS)  # SL-18d adds no operation
     moved = []
     for name, operation in OPERATIONS.items():
-        resolved = without_prisma(resolved_response(operation))  # PRISMA's postdate SL-18d
+        resolved = without_prisma(without_x17(resolved_response(operation)))  # postdate SL-18d
         assert _digest(without_f8_route(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -858,9 +882,10 @@ def test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot
 
 def test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot() -> None:
     """R4-G3 for PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2): with the three isotherm kinds and
-    their sentence removed, every resolved response is its snapshot before PRISMA (SL-18d's and
-    X11's included), exactly the operations of `SNAPSHOT_PRISMA` moved, and in `list_models` every
-    kind enum that moved gained exactly the three kinds at its end."""
+    their sentence removed, every resolved response (X17's additions taken out first) is its
+    snapshot before PRISMA (SL-18d's and X11's included), exactly the operations of
+    `SNAPSHOT_PRISMA` moved, and in `list_models` every kind enum that moved gained exactly the
+    three kinds at its end."""
     before = {
         **SNAPSHOT_AT_B13D556,
         **SNAPSHOT_AMENDMENT_2,
@@ -886,7 +911,7 @@ def test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot(
     assert set(before) == set(OPERATIONS)  # PRISMA adds no operation
     moved = []
     for name, operation in OPERATIONS.items():
-        resolved = resolved_response(operation)
+        resolved = without_x17(resolved_response(operation))  # X17's c_20 postdates PRISMA
         assert _digest(without_prisma(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -900,6 +925,51 @@ def test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot(
                 for enum in enums
             ), name
     assert sorted(moved) == sorted(SNAPSHOT_PRISMA)
+
+
+def test_x17_without_its_additions_every_response_is_its_pre_x17_snapshot() -> None:
+    """R4-G3 for X17-WO1 (R-1101): with R-1101's four kinds and their sentence removed, every
+    resolved response is its snapshot before X17 (SL-18d's, X11's and PrISMa's included), exactly
+    the operations of `SNAPSHOT_X17` moved, and in `list_models` exactly the two kind enums
+    changed, each by exactly X17's four kinds after PrISMa's three."""
+    before = {
+        **SNAPSHOT_AT_B13D556,
+        **SNAPSHOT_AMENDMENT_2,
+        **SNAPSHOT_AMENDMENT_3,
+        **SNAPSHOT_M02,
+        **SNAPSHOT_M04,
+        **SNAPSHOT_MSG,
+        **SNAPSHOT_MSG_EXPLAIN,
+        **SNAPSHOT_X02,
+        **SNAPSHOT_OPT,
+        **SNAPSHOT_ST,
+        **SNAPSHOT_X04,
+        **SNAPSHOT_F1,
+        **SNAPSHOT_F3,
+        **SNAPSHOT_X11,
+        **SNAPSHOT_F2,
+        **SNAPSHOT_X06,
+        **SNAPSHOT_F8,
+        **SNAPSHOT_F5,
+        **SNAPSHOT_F4,
+        **SNAPSHOT_F8_ROUTE,
+        **SNAPSHOT_PRISMA,
+    }
+    assert set(before) == set(OPERATIONS)  # X17 adds no operation
+    moved = []
+    for name, operation in OPERATIONS.items():
+        resolved = resolved_response(operation)
+        assert _digest(without_x17(resolved)) == before[name], name
+        if _digest(resolved) != before[name]:
+            moved.append(name)
+    assert sorted(moved) == sorted(SNAPSHOT_X17)
+    resolved = resolved_response(OPERATIONS["list_models"])
+    enums = _kind_enums(resolved)
+    stripped = _kind_enums(without_x17(resolved))
+    assert len(enums) == 2 and sorted(stripped) == sorted(enums)
+    for path, enum in enums.items():
+        assert enum == [*stripped[path], *X17_KINDS]
+        assert tuple(stripped[path][-len(PRISMA_KINDS) :]) == PRISMA_KINDS
 
 
 def _nodes(node: Any) -> Any:
@@ -939,13 +1009,13 @@ def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> Non
             continue
         # X06's and F8's additions postdate F2
         resolved = without_x06(
-            without_f8(without_f8_route(without_prisma(resolved_response(operation))))
+            without_f8(without_f8_route(without_prisma(without_x17(resolved_response(operation)))))
         )
         assert _digest(without_f2(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
     assert sorted(moved) == sorted(SNAPSHOT_F2)
-    resolved = without_prisma(resolved_response(OPERATIONS["list_models"]))
+    resolved = without_prisma(without_x17(resolved_response(OPERATIONS["list_models"])))
     enums = _kind_enums(resolved)
     assert sorted(enums) == [
         "/properties/models/items/properties/choices/items/properties/options/items/properties"
@@ -996,7 +1066,9 @@ def test_g_r6_6_list_models_moved_only_by_the_approved_additive_member() -> None
                                     without_x06(
                                         without_f8(
                                             without_f8_route(
-                                                without_prisma(resolved_response(OPERATIONS[name]))
+                                                without_prisma(
+                                                    without_x17(resolved_response(OPERATIONS[name]))
+                                                )
                                             )
                                         )
                                     )

@@ -41,6 +41,22 @@
 - Evidence is numerical verification on synthetic parameter sets: nothing is validated against PrISMa data or an
   experiment, and the Zenodo extract (A21) is not made. Tested, not reviewed (`evidence/PrISMa/`).
 
+### X17 — transport properties (registration `docs/derivations/X17-registration.md`)
+
+- Transport properties are available: the stream table (`get_stream_table(transport=True)`) adds each phase's
+  dynamic viscosity (`mu`), thermal conductivity (`lambda`) and gas diffusivity (`D_ms`, binary pairs), computed on
+  read from the converged state; no residual, certificate or replay reads them. Two sources: `transport.coolprop-v1`
+  (CoolProp 8.0.0 reference correlations, pure fluids, VAPOR, LIQUID, FLUID; the stream table's source for `mu` and
+  `lambda`) and `transport.kinetic-gas-v1` (dilute-gas kinetic theory: Lucas, Chung, Wilke and Mason-Saxena mixing,
+  Chapman-Enskog diffusivity; VAPOR, FLUID; the stream table's source for `D_ms`). The parameter set
+  `x17-transport-v1` ships as package data (critical volumes from CoolProp, dipole moments, Lucas's quantum parameter
+  of hydrogen; attributions in `NOTICE`).
+- Current restrictions: no dense-gas mixture (S-KG refuses above reduced density 0.05, `transport_out_of_domain`) and
+  no liquid mixture (`transport_mixture_unsupported`, `transport_phase_unsupported`): refused, never extrapolated;
+  liquid diffusivity is not provided (0.8); no value is validated against experiment (the CoolProp comparison is
+  reported, at 1e3 Pa only); no derivative of a transport item. A cell no source serves is
+  `property_not_provided`.
+
 ## v0.6.0 — released 2026-11-29
 
 *Notes at the release candidate C' = `139a20e774ee45c506a7577414f01231e12b5b42` (RP §9.2 step 3; line `0.6`, gate set

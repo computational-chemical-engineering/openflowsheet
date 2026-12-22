@@ -114,6 +114,10 @@ is unchanged.)*
 - *Line acceptance:* ADR 0066 (F7) Accepted (card `ofs-line06-adr-clause`, choice A); a flash drum with a phase-change event and a PI level loop; a co-simulated unit; a Gibbs reactor;
   the integrator agrees with IDAS on the registered set.
 
+*(Moved here from 0.7 by ADR 0064 Amendment 10-2, card `ofs-line07-f5-adr-am10` A, 2026-12-22: three phase-equilibrium
+items of F5: Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's kinetic heater (F5-W2d2-F2); Q8.A5's salt
+disappearance (F5-W2d-F1).)*
+
 ### 0.9: design toolkit
 
 - **X12**: sizing, costing, utilities, profitability · F6 · specifier.

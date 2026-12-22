@@ -34,7 +34,8 @@ v = RT/P, Π = 1: vapour-like) and a confined pure-water liquid `FLUID(water)` w
 1.8e-5 m³/mol (Π = 10: liquid-like), read only by the order key and ρ (f_w has no Poynting term,
 so the thermodynamic v is 0); h and s are not registered (Q4.A10 reads ln φ) and are NaN. The
 ideal gas's ln φ is composition-free, so the method declares `composition_free_k`. `supports`
-declares the water model's support (`unconfined=True`: {water, N2}, Q4.A10's mutation control).
+declares the water model's support (`unconfined=True`: {water, N2}, Q4.A10's mutation control);
+`exclusive` is D6's `confined_exclusive` declaration (E-F5-8; absent by default).
 
 **Langmuir** (Q8.A7; F5-W2d2, synthetic, DECISION F5-W2d2-3): `split`, the ideal gas as `VAPOR`
 with support {CO2} (ln φ = 0; the sorbent is confined) and the adsorbed phase
@@ -320,8 +321,10 @@ class ConfinedWaterMethod:
 
     composition_free_k: Final = True
 
-    def __init__(self, *, unconfined: bool = False) -> None:
+    def __init__(self, *, unconfined: bool = False, exclusive: tuple[str, ...] = ()) -> None:
         self.supports = {"FLUID(water)": CW_COMPONENTS if unconfined else ("water",)}
+        if exclusive:  # ADR 0064 D6 (E-F5-8, F5-W5): `confined_exclusive`
+            self.confined_exclusive = exclusive
 
     @property
     def components(self) -> tuple[str, ...]:

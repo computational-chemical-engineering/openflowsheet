@@ -63,7 +63,8 @@ def stream_table_request(
     arguments: argparse.Namespace, pointer: str, depth: int, cursor: str | None, limit: int
 ) -> dict[str, Any]:
     """`streams`' `get_stream_table` request for one page of `--job`'s table: the job, pointer,
-    depth and limit, then the cursor when there is one and `--display-units` when given."""
+    depth and limit, then the cursor when there is one, `--display-units` when given and
+    `transport` when `--transport` is (ADR 0068 Amendment X17-A3)."""
     request: dict[str, Any] = {
         "job_id": arguments.job,
         "pointer": pointer,
@@ -74,6 +75,8 @@ def stream_table_request(
         request["cursor"] = cursor
     if arguments.display_units is not None:
         request["display_units"] = arguments.display_units
+    if arguments.transport:
+        request["transport"] = True
     return request
 
 

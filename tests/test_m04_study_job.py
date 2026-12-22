@@ -38,6 +38,7 @@ from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
 from x11_schema_support import X11_OPERATIONS
+from x17_schema_support import without_x17
 
 from openflowsheet.adapters import variants
 from openflowsheet.application.errors import ApplicationError
@@ -317,7 +318,7 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
                             without_x06(
                                 without_f8(
                                     without_f8_route(
-                                        without_prisma(r4.resolved_response(operation))
+                                        without_prisma(without_x17(r4.resolved_response(operation)))
                                     )
                                 )
                             )

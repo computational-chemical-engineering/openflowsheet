@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
@@ -56,6 +56,7 @@ from openflowsheet.verify.flowsheet_rows import (
 )
 
 if TYPE_CHECKING:
+    from openflowsheet.application.stream_transport import TransportCells
     from openflowsheet.models.lifted import LiftedSplit
 
 SCHEMA_VERSION: Final = "stream-table-v1"
@@ -222,6 +223,8 @@ class _Inputs:
     #: Ruling 5: the streams the verifier's `unlifted` set holds, read off its own reason
     #: `temperature_degenerate_unlifted(<S>)`; they get no number.
     unlifted: frozenset[str]
+    #: ADR 0068 Amendment X17-A3: each listed phase's `transport` object, when requested.
+    transport: TransportCells | None = None
 
 
 class StreamTableError(Exception):
@@ -653,7 +656,18 @@ def _phase(
     record.put("s_mass", _quotient(entropy, m_total, name, "s_mass"))
     record.put("v", v_value)
     record.put("rho", _quotient(m_total, volume, name, "rho"))
+    if inputs.transport is not None:
+        record.members["transport"] = _transport(inputs.transport, phase, decision.blocked)
     return record, _PhaseValues(phase.family, n_total, m_total, enthalpy, entropy, volume)
+
+
+def _transport(cells: TransportCells, phase: _Listed, blocked: Absent | None) -> dict[str, Any]:
+    """X17-A3: the phase's transport object at the state its properties are requested at; a
+    phase whose properties are blocked (a failed flash, `Tsat`) gets the same reason per cell."""
+    if blocked is None:
+        at = phase.evaluated_at
+        return cells.object(phase.family, (at.temperature, at.pressure), phase.n)
+    return cells.blocked(blocked.code, blocked.params)
 
 
 # -- one stream -----------------------------------------------------------------------------------
@@ -905,12 +919,14 @@ def build(
     provider: PropertyProvider,
     source: Mapping[str, str | None],
     solve_path: Mapping[str, Any] | None = None,
+    transport: bool = False,
 ) -> dict[str, Any]:
     """The `stream-table-v1` document of one run (note §4, §5). Pure: no store, no files.
 
     `provider` is a fresh instance of the revision's basis (C-8); `source` carries the `job_id`
     and `bundle_id` the caller knows (`None` for a bundle directory); `solve_path` is the bundle's
-    `solve-path.json` when it has one (the recorded route). Raises `StreamTableError`
+    `solve-path.json` when it has one (the recorded route); `transport` adds each listed phase's
+    `transport` object (ADR 0068 Amendment X17-A3, `stream_transport`). Raises `StreamTableError`
     (`internal_error`) when the state and certificate are inconsistent or the revision does not
     parse.
     """
@@ -919,6 +935,15 @@ def build(
         revision, state_doc, certificate, provider, route if isinstance(route, str) else None
     )
     view = inputs.view
+    if transport:
+        from openflowsheet.application.stream_transport import cells_for  # noqa: PLC0415
+
+        inputs = replace(
+            inputs,
+            transport=cells_for(
+                view.basis.record_source, inputs.provider_id, inputs.components, inputs.declared
+            ),
+        )
     described = provider.describe()
     ends = {stream: (producer, consumer) for stream, producer, consumer in view.edges}
     streams: list[dict[str, Any]] = []
@@ -1111,11 +1136,14 @@ def _read(directory: Path, relative: str, present: Sequence[str]) -> Any:
 
 
 def from_bundle(
-    directory: str | Path, *, source: Mapping[str, str | None] | None = None
+    directory: str | Path,
+    *,
+    source: Mapping[str, str | None] | None = None,
+    transport: bool = False,
 ) -> dict[str, Any]:
     """The `stream-table-v1` document of the bundle in `directory` (note §6.2; a library helper,
     not contract). 0.3.0 bundles included. `source` is `build`'s (the `job_id` and `bundle_id`
-    the caller knows); both are null when it is omitted.
+    the caller knows); both are null when it is omitted; `transport` is `build`'s.
 
     Raises `StreamTableError`: `not_found` naming the first missing member, `unsupported` when the
     revision's basis cannot be bound here (`basis_unavailable(<id>)`, its hint in `detail`), and
@@ -1163,4 +1191,5 @@ def from_bundle(
         provider=provider,
         source=source if source is not None else {"job_id": None, "bundle_id": None},
         solve_path=solve_path,
+        transport=transport,
     )

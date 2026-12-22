@@ -28,7 +28,7 @@ Lower code-health debt in `application/` without any change in behaviour (bitwis
    first; drop the re-exports after retargeting their importers, public names for the private names that now cross
    modules, `utc_timestamp` and a builder-kit module, the two out-of-scope comments refusals.yaml:1378 and
    models/revision_flowsheet.py:19, `_prepare`'s dead initializer with a declared literal drop); retarget
-   `scripts/s16_recall.py:70` and `scripts/registry_builtin.py:134`; the `test_t07_w5a_inspection.py:133` setattr.
+   `scripts/s16_recall.py:70` and `scripts/registry_builtin.py:136`; the `test_t07_w5a_inspection.py:133` setattr.
 
 ## Campaign base
 

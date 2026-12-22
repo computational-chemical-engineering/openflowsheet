@@ -19,8 +19,9 @@ base b = x_j: `as_is[<label>]` (W = b), `wilson_vapour[<label>]` (b·K), `wilson
 (b/K); then the `bases` a caller adds (the audit's z, D6) the same way; then `near_pure[<c>]` per
 support component (others 1e-10); then `pure_phase[<c>]`, the scalar test (one evaluation at the
 unit vector of c, tm* = ln φ_c − d_c), for each fluid model whose declared support meets the
-point's in c alone (DECISION VS1-WO1-3) and for each pure solid `SOLID(<c>[,<form>])` with c in the
-support (the solver's final test runs it, ADR 0081 D7; STAB1 review should-fix 1); then
+point's in c alone (DECISION VS1-WO1-3; every one-component confined model, F5 review M-2) and for
+each pure solid `SOLID(<c>[,<form>])` with c in the support (the solver's final test runs it, ADR
+0081 D7; STAB1 review should-fix 1); then
 `ideal_vapour` (W = exp(d) on the support) on a `single` model whose face has R ≥ 2 roots and no
 composition-free K. Every job but `ideal_vapour` takes
 ln φ on the least-Gibbs present root at every evaluation (the envelope); `ideal_vapour` runs on
@@ -56,6 +57,12 @@ answered job; else `pass`, value the least tm* over the `stationary` ends (`None
 **The scan** (D6, `audit.scan`): at a binary support, tm(w) = Σ_i w_i (ln w_i + ln φ_i(w) − d_i)
 at the 961 compositions u = ln(w_1/w_2) ∈ {m/2 : 41 ≤ |m| ≤ 320} ∪ {k/10 : |k| ≤ 200} on every
 candidate model, on the least-Gibbs present root at w; fail iff a grid point has tm < −τ_tm.
+
+**`confined_exclusive`** (ADR 0064 D6; `verify.confined_exclusive`): for a component k the face
+declares, `near_pure[<k>]` is not run on an unconfined model; no evaluation there led by k is
+retained, a converged non-trivial end led by k has the class `excluded` (kept in `ends`, no
+minimum), and a grid point led by k is counted in `ScanResult.excluded` alone. Without a
+declaration nothing changes.
 """
 
 from __future__ import annotations
@@ -69,6 +76,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
+from openflowsheet.verify.confined_exclusive import barred, confined, omitted
 
 __all__ = [
     "EVALUATIONS",
@@ -240,13 +248,15 @@ def scan_grid() -> Array:
 @dataclass(frozen=True, slots=True)
 class ScanResult:
     """D6's scan: the result (`fail`, `pass` or `not_applicable`), the least grid tm, its u and
-    model, and per model (least tm, its u, the grid witnesses, the unanswered grid points)."""
+    model, and per model (least tm, its u, the grid witnesses, the unanswered grid points);
+    `excluded` the answered grid points ADR 0064 D6 bars as witnesses (out of the other counts)."""
 
     result: str
     value: float | None
     u: float | None
     model: str | None
     by_model: Mapping[str, tuple[float | None, float | None, int, int]]
+    excluded: int = 0
 
 
 def _plane(
@@ -314,16 +324,19 @@ def scan(
     n[:, support[1]] = 1.0 / (1.0 + np.exp(u))
     t, p = np.full(points, temperature), np.full(points, pressure)
     by_model: dict[str, tuple[float | None, float | None, int, int]] = {}
+    excluded = 0
     for model in models:
         values = face.evaluate(model, t, p, n)
         ln_phi = values.ln_phi.value  # (R, N, C)
         gibbs = np.where(values.present, np.nansum(ln_phi * n[None], axis=2), np.inf)
         root = np.argmin(gibbs, axis=0)
         answered = values.present[root, np.arange(points)]
+        out = answered & barred(face, model, n)
+        excluded += int(np.count_nonzero(out))
         least: tuple[float, float] | None = None
         witnesses = 0
         for k in range(points):
-            if not answered[k]:
+            if not answered[k] or out[k]:
                 continue
             w, at = n[k], ln_phi[root[k], k]
             tm = float(sum(w[i] * (math.log(w[i]) + at[i] - d[i]) for i in support))
@@ -342,8 +355,8 @@ def scan(
             best = (low, at_u, model)
     result = "fail" if any(v[2] for v in by_model.values()) else "pass"
     if best is None:
-        return ScanResult(result, None, None, None, by_model)
-    return ScanResult(result, *best, by_model)
+        return ScanResult(result, None, None, None, by_model, excluded)
+    return ScanResult(result, *best, by_model, excluded)
 
 
 def _k_values(
@@ -386,6 +399,22 @@ def search_jobs(
     return _jobs(face, phases, bases, d, on, k, int(values.present.shape[0]))
 
 
+def _pure_jobs(
+    face: PhaseModelEvaluator, narrow: Mapping[str, int | None], on: NDArray[np.bool_]
+) -> list[tuple[str, str, str, Array]]:
+    """The scalar tests `pure_phase[<c>]`: the `narrow` fluid models, every other fluid model
+    confined to one component (ADR 0064 D2), then the pure solids."""
+    solids = {m: _solid(face, m, on) for m in face.phase_models}
+    others = [(m, i) for m, i in confined(face) if on[i] and m not in narrow]
+    scalar = [*narrow.items(), *others, *solids.items()]
+    units = np.eye(on.size)
+    return [
+        (f"pure_phase[{face.components[i]}]", model, "pure", units[i])
+        for model, i in scalar
+        if i is not None
+    ]
+
+
 def _jobs(
     face: PhaseModelEvaluator,
     phases: Sequence[ClaimedPhase],
@@ -411,16 +440,14 @@ def _jobs(
             start = np.where(on, NEAR_PURE_OTHERS, 0.0)
             start[i] = 1.0
             starts.append((f"near_pure[{component}]", start))
-    jobs = [(name, model, "envelope", start) for name, start in starts for model in models]
-    for model, met in narrow.items():
-        if met is not None:
-            pure = np.eye(on.size)[met]
-            jobs.append((f"pure_phase[{face.components[met]}]", model, "pure", pure))
-    for model in face.phase_models:
-        solid = _solid(face, model, on)
-        if solid is not None:
-            pure = np.eye(on.size)[solid]
-            jobs.append((f"pure_phase[{face.components[solid]}]", model, "pure", pure))
+    near_pure = {f"near_pure[{c}]": c for c in face.components}
+    jobs = [
+        (name, model, "envelope", start)
+        for name, start in starts
+        for model in models
+        if not omitted(face, model, near_pure.get(name))
+    ]
+    jobs += _pure_jobs(face, narrow, on)
     if (
         face.fluid_model == "single"
         and not getattr(face, "composition_free_k", False)
@@ -510,6 +537,27 @@ def _reached(
     return None
 
 
+def _end_class(
+    face: PhaseModelEvaluator,
+    model: str,
+    w: Array,
+    point: _Point,
+    scores: tuple[float, float],
+    trivial: bool,
+) -> str:
+    """The class of a job's terminal point W with (tm*, gradient) `scores` (module docstring);
+    a converged non-trivial end ADR 0064 D6 bars as a witness is `excluded`."""
+    if not (all(map(math.isfinite, scores)) and bool(np.isfinite(w / w.sum()).all())):
+        return "nonfinite"
+    if trivial:
+        return "trivial"
+    if scores[1] > TAU_GRADIENT:
+        return "capped"
+    if barred(face, model, w)[0]:
+        return "excluded"
+    return "superseded" if point.run_root != point.report_root else "stationary"
+
+
 def _job(
     face: PhaseModelEvaluator,
     name: str,
@@ -533,7 +581,8 @@ def _job(
     def score(w: Array, point: _Point) -> float | None:
         if not bool(np.isfinite(w / w.sum()).all()):
             return None
-        if _reached(model, w, point.report_ln_v, active, single, policy) is not None:
+        reached = _reached(model, w, point.report_ln_v, active, single, policy)
+        if reached is not None or barred(face, model, w)[0]:  # trivial, or ADR 0064 D6
             return None
         tm = _tm(w, point.report_ln_phi, d, on)
         return tm if math.isfinite(tm) and tm < -TAU_TM else None
@@ -585,14 +634,7 @@ def _job(
     converged = gradient <= TAU_GRADIENT
     reached = _reached(model, w, point.report_ln_v, active, single, policy)
     tm = _tm(w, point.report_ln_phi, d, on)
-    if not (math.isfinite(tm) and math.isfinite(gradient) and bool(np.isfinite(w / w.sum()).all())):
-        cls = "nonfinite"
-    elif reached is not None:
-        cls = "trivial"
-    elif converged:
-        cls = "superseded" if point.run_root != point.report_root else "stationary"
-    else:
-        cls = "capped"
+    cls = _end_class(face, model, w, point, (tm, gradient), reached is not None)
     end = JobEnd(name, model, tuple(float(v) for v in w), tm, point.report_root, converged,
                  gradient, count[0], cls, reached)  # fmt: skip
     terminal = score(w, point)
@@ -705,7 +747,7 @@ def _judge(
     if witness is not None:
         return result("fail", f"witness {witness.job} on {witness.model} (tm* = {witness.tm!r} "
                       f"< -{TAU_TM!r}, evaluation {witness.evaluation})", witness.tm)  # fmt: skip
-    answered = [e for e in ends if e.job != IDEAL_VAPOUR and e.end != "refused"]
+    answered = [e for e in ends if e.job != IDEAL_VAPOUR and e.end not in ("refused", "excluded")]
     if answered and all(e.end == "trivial" for e in answered):
         lam, c3 = _stability_matrix(face, t, p, ref, x, on, values)
         evaluations += 2

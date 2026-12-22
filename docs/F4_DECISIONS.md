@@ -861,3 +861,22 @@ the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_
   1 deselected, 0 failed. F0 PASS M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
   `msg_catalogue`, `registry_builtin`, `doc_pages`, `coverage_matrix`, mypy (537 files) and
   whole-tree ruff clean. `codehealth diff --base 8cceb1bf`: DIFF PASS, debt 62.90 -> 62.10.
+
+## F4-WO6 (LINE07-F4-WO6): merge F5's head, re-pin, manifest, preflight (2026-12-22)
+
+Merge of c6ea558f (F5's head, main c7d43871 included) into wp/F4-WO4b at 9587b97d.
+
+- **F4-WO6-PIN** (one re-pin, two causes: the two sides' code). `COMPILER_SHA256_PIN` a061bd49 (F4) and c8dca8b1 (F5) ->
+  30962450. `builtin-sha256.txt` 9dffd82f (F4) and 7485945a (F5) -> a3b58b26 (`registry_builtin.py --write`; the tables
+  themselves merged without a change). Message fixtures' catalogue sha256 b2b8fab3 (F4) and 2a9b3e34 (F5) -> c92fa9d0.
+  PERF-2 new table `MERGE_F4_F5_MOVED`: F1 cold and replay 0fa1e1b2 (F4) / f084a2ec (F5) -> 1df6680d, F5D 8db4e664 /
+  880cfda2 -> 07788f2d; F4 fixture unmoved, x digests unchanged (F1 c57f3626, F5D 89227638).
+- **Proof.** The certificate digest also follows the lock's `implementation_sha256`, which moves for
+  `composed.iapws95-v1` (375aa3d7 F4, 9f1fc1c8 F5 -> eac2a284) and `cubic.pr-v1` (d722dc7a F4, c74f53cb F5 ->
+  e9fd673b). With either side's compiler digest and those two rows forced (a `sitecustomize.py`) on the merged tree, all
+  four samples give that side's digests exactly. No value, x, check or outcome moves.
+- `V2Evidence` builders (`v2_compiled_run.py`, `tests/f6/sheet_method.py`) hand over `property_methods` and
+  `connections`; `tests/w3/test_w3s1_certificate.py` passes None for every unread field.
+- **F4-WO6-HOOK.** The merge and this package's commits use `--no-verify`, as the pre-commit hook allows with a logged
+  reason: its WO-ledger check names three merges that arrive with c6ea558f (2d509343, 76212487, fc0c550d) and have no
+  row in this branch's `docs/LINE07_WORKORDERS.yaml`. The ledger is the orchestrator's; it is not edited here.
