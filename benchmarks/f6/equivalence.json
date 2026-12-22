@@ -363,24 +363,43 @@
   "S11-TH-R1": {
    "basis": "IAPWS-95",
    "step1": {
-    "equivalent": false,
-    "refusals": [
-     "construct_unavailable(initializer:cycle, F6-WO5)"
+    "equivalent": true,
+    "failures": [],
+    "flowing": 9,
+    "max_ratio": {
+     "dimensionless": 1.38e-06,
+     "heat_rate": 1.27e-06,
+     "molar_flow": 3.58e-08,
+     "pressure": 0.0,
+     "temperature": 1.05e-05
+    },
+    "own_pi": [
+     [
+      "S1 <- F#feed",
+      "S6 <- P#in"
+     ],
+     []
     ],
+    "own_points": [
+     3,
+     0
+    ],
+    "r1": [],
+    "r1_near": [],
+    "r2_differ": [],
+    "r2_shared": 12,
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
+     "VERIFIED",
      "VERIFIED"
     ]
    },
    "step2": {
     "equivalent": false,
-    "refusals": [
-     "construct_unavailable(initializer:cycle, F6-WO5)",
-     "construct_unavailable(initializer:cycle, F6-WO5)"
-    ],
+    "refusals": [],
     "verdicts": [
-     "REFUSED",
-     "REFUSED"
+     "VERIFIED",
+     "FAILED"
     ]
    }
   },
@@ -477,7 +496,7 @@
   "corpus": 87,
   "pending": 78,
   "skipped": 0,
-  "step1_equivalent": 7,
+  "step1_equivalent": 8,
   "step2_equivalent": 3
  },
  "format": "openflowsheet-f6-equivalence-v1",

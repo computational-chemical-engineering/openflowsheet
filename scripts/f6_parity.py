@@ -18,7 +18,8 @@ refuses its units `legacy_family_closed(<family>, <std model>)` in a v2 revision
 generated `src/openflowsheet/units_v2/parity.py` (`CLOSED_MODELS`, DECISION F6WO6-10).
 
 ADR 0065 Amendment 10 (7) (R-1125, prospective): a `compared` case listed in `LEGACY_REFUSALS`
-whose step-1 legacy leg ends in exactly its registered verdict and refusal is `legacy_refused`: both
+whose std leg is `VERIFIED` and whose step-1 legacy leg ends in exactly its registered verdict and
+refusal is `legacy_refused` (`case_status`; a std leg that is not `VERIFIED` is `refused`): both
 legs' outcomes are recorded under the family's `legacy_refused`, and the case neither counts toward
 a unit's `compared` count nor blocks. A listed case whose legacy leg ends otherwise is judged as any
 other case. `benchmarks/f6/equivalence.json` (the trial's A1 record) is read, never rewritten.
@@ -70,14 +71,25 @@ def _read(path: Path) -> Any:
 
 
 def _legacy_refused(rid: str, step1: Mapping[str, Any]) -> bool:
-    """Amendment 10 (7): the case is listed and its legacy leg (step 1's second verdict) ends in
-    exactly the registered verdict and refusal."""
+    """Amendment 10 (7), L07-SPEC1 2.3: the case is listed (iii), its std leg is `VERIFIED` (ii)
+    and its legacy leg (step 1's second verdict) ends in exactly the registered verdict and
+    refusal (i)."""
     registered = LEGACY_REFUSALS.get(rid)
     if registered is None:
         return False
     _, verdict, refusal = registered
     verdicts = step1.get("verdicts", [])
-    return len(verdicts) == 2 and verdicts[1] == verdict and refusal in step1.get("refusals", [])
+    return list(verdicts) == ["VERIFIED", verdict] and refusal in step1.get("refusals", [])
+
+
+def case_status(rid: str, step1: Mapping[str, Any]) -> str:
+    """A compared case's one status (L07-SPEC1 G4.1): `equivalent`; `refused` when its std leg is
+    not `VERIFIED` (2.3); `legacy_refused`; else `not_equivalent`."""
+    if step1["equivalent"]:
+        return "equivalent"
+    if step1.get("verdicts", ["VERIFIED"])[0] != "VERIFIED":
+        return "refused"
+    return "legacy_refused" if _legacy_refused(rid, step1) else "not_equivalent"
 
 
 def family_entry(
@@ -100,8 +112,8 @@ def family_entry(
             cases[rid] = case["status"]
             continue
         step1 = results[rid]["step1"]
-        if _legacy_refused(rid, step1):
-            cases[rid] = "legacy_refused"
+        cases[rid] = case_status(rid, step1)
+        if cases[rid] == "legacy_refused":
             refused[rid] = {
                 "registration": LEGACY_REFUSALS[rid][0],
                 "verdicts": list(step1["verdicts"]),
@@ -110,7 +122,6 @@ def family_entry(
             continue
         for unit in set(units) & set(case["models"]):
             compared[unit] += 1
-        cases[rid] = "equivalent" if step1["equivalent"] else "not_equivalent"
     blocking = (
         [f"unmapped({unit})" for unit in unmapped]
         + [f"no_case({unit})" for unit, count in compared.items() if count == 0]

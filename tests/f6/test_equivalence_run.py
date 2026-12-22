@@ -208,6 +208,23 @@ def test_a4_5_th_c1_pi_at_s5_is_the_runs_own_point() -> None:
     assert report["own_points"] == [5, 0]
 
 
+def test_gap3_th_r1_runs_from_the_declared_tear_and_routes_as_legacy() -> None:
+    """GAP-3: from the declared tear both step-1 legs are `VERIFIED` and equivalent. E-F6-10 (a):
+    each split point's phases leave by the same connections on both legs, exactly; the amounts
+    agree within D2.1 (5 ulp measured, not bitwise). Step 2 from the same start is recorded as it
+    ends (std on `ELEMENTAL-ref-v1`: `ACTIVE_SET_CYCLING`, F6-WO9a-F1), not equivalent."""
+    (case,) = fe.compared_cases(CORPUS, ["S11-TH-R1"])
+    report, std, old = fe.step1(case, fe.load_map())
+    recorded = RECORD["cases"]["S11-TH-R1"]
+    assert report["verdicts"] == ["VERIFIED", "VERIFIED"]
+    assert report["equivalent"] and max(_ratios(report)) <= 1.0
+    assert _without_ratios(report) == _without_ratios(recorded["step1"])
+    for connection, phase in (("S5", "VAPOR"), ("S6", "LIQUID"), ("S8", "LIQUID")):
+        assert set(std.streams[connection].phases) == {phase}
+        assert set(old.streams[connection].phases) == {phase}
+    assert recorded["step2"]["verdicts"] == ["VERIFIED", "FAILED"]
+
+
 def test_the_summary_reads_the_frozen_record_and_flags_a_duplicate_and_a_moved_document() -> None:
     """CAP-PILOT-2 B3's summary on trial 1's frozen record: the 9 ids observed, no duplicate,
     no skip, every document digest equal to the corpus and the case file; a duplicated case key

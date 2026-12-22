@@ -8,6 +8,8 @@
 # `<instance>~<suffix>`); {spec: {derived: T | vapor_fraction}} (sheet C3 on the connection at that port);
 # {spec: amounts} (`<connection>@mixed~n[<c>]`); {implied: <reason>} (dropped: the std unit's own rows fix it;
 # Pi still compares the quantity). A model with `std` alone occurs in no compared case (no form is claimed).
+# Tears (GAP-3): a cyclic legacy document also gets an `initialization_hint` on each connection the legacy route tears,
+# by that route's own start rule on the bound document (`f6_equivalence.legacy_tears`); no entry here sets one.
 format: openflowsheet-f6-equivalence-map-v1
 models:
   c1.adiabatic_mixer: {std: std.mixer}
