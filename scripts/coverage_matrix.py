@@ -70,7 +70,7 @@ import argparse
 import json
 import sys
 import tempfile
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Final
@@ -124,8 +124,8 @@ REACTION: Final = "r"
 FEED: Final = "std.feed"
 SINK: Final = "std.sink"
 VERIFIED: Final = "VERIFIED"
-#: A unit whose `coverage` names no `feed` has no material port (std.pid): its admitted triples
-#: carry no material case, and are no miss (DECISION F6-WO7b-6).
+#: The case status of a unit without a material port (std.pid; `no_material_case`): its admitted
+#: triples carry no material case, and are no miss (DECISION F6-WO7b-6; `is_miss`).
 NO_MATERIAL_CASE: Final = "no_material_case"
 #: D16's definition axis: the legacy definition and the material template.
 DEFINITIONS: Final = ("nTP-v1", "mat-v1")
@@ -142,11 +142,18 @@ def _v2_native(unit: Any) -> bool:
     )
 
 
+def no_material_case(unit: Any) -> bool:
+    """Whether the unit has no material port, so no feed and no coverage case (std.pid). Judged on
+    the ports, not on `coverage.feed`: a unit with a material port that names no feed is a miss
+    (DECISION F6-WO7b-10)."""
+    return not any(port.get("kind") == "material" for port in unit.payload.get("ports", ()))
+
+
 def accepted_definitions(unit: Any) -> tuple[str, ...]:
     """The definitions of `DEFINITIONS` a `conn:` token of the unit's `requires` (unit-level or a
     side's) names; all of them when it names none; the material template alone for a unit without
     a material port (std.pid: no connection definition applies, DECISION F6-WO7b-6)."""
-    if not any(port.get("kind") == "material" for port in unit.payload.get("ports", ())):
+    if no_material_case(unit):
         return ("mat-v1",)
     clauses = [
         *unit.requires,
@@ -190,6 +197,23 @@ def verdict_rows(registry: Any) -> list[dict[str, Any]]:
                     }
                 )
     return rows
+
+
+def admitted_cases(registry: Any) -> Iterator[tuple[dict[str, Any], Any, Any]]:
+    """The admitted verdict rows that have a coverage case, each with its unit and method: every
+    admitted row but those of a unit without a material port (`no_material_case`)."""
+    units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
+    methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
+    for row in verdict_rows(registry):
+        unit = units[(row["unit"], row["unit_version"])]
+        if row["admitted"] and not no_material_case(unit):
+            yield row, unit, methods[(row["method"], row["method_version"])]
+
+
+def is_miss(row: Mapping[str, Any]) -> bool:
+    """`--check`'s miss rule on a table row: admitted, and its case neither VERIFIED nor
+    `NO_MATERIAL_CASE`."""
+    return row["admitted"] and row["case"]["status"] not in (VERIFIED, NO_MATERIAL_CASE)
 
 
 # -- the classes (X10G-registration sections 2.2, 6, 7) --
@@ -662,8 +686,10 @@ def run_case(unit: Any, method: Any, bases: Mapping[str, Any]) -> tuple[dict[str
     coverage = unit.payload.get("coverage")
     if coverage is None:
         return {"status": "missing", "reason": "no coverage block"}, ""
-    if "feed" not in coverage:
+    if no_material_case(unit):
         return {"status": NO_MATERIAL_CASE, "reason": "no material port, no feed"}, ""
+    if "feed" not in coverage:
+        return {"status": "missing", "reason": "coverage names no feed"}, ""
     if entry is None:
         return {"status": "missing", "reason": "no bases entry"}, ""
     if coverage["feed"] not in unit_entry(entry, unit.id)["states"]:
@@ -970,8 +996,8 @@ def domain_problems(
         method = methods[(row["method"], row["method_version"])]
         entry = bases.get(method.id)
         coverage = unit.payload.get("coverage")
-        if coverage is None or entry is None:
-            continue
+        if coverage is None or entry is None or "feed" not in coverage:
+            continue  # no case, or `run_case` reports it `missing`
         ratios = {
             name: given
             for name, given in bases_parameters(unit, entry)[0].items()
@@ -1026,8 +1052,8 @@ def run(
             row["case"], details[(row["unit"], row["method"], row["definition"])] = run_case(
                 unit, method, bases
             )
-            if row["case"]["status"] not in (VERIFIED, NO_MATERIAL_CASE):
-                misses.append(f"{row['unit']}@{row['method']}")
+        if is_miss(row):
+            misses.append(f"{row['unit']}@{row['method']}")
     text = render(table_document(rows))
     problems = [*classified, *(f"untyped refusal {item}" for item in untyped(rows, CATALOGUE))]
     problems.extend(f"no coverage block at implemented: {item}" for item in uncovered(registry))

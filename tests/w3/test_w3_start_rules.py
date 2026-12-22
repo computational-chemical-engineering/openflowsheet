@@ -165,18 +165,14 @@ def test_cases_without_the_new_units_keep_their_start_digests() -> None:
     bitwise = ensemble.machine_class() == ensemble.REFERENCE_CLASS
     registry = cm._builtin_registry()  # noqa: SLF001
     bases = cm.load_bases()
-    units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
-    methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
     checked = 0
-    for row in cm.verdict_rows(registry):
-        if not row["admitted"] or row["unit"] in NEW:
+    for row, unit, method in cm.admitted_cases(registry):  # none for std.pid (F6-WO7b-5)
+        if row["unit"] in NEW:
             continue
         case = (
             f"{row['unit']}@{row['unit_version']}|{row['method']}@{row['method_version']}"
             f"|{row['definition']}"
         )
-        unit = units[(row["unit"], row["unit_version"])]
-        method = methods[(row["method"], row["method_version"])]
         found, recorded = start_digests.case_digest(unit, method, bases), head[case]
         if not bitwise:
             found, recorded = found[2:], recorded[2:]

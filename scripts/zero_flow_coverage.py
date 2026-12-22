@@ -463,8 +463,8 @@ BASES: Final = ROOT / "benchmarks" / "f6" / "coverage-bases.yaml"
 #: it as their hand-built cases do (DECISION F6-W5b6c-1).
 METHOD: Final = "composed.iapws95-v1"
 INSTANCE: Final = "unit"
-#: A unit whose `coverage` names no `feed` has no material port (std.pid): no material case is
-#: generated, its sheet row is still checked (DECISION F6-WO7b-5).
+#: A unit without a material port (std.pid; `coverage_matrix.no_material_case`): no material case
+#: is generated, its sheet row is still checked (DECISION F6-WO7b-5).
 NO_FEED: Final = "no material port, no feed"
 #: Units whose `coverage.min_components` exceeds the components of `METHOD`'s bases entry are not
 #: meaningful on the probe material (ADR 0065 Amendment 8, MP-2): no case is generated for them
@@ -689,12 +689,14 @@ def derived_targets(registry: Any) -> list[str]:
 
 def no_feed(registry: Any) -> list[str]:
     """The registered v2 `std.*` units `generated_cases` leaves out (`NO_FEED`)."""
+    from coverage_matrix import no_material_case
+
     return sorted(
         unit.id
         for unit in registry.descriptors(("unit_model",))
         if unit.id.startswith("std.")
         and unit.payload.get("coverage") is not None
-        and "feed" not in unit.payload["coverage"]
+        and no_material_case(unit)
     )
 
 
@@ -713,7 +715,10 @@ def not_generated(registry: Any, bases: Mapping[str, Any]) -> list[str]:
 
 def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case], list[str]]:
     """Every registered v2 `std.*` unit's generated cases, and the problems found building them
-    (no `coverage`, no `METHOD` bases entry or no such state: failures, never skips)."""
+    (no `coverage`, no feed named, no `METHOD` bases entry or no such state: failures, never
+    skips)."""
+    from coverage_matrix import no_material_case
+
     from openflowsheet.units_v2.manifest import MANIFEST_FORMAT
 
     cases, problems = [], []
@@ -724,8 +729,10 @@ def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case]
         coverage = unit.payload.get("coverage")
         if coverage is None:
             problems.append(f"{unit.id}: no coverage block")
-        elif "feed" not in coverage:
+        elif no_material_case(unit):
             continue  # NO_FEED: no material case; `check_sheet` judges its row
+        elif "feed" not in coverage:
+            problems.append(f"{unit.id}: coverage names no feed")
         elif entry is None:
             problems.append(f"{unit.id}: no bases entry {METHOD}")
         elif coverage["feed"] not in entry["states"]:

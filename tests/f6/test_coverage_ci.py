@@ -37,11 +37,9 @@ from s07_coolprop_support import require_coolprop  # noqa: E402
 from openflowsheet.std.mixer import Mixer  # noqa: E402
 
 TABLE: Final[dict[str, Any]] = json.loads(cm.TABLE.read_text(encoding="utf-8"))
-MISSES: Final = {
-    f"{row['unit']}@{row['method']}"
-    for row in TABLE["rows"]
-    if row["admitted"] and row["case"]["status"] != "VERIFIED"
-}
+#: The committed table's misses by the script's own rule (`is_miss`: since F6-WO7b-6 a unit
+#: without a material port, `std.pid`, has no case to miss).
+MISSES: Final = {f"{row['unit']}@{row['method']}" for row in TABLE["rows"] if cm.is_miss(row)}
 #: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`, `## X08-R5`;
 #: F6-W5b6b-Q1 closed by X08-R5; X08-R4-F1, F2 closed by X08-R10).
 #: The pr-c1 `liquid` triples (std.pump, std.flash, std.decanter on composed.pr-c1-v1) wait for
@@ -190,6 +188,24 @@ def test_e_f6_4_a_deleted_bases_entry_fails_the_check(
     assert f'| {METHOD} 1.0.0 | mat-v1 | admitted | case {{"reason": "no bases entry"' in log
 
 
+def test_f6_wo7b3_the_miss_rule_still_finds_a_real_miss() -> None:
+    """Mutation controls of `is_miss` and `no_material_case`: `std.pid`'s row is no miss; the same
+    row `missing` is, as is a unit with a material port whose `coverage` names no feed."""
+    (pid,) = [r for r in TABLE["rows"] if (r["unit"], r["method"]) == ("std.pid", METHOD)]
+    assert pid["admitted"] and pid["case"]["status"] == cm.NO_MATERIAL_CASE
+    assert not cm.is_miss(pid)
+    assert cm.is_miss({**pid, "case": {"status": "missing", "reason": "no bases entry"}})
+    registry = cm._builtin_registry()
+    unit = registry.resolve("unit_model", "std.valve")
+    (method,) = [m for m in registry.descriptors(("property_method",)) if m.id == METHOD]
+    payload = copy.deepcopy(dict(unit.payload))
+    del payload["coverage"]["feed"]
+    unfed = dataclasses.replace(unit, document={**unit.document, "payload": payload})
+    outcome, _ = _RUN_CASE(unfed, method, cm.load_bases())
+    assert outcome == {"status": "missing", "reason": "coverage names no feed"}
+    assert cm.is_miss({**pid, "unit": unfed.id, "case": outcome})
+
+
 @pytest.mark.usefixtures("memo")
 def test_e_f6_4_a_removed_named_state_fails_the_check(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -290,13 +306,30 @@ SEPARATOR_COUNTS: Final = {
 }
 
 
+#: F6-WO7b1: `std.pid`'s 12 rows (DECISION F6-WO7b-6): built on the five v2 methods, built_as on
+#: their four legacy counterparts, internal on pr-lib-v1 and wilson-ig-v1, limitation on syn001.
+PID_COUNTS: Final = {
+    "built": 5,
+    "not_meaningful": 0,
+    "limitation": 1,
+    "built_as": 4,
+    "internal": 2,
+}
+
+
 def test_x10g_c13_class_counts_are_pinned() -> None:
     counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] + SEPARATOR_COUNTS[k] for k in BASE_COUNTS}
-    assert cm.class_counts(TABLE["rows"]) == counts
     assert counts == {
         "built": 56, "not_meaningful": 5, "limitation": 17, "built_as": 52, "internal": 26,
     }  # fmt: skip
-    assert len(TABLE["rows"]) == sum(counts.values()) == 156
+    pid = [row for row in TABLE["rows"] if row["unit"] == "std.pid"]
+    others = [row for row in TABLE["rows"] if row["unit"] != "std.pid"]
+    assert cm.class_counts(pid) == PID_COUNTS
+    assert cm.class_counts(others) == counts  # the rows before F6-WO7b1: unchanged
+    assert (len(others), len(pid)) == (156, 12)
+    assert cm.class_counts(TABLE["rows"]) == {
+        "built": 61, "not_meaningful": 5, "limitation": 18, "built_as": 56, "internal": 28,
+    }  # fmt: skip
 
 
 def test_x10g_c14_the_base_built_triples_are_built() -> None:
