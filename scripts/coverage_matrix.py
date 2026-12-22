@@ -731,7 +731,7 @@ def _detail(checks: Sequence[Mapping[str, Any]]) -> str:
         _, worst = max(ratios, key=lambda item: item[0])
         parts.append(f"residual {worst['id']} {worst['value']!r} tolerance {worst['tolerance']!r}")
     for check in checks:
-        if check["category"] == "energy_check" and check["value"] is not None:
+        if check["category"] == "energy_balance" and check["value"] is not None:
             parts.append(
                 f"energy {check['id']} {check['value']!r} tolerance {check['tolerance']!r}"
             )
