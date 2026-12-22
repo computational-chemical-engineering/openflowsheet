@@ -677,15 +677,15 @@ F6_WO7B2_MOVED: Final = {
     "F5D-cold-1": "2ba9b3b738672d0ca3289e55e6b8edd633740cc0a1cf89d81a209d19169d3931",
 }
 #: Re-taken on wp/F6-WO8 (`docs/F6_DECISIONS.md` "F6-WO8-1"): `model_version` follows
-#: `compiler_sha256` (973c1959 -> 7bae9943: owner paths in `material/layout.py` and
+#: `compiler_sha256` (973c1959 -> b602a07f: owner paths in `material/layout.py` and
 #: `units_v2/compile.py`, whose `compile_units` takes the `template` sources, ADR 0065 D13), nothing
-#: else: F1 0f9cd36b -> 2be983d8, F5D 2ba9b3b7 -> ee42fb47; base b8b45106 and head count samples
+#: else: F1 0f9cd36b -> ded3ec6f, F5D 2ba9b3b7 -> a2d86538; base b8b45106 and head count samples
 #: equal but for those digests, times and F1's `structural_sha256` (it reads `model_version`),
 #: x_sha256 and checks_sha256 equal on all four.
 F6_WO8_MOVED: Final = {
-    "F1-cold-1": "2be983d8adb09f87774ebbf27015728357be7b3606794d1faedc5175f59e6f84",
-    "F1-replay-1": "2be983d8adb09f87774ebbf27015728357be7b3606794d1faedc5175f59e6f84",
-    "F5D-cold-1": "ee42fb47a5594a871e8ca0be51e3ac66c0c2a3c1aaa257790b4556a5aafb40ff",
+    "F1-cold-1": "ded3ec6fdc8fd152978ce216394310dd700e72ac7e16e87024c09f168f344c3d",
+    "F1-replay-1": "ded3ec6fdc8fd152978ce216394310dd700e72ac7e16e87024c09f168f344c3d",
+    "F5D-cold-1": "a2d86538dd304b931d2eb891dd70740a2e1f6f6e06cc1237fe9f7457320af9c2",
 }
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.

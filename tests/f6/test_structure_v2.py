@@ -296,7 +296,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F6_DECISIONS.md` "F6-WO7b1-PIN").
 #: -> 973c1959 (wp/F6-WO7 F6-WO7b2: `units_v2/compile.py`'s `_lowered_probes`, DECISION
 #: F6-WO7b-7's paydown, no behaviour change; old b417e4ec; `docs/F6_DECISIONS.md` "F6-WO7b2-PIN").
-COMPILER_SHA256_PIN = "973c1959902487087c8a8b7f13d0f258553c230274f21310eda09bc4ffef5cd8"
+#: -> b602a07f (wp/F6-WO8: owner paths in `material/layout.py` and `units_v2/compile.py`, whose
+#: `compile_units` takes the `template` sources, ADR 0065 D13; old 973c1959;
+#: `docs/F6_DECISIONS.md` "F6-WO8-1").
+COMPILER_SHA256_PIN = "b602a07ff452d75258becc5fc680e15983e2d3897f1d8079df42a40e4ca30fb7"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

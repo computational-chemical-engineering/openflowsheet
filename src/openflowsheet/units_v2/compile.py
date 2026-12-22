@@ -803,7 +803,7 @@ def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[s
 
 
 def _own_sources(
-    connections: Sequence[ConnectionLayout], declarations: Sequence[UnitDeclarationV2]
+    connections: Sequence[ConnectionLayout], declarations: Sequence[UnitDeclaration]
 ) -> list[tuple[str, str, str]]:
     """The structure sources the compiler reads itself (ADR 0065 D3)."""
     return [

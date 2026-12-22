@@ -4739,3 +4739,54 @@ v2_certificate.py 7.5, v2_compiled_run.py 45.3, v2_controllers.py 0.0 (each unch
 **Next (resume here, row F6-WO7b):** step 6, the Sheet-harness Q5.A11 cases at C = 3 (`tests/f6/sheet_method.py`: its
 `UnitTerms` need `choices`, its `V2Evidence` `signals`, its `_label_scales` call the `saturated_rows`); step 8,
 dormant pv.
+
+## F6-WO8 (build lane, `opus-engineer`: templates and flattening, ADR 0065 D13, E-F6-11), 2026-12-22 (base b8b45106)
+
+**Built.** `units_v2/templates.py`: `flatten(document, read, root)`, pure, recursive, with every D13 refusal.
+`application/v2_templates.py`: `stored_revision` (the project's v2 revision of a `content_hash`, recomputed) and
+`flattened`, which `v2_admission`, `run_v2_compiled` and `_v2_references` call; the reader travels with the record
+stack (`StoreStack.revisions`, set by `jobs.runner.record_stack`), so a reproduce's rerun has it too. The v2 schema
+closes `instances[].template` to the registered shape. The run compiles the flattened document; `revision.json` in the
+bundle is the authored one. New codes `template_unavailable(revision)`, `template_cycle(revision)`,
+`template_port_unknown(instance, port)` (catalogue stubs).
+**DECISION F6-WO8-1 (compiler self-hash moves; for the reviewer).** `VariableId` was built with the whole id as one owner
+part in `material/layout.py` (connection ids) and `units_v2/compile.py` (specification ids), so a flattened id
+`<outer>/<inner>` raised `ValueError`. Both are `COMPILER_MODULES`: D13's ids cannot be compiled without an edit there,
+and any edit moves `compiler_sha256` and with it every v2-compiled `model_version` (ADR 0065 D3, risk 4). So the brief's
+"`model_version` unchanged" holds for v1-compiled problems and, for v2-compiled ones, for all structure sources but the
+`compiler` row (`test_a_revision_without_a_template_keeps_its_identity` recomputes the base's FB-04 `model_version`
+071a7d20 with the base's compiler row). `compile_units` takes the `template` sources in the same move. Alternative: no
+prefix on specification ids plus a layout subclass outside the compiler; two instances of one template then collide.
+Reversible by: commits 1c72e16a and its paydown.
+**DECISION F6-WO8-2 (`model` of a template instance).** D11 requires `model`; D13 gives it no meaning. Its id must be
+`template`, else `model_unsupported(<instance>, <model>)`: a template instance that also names a unit would be ignored
+silently. Not in the schema, so the registered slot shape is as registered. Alternative: ignore `model`. Reversible by:
+one check in `_Flattener.template`.
+**DECISION F6-WO8-3 (document-wide members).** D13 is silent on a template whose `convention`, `component_set`,
+`materials`, `reaction_sets` or default method set differs from the outer revision's. Refused
+`construct_unavailable(template_<member>:<instance>, design-lane)`; its definitions and reaction sets may be a subset of
+the outer's, by id and body. No merging rule is invented. A template's `sections`: `section:<namespace>`, F6.
+**DECISION F6-WO8-4 (codes D13 does not name).** Depth above 8: `construct_unavailable(template_depth:<instance>,
+design-lane)`; a parameter not exposed: `parameter_unsupported(<instance>, <parameter>)`; an outer target on a flattened
+id: `specification_target_unknown(<S>)` (F2's); a connection end on one: `schema_invalid` (no authored id holds `/`).
+Alternative: new codes. An unavailable, cyclic or too deep template ends the flattening; the others are all reported.
+**DECISION F6-WO8-5 (`sources`).** One `template` row per template instance, nested ones included, `(<instance path>,
+<content_hash>)`; not one per inner unit instance (`unit` rows have those). Alternative: a row per flattened unit.
+**DECISION F6-WO8-6 (order).** Inner instances take their template instance's place; inner connections and
+specifications follow the outer ones. Ids do not depend on it; column order does, as for any revision.
+**DECISION F6-WO8-7 (no lowering).** A revision with templates never lowers to v1: its ids are not v1 ids.
+**DECISION F6-WO8-8 (layer entry).** `openflowsheet.units_v2.templates` is listed in `repo-layers` above
+`material`, as `adapter_v1` was; `units_v2` has no layer of its own yet (F8 CI1-1).
+**DECISION F6-WO8-9 (health).** `units_v2/compile.py` debt 98.5 -> 99.5: the `templates` argument and its source row
+(a frozen interface's one new input). Paydown: the compile.py split (F6-WO7b-7's item).
+**Limits.** A bundle embeds no template: a replay where the store lacks it is `inspected`,
+`rerun_unsupported(template_unavailable(<hash>))`. `check_admission` on a draft with templates has no store, so it
+answers `template_unavailable`. An outer specification cannot target an inner variable: the shape exposes ports and
+parameters only.
+**Identity.** FB-04 through a two-level template against the same document flat: x, residuals, point inputs, property
+evaluations and state equal bitwise; the certificates differ in `model_version` only, `structure_sources` in the two
+`template` rows; the revision hash and id differ. One-off sweep (not a test): all 56 admitted coverage cases wrapped in
+a template: 56 VERIFIED, x equal bitwise, ids equal but for the prefix, 0 differences.
+**Pins.** `compiler_sha256` 973c1959 -> b602a07f (F6-WO8-1); PERF-2 certificates F1 0f9cd36b -> ded3ec6f, F5D 2ba9b3b7 ->
+a2d86538 (`model_version` only: x_sha256, checks_sha256 and counts equal on all four samples); message catalogue
+2c43008a -> 5dc10e8e (three stubs; two T07 fixtures).
