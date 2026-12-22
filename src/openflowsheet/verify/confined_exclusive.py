@@ -3,7 +3,8 @@
 An independent implementation, written from D6: it imports nothing of `openflowsheet.phase`
 (pinned by `tests/f5/test_phase_check_c1.py`). A face may declare `confined_exclusive`, the names
 of components whose rich phase is the confined model's alone. For a declared k, on every
-*unconfined* model (a fluid model that holds all the face's components, Q4.R8):
+*unconfined* model (a fluid model that holds all the components the face's fluid models hold
+between them, Q4.R8; a sorbent, which none of them holds, does not count, Q8.R7):
 
 - the search runs no `near_pure[<k>]` start (`omitted`);
 - a composition whose largest mole fraction is k, the first largest in the components' order,
@@ -41,7 +42,12 @@ def _holds(face: Any, model: str) -> frozenset[str]:
 
 
 def _unconfined(face: Any, model: str) -> bool:
-    return model.split("(")[0] in _FLUIDS and _holds(face, model).issuperset(face.components)
+    """`model` is a fluid model and lacks no component that another fluid model holds."""
+    if model.split("(")[0] not in _FLUIDS:
+        return False
+    own = _holds(face, model)
+    others = (m for m in face.phase_models if m.split("(")[0] in _FLUIDS)
+    return all(_holds(face, other) <= own for other in others)
 
 
 def omitted(face: Any, model: str, component: str | None) -> bool:

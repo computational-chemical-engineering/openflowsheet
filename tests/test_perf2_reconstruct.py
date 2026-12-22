@@ -648,9 +648,19 @@ F5W5_MOVED: Final = {
     "F1-replay-1": "e060e2d008faa7cc2f0851de20732f71428a7b7d94c349aa448223d0ea883bda",
     "F5D-cold-1": "f0574da1bbd47078b0cc36dfe1d92a13a7309f862e4a208aa3e51f8f68a22d73",
 }
+#: Re-taken for F5-FIX (DECISION F5-FIX-3): `model_version` follows `compiler_sha256`
+#: (c4276c09 -> 86e9df42: `phase/exclusion.py` `unconfined`, F5 review M-3), nothing else: with
+#: the old compiler digest forced, every sample keeps its previous digest. F1 e060e2d0 ->
+#: 17d9685b, F5D f0574da1 -> 6b449e9b.
+F5FIX_MOVED: Final = {
+    "F1-cold-1": "17d9685b3fbbc23de120f22d3120408b9847546837f4e83a6e0d7cf59af64873",
+    "F1-replay-1": "17d9685b3fbbc23de120f22d3120408b9847546837f4e83a6e0d7cf59af64873",
+    "F5D-cold-1": "6b449e9b6ee916348cce245249b9572aab684618a7d3907dbf4ea52e8f3693f4",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F5FIX_MOVED,
     F5W5_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,

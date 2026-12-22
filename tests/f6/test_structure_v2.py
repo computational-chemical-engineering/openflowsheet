@@ -291,7 +291,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> c4276c09 (wp/F5-W3, F5-W5 and F5-W5b: `phase/exclusion.py` added to `COMPILER_MODULES`,
 #: read by `phase/multiphase.py`, `phase/stability.py`, `phase/trials.py`; old 4884c0fb;
 #: `docs/F5_DECISIONS.md` "F5-W5b-6").
-COMPILER_SHA256_PIN = "c4276c09a5702733404096c2af78ca6ba25d2da1aecfef5105533eca430ecb56"
+#: -> 86e9df42 (wp/F5-W3, F5-FIX: `phase/exclusion.py` `unconfined` counts no sorbent, F5 review
+#: M-3; old c4276c09; `docs/F5_DECISIONS.md` "F5-FIX-3").
+COMPILER_SHA256_PIN = "86e9df42a63bb51ff9c50fc48ac57a70872da268b137b1d4b5b67aa7862fb768"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

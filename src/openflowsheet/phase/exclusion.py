@@ -37,11 +37,16 @@ def declared(face: PhaseModelEvaluator) -> NDArray[np.bool_]:
 
 
 def unconfined(face: PhaseModelEvaluator, model: str) -> bool:
-    """`model` is a fluid family's model whose declared support (Q4.R8) holds every component."""
-    if model.partition("(")[0] not in FLUID_FAMILIES:
-        return False
-    support = getattr(face, "supports", {}).get(model)
-    return support is None or set(face.components) <= set(support)
+    """`model` is a fluid family's model whose declared support (Q4.R8) holds every component
+    some fluid model of the face holds: a sorbent, outside every fluid model (Q8.R7), does not
+    count (F5 review M-3)."""
+    supports = getattr(face, "supports", {})
+    fluids = {
+        m: set(supports.get(m, face.components))
+        for m in face.phase_models
+        if m.partition("(")[0] in FLUID_FAMILIES
+    }
+    return model in fluids and fluids[model] >= set().union(*fluids.values())
 
 
 def omits(face: PhaseModelEvaluator, model: str, trial: str) -> bool:

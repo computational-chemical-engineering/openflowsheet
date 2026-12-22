@@ -2150,3 +2150,40 @@ surface suites, test_msg_*, test_package_imports, test_f1_builtin_identity, test
 of F5-W5b-6. msg_catalogue, registry_builtin, doc_pages, coverage_matrix, mypy, ruff check and format clean.
 Codehealth `diff --base 2b63a50c`: PASS, 7 touched files, debt 208.60 -> 194.00, no file rose; the new
 `verify/confined_exclusive.py` at 10.0.
+
+## F5-FIX (LINE07-F5-FIX): the review's must-fixes M-1 to M-3 (2026-12-22)
+
+From be290bea; `docs/reviews/F5-review.md`. Tests in `tests/f5/test_f5_review_fixes.py`, on wrappers of Q4.A10's
+fixture: no registered method has such a face.
+
+- **M-1** (`verify/phase_check.py` `_one_equality_row`). ln f of every further active slot minus the first's, the
+  worst signed value in the row. Pure water, 380 K, 1e5 Pa: {FLUID 0.4, FLUID.2 0.3, FLUID(water) 0.3}, and three
+  FLUID slots with the third on another root, fail `equilibrium` at 0.24934667125269883, the two-slot control's value.
+- **M-2** (`verify/confined_exclusive.py` `confined`). Every one-component confined fluid model gets its scalar test
+  `pure_phase[<k>]`, declared or not; FLUID(N2) against {FLUID} at (0.1, 0.9), T_d + 5 K, claim `local`, fails at tm*
+  -0.5877866649021191 with water declared and by default. This replaces F5-W5b-3's "without a declaration the jobs
+  are unchanged" and closes F5-W5b's open point (a).
+- **M-3** (`phase/exclusion.py` `unconfined`, `verify/confined_exclusive.py` `_unconfined`, written separately). An
+  unconfined model holds every component some fluid model of the face holds. On (water, N2, sorbent), water declared:
+  {FLUID} at (0.6, 0.4, 0), 400 K is refused (`flash_face:confined_exclusive_opening`) and fails; {FLUID(water)} at
+  pure water, 380 K passes both.
+- **DECISION F5-FIX-1** (a NaN worst value). A NaN difference is the row's value before any finite one, so the row
+  fails, as it did at two slots. Alternative: skip it (the row could then pass an unanswered slot). Reversible by: the
+  `key` in `_one_equality_row`.
+- **DECISION F5-FIX-2** (no job twice). A model `_narrow` already tests (a `split` family's first model with a
+  one-component support, such as a delegated `LIQUID: (NH3)`) is not added again by `confined`; its jobs are
+  unchanged. Alternative: both, a duplicate `pure_phase` job in registered certificates. Reversible by: the filter in
+  `tpd_search._pure_jobs`.
+- **NaN trials** (review note; `_least_trial`). A NaN tm* is no answer: skipped, it hides no later trial and is not
+  recorded as excluded. With no other trial the value is `None` ("no inactive candidate answered"), before NaN.
+- **DECISION F5-FIX-3** (the compiler digest, one re-take). M-3 edits `phase/exclusion.py`: `COMPILER_SHA256_PIN`
+  c4276c09 -> 86e9df42 and, through `model_version` alone, the PERF-2 samples F1 e060e2d0 -> 17d9685b and F5D f0574da1
+  -> 6b449e9b (with c4276c09 forced, that test passes on the old digests). M-1 and M-2 touch no compiler module.
+
+**Each test fails with its fix removed** (the `src` diff of each fix reversed, the tests run, the diff restored). M-1:
+the three three-slot claims and the three-in-equilibrium pass fail, the two-slot control passes. M-2: both rows, the
+NaN test and `test_the_search_omits_and_records` fail. M-3: both tests fail with either module alone reversed.
+
+**Open, for X21.** M-3's rule makes a confined model unconfined where the face's fluid models hold one component between
+them (FLUID and FLUID(water) on (water) or (water, sorbent)): a declaration there bars FLUID(water) too, in solver and
+verifier alike. On (water) this is older than M-3. No registered method declares.
