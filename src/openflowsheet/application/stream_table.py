@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet import __version__
 from openflowsheet.application.stream_table_records import (
+    CODES,
     ENVELOPE_ROW,
     SCHEMA_VERSION,
     Absent,
@@ -77,6 +78,16 @@ from openflowsheet.verify.flowsheet_rows import (
 if TYPE_CHECKING:
     from openflowsheet.models.lifted import LiftedSplit
     from openflowsheet.records.stack import StoreStack
+
+__all__ = [
+    "CODES",
+    "SCHEMA_VERSION",
+    "StreamTableError",
+    "absent",
+    "build",
+    "displayed",
+    "from_bundle",
+]
 
 #: §4.2's phase rule, named in every document's header.
 PHASE_RULE: Final = "st-phase-rule-v1"

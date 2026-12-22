@@ -72,7 +72,7 @@ def finite(value: float, subject: str, name: str) -> Quantity:
     )
 
 
-def _quotient(numerator: Quantity, denominator: Quantity, subject: str, name: str) -> Quantity:
+def quotient(numerator: Quantity, denominator: Quantity, subject: str, name: str) -> Quantity:
     """An IEEE-754 quotient (Q4.R11 (c)): a non-finite result is `value_not_finite`, never a raise.
     An absent input's reason is copied (D6)."""
     missing = first_absent(numerator, denominator)
@@ -201,7 +201,7 @@ def _by_id(inputs: Basis, values: Sequence[Quantity]) -> list[Quantity]:
 def _fractions(
     inputs: Basis, values: Sequence[float], total: float, name: str, quantity: str
 ) -> list[float] | Absent:
-    return _array(_by_id(inputs, [_quotient(v, total, name, quantity) for v in values]))
+    return _array(_by_id(inputs, [quotient(v, total, name, quantity) for v in values]))
 
 
 def _put_amounts(
@@ -237,12 +237,12 @@ def phase_record(
     record.put("H_flow", enthalpy)
     record.put("S_flow", entropy)
     record.put("V_flow", volume)
-    record.put("h", _quotient(enthalpy, n_total, name, "h"))
-    record.put("h_mass", _quotient(enthalpy, m_total, name, "h_mass"))
+    record.put("h", quotient(enthalpy, n_total, name, "h"))
+    record.put("h_mass", quotient(enthalpy, m_total, name, "h_mass"))
     record.put("s", s_value)
-    record.put("s_mass", _quotient(entropy, m_total, name, "s_mass"))
+    record.put("s_mass", quotient(entropy, m_total, name, "s_mass"))
     record.put("v", v_value)
-    record.put("rho", _quotient(m_total, volume, name, "rho"))
+    record.put("rho", quotient(m_total, volume, name, "rho"))
     return record, PhaseValues(vapour, n_total, m_total, enthalpy, entropy, volume)
 
 
@@ -287,8 +287,8 @@ def _vapour_fraction(
             vapour += total
     member = f"phase_fraction_{basis}"
     for (record, _), total in zip(phases, totals, strict=True):
-        record.put(member, _quotient(total, listed, name, member))
-    return _quotient(vapour, listed, name, f"vapor_fraction_{basis}")
+        record.put(member, quotient(total, listed, name, member))
+    return quotient(vapour, listed, name, f"vapor_fraction_{basis}")
 
 
 def fill_substream(
@@ -310,11 +310,11 @@ def fill_substream(
     record.put("H_flow", enthalpy)
     record.put("S_flow", entropy)
     record.put("V_flow", volume)
-    record.put("h", _quotient(enthalpy, n_total, name, "h"))
-    record.put("h_mass", _quotient(enthalpy, m_total, name, "h_mass"))
-    record.put("s", _quotient(entropy, n_total, name, "s"))
-    record.put("s_mass", _quotient(entropy, m_total, name, "s_mass"))
-    record.put("rho", _quotient(m_total, volume, name, "rho"))
+    record.put("h", quotient(enthalpy, n_total, name, "h"))
+    record.put("h_mass", quotient(enthalpy, m_total, name, "h_mass"))
+    record.put("s", quotient(entropy, n_total, name, "s"))
+    record.put("s_mass", quotient(entropy, m_total, name, "s_mass"))
+    record.put("rho", quotient(m_total, volume, name, "rho"))
     record.put("vapor_fraction_molar", undecided or vapour["molar"])
     record.put("vapor_fraction_mass", undecided or vapour["mass"])
     record.members["phases"] = [phase.document() for phase, _ in phases]
