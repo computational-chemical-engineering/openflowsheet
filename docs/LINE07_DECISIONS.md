@@ -5841,3 +5841,17 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 **F6-WO7b2 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b2.md`, wp/F6-WO7 from 5df1a8fa; plan
   steps 3-4: contract coordinate, `open_regime` row swap, port-ended `~s` start, F6-WO7b-7 paydown of `binding.py` and
   `compile.py` to their 97c38e33 debts; hard budget 130k). Agents now: F5-W5, F6-WO7b2.
+- 2026-12-22 LINE07-F5-W5-JUDGED: **PASS** (opus-engineer, about 221k tokens, 91 min, over its 130k hard budget;
+  wp/F5-W3 2b63a50c, 5 commits on b178b735, unpushed). (1) E-F5-8 both ways on Q4.A10's fixture: default, pure water
+  380 K 1e5 Pa `fail` with FLUID witness tm -0.24934667125269883 (= ln P - ln P_sat within 1e-12); declared
+  `confined_exclusive: [water]` `pass`, `local`, `confined_exclusion(water)`; Q4.A10 signatures kept (now `local`);
+  three mutation controls bite. (2) `phase/exclusion.py` (face attribute beside `supports`), read in trials, stability,
+  multiphase; unknown component `component_unknown`; notice `confined_exclusion`. (3) O-2 max |tm*| 1.776e-15 (E-F5-4
+  PR-VLLE state; 8 states). (4) O-8 50-pseudo-component PR assay, 53 jobs, all 50 near-pure trials, median 1.510 s
+  (800 K), 1.721 s (450 K), SMM-TR09 one thread. (5) F0 PASS; 3958 passed (1 catalogue pin re-pinned e7b8b561 ->
+  e1ce58db, 52 passed); generator checks, mypy, ruff clean; codehealth PASS 232.60 -> 225.30. DECISIONs F5-W5-1..4.
+  Orchestrator spot-check: `tests/f5/test_confined_exclusive.py tests/f5/test_confined.py` 17 passed. Left over, new row
+  **F5-W5b** (Opus): the verifier (`phase_check`, `tpd_search`) does not read the declaration, and a water-led slot from
+  a warm start or Newton step is not guarded; E-F5-8 stays `partly` until it lands. Design question for the F5 reviewer
+  and X21: what a water-led feed opens when FLUID(water) cannot hold the other components (F5-W5-3 refuses it
+  `construct_unavailable(flash_face:confined_exclusive_opening)`). E-F5-9 evidence updated (met at F5-WO6's manifest).
