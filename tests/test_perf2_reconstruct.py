@@ -732,9 +732,19 @@ F6_MM_MOVED: Final = {
     "F1-replay-1": "e40995435ae28ba5754c2ae4aafaef5a3d56a2b411dbfd95b56280bdfec4aa9d",
     "F5D-cold-1": "538ebf247105791121c5cafcaf4e91bd23a653fd189ea6289f2a5dd8437b2376",
 }
+#: Re-taken on wp/F6-WO7 (F6-WO9a, `docs/F6_DECISIONS.md` "F6-WO9a-PIN"): `model_version` follows
+#: `compiler_sha256` (d9db315e -> e6f21188: `registry/__init__.py`, L07-SPEC1 O-FR-2), nothing else:
+#: F1 e4099543 -> a0312874, F5D 538ebf24 -> 49000127; x_sha256, checks_sha256 and counts equal on
+#: all four samples, and the old pins hold with d9db315e forced. F4 unmoved.
+F6_WO9A_MOVED: Final = {
+    "F1-cold-1": "a0312874982d458dab93dd5911bae854e5d9e5cb2e775ea19fe2fe79f1b322e1",
+    "F1-replay-1": "a0312874982d458dab93dd5911bae854e5d9e5cb2e775ea19fe2fe79f1b322e1",
+    "F5D-cold-1": "49000127b097d695f0d4b01d4ba18e0b839d2c458d065e185f425012d47b8a77",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_WO9A_MOVED,
     F6_MM_MOVED,
     F6_WO7D_MOVED,
     F6_WO7C_MOVED,

@@ -5356,6 +5356,16 @@ Rows 6 and 8 say `schema_invalid`; a manifest's schema refusal carries the regis
   admits it (ADR 0062 D5, `test_f2_definitions.py`). Registration now refuses it, in a package (quarantine) and in a
   built-in table (build error), with the ruling's form: `derived_quantity:candidates`. No registered descriptor has one.
 
+**F6-WO9a-PIN.** Cause: `registry/__init__.py` (F6-WO9a-5) is in `COMPILER_MODULES`. `compiler_sha256` d9db315e -> e6f21188;
+PERF-2 F1 cold and replay e4099543 -> a0312874, F5D 538ebf24 -> 49000127, F4 de76bd51 unmoved (`F6_WO9A_MOVED`). Proof:
+`tests/test_perf2_reconstruct.py` at the head with d9db315e forced in every process and the old pins: 32 passed, 8 skipped.
+Count samples at 4b87cf7c and at the head: equal on all four but for these digests, F1 cold's `structural_sha256` (it reads
+`model_version`), times and memory; x_sha256 and checks_sha256 equal. F0 PASS.
+
+**Wide run** (ab7760b0, before the re-pin): 6135 passed, 3 failed, 37 skipped, 18 xfailed; F0 PASS. Failing:
+`test_the_compiler_digest_is_pinned` and `test_the_canonical_certificate_digest_is_the_bundles_bytes` (the pins above, pass
+after the re-pin), and E-F6-20's parity test (F6-WO9a-S1, stays failing). All three pass at 4b87cf7c: none is inherited.
+
 **Sentence owed to ADR 0065 Amendment 10** (ruling 2.1): "The map also declares a tear where the legacy route tears: an
 `initialization_hint` on that connection, seeded by the legacy route's own tear-start rule (a dormant stream at the
 `(T, P)` of the torn unit's first computed inlet) from document data, never from the legacy run's solution."
