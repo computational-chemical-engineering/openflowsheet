@@ -676,9 +676,20 @@ F6_WO7B2_MOVED: Final = {
     "F1-replay-1": "0f9cd36b3cad89aba1feda33016eabfcc7c108733acb8b3ce30e8fd34c057fea",
     "F5D-cold-1": "2ba9b3b738672d0ca3289e55e6b8edd633740cc0a1cf89d81a209d19169d3931",
 }
+#: Re-taken on wp/F6-WO7 (F6-WO7c, `docs/F6_DECISIONS.md` "F6-WO7c-PIN"): `model_version` follows
+#: `compiler_sha256` (973c1959 -> 53a88e26: `units_v2/energy.py` and `units_v2/compile.py`, energy
+#: connections, which no fixture has), nothing else: F1 0f9cd36b -> 81148196, F5D 2ba9b3b7 ->
+#: 65ac5d73; base 064bb3bd and head 87173a8d count files and samples equal but for the moved
+#: digests, x_sha256 and checks_sha256 equal on all four. F4 unmoved.
+F6_WO7C_MOVED: Final = {
+    "F1-cold-1": "81148196f717fcb75945218e3418891d00dc65f0dc889c6b891f9f8b1280f86b",
+    "F1-replay-1": "81148196f717fcb75945218e3418891d00dc65f0dc889c6b891f9f8b1280f86b",
+    "F5D-cold-1": "65ac5d7326e518b8dc5813607522c6a46678909fd9daf2c86051baf57a155d4e",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_WO7C_MOVED,
     F6_WO7B2_MOVED,
     F6_WO7B_MOVED,
     F6_WO7S_MOVED,
