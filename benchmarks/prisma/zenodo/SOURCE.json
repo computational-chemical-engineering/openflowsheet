@@ -1,0 +1,37 @@
+{
+  "source_id": "zenodo.11244258",
+  "doi": "10.5281/zenodo.11244258",
+  "version": "v2",
+  "licence": "CC-BY-4.0",
+  "attribution": "Charalambous et al., Nature 632 (2024) 89-94, doi:10.1038/s41586-024-07683-8, data doi:10.5281/zenodo.11244258",
+  "sources_entry": {
+    "version": "v2",
+    "citation": "Charalambous et al., Nature 632 (2024) 89-94, doi:10.1038/s41586-024-07683-8, data doi:10.5281/zenodo.11244258",
+    "licence_stated": "CC-BY-4.0",
+    "url": "https://doi.org/10.5281/zenodo.11244258"
+  },
+  "archives": {
+    "KPIs_Simulated.zip": {
+      "md5": "d0c80bbc828ad1064e895f008f8704fa",
+      "sha256": "4459a1cdf140b015c632db998ff8106e1797814da91ba4805df67323f14a42d9"
+    },
+    "Material_Properties.zip": {
+      "md5": "2fe178fd3c1a0d3bdb921d2f247dfb4a",
+      "sha256": "2e01e141427f85b6aa37a8e751d55f2ea9b94ab6a09d4c2a6a7f9973567a5c43"
+    }
+  },
+  "files": {
+    "Material_Properties/Isotherm-Simulated.csv": {
+      "archive": "Material_Properties.zip",
+      "sha256": "fdb0d3695d808948005c8e06264a5f68eb854a83a2e3bd25794a89c83b3c3dd9"
+    },
+    "Material_Properties/Zeo++-Simulated.csv": {
+      "archive": "Material_Properties.zip",
+      "sha256": "75c294870fa1f667bb5c5e943b52019ba599632ff9c2784cc855cab33c130682"
+    },
+    "KPIs_Simulated/Cement_Storage_UK_TSA-dry.csv": {
+      "archive": "KPIs_Simulated.zip",
+      "sha256": "9ab89b00ef62f423f8e26b417f57174f31c885e6f9becc808aeae1c9007943ed"
+    }
+  }
+}
