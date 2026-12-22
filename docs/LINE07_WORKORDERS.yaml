@@ -279,11 +279,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5844 (F5-W5 judgment, left-over)'
     closes: ['E-F5-8 (verifier half: phase_check and tpd_search read confined_exclusive; warm-start/Newton water-led slot guarded)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 23
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-W5b.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5914'
     merge: null
     note: 'on wp/F5-W3 after 2b63a50c; before F5-WO6'
   - id: 'F5-WO6'
@@ -2824,10 +2824,10 @@ exits:
     note: ''
   - id: E-F5-8
     status: partly
-    evidence: 'wp/F5-W3 2b63a50c tests/f5/test_confined_exclusive.py (9 tests, both ways at the solver; F5-W5 judged PASS); manifest at F5-WO6'
-    by: ['F5-W5', 'F5-W5b']
+    evidence: 'wp/F5-W3 2b63a50c tests/f5/test_confined_exclusive.py (solver, F5-W5); wp/F5-W3 1e44280c tests/f5/test_confined_exclusive_verifier.py (verifier, F5-W5b); manifest at F5-WO6'
+    by: ['F5-W5', 'F5-W5b', 'F5-WO6']
     moved_by: null
-    note: 'solver half built; verifier does not read the declaration yet (F5-W5b); X21 question (water-led feed opening) escalated'
+    note: 'both halves built and judged on the branch; met when F5-WO6 re-takes the manifest; X21 question (water-led feed opening) escalated'
   - id: E-F5-9
     status: partly
     evidence: 'wp/F5-W3 2b63a50c tests/f5/test_e_f5_9.py: O-2 max |tm*| 1.776e-15 over 8 exit states; O-8 N = 50 median 1.510 s (800 K), 1.721 s (450 K) on SMM-TR09; manifest at F5-WO6'

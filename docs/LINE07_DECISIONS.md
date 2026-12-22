@@ -5911,3 +5911,21 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   manifest (F4-WO6) follows on the finished code. F5-W5b reported (1e44280c); its judgment waits for the orchestrator's
   run (chk-f5w5b). **FINDING LINE07-SCRATCH-SHARED:** two agents used the same scratchpad file `dec.md`; F5-W5b committed
   F6-WO7b3's log text (08613a64, removed in 1e44280c). Briefs now name a temporary directory per work order.
+- 2026-12-22 12:09Z LINE07-F5-W5b-JUDGED: **PASS** (opus-engineer, about 229k tokens, 95 min, over its 130k hard budget;
+  wp/F5-W3 1e44280c, 7 commits on 2b63a50c, unpushed). The verifier reads `confined_exclusive` by its own module
+  `verify/confined_exclusive.py` (no import of `phase/`): declared pure water 380 K passes `local` with
+  `confined_exclusion(water)`, the default face fails with tm -0.24934667125269883; a water-led warm slot is dropped, a
+  converged forbidden slot ends `construct_unavailable(flash_face:confined_exclusive_slot)`. **Orchestrator run at
+  1e44280c, complete `tests/f5 f6 w3 x08` in 7 parts: 136 files, 1902 passed, 1 skipped, 22 xfailed, 0 failed; F0 PASS.**
+  Codehealth vs 2b63a50c PASS, 208.60 -> 194.00. **Item 2, my reading:** the brief asks that "omission or exclusion
+  removed fails the declaring state"; the exclusion's removal does. The omission's removal alone cannot change a verdict
+  (its end is water-led, so the exclusion bars it); its control reads the job list instead. The engineer called this
+  partly met; I accept it, and the F5 reviewer sees it. **Brief error (mine):** the premise "the certificate fails the
+  point" was wrong, those rows were `unsupported`.
+  **F5-W5 miss found late:** at 2b63a50c three tests outside its brief's list already failed (two in
+  `tests/f6/test_structure_v2.py`, one in `tests/test_perf2_reconstruct.py`; `phase/exclusion.py` not in
+  `COMPILER_MODULES`), fixed here; `compiler_sha256` on this branch 4884c0fb -> c4276c09. Every code brief now names
+  `tests/f6` and `test_perf2_reconstruct.py`. For the F5 reviewer: DECISIONs F5-W5b-1 (confined slots judged on `single`
+  faces) and -3 (the confined model is tested under a declaration), and its open points (a), (b).
+- 2026-12-22 12:09Z **Cores until Thursday 12-24** (hub, for the gallery's page builds): LINE07 stays at about 7 of 14 job
+  cores: orchestrator checks 4, each engineer's suite 3. No test dropped. One suite at a time only on the user's word.
