@@ -64,3 +64,23 @@ Not here: energy connection, heat intervals, `heat_direction` (F6-WO7c); ratio, 
 
 **Report (200-300 words):** head SHA; items 1-7 with numbers; where the regime coordinate and its transitions live;
 pins moved (old -> new, cause); test counts; codehealth line; DECISIONs; what is left for F6-WO7c.
+
+## Continuation 1 (2026-12-22, from wp/F6-WO7 cc8fda3c)
+
+The first engineer stopped at the context cap after `units_v2/controller.py` (Q5.R9 closure, transitions, adjacency,
+flags; `tests/f6/test_controller_regime.py` 14 passed, orchestrator re-run 14 passed). **Continue from its plan:**
+`docs/F6_DECISIONS.md`, section `## F6-WO7b`, paragraph "Where this WO stopped" (steps 1-8 with anchors at bf30d32f;
+read that section only, about 60 lines). Acceptance above is unchanged; items 1, 2, 4, 5, 6 and the compiled-route part
+of 3 are owed. Keep DECISION F6-WO7b-1 (Q5.R9 inequalities at the certificate tolerance; the reviewer reads it).
+
+**Orchestrator rulings on the open questions (build-lane defaults adopted, each an isolated commit, revertible):**
+- Q-F6-WO7b-A: adopt the default. `sp` takes the `pv` connection's kind, `out_min`/`out_max` the `out` connection's,
+  read at binding (a parameter kind `from_port`). Log it as DECISION F6-WO7b-2; the ADR 0065 D2 amendment text is owed
+  at F6's ADR acceptance and the F6 reviewer reads it. If it would change any existing case's bytes: STOP.
+- Q-F6-WO7b-B: `parameter_quantity_invalid(<instance>, out_min)`.
+- Q-F6-WO7b-C: add the `reason` argument to `mode_unsupported`, catalogue edit, one `msg_catalogue` re-pin with cause.
+
+**Checkpoints (commit at each, so a cap leaves a usable state):** (i) steps 1-2 (unit, registration, wiring; the
+`COMPILER_MODULES` re-pin), (ii) steps 3-4 (contract coordinate, row swap in `application/v2_controllers.py`), (iii)
+step 5 (verifier, `verify/v2_controller.py`), (iv) steps 6-8 and the acceptance cases. Run the wide suites of item 6
+once, at the end. Hard budget 150k; at 130k commit what is complete, update "Where this WO stopped", end.

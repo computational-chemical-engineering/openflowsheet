@@ -467,7 +467,7 @@ workorders:
     brief: 'docs/briefs/LINE07-F6-WO7b.md'
     judgment: null
     merge: null
-    note: 'std.pid, controller_regime, Q5.R9 transitions, D2 out_min<=out_max, mode_unsupported(steady, proportional_only); stacks on wp/F6-WO7'
+    note: 'std.pid, controller_regime, Q5.R9 transitions, D2 out_min<=out_max, mode_unsupported(steady, proportional_only); stacks on wp/F6-WO7; checkpoint cc8fda3c (units_v2/controller.py, 14 tests), continuation 1 from it'
   - id: 'F6-WO7c'
     aliases: []
     package: 'F6'

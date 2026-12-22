@@ -5795,3 +5795,10 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   f4wo4b; `v2_compiled_run.py` debt <= main 49.4, bit-identical; hard budget 80k) and **F6-WO7b launched**
   (opus-engineer, `docs/briefs/LINE07-F6-WO7b.md`, wp/F6-WO7 from 97c38e33, worktree f6wo7; `std.pid`,
   `controller_regime`, E-F6-14, Q5.A11, FINDING F6-WO7s-F1; hard budget 150k). Agents now: F4-WO4e, F6-WO7b.
+- 2026-12-22 F6-WO7b **stopped at the context cap, not judged** (opus-engineer, about 179k tokens, 8 min; wp/F6-WO7
+  cc8fda3c): `units_v2/controller.py` (Q5.R9 as pure functions), `tests/f6/test_controller_regime.py` 14 passed
+  (orchestrator re-run 14 passed); items 1, 2, 4, 5, 6 owed; plan of 8 steps in `docs/F6_DECISIONS.md` section F6-WO7b.
+  DECISION F6-WO7b-1 (Q5.R9 inequalities at the certificate tolerance) for the reviewer. Open questions ruled by the
+  orchestrator as build-lane defaults (brief "Continuation 1"): A `from_port` parameter kind (ADR 0065 D2 amendment
+  owed at F6's acceptance card), B `parameter_quantity_invalid(<instance>, out_min)`, C `mode_unsupported` gains
+  `reason`. Continuation 1 launched from cc8fda3c (opus-engineer, hard budget 150k, four checkpoints).
