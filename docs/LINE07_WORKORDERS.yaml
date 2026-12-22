@@ -734,11 +734,11 @@ workorders:
     source: 'docs/design/D08-scale.md WO-B'
     closes: ['lockstep trials, about 3x']
     lane: Opus
-    status: running
+    status: moved
     order: 45
     branch: 'wp/SCALE-B'
     brief: 'docs/briefs/LINE07-SCALE-B.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6240'
     merge: null
     note: 'lands in 0.7 if judged before the final F6 head, else 0.8 (DECISION LINE07-SCALE)'
   - id: 'SCALE-A'

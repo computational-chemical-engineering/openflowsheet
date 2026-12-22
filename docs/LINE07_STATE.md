@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 30, running 5, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 40, partly 6, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 30, running 4, briefed 0, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 40, partly 6, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -89,7 +89,7 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
    wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
 0c. **SCALE-A** (worktree scalea) and **SCALE-B** (scaleb), from wp/F6-INT dffbc547: into 0.7 only if judged before the final F6 head; they do not hold it. D08-F7, D08-X13, D08-SCALE judged met and in main; D08-TX and D08-F7-R2 too; D08-S0 too; **next for F7, when the brake lifts:** a derivation check of `docs/derivations/F7-rulings.md`, then insert Amendment 1 as Proposed and file `docs/briefs/F7-ADR-card.md` through hub,
    D08-X13-CHECK2 is **PARKED** (brief written, not started; relaunch when hub lifts the brake; WO2 and WO3 of the spec wait for it).
-00. **BUDGET BRAKE (hub, 2026-12-22 evening, from the user): at most 2 working agents, 0.7's critical path only (F6-SATB, F6-FIX, F6-PUB, F6-WO9 on Sonnet, F4), no new side lanes until hub lifts it.** Parked: D08-X13-CHECK2, the check of F7-rulings; SCALE-B unless it closes by itself.
+00. **BUDGET BRAKE (hub, 2026-12-22 evening, from the user): at most 2 working agents, 0.7's critical path only (F6-SATB, F6-FIX, F6-PUB, F6-WO9 on Sonnet, F4), no new side lanes until hub lifts it.** Parked: D08-X13-CHECK2, the check of F7-rulings; SCALE-B (moved to 0.8, wp/SCALE-B 5d01581e). F6's test jobs wait in TR09's core queue behind other sessions' jobs.
 0e. **F4's CI 51151766086 failed in `default-install`** on one missing CoolProp skip; fixed in worktree f4wo4b (commit after `tests/f4 tests/f5` pass with CoolProp hidden: `-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Push once the other legs of that run have ended.
 0d. ST-V2 and X01-SEL judged PASS, not merged yet. X01-SEL needs an ADR 0062 D11 amendment (plugin units on `h_mass`) on the F6 card. Wide run `f6rest-wide` (worktree stv2, log `~/.cache/line07/f6rest-wide.log`): the 450-odd test files outside every
    earlier F6 wide run; each failure is triaged as inherited, a pin F6-SATB re-takes, or a defect. At integration: add the public stream-table test of the heat-recovery plant to `tests/test_heat_recovery_example.py`.
