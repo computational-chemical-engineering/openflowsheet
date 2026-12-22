@@ -2465,25 +2465,6 @@ def run_v2_compiled(
             again, compile_problem(again.spec), triggers, _routed_enthalpy(topology)
         )
 
-    streams = tuple(
-        StreamSlots(
-            c.connection,
-            tuple(_components(c)),
-            tuple(c.variable_id(c.slots[i]) for i in _carried(c)),
-            c.variable_id(c.slots[-2]),
-            c.variable_id(c.slots[-1]),
-            _masses(c),
-            topology.stream_key(c),
-        )
-        for c in topology.layouts.values()
-    )
-    points = {
-        pid: (
-            material_spec(_declared_spec(compiled, pid)),
-            (*bound.amounts, *bound.spec_inputs),
-        )
-        for pid, bound in compiled.points.items()
-    }
     label_tolerance, label_nominal = _label_scales(compiled, policy)
     evidence = V2Evidence(
         variable_ids=problem.variable_ids,
@@ -2494,9 +2475,9 @@ def run_v2_compiled(
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=model,
-        points=points,
+        points=_evidence_points(compiled),
         units=topology.terms,
-        streams=streams,
+        streams=_stream_slots(topology),
         energy=material.scales,
         phase_report=report,
         fresh_material=material.fresh,
@@ -2564,6 +2545,35 @@ def _notices(
     convention = provider.describe_method().convention
     reactions = reaction_heat_notices(revision.document, records, convention)
     return reactions + tuple(report.as_notice() for report in boundaries)
+
+
+def _stream_slots(topology: _Topology) -> tuple[StreamSlots, ...]:
+    """Each connection's slots for the certificate's stream checks (`V2Evidence.streams`)."""
+    return tuple(
+        StreamSlots(
+            c.connection,
+            tuple(_components(c)),
+            tuple(c.variable_id(c.slots[i]) for i in _carried(c)),
+            c.variable_id(c.slots[-2]),
+            c.variable_id(c.slots[-1]),
+            _masses(c),
+            topology.stream_key(c),
+        )
+        for c in topology.layouts.values()
+    )
+
+
+def _evidence_points(
+    compiled: CompiledUnitsV2,
+) -> dict[str, tuple[tuple[tuple[str, str], tuple[str, str]], tuple[str, ...]]]:
+    """Each state point's D2 spec and bound inputs (`V2Evidence.points`)."""
+    return {
+        pid: (
+            material_spec(_declared_spec(compiled, pid)),
+            (*bound.amounts, *bound.spec_inputs),
+        )
+        for pid, bound in compiled.points.items()
+    }
 
 
 def _components(layout: ConnectionLayout) -> list[str]:
