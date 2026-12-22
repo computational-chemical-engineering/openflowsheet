@@ -294,7 +294,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> b417e4ec (wp/F6-WO7 F6-WO7b1: port-ended signals for `std.pid`, `units_v2/signals.py`,
 #: `units_v2/compile.py`, `units_v2/types.py` (`WiringV2.kinds`); old 02afedcf;
 #: `docs/F6_DECISIONS.md` "F6-WO7b1-PIN").
-COMPILER_SHA256_PIN = "b417e4eccb88d36df98e3a7b2b49a95d23151c68405e6af6aa3c2f9645b6e9f1"
+#: -> 973c1959 (wp/F6-WO7 F6-WO7b2: `units_v2/compile.py`'s `_lowered_probes`, DECISION
+#: F6-WO7b-7's paydown, no behaviour change; old b417e4ec; `docs/F6_DECISIONS.md` "F6-WO7b2-PIN").
+COMPILER_SHA256_PIN = "973c1959902487087c8a8b7f13d0f258553c230274f21310eda09bc4ffef5cd8"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
