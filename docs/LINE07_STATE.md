@@ -10,10 +10,10 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, about 06:40Z; clock `date -u`)
+## Position (2026-12-22, about 08:00Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 203 (merged 176, judged-pass 9, running 0, briefed 0, open 11, moved 4, dropped 0, judged-miss 3); exits 47 (met 29, partly 11, open 7, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 206 (merged 176, judged-pass 12, running 1, briefed 0, open 10, moved 4, dropped 0, judged-miss 3); exits 47 (met 29, partly 12, open 6, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
   the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
@@ -27,15 +27,22 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   **Card `ofs-line07-spec1` filed by hub (open)**, text `docs/briefs/L07-SPEC1-card.md`; A recommended. On VERIFIED:
   apply the ADR text (rulings §1.9, §3.5, §6.4 per the signed option) in one docs commit, write `executed`.
   B: L07-7 moves to 0.8. C: also no F6-WO3b (row dropped by card).
-- **F6 line** (stacked, LINE07-F6-STACK): wp/F6-WO3 396ac540 (WO3 PASS) -> wp/F6-WO7 97c38e33 (F6-WO7s PASS; worktree
-  f6wo7). Next on it: F6-WO7b (pid; finding F1 start problem), F6-WO7c (heat + energy per S1), F6-WO3b, F6-WO8, F6-WO9.
-- **F4 line:** wp/F4-WO4b f172408b (F4-WO4c PASS; F4-WO4d MISS on the code-health clause only: `v2_compiled_run.py`
-  49.4 -> 49.5 vs main; all science met; worktree f4wo4b). Fix row **F4-WO4e** next on it, then F4-WO6 (close-out:
-  manifest, harvest rows, FINDING F4-WO4d-F1 untyped ValueError in `composed.pr-c1-v1`, F2 `validate` for native ids,
-  `boundary.py` paydown) and the F4 reviewer. F6 and F4 both moved `compiler_sha256` from 4884c0fb (F6 02afedcf, F4
-  ca840fff): the second package to merge re-pins once with both causes.
-- **F5 line:** wp/F5-W3 b178b735 (F5-W3 PASS; E-F5-2 partly: 7 of 82 points differ, Risk 1 finding for the F5
-  reviewer; worktree f5w3). Next on it: F5-W5, then F5-WO6 (close-out) and the F5 reviewer.
+- **F6 line** (stacked, LINE07-F6-STACK): wp/F6-WO3 396ac540 (WO3 PASS) -> wp/F6-WO7 (worktree f6wo7): F6-WO7s PASS
+  97c38e33; F6-WO7b **split** after two capped engineers (cc8fda3c, 61d70ae6): F6-WO7b1 PASS 5df1a8fa (`std.pid`
+  registered, `controller_regime` coordinate, `compiler_sha256` b417e4ec); **F6-WO7b2 running** (contract coordinate,
+  regime row swap, port-ended `~s` start, paydown of `binding.py` 8 -> <=4.0 and `compile.py` 101.6 -> <=99.5); then
+  row F6-WO7b (steps 5-8: verifier `verify/v2_controller.py`, Sheet-harness E-F6-14/Q5.A11 cases, F6-WO7s-F1 heater
+  start, dormant pv; plan in `docs/F6_DECISIONS.md` F6-WO7b section, "Next (resume here)"), F6-WO7c, F6-WO3b, F6-WO8,
+  F6-WO9. Owed at F6's ADR acceptance card: D2 `from_port` parameter kind (F6-WO7b-2), `coverage.feed` optional
+  (F6-WO7b-5).
+- **F4 line:** wp/F4-WO4b 5a3f07aa (F4-WO4e PASS: `v2_compiled_run.py` 45.6 < main 49.4; worktree f4wo4b). Next:
+  F4-WO6 (Sonnet close-out: manifest, harvest rows, FINDING F4-WO4d-F1 untyped ValueError in `composed.pr-c1-v1`, F2
+  `validate` for native ids, `boundary.py` paydown, 8 drifted doc anchors into `v2_compiled_run.py`), then the F4
+  reviewer. F6 and F4 both moved `compiler_sha256` from 4884c0fb (F6 now b417e4ec, F4 ca840fff): the second package to
+  merge re-pins once with both causes.
+- **F5 line:** wp/F5-W3 2b63a50c (F5-W5 PASS: D6 `confined_exclusive` at the solver, E-F5-9 O-2 and O-8; worktree
+  f5w3). Next: **F5-W5b** (Opus: verifier reads the declaration, warm-start guard), F5-WO6 (close-out), F5 reviewer
+  (Risk 1 finding of F5-W3; X21 question: water-led feed opening under the declaration).
 - Agents pin `model: opus` (claude-opus-5-5). The user may switch the session to Opus 5.6 at a natural break; after
   it, check one agent's model and, if still 5.5, change `model: opus` in the five design/build agent files (logged).
 - Worktrees: f6wo7, f4wo4b, f5w3, k0, k1p (0.8), codex-review-20261212.
@@ -83,16 +90,14 @@ with F8), one per package at its widening end.
 **Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path. Engineers
 ran 300k+ against a 150k budget this segment: briefs now say "hard budget" and name the narrow-read rule.
 
-1. **Running (launched 2026-12-22 ~05:45Z, commit 716abd73):** F4-WO4e (worktree f4wo4b) and F6-WO7b (worktree f6wo7),
-   both opus-engineer; on each report judge it against its brief's acceptance, update its ledger row. Before: Judged this segment: L07-SPEC1 PASS, F6-WO7s PASS, F4-WO4c PASS, F5-W3 PASS, F4-WO4d MISS
-   (code health only), X17 merged.
-2. **Next slots, in order:** F4-WO4e (Opus, small; brief: pay `v2_compiled_run.py` back to <= 49.4, bit-identical:
-   F0, `tests/f4/test_bnd_*.py`, the three-revision byte probe of WO-A item 7; runner must not delete pytest's temp
-   dir), F6-WO7b (`std.pid`, `controller_regime`, E-F6-14, Q5.A11; on wp/F6-WO7 97c38e33; finding
-   F6-WO7s F1: a probe-driven heater starts in duty mode and lands on the liquid root), then F6-WO7c (heat intervals,
-   curves, `heat_direction`, energy connection per L07-SPEC1 §1 S1.1-S1.12), F5-W5, F6-WO3b (if card A/B), F6-WO8,
-   F6-WO9 (+GAP-3, GAP-4 per L07-SPEC1 §2), F4-WO6, F5-WO6, X11-T1 (rides with the next package merge to main).
-   Each code WO: premise check first if the brief's anchors are not already established (recon, location table).
+1. **Running:** F6-WO7b2 (opus-engineer, worktree f6wo7, brief `docs/briefs/LINE07-F6-WO7b2.md`, launched about
+   07:00Z from 5df1a8fa). On its report: judge against the brief's acceptance, update its ledger row (and F6-WO7b's
+   "Next (resume here)" pointer). If it capped: commit state is in the worktree, continue with a fresh engineer.
+   Judged this segment: F4-WO4e PASS, F6-WO7b1 PASS, F5-W5 PASS; F6-WO7b split.
+2. **Next slots, in order (two agents, critical path):** F6-WO7b (steps 5-8, after WO7b2), F5-W5b (Opus, brief owed;
+   anchors in `docs/F5_DECISIONS.md` F5-W5-3 at :2052-2059 and the F5-W5 report in LINE07_DECISIONS), F4-WO6 (Sonnet),
+   F6-WO7c, F5-WO6, F6-WO3b (if card A/B), F6-WO8, F6-WO9 (+GAP-3, GAP-4 per L07-SPEC1 §2), X11-T1 (rides with the next
+   package merge). Every brief: hard budget, narrow reads, named checkpoints (engineers keep running 150k-250k).
 3. Card `ofs-line07-spec1`: on hub's ring, verify (`decision_desk_verify.py D ofs-line07-spec1 --action "<exact
    text>"`), act, write `executed`.
 4. REL070 when `--ready` = YES (rel050 order; presign card A, verify with `docs/briefs/REL070-presign-card.md` A).
