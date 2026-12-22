@@ -5758,3 +5758,4 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   main after the merge PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Ledger rows X17-SPEC,
   X17-WO1..WO5, X17-REVIEW -> merged. Main pushed next; worktree x17 removed. The push run is main's fresh run for
   FINDING LINE07-MAIN-CI-X11 (the X11 2 s test may fail again on a CI leg until X11-T1 lands).
+- 2026-12-22 **F4-WO4d launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4d.md`, wp/F4-WO4b from 87865cc1, worktree f4wo4b; F4-BND design WO-B items 1-8, FINDING-8 checked first; hard budget 150k). Agents now: F5-W3, F4-WO4d.
