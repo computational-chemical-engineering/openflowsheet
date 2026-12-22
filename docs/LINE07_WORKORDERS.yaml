@@ -461,13 +461,39 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
     closes: ['E-F6-14', 'Q5.A11']
     lane: Opus
-    status: running
-    order: 14
-    branch: 'wp/F6-WO7'
+    status: open
+    order: 22
+    branch: null
     brief: 'docs/briefs/LINE07-F6-WO7b.md'
     judgment: null
     merge: null
-    note: 'std.pid, controller_regime, Q5.R9 transitions, D2 out_min<=out_max, mode_unsupported(steady, proportional_only); stacks on wp/F6-WO7; checkpoint cc8fda3c (units_v2/controller.py, 14 tests), continuation 1 from it'
+    note: 'split 2026-12-22 after two capped engineers (cc8fda3c, 61d70ae6): this row is the last part (verifier step 5, Sheet-harness acceptance cases E-F6-14/Q5.A11, F6-WO7s-F1 heater start, dormant pv); after F6-WO7b1 and F6-WO7b2'
+  - id: 'F6-WO7b1'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_DECISIONS.md (F6-WO7b split, 2026-12-22)'
+    closes: ['F6-WO7b checkpoint (i): std.pid registered (coverage per F6-std-seed 4.10), controller_regime coordinate, mode_unsupported reason, compiler re-pin with PERF proof, refusal tests, F0']
+    lane: Opus
+    status: running
+    order: 14
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7b1.md'
+    judgment: null
+    merge: null
+    note: 'continues WIP 61d70ae6'
+  - id: 'F6-WO7b2'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_DECISIONS.md (F6-WO7b split, 2026-12-22)'
+    closes: ['F6-WO7b plan steps 3-4: controller_regime in phase/contract.py, regime row swap in application/v2_controllers.py']
+    lane: Opus
+    status: open
+    order: 21
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after F6-WO7b1'
   - id: 'F6-WO7c'
     aliases: []
     package: 'F6'

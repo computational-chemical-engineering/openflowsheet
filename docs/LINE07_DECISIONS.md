@@ -5802,3 +5802,12 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   orchestrator as build-lane defaults (brief "Continuation 1"): A `from_port` parameter kind (ADR 0065 D2 amendment
   owed at F6's acceptance card), B `parameter_quantity_invalid(<instance>, out_min)`, C `mode_unsupported` gains
   `reason`. Continuation 1 launched from cc8fda3c (opus-engineer, hard budget 150k, four checkpoints).
+- 2026-12-22 F6-WO7b continuation 1 **stopped at the context cap, not judged** (opus-engineer, about 153k tokens,
+  8 min; wp/F6-WO7 61d70ae6 WIP): `std/pid.py` (unregistered), `WiringV2.kinds`, `application/v2_controllers.py`
+  (signal ports, two refusals untested), binding/compile signal-port wiring; `compiler_sha256` red 02afedcf -> b417e4ec
+  pending the PERF proof; F0 not run. DECISIONs F6-WO7b-2 (ruling A, zero dimension vector on the `pid` row) and -4
+  (`law: pi | p`). Q-F6-WO7b-D (coverage block for a unit without a material port) **ruled from the sheet**:
+  `F6-std-seed.md` §4.10 lists `pid` with "—" in every column, so `std.pid` gets a coverage block reproducing it.
+  **Split** (two capped engineers on one WO): rows F6-WO7b1 (checkpoint (i): registration, coordinate, catalogue
+  reason, re-pin, F0; hard budget 100k) and F6-WO7b2 (plan steps 3-4); row F6-WO7b keeps the rest (verifier, acceptance
+  cases, F6-WO7s-F1, dormant pv) and its exits. F6-WO7b1 launched from 61d70ae6.
