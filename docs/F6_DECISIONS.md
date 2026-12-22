@@ -4769,3 +4769,83 @@ xfailed, 0 failed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/10
 (99), doc_pages, coverage_matrix (168 triples, 56 VERIFIED), mypy on the two touched modules, whole-tree ruff and format:
 PASS. No pin moved. Codehealth `diff --base b8b45106`: PASS, 2 touched files, debt 45.30 -> 45.30.
 **Next.** F6-WO7b is complete; F6-WO7c starts from this head (the energy part, "Left for F6-WO7c" in section F6-WO7s).
+
+## F6-WO7c (build lane, `opus-engineer`: ADR 0065 D10, the energy connection), 2026-12-22 (base 064bb3bd)
+
+Ruling: L07-SPEC1 S1 (`docs/derivations/L07-SPEC1-rulings.md` on `main`; the values
+`docs/derivations/scripts/l07_spec1_reference.json`, copied here). Tests: `tests/f6/test_energy_sigma.py` (S1.1,
+S1.2), `tests/f6/test_energy_connections.py` (S1.3 to S1.10, items 2 and 4).
+
+**Built.** `units_v2/energy.py`: `sigma(end, direction)`, the one function (S1-R2), called once, by
+`units_v2.binding.energy_connections`; everything else reads the resolved ends. A unit's code is unchanged and knows
+no connection: it declares and contributes with the port unconnected, `connected` has its rows read the port variable
+as `+<c>~Q` or its IEEE negation, and `compile_units` adds `<c>~Q` / `<c>~W` once. D3's declaration is the one
+`std`'s `declaration` gives with the port bound (no owned variable). Re-seeds (`units_v2/reactivation.py`) and starts
+use the same readings. `verify/v2_energy.py` reads the connections as written: the `from` unit's D4.1 input is minus
+the variable, the `to` unit's plus it, no port direction and no import of `sigma`.
+
+**DECISION F6-WO7c-1 (the units are not edited).** The energy ports are rewritten by the compiler, not in `std/*`: no
+`builtin-sha256` moves and an outlet energy port needs no unit code. Alternative: each unit reads its wiring.
+**DECISION F6-WO7c-2 (two ends on one energy port).** Neither F2 nor the route checked multiplicity; two connections
+on one port would have silently kept the last. `admit` refuses `port_multiplicity_unsupported(<c>, <port>)`, a code
+the catalogue has, also for a connection from a port to itself. Material ports are not touched.
+**DECISION F6-WO7c-3 (start order).** `application/v2_start_order.py`: a unit whose connection has no start value yet,
+and no derived specification of its own, starts after its partner; if none can give it, at 0. Without an energy
+connection the sweep is the old one, unit by unit. Not numerics of the solve: x0 only.
+**DECISION F6-WO7c-4 (structure sources).** An energy port's declaration entry carries no definition SHA (`null`, as a
+signal's). The ends enter `model_version` through the configuration, which keeps the wiring.
+**DECISION F6-WO7c-5 (verifier's `check_specification`).** The split F6-WO7s left: `_target` resolves the target and
+its tolerance. `{energy: c}` reads `<c>~Q` (declared kind `heat_rate`) or `<c>~W` (`power`).
+**DECISION F6-WO7c-6 (replay).** The sheet method is no registered method, so HD-a itself has no servable bundle. Its
+rerun's certificate and state are equal bytes; the bundle replay is HD-a's topology and T specification on
+`composed.wilson-ig-v2` (the coverage matrix's heater case twice).
+**DECISION F6-WO7c-7 (`tests/test_f8_fr1.py`).** Its `signal`, `probe` and `parameter` rows failed at the base
+(064bb3bd: 3 failed, 22 passed; stale since F6-WO7s, outside its gate list). Moved to `HONOURED` with `energy`.
+
+**Numbers (sheet method, route's own start, every solve 1 attempt).** HD-a `Q1~Q` 5999.999999999985 W, T(O2) 320.0 K,
+balance 1.5e-11 W; HD-a-rev -5999.999999999985 W, same states; CR-1 119999.99999999997 W, T(O2) 399.99999999999994 K,
+balance 0.0, reversed the negative; SP-1 +-6000.0 W, T(O2) 320.00000000000006 K; PR-1 `C1~s` 6000.0 W, T(O3)
+320.00000000000006 K, negated probe 279.99999999999994 K. By-port reading planted in `sigma` (solver and fresh
+compile): CONVERGED, T(O2) 280.00000000000006 K, sum -11999.999999999942 W, certificate `FAILED` by `energy_balance`,
+no `residual.*` row fails. S1.4: `Q1~Q` entries of `htr_energy` -1.0 (E-101), +1.0 (E-102), swapped when reversed;
+`W1~W` on turbine and compressor bitwise sigma times the unconnected `mch_energy` and `mch_work` entries.
+**A dormant side.** Receiver without flow, donor giving 6000 W: `SPECIFICATION_CONFLICT`,
+`zero_flow_conflict(E-102.htr_energy)`, certificate FAILED. The same with `{energy: Q1}` = 0: VERIFIED. Donor without
+flow: its T specification does not apply (sheet C5), `Q1~Q` = 0, VERIFIED, the receiver passes its feed.
+**S1.8 (a).** Every solve of `test_std_heater.py`, `test_std_heater_modes.py` and the coverage matrix's five
+`std.heater` cases dumped (outcome, x in hex) at 064bb3bd and 3d20ae84: files equal byte for byte.
+**S1.11.** F0 at 4699a11b (validation change alone): PASS, M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+42/42.
+
+**F6-WO7c-PIN.** `compiler_sha256` 973c1959 -> 53a88e26 (`tests/f6/test_structure_v2.py`), cause `units_v2/energy.py`
+in `COMPILER_MODULES` and `units_v2/compile.py`; `F6_WO7C_MOVED` first in `CERTIFICATE_MOVED`: F1 cold/replay 0f9cd36b
+-> 81148196, F5D 2ba9b3b7 -> 65ac5d73, F4 de76bd51 unmoved. Count pilot (`--fixture F1 F4 F5D --kinds cold replay
+--core 3`) at 064bb3bd and 87173a8d: `counts_equal` PASS counts files=3 samples=4; x_sha256 and checks_sha256 equal on
+all four. No `builtin-sha256` moved.
+
+**Tests that pinned `construct_unavailable(energy:...)`, moved.** `test_f8_v2_public.py` (`S8_PATHS["work"]`: now
+`port_unsupported(sink, work)`; the joined-refusals sample's string), `test_f8_fr1.py` (`REFUSED["energy"]`),
+`test_f2_amendment9.py::test_rows_8_9_...`, `f6/test_binding.py::test_the_constructs_not_built_are_refused_typed`,
+`f6/test_specifications.py::test_r4_forms_not_lowered_yet_are_refused_at_admission`,
+`f6/test_cycle_start.py::test_c12_a_hint_on_an_energy_connection_is_unassigned`,
+`w3/test_w3_signals.py::test_5_...`, `f6/test_vr3_specification_check.py::test_sc6_...` (the verifier's `form` row).
+
+**FINDING F6-WO7c-F1.** S1.10's control plants a negated `<c>#probe` row in the compiler, so in the verifier's fresh
+compile too: E-103 leaves at 280 K and the certificate is `VERIFIED`. The verifier has no reading of its own of a
+probe (since F6-WO7s, for every probe target); the test catches it by the state alone. Not changed here: for the F6
+reviewer.
+
+**Codehealth (LINE07-CH-1).** `diff --base 064bb3bd --head 3d20ae84`: PASS, 11 touched files, debt 438.40 -> 420.20.
+Rises: `v2_compiled_run.py` 45.3 -> 45.4 (`run_v2_compiled` hands the verifier one more argument),
+`v2_start_order.py` new at 2.0 (six parameters on each of its two functions: it takes the start's state piecewise so
+that it need not import the route). Arch violations 102 -> 102.
+
+**Gates at 3d20ae84.** Wide run `f6wo7c-wide` (item 5's list with `test_f8_fr1`, `test_f8_v2_public`,
+`test_f8_v2_route`): PASS, 242 files, 5651 passed, 37 skipped, 18 xfailed, 1 deselected, no failure; F0 PASS (M1
+50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `msg_catalogue check`, `registry_builtin --check`,
+`doc_pages --check`, `coverage_matrix --check` (168 triples, 61 admitted, 56 VERIFIED) clean; mypy (11 files) and
+whole-tree ruff clean.
+
+**Where this WO stopped: done**, but for S1.7's `heat_direction` clause. F6-WO7d starts from: `_Topology.energies`
+(resolved ends), `V2Evidence.energies` and `_Verifier.heats` (D4.1 heats by unit), `heat_ports` empty in
+`std/__init__.py`, CR-1's registered value -130 K.
