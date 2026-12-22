@@ -4852,3 +4852,43 @@ column at N = 263, 10020 variables, 85416 nonzeros, one sample, diagnostic rank 
 iteration 240 s (residual 238, Jacobian 0.79, linear 1.41; 2 iterations, 13 evaluations), start 691 s, certificate 661 s;
 BOUND_BLOCKED, FAILED.
 **For the architect (ADR 0065 R1).** Its trigger is met: a slope above 1.3 and absolute times of minutes per iteration.
+
+## F6-WO8c (build lane, `opus-engineer`: the structural rank in polynomial time), 2026-12-22 (base 99d867f3)
+
+**Verdict: FINDING F6-WO8b-F1 is closed; E-F6-15 stays a MISS.** On the code as it is, compile has slope 0.595 (limit
+1.3, within), time per Newton iteration 1.383 (outside), and N = 100 ends in STAGNATION. The cause is F6-WO8b's: 23
+residual evaluations at N = 100 against 7 at N = 70 (iteration slope over N = 10 to 70: 1.011, information only).
+**Built.** `numerics/transversal.py` `structural_rank`, called by `factorize` in scipy's place; `f6_scaling.py` without
+`--rank-check`, each sample with the solution's `x_sha256`; `tests/f6/test_structural_rank.py`. The refusal's class and
+message are unchanged. ADR 0004 D3.3 already states the check as O(nnz sqrt(n)); that now holds.
+**DECISION F6-WO8c-1 (the method).** A greedy pass, then Hopcroft-Karp phases, iterative: O(sqrt(n) (n + nnz)) for every
+pattern. Alternative: single augmenting paths (O(n nnz), less code). Reversible: one function behind `factorize`.
+**DECISION F6-WO8c-2 (the pattern read).** The stored pattern, stored zeros included, duplicates as one entry: measured
+to be scipy's reading, and pinned by a test.
+**DECISION F6-WO8c-3 (a module of its own).** `numerics/transversal.py`, not `linear.py`: no import from `graph` (the layer
+above), and `linear.py` keeps its debt of 0.
+**DECISION F6-WO8c-4 (the diagnostic's data).** `benchmarks/f6/scaling/diagnostic.json` and `probe.json` stay as F6-WO8b's
+evidence; the script no longer makes them. The as-is series is `series.json`.
+**Rank.** Equal to scipy's on 1500 random patterns in the test (3000 more outside it, 1865 deficient) and on the first
+Jacobians at N = 5 to 12; equal to brute force on all 512 patterns of 3 x 3. Greedy pass alone: 52 for 55, caught.
+**Time of the rank**, median of 15, CPU ms: N = 10, 20, 40, 70, 100: 2.17, 4.36, 7.76, 13.6, 19.4, slope 0.94. scipy: 519
+at N = 10, 16110 at N = 12. Long chains: 1e4 columns in one path 0.012 s; 140 chain lengths (9870 columns, 139 phases)
+0.47 s. Against scipy, us: 3 x 3 1.3 / 70.5; 44 x 44 12.4 / 73.7 (234 entries), 44.9 / 80.8 (full). Where scipy's search
+does not blow up it is faster than ours on the column: N = 5, 6, 7, 9 at 0.2 to 0.7 ms against 1.2 to 2.3 ms.
+**Series** (`series.json`, commit c3c3459f, median of 3, CPU s, one core, 1-min load 8 to 11):
+
+| N | variables | nonzeros | flatten | compile | iteration | residual | Jacobian | linear | iterations / evaluations | outcome |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10 | 406 | 3940 | 0.0123 | 0.707 | 2.75 | 2.73 | 0.011 | 0.0033 | 4 / 5 | CONVERGED, VERIFIED |
+| 20 | 786 | 7830 | 0.0228 | 0.877 | 5.50 | 5.46 | 0.020 | 0.0061 | 5 / 6 | CONVERGED, VERIFIED |
+| 40 | 1546 | 15610 | 0.0448 | 1.27 | 11.2 | 11.1 | 0.060 | 0.011 | 5 / 6 | CONVERGED, VERIFIED |
+| 70 | 2686 | 27280 | 0.0763 | 2.44 | 19.6 | 19.4 | 0.082 | 0.019 | 6 / 7 | CONVERGED, VERIFIED |
+| 100 | 3826 | 38950 | 0.110 | 2.43 | 98.2 | 97.9 | 0.131 | 0.028 | 6 / 23 | STAGNATION, FAILED |
+
+Slopes: compile 0.595, iteration 1.383, flatten 0.952, residual 1.384, Jacobian 1.102, linear 0.926 (1.699 with the
+diagnostic's rank). **x**: F6-WO8b kept no solution, so its diagnostic was run again on the tree of 99d867f3; the
+sha256 of x is equal at all five sizes, N = 100's last state included, and in all three repeats.
+**Gates** at c3c3459f. Wide run: 8099 passed, 3 failed, F0 PASS (M1 to M9 complete). The failures are
+`tests/test_f8_fr1.py::test_f2_parity_admit_refuses_each_refused_kind` `[parameter]`, `[probe]`, `[signal]`; the same three
+fail on the tree of 99d867f3. The four generator checks, mypy, ruff check and format: clean. `codehealth diff --base
+99d867f3`: debt 0.00 -> 0.00, PASS.
