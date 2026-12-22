@@ -12,7 +12,8 @@ things:
 2. **The request document.** The route's path parameters (matched on the raw path, one segment
    each, then percent-decoded: an artifact id's `/` travels as `%2F`), the query parameters (a
    value is a JSON number where the operation's request schema says `integer` or `number` and
-   the text is a JSON number, and a string otherwise), and — for `POST` — the JSON body, at most
+   the text is a JSON number, a JSON boolean where it says `boolean` and the text is `true` or
+   `false` (DECISION X17-WO4-3), and a string otherwise), and — for `POST` — the JSON body, at most
    1 MiB, parsed with `canonical.load_document`'s refusal of duplicate keys. A member given twice
    (in two of these places, or as a repeated query parameter) is refused rather than resolved.
    A refusal here is audited like `dispatch`'s own (§10.7) and never reaches the method.
@@ -297,20 +298,22 @@ async def _body(request: Request) -> dict[str, Any]:
     return document
 
 
-def _numeric(operation: Operation, name: str) -> bool:
-    """Whether the request schema declares member `name` an integer or a number."""
+def _declared(operation: Operation, name: str) -> set[str]:
+    """The JSON types the request schema declares member `name` to have (none when undeclared)."""
     properties = operation.request_schema.get("properties")
     member = properties.get(name) if isinstance(properties, Mapping) else None
     if not isinstance(member, Mapping):
-        return False
+        return set()
     declared = member.get("type")
-    types = {declared} if isinstance(declared, str) else set(declared or ())
-    return bool(types & _NUMERIC_TYPES)
+    return {declared} if isinstance(declared, str) else set(declared or ())
 
 
 def _query_value(operation: Operation, name: str, text: str) -> Any:
-    if _numeric(operation, name) and _JSON_NUMBER.fullmatch(text):
+    types = _declared(operation, name)
+    if types & _NUMERIC_TYPES and _JSON_NUMBER.fullmatch(text):
         return json.loads(text)
+    if "boolean" in types and text in ("true", "false"):
+        return text == "true"
     return text
 
 

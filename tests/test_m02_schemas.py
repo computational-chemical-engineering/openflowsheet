@@ -35,6 +35,7 @@ from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
 from x11_schema_support import X11_OPERATIONS
+from x17_schema_support import without_x17
 
 from openflowsheet.application.documents import published_schemas
 from openflowsheet.schema_check import SCHEMA_BASE, schema_errors
@@ -298,7 +299,9 @@ def test_g1c_without_m02s_additions_every_response_is_its_pre_m02_snapshot() -> 
                                 without_x06(
                                     without_f8(
                                         without_f8_route(
-                                            without_prisma(r4.resolved_response(operation))
+                                            without_prisma(
+                                                without_x17(r4.resolved_response(operation))
+                                            )
                                         )
                                     )
                                 )

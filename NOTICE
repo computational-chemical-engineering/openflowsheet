@@ -183,3 +183,25 @@ Please cite as: International Association for the Properties of Water and
 Steam, IAPWS R6-95(2018), Revised Release on the IAPWS Formulation 1995 for
 the Thermodynamic Properties of Ordinary Water Substance for General and
 Scientific Use (2018).
+
+Third-party data: the X17 transport parameter set
+
+The file openflowsheet/_data/benchmarks/x17/x17-transport-v1.json (repository
+path benchmarks/x17/x17-transport-v1.json), read by the transport sources of
+the property methods, holds three kinds of values for the 10 components it
+covers:
+
+- critical molar volumes V_c = 1/rho_c of the reference equations of state of
+  each fluid in the CoolProp library, version 8.0.0, the same MIT-licensed
+  work attributed above (Copyright (c) 2012-2018 Ian H. Bell and other
+  CoolProp developers); I.H. Bell, J. Wronski, S. Quoilin and V. Lemort,
+  Ind. Eng. Chem. Res. 53 (2014) 2498-2508, doi:10.1021/ie4033999;
+- electric dipole moments of three molecules from R.D. Nelson Jr., D.R. Lide
+  Jr. and A.A. Maryott, Selected Values of Electric Dipole Moments for
+  Molecules in the Gas Phase, NSRDS-NBS 10 (1967), a work of the US
+  Government, public use permitted; the dipole moment of seven further
+  molecules is zero by molecular symmetry and is no published value;
+- the quantum parameter of hydrogen from H. Lucas, Chem. Ing. Tech. 53 (1981)
+  959, as given in B.E. Poling, J.M. Prausnitz and J.P. O'Connell, The
+  Properties of Gases and Liquids, 5th ed. (McGraw-Hill, 2001), eq. 9-4.17, a
+  numerical constant.

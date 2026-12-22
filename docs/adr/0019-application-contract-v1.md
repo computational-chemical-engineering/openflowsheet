@@ -450,3 +450,15 @@ RecordRegistrationResult` on all four transports (route `POST /v1/records/fit`, 
 fit --request`), right `draft`, one audit row per call; no new result type. `RecordPage` items gain the member
 `origins`. `docs/interfaces-frozen.md` §2's Records line gains both; the served MCP tool list moves by one tool
 (chain link `without_x11`). Built by X11-WO2 (`docs/X11_DECISIONS.md`).
+
+## Amendment 20 (Accepted 2026-12-17, LINE07-X17) — pointer to ADR 0068 Amendment X17-A3
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Additive. `get_stream_table` gains the keyword `transport: bool = False` on all four
+transports and each phase an optional `transport` object (`docs/derivations/X17-registration.md` section 1.4);
+computed on read, stored nowhere; F0 unchanged. The served MCP tool list moves, with no tool added or removed and no
+tool description changed. `get_stream_table`'s input schema gains the optional boolean `transport`. The
+quantity-kind enum in `list_models`' output schema gains the four kinds `dynamic_viscosity`,
+`thermal_conductivity`, `diffusivity` and `electric_dipole_moment`, and its description gains one sentence. The
+served digest is `0b168aaa…`. The served schema chain gains the link c_18 `without_x17`, which removes exactly these
+and restores F8-SL-18d's `46ab5311…`. (Sentence corrected 2026-12-18 by X17 review ruling 5, Decision Desk
+`ofs-line07-x17-routing`, choice A, signed 2026-12-18T00:59:55Z.) Numbered after ADR 0019 Amendment 19 (X11, on wp/X11).

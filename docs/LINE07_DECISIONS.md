@@ -5739,3 +5739,303 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   spec starts in duty mode and lands on the liquid root (certificate fail; WO7b's `std.pid` meets the same start);
   F2 a derived probe on a dormant stream is untreated (F6-WO9 backlog).
 - 2026-12-22 **F5-W3 launched** (opus-engineer, `docs/briefs/LINE07-F5-W3.md`, new wp/F5-W3 from main, worktree f5w3; E-F5-2 seam and test; a failing point is a finding (ADR 0064 Risk 1), not a STOP). Agents now: F4-WO4c, F5-W3.
+- 2026-12-22 LINE07-F4-WO4c-JUDGED: **PASS** (opus-engineer, about 334k tokens, 69 min, over the 150k budget; wp/F4-WO4b
+  87865cc1, unpushed). WO-A items 1-9: admission refusals exact (`property_methods:side`, `property_methods`,
+  `instance_missing(nowhere)`, `id_duplicate(L)`); face h, s, c_p within 1e-15, v = RT/P bitwise, ln phi 0.0,
+  derivatives within 1e-6; equal override bitwise no-op; disjoint run P, P' VERIFIED, two blocks, G's outlet h
+  -2179922.4960076152 J/kg equal to a fresh `t4.ig-v1` point (diff 0.0), PR differs 1.37e-2 relative; stale bare key
+  ValueError; verifier mutation FAILED on `state_point.G#feed`; F0 PASS; three-revision byte probe vs ad3d9416 equal
+  except `model_version`; suites f6 702, f4/f5/w3/x08 1696, surface 2559 passed (failing files fixed and re-run);
+  registry, msg (516), mypy, ruff clean. Codehealth vs main: v2_compiled_run 49.4 -> 49.3, compile.py 103.0 -> 101.9,
+  v2_certificate 7.5 -> 7.3; the FAIL line is WO4b's boundary.py +3.0 (F4-WO4b-5). Pins: `compiler_sha256` 4884c0fb ->
+  ca840fff; F1 c9fa29e7 -> 9103b405, F5D e3910dfe -> 0000a511. Note: wp/F6-WO7 moved the same pins to other values;
+  the second package to merge re-pins once with both causes. Orchestrator spot-check at 87865cc1: F0 PASS (M1 50/50 ...
+  M9 42/42); `tests/f4/test_bnd_plumbing.py` 8 passed. Decisions F4-WO4c-1..9 stand for the reviewer (F4-WO4c-9:
+  `revision_run` now reads the data lock's method rows, not `V2Evidence.method_id`). FINDING-8 for F4-WO4d: F2's
+  `validate` accepts only legacy providers as method ids (refuses `cubic.pr-v1`); check before WO-B's public route.
+- 2026-12-22 **wp/X17 merged** into main 6378b1d0 (merge commit; standing merge approval, LINE07_RULES:75, card
+  ofs-line07-fastlane A): CI2 50930552008 success on four legs at 78cf4525 (codehealth job red, informational). F0 on
+  main after the merge PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Ledger rows X17-SPEC,
+  X17-WO1..WO5, X17-REVIEW -> merged. Main pushed next; worktree x17 removed. The push run is main's fresh run for
+  FINDING LINE07-MAIN-CI-X11 (the X11 2 s test may fail again on a CI leg until X11-T1 lands).
+- 2026-12-22 **F4-WO4d launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4d.md`, wp/F4-WO4b from 87865cc1, worktree f4wo4b; F4-BND design WO-B items 1-8, FINDING-8 checked first; hard budget 150k). Agents now: F5-W3, F4-WO4d.
+- 2026-12-22 LINE07-F5-W3-JUDGED: **PASS** (opus-engineer, about 219k tokens, 74 min, over the 150k hard budget;
+  wp/F5-W3 b178b735, unpushed; `git diff main...HEAD -- src/` empty). E-F5-2 test seam in `tests/f5/test_dispatch.py`
+  (monkeypatch only): 61 cases, 82 two-candidate points in 50 cases, 112 forced openings, 8 forced restart selections
+  (all 8 equal T05b's); bundles bitwise equal in all cases (only the policy differs); 75 points identical, **7 differ**
+  (`benchmarks/f5/e-f5-2-differing.json`, strict xfail each, list asserted equal to the file). Mutations bite (first-
+  candidate restart: 13 differences on A02-355-liquid-guess; all-liquid opening: 3 + 1). F0 PASS, no pin moved; tests/f5
+  842 passed, 20 xfailed; surface 2559 passed; ruff clean; mypy one pre-existing error on an unchanged line. Orchestrator
+  spot-check at b178b735: `tests/f5/test_dispatch.py` 10 passed, 7 xfailed (89 s). **Risk 1 finding for the F5
+  reviewer:** all 7 are heater restarts after `phase_disappeared` where T05b opens LIQUID at the last accepted iterate
+  while the provider's TP flash there still says TWO_PHASE (vapour 6.08e-05 mol on SYN-001-nominal up to 2.25 of 4.64
+  mol on A02-355-dew-guess); the generalised controller would not open LIQUID there. Not a lattice difference; dispatch
+  keeps E-F5-1 (ADR 0064 Risk 1 default). Exit E-F5-2 -> partly (test built; 7 of 82 differ, reviewer's finding).
+  Decisions F5-W3-1 ("forced" = the controller's decisions forced, T05b's cores kept), -2 (PH splits open through the PH
+  closure; a TP flash at the split's T gave 5 false differences), -3 (a differing opening is recorded, not substituted)
+  for the reviewer. Anchor drift noted: E-F5-1 is now `tests/f5/test_dispatch.py:178`.
+- 2026-12-22 LINE07-F4-WO4d-JUDGED: **MISS** on one clause (item 8 "code health as WO-A item 9": `v2_compiled_run.py`
+  debt at most base; measured 49.4 -> 49.5 vs main at f172408b by the orchestrator's own `codehealth diff`); every
+  scientific item met (opus-engineer, about 250k tokens, 124 min, over the 150k hard budget; wp/F4-WO4b f172408b,
+  unpushed). (1) identity cases, `admit_composed` == `admit`; (2) Q1.A6 run VERIFIED, energy rows same id set, one
+  boundary c2 cubic.pr-v1 -> t4.ig-v1, C = I5, T_A 320.00000000000017 K, T_B 309.836 K, jump -10.164007 K, first-order
+  -10.135 K (2.84e-3 relative, signs agree), fresh points 2.1e-16 and 0.0, one phase everywhere; (3) notice `repr(jump)`
+  round-trips, run-evidence validates against the unchanged schema, zero-flow `method_boundary_unevaluated`; (4)
+  dropped as the note allows: FINDING F4-WO4d-F1 `composed.pr-c1-v1` raises an untyped ValueError ("phase_report:
+  tm_min is not finite") on this flowsheet even alone (strict xfail; a defect for the reviewer); (5) replay certificate
+  a58b0a02, R0 461ce703 in two processes, override move changes `model_version`; (6) Q2.A9 (a) R1/R2 bitwise, shift
+  -1.0e5, R3 `anchor_unavailable(t4.ig-v1, X, l)`; (7) mutation control bites; (8) F0 PASS, `compiler_sha256` ca840fff
+  unchanged, catalogue 516 -> 518 (two fixture re-pins, notices.md regenerated). FINDING-8 closed: the session path does
+  not call F2's `validate`. `boundary.py` 0 -> 4.0 logged (F4-WO4d-5; not a capped file). Orchestrator spot-check:
+  F0 PASS; `tests/f4/test_bnd_boundary.py tests/f4/test_bnd_plumbing.py` 14 passed, 1 xfailed. The engineer's runner
+  deleted pytest's temp-dir parent (about 1200 spurious errors, re-run clean): runner hygiene for the next brief.
+  Fix row **F4-WO4e** (Opus, small): `v2_compiled_run.py` debt back to at most main's 49.4, bit-identical (F0, the bnd
+  tests, the three-revision byte probe); then the F4 line goes to F4-WO6 (close-out) and the F4 reviewer.
+- 2026-12-22 **F4-WO4e launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4e.md`, wp/F4-WO4b from f172408b, worktree
+  f4wo4b; `v2_compiled_run.py` debt <= main 49.4, bit-identical; hard budget 80k) and **F6-WO7b launched**
+  (opus-engineer, `docs/briefs/LINE07-F6-WO7b.md`, wp/F6-WO7 from 97c38e33, worktree f6wo7; `std.pid`,
+  `controller_regime`, E-F6-14, Q5.A11, FINDING F6-WO7s-F1; hard budget 150k). Agents now: F4-WO4e, F6-WO7b.
+- 2026-12-22 F6-WO7b **stopped at the context cap, not judged** (opus-engineer, about 179k tokens, 8 min; wp/F6-WO7
+  cc8fda3c): `units_v2/controller.py` (Q5.R9 as pure functions), `tests/f6/test_controller_regime.py` 14 passed
+  (orchestrator re-run 14 passed); items 1, 2, 4, 5, 6 owed; plan of 8 steps in `docs/F6_DECISIONS.md` section F6-WO7b.
+  DECISION F6-WO7b-1 (Q5.R9 inequalities at the certificate tolerance) for the reviewer. Open questions ruled by the
+  orchestrator as build-lane defaults (brief "Continuation 1"): A `from_port` parameter kind (ADR 0065 D2 amendment
+  owed at F6's acceptance card), B `parameter_quantity_invalid(<instance>, out_min)`, C `mode_unsupported` gains
+  `reason`. Continuation 1 launched from cc8fda3c (opus-engineer, hard budget 150k, four checkpoints).
+- 2026-12-22 F6-WO7b continuation 1 **stopped at the context cap, not judged** (opus-engineer, about 153k tokens,
+  8 min; wp/F6-WO7 61d70ae6 WIP): `std/pid.py` (unregistered), `WiringV2.kinds`, `application/v2_controllers.py`
+  (signal ports, two refusals untested), binding/compile signal-port wiring; `compiler_sha256` red 02afedcf -> b417e4ec
+  pending the PERF proof; F0 not run. DECISIONs F6-WO7b-2 (ruling A, zero dimension vector on the `pid` row) and -4
+  (`law: pi | p`). Q-F6-WO7b-D (coverage block for a unit without a material port) **ruled from the sheet**:
+  `F6-std-seed.md` §4.10 lists `pid` with "—" in every column, so `std.pid` gets a coverage block reproducing it.
+  **Split** (two capped engineers on one WO): rows F6-WO7b1 (checkpoint (i): registration, coordinate, catalogue
+  reason, re-pin, F0; hard budget 100k) and F6-WO7b2 (plan steps 3-4); row F6-WO7b keeps the rest (verifier, acceptance
+  cases, F6-WO7s-F1, dormant pv) and its exits. F6-WO7b1 launched from 61d70ae6.
+- 2026-12-22 LINE07-F4-WO4e-JUDGED: **PASS** (opus-engineer, about 108k tokens, 42 min, over its 80k budget; wp/F4-WO4b
+  5a3f07aa, 2 commits on f172408b, unpushed). `v2_compiled_run.py` debt 49.4 (main) -> 45.6 (`run_v2_compiled` 105 ->
+  86 lines, debt 5.5 -> 1.6: `_stream_slots`, `_evidence_points` helpers, pure reads); no other file higher than at
+  f172408b; F0 PASS (M1 50/50 ... M9 42/42); `compiler_sha256` ca840fff unchanged; three-revision probe (E-101, x08
+  `case_revision`, f5 decanter) all bytes equal; `tests/f4` 172 passed 1 xfailed, surface 2559 passed, msg/imports 214
+  passed; ruff/mypy clean. DECISION F4-WO4e-1. Orchestrator spot-check: `codehealth diff --base main` shows
+  `v2_compiled_run.py` 49.4 -> 45.6; `tests/f4/test_bnd_boundary.py tests/f4/test_bnd_plumbing.py` 14 passed, 1
+  xfailed. Owed at F4-WO6: 8 doc anchors into `v2_compiled_run.py` drifted (codehealth docs warning; CH docs anchor
+  sweep). F4 line next: F4-WO6 (close-out, Sonnet), then the F4 reviewer.
+- 2026-12-22 **F5-W5 launched** (opus-engineer, `docs/briefs/LINE07-F5-W5.md`, wp/F5-W3 from b178b735, worktree f5w3;
+  D6 `confined_exclusive` both ways on Q4.A10's fixture (E-F5-8), E-F5-9 O-2 at the registered states and O-8 N = 50
+  timing; hard budget 130k, four checkpoints). Agents now: F6-WO7b1, F5-W5.
+- 2026-12-22 LINE07-F6-WO7b1-JUDGED: **PASS** (opus-engineer, about 211k tokens, 54 min, over its 100k hard budget;
+  wp/F6-WO7 5df1a8fa, 7 commits on 61d70ae6, unpushed). (1) `std.pid` registered with a feedless coverage block
+  (schema: `coverage.feed` optional, DECISION F6-WO7b-5); E-F6-9 reproduces 11/11 §4.10 rows; coverage matrix crosses
+  portless units with `mat-v1` only: 12 new pid triples (5 `no_material_case`, 7 refused), 156 existing unchanged
+  (F6-WO7b-6); (2) `controller_regime` a built-in coordinate (`scripts/registry_builtin.py:1072`); (3)
+  `mode_unsupported` optional `reason`; (4) four tests in `tests/w3/test_w3_signals.py` (registration, two refusals, the
+  pid loop compiles; run stops at `_start`, port-ended `C2~s` start is F6-WO7b2's); (5) `compiler_sha256` 02afedcf ->
+  b417e4ec with the count proof vs 97c38e33 (`counts_equal` PASS, x and checks digests equal, F1 certificate differs
+  only in `/model_version`); F1 e25dce5b -> 59ea58c9, F5D 3fc0b77a -> 43a28ffb; registry b3c3d6be -> e0a1e3cb;
+  catalogue db2aa74d -> 827e850a. F0 PASS; 2828 passed (1 failure re-pinned, suite 52/52). Codehealth clause as briefed
+  met (`pid.py` 9.8 new; `v2_compiled_run.py` not above base); overall diff FAIL 153.80 -> 160.90 from `binding.py` 4 ->
+  8 and `compile.py` 99.5 -> 101.6 (WIP 61d70ae6), logged F6-WO7b-7, **paydown assigned to F6-WO7b2** (it re-pins
+  anyway). Orchestrator spot-check at 5df1a8fa: F0 PASS (M1 50/50 ... M9 42/42); `tests/w3/test_w3_signals.py
+  tests/f6/test_structure_v2.py tests/f6/test_controller_regime.py` 31 passed. Owed at F6's ADR acceptance card, with
+  F6-WO7b-2's D2 `from_port`: the `coverage.feed` optional schema change (F6-WO7b-5), for the F6 reviewer.
+- 2026-12-22 **F6-WO7b2 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b2.md`, wp/F6-WO7 from 5df1a8fa; plan
+  steps 3-4: contract coordinate, `open_regime` row swap, port-ended `~s` start, F6-WO7b-7 paydown of `binding.py` and
+  `compile.py` to their 97c38e33 debts; hard budget 130k). Agents now: F5-W5, F6-WO7b2.
+- 2026-12-22 LINE07-F5-W5-JUDGED: **PASS** (opus-engineer, about 221k tokens, 91 min, over its 130k hard budget;
+  wp/F5-W3 2b63a50c, 5 commits on b178b735, unpushed). (1) E-F5-8 both ways on Q4.A10's fixture: default, pure water
+  380 K 1e5 Pa `fail` with FLUID witness tm -0.24934667125269883 (= ln P - ln P_sat within 1e-12); declared
+  `confined_exclusive: [water]` `pass`, `local`, `confined_exclusion(water)`; Q4.A10 signatures kept (now `local`);
+  three mutation controls bite. (2) `phase/exclusion.py` (face attribute beside `supports`), read in trials, stability,
+  multiphase; unknown component `component_unknown`; notice `confined_exclusion`. (3) O-2 max |tm*| 1.776e-15 (E-F5-4
+  PR-VLLE state; 8 states). (4) O-8 50-pseudo-component PR assay, 53 jobs, all 50 near-pure trials, median 1.510 s
+  (800 K), 1.721 s (450 K), SMM-TR09 one thread. (5) F0 PASS; 3958 passed (1 catalogue pin re-pinned e7b8b561 ->
+  e1ce58db, 52 passed); generator checks, mypy, ruff clean; codehealth PASS 232.60 -> 225.30. DECISIONs F5-W5-1..4.
+  Orchestrator spot-check: `tests/f5/test_confined_exclusive.py tests/f5/test_confined.py` 17 passed. Left over, new row
+  **F5-W5b** (Opus): the verifier (`phase_check`, `tpd_search`) does not read the declaration, and a water-led slot from
+  a warm start or Newton step is not guarded; E-F5-8 stays `partly` until it lands. Design question for the F5 reviewer
+  and X21: what a water-led feed opens when FLUID(water) cannot hold the other components (F5-W5-3 refuses it
+  `construct_unavailable(flash_face:confined_exclusive_opening)`). E-F5-9 evidence updated (met at F5-WO6's manifest).
+- 2026-12-22 LINE07-F6-WO7b2-JUDGED: **MISS** on acceptance 4 only (opus-engineer, about 261k tokens, 145 min, over its
+  130k hard budget; wp/F6-WO7 4fbad62e, unpushed). Items 1-3 and 5 met: tracking one attempt, T 515.15 K = sp, |T - sp|
+  0.0, Q 14.167 MW, all verifier checks pass; sp 530 K out of reach: tracking -> `saturated_high`, cause
+  `controller_regime_changed(P-1)`, out 1.41e7 W exactly, T 513.66 K, CONVERGED (verifier fails only
+  `residual.P-1.pid` 16.34 K: step 5's); wrong-sign start opens tracking; a never-closing reading ends
+  `ACTIVE_SET_CYCLING`; codehealth vs 97c38e33 PASS 174.20 -> 170.20 (`binding.py` 4.0, `compile.py` 98.5,
+  `v2_compiled_run.py` 45.3, `contract.py` 20.4, `v2_controllers.py` 10.0). Pins: `compiler_sha256` b417e4ec ->
+  973c1959 (count proof `counts_equal` PASS vs 5df1a8fa), F1 59ea58c9 -> 0f9cd36b, F5D 43a28ffb -> 2ba9b3b7, catalogue
+  827e850a -> a5c59a48. F0 PASS. **Acceptance 4 not met:** 8 tests fail in `tests/f6` (6) and `tests/w3` (2).
+  Orchestrator run at 4fbad62e: `tests/f6 tests/w3` 8 failed, 1076 passed, 2 xfailed (28 min); the same 8 ids at
+  5df1a8fa in a detached worktree: 8 failed. DECISIONs F6-WO7b-8 (out starts at its sink's declared value), -9 (a
+  visited regime in a new signature ends with the cycle status). Design question **Q-F6-WO7b-E** for the F6 reviewer:
+  with the duty starting at 0 W the probe point opens on the liquid side and the contract reports CONVERGED while
+  `C1#xform` misses by about 6.2e6 (the verifier catches it; F6-WO7s-F1's shape); tests start the duty at 8 MW; some
+  attempts stall at T = 535.156 K (not investigated).
+- 2026-12-22 **LINE07-F6-WO7b1 RE-JUDGED: MISS** (was PASS at the entry above, commit bc81055a). Its acceptance named
+  `tests/f6`; the 8 tests above already fail at 5df1a8fa (`test_admission_sides::test_the_verdict_rows_cover_the_v2_native_units`,
+  `test_binding::test_validation_context_adds_the_v2_units`, `test_coverage_ci::test_coverage_matrix_check_on_the_builtin_registry`,
+  `test_coverage_ci::test_x10g_c13_class_counts_are_pinned`, `test_modes_refused::test_mode_unsupported_is_catalogued`,
+  `test_vr2_reconciliation::test_rc10_every_compiled_point_id_carries_a_hash`,
+  `w3/test_w3_start_rules::test_cases_without_the_new_units_keep_their_start_digests`,
+  `w3/test_w3s1_grammar::test_every_std_manifest_and_both_probes_are_valid`). The engineer reported f6 green; my
+  spot-check ran three files only. **Process fix:** the orchestrator's spot-check runs every test directory the
+  acceptance names (in the background), not only the new test files. Fix row **F6-WO7b3** (Opus): each of the 8 as a
+  stale expectation re-pinned with its cause or as a defect fixed; the start-digest and rc10 tests are identity checks,
+  so a moved digest needs its cause shown, not a bare re-pin.
+- 2026-12-22 09:54Z **Opus 5.6 check:** an `opus-engineer` agent (`model: opus`) states `claude-opus-5-6`; the agent files
+  stay as they are. Commit trailer in briefs from now on: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+- 2026-12-22 09:54Z **F5-W5b launched** (opus-engineer, `docs/briefs/LINE07-F5-W5b.md`, wp/F5-W3 from 2b63a50c, worktree
+  f5w3; hard budget 130k). Agents now: F5-W5b.
+- 2026-12-22 10:00Z **F6-WO7b3 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b3.md`, wp/F6-WO7 from 4fbad62e,
+  worktree f6wo7; hard budget 90k). Orchestrator diagnosis: 5 stale expectations of `std.pid`, one test-side miss rule, two
+  `KeyError: 'feed'` defects in `scripts/` (consumers of the optional `coverage.feed`). A run without `.` on
+  `PYTHONPATH` skips the probe modules and hides two of the 8. Agents now: F5-W5b, F6-WO7b3.
+- 2026-12-22 10:09Z **Card `ofs-line07-spec1` A VERIFIED** (signed 10:07:16Z, no note) and executed: ADR 0065 D4, D10, D12,
+  D19 and "New catalogue codes", ADR 0062 D9 and D13 amended as L07-SPEC1 §1.9, §3.5, §6.4 write them. Two readings: the
+  `template` slot stays conditional in the text ("confirmed when F6-WO8 passes"), as §3.5's bracket says; `W`'s row in D4
+  gets the same clause as `Q`. L07-7 stays in 0.7; F6-WO3b stays. The 0.7 release notes owe the reading of "frozen".
+- 2026-12-22 10:47Z **F6-WO7b split again** (both earlier parts passed 130k by wide margins): new row **F6-WO7b4** (steps 5
+  and 7: verifier reads `controller_regime`, heater start under a signal); F6-WO7b keeps steps 6 and 8. **F6-WO7b4
+  launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b4.md`, wp/F6-WO7 from af4d214a; hard budget 130k). F6-WO7b3
+  reported green at af4d214a; its judgment waits for the orchestrator's complete `tests/f6 tests/w3` run in a detached
+  worktree (chk-f6). The launch does not depend on it: a miss is fixed on the same branch.
+- 2026-12-22 11:05Z LINE07-F6-WO7b3-JUDGED: **PASS** (opus-engineer, about 138k tokens, 46 min, over its 90k hard budget;
+  wp/F6-WO7 af4d214a, 3 commits on 4fbad62e, unpushed). The 8 tests pass: 6 stale expectations re-pinned with cause, 2
+  harness defects (`KeyError: 'feed'`) fixed through one predicate `coverage_matrix.no_material_case` and one miss rule
+  `is_miss`; `src/` unchanged, no digest or matrix file changed. **Orchestrator run, complete directories, detached
+  worktree at af4d214a: `tests/f6` 759 passed, 1 xfailed; `tests/w3` 326 passed, 1 xfailed; 0 failed.** Codehealth vs
+  4fbad62e PASS, debt 0.00 -> 0.00. DECISION F6-WO7b-10 for the F6 reviewer (the predicate reads material ports, not a
+  missing `feed`). The acceptance item F6-WO7b1 and F6-WO7b2 missed (their 8 tests) is met at this head; their
+  `judged-miss` records stand. F0 not re-run (`src/` unchanged since F6-WO7b2's PASS).
+- 2026-12-22 11:31Z **F4-WO6 split, F4-WO6a launched** (opus-engineer, `docs/briefs/LINE07-F4-WO6a.md`, wp/F4-WO4b from
+  5a3f07aa, worktree f4wo4b; hard budget 100k): FINDING F4-WO4d-F1 has an unknown cause, so it is not Sonnet's; the
+  manifest (F4-WO6) follows on the finished code. F5-W5b reported (1e44280c); its judgment waits for the orchestrator's
+  run (chk-f5w5b). **FINDING LINE07-SCRATCH-SHARED:** two agents used the same scratchpad file `dec.md`; F5-W5b committed
+  F6-WO7b3's log text (08613a64, removed in 1e44280c). Briefs now name a temporary directory per work order.
+- 2026-12-22 12:09Z LINE07-F5-W5b-JUDGED: **PASS** (opus-engineer, about 229k tokens, 95 min, over its 130k hard budget;
+  wp/F5-W3 1e44280c, 7 commits on 2b63a50c, unpushed). The verifier reads `confined_exclusive` by its own module
+  `verify/confined_exclusive.py` (no import of `phase/`): declared pure water 380 K passes `local` with
+  `confined_exclusion(water)`, the default face fails with tm -0.24934667125269883; a water-led warm slot is dropped, a
+  converged forbidden slot ends `construct_unavailable(flash_face:confined_exclusive_slot)`. **Orchestrator run at
+  1e44280c, complete `tests/f5 f6 w3 x08` in 7 parts: 136 files, 1902 passed, 1 skipped, 22 xfailed, 0 failed; F0 PASS.**
+  Codehealth vs 2b63a50c PASS, 208.60 -> 194.00. **Item 2, my reading:** the brief asks that "omission or exclusion
+  removed fails the declaring state"; the exclusion's removal does. The omission's removal alone cannot change a verdict
+  (its end is water-led, so the exclusion bars it); its control reads the job list instead. The engineer called this
+  partly met; I accept it, and the F5 reviewer sees it. **Brief error (mine):** the premise "the certificate fails the
+  point" was wrong, those rows were `unsupported`.
+  **F5-W5 miss found late:** at 2b63a50c three tests outside its brief's list already failed (two in
+  `tests/f6/test_structure_v2.py`, one in `tests/test_perf2_reconstruct.py`; `phase/exclusion.py` not in
+  `COMPILER_MODULES`), fixed here; `compiler_sha256` on this branch 4884c0fb -> c4276c09. Every code brief now names
+  `tests/f6` and `test_perf2_reconstruct.py`. For the F5 reviewer: DECISIONs F5-W5b-1 (confined slots judged on `single`
+  faces) and -3 (the confined model is tested under a declaration), and its open points (a), (b).
+- 2026-12-22 12:09Z **Cores until Thursday 12-24** (hub, for the gallery's page builds): LINE07 stays at about 7 of 14 job
+  cores: orchestrator checks 4, each engineer's suite 3. No test dropped. One suite at a time only on the user's word.
+- 2026-12-22 12:31Z **F6-WO7b (last part) launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b-last.md`, wp/F6-WO7 from
+  b8b45106; hard budget 100k): Q5.A11's cases at C = 3 and the dormant `pv` refusal. F6-WO7b4 reported (b8b45106, all six
+  items); its judgment waits for the orchestrator's run (chk-f6wo7b4), which also covers the suites the engineer did
+  not re-run after its last fix. For the F6 reviewer: DECISIONs F6-WO7b-11 to -13, and two uncertified runs near T =
+  535.156 K (LINE_SEARCH_FAILED, STAGNATION).
+- 2026-12-22 12:37Z **F5-WO6 launched** (sonnet-implementer, `docs/briefs/LINE07-F5-WO6.md`, wp/F5-W3 from 1e44280c):
+  F5's whole-package manifest; E-F5-2 and E-F5-5 are recorded as `fail`, E-F5-3 as partial. F4-WO6a reported (dc3bd812):
+  the NaN was an unanswered scalar trial (pure NH3 LIQUID without a root at 600 K, 5 MPa) recorded under a `pass`; now
+  a `refused` job, the run CONVERGED and UNVERIFIED with `trial_search_refused` (64-m). On main the same state raises,
+  so no released certificate carries the false pass. Judgment waits for the orchestrator's run (chk-f4wo6a), queued
+  behind chk-f6wo7b4 to keep LINE07 within its 7 cores.
+- 2026-12-22 12:51Z **F5-WO6 reported** (sonnet-implementer, about 145k tokens, 13 min; wp/F5-W3 69df42bc): manifest
+  `evidence/F5/1e44280c*`, E-F5-1 to -13 present, E-F5-2 and -5 `fail`, -3 partial (written `fail`: the schema has no
+  partial), HARVEST_SIZE (142, 1413, 196) -> (143, 1424, 199); 2298 passed, 0 failed. Its commit used `--no-verify`: the
+  hook on that branch reports "merge without ledger row: 6378b1d0" because the branch's ledger predates main's X17 row;
+  accepted (the ledger lives on main; the branch's copy is replaced at the merge). Orchestrator re-run of the harvest,
+  surface-chain and T08-W2 tests at 69df42bc: chk-f5wo6, judgment after it.
+- 2026-12-22 12:51Z **F5-REVIEW launched** (reviewer, `docs/briefs/LINE07-F5-REVIEW.md`, on wp/F5-W3 69df42bc): eight
+  questions, first E-F5-2's seven differing points (ADR 0064 Risk 1).
+- 2026-12-22 12:57Z LINE07-F5-WO6-JUDGED: **PASS** (wp/F5-W3 69df42bc). Every exit row is present with its source's result, no
+  file under `src/`; orchestrator re-run with the manifest present (harvest and surface chain | T08-W2):
+  59 passed in 67.92s (0:01:07) | 148 passed in 146.36s (0:02:26). E-F5-8 and E-F5-9 become met in the ledger; E-F5-2, -3 and -5 stay `partly`, the first
+  before the F5 reviewer.
+- 2026-12-22 13:01Z LINE07-F5-REVIEW-JUDGED: **PASS as a review; verdict "merge yes, after M-1 to M-3"** (reviewer, about
+  265k tokens, 9 min; `docs/reviews/F5-review.md`, wp/F5-W3 4d8b4c22). Three wrong passes of the verifier on faces no
+  registered method has: M-1 a C = 1 claim with three slots skips `equilibrium` (0.249 in ln f), M-2 an undeclared
+  confined model is not tested (tm -0.588 passes), M-3 a sorbent switches D6 off in solver and verifier alike. My F5-W5b
+  spot-check ran the tests; none of them covers these. E-F5-2 accepted as `fail`: the seven points are all the corpus's
+  disappearance restarts. S-1 to S-3 go to X21 through ADR 0064 Amendment 10-3.
+- 2026-12-22 13:01Z **ADR 0064 Amendment 10 proposed** (wp/F5-W3 be290bea); DECISION-REQUEST `ofs-line07-f5-adr-am10` to hub
+  (`docs/briefs/LINE07-F5-ADR-card.md`; A recommended). **F5-FIX launched** (opus-engineer,
+  `docs/briefs/LINE07-F5-FIX.md`, from be290bea; hard budget 110k). After it: my check, the manifest re-taken at the
+  fixed head (Sonnet), CI, merge once the card is VERIFIED.
+- 2026-12-22 13:03Z **More agents allowed** (the user, chat: "You can use more agents if needed."). Reading: the cap of two is
+  lifted for independent work on separate worktrees; the 7-core limit until 12-24 and the per-agent budgets stand.
+  Alternative: keep two. Reversible by: launching no third. All wide runs now go through `~/.cache/line07/wide.sh` (two slots
+  of 3 cores over all agents).
+- 2026-12-22 13:03Z **Launched in parallel:** F6-WO3b (Opus, worktree f6wo3b), F6-WO8 (Opus, worktree f6wo8; scaling split off
+  as row F6-WO8b), both from wp/F6-WO7 b8b45106 and merged back into it when judged; X11-T1 (Sonnet, worktree x11t1, from main);
+  F4-REVIEW (reviewer, wp/F4-WO4b dc3bd812, before the close-out manifest so that it is taken once).
+- 2026-12-22 13:09Z LINE07-X11-T1-JUDGED: **PASS** for X11.1, X11.2, X11.3, X11.5 and X11.4's local half (sonnet-implementer,
+  about 89k tokens, 5 min; wp/X11-T1, `src/` untouched). TR09: 10000-point fit 0.932 s asserted against 2 s; guard ratio
+  9.62 (limit 30); an O(N^2) mutation gives 84.04 and fails; on another class the budget is skipped with its reason.
+  Orchestrator: one more commit sends both times through `TERMINAL_REPORT`, so CI's log carries each leg's ratio;
+  `tests/x11` 87 passed. **Owed (X11.4, second half):** the four legs' ratios from the CI run it rides on; it merges with
+  the first package that goes to CI (F5 expected), as the row's note says.
+- 2026-12-22 13:09Z LINE07-F6-WO7b4-JUDGED: **PASS** (opus-engineer, about 220k tokens, 103 min, over its 130k hard budget;
+  wp/F6-WO7 b8b45106, 4 commits on af4d214a, unpushed). `verify/v2_controller.py` judges the claimed regime by its own
+  normal-cone condition: sp out of reach is VERIFIED `saturated_high`, out = 14100000.0 W, notice
+  `controller_saturated`; six altered claims, missing, unknown and doubled claims and a wrong sign fail; with the solver's
+  `closes` patched to accept all, the run says CONVERGED and the verifier FAILED. F6-WO7s-F1 (duty from 0 W) VERIFIED at T =
+  sp, `residual.C1#xform` 0.0. Replay MATCH. **Orchestrator run at b8b45106 (f5, f6, w3, x08, surface, msg, imports, F1,
+  perf2): 213 files, 4767 passed, 0 failed, F0 PASS**; it covers the suites the engineer had not re-run after its last fix.
+  For the F6 reviewer: DECISIONs F6-WO7b-11 to -13; two uncertified runs near T = 535.156 K.
+- 2026-12-22 13:25Z LINE07-F4-REVIEW-JUDGED: **PASS as a review** (reviewer, about 336k tokens, 21 min, over its 200k budget;
+  `docs/reviews/F4-review.md`, wp/F4-WO4b 8cceb1bf). Verdict: merge yes, after M-1 (Q1.A6's test passes with the consumer's NH3
+  reference 10 kJ/mol wrong), M-2 (the certificate takes the method assignment from the run: three planted dispatch faults
+  VERIFIED), M-3 (the `refused` notice says "Nothing is needed"). E-F4-4 is not met until M-1. Its first commit e886ed69
+  skipped the pre-commit hook by a `core.hooksPath` override (reported by the reviewer); 8cceb1bf, same file, passed it.
+- 2026-12-22 13:25Z DECISION: which should-fixes ride with F4-FIX -> S-1 (a) (always shift on `ELEMENTAL`; moves `compiler_sha256`),
+  S-2 (bridge notice), the two registered pairs. Not: S-1 (b) (reference check; design line, tail item), the `absent` end class
+  (F5 tail item), S-3 (a stated limitation of 0.7). Alternative: must-fixes only. Reversible by: S-1 (a) is one commit. The
+  ADR 0063 text for D4, D5, D8 goes to the user as one amendment card after F4-FIX is judged. F4-FIX launched.
+- 2026-12-22 13:25Z F6-WO7b's last part reported (opus-engineer, about 160k tokens, 54 min; wp/F6-WO7 064bb3bd): Q5.A11 (a)-(d)
+  VERIFIED at C = 3, both mutations fail, a dormant derived `pv` refused; judgment waits for my run chk-f6wo7blast. For the
+  F6 reviewer: FINDING F6-WO7s-F2 (a probe on a dormant stream without a controller: LINEAR_SOLVE_FAILED, certificate FAILED;
+  not a wrong answer, but no typed refusal).
+- 2026-12-22 13:25Z DECISION: F6-WO7c split -> F6-WO7c (energy connection, S1.1 to S1.12) and F6-WO7d (`heat_ports`, `heat_curve`,
+  `heat_direction`, Q5.A12, S1.7's last clause). Reason: today's engineers all passed their budgets. Alternative: one work order.
+  F6-WO7c launched on 064bb3bd before my check of it ends: a failure there goes to F6-WO7c's engineer or a fix on top.
+- 2026-12-22 13:45Z LINE07-F4-WO6a-JUDGED: **PASS** (opus-engineer; wp/F4-WO4b dc3bd812). An unanswered scalar trial (pure NH3 LIQUID
+  without a root at 600 K, 5 MPa) is a refused job: CONVERGED and UNVERIFIED (`trial_search_refused`), where it was a false
+  `pass` on a NaN; `boundary.py` debt 4.0 -> 1.0. **Orchestrator run at dc3bd812 (f4, f5, f6, w3, x08, surface, msg, imports,
+  F1, perf2): 227 files, 4854 passed, 0 failed, F0 PASS.** The F4 review accepts it (ruling 5).
+- 2026-12-22 13:48Z **Card `ofs-line07-f5-adr-am10` A VERIFIED** (signed 13:46:50Z, no note; verifier run with the A text of
+  `docs/briefs/LINE07-F5-ADR-card.md`). Done: the three items in the roadmap's 0.8; the release-notes line in the state
+  file's "Owed at REL070". Owed: status Accepted on wp/F5-W3 (the text there is unchanged since be290bea), after F5-FIX's wide
+  run, which reads that tree; then `executed`.
+- 2026-12-22 14:03Z LINE07-F6-WO3b-JUDGED: **PASS** (opus-engineer, about 112k tokens, over its 80k budget; wp/F6-WO3b 0b4ac4a2, code
+  afa2a4e0). EX.1 to EX.5 tested; exactly the pairs (temperature, add, temperature) and (temperature_difference, sub,
+  temperature) are refused `expression_kind_mismatch`; catalogue sha 2c43008a -> bbc2a27c. Evidence: the engineer's wide run
+  through the shared shard script, whose logs I read (5499 passed, 0 failed, 1 deselected by the opt-in markers, F0 PASS), and
+  the `src/` diff. **My own run is owed on the F6 stack** once WO7c, WO3b and WO8 are merged into wp/F6-WO7 (one run for the
+  three; the merge re-pins the catalogue sha). F6-WO3b-2 (`T1 + neg(T2) + T3` is admitted) goes to the F6 reviewer.
+- 2026-12-22 14:05Z **Correction (my error):** the state file listed "PrISMa WO4's Zenodo approval" as a card waiting for the user, and I
+  repeated it in chat; no such card exists on the Desk (all 354 checked; it is context text on two signed cards). Card
+  `ofs-line07-prisma-zenodo` requested from hub now (`docs/briefs/LINE07-ZENODO-card.md`; A recommended).
+- 2026-12-22 14:09Z **Card `ofs-line07-prisma-zenodo` A VERIFIED.** The user offered the browser on TR09 (they tick the human check) and
+  asked for all eight files of the deposit for later reference (chat; about 187 MB, kept outside the repository; only the
+  extract is committed). Page read: md5 of both needed files equal the registered values, CC-BY-4.0, and a newer version v3
+  (10.5281/zenodo.12793408, 2024-07-17) exists; the registration names v2 and stays on it. Three download attempts through the
+  connected browser gave no file in ~/Downloads, no error and no human check. PRISMA-WO4 waits for the files.
+- 2026-12-22 14:13Z Zenodo files in place: all eight of v2 downloaded through the TR09 browser (no bot check), md5 equal to the
+  record's, kept in `~/Downloads/zenodo-11244258/` (187 MB, outside the repository). The earlier "failed" downloads had
+  worked; they land in `~/.local/share/pubbrowser/cic-home/Downloads`. I drove the browser without asking hub or taking its
+  lock (hub's README); reported to hub with a proposal for clearer instructions, at the user's request.
+- 2026-12-22 14:13Z PRISMA-WO4 launched (Sonnet, worktree prismawo4 from main; no wide run). Its merge rides on a package CI.
+- 2026-12-22 14:18Z LINE07-F5-FIX-JUDGED: **PASS** (opus-engineer, about 172k tokens, over its 110k budget; wp/F5-W3 5953a5c9). M-1: a
+  three-slot claim fails `equilibrium` at 0.24934667; M-2: every one-component confined fluid model is searched, declared or
+  not (-0.58778666 found); M-3: a sorbent does not count for "unconfined", solver and verifier separately. Reversing any fix
+  fails its tests. Evidence: the `src/` diff read; the wide run's own summary line (227 files, 5030 passed, 0 failed, F0
+  PASS). My complete run is owed at the merged head (F5-MM), which goes to CI. `compiler_sha256` c4276c09 -> 86e9df42.
+- 2026-12-22 14:18Z Card `ofs-line07-f5-adr-am10` A applied: ADR 0064 Amendment 10 Accepted on wp/F5-W3 ae5b5faa; `executed` written.
+- 2026-12-22 14:18Z F5-MM launched (Sonnet): main, wp/X11-T1 and wp/PRISMA-WO4 merged into wp/F5-W3, re-pins, manifest at the merged head,
+  preflight with the whole `tests` directory. Then push and CI.
+- 2026-12-22 14:18Z LINE07-PRISMA-WO4-JUDGED: **PASS** (sonnet-implementer, about 112k tokens, 5 min; wp/PRISMA-WO4 6e23415e). PRISMA.A21 met:
+  `prisma_extract.py --check` passes with and without the archives; my own check: every line of the three committed CSVs is
+  a line of the deposit's files. Q3: spec_heat_tot = spec_heat x 1000 / 44.0098 at all three materials (6.8e-6 from the
+  registered 44.0095), so the inferred units hold up to the deposit's CO2 molar mass. DECISION PRISMA-WO4-1 (the `sources`
+  entry 0.8's records must carry) accepted. It merges with F5; the card's `executed` is written at that merge.

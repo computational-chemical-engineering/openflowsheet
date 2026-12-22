@@ -85,7 +85,9 @@
 - **Lanes:** build lane: the work orders marked Opus or Sonnet, manifests, CI, docs. Design lane: `specifier` for
   v17-c3's registration and for X09, X08, X17, X11 rest, PrISMa; one `reviewer` pass per package before its merge;
   for the release one `specifier` (line file) and one `verdict`.
-- **Agents:** at most 2 at a time; small work orders (about 150k context each; at the cap commit, write where it
+- **Agents:** at most 2 at a time (lifted by the user 2026-12-22, chat: "You can use more agents if needed.": more for
+  independent work on separate worktrees; every wide test run then goes through `~/.cache/line07/wide.sh`);
+  small work orders (about 150k context each; at the cap commit, write where it
   stopped, end); never resume a large-context agent; a fresh agent per follow-up; no agent spawns agents. Reports of
   200 to 300 words; numbers go into the decisions file.
 - **The user:** decisions go to the Decision Desk through hub (DECISION-REQUEST: "the user", never a first name;
