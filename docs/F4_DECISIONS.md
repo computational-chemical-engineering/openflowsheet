@@ -565,3 +565,91 @@ F2's default as ruled (`docs/LINE07_DECISIONS.md` 2026-12-04): no formation, anc
   50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `msg_catalogue check` PASS (516 entries);
   `doc_pages --check` up to date; `registry_builtin --check` clean; mypy clean on the new module and test; whole-tree
   `ruff check`/`ruff format --check` clean (1733 files). No pin moved; `COMPILER_MODULES` not edited.
+
+## F4-WO4c (2026-12-22, wp/F4-WO4b; brief `docs/briefs/LINE07-F4-WO4c.md`; F4-BND design note §6 WO-A)
+
+Built: `method_overrides` (`revision_v2/validate.py`, exported by `revision_v2`), per-instance methods
+in `units_v2/binding.admit`, `application/v2_method_sets.py`, `_Material` over overrides (lock rows,
+one composition per method set, `method_set_sha256_of`), composition keys `<substream>@<digest>` in
+`material/model.py` (`composition`, `point_composition`, blocks by composition), the dispatch table
+of §4.4 (`stream_methods`, `unit_methods`, `_Topology.stream_methods`, the detached points), the
+verifier per judged point (§4.7, `V2Evidence.method_id` removed). The seam refusal stays.
+
+- **DECISION F4-WO4c-1. A connection no compiled unit produces keeps the bare key.**
+  `_Topology.stream_key` and `compile._derived` fall back to the connection's first substream id
+  where `stream_methods` has no producer (a test's partial unit list). One composition: rule (2)
+  resolves it as before (no byte moves); two compositions: rule (3) raises (G-D2 stays loud).
+- **DECISION F4-WO4c-2. `_target_flow` keys by the stream's producer.** Its connection is always the
+  calling unit's outlet, so the producer key is that unit's side key (§4.4 row "unit starts"); no
+  `unit` parameter added. The drum's inlet point takes `unit_methods(unit, ...)` (the drum's side).
+- **DECISION F4-WO4c-3. Where the verifier reads a point's key.** `compiled_checks` and `audit` read
+  `model.point_composition(point)` on their fresh model (the fresh compile registers the points).
+  `point_checks`, `_claimed_slots` and `_single` (unit checks) have no compiled point on their fresh
+  model: they take the key from the solver model's `point_composition(point).key` and the provider
+  from the fresh model's `composition(key)` (the assignment is the solver's, the provider fresh).
+  `saturated_beta` is a dict by key; `_single`'s fresh model is built once per verifier, as before.
+- **DECISION F4-WO4c-4. `binding._method` catches `ValueError` too** (§4.1: "a `KeyError` or
+  `ValueError` from resolution"), for the default as well: a default whose version the registry
+  cannot read is refused `property_methods/F6-WO5` instead of raising. No test held such a default.
+- **DECISION F4-WO4c-5. `_TearSeeding.register` + `enthalpy_flow(pid, inputs)`.** The key parameter
+  would have taken `enthalpy_flow` to 7 parameters (codehealth debt +1.0 in `v2_compiled_run.py`,
+  acceptance 9); registration and evaluation are split instead, same order of calls. `_bind_point`
+  takes the `UnitToCompile` (its instance, wiring and side digest) for the same reason.
+- **DECISION F4-WO4c-6. `binding` imports `method_overrides` from the `revision_v2` package** (the
+  edge `units_v2.binding -> revision_v2` exists, `_facts`); importing `revision_v2.validate` was a
+  new repo-layers violation in `codehealth diff`.
+- **DECISION F4-WO4c-7. The test face's root layout.** `IdealGasFace` puts its one root in slot 0
+  with branch 2 and slots 1, 2 NaN (as `CubicPR` lays out a lone vapour-like root); Π = 1.0 exactly
+  (an ideal gas; `LIQUID_LIKE_ABOVE` is strict, so vapour-like). "Z == 1.0" is asserted as
+  v == R T/P bitwise (Z is not a field; p v/(R T) recomputed rounds).
+- **FINDING F4-WO4c-8 (for F4-WO4d).** F2's `validate` checks method ids against
+  `ValidationContext.providers`, the legacy providers only (`coolprop-heos-v1`, `iapws95-v1`,
+  `pr-c1-v1`, `syn001`, `wilson-ig-v2`): it refuses `construct_unavailable(property_methods, F4)`
+  for a native default (`cubic.pr-v1`) today and so for any native or extension override. The
+  v2-compiled route calls the compiler's `admit` only, so runs are unaffected; a public route that
+  runs F2's `validate` on a revision with overrides would refuse it (WO-B's I-3/I-5 through the
+  session: check before relying on it). Test 1 widens the context's providers to exercise §4.1.
+- **F4-WO4c-PIN.** `compiler_sha256` 4884c0fb -> ca840fff (`material/model.py`,
+  `units_v2/compile.py`; F4-BND §5's one registered code-hash move), `tests/f6/test_structure_v2.py`.
+  Every v2 `model_version` follows: probe (item 7) at ad3d9416 vs the head, the revisions of
+  `test_w3_heaters` (E-101), `x08/test_decanter` (`case_revision`, route with `stack()`) and
+  `f5/test_vs1_streams` (`td.decanter_revision` under its route patch): packed-x sha256,
+  `data_lock_sha256` and `solution-state` equal; the certificate differs only in `model_version`
+  (E-101 ...d3057e6b6f87 -> ...1a88c4900db9; x08 ...59c422f7f991 -> ...e676891a70af; f5
+  ...7f0b223dd091 -> ...e600fe914a73).
+- **DECISION F4-WO4c-9. `V2Evidence.method_id` had a second reader.** `application/revision_run.py`
+  set `reproducibility_class` R3 iff `evidence.method_id` is external (§4.7 said the verifier was
+  its only reader; the first suite run failed 38 public-route tests on it). It now reads the data
+  lock's `methods` rows: R3 iff any method of the run is external. One-method runs lock exactly the
+  default's row, so the class is unchanged.
+- **Test doubles widened, no check changed.** `test_fb04_verified._OneUlp` forwards
+  `point_composition` to the solver model it wraps; `test_machine_inlet_character`'s `single`
+  wraps each composition's provider as well as the pair's second element (the verifier reads the
+  unit point's composition, §4.7).
+- **F4-WO4c-PIN (PERF).** `tests/test_perf2_reconstruct.py` `F4WO4C_MOVED`: F1 c9fa29e7 -> 9103b405,
+  F5D e3910dfe -> 0000a511 (preimage: the certificate, whose `model_version` carries
+  `compiler_sha256`); x digests unchanged; F1's bundle certificate vs ad3d9416's differs in
+  `model_version` alone, its state document byte-equal (both runs of the test's `fresh` fixture
+  compared). F4 (legacy) de76bd51 unmoved.
+- **Gates (F4-WO4c, head after this entry's commit; `PATH=<main>/.venv/bin:$PATH
+  PYTHONPATH=src:.:scripts`, threads pinned to 1, serial, no xdist in the venv).**
+  (1)-(6) `tests/f4/test_bnd_plumbing.py` 8 passed: refusals exact (`construct_unavailable
+  (property_methods:side, F4)`, `(property_methods, F4)`, `instance_missing(nowhere)`,
+  `id_duplicate(L)`); face at (300 K, 5 MPa) and (600 K, 1e5 Pa): h, s, c_p within 1e-15
+  relative, v == RT/P bitwise, ln φ == 0.0, every derivative within 1e-6 of central differences;
+  equal override: lock, packed x, check values bitwise; P and P' VERIFIED, P' two blocks, S1/S2 ĥ
+  and PR shifts bitwise, G's outlet ĥ −2179922.4960076152 J/kg equals the fresh `t4.ig-v1` value
+  (difference 0.0) and differs from PR's −2210300.118875621 by 1.37e-2 relative; bare `mixed`
+  raises `ValueError`; mutation: FAILED, `state_point.G#feed` fails. (7) F0 PASS M1 50/50,
+  M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; probe above. (8) `tests/f6` 702 passed,
+  1 xfailed + the 4 fixed (their files 44 passed); `tests/f4 f5 w3 x08` + `test_f2_revision_v2`,
+  `test_f1_builtin_identity`, `test_msg_*`, `test_m07a_harvest`, `test_package_imports`,
+  `test_perf2_reconstruct`, `test_f8_v2_route`, `test_f2_lowering`: 1696 passed, 9 skipped, 17
+  xfailed, then every failing file re-run after F4-WO4c-9 and the PERF pin: 239 passed, 8 skipped,
+  1 xfailed; surface suites 2559 passed, 28 skipped; `registry_builtin --check` clean (97
+  descriptors); `msg_catalogue check` PASS (516 entries); mypy clean on the touched modules and
+  the new tests; whole-tree `ruff check` / `ruff format --check` clean (1737 files). (9)
+  `codehealth diff --base main --head HEAD`: touched debt over this WO's files falls
+  (v2_compiled_run 49.4 -> 49.3, compile 103.0 -> 101.9, v2_certificate 7.5 -> 7.3, model.py and
+  revision_run unchanged); the summary's one rise is F4-WO4b's `material/boundary.py` +3.0
+  (DECISION F4-WO4b-5). Against e3e550d6: PASS, 498.40 -> 497.00.
