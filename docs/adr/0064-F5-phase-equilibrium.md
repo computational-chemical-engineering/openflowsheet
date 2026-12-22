@@ -1110,3 +1110,24 @@ beta in [0, 1], the empty phase kept at amount zero so that the edges beta = 0 a
 and certified by a saturation row; mixtures stay refused. Those two methods then provide flash:PBETA, and the
 component separator's two coverage rows on them move from limitation to built when their cases verify (0.7.0 counts
 56 / 5 / 17 / 52 / 26 of 156), with ADR 0062 D2's and ADR 0065's count sentences corrected in the same commit."
+
+## Amendment 10 (Proposed 2026-12-22, LINE07-F5-REVIEW): F5's close at 0.7
+
+Source: `docs/reviews/F5-review.md` (rulings 1, 3, 4, 7; must-fixes M-1 to M-3). Takes effect when Accepted on a signed
+Decision Desk card.
+
+- **10-1 (E-F5-2, Risk 1).** E-F5-2 is not met and stays recorded so: 75 of 82 two-candidate points agree. The seven
+  others are all the corpus's restarts after `phase_disappeared`, where the opening follows from the cause (T03 §4.6;
+  under v3, `vanishing_slot`) and not from the provider's TP flash. D3's dispatch stays: v1-path runs keep the T05b
+  controller. Decision equivalence of the generalised controller at disappearance restarts is not claimed.
+- **10-2 (E-F5-3, E-F5-5).** Not met in 0.7 and moved to 0.8: Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's
+  kinetic heater (F5-W2d2-F2); Q8.A5's salt disappearance (F5-W2d-F1). The 0.7 release notes name them.
+- **10-3 (D6).** The unconfined model is the fluid model that holds every component some fluid model of the method
+  holds (a sorbent does not count). `confined_exclusive` may name only a component that has a one-component confined
+  fluid model. Solver and verifier test every one-component confined model, declared or not. A feed or converged set
+  D6 leaves without an admissible slot is refused `construct_unavailable`. Before a registered method declares it, X21
+  decides (i) whether the exclusion covers `liquid_like` roots only: as written it also bars vapour led by the
+  component and passes its liquid above the boiling point; (ii) a trial start at the exclusion's edge.
+
+*Migration:* none; no registered method declares `confined_exclusive` and no released number moves. *Evidence:*
+`evidence/F5/` manifest at the fixed head.
