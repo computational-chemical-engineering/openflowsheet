@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 223 (merged 185, judged-pass 25, running 3, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 226 (merged 185, judged-pass 25, running 6, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -85,6 +85,8 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
    (F6-SAT), then a fresh agent continues each brief from the commits. My jobs live on: `~/.cache/line07/line07-chk-f6stack.log`; F4's CI run above.
 0a. **Side lanes until Thu 12-24 13:00** (usage limit reset 12-22 20:53; briefs `docs/briefs/LINE07-{D08-F7,D08-X13,D08-TX,D08-SCALE,REL070-NOTES}.md`; worktrees d08f7, d08x13,
    d08tx, d08scale, rel070n; branches wp/<name>). Judge each, merge the documents into main (docs only); none delays F4, F6, REL070.
+0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2 (stv2; stream table for `std.*` runs), X01-SEL (x01sel; roadmap item that had no row), all from
+   wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SAT (specifier, worktree f6sat: TH-R1 step 2 and
    D17's triples; L07-6 depends on it); F4's CI; my job line07-chk-f6stack.
@@ -98,7 +100,7 @@ Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k)
 Owed at REL070: the notes name E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
 Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A), and that a run does not detect a property method whose own reference state is
 wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); F6's limits (E-F6-15 miss, N = 100;
-S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); L12's agent numbers to `v17-c3`'s (audit D9); a trace-flow derived probe or T specification fails its check (F6-FIX M1); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
 anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6

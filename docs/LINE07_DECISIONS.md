@@ -6183,3 +6183,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 20:05Z LINE07-D08-F7-JUDGED: **met as a design note** (architect, about 300k tokens, 9 min; `docs/design/F7-refresh.md`, 5af9ee53, merged): six premises of ADR 0066 fell, five
   forced decisions, 11 work orders and a rulings pass S0. Its three questions (mid-solve resume, vented tank, owner of `study`) keep their defaults and go on the ADR's card. Not accepted: untested
   premise in WO4 (`open_claimed` with a zero-amount phase). **D08-F7-REVIEW** (reviewer) launched, with first order only (BDF1) as its main question.
+- 2026-12-22 20:10Z LINE07-REL070-NOTES-JUDGED: **met** (opus-engineer, about 362k tokens against a 200k budget, 13 min; wp/REL070-NOTES 86709b60: draft notes, `docs/REL070_DOC_AUDIT.md` (25 true, 24 stale, 16
+  missing; 31 fixed), example heat-recovery). Merges with the F6 stack (its base is wp/F6-WO7). **REL070N-F1 confirmed by me** in `validate.py:446`: `std.pid` is refused
+  on the public route; every F6 controller test uses the internal entry. Consequences: **F6-PUB** (fix, public tests per construct, messages D5 to D8, D11, D12). DECISION LINE07-ST-V2: **ST-V2** tries D4
+  (no temperatures or phases for a `std.*` run) in 0.7; alternative, the audit's default (0.8, stated limit), stays the fallback. **X01-SEL**: roadmap.md:87 had **no ledger row**: a
+  bookkeeping miss of the harvest, now a row. Defaults taken: D3, F2 (a temperature cross passes; text now, 0.8 for the check). D9 (L12's numbers to `v17-c3`'s) at REL070.

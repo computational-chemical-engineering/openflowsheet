@@ -676,6 +676,45 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6111'
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
+  - id: 'X01-SEL'
+    aliases: []
+    package: 'X01'
+    source: 'docs/roadmap/roadmap.md:87 (R-1065)'
+    closes: ['X01 selectability']
+    lane: Opus
+    status: running
+    order: 41
+    branch: 'wp/X01-SEL'
+    brief: 'docs/briefs/LINE07-X01-SEL.md'
+    judgment: null
+    merge: null
+    note: 'roadmap item of 0.7 that had no ledger row until 2026-12-22'
+  - id: 'ST-V2'
+    aliases: []
+    package: 'F6'
+    source: 'docs/REL070_DOC_AUDIT.md D4; ADR 0068'
+    closes: ['stream table for v2-compiled runs']
+    lane: Opus
+    status: running
+    order: 40
+    branch: 'wp/ST-V2'
+    brief: 'docs/briefs/LINE07-ST-V2.md'
+    judgment: null
+    merge: null
+    note: 'addition to 0.7 by DECISION LINE07-ST-V2; falls to 0.8 with a stated limit if it needs a frozen schema'
+  - id: 'F6-PUB'
+    aliases: []
+    package: 'F6'
+    source: 'docs/REL070_DOC_AUDIT.md on wp/REL070-NOTES (REL070N-F1, D5 to D8, D11, D12)'
+    closes: ['std.pid refused on the public route; one public test per F6 construct']
+    lane: Opus
+    status: running
+    order: 39
+    branch: 'wp/F6-PUB'
+    brief: 'docs/briefs/LINE07-F6-PUB.md'
+    judgment: null
+    merge: null
+    note: 'must be in 0.7.0: REL070N-F1'
   - id: 'F6-SAT'
     aliases: []
     package: 'F6'
