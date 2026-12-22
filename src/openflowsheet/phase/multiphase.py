@@ -1400,12 +1400,7 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
         if best is None or gibbs < best[0]:
             best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
     if best is None and exclusion.declared(face).any():
-        raise FlashRefusedError(
-            Coded(
-                "construct_unavailable",
-                {"construct": "flash_face:confined_exclusive_opening", "foundation": "design-lane"},
-            )
-        )
+        raise exclusion.refusal("opening")
     assert best is not None
     return best[1]
 
@@ -1600,6 +1595,19 @@ class _TPCall:
     limit: int
 
 
+def _admitted_warm(
+    face: PhaseModelEvaluator, warm: Sequence[Slot] | None, z: Array
+) -> Sequence[Slot] | None:
+    """The warm slots D6's `confined_exclusive` lets open (all without a declaration); `None`,
+    the cold start, where the dropped ones leave none or a fed component no slot carries
+    (DECISION F5-W5b-4)."""
+    kept = [s for s in warm or () if not exclusion.excluded(face, s.model, s.n)]
+    if len(kept) == len(warm or ()):
+        return warm
+    held = [carries(face, s.model) for s in kept]
+    return kept if held and bool(np.logical_or.reduce(held)[z > 0.0].all()) else None
+
+
 def _tp_start(call: _TPCall, warm: Sequence[Slot] | None) -> list[Slot]:
     """The stage-wise loop's first slots: the warm slots rescaled, else the opening and the
     active adsorbed models' starts."""
@@ -1788,6 +1796,7 @@ def flash_face(
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
     _check_heads(face)
     exclusion.declared(face)  # D6: a declared name outside the components is refused
+    warm = _admitted_warm(face, warm, feed)
     if form not in _ADSORBED_FORMS and _active_adsorbed(face, feed):
         raise FlashRefusedError(
             Coded(
@@ -2663,7 +2672,10 @@ def _closure(
     face: PhaseModelEvaluator, slots: list[Slot], t: float, p: float, report: TangentPlaneReport,
     records: list[str], residual: float, iterations: int, closing: _Closing,
 ) -> FaceFlash:  # fmt: skip
-    """Q4.R3's labels, Q4.R4's relabel record, the characters."""
+    """Q4.R3's labels, Q4.R4's relabel record, the characters. A converged set that holds a slot
+    D6's `confined_exclusive` forbids is no result: refused (DECISION F5-W5b-5)."""
+    if any(exclusion.excluded(face, s.model, s.n) for s in slots):
+        raise exclusion.refusal("slot")
     masses = np.asarray(closing.molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []

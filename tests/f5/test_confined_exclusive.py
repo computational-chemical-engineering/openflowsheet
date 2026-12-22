@@ -146,3 +146,36 @@ def test_e_f5_8_b_mutation_filter_removed(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(TRIALS, "omits", lambda face, model, trial: False)
     _, q4 = _q4_a10(True, -0.01)
     assert ("near_pure[water]", "FLUID") in [(o.trial, o.model) for o in q4.trials]
+
+
+def test_f5_w5b_a_water_led_warm_slot_is_dropped() -> None:
+    """D6 opens no water-led FLUID slot, warm ones included: the flash is the cold one."""
+    z = (0.1, 0.9)
+    for dt, admitted in ((-0.01, True), (0.01, False)):
+        cold = flash_face(_method(True), z, "TP", P, T_D + dt, xm.CW_M)
+        led = Slot(FLUID, "FLUID", 0, (0.9, 0.1))
+        for warm in ([led], [led, Slot(WATER, "FLUID(water)", 0, (1.0, 0.0))]):
+            found = flash_face(_method(True), z, "TP", P, T_D + dt, xm.CW_M, warm=warm)
+            print(f"\nwarm {len(warm)}, dt {dt}: {render_phase_set(found.signature)}")
+            assert found.signature == cold.signature == ((FLUID, WATER) if admitted else (FLUID,))
+            assert found.slots == cold.slots and found.records == cold.records
+    kept = [Slot(FLUID, "FLUID", 0, z), led]
+    found = flash_face(_method(True), z, "TP", P, T_D + 0.01, xm.CW_M, warm=kept)
+    assert found.signature == (FLUID,)  # the admissible warm slot is kept
+    default = flash_face(_method(False), z, "TP", P, T_D - 0.01, xm.CW_M, warm=[led])
+    assert default.signature == (FLUID, WATER)
+
+
+def test_f5_w5b_a_converged_forbidden_slot_is_refused() -> None:
+    """MG's miscibility gap with MA declared: the MB-rich witness opens a slot, and the solve
+    moves the MB-led feed's slot to the MA-rich phase, which D6 forbids: a typed end."""
+    default = flash_face(xm.mg(), (0.45, 0.55), "TP", P, 300.0, xm.MG_M)
+    assert sorted(int(np.argmax(s.n)) for s in default.slots) == [0, 1]
+    face = xm.mg()
+    face.confined_exclusive = ("MA",)  # type: ignore[attr-defined]
+    with pytest.raises(FlashRefusedError) as refused:
+        flash_face(face, (0.45, 0.55), "TP", P, 300.0, xm.MG_M)
+    assert refused.value.coded.as_document() == {
+        "code": "construct_unavailable",
+        "params": {"construct": "flash_face:confined_exclusive_slot", "foundation": "design-lane"},
+    }

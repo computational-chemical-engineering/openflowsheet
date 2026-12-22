@@ -62,6 +62,15 @@ def excluded(
     return bool(mask[int(np.argmax(np.asarray(w, dtype=float)))])
 
 
+def refusal(where: str) -> FlashRefusedError:
+    """The typed refusal of a flash D6 leaves without an admissible `opening`, or whose converged
+    set holds a forbidden `slot` (DECISIONs F5-W5-3, F5-W5b-5)."""
+    construct = f"flash_face:confined_exclusive_{where}"
+    return FlashRefusedError.of(
+        "construct_unavailable", construct=construct, foundation="design-lane"
+    )
+
+
 def limitation(face: PhaseModelEvaluator) -> str | None:
     """`confined_exclusion(<k>)` for each declared k ("; "-joined), `None` without a declaration."""
     mask = declared(face)
