@@ -2274,7 +2274,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'blocked: waits for the user''s Zenodo download approval (card); A21 open'
+    note: 'blocked: waits for the user''s Zenodo download approval (card ofs-line07-prisma-zenodo); A21 open'
   - id: 'PRISMA-REVIEW'
     aliases: ['PRISMA-review', 'PRISMA-FIX', 'PRISMA-FIX2']
     package: 'PrISMa'
@@ -3144,6 +3144,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE07-ZENODO-card.md
   - docs/briefs/LINE07-F5-ADR-card.md
   - docs/briefs/LINE07-PC-B1.md
   - docs/briefs/LINE07-PC-B2.md

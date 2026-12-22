@@ -6013,3 +6013,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   through the shared shard script, whose logs I read (5499 passed, 0 failed, 1 deselected by the opt-in markers, F0 PASS), and
   the `src/` diff. **My own run is owed on the F6 stack** once WO7c, WO3b and WO8 are merged into wp/F6-WO7 (one run for the
   three; the merge re-pins the catalogue sha). F6-WO3b-2 (`T1 + neg(T2) + T3` is admitted) goes to the F6 reviewer.
+- 2026-12-22 14:05Z **Correction (my error):** the state file listed "PrISMa WO4's Zenodo approval" as a card waiting for the user, and I
+  repeated it in chat; no such card exists on the Desk (all 354 checked; it is context text on two signed cards). Card
+  `ofs-line07-prisma-zenodo` requested from hub now (`docs/briefs/LINE07-ZENODO-card.md`; A recommended).
