@@ -682,11 +682,11 @@ workorders:
     source: 'docs/roadmap/roadmap.md:87 (R-1065)'
     closes: ['X01 selectability']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 41
     branch: 'wp/X01-SEL'
     brief: 'docs/briefs/LINE07-X01-SEL.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6229'
     merge: null
     note: 'roadmap item of 0.7 that had no ledger row until 2026-12-22'
   - id: 'ST-V2b'
@@ -695,11 +695,11 @@ workorders:
     source: 'docs/F6_DECISIONS.md section ST-V2 on wp/ST-V2; ADR 0068'
     closes: ['stream table for v2-compiled runs']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 42
     branch: 'wp/ST-V2'
     brief: 'docs/briefs/LINE07-ST-V2b.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6227'
     merge: null
     note: 'option A; ADR 0068 amendment on the F6 card'
   - id: 'ST-V2'
