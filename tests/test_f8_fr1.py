@@ -181,18 +181,6 @@ def _template(document: dict[str, Any]) -> None:
     turbine["template"] = {}
 
 
-def _work(document: dict[str, Any]) -> None:
-    document["connections"].append(
-        {
-            "id": "W1",
-            "kind": "energy",
-            "from": {"instance": "sink", "port": "work"},
-            "to": {"instance": "turbine", "port": "work"},
-            "definition": "work-v1",
-        }
-    )
-
-
 def _signal(document: dict[str, Any]) -> None:
     """A probe on the turbine's work to its efficiency: probes and parameter endpoints exist only
     on signal connections (the schema, ADR 0062 D9)."""
@@ -222,7 +210,6 @@ REFUSED: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str]]] = {
     **F2_CONSTRUCTS,
     "reaction_set": (_reaction_set, "construct_unavailable(reaction_set:rs, F6)"),
     "template": (_template, "construct_unavailable(template:turbine, F6-WO8)"),
-    "energy": (_work, "construct_unavailable(energy:W1, F6-WO7)"),
     "signal": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
     "probe": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
     "parameter": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
@@ -230,6 +217,8 @@ REFUSED: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str]]] = {
 }
 #: The kinds the v2-compiled route reads, and where.
 HONOURED: Final = {
+    "energy": "one variable both units read (units_v2.energy, F6-WO7c;"
+    " tests/f6/test_energy_connections.py)",
     "thermal_coordinate": "F2's validate checks it against each definition's, which"
     " material/layout.py reads (thermal_coordinate_mismatch)",
     "semantic_role": "descriptive; checked by units_v2.admission.role_refusal (ADR 0065 D15, A31)",

@@ -309,7 +309,8 @@ S8_PATHS: Final = {
     # finding F6-W4b1-F2: no `specific_enthalpy` row tolerance) until X08-R3 (ruling 4) gave the
     # registered policy that tolerance; it runs `completed` now, see
     # `test_x08r3_the_dormant_variant_is_completed_not_refused`.
-    "work": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
+    # An energy connection compiles (F6-WO7c); this one starts on a port `std.sink` has not.
+    "work": (_work, "step 2", ("port_unsupported(sink, work)",)),
     "ntp": (
         _ntp,
         "step 2",
@@ -497,7 +498,7 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
 
     refusals = [
         Coded("construct_unavailable", {"construct": "expression:rs", "foundation": "F6-WO3"}),
-        Coded("construct_unavailable", {"construct": "energy:W1", "foundation": "F6-WO7"}),
+        Coded("construct_unavailable", {"construct": "template:u", "foundation": "F6-WO8"}),
     ]
 
     def refused() -> None:
@@ -507,7 +508,7 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
     with pytest.raises(RunUnsupportedError) as caught:
         _refused_typed(refused, "F6-compiled-v1")
     assert caught.value.code == (
-        "construct_unavailable(expression:rs, F6-WO3); construct_unavailable(energy:W1, F6-WO7)"
+        "construct_unavailable(expression:rs, F6-WO3); construct_unavailable(template:u, F6-WO8)"
     )
     assert caught.value.detail == {}
     assert audit.misses() == before

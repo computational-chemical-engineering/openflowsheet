@@ -255,8 +255,9 @@ def test_c12_a_hint_the_start_cannot_read_is_refused_typed(name: str) -> None:
 
 
 def test_c12_a_hint_on_an_energy_connection_is_unassigned() -> None:
-    """Admission refuses every energy connection first (`energy:<c>`, F6-WO7), so the reader's own
-    refusal is asserted on the reader: a hint off a material connection is unassigned."""
+    """A hint off a material connection is unassigned. The connection joins one port to itself,
+    which admission refuses first (`port_multiplicity_unsupported`, F6-WO7c), so the reader's own
+    refusal is asserted on the reader."""
     document = _case("std.heater")
     document["connections"].append(
         {
@@ -268,8 +269,8 @@ def test_c12_a_hint_on_an_energy_connection_is_unassigned() -> None:
             "initialization_hint": {"E1~Q": _quantity("heat_rate", "W", 1.0)},
         }
     )
-    energy = Coded("construct_unavailable", {"construct": "energy:E1", "foundation": "F6-WO7"})
-    assert _refusals(document) == (energy,)
+    twice = Coded("port_multiplicity_unsupported", {"connection": "E1", "port": "unit.duty"})
+    assert _refusals(document) == (twice,)
     seeds, refusals = route._hint_seeds(document, {})  # noqa: SLF001
     assert seeds == {}
     assert refusals == [

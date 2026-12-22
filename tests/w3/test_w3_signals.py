@@ -128,13 +128,14 @@ def test_3_a_sink_into_a_parameter_that_is_not_manipulable_is_refused() -> None:
 
 def test_5_the_compiled_route_refuses_no_signal_construct() -> None:
     """(5) No `construct_unavailable` for a signal, probe, parameter sink or specification sink on
-    the compiled route (DECISION F6-WO7-1's scope); the energy constructs stay (F6-WO7c)."""
+    the compiled route (DECISION F6-WO7-1's scope), nor for an energy connection, target or
+    probe (F6-WO7c item 3)."""
     files = [*SRC.glob("units_v2/**/*.py"), *SRC.glob("application/v2_*.py")]
     files += SRC.glob("verify/v2_*.py")
     construct = re.compile(r'(?:_unavailable\(\s*|"construct":\s*)f?"(\w+):')
     found = {m.group(1) for f in files for m in construct.finditer(f.read_text(encoding="utf-8"))}
-    assert "energy" in found
-    assert not found & {"signal", "probe", "parameter", "specification_sink"}
+    assert "derived" in found  # the scan reads the refusals that remain
+    assert not found & {"energy", "signal", "probe", "parameter", "specification_sink"}
 
 
 def test_the_signal_variable_is_the_vid_rendering() -> None:
