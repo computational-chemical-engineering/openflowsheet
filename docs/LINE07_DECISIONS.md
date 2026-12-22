@@ -5929,3 +5929,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   faces) and -3 (the confined model is tested under a declaration), and its open points (a), (b).
 - 2026-12-22 12:09Z **Cores until Thursday 12-24** (hub, for the gallery's page builds): LINE07 stays at about 7 of 14 job
   cores: orchestrator checks 4, each engineer's suite 3. No test dropped. One suite at a time only on the user's word.
+- 2026-12-22 12:31Z **F6-WO7b (last part) launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b-last.md`, wp/F6-WO7 from
+  b8b45106; hard budget 100k): Q5.A11's cases at C = 3 and the dormant `pv` refusal. F6-WO7b4 reported (b8b45106, all six
+  items); its judgment waits for the orchestrator's run (chk-f6wo7b4), which also covers the suites the engineer did
+  not re-run after its last fix. For the F6 reviewer: DECISIONs F6-WO7b-11 to -13, and two uncertified runs near T =
+  535.156 K (LINE_SEARCH_FAILED, STAGNATION).

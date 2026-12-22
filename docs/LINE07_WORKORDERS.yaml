@@ -500,10 +500,10 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
     closes: ['E-F6-14', 'Q5.A11']
     lane: Opus
-    status: open
+    status: running
     order: 22
-    branch: null
-    brief: 'docs/briefs/LINE07-F6-WO7b.md'
+    branch: 'wp/F6-WO7'
+    brief: ['docs/briefs/LINE07-F6-WO7b.md', 'docs/briefs/LINE07-F6-WO7b-last.md']
     judgment: null
     merge: null
     note: 'split 2026-12-22 after two capped engineers (cc8fda3c, 61d70ae6): this row is the last part (Sheet-harness acceptance cases E-F6-14/Q5.A11, dormant pv); steps 5 and 7 split off as F6-WO7b4; after F6-WO7b4'
