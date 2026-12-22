@@ -6132,3 +6132,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 18:05Z wp/F6-WO7e merged into wp/F6-WO7 (f4cd81de; both sides kept in `v2_certificate.py`'s docstring and imports). **F6-MM** launched
   (Opus): merges wp/F6-WO8 at 99d867f3 and tests templates with energy connections, probes and controllers, which neither
   branch could. F6-WO8c's fix follows as a second, small merge; then my complete run on the stack.
+- 2026-12-22 18:06Z F4-WO6 launched (Sonnet, wp/F4-WO4b from 9587b97d). DECISION: it merges F5's CI head c6ea558f now, not main after F5's
+  merge, because CI is green on three legs and Windows is still running. Alternative: wait. Reversible by: if Windows asks for a
+  fix, main is merged in once more before F4's push. Agents now: F6-MM, F6-WO8c, F4-WO6 (separate worktrees).
