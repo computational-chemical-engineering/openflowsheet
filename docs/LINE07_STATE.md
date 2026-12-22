@@ -75,6 +75,15 @@ makes all nine WOs critical path).
 0. **Bookkeeping:** `docs/LINE07_WORKORDERS.yaml` + `scripts/wo_ledger.py --check/--next` (LINE07-LEDGER, opus-engineer
    running since ~01:10Z, brief `docs/briefs/LINE07-LEDGER.md`). Judge it on the brief's acceptance; then the ledger,
    not this list, holds the WO order and status (skill "Ledger discipline").
+   **Then wire the mechanical triggers (orchestrator, after the PASS; the user 12-22: "more mechanical / procedural,
+   such that you cannot miss it"):** (1) project `.claude/settings.json` SessionStart hook, no matcher (startup,
+   resume, clear, compact), command `cd "$CLAUDE_PROJECT_DIR" && [ -f scripts/wo_ledger.py ] && { python3
+   scripts/wo_ledger.py --check --state docs/LINE07_STATE.md; python3 scripts/wo_ledger.py --next | head -20; } ||
+   true`, so every segment starts with the ledger line in context; (2) `scripts/githooks/pre-commit` (committed) plus
+   a `.git/hooks/pre-commit` wrapper that calls it when present: on commits staging `docs/LINE07_*`,
+   `docs/briefs/LINE07-*`, `evidence/*/manifest.json` or on branch main, run `wo_ledger.py --check` and refuse the
+   commit on problems > 0; (3) REL070's first step requires `wo_ledger.py --ready` = YES; (4) the
+   `--state` check makes a stale summary line in this file a problem. Pipe-test each before relying on it.
 2. **The nine WOs (scope B).** Each starts with a premise check of its ADR work-order section against main (recon
    location table, orchestrator judges; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), then a brief file
    `docs/briefs/LINE07-<WO>.md`, one branch `wp/<WO>` per WO in its own worktree. Proposed slots (DECISION
