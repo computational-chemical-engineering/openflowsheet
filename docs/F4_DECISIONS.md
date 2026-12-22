@@ -653,3 +653,93 @@ verifier per judged point (§4.7, `V2Evidence.method_id` removed). The seam refu
   (v2_compiled_run 49.4 -> 49.3, compile 103.0 -> 101.9, v2_certificate 7.5 -> 7.3, model.py and
   revision_run unchanged); the summary's one rise is F4-WO4b's `material/boundary.py` +3.0
   (DECISION F4-WO4b-5). Against e3e550d6: PASS, 498.40 -> 497.00.
+
+## F4-WO4d (2026-12-22, wp/F4-WO4b; brief `docs/briefs/LINE07-F4-WO4d.md`; F4-BND design note §6 WO-B)
+
+Built: `BoundaryReport.identity`, `.unevaluated`, `.with_unevaluated`, `.as_notice` and
+`admit_composed` (`admit` now delegates to it after its shifts) in `material/boundary.py`;
+`boundary_keys`, `admit_boundaries`, `boundary_jumps` in `application/v2_method_sets.py`; the seam
+refusal lifted into `_Topology.boundaries`; the two calls of §4.8 (`_boundaries` after `fresh()`,
+the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_boundary` and
+`method_boundary_unevaluated` catalogued verbatim from §4.6 (the lint asked for no change, R8);
+`t4.m1-v1`, `t4.m2-v1`, the synthetic X (`bnd_support.x_record`), revisions Q and R1-R3.
+
+- **DECISION F4-WO4d-1. The "salt sides" of `identity` read the admitted way round.** The salt
+  case of `test_boundary.py` (NaCl speciated -> ions) is refused `species_basis_incompatible`, so it
+  has no report; item 1 takes the reverse (ions -> salt group), admitted with C = ((1, 0),), 1 x 2:
+  `identity` false. The dropped-species side has C = ((1,),) but a limitation: false.
+- **DECISION F4-WO4d-2. Signatures of the run's boundary helpers.** `admit_boundaries(document,
+  keys, model, facts)` and `boundary_jumps(reports, keys, evidence, converged)` in place of §4.5's
+  `(document, topology, model)` and §4.6's `(reports, problem, result)`: `boundary_keys(document,
+  topology)` computes the (producer, consumer) keys once; charges come from the run's `_facts`; the
+  jumps read x, the stream slots and the solver model from the `V2Evidence` the run already built
+  (so `v2_method_sets` imports nothing of `v2_compiled_run`, no cycle). The jumps run after
+  `certify` (the evidence exists then); they read nothing the certificate reads or writes.
+- **DECISION F4-WO4d-3. Where the unevaluated reason lives.** `BoundaryReport.unevaluated` (default
+  `not_converged`), set by `with_unevaluated`; `as_document` is unchanged (no existing byte moves).
+- **DECISION F4-WO4d-4. A non-identity C is refused from `admit_boundaries`** as
+  `BoundaryRefusedError(construct_unavailable(method_boundary_conversion:<c>, F4))`; the run turns
+  both refusals into `V2RunRefusedError((coded,))` in one place (`_boundaries`).
+- **DECISION F4-WO4d-5. Codehealth: `admit_composed` has 6 parameters** (+1.0 on
+  `material/boundary.py`): the signature is §4.5's (connection, producer, consumer, bridges,
+  definition, substream). Paydown item: a `BoundaryAt(connection, definition, substream)` value
+  for `admit` and `admit_composed` together (both above 5 parameters), proposed for F4-WO6.
+  `v2_compiled_run.py` 49.3 (WO-A) -> 49.5: `run_v2_compiled` +2 lines (the two calls of §4.8;
+  its nloc part 3.3 -> 3.5); the notices were folded into `_notices` to keep the rest flat (the
+  first cut was 50.6). Paydown: the run's tail (evidence, certify, state, notices) as one helper,
+  proposed for F4-WO6.
+- **FINDING F4-WO4d-F1 (item 4 dropped, not a miss).** `composed.pr-c1-v1` on H2 and K of Q
+  raises `ValueError: phase_report: tm_min is not finite (nan)` (`verify/phase_report.py:116`,
+  `PhaseStabilityEntry`), and so does Q with `composed.pr-c1-v1` the run's one method (no
+  boundary): a pre-existing untyped failure of that method on this heater flowsheet, not a
+  refusal. `test_wo_b_4_registered_pair` is a strict xfail on it; `..._fails_alone` pins the
+  evidence. For the F4 reviewer: an untyped `ValueError` out of the route is itself a defect
+  (scientific conduct: refusals are typed).
+- **FINDING-8 outcome.** `run_v2_compiled_session` (`application/revision_run.py:930`) does not
+  call F2's `validate`; it calls `run_v2_compiled` (the compiler's `admit`). Item 3 runs through it
+  with `t4.ig-v1` overrides unchanged; no fix needed. F2's `validate` still refuses native and
+  extension method ids (open for F4-WO6 if a public route ever validates through it).
+- **Item numbers.** (1) `identity` true on `m01`'s true sides, false ions -> salt (C 1 x 2) and on
+  the dropped side; `admit_composed` == `admit` on the Q1.A6 material case. (2) Q and Q without
+  overrides `VERIFIED`; `energy_balance.{H1,H2,overall}` all `pass`, same id set; one report c2,
+  `cubic.pr-v1` -> `t4.ig-v1`, C = I5, no limitation; T_A 320.00000000000017 K (the derived spec on
+  c2 is the producer's, R4), T_B 309.8359928246917 K, jump −10.164007175308484 K; h_res
+  −321.59343926414294 J/mol, c_p^ig 31.73052732334547 J/(mol K), h_res/c_p^ig −10.135143232477365 K
+  (2.84e-3 relative, signs agree); fresh IG(T_B) and PR(T_A) Ḣ vs ṁ ĥ(c2) 2.1e-16 relative each;
+  ĥ(c3) vs fresh IG at 600 K 0.0. One phase at every point (no raise needed). (3) the notice's
+  `temperature_jump` is `repr(jump)`, `float` round-trips; the session's `run-evidence.json` has no
+  schema error and holds it once; zero flow: Q `CONVERGED`/`VERIFIED`, report
+  `method_boundary_unevaluated(c2, cubic.pr-v1, t4.ig-v1, zero_flow)` (no Q1.A5 fallback needed).
+  (5) two fresh processes: certificate sha256 a58b0a02...4b97ba5 and R0 461ce703...2f1de11f, equal;
+  `model_version` Q FSR2-7596dedb7537@1c695dcd... vs H2 -> H1 FSR2-29211a655ec8@81bb6965...
+  (differ). (6) R1, R2 `VERIFIED`; S1, S2 ĥ −922225.0 and −847224.9999999998 J/kg bitwise equal in
+  R2; m1's shifts["X"] == −1.0e5 bitwise in both; R3 refused `anchor_unavailable(t4.ig-v1, X, l)`.
+  (7) mutated: R1 `VERIFIED` (set {m1}); R2 refused `anchor_unavailable(t4.m1-v1, X, ig)` (set
+  {m1, m2}); the helper raises.
+- **F4-WO4d-PIN (catalogue).** `msg_catalogue` 516 -> 518 entries; catalogue sha256
+  e7b8b561... -> 4a1b86d5... in `tests/fixtures/schemas/application_results/message_entry/
+  {valid/phase_regime_mismatch,invalid/missing_code}.json` (`t07_schema_fixtures.py --write`, as
+  F6WO6 01b5f440); `docs-site/messages/notices.md` regenerated. No other pin moves;
+  `compiler_sha256` ca840fff unchanged (`material/model.py`, `units_v2/compile.py` untouched;
+  `tests/f6/test_structure_v2.py` passes).
+- **Gates (F4-WO4d, item 8; head b27286c8 + this entry; threads pinned to 1, serial).** F0 PASS:
+  M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42. Suites as WO-A 8 (+
+  `test_f8_run_evidence`), first pass at a75e0ff8 + the `_notices` edit: `tests/f6` 691 passed,
+  1 xfailed, 15 errors; wide 1605 passed, 9 skipped, 15 xfailed, 46 failed, 184 errors; surface
+  1556 passed, 28 skipped, 1 failed, 1002 errors: every error and all but one failure was
+  `FileNotFoundError` on the pytest `--basetemp` parent (the runner script removed it; a runner
+  fault, no test outcome). The 70 files holding them re-run with a valid basetemp: 1943 passed,
+  36 skipped, 5 xfailed, 1 failed (`test_t07_w5e...::test_the_fixtures_are_what_real_responses_
+  emit_today`: the catalogue sha, re-pinned above); after the re-pin that file, `tests/f4`'s
+  three bnd files, `test_w3s1_notice`, `test_f8_v2_route`, `test_f8_run_evidence`: 123 passed,
+  1 xfailed (item 4's strict xfail). `registry_builtin --check` clean (97 descriptors);
+  `msg_catalogue check` PASS (518 entries); `doc_pages --check` up to date; mypy clean on the three
+  touched modules and (with `MYPYPATH=tests/f4:tests/f4/bnd_ext:tests/w3`) the four touched
+  tests; whole-tree `ruff check` / `ruff format --check` clean (1738 files). `codehealth diff
+  --base main --head HEAD`: FAIL 498.40 -> 501.20; rises `material/boundary.py` 0.0 -> 4.0 (+3.0
+  F4-WO4b-5, +1.0 F4-WO4d-5) and `v2_compiled_run.py` 49.4 -> 49.5 (F4-WO4d-5); falls
+  `units_v2/compile.py` 103.0 -> 101.9, `verify/v2_certificate.py` 7.5 -> 7.3 (WO-A).
+  `v2_method_sets.py` debt 0. Docs warnings only: anchors into `v2_compiled_run.py` drifted.
+- **Left for F4-WO6.** The reviewer pass over F4-WO4b/c/d; FINDING F4-WO4d-F1 (untyped
+  `ValueError` of `composed.pr-c1-v1`, item 4); F2 `validate` and non-legacy method ids
+  (FINDING-8); the two codehealth paydowns of F4-WO4d-5; the manifest and the harvest rows.
