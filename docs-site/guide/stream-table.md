@@ -20,7 +20,9 @@ identities. All values are in SI units.
 The job must have ended and written a replay bundle with a solution. A run that did not converge
 has no solution state, and the request is refused `not_found`, naming the files the bundle does
 hold and the run's outcome. A property basis that is not installed (CoolProp, for example) is
-refused `unsupported` with what to install.
+refused `unsupported` with what to install. A run of a version 2 flowsheet with
+[generic units](generic-units.md) has no stream table yet: the request is refused `unsupported`
+(`construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)`).
 
 ## A Rankine energy check in one call
 

@@ -52,8 +52,9 @@ property method, and the solver finds the phases itself. Flowsheets written for 
 
 - **Energy connections** join the duty or work ports of two units, so that the heat one gives is the heat the other takes. The value is positive from
   the `from` unit to the `to` unit. For a heat connection between units that declare their heat path, the certificate has a row `heat_direction` that
-  fails when heat would flow from cold to hot. The component separator and work connections have no such row.
-  <!-- docs/derivations/L07-SPEC1-rulings.md 1.4; tests/f6/test_energy_connections.py; tests/f6/test_heat_direction.py; docs/reviews/F6-review.md ruling 9 (wp/F6-FIX) -->
+  fails when the whole giving side is colder than the whole receiving side. **It does not see a temperature cross:** an exchanger whose cold outlet is warmer than
+  its hot inlet can be `VERIFIED`, so compare the end temperatures yourself. The component separator and work connections have no such row.
+  <!-- docs/derivations/L07-SPEC1-rulings.md 1.4; tests/f6/test_energy_connections.py; tests/f6/test_heat_direction.py; src/openflowsheet/verify/v2_heat.py:13; examples/heat-recovery.ipynb (370 K case); docs/reviews/F6-review.md ruling 9 (wp/F6-FIX) -->
 - **Controllers:** `std.pid` holds a measured quantity at its setpoint by moving a specification or a parameter of another unit. At steady state it is
   an exact condition: either the setpoint is met, or the output stands at a limit and the run says so (`controller_saturated`). A proportional-only law
   is refused in steady mode.

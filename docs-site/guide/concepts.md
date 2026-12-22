@@ -3,8 +3,10 @@
 ## Projects, revisions and changes
 
 A **project** holds a history of **revisions**, the **jobs** run on them, their **artifacts** and
-an audit log. A revision is an immutable `ProcessRevision` document: a component set (which also
-selects the property basis), unit instances, material connections and specifications. You never
+an audit log. A revision is an immutable `ProcessRevision` document: a component set, unit instances,
+connections and specifications. In a version 1 document the component set also selects the property
+basis; a version 2 document names its property method itself
+([Generic units](generic-units.md)). You never
 edit a revision in place: `commit_change` applies a change set — edits as JSON paths with
 `set`, `append` or `remove` — to the head and stores the result as a new revision. It takes the
 head you expect (a stale expectation is reported as a conflict) and an idempotency key (repeating a
@@ -16,7 +18,8 @@ two revisions element by element.
 
 `validate(revision_id, task)` runs staged checks — schema, dimensions and units, components,
 structure and degrees of freedom — and reports each with an id (`SCHEMA-01`, `DIM-01`,
-`STR-01`, …), a result and the objects it implicates. The status is one of:
+`STR-01`, …), a result and the objects it implicates. (A version 2 document that the compiler takes
+reports `SCHEMA-01` alone.) The status is one of:
 
 | Status | Meaning |
 | --- | --- |
@@ -39,7 +42,8 @@ structure and degrees of freedom — and reports each with an id (`SCHEMA-01`, `
   (with `solution-state.json`, every solved variable by id).
 
 The policy `default` resolves to the route's registered policy (`T06-revision-v2` for
-equation-oriented revision solves). `T08-ptc-v1` (pseudo-transient continuation, experimental) and
+equation-oriented revision solves, `F6-compiled-v1` for flowsheets of [generic units](generic-units.md)).
+`T08-ptc-v1` (pseudo-transient continuation, experimental) and
 `T08-warm-v1` (compatible warm starts) and `RRC-revision-v1`
 ([revision continuation](revision-continuation.md)) are offered by explicit id. Longer work can run as jobs
 (`submit_job`, `wait_job`, `list_job_events`, `cancel_job`).
@@ -96,7 +100,8 @@ refused.
 ## Signs
 
 Work and heat are positive **into** the fluid: a pump's `W` and a boiler's `Q` are positive, a
-turbine's `W` and a condenser's `Q` negative. A cooler is a heater with negative duty.
+turbine's `W` and a condenser's `Q` negative. A cooler is a heater with negative duty. An energy
+connection between two units is positive from its `from` unit to its `to` unit.
 
 The normative definitions are the ADRs ([Design](../design.md)): ADR 0001 for units, state and
 signs, ADR 0007 for certificates and reproducibility, ADR 0019 for the application contract.

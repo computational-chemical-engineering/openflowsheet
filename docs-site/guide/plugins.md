@@ -14,8 +14,9 @@ listed. Its message entries become part of the message catalogue: `explain` reso
 descriptor's `limitations` may name them. Its other descriptors are listed and take part in
 `check_admission`, with the stability `core` for the kinds that have a payload schema and
 `preview` for the rest (see [Kinds](#kinds-in-this-release)). A plugin **cannot** add a unit model or a property
-method that a revision binds on or a solve uses: the binder reads its own table of models and
-bases, not the registry (see [Selectability](#selectability) below). A plugin's
+method to a version 1 flowsheet: the binder reads its own table of models and
+bases, not the registry. For version 2 flowsheets it is not supported either (see
+[Selectability](#selectability) below). A plugin's
 `functional_contributor` is listed but never passed to the cost and LCA assessment.
 
 ## The example plugin
@@ -179,8 +180,8 @@ $ openflowsheet explain demo.feed_too_wet
 Eleven kinds have a payload schema for plugins in this release: `message_entries`, `record_type`,
 `correlation_form`, `data_source`, `attribute_kind`, `derived_quantity`, `kinetics_kind`,
 `phase_family`, `revision_section`, `semantic_role` and `equipment_class` (ADR 0061 installs
-`record_type`, `correlation_form` and `data_source`; ADR 0062, still Proposed, the next five; ADR
-0065, also Proposed, the last two). A plugin descriptor of one of the first
+`record_type`, `correlation_form` and `data_source`; ADR 0062 the next five; ADR
+0065 the last two). A plugin descriptor of one of the first
 four is registered as `core`, with one exception: a `record_type` whose payload has
 `payload_schema: null` is `preview`; a `record_type` naming a `payload_schema` (`{package, path,
 sha256}`) is `core`, and a `sha256` that is wrong, or names a file that cannot be read, quarantines
@@ -188,12 +189,11 @@ the package with [`extension_invalid`](../messages/refusals.md#extension_invalid
 `/payload/payload_schema/sha256`. Registered `record_type` and `correlation_form` descriptors are
 read by record validation. A plugin descriptor of one of the last seven must satisfy its payload
 schema (a payload it refuses quarantines the package with
-[`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` until
-its ADR (0062 or 0065) is Accepted. Every other kind is accepted with a payload checked only to be an
+[`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` in
+this release. Every other kind is accepted with a payload checked only to be an
 object, registered with the stability `preview`, and flagged
 [`preview_kind`](../messages/notices.md#preview_kind) wherever it is used. That includes
-`unit_model`, `property_method` and `connection_definition` (their plugin form is the v2 form,
-not yet specified) and `functional_contributor` (listed, never passed to the assessment).
+`unit_model`, `property_method` and `connection_definition` (their plugin form is the v2 form) and `functional_contributor` (listed, never passed to the assessment).
 
 ## Discovery, namespaces and quarantine
 
@@ -270,12 +270,15 @@ code that link does not resolve (tracked under MSG).
 
 ## Selectability
 
-Registering is not selecting. In this release a revision binds a unit model only on the property
+Registering is not selecting. In this release a version 1 revision binds a unit model only on the property
 bases the binder's own table lists for it, and only the built-in selectable bases can be chosen.
 Two built-in descriptors show the limit: the property method `pr-lib-v1` and the unit model
 `syn001.cascade` are registered and listed, but neither can be selected
 ([`factory_unavailable`](../messages/refusals.md#factory_unavailable) from the registry,
 [`model_unsupported`](../messages/refusals.md#model_unsupported) from the binder). A plugin's unit
-models and property methods are in the same position. They become usable through the v2 property
-method and unit model forms, which are not yet specified; until then a plugin contributes message
-codes and declarations, not new numerics.
+models and property methods are in the same position.
+
+A version 2 revision names its units and its property method by registry id
+([Generic units](generic-units.md)), so the registry is read there. No registered case runs a unit or a
+method of an installed plugin through the application, so this is unsupported in this release: rely on a
+plugin for message codes and declarations, not for new numerics.
