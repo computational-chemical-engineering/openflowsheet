@@ -2187,3 +2187,17 @@ NaN test and `test_the_search_omits_and_records` fail. M-3: both tests fail with
 **Open, for X21.** M-3's rule makes a confined model unconfined where the face's fluid models hold one component between
 them (FLUID and FLUID(water) on (water) or (water, sorbent)): a declaration there bars FLUID(water) too, in solver and
 verifier alike. On (water) this is older than M-3. No registered method declares.
+
+## F5-MM (LINE07-F5-MM): merge main, X11-T1 and PRISMA-WO4; manifest re-taken (2026-12-22)
+
+Merges: main c7d43871 (79207fb4), wp/X11-T1 b54fc919 (fc0c550d), wp/PRISMA-WO4 6e23415e (76212487).
+
+- **DECISION F5-MM-1** (one re-pin, unions with main's side first). `COMPILER_SHA256_PIN` 86e9df42 (F5) and 76f2c644
+  (main) -> c8dca8b1 (F5's `phase/` changes over main's modules). Message fixtures' catalogue sha256 e1ce58db (F5) and
+  57a2a97d (main) -> 2a9b3e34. PERF-2 new table `MERGE_F5_MAIN_MOVED`: F1 cold and replay ab7e9675 (main) / 17d9685b (F5)
+  -> f084a2ec, F5D b74a4bc7 / 6b449e9b -> 880cfda2. Proof: with 76f2c644 forced (a `sitecustomize.py`, so the sample
+  subprocess sees it) and main's F1 and F5D digests in that table, `tests/test_perf2_reconstruct.py` passes (32 passed,
+  8 skipped): digest and x unmoved. `HARVEST_SIZE` (143, 1424, 199) (F5) and (146, 1445, 199) (main) -> (147, 1456, 202).
+  `docs/support-matrix.md` re-emitted; registry unmoved (7485945a, main's). F0 PASS at 76212487.
+- **DECISION F5-MM-2** (manifest). `evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/`, from 1e44280c's (which
+  stays). `HARVEST_SIZE` -> (148, 1466, 205). Status `tested`; review pending the human sign-off.
