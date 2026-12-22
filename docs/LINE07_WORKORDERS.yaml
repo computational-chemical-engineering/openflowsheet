@@ -396,11 +396,11 @@ workorders:
     source: 'docs/derivations/L07-SPEC1-rulings.md §6 (EX-R2, EX-R3)'
     closes: ['L07-SPEC1 EX.1-EX.5 (expression_kind_mismatch)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 18
     branch: 'wp/F6-WO3b'
     brief: 'docs/briefs/LINE07-F6-WO3b.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6010'
     merge: null
     note: 'small; on the F6 stack; card ofs-line07-spec1 item 3 (if refused: no WO, limitation in notes)'
   - id: 'F6-S1'

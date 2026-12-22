@@ -6007,3 +6007,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   `docs/briefs/LINE07-F5-ADR-card.md`). Done: the three items in the roadmap's 0.8; the release-notes line in the state
   file's "Owed at REL070". Owed: status Accepted on wp/F5-W3 (the text there is unchanged since be290bea), after F5-FIX's wide
   run, which reads that tree; then `executed`.
+- 2026-12-22 14:03Z LINE07-F6-WO3b-JUDGED: **PASS** (opus-engineer, about 112k tokens, over its 80k budget; wp/F6-WO3b 0b4ac4a2, code
+  afa2a4e0). EX.1 to EX.5 tested; exactly the pairs (temperature, add, temperature) and (temperature_difference, sub,
+  temperature) are refused `expression_kind_mismatch`; catalogue sha 2c43008a -> bbc2a27c. Evidence: the engineer's wide run
+  through the shared shard script, whose logs I read (5499 passed, 0 failed, 1 deselected by the opt-in markers, F0 PASS), and
+  the `src/` diff. **My own run is owed on the F6 stack** once WO7c, WO3b and WO8 are merged into wp/F6-WO7 (one run for the
+  three; the merge re-pins the catalogue sha). F6-WO3b-2 (`T1 + neg(T2) + T3` is admitted) goes to the F6 reviewer.
