@@ -5722,3 +5722,4 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   f4wo4b; F4-BND design WO-A items 1-9). Card `ofs-line07-spec1` DECISION-REQUEST sent to hub. Agents now: F6-WO7s,
   F4-WO4c. Both touch `units_v2/compile.py` and `application/v2_compiled_run.py` on separate package lines: the
   second package to merge resolves the conflict (the reviewer reads the resolution).
+- 2026-12-22 hub filed card `ofs-line07-spec1` (v1, open; action texts A/B/C checked identical to docs/briefs/L07-SPEC1-card.md @89434c65). Act only on VERIFIED with the exact text.
