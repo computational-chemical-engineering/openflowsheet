@@ -167,7 +167,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: LINE07 CH07 close, CI 50714211303 fix-up, 2026-12-21) moves it.
 #: F6GAP's tested manifest (f40c695c, 4 limitations, 0 non-pass checks; LINE07 CAP-PILOT-2 fix
 #: round, 2026-12-21) moves it.
-HARVEST_SIZE = (142, 1413, 196)
+#: F5's close-out manifest (1e44280c, 11 limitations, 3 non-pass checks: E-F5-2 not met, -3 partial,
+#: -5 not met; LINE07 F5-WO6, 2026-12-22) moves it.
+HARVEST_SIZE = (143, 1424, 199)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
