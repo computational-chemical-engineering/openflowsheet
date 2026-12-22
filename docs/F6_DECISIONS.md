@@ -5103,3 +5103,66 @@ column at N = 263, 10020 variables, 85416 nonzeros, one sample, diagnostic rank 
 iteration 240 s (residual 238, Jacobian 0.79, linear 1.41; 2 iterations, 13 evaluations), start 691 s, certificate 661 s;
 BOUND_BLOCKED, FAILED.
 **For the architect (ADR 0065 R1).** Its trigger is met: a slope above 1.3 and absolute times of minutes per iteration.
+
+## F6-MM (build lane, `opus-engineer`: templates merged into the F6 branch, tested with energy connections and probes), 2026-12-22 (base f4cd81de)
+
+Merge 22b2e62b (parents f4cd81de and 99d867f3); tests efea1d82 (`tests/f6/test_template_energy.py`, 13 tests).
+
+**DECISION F6-MM-1 (conflicts: both meanings kept).** `compile_units` and the route's `_compile` take `energies` and
+`templates`. `binding.py` (docstring): energy connections compile, a template left in `admit` is
+`template_unavailable(<hash>)`. `test_binding.py`, `test_f8_fr1.py`: the template refusals of F6-WO8; `energy`, `signal`,
+`probe` and `parameter` stay honoured (F6-WO7c-7). `test_structure_v2.py`, `test_perf2_reconstruct.py`: both histories, then
+one new entry. The two `message_entry` fixtures: re-taken. This file: F6-WO7 sections first, then F6-WO8's.
+**No `src/` line beyond the merge.** Everything of item (iii) held as merged: `energies`, `signals` and `heat_ports` are read
+from the flattened document, and `<c>~Q`, `<c>~W`, `<c>~s` take the path as it stands. No defect found.
+
+**Results (sheet method).** Each run and its flat twin (instances, connections and specifications in the flattened order,
+DECISION F6-WO8-6) have x equal bitwise and all certificate checks equal but for the prefix; both VERIFIED:
+
+| case | wrapped | rows with the twin's result and value |
+| --- | --- | --- |
+| HD-a | whole in `U`, and nested `U/V` | `heat_direction.U/Q1`, `.U/V/Q1`; heat curves equal |
+| HD-a, both directions | `Q1` outside, on the exposed duties of `A`, `B` | `heat_direction.Q1` |
+| PR-1 (`Q_1` on `{energy: Q1}`, probe of `Q1`) | whole in `U` | `signal.U/C1`, `heat_direction.U/Q1`, `specification.U/Q_1` |
+| PR-1 | `Q1`, `Q_1`, `C1`, E-103 outside | `signal.C1`, `heat_direction.Q1`, `specification.Q_1` |
+| Q5.A11 (b) | whole in `U` | regimes tracking, saturated_high in both; `controller_regime` of `U/tic` |
+
+`U/Q1~Q` 5999.999999999985 W, HD-a's flat value. S1.4's shaft (`work-v1`) on the exposed `work` ports of two templates: same
+variables and Jacobian bits as flat (compile only, as S1.4). On a registered method the two joined heaters in a template are
+admitted, VERIFIED, and the bundle replays to MATCH with equal certificate and state bytes.
+**Planted faults.** By-port `sigma`: FAILED, rows `energy_balance.U/E-101`, `energy_balance.overall`, `heat_direction.U/Q1`
+(outside: `energy_balance.A/E-101`, `energy_balance.overall`, `heat_direction.Q1`). Negated probe: FAILED, the only failing row
+`signal.U/C1` (outside `signal.C1`), -12000 W.
+**Refusals.** A duty joined inside and exposed to an outer connection: `port_multiplicity_unsupported(U/Q1, U/unit.duty)`. An
+outer target `{energy: U/Q1}`: `schema_invalid(/specifications/0/target)`.
+
+**F6-MM-PIN.** One re-pin; causes: F6-WO7c and -7d (`units_v2/energy.py`, `compile.py`, `manifest.py`) and F6-WO8 (owner
+paths, `templates` sources).
+
+| pin | wp/F6-WO7 | wp/F6-WO8 | merged |
+| --- | --- | --- | --- |
+| `compiler_sha256` | cd38a253 | f530ce11 | d9db315e |
+| message catalogue (F6-WO3b's refusal, F6-WO8's three) | bbc2a27c | 5dc10e8e | 717f5be3 |
+| PERF-2 F1 cold and replay (`F6_MM_MOVED`) | 35dceaf0 | 47a6b4d2 | e4099543 |
+| PERF-2 F5D cold | 9fe9d3f0 | 666315a4 | 538ebf24 |
+| PERF-2 F4 cold | de76bd51 | de76bd51 | de76bd51 |
+
+Proof, `tests/test_perf2_reconstruct.py` with `compiler_sha256` forced in every process (a `sitecustomize.py`): cd38a253 and
+wp/F6-WO7's pins: 32 passed, 8 skipped. f530ce11 and wp/F6-WO8's pins: F1 passes, F5D does not (73833933), because F6-WO7d
+also moved the `std.*` descriptors; with those files as at 99d867f3 too, the certificate test passes (31 passed; the one failure
+is the registry reconstruction, which needs the moved descriptors). Control, d9db315e with wp/F6-WO7's pins: fails.
+Counts (`--fixture F1 F4 F5D --kinds cold replay --core 3`) at efea1d82 against f4cd81de and against 99d867f3: `counts_equal
+--moved` (the three certificate digests and `structural_sha256`) PASS counts files=3 samples=4 both times; x_sha256 and
+checks_sha256 equal on all four samples.
+
+**DECISION F6-MM-2 (health).** `diff --base f4cd81de --head efea1d82`: 15 touched files, debt 244.20 -> 243.90, and DIFF FAIL on
+three `repo-layers` lines of `units_v2/templates.py`: `diff` reads the layer list of the base, which lacks the entry of
+DECISION F6-WO8-8; wp/F6-WO8 alone fails the same way against b8b45106. `codehealth arch` with the head's list: 102 violations,
+as at the base (F6-WO7c). Rise: `units_v2/compile.py` 88.2 -> 89.2, F6-WO8-9's `templates` argument, same paydown.
+
+**Gates.** The one wide run, `f6mm-wide` at efea1d82, 255 files (the brief's list with `tests/test_t05_factorize_guard.py`):
+5990 passed, 0 failed, 37 skipped, 18 xfailed, 1 deselected; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105,
+M9 42/42). After it one comment line of `tests/test_perf2_reconstruct.py` was shortened (E501, found by the last whole-tree
+ruff) and that file rerun: 32 passed, 8 skipped. `msg_catalogue check`, `registry_builtin --check` (99), `doc_pages --check`,
+`coverage_matrix --check` (168 triples, 61 admitted, 56 VERIFIED): clean on the merged tree. mypy on the 15 touched `src`
+files, whole-tree ruff check and format: clean.
