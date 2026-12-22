@@ -5666,3 +5666,19 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   `test_dispatch.py:96`, `test_settle.py:102`).
 - 2026-12-22 **F6-WO7 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7.md`, wp/F6-WO7 from wp/F6-WO3 396ac540,
   worktree f6wo7). Agents now: F4-BND-D (architect), F6-WO7.
+- 2026-12-22 LINE07-F6-WO7-JUDGED: **MISS** (STOP F6-WO7-S1, rightly raised; wp/F6-WO7 a0f25db6, docs only;
+  opus-engineer, about 199k tokens, 6 min). Every `std.*` energy port (heater's `duty`, `std/heater.py:65`, and five
+  others) is `direction: inlet`; F2 requires a connection's `from` end on an outlet port (`revision_v2/validate.py:410`),
+  so two heaters joined by `heat-v1` are refused `port_direction_conflict(Q1, E-101.duty)`: no admitted revision carries
+  an energy connection between registered units. ADR 0065 D10 ("D4.1's sign, inlet port: into the unit") and ADR 0062 D9
+  :219 ("Value = energy flow from `from` to `to`") disagree on exactly that case (by port both read +Q; by end the `to`
+  unit +Q, the `from` unit −Q). Options (engineer's): (A) sign by end, F2's direction rule waived for energy ports
+  (engineer's default); (B) sign by port, F2 kept, std units that give heat away gain an outlet energy port (every std
+  descriptor and builtin-sha256 move); (C) move acceptance (1) to WO7c's condenser-reboiler. A sign convention is design
+  lane: **S1 joins L07-SPEC1** (specifier, batched). Decisions F6-WO7-1 (lowering keeps its `construct_unavailable` codes:
+  D12 routing criterion, pinned by `test_f2_lowering.py:326-347`; the grep reads the compiled route only), -2
+  (`v2_instances.py:147` `parameter_index` stays), -3 (sink/time-input check vacuous until TX) stand for the reviewer.
+  Split: row **F6-WO7s** (the signal constructs: probe, parameter sink, specification sink, `{signal:}` target; no sign
+  question; the engineer's five-step plan in `docs/F6_DECISIONS.md` F6-WO7 section on wp/F6-WO7 a0f25db6; a
+  `COMPILER_MODULES` edit, one `model_version` re-pin expected). The energy part (shared `~Q`/`~W`) moves to F6-WO7c
+  after the S1 ruling. Budget: the engineer spent most of its context on premise reading; the next brief carries the plan.

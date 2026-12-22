@@ -396,13 +396,26 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602'
     closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable)', 'D10 energy/signal constructs']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 3
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5669'
     merge: null
     note: 'never built (harvest item 7): std/pid.py, specification sink, heat-v1, heat_direction; 2 to 3 WOs, design-lane rulings likely'
+  - id: 'F6-WO7s'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_DECISIONS.md:5669 (split of F6-WO7)'
+    closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable on the compiled route)', 'D10 signal constructs']
+    lane: Opus
+    status: open
+    order: 16
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'on wp/F6-WO7 a0f25db6; plan in docs/F6_DECISIONS.md F6-WO7 section'
   - id: 'F6-WO7b'
     aliases: []
     package: 'F6'
@@ -420,7 +433,7 @@ workorders:
     aliases: []
     package: 'F6'
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
-    closes: ['E-F6-18 (condenser-reboiler, heat_direction)', 'Q5.A12']
+    closes: ['E-F6-18 (condenser-reboiler, heat_direction)', 'Q5.A12', 'D10 energy connection (shared ~Q/~W, sign per L07-SPEC1 S1)']
     lane: Opus
     status: open
     order: 15
@@ -2565,7 +2578,7 @@ workorders:
     aliases: []
     package: 'LINE07'
     source: 'docs/LINE07_STATE.md (Next action 3)'
-    closes: ['GAP-4 reading of ''proved'' (GP-M2 legacy_refused)', 'preview-schema freeze registration', 'turbine line-item judgment', 'X11 2 s fit budget on CI legs (FINDING LINE07-X09-CI-1, LINE07-MAIN-CI-X11)']
+    closes: ['GAP-4 reading of ''proved'' (GP-M2 legacy_refused)', 'preview-schema freeze registration', 'turbine line-item judgment', 'X11 2 s fit budget on CI legs (FINDING LINE07-X09-CI-1, LINE07-MAIN-CI-X11)', 'F6-WO7-S1 energy connection sign (by end vs by port) and F2 port direction', 'F6-WO3-3 constants with units; kind rules beyond dimensions']
     lane: specifier
     status: open
     order: 10
