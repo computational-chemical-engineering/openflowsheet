@@ -639,9 +639,21 @@ F6GAP_MOVED: Final = {
     "F1-replay-1": "c9fa29e7efe1ba4be0519c690290e88082a98b78aebec44cf9f9d00b923849f6",
     "F5D-cold-1": "e3910dfe540b95c1f79dabc14fad2c785c55613eb16485b828f360eba9214758",
 }
+#: Re-taken on wp/F6-WO7 (F6-WO7s, `docs/F6_DECISIONS.md` "F6-WO7s-PIN"): `model_version` follows
+#: `compiler_sha256` (4884c0fb -> 02afedcf: `units_v2/signals.py` added to `COMPILER_MODULES`,
+#: `units_v2/compile.py`), nothing else: F1 c9fa29e7 -> e25dce5b, F5D e3910dfe -> 3fc0b77a; base
+#: 396ac540 and head 537eb55b count files and samples equal but for the moved digests (the head's
+#: `load` flag masked: a busy host), F1's certificate document differs in `model_version` alone, its
+#: state document byte for byte equal. F4 unmoved.
+F6_WO7S_MOVED: Final = {
+    "F1-cold-1": "e25dce5bf0cbb9ffde0495295f4e474c9390aaade7be53e8ce6ef87e79263aa6",
+    "F1-replay-1": "e25dce5bf0cbb9ffde0495295f4e474c9390aaade7be53e8ce6ef87e79263aa6",
+    "F5D-cold-1": "3fc0b77ac61c1e15a7209fa730c0e3cb63f376ce31da49059987ecb4385e14a3",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_WO7S_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,
     CH07_M2_MOVED,
