@@ -398,6 +398,21 @@ def search_jobs(
     return _jobs(face, phases, bases, d, on, k, int(values.present.shape[0]))
 
 
+def _pure_jobs(
+    face: PhaseModelEvaluator, narrow: Mapping[str, int | None], on: NDArray[np.bool_]
+) -> list[tuple[str, str, str, Array]]:
+    """The scalar tests `pure_phase[<c>]`: the `narrow` fluid models, the confined ones of the
+    components a face declares `confined_exclusive` (ADR 0064 D6), then the pure solids."""
+    solids = {m: _solid(face, m, on) for m in face.phase_models}
+    scalar = [*narrow.items(), *((m, i) for m, i in confined(face) if on[i]), *solids.items()]
+    units = np.eye(on.size)
+    return [
+        (f"pure_phase[{face.components[i]}]", model, "pure", units[i])
+        for model, i in scalar
+        if i is not None
+    ]
+
+
 def _jobs(
     face: PhaseModelEvaluator,
     phases: Sequence[ClaimedPhase],
@@ -423,24 +438,14 @@ def _jobs(
             start = np.where(on, NEAR_PURE_OTHERS, 0.0)
             start[i] = 1.0
             starts.append((f"near_pure[{component}]", start))
-    left_out = {(f"near_pure[{c}]", m) for c in face.components for m in models
-                if omitted(face, m, c)}  # fmt: skip
+    near_pure = {f"near_pure[{c}]": c for c in face.components}
     jobs = [
         (name, model, "envelope", start)
         for name, start in starts
         for model in models
-        if (name, model) not in left_out
+        if not omitted(face, model, near_pure.get(name))
     ]
-    narrow |= {m: i for m, i in confined(face) if on[i]}
-    for model, met in narrow.items():
-        if met is not None:
-            pure = np.eye(on.size)[met]
-            jobs.append((f"pure_phase[{face.components[met]}]", model, "pure", pure))
-    for model in face.phase_models:
-        solid = _solid(face, model, on)
-        if solid is not None:
-            pure = np.eye(on.size)[solid]
-            jobs.append((f"pure_phase[{face.components[solid]}]", model, "pure", pure))
+    jobs += _pure_jobs(face, narrow, on)
     if (
         face.fluid_model == "single"
         and not getattr(face, "composition_free_k", False)
@@ -530,6 +535,27 @@ def _reached(
     return None
 
 
+def _end_class(
+    face: PhaseModelEvaluator,
+    model: str,
+    w: Array,
+    point: _Point,
+    scores: tuple[float, float],
+    trivial: bool,
+) -> str:
+    """The class of a job's terminal point W with (tm*, gradient) `scores` (module docstring);
+    a converged non-trivial end ADR 0064 D6 bars as a witness is `excluded`."""
+    if not (all(map(math.isfinite, scores)) and bool(np.isfinite(w / w.sum()).all())):
+        return "nonfinite"
+    if trivial:
+        return "trivial"
+    if scores[1] > TAU_GRADIENT:
+        return "capped"
+    if barred(face, model, w)[0]:
+        return "excluded"
+    return "superseded" if point.run_root != point.report_root else "stationary"
+
+
 def _job(
     face: PhaseModelEvaluator,
     name: str,
@@ -553,9 +579,8 @@ def _job(
     def score(w: Array, point: _Point) -> float | None:
         if not bool(np.isfinite(w / w.sum()).all()):
             return None
-        if _reached(model, w, point.report_ln_v, active, single, policy) is not None:
-            return None
-        if barred(face, model, w)[0]:  # ADR 0064 D6
+        reached = _reached(model, w, point.report_ln_v, active, single, policy)
+        if reached is not None or barred(face, model, w)[0]:  # trivial, or ADR 0064 D6
             return None
         tm = _tm(w, point.report_ln_phi, d, on)
         return tm if math.isfinite(tm) and tm < -TAU_TM else None
@@ -607,16 +632,7 @@ def _job(
     converged = gradient <= TAU_GRADIENT
     reached = _reached(model, w, point.report_ln_v, active, single, policy)
     tm = _tm(w, point.report_ln_phi, d, on)
-    if not (math.isfinite(tm) and math.isfinite(gradient) and bool(np.isfinite(w / w.sum()).all())):
-        cls = "nonfinite"
-    elif reached is not None:
-        cls = "trivial"
-    elif converged:
-        cls = "superseded" if point.run_root != point.report_root else "stationary"
-        if barred(face, model, w)[0]:  # ADR 0064 D6: on the record, no minimum
-            cls = "excluded"
-    else:
-        cls = "capped"
+    cls = _end_class(face, model, w, point, (tm, gradient), reached is not None)
     end = JobEnd(name, model, tuple(float(v) for v in w), tm, point.report_root, converged,
                  gradient, count[0], cls, reached)  # fmt: skip
     terminal = score(w, point)

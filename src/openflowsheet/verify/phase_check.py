@@ -139,19 +139,22 @@ from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.confined_exclusive import barred, breach, limited
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check_reads import (
+    FLUID,
+    TAU_SAME_ROOT,
     _active_reads,
     _attaining,
     _character,
     _closed_forms,
-    _confined_fluid,
-    _confined_models,
     _counted_many,
     _face_amounts,
     _family,
+    _fluid_values,
     _Frame,
     _models,
     _normalised,
     _read_index,
+    _roots,
+    _single_family,
     _slot_family,
     _worst,
 )
@@ -196,17 +199,11 @@ LOCAL_LIMITATION: Final = "local search; global stability not established"
 #: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
 #: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
 PHASE_RULE_REFUSAL: Final = "phase_not_stable"
-#: The family of a `single` method's fluid model (`phase/labels.py`): one chain, slots `FLUID`,
-#: `FLUID.2`, ...
-FLUID: Final = "FLUID"
 #: D4.2 (ADR 0081): two slots of one model within τ_comp (the solver's `TAU_COMP`, restated) in
 #: composition (and ln v under FLUID) are one; a slot below τ_β Σ n (ADR 0064 D1's
 #: removal rule, the solver's `TAU_BETA`, restated) is not a slot.
 TAU_COMP: Final = 1e-6
 TAU_BETA: Final = 1e-12
-#: "The same root" in ln v (the solver's `TAU_COMP`, restated): a present root within it of an
-#: active slot's root is that slot, not an inactive candidate.
-TAU_SAME_ROOT: Final = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,10 +230,12 @@ class PhasePoint:
     compositions: tuple[tuple[float, ...], ...] = ()
 
 
-def _fluid(label: str) -> str | None:
-    """`FLUID` for an unconfined slot of a `single` method's chain (`FLUID`, `FLUID.<k>`)."""
-    head, _, ordinal = label.partition(".")
-    return FLUID if head == FLUID and (not ordinal or ordinal.isdigit()) else None
+def _rooted(face: Any, point: PhasePoint, families: Sequence[str | None]) -> bool:
+    """A `single` method's C = 1 slots can be read: it has a face and the state gives each slot's
+    root; β is read on FLUID's roots alone, so a βP point holds no confined slot."""
+    if face is None or len(point.roots) != len(families):
+        return False
+    return not _beta(point) or set(families) <= {FLUID}
 
 
 def _beta(point: PhasePoint) -> bool:
@@ -267,10 +266,8 @@ def phase_check(
     if len(support) > 1:
         return _many(method, point, entry, description, prefix)
     if single:
-        families = [_fluid(label) or _confined_fluid(label, face) for label in labels]
-        rooted = face is not None and len(point.roots) == len(labels)
-        # β is read on FLUID's roots alone: a confined slot at a βP point is not checked
-        rooted = rooted and (not _beta(point) or set(families) <= {FLUID})
+        families = [_single_family(label, face) for label in labels]
+        rooted = _rooted(face, point, families)
     else:
         families = [_family(label, candidates) for label in labels]
         rooted = True
@@ -536,21 +533,6 @@ def _edge_rows(point: PhasePoint, prefix: str, reason: str) -> tuple[CheckResult
     return (unsupported(id=f"{prefix}.saturation", category=CATEGORY, subject=name, reason=reason),)
 
 
-def _fluid_values(face: Any, point: PhasePoint) -> Any:
-    """A `single` face's FLUID answers at the point's (T, P) and amounts (C = 1: x_p is z)."""
-    return _values(face, FLUID, point)
-
-
-def _values(face: Any, model: str, point: PhasePoint) -> Any:
-    """The face's answers on `model` at the point's (T, P) and amounts."""
-    return face.evaluate(
-        model,
-        np.array([point.temperature]),
-        np.array([point.pressure]),
-        np.array([point.n], dtype=float),
-    )
-
-
 def _counted_one(
     face: Any,
     point: PhasePoint,
@@ -693,9 +675,7 @@ def _framed(
     # a native face, else a delegating composed method's (design note F5-WO2b 5.5)
     face = getattr(method, "face", None) or delegated_face(method)
     found = [
-        (_fluid(label) or _confined_fluid(label, face))
-        if single
-        else _slot_family(label, candidates)
+        _single_family(label, face) if single else _slot_family(label, candidates)
         for label in labels
     ]
     if None in found:
@@ -1165,80 +1145,27 @@ def _searched(identifier: str, name: str, found: SearchResult) -> CheckResult | 
     return None
 
 
-def _roots(
-    face: Any,
-    point: PhasePoint,
-    component: str,
-    labels: tuple[str, ...],
+def _least_trial(
+    one: _One,
+    reference: float,
+    trials: Iterable[tuple[str, dict[str, float] | str]],
     lnphi: str,
-) -> tuple[
-    Callable[[str, tuple[str, ...]], dict[str, float] | str],
-    Callable[[], Iterator[tuple[str, dict[str, float] | str]]],
-]:
-    """A `single` method's answers at (T, P), one call of its face per model holding the
-    component: the active slot of a label on the state's root, and every other present root (a
-    confined model's under its own name) as an inactive candidate."""
-    values = {
-        model: _values(face, model, point)
-        for model in (FLUID, *_confined_models(face))
-        if component in getattr(face, "supports", {}).get(model, face.components)
-    }
-    k = face.components.index(component)
-    # the active slots' held roots, each read on its density branch (rulings §12)
-    models = [_fluid(label) or label for label in labels]
-    read = [
-        held_root(values[m], r) if m in values else None
-        for m, r in zip(models, point.roots, strict=True)
-    ]
-    reads = _RootReads(values, point, labels, lnphi, k, models, read)
-    return reads.answer, reads.trials
-
-
-@dataclass(frozen=True, slots=True)
-class _RootReads:
-    """A `single` face's answers at (T, P) (`_roots`): each model's evaluation (`values`), the
-    point, its labels, the item `lnphi` of component index `k`, each active slot's model
-    (`models`) and its held root read on its density branch (`read`, `None`: absent)."""
-
-    values: dict[str, Any]
-    point: PhasePoint
-    labels: tuple[str, ...]
-    lnphi: str
-    k: int
-    models: list[str]
-    read: list[int | None]
-
-    def at(self, model: str, root: int, items: tuple[str, ...]) -> dict[str, float]:
-        values = self.values[model]
-        return {
-            item: float(values.ln_phi.value[root, 0, self.k])
-            if item == self.lnphi
-            else float(getattr(values, item).value[root, 0])
-            for item in items
-        }
-
-    def answer(self, label: str, items: tuple[str, ...]) -> dict[str, float] | str:
-        point = self.point
-        index = self.labels.index(label)
-        root, at_root = point.roots[index], self.read[index]
-        if at_root is None:
-            return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
-        return self.at(self.models[index], at_root, items)
-
-    def trials(self) -> Iterator[tuple[str, dict[str, float] | str]]:
-        for model, values in self.values.items():
-            slots = zip(self.models, self.read, strict=True)
-            active = {r for m, r in slots if m == model and r is not None}
-            held = [math.log(float(values.v.value[r, 0])) for r in sorted(active)]
-            for root, here in enumerate(values.present[:, 0]):
-                if not bool(here) or root in active:
-                    continue
-                if held:
-                    ln_v = math.log(float(values.v.value[root, 0]))
-                    if any(abs(ln_v - other) <= TAU_SAME_ROOT for other in held):
-                        continue  # an active slot's root (the solver's same-root rule)
-                name = f"root[{root}]" if model == FLUID else model
-                yield name, self.at(model, root, (self.lnphi,))
+) -> tuple[float | None, str | None, str]:
+    """The least tm* over the candidates the method answers and its candidate, and the record of
+    those ADR 0064 D6 bars as witnesses (`; excluded <candidate> (tm* = ...)`, else empty)."""
+    amounts = _face_amounts(one)
+    tm_min: float | None = None
+    trial: str | None = None
+    excluded = ""
+    for family, found in trials:
+        if isinstance(found, str):
+            continue  # the method's admissibility decision (Q5.R5), not a witness
+        tm = found[lnphi] - reference
+        if barred(one.face, FLUID if family.startswith("root[") else family, amounts)[0]:
+            excluded += f"; excluded {family} (tm* = {tm!r})"
+        elif tm_min is None or tm < tm_min:
+            tm_min, trial = tm, family
+    return tm_min, trial, excluded
 
 
 def _stability(
@@ -1254,17 +1181,17 @@ def _stability(
     D6's `confined_exclusive` the claim is `local`, a candidate it bars is no witness and its
     tm* stays in a pass's reason after the limitation (DECISION F5-W5b-2)."""
     claimed = entry.phase_stability
-    identifier, name, face = f"{one.prefix}.stability", one.point.point_id, one.face
+    identifier, name = f"{one.prefix}.stability", one.point.point_id
     amounts = _face_amounts(one)
     active = [(a, str(m), amounts) for a, m in zip(one.labels, one.families, strict=True)]
-    refuted = breach(face, active, claimed.claim_level == CLAIM_EXACT)
+    refuted = breach(one.face, active, claimed.claim_level == CLAIM_EXACT)
     if refuted is not None:
         return CheckResult(
             id=identifier, category=CATEGORY, subject=name, result="fail", reason=refuted
         )
     if claimed.result == "unsupported":
         return unsupported(id=identifier, category=CATEGORY, subject=name, reason=claimed.reason)
-    limitation = limited(face)
+    limitation = limited(one.face)
     if claimed.claim_level != (CLAIM_LOCAL if limitation else CLAIM_EXACT):
         return CheckResult(
             id=identifier,
@@ -1273,18 +1200,7 @@ def _stability(
             result="fail",
             reason=f"claim {claimed.claim_level!r} at C = 1; the scalar test is {CLAIM_EXACT!r}",
         )
-    tm_min: float | None = None
-    trial: str | None = None
-    excluded: list[str] = []
-    for family, found in trials():
-        if isinstance(found, str):
-            continue  # the method's admissibility decision (Q5.R5), not a witness
-        tm = found[lnphi] - reference
-        if barred(face, FLUID if one.single and family.startswith("root[") else family, amounts)[0]:
-            excluded.append(f"; excluded {family} (tm* = {tm!r})")
-            continue
-        if tm_min is None or tm < tm_min:
-            tm_min, trial = tm, family
+    tm_min, trial, excluded = _least_trial(one, reference, trials(), lnphi)
     witness = trial if tm_min is not None and tm_min < -TAU_TM else None
     reported = claimed.witness.trial if claimed.witness is not None else None
     if witness is not None or reported is not None:
@@ -1298,7 +1214,7 @@ def _stability(
         subject=name,
         result="pass",
         value=tm_min,
-        reason=(limitation + "".join(excluded))
+        reason=(limitation + excluded)
         or ("no inactive candidate answered" if tm_min is None else "stable"),
     )
 
@@ -1336,6 +1252,26 @@ def _claimed(
     return frame.face, claimed, reference, frame.order
 
 
+def _audited(
+    identifier: str, name: str, face: Any, claimed: Sequence[ClaimedPhase], found: SearchResult
+) -> CheckResult:
+    """The audit's stability row on the search `found`: failed where the claim holds a phase ADR
+    0064 D6 forbids, else as D4.1 judges it; a pass is `local`."""
+    refuted = breach(face, ((c.label, c.model, c.x) for c in claimed), False)
+    if refuted is not None:
+        return CheckResult(
+            id=identifier, category=CATEGORY, subject=name, result="fail", reason=refuted
+        )
+    return _searched(identifier, name, found) or CheckResult(
+        id=identifier,
+        category=CATEGORY,
+        subject=name,
+        result="pass",
+        value=found.value,
+        reason=limited(face, LOCAL_LIMITATION),
+    )
+
+
 def audit_checks(
     method: ComposedProvider | NativeProvider, point: PhasePoint
 ) -> tuple[CheckResult, CheckResult]:
@@ -1363,19 +1299,7 @@ def audit_checks(
     z = tuple(point.n[j] for j in order)
     t, p = point.temperature, point.pressure
     found = tpd_search(face, t, p, claimed, reference, bases=(("z", z),))
-    stability = _searched(stability_id, name, found) or CheckResult(
-        id=stability_id,
-        category=CATEGORY,
-        subject=name,
-        result="pass",
-        value=found.value,
-        reason=limited(face, LOCAL_LIMITATION),
-    )
-    refuted = breach(face, ((c.label, c.model, c.x) for c in claimed), False)
-    if refuted is not None:  # ADR 0064 D6
-        stability = CheckResult(
-            id=stability_id, category=CATEGORY, subject=name, result="fail", reason=refuted
-        )
+    stability = _audited(stability_id, name, face, claimed, found)
     if count != 2:
         return stability, binary
     grid = scan(face, t, p, claimed[reference])
@@ -1390,8 +1314,7 @@ def audit_checks(
         f"scan: least grid tm {grid.value!r} at u {grid.u!r} on {grid.model}; "
         f"{witnesses} grid witnesses, {unanswered} unanswered grid points"
     )
-    if limited(face):
-        reason += f"; {grid.excluded} excluded grid points, {limited(face)}"
+    reason += limited(face) and f"; {grid.excluded} excluded grid points, {limited(face)}"
     return stability, CheckResult(
         id=scan_id,
         category=CATEGORY,

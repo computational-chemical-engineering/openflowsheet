@@ -5,14 +5,15 @@ face's answers at a one-component support and a `single` slot's held root index.
 `_many` and `_not_canonical`: each active phase's read on its root, the equilibrium row's worst
 ln f difference and the normalised compositions of D4.2's `duplicate`. `verify.phase_check`
 imports them from here. Like it, this module imports nothing of `openflowsheet.phase`,
-`material.point_eval` or `material.model` (R-016)."""
+`material.point_eval` or `material.model` (R-016). F5-W5b moved a `single` face's root reads here
+(`_roots`, `_fluid`, their two constants), which also read a confined fluid's own model."""
 
 from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
@@ -21,6 +22,13 @@ from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, held_root
 if TYPE_CHECKING:
     from openflowsheet.verify.phase_check import PhasePoint, _One
     from openflowsheet.verify.tpd_search import SearchResult
+
+#: The family of a `single` method's fluid model (`phase/labels.py`): one chain, slots `FLUID`,
+#: `FLUID.2`, ...
+FLUID: Final = "FLUID"
+#: "The same root" in ln v (the solver's `TAU_COMP`, restated): a present root within it of an
+#: active slot's root is that slot, not an inactive candidate.
+TAU_SAME_ROOT: Final = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,9 +102,10 @@ def _confined_models(face: Any) -> tuple[str, ...]:
     return tuple(m for m in getattr(face, "supports", {}) if m.startswith("FLUID("))
 
 
-def _confined_fluid(label: str, face: Any) -> str | None:
-    """The model of a `single` face's first confined fluid slot (`FLUID(<c>)`), else `None`."""
-    return label if face is not None and label in _confined_models(face) else None
+def _single_family(label: str, face: Any) -> str | None:
+    """The model of a `single` method's fluid slot: FLUID of its unconfined chain, `FLUID(<c>)`
+    of a first confined slot whose support the face declares, else `None`."""
+    return _fluid(label) or (label if label in _confined_models(face) else None)
 
 
 def _face_amounts(one: _One) -> list[float]:
@@ -104,6 +113,12 @@ def _face_amounts(one: _One) -> list[float]:
     if one.face is None or sorted(one.face.components) != sorted(one.components):
         return list(one.point.n)
     return [one.point.n[one.components.index(c)] for c in one.face.components]
+
+
+def _fluid(label: str) -> str | None:
+    """`FLUID` for an unconfined slot of a `single` method's chain (`FLUID`, `FLUID.<k>`)."""
+    head, _, ordinal = label.partition(".")
+    return FLUID if head == FLUID and (not ordinal or ordinal.isdigit()) else None
 
 
 def _closed_forms(
@@ -196,6 +211,103 @@ class _ModelReads:
         for model in self.face.phase_models:
             if model not in self.labels:
                 yield model, self.answer(model, (self.lnphi,))
+
+
+def _fluid_values(face: Any, point: PhasePoint) -> Any:
+    """A `single` face's FLUID answers at the point's (T, P) and amounts (C = 1: x_p is z)."""
+    return _values(face, FLUID, point)
+
+
+def _values(face: Any, model: str, point: PhasePoint) -> Any:
+    """The face's answers on `model` at the point's (T, P) and amounts."""
+    return face.evaluate(
+        model,
+        np.array([point.temperature]),
+        np.array([point.pressure]),
+        np.array([point.n], dtype=float),
+    )
+
+
+def _roots(
+    face: Any,
+    point: PhasePoint,
+    component: str,
+    labels: tuple[str, ...],
+    lnphi: str,
+) -> tuple[
+    Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    Callable[[], Iterator[tuple[str, dict[str, float] | str]]],
+]:
+    """A `single` method's answers at (T, P), one call of its face per model holding the
+    component: the active slot of a label on the state's root, and every other present root (a
+    confined model's under its own name) as an inactive candidate."""
+    values = {
+        model: _values(face, model, point)
+        for model in (FLUID, *_confined_models(face))
+        if component in getattr(face, "supports", {}).get(model, face.components)
+    }
+    k = face.components.index(component)
+    # the active slots' held roots, each read on its density branch (rulings §12)
+    models = [_fluid(label) or label for label in labels]
+    read = [
+        held_root(values[m], r) if m in values else None
+        for m, r in zip(models, point.roots, strict=True)
+    ]
+    reads = _RootReads(values, point, labels, lnphi, k, models, read)
+    return reads.answer, reads.trials
+
+
+@dataclass(frozen=True, slots=True)
+class _RootReads:
+    """A `single` face's answers at (T, P) (`_roots`): each model's evaluation (`values`), the
+    point, its labels, the item `lnphi` of component index `k`, each active slot's model
+    (`models`) and its held root read on its density branch (`read`, `None`: absent)."""
+
+    values: dict[str, Any]
+    point: PhasePoint
+    labels: tuple[str, ...]
+    lnphi: str
+    k: int
+    models: list[str]
+    read: list[int | None]
+
+    def at(self, model: str, root: int, items: tuple[str, ...]) -> dict[str, float]:
+        values = self.values[model]
+        return {
+            item: float(values.ln_phi.value[root, 0, self.k])
+            if item == self.lnphi
+            else float(getattr(values, item).value[root, 0])
+            for item in items
+        }
+
+    def answer(self, label: str, items: tuple[str, ...]) -> dict[str, float] | str:
+        point = self.point
+        index = self.labels.index(label)
+        root, at_root = point.roots[index], self.read[index]
+        if at_root is None:
+            return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
+        return self.at(self.models[index], at_root, items)
+
+    def trials(self) -> Iterator[tuple[str, dict[str, float] | str]]:
+        for model, values in self.values.items():
+            slots = zip(self.models, self.read, strict=True)
+            for root in _inactive(values, {r for m, r in slots if m == model and r is not None}):
+                name = f"root[{root}]" if model == FLUID else model
+                yield name, self.at(model, root, (self.lnphi,))
+
+
+def _inactive(values: Any, active: set[int]) -> list[int]:
+    """The present roots that are no active slot's: neither its index nor, by the solver's
+    same-root rule, within `TAU_SAME_ROOT` of it in ln v."""
+
+    def ln_v(root: int) -> float:
+        return math.log(float(values.v.value[root, 0]))
+
+    held = [ln_v(r) for r in sorted(active)]
+    others = [r for r, here in enumerate(values.present[:, 0]) if bool(here) and r not in active]
+    return [
+        r for r in others if not (held and min(abs(ln_v(r) - h) for h in held) <= TAU_SAME_ROOT)
+    ]
 
 
 def _read_index(

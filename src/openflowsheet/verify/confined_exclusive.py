@@ -43,8 +43,8 @@ def _unconfined(face: Any, model: str) -> bool:
     return model.split("(")[0] in _FLUIDS and _holds(face, model).issuperset(face.components)
 
 
-def omitted(face: Any, model: str, component: str) -> bool:
-    """D6: the `near_pure` start of `component` is not run on `model`."""
+def omitted(face: Any, model: str, component: str | None) -> bool:
+    """D6: the `near_pure` start of `component` (`None`: another start) is not run on `model`."""
     return component in _names(face) and _unconfined(face, model)
 
 
