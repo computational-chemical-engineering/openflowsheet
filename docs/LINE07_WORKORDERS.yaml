@@ -526,11 +526,11 @@ workorders:
     source: 'docs/F6_DECISIONS.md F6-WO7b plan steps 5 and 7 (split of row F6-WO7b)'
     closes: ['E-F6-14 (verifier half: controller_regime in the certificate; F6-WO7s-F1 heater start)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 21
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b4.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5978'
     merge: null
     note: 'on wp/F6-WO7 af4d214a; before row F6-WO7b (steps 6 and 8)'
   - id: 'F6-WO7b'

@@ -5975,3 +5975,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   Orchestrator: one more commit sends both times through `TERMINAL_REPORT`, so CI's log carries each leg's ratio;
   `tests/x11` 87 passed. **Owed (X11.4, second half):** the four legs' ratios from the CI run it rides on; it merges with
   the first package that goes to CI (F5 expected), as the row's note says.
+- 2026-12-22 13:09Z LINE07-F6-WO7b4-JUDGED: **PASS** (opus-engineer, about 220k tokens, 103 min, over its 130k hard budget;
+  wp/F6-WO7 b8b45106, 4 commits on af4d214a, unpushed). `verify/v2_controller.py` judges the claimed regime by its own
+  normal-cone condition: sp out of reach is VERIFIED `saturated_high`, out = 14100000.0 W, notice
+  `controller_saturated`; six altered claims, missing, unknown and doubled claims and a wrong sign fail; with the solver's
+  `closes` patched to accept all, the run says CONVERGED and the verifier FAILED. F6-WO7s-F1 (duty from 0 W) VERIFIED at T =
+  sp, `residual.C1#xform` 0.0. Replay MATCH. **Orchestrator run at b8b45106 (f5, f6, w3, x08, surface, msg, imports, F1,
+  perf2): 213 files, 4767 passed, 0 failed, F0 PASS**; it covers the suites the engineer had not re-run after its last fix.
+  For the F6 reviewer: DECISIONs F6-WO7b-11 to -13; two uncertified runs near T = 535.156 K.
