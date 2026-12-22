@@ -736,6 +736,22 @@ def _derived_rows(
     return found
 
 
+def _lowered_probes(
+    signals: Sequence[SignalRow],
+    lowering: tuple[
+        Mapping[str, str],
+        Mapping[str, ConnectionLayout],
+        MaterialModel,
+        Mapping[str, _DerivedInputs | None],
+        list[Coded],
+    ],
+) -> tuple[list[SignalRow], list[_Derived]]:
+    """The signals from a probe and their probe targets lowered (`_derived_rows`); a signal from
+    a unit port (`std.pid`'s `out`) has none, its `<c>~s` is that unit's owned variable."""
+    probed = [s for s in signals if s.probe is not None]
+    return probed, _derived_rows([s.probed for s in probed], *lowering)
+
+
 def _signal_refusals(
     signals: Sequence[SignalRow], kinds: Mapping[str, str], lowered: frozenset[str]
 ) -> list[Coded]:
@@ -861,9 +877,7 @@ def compile_units(
     routed_inputs = _routed_inputs(staged)
     lowering = (kinds, layouts, material, routed_inputs, refusals)
     derived = _derived_rows(specifications, *lowering)
-    # a signal from a unit port (`std.pid`'s `out`) has no probe: its `<c>~s` is the unit's
-    probed = [s for s in signals if s.probe is not None]
-    probes = _derived_rows([s.probed for s in probed], *lowering)
+    probed, probes = _lowered_probes(signals, lowering)
     added = [(d.specification.target, d.specification.kind) for d in derived]
     added += [(s.variable, s.kind) for s in probed]
     added += [(p.specification.target, p.specification.kind) for p in probes]

@@ -315,7 +315,7 @@ def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()
             found.append(_unavailable(f"references:{instance['id']}", "F6"))
     for namespace in document.get("sections", {}):
         found.append(_unavailable(f"section:{namespace}", "F6"))
-    models = {i["id"]: i["model"]["id"] for i in document["instances"]}
+    models = _models(document)
     for connection in document["connections"]:
         refused = _connection_unbuilt(connection, models)
         if refused is not None:
@@ -395,6 +395,11 @@ def _connection_unbuilt(connection: Mapping[str, Any], models: Mapping[str, str]
     return None
 
 
+def _models(document: Mapping[str, Any]) -> dict[str, str]:
+    """Each instance's model id."""
+    return {i["id"]: i["model"]["id"] for i in document["instances"]}
+
+
 def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> bool:
     """A signal connection with a port end on a unit other than `std.pid`."""
     ends = (connection["from"], connection["to"])
@@ -431,6 +436,18 @@ def _sink(sink: Mapping[str, Any]) -> tuple[str, str]:
     return VariableId(owner, "p", (parameter,)).render(), f"{instance}.{parameter}"
 
 
+def _sunk_into(to: Mapping[str, Any], sinks: set[str], refusals: list[Coded]) -> str | None:
+    """The parameter id a signal sinks into, added to `sinks` (a second sink into one id is F2's
+    `parameter_binding_conflict`, appended to `refusals`); `None` into a unit port."""
+    if "port" in to:
+        return None
+    sink, name = _sink(to)
+    if sink in sinks:
+        refusals.append(Coded("parameter_binding_conflict", {"target": name}))
+    sinks.add(sink)
+    return sink
+
+
 def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Coded, ...]]:
     """The revision's signal connections from a probe as `SignalRow`s, in `connections` order,
     and the refusals of those not lowered (module docstring); a unit port end is `_unbuilt`'s."""
@@ -438,19 +455,14 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     refusals: list[Coded] = []
     sinks: set[str] = set()
     kinds = {s["id"]: s["kind"] for s in revision.document["specifications"]}
-    models = {i["id"]: i["model"]["id"] for i in revision.document["instances"]}
+    models = _models(revision.document)
     for connection in revision.document["connections"]:
         if connection["kind"] != "signal" or _foreign_port(connection, models):
             continue
         cid, kind, to = connection["id"], connection["quantity_kind"], connection["to"]
         source = connection["from"]
         probe = _probe(cid, source["probe"], kind) if "probe" in source else None
-        sink: str | None = None
-        if "port" not in to:
-            sink, name = _sink(to)
-            if sink in sinks:
-                refusals.append(Coded("parameter_binding_conflict", {"target": name}))
-            sinks.add(sink)
+        sink = _sunk_into(to, sinks, refusals)
         if kinds.get(to.get("specification"), kind) != kind:
             refusals.append(Coded("signal_kind_mismatch", {"connection": cid}))
         if isinstance(probe, Coded):
