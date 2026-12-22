@@ -5635,3 +5635,20 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   package, CLAUDE.md gate rule). F4 likewise: F4-WO6 branches from wp/F4-WO4b. Alternative: merge each WO to main on its
   own CI (2.5 h per run, four runs). Reversible by: merging wp/F6-WO3 alone after a reviewer pass.
 - 2026-12-22 LINE07-PC-B2 launched (recon, `docs/briefs/LINE07-PC-B2.md`): premise checks for F6-WO7 (slot 1, on wp/F6-WO3) and F5-W3 (slot 2's next).
+- 2026-12-22 LINE07-F4-WO4b-JUDGED: **MISS** on acceptance (1) and (3)'s run-level half (wp/F4-WO4b ad3d9416;
+  opus-engineer, about 206k tokens, 65 min). Met: (2) Q2.A5 boundary half; (3) Q2.A9 (a) at the convention level (Δ
+  exactly −1.0e5 under all three orders, ĥ bitwise, ig-only refused, mutation control fails); (4)
+  `species_basis_incompatible` at the boundary (`/connections/<c>`, catalogued args); (5) F0 PASS, surface 2559 passed,
+  f4/f6/F2/F1/msg/harvest 1197 passed, no pin moved. Orchestrator spot-check: `tests/f4/test_boundary.py` 8 passed.
+  Missed: Q1.A6 as a VERIFIED v2-compiled run (material level only: residuals 0.0 / −3.64e-12 W vs tau_E about 1e-4 W;
+  T_B − T_A = 2.27e-13 K, rounding between two PR methods). Cause, a STOP rightly raised (F4_DECISIONS STOP): a v2 run
+  cannot carry two method sets (`validate.py:198`, `binding.py:490` refuse `overrides`; one `_Material` at
+  `v2_compiled_run.py:362-381`; one `fresh_material` at `v2_certificate.py:240`); per-side overrides are `preview`
+  (ADR 0062 D11, ADR 0065 D5 :216, D19). PC-B1 missed this premise (my miss: the brief asked where sides meet, not
+  whether a run admits two sets). Codehealth: touched debt 49.40 -> 52.40, all in `boundary.admit` (8 parameters),
+  reason logged F4-WO4b-5; module health 9.8.
+  Split (ledger rows before briefs): **F4-BND-D** (architect, `docs/briefs/LINE07-F4-BND-D.md`): the design of a v2 run
+  with two method sets, the boundary report's place, Q1.A6's method pair, possibly an ADR amendment (then a card);
+  **F4-WO4c** (Opus, after the note): the run-level Q1.A6 and Q2.A9 (a) flowsheet half. Both on wp/F4-WO4b's line.
+  Scope stays (card `ofs-line07-scope-2` B: every never-built WO before REL070).
+- 2026-12-22 **F4-BND-D launched** (architect, worktree f4wo4b, head ad3d9416). Slot 2; F5-W3 waits for it.
