@@ -305,13 +305,26 @@ workorders:
     source: 'docs/LINE07_RULES.md (one reviewer pass per package before its merge)'
     closes: ['the F5 package review (wp/F5-W3)']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 25
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-REVIEW.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5955'
     merge: null
     note: 'on wp/F5-W3 69df42bc; then the fix round, the ADR 0064 card, CI, merge'
+  - id: 'F5-FIX'
+    aliases: []
+    package: 'F5'
+    source: 'docs/LINE07_DECISIONS.md:5955 (F5 review, must-fixes M-1 to M-3)'
+    closes: ['F5 review M-1, M-2, M-3; the manifest re-taken at the fixed head (S-4)']
+    lane: Opus
+    status: running
+    order: 26
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-FIX.md'
+    judgment: null
+    merge: null
+    note: 'on wp/F5-W3 be290bea; then manifest re-take, card ofs-line07-f5-adr-am10, CI, merge'
   - id: 'F6-WO1'
     aliases: ['SL-03']
     package: 'F6'
@@ -3079,6 +3092,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE07-F5-ADR-card.md
   - docs/briefs/LINE07-PC-B1.md
   - docs/briefs/LINE07-PC-B2.md
   - docs/briefs/LINE07-ADR0080-card.md

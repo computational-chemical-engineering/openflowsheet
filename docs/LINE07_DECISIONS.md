@@ -5952,3 +5952,13 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   file under `src/`; orchestrator re-run with the manifest present (harvest and surface chain | T08-W2):
   59 passed in 67.92s (0:01:07) | 148 passed in 146.36s (0:02:26). E-F5-8 and E-F5-9 become met in the ledger; E-F5-2, -3 and -5 stay `partly`, the first
   before the F5 reviewer.
+- 2026-12-22 13:01Z LINE07-F5-REVIEW-JUDGED: **PASS as a review; verdict "merge yes, after M-1 to M-3"** (reviewer, about
+  265k tokens, 9 min; `docs/reviews/F5-review.md`, wp/F5-W3 4d8b4c22). Three wrong passes of the verifier on faces no
+  registered method has: M-1 a C = 1 claim with three slots skips `equilibrium` (0.249 in ln f), M-2 an undeclared
+  confined model is not tested (tm -0.588 passes), M-3 a sorbent switches D6 off in solver and verifier alike. My F5-W5b
+  spot-check ran the tests; none of them covers these. E-F5-2 accepted as `fail`: the seven points are all the corpus's
+  disappearance restarts. S-1 to S-3 go to X21 through ADR 0064 Amendment 10-3.
+- 2026-12-22 13:01Z **ADR 0064 Amendment 10 proposed** (wp/F5-W3 be290bea); DECISION-REQUEST `ofs-line07-f5-adr-am10` to hub
+  (`docs/briefs/LINE07-F5-ADR-card.md`; A recommended). **F5-FIX launched** (opus-engineer,
+  `docs/briefs/LINE07-F5-FIX.md`, from be290bea; hard budget 110k). After it: my check, the manifest re-taken at the
+  fixed head (Sonnet), CI, merge once the card is VERIFIED.
