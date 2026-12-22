@@ -67,6 +67,17 @@ def _levels(columns: Columns, column_of: Sequence[int], free: Sequence[int]) -> 
     return None
 
 
+def _step(
+    column: int, untried: Sequence[Iterator[int]], level: Sequence[int], column_of: Sequence[int]
+) -> int | None:
+    """The next untried row of `column` that is free or held by a column of the next level."""
+    for row in untried[column]:
+        mate = column_of[row]
+        if mate < 0 or level[mate] == level[column] + 1:
+            return row
+    return None
+
+
 def _augment(
     root: int, untried: Sequence[Iterator[int]], level: Sequence[int], column_of: list[int]
 ) -> bool:
@@ -76,18 +87,16 @@ def _augment(
     """
     path, taken = [root], list[int]()
     while path:
-        column = path[-1]
-        for row in untried[column]:
-            mate = column_of[row]
-            if mate < 0:
-                for matched, its_row in zip(path, [*taken, row], strict=True):
-                    column_of[its_row] = matched
-                return True
-            if level[mate] == level[column] + 1:
-                path.append(mate)
-                taken.append(row)
-                break
-        else:
+        row = _step(path[-1], untried, level, column_of)
+        if row is None:
             path.pop()
             del taken[-1:]
+            continue
+        taken.append(row)
+        mate = column_of[row]
+        if mate < 0:
+            for column, its_row in zip(path, taken, strict=True):
+                column_of[its_row] = column
+            return True
+        path.append(mate)
     return False
