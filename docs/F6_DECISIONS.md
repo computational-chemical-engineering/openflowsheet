@@ -4258,3 +4258,74 @@ Every "standing miss" line above on E-F6-4 (matrix 26/55, 11/50 and the like) is
 cases (50/50 VERIFIED) and X10G (ADR 0065 Amendment 8; R-1098) made `coverage_matrix.py --check` the complete matrix
 (132 triples, classes 50/3/13/44/22, 0 unclassified rows, 0 rule-admission disagreements). Evidence:
 `evidence/X10g/` (X10G.C1-C15, M1-M6); the lines above are history and are not edited.
+
+## F6-WO3 (build lane, `opus-engineer`: ADR 0065 D12, E-F6-12, expression documents), 2026-12-22 (base 6f732a43)
+
+Brief `docs/briefs/LINE07-F6-WO3.md`. Built: `src/openflowsheet/expressions/{__init__,grammar,canonical,dimensions,
+compile,evaluate}.py`, `schemas/expression.schema.json` (registered), the refusals `expression_invalid` and
+`expression_dimension_mismatch`, `tests/f6/test_expressions.py` with `tests/f6/fixtures/expression/valid/` (three
+canonical documents: `std.heater`'s `htr_energy`, `std.pump`'s incompressible `mch_work`, an every-operator row with a
+`regime`). Uses stay `preview`; `content_hash` and structure-v2 `sources` are untouched.
+
+- **DECISION F6-WO3-1 (names are bound by the use).** D12 names `v`, `p`, `q` and a coordinate but not how a use binds
+  them. The reading that changes no byte: the caller binds them, `RowNames` for `compile_row` (`v` -> variable id,
+  `p` -> parameter id, coordinate -> its value at this opening, known when the row is built), `Scope` for
+  `dimensions.check` (the quantity kind of each name, each point output `(at, q)`, each point's amount; each
+  coordinate's values), `Values` for `evaluate`. The schema checks only the form: `v`/`p` = `<field>[index]` with at
+  most one index, any field. An unbound name, an undeclared coordinate, a case value outside the coordinate's values,
+  or a held value with no case is `expression_invalid(<pointer>)`; cases need not cover every value (a use may hold
+  one regime only). Reversible by tightening the schema or `check`.
+- **DECISION F6-WO3-2 (leaves).** A JSON integer `c` is read as its binary64 and `-0.0` as `+0.0` (ADR 0001 D1.5; the
+  value its canonical spelling `0` reads back as, so the AST and its canonical bytes agree). `q` without `phase` is
+  D6's point-level `point_output(q)`, with `phase` `raw(q, phase)`, with `weighted` `amount_weighted(q, phase)`;
+  `weighted` without `phase` is refused by the schema (`dependentRequired`): D6's `amount_weighted` is per slot.
+- **DECISION F6-WO3-3 (dimension rules beyond D12's; design-lane question).** D12 writes four rules (`exp`/`log`
+  argument dimensionless, `add`/`sub` operands equal, and, by the brief, the body against `quantity_kind` and `regime`
+  cases equal). Taken as the only readings consistent with D1.2's integral exponent vectors: a constant is
+  dimensionless (the grammar gives it no unit; a dimensioned constant is a parameter, so `std.heater`'s molar masses,
+  constants in the hand-written row, are parameters `M[c]` of kind `molar_mass` in the expression, the same floats);
+  `mul` adds, `div` subtracts; `sqrt` halves and refuses odd exponents; `pow` refuses a dimensioned exponent, and a
+  dimensioned base unless the exponent is a constant giving integral exponents. All refuse
+  `expression_dimension_mismatch(<pointer>, <expected>, <found>)`, the dimensions written `[L,M,T,Θ,N,I,J]` (or the
+  rule, `even exponents` / `integral exponents`). Kinds are inferred where one follows (leaves from the `Scope`;
+  `add`/`sub` by `units.combine_kinds`, `None` where it defines none; `neg`; a `regime`'s common kind; `exp`/`log`
+  `dimensionless`; else `None`) and refuse nothing: D12 refuses on dimension only, so `temperature + temperature`
+  passes (its kind is `None`). Question for the design lane: should a kind rule (ADR 0001 D1.3) refuse too, and should
+  a constant be allowed to carry a unit? Reversible in `dimensions.py` alone.
+- **DECISION F6-WO3-4 (the evaluator's domain, the mapping).** `evaluate` raises `ExpressionDomainError(ValueError)`,
+  whose `status` is `invalid_trial_state`, the `EvaluationStatus` the compiled problem reports for a non-finite
+  residual; a verifier maps it there as the compiled problem maps `compile.spec.DomainError` (which `evaluate.py` may not
+  import). A domain violation is any node whose value is not a finite float: `log` of `<= 0`, `sqrt` of a negative,
+  division by zero, `exp`/`pow` overflow or `pow` outside its domain (`math.pow`), an `add`/`mul` overflow. It is
+  stricter than the compiled path only where a non-finite intermediate turns finite later (`exp(-inf)`, `1/inf`):
+  CasADi then reports `ok`, the evaluator refuses. `compile.py` adds no check, so its graph is the hand-written row's:
+  the backend's semantics stand (CasADi NaN -> `invalid_trial_state`; `FloatAlgebra` raises `ValueError`, as today).
+- **DECISION F6-WO3-5 (catalogue).** `expression_invalid(pointer)` is added beside `expression_dimension_mismatch`
+  (both in ADR 0065's "New catalogue codes"): grammar, schema and binding errors need a typed code, and D12's list has
+  this one. Not in `released-codes.txt` (written at a release by `msg_catalogue.py freeze`).
+- **DECISION F6-WO3-6 (layout).** `dimensions.py` is a sixth module beside the WO's five (keeps `grammar.py` small).
+  `compile.py` reads a point through `o.point(at)` (duck-typed, `units_v2.points.PointOutputs`'s method) rather than
+  importing `units_v2`: `std` imports `expressions`, and a later `units_v2` reading expression rows would otherwise
+  close a cycle. `expressions` imports `canonical`, `schema_check`, `registry.tokens` and `units` only. Fixtures sit in
+  `tests/f6/fixtures/expression/` (F6-WO1's pattern for `manifest-v2`). `tests/test_package_imports.py` gains the
+  `expressions` layer (D16 line 424).
+- **Backlog (not done here):** `std/__init__.py`'s `_DIMENSIONS` duplicates `units.dimension_of`'s table (the brief
+  left it alone).
+- **Pin moved (one):** the catalogue `sha256` in `tests/fixtures/schemas/application_results/message_entry/{valid/
+  phase_regime_mismatch,invalid/missing_code}.json`, `e7b8b561...85ca2` -> `db2aa74d...8dc2f`, cause the two new
+  refusals (as F6WO6's 01b5f440). No served digest, harvest or registry pin moved; no evidence manifest written.
+- **Gates (2026-12-22, head of `wp/F6-WO3`).** E-F6-12: (1) 3/3 fixtures byte-identical; SHA fixed under >= 50
+  distinct key orders each (80 draws), moves on an operand swap; (2) six clauses, each `expression_dimension_mismatch`
+  at its pointer, plus four sqrt/pow and eight `expression_invalid` cases; (3) value and every Jacobian entry equal by
+  `float.hex` at 100 states each: `htr_energy` through `compile_problem`, `mch_work` (two active sets) and the
+  every-operator row (both `zero_flow_form` values) on the backend's MX graph, and each through `FloatAlgebra`;
+  falsifier: re-associating one sum in the fixtures fails (3); (4) evaluator max relative deviation 0.0 (bitwise)
+  over all 500 states; (5) `log`/`sqrt` of -2: `invalid_trial_state` compiled, `ValueError` on `FloatAlgebra`,
+  `ExpressionDomainError` evaluated; (6) import closure empty. `tests/f6/test_expressions.py` 38 passed. F0 PASS
+  (M1 50/50 ... M9 42/42). Battery (surface suites, `tests/f6`, F1 identity, `test_msg_*`, k05, harvest, package
+  imports, T08 W4 package data): 3576 passed after the re-pin (baseline main 6f732a43: 3504 passed, 0 failed).
+  `msg_catalogue.py check`, `registry_builtin.py --check`, `doc_pages.py --check` clean; mypy 540 files, whole-tree
+  ruff check/format clean. codehealth: `DIFF FAIL ... 6 touched files, debt 0.00 -> 0.00, 6 failure(s)`, all six
+  `repo-layers` for the unlisted `expressions` package, because `diff` reads `.codehealth/config.toml` from the base;
+  with the config commit (d150621a) as base: `DIFF PASS ... debt 0.00 -> 0.00, 0 failure(s)`, each new module
+  health 10.0. The config commit must land on `main` first (or with the merge).
