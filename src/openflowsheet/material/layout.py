@@ -162,7 +162,8 @@ class ConnectionLayout:
             component = None if slot.substream is None else str(slot.index[0])
             return legacy_variable_id(self.connection, slot.field, component)
         index = tuple(str(part) for part in slot.index)
-        return VariableId((self.connection,), slot.field, index, slot.substream).render()
+        owner = tuple(self.connection.split("/"))  # a flattened template's path (ADR 0065 D13)
+        return VariableId(owner, slot.field, index, slot.substream).render()
 
     def document(self) -> dict[str, Any]:
         return {

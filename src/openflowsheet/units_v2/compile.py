@@ -468,7 +468,7 @@ def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
 
 def specification_value_id(specification: str) -> str:
     """D4 (Amendment 6): a specification's value, `<S>~p` (`p` without an index)."""
-    return VariableId((specification,), "p").render()
+    return VariableId(tuple(specification.split("/")), "p").render()
 
 
 def specification_row_id(specification: str) -> str:
@@ -813,13 +813,15 @@ def compile_units(
     state: Mapping[str, float] | None = None,
     specifications: Sequence[SpecificationRow] = (),
     signals: Sequence[SignalRow] = (),
+    templates: Sequence[tuple[str, str]] = (),
 ) -> CompiledUnitsV2:
     """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
     docstring). `connections` are the problem's material connections in variable order; `state`
     (by variable id) is the opening's state, read only by port-triggered zero-flow forms;
     `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
     lowered after every unit's rows and parameters; `signals` (`units_v2.binding.signal_rows`,
-    `units_v2.signals`) after the specifications."""
+    `units_v2.signals`) after the specifications; `templates` (`units_v2.templates.flatten`: each
+    flattened instance path and its template's `content_hash`) are the `template` sources (D13)."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
     kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
     declarations: list[UnitDeclaration] = []
@@ -967,6 +969,7 @@ def compile_units(
         ("configuration", "", configuration_sha256),
         ("data_lock", "", data_lock_sha256),
         *{("definition", c.definition, c.definition_sha256) for c in connections},
+        *(("template", path, template) for path, template in templates),
         *(("unit", d.instance, d.declaration_sha256) for d in declarations),
     ]
     structure = structure_document_v2(
