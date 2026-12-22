@@ -21,7 +21,6 @@ from numpy.typing import NDArray
 from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.labels import FLUID_FAMILIES
 from openflowsheet.phase.types import FlashRefusedError
-from openflowsheet.registry.tokens import Coded
 
 
 def declared(face: PhaseModelEvaluator) -> NDArray[np.bool_]:
@@ -29,7 +28,7 @@ def declared(face: PhaseModelEvaluator) -> NDArray[np.bool_]:
     names = tuple(getattr(face, "confined_exclusive", ()))
     for name in names:
         if name not in face.components:
-            raise FlashRefusedError(Coded("component_unknown", {"component": str(name)}))
+            raise FlashRefusedError.of("component_unknown", component=str(name))
     return np.array([c in names for c in face.components], dtype=bool)
 
 
