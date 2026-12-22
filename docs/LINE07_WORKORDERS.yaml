@@ -227,10 +227,10 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:143'
     closes: ['E-F5-2']
     lane: Opus
-    status: open
+    status: running
     order: 4
-    branch: null
-    brief: null
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-W3.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 3): forced-controller test seam, R0 sequences bitwise; reviewer-adjacent; F5-WO3''s S2a, S2b merged'

@@ -5738,3 +5738,4 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   function at the same state; reviewer to confirm). Findings for later WOs: F1 a derived-T probe replacing E-101's T
   spec starts in duty mode and lands on the liquid root (certificate fail; WO7b's `std.pid` meets the same start);
   F2 a derived probe on a dormant stream is untreated (F6-WO9 backlog).
+- 2026-12-22 **F5-W3 launched** (opus-engineer, `docs/briefs/LINE07-F5-W3.md`, new wp/F5-W3 from main, worktree f5w3; E-F5-2 seam and test; a failing point is a finding (ADR 0064 Risk 1), not a STOP). Agents now: F4-WO4c, F5-W3.
