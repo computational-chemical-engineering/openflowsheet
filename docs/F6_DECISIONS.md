@@ -4869,3 +4869,64 @@ afa2a4e0: 5499 passed, 37 skipped, 18 xfailed, 1 deselected, 0 failed; F0 PASS (
 52/52, M8 105/105, M9 42/42). msg_catalogue, registry (99), doc_pages, coverage_matrix (168 triples) checks clean; mypy
 on `src/openflowsheet/expressions`, whole-tree ruff and format clean. Codehealth `--base b8b45106 --head afa2a4e0`:
 DIFF PASS, 3 touched files, debt 0.00 -> 0.00, 0 failures.
+
+## F6-WO7e (build lane, `opus-engineer`: the verifier's own reading of a probe, FINDING F6-WO7c-F1), 2026-12-22 (base f5a20438)
+
+**Built.** `verify/v2_signal.py` (new): one row `signal.<c>` per signal connection from a probe, in document order after
+the `specification.<S>` rows: x[`<c>~s`] minus the verifier's own value of the target as the revision writes it.
+`{variable}`, `{signal}`, `{energy}` read `x`; `{derived: X, stream: S}` is an unrestricted flash at S's (n, ĥ, P) in
+`x`, at a point the verifier registers on a material model of its own (`stream_point.rediscovered`). Neither
+`units_v2/signals.py`, the compiler nor `phase/` is imported for it. FINDING F6-WO7c-F1 is closed.
+
+**DECISION F6-WO7e-1 (the row).** Neither ADR 0065 D10 nor ADR 0062 D9 names a check family or tolerance for a probe.
+Row `signal.<c>`, category `specification` (a statement of the revision, judged as declared; no new category, so no
+schema change), subject `<c>~s`, at the policy's tolerance of the signal's kind, read from `row_tolerance` of `<c>#probe`
+as `v2_controller` does. Reversible by: `v2_signal._check`.
+**DECISION F6-WO7e-2 (a flash, not the inherited stream state).** A derived target is flashed at S's own inputs, not read
+from check (6)'s inherited state, which carries the producer's T: std.flash at 350 K, probe of T on its vapour outlet:
+the inherited T and the flash used without the next decision both leave -1.944e-11 K. One flash per derived probe; none in
+a run without one. Alternative: `stream_points`, no flash, but a claim of the run. Reversible by: `v2_signal._derived`.
+**DECISION F6-WO7e-3 (the solver's remainder).** The solver closes `<c>#xform` to 1e-6 W, about 1e-8 K at 1 mol/s, above
+the 1e-9 K tolerance, so a sound run could fail. As in `specification_check` (VR §9 Q2) r / J is taken out at first order,
+from the fresh compile's residual and Jacobian, and only for |r| within the row's own tolerance (above it the residual row
+fails). In the case above the row's value becomes 2.0e-15 K. Limitation: a compiler fault in J is seen here only through
+this bounded r. Alternative: no correction. Reversible by: `Solved.remainder`.
+**DECISION F6-WO7e-4 (refusals).** A target or signal not in `x`, a form not lowered, a missing tolerance and a refused
+flash are `unsupported` (`signal_target_absent`, `signal_form_unsupported`, `signal_tolerance_missing`,
+`signal_probe_refused`), never a pass. A derived probe of a dormant stream is `unsupported(signal_probe_dormant(<c>))`, not
+`not_applicable`: T does not exist there. FINDING F6-WO7s-F2's case stays FAILED.
+
+**ADR sentence owed (D10, after its first paragraph).** "The verifier reads each probe itself: for every signal connection
+whose source is a probe, a required row `signal.<c>` (category `specification`) compares x[`<c>~s`] with the target as the
+revision writes it, a derived target by the verifier's own flash of the stream at `x` (less the X-form row's remainder at
+first order), at the policy's residual tolerance of the signal's quantity kind; a probe it cannot read, a derived quantity
+of a dormant stream included, is `unsupported`."
+
+**Planted faults** (in the compiler, so in the fresh compile too). Each run CONVERGED, certificate FAILED, `signal.C1` the
+only row that fails; without the fault VERIFIED:
+
+| form | fault | `signal.C1` | tolerance |
+| --- | --- | --- | --- |
+| `{energy}` (PR-1) | sign | -12000.0 W | 1e-6 |
+| `{variable}` | n[VC] of S7 for n[EDC] | 67.19886962962963 mol/s | 1e-9 |
+| `{derived}` | T of S7 for T of S6 | 258.0000000000001 K | 1e-9 |
+| `{signal}` | factor 1/2 | -67.19886962962963 mol/s | 1e-9 |
+
+**Existing runs.** `test_w3_signals`, `test_energy_connections`, `test_q5_a11`, `test_controller_regime` at base and head:
+71 certificates; without the `signal.*` rows the checks of all 71 are equal; the one status that moved is the planted
+negated probe (VERIFIED -> FAILED); the 23 without a probe are equal whole. E-101 (`heater_revision`, no signal):
+certificate document 15553 bytes, sha256 219b987e at both.
+
+**FINDING F6-WO7e-F1 (not in scope).** Two failures of signal runs, both also at base code: a probe of `vapor_fraction` on a
+stream at β = 1 starts its X input at 0.0 (F6-WO7s-4) and stays there (`residual.C1#xform` 2.8e6 W, FAILED); a drum in T
+mode at 340 K sinking its vapour's T into a second drum raises `numpy.linalg.LinAlgError: Eigenvalues did not converge`
+from the run, untyped.
+
+**Gates.** Wide run `f6wo7e-wide` at 74a9af6f (the final `src/`), 249 files: 5903 passed, 1 failed, 37 skipped, 18
+xfailed, 1 deselected; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). The failure,
+`tests/w3/test_w3_signals.py::test_wo7b4_the_verifier_does_not_trust_the_run_s_closure`, was this work order's own test
+edit (the dormant-probe assertion inserted in a second test too), not inherited; removed in e453b1ca, a test-only commit, and
+the file rerun there: 49 passed. The wide run was not repeated. msg_catalogue, registry (99), doc_pages, coverage_matrix
+(168 triples, 56 VERIFIED) clean at e453b1ca; mypy on the three touched
+modules, whole-tree ruff and format clean. No pin moved. Codehealth `--base f5a20438`: PASS, 3 touched files, debt 11.50
+-> 11.50.
