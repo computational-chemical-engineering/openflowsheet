@@ -25,7 +25,7 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   that run into `docs/F5_DECISIONS.md` F5-MM, merge, F0 on main, push main; log the legs'
   "X11 scaling:" ratios (X11.4); `executed` on card `ofs-line07-prisma-zenodo` (version 2); delete worktrees f5w3, x11t1,
   prismawo4.
-- **F4** (wp/F4-WO4b 8249cc72, worktree f4wo4b): WO6a and **F4-FIX PASS**; ADR 0063 Amendment F4-REVIEW written (Proposed), **card
+- **F4** (wp/F4-WO4b fbfd5072, worktree f4wo4b): WO6a and **F4-FIX PASS**; ADR 0063 Amendment F4-REVIEW written (Proposed), **card
   `ofs-line07-f4-adr-review` requested from hub**. When VERIFIED A: status Accepted, F4R-4 into the roadmap's 0.8 and "Owed at
   REL070", `executed`. After F5 is in main: F4-WO6 (Sonnet: merge main in, one re-pin, manifest at the merged head with ruling
   7's limitations; model: `docs/briefs/LINE07-F5-MM.md`), CI, merge.

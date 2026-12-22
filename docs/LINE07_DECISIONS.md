@@ -6098,3 +6098,4 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 17:01Z ADR 0063 Amendment F4-REVIEW written (Proposed, wp/F4-WO4b 8249cc72); card `ofs-line07-f4-adr-review` requested from hub
   (`docs/briefs/LINE07-F4-ADR-card.md`). DECISION: S-1 (b), the independent check of a method's reference state -> 0.8
   (F4R-4). Alternative: before 0.7.0 (the card's B). Ruling 5's `absent` class stays an F5 tail item for 0.8.
+- 2026-12-22 17:01Z ADR 0063 Amendment F4-REVIEW corrected at fbfd5072 before the card was signed: `method_boundary_conversion` is an argument of `construct_unavailable`, not a code of its own. The four decisions F4R-1 to F4R-4 and the card's texts are unchanged.
