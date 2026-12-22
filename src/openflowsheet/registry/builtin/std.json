@@ -725,7 +725,14 @@
         "thread_safety": "thread_safe"
       },
       "heat_curve": null,
-      "heat_ports": [],
+      "heat_ports": [
+        {
+          "from": "inlet",
+          "port": "duty",
+          "side": "main",
+          "to": "outlet"
+        }
+      ],
       "initialization": {
         "notes": "The outlet from the inlets.",
         "strategy": "upstream_propagation"
@@ -996,7 +1003,14 @@
         "thread_safety": "thread_safe"
       },
       "heat_curve": null,
-      "heat_ports": [],
+      "heat_ports": [
+        {
+          "from": "inlet",
+          "port": "duty",
+          "side": "main",
+          "to": "drum"
+        }
+      ],
       "initialization": {
         "notes": "ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D; outlets from the opening's drum point.",
         "strategy": "upstream_propagation"
@@ -1642,8 +1656,19 @@
         "derivative_method": "analytic",
         "thread_safety": "thread_safe"
       },
-      "heat_curve": null,
-      "heat_ports": [],
+      "heat_curve": {
+        "points": 21,
+        "port": "duty",
+        "side": "main"
+      },
+      "heat_ports": [
+        {
+          "from": "inlet",
+          "port": "duty",
+          "side": "main",
+          "to": "drum"
+        }
+      ],
       "initialization": {
         "notes": "ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D; outlets from the opening's drum point.",
         "strategy": "upstream_propagation"
@@ -1992,8 +2017,19 @@
         "derivative_method": "analytic",
         "thread_safety": "thread_safe"
       },
-      "heat_curve": null,
-      "heat_ports": [],
+      "heat_curve": {
+        "points": 21,
+        "port": "duty",
+        "side": "main"
+      },
+      "heat_ports": [
+        {
+          "from": "inlet",
+          "port": "duty",
+          "side": "main",
+          "to": "outlet"
+        }
+      ],
       "initialization": {
         "notes": "The outlet from the inlet.",
         "strategy": "upstream_propagation"

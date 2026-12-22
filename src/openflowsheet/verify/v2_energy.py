@@ -12,11 +12,16 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
-__all__ = ["HEAT", "WORK", "connected_inputs"]
+__all__ = ["HEAT", "WORK", "connected_inputs", "connection_flow"]
 
 HEAT: Final = "heat-v1"
 WORK: Final = "work-v1"
 _FIELDS: Final = {HEAT: "Q", WORK: "W"}
+
+
+def connection_flow(connection: Mapping[str, Any], at: Mapping[str, float]) -> float:
+    """The energy the connection's `from` unit gives its `to` unit at the state `at`."""
+    return at[f"{connection['id']}~{_FIELDS[connection['definition']]}"]
 
 
 def connected_inputs(
@@ -31,7 +36,7 @@ def connected_inputs(
     for connection in connections:
         if connection["definition"] != definition:
             continue
-        flow = at[f"{connection['id']}~{_FIELDS[definition]}"]
+        flow = connection_flow(connection, at)
         if connection["from"]["instance"] == instance:
             found.append(-flow)
         if connection["to"]["instance"] == instance:

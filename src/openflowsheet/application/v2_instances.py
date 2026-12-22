@@ -13,6 +13,8 @@
   Quantity's members are not all objects, a string is not a mapping).
 - `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
 - `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
+- `heat_intervals`: `verify.v2_certificate.UnitTerms.heat_ports` (D11), the manifest's `heat_ports`
+  on the instance's connections and points;
 - `reaction_terms`: `verify.v2_certificate.UnitTerms.reactions` (9-5), ν from the revision.
 - `reaction_heat_notices`: 9-6's `reaction_heat_datum(<instance>, <component>)` evidence notices.
 
@@ -28,12 +30,15 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo.conventions import is_reaction_consistent
+from openflowsheet.units_v2.manifest import material_sides
 from openflowsheet.units_v2.types import BoundReaction
+from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
 
 __all__ = [
     "REASONS",
     "bound_reactions",
     "carried_refusals",
+    "heat_intervals",
     "indexed",
     "key_admitted",
     "reaction_heat_notices",
@@ -194,6 +199,28 @@ def reaction_terms(
         )
         for reaction in reactions
     )
+
+
+def heat_intervals(
+    instance: str, manifest: Mapping[str, Any], ports: Mapping[str, Sequence[Any]]
+) -> dict[str, HeatInterval]:
+    """D11: per `heat_ports` entry of `manifest`, by its port, the interval's two ends: the side's
+    connections (`ports`, by material port) at the inlet or the outlet, or the instance's point."""
+    sides = material_sides(manifest)
+    directions = {port["name"]: port["direction"] for port in manifest["ports"]}
+
+    def end(named: str, direction: str, side: str) -> HeatEnd:
+        if named != direction:
+            return HeatEnd(point=f"{instance}#{named}")
+        chosen = (p for p, s in sides.items() if s == side and directions[p] == direction)
+        return HeatEnd(tuple(c.connection for port in chosen for c in ports.get(port, ())))
+
+    return {
+        entry["port"]: HeatInterval(
+            end(entry["from"], "inlet", entry["side"]), end(entry["to"], "outlet", entry["side"])
+        )
+        for entry in manifest["heat_ports"]
+    }
 
 
 def _formation_datum(record: Mapping[str, Any], convention: str) -> bool:

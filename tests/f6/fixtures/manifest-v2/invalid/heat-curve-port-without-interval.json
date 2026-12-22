@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/heat_ports": []
+  },
+  "rule": "heat_curve names a heat_ports entry",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/heat_curve/port"
+  }
+}

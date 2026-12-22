@@ -126,6 +126,7 @@ from openflowsheet.application.v2_controllers import (
 from openflowsheet.application.v2_instances import (
     bound_reactions,
     carried_refusals,
+    heat_intervals,
     indexed,
     key_admitted,
     reaction_heat_notices,
@@ -650,6 +651,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
             {n: v for n, v in parameters.items() if isinstance(v, float)},
             reaction_terms(instance["id"], reactions),
             choices={n: v for n, v in parameters.items() if isinstance(v, str)},
+            heat_ports=heat_intervals(instance["id"], payload, ports),
         )
     )
 

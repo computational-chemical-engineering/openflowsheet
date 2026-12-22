@@ -18,6 +18,9 @@ state, in the ADR's order:
   `quantity_kind` is the spec entry's (`v` and `beta` take none);
 - every `reactivation` key is an outlet material port;
 - every `phase_routing` port is an outlet of its point's side (and the point is declared);
+- every `heat_ports` entry (D11) names an energy port, each at most once, and a declared side; its
+  `from` is `inlet` (the side has an inlet port) or a point of the side, its `to` `outlet` or a
+  point of the side; `heat_curve` names a `heat_ports` entry's port and side;
 - at most one `variant_of` level: the model a variant names is not itself a variant;
 - every `holdup_balance` row names a declared control volume;
 - control-volume ids and state-point ids are disjoint;
@@ -291,6 +294,37 @@ def _routing_outlets(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _heat_ports(manifest: Mapping[str, Any]) -> str | None:
+    sides = material_sides(manifest)
+    energy = {port["name"] for port in manifest["ports"] if port["kind"] == "energy"}
+    ends = {
+        (port["direction"], sides[port["name"]])
+        for port in manifest["ports"]
+        if port["name"] in sides
+    } | {(point["id"], point["side"]) for point in manifest["state_points"]}
+    for index, entry in enumerate(manifest["heat_ports"]):
+        where, side = f"/heat_ports/{index}", entry["side"]
+        if entry["port"] not in energy:
+            return where + "/port"
+        energy.remove(entry["port"])
+        if side not in _side_ids(manifest):
+            return where + "/side"
+        for member, wrong in (("from", "outlet"), ("to", "inlet")):
+            if entry[member] == wrong or (entry[member], side) not in ends:
+                return f"{where}/{member}"
+    return None
+
+
+def _heat_curve(manifest: Mapping[str, Any]) -> str | None:
+    curve = manifest["heat_curve"]
+    if curve is None:
+        return None
+    sides = {entry["port"]: entry["side"] for entry in manifest["heat_ports"]}
+    if curve["port"] not in sides:
+        return "/heat_curve/port"
+    return None if curve["side"] == sides[curve["port"]] else "/heat_curve/side"
+
+
 def _one_variant_level(manifest: Mapping[str, Any], context: ManifestContext) -> str | None:
     named = manifest["variant_of"]
     if named is not None and context.manifests.get(named, {}).get("variant_of") is not None:
@@ -378,6 +412,8 @@ def manifest_problem(
         _point_inputs(manifest),
         _reactivation_outlets(manifest),
         _routing_outlets(manifest),
+        _heat_ports(manifest),
+        _heat_curve(manifest),
         _one_variant_level(manifest, context),
         _volumes_declared(manifest),
         _volume_point_ids_disjoint(manifest),

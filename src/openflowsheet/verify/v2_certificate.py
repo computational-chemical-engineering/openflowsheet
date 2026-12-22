@@ -97,6 +97,10 @@ Controllers (ADR 0065 D10, Q5.R9; `verify/v2_controller.py`). The claimed `contr
 place in check (1) and in check (8)'s matrix, at the run's `label_tolerance` and `label_nominal`.
 After the routing checks, `phase_admissibility.<pid>.controller_regime` judges the claim at `x`.
 
+Heat connections (ADR 0065 D11, Q5.R10; `verify/v2_heat.py`). After check (6), one
+`heat_direction.<connection>` per `heat-v1` connection between two heat ports: the source side is
+not wholly colder than the sink side, the direction from the sign of the connection's Q.
+
 The audit (ADR 0081 D6; `certify(..., audit=True)` only: on request, in two CI tests and at each
 release candidate's preflight, never in a default run). After the default checks, on a third
 fresh composition: per non-dormant point `audit.rediscovery.<point>` (the point opened by the
@@ -159,6 +163,7 @@ from openflowsheet.verify.stream_point import (
 )
 from openflowsheet.verify.v2_controller import Controllers, RegimeRow
 from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
+from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval, heat_direction_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -219,6 +224,8 @@ class UnitTerms:
     sunk: Mapping[str, str] = field(default_factory=dict)
     #: Its choice parameters' strings by name (`std.pid`'s `action`, read by `v2_controller`).
     choices: Mapping[str, str] = field(default_factory=dict)
+    #: ADR 0065 D11: each heat port's temperature interval, by port (its manifest's `heat_ports`).
+    heat_ports: Mapping[str, HeatInterval] = field(default_factory=dict)
 
     @property
     def balanced(self) -> bool:
@@ -1383,6 +1390,30 @@ class _Verifier:
             [s.mass_flow for s in (*unit.inlets, *unit.outlets)],
         )
 
+    def heat_directions(self) -> list[CheckResult]:
+        """ADR 0065 D11's `heat_direction` rows (`verify/v2_heat.py`), on check (6)'s derived
+        stream temperatures and the bound claims' point temperatures."""
+        derived = {p.connection: p.temperature for p in self.stream_points}
+
+        def temperatures(end: HeatEnd) -> tuple[float, ...] | None:
+            if end.point is not None:
+                if _dormant(self.inputs(end.point)[:-2]):
+                    return ()
+                claim = self.claims.get(end.point)
+                bound = isinstance(claim, ClaimedState) and end.point not in self.unbound
+                return (claim.temperature,) if bound else None  # type: ignore[union-attr]
+            flowing = [
+                c
+                for c in end.connections
+                if not _dormant([self.at[a] for a in self.streams[c].amounts])
+            ]
+            if not all(c in derived for c in flowing):
+                return None
+            return tuple(derived[c] for c in flowing)
+
+        intervals = {u.instance: u.heat_ports for u in self.e.units}
+        return heat_direction_checks(self.e.energies, self.at, intervals, temperatures)
+
     # -- (5), (6): the verifier's own points --
 
     def point_checks(self) -> tuple[list[CheckResult], list[CheckResult]]:
@@ -1932,6 +1963,7 @@ def certify(
         *verifier.energy_checks(),
         *phase,
         *streams,
+        *verifier.heat_directions(),
         *verifier.unit_checks(),
         *verifier.outlet_checks(),
     ]

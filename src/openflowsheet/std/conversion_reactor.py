@@ -50,6 +50,7 @@ from openflowsheet.std import (
     descriptor,
     descriptor_sha256,
     dimension,
+    heat_port,
     material_port,
     owned_id,
     row_entry,
@@ -128,6 +129,7 @@ MANIFEST: Final = common_manifest(
         }
     ],
     reactivation={"outlet": {"kind": "unit_code"}},
+    heat_ports=[heat_port()],
     t_seed={"specification": True},
     initialization={"strategy": "upstream_propagation", "notes": "The outlet from the inlets."},
     causal_evaluation=False,

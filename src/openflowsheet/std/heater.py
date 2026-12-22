@@ -28,12 +28,14 @@ from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 from openflowsheet.std import (
+    HEAT_CURVE,
     VERSION,
     common_manifest,
     declaration,
     descriptor,
     descriptor_sha256,
     dimension,
+    heat_port,
     material_port,
     row_entry,
     self_sha256,
@@ -90,6 +92,8 @@ MANIFEST: Final = common_manifest(
         }
     ],
     reactivation={"outlet": {"kind": "unit_code"}},
+    heat_ports=[heat_port()],
+    heat_curve=HEAT_CURVE,
     t_seed={"specification": True},
     initialization={"strategy": "upstream_propagation", "notes": "The outlet from the inlet."},
     causal_evaluation=False,

@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/heat_ports/0/port": "inlet"
+  },
+  "rule": "every heat_ports port an energy port, once",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/heat_ports/0/port"
+  }
+}
