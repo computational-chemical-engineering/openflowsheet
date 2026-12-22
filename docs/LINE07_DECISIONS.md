@@ -5586,3 +5586,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   in the ADR tables, merges not on main, dangling briefs or judgment anchors), `tests/test_wo_ledger.py`. Skill
   line07 updated: the ledger is read at resume, every WO event updates its row in the same commit, milestones quote the
   `--check` line, close-outs re-take their manifests.
+- 2026-12-22 00:25Z LINE07-LEDGER judged PASS (opus-engineer, about 246k tokens, 14 min; main 949887af):
+  orchestrator reran `scripts/wo_ledger.py --check` (rc 0, problems 0; wo 194, exits 47 met 29 partly 10 open 8, line
+  items 8 met 6 open 2) and `tests/test_wo_ledger.py` (18 passed); the nine WOs open in B-ORDER (F6-WO3 1 ... F5-WO6 9),
+  L07-SPEC1 10, PRISMA-WO4 11. Engineer choices 1-8 accepted (report in this session; revertible in script/ledger).
+  46 merged rows rest on the merge commit alone (no judgment anchor): accepted, historical. Triggers wired next:
+  SessionStart hook (.claude/settings.json) and pre-commit hook (scripts/githooks/pre-commit).

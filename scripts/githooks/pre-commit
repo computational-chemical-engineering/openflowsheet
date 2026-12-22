@@ -1,0 +1,15 @@
+#!/bin/sh
+# LINE07 bookkeeping gate (the user 2026-12-22: make it mechanical). Refuses a commit that touches the line's
+# bookkeeping (ledger, LINE07 docs and briefs, evidence manifests) while scripts/wo_ledger.py --check reports problems.
+# Silent no-op where the checker or the ledger is absent (older branches, other worktrees).
+top=$(git rev-parse --show-toplevel) || exit 0
+[ -f "$top/scripts/wo_ledger.py" ] && [ -f "$top/docs/LINE07_WORKORDERS.yaml" ] || exit 0
+git diff --cached --name-only | grep -qE '^(docs/LINE07_|docs/briefs/LINE07-|evidence/[^/]+/[^/]+/manifest\.json$)' || exit 0
+cd "$top" || exit 0
+out=$(python3 scripts/wo_ledger.py --check 2>&1); rc=$?
+if [ $rc -ne 0 ]; then
+  echo "pre-commit: WO ledger has problems; fix docs/LINE07_WORKORDERS.yaml first (or commit with --no-verify and log why):" >&2
+  echo "$out" >&2
+  exit 1
+fi
+exit 0

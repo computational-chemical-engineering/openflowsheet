@@ -10,20 +10,28 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, 00:45Z; clock `date -u`)
+## Position (2026-12-22, 00:35Z; clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (1655ebea) by docs/log commits only. Register next free: **R-1129**
-  (proposed on branches: X17 R-1100..R-1104; R-1124, R-1125 F6WO6; others merged).
-- On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F, F6GAP, CH07, F6WO6, W3, E0, X10G, X11, X09,
-  PrISMa (WO4/A21 waits for the user's Zenodo approval).
-- **Scope: card `ofs-line07-scope-2` VERIFIED B** (signed 2026-12-21T23:59:01Z, `executed` v3): keep the full 0.7 scope;
-  build all nine never-built work orders and close every line item before REL070. Harvest table
-  `docs/LINE07_EXIT_HARVEST.md` (3dcfcb43): F4 5 met 3 partly; F5 8 met 3 partly 2 open; F6 12 met 4 partly 6 open.
-- **Card `ofs-line07-rel070-presign` A** signed 22:35:58Z (hub verified). The user interrupted my own read of it; not
-  yet verified by me, not acted on. Verify it with option A's exact text (`docs/briefs/REL070-presign-card.md`) only
-  when REL070 reaches its first user step; write `executed` then.
-- **wp/X17** 78cf4525 (X17-CI1: regenerated routes.js and x04_reference.json; CI1 50891485071 was red on the same 3
-  stale-generator tests on all legs). **CI2 50930552008 running** at 78cf4525.
+Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
+`WO-LEDGER 0.7: wo 194 (merged 168, judged-pass 11, running 0, briefed 0, open 11, moved 4, dropped 0, judged-miss 0); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
+
+- **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
+  the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
+  commit (skill "Ledger discipline"); the pre-commit hook (`scripts/githooks/pre-commit`, wrapper in .git/hooks)
+  refuses a bookkeeping commit while `--check` reports problems.
+- 0.6.0 released. main local ahead of origin/main (1655ebea) by docs/tooling commits only. Register next free:
+  **R-1129** (X17 proposes R-1100..R-1104; R-1124, R-1125 F6WO6).
+- **Scope: card `ofs-line07-scope-2` B** (VERIFIED, `executed` v3): the nine never-built WOs and every line item before
+  REL070. **Card `ofs-line07-rel070-presign` A** signed 2026-12-21 22:35:58Z: not yet verified by me (the user stopped
+  my read); verify with option A's exact text (`docs/briefs/REL070-presign-card.md`) when REL070 reaches its first
+  user step; REL070 starts only on `wo_ledger.py --ready` = YES.
+- **wp/X17** 78cf4525 (X17-CI1 regenerated routes.js and x04_reference.json). **CI2 50930552008** running since
+  ~00:05Z. Ledger row X17 is judged-pass (unmerged).
+- **Model:** the user will switch the session to Opus 5.6 at a natural break on 12-22 (`/clear`, `/model`, resume
+  prompt; not automated: a failed `/model` would trap the self-reset's typed prompt). Agents pin the alias `opus`,
+  which this client (2.1.354) maps to claude-opus-5-5; after the switch, check one agent's model and, if still 5.5,
+  change `model: opus` in the five design/build agent files (a logged decision).
+- Times in LINE07_DECISIONS 12-22 entries "~01:10Z" were CET; the ledger engineer ran 00:00Z-00:14Z.
 - Worktrees: x17, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
@@ -66,49 +74,29 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path (scope B
-makes all nine WOs critical path).
+**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path.
 
-1. **X17:** when CI2 50930552008 is green on four legs: merge wp/X17 into main (merge commit, standing approval), F0 on
-   main, push main, delete worktree x17. If red: read every leg (`--log-failed`, grep FAILED), fix in the worktree.
-   Then X17 Q1 (NSRDS-NBS 10 dipole values) stays on REL070's list.
-0. **Bookkeeping:** `docs/LINE07_WORKORDERS.yaml` + `scripts/wo_ledger.py --check/--next` (LINE07-LEDGER, opus-engineer
-   running since ~01:10Z, brief `docs/briefs/LINE07-LEDGER.md`). Judge it on the brief's acceptance; then the ledger,
-   not this list, holds the WO order and status (skill "Ledger discipline").
-   **Then wire the mechanical triggers (orchestrator, after the PASS; the user 12-22: "more mechanical / procedural,
-   such that you cannot miss it"):** (1) project `.claude/settings.json` SessionStart hook, no matcher (startup,
-   resume, clear, compact), command `cd "$CLAUDE_PROJECT_DIR" && [ -f scripts/wo_ledger.py ] && { python3
-   scripts/wo_ledger.py --check --state docs/LINE07_STATE.md; python3 scripts/wo_ledger.py --next | head -20; } ||
-   true`, so every segment starts with the ledger line in context; (2) `scripts/githooks/pre-commit` (committed) plus
-   a `.git/hooks/pre-commit` wrapper that calls it when present: on commits staging `docs/LINE07_*`,
-   `docs/briefs/LINE07-*`, `evidence/*/manifest.json` or on branch main, run `wo_ledger.py --check` and refuse the
-   commit on problems > 0; (3) REL070's first step requires `wo_ledger.py --ready` = YES; (4) the
-   `--state` check makes a stale summary line in this file a problem. Pipe-test each before relying on it.
-2. **The nine WOs (scope B).** Each starts with a premise check of its ADR work-order section against main (recon
-   location table, orchestrator judges; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), then a brief file
-   `docs/briefs/LINE07-<WO>.md`, one branch `wp/<WO>` per WO in its own worktree. Proposed slots (DECISION
-   LINE07-B-ORDER, revertible): slot 1 (Opus) F6-WO3 expressions -> F6-WO7 std.pid/constructs -> F6-WO8 templates and
-   scaling -> F6-WO9 close-out with GAP-3 (TH-R1); slot 2 (Opus) F4-WO4b (`material/boundary.py`) -> F5-W3 (E-F5-2)
-   -> F5-W5 (D6 confined_exclusive, E-F5-8, O-8) -> F4 and F5 close-outs. One reviewer pass per package (F4, F5, F6)
-   at its widening end.
-3. **Design lane, one specifier pass when a slot frees early** (batched): GAP-4 reading of "proved" (GP-M2
-   `legacy_refused`); registration of the v2 preview-schema freeze (after F6-WO3 and F6-WO8 land); the turbine judged
-   as the line item (slice S-1..S-8, LINE07_DECISIONS :2167).
-4. Then REL070 (rel050 order; the presign card A covers carry-through to dispatch; PyPI stays the user's click).
+1. **X17:** CI2 50930552008. Green on four legs: merge wp/X17 into main (merge commit, standing approval), F0 on main,
+   push main, delete worktree x17, ledger row X17 -> merged. Red: read every leg, fix in the worktree.
+2. **The open WOs in ledger order** (`--next`): F6-WO3 and F4-WO4b first (two Opus slots), then F6-WO7, F5-W3,
+   F6-WO8, F5-W5, F6-WO9 (+GAP-3), F4-WO6, F5-WO6; L07-SPEC1 (specifier, batched) when a slot frees. Each: premise
+   check of its ADR WO section against main (recon table; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), brief
+   `docs/briefs/LINE07-<id>.md`, ledger row `briefed` in the same commit, branch `wp/<id>` in its own worktree,
+   `running` at launch. One reviewer per package (F4, F5, F6) at its widening end.
+3. REL070 when `--ready` = YES (rel050 order; presign card A; PyPI the user's click).
 
-Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1; wilson-ig-v2 hash fff6d9ebaea2 ->
-5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7 at its next amendment. Harvest corrections to fold
-in at the close-outs: F8 manifest limitation on E-F8-7 is out of date; E-F4-8's run-level clause is built (v2
-certificate `state_point`) but no manifest names it. Backlog (not critical path): CH docs anchor sweep,
-LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6 smoke test.
-Push needs `git -c credential.helper= -c credential.helper='!gh auth git-credential' push` (LINE07_RULES:97).
-Every brief for code names the code-health rule (keep health high, the user 12-21) and the pre-push lint rule
-(whole-tree `ruff check .` and `ruff format --check .`). Never tell an agent to wait on `pgrep -f`.
+Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
+E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
+anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6
+smoke test. Push: `git -c credential.helper= -c credential.helper='!gh auth git-credential' push` (LINE07_RULES:97).
+Every code brief names the code-health rule and the pre-push lint rule (whole-tree `ruff check .`, `ruff format
+--check .`). Never tell an agent to wait on `pgrep -f`.
 
-**Decisions only via the Desk** (the user 12-22 00:15 CET: "nothing in the decision desk"): never end a turn waiting
-on the user without a card filed through hub.
+**Decisions only via the Desk** (the user 12-22): never end a turn waiting on the user without a card filed through
+hub; an interruption stops that one action, not the independent work.
 
-Cards: waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
+Cards waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)

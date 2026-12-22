@@ -2528,11 +2528,11 @@ workorders:
     source: 'docs/briefs/LINE07-LEDGER.md:1'
     closes: ['the WO ledger and its check']
     lane: Opus
-    status: running
-    order: 0
+    status: judged-pass
+    order: null
     branch: null
     brief: 'docs/briefs/LINE07-LEDGER.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5589'
     merge: null
     note: ''
 
