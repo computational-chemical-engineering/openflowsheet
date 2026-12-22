@@ -724,7 +724,7 @@ F6_WO8_MOVED: Final = {
     "F5D-cold-1": "666315a4d947ad2ab8aabdc94506f87bbe2f643a5503d7780aee68747ac684ff",
 }
 #: Re-taken on wp/F6-WO7 (LINE07-F6-MM, `docs/F6_DECISIONS.md` "F6-MM-PIN"): the merge of wp/F6-WO8.
-#: `model_version` follows `compiler_sha256` (cd38a253 and f530ce11 -> d9db315e: both sides' causes),
+#: `model_version` follows `compiler_sha256` (cd38a253 and f530ce11 -> d9db315e: both causes),
 #: nothing else: F1 35dceaf0 / 47a6b4d2 -> e4099543, F5D 9fe9d3f0 / 666315a4 -> 538ebf24; x_sha256,
 #: checks_sha256 and counts equal to both sides' on all four samples. F4 unmoved.
 F6_MM_MOVED: Final = {
