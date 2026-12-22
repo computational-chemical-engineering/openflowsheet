@@ -487,10 +487,10 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md (F6-WO7b split, 2026-12-22)'
     closes: ['F6-WO7b plan steps 3-4: controller_regime in phase/contract.py, regime row swap in application/v2_controllers.py']
     lane: Opus
-    status: open
+    status: running
     order: 21
-    branch: null
-    brief: null
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7b2.md'
     judgment: null
     merge: null
     note: 'after F6-WO7b1'

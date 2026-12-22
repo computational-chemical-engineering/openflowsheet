@@ -5838,3 +5838,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   anyway). Orchestrator spot-check at 5df1a8fa: F0 PASS (M1 50/50 ... M9 42/42); `tests/w3/test_w3_signals.py
   tests/f6/test_structure_v2.py tests/f6/test_controller_regime.py` 31 passed. Owed at F6's ADR acceptance card, with
   F6-WO7b-2's D2 `from_port`: the `coverage.feed` optional schema change (F6-WO7b-5), for the F6 reviewer.
+- 2026-12-22 **F6-WO7b2 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b2.md`, wp/F6-WO7 from 5df1a8fa; plan
+  steps 3-4: contract coordinate, `open_regime` row swap, port-ended `~s` start, F6-WO7b-7 paydown of `binding.py` and
+  `compile.py` to their 97c38e33 debts; hard budget 130k). Agents now: F5-W5, F6-WO7b2.
