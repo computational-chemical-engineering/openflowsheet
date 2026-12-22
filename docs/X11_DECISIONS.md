@@ -214,3 +214,10 @@ Review `docs/reviews/X11-review.md`: M1, S1-S5, ruling 4 (a). Brief `docs/briefs
   (`pyproject.toml` markers: `nlp`, `pymrm`, `browser`, `bitwise_baseline`); other tests assert wall-clock in plain tests
   (`tests/test_f3_operations.py:601`, `elapsed < 1.0`). `test_x11_a_10000_point_fit_within_two_seconds` is left as is
   (plain, 2 s) until the orchestrator names the pattern. 0.92 to 0.96 s on TR09.
+- **DECISION X11-T1-1** (L07-SPEC1 §5, X11.1 to X11.5; closes X11-FIX-7) The 2 s budget is asserted on `ref-x86-64` only,
+  best of 3; elsewhere an explicit skip naming the class. Every class asserts t(10000)/t(1000) <= 30, both sizes
+  interleaved, the 1000-point table being the prefix of the same seeded points. TR09: 0.932 s; 0.0992 s, 0.9547 s,
+  ratio 9.62. Mutation (not committed; a plugin re-summing the exact-rational prefix for each point before the normal
+  equations): 0.5675 s, 47.69 s, ratio 84.04, fails. By the guard's arithmetic a quadratic term under about 2.7 s at
+  10000 points still passes 30. Open for X11.4's second half: CI runs `pytest -q -rsfE`, which does not show a passing
+  test's print, so the legs' ratios do not reach the CI log as written.
