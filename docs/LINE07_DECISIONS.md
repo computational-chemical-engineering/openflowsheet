@@ -5885,3 +5885,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   stay as they are. Commit trailer in briefs from now on: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - 2026-12-22 09:54Z **F5-W5b launched** (opus-engineer, `docs/briefs/LINE07-F5-W5b.md`, wp/F5-W3 from 2b63a50c, worktree
   f5w3; hard budget 130k). Agents now: F5-W5b.
+- 2026-12-22 10:00Z **F6-WO7b3 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b3.md`, wp/F6-WO7 from 4fbad62e,
+  worktree f6wo7; hard budget 90k). Orchestrator diagnosis: 5 stale expectations of `std.pid`, one test-side miss rule, two
+  `KeyError: 'feed'` defects in `scripts/` (consumers of the optional `coverage.feed`). A run without `.` on
+  `PYTHONPATH` skips the probe modules and hides two of the 8. Agents now: F5-W5b, F6-WO7b3.
