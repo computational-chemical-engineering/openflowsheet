@@ -29,6 +29,14 @@ whose point `<S>#xp` is dormant in `x`, is `not_applicable(ZERO_FLOW)`; a variab
 0.0 is evaluated. §4.2's refusals are `unsupported` with the reason naming the specification, and
 a compiled `<S>#spec` row with no declaration is `unsupported(specification_declaration_missing)`.
 
+The compiled row `<S>#xform` alone says neither which stream it was written on nor how far its X
+is off, so a `{derived: X, stream: S'}` row that passes holds two bounds more, both
+`REMAINDER_BOUND` (F6 review M1; 1e-6 K, 1e-6 for a vapour fraction): `|r/J|`, else the row fails
+`specification_derived_remainder(<S>)` with r/J as its value; and `|x[X] - r/J - X'|`, X' the
+verifier's own X of the stream the declaration names (`own_value_checks`), else it fails
+`specification_derived_inconsistent(<S>)` with the difference. Without an X' the row is
+`unsupported(specification_derived_unread(<S>))`.
+
 The policy's row `residual.<S>#spec` is not this module's: both rows are required, so a declared
 tolerance can only tighten. Nothing here enters `model_version`, `constants_sha256` or a scale
 (F6-S1 R1); the unit rows are read from the public `units.CONVERSION_ROWS`.
@@ -53,14 +61,23 @@ from openflowsheet.units import (
 from openflowsheet.units_v2.compile import point_id, specification_row_id, xform_row_id
 from openflowsheet.units_v2.signals import signal_variable_id
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
+from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 
 __all__ = [
+    "REMAINDER_BOUND",
     "applied_tolerance",
     "check_specification",
+    "corrected_value",
+    "own_value_checks",
     "specification_checks",
 ]
 
 CATEGORY: Final = "specification"
+#: The largest first-order remainder r/J of an X-form row taken out of its X, by X (module
+#: docstring; `verify.v2_signal` reads it too); no kind tolerance exists for a vapour fraction.
+REMAINDER_BOUND: Final[Mapping[str, float]] = MappingProxyType(
+    {"T": KIND_TOLERANCE["temperature"], "vapor_fraction": 1.0e-6}
+)
 #: `units_v2.compile`'s XP point name (sheet C3): the derived point is `<S>#xp`.
 _XP_POINT: Final = "xp"
 #: A `{derived}` target's own members besides `derived` and `stream`; `component` and `phase`
@@ -172,6 +189,32 @@ def _target(
     return t, applied
 
 
+def _remainder(
+    sid: str, subject: str, residual: Mapping[str, float] | None, jacobian: Jacobian | None
+) -> float | str:
+    """r/J of the X-form row of `sid` in its X `subject`, or the refusal's code."""
+    row = xform_row_id(sid)
+    r = None if residual is None else residual.get(row)
+    j = None if jacobian is None else jacobian(row, subject)
+    if r is None or j is None:
+        return "specification_derived_unavailable"
+    if j == 0.0 or not math.isfinite(j) or not math.isfinite(r):
+        return "specification_derived_degenerate"
+    return r / j
+
+
+def _unbounded(check: CheckResult, sid: str, code: str, derived: str, off: float) -> CheckResult:
+    """The row `check` failed by `off`, a derived X's remainder or difference over its bound."""
+    return replace(
+        check,
+        result="fail",
+        value=off,
+        tolerance=REMAINDER_BOUND.get(derived, 0.0),
+        near_threshold=False,
+        reason=f"{code}({sid})",
+    )
+
+
 def check_specification(
     declaration: Mapping[str, Any],
     state: Mapping[str, float],
@@ -203,18 +246,15 @@ def check_specification(
     if subject not in state:
         code = "specification_derived_unavailable" if derived else "specification_target_absent"
         return _refused(sid, subject, code)
-    x = float(state[subject])
+    x, remainder = float(state[subject]), 0.0
     if derived is None:
         e = _signed(x - t)
     else:
-        row = xform_row_id(sid)
-        r = None if residual is None else residual.get(row)
-        j = None if jacobian is None else jacobian(row, subject)
-        if r is None or j is None:
-            return _refused(sid, subject, "specification_derived_unavailable")
-        if j == 0.0 or not math.isfinite(j) or not math.isfinite(r):
-            return _refused(sid, subject, "specification_derived_degenerate")
-        e = _signed((x - t) - r / j)
+        found = _remainder(sid, subject, residual, jacobian)
+        if isinstance(found, str):
+            return _refused(sid, subject, found)
+        remainder = found
+        e = _signed((x - t) - remainder)
     check = evaluated(
         id=f"specification.{sid}",
         category=CATEGORY,
@@ -223,6 +263,8 @@ def check_specification(
         tolerance=tau,
         reference=reference,
     )
+    if derived is not None and not abs(remainder) <= REMAINDER_BOUND.get(derived, 0.0):
+        return _unbounded(check, sid, "specification_derived_remainder", derived, remainder)
     return replace(check, reason=f"target {t!r} {KIND_SI_UNITS[declaration['kind']]}")
 
 
@@ -259,4 +301,49 @@ def specification_checks(
         sid = row.removesuffix(suffix)
         if row.endswith(suffix) and sid not in declared:
             found.append(_refused(sid, row, "specification_declaration_missing"))
+    return found
+
+
+def corrected_value(
+    declaration: Mapping[str, Any],
+    state: Mapping[str, float],
+    residual: Mapping[str, float],
+    jacobian: Jacobian,
+) -> float | None:
+    """x[X] - r/J of a derived declaration; `None` for another form or without a remainder."""
+    target = declaration.get("target")
+    if not isinstance(target, Mapping) or target.get("derived") is None:
+        return None
+    sid = str(declaration.get("id"))
+    subject = _subject(sid, target, declaration.get("kind"))
+    remainder = _remainder(sid, subject, residual, jacobian)
+    if subject not in state or isinstance(remainder, str):
+        return None
+    return float(state[subject]) - remainder
+
+
+def own_value_checks(
+    checks: Sequence[CheckResult],
+    declarations: Sequence[Mapping[str, Any]],
+    corrected: Mapping[str, float],
+    own: Callable[[str, str], float | None],
+) -> list[CheckResult]:
+    """`checks` with each passing `specification.<S>` row of a derived declaration held to the
+    verifier's own X of the stream the declaration names (module docstring): `corrected` its
+    x[X] - r/J by specification id, `own` (X, stream) -> X', `None` where it has none."""
+    targets = {
+        f"specification.{d.get('id')}": (str(d.get("id")), d["target"]) for d in declarations
+    }
+    found = []
+    for check in checks:
+        sid, target = targets.get(check.id, ("", {}))
+        if check.result == "pass" and sid in corrected:
+            derived = str(target["derived"])
+            value = own(derived, str(target["stream"]))
+            if value is None:
+                check = _refused(sid, check.subject, "specification_derived_unread")
+            elif not abs(corrected[sid] - value) <= REMAINDER_BOUND.get(derived, 0.0):
+                off = corrected[sid] - value
+                check = _unbounded(check, sid, "specification_derived_inconsistent", derived, off)
+        found.append(check)
     return found

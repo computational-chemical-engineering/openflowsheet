@@ -5206,3 +5206,29 @@ sha256 of x is equal at all five sizes, N = 100's last state included, and in al
 `tests/test_f8_fr1.py::test_f2_parity_admit_refuses_each_refused_kind` `[parameter]`, `[probe]`, `[signal]`; the same three
 fail on the tree of 99d867f3. The four generator checks, mypy, ruff check and format: clean. `codehealth diff --base
 99d867f3`: debt 0.00 -> 0.00, PASS.
+
+## F6-FIX: the review's must-fixes M1 to M3, and S1, S3, S4, S5 (`docs/reviews/F6-review.md`; brief `LINE07-F6-FIX.md`)
+
+Every planted fault below sits in the compiler, so in the run and in the verifier's fresh compile alike; tests in
+`tests/f6/test_review_fixes.py` unless named.
+
+**M1.** `specification_check.REMAINDER_BOUND`: 1e-6 K (`KIND_TOLERANCE["temperature"]`), 1e-6 for a vapour fraction.
+A passing `specification.<S>` of a `{derived}` target is held to the verifier's own X of the named stream after check (6).
+
+| case | before | now |
+| --- | --- | --- |
+| T specifications of S6 and S8 swapped | VERIFIED | FAILED, `specification.T_out` 72.0 K, `specification.T_8` -72.0 K |
+| `vapor_fraction` of S11 and S12 swapped (T-100) | not run | FAILED, 1.0 and -1.0 |
+| T of two drums' vapour outlets swapped (350, 345 K) | not run | FAILED, 5.0 and -5.0 K |
+| `_pid_loop` 530 K, k = 1e-4 | VERIFIED | VERIFIED (C1~s - T(S6) -7.73e-11 K) |
+| the same, C1's X-form row x 1e-3 | VERIFIED | FAILED, `signal.C1` -2.0e-4 K |
+| k = 1e-7, no fault | VERIFIED | FAILED, `signal.C1` -2.0e-4 K |
+
+**DECISION F6-FIX-1 (where the own X comes from).** T: check (6)'s `StreamPoint.temperature`. A vapour fraction, and a T
+whose stream has no such point: one flash (`stream_point.rediscovered`) at the stream's inputs, for a routed outlet at its
+drum's (sheet C3: X there is the drum's). Without an X: `unsupported(specification_derived_unread(<S>))`. A failing row
+keeps what it said. Reversible by: `_Verifier.own_specifications`.
+**DECISION F6-FIX-2 (what the failed row shows).** The quantity that broke the bound with the bound as its tolerance, reason
+`specification_derived_remainder(<S>)` or `specification_derived_inconsistent(<S>)`; the declared error would read as a pass.
+**DECISION F6-FIX-3 (`test_sc18`).** Its planted shift of x[T] was 1e-6 K, the new bound itself (r/J one rounding above it);
+it is 5e-7 K now, the assertion otherwise the same.

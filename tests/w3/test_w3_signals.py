@@ -743,7 +743,12 @@ def test_wo7e_the_reading_of_a_target(
 
 def test_wo7e_only_a_remainder_within_the_row_s_tolerance_is_taken_out() -> None:
     column = "C1~x[T]"
-    for r, j, expected in ((5e-7, 2.0, 2.5e-7), (2e-6, 2.0, 0.0), (5e-7, 0.0, 0.0)):
+    for r, j, expected in (
+        (5e-7, 2.0, 2.5e-7),
+        (2e-6, 2.0, 0.0),
+        (5e-7, 0.0, 0.0),
+        (5e-7, 0.1, 0.0),
+    ):
         solved = _solved(residual={"C1#xform": r}, entry=lambda row, col, j=j: j)
-        assert solved.remainder("C1#xform", column) == expected
-    assert _solved(residual={"C1#xform": 5e-7}).remainder("C1#xform", column) == 0.0
+        assert solved.remainder("C1#xform", column, 1e-6) == expected
+    assert _solved(residual={"C1#xform": 5e-7}).remainder("C1#xform", column, 1e-6) == 0.0

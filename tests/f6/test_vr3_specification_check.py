@@ -616,18 +616,19 @@ def test_sc18_the_correction_cancels_a_moved_solver_variable(capsys: Any) -> Non
     assert _bits(check.value) == _bits((at[x_input] - 350.0) - r / j)
     index = given.variable_ids.index(x_input)
     moved = list(given.x)
-    moved[index] += 1e-6
+    # inside `REMAINDER_BOUND` (1e-6 K; F6 review M1): a larger one is not taken out
+    moved[index] += 5e-7
     shifted = replace(given, x=tuple(moved))
     checks = _checks(certify(shifted))
     policy, spec = checks[f"residual.{SPEC}#spec"], checks[f"specification.{SPEC}"]
     r2, j2 = _fresh_xform(shifted)
     with capsys.disabled():
         print(
-            f"\nSC-18: flowing {check.value!r} K (r {r!r} W, J {j!r} W/K); x[T] + 1e-6 K: "
+            f"\nSC-18: flowing {check.value!r} K (r {r!r} W, J {j!r} W/K); x[T] + 5e-7 K: "
             f"spec row {policy.value!r}, specification {spec.value!r} K (r {r2!r}, J {j2!r})"
         )
     assert policy.result == "fail"
-    assert abs(policy.value - 1e-6) < 1e-12  # type: ignore[operator]
+    assert abs(policy.value - 5e-7) < 1e-12  # type: ignore[operator]
     assert spec.result == "pass"
     assert abs(spec.value) <= 1e-11  # type: ignore[arg-type]
     assert _bits(spec.value) == _bits((moved[index] - 350.0) - r2 / j2)

@@ -1,0 +1,175 @@
+"""The F6 review's must-fixes (`docs/reviews/F6-review.md`): faults planted in the compiler, so in
+the run and in the verifier's fresh compile alike, which ended `VERIFIED` before (LINE07 F6-FIX).
+
+M1: a `{derived}` specification lowered on another stream, and an X-form remainder r/J above
+`REMAINDER_BOUND`. M2: a tracking controller's row at another setpoint. M3: a parameter sink read
+as half its signal.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+import sys
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "w3"))
+
+from sheet_method import RUN_POLICY  # noqa: E402
+from test_component_separator import separator_revision  # noqa: E402
+from test_route_derived import flash_t_revision, sheet_route  # noqa: E402, F401
+from test_std_flash import FEED_1  # noqa: E402
+from test_w3_signals import _pid_loop, _run, _two_trains  # noqa: E402
+
+from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
+from openflowsheet.units_v2 import compile as compiler  # noqa: E402
+
+VERIFIED = "VERIFIED"
+
+
+def _failing(run: Any) -> dict[str, tuple[Any, str]]:
+    return {
+        c.id: (c.value, c.reason)
+        for c in run.certificate.checks
+        if c.result not in ("pass", "not_applicable")
+    }
+
+
+def _shown(label: str, run: Any) -> None:
+    failing = dict(list(_failing(run).items())[:5])
+    print(f"\n{label}: {run.result.outcome} {run.certificate.verification_status} {failing}")
+
+
+# -- M1 --
+
+
+def _streams_swapped(monkeypatch: pytest.MonkeyPatch, swap: Mapping[str, tuple[str, str]]) -> None:
+    """Each specification of `swap` (id -> (named stream, other)) lowered on the other stream."""
+    lowered = compiler._derived
+
+    def other(row: Any, *rest: Any) -> Any:
+        if row.id in swap and row.derived[1] == swap[row.id][0]:
+            row = replace(row, derived=(row.derived[0], swap[row.id][1]))
+        return lowered(row, *rest)
+
+    monkeypatch.setattr(compiler, "_derived", other)
+
+
+def _second(document: dict[str, Any], suffix: str) -> dict[str, Any]:
+    """`document`'s instances, connections and specifications under ids with `suffix` added."""
+    parts = ("instances", "connections", "specifications")
+    ids = {entry["id"] for part in parts for entry in document[part]}
+
+    def renamed(value: Any, key: str = "") -> Any:
+        if isinstance(value, dict):
+            return {k: renamed(v, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [renamed(v) for v in value]
+        if isinstance(value, str) and key in ("id", "instance", "stream", "variable"):
+            head, tail = re.match(r"([^@~]*)(.*)", value).groups()  # type: ignore[union-attr]
+            return f"{head}{suffix}{tail}" if head in ids else value
+        return value
+
+    return {part: renamed(copy.deepcopy(document[part])) for part in parts}
+
+
+def _two_drums() -> dict[str, Any]:
+    """Two drums side by side, T of each vapour outlet specified: 350 K and 345 K."""
+    document = flash_t_revision(FEED_1, 350.0)
+    for part, entries in _second(flash_t_revision(FEED_1, 345.0), "2").items():
+        document[part] = [*document[part], *entries]
+    return document
+
+
+def _swapped_case(
+    document: dict[str, Any],
+    solve: Callable[[Any], Any],
+    swap: Mapping[str, tuple[str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert solve(document).certificate.verification_status == VERIFIED
+    _streams_swapped(monkeypatch, swap)
+    wrong = solve(document)
+    _shown(f"swapped {swap}", wrong)
+    assert wrong.result.outcome == "CONVERGED"
+    assert wrong.certificate.verification_status == "FAILED"
+    found = _failing(wrong)
+    assert {i for i in found if i.startswith("specification.")} == {
+        f"specification.{sid}" for sid in swap
+    }
+    for sid in swap:
+        assert found[f"specification.{sid}"][1] == f"specification_derived_inconsistent({sid})"
+
+
+def test_m1_a_temperature_specification_on_another_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    """T(S6) is 515.15 K and T(S8) 443.15 K; swapped, both rows fail by 72 K."""
+    swap = {"T_out": ("S6", "S8"), "T_8": ("S8", "S6")}
+    _swapped_case(_two_trains(), _run, swap, monkeypatch)
+
+
+def test_m1_a_vapor_fraction_specification_on_another_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The separator's top is saturated vapour (1), its bottom saturated liquid (0)."""
+    swap = {"S_top": ("S11", "S12"), "S_bottom": ("S12", "S11")}
+    _swapped_case(separator_revision("T-100"), _run, swap, monkeypatch)
+
+
+def test_m1_a_routed_drum_outlet_specification_on_another_stream(
+    monkeypatch: pytest.MonkeyPatch,
+    sheet_route: dict[str, Any],  # noqa: F811
+) -> None:
+    def solve(document: Any) -> Any:
+        return run_v2_compiled(document, None, RUN_POLICY)  # type: ignore[arg-type]
+
+    swap = {"fls_t": ("V", "V2"), "fls_t2": ("V2", "V")}
+    _swapped_case(_two_drums(), solve, swap, monkeypatch)
+
+
+def _trace_loop(k: float) -> dict[str, Any]:
+    """`_pid_loop` at 530 K with every feed amount and out_max (14.1 MW) times `k`."""
+    document = _pid_loop(out_max=14.1e6 * k, sp=530.0)
+    for specification in document["specifications"]:
+        if specification["kind"] == "molar_flow":
+            specification["value"] *= k
+    return document
+
+
+def _row_scaled(monkeypatch: pytest.MonkeyPatch, sid: str, factor: float) -> None:
+    """The X-form row of `sid` times `factor`."""
+    lowered = compiler._derived
+
+    def scaled(row: Any, *rest: Any) -> Any:
+        found = lowered(row, *rest)
+        if row.id != sid:
+            return found
+        equation = found.row.equation
+
+        def build(x: Any, o: Any, p: Any, a: Any) -> Any:
+            return factor * equation.build(x, o, p, a)
+
+        return replace(found, row=replace(found.row, equation=replace(equation, build=build)))
+
+    monkeypatch.setattr(compiler, "_derived", scaled)
+
+
+@pytest.mark.parametrize(
+    ("k", "factor", "verified"), [(1e-4, 1.0, True), (1e-4, 1e-3, False), (1e-7, 1.0, False)]
+)
+def test_m1_a_remainder_above_its_bound_is_not_taken_out(
+    k: float, factor: float, verified: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The review's table: C1~s is 2e-4 K off T(S6) in both refused cases."""
+    if factor != 1.0:
+        _row_scaled(monkeypatch, "C1", factor)
+    run = _run(_trace_loop(k))
+    (stream,) = [p for p in run.certified.stream_points if p.connection == "S6"]
+    off = run.state()["C1~s"] - stream.temperature
+    _shown(f"k {k!r}, row x {factor!r}, C1~s - T(S6) {off!r} K", run)
+    assert (run.certificate.verification_status == VERIFIED) is verified
+    assert set(_failing(run)) == (set() if verified else {"signal.C1"})

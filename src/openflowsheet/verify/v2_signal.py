@@ -14,7 +14,9 @@ kind (the policy's, that of the row `<c>#probe`). The quantity, by the target's 
   temperature, `vapor_fraction` the amount of its `VAPOR` phases, or of a `single` method's
   `vapour_like` ones, over the total. The solver closes X's own row `<c>#xform` to its residual
   tolerance only, so its remainder r is taken out at first order, r / J with J the row's entry in
-  X (`specification_check`'s rule); an r above that tolerance is not taken out.
+  X (`specification_check`'s rule); an r above that tolerance, or an r / J above
+  `specification_check.REMAINDER_BOUND` (1e-6 K, 1e-6 for a vapour fraction: at a trace flow J is
+  small too), is not taken out, so the row keeps the raw difference and fails.
 
 **Refusals**, each `unsupported` and naming the connection, so that no such run is `VERIFIED`: a
 form that is none of these (`signal_form_unsupported`), a target or signal that `x` does not hold
@@ -38,6 +40,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.model import MaterialModel, StatePointRefusedError
 from openflowsheet.units import KIND_SI_UNITS
 from openflowsheet.verify import CheckResult, evaluated, unsupported
+from openflowsheet.verify.specification_check import REMAINDER_BOUND
 from openflowsheet.verify.stream_point import StreamPointInput, rediscovered
 from openflowsheet.verify.v2_energy import HEAT, WORK
 
@@ -46,7 +49,6 @@ __all__ = ["CATEGORY", "Solved", "signal_checks"]
 CATEGORY: Final = "specification"
 #: An energy definition -> the slot of its connection's variable.
 _SLOTS: Final = {HEAT: "Q", WORK: "W"}
-_DERIVED: Final = frozenset({"T", "vapor_fraction"})
 
 
 class _RefusedError(Exception):
@@ -73,12 +75,13 @@ class Solved:
             raise _RefusedError("signal_target_absent")
         return self.at[variable]
 
-    def remainder(self, row: str, column: str) -> float:
-        """r / J of `row` in `column`; 0.0 without either, or for an r the row does not allow."""
+    def remainder(self, row: str, column: str, bound: float) -> float:
+        """r / J of `row` in `column`; 0.0 without either, for an r the row does not allow, or for
+        a quotient above `bound`."""
         r, j = self.residual.get(row), self.entry(row, column)
         if r is None or not j or not abs(r) <= self.tolerance.get(row, 0.0):
             return 0.0
-        return r / j if math.isfinite(j) else 0.0
+        return r / j if math.isfinite(j) and abs(r / j) <= bound else 0.0
 
 
 def _derived(quantity: str, stream: StreamPointInput, material: MaterialModel) -> float:
@@ -107,12 +110,13 @@ def _probed(connection: str, target: Mapping[str, Any], solved: Solved) -> tuple
         return solved.value(f"{target['signal']}~s"), 0.0
     if set(target) == {"energy"}:
         return solved.value(_energy_variable(target["energy"], solved.energies)), 0.0
-    quantity, stream = target.get("derived"), solved.streams.get(target.get("stream", ""))
-    if quantity not in _DERIVED or "component" in target or "phase" in target:
+    quantity, stream = str(target.get("derived")), solved.streams.get(target.get("stream", ""))
+    if quantity not in REMAINDER_BOUND or "component" in target or "phase" in target:
         raise _RefusedError("signal_form_unsupported")
     if stream is None:
         raise _RefusedError("signal_target_absent")
-    remainder = solved.remainder(f"{connection}#xform", f"{connection}~x[{quantity}]")
+    row, column = f"{connection}#xform", f"{connection}~x[{quantity}]"
+    remainder = solved.remainder(row, column, REMAINDER_BOUND[quantity])
     return _derived(quantity, stream, solved.material()), remainder
 
 

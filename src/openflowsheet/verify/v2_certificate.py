@@ -156,12 +156,18 @@ from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_che
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
-from openflowsheet.verify.specification_check import Jacobian, specification_checks
+from openflowsheet.verify.specification_check import (
+    Jacobian,
+    corrected_value,
+    own_value_checks,
+    specification_checks,
+)
 from openflowsheet.verify.stream_point import (
     SourceSlot,
     StreamPoint,
     StreamPointInput,
     StreamSource,
+    rediscovered,
     reflash,
     stream_point_checks,
 )
@@ -498,6 +504,8 @@ class _Verifier:
         #: each sourced connection's source.
         self.phase_points: dict[str, PhasePoint] = {}
         self.sources: dict[str, StreamSource] = {}
+        #: Each derived specification's x[X] - r/J, by id (`own_specifications`).
+        self.corrected: dict[str, float] = {}
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -995,6 +1003,10 @@ class _Verifier:
             for point, bound in fresh.compiled.points.items()
             if _dormant([self.at[v] for v in bound.amounts])
         )
+        for declaration in self.e.specifications:
+            value = corrected_value(declaration, self.at, residual, entry)
+            if value is not None:
+                self.corrected[str(declaration["id"])] = value
         return specification_checks(
             self.e.specifications,
             self.at,
@@ -1009,6 +1021,34 @@ class _Verifier:
                 if "specification" in c["to"]
             },
         )
+
+    def own_specifications(self, rows: Sequence[CheckResult]) -> list[CheckResult]:
+        """`rows` with each derived specification held to the verifier's own X of the stream the
+        revision names (F6 review M1); run after `point_checks`, whose stream states it reads."""
+        temperatures = {p.connection: p.temperature for p in self.stream_points}
+
+        def own(derived: str, stream: str) -> float | None:
+            if stream not in self.streams:
+                return None
+            if derived == "T" and stream in temperatures:
+                return temperatures[stream]
+            try:
+                found = rediscovered(self.e.fresh_material()[0], self._derived_input(stream))
+            except (DomainError, StatePointRefusedError):
+                return None
+            return found[0] if derived == "T" else found[1]
+
+        return own_value_checks(rows, self.e.specifications, self.corrected, own)
+
+    def _derived_input(self, stream: str) -> StreamPointInput:
+        """What a derived X of the connection `stream` is of: the connection, or for a routed
+        outlet its (ĥ, P) point's inputs (sheet C3)."""
+        slots = self.streams[stream]
+        port = self.ports.get(tuple(slots.amounts))
+        if port is None:
+            return self.stream_input(slots)
+        *n, h, pressure = self.inputs(port[1])
+        return StreamPointInput(stream, tuple(n), h, pressure, slots.substream)
 
     def signal_rows(self, residual: Mapping[str, float], entry: Jacobian) -> list[CheckResult]:
         """Check (1)'s `signal.<c>` rows (`verify/v2_signal.py`): each probe as the revision
@@ -1974,6 +2014,7 @@ def certify(
     verifier.claims = dict(claims if claim_override is None else claim_override(claims))
     rows, points, regularity = verifier.compiled_checks()
     phase, streams = verifier.point_checks()
+    rows = verifier.own_specifications(rows)
     checks = [
         *rows,
         *points,
