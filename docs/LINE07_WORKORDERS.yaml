@@ -474,11 +474,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md (F6-WO7b split, 2026-12-22)'
     closes: ['F6-WO7b checkpoint (i): std.pid registered (coverage per F6-std-seed 4.10), controller_regime coordinate, mode_unsupported reason, compiler re-pin with PERF proof, refusal tests, F0']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 14
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b1.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5826'
     merge: null
     note: 'continues WIP 61d70ae6'
   - id: 'F6-WO7b2'

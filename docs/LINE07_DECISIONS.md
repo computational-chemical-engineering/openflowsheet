@@ -5823,3 +5823,18 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 **F5-W5 launched** (opus-engineer, `docs/briefs/LINE07-F5-W5.md`, wp/F5-W3 from b178b735, worktree f5w3;
   D6 `confined_exclusive` both ways on Q4.A10's fixture (E-F5-8), E-F5-9 O-2 at the registered states and O-8 N = 50
   timing; hard budget 130k, four checkpoints). Agents now: F6-WO7b1, F5-W5.
+- 2026-12-22 LINE07-F6-WO7b1-JUDGED: **PASS** (opus-engineer, about 211k tokens, 54 min, over its 100k hard budget;
+  wp/F6-WO7 5df1a8fa, 7 commits on 61d70ae6, unpushed). (1) `std.pid` registered with a feedless coverage block
+  (schema: `coverage.feed` optional, DECISION F6-WO7b-5); E-F6-9 reproduces 11/11 §4.10 rows; coverage matrix crosses
+  portless units with `mat-v1` only: 12 new pid triples (5 `no_material_case`, 7 refused), 156 existing unchanged
+  (F6-WO7b-6); (2) `controller_regime` a built-in coordinate (`scripts/registry_builtin.py:1072`); (3)
+  `mode_unsupported` optional `reason`; (4) four tests in `tests/w3/test_w3_signals.py` (registration, two refusals, the
+  pid loop compiles; run stops at `_start`, port-ended `C2~s` start is F6-WO7b2's); (5) `compiler_sha256` 02afedcf ->
+  b417e4ec with the count proof vs 97c38e33 (`counts_equal` PASS, x and checks digests equal, F1 certificate differs
+  only in `/model_version`); F1 e25dce5b -> 59ea58c9, F5D 3fc0b77a -> 43a28ffb; registry b3c3d6be -> e0a1e3cb;
+  catalogue db2aa74d -> 827e850a. F0 PASS; 2828 passed (1 failure re-pinned, suite 52/52). Codehealth clause as briefed
+  met (`pid.py` 9.8 new; `v2_compiled_run.py` not above base); overall diff FAIL 153.80 -> 160.90 from `binding.py` 4 ->
+  8 and `compile.py` 99.5 -> 101.6 (WIP 61d70ae6), logged F6-WO7b-7, **paydown assigned to F6-WO7b2** (it re-pins
+  anyway). Orchestrator spot-check at 5df1a8fa: F0 PASS (M1 50/50 ... M9 42/42); `tests/w3/test_w3_signals.py
+  tests/f6/test_structure_v2.py tests/f6/test_controller_regime.py` 31 passed. Owed at F6's ADR acceptance card, with
+  F6-WO7b-2's D2 `from_port`: the `coverage.feed` optional schema change (F6-WO7b-5), for the F6 reviewer.
