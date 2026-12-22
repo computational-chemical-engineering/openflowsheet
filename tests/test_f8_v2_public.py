@@ -25,6 +25,7 @@ from t07_corpus import A02_FILES, CORPUS
 from t07_jobs_support import commit
 from test_opt_request import _fixture
 
+from openflowsheet.application.authz import grant
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_requests import JobRequest
 from openflowsheet.application.jobs.runner import record_stack
@@ -583,6 +584,33 @@ def test_stv2_the_stream_table_of_a_v2_job_shows_its_temperatures(
         assert "364.908" in text and "VAPOR+LIQUID" in text
         assert cli.main(["streams", *place, "--format", "csv"]) == 0
         assert "364.90799" in capsys.readouterr().out
+
+
+def test_stv2_http_serves_the_same_table_as_the_operation(
+    project: tuple[LocalApplication, str], public_run: dict[str, Any]
+) -> None:
+    """The amendment's table crosses the HTTP binding unchanged, for a client with a read grant."""
+    pytest.importorskip("starlette")
+    pytest.importorskip("httpx")
+    from starlette.testclient import TestClient
+
+    from openflowsheet.application.bindings import http
+    from openflowsheet.application.operations import OPERATIONS
+
+    app, _ = project
+    assert app.store.directory is not None
+    _, token = grant(
+        app.store.directory, principal_id="reader", rights=("read",), capability_id="stv2-reader"
+    )
+    route = OPERATIONS["get_stream_table"].http
+    assert route is not None and route[0] == "GET"
+    url = route[1].replace("{job_id}", public_run["job_id"])
+    with TestClient(http.create_app(app), raise_server_exceptions=False) as client:
+        response = client.get(url, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, response.text
+    served = response.json()["value"]
+    assert served == json.loads(json.dumps(app.get_stream_table(public_run["job_id"]).value))
+    assert served["evaluator"]["phase_rule"] == "st-phase-rule-v2"
 
 
 def test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_reason_alone(
