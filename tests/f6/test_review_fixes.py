@@ -20,13 +20,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "w3"))
 
+import test_energy_connections as flat  # noqa: E402
 from sheet_method import RUN_POLICY  # noqa: E402
 from test_component_separator import separator_revision  # noqa: E402
 from test_route_derived import flash_t_revision, sheet_route  # noqa: E402, F401
 from test_std_flash import FEED_1  # noqa: E402
+from test_template_energy import _q5_a11_b, _within  # noqa: E402
+from test_template_energy import _run as _run_template  # noqa: E402
+from test_templates import Library  # noqa: E402
 from test_w3_signals import _pid_loop, _run, _two_trains  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
+from openflowsheet.std.pid import Pid  # noqa: E402
 from openflowsheet.units_v2 import compile as compiler  # noqa: E402
 
 VERIFIED = "VERIFIED"
@@ -173,3 +178,70 @@ def test_m1_a_remainder_above_its_bound_is_not_taken_out(
     _shown(f"k {k!r}, row x {factor!r}, C1~s - T(S6) {off!r} K", run)
     assert (run.certificate.verification_status == VERIFIED) is verified
     assert set(_failing(run)) == (set() if verified else {"signal.C1"})
+
+
+# -- M2 --
+
+
+def _setpoint_moved(monkeypatch: pytest.MonkeyPatch, by: float) -> None:
+    """Every `std.pid` row as sp + `by` - pv."""
+    contribute = Pid.contribute
+
+    def moved(self: Any, decl: Any, wiring: Any, material: Any, mode: Any) -> Any:
+        found = contribute(self, decl, wiring, material, mode)
+        (pv,), sp, row = wiring.variables["pv"], decl.parameters[0], found.rows[0]
+
+        def build(x: Any, o: Any, p: Any, a: Any) -> Any:
+            return p[sp] + by - x[pv]
+
+        return replace(found, rows=(replace(row, equation=replace(row.equation, build=build)),))
+
+    monkeypatch.setattr(Pid, "contribute", moved)
+
+
+def _loop_check(run: Any, instance: str) -> tuple[str, Any, Any, str]:
+    checks = {c.id: c for c in run.certificate.checks}
+    check = checks[f"phase_admissibility.{instance}.controller_regime"]
+    return check.result, check.value, check.tolerance, check.reason
+
+
+def test_m2_a_tracking_loop_at_another_setpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """S6 ends at 520.15 K for a setpoint of 515.15 K."""
+    assert _run(_pid_loop()).certificate.verification_status == VERIFIED
+    _setpoint_moved(monkeypatch, 5.0)
+    run = _run(_pid_loop())
+    result, value, tolerance, reason = _loop_check(run, "P-1")
+    _shown(f"sp + 5 K, {value!r} K (tau {tolerance!r})", run)
+    assert (run.result.outcome, run.certificate.verification_status) == ("CONVERGED", "FAILED")
+    assert (result, reason) == ("fail", "controller_regime_open(tracking)")
+    assert abs(value - 5.0) <= 1e-9
+    assert set(_failing(run)) == {"phase_admissibility.P-1.controller_regime"}
+
+
+def test_m2_a_tracking_loop_in_a_template_on_a_heat_connection(
+    monkeypatch: pytest.MonkeyPatch,
+    sheet_route: dict[str, Any],  # noqa: F811
+) -> None:
+    """`U/tic` holds T(U/O1) at 320 K by the flow of the heat connection `U/Q1`."""
+    document = flat._document((340.0, 300.0), [flat._q1(0.0)])
+    loop = _q5_a11_b()
+    (tic,) = [i for i in loop["instances"] if i["id"] == "tic"]
+    tic["parameters"]["action"] = "direct"
+    tic["parameters"]["out_max"]["value"] = 1.0e4
+    signals = [c for c in loop["connections"] if c["kind"] == "signal"]
+    signals[1]["to"] = {"specification": "Q_1"}
+    document["instances"].append(tic)
+    document["connections"] += signals
+
+    def solve() -> Any:
+        library = Library()
+        return _run_template(_within(document, library, "U"), library)
+
+    assert solve().certificate.verification_status == VERIFIED
+    _setpoint_moved(monkeypatch, 5.0)
+    run = solve()
+    result, value, _, reason = _loop_check(run, "U/tic")
+    _shown(f"U/, sp + 5 K, {value!r} K", run)
+    assert (run.result.outcome, run.certificate.verification_status) == ("CONVERGED", "FAILED")
+    assert (result, reason) == ("fail", "controller_regime_open(tracking)")
+    assert abs(value - 5.0) <= 1e-9

@@ -352,14 +352,14 @@ def loops() -> dict[str, Any]:
 def test_wo7b4_an_altered_claim_fails(
     loops: dict[str, Any], solved: str, claimed: str, row: str
 ) -> None:
-    """Each other regime claimed on a solved state fails at that regime's own equation; between the
-    two saturated claims the regime check fails too (sigma e has the other sign)."""
+    """Each other regime claimed on a solved state fails at that regime's own equation; on a
+    saturated state the regime check fails too (between the two saturated claims sigma e has the
+    other sign; `tracking` is held to its equation, F6 review M2)."""
     run = loops[solved]
     assert _recertified(run) == ("VERIFIED", {})
     status, failed = _recertified(run, claimed=(("controller_regime", "P-1", claimed),))
     assert status == "FAILED"
-    wrong_sign = "tracking" not in (solved, claimed)
-    assert set(failed) == ({row, REGIME} if wrong_sign else {row})
+    assert set(failed) == ({row} if solved == "tracking" else {row, REGIME})
 
 
 @pytest.mark.parametrize(

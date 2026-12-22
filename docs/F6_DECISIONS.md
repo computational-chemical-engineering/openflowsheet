@@ -5232,3 +5232,9 @@ keeps what it said. Reversible by: `_Verifier.own_specifications`.
 `specification_derived_remainder(<S>)` or `specification_derived_inconsistent(<S>)`; the declared error would read as a pass.
 **DECISION F6-FIX-3 (`test_sc18`).** Its planted shift of x[T] was 1e-6 K, the new bound itself (r/J one rounding above it);
 it is 5e-7 K now, the assertion otherwise the same.
+
+**M2.** `v2_controller._tracked`: a `tracking` claim inside its limits also fails when |sigma e| > tau_pv (1e-9 K), value
+|sigma e|, reason `controller_regime_open(tracking)`. The row at sp + 5 K: S6 at 520.15 K for 515.15 K, and `U/tic` on
+`U/Q1` in a template: both VERIFIED before, FAILED now by that row alone (5.0 K). A passing check keeps its value and
+tolerance. `test_wo7b4_an_altered_claim_fails`: a saturated state claimed `tracking` now fails the regime check besides
+`residual.P-1.pid`; its status was FAILED and stays so.

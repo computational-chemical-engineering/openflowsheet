@@ -14,7 +14,9 @@ of the interval the state is on, and each face gives one equation and one inequa
 **The checks.** A saturated claim's equation replaces the declared row in place, in check (1) and in
 check (8)'s matrix (`rows`). `phase_admissibility.<pid>.controller_regime` (`checks`) is the amount
 by which the inequality is violated at the state, against the certificate tolerance of the signal it
-bounds, tau_out for `tracking` and tau_pv for a saturated claim (DECISION F6-WO7b-1); it is flagged
+bounds, tau_out for `tracking` and tau_pv for a saturated claim (DECISION F6-WO7b-1). A `tracking`
+claim whose inequality holds is held to its equation too, read here from the state: |sigma e| above
+tau_pv fails it with |sigma e| as the value (F6 review M2). It is flagged
 `near_threshold` within ten tolerances of the regime's edge (Q5.R9, ADR 0007 D2.4). A claim that is
 none of the three names, a loop with no claim or with more than one, and a claim for an instance
 that is no `std.pid` fail; the declared row is then the one evaluated.
@@ -193,9 +195,21 @@ class Controllers:
             value=0.0 if inside >= 0.0 else -inside,
             tolerance=tolerance,
         )
+        if check.result == "pass" and regime == _TRACKING:
+            check = self._tracked(loop, check)
         if check.result == "fail":
             check = replace(check, reason=f"controller_regime_open({regime})")
         return replace(check, near_threshold=abs(inside) <= _BAND * tolerance)
+
+    def _tracked(self, loop: Loop, check: CheckResult) -> CheckResult:
+        """The passing `tracking` check, or e = 0's own when that is what fails: the declared row
+        is read off the fresh compile (check (1)), which shares a compiler fault."""
+        tolerance = self._tolerance.get(loop.declared)
+        if tolerance is None:
+            reason = f"controller_tolerance_missing({loop.declared})"
+            return replace(check, result="unsupported", value=None, tolerance=None, reason=reason)
+        equation = replace(check, value=abs(loop.signed_error), tolerance=tolerance, result="fail")
+        return check if abs(loop.signed_error) <= tolerance else equation
 
 
 def _check_id(instance: str) -> str:
