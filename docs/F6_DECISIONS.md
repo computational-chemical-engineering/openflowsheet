@@ -5278,3 +5278,28 @@ energy ports: two streams on `E-101.inlet` are `port_multiplicity_unsupported(S7
 **DECISION F6-FIX-5 (`application/v2_fresh_compile.py`, new).** M3's second compile took `v2_compiled_run.py` over the
 2000-line health limit (2012), so what the route hands the verifier (`routed_enthalpy`, the fresh and the pinned compile's
 record, the connections as written) moved there, code unchanged. Part of M3: revert this commit with M3's.
+
+## F6-PUB (build lane, `opus-engineer`: the F6 constructs on the public route), 2026-12-22 (base 7d981b9e)
+
+**REL070N-F1.** `revision_v2/validate.py`: a port or parameter of the manifest kind `from_port` takes its connection's
+kind (`FROM_PORT`); a fixed kind is compared as before. `_pid_loop()` through `LocalApplication`: CONVERGED, VERIFIED, x
+bitwise the compiled entry's, replay MATCH (`tests/w3/test_w3_signals.py`, `tests/f6/test_public_constructs.py`).
+**DECISION F6-PUB-1 (what `admit` now says of a controller).** `v2_controllers.loop_refusals`: `out_min > out_max` and
+`law: p` (before only the run refused them, after a READY `validate`), an unconnected `pv` or `out` (`port_unconnected`),
+and kinds that differ within the loop: `sp` against pv's, `out_min` and `out_max` against out's
+(`parameter_quantity_invalid`; `signal_kind_mismatch` for a signal sunk into `sp`). Nothing compared these kinds before.
+**DECISION F6-PUB-2 (previews beside a refusal).** A refused document on the compiled branch no longer lists F2's
+`construct_unavailable(<construct>, F4)` previews: a controller with `law: p` was told that `derived:T` and its property
+method are unavailable, which they are not. The outcome is unchanged: the compiler judged them before too, and a document
+with previews alone was already admitted. An unregistered method is one refusal with its id (D11):
+`construct_unavailable(property_method:<id>, F4)`. Five expected lists changed in `tests/f6/test_record_admission.py` and
+one in `tests/test_f8_v2_route.py`; each lost a preview or gained the id.
+**DECISION F6-PUB-3 (messages).** D5, D6, D7 as the audit's defaults; the stream table has its own code
+`stream_table_unavailable(<bundle_format>)`; the three template and four controller stubs are written; D12's docstring.
+`not_v2_compiled`, `routing_order_changed`, `specification_degenerate` and `vanishing_slot` stay stubs (budget).
+**FINDING F6-PUB-F1 (F6-WO7s-F1's shape, not changed: a start rule).** A signal sunk into a controller's `sp` whose value
+is far from the declared 515.15 K: at 510 K and 480 K the run ends CONVERGED with certificate FAILED
+(`residual.C1#xform` 6.5e6 and `signal.C1` -30.6 K at 480 K), 443.15 K ends STAGNATION; 515.0 K is VERIFIED. The
+compiled entry gives the same. Never VERIFIED wrongly.
+**FINDING F6-PUB-F2.** A heat curve has no public operation (REL070N D4): `heat_curves` takes a `V2CompiledRun`. The
+public test covers the energy connection between two units that declare a curve, not the curve.

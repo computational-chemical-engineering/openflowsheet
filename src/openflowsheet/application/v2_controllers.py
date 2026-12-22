@@ -7,6 +7,10 @@ its instance refusals.
 - **Refusals** (`controller_refusals`): D2's `out_min <= out_max` is
   `parameter_quantity_invalid(<instance>, out_min)` (Q-F6-WO7b-B); steady mode without integral
   action (`law: p`) is `mode_unsupported(steady, proportional_only)` (Q-F6-WO7b-C).
+- **Admission** (`loop_refusals`, read by `units_v2.binding.admit`, so the public `validate` says
+  them; DECISION F6-PUB-1): those two, a port without a connection, and a kind that differs within
+  the loop: `sp` has pv's kind, `out_min` and `out_max` out's (`parameter_quantity_invalid`, or
+  `signal_kind_mismatch(<c>)` for a signal sunk into `sp`).
 - **Start** (`sink_start`): a unit port's `<c>~s` (`std.pid`'s `out`) starts at the start value of
   the variable its specification sink targets (the declared value where the start honours it), or
   at a unit parameter sink's declared value (SI), so that the row reading it holds at the start
@@ -55,6 +59,7 @@ __all__ = [
     "RegimeRow",
     "SignalPorts",
     "controller_refusals",
+    "loop_refusals",
     "regime_notices",
     "saturated_rows",
     "setpoint_target",
@@ -63,6 +68,8 @@ __all__ = [
 ]
 
 PID: Final = MODEL
+#: The parameters that carry each signal port's kind.
+PORT_PARAMETERS: Final = {"pv": ("sp",), "out": ("out_min", "out_max")}
 
 
 class SignalPorts:
@@ -112,6 +119,44 @@ def controller_refusals(instance: Mapping[str, Any]) -> list[Coded]:
             Coded("mode_unsupported", {"mode": "steady", "reason": "proportional_only"})
         )
     return refusals
+
+
+def loop_refusals(document: Mapping[str, Any]) -> list[Coded]:
+    """The refusals of every `std.pid` of `document` at admission (module docstring)."""
+    found: list[Coded] = []
+    for instance in document["instances"]:
+        if instance["model"]["id"] != PID:
+            continue
+        ports = signal_ports(document, instance["id"])
+        kinds = {port: ports.kinds[names[0]][0] for port, names in ports.variables.items()}
+        for port in PORT_PARAMETERS:
+            if port not in kinds:
+                found.append(Coded("port_unconnected", {"instance": instance["id"], "port": port}))
+        wrong = _kind_refusals(document, instance, kinds)
+        found.extend(wrong or controller_refusals(instance))
+    return found
+
+
+def _kind_refusals(
+    document: Mapping[str, Any], instance: Mapping[str, Any], kinds: Mapping[str, str]
+) -> list[Coded]:
+    """A parameter declared, or a signal sunk into one, of another kind than its port's."""
+    owner = instance["id"]
+    of_port = {name: kinds.get(port) for port, names in PORT_PARAMETERS.items() for name in names}
+    found = [
+        Coded("parameter_quantity_invalid", {"instance": owner, "parameter": name})
+        for name, kind in of_port.items()
+        if kind is not None
+        and isinstance(entry := instance["parameters"].get(name), Mapping)
+        and entry["kind"] != kind
+    ]
+    for connection in document["connections"]:
+        sink = connection["to"]
+        if connection["kind"] == "signal" and sink.get("instance") == owner:
+            kind = of_port.get(sink.get("parameter", ""))
+            if kind is not None and connection["quantity_kind"] != kind:
+                found.append(Coded("signal_kind_mismatch", {"connection": connection["id"]}))
+    return found
 
 
 def _si(entry: Mapping[str, Any]) -> float:

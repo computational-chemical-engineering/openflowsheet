@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
 from pathlib import Path
 from typing import Any, Final
 
@@ -762,3 +763,27 @@ def test_wo7e_only_a_remainder_within_the_row_s_tolerance_is_taken_out() -> None
         solved = _solved(residual={"C1#xform": r}, entry=lambda row, col, j=j: j)
         assert solved.remainder("C1#xform", column, 1e-6) == expected
     assert _solved(residual={"C1#xform": 5e-7}).remainder("C1#xform", column, 1e-6) == 0.0
+
+
+def test_the_public_route_solves_the_loop_bitwise_as_the_compiled_entry(tmp_path: Path) -> None:
+    """REL070N-F1: `_pid_loop()` through `LocalApplication` is VERIFIED with the compiled entry's
+    x, bit for bit."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f6"))
+    from public_support import solve  # type: ignore[import-not-found]
+
+    from openflowsheet.application.local import LocalApplication
+
+    direct = _run(_pid_loop())
+    with LocalApplication.create(tmp_path / "p", project_id="f6-pub-bits") as app:
+        public = solve(app, _pid_loop())
+        state = public.artifact("solution-state.json")["variables"]
+    assert public.verdict == ("CONVERGED", "VERIFIED", "v2_compiled")
+    x = zip(direct.problem.variable_ids, direct.result.x, strict=True)
+    assert {k: float(v).hex() for k, v in state.items()} == {k: float(v).hex() for k, v in x}
+
+
+def test_from_port_is_one_name() -> None:
+    from openflowsheet.revision_v2 import validate
+    from openflowsheet.std import pid
+
+    assert sys.modules[validate.__module__].FROM_PORT == pid.FROM_PORT

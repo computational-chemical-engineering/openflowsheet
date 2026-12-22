@@ -533,7 +533,8 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     `refused` with F2's errors, as before); (3) else the compiler's admission
     (`units_v2.binding.admit`): `compiled` when it admits and F2 has no error but its
     `construct_unavailable(<construct>, F4)` previews, which the compiler now judges (DECISION
-    F8-SL18b-1); else `refused`, with F2's errors and the compiler's, unique and sorted. The
+    F8-SL18b-1); else `refused`, with F2's other errors and the compiler's, unique and sorted (a
+    preview beside a real refusal named constructs that are built; DECISION F6-PUB-2). The
     lowering's `construct_unavailable` list is dropped (the compiler's refusals are the
     authoritative ones), and with it F2 decision WO4-6's filter, which dropped F2's
     `component_unknown(c)` where the lowering reported `construct_unavailable(component:c, F4)`:
@@ -571,10 +572,10 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     lowered = None if templates else _lowering(revision)
     if lowered is None:
         errors, notices = _compiled_findings(revision, context, records, (errors, notices))
-        compiler = admit(revision)
-        if not compiler and all(_f4_preview(coded) for coded in errors):
+        judged = tuple(coded for coded in errors if not _f4_preview(coded))
+        errors = (*judged, *admit(revision))
+        if not errors:
             return V2Admission("compiled", None, (), notices)
-        errors = (*errors, *compiler)
     elif not errors:
         return V2Admission("lowered", lowered, (), notices)
     unique = {coded.sort_key(): coded for coded in errors}

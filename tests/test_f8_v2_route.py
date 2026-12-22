@@ -76,15 +76,15 @@ def test_d_s5_validate_reports_a_compiled_revision_ready() -> None:
 
 def test_d_s5_a_compiler_refusal_refuses_with_f2_and_the_compiler() -> None:
     """FB-04 under a default property method no registry holds does not lower and the compiler
-    refuses it (`construct_unavailable(property_methods, F6-WO5)`): `refused`, the refusals
-    F2's and the compiler's, unique and sorted."""
+    refuses it (`construct_unavailable(property_method:no-such-method, F4)`): `refused`, that one
+    refusal (REL070N D11), unique and sorted."""
     document = _fb04()
     document["property_methods"] = {"default": "no-such-method", "overrides": []}
     admission = v2_admission(parse(document))
     assert admission.outcome == "refused"
     assert admission.lowered is None
-    codes = {coded.code for coded in admission.refusals}
-    assert "construct_unavailable" in codes
+    expected = {"construct": "property_method:no-such-method", "foundation": "F4"}
+    assert [(c.code, c.params) for c in admission.refusals] == [("construct_unavailable", expected)]
     keys = [coded.sort_key() for coded in admission.refusals]
     assert keys == sorted(set(keys))
 

@@ -75,6 +75,11 @@ _ENERGY_KINDS: Final = {"heat-v1": "heat_rate", "work-v1": "power"}
 _SOLID_KINDS: Final = frozenset({"solid", "nonconventional"})
 
 
+#: The manifest kind of a signal port or parameter that takes its connection's kind (`std.pid`):
+#: nothing to compare here; the compiler's admission checks the loop's kinds against each other.
+FROM_PORT: Final = "from_port"
+
+
 @dataclass(frozen=True, slots=True)
 class PortFacts:
     """One port of a model's manifest: its connection kind, direction, the definition templates
@@ -440,9 +445,9 @@ class _Checker:
                 cid = connection["id"]
                 if template not in port.definitions:
                     self.errors.append(_coded("definition_incompatible", connection=cid, port=name))
-                if (
-                    connection["kind"] == "signal"
-                    and port.quantity_kind != connection["quantity_kind"]
+                if connection["kind"] == "signal" and port.quantity_kind not in (
+                    connection["quantity_kind"],
+                    FROM_PORT,
                 ):
                     self.errors.append(_coded("signal_kind_mismatch", connection=cid))
         self.one_definition_rules()
@@ -619,7 +624,7 @@ class _Checker:
                             parameter=sink["parameter"],
                         )
                     )
-                elif manipulable != kind:
+                elif manipulable not in (kind, FROM_PORT):
                     self.errors.append(_coded("signal_kind_mismatch", connection=cid))
             if "specification" in sink:
                 spec = self.specifications.get(sink["specification"])
