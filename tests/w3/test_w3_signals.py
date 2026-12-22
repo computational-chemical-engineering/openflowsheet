@@ -15,6 +15,7 @@ from typing import Any, Final
 import pytest
 from test_component_separator import _run, _spec, separator_revision
 from test_w3_heaters import heater_revision
+from test_w3_pr_states import _instance, _quantity
 
 from openflowsheet.application.v2_compiled_run import V2RunRefusedError
 from openflowsheet.application.validation import v2_admission
@@ -138,3 +139,89 @@ def test_the_signal_variable_is_the_vid_rendering() -> None:
     """`units_v2.signals.signal_variable_id` spells `material.vid`'s rendering (uid alphabet)."""
     for connection in ("C1", "a.b:c-d_e", "9"):
         assert signal_variable_id(connection) == VariableId((connection,), "s").render()
+
+
+# -- F6-WO7b: `std.pid` on the compiled route (registration, refusals, compile) ----------------
+
+#: (L, M, t, Theta, N, I, J) dimension vectors of the pid's parameters.
+_TEMPERATURE: Final = [0, 0, 0, 1, 0, 0, 0]
+_HEAT_RATE: Final = [2, 1, -3, 0, 0, 0, 0]
+
+
+def _pid_loop(out_min: float = 0.0, out_max: float = 1.0e9, law: str = "pi") -> dict[str, Any]:
+    """E-101 with `T_out` replaced by a duty specification `Q_E101` sunk from `P-1`'s `out`, and
+    `P-1`'s `pv` a probe of S6's derived T (setpoint E-101's registered T_6, reverse acting)."""
+    document = heater_revision("E-101")
+    document["specifications"] = [s for s in document["specifications"] if s["id"] != "T_out"]
+    duty = {"variable": "E-101~Q[duty]"}
+    document["specifications"].append(_spec("Q_E101", duty, "heat_rate", "W", 0.0))
+    meaning = "F6-WO7b compile case"
+    parameters = {
+        "sp": _quantity("temperature", "K", T_6, _TEMPERATURE, meaning),
+        "out_min": _quantity("heat_rate", "W", out_min, _HEAT_RATE, meaning),
+        "out_max": _quantity("heat_rate", "W", out_max, _HEAT_RATE, meaning),
+        "action": "reverse",
+        "law": law,
+        "gain": _quantity("dimensionless", "1", 1.0, [0] * 7, meaning),
+    }
+    document["instances"].append(_instance("P-1", "std.pid", "controller", parameters))
+    probe = {"derived": "T", "version": "1.0.0", "stream": "S6"}
+    pv, out = {"instance": "P-1", "port": "pv"}, {"instance": "P-1", "port": "out"}
+    document["connections"] += [
+        _signal("C1", probe, pv, "temperature"),
+        {**_signal("C2", {}, {"specification": "Q_E101"}, "heat_rate"), "from": out},
+    ]
+    return document
+
+
+def _refused(document: dict[str, Any]) -> set[tuple[str, tuple[tuple[str, Any], ...]]]:
+    with pytest.raises(V2RunRefusedError) as refused:
+        _run(document)
+    return {(c.code, tuple(sorted(c.params.items()))) for c in refused.value.refusals}
+
+
+def test_wo7b_std_pid_is_registered_with_its_coordinate() -> None:
+    """`std.pid` is in `std.json` with sheet §4.10's coverage (no feed; DECISION F6-WO7b-5), and
+    `controller_regime` is a built-in discrete coordinate."""
+    from openflowsheet.registry import Registry, discovery
+
+    registry = Registry.build(builtin_tables=discovery.builtin_tables())
+    unit = registry.resolve("unit_model", "std.pid")
+    assert unit.status == "implemented"
+    assert unit.payload["coverage"] == {"parameters": {}, "specifications": []}
+    assert registry.resolve("discrete_coordinate", "controller_regime").status == "implemented"
+
+
+def test_wo7b_out_min_above_out_max_is_refused() -> None:
+    """D2: out_min <= out_max; Q-F6-WO7b-B's code names the instance and `out_min`."""
+    found = _refused(_pid_loop(out_min=2.0e9, out_max=1.0e9))
+    assert ("parameter_quantity_invalid", (("instance", "P-1"), ("parameter", "out_min"))) in found
+
+
+def test_wo7b_a_proportional_only_law_is_refused_in_steady_mode() -> None:
+    """Steady mode needs integral action: `law: p` is `mode_unsupported(steady,
+    proportional_only)` (ruling Q-F6-WO7b-C)."""
+    found = _refused(_pid_loop(law="p"))
+    assert ("mode_unsupported", (("mode", "steady"), ("reason", "proportional_only"))) in found
+
+
+def test_wo7b_a_pid_loop_compiles(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The loop compiles: the pid's row `P-1.pid` (tracking: sp - pv, in K) and its owned variable
+    `C2~s`, the probe row `C1#probe` and variable `C1~s`; the duty specification reads `C2~s` in
+    place of its parameter. It need not start or solve yet (F6-WO7b2): the run stops at its start."""
+    from openflowsheet.application import v2_compiled_run
+
+    class _Compiled(Exception):
+        pass
+
+    def stop(problem: Any, *_: Any, **__: Any) -> None:
+        raise _Compiled(problem)
+
+    monkeypatch.setattr(v2_compiled_run, "_start", stop)
+    with pytest.raises(_Compiled) as compiled:
+        _run(_pid_loop())
+    problem = compiled.value.args[0]
+    rows, variables = problem.compiled.rows, problem.variable_ids
+    assert {"P-1.pid", "C1#probe"} <= set(rows)
+    assert {"C1~s", "C2~s", "E-101~Q[duty]"} <= set(variables)
+    assert "Q_E101~p" not in problem.compiled.spec.parameter_ids

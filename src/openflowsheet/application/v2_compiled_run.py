@@ -678,7 +678,11 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
 def _signal_kinds(signals: Sequence[SignalRow]) -> dict[str, str]:
     """Each signal's `<c>~s` and each derived probe target's X input `<c>~x[X]` -> its kind."""
     found = {s.variable: s.kind for s in signals}
-    found.update((s.probe.target, s.kind) for s in signals if s.probe.derived is not None)
+    found.update(
+        (s.probe.target, s.kind)
+        for s in signals
+        if s.probe is not None and s.probe.derived is not None
+    )
     return found
 
 
