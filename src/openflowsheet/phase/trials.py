@@ -42,6 +42,12 @@ backtracking step on tm*, until max|∇_α tm*| ≤ 1e-12 or `NEWTON_STEPS`. Und
 taken on the minimum-Gibbs root at W (the least Σ W_i ln φ_i over the present roots; Q5.R3), or on
 the largest present root for job 2.
 
+**Drivers** (`docs/design/D08-scale.md` §5.2; `phase.lockstep`): a job is a generator that yields
+the amounts it wants evaluated. On a face that declares `batch_exact`, through an exact store, the
+jobs of one test advance together, one batched face call per round, job 2 among them
+speculatively: its end is read only where R ≥ 2 and S let it run. On every other face each job
+runs to its end in the order above. The results are the same bitwise.
+
 **One component** (Q5.R4: "a one-component point whose method declares its phase roots
 enumerable"; the face gives every real root, DECISION F5-W1-4): `enumerate_roots` takes W = x on
 each present root of each model, tm* = ln φ_k(root) − d_k, with no search; trial id `root[<r>]`.
@@ -61,7 +67,7 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Any, Final
@@ -70,6 +76,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
+from openflowsheet.phase.lockstep import Steps, job_results
 from openflowsheet.phase.types import FlashError
 
 __all__ = [
@@ -314,20 +321,21 @@ def _model_point(values: PhaseModelValues, n: Array, root: int | None) -> ModelP
     )
 
 
-def _held_points(
-    evaluator: PhaseModelEvaluator, model: str, temperature: float, pressure: float, n: Array
+def _answer(
+    values: PhaseModelValues, model: str, n: Array, held: bool
 ) -> tuple[ModelPoint, ModelPoint]:
-    """Job 2's iterate (64-l): one face evaluation at amounts `n`, `model` on its largest present
-    root (the root the job runs on) and on its least-Gibbs root (the reporting root). No present
-    root raises `TrialUnansweredError`."""
-    values = evaluator.evaluate(
-        model, np.array([temperature]), np.array([pressure]), np.asarray(n, dtype=float)[None]
-    )
+    """A job's iterate from one face evaluation `values` at amounts `n`: `model` on the root the
+    job runs on and on its least-Gibbs root (the reporting root). They are one point but for
+    `held`, job 2 (64-l), which runs on the largest present root. No present root raises
+    `TrialUnansweredError`."""
     present = values.present[:, 0]
     if not bool(present.any()):
         raise TrialUnansweredError(model, np.asarray(n, dtype=float), int(present.shape[0]))
-    largest = int(np.flatnonzero(present)[-1])
-    return _model_point(values, n, largest), _model_point(values, n, None)
+    if held:
+        largest = int(np.flatnonzero(present)[-1])
+        return _model_point(values, n, largest), _model_point(values, n, None)
+    point = _model_point(values, n, None)
+    return point, point
 
 
 def tm_star(w: Array, ln_phi: Array, d: Array, on: NDArray[np.bool_]) -> float:
@@ -372,6 +380,9 @@ def _starts(
     return starts
 
 
+type _Minimum = tuple[Array, ModelPoint, bool, int, float]
+
+
 def _minimise(
     evaluator: PhaseModelEvaluator,
     model: str,
@@ -384,24 +395,47 @@ def _minimise(
     *,
     newton: int = NEWTON_STEPS,
     at: Callable[[Array], ModelPoint] | None = None,
-) -> tuple[Array, ModelPoint, bool, int, float]:
-    """The minimisation (module docstring) from `start`: `successive` substitutions, then up to
-    `newton` Newton steps; returns W, the model at W, convergence, the Newton steps and
-    max|∇_α tm*|. D5's continuation of a tracked W (`phase.indicators`) is the Newton stage
-    alone (`successive=0`). `at` evaluates the model at an iterate (default: the minimum-Gibbs
-    root, `evaluate_point`); the returned W is always the last point it evaluated. An iterate
-    the model does not answer raises `TrialUnansweredError`, a Hessian without eigenvalues
-    `FlashError` (`unscreened`)."""
+) -> _Minimum:
+    """`_minimisation` driven alone on `at`; `newton` caps the Newton steps. D5's continuation of
+    a tracked W (`phase.indicators`) is the Newton stage alone (`successive=0`). `at` evaluates
+    the model at an iterate (default: the minimum-Gibbs root, `evaluate_point`); the returned W is
+    always the last point it evaluated. An iterate the model does not answer raises
+    `TrialUnansweredError`, a Hessian without eigenvalues `FlashError` (`unscreened`)."""
     if at is None:
 
         def at(n: Array) -> ModelPoint:
             return evaluate_point(evaluator, model, temperature, pressure, n, answered=True)
 
+    steps = _minimisation(model, temperature, pressure, d, on, start, successive, newton)
+    w = next(steps)
+    while True:
+        point = at(w)
+        try:
+            w = steps.send(point)
+        except StopIteration as end:
+            found: _Minimum = end.value
+            return found
+
+
+def _minimisation(
+    model: str,
+    temperature: float,
+    pressure: float,
+    d: Array,
+    on: NDArray[np.bool_],
+    start: Array,
+    successive: int,
+    newton: int,
+) -> Generator[Array, ModelPoint, _Minimum]:
+    """The minimisation (module docstring) from `start`: `successive` substitutions, then up to
+    `newton` Newton steps. It yields each iterate and receives the model there; returns W, the
+    model at W, convergence, the Newton steps and max|∇_α tm*|. A Hessian without eigenvalues
+    raises `FlashError` (`unscreened`; `model`, T and P name it)."""
     w = start.copy()
-    point = at(w)
+    point = yield w
     for _ in range(successive):
         w = np.where(on, np.exp(np.where(on, d - point.ln_phi, 0.0)), 0.0)
-        point = at(w)
+        point = yield w
     idx = np.flatnonzero(on)
     gradient = np.inf
     for step in range(1, newton + 1):
@@ -431,7 +465,7 @@ def _minimise(
         for _ in range(30):
             trial_w = w.copy()
             trial_w[idx] = np.maximum((alpha + scale * delta) ** 2 / 4.0, 1e-300)
-            trial_point = at(trial_w)
+            trial_point = yield trial_w
             if gradient < 1e-6 or tm_star(trial_w, trial_point.ln_phi, d, on) <= current:
                 break
             scale /= 2.0
@@ -478,8 +512,7 @@ def _end(
 type _Job = tuple[TrialOutcome, RetainedPoint | None, int]
 
 
-def _run_job(
-    evaluator: PhaseModelEvaluator,
+def _job_steps(
     name: str,
     model: str,
     temperature: float,
@@ -493,8 +526,9 @@ def _run_job(
     held: bool,
     retain: bool,
     steps: tuple[int, int],
-) -> _Job:
-    """One job (module docstring): its outcome, its witness record and the face's root count R.
+) -> Steps[_Job]:
+    """One job (module docstring) as a generator over the face's answers at the amounts it yields:
+    its outcome, its witness record and the face's root count R.
     `held`: job 2's root policy; `retain`: score every evaluation (else the terminal point
     only); `steps`: the substitutions and the Newton cap."""
     #: the last evaluation (index, W, reporting point), the least retained point, R, the count
@@ -513,12 +547,8 @@ def _run_job(
         tm = tm_star(w, report.ln_phi, d, on)
         return tm if math.isfinite(tm) and tm < -TAU_TM else None
 
-    def at(n: Array) -> ModelPoint:
-        if held:
-            point, report = _held_points(evaluator, model, temperature, pressure, n)
-        else:
-            point = evaluate_point(evaluator, model, temperature, pressure, n, answered=True)
-            report = point
+    def at(n: Array, values: PhaseModelValues) -> ModelPoint:
+        point, report = _answer(values, model, n, held)
         roots[0] = point.roots
         w = np.array(n, dtype=float)
         index = count[0]
@@ -533,12 +563,14 @@ def _run_job(
                 ]  # fmt: skip
         return point
 
-    successive, newton = steps
+    search = _minimisation(model, temperature, pressure, d, on, start, *steps)
     try:
-        w, point, converged, iterations, gradient = _minimise(
-            evaluator, model, temperature, pressure, d, on, start, successive, newton=newton,
-            at=at,
-        )  # fmt: skip
+        n = next(search)
+        while True:
+            values = yield n
+            n = search.send(at(n, values))
+    except StopIteration as end:
+        w, point, converged, iterations, gradient = end.value
     except TrialUnansweredError as refused:
         outcome = TrialOutcome(
             trial=name, model=model, w=tuple(float(v) for v in refused.w), tm=math.inf,
@@ -620,48 +652,59 @@ def run_trial_set(
     records: list[str] = []
     given = starts is not None
     if starts is None:
-        k, source = k_values(evaluator, temperature, pressure, np.where(on, z, 0.0))
+        k, origin = k_values(evaluator, temperature, pressure, np.where(on, z, 0.0))
         if k is None:
-            records.append(source)
+            records.append(origin)
         starts = _starts(evaluator.components, z / z.sum(), on, k)
     root_rule = root_rule and evaluator.fluid_model == "single"
     jobs = [
         (name, np.asarray(start, dtype=float), model) for name, start in starts for model in models
     ]
-    results: list[_Job | None] = [None] * len(jobs)
-    ran: dict[tuple[str, bool, bytes], int] = {}
-    for job in reversed(range(len(jobs))) if reverse else range(len(jobs)):
-        name, start, model = jobs[job]
-        key = (model, False, start.tobytes())
-        if v2 and key in ran:
-            results[job] = _renamed(results[ran[key]], name)  # type: ignore[arg-type]
-            continue
-        results[job] = _run_job(
-            evaluator, name, model, temperature, pressure, d, on, start, active, root_rule,
-            held=False, retain=v2 and retain, steps=(SS_STEPS, NEWTON_STEPS),
-        )  # fmt: skip
-        ran[key] = job
-    done = [r for r in results if r is not None]
-    skipped: list[str] = []
+    order = list(reversed(range(len(jobs))) if reverse else range(len(jobs)))
+    #: v2 runs identical jobs once: the first of each key in `order` answers for all of them
+    first: dict[tuple[str, bytes], int] = {}
+    for job in order:
+        first.setdefault((jobs[job][2], jobs[job][1].tobytes()), job)
+    source = [first[model, start.tobytes()] if v2 else job
+              for job, (_, start, model) in enumerate(jobs)]  # fmt: skip
     ideal = (
         v2
         and not given
         and evaluator.fluid_model == "single"
         and not getattr(evaluator, "composition_free_k", False)
     )
-    for model in models if ideal else ():
+
+    def steps(
+        name: str, model: str, start: Array, held: bool, retained: bool, caps: tuple[int, int]
+    ) -> tuple[str, Steps[_Job]]:
+        return model, _job_steps(
+            name, model, temperature, pressure, d, on, start, active, root_rule,
+            held=held, retain=retained, steps=caps,
+        )  # fmt: skip
+
+    run = [job for job in order if source[job] == job]
+    todo = [
+        steps(jobs[job][0], jobs[job][2], jobs[job][1], False, v2 and retain,
+              (SS_STEPS, NEWTON_STEPS))
+        for job in run
+    ]  # fmt: skip
+    if ideal:  # job 2: its result is asked for below only where it runs
+        start = np.where(on, np.exp(np.where(on, d, 0.0)), 0.0)
+        todo += [steps(IDEAL_VAPOUR, model, start, True, retain, ideal_steps) for model in models]
+    result = job_results(evaluator, temperature, pressure, todo)
+    ends = {job: result(position) for position, job in enumerate(run)}
+    done = [
+        ends[job] if source[job] == job else _renamed(ends[source[job]], name)
+        for job, (name, _, _) in enumerate(jobs)
+    ]
+    skipped: list[str] = []
+    for position, model in enumerate(models if ideal else (), start=len(run)):
         if max((r[2] for r in done if r[0].model == model), default=0) < 2:
             continue
         if skip and any(r[1] is not None for r in done):
             skipped.append(model)
             continue
-        start = np.where(on, np.exp(np.where(on, d, 0.0)), 0.0)
-        done.append(
-            _run_job(
-                evaluator, IDEAL_VAPOUR, model, temperature, pressure, d, on, start, active,
-                root_rule, held=True, retain=retain, steps=ideal_steps,
-            )
-        )  # fmt: skip
+        done.append(result(position))
     outcomes = tuple(r[0] for r in done)
     records.extend(
         f"{UNANSWERED}({o.model}, {o.trial}, {temperature!r}, {pressure!r})"
