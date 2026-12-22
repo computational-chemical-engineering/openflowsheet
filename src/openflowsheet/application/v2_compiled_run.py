@@ -64,7 +64,8 @@ signature does not hold, and every slot of a point its opening found dormant. At
 `pattern()` or `residual()` after an opening (the points' signatures, their dormancy or the
 swapped rows changed), each declared row not swapped by a present form that raw-reads an inactive
 slot is refused `inactive_phase_read(<row>, <phase>)`: `V2RunRefusedError`, out of the contract,
-as `open_forms`' refusal (DECISION F6-W4b3a-4).
+as `open_forms`' refusal (DECISION F6-W4b3a-4). A `std.pid`'s `pv` read from a dormant stream's
+point is refused so too (sheet §4.9; `v2_controllers.Loops.dormant_reads`).
 
 **Zero-flow forms** (ADR 0065 D7; F6-W4b1). The spec holds the declared rows only (its
 `model_version` never moves); `V2Problem` applies the swap of the forms the contract opens
@@ -1064,7 +1065,9 @@ class V2Problem:
         self.lower_bounds = _lower_bounds(topology)
         index = {row: at for at, row in enumerate(self.row_ids)}
         #: ADR 0065 D10: the `std.pid` loops (`controller_reading`, `open_regime`).
-        self._loops = Loops(topology.units, index, lambda kind: _tolerance(policy, kind))
+        self._loops = Loops(
+            topology.units, topology.signals, index, lambda kind: _tolerance(policy, kind)
+        )
         self.coordinates = _coordinates(compiled) + tuple(
             (CONTROLLER_REGIME, i) for i in self._loops.instances
         )
@@ -1447,6 +1450,7 @@ class V2Problem:
         )
         swapped = frozenset(row_label.swapped for row_label in self._swap.values())
         refusals = opening_refusals(self._raw_reads, inactive, swapped)
+        refusals += self._loops.dormant_reads(self.model.opened_dormant)
         if refusals:
             raise V2RunRefusedError(refusals)
         self._checked = key

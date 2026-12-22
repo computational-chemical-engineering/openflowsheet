@@ -561,3 +561,59 @@ def test_wo7b2_a_visited_regime_in_a_new_signature_is_cycling() -> None:
     opened, ended = contract._restart_opening(run, decision)  # type: ignore[arg-type]
     assert opened is None
     assert (ended.kind, ended.outcome, ended.cause) == ("terminal", "ACTIVE_SET_CYCLING", "c(P-1)")
+
+
+def _dormant(document: dict[str, Any]) -> dict[str, Any]:
+    """`document` with stream 5 at n = 0."""
+    for specification in document["specifications"]:
+        if specification["target"].get("variable", "").startswith("S5@mixed~n"):
+            specification["value"] = 0.0
+    return document
+
+
+def test_wo7b_a_pv_on_a_dormant_stream_is_refused() -> None:
+    """Sheet §4.9: the loop with S5 (so S6, whose T `pv` probes) dormant is refused at the
+    opening, naming the probe's row and its point; the flowing loop is not."""
+    with pytest.raises(V2RunRefusedError) as refused:
+        _run(_dormant(_pid_loop()))
+    assert [r.as_document() for r in refused.value.refusals] == [
+        {"code": "inactive_phase_read", "params": {"row": "C1#probe", "phase": "C1#xp"}}
+    ]
+    assert _run(_pid_loop()).certificate.verification_status == "VERIFIED"
+
+
+def test_wo7b_a_pv_s_dormant_read_follows_the_signals() -> None:
+    """The refusal's reading of a loop's `pv`: a derived probe's point, also through a
+    `{signal: c}` target; none for a probe of a variable (an amount is defined at n = 0)."""
+    from dataclasses import replace
+
+    from openflowsheet.application.v2_controllers import Loops
+
+    topology = _run(_pid_loop()).problem.topology
+    pv, out = topology.signals
+    assert pv.probe is not None
+
+    def reads(*signals: Any) -> list[tuple[str, dict[str, Any]]]:
+        loops = Loops(topology.units, signals, {}, lambda kind: 1.0)
+        return [(r.code, dict(r.params)) for r in loops.dormant_reads(lambda point: True)]
+
+    def probing(target: str) -> Any:
+        return replace(pv, probe=replace(pv.probe, target=target, derived=None))
+
+    first = replace(pv, id="C0")
+    assert reads(pv, out) == [("inactive_phase_read", {"row": "C1#probe", "phase": "C1#xp"})]
+    assert reads(first, probing("C0~s"), out) == [
+        ("inactive_phase_read", {"row": "C0#probe", "phase": "C0#xp"})
+    ]
+    assert reads(probing("S6@mixed~n[EDC]"), out) == []
+
+
+def test_wo7b_a_probe_without_a_controller_is_not_refused_when_dormant() -> None:
+    """FINDING F6-WO7s-F2 stands: S6 dormant and probed into V-100's `T_8` is no refusal of this
+    rule (the probe's X-form row is 0 = 0 there, so the solve does not converge)."""
+    document = _dormant(_two_trains())
+    probe = {"derived": "T", "version": "1.0.0", "stream": "S6"}
+    document["connections"].append(_signal("C1", probe, {"specification": "T_8"}, "temperature"))
+    run = _run(document)
+    print(f"\nno controller, dormant: {run.result.outcome} {run.result.message}")
+    assert run.certificate.verification_status == "FAILED"

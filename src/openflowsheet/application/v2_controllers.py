@@ -17,6 +17,9 @@ its instance refusals.
   regime's `x[out] - limit` (`RegimeRow`, out's kind) in place of `<pid>.pid`, as a label row
   without a source replaces its row (`V2Problem.open_regime`); `saturated_rows` gives every
   loop's saturated row ids with out's kind (the certificate's tolerances).
+- **Dormant `pv`** (`Loops.dormant_reads`; sheet §4.9): a `pv` read from a derived probe reads
+  that probe's XP point; at an opening that finds the point dormant the read is refused
+  `inactive_phase_read(<probe row>, <point>)`, as D6's no-read rule refuses a row's.
 - **Notice** (`regime_notices`): `controller_saturated(<instance>, <regime>)` per saturated loop.
 """
 
@@ -31,7 +34,7 @@ import numpy.typing as npt
 
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, convert_input_value
-from openflowsheet.units_v2.compile import UnitToCompile
+from openflowsheet.units_v2.compile import UnitToCompile, point_id
 from openflowsheet.units_v2.controller import (
     COORDINATE,
     MODEL,
@@ -41,7 +44,7 @@ from openflowsheet.units_v2.controller import (
     Reading,
     notice,
 )
-from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
+from openflowsheet.units_v2.signals import SignalRow, probe_row_id, signal_variable_id
 from openflowsheet.units_v2.types import BoundConnection, SpecificationRow
 from openflowsheet.verify.v2_certificate import UnitTerms
 
@@ -155,6 +158,17 @@ def setpoint_target(
     return None
 
 
+def _measured(variable: str, signals: Sequence[SignalRow]) -> tuple[str, str] | None:
+    """The (probe row, XP point) a `pv` on the signal `variable` reads, through any `{signal: c}`
+    probe targets; `None` where it ends at a variable, which is defined on a dormant stream."""
+    probing = {s.variable: s for s in signals if s.probe is not None}
+    while (signal := probing.pop(variable, None)) is not None:
+        if signal.probed.derived is not None:
+            return probe_row_id(signal.id), point_id(signal.id, "xp")
+        variable = signal.probed.target
+    return None
+
+
 def saturated_rows(units: Sequence[UnitToCompile]) -> dict[str, str]:
     """Each loop's saturated rows' ids `<pid>.<regime>` -> out's kind."""
     return {
@@ -208,17 +222,21 @@ class _Loop:
 
 
 class Loops:
-    """The problem's `std.pid` instances (module docstring): `index` the declared rows' indices,
-    `tolerance` the certificate tolerance of a kind."""
+    """The problem's `std.pid` instances (module docstring): `signals` the connections from a
+    probe or a port, `index` the declared rows' indices, `tolerance` the certificate tolerance of
+    a kind."""
 
     def __init__(
         self,
         units: Sequence[UnitToCompile],
+        signals: Sequence[SignalRow],
         index: Mapping[str, int],
         tolerance: Callable[[str], float],
     ) -> None:
         self._index, self._tolerance = index, tolerance
         self._loops: dict[str, _Loop] = {}
+        #: Each `pv`'s (probe row, XP point) (`_measured`).
+        self._reads: list[tuple[str, str]] = []
         for unit in units:
             if getattr(unit.model, "model_id", None) != PID:
                 continue
@@ -233,12 +251,23 @@ class Loops:
                 model.out_min,  # type: ignore[attr-defined]
                 model.out_max,  # type: ignore[attr-defined]
             )
+            read = _measured(pv, signals)
+            if read is not None:
+                self._reads.append(read)
         #: The swapped rows by declared row index (`open`).
         self.rows: dict[int, RegimeRow] = {}
 
     @property
     def instances(self) -> tuple[str, ...]:
         return tuple(self._loops)
+
+    def dormant_reads(self, dormant: Callable[[str], bool]) -> tuple[Coded, ...]:
+        """The refusal of each `pv` whose point `dormant` holds (module docstring)."""
+        return tuple(
+            Coded("inactive_phase_read", {"row": row, "phase": point})
+            for row, point in sorted(set(self._reads))
+            if dormant(point)
+        )
 
     def reading(
         self,
