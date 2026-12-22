@@ -6173,3 +6173,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   3e9e88bd): |T - T_sat| 0.0 K, beta error at most 5.6e-17, control fails. **E-F4-4 met; E-F4-1 to -8 all pass.** Main merged in (docs
   only); no `src/` change after 930d8c75; harvest, manifests, generators, ruff, mypy, F0 re-run at 14a4a3bf: clean. Pushed to CI at
   14a4a3bf. Next: green on four legs, merge into main, F0, push.
+- 2026-12-22 19:42Z LINE07-F6-SAT-START: F6-WO9a (not yet reported; its log read at 0d3f1b52) closes GAP-3 half: TH-R1 step 1 equivalent (E-F6-5 8 + 1 of 9), step 2
+  FAILED on `ELEMENTAL-ref-v1` (`ACTIVE_SET_CYCLING`: the pump inlet is saturated liquid), so **E-F6-6 stays 3 of 4 and L07-6 open**. DECISION: a design ruling
+  first (specifier, F6-SAT, worktree f6sat), not another start. Alternative: a card to move L07-6 to 0.8 now; kept as the ruling's option (d).

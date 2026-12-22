@@ -676,6 +676,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6111'
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
+  - id: 'F6-SAT'
+    aliases: []
+    package: 'F6'
+    source: 'FINDING F6-WO9a-F1 and STOP F6-WO9a-S1 (docs/F6_DECISIONS.md on wp/F6-WO7)'
+    closes: ['ruling for E-F6-6 (GAP-3) and E-F6-20']
+    lane: specifier
+    status: running
+    order: 38
+    branch: 'wp/F6-SAT'
+    brief: 'docs/briefs/LINE07-F6-SAT.md'
+    judgment: null
+    merge: null
+    note: 'a unit inlet on a phase boundary; D17 matrix triples'
   - id: 'F6-FIX'
     aliases: []
     package: 'F6'
