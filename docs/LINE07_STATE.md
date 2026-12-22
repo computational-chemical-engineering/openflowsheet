@@ -10,29 +10,32 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, about 03:15Z; clock `date -u`)
+## Position (2026-12-22, about 04:30Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 200 (merged 168, judged-pass 13, running 0, briefed 0, open 13, moved 4, dropped 0, judged-miss 2); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 202 (merged 176, judged-pass 8, running 2, briefed 0, open 10, moved 4, dropped 0, judged-miss 2); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
   the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
-  commit (skill "Ledger discipline"); the pre-commit hook (`scripts/githooks/pre-commit`, wrapper in .git/hooks)
-  refuses a bookkeeping commit while `--check` reports problems.
-- 0.6.0 released. main local ahead of origin/main (1655ebea) by docs/tooling commits only. Register next free:
+  commit (skill "Ledger discipline"); the pre-commit hook refuses a bookkeeping commit while `--check` reports problems.
+- 0.6.0 released. **wp/X17 merged** 6378b1d0 (CI2 green, F0 PASS on main); main pushed 67271cfb (its push run is the
+  fresh main run for LINE07-MAIN-CI-X11; the X11 2 s test may fail on a leg until X11-T1 lands). Register next free:
   **R-1129** (X17 proposes R-1100..R-1104; R-1124, R-1125 F6WO6).
-- **Scope: card `ofs-line07-scope-2` B** (VERIFIED, `executed` v3): the nine never-built WOs and every line item before
-  REL070. **Card `ofs-line07-rel070-presign` A** signed 2026-12-21 22:35:58Z: not yet verified by me (the user stopped
-  my read); verify with option A's exact text (`docs/briefs/REL070-presign-card.md`) when REL070 reaches its first
-  user step; REL070 starts only on `wo_ledger.py --ready` = YES.
-- **wp/X17** 78cf4525 (X17-CI1 regenerated routes.js and x04_reference.json). **CI2 50930552008** running since
-  ~00:05Z. Ledger row X17 is judged-pass (unmerged).
-- **Model:** the user will switch the session to Opus 5.6 at a natural break on 12-22 (`/clear`, `/model`, resume
-  prompt; not automated: a failed `/model` would trap the self-reset's typed prompt). Agents pin the alias `opus`,
-  which this client (2.1.354) maps to claude-opus-5-5; after the switch, check one agent's model and, if still 5.5,
-  change `model: opus` in the five design/build agent files (a logged decision).
-- Times in LINE07_DECISIONS 12-22 entries "~01:10Z" were CET; the ledger engineer ran 00:00Z-00:14Z.
-- Worktrees: x17, k0, k1p (0.8), codex-review-20261212.
+- **L07-SPEC1 judged PASS, on main** (`docs/derivations/L07-SPEC1-rulings.md`, aafa3ba0): S1 sign by end (feeds
+  F6-WO7c S1.1-S1.12), GAP-4 reading (feeds F6-WO9), preview freeze as "registered" (rows 2 at F4-WO4d, 7 at F6-WO8),
+  turbine L07-3 met (test at RC head), X11 budget (new row X11-T1, Sonnet), F6-WO3-3 (new row F6-WO3b).
+  **Card `ofs-line07-spec1` filed by hub (open)**, text `docs/briefs/L07-SPEC1-card.md`; A recommended. On VERIFIED:
+  apply the ADR text (rulings §1.9, §3.5, §6.4 per the signed option) in one docs commit, write `executed`.
+  B: L07-7 moves to 0.8. C: also no F6-WO3b (row dropped by card).
+- **F6 line** (stacked, LINE07-F6-STACK): wp/F6-WO3 396ac540 (WO3 PASS) -> wp/F6-WO7 97c38e33 (F6-WO7s PASS; worktree
+  f6wo7). Next on it: F6-WO7b (pid; finding F1 start problem), F6-WO7c (heat + energy per S1), F6-WO3b, F6-WO8, F6-WO9.
+- **F4 line:** wp/F4-WO4b 87865cc1 (F4-WO4c PASS; worktree f4wo4b); **F4-WO4d running** there (brief
+  `docs/briefs/LINE07-F4-WO4d.md`). F6 and F4 both moved `compiler_sha256` from 4884c0fb (F6 02afedcf, F4 ca840fff):
+  the second package to merge re-pins once with both causes.
+- **F5 line:** **F5-W3 running** (new wp/F5-W3 from main, worktree f5w3, brief `docs/briefs/LINE07-F5-W3.md`).
+- Agents pin `model: opus` (claude-opus-5-5). The user may switch the session to Opus 5.6 at a natural break; after
+  it, check one agent's model and, if still 5.5, change `model: opus` in the five design/build agent files (logged).
+- Worktrees: f6wo7, f4wo4b, f5w3, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -74,29 +77,19 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path.
+**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path. Engineers
+ran 300k+ against a 150k budget this segment: briefs now say "hard budget" and name the narrow-read rule.
 
-1. **X17:** CI2 50930552008 (a background shell of the pre-reset context watches it every 300 s and prints `X17 CI2:
-   completed <conclusion>` plus the legs; its notice may arrive in the new context: that is what it is). Green on four legs: merge wp/X17 into main
-   (merge commit, standing approval), F0 on main, push main, delete worktree x17, ledger row X17 -> merged. Red: read
-   every leg, fix in the worktree. Main's push run 50878528393 was red on the X11 2 s timing test only
-   (LINE07-MAIN-CI-X11; ruling in L07-SPEC1 before REL070).
-2. **No agent running.** Judged this segment (LINE07_DECISIONS 12-22): F6-WO3 PASS (wp/F6-WO3 396ac540, unmerged);
-   F4-WO4b MISS on the run-level item; F4-BND-D PASS (design note `docs/derivations/F4-BND-design.md` on wp/F4-WO4b
-   e3e550d6; no ADR card; rows F4-WO4c = its WO-A, F4-WO4d = its WO-B); F6-WO7 MISS (STOP S1, energy sign by end vs by
-   port and F2's port-direction rule; split F6-WO7s, energy part to F6-WO7c). F6 and F4 WOs stack on their lines
-   (LINE07-F6-STACK: one reviewer, one CI, one merge per package at its end).
-3. **Two slots, in this order:** (a) **F6-WO7s** (Opus): brief `docs/briefs/LINE07-F6-WO7s.md` from the engineer's
-   five-step plan in `docs/F6_DECISIONS.md` (F6-WO7 section, wp/F6-WO7 a0f25db6; worktree f6wo7 continues; a
-   COMPILER_MODULES edit, one model_version re-pin); acceptance = LINE07-F6-WO7.md items (2)-(5) minus the energy
-   part, plus its gates. (b) **L07-SPEC1** (specifier, batched; on F6's critical path because WO7c needs S1): S1 with
-   options A/B/C (LINE07_DECISIONS "LINE07-F6-WO7-JUDGED"); GAP-4 reading; preview-schema freeze (taking F4-BND-D's
-   `overrides` admission into account); turbine line item; X11 2 s budget; F6-WO3-3's two questions. Then: **F4-WO4c**
-   (brief from the note §6 WO-A; worktree f4wo4b), F5-W3 (PC-B2 judged: the seam forcing the generalised controller is
-   the WO; E-F5-1 at `tests/f5/test_dispatch.py:164`), F4-WO4d, F6-WO7b (pid), F6-WO7c (heat + energy connection),
-   F6-WO8, F5-W5, F6-WO9 (+GAP-3), F4-WO6, F5-WO6. Each code WO: premise check first (recon, a location table; the
-   PC-B1 lesson: also ask whether the run/validator *admits* the construct at all, not only where it plugs in).
-4. REL070 when `--ready` = YES (rel050 order; presign card A; PyPI the user's click).
+1. **Judge F5-W3 and F4-WO4d** as their reports arrive (acceptance in their briefs; spot-check F0 and the new test
+   file at the head; log the judgment and the ledger row in one commit).
+2. **Next slots, in order:** F6-WO7b (`std.pid`, `controller_regime`, E-F6-14, Q5.A11; on wp/F6-WO7 97c38e33; finding
+   F6-WO7s F1: a probe-driven heater starts in duty mode and lands on the liquid root), then F6-WO7c (heat intervals,
+   curves, `heat_direction`, energy connection per L07-SPEC1 §1 S1.1-S1.12), F5-W5, F6-WO3b (if card A/B), F6-WO8,
+   F6-WO9 (+GAP-3, GAP-4 per L07-SPEC1 §2), F4-WO6, F5-WO6, X11-T1 (rides with the next package merge to main).
+   Each code WO: premise check first if the brief's anchors are not already established (recon, location table).
+3. Card `ofs-line07-spec1`: on hub's ring, verify (`decision_desk_verify.py D ofs-line07-spec1 --action "<exact
+   text>"`), act, write `executed`.
+4. REL070 when `--ready` = YES (rel050 order; presign card A, verify with `docs/briefs/REL070-presign-card.md` A).
 
 Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
