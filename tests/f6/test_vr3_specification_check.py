@@ -222,7 +222,6 @@ def test_sc6_each_refusal_is_a_result() -> None:
         (_declared("molar_flow", "mol/s", 1.0, 1e-9, role="free"), "form"),
         (bounded, "form"),
         (_declared("molar_flow", "mol/s", 1.0, 1e-9, target=legacy), "form"),
-        (_declared("heat_rate", "W", 1.0, 1e-9, target={"energy": "Q1"}), "form"),
         (_declared("molar_flow", "kPa", 1.0, 1e-9), "unit"),
         (_declared("molar_flow", "kmol/s", 1.0, 1e-9), "unit"),
         (_declared("pressure", "kPa", 1e308, 1e-9), "value"),

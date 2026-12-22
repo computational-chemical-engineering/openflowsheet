@@ -32,6 +32,7 @@ from openflowsheet.application.validation import v2_admission
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.revision_v2 import parse
 from openflowsheet.units_v2 import energy
+from openflowsheet.units_v2.types import ContributionV2
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 REFERENCE: Final = json.loads(
@@ -459,6 +460,29 @@ def _refusals(document: dict[str, Any]) -> list[str]:
     with pytest.raises(V2RunRefusedError) as refused:
         _run(document)
     return [_spelled(r) for r in refused.value.refusals]
+
+
+def test_s1_8_a_an_unconnected_port_is_the_unit_s_own_variable(
+    sheet_route: dict[str, Any],
+) -> None:
+    """HD-a without `Q1`: each heater owns `<unit>~Q[duty]`, its declaration and contribution are
+    the unit's own objects (nothing is rewritten), and Q is the closed form's. That HTR-* and the
+    coverage matrix's heater rows are bitwise what they were before F6-WO7c is measured in
+    `docs/F6_DECISIONS.md` (F6-WO7c, S1.8 (a))."""
+    document = _hd_a(None)
+    target = {"variable": "E-102~Q[duty]"}
+    document["specifications"].append(_spec("Q_2", target, "heat_rate", "W", HD_Q))
+    run = _run(document)
+    assert run.certificate.verification_status == "VERIFIED"
+    compiled, state = run.problem.compiled, run.state()
+    assert compiled.energies == ()
+    for given, decl in zip(compiled.contributed, compiled.declarations, strict=True):
+        assert given is decl
+        assert [v for v in decl.owned_variables if v not in state] == []
+    assert abs(state["E-101~Q[duty]"] + HD_Q) <= Q_BOUND
+    assert abs(state["E-102~Q[duty]"] - HD_Q) <= Q_BOUND
+    contribution = ContributionV2()
+    assert energy.connected(contribution, {}) is contribution
 
 
 def test_s1_8_b_a_connected_port_has_no_variable_to_specify(sheet_route: dict[str, Any]) -> None:

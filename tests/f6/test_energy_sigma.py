@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Any, Final
 
 import pytest
 
+from openflowsheet.material.vid import VariableId
 from openflowsheet.revision_v2 import parse, validate
 from openflowsheet.units_v2 import energy
 
@@ -108,3 +110,21 @@ def test_s1_2_mutation_the_waiver_on_every_kind_fails_the_material_clause(
 ) -> None:
     monkeypatch.setattr(validation, "_UNDIRECTED", frozenset({"energy", "material", "signal"}))
     assert _reversed_material() == []
+
+
+def test_the_ids_are_the_vid_renderings() -> None:
+    assert energy.energy_variable_id("Q1", "heat-v1") == VariableId(("Q1",), "Q").render()
+    assert energy.energy_variable_id("W1", "work-v1") == VariableId(("W1",), "W").render()
+    for port, field in (("duty", "Q"), ("work", "W")):
+        found = energy.EnergyPort("T/E-1", port, 1.0).variable
+        assert found == VariableId(("T", "E-1"), field, (port,)).render()
+
+
+def test_the_verifier_does_not_import_the_compiler_s_sigma() -> None:
+    """S1-R2's one function is the compiler's; the verifier states the sign itself."""
+    sources = (ROOT / "src/openflowsheet/verify").glob("*.py")
+    assert not [
+        p.name
+        for p in sources
+        if re.search(r"^\s*(from|import) .*units_v2.*energy", p.read_text(), re.M)
+    ]

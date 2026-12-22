@@ -270,7 +270,9 @@ def test_c12_a_hint_on_an_energy_connection_is_unassigned() -> None:
         }
     )
     twice = Coded("port_multiplicity_unsupported", {"connection": "E1", "port": "unit.duty"})
-    assert _refusals(document) == (twice,)
+    # the connected port has no variable for the case's own `q_unit` to specify (S1-R6)
+    unowned = Coded("specification_target_unknown", {"specification": "q_unit"})
+    assert _refusals(document) == (twice, unowned)
     seeds, refusals = route._hint_seeds(document, {})  # noqa: SLF001
     assert seeds == {}
     assert refusals == [
