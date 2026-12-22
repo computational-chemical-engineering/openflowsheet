@@ -743,3 +743,27 @@ the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_
 - **Left for F4-WO6.** The reviewer pass over F4-WO4b/c/d; FINDING F4-WO4d-F1 (untyped
   `ValueError` of `composed.pr-c1-v1`, item 4); F2 `validate` and non-legacy method ids
   (FINDING-8); the two codehealth paydowns of F4-WO4d-5; the manifest and the harvest rows.
+
+## F4-WO4e (2026-12-22, wp/F4-WO4b; brief `docs/briefs/LINE07-F4-WO4e.md`; fix of F4-WO4d item 8)
+
+- **DECISION F4-WO4e-1. The paydown of F4-WO4d-5's `v2_compiled_run.py` rise is two helpers, not
+  the run's tail.** `run_v2_compiled` (nloc 105, debt 5.5: nloc 3.5 + cognitive 2.0) built
+  `V2Evidence.streams` and `.points` as two inline comprehensions; they move unchanged into
+  `_stream_slots(topology)` and `_evidence_points(compiled)` (debt 0 each), called inside the
+  `V2Evidence(...)` call. `run_v2_compiled` 86 nloc, debt 1.6; the file 49.5 -> 45.6 (main 49.4).
+  Both helpers read only `topology`/`compiled` and `_label_scales` is pure, so the later
+  evaluation changes no value. Alternative: the tail (evidence, certify, state, notices) as one
+  helper (F4-WO4d-5's proposal): larger, takes 8+ locals as parameters (a new params debt).
+  Reversible by: reverting commit 9a4f55da. Not in `COMPILER_MODULES`: `compiler_sha256` ca840fff.
+- **Gates (F4-WO4e, head 9a4f55da; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`, threads
+  pinned to 1, serial).** `codehealth diff --base main --head HEAD`: DIFF PASS, debt over touched
+  files 498.40 -> 497.30; `v2_compiled_run.py` 49.4 -> 45.6, `material/boundary.py` 0.0 -> 4.0,
+  `units_v2/compile.py` 103.0 -> 101.9, `verify/v2_certificate.py` 7.5 -> 7.3 (all as at
+  f172408b but the first). F0 PASS M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+  42/42; `compiler_sha256` ca840fff. Byte probe (I-1; E-101, x08 `case_revision` with `stack()`,
+  f5 `td.decanter_revision` under its route patch): packed x, `data_lock_sha256`, the lock
+  document, `solution-state`, the certificate, notices and boundaries sha256 equal at f172408b and
+  9a4f55da (certificates de23da3b9a13, bf189cad207f, 6bd4c9248e3a). `tests/f4/test_bnd_*.py` 14
+  passed, 1 xfailed; `tests/f4` 172 passed, 1 xfailed; surface suites 2559 passed, 28 skipped;
+  `test_msg_*` + `test_package_imports` 214 passed, 3 xfailed; mypy clean on
+  `v2_compiled_run.py`; whole-tree `ruff check .` and `ruff format --check .` clean.
