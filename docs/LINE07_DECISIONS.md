@@ -5889,3 +5889,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   worktree f6wo7; hard budget 90k). Orchestrator diagnosis: 5 stale expectations of `std.pid`, one test-side miss rule, two
   `KeyError: 'feed'` defects in `scripts/` (consumers of the optional `coverage.feed`). A run without `.` on
   `PYTHONPATH` skips the probe modules and hides two of the 8. Agents now: F5-W5b, F6-WO7b3.
+- 2026-12-22 10:09Z **Card `ofs-line07-spec1` A VERIFIED** (signed 10:07:16Z, no note) and executed: ADR 0065 D4, D10, D12,
+  D19 and "New catalogue codes", ADR 0062 D9 and D13 amended as L07-SPEC1 §1.9, §3.5, §6.4 write them. Two readings: the
+  `template` slot stays conditional in the text ("confirmed when F6-WO8 passes"), as §3.5's bracket says; `W`'s row in D4
+  gets the same clause as `Q`. L07-7 stays in 0.7; F6-WO3b stays. The 0.7 release notes owe the reading of "frozen".

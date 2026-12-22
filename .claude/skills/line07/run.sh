@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LINE07 blind runner: run.sh <name> <command...>
 # Runs the command detached in the current directory, full log to ~/.cache/line07/<name>.log, PID to <name>.pid.
-# Blocks until it ends and prints ONE summary line (start it with run_in_background; stop it by `kill $(cat <pid>)`).
+# Blocks until it ends and prints ONE summary line (start it with run_in_background; stop it by `jobrun --cancel NAME REASON`).
 # The summary is the log's last line that starts with PASS, FAIL, GATE or SUMMARY, or else the exit code alone.
 # Registered with jobwatch (hub procedure shared/procedures/jobwatch.md) when `jobrun` exists: set LINE07_EXPECT
 # (seconds, default 7200; jobwatch kills at 3x) and LINE07_CORES (required); LINE07_QUIET=1 makes it a quiet

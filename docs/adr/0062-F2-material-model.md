@@ -217,7 +217,9 @@ extended for `solution-state-v2` documents only (`material_layout`, `state_point
 ### D9. Energy and signal connections; endpoints (note §2.1 items 9–10, adopted)
 
 Value = energy flow from `from` to `to`; an inlet energy port reads energy into the unit (ADR 0001 D4.1), an outlet
-port energy out; an unconnected energy port leaves the duty a unit variable. A signal carries one SI value of its
+port energy out; an energy connection may join energy ports of either direction at either end (the port's direction is
+its sign convention; ADR 0065 D10); material and signal connections keep `from` on an outlet port and `to` on an inlet
+port (`port_direction_conflict`) (card `ofs-line07-spec1` A, signed 2026-12-22); an unconnected energy port leaves the duty a unit variable. A signal carries one SI value of its
 `quantity_kind`; both endpoints must have that kind (`signal_kind_mismatch(<connection>)`). Endpoints: `{instance,
 port}` (any kind); `{probe: <target>}` (signal source only; target as D10); `{instance, parameter}` (signal sink only,
 the manifest must declare it `manipulable`, else `parameter_not_manipulable`; bound by a signal and a time input:
@@ -309,9 +311,10 @@ basis validity, signal kinds) to `AdmissionReport.notices`/refusals.
 **Core (frozen):** D1's kinds and spelling rule; D2's types and annotations; the template set, `mat-v1`'s grammar,
 normalisation and SHA, carried-index order (D3); D4's predicates; D5's payload envelopes; D6's grammar, family
 vocabulary and set rendering; D7's grammar and field table; D8's layout and `solution-state-v2`; D9's endpoint kinds and
-codes; D10; D11's core fields and rules; D12's dispatch and lowering criterion. **Preview (to the end of 0.6, R-929):**
-`property_methods`, `phase_assertion`, `template`, kinetics bodies, the derived-quantity `expression`, the content of any
-section namespace.
+codes; D10; D11's core fields and rules; D12's dispatch and lowering criterion. **Registered at 0.7.0** (L07-SPEC1 §3; card `ofs-line07-spec1` A, signed 2026-12-22):
+`property_methods.default` (a method id) and per-instance `overrides`; `template` as ADR 0065 D13 (confirmed when F6-WO8
+passes; else it joins the preview list). **Preview into 0.8:** `overrides[].side`, the MethodSet object form,
+`phase_assertion`, kinetics bodies, the derived-quantity `expression`, the content of any section namespace.
 
 ## Alternatives rejected
 
