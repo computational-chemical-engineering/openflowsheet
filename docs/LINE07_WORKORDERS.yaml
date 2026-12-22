@@ -656,11 +656,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:603'
     closes: ['E-F6-11']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 5
     branch: 'wp/F6-WO8'
     brief: 'docs/briefs/LINE07-F6-WO8.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6058'
     merge: null
     note: 'templates (units_v2/templates.py); decides the freeze of v2 slot 7; own worktree from b8b45106, merges into wp/F6-WO7; scaling split off as F6-WO8b'
   - id: 'F6-WO8b'
@@ -669,10 +669,10 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:603 (split of row F6-WO8)'
     closes: ['E-F6-15']
     lane: Opus
-    status: open
+    status: running
     order: 27
-    branch: null
-    brief: null
+    branch: 'wp/F6-WO8'
+    brief: 'docs/briefs/LINE07-F6-WO8b.md'
     judgment: null
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
@@ -3023,7 +3023,7 @@ exits:
     moved_by: null
     note: '(a) holds only on E-F6-5''s 7 equivalent cases'
   - id: E-F6-11
-    status: open
+    status: partly
     evidence: 'evidence/F6/ab11af66 F6.E-F6-11 (not_in_scope: F6-WO8), limitations[7]'
     by: ['F6-WO8']
     moved_by: null

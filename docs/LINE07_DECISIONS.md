@@ -6055,3 +6055,15 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 15:00Z wp/F6-WO3b merged into wp/F6-WO7 (f5a20438). Launched in parallel: **F6-WO7d** (`heat_direction`, worktree f6wo7) and
   **F6-WO7e** (new: the verifier reads probes itself; FINDING F6-WO7c-F1, a negated probe row certifies VERIFIED; worktree
   f6wo7e). Alternative for WO7e: leave it to the F6 reviewer. Rejected: it is a certified wrong answer.
+- 2026-12-22 15:21Z LINE07-F6-WO8-JUDGED: **PASS** (opus-engineer, about 325k tokens, 138 min, against a 150k budget; wp/F6-WO8 acb1a0a2).
+  E-F6-11 met: ids stable, three new typed refusals, template and flat runs bitwise equal in x and property values, VERIFIED,
+  replay MATCH; 56 of 56 coverage cases wrapped in a template VERIFIED. Item 4 of my brief asked for an unchanged
+  `model_version`, which cannot hold: `<outer>/<inner>` ids need edits in two `COMPILER_MODULES` files, so `compiler_sha256`
+  moves 973c1959 -> f530ce11 (the old value is recovered with the old compiler row; bytes, `content_hash` and F0 unchanged).
+  Wide run at 2ff31432: 6206 passed, 6 failed: 3 stale at base, 3 its own, fixed; **the complete list is not re-run at
+  acb1a0a2, so my run on the merged F6 stack carries that weight.** Codehealth says DIFF FAIL against the base's layer list
+  (`templates.py` was not listed there); debt 264.40 -> 264.10.
+  Slot 7: the registered shape held; the freeze waits for F6-WO8b's column (FR.3). For the F6 reviewer: DECISIONs F6-WO8-1
+  to -4, and the stated limits (a bundle embeds no template, so a replay elsewhere is `inspected`; drafts answer
+  `template_unavailable`).
+- 2026-12-22 15:21Z F6-WO8b launched (Opus, worktree f6wo8, from acb1a0a2; one core).
