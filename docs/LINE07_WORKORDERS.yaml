@@ -3248,6 +3248,11 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE07-D08-F7.md
+  - docs/briefs/LINE07-D08-X13.md
+  - docs/briefs/LINE07-D08-TX.md
+  - docs/briefs/LINE07-D08-SCALE.md
+  - docs/briefs/LINE07-REL070-NOTES.md
   - docs/briefs/LINE07-F4-ADR-card.md
   - docs/briefs/LINE07-ZENODO-card.md
   - docs/briefs/LINE07-F5-ADR-card.md

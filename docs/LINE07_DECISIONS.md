@@ -6176,3 +6176,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 19:42Z LINE07-F6-SAT-START: F6-WO9a (not yet reported; its log read at 0d3f1b52) closes GAP-3 half: TH-R1 step 1 equivalent (E-F6-5 8 + 1 of 9), step 2
   FAILED on `ELEMENTAL-ref-v1` (`ACTIVE_SET_CYCLING`: the pump inlet is saturated liquid), so **E-F6-6 stays 3 of 4 and L07-6 open**. DECISION: a design ruling
   first (specifier, F6-SAT, worktree f6sat), not another start. Alternative: a card to move L07-6 to 0.8 now; kept as the ruling's option (d).
+- 2026-12-22 19:55Z LINE07-LANES: the user, relayed by hub: spend the budget before Thu 12-24 13:00 on work already on the roadmap, agents rather than cores. DECISION: five
+  lanes beside the critical path, one core each, branches unmerged until judged: **D08-F7** (architect, ADR 0066 refresh), **D08-X13** (specifier), **D08-TX**
+  (specifier, dynamic cases), **D08-SCALE** (architect, E-F6-15's cause), **REL070-NOTES** (opus-engineer, draft notes and doc audit). They may not
+  delay F4, F6 or REL070. Alternative: more reviews of F4 and F5; rejected, each had its one reviewer pass. ADR acceptances stay the user's.
