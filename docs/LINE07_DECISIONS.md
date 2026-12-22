@@ -6088,3 +6088,13 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   Limit of that run: its file list lacked `tests/test_f8_*.py` (three stale pins there, fixed by F6-WO7c). For the reviewer:
   DECISIONs F6-WO7b-10 to -15, Q-F6-WO7b-E, FINDING F6-WO7s-F2 (a dormant probe without a controller ends
   LINEAR_SOLVE_FAILED, certificate FAILED).
+- 2026-12-22 17:01Z LINE07-F4-FIX-JUDGED: **PASS** (opus-engineer, about 254k tokens; wp/F4-WO4b 441df4ec, code ef8fa2c3). Diff of `src/`
+  read; wide run's own log: 236 files, 5428 passed, 0 failed, F0 PASS. M-1: native h_res -321.5934 J/mol with and without the
+  wrong anchor, by design (it contains no anchor), so the test now fails under the fault. M-2: the three planted dispatch
+  faults are CONVERGED and FAILED, `method_not_assigned`. M-3, S-1 (a), S-2 and ruling 6's pairs done (0.22948 K, -2.75e-11 K).
+  DECISION F4-FIX-4 accepted: S-1 (a) moves the `implementation_sha256` of five methods and `registry_sha256` beside
+  `compiler_sha256` (32e29090 -> a061bd49), wider than the review said; `convention.py` is their declared module, so the
+  hashes are right, and F0 and every x are unmoved.
+- 2026-12-22 17:01Z ADR 0063 Amendment F4-REVIEW written (Proposed, wp/F4-WO4b 8249cc72); card `ofs-line07-f4-adr-review` requested from hub
+  (`docs/briefs/LINE07-F4-ADR-card.md`). DECISION: S-1 (b), the independent check of a method's reference state -> 0.8
+  (F4R-4). Alternative: before 0.7.0 (the card's B). Ruling 5's `absent` class stays an F5 tail item for 0.8.

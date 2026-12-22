@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 217 (merged 176, judged-pass 25, running 5, briefed 0, open 2, moved 4, dropped 0, judged-miss 5); exits 47 (met 32, partly 11, open 4, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 217 (merged 176, judged-pass 26, running 4, briefed 0, open 2, moved 4, dropped 0, judged-miss 5); exits 47 (met 32, partly 11, open 4, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -25,10 +25,10 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   that run into `docs/F5_DECISIONS.md` F5-MM, merge, F0 on main, push main; log the legs'
   "X11 scaling:" ratios (X11.4); `executed` on card `ofs-line07-prisma-zenodo` (version 2); delete worktrees f5w3, x11t1,
   prismawo4.
-- **F4** (wp/F4-WO4b, worktree f4wo4b): WO6a PASS; review done (`docs/reviews/F4-review.md`: merge after M-1 to M-3); **F4-FIX
-  running** (its wide run is queued). Then: judge; I write the ADR 0063 amendment (D4 shifts always on ELEMENTAL, D5 as
-  built with two codes, D8 the verifier reads the assignment from the revision; texts in the review's "ADR text owed") and
-  request its card; F4-WO6 (manifest with ruling 7's limitations, Sonnet); merge main in; CI.
+- **F4** (wp/F4-WO4b 8249cc72, worktree f4wo4b): WO6a and **F4-FIX PASS**; ADR 0063 Amendment F4-REVIEW written (Proposed), **card
+  `ofs-line07-f4-adr-review` requested from hub**. When VERIFIED A: status Accepted, F4R-4 into the roadmap's 0.8 and "Owed at
+  REL070", `executed`. After F5 is in main: F4-WO6 (Sonnet: merge main in, one re-pin, manifest at the merged head with ruling
+  7's limitations; model: `docs/briefs/LINE07-F5-MM.md`), CI, merge.
 - **F6** (wp/F6-WO7, worktree f6wo7): F6-WO7b PASS (064bb3bd, my run 4777 passed), F6-WO7c PASS (e16046f0), wp/F6-WO3b merged in (f5a20438). F6-WO8 PASS (wp/F6-WO8
   acb1a0a2, templates), not yet merged in. **Running:** F6-WO7d (`heat_direction`, code at 596f52da), F6-WO7e (worktree
   f6wo7e: the verifier reads probes itself), F6-WO8b (scaling, worktree f6wo8). Then: judge them, merge wp/F6-WO7e and wp/F6-WO8 into wp/F6-WO7 (re-pin `compiler_sha256` once), **one complete
@@ -85,7 +85,7 @@ until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <t
 worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F4-FIX, F6-WO7d, F6-WO7e, F6-WO8b.
+   merged head. Log, ledger row, commit. Running: F6-WO7d, F6-WO7e, F6-WO8b.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F5 first (nearest), then F4, then F6. Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
