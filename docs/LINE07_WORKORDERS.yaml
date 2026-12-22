@@ -728,6 +728,32 @@ workorders:
     judgment: null
     merge: null
     note: 'must be in 0.7.0: REL070N-F1'
+  - id: 'SCALE-B'
+    aliases: []
+    package: 'F6'
+    source: 'docs/design/D08-scale.md WO-B'
+    closes: ['lockstep trials, about 3x']
+    lane: Opus
+    status: running
+    order: 45
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE07-SCALE-B.md'
+    judgment: null
+    merge: null
+    note: 'lands in 0.7 if judged before the final F6 head, else 0.8 (DECISION LINE07-SCALE)'
+  - id: 'SCALE-A'
+    aliases: []
+    package: 'F6'
+    source: 'docs/design/D08-scale.md WO-A'
+    closes: ['E-F6-15']
+    lane: Opus
+    status: running
+    order: 44
+    branch: 'wp/SCALE-A'
+    brief: 'docs/briefs/LINE07-SCALE-A.md'
+    judgment: null
+    merge: null
+    note: 'lands in 0.7 if judged before the final F6 head, else 0.8 (DECISION LINE07-SCALE)'
   - id: 'F6-SATB'
     aliases: []
     package: 'F6'
