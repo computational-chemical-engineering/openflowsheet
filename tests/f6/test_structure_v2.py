@@ -293,7 +293,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
 #: -> 32e29090 (F4-WO6a: `phase/stability.py` ends an unanswered scalar test as a refused job;
 #: old ca840fff; `docs/F4_DECISIONS.md` "F4-WO6a-PIN").
-COMPILER_SHA256_PIN = "32e2909045fda5e9824198d2b66d9a089ed5f718886f5edbb71c8f2dc098f737"
+#: -> a061bd49 (F4-FIX S-1 (a): `methods/convention.py` always computes the shifts on ELEMENTAL;
+#: old 32e29090; `docs/F4_DECISIONS.md` "F4-FIX-PIN").
+COMPILER_SHA256_PIN = "a061bd49ac2f8436ad2b8d04eb2d176285fc8660ae6887254dee29c37074e453"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

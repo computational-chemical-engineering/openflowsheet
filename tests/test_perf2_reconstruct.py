@@ -657,9 +657,19 @@ F4WO6A_MOVED: Final = {
     "F1-replay-1": "3cbba69b7aca506b45c976017a8fe6999f7529dcef15d96e8721aac1437e1162",
     "F5D-cold-1": "11c8042bc956dbb3ddf18e178946b62777ce1e013fb45e34991c86ea52c492b1",
 }
+#: Re-taken on wp/F4-WO4b (F4-FIX S-1 (a), `docs/F4_DECISIONS.md` "F4-FIX-PIN"): `model_version`
+#: follows `compiler_sha256` (32e29090 -> a061bd49: `methods/convention.py`) and the lock's
+#: `implementation_sha256` rows, nothing else: F1 3cbba69b -> 0fa1e1b2, F5D 11c8042b -> 8db4e664; x
+#: digests unchanged, F4 unmoved.
+F4FIX_MOVED: Final = {
+    "F1-cold-1": "0fa1e1b294dfda42ff926a5d5c830509a1e17240b912c12caf3e4d8a3c0d0c30",
+    "F1-replay-1": "0fa1e1b294dfda42ff926a5d5c830509a1e17240b912c12caf3e4d8a3c0d0c30",
+    "F5D-cold-1": "8db4e664d41059c29a1a599a562a6c19edf5540dca03e3494316312d493adf44",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F4FIX_MOVED,
     F4WO6A_MOVED,
     F4WO4C_MOVED,
     F6GAP_MOVED,

@@ -318,6 +318,24 @@ def test_m2_the_other_correct_run_is_verified(registry: Registry) -> None:
     assert _run(registry, {"H1": IG_ID}).certificate.verification_status == "VERIFIED"
 
 
+# -- review F4 S-1 (a): a claimed elemental convention is computed, not believed ------------------
+
+
+def test_s1_a_a_claimed_elemental_convention_is_shifted(
+    registry: Registry, runs: tuple[V2CompiledRun, V2CompiledRun], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`t4.ig-v1` naming `ELEMENTAL-ref-v1` as its native convention gets the same constants from
+    the records, so Q's jump and state are the correct run's bitwise (they were the unshifted
+    face's, `VERIFIED`, H2's duty 23784 W for 6600 W)."""
+    monkeypatch.setattr(IgAnchors, "native_convention", property(lambda _: ELEMENTAL))
+    run = _run(registry)
+    shifts = run.problem.model.composition(_keys(run)[IG_ID]).provider.describe_method().shifts
+    print(f"\njump {run.boundaries[0].temperature_jump!r} K; shifts {dict(shifts)}")
+    assert set(shifts) == {c for c, _ in bs.records()}
+    assert run.boundaries == runs[0].boundaries
+    assert run.evidence.x == runs[0].evidence.x
+
+
 # -- (3) the notice, the written evidence, the zero-flow variant ---------------------------------
 
 
