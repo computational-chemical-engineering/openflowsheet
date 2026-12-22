@@ -261,19 +261,21 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     # The legacy units are outside; SL-18a's `std.json` registers the `std.*` seed units (F6-W5b1:
     # `std.valve`; F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3:
     # `std.pump`, `std.compressor`; X08-WO2: `std.decanter`; W3-WO2b: `std.conversion_reactor`;
-    # W3-WO3b: `std.component_separator`).
+    # W3-WO3b: `std.component_separator`; F6-WO7b1: `std.pid`).
     assert units == {
         "probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine", "std.valve",
         "std.splitter", "std.mixer", "std.heater", "std.pump", "std.compressor",
         "std.flash", "std.decanter", "std.conversion_reactor", "std.component_separator",
+        "std.pid",
     }  # fmt: skip
     methods = len(probed.descriptors(("property_method",)))
     probes = [row for row in rows if row["unit"].startswith("probe.")]
     # Both probe units name `conn:nTP-v1`, so `mat-v1` is not on their definition axis.
     assert len(probes) == 2 * methods and {row["definition"] for row in probes} == {"nTP-v1"}
-    # The `std.*` units name `conn:mat-v1` only.
+    # The `std.*` units name `conn:mat-v1` only; `std.pid`, without a material port, is crossed
+    # with `mat-v1` alone (DECISION F6-WO7b-6).
     std = [row for row in rows if row["unit"].startswith("std.")]
-    assert len(std) == 13 * methods and {row["definition"] for row in std} == {"mat-v1"}
+    assert len(std) == 14 * methods and {row["definition"] for row in std} == {"mat-v1"}
     assert len(rows) == len(probes) + len(std)
     assert coverage_matrix.untyped(rows, CATALOGUE) == []
     by_key = {(r["unit"], r["method"], r["definition"]): r for r in rows}
