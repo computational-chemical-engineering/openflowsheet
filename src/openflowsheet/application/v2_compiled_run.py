@@ -128,6 +128,7 @@ from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.definitions import definition_sha256
 from openflowsheet.material.layout import (
+    ConnectionInput,
     ConnectionLayout,
     MaterialFacts,
     MaterialLayout,
@@ -2521,14 +2522,11 @@ def run_v2_compiled(
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
-        signals=tuple(
-            copy.deepcopy(c) for c in parsed.document["connections"] if c["kind"] == "signal"
-        ),
+        signals=_signal_documents(parsed),
     )
     certified = certify(evidence, check_policy)
-    shas = {c.definition: c.definition_sha256 for c in topology.layouts.values()}
     layout = MaterialLayout.build(
-        tuple(c for c in parsed.connection_inputs(shas) if c.connection in topology.layouts),
+        _material_inputs(parsed, topology),
         _facts(parsed, material.lock),
         problem.variable_ids,
     )
@@ -2548,6 +2546,19 @@ def run_v2_compiled(
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
     )
+
+
+def _signal_documents(revision: RevisionV2) -> tuple[dict[str, Any], ...]:
+    """The revision's signal connections as written (`V2Evidence.signals`, ADR 0065 D10)."""
+    connections = revision.document["connections"]
+    return tuple(copy.deepcopy(c) for c in connections if c["kind"] == "signal")
+
+
+def _material_inputs(revision: RevisionV2, topology: _Topology) -> tuple[ConnectionInput, ...]:
+    """The material connections' inputs with their definition SHAs (DECISION F6-WO7s-1)."""
+    shas = {c.definition: c.definition_sha256 for c in topology.layouts.values()}
+    found = revision.connection_inputs(shas)
+    return tuple(c for c in found if c.connection in topology.layouts)
 
 
 def _reaction_notices(

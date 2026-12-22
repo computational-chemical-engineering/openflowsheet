@@ -19,18 +19,20 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from openflowsheet.compile.spec import EquationSpec, RowBuilder
-from openflowsheet.material.vid import VariableId
-from openflowsheet.units_v2.types import RowSpecV2, SpecificationRow
+from openflowsheet.units_v2.types import SpecificationRow
 
-__all__ = ["SignalRow", "probe_row", "probe_row_id", "signal_variable_id", "sunk"]
+if TYPE_CHECKING:
+    from openflowsheet.compile.spec import RowBuilder
+
+__all__ = ["SignalRow", "probe_row_id", "signal_variable_id", "sunk"]
 
 
 def signal_variable_id(connection: str) -> str:
-    """D10: a signal connection's variable, `<c>~s`."""
-    return VariableId((connection,), "s").render()
+    """D10: a signal connection's variable, `<c>~s`: `material.vid`'s rendering of
+    `VariableId((c,), "s")` (a uid holds none of `/@#~[`; the module imports no compiler layer)."""
+    return f"{connection}~s"
 
 
 def probe_row_id(connection: str) -> str:
@@ -54,17 +56,6 @@ class SignalRow:
     @property
     def variable(self) -> str:
         return signal_variable_id(self.id)
-
-
-def probe_row(signal: SignalRow) -> RowSpecV2:
-    """The row `<c>#probe`: `x[<c>~s] - x[t]`."""
-    variable, target = signal.variable, signal.probe.target
-
-    def probe(x, o, p, a):  # type: ignore[no-untyped-def]
-        return x[variable] - x[target]
-
-    equation = EquationSpec(probe_row_id(signal.id), probe, "algebraic", origin="signal#probe")
-    return RowSpecV2(equation, signal.kind, signal.dimension)
 
 
 class _SunkParameters(Mapping[str, Any]):

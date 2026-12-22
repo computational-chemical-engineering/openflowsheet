@@ -38,6 +38,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
+from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.material.vid import VariableId
@@ -220,7 +221,7 @@ def specification_checks(
     asleep: frozenset[str],
     residual: Mapping[str, float],
     jacobian: Jacobian,
-    sinks: Mapping[str, str] | None = None,
+    sinks: Mapping[str, str] = MappingProxyType({}),
 ) -> list[CheckResult]:
     """Every declaration's row in document order (`sinks`: specification id -> the variable of
     the signal sinking into it), then `unsupported(specification_declaration_missing(<S>))` for
@@ -234,7 +235,7 @@ def specification_checks(
             asleep=asleep,
             residual=residual,
             jacobian=jacobian,
-            signal=(sinks or {}).get(str(d.get("id"))),
+            signal=sinks.get(str(d.get("id"))),
         )
         for d in declarations
     ]

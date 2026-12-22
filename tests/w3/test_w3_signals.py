@@ -18,7 +18,9 @@ from test_w3_heaters import heater_revision
 
 from openflowsheet.application.v2_compiled_run import V2RunRefusedError
 from openflowsheet.application.validation import v2_admission
+from openflowsheet.material.vid import VariableId
 from openflowsheet.revision_v2 import parse
+from openflowsheet.units_v2.signals import signal_variable_id
 
 SRC: Final = Path(__file__).resolve().parents[2] / "src" / "openflowsheet"
 #: E-101's registered outlet T (K) and stream 5's registered EDC amount (mol/s).
@@ -130,3 +132,9 @@ def test_5_the_compiled_route_refuses_no_signal_construct() -> None:
     found = {m.group(1) for f in files for m in construct.finditer(f.read_text(encoding="utf-8"))}
     assert "energy" in found
     assert not found & {"signal", "probe", "parameter", "specification_sink"}
+
+
+def test_the_signal_variable_is_the_vid_rendering() -> None:
+    """`units_v2.signals.signal_variable_id` spells `material.vid`'s rendering (uid alphabet)."""
+    for connection in ("C1", "a.b:c-d_e", "9"):
+        assert signal_variable_id(connection) == VariableId((connection,), "s").render()

@@ -117,7 +117,7 @@ from openflowsheet.units_v2.points import (
     record_raw_reads,
 )
 from openflowsheet.units_v2.routing import Routing
-from openflowsheet.units_v2.signals import SignalRow, probe_row, sunk
+from openflowsheet.units_v2.signals import SignalRow, probe_row_id, sunk
 from openflowsheet.units_v2.types import (
     ContributionV2,
     PointInput,
@@ -647,6 +647,50 @@ def _xform(
     )
 
 
+def _probe_row(signal: SignalRow) -> RowSpecV2:
+    """The row `<c>#probe`: `x[<c>~s] - x[t]` (`units_v2.signals`)."""
+    variable, target = signal.variable, signal.probe.target
+
+    def probe(x, o, p, a):  # type: ignore[no-untyped-def]
+        return x[variable] - x[target]
+
+    equation = EquationSpec(probe_row_id(signal.id), probe, "algebraic", origin="signal#probe")
+    return RowSpecV2(equation, signal.kind, signal.dimension)
+
+
+def _signal_rows(
+    signals: Sequence[SignalRow],
+    probes: Sequence[_Derived],
+    variable_ids: Sequence[str],
+    outputs: Sequence[str],
+    parameter_ids: Sequence[str],
+) -> list[tuple[RowSpecV2, EquationSpec]]:
+    """Each `<c>#probe`, then each derived probe's `<c>#xform` (`_xform`)."""
+    found = [(row, row.equation) for row in map(_probe_row, signals)]
+    found.extend(_xform(p, variable_ids, outputs, parameter_ids) for p in probes)
+    return found
+
+
+def _sunk(
+    signals: Sequence[SignalRow],
+    equations: list[EquationSpec],
+    parameter_ids: list[str],
+    parameters: dict[str, float],
+) -> tuple[list[EquationSpec], list[str], dict[str, float]]:
+    """D10's sinks: every equation reading each sunk id as its signal's symbol, the sunk ids out
+    of the parameters; the inputs themselves when nothing is sunk."""
+    sinks = {signal.sink: signal.variable for signal in signals}
+    if not sinks:
+        return equations, parameter_ids, parameters
+    if any(sink not in parameters for sink in sinks):
+        raise ValueError(f"a signal sink is not a parameter of the problem: {sorted(sinks)}")
+    return (
+        [replace(e, build=sunk(e.build, sinks)) for e in equations],
+        [p for p in parameter_ids if p not in sinks],
+        {p: v for p, v in parameters.items() if p not in sinks},
+    )
+
+
 def _probes(
     signals: Sequence[SignalRow],
     layouts: Mapping[str, ConnectionLayout],
@@ -807,13 +851,11 @@ def compile_units(
         variable_ids.append(specification.target)
         kinds[specification.target] = specification.kind
     probes = _probes(signals, layouts, material, routed_inputs, refusals)
-    for signal in signals:
-        variable_ids.append(signal.variable)
-        kinds[signal.variable] = signal.kind
-    for probe in probes:
-        points[point_id(probe.specification.id, _XP_POINT)] = probe.point
-        variable_ids.append(probe.specification.target)
-        kinds[probe.specification.target] = probe.specification.kind
+    added = [(s.variable, s.kind) for s in signals]
+    added += [(p.specification.target, p.specification.kind) for p in probes]
+    variable_ids.extend(vid for vid, _ in added)
+    kinds.update(added)
+    points.update((point_id(p.specification.id, _XP_POINT), p.point) for p in probes)
     outputs = [name for block in material.blocks() for name in _outputs_of(block)]
     pins = {s.target: specification_row_id(s.id) for s in specifications}
     # C5: a derived specification's X-form row reads the point S's `h` leaves dormant at
@@ -880,21 +922,10 @@ def compile_units(
             rows[xform.equation.equation_id] = xform
             equations.append(equation)
     refusals.extend(_signal_refusals(signals, kinds, frozenset(p.specification.id for p in probes)))
-    for signal in signals:
-        lowered = probe_row(signal)
-        rows[lowered.equation.equation_id] = lowered
-        equations.append(lowered.equation)
-    for probe in probes:
-        xform, equation = _xform(probe, variable_ids, outputs, parameter_ids)
-        rows[xform.equation.equation_id] = xform
+    for row, equation in _signal_rows(signals, probes, variable_ids, outputs, parameter_ids):
+        rows[row.equation.equation_id] = row
         equations.append(equation)
-    sinks = {signal.sink: signal.variable for signal in signals}
-    if any(sink not in parameters for sink in sinks):
-        raise ValueError(f"a signal sink is not a parameter of the problem: {sorted(sinks)}")
-    if sinks:
-        equations = [replace(e, build=sunk(e.build, sinks)) for e in equations]
-        parameter_ids = [p for p in parameter_ids if p not in sinks]
-        parameters = {p: v for p, v in parameters.items() if p not in sinks}
+    equations, parameter_ids, parameters = _sunk(signals, equations, parameter_ids, parameters)
     if refusals:
         raise CompileRefusedError(refusals)
 

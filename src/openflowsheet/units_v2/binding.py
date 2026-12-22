@@ -315,10 +315,9 @@ def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()
     for namespace in document.get("sections", {}):
         found.append(_unavailable(f"section:{namespace}", "F6"))
     for connection in document["connections"]:
-        if connection["kind"] == "energy":
-            found.append(_unavailable(f"energy:{connection['id']}", "F6-WO7"))
-        elif connection["kind"] == "signal" and _port_ended(connection):
-            found.append(_unavailable(f"signal_port:{connection['id']}", "F6-WO7b"))
+        refused = _connection_unbuilt(connection)
+        if refused is not None:
+            found.append(refused)
         if "phase_assertion" in connection:
             found.append(_unavailable(f"phase_assertion:{connection['id']}", "F5"))
     return found
@@ -382,6 +381,15 @@ def specification_rows(
         else:
             refusals.extend(found)
     return tuple(rows), tuple(refusals)
+
+
+def _connection_unbuilt(connection: Mapping[str, Any]) -> Coded | None:
+    """An energy connection (F6-WO7c), a signal one with a unit port end (F6-WO7b)."""
+    if connection["kind"] == "energy":
+        return _unavailable(f"energy:{connection['id']}", "F6-WO7")
+    if connection["kind"] == "signal" and _port_ended(connection):
+        return _unavailable(f"signal_port:{connection['id']}", "F6-WO7b")
+    return None
 
 
 def _port_ended(connection: Mapping[str, Any]) -> bool:
