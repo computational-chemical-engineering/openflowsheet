@@ -23,7 +23,7 @@ from openflowsheet.verify import NEAR_THRESHOLD_MARGIN, CheckResult, dormant, un
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.v2_energy import HEAT, connection_flow
 
-__all__ = ["CATEGORY", "HeatEnd", "HeatInterval", "heat_direction_checks"]
+__all__ = ["CATEGORY", "HeatEnd", "HeatInterval", "HeatReads", "heat_direction_checks"]
 
 CATEGORY: Final = "bounds_and_domain"
 
@@ -47,6 +47,28 @@ class HeatInterval:
 
 #: An end's derived temperatures: `()` when it is dormant, `None` when the verifier has none.
 type Temperatures = Callable[[HeatEnd], tuple[float, ...] | None]
+
+
+@dataclass(frozen=True, slots=True)
+class HeatReads:
+    """The verifier's own states an end is read from: amounts and derived T by connection (T of
+    the flowing ones whose `stream_point` passed), amounts and bound claims' T by point."""
+
+    amounts: Mapping[str, Sequence[float]]
+    derived: Mapping[str, float]
+    point_amounts: Mapping[str, Sequence[float]]
+    claimed: Mapping[str, float]
+
+    def temperatures(self, end: HeatEnd) -> tuple[float, ...] | None:
+        """`end`'s `Temperatures`: a stream or point with every amount 0.0 is dormant, and an end
+        of several streams is where all of them are."""
+        named, amounts, known = end.connections, self.amounts, self.derived
+        if end.point is not None:
+            named, amounts, known = (end.point,), self.point_amounts, self.claimed
+        flowing = [name for name in named if any(n != 0.0 for n in amounts[name])]
+        if not all(name in known for name in flowing):
+            return None
+        return tuple(known[name] for name in flowing)
 
 
 def _judged(check_id: str, connection: str, value: float) -> CheckResult:

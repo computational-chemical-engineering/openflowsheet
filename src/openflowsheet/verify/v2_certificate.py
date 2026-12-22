@@ -163,7 +163,7 @@ from openflowsheet.verify.stream_point import (
 )
 from openflowsheet.verify.v2_controller import Controllers, RegimeRow
 from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
-from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval, heat_direction_checks
+from openflowsheet.verify.v2_heat import HeatInterval, HeatReads, heat_direction_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -1393,26 +1393,16 @@ class _Verifier:
     def heat_directions(self) -> list[CheckResult]:
         """ADR 0065 D11's `heat_direction` rows (`verify/v2_heat.py`), on check (6)'s derived
         stream temperatures and the bound claims' point temperatures."""
-        derived = {p.connection: p.temperature for p in self.stream_points}
-
-        def temperatures(end: HeatEnd) -> tuple[float, ...] | None:
-            if end.point is not None:
-                if _dormant(self.inputs(end.point)[:-2]):
-                    return ()
-                claim = self.claims.get(end.point)
-                bound = isinstance(claim, ClaimedState) and end.point not in self.unbound
-                return (claim.temperature,) if bound else None  # type: ignore[union-attr]
-            flowing = [
-                c
-                for c in end.connections
-                if not _dormant([self.at[a] for a in self.streams[c].amounts])
-            ]
-            if not all(c in derived for c in flowing):
-                return None
-            return tuple(derived[c] for c in flowing)
-
+        bound = {k: c for k, c in self.claims.items() if k not in self.unbound}
+        points = {k: c.temperature for k, c in bound.items() if isinstance(c, ClaimedState)}
+        reads = HeatReads(
+            {c: tuple(self.at[a] for a in s.amounts) for c, s in self.streams.items()},
+            {p.connection: p.temperature for p in self.stream_points},
+            {point: self.inputs(point)[:-2] for point in self.e.points},
+            points,
+        )
         intervals = {u.instance: u.heat_ports for u in self.e.units}
-        return heat_direction_checks(self.e.energies, self.at, intervals, temperatures)
+        return heat_direction_checks(self.e.energies, self.at, intervals, reads.temperatures)
 
     # -- (5), (6): the verifier's own points --
 
