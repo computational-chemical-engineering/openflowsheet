@@ -116,6 +116,7 @@ from openflowsheet.application.v2_controllers import (
     Loops,
     RegimeRow,
     controller_refusals,
+    setpoint_target,
     signal_ports,
     sink_start,
 )
@@ -1619,14 +1620,15 @@ def _signal_start(
 ) -> npt.NDArray[np.float64]:
     """D10: each signal's `<c>~s` at its probe target's start value, in document order; a
     derived `T` target's X input `<c>~x[T]` first (`_probe_t`); any other X input starts at
-    0.0. A unit port's `<c>~s` (that unit's owned variable) starts at its sink's declared value
+    0.0. A unit port's `<c>~s` (that unit's owned variable) starts at its sink's start value
     (`v2_controllers.sink_start`)."""
     at, topology = problem._position, problem.topology
     for signal in topology.signals:
         if signal.probe is None:
             assert signal.sink is not None
-            start = sink_start(signal.sink, topology.specifications, topology.terms)
-            x[at[signal.variable]] = start
+            x[at[signal.variable]] = sink_start(
+                signal.sink, topology.specifications, topology.terms, lambda v: float(x[at[v]])
+            )
             continue
         probe = signal.probed
         if probe.derived is not None and probe.derived[0] == "T":
@@ -2046,12 +2048,25 @@ def _target_flow(
     target = _outlet_target(problem, connection)
     if target is None:
         return None
+    layout = problem.topology.layouts[connection]
+    return _xp_flow(seeding, f"{prefix}:{connection}", layout, target, (*amounts, p))
+
+
+def _xp_flow(
+    seeding: _TearSeeding,
+    pid: str,
+    layout: ConnectionLayout,
+    target: tuple[SpecificationRow, tuple[tuple[str, str], tuple[str, str]]],
+    amounts_p: Sequence[float],
+) -> float:
+    """`_target_flow` at the derived `target` (its row and XP spec) and (n..., P), at the point
+    `pid`."""
     specification, spec = target
     return seeding.enthalpy_flow(
-        f"{prefix}:{connection}",
-        problem.topology.layouts[connection],
+        pid,
+        layout,
         material_spec(spec),
-        (*amounts, specification.value, p),
+        (*amounts_p[:-1], specification.value, amounts_p[-1]),
         # the TP point's opening check (`MaterialModel.state_point`); a βP point has none
         Coded("specification_degenerate", {"specification": specification.id})
         if spec[0][0] == "T"
@@ -2111,6 +2126,17 @@ def _reactor_start(
     return {outlet: (*out, h_out, p)}
 
 
+def _duty_target(
+    problem: V2Problem, duty: str, outlet: str
+) -> tuple[SpecificationRow, tuple[tuple[str, str], tuple[str, str]]] | None:
+    """The setpoint a controller holds `outlet`'s derived T at through the fixed `duty`, as
+    `_outlet_target` gives a derived specification: the probe's row at sp, its XP point's D2
+    spec; `None` for a duty no such controller sets."""
+    topology = problem.topology
+    found = setpoint_target(duty, outlet, topology.specifications, topology.signals, topology.units)
+    return None if found is None else (found, problem.compiled.derived[v2_point(found.id, "xp")])
+
+
 def _heater_start(
     problem: V2Problem,
     unit: UnitToCompile,
@@ -2124,18 +2150,22 @@ def _heater_start(
     `reseed`), and in the T mode (a derived specification on the outlet, Q not fixed, the
     outlet flowing; W3-cycle-start W4-F3, DECISION W3-WO6b-2) the reseed at the specification's
     X*: ĥ_O = Ḣ^XP(n, X*, P)/ṁ (`_target_flow`), Q = Ḣ^XP − ṁ_I ĥ_I, so `htr_energy` and the
-    X-form row hold at x0 to rounding. Writes Q into `values`."""
+    X-form row hold at x0 to rounding. A duty set by a controller on this outlet's T
+    (`v2_controllers.setpoint_target`) starts so at X* = sp, in place of its declared value
+    (FINDING F6-WO7s-F1, DECISION F6-WO7b-12). Writes Q into `values`."""
     found = _unit_code_start(problem, unit, terms, decl, states, fixed, values)
     (duty,) = decl.owned_variables
-    if len(found) != 1 or duty in fixed:
+    if len(found) != 1:
         return found
     ((outlet, (*amounts, _, p)),) = found.items()
-    if zero_flow.port_dormant(tuple(amounts)):
+    target = (
+        _duty_target(problem, duty, outlet) if duty in fixed else _outlet_target(problem, outlet)
+    )
+    if target is None or zero_flow.port_dormant(tuple(amounts)):
         return found
-    flow = _target_flow(problem, _TearSeeding(problem), "heater_start", outlet, amounts, p)
-    if flow is None:
-        return found
+    point = f"heater_start:{outlet}"
     layouts = problem.topology.layouts
+    flow = _xp_flow(_TearSeeding(problem), point, layouts[outlet], target, (*amounts, p))
     (inlet,) = terms.inlets
     *n_in, h_in, _ = states[inlet]
     values[duty] = flow - _mass(layouts[inlet], n_in) * h_in

@@ -7,9 +7,11 @@ its instance refusals.
 - **Refusals** (`controller_refusals`): D2's `out_min <= out_max` is
   `parameter_quantity_invalid(<instance>, out_min)` (Q-F6-WO7b-B); steady mode without integral
   action (`law: p`) is `mode_unsupported(steady, proportional_only)` (Q-F6-WO7b-C).
-- **Start** (`sink_start`): a unit port's `<c>~s` (`std.pid`'s `out`) starts at its sink's
-  declared value, a specification's or a unit parameter's (SI), so that the row reading it holds
-  at the start (DECISION F6-WO7b-8).
+- **Start** (`sink_start`): a unit port's `<c>~s` (`std.pid`'s `out`) starts at the start value of
+  the variable its specification sink targets (the declared value where the start honours it), or
+  at a unit parameter sink's declared value (SI), so that the row reading it holds at the start
+  (DECISIONs F6-WO7b-8, F6-WO7b-12). `setpoint_target` gives the T a loop holds through a
+  variable, for that unit's own start (`std.heater`'s duty).
 - **Regime** (`Loops`): each loop's reading at a state (`units_v2.controller.Reading`; e = sp - pv
   is the declared `pid` row's residual, so a sunk sp reads its signal) and its rows: a saturated
   regime's `x[out] - limit` (`RegimeRow`, out's kind) in place of `<pid>.pid`, as a label row
@@ -19,7 +21,7 @@ its instance refusals.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 import numpy as np
@@ -28,8 +30,13 @@ import numpy.typing as npt
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, convert_input_value
 from openflowsheet.units_v2.compile import UnitToCompile
-from openflowsheet.units_v2.controller import MODEL, SATURATED_HIGH, TRACKING, Reading
-from openflowsheet.units_v2.signals import signal_variable_id
+from openflowsheet.units_v2.controller import (
+    MODEL,
+    SATURATED_HIGH,
+    TRACKING,
+    Reading,
+)
+from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
 from openflowsheet.units_v2.types import BoundConnection, SpecificationRow
 from openflowsheet.verify.v2_certificate import UnitTerms
 
@@ -39,6 +46,7 @@ __all__ = [
     "RegimeRow",
     "SignalPorts",
     "controller_refusals",
+    "setpoint_target",
     "signal_ports",
     "sink_start",
 ]
@@ -102,16 +110,42 @@ def _si(entry: Mapping[str, Any]) -> float:
 
 
 def sink_start(
-    sink: str, specifications: Sequence[SpecificationRow], terms: Sequence[UnitTerms]
+    sink: str,
+    specifications: Sequence[SpecificationRow],
+    terms: Sequence[UnitTerms],
+    start: Callable[[str], float],
 ) -> float:
-    """A unit port's `<c>~s` start (module docstring): the declared value of its sink, a
-    specification's `<S>~p` or a unit's `<U>~p[<name>]`."""
+    """A unit port's `<c>~s` start (module docstring): the `start` value of the variable its
+    sink `<S>~p` specifies, or the declared value of a unit's `<U>~p[<name>]`."""
     if sink.endswith("]"):
         instance, name = sink[:-1].split("~p[")
         found = next(t for t in terms if t.instance == instance)
         assert found.parameters is not None
         return float(found.parameters[name])
-    return next(s.value for s in specifications if f"{s.id}~p" == sink)
+    return start(next(s.target for s in specifications if f"{s.id}~p" == sink))
+
+
+def setpoint_target(
+    variable: str,
+    outlet: str,
+    specifications: Sequence[SpecificationRow],
+    signals: Sequence[SignalRow],
+    units: Sequence[UnitToCompile],
+) -> SpecificationRow | None:
+    """The derived T of `outlet` as a controller specifies it: the probe target its `pv` reads,
+    valued at the declared `sp`, when its `out` sinks into a specification of `variable`; `None`
+    without such a controller."""
+    sinks = {f"{s.id}~p" for s in specifications if s.target == variable}
+    driving = {s.variable for s in signals if s.sink in sinks}
+    probes = {s.variable: s.probe for s in signals if s.probe is not None}
+    for unit in units:
+        ports = unit.wiring.variables
+        if getattr(unit.model, "model_id", None) != PID or ports["out"][0] not in driving:
+            continue
+        probe = probes.get(ports["pv"][0])
+        if probe is not None and probe.derived == ("T", outlet):
+            return replace(probe, value=unit.model.sp)  # type: ignore[attr-defined]
+    return None
 
 
 @dataclass(frozen=True)
