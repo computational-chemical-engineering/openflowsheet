@@ -291,7 +291,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> ca840fff (F4-BND: model.py, compile.py; F4-WO4c's registered code-hash move, F4-BND design
 #: §5: composition keys `<substream>@<digest>` and per-unit dispatch; old 4884c0fb;
 #: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
-COMPILER_SHA256_PIN = "ca840fffe92f3cc20f173c46f5fb7eba444ff269f43264bb50fc16ebeca57846"
+#: -> 32e29090 (F4-WO6a: `phase/stability.py` ends an unanswered scalar test as a refused job;
+#: old ca840fff; `docs/F4_DECISIONS.md` "F4-WO6a-PIN").
+COMPILER_SHA256_PIN = "32e2909045fda5e9824198d2b66d9a089ed5f718886f5edbb71c8f2dc098f737"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

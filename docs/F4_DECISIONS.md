@@ -767,3 +767,32 @@ the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_
   passed, 1 xfailed; `tests/f4` 172 passed, 1 xfailed; surface suites 2559 passed, 28 skipped;
   `test_msg_*` + `test_package_imports` 214 passed, 3 xfailed; mypy clean on
   `v2_compiled_run.py`; whole-tree `ruff check .` and `ruff format --check .` clean.
+
+## F4-WO6a (2026-12-22, wp/F4-WO4b; brief `docs/briefs/LINE07-F4-WO6a.md`; FINDING F4-WO4d-F1 and the paydown of F4-WO4d-5)
+
+- **Cause of F4-WO4d-F1.** The run's point `T_H2#xp` (600 K, 5 MPa, VAPOR active, z = (0.4545,
+  0.1515, 0.0758, 0.0152, 0.3030) on H2, N2, NH3, Ar, CH4). `composed.pr-c1-v1`'s LIQUID is pure
+  NH3, so its one trial is the scalar test `pure_phase` on W = (0, 0, 1, 0, 0). At 5 MPa that
+  model has a root at 320 K (ln phi -1.0750, tm* 1.7071) and none at 400 K and above; at 600 K the
+  face answers `present` False with NaN. `tangent_plane` read the scalar test without the
+  unanswered check every other trial has (`evaluate_point(..., answered=True)`), so
+  tm* = NaN became the only score, `tm_min` = NaN, and the result was a false `pass`/`stable`.
+- **DECISION F4-WO6a-1. An unanswered scalar test is its model's `refused` job, so the point is
+  `unsupported` `trial_search_refused`, claim `inconclusive`, `tm_min` null.** ADR 0064 64-m rules
+  it ("if a candidate model has no answered job"), STAB1.A17 (b) states the case (a `split` face
+  whose LIQUID jobs are all refused), and the verifier's own search (`verify/tpd_search.py`, job
+  `pure`) reports the same row. `phase/stability.py` `_scalar_tests` ends such a test as a
+  `TrialOutcome` with `end="refused"`, tm* +inf, plus the record `trial_unanswered(<model>,
+  pure_phase, T, P)`; the claim functions are unchanged. The run is CONVERGED and UNVERIFIED, not
+  VERIFIED and not an exception. Under `F5-trials-v1` and on the one-component path the test is
+  excluded from the witness and `tm_min` and the claim rule is unchanged. Alternative: read
+  "no liquid root above saturation" as "no such phase, so stable" and pass; that is a change of
+  64-m for the design lane, not taken. Reversible by: reverting the first F4-WO6a commit.
+- **DECISION F4-WO6a-2. `BoundaryAt(connection, definition, substream)`** is the first argument of
+  `admit` and `admit_composed`; its `pointer` is the refusals' JSON pointer. `boundary.py` debt
+  4.0 -> 1.0 (the rest: `admit` has 6 parameters). Reversible by: reverting the second commit.
+- **F4-WO6a-PIN.** `compiler_sha256` ca840fff -> 32e29090 (`phase/stability.py` is in
+  `COMPILER_MODULES`), `tests/f6/test_structure_v2.py`; every v2 `model_version` follows.
+  `tests/test_perf2_reconstruct.py` `F4WO6A_MOVED`: F1 9103b405 -> 3cbba69b, F5D 0000a511 ->
+  11c8042b; x digests unchanged, F4 unmoved; F1's bundle certificates at 5a3f07aa and at the head
+  differ in `model_version` alone, their other artifacts are byte-equal.

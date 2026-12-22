@@ -649,9 +649,18 @@ F4WO4C_MOVED: Final = {
     "F1-replay-1": "9103b405ef6826438d28176eecd130e33e155e0ef06bddc935bb00875fe2b3c3",
     "F5D-cold-1": "0000a51114e14e6c9d1748b79595227ba4c6bd6766e66fa74784d2d21ccc13f7",
 }
+#: Re-taken on wp/F4-WO4b (F4-WO6a, `docs/F4_DECISIONS.md` "F4-WO6a-PIN"): `model_version` follows
+#: `compiler_sha256` (ca840fff -> 32e29090: `phase/stability.py`), nothing else: F1 9103b405 ->
+#: 3cbba69b, F5D 0000a511 -> 11c8042b; x digests unchanged, F4 unmoved.
+F4WO6A_MOVED: Final = {
+    "F1-cold-1": "3cbba69b7aca506b45c976017a8fe6999f7529dcef15d96e8721aac1437e1162",
+    "F1-replay-1": "3cbba69b7aca506b45c976017a8fe6999f7529dcef15d96e8721aac1437e1162",
+    "F5D-cold-1": "11c8042bc956dbb3ddf18e178946b62777ce1e013fb45e34991c86ea52c492b1",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F4WO6A_MOVED,
     F4WO4C_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,
