@@ -3045,7 +3045,7 @@ exits:
     evidence: 'wp/F6-WO7 064bb3bd tests/f6/test_q5_a11.py (Q5.A11 (a) to (d) VERIFIED)'
     by: ['F6-WO7']
     moved_by: null
-    note: 'no std/pid.py, no specification sink'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-15
     status: open
     evidence: 'evidence/F6/ab11af66 F6.E-F6-11 (covers -15), limitations[7]'
