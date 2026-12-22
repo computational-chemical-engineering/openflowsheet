@@ -10,10 +10,10 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, 00:35Z; clock `date -u`)
+## Position (2026-12-22, about 02:30Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 194 (merged 168, judged-pass 11, running 0, briefed 0, open 11, moved 4, dropped 0, judged-miss 0); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 198 (merged 168, judged-pass 12, running 2, briefed 0, open 11, moved 4, dropped 0, judged-miss 1); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
   the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
@@ -76,14 +76,19 @@ with F8), one per package at its widening end.
 
 **Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path.
 
-1. **X17:** CI2 50930552008. Green on four legs: merge wp/X17 into main (merge commit, standing approval), F0 on main,
-   push main, delete worktree x17, ledger row X17 -> merged. Red: read every leg, fix in the worktree.
-2. **The open WOs in ledger order** (`--next`): F6-WO3 and F4-WO4b first (two Opus slots), then F6-WO7, F5-W3,
-   F6-WO8, F5-W5, F6-WO9 (+GAP-3), F4-WO6, F5-WO6; L07-SPEC1 (specifier, batched) when a slot frees. Each: premise
-   check of its ADR WO section against main (recon table; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), brief
-   `docs/briefs/LINE07-<id>.md`, ledger row `briefed` in the same commit, branch `wp/<id>` in its own worktree,
-   `running` at launch. One reviewer per package (F4, F5, F6) at its widening end.
-3. REL070 when `--ready` = YES (rel050 order; presign card A; PyPI the user's click).
+1. **X17:** CI2 50930552008 (background watcher in this session, 300 s). Green on four legs: merge wp/X17 into main
+   (merge commit, standing approval), F0 on main, push main, delete worktree x17, ledger row X17 -> merged. Red: read
+   every leg, fix in the worktree. Main's push run 50878528393 was red on the X11 2 s timing test only
+   (LINE07-MAIN-CI-X11; ruling in L07-SPEC1 before REL070).
+2. **Running (2 agents):** F4-BND-D (architect, worktree f4wo4b, writes `docs/derivations/F4-BND-design.md`): judge the
+   note; if it needs an ADR amendment, file the card via hub; then brief F4-WO4c. F6-WO7 (opus-engineer, worktree
+   f6wo7, wp/F6-WO7 from wp/F6-WO3): judge on its brief's acceptance; then F6-WO7b (pid), F6-WO7c (heat), stacking
+   (LINE07-F6-STACK: one reviewer, one CI, one merge at F6's end). F6-WO3 judged PASS (wp/F6-WO3 396ac540, unmerged).
+   F4-WO4b judged MISS on the run-level item (split F4-BND-D, F4-WO4c).
+3. **Next free slot:** F5-W3 (premise judged in PC-B2: build the test seam forcing the generalised controller; E-F5-1
+   at `tests/f5/test_dispatch.py:164`), then F6-WO8, F5-W5, F6-WO9 (+GAP-3), F4-WO6, F5-WO6; L07-SPEC1 batched
+   (now also: the X11 timing budget; F6-WO3-3's two questions on constants with units and kind rules).
+4. REL070 when `--ready` = YES (rel050 order; presign card A; PyPI the user's click).
 
 Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
