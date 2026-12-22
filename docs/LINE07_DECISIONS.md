@@ -5898,3 +5898,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   launched** (opus-engineer, `docs/briefs/LINE07-F6-WO7b4.md`, wp/F6-WO7 from af4d214a; hard budget 130k). F6-WO7b3
   reported green at af4d214a; its judgment waits for the orchestrator's complete `tests/f6 tests/w3` run in a detached
   worktree (chk-f6). The launch does not depend on it: a miss is fixed on the same branch.
+- 2026-12-22 11:05Z LINE07-F6-WO7b3-JUDGED: **PASS** (opus-engineer, about 138k tokens, 46 min, over its 90k hard budget;
+  wp/F6-WO7 af4d214a, 3 commits on 4fbad62e, unpushed). The 8 tests pass: 6 stale expectations re-pinned with cause, 2
+  harness defects (`KeyError: 'feed'`) fixed through one predicate `coverage_matrix.no_material_case` and one miss rule
+  `is_miss`; `src/` unchanged, no digest or matrix file changed. **Orchestrator run, complete directories, detached
+  worktree at af4d214a: `tests/f6` 759 passed, 1 xfailed; `tests/w3` 326 passed, 1 xfailed; 0 failed.** Codehealth vs
+  4fbad62e PASS, debt 0.00 -> 0.00. DECISION F6-WO7b-10 for the F6 reviewer (the predicate reads material ports, not a
+  missing `feed`). The acceptance item F6-WO7b1 and F6-WO7b2 missed (their 8 tests) is met at this head; their
+  `judged-miss` records stand. F0 not re-run (`src/` unchanged since F6-WO7b2's PASS).

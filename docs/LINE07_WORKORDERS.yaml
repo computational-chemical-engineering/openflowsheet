@@ -526,11 +526,11 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5858 (re-judgment of F6-WO7b1, judgment of F6-WO7b2)'
     closes: ['F6-WO7b1 and F6-WO7b2 acceptance (tests/f6, tests/w3 green): the 8 tests failing since 5df1a8fa, each fixed as a stale expectation re-pinned with cause or as a defect']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 13
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5901'
     merge: null
     note: 'on wp/F6-WO7 4fbad62e; before row F6-WO7b (steps 5-8)'
   - id: 'F6-WO7c'
