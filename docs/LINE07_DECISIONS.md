@@ -6159,3 +6159,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   F6-WO9 (Sonnet: manifest, after the review). Launched in parallel: F6-WO9a and **F6-REVIEW** (worktree f6rev, wp/F6-REVIEW).
   Alternative: review after WO9a; rejected for calendar time, since WO9a changes no `src/` semantics. **Slot 7 (templates) confirmed**
   for the freeze (L07-SPEC1 FR.3): E-F6-11 met, the column of E-F6-15 built from the unchanged shape.
+- 2026-12-22 19:33Z LINE07-F6-REVIEW-JUDGED: **PASS as a review** (reviewer, about 276k tokens, 11 min; `docs/reviews/F6-review.md`, wp/F6-REVIEW 8cc0d633).
+  Verdict: merge after three must-fixes, all in `verify/`; no such fault is in the code. M1: a derived specification is judged on
+  the compiler's own X, and r/J is unbounded (without any fault, a signal certified to 1e-9 K is 2e-4 K off at 3.4e-5 mol/s). M2: a
+  `tracking` controller's e = 0 is never read by the verifier. M3: a parameter sink's use inside the unit is not read.
+  DECISION: **F6-FIX** (Opus, launched, worktree f6rev, branch wp/F6-FIX) takes M1 to M3 and S1, S3, S4, S5. To 0.8 with a stated limit: S2
+  (a saturated loop across a phase or root boundary fails), Q-F6-WO7b-E, the beta = 1 start, the unverified flattening, templates in
+  bundles. Alternative: S1 to 0.8 too (it changes the contract for two or more loops); taken now, as its own commit, because two
+  interacting loops are ordinary use and today have no user.
