@@ -308,3 +308,29 @@ equals the legacy `("TP",)` anyway.
 `parameter_set` (ADR 0061:10); the model reads the method's ideal-gas `h_ig`, `s_ig` of each adsorbate (Q2.R9 (b))
 and the sorbent record's constants. Other isotherm kinds are `construct_unavailable(isotherm:<kind>)`. *Migration:*
 none. *Evidence:* A1-A8, A18.
+
+## Amendment F4-REVIEW (Proposed 2026-12-22, LINE07-F4-REVIEW): F4's close at 0.7
+
+**Status: Proposed, 2026-12-22.** Source: `docs/reviews/F4-review.md` (must-fixes M-1 to M-3, S-1, S-2, rulings 1 to 8), as built
+on `wp/F4-WO4b` (`docs/F4_DECISIONS.md`, F4-FIX).
+
+- **F4R-1 (D4).** On `ELEMENTAL-ref-v1` the shifts are always computed. A method that names `ELEMENTAL-ref-v1` as its own native
+  convention still gets its constants from the records: the claim is computed, not believed. No registered method names it.
+- **F4R-2 (D5, as built in 0.7).** A unit has one method set, and an override is a registered method id. `side` and the object form
+  of `MethodSet` in an override are refused. A stream's T, its derived specifications and its `stream_point` check are its
+  producer's. The boundary report is the notice `method_boundary`, or `method_boundary_unevaluated` when a side has no state, with
+  the consumer's `anchor_bridged`. A non-identity C is refused `method_boundary_conversion`; within 0.7 both sides have one species
+  basis, so `species_basis_incompatible`, `species_dropped` and `method_boundary_conversion` cannot occur in a run. The jump
+  `T_B(h) - T_A(h)` is computed on the solver's model, for information; no certificate row judges it.
+- **F4R-3 (D8).** The verifier reads each instance's method set from the revision. A point or a stream composed under another method
+  fails its check, `method_not_assigned(<method>, <assigned>)`.
+- **F4R-4 (not in 0.7, moved to 0.8).** An anchor evaluator that disagrees with its method's own enthalpy is not detected by a run:
+  both sides of a boundary share one specific enthalpy, so every energy row closes by construction. The reference check of S-1 (b)
+  (each pure component at T0 and low P on both sides) is designed in 0.8. The registered pairs agree within 2.3e-13 J/mol
+  (`cubic.pr-v1`, `composed.pr-c1-v1`) and 2.7e-9 J/mol (`composed.iapws95-v1`, `composed.coolprop-heos-v1`), so the limit
+  concerns methods added by an extension.
+- **New catalogue codes.** `method_boundary`, `method_boundary_unevaluated` (notices), `method_boundary_conversion`,
+  `method_not_assigned`.
+
+*Migration:* F4R-1 moves `compiler_sha256` and the `implementation_sha256` of the five methods that shift; no computed value moves
+(F0 PASS). *Evidence:* `tests/f4`; the wide run of F4-FIX at ef8fa2c3 (5428 passed, 0 failed).
