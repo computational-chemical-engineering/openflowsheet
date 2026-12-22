@@ -4427,3 +4427,43 @@ so `C1#xp` opens at 364 K and Newton stays on the liquid root. A controller (`st
 has this shape; its start needs the T-mode reseed keyed on the probe. The acceptance cases keep the heater in T mode.
 **FINDING F6-WO7s-F2.** A derived probe on a dormant stream: its X-form row is 0 = 0 in X (no C5 swap, no `asleep`
 treatment as a derived specification has); not built, not tested.
+**DECISION F6-WO7s-7 (layers).** `units_v2/signals.py` imports no compiler layer (codehealth `repo-layers` placed it
+below `compile` and `material`): the probe row is `units_v2/compile.py`'s `_probe_row`, and `signal_variable_id`
+spells `VariableId((c,), "s").render()` as `f"{c}~s"` (a uid holds none of `/@#~[`; tested against the rendering).
+
+**F6-WO7s-PIN.** `compiler_sha256` 4884c0fb -> 02afedcf (`tests/f6/test_structure_v2.py`), cause `units_v2/signals.py`
+in `COMPILER_MODULES` and `units_v2/compile.py`; `F6_WO7S_MOVED` first in `CERTIFICATE_MOVED`: F1 cold/replay
+c9fa29e7 -> e25dce5b, F5D e3910dfe -> 3fc0b77a, F4 de76bd51 unmoved. Evidence: `benchmarks.perf.run --mode count
+--pilot --fixture F1 F4 F5D --kinds cold replay --core 3` at base 396ac540 (`~/.cache/line07/f6wo7s/base-counts`) and
+head 537eb55b (`head-counts`); `scripts/ch07/counts_equal.py base head --moved certificate_sha256,
+certificate_canonical_sha256,bundle_certificate_sha256,structural_sha256` -> `FAIL samples.jsonl/2/flags/0` (the
+head's `load` flag on two samples: another session's process at 100 % CPU; two head runs, flagged on different
+samples), and with `flags` masked on both copies (`m-base`, `m-head`) -> `PASS counts files=3 samples=4`; x_sha256 and
+checks_sha256 equal on all four. F1 cold `solution-certificate.json` (525 leaves) differs in `/model_version` alone
+(`@c61ef8c2...` -> `@93049735...`), `solution-state.json` (52 leaves) equal. Other pins moved:
+`tests/f6/test_binding.py` (`signal:Y1, F6-WO7` -> `signal_port:Y1, F6-WO7b`, F6-WO7s-2) and
+`tests/f6/test_specifications.py` (a `{signal}` target lowers to `C1~s`, no refusal).
+
+**Codehealth (LINE07-CH-1).** Per function, base 396ac540 -> head: `compile_units` 90.0 -> 85.5 (the derived,
+specification and signal lowering moved to `_derived_rows`, `_specification_rows`, `_signal_rows`, `_sunk`),
+`run_v2_compiled` 5.4 -> 4.3, `binding._specification` 2.0 -> 1.0; rises: `_TearSeeding.mixture` 1.0 (was
+`enthalpy_flow`'s body), `specification_check.check_specification` 16.0 -> 17.0 and `specification_checks` 2.0 ->
+3.0 (D10's sink target is one branch and one argument of the verifier's one check; splitting `check_specification`
+goes with F6-WO7c, whose `{energy}` target adds the next branch: the target resolution moves to a helper there). Files: compile.py 103.0 -> 99.5, v2_compiled_run.py 49.4 -> 49.3,
+binding.py 5.0 -> 4.0, specification_check.py 18.0 -> 20.0.
+
+**Gates at 79bc6892** (thread pins 1; three pytest groups in parallel, no xdist in the venv): `tests/test_t07_*.py`
+2357 passed, 28 skipped; `tests/test_t08_w2_*.py`, `test_m07a_surface_chain`, `test_f2_revision_v2`,
+`test_f2_lowering`, `test_f1_builtin_identity`, `test_msg_*`, `test_m07a_harvest`, `test_package_imports`,
+`test_perf2_reconstruct`, `tests/f6`: 1410 passed, 8 skipped, 4 xfailed; `tests/w3` (with the new
+`test_w3_signals.py`, 6 tests): 317 passed, 1 xfailed. F0 PASS (M1 50/50 ... M9 42/42); `msg_catalogue check` PASS;
+`registry_builtin --check` clean; `doc_pages --check` up to date; mypy (7 touched modules) clean; `ruff check .` and
+`ruff format --check .` clean. Acceptance numbers: (2) `C1~s` 515.15 K, reflash T(S6) 515.15 K, |diff| 0 <= tau 1e-9
+K (`residual.C1#probe`); (3) `C3~s` = P6 = 1317225.0 Pa = P5/2 (2634450.0 Pa), `E-101~p[pressure_drop]` not a
+parameter; T-100 `p_top` refused `parameter_not_manipulable` by the run and by `v2_admission`; (4) T(S8) 515.1500000000001
+K, `specification.T_8` target 515.15 K (declared 443.15); all VERIFIED.
+
+**Where this WO stopped: done.** Left for F6-WO7c (energy part, after ruling S1): shared `~Q`/`~W`, `{energy: c}`
+specification and probe targets (both still `construct_unavailable(energy:<c>, F6-WO7)` in `units_v2/binding.py`), the
+heater's D16 duty on a connected port, and the `check_specification` split above. For F6-WO7b: unit signal ports
+(`signal_port:<c>`), and FINDING F6-WO7s-F1's start.
