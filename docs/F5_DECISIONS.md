@@ -2066,3 +2066,30 @@ FLUID run). (b) `confined_exclusive: [water]`: the same state `pass`, claim `loc
 `local` with the limitation, `near_pure[water]` absent from FLUID's jobs. Mutations: the exclusion forced on the
 default face passes the failing state; the witness filter removed fails (b)'s state with the FLUID witness; the
 omission removed brings `near_pure[water]` back.
+- **DECISION F5-W5-4** (O-2's "registered converged states of F5's exit tests"). `tests/f5/test_e_f5_9.py` reads
+  E-F5-4's five registered states (X08.A2-A5: MG-LL, MG-VLLE third and two_thirds, PR-LL, PR-VLLE), E-F5-5's Q8.A3
+  ice-water at f = 0.25, 0.75 and E-F5-8's Q4.A10 two-phase state at T_d - 0.01 K. E-F5-6's C = 1 states keep their
+  own test (`test_fb04_probe.test_o2_at_the_probe_states`); Q8.A7's adsorbed slot takes no part in a stability test
+  (Q8.R7). A fluid phase takes tm*(x) on its held root against `reference_plane`; a pure solid or a one-component
+  confined fluid the scalar ln phi_k - d_k. Alternative: every E-F5-3 assertion's state. Reversible by: adding states.
+
+**E-F5-9 result.** O-2: max |tm*| = 1.776e-15 at E-F5-4 PR-VLLE (8 states; MG-VLLE 8.9e-16 and 1.0e-15, the rest
+0.0); E-F5-6's states 5.659e-15 (`test_fb04_probe`). Bound 1e-10 met with five decades: tau_tm = 1e-8 stands. Mutation:
+each state read 0.01 K off and its last slot's first amount scaled by 1 + 1e-3 exceeds 1e-10 (the T shift alone
+leaves MG-LL in equilibrium: its ln gamma has no T). O-8: a synthetic 50-pseudo-component `cubic.pr-v1` assay
+(T_c 190-700 K, P_c 4.6-1.5 MPa, omega 0.01-0.9, k_ij = 0), equimolar, 1e5 Pa, stability test of the converged state,
+F5-trials-v2: 53 jobs (50 near_pure, 2 Wilson, job 2), all components (no reduced set; claim `local` as tested).
+Median of 3: **1.510 s at 800 K (1 slot, 28.5 ms/job), 1.721 s at 450 K (2 slots, 32.5 ms/job)**; host SMM-TR09,
+AMD Ryzen Threadripper 2950X, one thread (OMP/MKL/OPENBLAS = 1). Probe: N = 10 at 800 K 0.190 s (13 jobs).
+
+**Gates (head after this entry).** F0 PASS (M1 50/50 ... M9 42/42). Suites (tests/f5, x08, w3, the surface suites,
+test_msg_*, test_package_imports, test_f1_builtin_identity; three parallel shards, no xdist in the venv): 3958 passed,
+41 skipped, 24 xfailed, 1 failed -> re-pinned (below) and that file 52 passed. msg_catalogue check PASS (517
+entries); doc_pages --check clean after regenerating `docs-site/messages/notices.md`; coverage_matrix --check clean;
+registry_builtin --check clean; mypy on the four touched modules clean; whole-tree ruff check and format clean.
+Codehealth `diff --base main`: PASS, 5 touched files, debt 232.60 -> 225.30 (stability.py 62.5 -> 57.4, trials.py
+67.1 -> 64.9; multiphase.py and types.py unchanged; no rise). Doc anchors into multiphase/stability/trials/x08_methods
+drifted by a line or so (warnings only; not rewritten).
+**Pin moved:** the messages catalogue sha256 e7b8b561... -> e1ce58db2fcddeddf88265f3512cb461ca82e6396f23fa7e3665179e723847c4,
+cause: the new notice `confined_exclusion`; re-pinned in the two `message_entry` fixtures
+(`tests/fixtures/schemas/application_results/message_entry/{valid/phase_regime_mismatch,invalid/missing_code}.json`).
