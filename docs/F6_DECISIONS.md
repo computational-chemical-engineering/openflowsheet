@@ -4380,3 +4380,50 @@ Plan for the next engineer, anchors at 396ac540:
 5. Tests on `tests/w3/test_w3_heaters.py`'s revision helpers and `test_component_separator._run`: probe on `{derived:
    T, stream}`; probe -> `std.heater.pressure_drop` (manipulable) and a non-manipulable parameter refused; probe ->
    `{specification}` sink; the grep test of (5).
+
+## F6-WO7s (build lane, `opus-engineer`: ADR 0065 D10, the signal part), 2026-12-22 (base a0f25db6)
+
+Built from F6-WO7's five-step plan. `units_v2/signals.py` (new, in `COMPILER_MODULES`): `SignalRow`, `<c>~s`,
+the probe row `<c>#probe` = x[`<c>~s`] − x[t] (origin `signal#probe`) and the sink view `sunk` (a row's parameters
+with each sunk id read as the signal's symbol). `units_v2/compile.py` `compile_units(signals=...)`: `<c>~s` after the
+derived X inputs, then each derived probe's `<c>~x[X]` (its XP point `<c>#xp`, `_derived` under the connection id);
+rows `<c>#probe`, then `<c>#xform`, after the specifications'; every equation wrapped by `sunk` when a sink exists;
+the sunk ids leave `parameter_ids`/`parameters` (one variable). `units_v2/binding.py`: `signal_rows(revision)`,
+`{signal: c}` target -> `<c>~s`, `admit` carries the signal refusals. `application/v2_compiled_run.py`: `_Topology.signals`,
+`UnitTerms.sunk`, `_signal_start`. `verify/v2_certificate.py`: `UnitTerms.parameter` (`:1711`, `:1732` read x for a
+sunk parameter), `V2Evidence.signals`; `verify/specification_check.py`: the `{signal}` form and the sunk target.
+
+**DECISION F6-WO7s-1 (a signal's variable is the compiler's).** F2 drafts a `signal-v1` connection a layout with an
+`s` slot, so `C~s` came twice (`variable_ids contains duplicates ['C2~s']`). `_layouts` and the run's
+`MaterialLayout` now take material connections only; `<c>~s` is `compile_units`'s, after the derived inputs, as the
+plan said. No admitted revision had a non-material connection, so no existing byte moves. Alternative: keep the layout
+slot and have the compiler only add the probe row (every material-only reader of `topology.layouts`, StreamSlots,
+carriers, stream checks, would need a kind filter). Reversible by: dropping the two filters and the compiler's append.
+**DECISION F6-WO7s-2 (a unit signal port end).** Refused `construct_unavailable(signal_port:<c>, F6-WO7b)` (was
+`signal:<c>, F6-WO7`), so acceptance (5)'s grep finds no `signal:` construct on the compiled route. Re-pinned
+`tests/f6/test_binding.py` (cause: this rename). Alternative: keep the old code (changes no byte; (5) then finds it).
+Reversible by: one line in `binding._unbuilt` and the pin.
+**DECISION F6-WO7s-3 (the verifier on a sink; D10 silent).** A specification sink's `specification.<S>` check takes
+x[`<c>~s`] as its target in place of the declared value (D10: the row reads `~s` "in place of its pinned value"); the
+verifier finds the sink in the revision's signal connections as written (`V2Evidence.signals`, as VR-3's
+`specifications`), not in the compile. A `{signal: c}` target's actual is x[`<c>~s`]. Tolerance as declared, `s`=|t|.
+No existing case has a signal, so no byte moves. Alternative: judge the declared value (fails every sink whose value is
+not the probed one). Reversible by: `specification_check.check_specification`'s `signal` argument.
+**DECISION F6-WO7s-4 (starts).** `<c>~s` starts at its probe target's start value, in document order; a derived `T`
+target's `<c>~x[T]` at the T of its flowing stream's start (n, ĥ, P), a PH point `probe_start:<c>` on the detached
+sibling (`_TearSeeding.mixture`, `enthalpy_flow` now calls it; same calls, same values); a `vapor_fraction` X starts at
+0.0 (no mixture β output; untested). A `{signal: c}` specification also fixes c's probed variable in the start's
+`fixed` (a feed amount pinned only through a signal had no start: `KeyError: 'S5@mixed~n[EDC]'`). Starts only.
+**DECISION F6-WO7s-5 (admission on the run route).** `run_v2_compiled` reads `admit`, not F2, so `admit` repeats F2's
+`parameter_not_manipulable`, `signal_kind_mismatch` (sink kind) and `parameter_binding_conflict` (two sinks into one
+id) for the signal constructs, with F2's params (one entry after `v2_admission`'s unique sort).
+**DECISION F6-WO7s-6.** A probe's `SpecificationRow.value` is unused (0.0); a probe's X-form row is not a C5 pin of its
+stream's ĥ (it determines X from ĥ, it pins nothing).
+
+**FINDING F6-WO7s-F1 (for WO7b/the reviewer; not in scope).** E-101 with its T specification replaced by a probe of
+S6's derived T and `{signal: C1}` = 515.15 K: CONVERGED but FAILED (`residual.C1#xform` −6.2e6 at the certificate;
+the reflash T(S6) 510.55 K). The heater's start is then duty mode (no derived specification on S6, `_heater_start`),
+so `C1#xp` opens at 364 K and Newton stays on the liquid root. A controller (`std.pid`) setting a T through a signal
+has this shape; its start needs the T-mode reseed keyed on the probe. The acceptance cases keep the heater in T mode.
+**FINDING F6-WO7s-F2.** A derived probe on a dormant stream: its X-form row is 0 = 0 in X (no C5 swap, no `asleep`
+treatment as a derived specification has); not built, not tested.
