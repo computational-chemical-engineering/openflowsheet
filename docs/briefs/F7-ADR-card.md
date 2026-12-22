@@ -2,7 +2,7 @@
 
 Proposed card id `ofs-08-f7-adr-0066`. Text: `docs/adr/0066-F7-problem-ir-run-kinds.md` with its Amendment 1, which is
 section 2 of `docs/design/F7-refresh.md` (branch `wp/D08-F7`). Independent review: `docs/reviews/F7-refresh-review.md`; its
-five must-fixes are applied (note, section 8). The signature is needed before `wp/F7` merges into `main`; it starts no billed run.
+five must-fixes are applied (note, section 8). The three design rulings it left open are made: `docs/derivations/F7-rulings.md`. The signature is needed before `wp/F7` merges into `main`; it starts no billed run.
 
 **What it is.** The layer 0.8 needs to simulate in time: contents of vessels as conserved states, phase changes and
 controller limits as events with an instant, a ledger that closes, results written while the run goes on, and jobs that resume
@@ -25,8 +25,12 @@ first (X13, X07b)."
 4. The dynamic units are named `std.flash.dynamic` and `std.pid.dynamic`.
 5. A vented tank stays refused until X25's scope is decided; the run kind `study` stays listed and refused.
 6. A level loop is written as a flowsheet of dynamic units; that flowsheet is refused as a steady simulation.
-7. A saturated controller tracks its limit (back-calculation) instead of freezing its integral.
+7. A saturated controller tracks its limit (back-calculation, tracking time equal to the integral time unless given) instead of
+   freezing its integral. With a frozen integral some ordinary tunings have no solution when the output comes back from its limit.
+   This changes one sentence each in the target architecture (9.6) and in the foundation rulings (Q5.R9).
 8. F7's own step loop is first order and internal; order 1 to 5 with error control comes with TX.
 
-**Still open, none blocks the signature:** three design-lane rulings before the work orders that use them (a watch function that
-starts at an event, the controller law, the drum's valve laws), and what certifies a trajectory (before TX).
+9. A drum's outlets are linear valves or a pump, without reverse flow: a run in which an outlet would flow backwards ends there, with
+   its results kept. Square-root and check valves come with X26.
+
+**Still open, does not block the signature:** what certifies a trajectory (before TX).

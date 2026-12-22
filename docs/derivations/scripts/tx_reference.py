@@ -566,11 +566,23 @@ def tx9(run4: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
             ),
         ],
     )
-    alt_case = replace(
-        case, id="TX-9B", reg0=case.reg0 | {"rule": 2}, title=case.title + " (back-calculation)"
-    )
+    alt_case = tx.TX9B
     alt = by_collocation(alt_case, v0, DRUM_MESH)
     drum_claims(alt_case, alt)
+    claim(
+        [e["id"] for e in alt["events"]] == order, "TX-9B: the event sequence is TX-9's, 4 events"
+    )
+    c = numbers(tx.PI9_DATA, OPS)
+    out_, in_ = (e["before"]["r"] for e in alt["events"][1:3])
+    (t_out, t_in), end = (e["t"] for e in alt["events"][1:3]), dec(4000)
+    held = [(ZERO, ZERO, t_out, out_)]  # (opening, r there, a later time, r there)
+    held += [(ZERO, ZERO, dec(t), alt["grid"][dec(t)][3]) for t in (200, 400)]
+    held += [(t_in, in_, dec(t), alt["grid"][dec(t)][3]) for t in (2400, 3000)]
+    held.append((t_in, in_, end, alt["grid"][end][3]))
+    claim(
+        max(abs(held_integral(c, r0, t - t0) - r) for t0, r0, t, r in held) < dec("1e-16") * 100,
+        "TX-9B: while saturated r is its closed form, at 200, 400, 2400, 3000, 4000 s and the exit",
+    )
     return main, entry(
         alt_case,
         alt,
@@ -578,7 +590,25 @@ def tx9(run4: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         rule="back_calculation",
         bound=f"{alt['bound']:.1e}",
         bound_event_relative=f"{alt['bound_t']:.1e}",
+        mutations=[
+            mutant(
+                alt_case, alt["grid"], run["grid"], "the integral frozen while saturated (TX-9)"
+            ),
+            mutant(
+                alt_case,
+                alt["grid"],
+                wind["grid"],
+                "no anti-windup: the integral runs while saturated",
+            ),
+        ],
     )
+
+
+def held_integral(c: Any, r_0: Decimal, dt: Decimal) -> Decimal:
+    """r after `dt` at the upper limit under back-calculation with tau_t = tau_i: the row is
+    dr/dt = (out_max - bias)/K_c - r/tau_i, which does not contain the measurement."""
+    rest = c.tau_i * (c.out_max - c.bias) / c.K_c
+    return rest + (r_0 - rest) * (-dt / c.tau_i).exp()
 
 
 def tx5() -> dict[str, Any]:
@@ -640,6 +670,10 @@ def tx5() -> dict[str, Any]:
         ],
         "grid": {},
         "dormant": {"from": s(t_d), "to": "200"},
+        "scope": {
+            "TX": {"grid_to": "120", "ends": "drained"},
+            "X26": {"grid_from": "140", "content": "dormancy and refill (F7-refresh U-1)"},
+        },
     }
     for t, v in grid.items():
         null_t = t_d <= t <= d.t_r
@@ -766,6 +800,57 @@ def tx7(case: Case) -> tuple[dict[Decimal, Vec], list[Decimal], Callable[[Decima
     return {dec(t): at(dec(t)) for t in case.grid}, [t_in, t_back, t_out], push
 
 
+def back_calculated_claim(case: Case, run: dict[str, Any]) -> None:
+    """The closed form of TX-7 or TX-7S under back-calculation, against the collocation: matrix
+    exponentials while tracking; at the limit m is a straight line and r `held_integral`."""
+    d = numbers(case.data, OPS)
+
+    def linear(f: Decimal, dt: Decimal, y: Vec) -> Vec:
+        a = [
+            [
+                d.F_max * d.K_c / d.M,
+                -d.F_max * d.K_c / d.tau_i,
+                f - d.F_max * (d.bias + d.K_c * d.sp),
+            ],
+            [-1 / d.M, ZERO, d.sp],
+            [ZERO, ZERO, ZERO],
+        ]
+        return expm_times(a, dt, y, [dec(1000), dec(10), ONE])
+
+    def unsat(m: Decimal, r: Decimal) -> Decimal:
+        return d.bias + d.K_c * (d.sp - m / d.M + r / d.tau_i)
+
+    y0 = [d.m_0, d.r_0, ONE]
+    ya = linear(d.F_0, d.t_a, y0)
+    t_in = d.t_a + root(lambda x: unsat(*linear(d.F_1, x, ya)[:2]) - d.out_max, ONE / 100, dec(40))
+    m_in, r_in, _ = linear(d.F_1, t_in - d.t_a, ya)
+
+    def held(t: Decimal) -> Vec:
+        m = m_in + (d.F_1 - d.F_max) * (min(t, d.t_b) - t_in)
+        m -= (d.F_max - d.F_0) * max(t - d.t_b, ZERO)
+        return [m, held_integral(d, r_in, t - t_in), ONE]
+
+    t_out = root(lambda x: unsat(*held(x)[:2]) - d.out_max, d.t_b, d.t_b + 100)
+    y_out = held(t_out)
+
+    def at(t: Decimal) -> Vec:
+        if t <= d.t_a:
+            y = linear(d.F_0, t, y0)
+        elif t <= t_in:
+            y = linear(d.F_1, t - d.t_a, ya)
+        else:
+            y = held(t) if t <= t_out else linear(d.F_0, t - t_out, y_out)
+        limited = t_in < t <= t_out
+        return [y[0], y[1], y[0] / d.M, d.out_max if limited else unsat(y[0], y[1])]
+
+    gap = distance(case, {t: at(t) for t in run["grid"]}, run["grid"])
+    late = max(abs(e["t"] - t) for e, t in zip(run["events"], (t_in, t_out), strict=True))
+    claim(
+        gap < dec("1e-18") and late < dec("1e-16"),
+        f"{case.id}: closed form equals the collocation below 1e-18, events below 1e-16 s",
+    )
+
+
 def tx7_all() -> dict[str, dict[str, Any]]:
     case = tx.TX7
     grid, (t_in, t_back, t_out), push = tx7(case)
@@ -795,10 +880,9 @@ def tx7_all() -> dict[str, dict[str, Any]]:
             ],
         )
     }
-    alt_case = replace(
-        case, id="TX-7B", reg0=case.reg0 | {"rule": 2}, title="TX-7 (back-calculation)"
-    )
+    alt_case = tx.TX7B
     alt = by_collocation(alt_case, v0, ((9, "10", "1", "10"), (11, "10", "1", "10")))
+    back_calculated_claim(alt_case, alt)
     out["TX-7B"] = entry(
         alt_case,
         alt,
@@ -806,6 +890,15 @@ def tx7_all() -> dict[str, dict[str, Any]]:
         rule="back_calculation",
         bound=f"{alt['bound']:.1e}",
         bound_event_relative=f"{alt['bound_t']:.1e}",
+        mutations=[
+            mutant(alt_case, alt["grid"], grid, "the integral frozen while saturated (TX-7)"),
+            mutant(
+                alt_case,
+                alt["grid"],
+                wind["grid"],
+                "no anti-windup: the integral runs while saturated",
+            ),
+        ],
     )
 
     case = tx.TX7S
@@ -828,6 +921,7 @@ def tx7_all() -> dict[str, dict[str, Any]]:
         [e["id"] for e in alt["events"]] == ["out_max_reached", "out_max_left"],
         "TX-7S under back-calculation: one saturation, one return, no sliding",
     )
+    back_calculated_claim(alt_case, alt)
     out["TX-7S"] = {
         "title": case.title,
         "data": case.data,

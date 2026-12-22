@@ -44,6 +44,8 @@ RESTART_AT = {
     "TX-6": 400.0,
     "TX-7": 100.0,
     "TX-9": 1000.0,
+    "TX-7B": 100.0,
+    "TX-9B": 1000.0,
 }
 
 
@@ -258,7 +260,7 @@ def measure() -> dict[str, Any]:
         ref_events = REF["cases"][cid]["events"]
         rows = {}
         for rtol in RTOLS:
-            has_ledger = cid in ("TX-1", "TX-4", "TX-6", "TX-9")
+            has_ledger = cid in ("TX-1", "TX-4", "TX-6", "TX-9", "TX-9B")
             res = Runner(case, rtol).run()
             row = {
                 "E_over_rtol": round(errors(case, res, reference(case)) / rtol, 3),

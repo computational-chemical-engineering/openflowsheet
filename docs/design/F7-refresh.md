@@ -154,8 +154,9 @@ S = the ADR stands. E = edit (§2). D = a new decision (§3).
 > it is solved again at the trial length (note §3.2); D16's "linear interpolant" is withdrawn. A trajectory row has the
 > fields `t, order, x` (`xdot` optional); `order` is 0 for an initial or re-initialised state.
 >
-> **A-11. PI controllers (D2 (b)).** Note §3.3 (after the ruling SQ-F7-4). §9.6 of the target architecture ("integration
-> frozen while saturated") is replaced by back-calculation with tracking time tau_i, and Q5.R9's last sentence is amended.
+> **A-11. PI controllers (D2 (b)).** `docs/derivations/F7-rulings.md` R1. §9.6 of the target architecture ("integration
+> frozen while saturated") is replaced by back-calculation with tracking time tau_t, default tau_i; Q5.R9's last sentence and
+> one clause of Q1.R10 are amended with the texts of its section 4.
 >
 > **A-12. New codes:** `quasi_steady_unit`, `variant_parameter_unused` (notices), `parameter_unknown`, `time_input_at_start`,
 > `fill_undetermined`, `initial_state_undetermined`, `event_location_failed`, `outlet_flow_reversal`,
@@ -283,13 +284,14 @@ algebraic solve, costs the same per trial and cannot reach a one-sided event, wh
 
 **Slide guard.** Q1.R10's chattering rule sees two firings at one t* only. A mode that slides fires at t*, at t* plus a tiny
 step, and so on. Five firings in a row of one (coordinate, subject), each within 3 accepted steps of the one before, end the
-run `event_chattering(<event>)`, trajectory kept.
+run `event_chattering(<event>)`, trajectory kept. An event placed at an opening (below) counts as well.
 
 **A new-born watch function.** After a group, functions appear that had no value before it (iota of the slot that left).
-Q1.R10 defines only "exactly zero is masked" and "crossed relative to its pre-group value". *Default until SQ-F7-3 is
-ruled:* a new-born function counts as admissible. Within 10 D2.2 floors of zero it is masked until it leaves the band; if
-it leaves on the inadmissible side it fires there. Outside the band and inadmissible at t*, the kernel is asked and its set
-is a further group at t*.
+Q1.R10 defines only "exactly zero is masked" and "crossed relative to its pre-group value". *Ruled
+(SQ-F7-3, `docs/derivations/F7-rulings.md` R2):* a function within its band of zero neither fires nor is masked. If a step ends
+with it on the inadmissible side, one short trial decides: it fell at once, and the event is at the opening of that step; or it
+rose first, and it is located in the step. Outside the band and inadmissible at t*, a state condition makes a further group at t*; a
+declared crossing without an earlier value waits. R2 also has grazing contacts and two events in one step.
 
 **Prototype** (`~/.cache/line07/d08f7b/proto.py`, `study.py`; outside `src/`). An open rigid vessel, `cubic.pr-v1`, 5
 components, 100 mol at 450 K and 26 bar; feed 2 mol/s, vapour outlet through a linear valve; duty -14 kW to t = 40 s, then
@@ -330,13 +332,14 @@ F0, the compiled pins and the `tests/f5`, `tests/f6` contract suites unchanged, 
 
 Today `std.pid` has structural `law: p | pi`, a dimensionless unused `gain`, limits and `action` (sigma = +1 reverse, -1
 direct). The dynamic variant (built by TX, tested as a probe in F7) keeps every parameter and adds `tau_i` (s, > 0),
-`pv_span` (pv's kind, > 0) and `out_bias` (out's kind). Signed gain `K = sigma * gain * (out_max - out_min) / pv_span`
+`tau_t` (s, > 0, default `tau_i`), `pv_span` (pv's kind, > 0) and `out_bias` (out's kind). Signed gain `K = sigma * gain * (out_max - out_min) / pv_span`
 (the span form: `gain` stays dimensionless, as F6 declared it; `gain > 0`).
 
 - State `~r[integral]`, kind pv x time, a `state_rate` column. It is not conserved and never in the ledger.
 - Unclamped output `u = out_bias + K (e + r / tau_i)`, `e = sp - pv`.
 - Regime `tracking`: rows `r' = sp - pv` and `out - u = 0`.
-- Regime `saturated_*`, with u_lim the limit: rows `r' = (u_lim - out_bias)/K - r/tau_i` and `out - u_lim = 0`.
+- Regime `saturated_*`, with u_lim the limit: rows `r' = sp - pv + (tau_i/tau_t)(u_lim - u)/K` and `out - u_lim = 0`. At the
+  default tau_t the first is `(u_lim - out_bias)/K - r/tau_i`. `out_min >= out_max` is refused (K = 0).
 - `law: p` has no state: `out - out_bias - K e = 0`, clamped the same way.
 
 **Why back-calculation and not a frozen integral.** The saturated rate is `e + (u_lim - u)/K` with u inserted.
@@ -357,10 +360,10 @@ direct). The dynamic variant (built by TX, tested as a probe in F7) keeps every 
 *Rejected:* the velocity form (needs pv'); `out` itself as the state (loses the proportional part); one regime with a smooth
 clamp. *Can break:* nothing steady; `std.pid`'s manifest is untouched. *Price:* in the review's closed-loop probe an
 overshoot of 0.02 to 0.03 on a step of 2, against 0.00 to 0.01 with a frozen integral; each saturation entered and left
-once. *Simpler form for the `specifier`:* `r' = (out - out_bias)/K - r/tau_i` is one row in every regime (it equals `sp -
+once. *Simpler form, rejected by the ruling:* `r' = (out - out_bias)/K - r/tau_i` is one row in every regime (it equals `sp -
 pv` when tracking), so no differential row is swapped; it loses the bitwise equality with the steady row (D2 (b)), so it is
-not the default. This is controller semantics: SQ-F7-4 rules it and amends the last sentence of Q5.R9; the default is as
-written.
+not used. **Ruled:** SQ-F7-4, `docs/derivations/F7-rulings.md` R1 (existence and uniqueness of the regime, start, registered
+states, amended Q5.R9); it needs the user's signature (card, default 7).
 
 ### 3.4 What a checkpoint holds
 
@@ -497,9 +500,10 @@ opening; `n_p,i`, `h_p`, `v_p` are the point's phase amounts, molar enthalpies a
   (or the liquid fraction of a full drum).
 - **`valve_void`** makes an outlet flow go to zero with its phase, so nothing jumps when the phase appears or leaves. With `valve`
   a phase that forms more slowly than its open valve drains it slides along the boundary; the guard of §3.2 ends that run.
-  A level loop avoids it because its valve is closed at a level below the setpoint minus the proportional band.
-- **Reverse flow** (`P < P_q` on a port with a phase): an implied one-way test ends the run `outlet_flow_reversal(<unit>,
-  <port>)`, trajectory kept. A check valve is X26's.
+  Measured (`F7-rulings.md` 3.2): liquid in a dry drum does so (-1.84 mol/s); vapour in a flooded drum does not, but the drum then
+  cycles slowly. A level loop avoids the slide because at rest its valve is closed at every level below the setpoint.
+- **Reverse flow** (`F_q < 0`; a closed valve below its back pressure is no reversal): an implied one-way test ends the run
+  `outlet_flow_reversal(<unit>, <port>)`, trajectory kept. A check valve is X26's.
 - **`std.pid.dynamic`** (`variant_of: std.pid`): §3.3's parameters, columns and regimes. `out` sinks into
   `{instance: drum, parameter: liquid_opening}`; the value written there is only the start value, as for every bound parameter.
 
@@ -582,7 +586,9 @@ Scenario (14 lines, 0.4 kB):
 Checked: the revision passes `process-revision-v2.schema.json` once `volume` and `time` are quantity kinds, and today fails
 in exactly those two places. The rows above have a perfect matching, for the algebraic block and for the whole steady F,
 with both phases, liquid only, vapour only, and with the controller saturated, at C = 1 and C = 3 (18 x 18 and 24 x 24
-algebraic). *Not* checked: the numbers have not been solved, and structure does not show the missing level control: without
+algebraic). **Solved** (`F7-rulings.md` 3.3, own script, IAPWS-95 from CoolProp): start at 9.971 bar with the liquid valve at 0.505; after
+the step the level stays in 0.486 to 0.544, and the drum settles at 9.811 bar, valve 0.706. It has no phase, regime or reversal event, so
+TX-9B stays the acceptance case. *Not* checked: structure does not show the missing level control: without
 `lic` the matching is still perfect, so A-6's rcond1 test has to find it (WO3's acceptance).
 
 **The same pieces, other cases.**
@@ -608,8 +614,7 @@ algebraic). *Not* checked: the numbers have not been solved, and structure does 
 | `fills` of a pure component at saturation | `fill_undetermined(drum)` |
 | During the run: P below a back pressure; the drum emptied; a sliding phase | the run ends `outlet_flow_reversal`, `holdup_dormancy_unsupported`, `event_chattering`, trajectory kept |
 
-**TX's cases.** `docs/derivations/TX-registration.md` is not on `wp/D08-TX` yet. Against the draft of its cases
-(`tx_cases.py`, read in that worktree on 2026-12-22, uncommitted), two forms are needed: a flowsheet with a scenario (this
+**TX's cases.** Against the registered cases (`docs/derivations/TX-registration.md`), two forms are needed: a flowsheet with a scenario (this
 section), and a `DynamicSpec` written directly in a test (rows as expressions, map, events, inputs), run by the harness.
 
 | Draft case | Stated as | Uses |
@@ -617,9 +622,9 @@ section), and a `DynamicSpec` written directly in a test (rows as expressions, m
 | TX-1 heated tank, inflow step; TX-3 dimer loop; TX-6 Robertson | `DynamicSpec` | constant input with one breakpoint; consistent start; record-only events |
 | TX-2 two tanks, PI, inflow ramp | `DynamicSpec` (its F12 = k (m1 - m2) is no law of this section) | `piecewise_linear`, `steady_at_t0`, `state_rate` |
 | TX-4 drum heated and cooled | this drum, `vapor_outlet: valve_void`, `liquid_outlet: valve`, capacity 20 mol/s at 1e5 Pa, if its synthetic method is a property method; else `DynamicSpec` | phase events both ways |
-| TX-9 the same with a level loop | the same with `lic` | phase and controller events |
-| TX-5 evacuate, refill | `DynamicSpec` up to empty; the refill needs X26 (U-1) | drain event |
-| TX-7, TX-7S saturating loop | `DynamicSpec` | §3.3. The draft registers a frozen integral, so SQ-F7-4 must be ruled before that registration is final |
+| TX-9B the same with a level loop | the same with `lic`; these rows on its data reproduce it to E = 1.8e-11 | phase and controller events |
+| TX-5 evacuate | `DynamicSpec` up to empty; the refill is X26's (U-1) | drain event |
+| TX-7B, TX-7S saturating loop | `DynamicSpec` | §3.3; the frozen integral is a counterexample there |
 | TX-8 co-simulated jacket | a restarting time event per exchange, action `set`; TX supplies the value | event loop unchanged |
 
 ## 4. Work orders (`wp/F7`; base: `main` after F6 merges)
@@ -711,9 +716,9 @@ surface suites pass. The compiler self-hash moves with `compiled.py` (it is in `
 | **U-3** | Must a plain `simulation` job resume mid-solve in 0.8? (Q-1 of the first version) A steady solve is short, and a warm start (ADR 0070) already restarts one | **the user** (scope) | No; refused `checkpoint_unsupported(simulation)`. The envelope admits it later without a format change |
 | **U-4** | Public names `std.flash.dynamic`, `std.pid.dynamic` (rule: `<steady id>.dynamic`) | **the user** (names) | As written; nothing public carries them before TX |
 | U-5 | The vented tank (an enthalpy holdup, ADR 0066 risk 2) before X25; the owner of run kind `study` (risk 3) | **the user** (scope) | Refused; declared and refused, as the ADR has them |
-| SQ-F7-3 | The new-born watch function (§3.2) extends Q1.R10 | `specifier` | §3.2's text |
-| SQ-F7-4 | PI anti-windup (§3.3); Q5.R9 ends "a law with another anti-windup is another unit", so that sentence is amended, not only confirmed | `specifier` | §3.3's text. TX's draft case 7S, a frozen integral without a solution after the return, is the same finding |
-| SQ-F7-6 | The drum's rows and valve laws (§3.7): are three laws enough, is the linear valve acceptable, does reverse flow end the run | `specifier` | §3.7's text |
+| SQ-F7-3 | The new-born watch function (§3.2) extends Q1.R10 | **ruled** | `docs/derivations/F7-rulings.md` R2 |
+| SQ-F7-4 | PI anti-windup (§3.3) | **ruled**; the user signs it on the card (default 7) | `F7-rulings.md` R1 |
+| SQ-F7-6 | The drum's rows and valve laws (§3.7) | **ruled**: three laws, linear, no regularisation; reverse flow ends the run | `F7-rulings.md` R3 |
 | Q-4 | theta = 100 s (§3.5) | fact, WO6b | 100 s; change if rcond1 at another theta is 100 times better |
 | Q-5 | What certifies a trajectory (`certificate_class: trajectory` is named, never defined) | `specifier`, before TX | TX: the algebraic block at t0, after each event and at t_end; ledger closure; corrector residuals per step. After an appearance, the old set at t* and the new set at the first accepted step. It states what it does not claim: a bound on the global time error. F7 emits no certificate |
 | Q-6 | Cost of the full stability test per accepted step on untracked slots (163 ms against 8 ms per evaluation, review) | fact, WO6b logs calls per step | test every accepted step; tracking after a removal (§3.2) removes the commonest case |
@@ -721,9 +726,9 @@ surface suites pass. The compiler self-hash moves with `compiled.py` (it is in `
 | Q-8 | The numbers of §3.2's locator (c_loc 1e-10, leaving fraction 1e-10, seed 1e-9, guard 5 in 3) | fact, WO6b on the drum | as written; they sit in `F7-dynamic-v1`, not in code |
 
 **Largest risks.** (1) WO4 edits the material model that every compiled steady solve uses; the steady path is one new argument
-with today's default, and equal flash and Newton counts are its test. (2) §3.7's rows have been checked for structure, not run.
-(3) `v2_compiled_run.py` has 2760 lines; TX should start by moving `V2Problem` to its own module, a pure move. (4) The
-registration of TX's cases is not on its branch yet; §3.7 was checked against its draft (last table there).
+with today's default, and equal flash and Newton counts are its test. (2) §3.7's rows have been solved by a script of the design lane, not by the compiler.
+(3) `v2_compiled_run.py` has 2760 lines; TX should start by moving `V2Problem` to its own module, a pure move. (4) R2 finds an
+event only if its function stays past zero to the end of a step; `F7-rulings.md` Q-S0-1 leaves a search inside steps to TX.
 
 A defect of the built F6, for its own ticket: an instance parameter its manifest does not declare is accepted and ignored on a
 steady run, while `model_version` moves (`_admitted`, `application/v2_compiled_run.py:443`). Default: refuse it
@@ -733,7 +738,7 @@ steady run, while `model_version` moves (`_admitted`, `application/v2_compiled_r
 
 `target-architecture.md`: 2.5 item 2 (two classes of discrete coordinate), §9.6 (anti-windup), §3 F7 (step loop in `src`,
 job resume). ADR 0065: D1 (dynamic members), D2 (`{holdup: cv}`), D7 (zero-holdup forms are X26's). ADR 0001 D1.3 and
-`docs/interfaces-frozen.md` §3 (four quantity kinds). `foundation-rulings.md`: Q5.R9's last sentence (SQ-F7-4), O-17 (two
+`docs/interfaces-frozen.md` §3 (four quantity kinds). `foundation-rulings.md`: Q5.R9's last sentence and a clause of Q1.R10 (texts: `F7-rulings.md` section 4), O-17 (two
 values of c_loc). ADR 0067's build-order table: 0.8. The roadmap: X26 gains dormancy, wall and rotor holdups. The comment at
 `application/jobs/model.py:26`. `decision-register.md`: one entry per subsection of §3.
 
