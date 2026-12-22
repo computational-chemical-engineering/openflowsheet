@@ -58,6 +58,14 @@ direction's full step, with that slot's outlet set to zero, drops exactly that s
 cause `vanishing_slot(<point>, <label>)`); otherwise the kernel's disagreement decides as before.
 The blockers are those of the exact direction: an id of `blocked_by` whose `blocked_direction`
 entry is `+0.0` is on R-064's Z* and is not one (W3 rulings §24.4).
+*Controllers* (ADR 0065 D10, F6-WO7b): `controller_regime` per `std.pid` instance opens
+`tracking` (`units_v2.controller`); its step is `controller.step`'s, and the problem is told each
+regime when it changes (`open_regime`). After the routings, a controller whose regime does not
+close at the converged state (`controller.transition`, the `controller_reading` there) restarts
+in the regime the transition opens, cause `controller_regime_changed(<instance>)`, every other
+coordinate as frozen; a regime this solve visited ends it `ACTIVE_SET_CYCLING` (ADR 0005's cycle
+status, `controller.exhausted`), and a closed regime's ADR 0007 D2.4 flag is its
+`near_threshold` entry.
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -115,14 +123,17 @@ from openflowsheet.orchestrator.phase_contract import (
     WallObserver,
     check_opening,
     decide,
+    format_signature,
     jacobian_pattern,
 )
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
 from openflowsheet.phase.types import EquilibriumResult, StabilityReport
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import controller
 from openflowsheet.units_v2.routing import Assignment, Routed, distance, toward
 
 __all__ = [
+    "CONTROLLER_REGIME",
     "PHASE_ROUTING",
     "PHASE_SET",
     "ZERO_FLOW_FORM",
@@ -143,6 +154,10 @@ PHASE_SET: Final = "phase_set"
 ZERO_FLOW_FORM: Final = "zero_flow_form"
 #: ADR 0065 D9's coordinate (F6-W4b2): per routing unit instance, its `routing.Assignment`.
 PHASE_ROUTING: Final = "phase_routing"
+#: ADR 0065 D10's coordinate (F6-WO7b): per `std.pid` instance, its regime.
+CONTROLLER_REGIME: Final = controller.COORDINATE
+#: Every solve's opening regime (Q5.A11 (b), (c)).
+_OPENS: Final = controller.REGIMES[0]
 #: ADR 0065 D7: `zero_flow_form`'s values.
 ZERO_FLOW_VALUES: Final = ("absent", "present")
 #: The identity the six opening checks compare (ADR 0005 D6): one compiled problem per solve, so
@@ -225,6 +240,8 @@ def _step(a: Slot, b: Slot) -> int:
         return sum(abs(count) for count in chains.values())
     if a.coordinate == PHASE_ROUTING:
         return distance(cast(Assignment, a.value), cast(Assignment, b.value))
+    if a.coordinate == CONTROLLER_REGIME:
+        return controller.step(cast(str, a.value), cast(str, b.value))
     return 0 if a.value == b.value else 1
 
 
@@ -324,6 +341,18 @@ class CompiledProblem(Protocol):
         """X08 review ruling 1 (Q1), DECISION LINE07-X08-WO4-Q4: `(point, phase, amount)` of each
         phase whose amount variable `vid` is, at `x` (empty when it is none). Read on a terminal
         `BOUND_BLOCKED` attempt's `blocked_by`, and only when implemented."""
+        ...
+
+    def controller_reading(self, instance: str, x: npt.NDArray[np.float64]) -> controller.Reading:
+        """ADR 0065 D10: `instance`'s controller at `x` (Q5.R9's sigma, e = sp - pv, out, the
+        limits, the two signals' tolerances). Called only when `coordinates` hold
+        `controller_regime`."""
+        ...
+
+    def open_regime(self, instance: str, regime: str) -> None:
+        """ADR 0065 D10: `instance`'s row is `regime`'s from now on (`tracking` the declared
+        row); `row_ids`, `scaling`, `row_tolerance` and `pattern` follow. Called only when the
+        regime changes."""
         ...
 
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> Sequence[tuple[str, float, float]]:
@@ -462,6 +491,12 @@ class _Run:
         self.flags: dict[str, int] = {}
         #: Each routing's `near_threshold` flags (`ContractResult.near_threshold`).
         self.near_threshold: dict[str, tuple[str, ...]] = {}
+        #: ADR 0065 D10: each controller's regimes opened in this solve, the regime the problem
+        #: applies (`open_regime`; the declared row is `tracking`'s), and the core signature of
+        #: a conversion into a visited regime (`controller.exhausted`).
+        self.visited: dict[str, set[str]] = {}
+        self.regimes: dict[str, str] = {}
+        self.exhausted: AttemptSignature | None = None
         #: Ruling 1, per attempt (`begin`): the refused screens' ι and tm_min by trial state
         #: (its bytes), the closure's tm_min of an inadmissible point, and the notes met.
         self.refused_at: dict[bytes, dict[str, float]] = {}
@@ -645,7 +680,7 @@ class _Run:
             tm_min = dict(reports)[inadmissible].tm_min
             self.closure_observed = {} if tm_min is None else {f"tm_min:{inadmissible}": tm_min}
         if inadmissible is None:
-            moved = self._routing_closure(result.x)
+            moved = self._discrete_closure(result.x)
             if moved is not None:
                 return moved
             self._swapped_row_test(result.x)
@@ -680,6 +715,11 @@ class _Run:
             cause=f"kernel_disagrees({first.subject}, {first.value})",
         )
 
+    def _discrete_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
+        """The closure of the coordinates an admissible `x` decides: the routings, then the
+        controllers."""
+        return self._routing_closure(x) or self._controller_closure(x)
+
     def _routing_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
         """ADR 0065 D9's closure at an admissible `x`: the groups and the liquid order recomputed;
         the first routing that differs restarts in the adjacent assignment (`routing.toward`),
@@ -699,6 +739,34 @@ class _Run:
                 opening=x,
                 source="closure_projection",
                 cause=f"routing_order_changed({slot.subject})",
+            )
+        return None
+
+    def _controller_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
+        """ADR 0065 D10's closure (Q5.R9, module docstring): the first controller whose regime
+        does not close at `x` restarts in the regime `controller.transition` opens, cause
+        `controller_regime_changed(<instance>)`; one into a visited regime is `exhausted`. A
+        closed regime's flag is its `near_threshold` entry."""
+        for index, slot in enumerate(self.frozen):
+            if slot.coordinate != CONTROLLER_REGIME:
+                continue
+            regime, visited = cast(str, slot.value), self.visited[slot.subject]
+            reading = self.problem.controller_reading(slot.subject, x)
+            following = controller.transition(regime, reading, visited)
+            if following is None:
+                flagged = controller.near_threshold(regime, reading)
+                self.near_threshold[slot.subject] = (CONTROLLER_REGIME,) if flagged else ()
+                continue
+            signature = list(self.frozen)
+            signature[index] = replace(slot, value=following)
+            core = self.remember(tuple(signature))
+            if controller.exhausted(following, visited):
+                self.exhausted = core
+            return Conversion(
+                signature=core,
+                opening=x,
+                source="closure_projection",
+                cause=f"controller_regime_changed({slot.subject})",
             )
         return None
 
@@ -981,11 +1049,14 @@ def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray
             slots.append(Slot(coordinate, subject, found.signature))
         elif coordinate == PHASE_ROUTING:
             slots.append(Slot(coordinate, subject, ""))  # routed below, its point opened
+        elif coordinate == CONTROLLER_REGIME:
+            slots.append(Slot(coordinate, subject, _OPENS))
         else:
             raise ValueError(f"no discrete coordinate {coordinate!r} in F5")
     x = _reseed(run, tuple(slots), x)
     signature = _open_routing(run, tuple(slots), x, None)
     _open_forms(run, signature)
+    _open_regimes(run, signature)
     return signature, x
 
 
@@ -1034,6 +1105,20 @@ def _open_forms(run: _Run, signature: Signature) -> None:
         run.forms = present
 
 
+def _open_regimes(run: _Run, signature: Signature) -> None:
+    """ADR 0065 D10: each controller's regime counts as visited in this solve; the problem is
+    told it only when it changes (the declared row is `tracking`'s). Called last at an opening,
+    after every point that can refuse."""
+    for slot in signature:
+        if slot.coordinate != CONTROLLER_REGIME:
+            continue
+        regime = cast(str, slot.value)
+        run.visited.setdefault(slot.subject, set()).add(regime)
+        if run.regimes.get(slot.subject, controller.TRACKING) != regime:
+            run.problem.open_regime(slot.subject, regime)
+            run.regimes[slot.subject] = regime
+
+
 def _reopen(
     run: _Run, signature: Signature, x: npt.NDArray[np.float64]
 ) -> tuple[Signature, npt.NDArray[np.float64]]:
@@ -1073,6 +1158,7 @@ def _reopen(
             slots[index] = replace(slot, value=opened(slot.subject, inputs).signature)
     signature = _open_routing(run, tuple(slots), x, run.frozen)
     _open_forms(run, signature)
+    _open_regimes(run, signature)
     return signature, x
 
 
@@ -1180,6 +1266,8 @@ def _restart_opening(
     unchanged."""
     conversion = decision.conversion
     assert conversion is not None
+    if conversion.signature == run.exhausted:
+        return None, _cycling(conversion)
     target = run.signatures[conversion.signature]
     saved = _saved(run)
     try:
@@ -1197,6 +1285,19 @@ def _restart_opening(
             conversion=conversion,
             observations=conversion.observations,
         )
+
+
+def _cycling(conversion: Conversion) -> Decision:
+    """ADR 0005's cycle status, as `decide` words it, for a controller search that meets a
+    regime this solve visited (`controller.exhausted`) in a signature not yet used."""
+    return Decision(
+        "terminal",
+        "ACTIVE_SET_CYCLING",
+        f"active_set_cycling({format_signature(conversion.signature)}; {conversion.cause})",
+        cause=conversion.cause,
+        conversion=conversion,
+        observations=conversion.observations,
+    )
 
 
 def solve(

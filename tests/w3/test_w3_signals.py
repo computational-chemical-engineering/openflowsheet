@@ -148,16 +148,22 @@ _TEMPERATURE: Final = [0, 0, 0, 1, 0, 0, 0]
 _HEAT_RATE: Final = [2, 1, -3, 0, 0, 0, 0]
 
 
-def _pid_loop(out_min: float = 0.0, out_max: float = 1.0e9, law: str = "pi") -> dict[str, Any]:
+def _pid_loop(
+    out_min: float = 0.0,
+    out_max: float = 1.0e9,
+    law: str = "pi",
+    q: float = 0.0,
+    sp: float = T_6,
+) -> dict[str, Any]:
     """E-101 with `T_out` replaced by a duty specification `Q_E101` sunk from `P-1`'s `out`, and
     `P-1`'s `pv` a probe of S6's derived T (setpoint E-101's registered T_6, reverse acting)."""
     document = heater_revision("E-101")
     document["specifications"] = [s for s in document["specifications"] if s["id"] != "T_out"]
     duty = {"variable": "E-101~Q[duty]"}
-    document["specifications"].append(_spec("Q_E101", duty, "heat_rate", "W", 0.0))
+    document["specifications"].append(_spec("Q_E101", duty, "heat_rate", "W", q))
     meaning = "F6-WO7b compile case"
     parameters = {
-        "sp": _quantity("temperature", "K", T_6, _TEMPERATURE, meaning),
+        "sp": _quantity("temperature", "K", sp, _TEMPERATURE, meaning),
         "out_min": _quantity("heat_rate", "W", out_min, _HEAT_RATE, meaning),
         "out_max": _quantity("heat_rate", "W", out_max, _HEAT_RATE, meaning),
         "action": "reverse",
@@ -226,3 +232,112 @@ def test_wo7b_a_pid_loop_compiles(monkeypatch: pytest.MonkeyPatch) -> None:
     assert {"P-1.pid", "C1#probe"} <= set(rows)
     assert {"C1~s", "C2~s", "E-101~Q[duty]"} <= set(variables)
     assert "Q_E101~p" not in problem.compiled.spec.parameter_ids
+
+
+#: F6-WO7b2's loop cases start the duty at 8 MW (`_pid_loop(q=...)`, DECISION F6-WO7b-8): S6 then
+#: starts as a vapour, on the face the converged outlet holds (at the default 0 W it starts at
+#: S5's liquid T and the probe's XP point keeps the liquid face to 515 K, which the closure's
+#: flash replaces: the verifier's `residual.C1#xform` fails by about n times the latent heat).
+Q_START: Final = 8.0e6
+
+
+def _regimes(run: Any) -> list[str]:
+    return [a.signature[-1][2] for a in run.result.attempts]
+
+
+def test_wo7b2_a_reachable_setpoint_converges_tracking() -> None:
+    """Acceptance 1: the loop opens `tracking` and converges there with S6's T at sp (the
+    probe's `C1~s`) within the row's certificate tolerance; every verifier check passes but none
+    of the regime yet (F6-WO7b step 5)."""
+    run = _run(_pid_loop(q=Q_START))
+    problem, result = run.problem, run.result
+    at = {v: i for i, v in enumerate(problem.variable_ids)}
+    pv, out = result.x[at["C1~s"]], result.x[at["C2~s"]]
+    tolerance = problem.row_tolerance["P-1.pid"]
+    print(f"\ntracking: T = {pv!r} K, sp = {T_6} K, |T - sp| = {abs(pv - T_6):.3e} <= {tolerance}")
+    print(f"tracking: Q = {out!r} W; outcome {result.outcome}")
+    assert result.outcome == "CONVERGED"
+    assert _regimes(run) == ["tracking"]
+    assert abs(pv - T_6) <= tolerance
+    assert result.near_threshold["P-1"] == ()
+    assert [c.id for c in run.certificate.checks if c.result == "fail"] == []
+
+
+def test_wo7b2_an_unreachable_setpoint_saturates_high() -> None:
+    """Acceptance 2: sp 530 K above what out_max = 14.1 MW reaches: tracking converges above
+    out_max, the closure restarts in `saturated_high` (cause `controller_regime_changed(P-1)`),
+    which closes with out = out_max and sigma e > 0. The verifier still checks the declared
+    `P-1.pid` (sp - pv) until F6-WO7b step 5: that check alone fails."""
+    out_max = 1.41e7
+    run = _run(_pid_loop(q=Q_START, out_max=out_max, sp=530.0))
+    problem, result = run.problem, run.result
+    at = {v: i for i, v in enumerate(problem.variable_ids)}
+    pv, out = result.x[at["C1~s"]], result.x[at["C2~s"]]
+    print(f"\nsaturated: {_regimes(run)}, causes {[a.cause for a in result.attempts]}")
+    print(f"saturated: out = {out!r} W (out_max {out_max}), T = {pv!r} K < sp 530 K")
+    assert result.outcome == "CONVERGED"
+    assert _regimes(run) == ["tracking", "saturated_high"]
+    assert result.attempts[0].cause == "controller_regime_changed(P-1)"
+    assert out == out_max
+    assert pv < 530.0
+    assert "P-1.saturated_high" in problem.row_ids and "P-1.pid" not in problem.row_ids
+    assert [c.id for c in run.certificate.checks if c.result == "fail"] == ["residual.P-1.pid"]
+
+
+def test_wo7b2_a_wrong_sign_saturated_start_opens_tracking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Acceptance 3 (a): opened in `saturated_high` (the opening patched) at out_max = 15 MW,
+    S6 leaves above sp (sigma e < 0): the closure opens `tracking`, which converges at sp. (At
+    20 MW the tracking attempt stagnates at S6's T = 535.156 K, not investigated here, so the case
+    stays below it.)"""
+    from openflowsheet.phase import contract
+
+    monkeypatch.setattr(contract, "_OPENS", "saturated_high")
+    run = _run(_pid_loop(q=Q_START, out_max=1.5e7))
+    at = {v: i for i, v in enumerate(run.problem.variable_ids)}
+    assert _regimes(run) == ["saturated_high", "tracking"]
+    assert run.result.attempts[0].cause == "controller_regime_changed(P-1)"
+    assert run.result.outcome == "CONVERGED"
+    assert abs(run.result.x[at["C1~s"]] - T_6) <= run.problem.row_tolerance["P-1.pid"]
+
+
+def test_wo7b2_an_exhausted_search_ends_cycling(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Acceptance 3 (b): a reading that no regime closes (tracking above out_max, each
+    saturated regime of the wrong sign) visits tracking, saturated_high, saturated_low; the
+    next regime is visited, so the solve ends with ADR 0005's cycle status."""
+    from dataclasses import replace
+
+    from openflowsheet.application import v2_compiled_run
+
+    reading = v2_compiled_run.V2Problem.controller_reading
+
+    def never_closes(problem: Any, instance: str, x: Any) -> Any:
+        found = reading(problem, instance, x)
+        opened = [r.row for r in problem._regime_rows.values()]
+        if not opened:
+            return replace(found, out=2.0 * found.out_max)
+        return replace(found, error=-1.0 if opened == ["P-1.saturated_high"] else 1.0)
+
+    monkeypatch.setattr(v2_compiled_run.V2Problem, "controller_reading", never_closes)
+    run = _run(_pid_loop(q=Q_START))
+    assert _regimes(run) == ["tracking", "saturated_high", "saturated_low"]
+    assert run.result.outcome == "ACTIVE_SET_CYCLING"
+    assert run.result.attempts[-1].cause == "controller_regime_changed(P-1)"
+
+
+def test_wo7b2_a_visited_regime_in_a_new_signature_is_cycling() -> None:
+    """`controller.exhausted` in a signature not yet used (another coordinate moved since the
+    regime was visited): `_restart_opening` ends the solve as `decide`'s cycle status would."""
+    from types import SimpleNamespace
+
+    from openflowsheet.orchestrator.phase_contract import Conversion, Decision
+    from openflowsheet.phase import contract
+
+    signature = (("controller_regime:P-1", "saturated_high"),)
+    conversion = Conversion(
+        signature=signature, opening=(), source="closure_projection", cause="c(P-1)"
+    )
+    decision = Decision("restart", "PHASE_UPDATE_REQUIRED", "", conversion=conversion)
+    run = SimpleNamespace(exhausted=signature)
+    opened, ended = contract._restart_opening(run, decision)  # type: ignore[arg-type]
+    assert opened is None
+    assert (ended.kind, ended.outcome, ended.cause) == ("terminal", "ACTIVE_SET_CYCLING", "c(P-1)")

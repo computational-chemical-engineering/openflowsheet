@@ -112,7 +112,13 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
-from openflowsheet.application.v2_controllers import controller_refusals, signal_ports
+from openflowsheet.application.v2_controllers import (
+    Loops,
+    RegimeRow,
+    controller_refusals,
+    signal_ports,
+    sink_start,
+)
 from openflowsheet.application.v2_instances import (
     bound_reactions,
     carried_refusals,
@@ -155,6 +161,7 @@ from openflowsheet.numerics.newton import TrialMap
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import Counters, SolvePolicy, Trace
 from openflowsheet.phase.contract import (
+    CONTROLLER_REGIME,
     PHASE_ROUTING,
     PHASE_SET,
     ZERO_FLOW_FORM,
@@ -202,6 +209,7 @@ from openflowsheet.units_v2.compile import (
     material_spec,
 )
 from openflowsheet.units_v2.compile import point_id as v2_point
+from openflowsheet.units_v2.controller import Reading
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -1045,9 +1053,17 @@ class V2Problem:
         self._declared = (self.row_ids, self.row_nominal, self.scaling, self.row_tolerance)
         #: The opened forms' label rows by the index of the row each replaces (module docstring).
         self._swap: dict[int, zero_flow.LabelRow] = {}
+        #: The opened saturated regimes' rows (`open_regime`) and every row in place of a
+        #: declared one (`_apply_rows`), by the index of the row each replaces.
+        self._regime_rows: dict[int, RegimeRow] = {}
+        self._replaced: dict[int, zero_flow.LabelRow | RegimeRow] = {}
         self.lower_bounds = _lower_bounds(topology)
-        self.coordinates = _coordinates(compiled)
         index = {row: at for at, row in enumerate(self.row_ids)}
+        #: ADR 0065 D10: the `std.pid` loops (`controller_reading`, `open_regime`).
+        self._loops = Loops(topology.units, index, lambda kind: _tolerance(policy, kind))
+        self.coordinates = _coordinates(compiled) + tuple(
+            (CONTROLLER_REGIME, i) for i in self._loops.instances
+        )
         #: Each routed row's index -> (instance, port, carried k, port amount variable).
         self._route_rows = _route_rows(compiled, index)
         #: Each routed enthalpy row's index -> (instance, port) (module docstring).
@@ -1224,8 +1240,7 @@ class V2Problem:
             name, form = subject.split(":")
             if (name, form) not in labels:
                 raise V2RunRefusedError([_unavailable(f"zero_flow_label:{name}:{form}", "F6-WO5")])
-        rows, nominal, scaling, tolerance = self._declared
-        index = {row: at for at, row in enumerate(rows)}
+        index = {row: at for at, row in enumerate(self._declared[0])}
         self._swap = {
             index[row_label.swapped]: row_label
             for (name, form), found in labels.items()
@@ -1234,14 +1249,31 @@ class V2Problem:
         }
         # D8: a present form's label rows write their targets until a re-seed replaces them
         self.mark_labelled(self.labelled | {row_label.target for row_label in self._swap.values()})
-        if not self._swap:
+        self._apply_rows()
+
+    def controller_reading(self, instance: str, x: npt.NDArray[np.float64]) -> Reading:
+        """ADR 0065 D10 (`CompiledProblem.controller_reading`, `v2_controllers.Loops`)."""
+        return self._loops.reading(instance, x, self._position, self._declared_residual(x))
+
+    def open_regime(self, instance: str, regime: str) -> None:
+        """ADR 0065 D10 (`CompiledProblem.open_regime`): a saturated regime's row in place of
+        `<instance>.pid`, `tracking` the declared row."""
+        self._regime_rows = self._loops.open(instance, regime)
+        self._apply_rows()
+
+    def _apply_rows(self) -> None:
+        """The opened label rows (`open_forms`) and saturated rows (`open_regime`) in place of
+        the rows they replace; the ids, nominals, tolerances and scaling follow."""
+        self._replaced = {**self._swap, **self._regime_rows}
+        rows, nominal, scaling, tolerance = self._declared
+        if not self._replaced:
             self.row_ids, self.row_nominal, self.scaling, self.row_tolerance = self._declared
             return
-        swapped = {row_label.swapped for row_label in self._swap.values()}
+        swapped = {row_label.swapped for row_label in self._replaced.values()}
         self.row_ids = tuple(
-            self._swap[at].row if at in self._swap else row for at, row in enumerate(rows)
+            self._replaced[at].row if at in self._replaced else row for at, row in enumerate(rows)
         )
-        added = {row_label.row: row_label.kind for row_label in self._swap.values()}
+        added = {row_label.row: row_label.kind for row_label in self._replaced.values()}
         self.row_nominal = {
             **{r: v for r, v in nominal.items() if r not in swapped},
             **{r: _nominal(self.policy, k) for r, k in added.items()},
@@ -1419,13 +1451,13 @@ class V2Problem:
         self._check_opening()
         values = self._declared_residual(x)
         routed = self._routed(x) if self._route_rows else {}
-        if not self._swap and not routed:
+        if not self._replaced and not routed:
             return values
         at = {v: float(x[i]) for i, v in enumerate(self.variable_ids)}
         energy = self._route_energy
         return tuple(
-            self._swap[i].value(at)
-            if i in self._swap
+            self._replaced[i].value(at)
+            if i in self._replaced
             else value + routed[i][0]
             if i in energy
             else routed[i][0]
@@ -1435,9 +1467,10 @@ class V2Problem:
         )
 
     def _label_entries(self) -> list[tuple[int, str, float]]:
-        """The opened label rows' Jacobian entries `(row index, variable, value)`."""
+        """The opened label and saturated rows' Jacobian entries `(row index, variable,
+        value)`."""
         entries = []
-        for at, row_label in sorted(self._swap.items()):
+        for at, row_label in sorted(self._replaced.items()):
             entries.append((at, row_label.target, 1.0))
             if row_label.source is not None:
                 entries.append((at, row_label.source, -1.0))
@@ -1453,10 +1486,10 @@ class V2Problem:
         found = self._csc(x)
         shape = (len(found.row_ids), len(found.col_ids))
         matrix = sp.csc_matrix((found.data, found.indices, found.indptr), shape=shape)
-        if not self._swap and not self._route_rows:
+        if not self._replaced and not self._route_rows:
             return matrix
         coo = matrix.tocoo()
-        replaced = self._swap.keys() | self._route_rows.keys()
+        replaced = self._replaced.keys() | self._route_rows.keys()
         kept = np.array([row not in replaced for row in coo.row], dtype=bool)
         column = {v: i for i, v in enumerate(self.variable_ids)}
         labels = self._label_entries() + [
@@ -1473,9 +1506,9 @@ class V2Problem:
         set test the residual had not; its sparsity is this one)."""
         self._check_opening()
         entries = self.backend.structural_pattern()
-        if not self._swap and not self._route_rows:
+        if not self._replaced and not self._route_rows:
             return entries
-        replaced = {row_label.swapped for row_label in self._swap.values()} | {
+        replaced = {row_label.swapped for row_label in self._replaced.values()} | {
             self.row_ids[at] for at in self._route_rows
         }
         cells = [(at, v) for at, v, _ in self._label_entries()]
@@ -1586,11 +1619,15 @@ def _signal_start(
 ) -> npt.NDArray[np.float64]:
     """D10: each signal's `<c>~s` at its probe target's start value, in document order; a
     derived `T` target's X input `<c>~x[T]` first (`_probe_t`); any other X input starts at
-    0.0."""
-    at = problem._position
-    for signal in problem.topology.signals:
+    0.0. A unit port's `<c>~s` (that unit's owned variable) starts at its sink's declared value
+    (`v2_controllers.sink_start`)."""
+    at, topology = problem._position, problem.topology
+    for signal in topology.signals:
         if signal.probe is None:
-            continue  # a unit port's `<c>~s` is that unit's owned variable (F6-WO7b2 starts it)
+            assert signal.sink is not None
+            start = sink_start(signal.sink, topology.specifications, topology.terms)
+            x[at[signal.variable]] = start
+            continue
         probe = signal.probed
         if probe.derived is not None and probe.derived[0] == "T":
             _probe_t(problem, seeding, signal, x)
