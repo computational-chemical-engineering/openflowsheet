@@ -1111,10 +1111,10 @@ and certified by a saturation row; mixtures stay refused. Those two methods then
 component separator's two coverage rows on them move from limitation to built when their cases verify (0.7.0 counts
 56 / 5 / 17 / 52 / 26 of 156), with ADR 0062 D2's and ADR 0065's count sentences corrected in the same commit."
 
-## Amendment 10 (Proposed 2026-12-22, LINE07-F5-REVIEW): F5's close at 0.7
+## Amendment 10 (Accepted 2026-12-22, LINE07-F5-REVIEW): F5's close at 0.7
 
-Source: `docs/reviews/F5-review.md` (rulings 1, 3, 4, 7; must-fixes M-1 to M-3). Takes effect when Accepted on a signed
-Decision Desk card.
+**Accepted, 2026-12-22** (the user, Decision Desk `ofs-line07-f5-adr-am10`, choice A, signed 2026-12-22T13:46:50Z).
+Source: `docs/reviews/F5-review.md` (rulings 1, 3, 4, 7; must-fixes M-1 to M-3).
 
 - **10-1 (E-F5-2, Risk 1).** E-F5-2 is not met and stays recorded so: 75 of 82 two-candidate points agree. The seven
   others are all the corpus's restarts after `phase_disappeared`, where the opening follows from the cause (T03 §4.6;
