@@ -5294,7 +5294,7 @@ and kinds that differ within the loop: `sp` against pv's, `out_min` and `out_max
 method are unavailable, which they are not. The outcome is unchanged: the compiler judged them before too, and a document
 with previews alone was already admitted. An unregistered method is one refusal with its id (D11):
 `construct_unavailable(property_method:<id>, F4)`, said for every document, also one without a `std.*` unit (there only
-the preview said it: `tests/test_f2_amendment9.py`). Five expected lists changed in `tests/f6/test_record_admission.py` and
+the preview said it: `tests/test_f2_amendment9.py`; two lists of `tests/f6/test_binding.py`). Five expected lists changed in `tests/f6/test_record_admission.py` and
 one in `tests/test_f8_v2_route.py`; each lost a preview or gained the id.
 **DECISION F6-PUB-3 (messages).** D5, D6, D7 as the audit's defaults; the stream table has its own code
 `stream_table_unavailable(<bundle_format>)`; the three template and four controller stubs are written; D12's docstring.
