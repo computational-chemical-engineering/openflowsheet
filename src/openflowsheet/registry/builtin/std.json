@@ -2342,6 +2342,182 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.pid",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.pid",
+        "module": "openflowsheet.std.pid"
+      },
+      "modules": [
+        "openflowsheet/std/pid.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "coverage": {
+        "parameters": {},
+        "specifications": []
+      },
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "out from its connection.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": true,
+          "name": "sp",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": false,
+          "name": "out_min",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": false,
+          "name": "out_max",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "direct",
+              "reverse"
+            ]
+          },
+          "manipulable": false,
+          "name": "action",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "p",
+              "pi"
+            ]
+          },
+          "manipulable": false,
+          "name": "law",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": false,
+          "name": "gain",
+          "quantity_kind": "dimensionless",
+          "structural": false
+        }
+      ],
+      "phase_routing": [],
+      "ports": [
+        {
+          "direction": "inlet",
+          "kind": "signal",
+          "multiplicity": 1,
+          "name": "pv",
+          "quantity_kind": "from_port",
+          "subset_fill": false
+        },
+        {
+          "direction": "outlet",
+          "kind": "signal",
+          "multiplicity": 1,
+          "name": "out",
+          "quantity_kind": "from_port",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {},
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "pid",
+          "quantity_kind": "from_port",
+          "statement": "tracking: sp - pv = 0; saturated: out - out_min = 0 | out - out_max = 0"
+        }
+      ],
+      "semantic_roles": [
+        "controller"
+      ],
+      "state_points": [],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {},
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Steady controller",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.pump",
     "implementation": {
       "factory": {

@@ -48,7 +48,9 @@ from openflowsheet.std.machines import TURBINE_DESCRIPTOR  # noqa: E402
 TABLE: Final[dict[str, Any]] = json.loads(cm.TABLE.read_text(encoding="utf-8"))
 ADMITTED: Final = [row for row in TABLE["rows"] if row["admitted"]]
 MISSES: Final = [
-    f"{row['unit']}@{row['method']}" for row in ADMITTED if row["case"]["status"] != "VERIFIED"
+    f"{row['unit']}@{row['method']}"
+    for row in ADMITTED
+    if row["case"]["status"] not in ("VERIFIED", cm.NO_MATERIAL_CASE)
 ]
 
 
@@ -64,8 +66,11 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
     # `std.conversion_reactor` on pr-c1-v1, wilson-ig-v2 and cubic.pr-v1 (X10G registration §5.4);
     # W3-WO3b `std.component_separator` on `cubic.pr-v1` (W3 rulings §21), and by GAP-1 (F6GAP
     # rulings §2.5, G1.11) on `composed.iapws95-v1` and `composed.coolprop-heos-v1` (its two
-    # delegating mixture rows stay `limitation` on `flash:PBETA`): 50 + 3 + 1 + 2.
-    assert len(ADMITTED) == 56
+    # delegating mixture rows stay `limitation` on `flash:PBETA`): 50 + 3 + 1 + 2. F6-WO7b:
+    # `std.pid` on `mat-v1` only, admitted on the five `built` methods, each without a material
+    # case (DECISION F6-WO7b-6): + 5.
+    assert len(ADMITTED) == 61
+    assert sum(row["case"]["status"] == cm.NO_MATERIAL_CASE for row in ADMITTED) == 5
     if MISSES:
         expected = f"; 1 problems: {len(MISSES)} admitted cases not VERIFIED: {', '.join(MISSES)}; "
         assert code == 1

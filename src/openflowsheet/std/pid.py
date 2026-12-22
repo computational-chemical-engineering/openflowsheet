@@ -15,6 +15,7 @@ a saturated regime swaps it for out - out_min or out - out_max (`application.v2_
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any, Final
 
 from openflowsheet.std import (
@@ -26,6 +27,7 @@ from openflowsheet.std import (
     self_sha256,
 )
 from openflowsheet.units_v2.controller import ACTIONS
+from openflowsheet.units_v2.signals import signal_variable_id
 from openflowsheet.units_v2.types import (
     ContributionV2,
     OwnedVariable,
@@ -106,6 +108,9 @@ MANIFEST: Final = common_manifest(
     causal_evaluation=False,
     semantic_roles=["controller"],
     validity={"domain": {}, "limitations": []},
+    # sheet §4.10's `pid` row: no material port, so no feed and no material case (DECISION
+    # F6-WO7b-5)
+    coverage={"parameters": {}, "specifications": []},
 )
 #: The declaration's manifest: the structural choices are no parameter ids.
 _DECLARED: Final = {
@@ -139,7 +144,11 @@ class Pid:
         self.law, self.gain = law, gain
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
-        return declaration(self, binding, _DECLARED, ("pid",))
+        """D3's declaration; the owned variable is the `out` connection's `<c>~s`."""
+        found = declaration(self, binding, _DECLARED, ("pid",))
+        (out,) = binding.ports["out"]
+        owned = (*found.owned_variables, signal_variable_id(out.connection))
+        return replace(found, owned_variables=owned)
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str

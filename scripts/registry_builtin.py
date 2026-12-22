@@ -850,6 +850,7 @@ STD_UNITS: Final = (
     ("openflowsheet.std.decanter", "DESCRIPTOR"),
     ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
     ("openflowsheet.std.component_separator", "DESCRIPTOR"),
+    ("openflowsheet.std.pid", "DESCRIPTOR"),
 )
 
 
@@ -1070,14 +1071,20 @@ def methods_table() -> list[dict[str, Any]]:
 
 def unit_coordinates() -> list[dict[str, Any]]:
     """ADR 0065 D7's built-in discrete coordinate `zero_flow_form` (LINE07 slice D-S4; F6-S1):
-    values `absent`, `present` per (instance, form), computed by `units_v2.forms`."""
-    from openflowsheet.units_v2.forms import COORDINATE
+    values `absent`, `present` per (instance, form), computed by `units_v2.forms`; and D10's
+    `controller_regime` (LINE07 F6-WO7b, Q5.R9): values `tracking`, `saturated_low`,
+    `saturated_high` per `std.pid` instance, opening `tracking`, from `units_v2.controller`."""
+    from openflowsheet.units_v2 import controller, forms
 
+    titles = (
+        (forms.COORDINATE, "zero-flow form per instance and form"),
+        (controller.COORDINATE, "controller regime per std.pid instance"),
+    )
     return [
         _descriptor(
             "discrete_coordinate",
-            COORDINATE,
-            f"Discrete coordinate {COORDINATE} (zero-flow form per instance and form)",
+            coordinate,
+            f"Discrete coordinate {coordinate} ({meaning})",
             requires=[],
             provides=[],
             modules=[],
@@ -1085,6 +1092,7 @@ def unit_coordinates() -> list[dict[str, Any]]:
             payload={},
             status=UNITS_STATUS,
         )
+        for coordinate, meaning in titles
     ]
 
 

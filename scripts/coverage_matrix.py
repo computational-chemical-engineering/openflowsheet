@@ -26,7 +26,8 @@ feed(s) at the state of the method's entry in `benchmarks/f6/coverage-bases.yaml
 specifications) -> sink(s), through `run_v2_compiled` under FB-04's policy `F6-compiled-v1`. A
 row's `case` holds the outcome's stable members: `status` (the certificate's
 `verification_status`, or `refused` with the typed refusal, `error` with the exception, `missing`
-with the reason: no `coverage` block, no bases entry, no such state), the solve `outcome`, the
+with the reason: no `coverage` block, no bases entry, no such state; `no_material_case` for a unit
+without a material port, whose `coverage` names no feed, DECISION F6-WO7b-6), the solve `outcome`, the
 number of `attempts` and the `failing` check ids. The log adds per case the worst residual check
 against its tolerance and the energy check's value and tolerance (E-F6-19); `null` for a refused
 triple.
@@ -123,6 +124,9 @@ REACTION: Final = "r"
 FEED: Final = "std.feed"
 SINK: Final = "std.sink"
 VERIFIED: Final = "VERIFIED"
+#: A unit whose `coverage` names no `feed` has no material port (std.pid): its admitted triples
+#: carry no material case, and are no miss (DECISION F6-WO7b-6).
+NO_MATERIAL_CASE: Final = "no_material_case"
 #: D16's definition axis: the legacy definition and the material template.
 DEFINITIONS: Final = ("nTP-v1", "mat-v1")
 NATIVE: Final = "native"
@@ -140,7 +144,10 @@ def _v2_native(unit: Any) -> bool:
 
 def accepted_definitions(unit: Any) -> tuple[str, ...]:
     """The definitions of `DEFINITIONS` a `conn:` token of the unit's `requires` (unit-level or a
-    side's) names; all of them when it names none."""
+    side's) names; all of them when it names none; the material template alone for a unit without
+    a material port (std.pid: no connection definition applies, DECISION F6-WO7b-6)."""
+    if not any(port.get("kind") == "material" for port in unit.payload.get("ports", ())):
+        return ("mat-v1",)
     clauses = [
         *unit.requires,
         *(c for side in unit.payload.get("sides", ()) for c in side["requires"]),
@@ -655,6 +662,8 @@ def run_case(unit: Any, method: Any, bases: Mapping[str, Any]) -> tuple[dict[str
     coverage = unit.payload.get("coverage")
     if coverage is None:
         return {"status": "missing", "reason": "no coverage block"}, ""
+    if "feed" not in coverage:
+        return {"status": NO_MATERIAL_CASE, "reason": "no material port, no feed"}, ""
     if entry is None:
         return {"status": "missing", "reason": "no bases entry"}, ""
     if coverage["feed"] not in unit_entry(entry, unit.id)["states"]:
@@ -1017,7 +1026,7 @@ def run(
             row["case"], details[(row["unit"], row["method"], row["definition"])] = run_case(
                 unit, method, bases
             )
-            if row["case"]["status"] != VERIFIED:
+            if row["case"]["status"] not in (VERIFIED, NO_MATERIAL_CASE):
                 misses.append(f"{row['unit']}@{row['method']}")
     text = render(table_document(rows))
     problems = [*classified, *(f"untyped refusal {item}" for item in untyped(rows, CATALOGUE))]

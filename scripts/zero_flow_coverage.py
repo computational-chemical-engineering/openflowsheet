@@ -54,7 +54,8 @@ fractions, a routed unit's at its opened point's phases), and its one specificat
 whole `coverage.specifications` list (D2: a list of Specification v2 rows, one set; DECISION
 F6-W5b6c-2). A structural string parameter the `coverage` cannot carry (the pump's `work_model`,
 F6-W5b3-F1) gives one case per value of its domain (DECISION F6-W5b6c-3). Then `run` over them
-and `check_sheet` on the registered manifests; §4.10's `pid` row is out of scope (`OUT_OF_SCOPE`).
+and `check_sheet` on the registered manifests; §4.10's `pid` row is checked by `check_sheet` only:
+a unit without a material port has no feed and no material case (`NO_FEED`, DECISION F6-WO7b-5).
 One summary line, every case's counts and failures in the log (`--log`).
 """
 
@@ -123,6 +124,8 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
         {"vapor": "phase_outlet", "liquid": "phase_outlet"},
         "T_spec",
     ),
+    # no material port: "—" in every column ("dormant pv refused" is the route's, F6-WO7b)
+    "std.pid": ((), {}, "-"),
 }
 #: Rows E-F6-9 adds beside §4.10's, which stays byte-unchanged: X08 registration §4's decanter
 #: row (`docs/derivations/X08-decanter-registration.md` §4, `DEC-*` with the routed ports {vapor,
@@ -460,8 +463,9 @@ BASES: Final = ROOT / "benchmarks" / "f6" / "coverage-bases.yaml"
 #: it as their hand-built cases do (DECISION F6-W5b6c-1).
 METHOD: Final = "composed.iapws95-v1"
 INSTANCE: Final = "unit"
-#: Sheet §4.10 rows with no registered unit here.
-OUT_OF_SCOPE: Final = {"pid": "std.pid is F6-WO7's: not registered, no row generated"}
+#: A unit whose `coverage` names no `feed` has no material port (std.pid): no material case is
+#: generated, its sheet row is still checked (DECISION F6-WO7b-5).
+NO_FEED: Final = "no material port, no feed"
 #: Units whose `coverage.min_components` exceeds the components of `METHOD`'s bases entry are not
 #: meaningful on the probe material (ADR 0065 Amendment 8, MP-2): no case is generated for them
 #: here; their E-F6-9 case is hand-built on their own registration's components (DECISION
@@ -683,6 +687,17 @@ def derived_targets(registry: Any) -> list[str]:
     )
 
 
+def no_feed(registry: Any) -> list[str]:
+    """The registered v2 `std.*` units `generated_cases` leaves out (`NO_FEED`)."""
+    return sorted(
+        unit.id
+        for unit in registry.descriptors(("unit_model",))
+        if unit.id.startswith("std.")
+        and unit.payload.get("coverage") is not None
+        and "feed" not in unit.payload["coverage"]
+    )
+
+
 def not_generated(registry: Any, bases: Mapping[str, Any]) -> list[str]:
     """The registered v2 `std.*` units `generated_cases` leaves out (`NOT_GENERATED`)."""
     entry = bases.get(METHOD)
@@ -709,6 +724,8 @@ def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case]
         coverage = unit.payload.get("coverage")
         if coverage is None:
             problems.append(f"{unit.id}: no coverage block")
+        elif "feed" not in coverage:
+            continue  # NO_FEED: no material case; `check_sheet` judges its row
         elif entry is None:
             problems.append(f"{unit.id}: no bases entry {METHOD}")
         elif coverage["feed"] not in entry["states"]:
@@ -736,6 +753,7 @@ def check(log: Path) -> int:
     cases, problems = generated_cases(registry, bases)
     skipped = not_generated(registry, bases)
     derived = derived_targets(registry)
+    unfed = no_feed(registry)
     lines, judged, unbalanced, infeasible, failed = [], 0, 0, 0, 0
     for case in cases:
         report = run([case])
@@ -763,21 +781,20 @@ def check(log: Path) -> int:
     matched = len(set(rowed) & set(SHEET_4_10) - unmatched)
     registered = len(set(rowed) & set(REGISTRATION_ROWS) - unmatched)
     lines.extend(f"§4.10 {m}: {sheet_row(manifests[m])}" for m in sorted(manifests))
-    lines.extend(f"§4.10 {row}: out of scope ({why})" for row, why in OUT_OF_SCOPE.items())
     log.write_text("\n".join([*lines, *problems]) + "\n", encoding="utf-8")
     verdict = "FAIL" if problems else "PASS"
-    scope = "; ".join(f"§4.10 {row} out of scope: {why}" for row, why in OUT_OF_SCOPE.items())
-    if skipped:
-        scope += f"; not generated ({NOT_GENERATED}): {', '.join(skipped)}"
-    if derived:
-        scope += f"; not generated ({DERIVED_TARGETS}): {', '.join(derived)}"
+    scope = "".join(
+        f"; not generated ({why}): {', '.join(units)}"
+        for why, units in ((NOT_GENERATED, skipped), (DERIVED_TARGETS, derived), (NO_FEED, unfed))
+        if units
+    )
     detail = f"; {len(problems)} problems: {' | '.join(problems)}" if problems else ""
     print(
         f"zero_flow_coverage --check: {verdict}, {len(cases)} cases of {len(manifests)} std units, "
         f"every pattern x 1 specification set: judged {judged} ({unbalanced} with failing mole "
         f"rows), infeasible {infeasible}, failed "
         f"{failed}; sheet §4.10 {matched} of {len(SHEET_4_10)} rows matched; registration rows "
-        f"{registered} of {len(REGISTRATION_ROWS)} matched; {scope}{detail}; "
+        f"{registered} of {len(REGISTRATION_ROWS)} matched{scope}{detail}; "
         f"log {log}"
     )
     return 1 if problems else 0

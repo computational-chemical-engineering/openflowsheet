@@ -2,7 +2,7 @@
 
 - C1/C2: `zero_flow_coverage --check` on the built-in registry passes (every registered `std.*`
   unit's case generated from its manifest's `coverage`, every pattern x its one specification set,
-  sheet §4.10's ten rows, `pid` out of scope); a generated case of a formless mixer fails naming
+  sheet §4.10's eleven rows, `pid`'s without a material case); a generated case of a formless mixer fails naming
   `mix_energy` (the generator's own mutation control).
 - C2: `coverage_matrix --check` on the built-in registry passes (a plain test since X08-DA,
   DECISION X08-DA-3: no admitted miss remains).
@@ -122,17 +122,17 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     # R-100 (`tests/w3/test_conversion_reactor.py`). W3-WO3b: `std.component_separator`'s
     # registration row (W3 registration §2.2) joined; its coverage specifications are derived
     # (`vapor_fraction`), so its case is hand-built on T-100 (DECISION W3-WO3b-5,
-    # `tests/w3/test_component_separator.py`).
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 13 std units, ")
+    # `tests/w3/test_component_separator.py`). F6-WO7b: `std.pid`'s §4.10 row joined; it has no
+    # material port, so no feed and no generated case (DECISION F6-WO7b-5).
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 14 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 10 of 10 rows matched; registration rows 3 of 3 matched; "
+        "sheet §4.10 11 of 11 rows matched; registration rows 3 of 3 matched; "
     ) in line
-    assert "§4.10 pid out of scope: std.pid is F6-WO7's" in line
     assert "not generated (min_components above the probe material's components): " in line
     assert line.split("components): ", 1)[1].startswith(
         "std.conversion_reactor; not generated (coverage specifications on derived targets): "
-        "std.component_separator; log "
+        "std.component_separator; not generated (no material port, no feed): std.pid; log "
     )
 
 
