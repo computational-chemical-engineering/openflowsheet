@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 32, running 2, briefed 0, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 40, partly 6, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 33, running 1, briefed 0, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 41, partly 5, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -92,7 +92,7 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 00. **BUDGET BRAKE (hub, 2026-12-22 evening, from the user): at most 2 working agents, 0.7's critical path only (F6-SATB, F6-FIX, F6-PUB, F6-WO9 on Sonnet, F4), no new side lanes until hub lifts it.** Parked: D08-X13-CHECK2, the check of F7-rulings; SCALE-B (moved to 0.8, wp/SCALE-B 5d01581e). F6's test jobs wait in TR09's core queue behind other sessions' jobs.
 0e. **F4 in CI again at c31ebd9f** (runs 51183400551, 51183400622; the first run was red on one missing CoolProp skip only). Green on all legs: merge into main, F0, ledger rows, `tests/test_wo_ledger.py`, one push. Before F6's first CI: its suites with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`).
 0f. F6-FIX judged PASS at d0d050da; its last commits (7d981b9e..) are not in wp/F6-INT yet: merge them at integration, after F6-SATB reports.
-0g. **Integration order for wp/F6-INT, once F6-SATB reports:** F6-FIX d0d050da, F6-PUB eadd8c1d, wp/ST-V2's head, X01-SEL 98990e25, REL070-NOTES 86709b60, then main with F4. Known conflicts: `from_bundle`'s v2 refusal (ST-V2's serving wins, F6-PUB's `stream_table_unavailable` stays only for another
+0g. **Integration order for wp/F6-INT, once F6-SATB reports:** F6-FIX d0d050da, F6-PUB eadd8c1d, wp/ST-V2's head, X01-SEL 98990e25, SCALE-A 858e9c7b (E-F6-15 met: REL070-NOTES' text on it changes), REL070-NOTES 86709b60, then main with F4. Known conflicts: `from_bundle`'s v2 refusal (ST-V2's serving wins, F6-PUB's `stream_table_unavailable` stays only for another
    format, if at all), message catalogue digests, PERF2 pins (one re-pin at the end). Then: refuse an undeclared instance parameter (new, F6-PUB left it), the heat-recovery stream-table test, suites with CoolProp hidden, one run over ALL test files.
 0d. ST-V2 and X01-SEL judged PASS, not merged yet. X01-SEL needs an ADR 0062 D11 amendment (plugin units on `h_mass`) on the F6 card. Wide run `f6rest-wide` (worktree stv2, log `~/.cache/line07/f6rest-wide.log`): the 450-odd test files outside every
    earlier F6 wide run; each failure is triaged as inherited, a pin F6-SATB re-takes, or a defect. At integration: add the public stream-table test of the heat-recovery plant to `tests/test_heat_recovery_example.py`.
