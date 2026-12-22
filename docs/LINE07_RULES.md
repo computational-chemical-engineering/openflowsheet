@@ -87,7 +87,7 @@
   for the release one `specifier` (line file) and one `verdict`.
 - **Cores on TR09 (hub, 2026-12-22; about 7 for this line, everything included):** every script, probe, test or `mypy` run of an agent goes through
   `~/.cache/line07/light.sh <command...>` (one core, two slots shared by all agents of this line; it waits for a slot). Never two at once per agent, no background loops around it. Anything longer than
-  about 5 minutes goes through `jobrun --cores N NAME CMD`; a wide run only through `wide.sh`. Editing, reading, `git` and `ruff` need no slot.
+  about 5 minutes goes through `jobrun --owner OpenFlowsheet-TR09 --cores N NAME CMD`; a wide run only through `wide.sh`. Editing, reading, `git` and `ruff` need no slot.
 - **A merge into main is pushed only with its ledger rows** (2026-12-22: main's CI went red on `test_live_ledger_passes`): merge, F0, rows and decisions committed on top, `tests/test_wo_ledger.py` on main, then one push.
 - **Agents:** at most 2 at a time (lifted by the user 2026-12-22, chat: "You can use more agents if needed.": more for
   independent work on separate worktrees; every wide test run then goes through `~/.cache/line07/wide.sh`);
