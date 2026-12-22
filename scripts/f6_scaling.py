@@ -29,7 +29,7 @@ against `LIMIT` are the verdict, every other part's slope is information.
 
 **`--rank-check matching` is a diagnostic, not E-F6-15.** `numerics.linear.factorize` calls scipy's
 `structural_rank`, whose time grows about 5.6-fold per stage of this column (0.018 s at N = 8, 0.53
-at 10, 17 at 12), so the code as it is (`--rank-check src`) ends no iteration at N >= 20. The
+at 10, 17 at 12), so with the code as it is (`--rank-check src`) N = 20 did not end in 30 min. The
 diagnostic puts the same integer from `graph.matching` in its place, for this process only, to
 measure everything else; its summary line says so.
 """

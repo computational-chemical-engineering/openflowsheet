@@ -4799,3 +4799,56 @@ pins of the preview slot, `tests/f6/test_binding.py::test_the_constructs_not_bui
 `template_unavailable(<hash>)`) and `tests/test_f2_lowering.py::test_refused_instance_preview_field[template]` (the slot
 now has the closed shape; the refusal is unchanged). No second wide run: after the fix the touched files, `tests/test_f2_*.py`
 and F0 were rerun.
+
+## F6-WO8b (build lane, `opus-engineer`: the scaling measurement, E-F6-15), 2026-12-22 (base acb1a0a2)
+
+**Verdict: E-F6-15 is a MISS.** Compile: slope 0.528, within 1.3. Time per Newton iteration: no slope exists on the code
+as it is, because N = 20 did not end in 30 min; with the blocking call replaced (a diagnostic, not the criterion) the
+slope is 1.384, and N = 100 does not converge.
+**Built.** `scripts/f6_scaling.py` (column, clocks, JSON, summary line) and `tests/f6/test_scaling_column.py` (5 and 10
+stages: one template, ids, squareness, flat twin; the 5-stage solution bitwise). No change under `src/`. The data:
+`benchmarks/f6/scaling/diagnostic.json` and `probe.json` (one process, BLAS threads 1, 1-min load 8 to 15).
+**DECISION F6-WO8b-1 (the case).** An adiabatic counter-current absorber: gas below stage N, liquid (EDC) above stage 1,
+`cubic.pr-v1`, k_ij = 0, ten components of the registered profiles `l01` (N2, CH4, CO2, C2H6, C3H8) and `w3` (C2H4, HCl,
+Cl2, VC, EDC). One template revision (`std.mixer` -> `std.flash`, duty 0, `pressure_drop` exposed, 200 Pa), N instances
+of the registered slot shape, unchanged. The rising vapours are the tears, each hinted with the gas feed's state. ADR
+0065 fixes none of this. Alternative: another mixture or start. The start was not tuned after the N = 100 result.
+**DECISION F6-WO8b-2 (the clock).** CPU time. Compile: the run's begin to its start, flatten included. Iteration: all of
+`solve_newton` over its accepted iterations, so rejected line-search trials count. The certificate runs in the first
+repeat only (it is in neither quantity). Alternative: time per residual evaluation, which would hide the N = 100 miss.
+**FINDING F6-WO8b-F1 (blocks every larger flowsheet of this kind).** `numerics/linear.py:121` calls scipy 1.15.3's
+`structural_rank` before each factorization. On this column's Jacobian it takes 0.018, 0.53 and 17.2 s at N = 8, 10 and
+12: about 5.5-fold per stage, exponential. SuperLU itself takes 0.7 ms at N = 10. `maximum_bipartite_matching` and
+`min_weight_full_bipartite_matching` are as slow; the transpose only delays it (1.3 s at N = 12).
+**DECISION F6-WO8b-3 (not fixed here).** The brief allows a fix of a plain O(N^2) loop only; this is an exponential
+library call in the solver's core, so it is reported. `--rank-check matching` replaces it in the script's process by
+`graph.matching`'s augmenting paths. Proposed fix: the same in `factorize`, made iterative. Only the integer is used, so
+no value should move: the two ranks were equal on 412 matrices (12 Jacobians, 400 random, 280 of them deficient). F0
+and a bitwise run must confirm it.
+**Series** (diagnostic, median of 3, CPU s; compile does not reach the replaced call):
+
+| N | variables | nonzeros | flatten | compile | iteration | residual | Jacobian | linear | iterations / evaluations | outcome |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10 | 406 | 3940 | 0.0128 | 0.729 | 2.82 | 2.80 | 0.011 | 0.003 | 4 / 5 | CONVERGED, VERIFIED |
+| 20 | 786 | 7830 | 0.0238 | 0.943 | 5.58 | 5.54 | 0.020 | 0.007 | 5 / 6 | CONVERGED, VERIFIED |
+| 40 | 1546 | 15610 | 0.0484 | 1.30 | 11.1 | 11.0 | 0.044 | 0.022 | 5 / 6 | CONVERGED, VERIFIED |
+| 70 | 2686 | 27280 | 0.0808 | 1.89 | 20.0 | 19.8 | 0.084 | 0.059 | 6 / 7 | CONVERGED, VERIFIED |
+| 100 | 3826 | 38950 | 0.114 | 2.48 | 101.1 | 100.8 | 0.135 | 0.135 | 6 / 23 | STAGNATION, FAILED |
+
+Slopes: compile 0.528 (a fixed part of about 0.5 s flattens it; 0.70 over N = 40 to 100), flatten 0.956, iteration
+1.384 (1.005 over N = 10 to 70, information only), Jacobian 1.10, linear 1.70. As-is, N = 10: compile 0.727, iteration
+3.43, of which linear 0.532; CONVERGED, VERIFIED.
+**N = 100.** The jump is in evaluations, not in the cost of one (26 s against 17 s at N = 70). The trace: the first trial
+step is alpha 0.058, later ones 0.002 to 0.0002, the merit falls 6.99 to 6.987 in five steps, and the largest rows are
+the drums' `fls_h_vapor`, 3e10 times their tolerance at the start and at the end. So the cold start is far off and the
+step is cut; it is no rounding floor. Not diagnosed further: start or globalization, a design-lane question.
+Of `solve_newton` at N = 100 (profile, 769 s) 87 % is the stability test of the screened residual
+(`phase/stability.py` `tangent_plane`, 2200 calls of 13 trials) and 89 % is `methods/cubic_pr.py` `evaluate` (229747
+calls, 3 ms each, interpreted); both are linear in N per evaluation. Outside the criterion at N = 100: start 218 s,
+certificate 210 s.
+**The 1e4-variable probe is not buildable.** `std` has no rate-based stage: missing are a unit with interphase mass and
+heat transfer rows, a transfer-coefficient or diffusivity source, and points along a stage. Nearest case: the same
+column at N = 263, 10020 variables, 85416 nonzeros, one sample, diagnostic rank check: flatten 0.29 s, compile 6.25 s,
+iteration 240 s (residual 238, Jacobian 0.79, linear 1.41; 2 iterations, 13 evaluations), start 691 s, certificate 661 s;
+BOUND_BLOCKED, FAILED.
+**For the architect (ADR 0065 R1).** Its trigger is met: a slope above 1.3 and absolute times of minutes per iteration.
