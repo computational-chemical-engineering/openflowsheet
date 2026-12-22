@@ -568,12 +568,10 @@ def test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed(
     `internal_error`."""
     app, _ = project
     error = _refusal(lambda: app.get_stream_table(public_run["job_id"]))
-    message = "construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)"
+    message = "stream_table_unavailable(openflowsheet-bundle-v2)"
     assert (error["code"], error["message"]) == ("unsupported", message)
     detail = error["detail"]
     assert detail["job_id"] == public_run["job_id"]
-    assert detail["construct"] == "stream_table:openflowsheet-bundle-v2"
-    assert detail["foundation"] == "unassigned"
     assert detail["bundle_format"] == "openflowsheet-bundle-v2"
     audited = app.list_audit(operation="get_stream_table", order="descending", limit=1)
     assert [(r.outcome, r.code) for r in audited.items] == [("refused", "unsupported")]

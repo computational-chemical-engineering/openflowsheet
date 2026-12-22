@@ -1120,7 +1120,7 @@ def from_bundle(
     Raises `StreamTableError`: `not_found` naming the first missing member, `unsupported` when the
     revision's basis cannot be bound here (`basis_unavailable(<id>)`, its hint in `detail`), and
     also when the manifest declares a `bundle_format` (a v2 bundle, ADR 0067):
-    `construct_unavailable(stream_table:<bundle_format>, unassigned)`, decided before any member is
+    `stream_table_unavailable(<bundle_format>)`, decided before any member is
     read (LINE07-SL-18-R2 §12.4); and `internal_error` as `build` does.
     """
     from openflowsheet.application.binding_common import Unbound  # noqa: PLC0415
@@ -1135,9 +1135,7 @@ def from_bundle(
         fmt = str(manifest["bundle_format"])
         raise StreamTableError(
             "unsupported",
-            f"construct_unavailable(stream_table:{fmt}, unassigned)",
-            construct=f"stream_table:{fmt}",
-            foundation="unassigned",
+            f"stream_table_unavailable({fmt})",
             bundle_format=fmt,
         )
     revision, state_doc, certificate = (
