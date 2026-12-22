@@ -97,6 +97,7 @@ from openflowsheet.material.model import (
     PhasePolicy,
     StateInputs,
     StatePointRefusedError,
+    composition_key,
 )
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
@@ -135,6 +136,8 @@ __all__ = [
     "row_id",
     "specification_row_id",
     "specification_value_id",
+    "stream_methods",
+    "unit_methods",
     "xform_row_id",
 ]
 
@@ -172,6 +175,26 @@ class UnitToCompile:
     wiring: WiringV2
     inlets: tuple[str, ...] = ()
     outlets: tuple[str, ...] = ()
+
+
+def unit_methods(unit: UnitToCompile, substream: str) -> str:
+    """The `MaterialModel.state_point` key of `substream` under `unit`'s method set (F4-BND D3):
+    its binding's one side's digest. A binding with more sides raises `ValueError` (per-side
+    overrides are not built)."""
+    (method_set,) = unit.binding.method_sets.values()
+    return composition_key(substream, method_set)
+
+
+def stream_methods(units: Sequence[UnitToCompile]) -> dict[str, str]:
+    """By connection, the `state_point` key of its producer side (F4-BND §4.4): each unit's
+    outlet's first substream under the unit's method set (`unit_methods`)."""
+    found: dict[str, str] = {}
+    for unit in units:
+        layouts = {c.connection: c for port in unit.wiring.material.values() for c in port}
+        for connection in unit.outlets:
+            substream = layouts[connection].substreams[0].substream
+            found[connection] = unit_methods(unit, substream)
+    return found
 
 
 @dataclass(frozen=True)
@@ -333,14 +356,15 @@ def _material_spec(request: StatePointRequest) -> tuple[tuple[str, str], tuple[s
 
 
 def _bind_point(
-    instance: str,
+    unit: UnitToCompile,
     request: StatePointRequest,
-    wiring: WiringV2,
     owned: Mapping[str, str],
     material: MaterialModel,
     opening: PointOpening,
 ) -> BoundPoint:
-    inputs, substream = _point_inputs(instance, request, wiring, owned)
+    """`unit`'s `request` registered on `material` under its side's method set (F4-BND §4.4)."""
+    instance = unit.binding.instance
+    inputs, substream = _point_inputs(instance, request, unit.wiring, owned)
     active = tuple(slot for slot in opening.candidates if slot in opening.active)
     mixture = tuple(o for o in request.outputs if o in _MIXTURE)
     per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)
@@ -356,7 +380,7 @@ def _bind_point(
             point_id(instance, request.id),
             inputs,
             _material_spec(request),
-            substream,
+            composition_key(substream, unit.binding.method_sets[request.side]),
             policy,
             OutputRequest(per_phase=per_phase, mixture=mixture),
         )
@@ -554,9 +578,11 @@ def _derived(
     layouts: Mapping[str, ConnectionLayout],
     material: MaterialModel,
     routed: Mapping[str, _DerivedInputs | None],
+    producers: Mapping[str, str],
 ) -> _Derived | list[Coded]:
-    """`row`'s XP point registered on `material` and its X-form row, or its refusals. On a
-    routed outlet (`routed`, by connection) the row is written on its point's inputs."""
+    """`row`'s XP point registered on `material` (under the stream's producer key, `producers`
+    by connection, F4-BND §4.4) and its X-form row, or its refusals. On a routed outlet
+    (`routed`, by connection) the row is written on its point's inputs."""
     assert row.derived is not None
     quantity, name = row.derived
     layout = layouts.get(name)
@@ -584,7 +610,8 @@ def _derived(
             point,
             StateInputs(amounts, (row.target, pressure)),
             material_spec(spec),
-            substream.substream,
+            # a stream no compiled unit produces keeps the bare key (one composition only)
+            producers.get(name, substream.substream),
             PhasePolicy("method", "equilibrium"),
             OutputRequest(per_phase=("h", "n"), mixture=()),
             # (T, P) may not fix the state (sheet C3); (β, P) is refused typed where it would not
@@ -699,9 +726,7 @@ def compile_units(
             compiled = point_id(instance, request.id)
             if compiled not in opening:
                 raise ValueError(f"the opening holds no phase set for point {compiled!r}")
-            local[request.id] = _bind_point(
-                instance, request, unit.wiring, owned, material, opening[compiled]
-            )
+            local[request.id] = _bind_point(unit, request, owned, material, opening[compiled])
             points[compiled] = local[request.id]
         port_amounts = {
             port: [
@@ -728,6 +753,7 @@ def compile_units(
 
     layouts = {c.connection: c for c in connections}
     routed_inputs = _routed_inputs(staged)
+    producers = stream_methods(units)
     derived: list[_Derived] = []
     for specification in specifications:
         if specification.derived is None:
@@ -735,7 +761,7 @@ def compile_units(
         if specification.target in kinds:  # a unit's own `x[X]` under the specification's id
             refusals.append(_unavailable(f"derived_input:{specification.target}"))
             continue
-        lowered_derived = _derived(specification, layouts, material, routed_inputs)
+        lowered_derived = _derived(specification, layouts, material, routed_inputs, producers)
         if isinstance(lowered_derived, list):
             refusals.extend(lowered_derived)
             continue

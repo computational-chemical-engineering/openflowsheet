@@ -639,9 +639,20 @@ F6GAP_MOVED: Final = {
     "F1-replay-1": "c9fa29e7efe1ba4be0519c690290e88082a98b78aebec44cf9f9d00b923849f6",
     "F5D-cold-1": "e3910dfe540b95c1f79dabc14fad2c785c55613eb16485b828f360eba9214758",
 }
+#: Re-taken on wp/F4-WO4b (F4-WO4c, F4-BND §5, `docs/F4_DECISIONS.md` "F4-WO4c-PIN"):
+#: `model_version` follows `compiler_sha256` (4884c0fb -> ca840fff: `material/model.py`,
+#: `units_v2/compile.py`), nothing else: F1 c9fa29e7 -> 9103b405, F5D e3910dfe -> 0000a511; x
+#: digests unchanged (F1 c57f3626, F5D 89227638), F1's bundle certificate differs from ad3d9416's in
+#: `model_version` alone and its state document is byte for byte equal. F4 unmoved.
+F4WO4C_MOVED: Final = {
+    "F1-cold-1": "9103b405ef6826438d28176eecd130e33e155e0ef06bddc935bb00875fe2b3c3",
+    "F1-replay-1": "9103b405ef6826438d28176eecd130e33e155e0ef06bddc935bb00875fe2b3c3",
+    "F5D-cold-1": "0000a51114e14e6c9d1748b79595227ba4c6bd6766e66fa74784d2d21ccc13f7",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F4WO4C_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,
     CH07_M2_MOVED,

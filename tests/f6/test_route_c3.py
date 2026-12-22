@@ -233,8 +233,7 @@ class _SheetMaterial:
     def descriptor(self) -> Any:
         return type("Descriptor", (), {"id": METHOD_ID})()
 
-    @property
-    def method_set_sha256(self) -> str:
+    def method_set_sha256_of(self, instance: str) -> str:
         return "m" * 64
 
     def fresh(self) -> Any:

@@ -288,7 +288,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-4").
 #: -> 4884c0fb (wp/F6GAP: `material/model.py` forms a βP point's o_p rows from §2.2's table,
 #: F6GAP-rulings A4 §12.2; old 12bbc29b; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-5").
-COMPILER_SHA256_PIN = "4884c0fb2a0f5f90d307997fa78c0d1794b3727781e932ba1318d177e43de23d"
+#: -> ca840fff (F4-BND: model.py, compile.py; F4-WO4c's registered code-hash move, F4-BND design
+#: §5: composition keys `<substream>@<digest>` and per-unit dispatch; old 4884c0fb;
+#: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
+COMPILER_SHA256_PIN = "ca840fffe92f3cc20f173c46f5fb7eba444ff269f43264bb50fc16ebeca57846"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

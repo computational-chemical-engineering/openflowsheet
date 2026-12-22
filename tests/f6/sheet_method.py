@@ -493,7 +493,6 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
         constants_sha256=problem.backend.metadata.constants_sha256,
         policy_id=RUN_POLICY.policy_id,
         outcome=result.outcome,
-        method_id="test.syn001-elemental",
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,

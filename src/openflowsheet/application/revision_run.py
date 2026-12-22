@@ -1009,8 +1009,11 @@ def run_v2_compiled_session(
             artifacts={},
             outcome=run.result.outcome,
             verification_status=run.certificate.verification_status,
-            # Computed as `run_session` computes it: R3 iff the run's method is external.
-            reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
+            # Computed as `run_session` computes it: R3 iff a method of the run is external (the
+            # data lock's `methods` rows: the default's, and each override's, F4-BND §4.2).
+            reproducibility_class="R3"
+            if any(row["method"] in EXTERNAL_PROVIDERS for row in run.data_lock["methods"])
+            else "R1",
             started_at=started,
             elapsed_seconds=time.monotonic() - clock,
             data_lock_sha256=run.data_lock_sha256,
