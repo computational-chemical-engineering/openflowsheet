@@ -13,18 +13,14 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 219 (merged 176, judged-pass 29, running 4, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 33, partly 12, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 219 (merged 185, judged-pass 21, running 3, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 33, partly 12, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
   resets the limit tonight; then full speed until Thu 12-24 13:00 CET. No approval for anything. Cores stay at about 7.
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
-- **F5** (wp/F5-W3, worktree f5w3): every WO, the review and F5-FIX PASS; ADR 0064 Amendment 10 Accepted (card executed).
-  **Pushed c6ea558f** with main, wp/X11-T1 and wp/PRISMA-WO4 merged in; **CI run 51084207181**; F5-MM's local wide run:
-  5968 passed, 1 failed (X11 timing under load; 3 of 3 pass alone), F0 PASS. Then: CI green on four legs, judge F5-MM, write
-  that run into `docs/F5_DECISIONS.md` F5-MM, merge, F0 on main, push main; log the legs'
-  "X11 scaling:" ratios (X11.4); `executed` on card `ofs-line07-prisma-zenodo` (version 2); delete worktrees f5w3, x11t1,
-  prismawo4.
+- **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
+  main's own CI run: 51133378047 (watch; a failure there is fixed before F4's push).
 - **F4** (wp/F4-WO4b 9587b97d, worktree f4wo4b): WO6a and **F4-FIX PASS**; **ADR 0063 Amendment F4-REVIEW
   Accepted** (card A, VERIFIED, applied). **F4-WO6 running** (Sonnet: merges F5's head
   c6ea558f, re-pin, manifest, preflight). Then: judge; after F5 is in main merge main in (docs only expected), CI, merge.
@@ -38,7 +34,7 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -15, F6-WO3b-2, F6-WO7c-2, -3, F6-WO7d-1, -2, -6, -7, -8, F6-WO7e-3, F6-WO8-1 to -4, FINDINGs F6-WO7s-F2, F6-WO7e-F1,
   two failing runs near T = 535.156 K.
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
-- Worktrees: f4wo4b, f5w3, f6wo3 (old), f6wo7, f6wo3b, f6wo8, x11t1, prismawo4, k0, k1p (0.8),
+- Worktrees: f4wo4b, f6wo3 (old), f6wo7, f6wo8, k0, k1p (0.8),
   codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
@@ -88,7 +84,7 @@ worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Running: F6-MM, F6-WO8c, F4-WO6.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
-3. Merge order: F5 first (nearest), then F4, then F6. Each: main merged in, preflight (LINE07_RULES "Before any push"), one
+3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
 4. REL070 when `--ready` = YES (rel050 order; presign card A, verify with `docs/briefs/REL070-presign-card.md` A).
 Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k); keep splitting. Name `tests/f6` and

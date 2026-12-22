@@ -6135,3 +6135,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 18:06Z F4-WO6 launched (Sonnet, wp/F4-WO4b from 9587b97d). DECISION: it merges F5's CI head c6ea558f now, not main after F5's
   merge, because CI is green on three legs and Windows is still running. Alternative: wait. Reversible by: if Windows asks for a
   fix, main is merged in once more before F4's push. Agents now: F6-MM, F6-WO8c, F4-WO6 (separate worktrees).
+- 2026-12-22 18:15Z LINE07-F5-MM-JUDGED: **PASS** on CI (sonnet-implementer; c6ea558f). CI run 51084207181 `success` on all four legs, codehealth,
+  default-install and structural identity. The complete suite there includes the test that missed 2.0 s here under load.
+  X11.4, both times by leg (s; limit on the ratio 30): ubuntu-x86 0.0827, 0.7894, 9.55; ubuntu-arm 0.0622, 0.6001, 9.65; windows
+  0.1171, 1.1280, 9.64; macos 0.0731, 0.7591, 10.38. **X11.4 met.** Runner time: Windows was the last leg, about 3.6 h after the start.
+- 2026-12-22 18:15Z **F5 MERGED into main**: 2d509343 (wp/F5-W3 c6ea558f with X11-T1 and PRISMA-WO4). Tree equal to CI's outside `docs/` and
+  `.claude/`. F0 on main PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Pushed; main's CI run 51133378047.
