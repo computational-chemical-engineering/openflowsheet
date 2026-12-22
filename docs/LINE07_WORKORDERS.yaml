@@ -786,11 +786,11 @@ workorders:
     source: 'docs/reviews/F6-review.md on wp/F6-REVIEW (M1 to M3; S1, S3, S4, S5)'
     closes: ['F6 review M1, M2, M3']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 37
     branch: 'wp/F6-FIX'
     brief: 'docs/briefs/LINE07-F6-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6242'
     merge: null
     note: 'one commit per item'
   - id: 'F6-REVIEW'
