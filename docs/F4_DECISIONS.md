@@ -796,3 +796,14 @@ the jumps after certification); `V2CompiledRun.boundaries`; the notices `method_
   `tests/test_perf2_reconstruct.py` `F4WO6A_MOVED`: F1 9103b405 -> 3cbba69b, F5D 0000a511 ->
   11c8042b; x digests unchanged, F4 unmoved; F1's bundle certificates at 5a3f07aa and at the head
   differ in `model_version` alone, their other artifacts are byte-equal.
+- **Gates (F4-WO6a, run at 2106d864; threads 1).** `tests/f4 f5 f6 w3 x08`, the surface suites,
+  `test_msg_*`, `test_package_imports`, `test_f1_builtin_identity`, `test_perf2_reconstruct`
+  (227 files, 3 processes): 4854 passed, 37 skipped, 18 xfailed, 0 failed. F0 PASS M1 50/50, M2-M5
+  61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42. `msg_catalogue`, `registry_builtin`,
+  `doc_pages`, `coverage_matrix` (56 admitted, 56 VERIFIED) clean; mypy on the three touched
+  modules and whole-tree ruff clean. Boundary runs Q, Q at zero flow and Q on `cubic.pr-v1` alone:
+  packed x, boundary documents (jump -10.164007175308484 K) and `tm_min` equal bitwise at 5a3f07aa
+  and 1da77d23. `composed.pr-c1-v1` pair: jump 5.7e-14 K. `codehealth diff --base 5a3f07aa`: DIFF
+  PASS, debt 66.50 -> 52.40, no file rises (`stability.py` 62.5 -> 51.4, `boundary.py` 4.0 -> 1.0).
+- **Left for F4-WO6.** The manifest, the harvest rows, and 23 doc anchors into
+  `phase/stability.py` that this order shifted (`codehealth diff` lists them).
