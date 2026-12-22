@@ -205,6 +205,19 @@ def _token_problem(
     return None
 
 
+def _preview_problem(document: Mapping[str, Any]) -> Coded | None:
+    """L07-SPEC1 3.3 row 6 (O-FR-2): a `derived_quantity` whose auxiliary point lists its phase
+    candidates is a phase assertion, preview into 0.8. The payload schema states the shape, so the
+    refusal is registration's: `construct_unavailable(derived_quantity:candidates, F6)`."""
+    if document["kind"] != "derived_quantity":
+        return None
+    if all(point["candidates"] == "method" for point in document["payload"]["auxiliary_points"]):
+        return None
+    return Coded(
+        "construct_unavailable", {"construct": "derived_quantity:candidates", "foundation": "F6"}
+    )
+
+
 def _limitation_problem(document: Mapping[str, Any], codes: frozenset[str]) -> str | None:
     """D2: the pointer of the first limitation whose code is not in `codes`, relative to the
     descriptor (declared order), or `None`."""
@@ -416,7 +429,7 @@ class Registry:
             raise RegistryBuildError(
                 Coded("extension_invalid", {"entry_point": identity, "pointer": pointer})
             )
-        found = _token_problem(normalise(document), source, None)
+        found = _preview_problem(document) or _token_problem(normalise(document), source, None)
         if found is not None:
             raise RegistryBuildError(found)
         try:
@@ -537,7 +550,9 @@ class Registry:
             if key in seen:
                 return _extension_invalid(package.entry_point, where)
             seen.add(key)
-            problem = _token_problem(normalise(descriptor), source, namespace)
+            problem = _preview_problem(descriptor) or _token_problem(
+                normalise(descriptor), source, namespace
+            )
             if problem is not None:
                 return problem
             try:
