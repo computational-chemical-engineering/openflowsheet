@@ -59,6 +59,7 @@ from openflowsheet.methods.native import compose_method, native_factory  # noqa:
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.registry import Registry  # noqa: E402
 from openflowsheet.schema_check import schema_errors  # noqa: E402
+from openflowsheet.units_v2 import compile as units_compile  # noqa: E402
 from openflowsheet.verify.stream_point import StreamPointInput, reflash  # noqa: E402
 from openflowsheet.verify.verdict import CheckPolicy  # noqa: E402
 
@@ -235,6 +236,84 @@ def test_wo_b_2_mutation_control(registry: Registry, monkeypatch: pytest.MonkeyP
     print(f"\njump {jump!r} K; h_res native {h_res!r}, composed {composed!r} J/mol")
     assert _first_order_holds(jump, composed / cp_ig)
     assert not _first_order_holds(jump, h_res / cp_ig)
+
+
+# -- review F4 M-2: the assignment of methods to units is the revision's --------------------------
+
+
+def _misassigned(run: V2CompiledRun) -> dict[str, str | None]:
+    """The failing rows of a converged run whose certificate is not `VERIFIED`: id -> reason."""
+    certificate = run.certificate
+    assert run.result.outcome == "CONVERGED"
+    assert certificate.verification_status == "FAILED" and certificate.false_success_detected
+    failed = {c.id: c.reason for c in certificate.checks if c.result == "fail"}
+    print("\n" + "\n".join(f"{i}: {reason}" for i, reason in failed.items()))
+    return failed
+
+
+def _reason(found: str, assigned: str) -> str:
+    return f"method_not_assigned({found}, {assigned})"
+
+
+def _faulted_dispatch(
+    found: Registry,
+    monkeypatch: pytest.MonkeyPatch,
+    overrides: Mapping[str, str],
+    read_as: Mapping[str, str | None],
+) -> V2CompiledRun:
+    """A run whose dispatch reads instance i's method as that of `read_as[i]` (`None`: the
+    default)."""
+    method_of = route._Material.method_of  # type: ignore[attr-defined]
+
+    def wrong(material: Any, instance: str) -> Any:
+        source = read_as.get(instance, instance)
+        return material.descriptor if source is None else method_of(material, source)
+
+    monkeypatch.setattr(route._Material, "method_of", wrong)  # type: ignore[attr-defined]
+    return _run(found, overrides)
+
+
+def test_m2_a_an_ignored_override_fails(
+    registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _faulted_dispatch(registry, monkeypatch, {"H2": IG_ID, "K": IG_ID}, {"H2": None})
+    reason = _reason(bs.PR, IG_ID)
+    rows = ("state_point.T_H2#xp", "stream_point.c3")  # a heater has no point of its own
+    assert _misassigned(run) == dict.fromkeys(rows, reason)
+
+
+def test_m2_b_a_stream_under_the_wrong_side_fails(
+    registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """c2, produced under `t4.ig-v1`, is keyed as c1 is, under `cubic.pr-v1`."""
+    true_keys = units_compile.stream_methods
+
+    def wrong(units: Any) -> dict[str, str]:
+        found = true_keys(units)
+        return {**found, "c2": found["c1"]} if {"c1", "c2"} <= set(found) else found
+
+    monkeypatch.setattr(units_compile, "stream_methods", wrong)
+    monkeypatch.setattr(route, "stream_methods", wrong)
+    run = _run(registry, {"H1": IG_ID})
+    rows = ("state_point.T_H1#xp", "stream_point.c2")
+    assert _misassigned(run) == dict.fromkeys(rows, _reason(bs.PR, IG_ID))
+
+
+def test_m2_c_an_override_on_another_unit_fails(
+    registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _faulted_dispatch(registry, monkeypatch, {"H1": IG_ID}, {"H1": "H2", "H2": "H1"})
+    h1, h2 = _reason(bs.PR, IG_ID), _reason(IG_ID, bs.PR)
+    assert _misassigned(run) == {
+        "state_point.T_H1#xp": h1,
+        "stream_point.c2": h1,
+        "state_point.T_H2#xp": h2,
+        "stream_point.c3": h2,
+    }
+
+
+def test_m2_the_other_correct_run_is_verified(registry: Registry) -> None:
+    assert _run(registry, {"H1": IG_ID}).certificate.verification_status == "VERIFIED"
 
 
 # -- (3) the notice, the written evidence, the zero-flow variant ---------------------------------

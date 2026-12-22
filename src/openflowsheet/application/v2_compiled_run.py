@@ -2490,6 +2490,8 @@ def run_v2_compiled(
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
+        property_methods=copy.deepcopy(parsed.document["property_methods"]),
+        connections=tuple(copy.deepcopy(parsed.document["connections"])),
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(

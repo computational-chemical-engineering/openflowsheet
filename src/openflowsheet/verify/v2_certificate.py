@@ -28,7 +28,9 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    identical inputs (E-F4-8); the value is the number of differing floats (a dormant point: its
    evaluation's values, as before). A faceless claim (opened at its signature, re-solved by the
    method) also counts each of its T and slot amounts that the fresh evaluation does not hold
-   bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2);
+   bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2). A point
+   composed under another method than the revision assigns (`verify/method_assignment.py`; review
+   F4 M-2) fails `method_not_assigned(...)` whatever its values;
 3. `material_balance.<unit>.<component>`: per balanced unit (one with material inlets and
    outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance; for a unit with
    reactions (ADR 0065 Amendment 9-5) `math.fsum` also takes −ν_c,r·ξ_r of each reaction r in
@@ -46,7 +48,8 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    compiled points (ADR 0064 Amendment VR, D7): an entry for a point not compiled or dormant in
    `x` is unaccounted for, the value is their count at tolerance 0 (a compiled active point with
    no entry stays `unsupported("no phase_report entry")`; without closure no row is written);
-6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
+6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection; one
+   composed under another method than its producer's in the revision fails as in (2);
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
    `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
    judged exactly as v1's (review F6F8-slice F-3), `phase_admissibility.<unit>.inlet` closed
@@ -139,6 +142,7 @@ from openflowsheet.verify import (
 from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
+from openflowsheet.verify.method_assignment import MethodAssignment, mismatch
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
@@ -254,6 +258,10 @@ class V2Evidence:
     #: The revision document's `specifications` list as written (VR-3, ADR 0065 Amendment VR):
     #: check (1)'s `specification.<S>` rows read the declared targets and tolerances from it.
     specifications: Sequence[Mapping[str, Any]]
+    #: The revision document's `property_methods` and `connections` as written (review F4 M-2):
+    #: which method each point and stream is to be evaluated by (`MethodAssignment`).
+    property_methods: Mapping[str, Any]
+    connections: Sequence[Mapping[str, Any]]
 
 
 def _bits(value: float) -> bytes:
@@ -440,6 +448,12 @@ class _Verifier:
         #: each sourced connection's source.
         self.phase_points: dict[str, PhasePoint] = {}
         self.sources: dict[str, StreamSource] = {}
+
+    @functools.cached_property
+    def assigned(self) -> MethodAssignment:
+        return MethodAssignment.read(
+            self.e.property_methods, self.e.connections, self.e.specifications
+        )
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -691,6 +705,8 @@ class _Verifier:
         floats = 0
         for point in fresh.compiled.points:
             compared = self._point_row(point, model, evaluations, points)
+            composed = [m.point_composition(point).method for m in (model, self.e.solver_model)]
+            points[-1] = _under(points[-1], composed, self.assigned.of_point(point))
             if compared is None:
                 refused.add(point)
             else:
@@ -1387,9 +1403,25 @@ class _Verifier:
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
             found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
-        streams, sources = self._stream_sources(found, model)
-        checks, self.stream_points = stream_point_checks(model, streams, sources)
-        return found, list(checks)
+        return found, self._stream_rows(found, model)
+
+    def _stream_rows(self, phase: list[CheckResult], model: MaterialModel) -> list[CheckResult]:
+        """Check (6)'s row per connection, from check (5)'s rows `phase` (ADR 0081 D5), each
+        under its producer's method in the revision; the derived states of those that passed are
+        `stream_points`."""
+        streams, sources = self._stream_sources(phase, model)
+        checks, derived = stream_point_checks(model, streams, sources)
+        rows = [
+            _under(
+                check,
+                [model.composition(stream.substream).method],
+                self.assigned.of_stream(stream.connection),
+            )
+            for stream, check in zip(streams, checks, strict=True)
+        ]
+        passed = {check.subject for check in rows if check.result == "pass"}
+        self.stream_points = tuple(s for s in derived if s.connection in passed)
+        return rows
 
     def _phase_point(
         self,
@@ -1846,6 +1878,13 @@ def _failed(check_id: str, category: Any, subject: str, reason: str) -> CheckRes
     return CheckResult(
         id=check_id, category=category, subject=subject, result="fail", reason=reason
     )
+
+
+def _under(check: CheckResult, composed: Iterable[str], assigned: str | None) -> CheckResult:
+    """The row `check` of a point or stream, failed when a method id in `composed` is not the
+    one the revision assigns (review F4 M-2)."""
+    reason = mismatch(composed, assigned)
+    return check if reason is None else _failed(check.id, check.category, check.subject, reason)
 
 
 @dataclass(frozen=True)

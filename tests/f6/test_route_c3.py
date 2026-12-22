@@ -117,6 +117,8 @@ def revision(
         "components": [{"id": c, "record": RECORDS[c]} for c in COMPONENTS],
         "parameter_sets": [],
     }
+    # the method the sheet's materials are composed under (`sheet_method`, `routed_support`)
+    base["property_methods"] = {"default": "cubic.pr-v1", "overrides": []}
     base["materials"]["definitions"] = [
         {
             "id": "sheet",

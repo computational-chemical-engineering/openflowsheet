@@ -2512,6 +2512,28 @@ Unit model std.pump is not admitted with property method composed.pr-c1-v1: the 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#liquid_components_excluded
 ```
 
+<a id="method_not_assigned"></a>
+
+## `method_not_assigned`: A state was computed with another method than the revision assigns
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The state was computed with the property method &lt;method&gt;, but the revision assigns &lt;assigned&gt;.
+- **Why:** Each unit is evaluated by the default property method or by its own override, and a stream by the method of the unit that produces it. The verifier reads this assignment from the revision and compares it with the method behind each state. A state under another method answers another question than the revision asks, so its row fails even when its numbers are consistent.
+- **Do:** The revision is not at fault and re-solving does not change this: do not use the result, and report it with the revision and the certificate.
+- **Parameters:** `method` (text), `assigned` (text)
+
+Example:
+
+```text
+The state was computed with the property method cubic.pr-v1, but the revision assigns composed.pr-c1-v1.
+  Why:     Each unit is evaluated by the default property method or by its own override, and a stream by the method of the unit that produces it. The verifier reads this assignment from the revision and compares it with the method behind each state. A state under another method answers another question than the revision asks, so its row fails even when its numbers are consistent.
+  Do:      The revision is not at fault and re-solving does not change this: do not use the result, and report it with the revision and the certificate.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    method_not_assigned (openflowsheet explain method_not_assigned)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#method_not_assigned
+```
+
 <a id="missing_initial_guess"></a>
 
 ## `missing_initial_guess`: Missing initial guess
