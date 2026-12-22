@@ -30,7 +30,6 @@ from t4_methods import (  # noqa: E402
     IG_ID,
     M1_ID,
     M2_ID,
-    IdealGasFace,
     IgAnchors,
     M1Anchors,
     M2Anchors,
@@ -54,7 +53,8 @@ from openflowsheet.material.model import (  # noqa: E402
 )
 from openflowsheet.material.scales import energy_scales  # noqa: E402
 from openflowsheet.methods import native  # noqa: E402
-from openflowsheet.methods.convention import ELEMENTAL  # noqa: E402
+from openflowsheet.methods.convention import ELEMENTAL, AnchorValue  # noqa: E402
+from openflowsheet.methods.cubic_pr import CubicPR  # noqa: E402
 from openflowsheet.methods.native import compose_method, native_factory  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.registry import Registry  # noqa: E402
@@ -164,16 +164,14 @@ def test_wo_b_2_q1_a6_run(registry: Registry, runs: tuple[V2CompiledRun, V2Compi
     total = sum(n)
     flow_pr, mass = _fresh(registry, bs.PR, n, t_a, pressure)
     flow_ig, _ = _fresh(registry, IG_ID, n, t_a, pressure)
-    h_res = (flow_pr - flow_ig) / total
-    face = IdealGasFace(native_factory(method(bs.PR)).parameters(_records(), {}))  # type: ignore[union-attr]
-    values = face.evaluate("FLUID", np.array([t_a]), np.array([pressure]), np.array([n]))
-    cp_ig = float(values.h.d_t[0, 0])
+    h_res, cp_ig = _native_residual(t_a, pressure, n)
     first_order = h_res / cp_ig
     flow_b, _ = _fresh(registry, IG_ID, n, t_b, pressure)
     n3, h3, p3 = _stream(q, "c3")
     flow_3, mass_3 = _fresh(registry, IG_ID, n3, bs.T_H2, p3)
     print(
-        f"\nT_A {t_a!r} K, T_B {t_b!r} K, jump {jump!r} K; h_res {h_res!r} J/mol, "
+        f"\nT_A {t_a!r} K, T_B {t_b!r} K, jump {jump!r} K; h_res {h_res!r} J/mol "
+        f"(composed {(flow_pr - flow_ig) / total!r}), "
         f"c_p^ig {cp_ig!r} J/(mol K), h_res/c_p^ig {first_order!r} K "
         f"(rel. diff {abs(jump - first_order) / abs(jump):.3e}); "
         f"IG(T_B) vs m h {abs(flow_b - mass * h) / abs(mass * h):.3e}, "
@@ -181,7 +179,7 @@ def test_wo_b_2_q1_a6_run(registry: Registry, runs: tuple[V2CompiledRun, V2Compi
         f"c3 vs IG(600 K) {abs(h3 - flow_3 / mass_3) / abs(flow_3 / mass_3):.3e}"
     )
     assert abs(jump) >= 1.0
-    assert abs(jump - first_order) <= 0.03 * abs(jump) and np.sign(jump) == np.sign(first_order)
+    assert _first_order_holds(jump, first_order)
     assert _close(flow_b, mass * h) and _close(flow_pr, mass * h)
     assert _close(h3, flow_3 / mass_3)
 
@@ -189,6 +187,54 @@ def test_wo_b_2_q1_a6_run(registry: Registry, runs: tuple[V2CompiledRun, V2Compi
 def _records() -> list[tuple[str, Any]]:
     lock = lock_of(bs.records(), (), [], stack())
     return [(i, lock.record(s)) for i, s in lock.components(bs.SUBSTREAM)]
+
+
+def _native_residual(t: float, p: float, n: tuple[float, ...]) -> tuple[float, float]:
+    """Q1.A6's independent side (review F4 M-1): h^res = h^PR − h^ig (J/mol) and c_p^ig
+    (J/(mol K)) of the mixture at (t, p, n), both from `cubic.pr-v1`'s native face. No
+    composition, anchor or shift enters, so a side's wrong reference state cannot move it."""
+    face = CubicPR(native_factory(method(bs.PR)).parameters(_records(), {}))  # type: ignore[union-attr]
+    at = (np.array([t]), np.array([p]), np.array([n]))
+    real = face.evaluate("FLUID", *at)
+    (root,) = np.flatnonzero(real.present[:, 0])
+    h_i, cp_i, _ = face.ideal_gas(at[0])
+    x = at[2][0] / at[2][0].sum()
+    return float(real.h.value[root, 0] - x @ h_i[0]), float(x @ cp_i[0])
+
+
+def _first_order_holds(jump: float, first_order: float) -> bool:
+    """The jump is h^res/c_p^ig to first order: the same sign, within 3 % of the jump."""
+    return bool(
+        abs(jump - first_order) <= 0.03 * abs(jump) and np.sign(jump) == np.sign(first_order)
+    )
+
+
+def test_wo_b_2_mutation_control(registry: Registry, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review F4 M-1: `t4.ig-v1`'s NH3 anchor value 1.0e4 J/mol off its own face. The run is
+    `VERIFIED` (both sides share one ĥ, so no energy row sees it) and the residual taken as a
+    difference of composed Ḣ agrees with the wrong jump; the native residual does not."""
+    evaluate = IgAnchors.evaluate
+
+    def off(self: IgAnchors, component: str, phase: str) -> AnchorValue | str:
+        value = evaluate(self, component, phase)
+        if component != "NH3" or isinstance(value, str):
+            return value
+        return AnchorValue(value.h - 1.0e4, value.s)
+
+    monkeypatch.setattr(IgAnchors, "evaluate", off)
+    run = _run(registry)
+    assert run.certificate.verification_status == "VERIFIED"
+    (report,) = run.boundaries
+    jump = report.temperature_jump
+    assert jump is not None
+    n, _, pressure = _stream(run, "c2")
+    t_a = _side_temperature(run, _keys(run)[bs.PR])
+    flows = [_fresh(registry, m, n, t_a, pressure)[0] for m in (bs.PR, IG_ID)]
+    composed = (flows[0] - flows[1]) / sum(n)
+    h_res, cp_ig = _native_residual(t_a, pressure, n)
+    print(f"\njump {jump!r} K; h_res native {h_res!r}, composed {composed!r} J/mol")
+    assert _first_order_holds(jump, composed / cp_ig)
+    assert not _first_order_holds(jump, h_res / cp_ig)
 
 
 # -- (3) the notice, the written evidence, the zero-flow variant ---------------------------------
