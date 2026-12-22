@@ -5369,3 +5369,43 @@ after the re-pin), and E-F6-20's parity test (F6-WO9a-S1, stays failing). All th
 **Sentence owed to ADR 0065 Amendment 10** (ruling 2.1): "The map also declares a tear where the legacy route tears: an
 `initialization_hint` on that connection, seeded by the legacy route's own tear-start rule (a dormant stream at the
 `(T, P)` of the torn unit's first computed inlet) from document data, never from the legacy run's solution."
+
+## F6-SATB (build lane, `opus-engineer`: ruling F6-SAT built, D17's triples, F6-SAT-F2), 2026-12-22 (base dffbc547)
+
+Brief `docs/briefs/LINE07-F6-SATB.md` (main checkout); specification `docs/derivations/F6-SAT-rulings.md`.
+
+**Ruling 1.** Items 1 to 4 in `phase/flash.py`, `material/model.py`, `phase/stability.py` and `phase/contract.py`; `decide` is
+not edited. `f6_sat_probe.py --check --no-patch` on the implementation: 0 claims failed. TH-R1's four legs: `VERIFIED`,
+iterations 2, 2, 1 each; FP0 and FP0e 2, 3, 0; FP1 2, 3, 1; FP2 and FP2e 3, 2, 0; FP3 2, 3, 0, all as the prototype's.
+SAT.A6: -1.58979e-12 against -1.59924e-12, ratio 0.99410. The controls beta = 1e-11 and 1e-6 are `FAILED` on `P.inlet` alone.
+
+- **DECISION F6-SATB-1** *r0 costs nothing.* The norm at an opening is taken from the residual Newton evaluates there
+  (`_Run.attempt_problem`), not from an extra call as in the prototype; the one added residual is at a recurrence, and it
+  is not in `Counters` (it belongs to no attempt). Reversible by: counting it in `_progressed`.
+- **DECISION F6-SATB-2** *Any refusal on the way keeps `ACTIVE_SET_CYCLING`*: `opening_check`'s, as the ruling says, and also
+  `_reopen`'s own (the ruling is silent; an ordinary restart ends `CHECKPOINT_INCOMPATIBLE` there) and a residual the point
+  refuses. The solve then ends as it did before the rule. Reversible by: returning `_restart_opening`'s decision.
+- **DECISION F6-SATB-3** *The forms are undone too.* `_restore` was written for openings that refuse before the forms are
+  applied; a refused recurrence comes after that, so `_recurrence` also applies the frozen signature's forms again.
+- **DECISION F6-SATB-4** *The new `cycle_rule` value under contract v1 or v2 is not refused.* The ruling says those contracts
+  keep the old rule, and no registered policy combines the two; a project policy that did would run under the old, stricter
+  rule while its document names the new one. Not built, since the ruling asks for no refusal: named for the card.
+
+**F6-SAT-F2, measured first** (the coverage matrix's 12 machine cases and the 9 compared corpus cases, |W| in W; every work
+row's tolerance is 1e-6 W):
+
+| unit | wilson-ig-v2 | iapws95-v1 | coolprop-heos-v1 | cubic.pr-v1 | corpus |
+| --- | --- | --- | --- | --- | --- |
+| `std.pump` | **0.0** (by the method) | 1.2334 | 26.723 | 17.353 | TH-C1 72.487, TH-R1 8.3671 |
+| `std.compressor` | 1672.8 | 2109.9 | 1345.1 | 3125.0 | GP-M1 878.17, TH-C2 4728.6 |
+| `std.turbine` | 1683.0 | 2017.9 | 1396.3 | 3372.1 | GP-M2 1306.5, TH-C1 15905 |
+
+Zero by the method: `std.pump` on `composed.wilson-ig-v2` only. The smallest non-zero work is 1.2334 W, and 1e-6 W is 8.1e-7 of it,
+under the brief's stop of 1e-6. The margin is small: a registered pump case below 1 W would trip that stop.
+
+- **DECISION F6-SATB-5** *Where the tolerance is read:* the evidence's `row_tolerance` of `<unit>.mch_work`, the number
+  `residual.<unit>.mch_work` is judged by; a unit without that row keeps 0. So a project policy that loosens the `heat_rate`
+  tolerance loosens the sign check with it, as it does the residual checks.
+
+**Ruling 2.** `thermal`: 16 triples, 10 `equivalent`, 1 `legacy_refused`, 5 `no_case`, and those five are its whole `blocking`;
+`syn001` 14 (2 `no_case`); `c1` 5 (all `no_case`), as the ruling counts them.

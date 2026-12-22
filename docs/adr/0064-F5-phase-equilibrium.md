@@ -1110,3 +1110,39 @@ beta in [0, 1], the empty phase kept at amount zero so that the edges beta = 0 a
 and certified by a saturation row; mixtures stay refused. Those two methods then provide flash:PBETA, and the
 component separator's two coverage rows on them move from limitation to built when their cases verify (0.7.0 counts
 56 / 5 / 17 / 52 / 26 of 156), with ADR 0062 D2's and ADR 0065's count sentences corrected in the same commit."
+
+## Amendment 11 (Proposed, 2026-12-22, LINE07-F6-SATB): a unit inlet on a phase boundary
+
+*Numbered after Amendment 10 on `main` (LINE07-F5-REVIEW), which this branch does not hold yet.*
+
+**Status: Proposed, 2026-12-22.** Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` (ruling 1,
+sections 1 to 7; finding F6-SAT-F2, section 9, ruled by the orchestrator as proposed there). Built on `wp/F6-INT`; the
+branch merges after acceptance on a signed card.
+
+**D1 at one component.** The removal rule (a slot below τ_β n_tot is dropped) holds at C = 1 on a method without a
+phase-model face, in discovery and at a fixed set, at PH and PS points; the βP point keeps its pair (Amendment 9). The
+solver's scalar test there takes a witness iff tm* < −τ_tm, as the verifier's does (Amendment 6, decision 3).
+
+**D3, the cycle rule of `F5-phase-contract-v3`.** ADR 0005 D4's `no_repeated_signature` is replaced under v3 by
+`no_repeated_signature_without_progress`: a restart into a signature this solve has attempted, differing from the frozen
+one in `phase_set` entries only, opens iff the scaled residual norm at its opening is at most 0.1 times the norm at that
+signature's last opening; otherwise the solve ends `ACTIVE_SET_CYCLING`. The attempt budget, the opening checks, the
+controllers' exhaustion and every closure test are unchanged. Contracts v1 and v2 keep `no_repeated_signature`.
+
+**Policy.** `SolvePolicy.cycle_rule` and `schemas/solve-policy.schema.json` gain that second value (`const` becomes
+`enum`); `F6-compiled-v1` carries it. The default is unchanged, so every other policy keeps its bytes. A v3 run under a
+policy with `no_repeated_signature` keeps the old rule.
+
+**D7, the sign of a machine's work (F6-SAT-F2).** `bounds_and_domain.<unit>.work` is judged at the tolerance of the unit's
+own work row (`residual.<unit>.mch_work`, 1e-6 W under `F6-compiled-v1`) instead of 0, because a sign below the accuracy
+of W carries no information; an excess inside it is flagged `near_threshold`. Measured: of the registered machine cases
+only `std.pump` on `composed.wilson-ig-v2` has W = 0 by the method (its liquid enthalpy does not depend on P); the
+smallest non-zero work is 1.2334 W (`std.pump` on `composed.iapws95-v1`), so the tolerance is 8.1e-7 of it.
+
+*Alternatives rejected* (the ruling's section 2): the removal rule without the cycle rule (all four TH-R1 legs cycle) and
+the reverse (one still fails); accepting a signature whose violation is below the certificate's tolerance; inheriting the
+outlet's phase set; a stated limit (no drum whose liquid is pumped would run in 0.7); a tolerance on `P.inlet` (the
+verifier would forgive a set the solver got wrong). *Affected:* E-F6-6, L07-6, ADR 0005 D4 under v3,
+`docs/interfaces-frozen.md` section 2.2 (`solve-policy`). *Migration:* no released policy carries the new value and no
+released digest moves (v0.6.0 has neither `F6-compiled-v1` nor contract v3); `policy_sha256(F6-compiled-v1)` moves.
+*Acceptance evidence:* SAT.A1 to A11 (`tests/f6/test_saturated_inlet.py`, `tests/f5/test_recurrence.py`).

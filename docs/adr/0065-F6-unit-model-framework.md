@@ -1107,3 +1107,31 @@ GP-M2 stays `not_equivalent` and E-F6-5 holds on 4 of 9. The status applies to t
 deferring E-F6-5, -6, -21 to 0.8 (am10 C: drops a 0.7 line item); GP-M2 blocking thermal parity until the legacy
 turbine handles a two-phase outlet (gap4 B: the weaker leg would hold the retirement of the stronger).
 *Affected:* R-929 (M2), E-F6-5, -6, -21, D17's parity. *Migration:* no released byte, no F0 measure.
+
+## Amendment 11 (Proposed, 2026-12-22, LINE07-F6-SATB): D17's matrix triples, the map's tears, E-F6-10 (a)
+
+**Status: Proposed, 2026-12-22.** Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` section 8
+(ruling 2); the tear sentence is ruling 2.1's (`docs/F6_DECISIONS.md`, section F6-WO9a). Built on `wp/F6-INT`; the branch
+merges after acceptance on a signed card.
+
+*D17, retirement*, gains: "Its matrix triples are the pairs of a unit of the family and a legacy provider it binds on,
+read on the coverage row of its `std.*` counterpart and that provider's composed counterpart; a pair passes when a
+compared corpus case holding the unit on it is equivalent. A family at parity may be closed; closing is a release
+decision with its own card, taken with E-F6-6 met." This replaces "A family at parity is closed" and "Expected in 0.6:
+`thermal` reaches parity". A pair whose only compared cases are `legacy_refused` neither counts nor blocks (Amendment 10
+(7)).
+
+*Amendment 10 (1), the equivalence map*, gains: "The map also declares a tear where the legacy route tears: an
+`initialization_hint` on that connection, seeded by the legacy route's own tear-start rule (a dormant stream at the
+`(T, P)` of the torn unit's first computed inlet) from document data, never from the legacy run's solution."
+
+*E-F6-10 (a)*, reading: "route bitwise as legacy" means that each phase leaves by the same connection on both legs; the
+amounts may differ in the last digits, since the legs solve in h and in T (TH-R1: 5 ulp).
+
+*Consequence, measured* (`benchmarks/f6/parity.json`): `thermal` has 16 triples, 10 `equivalent`, 1 `legacy_refused`
+(turbine on Wilson, GP-M2) and 5 without a compared case: the compressor on `iapws95-v1`; the flash, mixer, pump and
+turbine on `coolprop-heos-v1`. It is not at parity; no family is, and `CLOSED_MODELS` stays empty: nothing closes in 0.7.
+
+*Alternatives rejected:* a `VERIFIED` coverage row counts as a pass (it compares `std.*` with nothing); closing at
+parity without a decision (closing refuses v2 revisions a working unit). *Affected:* E-F6-20, R-929. *Migration:* no
+released byte, no F0 measure. *Acceptance evidence:* PAR.A1 to A3 (`tests/f6/test_parity.py`).
