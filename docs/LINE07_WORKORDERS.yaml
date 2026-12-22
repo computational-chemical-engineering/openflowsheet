@@ -2762,11 +2762,11 @@ workorders:
     source: 'docs/derivations/L07-SPEC1-rulings.md §5'
     closes: ['L07-SPEC1 X11.1-X11.5 (2 s budget on the reference host; ratio check on CI legs)', 'O-X11-1 measurement']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 19
     branch: 'wp/X11-T1'
     brief: 'docs/briefs/LINE07-X11-T1.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:5972'
     merge: null
     note: 'must reach main before REL070 (green main push run); ride with the next package merge to save a CI run'
   - id: 'LEDGER'

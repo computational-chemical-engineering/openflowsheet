@@ -5969,3 +5969,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 13:03Z **Launched in parallel:** F6-WO3b (Opus, worktree f6wo3b), F6-WO8 (Opus, worktree f6wo8; scaling split off
   as row F6-WO8b), both from wp/F6-WO7 b8b45106 and merged back into it when judged; X11-T1 (Sonnet, worktree x11t1, from main);
   F4-REVIEW (reviewer, wp/F4-WO4b dc3bd812, before the close-out manifest so that it is taken once).
+- 2026-12-22 13:09Z LINE07-X11-T1-JUDGED: **PASS** for X11.1, X11.2, X11.3, X11.5 and X11.4's local half (sonnet-implementer,
+  about 89k tokens, 5 min; wp/X11-T1, `src/` untouched). TR09: 10000-point fit 0.932 s asserted against 2 s; guard ratio
+  9.62 (limit 30); an O(N^2) mutation gives 84.04 and fails; on another class the budget is skipped with its reason.
+  Orchestrator: one more commit sends both times through `TERMINAL_REPORT`, so CI's log carries each leg's ratio;
+  `tests/x11` 87 passed. **Owed (X11.4, second half):** the four legs' ratios from the CI run it rides on; it merges with
+  the first package that goes to CI (F5 expected), as the row's note says.
