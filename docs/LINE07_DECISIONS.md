@@ -5948,3 +5948,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   surface-chain and T08-W2 tests at 69df42bc: chk-f5wo6, judgment after it.
 - 2026-12-22 12:51Z **F5-REVIEW launched** (reviewer, `docs/briefs/LINE07-F5-REVIEW.md`, on wp/F5-W3 69df42bc): eight
   questions, first E-F5-2's seven differing points (ADR 0064 Risk 1).
+- 2026-12-22 12:57Z LINE07-F5-WO6-JUDGED: **PASS** (wp/F5-W3 69df42bc). Every exit row is present with its source's result, no
+  file under `src/`; orchestrator re-run with the manifest present (harvest and surface chain | T08-W2):
+  59 passed in 67.92s (0:01:07) | 148 passed in 146.36s (0:02:26). E-F5-8 and E-F5-9 become met in the ledger; E-F5-2, -3 and -5 stay `partly`, the first
+  before the F5 reviewer.
