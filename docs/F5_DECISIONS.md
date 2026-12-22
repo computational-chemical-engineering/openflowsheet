@@ -2094,32 +2094,59 @@ drifted by a line or so (warnings only; not rewritten).
 cause: the new notice `confined_exclusion`; re-pinned in the two `message_entry` fixtures
 (`tests/fixtures/schemas/application_results/message_entry/{valid/phase_regime_mismatch,invalid/missing_code}.json`).
 
-## F6-WO7b3 (build lane, `opus-engineer`: the 8 tests F6-WO7b1 left failing), 2026-12-22 (base 4fbad62e)
+## F5-W5b (LINE07-F5-W5b): the verifier reads `confined_exclusive`; warm and converged slots guarded (2026-12-22)
 
-| Test | Kind | Cause |
-| --- | --- | --- |
-| `test_admission_sides::test_the_verdict_rows_cover_the_v2_native_units` | stale | `std.pid` registered (F6-WO7b1): unit set, 13 -> 14 `std.*` units per method |
-| `test_binding::test_validation_context_adds_the_v2_units` | stale | `std.pid` registered |
-| `test_w3s1_grammar::test_every_std_manifest_and_both_probes_are_valid` | stale | `std.pid` registered: 13 -> 14 |
-| `test_modes_refused::test_mode_unsupported_is_catalogued` | stale | ruling Q-F6-WO7b-C: args `(mode, reason)`; `reason` asserted optional, `mode` not |
-| `test_coverage_ci::test_x10g_c13_class_counts_are_pinned` | stale | DECISION F6-WO7b-6's 12 rows (5, 0, 1, 4, 2); the 156 other rows' counts asserted apart, unchanged |
-| `test_coverage_ci::test_coverage_matrix_check_on_the_builtin_registry` | stale | the test had its own miss rule; both now read `coverage_matrix.is_miss` |
-| `test_vr2_reconciliation::test_rc10_every_compiled_point_id_carries_a_hash` | defect (harness) | built a case for `std.pid`, whose `coverage` has no `feed` |
-| `test_w3_start_rules::test_cases_without_the_new_units_keep_their_start_digests` | defect (harness) | the same, in `scripts/w3/start_digests.py` |
+From 2b63a50c. The verifier's own reading of D6 is `src/openflowsheet/verify/confined_exclusive.py` (`omitted`,
+`barred`, `confined`, `breach`, `limited`), used by `tpd_search` (jobs, retention, end class, scan) and `phase_check`
+(the `stability` row at either C, the audit's two rows). It imports nothing of `openflowsheet.phase`
+(`test_phase_check_c1.test_the_check_does_not_import_phase`, extended to it).
 
-**DECISION F6-WO7b-10.** One predicate, `coverage_matrix.no_material_case(unit)`, judged on the ports and not on the
-absence of `coverage.feed`: since F6-WO7b-5 the schema no longer requires `feed`, so a unit with a material port that
-forgot it would have passed as `no_material_case`. It is now a miss (`missing`, "coverage names no feed") in
-`coverage_matrix` and a problem in `zero_flow_coverage`. `admitted_cases(registry)` yields the admitted rows that have
-a case (used by `start_digests.py` and both tests). Alternative: keep `"feed" not in coverage`. Reversible by: the
-predicate's body.
-**Readers of `coverage["feed"]`.** `coverage_matrix.case_revision` (callers skip through `admitted_cases` or
-`run_case`), `run_case` (guarded), `domain_problems` (safe for `std.pid` only because it has no ratio parameter; now
-guarded), `zero_flow_coverage.generated_cases` (guarded), `start_digests.case_digest` (callers skip);
-`coverage_matrix._not_meaningful` and `src/openflowsheet/registry/capability.py` use `.get`: safe.
-`tests/f6/test_vr3_specification_check.py` filters by `SPECIFIED_UNITS`: safe. `src/` unchanged.
-**Mutation controls.** `test_e_f6_4_a_deleted_bases_entry_fails_the_check` still fails the check on its misses; new
-`test_f6_wo7b3_the_miss_rule_still_finds_a_real_miss`: a `missing` row and `std.valve` without its `feed` are misses.
-**Identity.** Against 97c38e33 (before `std.pid`, its own tree): the start digests of all 56 admitted cases (x0, x,
-status, refusals) and the point ids of all 56 are equal; `coverage-matrix.json` 156 rows equal plus `std.pid`'s 12.
-No digest, matrix or evidence file changed from 4fbad62e.
+- **DECISION F5-W5b-1** (confined slots become checkable). Contrary to the brief's premise, `phase_check` did not fail
+  the fixture's states at 2b63a50c: it returned every row `unsupported` (a `FLUID(<c>)` slot was not checked at C = 1
+  or at C > 1). Acceptance 1 and 2 need the row judged, so a `single` face's `FLUID(<c>)` slot whose support the face
+  declares (Q4.R8) is now read on its own model, and at C = 1 such an inactive model is a candidate beside FLUID's
+  roots. No registered method has one. Still `unsupported`: a `split` method's confined slot at C > 1, a confined slot
+  at a βP point of C = 1, an ordinal (`FLUID(<c>).2`). Alternative: judge declaring faces only (the default face's
+  failure is then not shown). Reversible by: `_single_family` returning `_fluid(label)`.
+- **DECISION F5-W5b-2** (C = 1 and the claim). D6 says "every pass", so under a declaration the scalar test's claim is
+  `local` too: `exact` fails at every C; `local` without a declaration still fails at C = 1. A pass's reason at C = 1
+  is `confined_exclusion(water)`, then the barred candidates with their tm* (the record); at C > 1 the limitation
+  follows `LOCAL_LIMITATION`. A breach (an `exact` claim, an active unconfined slot led by k, a declared name that is
+  no component) fails the row before anything else, also for a claim that says `unsupported`.
+- **DECISION F5-W5b-3** (the confined model is tested). Under a declaration the search adds `pure_phase[<k>]` on k's
+  confined fluid models. Without it the declaration opened a hole: {FLUID} at (0.1, 0.9), T_d - 5 K failed by default
+  (the `exact` claim's closed forms) and passed declared (a `local` claim runs none); now it fails, tm*
+  -0.24700001350273615. Without a declaration the jobs are unchanged.
+- **DECISION F5-W5b-4** (warm slots). `flash_face` drops the warm slots D6 forbids before any use (start and relabel
+  record). None left, or a fed component no kept slot carries: the ordinary cold opening.
+- **DECISION F5-W5b-5** (a converged forbidden slot). F5-W5-3's code fits: `construct_unavailable(
+  flash_face:confined_exclusive_slot, design-lane)`, raised in `_closure`, the one place a flash result is made. A
+  claimed state (`claimed_face`, ADR 0081 D2) is exempt: it opens as given and the verifier fails it.
+- **DECISION F5-W5b-6** (the compiler digest, one re-take for F5-W5 and F5-W5b). F5-W5 put `phase/exclusion.py` in
+  the v2 compiler's import closure but not in `COMPILER_MODULES`: at 2b63a50c
+  `tests/f6/test_structure_v2.py::test_f5_the_compiler_closure_holds_the_material_face`,
+  `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` and
+  `tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes` already failed. The
+  module is added; `COMPILER_SHA256_PIN` 4884c0fb -> c4276c09 and, through `model_version` alone, the PERF-2 samples
+  F1 c9fa29e7 -> e060e2d0 and F5D e3910dfe -> f0574da1 (with 4884c0fb forced, that test passes on the old digests).
+
+**Results** (`tests/f5/test_confined_exclusive_verifier.py`, `tests/f5/test_confined_exclusive.py`). Declared, pure
+water, 380 K, 1e5 Pa: pass, "confined_exclusion(water); excluded root[0] (tm* = -0.24934667125269883)"; default: fail,
+"witness root[0] (tm* = -0.24934667125269883)". Q4.A10 at T_d -/+ 0.01 K declared: pass, "local search; global
+stability not established; confined_exclusion(water)"; default: pass, "stable". Controls: the exclusion removed fails
+the declaring state (row and search). The omission removed brings `near_pure[water]` back but does **not** fail the
+state by itself: that job's end is water-led, so the exclusion still bars it. MG with MA declared at (0.45, 0.55),
+300 K fails on the MB-rich LIQUID, tm* -0.01257750208757169, the MA-rich end `excluded`. A water-led warm slot, alone
+or beside FLUID(water), gives the cold slots and records: FLUID+FLUID(water) at T_d - 0.01 K, FLUID at T_d + 0.01 K.
+The same MG feed flashed with MA declared converges to an MA-led slot and ends in `confined_exclusive_slot`.
+
+**Open, for F5-WO6 and the reviewer.** (a) Without a declaration the verifier's C > 1 search still tests no inactive
+confined fluid model for a `local` claim (older than this work order; no registered method has one). (b) What a flash
+refused by F5-W5b-5 should return instead is F5-W5-3's design question (X21).
+
+**Gates (at 45577e68; only this file changed after).** F0 PASS (M1 50/50 ... M9 42/42). tests/f5, x08, w3, f6, the
+surface suites, test_msg_*, test_package_imports, test_f1_builtin_identity, test_perf2_reconstruct, test_f8_v2_route:
+4732 passed, 37 skipped, 25 xfailed, 0 failed. The first run, at 2aefb3fb, failed the two `test_structure_v2` tests
+of F5-W5b-6. msg_catalogue, registry_builtin, doc_pages, coverage_matrix, mypy, ruff check and format clean.
+Codehealth `diff --base 2b63a50c`: PASS, 7 touched files, debt 208.60 -> 194.00, no file rose; the new
+`verify/confined_exclusive.py` at 10.0.
