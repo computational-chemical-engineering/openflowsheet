@@ -231,6 +231,7 @@ from openflowsheet.units_v2.energy import (
     port_reads,
     port_values,
 )
+from openflowsheet.units_v2.plugin_identity import misdeclared
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -619,9 +620,8 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     if isinstance(builder, Coded):
         refusals.append(builder)
         return
-    payload = registry.resolve("unit_model", model_id, instance["model"]["version"]).document[
-        "payload"
-    ]
+    registered = registry.resolve("unit_model", model_id, instance["model"]["version"])
+    payload = registered.document["payload"]
     reactions = referenced_reactions(document, instance)
     ports, inlets, outlets = _unit_ports(document, instance["id"], layouts)
     streams = [layouts[c] for c in inlets + outlets]
@@ -638,6 +638,9 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
         {p: tuple(found) for p, found in ports.items()}, signals.variables, signals.kinds
     )
     declaration = unit.declare(binding)
+    if (wrong := misdeclared(registered, declaration)) is not None:
+        refusals.append(wrong)
+        return
     # a connected energy port owns no variable (L07-SPEC1 S1-R2)
     contribution = connected(
         unit.contribute(declaration, wiring, None, "steady"),

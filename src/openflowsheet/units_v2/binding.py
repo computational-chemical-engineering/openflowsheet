@@ -43,6 +43,9 @@ Per side (D5), the method is the revision's default and the definition the templ
 connection on the side's ports (`nTP-v1`, or `mat-v1` for a revision-local definition); a side
 whose connections use two templates is admitted once per template.
 
+An installed plugin's unit or method whose factory module its descriptor does not hash is
+`factory_unavailable(<kind>, <id>)` (`units_v2.plugin_identity`; DECISION X01-SEL-2).
+
 `specification_rows(revision)` resolves the revision's specifications (ADR 0065 D4, Amendment 6;
 ruling R4 of `docs/derivations/F6-S1-rulings.md`): a `fixed` specification with a `value` and a
 `{variable: <vid>}` target becomes a `SpecificationRow` with its value in SI by ADR 0016 D5's
@@ -110,6 +113,7 @@ from openflowsheet.units_v2.controller import MODEL as CONTROLLER
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
+from openflowsheet.units_v2.plugin_identity import unhashed_factory
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
 from openflowsheet.units_v2.types import SpecificationRow
 
@@ -768,6 +772,9 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)
+    selected = [units.get((i["model"]["id"], i["model"]["version"])) for i in document["instances"]]
+    unhashed = [unhashed_factory(entry) for entry in (method, *selected) if entry is not None]
+    refusals.extend(coded for coded in unhashed if coded is not None)
     for instance in document["instances"]:
         model = instance["model"]
         unit = units.get((model["id"], model["version"]))
