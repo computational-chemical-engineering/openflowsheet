@@ -2093,3 +2093,33 @@ drifted by a line or so (warnings only; not rewritten).
 **Pin moved:** the messages catalogue sha256 e7b8b561... -> e1ce58db2fcddeddf88265f3512cb461ca82e6396f23fa7e3665179e723847c4,
 cause: the new notice `confined_exclusion`; re-pinned in the two `message_entry` fixtures
 (`tests/fixtures/schemas/application_results/message_entry/{valid/phase_regime_mismatch,invalid/missing_code}.json`).
+
+## F6-WO7b3 (build lane, `opus-engineer`: the 8 tests F6-WO7b1 left failing), 2026-12-22 (base 4fbad62e)
+
+| Test | Kind | Cause |
+| --- | --- | --- |
+| `test_admission_sides::test_the_verdict_rows_cover_the_v2_native_units` | stale | `std.pid` registered (F6-WO7b1): unit set, 13 -> 14 `std.*` units per method |
+| `test_binding::test_validation_context_adds_the_v2_units` | stale | `std.pid` registered |
+| `test_w3s1_grammar::test_every_std_manifest_and_both_probes_are_valid` | stale | `std.pid` registered: 13 -> 14 |
+| `test_modes_refused::test_mode_unsupported_is_catalogued` | stale | ruling Q-F6-WO7b-C: args `(mode, reason)`; `reason` asserted optional, `mode` not |
+| `test_coverage_ci::test_x10g_c13_class_counts_are_pinned` | stale | DECISION F6-WO7b-6's 12 rows (5, 0, 1, 4, 2); the 156 other rows' counts asserted apart, unchanged |
+| `test_coverage_ci::test_coverage_matrix_check_on_the_builtin_registry` | stale | the test had its own miss rule; both now read `coverage_matrix.is_miss` |
+| `test_vr2_reconciliation::test_rc10_every_compiled_point_id_carries_a_hash` | defect (harness) | built a case for `std.pid`, whose `coverage` has no `feed` |
+| `test_w3_start_rules::test_cases_without_the_new_units_keep_their_start_digests` | defect (harness) | the same, in `scripts/w3/start_digests.py` |
+
+**DECISION F6-WO7b-10.** One predicate, `coverage_matrix.no_material_case(unit)`, judged on the ports and not on the
+absence of `coverage.feed`: since F6-WO7b-5 the schema no longer requires `feed`, so a unit with a material port that
+forgot it would have passed as `no_material_case`. It is now a miss (`missing`, "coverage names no feed") in
+`coverage_matrix` and a problem in `zero_flow_coverage`. `admitted_cases(registry)` yields the admitted rows that have
+a case (used by `start_digests.py` and both tests). Alternative: keep `"feed" not in coverage`. Reversible by: the
+predicate's body.
+**Readers of `coverage["feed"]`.** `coverage_matrix.case_revision` (callers skip through `admitted_cases` or
+`run_case`), `run_case` (guarded), `domain_problems` (safe for `std.pid` only because it has no ratio parameter; now
+guarded), `zero_flow_coverage.generated_cases` (guarded), `start_digests.case_digest` (callers skip);
+`coverage_matrix._not_meaningful` and `src/openflowsheet/registry/capability.py` use `.get`: safe.
+`tests/f6/test_vr3_specification_check.py` filters by `SPECIFIED_UNITS`: safe. `src/` unchanged.
+**Mutation controls.** `test_e_f6_4_a_deleted_bases_entry_fails_the_check` still fails the check on its misses; new
+`test_f6_wo7b3_the_miss_rule_still_finds_a_real_miss`: a `missing` row and `std.valve` without its `feed` are misses.
+**Identity.** Against 97c38e33 (before `std.pid`, its own tree): the start digests of all 56 admitted cases (x0, x,
+status, refusals) and the point ids of all 56 are equal; `coverage-matrix.json` 156 rows equal plus `std.pid`'s 12.
+No digest, matrix or evidence file changed from 4fbad62e.
