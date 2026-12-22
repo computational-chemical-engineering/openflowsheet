@@ -150,6 +150,7 @@ from openflowsheet.methods.phase_model import (
     PhaseModelEvaluator,
     held_root,
 )
+from openflowsheet.phase import exclusion
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.pure_saturation import (
@@ -1382,7 +1383,9 @@ def _merge(
 def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     """D1: the candidate single phase (model and root) of least Gibbs energy at the feed, among
     the models that hold the whole feed (Q4.R8). An adsorbed model is no candidate, and the
-    feed's sorbents are left to its slot (Q8.R7)."""
+    feed's sorbents are left to its slot (Q8.R7). Under D6's `confined_exclusive` an unconfined
+    model whose feed's largest mole fraction is a declared component is no candidate
+    (`phase.exclusion`); with no candidate left the flash is refused (DECISION F5-W5-3)."""
     held = _adsorbed(face)
     if held:
         confined = np.logical_or.reduce(list(held.values()))
@@ -1391,9 +1394,18 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     for model in face.phase_models:
         if model in held or not bool(carries(face, model)[z > 0.0].all()):
             continue
+        if exclusion.excluded(face, model, z):
+            continue
         root, gibbs, _ = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
             best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
+    if best is None and exclusion.declared(face).any():
+        raise FlashRefusedError(
+            Coded(
+                "construct_unavailable",
+                {"construct": "flash_face:confined_exclusive_opening", "foundation": "design-lane"},
+            )
+        )
     assert best is not None
     return best[1]
 
@@ -1775,6 +1787,7 @@ def flash_face(
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
     _check_heads(face)
+    exclusion.declared(face)  # D6: a declared name outside the components is refused
     if form not in _ADSORBED_FORMS and _active_adsorbed(face, feed):
         raise FlashRefusedError(
             Coded(

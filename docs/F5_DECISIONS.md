@@ -2028,3 +2028,41 @@ opening is not the flash's. Default (Risk 1): dispatch keeps E-F5-1; no producti
 g8/SYN-001-A02-355-liquid-guess: 13 bundle differences, first `artifacts/failure-bundle.json:<file>`. Every
 TWO_PHASE forced opening read LIQUID: same case 3 differences, first `attempt_opened:U-FLASH: TWO_PHASE -> LIQUID`;
 k05/SYN-001-nominal (tear path) 1 difference. Committed as `test_the_forced_path_bites`.
+
+## F5-W5 (LINE07-F5-W5): D6 `confined_exclusive` both ways (E-F5-8) and E-F5-9 in full (2026-12-22)
+
+Branch `wp/F5-W3` from b178b735. D6 lives in `src/openflowsheet/phase/exclusion.py` (declaration, validation,
+omission, exclusion, limitation), read by `phase/trials.py` `run_trial_set` (the omitted `near_pure[<k>]` jobs),
+`phase/stability.py` `tangent_plane` (`_admitted`, `_pass_claim`) and `phase/multiphase.py` (`_opening`, the flash
+entry's validation). No existing method declares it, so no existing job, witness or claim changes.
+
+- **DECISION F5-W5-1** (where the declaration lives). D6's `confined_exclusive: [<component>]` is a face attribute
+  beside `supports` and `composition_free_k` (a sequence of component names), validated at the flash entry and at each
+  read: a name outside the face's components is refused `component_unknown(<component>)` (the catalogued input
+  refusal). A registered `property_method` payload has no payload schema (`registry/descriptor.py` `PAYLOAD_DEFS`;
+  adding one would move every method descriptor's `stability` and so F0), so the payload field and its schema wait
+  for X21, which decides its method's declaration. Alternative: a payload field read by `compose_native`. Reversible
+  by: moving the validation into the descriptor schema when X21 adds the field.
+- **DECISION F5-W5-2** (the limitation when both apply). Under the declaration every pass is `local` (also at a point
+  where nothing was excluded: D6 says "every pass"); the limitation is `confined_exclusion(<k>)` (one per declared
+  component, `; `-joined, definition order), after `LOCAL_LIMITATION` and `; ` when the test is not exhaustive. An
+  excluded end stays in `trials` (the record) and is out of the witness, the minima and `tm_min`; its retained point is
+  `None`. `within_tau_beta` keeps its own limitation (it never sees the face). New notice `confined_exclusion`
+  (component) in `messages/catalogue/notices.yaml`.
+- **DECISION F5-W5-3** (an opening D6 forbids). "No unconfined slot ... is opened" applies to D1's opening too: an
+  unconfined model whose feed's largest mole fraction is a declared component is no opening candidate. A feed with
+  no candidate left (water-led and holding a component the confined model does not, e.g. water 0.6, N2 0.4) is refused
+  `construct_unavailable(flash_face:confined_exclusive_opening, design-lane)`: what such a feed should open is a design
+  question for X21 (escalated). Without a declaration the old `assert` path is unchanged. Not covered: a warm-start
+  slot or a Newton iterate that becomes water-led (neither is opened by the test); the verifier
+  (`verify/phase_check.py`, `verify/tpd_search.py`) does not read the declaration, so a declaring method's certificate
+  would still search the excluded representation: left to X21 / F5-WO6.
+
+**E-F5-8 result** (`tests/f5/test_confined_exclusive.py`, 9 tests). (a) Default, {FLUID(water)} at pure water,
+380 K, 1e5 Pa: `fail`, witness FLUID w = (1, 0), tm = -0.24934667125269883 (closed form ln P - ln P_sat(380 K) within
+1e-12); pure water flashes to {FLUID}, `exact`; Q4.A10 at T_d -/+ 0.01 K unchanged (`exact`, `near_pure[water]` on
+FLUID run). (b) `confined_exclusive: [water]`: the same state `pass`, claim `local`, limitation
+`confined_exclusion(water)`; pure water flashes to {FLUID(water)}; Q4.A10 keeps {FLUID, FLUID(water)} / {FLUID}, each
+`local` with the limitation, `near_pure[water]` absent from FLUID's jobs. Mutations: the exclusion forced on the
+default face passes the failing state; the witness filter removed fails (b)'s state with the FLUID witness; the
+omission removed brings `near_pure[water]` back.

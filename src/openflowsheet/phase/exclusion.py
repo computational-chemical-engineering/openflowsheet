@@ -1,0 +1,73 @@
+"""D6's `confined_exclusive` (ADR 0064 D6, the X21 free-water choice; E-F5-8; F5-W5).
+
+By default a phase rich in a confined component has two representations, the confined model
+`<FAMILY>(<k>)` and the family's unconfined model, both admitted: the stability test decides by
+Gibbs energy, and a lower-Gibbs unconfined witness fails the point. A face may declare
+`confined_exclusive`, a sequence of component names (beside `supports`, Q4.R8; DECISION
+F5-W5-1). For each declared k the unconfined models then omit the `near_pure[<k>]` trial
+(`omits`), no unconfined slot or trial end whose largest mole fraction is k (ties by definition
+order) is a witness or opened (`excluded`), and every pass is at most `local` with the
+limitation `confined_exclusion(<k>)` (`limitation`). A declared name that is not a component of
+the face is refused `component_unknown(<component>)` (`declared`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import numpy as np
+from numpy.typing import NDArray
+
+from openflowsheet.methods.phase_model import PhaseModelEvaluator
+from openflowsheet.phase.labels import FLUID_FAMILIES
+from openflowsheet.phase.types import FlashRefusedError
+from openflowsheet.registry.tokens import Coded
+
+
+def declared(face: PhaseModelEvaluator) -> NDArray[np.bool_]:
+    """The components the face declares `confined_exclusive` (C,); all False without it."""
+    names = tuple(getattr(face, "confined_exclusive", ()))
+    for name in names:
+        if name not in face.components:
+            raise FlashRefusedError(Coded("component_unknown", {"component": str(name)}))
+    return np.array([c in names for c in face.components], dtype=bool)
+
+
+def unconfined(face: PhaseModelEvaluator, model: str) -> bool:
+    """`model` is a fluid family's model whose declared support (Q4.R8) holds every component."""
+    if model.partition("(")[0] not in FLUID_FAMILIES:
+        return False
+    support = getattr(face, "supports", {}).get(model)
+    return support is None or set(face.components) <= set(support)
+
+
+def omits(face: PhaseModelEvaluator, model: str, trial: str) -> bool:
+    """The trial set leaves out `trial` on `model`: `near_pure[<k>]` for a declared k on an
+    unconfined model."""
+    mask = declared(face)
+    if not mask.any() or not unconfined(face, model):
+        return False
+    return trial in {
+        f"near_pure[{c}]" for c, held in zip(face.components, mask, strict=True) if held
+    }
+
+
+def excluded(
+    face: PhaseModelEvaluator, model: str, w: Sequence[float] | NDArray[np.float64]
+) -> bool:
+    """An unconfined `model` at amounts `w` whose largest mole fraction is a declared component
+    (the first largest by definition order) is no witness and is not opened."""
+    mask = declared(face)
+    if not mask.any() or not unconfined(face, model):
+        return False
+    return bool(mask[int(np.argmax(np.asarray(w, dtype=float)))])
+
+
+def limitation(face: PhaseModelEvaluator) -> str | None:
+    """`confined_exclusion(<k>)` for each declared k ("; "-joined), `None` without a declaration."""
+    mask = declared(face)
+    if not mask.any():
+        return None
+    return "; ".join(
+        f"confined_exclusion({c})" for c, held in zip(face.components, mask, strict=True) if held
+    )

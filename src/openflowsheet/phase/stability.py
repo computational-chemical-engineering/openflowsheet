@@ -52,6 +52,7 @@ from numpy.typing import NDArray
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.material.point_eval import evaluate_state
+from openflowsheet.phase import exclusion
 from openflowsheet.phase.trials import (
     IDEAL_VAPOUR,
     NEWTON_STEPS,
@@ -422,14 +423,13 @@ def tangent_plane(
     exhaustive = enumerated or all(
         scalar[m] is not None or getattr(evaluator, "composition_free_k", False) for m in models
     )
+    admitted, retained = _admitted(evaluator, outcomes, retained)
     if selected == TRIAL_SET_V2 and not enumerated:
-        found = _claim_v2(evaluator, temperature, pressure, outcomes, retained, scalars, lam, c3)
+        found = _claim_v2(evaluator, temperature, pressure, admitted, retained, scalars, lam, c3)
     else:
-        found = _claim_v1(evaluator, outcomes, scalars, lam, c3)
+        found = _claim_v1(evaluator, admitted, scalars, lam, c3)
     witness, tm_min, minima, (result, claim, reason, cubic), extra = found
-    if result == "pass":
-        claim = CLAIM_EXACT if exhaustive else CLAIM_LOCAL
-    limitation = None if result != "pass" or exhaustive else LOCAL_LIMITATION
+    claim, limitation = _pass_claim(evaluator, result, claim, exhaustive)
     near = tm_min is not None and abs(tm_min) <= NEAR_BAND[1]
     if starts is not None:
         reported = "test-double"
@@ -462,6 +462,42 @@ type _Claim = tuple[
     tuple[str, str | None, str, float | None],
     tuple[str, ...],
 ]
+
+
+def _admitted(
+    evaluator: PhaseModelEvaluator,
+    outcomes: Sequence[TrialOutcome],
+    retained: Sequence[RetainedPoint | None],
+) -> tuple[list[TrialOutcome], tuple[RetainedPoint | None, ...]]:
+    """D6: the outcomes and retained witnesses that may decide the test. Without a
+    `confined_exclusive` declaration, all of them; with one, a non-trivial end or a retained
+    point of an unconfined model whose largest mole fraction is a declared component is no
+    witness, no minimum and no score (`phase.exclusion.excluded`), and `trials` keeps it."""
+    if not exclusion.declared(evaluator).any():
+        return list(outcomes), tuple(retained)
+    kept = [
+        o
+        for o in outcomes
+        if o.reached is not None or not exclusion.excluded(evaluator, o.model, o.w)
+    ]
+    held = tuple(
+        None if r is None or exclusion.excluded(evaluator, r.model, r.w) else r for r in retained
+    )
+    return kept, held
+
+
+def _pass_claim(
+    evaluator: PhaseModelEvaluator, result: str, claim: str | None, exhaustive: bool
+) -> tuple[str | None, str | None]:
+    """A pass's claim and limitation (Q5.R4): `exact` when exhaustive, else `local` with
+    `LOCAL_LIMITATION`; under D6's declaration at most `local`, with `confined_exclusion(<k>)`
+    after the local limitation (DECISION F5-W5-2). Any other result keeps its claim."""
+    if result != "pass":
+        return claim, None
+    excluded = exclusion.limitation(evaluator)
+    if excluded is None:
+        return (CLAIM_EXACT, None) if exhaustive else (CLAIM_LOCAL, LOCAL_LIMITATION)
+    return CLAIM_LOCAL, excluded if exhaustive else f"{LOCAL_LIMITATION}; {excluded}"
 
 
 def _distinct(evaluator: PhaseModelEvaluator, ends: Sequence[TrialOutcome]) -> list[TrialOutcome]:

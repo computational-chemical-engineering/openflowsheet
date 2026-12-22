@@ -70,6 +70,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
+from openflowsheet.phase.exclusion import omits
 
 __all__ = [
     "DESCRIPTOR_PAYLOAD",
@@ -612,7 +613,10 @@ def run_trial_set(
         starts = _starts(evaluator.components, z / z.sum(), on, k)
     root_rule = root_rule and evaluator.fluid_model == "single"
     jobs = [
-        (name, np.asarray(start, dtype=float), model) for name, start in starts for model in models
+        (name, np.asarray(start, dtype=float), model)
+        for name, start in starts
+        for model in models
+        if given or not omits(evaluator, model, name)  # D6 (`phase.exclusion`)
     ]
     results: list[_Job | None] = [None] * len(jobs)
     ran: dict[tuple[str, bool, bytes], int] = {}
