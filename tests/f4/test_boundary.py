@@ -23,6 +23,7 @@ from openflowsheet.material.boundary import (
     BoundaryRefusedError,
     BoundarySide,
     admit,
+    admit_composed,
     convert,
     method_boundaries,
     method_set_shifts,
@@ -333,3 +334,56 @@ def test_the_seam_pairs_endpoint_sides() -> None:
         _binding("U3", {"in": ["c2"]}, "s2"),
     ]
     assert method_boundaries(mixed) == ("c1",)
+
+
+# -- F4-BND WO-B item 1: `BoundaryReport.identity`, `admit_composed` ----------------------------
+
+
+def _m01_sides() -> tuple[tuple[str, ...], Any, list[tuple[str, Any]]]:
+    """`m01`'s component ids, `cubic.pr-v1`'s native anchors and its (id, record) list."""
+    rows = sorted(
+        (r for r in indexed(M01) if r["record_type"] == "component"), key=lambda r: r["position"]
+    )
+    lock = lock_of([(r["id"], r["sha256"]) for r in rows], (), [method(CUBIC)], stack())
+    records = [(i, lock.record(s)) for i, s in lock.components(SUBSTREAM)]
+    factory = native_factory(method(CUBIC))
+    anchors = factory.anchors(factory.parameters(records, {}))  # type: ignore[union-attr]
+    return tuple(r["id"] for r in rows), anchors, records
+
+
+def test_wo_b_1_identity_and_admit_composed() -> None:
+    """True on `m01`'s true sides (Q1.A6's material-level case, where `admit_composed` with the
+    bridges `admit` found returns `admit`'s report); false on the salt sides read the admitted
+    way round (ions -> salt: C is 1 x 2, DECISION F4-WO4d-1) and on the dropped-species sides
+    (C = ((1,),) but a limitation)."""
+    ids, anchors, records = _m01_sides()
+    sides = (true_side(PRC1, ids), true_side(CUBIC, ids))
+    report = admit(
+        "c",
+        *sides,
+        cast("AnchorEvaluator", anchors),
+        ELEMENTAL,
+        records,
+        definition="gas",
+        substream=SUBSTREAM,
+    )
+    composed = admit_composed("c", *sides, report.bridges, definition="gas", substream=SUBSTREAM)
+    assert composed == report
+    assert report.identity
+    salt, ions = _salt_sides()
+    swapped = admit_composed("c7", ions, salt, (), definition="brine", substream="aq")
+    assert swapped.conversion == ((1, 0),) and swapped.limitations == ()
+    assert not swapped.identity
+    reacting = SpeciesBasis(("A", "B"), ("A",), ((1, 2),), (0, 0), ((Fraction(2), Fraction(-1)),))
+    dropped = admit_composed(
+        "c",
+        BoundarySide("test.p", reacting, {"B": "SOLID(B)"}),
+        BoundarySide("test.c", SpeciesBasis.true_basis(("A",), (0,))),
+        (),
+        definition="d",
+        substream="s",
+    )
+    assert dropped.conversion == ((1,),) and dropped.limitations
+    assert not dropped.identity
+    assert dropped.as_notice().code == "method_boundary_unevaluated"
+    assert dict(dropped.with_unevaluated("zero_flow").as_notice().params)["reason"] == "zero_flow"

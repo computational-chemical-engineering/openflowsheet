@@ -43,6 +43,7 @@ __all__ = [
     "BoundaryReport",
     "BoundarySide",
     "admit",
+    "admit_composed",
     "convert",
     "method_boundaries",
     "method_set_shifts",
@@ -104,11 +105,39 @@ class BoundaryReport:
     limitations: tuple[Limitation, ...]
     bridges: tuple[Coded, ...]
     temperature_jump: float | None = None
+    #: Why the jump is absent (`not_converged`, `zero_flow`, `refused`; F4-BND §4.6).
+    unevaluated: str = "not_converged"
+
+    @property
+    def identity(self) -> bool:
+        """C square and the identity, and no limitation: b′ = b, so the connection's one layout
+        carries the stream on both sides (F4-BND §4.5)."""
+        width = len(self.conversion)
+        return not self.limitations and all(
+            len(row) == width and all(entry == int(g == s) for s, entry in enumerate(row))
+            for g, row in enumerate(self.conversion)
+        )
 
     def with_jump(self, producer_temperature: float, consumer_temperature: float) -> BoundaryReport:
         """The report with `T_B(ĥ) − T_A(ĥ)`: the consumer's PH temperature at the carried ĥ
         minus the producer's, one rounding; a non-R0 float (never compared bitwise)."""
         return replace(self, temperature_jump=consumer_temperature - producer_temperature)
+
+    def with_unevaluated(self, reason: str) -> BoundaryReport:
+        """The report whose jump was not evaluated, and why (F4-BND §4.6)."""
+        return replace(self, temperature_jump=None, unevaluated=reason)
+
+    def as_notice(self) -> Coded:
+        """The run's catalogued notice (F4-BND D6): `method_boundary` with `repr` of the jump
+        when it is known, else `method_boundary_unevaluated` with the reason."""
+        sides = {
+            "connection": self.connection,
+            "producer": self.producer,
+            "consumer": self.consumer,
+        }
+        if self.temperature_jump is None:
+            return Coded("method_boundary_unevaluated", {**sides, "reason": self.unevaluated})
+        return Coded("method_boundary", {**sides, "temperature_jump": repr(self.temperature_jump)})
 
     def as_document(self) -> dict[str, Any]:
         return {
@@ -159,24 +188,42 @@ def admit(
     consumer's method `evaluator` anchors or bridges every component of its side (`components`,
     (id, record) in the consumer's order) on `convention`; (ii) the integer C of Q3.R5; (iii)
     the dropped species. Raises `BoundaryRefusedError` with the connection's pointer."""
-    pointer = f"/connections/{connection}"
     try:
         constants = shifts(evaluator, convention, components)
     except ConventionRefusedError as refused:
-        raise BoundaryRefusedError(refused.coded, pointer) from refused
+        raise BoundaryRefusedError(refused.coded, f"/connections/{connection}") from refused
+    return admit_composed(
+        connection,
+        producer,
+        consumer,
+        constants.bridges,
+        definition=definition,
+        substream=substream,
+    )
+
+
+def admit_composed(
+    connection: str,
+    producer: BoundarySide,
+    consumer: BoundarySide,
+    bridges: tuple[Coded, ...],
+    *,
+    definition: str,
+    substream: str,
+) -> BoundaryReport:
+    """D5 (ii) and (iii) where the consumer's composition already established (i) (the run:
+    composing shifted every component onto the convention or was refused, F4-BND §4.5), with
+    that composition's `bridges`: the integer C of Q3.R5 and the dropped species, as `admit`.
+    Raises `BoundaryRefusedError` (`species_basis_incompatible`) with the connection's
+    pointer."""
     found = boundary(producer.basis, consumer.basis, producer.solid_candidates)
     if not found.admitted or found.conversion is None:
         coded = Coded(
             "species_basis_incompatible", {"definition": definition, "substream": substream}
         )
-        raise BoundaryRefusedError(coded, pointer, found.reason)
+        raise BoundaryRefusedError(coded, f"/connections/{connection}", found.reason)
     return BoundaryReport(
-        connection,
-        producer.method,
-        consumer.method,
-        found.conversion,
-        found.limitations,
-        constants.bridges,
+        connection, producer.method, consumer.method, found.conversion, found.limitations, bridges
     )
 
 
