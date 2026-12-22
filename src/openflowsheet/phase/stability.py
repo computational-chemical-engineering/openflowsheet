@@ -66,6 +66,7 @@ from openflowsheet.phase.trials import (
     enumerate_roots,
     evaluate_point,
     run_trial_set,
+    unscreened,
 )
 from openflowsheet.phase.types import CLAIM_EXACT, FlashError, StabilityReport
 
@@ -259,7 +260,10 @@ def stability_matrix(
     point = evaluate_point(evaluator, model, temperature, pressure, z, root)
     root_z = np.sqrt(z[idx])
     b = np.eye(idx.size) + np.outer(root_z, root_z) * point.d_ln_phi[np.ix_(idx, idx)]
-    eigenvalues, vectors = np.linalg.eigh((b + b.T) / 2.0)
+    try:
+        eigenvalues, vectors = np.linalg.eigh((b + b.T) / 2.0)
+    except np.linalg.LinAlgError as error:
+        raise unscreened(model, temperature, pressure, error) from error
     u = vectors[:, 0]
     if u[0] < 0.0:
         u = -u

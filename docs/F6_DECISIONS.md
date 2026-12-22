@@ -5258,3 +5258,10 @@ all close, at most 5 attempts.
 flowsheet with 8000 W and T(O1) = 370 K meets two and ends `ATTEMPTS_EXHAUSTED` in the right direction, typed.
 **FINDING F6-FIX-F2 (not in scope).** The sheet case with a 300 K feed ends `EVALUATION_ERROR` at the start (`probe_start:PV1`
 outside the T box): a start of the derived T probe on O1 at 300 to 310 K in series, before any attempt.
+
+**S5.** FINDING F6-WO7e-F1's case reproduces, but in `phase/trials.py` `_minimise` (`eigvalsh` on a NaN Hessian at T = 0.0 K,
+where a derived specification that a signal sinks into has its probe's X at the 0.0 start), not in `stability.py`'s `eigh`.
+Both calls now raise `FlashError` (`trials.unscreened`), which the material model already turns into the point's refusal:
+the case ends `EVALUATION_ERROR`, `opening: C1#xp: stability: LIQUID at T 0.0 K, P 100000.0 Pa refused: Eigenvalues did not
+converge`, certificate FAILED. The start itself is not changed (a start rule: 0.8, with the beta = 1 start).
+`stability.py`'s call is tested with a planted error.
