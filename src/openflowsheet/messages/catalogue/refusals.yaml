@@ -2098,7 +2098,7 @@ entries:
       instance: {type: text, label: unit}
       coordinate: {type: text, label: thermal coordinate}
     summary: "Unit {instance!raw} does not support the thermal coordinate {coordinate!raw}."
-    why: "Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares."
+    why: "Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares."
     action: "Replace {instance!raw} by a unit that supports the thermal coordinate {coordinate!raw}, or change the document's thermal coordinate."
     see_also: [thermal_coordinate_mismatch]
     examples:

@@ -4104,6 +4104,26 @@ The quantity kind of signal S1 does not match the quantity at one of its ends.
 
 - **Summary:** Refused: single phase admissible.
 
+<a id="sink_rows_missing"></a>
+
+## `sink_rows_missing`: Sink rows missing
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: sink rows missing.
+
+<a id="sink_unread"></a>
+
+## `sink_unread`: Sink unread
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: sink unread.
+
 <a id="solid_role_conflict"></a>
 
 ## `solid_role_conflict`: A component is given a role that conflicts with its solid role
@@ -4990,7 +5010,7 @@ At drum#drum every stability trial of model FLUID was refused, so stability is n
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** Unit &lt;instance&gt; does not support the thermal coordinate &lt;coordinate&gt;.
-- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
 - **Do:** Replace &lt;instance&gt; by a unit that supports the thermal coordinate &lt;coordinate&gt;, or change the document's thermal coordinate.
 - **Parameters:** `instance` (text), `coordinate` (text)
 - **See also:** [`thermal_coordinate_mismatch`](#thermal_coordinate_mismatch)
@@ -4999,7 +5019,7 @@ Example:
 
 ```text
 Unit R1 does not support the thermal coordinate h_mass.
-  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
   Do:      Replace R1 by a unit that supports the thermal coordinate h_mass, or change the document's thermal coordinate.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    unit_coordinate_unsupported (openflowsheet explain unit_coordinate_unsupported)

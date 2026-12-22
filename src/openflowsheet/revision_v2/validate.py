@@ -90,12 +90,14 @@ class PortFacts:
 @dataclass(frozen=True, slots=True)
 class ModelFacts:
     """What the validator reads of a model's manifest: its ports, its manipulable parameters
-    (name -> quantity kind, D9) and whether it is a generic transport unit taking one definition
-    on all its material ports (D11)."""
+    (name -> quantity kind, D9), whether it is a generic transport unit taking one definition
+    on all its material ports (D11), and whether it runs on `h_mass` (a v2 manifest's unit does,
+    whatever its namespace; DECISION X01-SEL-1)."""
 
     ports: Mapping[str, PortFacts]
     manipulable: Mapping[str, str] = field(default_factory=dict)
     one_definition: bool = False
+    h_mass: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -449,12 +451,15 @@ class _Checker:
 
     def coordinate_rules(self) -> None:
         """D11, revision-wide (F2 review ruling 2): in an `h_mass` revision every instance is a
-        standard (`std.*`) unit, whatever it connects to, and no material connection is
-        `nTP-v1`, whose coordinate is `T` (D3)."""
+        standard (`std.*`) unit or another unit of the v2 framework (`ModelFacts.h_mass`: an
+        installed plugin's; DECISION X01-SEL-1), whatever it connects to, and no material
+        connection is `nTP-v1`, whose coordinate is `T` (D3)."""
         if self.document["materials"]["thermal_coordinate"] != "h_mass":
             return
         for instance in self.document["instances"]:
-            if not str(instance["model"]["id"]).startswith("std."):
+            identifier = str(instance["model"]["id"])
+            facts = self.context.models.get(identifier)
+            if not identifier.startswith("std.") and not (facts is not None and facts.h_mass):
                 self.errors.append(
                     _coded(
                         "unit_coordinate_unsupported", instance=instance["id"], coordinate="h_mass"

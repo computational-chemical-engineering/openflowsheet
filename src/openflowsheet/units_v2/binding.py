@@ -180,7 +180,7 @@ def _facts(manifest: Mapping[str, Any]) -> ModelFacts:
     manipulable = {
         p["name"]: p["quantity_kind"] for p in manifest["parameters"] if p["manipulable"]
     }
-    return ModelFacts(ports, manipulable)
+    return ModelFacts(ports, manipulable, h_mass=True)
 
 
 def validation_context(revision: RevisionV2, registry: Registry | None = None) -> ValidationContext:
