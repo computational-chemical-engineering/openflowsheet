@@ -6167,3 +6167,9 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   (a saturated loop across a phase or root boundary fails), Q-F6-WO7b-E, the beta = 1 start, the unverified flattening, templates in
   bundles. Alternative: S1 to 0.8 too (it changes the contract for two or more loops); taken now, as its own commit, because two
   interacting loops are ordinary use and today have no user.
+- 2026-12-22 19:40Z LINE07-F4-WO6-JUDGED: **PASS** (sonnet-implementer, about 180k tokens; wp/F4-WO4b 1bfe25ad). c6ea558f merged, one re-pin (compiler 30962450,
+  registry a3b58b26, catalogue c92fa9d0, F1 1df6680d, F5D 07788f2d) with the forced-digest proof; wide run 265 files, 7138 passed, 0 failed,
+  F0 PASS. It reported E-F4-4 as fail: Q1.A1 had no test at its registered states. DECISION F4-CLOSE-1: built, not ruled away (orchestrator,
+  3e9e88bd): |T - T_sat| 0.0 K, beta error at most 5.6e-17, control fails. **E-F4-4 met; E-F4-1 to -8 all pass.** Main merged in (docs
+  only); no `src/` change after 930d8c75; harvest, manifests, generators, ruff, mypy, F0 re-run at 14a4a3bf: clean. Pushed to CI at
+  14a4a3bf. Next: green on four legs, merge into main, F0, push.

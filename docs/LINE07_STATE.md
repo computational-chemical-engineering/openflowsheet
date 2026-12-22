@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 222 (merged 185, judged-pass 24, running 3, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 34, partly 11, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 222 (merged 185, judged-pass 25, running 2, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 37, partly 8, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -21,9 +21,9 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run: 51133378047 (watch; a failure there is fixed before F4's push).
-- **F4** (wp/F4-WO4b 9587b97d, worktree f4wo4b): WO6a and **F4-FIX PASS**; **ADR 0063 Amendment F4-REVIEW
-  Accepted** (card A, VERIFIED, applied). **F4-WO6 running** (Sonnet: merges F5's head
-  c6ea558f, re-pin, manifest, preflight). Then: judge; after F5 is in main merge main in (docs only expected), CI, merge.
+- **F4** (wp/F4-WO4b 14a4a3bf, worktree f4wo4b): **all WOs PASS, E-F4-1 to -8 met**, ADR amendment Accepted, main merged in, manifest
+  `evidence/F4/930d8c75...`. **In CI: run 51151766086.** Green on four legs -> merge into main (`--no-ff`), F0 on main, push, ledger rows
+  (F4 WOs `merged`), remove the worktree. No card needed.
 - **F6** (wp/F6-WO7 4b87cf7c, worktree f6wo7): every feature WO PASS and merged on the branch (WO3, 3b, 7s, 7b to 7e, 8, 8b, 8c, MM). E-F6-15 is a
   recorded **MISS** (iteration slope 1.383; N = 100 stagnates). **Running:** F6-WO9a (GAP-3, E-F6-1, E-F6-19, preview refusals), F6-FIX
   (worktree f6rev, wp/F6-FIX: the review's M1 to M3, S1, S3 to S5; the review is done), my complete run `line07-chk-f6stack` (worktree chk-f6). Then: merge wp/F6-FIX in, F6-WO9 (Sonnet: merge main with F5 and F4
@@ -81,7 +81,7 @@ until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <t
 worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F6-WO9a, F6-FIX, F4-WO6; my job line07-chk-f6stack.
+   merged head. Log, ledger row, commit. Running: F6-WO9a, F6-FIX; F4's CI; my job line07-chk-f6stack.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
