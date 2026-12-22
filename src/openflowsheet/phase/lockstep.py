@@ -26,7 +26,7 @@ from numpy.typing import NDArray
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
 from openflowsheet.phase.reuse import ExactEvaluate
 
-__all__ = ["Steps", "job_results", "run_alone", "run_together"]
+__all__ = ["Steps", "job_results", "prefetched", "run_alone", "run_together"]
 
 type Steps[R] = Generator[NDArray[np.float64], PhaseModelValues, R]
 
@@ -64,9 +64,7 @@ def run_together[R](
     ends: dict[int, Callable[[], R]] = {}
     pending = {job: next(steps) for job, (_, steps) in enumerate(jobs)}
     while pending:
-        for model in dict.fromkeys(jobs[job][0] for job in pending):
-            wanted = [n for job, n in pending.items() if jobs[job][0] == model]
-            face.prefetch(model, temperature, pressure, wanted)
+        prefetched(face, temperature, pressure, [(jobs[job][0], n) for job, n in pending.items()])
         for job, n in list(pending.items()):
             model, steps = jobs[job]
             try:
@@ -78,6 +76,20 @@ def run_together[R](
             if job in ends:
                 del pending[job]
     return [ends[job] for job in range(len(jobs))]
+
+
+def prefetched(
+    face: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    wanted: Sequence[tuple[str, NDArray[np.float64]]],
+) -> None:
+    """The (model, amounts) that one-point calls at (T, P) are about to ask for, answered by one
+    batched call per model where the face allows it; else nothing."""
+    if isinstance(face, ExactEvaluate) and face.batches:
+        for model in dict.fromkeys(name for name, _ in wanted):
+            amounts = [n for name, n in wanted if name == model]
+            face.prefetch(model, temperature, pressure, amounts)
 
 
 def _given[R](value: R) -> Callable[[], R]:
