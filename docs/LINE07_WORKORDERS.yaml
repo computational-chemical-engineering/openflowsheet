@@ -669,13 +669,26 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:603 (split of row F6-WO8)'
     closes: ['E-F6-15']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 27
     branch: 'wp/F6-WO8'
     brief: 'docs/briefs/LINE07-F6-WO8b.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6111'
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
+  - id: 'F6-WO8c'
+    aliases: []
+    package: 'F6'
+    source: 'FINDING F6-WO8b-F1 (docs/F6_DECISIONS.md on wp/F6-WO8, section F6-WO8b)'
+    closes: ['E-F6-15 (re-measured on the code as it is)']
+    lane: Opus
+    status: running
+    order: 33
+    branch: 'wp/F6-WO8'
+    brief: 'docs/briefs/LINE07-F6-WO8c.md'
+    judgment: null
+    merge: null
+    note: 'structural_rank is exponential on column patterns; numerics/linear.py'
   - id: 'F6-WO9'
     aliases: ['F6 close-out', 'F6-CLOSE']
     package: 'F6'
@@ -3047,11 +3060,11 @@ exits:
     moved_by: null
     note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-15
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-11 (covers -15), limitations[7]'
-    by: ['F6-WO8', 'F6-WO8b']
+    status: partly
+    evidence: 'wp/F6-WO8 99d867f3 benchmarks/f6/scaling/diagnostic.json (compile 0.528 met; iteration MISS)'
+    by: ['F6-WO8', 'F6-WO8b', 'F6-WO8c']
     moved_by: null
-    note: 'PERF skips S2 as fixture_absent(E-F6-15)'
+    note: 'MISS on the Newton iteration; F6-WO8c re-measures; the miss goes on the F6 ADR card'
   - id: E-F6-16
     status: met
     evidence: 'evidence/F6/ab11af66 F6.E-F6-16; evidence/F8/eca9f965 F8.S-2'

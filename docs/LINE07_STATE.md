@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 217 (merged 176, judged-pass 27, running 3, briefed 0, open 2, moved 4, dropped 0, judged-miss 5); exits 47 (met 33, partly 11, open 3, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 218 (merged 176, judged-pass 28, running 3, briefed 0, open 2, moved 4, dropped 0, judged-miss 5); exits 47 (met 33, partly 12, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
@@ -30,9 +30,10 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
   7's limitations; model: `docs/briefs/LINE07-F5-MM.md`), CI, merge.
 - **F6** (wp/F6-WO7, worktree f6wo7): F6-WO7b PASS (064bb3bd, my run 4777 passed), F6-WO7c PASS (e16046f0), wp/F6-WO3b merged in (f5a20438). F6-WO8 PASS (wp/F6-WO8
   acb1a0a2, templates), not yet merged in. F6-WO7d PASS (5d680ea1, `heat_direction`). **Running:** F6-WO7e (worktree
-  f6wo7e: the verifier reads probes itself), F6-WO8b (scaling, worktree f6wo8). Then: judge them, merge wp/F6-WO7e and wp/F6-WO8 into wp/F6-WO7 (re-pin `compiler_sha256` once), **one complete
+  f6wo7e: the verifier reads probes itself), F6-WO8c (worktree f6wo8: scipy's `structural_rank` is exponential on columns; F6-WO8b measured E-F6-15, a **MISS**, 99d867f3). Then: judge them, merge wp/F6-WO7e and wp/F6-WO8 into wp/F6-WO7 (re-pin `compiler_sha256` once), **one complete
   run of mine on the stack** (owed; it also covers what F6-WO8 did not re-run), F6-WO9, reviewer, ADR items
-  (D2 `from_port`, `coverage.feed` optional, a possible sentence from F6-WO7e), CI, merge. Slot 7's freeze waits for F6-WO8b.
+  (D2 `from_port`, `coverage.feed` optional, a possible sentence from F6-WO7e), CI, merge. Slot 7: evidence complete, freeze it (L07-SPEC1 FR.3). The F6 ADR card also carries the E-F6-15 miss (N = 100 stagnates; ADR 0065 R1's
+  architect question).
   For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -15, F6-WO3b-2, F6-WO7c-2, -3, F6-WO7d-1, -2, -6, -7, -8, F6-WO8-1 to -4, FINDING F6-WO7s-F2,
   two failing runs near T = 535.156 K.
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
@@ -84,7 +85,7 @@ until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <t
 worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F6-WO7e, F6-WO8b.
+   merged head. Log, ledger row, commit. Running: F6-WO7e, F6-WO8c.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F5 first (nearest), then F4, then F6. Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.

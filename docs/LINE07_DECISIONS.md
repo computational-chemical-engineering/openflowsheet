@@ -6108,3 +6108,15 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   Pins: registry a77781c4, compiler cd38a253. For the reviewer: F6-WO7d-1, -2, -6, -7, -8.
 - 2026-12-22 17:30Z Card `ofs-line07-f4-adr-review`: A, **VERIFIED** (signed 2026-12-22T17:29:45Z, key 50ad2f71). Applied: ADR 0063 Amendment
   F4-REVIEW Accepted (wp/F4-WO4b 9587b97d); F4R-4 in the roadmap's 0.8; the release-notes line under "Owed at REL070".
+- 2026-12-22 17:32Z LINE07-F6-WO8b-JUDGED: **PASS as a measurement; exit E-F6-15 is a MISS** (opus-engineer, about 218k tokens, 130 min; wp/F6-WO8
+  99d867f3, `benchmarks/f6/scaling/`). Compile slope 0.528, met. Time per Newton iteration: no slope on the code as it is, N = 20
+  did not end in 30 min; diagnostic slope 1.384 with the blocking call replaced. Cause: scipy 1.15.3's `structural_rank` before
+  every factorization (`numerics/linear.py:121`), exponential on the column's pattern (0.018, 0.53, 17.2 s at N = 8, 10, 12).
+  Diagnostic N = 10 to 70 CONVERGED and VERIFIED; N = 100 STAGNATION, FAILED (cold start far off; not diagnosed). The
+  1e4-variable rate-based probe is not buildable with today's `std`; nearest case N = 263: iteration 240 s, BOUND_BLOCKED.
+  99 % of an iteration is the screened residual, nearly all interpreted `cubic_pr.evaluate` in the stability test.
+  Slot 7: one template, N instances, registered shape unchanged, flat twin bitwise: L07-SPEC1 FR.3's last evidence is there.
+- 2026-12-22 17:32Z DECISION: fix `structural_rank` in 0.7 as **F6-WO8c** (new, Opus, wp/F6-WO8, launched), because a flowsheet of some tens
+  of units may never end. Alternative: leave it to 0.8 and state the limit. Reversible by: one commit in `numerics/`.
+  Not in 0.7 unless the user decides so: N = 100's stagnation (start or globalization) and the interpreted property cost;
+  ADR 0065 R1 makes both an architect question. The miss goes on F6's ADR acceptance card with F6-WO8c's numbers.
