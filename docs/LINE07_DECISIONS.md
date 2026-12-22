@@ -5602,3 +5602,17 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - 2026-12-22 00:30Z LINE07-PC-B1 launched (recon, brief `docs/briefs/LINE07-PC-B1.md`): premise-check location tables
   for F6-WO3 (slot 1) and F4-WO4b (slot 2), the first two open WOs. X17 CI2 50930552008 running (codehealth job red,
   informational).
+- 2026-12-22 00:50Z LINE07-PC-B1 judged: 0 unresolved rows (tables in the recon's scratch file; the resolutions are in
+  the two briefs' Facts). F6-WO3 (14 premises: 8 hold, 4 differ, 2 absent): Algebra exposes exp/log/sqrt only, the
+  arithmetic rides on the backend's operators (reading: D12's "same Algebra" = functions plus operators, as hand-written
+  rows); the row path is symbolic casadi (bitwise test runs through it and FloatAlgebra); the verifier imports the
+  compiler today (D12's rule binds `expressions/evaluate.py` only, tested); `test_package_imports.py` gains
+  `expressions` (D16 :424); `controller_regime` absent (F6-WO7's; regime nodes tested on `zero_flow_form`); no
+  row-vs-row bitwise test exists (the WO writes it). F4-WO4b (9 premises: 6 hold, 2 differ, 1 absent): the C solve and
+  dropped-species reports already live in `material/basis.py:369 boundary()` (reused, not copied);
+  `species_basis_incompatible` emitted at validate.py :361 and :368; no code pairs a connection's two endpoint sides
+  (the WO places the seam as a call from `v2_compiled_run.py:676`, logged). No STOP.
+  Side note for backlog: dimension tables duplicated (`units/__init__.py:68`, `std/__init__.py:54`).
+- 2026-12-22 00:50Z **F6-WO3 launched** (opus-engineer, `docs/briefs/LINE07-F6-WO3.md`, wp/F6-WO3, worktree f6wo3) and
+  **F4-WO4b launched** (opus-engineer, `docs/briefs/LINE07-F4-WO4b.md`, wp/F4-WO4b, worktree f4wo4b): the two Opus slots
+  of LINE07-B-ORDER.

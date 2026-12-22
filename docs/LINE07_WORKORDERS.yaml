@@ -71,10 +71,10 @@ workorders:
     source: 'docs/adr/0063-F4-property-methods.md:202'
     closes: ['E-F4-2 (Q2.A5 boundary, Q2.A9 (a) flowsheet half)', 'E-F4-4 (Q1.A6)', 'E-F4-6 (species_basis_incompatible)']
     lane: Opus
-    status: open
+    status: running
     order: 2
-    branch: null
-    brief: null
+    branch: 'wp/F4-WO4b'
+    brief: 'docs/briefs/LINE07-F4-WO4b.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 1): material/boundary.py; F4-WO4 is its parent, WO4a merged; D5 design-adjacent, reviewer'
@@ -266,10 +266,10 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:598'
     closes: ['E-F6-12']
     lane: Opus
-    status: open
+    status: running
     order: 1
-    branch: null
-    brief: null
+    branch: 'wp/F6-WO3'
+    brief: 'docs/briefs/LINE07-F6-WO3.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 6): expressions/ package and schema; likely 2 WOs'
