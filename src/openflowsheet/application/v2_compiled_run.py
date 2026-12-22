@@ -2528,6 +2528,22 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
     return PhaseReport(tuple(entries))
 
 
+def _admitted_revision(
+    revision: RevisionV2 | Mapping[str, Any], store: StoreStack
+) -> tuple[RevisionV2, tuple[tuple[str, str], ...]]:
+    """`revision` parsed, flattened and admitted, and its `template` sources; its refusals raise
+    `V2RunRefusedError`."""
+    authored = revision if isinstance(revision, RevisionV2) else parse(revision)
+    try:
+        parsed, templates = flattened(authored, store)
+    except TemplateRefusedError as refused:
+        raise V2RunRefusedError(refused.refusals) from refused
+    refusals = admit(parsed)
+    if refusals:
+        raise V2RunRefusedError(refusals)
+    return parsed, templates
+
+
 def run_v2_compiled(
     revision: RevisionV2 | Mapping[str, Any],
     store: StoreStack,
@@ -2541,14 +2557,7 @@ def run_v2_compiled(
     (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
     `PolicyScalesError` for a policy without a constant the run needs. Template instances are
     flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
-    authored = revision if isinstance(revision, RevisionV2) else parse(revision)
-    try:
-        parsed, templates = flattened(authored, store)
-    except TemplateRefusedError as refused:
-        raise V2RunRefusedError(refused.refusals) from refused
-    refusals = admit(parsed)
-    if refusals:
-        raise V2RunRefusedError(refusals)
+    parsed, templates = _admitted_revision(revision, store)
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
     topology = _topology(parsed, material)

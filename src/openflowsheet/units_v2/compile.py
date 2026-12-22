@@ -802,6 +802,17 @@ def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[s
         raise ValueError(f"{decl.instance}: owned variables differ from the declaration")
 
 
+def _own_sources(
+    connections: Sequence[ConnectionLayout], declarations: Sequence[UnitDeclarationV2]
+) -> list[tuple[str, str, str]]:
+    """The structure sources the compiler reads itself (ADR 0065 D3)."""
+    return [
+        ("compiler", COMPILER_ID, compiler_sha256()),
+        *{("definition", c.definition, c.definition_sha256) for c in connections},
+        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+    ]
+
+
 def compile_units(
     units: Sequence[UnitToCompile],
     connections: Sequence[ConnectionLayout],
@@ -965,12 +976,10 @@ def compile_units(
         block_inputs=material.block_inputs(),
     )
     sources = [
-        ("compiler", COMPILER_ID, compiler_sha256()),
         ("configuration", "", configuration_sha256),
         ("data_lock", "", data_lock_sha256),
-        *{("definition", c.definition, c.definition_sha256) for c in connections},
         *(("template", path, template) for path, template in templates),
-        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+        *_own_sources(connections, declarations),
     ]
     structure = structure_document_v2(
         spec.variable_ids,

@@ -903,16 +903,20 @@ def _v2_references(
     document: Mapping[str, Any], lock: Mapping[str, Any], store: StoreStack
 ) -> list[tuple[str, str, str | None]]:
     """ADR 0060 D8's references of a v2-compiled run, derived from its documents (LINE07
-    SL-18-R §5.3 F-2): each instance's `unit_model` at its version, each data-lock method row's
+    SL-18-R §5.3 F-2): each instance's `unit_model` at its version (a template's instances
+    included: the document is flattened, ADR 0065 D13), each data-lock method row's
     `property_method` at its version, each distinct `materials.definitions[*].template` as a
     `connection_definition` (the highest registered version, as the run resolves it), and each
     distinct locked record's `record_type` at its `type_version` (D8's "record types it
     reads"). The route uses no contributor."""
+    from openflowsheet.application.v2_templates import flattened
+    from openflowsheet.revision_v2 import parse
     from openflowsheet.run.bundle_v2 import locked_records
 
+    flat, _ = flattened(parse(document), store)
     references: list[tuple[str, str, str | None]] = [
         ("unit_model", instance["model"]["id"], instance["model"]["version"])
-        for instance in document["instances"]
+        for instance in flat.document["instances"]
     ]
     references.extend(("property_method", row["method"], row["version"]) for row in lock["methods"])
     references.extend(
@@ -965,10 +969,8 @@ def run_v2_compiled_session(
     G-2, `_refused_typed`). The admitted `check_policy` is the certificate's (G-1)."""
     from openflowsheet.application.run_session import EXTERNAL_PROVIDERS, _numerical_policy_id
     from openflowsheet.application.v2_compiled_run import converged_states, run_v2_compiled
-    from openflowsheet.application.v2_templates import flattened
     from openflowsheet.canonical import document_sha256
     from openflowsheet.registry import default_registry, usage
-    from openflowsheet.revision_v2 import parse
     from openflowsheet.run import bundle_v2
     from openflowsheet.run.evidence import run_evidence
     from openflowsheet.run.manifest_v2 import EnvironmentRegistry, extensions_used_rows
@@ -993,8 +995,7 @@ def run_v2_compiled_session(
         }
         written = json.loads(canonical_json(artifacts))
         snapshot = registry.snapshot()
-        flat, _ = flattened(parse(document), store)  # the units a template brings are used too
-        extensions = registry.extensions_used(_v2_references(flat.document, run.data_lock, store))
+        extensions = registry.extensions_used(_v2_references(document, run.data_lock, store))
         # `admit` resolved every unit model, the method and each template before the run, and
         # every locked record was read: an unregistered reference is a producer defect.
         assert not extensions.unregistered, extensions.unregistered

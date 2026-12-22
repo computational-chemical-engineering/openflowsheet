@@ -28,10 +28,13 @@ def stored_revision(store: ProjectStore, sha: str) -> Mapping[str, Any] | None:
     """The document of the project's first committed v2 revision whose `content_hash` is `sha`,
     recomputed from its bytes, or `None`."""
     with store.reading() as connection:
-        document = store.document_by_content(connection, sha)
-    if document is None or document.get("schema_version") != 2 or content_hash(document) != sha:
+        row = connection.execute(
+            "SELECT revision_id FROM revisions WHERE content_sha256 = ? ORDER BY ordinal", (sha,)
+        ).fetchone()
+        found = None if row is None else store.get_revision(connection, row[0])
+    if found is None or found.document.get("schema_version") != 2 or found.content_hash != sha:
         return None
-    return document
+    return found.document
 
 
 def flattened(
