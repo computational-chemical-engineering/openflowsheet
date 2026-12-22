@@ -5269,3 +5269,8 @@ converge`, certificate FAILED. The start itself is not changed (a start rule: 0.
 **S4.** `Loops.dormant_reads` collects every derived probe, not a `pv`'s only: S6 dormant and probed into V-100's `T_8` is
 refused `inactive_phase_read(C1#probe, C1#xp)`; it ended `LINEAR_SOLVE_FAILED` (FINDING F6-WO7s-F2, closed). A derived probe
 that nothing dormant reaches is not touched. The verifier's `signal_probe_dormant` stays, tested alone.
+
+**S3.** `binding._multiplicity_refusals` covers every port whose manifest says multiplicity 1, of any kind, besides the
+energy ports: two streams on `E-101.inlet` are `port_multiplicity_unsupported(S7, E-101.inlet)` at admission (the run raised
+`ValueError` after `compiled`). `std.mixer.inlet` (`many`) takes any number. The one port of multiplicity 2
+(a `std` outlet) is not counted here. An unregistered unit has no manifest and is refused elsewhere.

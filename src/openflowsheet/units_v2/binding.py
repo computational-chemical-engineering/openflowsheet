@@ -76,7 +76,8 @@ A `{signal: c}` target is the signal's variable `<c>~s` (ADR 0065 D10, `units_v2
 
 `energy_connections(document, registry)` resolves the energy connections (ADR 0065 D10,
 `units_v2.energy`): each end's port with its sigma, from the port's direction in the unit's
-manifest. `admit` refuses an energy port with more than one end
+manifest. `admit` refuses a port of multiplicity 1 in the manifest, of any kind, and every energy
+port, with more than one end
 `port_multiplicity_unsupported(<c>, <instance>.<port>)`, once per connection after the first (or
 for the one that joins the port to itself).
 
@@ -440,16 +441,32 @@ def energy_connections(
     )
 
 
-def _multiplicity_refusals(document: Mapping[str, Any]) -> list[Coded]:
-    """The energy ports with more than one end (module docstring)."""
+def _single_ports(
+    document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
+) -> set[tuple[str, str]]:
+    """The (instance, port) of each registered instance's ports of multiplicity 1."""
+    return {
+        (instance["id"], port["name"])
+        for instance in document["instances"]
+        if (entry := units.get((instance["model"]["id"], instance["model"]["version"]))) is not None
+        for port in entry.document["payload"]["ports"]
+        if port["multiplicity"] == 1
+    }
+
+
+def _multiplicity_refusals(
+    document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
+) -> list[Coded]:
+    """The energy ports and the ports of multiplicity 1 with more than one end (module
+    docstring)."""
     found: list[Coded] = []
-    taken: set[tuple[str, str]] = set()
+    single, taken = _single_ports(document, units), set[tuple[str, str]]()
     for connection in document["connections"]:
-        if connection["kind"] != "energy":
-            continue
         for end in ("from", "to"):
+            if "port" not in connection[end]:
+                continue  # a signal's probe or its sink
             at = (connection[end]["instance"], connection[end]["port"])
-            if at in taken:
+            if at in taken and (connection["kind"] == "energy" or at in single):
                 params = {"connection": connection["id"], "port": ".".join(at)}
                 found.append(Coded("port_multiplicity_unsupported", params))
             taken.add(at)
@@ -741,7 +758,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     document = revision.document
     units = v2_units(found_registry)
     refusals = _unbuilt(document, _reacting(document, units))
-    refusals.extend(_multiplicity_refusals(document))
+    refusals.extend(_multiplicity_refusals(document, units))
     refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
     refusals.extend(refused)
