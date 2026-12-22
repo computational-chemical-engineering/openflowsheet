@@ -2201,3 +2201,6 @@ Merges: main c7d43871 (79207fb4), wp/X11-T1 b54fc919 (fc0c550d), wp/PRISMA-WO4 6
   `docs/support-matrix.md` re-emitted; registry unmoved (7485945a, main's). F0 PASS at 76212487.
 - **DECISION F5-MM-2** (manifest). `evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/`, from 1e44280c's (which
   stays). `HARVEST_SIZE` -> (148, 1466, 205). Status `tested`; review pending the human sign-off.
+- **The wide run at the final head** (`f5mm-wide`, c6ea558f, 255 files): 5968 passed, 1 failed, 37 skipped, 25 xfailed, F0 PASS. The
+  failure, `tests/x11/test_x11_fit.py::test_x11_a_10000_point_fit_within_two_seconds`, measured 2.071 s against 2.0 s under host load; alone at the same
+  head 0.958, 0.975 and 0.972 s. CI run 51084207181 (complete suite, same head): `success` on all four legs. Merged into main 2d509343.

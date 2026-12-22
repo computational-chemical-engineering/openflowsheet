@@ -162,11 +162,11 @@ workorders:
     source: 'docs/reviews/F4-review.md M-1, M-2, M-3, S-1 (a), S-2, ruling 6 (wp/F4-WO4b)'
     closes: ['F4 review M-1, M-2, M-3 (E-F4-4 depends on M-1)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 29
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6091'
     merge: null
     note: 'on wp/F4-WO4b from 8cceb1bf; then the ADR 0063 amendment (D4, D5, D8) and its card, then F4-WO6'
   - id: 'F5-MM'
@@ -175,12 +175,12 @@ workorders:
     source: 'docs/LINE07_RULES.md (merge order; Before any push)'
     closes: ['F5 manifest at the merged head; main, X11-T1 and PRISMA-WO4 merged in']
     lane: Sonnet
-    status: running
+    status: merged
     order: 31
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-MM.md'
-    judgment: null
-    merge: null
+    judgment: 'docs/LINE07_DECISIONS.md:6138'
+    merge: '2d509343'
     note: 'then push, CI on four legs, merge, F0 on main, push main, delete worktrees f5w3 and x11t1'
   - id: 'F4-WO6'
     aliases: ['F4 close-out', 'F4-CLOSE']
@@ -188,10 +188,10 @@ workorders:
     source: 'docs/adr/0063-F4-property-methods.md:211'
     closes: ['all E-F4 (manifest)', 'E-F4-8 (run level recorded)']
     lane: Sonnet
-    status: open
+    status: running
     order: 8
-    branch: null
-    brief: null
+    branch: 'wp/F4-WO4b'
+    brief: 'docs/briefs/LINE07-F4-WO6.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 2): catalogue, manifest naming E-F4-8''s run level, gate, CI'
@@ -279,12 +279,12 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:143'
     closes: ['E-F5-2']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 4
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-W3.md'
     judgment: 'docs/LINE07_DECISIONS.md:5762'
-    merge: null
+    merge: '2d509343'
     note: 'never built (harvest item 3): forced-controller test seam, R0 sequences bitwise; reviewer-adjacent; F5-WO3''s S2a, S2b merged'
   - id: 'F5-W4'
     aliases: ['F5-WO4', 'F5-W4a', 'F5-W4b']
@@ -305,12 +305,12 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:143'
     closes: ['E-F5-8', 'E-F5-9 (O-8)']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 6
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-W5.md'
     judgment: 'docs/LINE07_DECISIONS.md:5844'
-    merge: null
+    merge: '2d509343'
     note: 'never built (harvest item 4): D6 confined_exclusive, O-8 N = 50 timing; F5-WO5''s E-F5-6 part merged in F5-S1'
   - id: 'F5-W5b'
     aliases: []
@@ -318,12 +318,12 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5844 (F5-W5 judgment, left-over)'
     closes: ['E-F5-8 (verifier half: phase_check and tpd_search read confined_exclusive; warm-start/Newton water-led slot guarded)']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 23
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-W5b.md'
     judgment: 'docs/LINE07_DECISIONS.md:5914'
-    merge: null
+    merge: '2d509343'
     note: 'on wp/F5-W3 after 2b63a50c; before F5-WO6'
   - id: 'F5-WO6'
     aliases: ['F5 close-out', 'F5-CLOSE']
@@ -331,12 +331,12 @@ workorders:
     source: 'docs/adr/0064-F5-phase-equilibrium.md:152'
     closes: ['all E-F5 (manifest)']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 9
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-WO6.md'
     judgment: 'docs/LINE07_DECISIONS.md:5951'
-    merge: null
+    merge: '2d509343'
     note: 'never built (harvest item 5)'
   - id: 'F5-REVIEW'
     aliases: ['F5 reviewer']
@@ -344,12 +344,12 @@ workorders:
     source: 'docs/LINE07_RULES.md (one reviewer pass per package before its merge)'
     closes: ['the F5 package review (wp/F5-W3)']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 25
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-REVIEW.md'
     judgment: 'docs/LINE07_DECISIONS.md:5955'
-    merge: null
+    merge: '2d509343'
     note: 'on wp/F5-W3 69df42bc; then the fix round, the ADR 0064 card, CI, merge'
   - id: 'F5-FIX'
     aliases: []
@@ -357,12 +357,12 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5955 (F5 review, must-fixes M-1 to M-3)'
     closes: ['F5 review M-1, M-2, M-3; the manifest re-taken at the fixed head (S-4)']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 26
     branch: 'wp/F5-W3'
     brief: 'docs/briefs/LINE07-F5-FIX.md'
     judgment: 'docs/LINE07_DECISIONS.md:6029'
-    merge: null
+    merge: '2d509343'
     note: 'on wp/F5-W3 be290bea; then manifest re-take, card ofs-line07-f5-adr-am10, CI, merge'
   - id: 'F6-WO1'
     aliases: ['SL-03']
@@ -565,11 +565,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
     closes: ['E-F6-14', 'Q5.A11']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 22
     branch: 'wp/F6-WO7'
     brief: ['docs/briefs/LINE07-F6-WO7b.md', 'docs/briefs/LINE07-F6-WO7b-last.md']
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6084'
     merge: null
     note: 'split 2026-12-22 after two capped engineers (cc8fda3c, 61d70ae6): this row is the last part (Sheet-harness acceptance cases E-F6-14/Q5.A11, dormant pv); steps 5 and 7 split off as F6-WO7b4; after F6-WO7b4'
   - id: 'F6-WO7b1'
@@ -617,11 +617,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:602 (split of F6-WO7, PC-B2)'
     closes: ['E-F6-18 (condenser-reboiler closes energy)', 'D10 energy connection (S1.1-S1.12)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 15
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7c.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6047'
     merge: null
     note: 'energy connection per L07-SPEC1 §1; heat_direction split off as F6-WO7d'
   - id: 'F6-WO7d'
@@ -630,24 +630,37 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:347 (D11; split of row F6-WO7c)'
     closes: ['E-F6-18 (heat_direction), Q5.A12']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 30
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO7d.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6102'
     merge: null
     note: 'heat_ports, heat_curve, heat_direction verifier check, Q5.A12, S1.7 last clause; stacks on F6-WO7c'
+  - id: 'F6-WO7e'
+    aliases: []
+    package: 'F6'
+    source: 'FINDING F6-WO7c-F1 (docs/F6_DECISIONS.md on wp/F6-WO7, section F6-WO7c)'
+    closes: ['F6-WO7c-F1: the verifier reads each probe itself']
+    lane: Opus
+    status: judged-pass
+    order: 32
+    branch: 'wp/F6-WO7e'
+    brief: 'docs/briefs/LINE07-F6-WO7e.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6123'
+    merge: null
+    note: 'own worktree, merges into wp/F6-WO7; may owe an ADR 0065 sentence'
   - id: 'F6-WO8'
     aliases: []
     package: 'F6'
     source: 'docs/adr/0065-F6-unit-model-framework.md:603'
     closes: ['E-F6-11']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 5
     branch: 'wp/F6-WO8'
     brief: 'docs/briefs/LINE07-F6-WO8.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6058'
     merge: null
     note: 'templates (units_v2/templates.py); decides the freeze of v2 slot 7; own worktree from b8b45106, merges into wp/F6-WO7; scaling split off as F6-WO8b'
   - id: 'F6-WO8b'
@@ -656,13 +669,78 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:603 (split of row F6-WO8)'
     closes: ['E-F6-15']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 27
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/F6-WO8'
+    brief: 'docs/briefs/LINE07-F6-WO8b.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6111'
     merge: null
     note: 'scripts/f6_scaling.py; slope <= 1.3 is a measured risk; needs F6-WO8 and a quiet host slot'
+  - id: 'F6-FIX'
+    aliases: []
+    package: 'F6'
+    source: 'docs/reviews/F6-review.md on wp/F6-REVIEW (M1 to M3; S1, S3, S4, S5)'
+    closes: ['F6 review M1, M2, M3']
+    lane: Opus
+    status: running
+    order: 37
+    branch: 'wp/F6-FIX'
+    brief: 'docs/briefs/LINE07-F6-FIX.md'
+    judgment: null
+    merge: null
+    note: 'one commit per item'
+  - id: 'F6-REVIEW'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_RULES.md (one reviewer pass per package)'
+    closes: ['review of 6f732a43..4b87cf7c']
+    lane: reviewer
+    status: judged-pass
+    order: 36
+    branch: 'wp/F6-REVIEW'
+    brief: 'docs/briefs/LINE07-F6-REVIEW.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6162'
+    merge: null
+    note: 'docs/reviews/F6-review.md'
+  - id: 'F6-WO9a'
+    aliases: []
+    package: 'F6'
+    source: 'split of F6-WO9 (docs/adr/0065-F6-unit-model-framework.md:604); L07-SPEC1 2.4, 3.4'
+    closes: ['E-F6-1; E-F6-19; E-F6-5 (GAP-3); E-F6-6 (GAP-3); E-F6-10 (a); FR.2']
+    lane: Opus
+    status: running
+    order: 35
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-WO9a.md'
+    judgment: null
+    merge: null
+    note: 'GAP-3 is a harness fix: a declared tear'
+  - id: 'F6-MM'
+    aliases: []
+    package: 'F6'
+    source: 'ADR 0065 D13 with D10, D11 (docs/F6_DECISIONS.md sections F6-WO7c to F6-WO8)'
+    closes: ['templates with energy connections, probes and controllers; one re-pin of the F6 stack']
+    lane: Opus
+    status: judged-pass
+    order: 34
+    branch: 'wp/F6-WO7'
+    brief: 'docs/briefs/LINE07-F6-MM.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6152'
+    merge: null
+    note: 'merges wp/F6-WO8 at 99d867f3'
+  - id: 'F6-WO8c'
+    aliases: []
+    package: 'F6'
+    source: 'FINDING F6-WO8b-F1 (docs/F6_DECISIONS.md on wp/F6-WO8, section F6-WO8b)'
+    closes: ['E-F6-15 (re-measured on the code as it is)']
+    lane: Opus
+    status: judged-pass
+    order: 33
+    branch: 'wp/F6-WO8'
+    brief: 'docs/briefs/LINE07-F6-WO8c.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6144'
+    merge: null
+    note: 'structural_rank is exponential on column patterns; numerics/linear.py'
   - id: 'F6-WO9'
     aliases: ['F6 close-out', 'F6-CLOSE']
     package: 'F6'
@@ -2281,12 +2359,12 @@ workorders:
     source: 'docs/derivations/PrISMa-registration.md:434'
     closes: ['PRISMA.A21']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 11
     branch: 'wp/PRISMA-WO4'
     brief: 'docs/briefs/LINE07-PRISMA-WO4.md'
     judgment: 'docs/LINE07_DECISIONS.md:6037'
-    merge: null
+    merge: '2d509343'
     note: 'card ofs-line07-prisma-zenodo A VERIFIED; files in ~/Downloads/zenodo-11244258 on TR09; rides on a package CI like X11-T1'
   - id: 'PRISMA-REVIEW'
     aliases: ['PRISMA-review', 'PRISMA-FIX', 'PRISMA-FIX2']
@@ -2801,12 +2879,12 @@ workorders:
     source: 'docs/derivations/L07-SPEC1-rulings.md §5'
     closes: ['L07-SPEC1 X11.1-X11.5 (2 s budget on the reference host; ratio check on CI legs)', 'O-X11-1 measurement']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 19
     branch: 'wp/X11-T1'
     brief: 'docs/briefs/LINE07-X11-T1.md'
     judgment: 'docs/LINE07_DECISIONS.md:5972'
-    merge: null
+    merge: '2d509343'
     note: 'must reach main before REL070 (green main push run); ride with the next package merge to save a CI run'
   - id: 'LEDGER'
     aliases: []
@@ -2879,10 +2957,10 @@ exits:
     note: ''
   - id: E-F5-2
     status: partly
-    evidence: 'wp/F5-W3 b178b735 tests/f5/test_dispatch.py (E-F5-2: 75 of 82 identical, 7 strict xfail), benchmarks/f5/e-f5-2-differing.json'
-    by: ['F5-W3']
-    moved_by: null
-    note: 'Risk 1 finding to the F5 reviewer (7 heater restarts after phase_disappeared); manifest at F5-WO6'
+    evidence: 'evidence/F5/76212487 F5.E-F5-2 (fail: 75 of 82 identical, 7 strict xfail), benchmarks/f5/e-f5-2-differing.json'
+    by: []
+    moved_by: 'docs/adr/0064-F5-phase-equilibrium.md Amendment 10-1'
+    note: 'not met, accepted as recorded (card ofs-line07-f5-adr-am10 A); named in the 0.7 notes'
   - id: E-F5-3
     status: partly
     evidence: 'evidence/X08/26932a44 X08.E-F5-3; evidence/W3/20dd603f W3.EXIT.E-F5-3'
@@ -3010,11 +3088,11 @@ exits:
     moved_by: null
     note: '(a) holds only on E-F6-5''s 7 equivalent cases'
   - id: E-F6-11
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-11 (not_in_scope: F6-WO8), limitations[7]'
+    status: met
+    evidence: 'wp/F6-WO7 4b87cf7c tests/f6/test_templates.py, tests/f6/test_template_energy.py'
     by: ['F6-WO8']
     moved_by: null
-    note: 'units_v2/templates.py absent'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-12
     status: open
     evidence: 'wp/F6-WO3 396ac540 tests/f6/test_expressions.py (judged PASS, unmerged); manifest re-take at F6-WO9'
@@ -3028,17 +3106,17 @@ exits:
     moved_by: null
     note: ''
   - id: E-F6-14
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-14 (not_in_scope: F6-WO7), limitations[6]'
+    status: met
+    evidence: 'wp/F6-WO7 064bb3bd tests/f6/test_q5_a11.py (Q5.A11 (a) to (d) VERIFIED)'
     by: ['F6-WO7']
     moved_by: null
-    note: 'no std/pid.py, no specification sink'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-15
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-11 (covers -15), limitations[7]'
-    by: ['F6-WO8', 'F6-WO8b']
+    status: partly
+    evidence: 'wp/F6-WO8 213c6a74 benchmarks/f6/scaling/series.json (compile 0.595 met; iteration 1.383 MISS)'
+    by: ['F6-WO8', 'F6-WO8b', 'F6-WO8c']
     moved_by: null
-    note: 'PERF skips S2 as fixture_absent(E-F6-15)'
+    note: 'MISS: N = 100 stagnates; the miss goes on the F6 ADR card'
   - id: E-F6-16
     status: met
     evidence: 'evidence/F6/ab11af66 F6.E-F6-16; evidence/F8/eca9f965 F8.S-2'
@@ -3052,11 +3130,11 @@ exits:
     moved_by: null
     note: ''
   - id: E-F6-18
-    status: open
-    evidence: 'evidence/F6/ab11af66 F6.E-F6-14 (covers -18), limitations[6]'
+    status: met
+    evidence: 'wp/F6-WO7 5d680ea1 tests/f6/test_heat_direction.py (Q5.A12 (a) to (f), CR-1)'
     by: ['F6-WO7c', 'F6-WO7d']
     moved_by: null
-    note: 'no heat-v1 construct, no heat_direction check'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-19
     status: partly
     evidence: 'evidence/F6/ab11af66 F6.E-F6-19 (not_in_scope: F6-WO9)'
@@ -3157,6 +3235,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE07-F4-ADR-card.md
   - docs/briefs/LINE07-ZENODO-card.md
   - docs/briefs/LINE07-F5-ADR-card.md
   - docs/briefs/LINE07-PC-B1.md
@@ -3219,6 +3298,10 @@ non_wo_merges:
   - merge: 'eaf9030a'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: 'a940abed'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '76212487'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'fc0c550d'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: 'ba10a9ae'
     reason: 'sync merge of commit 77fbdfcf into wp/F6GAP'

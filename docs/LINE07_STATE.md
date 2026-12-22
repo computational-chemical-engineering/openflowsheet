@@ -10,34 +10,31 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, 13:10Z; clock `date -u`)
+## Position (2026-12-22, 14:22Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 213 (merged 176, judged-pass 17, running 6, briefed 0, open 5, moved 4, dropped 0, judged-miss 5); exits 47 (met 31, partly 10, open 6, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 222 (merged 185, judged-pass 24, running 3, briefed 0, open 1, moved 4, dropped 0, judged-miss 5); exits 47 (met 34, partly 11, open 2, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
+- **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
+  resets the limit tonight; then full speed until Thu 12-24 13:00 CET. No approval for anything. Cores stay at about 7.
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
-- **L07-SPEC1 accepted** (card A VERIFIED, executed; ADR 0062 D9/D13, 0065 D4/D10/D12/D19 amended, 2430ff47). Owed: the
-  0.7 release notes state "frozen" = "registered"; template slot conditional on F6-WO8.
-- **Opus 5.6** confirmed for all agents; trailer `Claude Opus 5.6`.
-- **F5** (wp/F5-W3, worktree f5w3): W3, W5, W5b, WO6 judged PASS; review done (`docs/reviews/F5-review.md`: merge after M-1
-  to M-3); **F5-FIX running** from be290bea. Then: my check, manifest re-taken at the fixed head (Sonnet; S-4: E-F5-2's
-  value says "all 7 disappearance restarts", strike open point (a), cite Amendment 10), **card
-  `ofs-line07-f5-adr-am10` A VERIFIED** (roadmap and notes list done; owed after F5-FIX's run: status Accepted on wp/F5-W3,
-  then `executed` on the card, version 2), merge main in, CI (with wp/X11-T1), merge, F0.
-- **F6** (wp/F6-WO7, worktree f6wo7): WO7s, WO7b3, WO7b4 PASS (b8b45106); **F6-WO7b last part running** (Q5.A11 at C = 3,
-  dormant pv). Beside it from b8b45106, merged back when judged: **F6-WO3b** (worktree f6wo3b), **F6-WO8** templates
-  (worktree f6wo8), both running. Then F6-WO7c (energy connection, heat_direction; L07-SPEC1 §1 S1.1-S1.12), F6-WO8b
-  (scaling, needs a quiet slot), F6-WO9, reviewer. For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -13, two
-  failing runs near T = 535.156 K. Owed at F6's ADR card: D2 `from_port`, `coverage.feed` optional.
-- **F4** (wp/F4-WO4b, worktree f4wo4b): WO4e PASS; **F4-WO6a reported** (dc3bd812: an unanswered scalar trial is a refused
-  job; `composed.pr-c1-v1` UNVERIFIED there), judgment waits for my run chk-f4wo6a (worktree chk-f4); **F4-REVIEW
-  running** on dc3bd812; then fixes, F4-WO6 (manifest, harvest, 23 drifted anchors; Sonnet), card if ADR text, CI.
-- **X11-T1** judged PASS (wp/X11-T1 b54fc919, worktree x11t1): rides on the first package CI; X11.4 owes the four legs'
-  ratios from that log ("X11 scaling:").
-- `compiler_sha256` differs on each branch (F4 32e29090, F5 c4276c09, F6 973c1959): each merge after the first re-pins once
-  with both causes. The branches' ledger copies are old: a branch commit may meet "merge without ledger row 6378b1d0".
-- Worktrees: f4wo4b, f5w3, f6wo3 (old), f6wo7, f6wo3b, f6wo8, x11t1, chk-f4 (mine), k0, k1p (0.8), codex-review-20261212.
+- **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
+  main's own CI run: 51133378047 (watch; a failure there is fixed before F4's push).
+- **F4** (wp/F4-WO4b 9587b97d, worktree f4wo4b): WO6a and **F4-FIX PASS**; **ADR 0063 Amendment F4-REVIEW
+  Accepted** (card A, VERIFIED, applied). **F4-WO6 running** (Sonnet: merges F5's head
+  c6ea558f, re-pin, manifest, preflight). Then: judge; after F5 is in main merge main in (docs only expected), CI, merge.
+- **F6** (wp/F6-WO7 4b87cf7c, worktree f6wo7): every feature WO PASS and merged on the branch (WO3, 3b, 7s, 7b to 7e, 8, 8b, 8c, MM). E-F6-15 is a
+  recorded **MISS** (iteration slope 1.383; N = 100 stagnates). **Running:** F6-WO9a (GAP-3, E-F6-1, E-F6-19, preview refusals), F6-FIX
+  (worktree f6rev, wp/F6-FIX: the review's M1 to M3, S1, S3 to S5; the review is done), my complete run `line07-chk-f6stack` (worktree chk-f6). Then: merge wp/F6-FIX in, F6-WO9 (Sonnet: merge main with F5 and F4
+  in, one re-pin, manifest, preflight; model LINE07-F5-MM.md), one ADR 0065 amendment and its card (all text in
+  `docs/reviews/F6-review.md` "ADR text owed": D2 `from_port`, `coverage.feed`, D10
+  `signal.<c>`, D19 per L07-SPEC1 3.5, F6-WO8-1 to -4, the E-F6-15 miss), CI, merge.
+  For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -15, F6-WO3b-2, F6-WO7c-2, -3, F6-WO7d-1, -2, -6, -7, -8, F6-WO7e-3, F6-WO8-1 to -4, FINDINGs F6-WO7s-F2, F6-WO7e-F1,
+  two failing runs near T = 535.156 K.
+- `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
+- Worktrees: f4wo4b, f6wo3 (old), f6wo7, f6wo8, k0, k1p (0.8),
+  codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -83,17 +80,19 @@ with F8), one per package at its widening end.
 until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <tag> <paths>` (two slots of 3 cores; from the
 worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
-1. Judge each running agent on its brief: run every test directory the brief names at its head (detached worktree), log,
-   ledger row, commit. Running: F5-FIX, F6-WO7b (last), F6-WO3b, F6-WO8, F4-REVIEW; my job chk-f4wo6a.
-2. **Reset the context as soon as no agent runs** (it is far above 150k); launch F6-WO7c after the reset if possible.
-3. Merge order: F5 first (nearest), then F4, then F6. Each: main merged in, preflight (LINE07_RULES "Before any push"), one
+1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
+   merged head. Log, ledger row, commit. Running: F6-WO9a, F6-FIX, F4-WO6; my job line07-chk-f6stack.
+2. **Reset the context as soon as no agent runs** (it is far above 150k).
+3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
 4. REL070 when `--ready` = YES (rel050 order; presign card A, verify with `docs/briefs/REL070-presign-card.md` A).
 Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k); keep splitting. Name `tests/f6` and
 `test_perf2_reconstruct.py` in every code brief, and a temporary directory per work order.
 
 Owed at REL070: the notes name E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
-Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A), and that a run does not detect a property method whose own reference state is
+wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); F6's limits (E-F6-15 miss, N = 100;
+S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
 anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6
@@ -104,7 +103,7 @@ Every code brief names the code-health rule and the pre-push lint rule (whole-tr
 **Decisions only via the Desk** (the user 12-22): never end a turn waiting on the user without a card filed through
 hub; an interruption stops that one action, not the independent work.
 
-Card `ofs-line07-prisma-zenodo` A VERIFIED (files in ~/Downloads/zenodo-11244258; PRISMA-WO4 running, wp/PRISMA-WO4; then `executed`). Waiting for the user: code_health's card cce-antigaming-markers (theirs).
+Card `ofs-line07-prisma-zenodo` A VERIFIED (applied; `executed` at F5's merge). Waiting for the user: code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)

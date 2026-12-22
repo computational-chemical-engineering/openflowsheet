@@ -6039,3 +6039,131 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   a line of the deposit's files. Q3: spec_heat_tot = spec_heat x 1000 / 44.0098 at all three materials (6.8e-6 from the
   registered 44.0095), so the inferred units hold up to the deposit's CO2 molar mass. DECISION PRISMA-WO4-1 (the `sources`
   entry 0.8's records must carry) accepted. It merges with F5; the card's `executed` is written at that merge.
+- 2026-12-22 14:37Z F5 pushed: wp/F5-W3 c6ea558f (main c7d43871, wp/X11-T1 and wp/PRISMA-WO4 merged in; manifest
+  `evidence/F5/76212487...`; `compiler_sha256` -> c8dca8b1). CI run **51084207181**. Preflight by the orchestrator at that head:
+  registry, messages, doc pages, coverage matrix, F1 identity, harvest, structure pin, whole-tree ruff and mypy: clean.
+  Correction to my brief F5-MM: it asked for the whole `tests` directory locally, which CI repeats (gate rule of 11-29); the
+  local wide run now covers the touched directories and goes on beside CI.
+- 2026-12-22 15:00Z LINE07-F6-WO7c-JUDGED: **PASS** (opus-engineer, about 358k tokens, 94 min, against a 150k budget; wp/F6-WO7
+  e16046f0, code 3d20ae84). An energy connection compiles as one variable with one sign function. HD-a 6000 W and 320 K, CR-1
+  120 kW and 400 K, both spellings, VERIFIED; the by-port reading planted: CONVERGED at 280 K, certificate FAILED by
+  `energy_balance` (12000 W). Evidence: diff read; its wide run's own log (242 files, 5651 passed, 0 failed, F0 PASS).
+  `compiler_sha256` 973c1959 -> 53a88e26. My complete run is owed on the finished F6 stack.
+- 2026-12-22 15:00Z **A gap in my own checks:** three `tests/test_f8_fr1.py` tests had failed since F6-WO7s (stale refusal pins, no wrong
+  number); neither the briefs nor my runs listed `tests/test_f8_*.py`. F6-WO7c fixed them. The list now has them;
+  `test_f8_fr1.py` and `test_f8_v2_public.py` pass on F4's and F5's heads (103 each).
+- 2026-12-22 15:00Z wp/F6-WO3b merged into wp/F6-WO7 (f5a20438). Launched in parallel: **F6-WO7d** (`heat_direction`, worktree f6wo7) and
+  **F6-WO7e** (new: the verifier reads probes itself; FINDING F6-WO7c-F1, a negated probe row certifies VERIFIED; worktree
+  f6wo7e). Alternative for WO7e: leave it to the F6 reviewer. Rejected: it is a certified wrong answer.
+- 2026-12-22 15:21Z LINE07-F6-WO8-JUDGED: **PASS** (opus-engineer, about 325k tokens, 138 min, against a 150k budget; wp/F6-WO8 acb1a0a2).
+  E-F6-11 met: ids stable, three new typed refusals, template and flat runs bitwise equal in x and property values, VERIFIED,
+  replay MATCH; 56 of 56 coverage cases wrapped in a template VERIFIED. Item 4 of my brief asked for an unchanged
+  `model_version`, which cannot hold: `<outer>/<inner>` ids need edits in two `COMPILER_MODULES` files, so `compiler_sha256`
+  moves 973c1959 -> f530ce11 (the old value is recovered with the old compiler row; bytes, `content_hash` and F0 unchanged).
+  Wide run at 2ff31432: 6206 passed, 6 failed: 3 stale at base, 3 its own, fixed; **the complete list is not re-run at
+  acb1a0a2, so my run on the merged F6 stack carries that weight.** Codehealth says DIFF FAIL against the base's layer list
+  (`templates.py` was not listed there); debt 264.40 -> 264.10.
+  Slot 7: the registered shape held; the freeze waits for F6-WO8b's column (FR.3). For the F6 reviewer: DECISIONs F6-WO8-1
+  to -4, and the stated limits (a bundle embeds no template, so a replay elsewhere is `inspected`; drafts answer
+  `template_unavailable`).
+- 2026-12-22 15:21Z F6-WO8b launched (Opus, worktree f6wo8, from acb1a0a2; one core).
+- 2026-12-22 15:22Z Wide-run gate: `f4fix-wide` had waited 83 min while later runs took the slots (no order in the queue).
+  `~/.cache/line07/wide.sh` is now first in, first out for new runs; the waiting F6-WO7d and F6-WO7e runs are held (SIGSTOP,
+  released by a helper) until F4-FIX has a slot. No run is dropped.
+- 2026-12-22 15:22Z Correction to the entry above: SIGSTOP made the harness end the two waiting runs (F6-WO7d, F6-WO7e). Neither had
+  started, so no result is lost; both agents queue them again. F4-FIX keeps the first place by a ticket in
+  `~/.cache/line07/wide-queue`. Do not SIGSTOP an agent's job.
+- 2026-12-22 15:58Z F5-MM reported (sonnet-implementer, about 134k tokens; c6ea558f). Its local wide run `f5mm-wide` is a **FAIL**: 5968
+  passed, 1 failed, F0 PASS; `tests/x11/test_x11_fit.py::test_x11_a_10000_point_fit_within_two_seconds` measured 2.071 s
+  against 2.0 s. The same fit took 1.262 s later in that run. My rerun of the test alone at that head, three times at load 9
+  to 10: 0.958, 0.975, 0.972 s, pass; ratio 9.57, 9.48, 9.54. Read as host load; the limit is not changed. The budget holds on
+  ref-x86-64 only, so CI may skip it: these three local runs are its evidence. **Not judged yet:** the complete suite at this
+  head is CI run 51084207181. The manifest's `fail` on E-F5-2, -3, -5 is what ADR 0064 Amendment 10 (card
+  `ofs-line07-f5-adr-am10` A) accepts.
+  Owed at F5's merge: the wide run's result in `docs/F5_DECISIONS.md`, section F5-MM (the manifest points there).
+- 2026-12-22 16:08Z LINE07-F6-WO7b-JUDGED: **PASS** (opus-engineer, parts b1 to b4 and last; wp/F6-WO7 064bb3bd). My own complete run at
+  064bb3bd (`line07-chk-f6wo7blast`, 214 files): 4777 passed, 0 failed, F0 PASS, the same count as the engineer's at e5ebfb6d.
+  Q5.A11 (a) to (d) VERIFIED within 4.6e-12 W and 5.7e-14 K of the closed form (bounds 1.01e-3 W, 3.4e-6 K); the regime
+  sequences are as registered; a dormant `{derived}` `pv` is refused `inactive_phase_read`. E-F6-14 met on the branch.
+  Limit of that run: its file list lacked `tests/test_f8_*.py` (three stale pins there, fixed by F6-WO7c). For the reviewer:
+  DECISIONs F6-WO7b-10 to -15, Q-F6-WO7b-E, FINDING F6-WO7s-F2 (a dormant probe without a controller ends
+  LINEAR_SOLVE_FAILED, certificate FAILED).
+- 2026-12-22 17:01Z LINE07-F4-FIX-JUDGED: **PASS** (opus-engineer, about 254k tokens; wp/F4-WO4b 441df4ec, code ef8fa2c3). Diff of `src/`
+  read; wide run's own log: 236 files, 5428 passed, 0 failed, F0 PASS. M-1: native h_res -321.5934 J/mol with and without the
+  wrong anchor, by design (it contains no anchor), so the test now fails under the fault. M-2: the three planted dispatch
+  faults are CONVERGED and FAILED, `method_not_assigned`. M-3, S-1 (a), S-2 and ruling 6's pairs done (0.22948 K, -2.75e-11 K).
+  DECISION F4-FIX-4 accepted: S-1 (a) moves the `implementation_sha256` of five methods and `registry_sha256` beside
+  `compiler_sha256` (32e29090 -> a061bd49), wider than the review said; `convention.py` is their declared module, so the
+  hashes are right, and F0 and every x are unmoved.
+- 2026-12-22 17:01Z ADR 0063 Amendment F4-REVIEW written (Proposed, wp/F4-WO4b 8249cc72); card `ofs-line07-f4-adr-review` requested from hub
+  (`docs/briefs/LINE07-F4-ADR-card.md`). DECISION: S-1 (b), the independent check of a method's reference state -> 0.8
+  (F4R-4). Alternative: before 0.7.0 (the card's B). Ruling 5's `absent` class stays an F5 tail item for 0.8.
+- 2026-12-22 17:01Z ADR 0063 Amendment F4-REVIEW corrected at fbfd5072 before the card was signed: `method_boundary_conversion` is an argument of `construct_unavailable`, not a code of its own. The four decisions F4R-1 to F4R-4 and the card's texts are unchanged.
+- 2026-12-22 17:18Z LINE07-F6-WO7d-JUDGED: **PASS** (opus-engineer, about 242k tokens against a 110k budget; wp/F6-WO7 5d680ea1). `src/` diff read.
+  Q5.A12 (a) to (f) with their values and words, CR-1 -130.0 K, not flagged; the mutation that ignores the sign of Q is caught
+  by (f). Wide run at 596f52da: 5912 passed, **1 failed**, F0 PASS: `tests/f6/test_std_decanter.py::
+  test_x08_a20_flash_and_sheet_byte_unchanged[.../flash.py]`, caused by D11's four lines in `std/flash.py`. Fixed after the run
+  (DECISION F6-WO7d-8): the test removes exactly those four lines and checks the registered hash; accepted, stricter than a
+  re-pin. The list was not re-run at 5d680ea1 (a test and the log changed); my run on the stack covers it.
+  Pins: registry a77781c4, compiler cd38a253. For the reviewer: F6-WO7d-1, -2, -6, -7, -8.
+- 2026-12-22 17:30Z Card `ofs-line07-f4-adr-review`: A, **VERIFIED** (signed 2026-12-22T17:29:45Z, key 50ad2f71). Applied: ADR 0063 Amendment
+  F4-REVIEW Accepted (wp/F4-WO4b 9587b97d); F4R-4 in the roadmap's 0.8; the release-notes line under "Owed at REL070".
+- 2026-12-22 17:32Z LINE07-F6-WO8b-JUDGED: **PASS as a measurement; exit E-F6-15 is a MISS** (opus-engineer, about 218k tokens, 130 min; wp/F6-WO8
+  99d867f3, `benchmarks/f6/scaling/`). Compile slope 0.528, met. Time per Newton iteration: no slope on the code as it is, N = 20
+  did not end in 30 min; diagnostic slope 1.384 with the blocking call replaced. Cause: scipy 1.15.3's `structural_rank` before
+  every factorization (`numerics/linear.py:121`), exponential on the column's pattern (0.018, 0.53, 17.2 s at N = 8, 10, 12).
+  Diagnostic N = 10 to 70 CONVERGED and VERIFIED; N = 100 STAGNATION, FAILED (cold start far off; not diagnosed). The
+  1e4-variable rate-based probe is not buildable with today's `std`; nearest case N = 263: iteration 240 s, BOUND_BLOCKED.
+  99 % of an iteration is the screened residual, nearly all interpreted `cubic_pr.evaluate` in the stability test.
+  Slot 7: one template, N instances, registered shape unchanged, flat twin bitwise: L07-SPEC1 FR.3's last evidence is there.
+- 2026-12-22 17:32Z DECISION: fix `structural_rank` in 0.7 as **F6-WO8c** (new, Opus, wp/F6-WO8, launched), because a flowsheet of some tens
+  of units may never end. Alternative: leave it to 0.8 and state the limit. Reversible by: one commit in `numerics/`.
+  Not in 0.7 unless the user decides so: N = 100's stagnation (start or globalization) and the interpreted property cost;
+  ADR 0065 R1 makes both an architect question. The miss goes on F6's ADR acceptance card with F6-WO8c's numbers.
+- 2026-12-22 18:05Z LINE07-F6-WO7e-JUDGED: **PASS** (opus-engineer, about 230k tokens against a 90k budget; wp/F6-WO7e b5a9de17). `src/` diff read.
+  The verifier reads each probe itself, row `signal.<c>`; one planted fault per target form is CONVERGED and FAILED with that
+  row alone; 71 existing certificates equal but for the new rows; a run without signals byte-equal. FINDING F6-WO7c-F1 closed.
+  Wide run at 74a9af6f: 5903 passed, **1 failed**, F0 PASS: `tests/w3/test_w3_signals.py::
+  test_wo7b4_the_verifier_does_not_trust_the_run_s_closure`, the order's own misplaced assertion, removed in e453b1ca (49 passed).
+  For the reviewer, DECISION F6-WO7e-3: the remainder r/J comes from the fresh compile; |r| is bounded, r/J is not, so a compiler
+  fault that makes J far too small could hide an error in a derived probe. Same rule as `specification_check`.
+  FINDING F6-WO7e-F1 (at base too): a vapour-fraction probe at beta = 1 fails from its 0.0 start; one drum case ends in an
+  untyped `LinAlgError`: tail items, on the reviewer's list. ADR 0065 D10 sentence owed (F6's amendment).
+- 2026-12-22 18:05Z wp/F6-WO7e merged into wp/F6-WO7 (f4cd81de; both sides kept in `v2_certificate.py`'s docstring and imports). **F6-MM** launched
+  (Opus): merges wp/F6-WO8 at 99d867f3 and tests templates with energy connections, probes and controllers, which neither
+  branch could. F6-WO8c's fix follows as a second, small merge; then my complete run on the stack.
+- 2026-12-22 18:06Z F4-WO6 launched (Sonnet, wp/F4-WO4b from 9587b97d). DECISION: it merges F5's CI head c6ea558f now, not main after F5's
+  merge, because CI is green on three legs and Windows is still running. Alternative: wait. Reversible by: if Windows asks for a
+  fix, main is merged in once more before F4's push. Agents now: F6-MM, F6-WO8c, F4-WO6 (separate worktrees).
+- 2026-12-22 18:15Z LINE07-F5-MM-JUDGED: **PASS** on CI (sonnet-implementer; c6ea558f). CI run 51084207181 `success` on all four legs, codehealth,
+  default-install and structural identity. The complete suite there includes the test that missed 2.0 s here under load.
+  X11.4, both times by leg (s; limit on the ratio 30): ubuntu-x86 0.0827, 0.7894, 9.55; ubuntu-arm 0.0622, 0.6001, 9.65; windows
+  0.1171, 1.1280, 9.64; macos 0.0731, 0.7591, 10.38. **X11.4 met.** Runner time: Windows was the last leg, about 3.6 h after the start.
+- 2026-12-22 18:15Z **F5 MERGED into main**: 2d509343 (wp/F5-W3 c6ea558f with X11-T1 and PRISMA-WO4). Tree equal to CI's outside `docs/` and
+  `.claude/`. F0 on main PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Pushed; main's CI run 51133378047.
+- 2026-12-22 19:16Z LINE07-F6-WO8c-JUDGED: **PASS; exit E-F6-15 stays a MISS** (opus-engineer, about 129k tokens, 103 min; wp/F6-WO8 213c6a74). scipy's
+  exponential `structural_rank` replaced by our Hopcroft-Karp (`numerics/transversal.py`, O(sqrt(n) (n + nnz))); 2.2 to 19.4 ms at
+  N = 10 to 100, slope 0.94. My own check: 4000 random patterns, 3381 deficient, 0 mismatches with scipy. Wide run at c3c3459f:
+  329 files, 8099 passed, 3 failed (the three `tests/test_f8_fr1.py` ids stale at its base, fixed on wp/F6-WO7), F0 PASS; no pin moved.
+  **E-F6-15 on the code as it is** (`benchmarks/f6/scaling/series.json`, median of 3, CPU): compile slope 0.595, met; Newton iteration
+  1.383 against 1.3, **missed**. N = 10, 20, 40, 70: 2.75, 5.50, 11.2, 19.6 s, all VERIFIED (N = 20 did not end in 30 min before);
+  N = 100: 98.2 s, 23 residual evaluations against 7, STAGNATION, certificate FAILED. The miss is N = 100's globalization, not the
+  cost per evaluation. FINDING F6-WO8b-F1 closed on the branch.
+- 2026-12-22 19:21Z LINE07-F6-MM-JUDGED: **PASS** (opus-engineer, about 196k tokens against a 110k budget; wp/F6-WO7 07e52128). wp/F6-WO8 at 99d867f3 merged;
+  templates hold with energy connections, probes and a controller: x bitwise the flat twin's, rows equal but for the prefix; the
+  planted by-port and negated-probe faults inside a template are FAILED, naming `U/...`. Wide run at efea1d82: 255 files, 5990 passed,
+  0 failed, F0 PASS. Pins once: compiler d9db315e, catalogue 717f5be3, F1 e4099543, F5D 538ebf24; forced-digest proof given.
+  Codehealth prints DIFF FAIL against the base's layer list only (F6-WO8-8); debt 244.20 -> 243.90: accepted.
+- 2026-12-22 19:21Z wp/F6-WO8 (213c6a74, F6-WO8c) merged into wp/F6-WO7: **4b87cf7c, the F6 stack**; only the log conflicted. My complete run on it:
+  `line07-chk-f6stack` (worktree chk-f6). DECISION: F6-WO9 split: **F6-WO9a** (Opus: GAP-3, E-F6-1, E-F6-19, preview refusals) and
+  F6-WO9 (Sonnet: manifest, after the review). Launched in parallel: F6-WO9a and **F6-REVIEW** (worktree f6rev, wp/F6-REVIEW).
+  Alternative: review after WO9a; rejected for calendar time, since WO9a changes no `src/` semantics. **Slot 7 (templates) confirmed**
+  for the freeze (L07-SPEC1 FR.3): E-F6-11 met, the column of E-F6-15 built from the unchanged shape.
+- 2026-12-22 19:33Z LINE07-F6-REVIEW-JUDGED: **PASS as a review** (reviewer, about 276k tokens, 11 min; `docs/reviews/F6-review.md`, wp/F6-REVIEW 8cc0d633).
+  Verdict: merge after three must-fixes, all in `verify/`; no such fault is in the code. M1: a derived specification is judged on
+  the compiler's own X, and r/J is unbounded (without any fault, a signal certified to 1e-9 K is 2e-4 K off at 3.4e-5 mol/s). M2: a
+  `tracking` controller's e = 0 is never read by the verifier. M3: a parameter sink's use inside the unit is not read.
+  DECISION: **F6-FIX** (Opus, launched, worktree f6rev, branch wp/F6-FIX) takes M1 to M3 and S1, S3, S4, S5. To 0.8 with a stated limit: S2
+  (a saturated loop across a phase or root boundary fails), Q-F6-WO7b-E, the beta = 1 start, the unverified flattening, templates in
+  bundles. Alternative: S1 to 0.8 too (it changes the contract for two or more loops); taken now, as its own commit, because two
+  interacting loops are ordinary use and today have no user.
