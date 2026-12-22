@@ -291,7 +291,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 02afedcf (wp/F6-WO7 F6-WO7s: ADR 0065 D10's signal constructs, `units_v2/signals.py` added
 #: to `COMPILER_MODULES`, `units_v2/compile.py`; old 4884c0fb; `docs/F6_DECISIONS.md`
 #: "F6-WO7s-PIN").
-COMPILER_SHA256_PIN = "02afedcf9b1163ec483a66de0469e3fadde5d467e9062f80d59e8b6f90cb9210"
+#: -> b417e4ec (wp/F6-WO7 F6-WO7b1: port-ended signals for `std.pid`, `units_v2/signals.py`,
+#: `units_v2/compile.py`, `units_v2/types.py` (`WiringV2.kinds`); old 02afedcf;
+#: `docs/F6_DECISIONS.md` "F6-WO7b1-PIN").
+COMPILER_SHA256_PIN = "b417e4eccb88d36df98e3a7b2b49a95d23151c68405e6af6aa3c2f9645b6e9f1"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

@@ -65,7 +65,12 @@ WITH_STAB1_REGISTRY_PIN: Final = "47375d80ed3dc6800e108a8dfd33c2321586cf32958f5f
 W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
 #: The unit W3-WO3b registered after PERF-2 (Amendment 9-7), left out as the reactor is.
 W3_SEPARATOR: Final = ("unit_model", "std.component_separator", "1.0.0")
-W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR})
+#: F6-WO7b1 registered `std.pid` and the coordinate `controller_regime` after PERF-2 (ADR 0065
+#: D10): left out as W3's units are.
+F6_WO7B_REGISTERED: Final = frozenset(
+    {("unit_model", "std.pid", "1.0.0"), ("discrete_coordinate", "controller_regime", "1.0.0")}
+)
+W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR}) | F6_WO7B_REGISTERED
 #: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
 #: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
@@ -650,9 +655,21 @@ F6_WO7S_MOVED: Final = {
     "F1-replay-1": "e25dce5bf0cbb9ffde0495295f4e474c9390aaade7be53e8ce6ef87e79263aa6",
     "F5D-cold-1": "3fc0b77ac61c1e15a7209fa730c0e3cb63f376ce31da49059987ecb4385e14a3",
 }
+#: Re-taken on wp/F6-WO7 (F6-WO7b1, `docs/F6_DECISIONS.md` "F6-WO7b1-PIN"): `model_version` follows
+#: `compiler_sha256` (02afedcf -> b417e4ec: port-ended signals in `units_v2/signals.py`,
+#: `units_v2/compile.py`, `units_v2/types.py`), nothing else: F1 e25dce5b -> 59ea58c9, F5D
+#: 3fc0b77a -> 43a28ffb; base 97c38e33 and head 8718492a count files and samples equal but for the
+#: moved digests, F1's certificate document differs in `model_version` alone, its state document
+#: byte for byte equal. F4 unmoved.
+F6_WO7B_MOVED: Final = {
+    "F1-cold-1": "59ea58c9e4535d17f00b135c2210f6d36af8167ff7b2cf91087cbececff7fd5c",
+    "F1-replay-1": "59ea58c9e4535d17f00b135c2210f6d36af8167ff7b2cf91087cbececff7fd5c",
+    "F5D-cold-1": "43a28ffbc20704fb7b1a5730e4781b5263d8c8a0c345931506bc16711f074404",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_WO7B_MOVED,
     F6_WO7S_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,
