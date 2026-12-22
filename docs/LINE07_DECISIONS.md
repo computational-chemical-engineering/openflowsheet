@@ -6196,3 +6196,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   merge, run `tests/test_wo_ledger.py` on main, then push both. The other legs will show the same failure; anything else they show is looked at.
 - 2026-12-22 20:20Z My complete run on the F6 stack 4b87cf7c (`line07-chk-f6stack`): 333 files, **8214 passed, 0 failed**, 39 skipped, 18 xfailed, 1 deselected, F0 PASS. The run owed on the merged features is done; the final head (F6-WO9a,
   F6-FIX, F6-PUB, ST-V2b, X01-SEL, F6-SAT, F4 merged) gets one more. Worktree chk-f6 removed.
+- 2026-12-22 20:26Z LINE07-D08-X13-JUDGED: **met as a specification** (specifier, about 367k tokens against 200k, 30 min; `docs/derivations/X13-spec.md`, a9f7f210, merged): potentials of basis species with the modified RAND step;
+  plug flow by Radau IIA; 25 assertions, 80 generator claims. Fact: today no shipped record has s0, so every Gibbs reactor would be refused (its WO1). Six work orders; an ADR before WO3. **D08-X13-CHECK**
+  (derivation-checker) launched on the support theorem and the step, which nobody has checked. Its three user questions keep their defaults until 0.8's card.
