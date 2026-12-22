@@ -80,6 +80,9 @@ with F8), one per package at its widening end.
 until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <tag> <paths>` (two slots of 3 cores; from the
 worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
 
+0. **Usage (hub relays the user, 2026-12-22 evening): no pause at 98%; continue; the user resets the limit soon.** Pace only. If the limit cut the agents
+   off: check `git status` and `git log` in f6wo7 (F6-WO9a: only its wide run and report were left), f6rev (F6-FIX: one commit per item) and f6sat
+   (F6-SAT), then a fresh agent continues each brief from the commits. My jobs live on: `~/.cache/line07/line07-chk-f6stack.log`; F4's CI run above.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Running: F6-WO9a (its wide run), F6-FIX, F6-SAT (specifier, worktree f6sat: TH-R1 step 2 and
    D17's triples; L07-6 depends on it); F4's CI; my job line07-chk-f6stack.
