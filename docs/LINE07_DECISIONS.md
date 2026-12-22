@@ -6067,3 +6067,6 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   to -4, and the stated limits (a bundle embeds no template, so a replay elsewhere is `inspected`; drafts answer
   `template_unavailable`).
 - 2026-12-22 15:21Z F6-WO8b launched (Opus, worktree f6wo8, from acb1a0a2; one core).
+- 2026-12-22 15:22Z Wide-run gate: `f4fix-wide` had waited 83 min while later runs took the slots (no order in the queue).
+  `~/.cache/line07/wide.sh` is now first in, first out for new runs; the waiting F6-WO7d and F6-WO7e runs are held (SIGSTOP,
+  released by a helper) until F4-FIX has a slot. No run is dropped.
