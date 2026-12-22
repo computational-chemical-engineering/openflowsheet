@@ -5382,3 +5382,7 @@ run was read. FB-04's UNVERIFIED case is an edited certificate, not a real unver
 for `std.*` flowsheets too; `--format csv` gives one row per phase. In Python:
 `table = app.get_stream_table(job_id).value; print([(s["id"], s["T"]) for s in table["streams"]])`.
 For FB-04 this gives S1 623.15 K (VAPOR) and S2 364.908 K (VAPOR+LIQUID, vapour fraction 0.933).
+
+**Gates of ST-V2b.** F0 PASS (M1 to M9), no re-pin. `test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
+fails here and at dd96168e with the same digest (F1-cold-1 `c6ccc90f...`, pin `e4099543...`): the pin was stale before this work,
+its cause was not traced, and it is not re-pinned here. `test_st_core.py::test_g15` patches `CODES` in the module that now holds it.
