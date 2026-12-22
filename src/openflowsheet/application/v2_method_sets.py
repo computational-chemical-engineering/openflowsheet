@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.basis import SpeciesBasis
 from openflowsheet.material.boundary import (
+    BoundaryAt,
     BoundaryRefusedError,
     BoundaryReport,
     BoundarySide,
@@ -138,12 +139,7 @@ def admit_boundaries(
         )
         bridges = model.composition(consumer).provider.describe_method().bridges
         report = admit_composed(
-            c,
-            produced,
-            consumed,
-            bridges,
-            definition=connections[c]["definition"],
-            substream=entry["id"],
+            BoundaryAt(c, connections[c]["definition"], entry["id"]), produced, consumed, bridges
         )
         if not report.identity:
             construct = {"construct": f"method_boundary_conversion:{c}", "foundation": "F4"}

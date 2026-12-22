@@ -39,6 +39,7 @@ from openflowsheet.registry.tokens import Coded
 
 __all__ = [
     "Binding",
+    "BoundaryAt",
     "BoundaryRefusedError",
     "BoundaryReport",
     "BoundarySide",
@@ -81,6 +82,21 @@ class BoundaryRefusedError(Exception):
         self.coded = coded
         self.pointer = pointer
         self.reason = reason
+
+
+@dataclass(frozen=True, slots=True)
+class BoundaryAt:
+    """Where a boundary is: the connection, its connection definition and the substream whose
+    bases are compared, as the refusals name them."""
+
+    connection: str
+    definition: str
+    substream: str
+
+    @property
+    def pointer(self) -> str:
+        """The connection's JSON pointer."""
+        return f"/connections/{self.connection}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,42 +190,29 @@ def method_set_shifts(
 
 
 def admit(
-    connection: str,
+    at: BoundaryAt,
     producer: BoundarySide,
     consumer: BoundarySide,
     evaluator: AnchorEvaluator,
     convention: str,
     components: Sequence[tuple[str, Record]],
-    *,
-    definition: str,
-    substream: str,
 ) -> BoundaryReport:
-    """D5's admission of the boundary `connection` from `producer` to `consumer`: (i) the
+    """D5's admission of the boundary `at` from `producer` to `consumer`: (i) the
     consumer's method `evaluator` anchors or bridges every component of its side (`components`,
     (id, record) in the consumer's order) on `convention`; (ii) the integer C of Q3.R5; (iii)
     the dropped species. Raises `BoundaryRefusedError` with the connection's pointer."""
     try:
         constants = shifts(evaluator, convention, components)
     except ConventionRefusedError as refused:
-        raise BoundaryRefusedError(refused.coded, f"/connections/{connection}") from refused
-    return admit_composed(
-        connection,
-        producer,
-        consumer,
-        constants.bridges,
-        definition=definition,
-        substream=substream,
-    )
+        raise BoundaryRefusedError(refused.coded, at.pointer) from refused
+    return admit_composed(at, producer, consumer, constants.bridges)
 
 
 def admit_composed(
-    connection: str,
+    at: BoundaryAt,
     producer: BoundarySide,
     consumer: BoundarySide,
     bridges: tuple[Coded, ...],
-    *,
-    definition: str,
-    substream: str,
 ) -> BoundaryReport:
     """D5 (ii) and (iii) where the consumer's composition already established (i) (the run:
     composing shifted every component onto the convention or was refused, F4-BND §4.5), with
@@ -219,11 +222,16 @@ def admit_composed(
     found = boundary(producer.basis, consumer.basis, producer.solid_candidates)
     if not found.admitted or found.conversion is None:
         coded = Coded(
-            "species_basis_incompatible", {"definition": definition, "substream": substream}
+            "species_basis_incompatible", {"definition": at.definition, "substream": at.substream}
         )
-        raise BoundaryRefusedError(coded, f"/connections/{connection}", found.reason)
+        raise BoundaryRefusedError(coded, at.pointer, found.reason)
     return BoundaryReport(
-        connection, producer.method, consumer.method, found.conversion, found.limitations, bridges
+        at.connection,
+        producer.method,
+        consumer.method,
+        found.conversion,
+        found.limitations,
+        bridges,
     )
 
 

@@ -20,6 +20,7 @@ from material_support import PH, POLICY, TP, point
 
 from openflowsheet.material.basis import Limitation, SpeciesBasis
 from openflowsheet.material.boundary import (
+    BoundaryAt,
     BoundaryRefusedError,
     BoundarySide,
     admit,
@@ -130,14 +131,12 @@ def test_q1_a6_method_boundary_closes_with_no_boundary_term() -> None:
         )
     )
     report = admit(
-        "c",
+        BoundaryAt("c", "gas", SUBSTREAM),
         true_side(PRC1, ids),
         true_side(CUBIC, ids),
-        cast("AnchorEvaluator", anchors),  # native anchors: `native_convention` None
+        cast("AnchorEvaluator", anchors),
         ELEMENTAL,
         [(i, lock_b.record(s)) for i, s in lock_b.components(SUBSTREAM)],
-        definition="gas",
-        substream=SUBSTREAM,
     ).with_jump(450.0, solved.temperature)
     assert report.conversion == tuple(tuple(int(g == s) for s in range(5)) for g in range(5))
     assert report.limitations == ()
@@ -154,14 +153,12 @@ def test_q2_a5_pseudo_component_across_a_non_reacting_boundary_is_admitted() -> 
     pseudo = {"id": "P", "anchor_phase": "ig", "formation": [], "transitions": []}
     consumer = Synthetic("test.consumer", {("P", "ig"): AnchorValue(321.5, None)})
     report = admit(
-        "c",
+        BoundaryAt("c", "d", "s"),
         true_side("test.producer", ("P",)),
         true_side("test.consumer", ("P",)),
         consumer,
         ELEMENTAL,
         [("P", pseudo)],
-        definition="d",
-        substream="s",
     )
     assert report.conversion == ((1,),) and report.limitations == ()
     assert method_set_shifts([consumer], ELEMENTAL, [("P", pseudo)])["test.consumer"].enthalpy[
@@ -267,9 +264,7 @@ def test_species_basis_incompatible_at_the_boundary() -> None:
     )
     records = [(c, {"id": c, "anchor_phase": "aq", "formation": []}) for c in ("Na+", "Cl-")]
     with pytest.raises(BoundaryRefusedError) as raised:
-        admit(
-            "c7", producer, consumer, ions, ELEMENTAL, records, definition="brine", substream="aq"
-        )
+        admit(BoundaryAt("c7", "brine", "aq"), producer, consumer, ions, ELEMENTAL, records)
     error = raised.value
     assert error.coded.code == "species_basis_incompatible"
     assert dict(error.coded.params) == {"definition": "brine", "substream": "aq"}
@@ -285,20 +280,18 @@ def test_dropped_species_are_reported_and_b_prime_is_c_b() -> None:
     side = BoundarySide("test.p", reacting, {"B": "SOLID(B)"})
     a_only = Synthetic("test.c", {("A", "ig"): AnchorValue(0.0, None)})
     records = [("A", {"id": "A", "anchor_phase": "ig", "formation": []})]
-    report = admit("c", side, consumer, a_only, ELEMENTAL, records, definition="d", substream="s")
+    report = admit(BoundaryAt("c", "d", "s"), side, consumer, a_only, ELEMENTAL, records)
     assert report.limitations == (Limitation("solid_candidate_dropped", "SOLID(B)"),)
     assert report.conversion == ((1,),)
     assert bits(convert(report.conversion, (0.75,))[0]) == bits(0.75)
     with pytest.raises(BoundaryRefusedError) as raised:  # no Π for B without the reaction
         admit(
-            "c",
+            BoundaryAt("c", "d", "s"),
             BoundarySide("test.p", producer),
             consumer,
             a_only,
             ELEMENTAL,
             records,
-            definition="d",
-            substream="s",
         )
     assert raised.value.coded.code == "species_basis_incompatible"
 
@@ -306,11 +299,11 @@ def test_dropped_species_are_reported_and_b_prime_is_c_b() -> None:
 def test_anchor_unavailable_and_convention_mismatch_carry_the_pointer() -> None:
     side = true_side("test.m", ("X",))
     with pytest.raises(BoundaryRefusedError) as raised:
-        admit("c", side, side, IDEAL_GAS, ELEMENTAL, [("X", X)], definition="d", substream="s")
+        admit(BoundaryAt("c", "d", "s"), side, side, IDEAL_GAS, ELEMENTAL, [("X", X)])
     assert raised.value.coded.code == "anchor_unavailable"
     assert raised.value.pointer == "/connections/c"
     with pytest.raises(BoundaryRefusedError) as raised:
-        admit("c", side, side, M1, "OTHER-ref-v1", [("X", X)], definition="d", substream="s")
+        admit(BoundaryAt("c", "d", "s"), side, side, M1, "OTHER-ref-v1", [("X", X)])
     assert raised.value.coded.code == "convention_mismatch"
 
 
@@ -359,29 +352,25 @@ def test_wo_b_1_identity_and_admit_composed() -> None:
     ids, anchors, records = _m01_sides()
     sides = (true_side(PRC1, ids), true_side(CUBIC, ids))
     report = admit(
-        "c",
+        BoundaryAt("c", "gas", SUBSTREAM),
         *sides,
         cast("AnchorEvaluator", anchors),
         ELEMENTAL,
         records,
-        definition="gas",
-        substream=SUBSTREAM,
     )
-    composed = admit_composed("c", *sides, report.bridges, definition="gas", substream=SUBSTREAM)
+    composed = admit_composed(BoundaryAt("c", "gas", SUBSTREAM), *sides, report.bridges)
     assert composed == report
     assert report.identity
     salt, ions = _salt_sides()
-    swapped = admit_composed("c7", ions, salt, (), definition="brine", substream="aq")
+    swapped = admit_composed(BoundaryAt("c7", "brine", "aq"), ions, salt, ())
     assert swapped.conversion == ((1, 0),) and swapped.limitations == ()
     assert not swapped.identity
     reacting = SpeciesBasis(("A", "B"), ("A",), ((1, 2),), (0, 0), ((Fraction(2), Fraction(-1)),))
     dropped = admit_composed(
-        "c",
+        BoundaryAt("c", "d", "s"),
         BoundarySide("test.p", reacting, {"B": "SOLID(B)"}),
         BoundarySide("test.c", SpeciesBasis.true_basis(("A",), (0,))),
         (),
-        definition="d",
-        substream="s",
     )
     assert dropped.conversion == ((1,),) and dropped.limitations
     assert not dropped.identity
