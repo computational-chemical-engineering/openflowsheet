@@ -83,7 +83,8 @@ with F8), one per package at its widening end.
 **Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path. Engineers
 ran 300k+ against a 150k budget this segment: briefs now say "hard budget" and name the narrow-read rule.
 
-1. **No agent running.** Judged this segment: L07-SPEC1 PASS, F6-WO7s PASS, F4-WO4c PASS, F5-W3 PASS, F4-WO4d MISS
+1. **Running (launched 2026-12-22 ~05:45Z, commit 716abd73):** F4-WO4e (worktree f4wo4b) and F6-WO7b (worktree f6wo7),
+   both opus-engineer; on each report judge it against its brief's acceptance, update its ledger row. Before: Judged this segment: L07-SPEC1 PASS, F6-WO7s PASS, F4-WO4c PASS, F5-W3 PASS, F4-WO4d MISS
    (code health only), X17 merged.
 2. **Next slots, in order:** F4-WO4e (Opus, small; brief: pay `v2_compiled_run.py` back to <= 49.4, bit-identical:
    F0, `tests/f4/test_bnd_*.py`, the three-revision byte probe of WO-A item 7; runner must not delete pytest's temp
