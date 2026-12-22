@@ -1943,90 +1943,90 @@ workorders:
     source: 'wp/X17:docs/derivations/X17-registration.md:1'
     closes: ['X17 registration']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: 'docs/briefs/LINE07-X17-spec.md'
     judgment: 'docs/LINE07_DECISIONS.md:4097'
-    merge: null
-    note: 'not merged: wp/X17 waits for CI2 50930552008'
+    merge: '6378b1d0'
+    note: 'merged 6378b1d0 after CI2 50930552008 green'
   - id: 'X17-WO1'
     aliases: ['X17-WO1b']
     package: 'X17'
     source: 'wp/X17:docs/derivations/X17-registration.md:226'
     closes: []
     lane: Opus
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: ['docs/briefs/LINE07-X17-WO1.md', 'docs/briefs/LINE07-X17-WO1b.md']
     judgment: 'docs/LINE07_DECISIONS.md:4394'
-    merge: null
-    note: 'not merged: wp/X17 waits for CI2 50930552008'
+    merge: '6378b1d0'
+    note: 'merged 6378b1d0 after CI2 50930552008 green'
   - id: 'X17-WO2'
     aliases: []
     package: 'X17'
     source: 'wp/X17:docs/derivations/X17-registration.md:227'
     closes: []
     lane: Opus
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: 'docs/briefs/LINE07-X17-WO2.md'
     judgment: 'docs/LINE07_DECISIONS.md:4429'
-    merge: null
-    note: 'not merged: wp/X17 waits for CI2 50930552008'
+    merge: '6378b1d0'
+    note: 'merged 6378b1d0 after CI2 50930552008 green'
   - id: 'X17-WO3'
     aliases: []
     package: 'X17'
     source: 'wp/X17:docs/derivations/X17-registration.md:228'
     closes: []
     lane: Opus
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: 'docs/briefs/LINE07-X17-WO3.md'
     judgment: 'docs/LINE07_DECISIONS.md:4449'
-    merge: null
-    note: 'not merged: wp/X17 waits for CI2 50930552008'
+    merge: '6378b1d0'
+    note: 'merged 6378b1d0 after CI2 50930552008 green'
   - id: 'X17-WO4'
     aliases: []
     package: 'X17'
     source: 'wp/X17:docs/derivations/X17-registration.md:229'
     closes: []
     lane: Opus
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: 'docs/briefs/LINE07-X17-WO4.md'
     judgment: 'docs/LINE07_DECISIONS.md:4500'
-    merge: null
-    note: 'not merged: wp/X17 waits for CI2 50930552008'
+    merge: '6378b1d0'
+    note: 'merged 6378b1d0 after CI2 50930552008 green'
   - id: 'X17-WO5'
     aliases: ['X17-WO5b', 'X17 close-out']
     package: 'X17'
     source: 'wp/X17:docs/derivations/X17-registration.md:230'
     closes: []
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: 'docs/briefs/LINE07-X17-WO5.md'
     judgment: 'docs/LINE07_DECISIONS.md:4561'
-    merge: null
-    note: 'not merged: wp/X17 waits for CI2 50930552008'
+    merge: '6378b1d0'
+    note: 'merged 6378b1d0 after CI2 50930552008 green'
   - id: 'X17-REVIEW'
     aliases: ['X17-review', 'X17-FIX', 'X17-FIX2', 'X17-CI1']
     package: 'X17'
     source: 'docs/briefs/LINE07-X17-review.md:1'
     closes: ['review']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: null
     branch: 'wp/X17'
     brief: ['docs/briefs/LINE07-X17-review.md', 'docs/briefs/LINE07-X17-FIX.md', 'docs/briefs/LINE07-X17-FIX2.md']
     judgment: 'docs/LINE07_DECISIONS.md:4724'
-    merge: null
+    merge: '6378b1d0'
     note: 'not merged; X17 Q1 (NSRDS-NBS 10 dipoles) stays on REL070''s list'
   - id: 'PRISMA-SPEC'
     aliases: ['PrISMa-spec', 'PRISMA-R1']

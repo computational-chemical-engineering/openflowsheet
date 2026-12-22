@@ -5753,3 +5753,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   M9 42/42); `tests/f4/test_bnd_plumbing.py` 8 passed. Decisions F4-WO4c-1..9 stand for the reviewer (F4-WO4c-9:
   `revision_run` now reads the data lock's method rows, not `V2Evidence.method_id`). FINDING-8 for F4-WO4d: F2's
   `validate` accepts only legacy providers as method ids (refuses `cubic.pr-v1`); check before WO-B's public route.
+- 2026-12-22 **wp/X17 merged** into main 6378b1d0 (merge commit; standing merge approval, LINE07_RULES:75, card
+  ofs-line07-fastlane A): CI2 50930552008 success on four legs at 78cf4525 (codehealth job red, informational). F0 on
+  main after the merge PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Ledger rows X17-SPEC,
+  X17-WO1..WO5, X17-REVIEW -> merged. Main pushed next; worktree x17 removed. The push run is main's fresh run for
+  FINDING LINE07-MAIN-CI-X11 (the X11 2 s test may fail again on a CI leg until X11-T1 lands).
