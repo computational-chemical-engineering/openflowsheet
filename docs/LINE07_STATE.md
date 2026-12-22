@@ -10,16 +10,20 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-21, 19:50Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-22, 00:45Z; clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1129** (R-1126..R-1128 now on main via F6GAP) (R-1124, R-1125 on wp/F6WO6) (R-1122, R-1123 on wp/W3)
-  (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
-  PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
-- On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
-- On main as well: F6GAP (221aea96, 12-21 19:14Z, pushed 1655ebea; CAP-PILOT-2), CH07 (7754d2e3, 12-21, pushed), F6WO6 (1926d913, 12-20; E-F6-5/6 NOT MET), W3 (2ce21054, 12-19), E0 (7a3d3afb), X10G (2dc25d27), X11 (ccaee322), X09 (19626c66), PrISMa (624743ba; WO4/A21 waits
-  for the user's Zenodo approval). main last pushed 1655ebea (12-21 19:40Z, F6GAP merge).
-- **wp/X17** 59e389f7: manifest tested at 93f58df0 (X17-FIX2 PASS). Left: merge main into wp/X17 (c_18 -> c_19
-  renumber), CI, merge.
+- 0.6.0 released. main local ahead of origin/main (1655ebea) by docs/log commits only. Register next free: **R-1129**
+  (proposed on branches: X17 R-1100..R-1104; R-1124, R-1125 F6WO6; others merged).
+- On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F, F6GAP, CH07, F6WO6, W3, E0, X10G, X11, X09,
+  PrISMa (WO4/A21 waits for the user's Zenodo approval).
+- **Scope: card `ofs-line07-scope-2` VERIFIED B** (signed 2026-12-21T23:59:01Z, `executed` v3): keep the full 0.7 scope;
+  build all nine never-built work orders and close every line item before REL070. Harvest table
+  `docs/LINE07_EXIT_HARVEST.md` (3dcfcb43): F4 5 met 3 partly; F5 8 met 3 partly 2 open; F6 12 met 4 partly 6 open.
+- **Card `ofs-line07-rel070-presign` A** signed 22:35:58Z (hub verified). The user interrupted my own read of it; not
+  yet verified by me, not acted on. Verify it with option A's exact text (`docs/briefs/REL070-presign-card.md`) only
+  when REL070 reaches its first user step; write `executed` then.
+- **wp/X17** 78cf4525 (X17-CI1: regenerated routes.js and x04_reference.json; CI1 50891485071 was red on the same 3
+  stale-generator tests on all legs). **CI2 50930552008 running** at 78cf4525.
 - Worktrees: x17, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
@@ -62,31 +66,35 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
-context; launch only critical-path agents, one at a time unless two are both on the critical path.
+**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path (scope B
+makes all nine WOs critical path).
 
-Position 2026-12-21 19:50Z. **F6GAP DONE:** CI2 50847992927 green on four legs at a9de9cc8; merged into main 221aea96
-(19:14Z); F0 PASS on main; main pushed 1655ebea; card `ofs-line07-f6gap-m3-reading` `executed` (v4); worktree f6gap
-removed, wp/F6GAP deleted locally. CAP-PILOT-2 report `docs/briefs/CAP-PILOT-2-report.md` (88cb5932) sent to the user
-via hub 19:50Z; card `ofs-line07-cap-pilot-2`'s rule has lapsed until the user evaluates. No agent running.
-Main push CI 50878528393 at 1655ebea in progress (informational for main; if red, read every leg before REL070).
+1. **X17:** when CI2 50930552008 is green on four legs: merge wp/X17 into main (merge commit, standing approval), F0 on
+   main, push main, delete worktree x17. If red: read every leg (`--log-failed`, grep FAILED), fix in the worktree.
+   Then X17 Q1 (NSRDS-NBS 10 dipole values) stays on REL070's list.
+2. **The nine WOs (scope B).** Each starts with a premise check of its ADR work-order section against main (recon
+   location table, orchestrator judges; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), then a brief file
+   `docs/briefs/LINE07-<WO>.md`, one branch `wp/<WO>` per WO in its own worktree. Proposed slots (DECISION
+   LINE07-B-ORDER, revertible): slot 1 (Opus) F6-WO3 expressions -> F6-WO7 std.pid/constructs -> F6-WO8 templates and
+   scaling -> F6-WO9 close-out with GAP-3 (TH-R1); slot 2 (Opus) F4-WO4b (`material/boundary.py`) -> F5-W3 (E-F5-2)
+   -> F5-W5 (D6 confined_exclusive, E-F5-8, O-8) -> F4 and F5 close-outs. One reviewer pass per package (F4, F5, F6)
+   at its widening end.
+3. **Design lane, one specifier pass when a slot frees early** (batched): GAP-4 reading of "proved" (GP-M2
+   `legacy_refused`); registration of the v2 preview-schema freeze (after F6-WO3 and F6-WO8 land); the turbine judged
+   as the line item (slice S-1..S-8, LINE07_DECISIONS :2167).
+4. Then REL070 (rel050 order; the presign card A covers carry-through to dispatch; PyPI stays the user's click).
 
-**X17-mergemain PASS** (wp/X17 d0c8bd32, merge f220d795; see LINE07_DECISIONS ~20:45Z). wp/X17 pushed; **CI 50891485071 at d0c8bd32 running** (if this session reset, check `gh run view 50891485071`). When green on four legs: merge wp/X17 into main (merge commit, standing approval; merge main's docs commits f9fb6b75.. along), F0 on main, push main, delete worktree x17. If red: read every leg (grep the failing lines), fix in a small WO. Backlog X17-MM-2 (ADR 0019 Am. 20 says c_18; a design-lane note). Then exit harvest, line items, REL070 (add `msg_catalogue.py freeze` + `check` at the RC
-head; close X17 Q1 by reading NSRDS-NBS 10).
+Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1; wilson-ig-v2 hash fff6d9ebaea2 ->
+5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7 at its next amendment. Harvest corrections to fold
+in at the close-outs: F8 manifest limitation on E-F8-7 is out of date; E-F4-8's run-level clause is built (v2
+certificate `state_point`) but no manifest names it. Backlog (not critical path): CH docs anchor sweep,
+LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6 smoke test.
+Push needs `git -c credential.helper= -c credential.helper='!gh auth git-credential' push` (LINE07_RULES:97).
+Every brief for code names the code-health rule (keep health high, the user 12-21) and the pre-push lint rule
+(whole-tree `ruff check .` and `ruff format --check .`). Never tell an agent to wait on `pgrep -f`.
 
-Owed: ADR 0080 text for F6GAP A1 F4 and A2 F7 at ADR 0080's next amendment; at REL070, wilson-ig-v2 hash fff6d9ebaea2
--> 5d3b7b9d70d8 in the notes. Backlog (not critical path): drifted doc anchors after CH07 -> CH docs-only sweep;
-LINE07-CH-BL-TWOPHASE (material/model.py `_TwoPhase` field at the next COMPILER_SHA256_PIN move);
-LINE07-CH-BL-SATBETA (saturated-beta flash route to its own module); CI1-4, CI1-5 (aarch64 CoolProp digits judged off
-ref-x86-64; G1.9 erratum) and F6GAP-6/-7 follow-ups to the design lane at the next ruling round; RES-1 backlog
-(LINE07-TESTHEALTH-MPDPS, P6 installed-package smoke test). Push needs
-`git -c credential.helper= -c credential.helper='!gh auth git-credential' push` (LINE07_RULES:97).
-
-Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
-`ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
-
-- Brief lesson (FINDING LINE07-WAITLOOP): never tell an agent to wait on `pgrep -f <pattern>`; wait on the
-  run.sh/jobwatch job end instead.
+**Decisions only via the Desk** (the user 12-22 00:15 CET: "nothing in the decision desk"): never end a turn waiting
+on the user without a card filed through hub.
 
 Cards: waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.

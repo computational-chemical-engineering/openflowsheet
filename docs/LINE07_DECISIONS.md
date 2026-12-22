@@ -5567,3 +5567,12 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
 - X17 CI 50891485071 at d0c8bd32: FAILURE on all four legs and default-install, the same 3 tests everywhere:
   test_m06_static_scan routes.js stale (regenerate `scripts/m06_web_routes.py --write`), test_x04_display_core a1/a8
   (display reference lacks X17's 4 quantity kinds). Mechanical merge staleness; fix WO X17-CI1 next.
+- 2026-12-22 00:40Z Card `ofs-line07-scope-2` VERIFIED **B** (signed 2026-12-21T23:59:01Z, key 032ee0a5ae620a90;
+  decision_desk_verify.py on the exact B action; the user also in chat: "My decision is in: build 0.7 as planned.");
+  `executed` written (v3). Full 0.7 scope: the nine WOs and every line item before REL070.
+- X17-CI1 (orchestrator, wp/X17 78cf4525): regenerated `apps/web/js/routes.js` (`transport` member) and
+  `docs/derivations/scripts/x04_reference.json` (4 X17 kinds from schemas/units.json; additions only; dimensions
+  checked by hand). Both test files 543 passed; whole-tree ruff clean. Pushed; CI2 50930552008.
+- DECISION LINE07-B-ORDER: two Opus slots, slot 1 F6-WO3 -> WO7 -> WO8 -> WO9+GAP-3; slot 2 F4-WO4b -> F5-W3 -> F5-W5
+  -> F4/F5 close-outs; one batched specifier pass (GAP-4 reading, v2 preview freeze, turbine line item).
+  Alternative: one slot, F6 first. Reversible by: reordering the next briefs.
