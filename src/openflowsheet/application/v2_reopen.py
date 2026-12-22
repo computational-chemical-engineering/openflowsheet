@@ -106,7 +106,7 @@ def compiled_bundle(
     except V2RunRefusedError as refused:
         raise _refuse([coded_reason(coded) for coded in refused.refusals]) from refused
     if compilation.data_lock_sha256 != manifest.data_lock_sha256:
-        raise _refuse([f"data_lock_changed({compilation.data_lock_sha256})"])
+        raise _refuse(["data_lock_mismatch"])
     return compilation, policies[1], document
 
 
