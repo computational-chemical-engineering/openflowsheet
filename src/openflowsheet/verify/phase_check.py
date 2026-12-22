@@ -11,8 +11,8 @@ Its checks, each with id `phase_admissibility.<point>.<name>`, in this order:
   the method;
 - `amounts`: every active phase's amount ≥ 0 (value: the most negative, 0.0 when none);
 - `balance`: Σ_p n_p − n within the verifier's flow tolerance (`KIND_TOLERANCE["molar_flow"]`);
-- `equilibrium`: at π = 2, ln f_V − ln f_L within 1e-10 (O-2; at C = 1, x = 1 and
-  ln f_p = ln φ_p + ln P); at π = 1 not applicable;
+- `equilibrium`: at π ≥ 2, ln f of each further phase minus the first's, the worst within 1e-10
+  (O-2; at C = 1, x = 1 and ln f_p = ln φ_p + ln P); at π = 1 not applicable;
 - `spec`: at a PH or PS point, the spec flow minus Σ_p n_p x_p(T, P) on the method's convention
   (Ḣ or Ṡ plus Σ_c n_c Δ_c), within the caller's tolerance; at a TP point not applicable; at a
   βP point (spec `("beta", β*)`, W3 rulings §17.7) β* n − Σ_counted n_p, n the point's amounts
@@ -56,7 +56,7 @@ slot's held root (`PhasePoint.roots`, the held root, read on its branch by `held
 verifier evaluates the method's face (`face.evaluate`, the `methods.phase_model` protocol
 `verify/tangent_plane.py` reads) once at (T, P) and takes every active slot on its root (absent:
 refused, the three rows `unsupported`).
-`equilibrium` at π = 2 is ln φ of the second slot's root minus the first's; `stability` runs the
+`equilibrium` at π ≥ 2 is ln φ of each slot's root minus the first's; `stability` runs the
 same test over the **other present roots**, each a candidate `root[<k>]`, except a root within
 `TAU_SAME_ROOT` in ln v of an active slot's (the solver's same-root rule). A `single` method
 without a face, or a state without its roots, is `unsupported`. The `split` path is unchanged.
@@ -460,15 +460,16 @@ def _one_refused(one: _One, label: str, found: str) -> tuple[CheckResult, ...]:
 def _one_equality_row(
     one: _One, active: dict[str, dict[str, float]], lnphi: str, reference: float
 ) -> CheckResult:
-    """The `equilibrium` row at C = 1: ln φ of the second phase against the first's
-    (`reference`); dormant at one phase."""
+    """The `equilibrium` row at C = 1: ln φ of every further phase against the first's
+    (`reference`), the worst of them (a NaN first); dormant at one phase."""
     prefix, name, labels = one.prefix, one.point.point_id, one.labels
-    if len(labels) == 2:
+    gaps = [active[label][lnphi] - reference for label in labels[1:]]
+    if gaps:
         return evaluated(
             id=f"{prefix}.equilibrium",
             category=CATEGORY,
             subject=name,
-            value=active[labels[1]][lnphi] - reference,
+            value=max(gaps, key=lambda gap: math.inf if math.isnan(gap) else abs(gap)),
             tolerance=TAU_LNF,
         )
     return dormant(id=f"{prefix}.equilibrium", category=CATEGORY, subject=name, reason="ONE_PHASE")
