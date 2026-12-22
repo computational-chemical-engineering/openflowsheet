@@ -2268,13 +2268,13 @@ workorders:
     source: 'docs/derivations/PrISMa-registration.md:434'
     closes: ['PRISMA.A21']
     lane: Sonnet
-    status: open
+    status: running
     order: 11
-    branch: null
-    brief: null
+    branch: 'wp/PRISMA-WO4'
+    brief: 'docs/briefs/LINE07-PRISMA-WO4.md'
     judgment: null
     merge: null
-    note: 'blocked: waits for the user''s Zenodo download approval (card ofs-line07-prisma-zenodo); A21 open'
+    note: 'card ofs-line07-prisma-zenodo A VERIFIED; files in ~/Downloads/zenodo-11244258 on TR09; rides on a package CI like X11-T1'
   - id: 'PRISMA-REVIEW'
     aliases: ['PRISMA-review', 'PRISMA-FIX', 'PRISMA-FIX2']
     package: 'PrISMa'

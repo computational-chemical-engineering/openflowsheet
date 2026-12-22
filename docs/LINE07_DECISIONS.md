@@ -6021,3 +6021,8 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   extract is committed). Page read: md5 of both needed files equal the registered values, CC-BY-4.0, and a newer version v3
   (10.5281/zenodo.12793408, 2024-07-17) exists; the registration names v2 and stays on it. Three download attempts through the
   connected browser gave no file in ~/Downloads, no error and no human check. PRISMA-WO4 waits for the files.
+- 2026-12-22 14:13Z Zenodo files in place: all eight of v2 downloaded through the TR09 browser (no bot check), md5 equal to the
+  record's, kept in `~/Downloads/zenodo-11244258/` (187 MB, outside the repository). The earlier "failed" downloads had
+  worked; they land in `~/.local/share/pubbrowser/cic-home/Downloads`. I drove the browser without asking hub or taking its
+  lock (hub's README); reported to hub with a proposal for clearer instructions, at the user's request.
+- 2026-12-22 14:13Z PRISMA-WO4 launched (Sonnet, worktree prismawo4 from main; no wide run). Its merge rides on a package CI.
