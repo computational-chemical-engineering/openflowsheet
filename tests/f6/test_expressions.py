@@ -15,6 +15,9 @@
 5. `log` and `sqrt` of a negative are an invalid trial on the compiled path (`invalid_trial_state`)
    and on the evaluator's (`ExpressionDomainError`).
 6. `expressions.evaluate` loads neither `openflowsheet.compile` nor `expressions.compile`.
+
+F6-WO3b: L07-SPEC1 section 6, EX.1 to EX.5 (`test_ex1_` to `test_ex5_`), ADR 0001 D1.3's two
+undefined temperature operations refused `expression_kind_mismatch`.
 """
 
 from __future__ import annotations
@@ -38,11 +41,13 @@ from openflowsheet.compile.casadi_backend import _CasadiAlgebra, compile_problem
 from openflowsheet.compile.reference import FloatAlgebra
 from openflowsheet.compile.spec import EquationSpec, ProblemSpec
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.expressions import dimensions
 from openflowsheet.expressions.canonical import canonical_bytes, expression_sha256
 from openflowsheet.expressions.compile import RowNames, compile_row
 from openflowsheet.expressions.dimensions import Scope, check
 from openflowsheet.expressions.evaluate import ExpressionDomainError, Values, evaluate
 from openflowsheet.expressions.grammar import Document, ExpressionRefusedError, parse
+from openflowsheet.messages.catalogue import CATALOGUE
 from openflowsheet.phase.contract import ZERO_FLOW_VALUES
 from openflowsheet.std import stream
 from openflowsheet.std.heater import Heater
@@ -236,6 +241,108 @@ def test_2_sqrt_and_pow_infer_their_dimension() -> None:
 )
 def test_2_invalid_documents_are_expression_invalid(document: dict[str, Any], pointer: str) -> None:
     assert _refused(document) == ("expression_invalid", pointer)
+
+
+# -- F6-WO3b: ADR 0001 D1.3's undefined temperature operations (L07-SPEC1 EX.1 to EX.5) ----------
+
+
+T1: Final = {"v": "T[1]"}
+T2: Final = {"v": "T[2]"}
+DT: Final = {"p": "dT"}
+Q: Final = {"v": "Q[duty]"}
+W: Final = {"v": "W[work]"}
+KINDS: Final = Scope(
+    variables={
+        "T[1]": "temperature",
+        "T[2]": "temperature",
+        "Q[duty]": "heat_rate",
+        "W[work]": "power",
+    },
+    parameters={"dT": "temperature_difference"},
+    outputs={},
+    amounts={},
+    regimes={},
+)
+UNDEFINED: Final = {
+    "T+T": (_op("add", T1, T2), "/body/args/1"),
+    "T+dT+T": (_op("add", T1, DT, T2), "/body/args/2"),
+    "dT-T": (_op("sub", DT, T1), "/body/args/1"),
+}
+#: The fixtures' `document_sha256` at F6-WO3, before the kind rule (EX.3).
+FIXTURE_SHA256: Final = {
+    "all-operators": "a03461dfcca3adacb1bc77f1bfaf9de90fe8778a8af788181d684d04eb0262bc",
+    "heater-energy": "46c861a6c798028f2a7894e26d632dd8ed932f9a2a45f852b023a68d6b4072aa",
+    "pump-work-incompressible": "00f205e16505265a1740d4bdc8cf8ee0b5a350fcd623a90afd1a0b84b4c3cc18",
+}
+
+
+@pytest.mark.parametrize(("body", "pointer"), UNDEFINED.values(), ids=UNDEFINED)
+def test_ex1_undefined_temperature_operations_are_refused(
+    body: dict[str, Any], pointer: str
+) -> None:
+    with pytest.raises(ExpressionRefusedError) as raised:
+        check(parse(_doc(body, "temperature")), KINDS)
+    assert raised.value.coded.code == "expression_kind_mismatch"
+    assert dict(raised.value.coded.params) == {
+        "pointer": pointer,
+        "expected": "temperature_difference",
+        "found": "temperature",
+    }
+
+
+@pytest.mark.parametrize("body", [body for body, _ in UNDEFINED.values()], ids=UNDEFINED)
+def test_ex1_control_only_the_kind_rule_refuses(
+    body: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """EX.1's documents break no other rule: with the kind rule removed each is admitted."""
+    monkeypatch.setattr(dimensions, "_UNDEFINED", frozenset())
+    check(parse(_doc(body, "temperature")), KINDS)
+
+
+@pytest.mark.parametrize(
+    ("body", "declared", "kind"),
+    [
+        (_op("sub", T1, T2), "temperature_difference", "temperature_difference"),
+        (_op("add", T1, DT), "temperature", "temperature"),
+        (_op("add", DT, T1), "temperature", "temperature"),
+        (_op("sub", T1, DT), "temperature", "temperature"),
+        (_op("add", DT, DT), "temperature_difference", "temperature_difference"),
+        (_op("add", Q, W), "heat_rate", None),
+        (_op("add", T1, _op("neg", T2)), "temperature_difference", None),
+        # EX-R2: `neg` of an absolute temperature has no kind, of any other kind keeps it; the
+        # body is compared with the declared kind on dimension only.
+        (_op("neg", T1), "temperature", None),
+        (_op("neg", DT), "temperature_difference", "temperature_difference"),
+        (_op("sub", T1, T2), "temperature", "temperature_difference"),
+    ],
+    ids=["T-T", "T+dT", "dT+T", "T-dT", "dT+dT", "Q+W", "T+(-T)", "-T", "-dT", "T-T-row"],
+)
+def test_ex2_defined_operations_are_admitted_with_their_kind(
+    body: dict[str, Any], declared: str, kind: str | None
+) -> None:
+    assert check(parse(_doc(body, declared)), KINDS)["/body"].kind == kind
+
+
+def test_ex3_the_fixtures_are_admitted_with_unchanged_shas() -> None:
+    """Their values and Jacobians: `test_3_4_*`, unchanged."""
+    documents = {path.stem: parse(json.loads(path.read_bytes())) for path in VALID}
+    for document in documents.values():
+        check(document, SCOPE)
+    assert {name: expression_sha256(d) for name, d in documents.items()} == FIXTURE_SHA256
+
+
+def test_ex4_the_catalogue_holds_the_code() -> None:
+    entry = CATALOGUE.entry("expression_kind_mismatch")
+    assert entry is not None and entry.complete
+    assert list(entry.args) == ["pointer", "expected", "found"]
+
+
+def test_ex5_a_constant_with_a_unit_stays_a_schema_refusal() -> None:
+    body = _op("add", DT, {"c": 1.0, "unit": "K"})
+    with pytest.raises(ExpressionRefusedError) as raised:
+        parse(_doc(body, "temperature_difference"))
+    assert raised.value.coded.code == "expression_invalid"
+    assert dict(raised.value.coded.params) == {"pointer": "/body"}
 
 
 # -- 3, 4. compiled rows against hand-written rows -----------------------------------------------

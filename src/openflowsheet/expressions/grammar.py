@@ -45,8 +45,9 @@ EXPRESSION_FORMAT: Final = "openflowsheet-expression-v1"
 
 
 class ExpressionRefusedError(ValueError):
-    """An expression document refused with a typed code: `expression_invalid(<pointer>)` or
-    `expression_dimension_mismatch(<pointer>, <expected>, <found>)`."""
+    """An expression document refused with a typed code: `expression_invalid(<pointer>)`,
+    `expression_dimension_mismatch(<pointer>, <expected>, <found>)` or
+    `expression_kind_mismatch(<pointer>, <expected>, <found>)`."""
 
     def __init__(self, coded: Coded) -> None:
         super().__init__(f"{coded.code}({', '.join(coded.params.values())})")
