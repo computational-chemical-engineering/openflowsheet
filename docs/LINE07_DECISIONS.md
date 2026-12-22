@@ -5940,3 +5940,11 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   a `refused` job, the run CONVERGED and UNVERIFIED with `trial_search_refused` (64-m). On main the same state raises,
   so no released certificate carries the false pass. Judgment waits for the orchestrator's run (chk-f4wo6a), queued
   behind chk-f6wo7b4 to keep LINE07 within its 7 cores.
+- 2026-12-22 12:51Z **F5-WO6 reported** (sonnet-implementer, about 145k tokens, 13 min; wp/F5-W3 69df42bc): manifest
+  `evidence/F5/1e44280c*`, E-F5-1 to -13 present, E-F5-2 and -5 `fail`, -3 partial (written `fail`: the schema has no
+  partial), HARVEST_SIZE (142, 1413, 196) -> (143, 1424, 199); 2298 passed, 0 failed. Its commit used `--no-verify`: the
+  hook on that branch reports "merge without ledger row: 6378b1d0" because the branch's ledger predates main's X17 row;
+  accepted (the ledger lives on main; the branch's copy is replaced at the merge). Orchestrator re-run of the harvest,
+  surface-chain and T08-W2 tests at 69df42bc: chk-f5wo6, judgment after it.
+- 2026-12-22 12:51Z **F5-REVIEW launched** (reviewer, `docs/briefs/LINE07-F5-REVIEW.md`, on wp/F5-W3 69df42bc): eight
+  questions, first E-F5-2's seven differing points (ADR 0064 Risk 1).

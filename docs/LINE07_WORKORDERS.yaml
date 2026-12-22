@@ -299,6 +299,19 @@ workorders:
     judgment: null
     merge: null
     note: 'never built (harvest item 5)'
+  - id: 'F5-REVIEW'
+    aliases: ['F5 reviewer']
+    package: 'F5'
+    source: 'docs/LINE07_RULES.md (one reviewer pass per package before its merge)'
+    closes: ['the F5 package review (wp/F5-W3)']
+    lane: reviewer
+    status: running
+    order: 25
+    branch: 'wp/F5-W3'
+    brief: 'docs/briefs/LINE07-F5-REVIEW.md'
+    judgment: null
+    merge: null
+    note: 'on wp/F5-W3 69df42bc; then the fix round, the ADR 0064 card, CI, merge'
   - id: 'F6-WO1'
     aliases: ['SL-03']
     package: 'F6'
