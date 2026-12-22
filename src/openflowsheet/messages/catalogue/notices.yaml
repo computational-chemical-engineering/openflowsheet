@@ -240,8 +240,14 @@ entries:
     summary: "Stream {connection!raw} crosses from {producer!raw} to {consumer!raw}; the temperature difference was not evaluated ({reason!raw})."
     why: "The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it."
     action: "Nothing is needed. A converged run with flow in the stream reports the difference."
+    variants:
+      # F4 review M-3: a converged, flowing state one side cannot represent.
+      - when: {equals: {reason: refused}}
+        why: "One of the two methods has no state at the stream's amounts, enthalpy and pressure: the stream lies outside that method's range, or the two methods' reference states disagree. The energy balances do not show this, because both sides share one enthalpy flow."
+        action: "Check which method is assigned to the unit on each side of the stream: assign one that covers the stream's composition, temperature and pressure, or use one method on both sides. If both cover it, check the methods' reference states."
     examples:
       - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.wilson-ig-v2, reason: zero_flow}
+      - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.pr-c1-v1, reason: refused}
 
   # F6-WO6 (ADR 0065 D17, "New catalogue codes"): `scripts/f6_equivalence.py`.
   - code: equivalence_pending

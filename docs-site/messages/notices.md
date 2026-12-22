@@ -291,6 +291,17 @@ Stream S2 crosses from cubic.pr-v1 to composed.wilson-ig-v2; the temperature dif
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
 ```
 
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.pr-c1-v1; the temperature difference was not evaluated (refused).
+  Why:     One of the two methods has no state at the stream's amounts, enthalpy and pressure: the stream lies outside that method's range, or the two methods' reference states disagree. The energy balances do not show this, because both sides share one enthalpy flow.
+  Do:      Check which method is assigned to the unit on each side of the stream: assign one that covers the stream's composition, temperature and pressure, or use one method on both sides. If both cover it, check the methods' reference states.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
+```
+
 <a id="molar_mass_inconsistent"></a>
 
 ## `molar_mass_inconsistent`: A reaction's molar masses do not balance

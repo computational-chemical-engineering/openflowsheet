@@ -52,6 +52,7 @@ from openflowsheet.material.model import (  # noqa: E402
     StateInputs,
 )
 from openflowsheet.material.scales import energy_scales  # noqa: E402
+from openflowsheet.messages.render import render_code  # noqa: E402
 from openflowsheet.methods import native  # noqa: E402
 from openflowsheet.methods.convention import ELEMENTAL, AnchorValue  # noqa: E402
 from openflowsheet.methods.cubic_pr import CubicPR  # noqa: E402
@@ -332,8 +333,8 @@ def _evidence(found: Registry, directory: Path) -> dict[str, Any]:
             policy_requested=F6_COMPILED_V1.policy_id,
         )
     text = (directory / "artifacts" / "run-evidence.json").read_text(encoding="utf-8")
-    document: dict[str, Any] = json.loads(text)
-    return document
+    written: dict[str, Any] = json.loads(text)
+    return written
 
 
 def test_wo_b_3_notice(
@@ -363,6 +364,29 @@ def test_wo_b_3_notice(
         "params": {"connection": "c2", "producer": bs.PR, "consumer": IG_ID, "reason": "zero_flow"},
     }
     assert zero.as_notice() in dormant.notices
+
+
+def test_m3_refused_notice(registry: Registry) -> None:
+    """Review F4 M-3: P at 5e3 Pa into a sink under `composed.pr-c1-v1`, whose range starts at
+    1e4 Pa: a converged, `VERIFIED`, flowing run whose notice is `refused`, and its text asks for
+    a check of the assignment, not for nothing."""
+    document = bs.revision_p()
+    document["instances"][0]["parameters"]["p_spec"]["value"] = 5.0e3
+    document["property_methods"]["overrides"] = [{"instance": "K", "method_set": PRC1}]
+    with pytest.MonkeyPatch.context() as patch:
+        bs.serve(registry, patch)
+        run = run_v2_compiled(document, stack(), F6_COMPILED_V1)
+    assert (run.result.outcome, run.certificate.verification_status) == ("CONVERGED", "VERIFIED")
+    (notice,) = run.notices
+    params = {"connection": "S2", "producer": bs.PR, "consumer": PRC1, "reason": "refused"}
+    assert notice.as_document() == {"code": "method_boundary_unevaluated", "params": params}
+    refused = render_code(notice.code, params, strict=True)
+    print(f"\n{refused['summary']}\n{refused['why']}\n{refused['action']}")
+    assert "One of the two methods has no state" in str(refused["why"])
+    assert "reference states disagree" in str(refused["why"])
+    assert str(refused["action"]).startswith("Check which method is assigned")
+    dormant = render_code(notice.code, {**params, "reason": "zero_flow"}, strict=True)
+    assert str(dormant["action"]).startswith("Nothing is needed.")
 
 
 # -- (4) the registered pair's mechanics ----------------------------------------------------------
