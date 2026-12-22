@@ -5703,3 +5703,18 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   first, then GAP-4, preview freeze (F6-WO8-shaped slots marked "confirm at F6-WO8"), turbine L07-3, X11 budget,
   F6-WO3-3). Note for S1: ADR 0065 D19 freezes "D10's endpoint semantics" as core, so a ruling that changes them needs a
   card. X17 CI2 50930552008 still running (macOS, default-install green; codehealth job red, informational).
+- 2026-12-22 LINE07-L07-SPEC1-JUDGED: **PASS** (specifier, about 292k tokens, 20 min; `docs/derivations/L07-SPEC1-
+  rulings.md` plus generator `docs/derivations/scripts/l07_spec1_reference.py` (--check PASS, 29 claims; the extra
+  files are a justified departure: S1's expected values need a generator); wp/L07-SPEC1 aafa3ba0, fast-forwarded onto
+  main (docs only), worktree removed). Rulings: **S1** (A) by end: `~Q` is the flow from `from` to `to`, each end reads
+  sigma*`~Q` in its port's convention, no `port_direction_conflict` for energy; no builtin-sha256 or F0 move; feeds
+  F6-WO7c (S1.1-S1.12). **GAP-4** GP-M2 stays in E-F6-5's 9 as `legacy_refused`, counts as proved only if typed and the
+  std leg VERIFIED; L07-6 open until GAP-3 closes (F6-WO9). **Freeze** "frozen" read as registered (byte freeze at the
+  0.9 rehearsal); rows 2 (overrides, confirm at F4-WO4d) and 7 (templates, confirm at F6-WO8) frozen, eleven slots
+  preview into 0.8 with typed refusals (O-FR-1 asks the user). **Turbine** L07-3 met against FB-04's IAPWS-95
+  reference, if `tests/f6/test_fb04_verified.py` passes at the RC head. **X11** 2 s budget on the reference host only,
+  CI legs assert the 10000/1000-point ratio <= 30 (measured 9.64); new row X11-T1 (Sonnet). **F6-WO3-3** constants stay
+  dimensionless; a new code `expression_kind_mismatch` for D1.3's two temperature operations; new row F6-WO3b.
+  One card `ofs-line07-spec1`, three items (ADR 0065 D10/D4 + ADR 0062 D9; ADR 0065 D19 + ADR 0062 D13; ADR 0065
+  catalogue :586 + D12 :370), text `docs/briefs/L07-SPEC1-card.md`. Default while pending: F6-WO7c builds on S1; F6's
+  merge and the ADR text wait for the card.

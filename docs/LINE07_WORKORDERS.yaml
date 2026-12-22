@@ -312,6 +312,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:5619'
     merge: null
     note: 'never built (harvest item 6): expressions/ package and schema; likely 2 WOs'
+  - id: 'F6-WO3b'
+    aliases: []
+    package: 'F6'
+    source: 'docs/derivations/L07-SPEC1-rulings.md §6 (EX-R2, EX-R3)'
+    closes: ['L07-SPEC1 EX.1-EX.5 (expression_kind_mismatch)']
+    lane: Opus
+    status: open
+    order: 18
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'small; on the F6 stack; card ofs-line07-spec1 item 3 (if refused: no WO, limitation in notes)'
   - id: 'F6-S1'
     aliases: ['SL-11', 'F6-D1', 'F6-S15a']
     package: 'F6'
@@ -454,7 +467,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'heat_ports intervals, heat_curve, heat_direction verifier check; stacks on wp/F6-WO7b'
+    note: 'heat_ports intervals, heat_curve, heat_direction verifier check; energy connection per L07-SPEC1 §1 (S1.1-S1.12, card ofs-line07-spec1 item 1); stacks on wp/F6-WO7b'
   - id: 'F6-WO8'
     aliases: []
     package: 'F6'
@@ -2593,13 +2606,26 @@ workorders:
     source: 'docs/LINE07_STATE.md (Next action 3)'
     closes: ['GAP-4 reading of ''proved'' (GP-M2 legacy_refused)', 'preview-schema freeze registration', 'turbine line-item judgment', 'X11 2 s fit budget on CI legs (FINDING LINE07-X09-CI-1, LINE07-MAIN-CI-X11)', 'F6-WO7-S1 energy connection sign (by end vs by port) and F2 port direction', 'F6-WO3-3 constants with units; kind rules beyond dimensions']
     lane: specifier
-    status: running
+    status: merged
     order: 10
     branch: 'wp/L07-SPEC1'
     brief: 'docs/briefs/LINE07-L07-SPEC1.md'
+    judgment: 'docs/LINE07_DECISIONS.md:5706'
+    merge: 'aafa3ba0'
+    note: 'one batched specifier pass when a slot frees; the freeze registration after F6-WO3 and F6-WO8 land'
+  - id: 'X11-T1'
+    aliases: []
+    package: 'X11'
+    source: 'docs/derivations/L07-SPEC1-rulings.md §5'
+    closes: ['L07-SPEC1 X11.1-X11.5 (2 s budget on the reference host; ratio check on CI legs)', 'O-X11-1 measurement']
+    lane: Sonnet
+    status: open
+    order: 19
+    branch: null
+    brief: null
     judgment: null
     merge: null
-    note: 'one batched specifier pass when a slot frees; the freeze registration after F6-WO3 and F6-WO8 land'
+    note: 'must reach main before REL070 (green main push run); ride with the next package merge to save a CI run'
   - id: 'LEDGER'
     aliases: []
     package: 'LINE07'
