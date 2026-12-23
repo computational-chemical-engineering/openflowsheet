@@ -98,7 +98,7 @@ def test_s02_the_table_follows_the_line_s_release() -> None:
     assert "0.4.0" in not_covered and "0.5.1" not in not_covered and len(not_covered) == 13
 
 
-@pytest.mark.parametrize("line", ["0.3", "0.4", "0.5"])
+@pytest.mark.parametrize("line", ["0.3", "0.4", "0.5", "0.7"])
 def test_s02_and_s05_hold_for_the_committed_lines(line: str, tmp_path: Path) -> None:
     inputs = rem.Inputs(rem.load_line(line), C, evidence=tmp_path)
     assert rem._m_version_table(inputs)[0] == "pass"
