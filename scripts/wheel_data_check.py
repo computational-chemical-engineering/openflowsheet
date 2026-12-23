@@ -304,16 +304,17 @@ def _raised(error: BaseException) -> dict[str, str]:
     return {"type": type(error).__name__, "message": str(error)}
 
 
-def probe_f1f3(checkout: bool) -> dict[str, Any]:
-    """WF-2 to WF-4's probe through the Python binding of a fresh in-memory project: the entry
-    points of `EXTENSIONS_GROUP`, the capability page's `registry_sha256`, and every record
-    `search_records` lists. A call that raises is recorded by its type and message, so that the
-    check it feeds fails by name; so is a cursor that has not ended after `PROBE_MAX_PAGES`."""
+def _installation(checkout: bool, flag: str) -> dict[str, Any]:
+    """What a probe says of the package it runs: `module_file`, `version` and the entry points of
+    `EXTENSIONS_GROUP`. A `checkout` probe that does not import this checkout's `src/` is refused
+    (`flag` names the mode)."""
     import importlib.metadata  # noqa: PLC0415
 
     import openflowsheet  # noqa: PLC0415
 
-    found: dict[str, Any] = {
+    if checkout and not Path(openflowsheet.__file__).resolve().is_relative_to(ROOT / "src"):
+        raise SystemExit(f"probe --in-checkout {flag}: openflowsheet is not imported from {ROOT}")
+    return {
         "module_file": openflowsheet.__file__,
         "version": openflowsheet.__version__,
         "entry_points": sorted(
@@ -321,8 +322,14 @@ def probe_f1f3(checkout: bool) -> dict[str, Any]:
             for point in importlib.metadata.entry_points(group=EXTENSIONS_GROUP)
         ),
     }
-    if checkout and not Path(openflowsheet.__file__).resolve().is_relative_to(ROOT / "src"):
-        raise SystemExit(f"probe --in-checkout --f1-f3: openflowsheet is not imported from {ROOT}")
+
+
+def probe_f1f3(checkout: bool) -> dict[str, Any]:
+    """WF-2 to WF-4's probe through the Python binding of a fresh in-memory project: the entry
+    points of `EXTENSIONS_GROUP`, the capability page's `registry_sha256`, and every record
+    `search_records` lists. A call that raises is recorded by its type and message, so that the
+    check it feeds fails by name; so is a cursor that has not ended after `PROBE_MAX_PAGES`."""
+    found = _installation(checkout, "--f1-f3")
     from openflowsheet.application.local import LocalApplication  # noqa: PLC0415
 
     found["composed"] = probe_composed()
@@ -628,21 +635,8 @@ def _admission(document: Mapping[str, Any]) -> dict[str, Any]:
 def probe_f2(checkout: bool, inputs_path: Path) -> dict[str, Any]:
     """WV-2 to WV-5's probe: the entry points of `EXTENSIONS_GROUP`, the thread variables, each
     input document's committed run (WV-3) and the admission of N and of the base's v2 (WV-5)."""
-    import importlib.metadata  # noqa: PLC0415
-
-    import openflowsheet  # noqa: PLC0415
-
-    found: dict[str, Any] = {
-        "module_file": openflowsheet.__file__,
-        "version": openflowsheet.__version__,
-        "entry_points": sorted(
-            f"{point.name} = {point.value}"
-            for point in importlib.metadata.entry_points(group=EXTENSIONS_GROUP)
-        ),
-        "threads": {name: os.environ.get(name) for name in F2_THREADS},
-    }
-    if checkout and not Path(openflowsheet.__file__).resolve().is_relative_to(ROOT / "src"):
-        raise SystemExit(f"probe --in-checkout --f2: openflowsheet is not imported from {ROOT}")
+    found = _installation(checkout, "--f2")
+    found["threads"] = {name: os.environ.get(name) for name in F2_THREADS}
     inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
     found["runs"] = {
         key: {version: _committed_run(pair[version]) for version in ("v1", "v2")}
@@ -734,6 +728,18 @@ def _run(argv: Sequence[str], log: Path, cwd: Path = ROOT, **env: str) -> int:
 
 def _json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _committed_text(commit: str, path: Path) -> str:
+    """The JSON file `path` at `commit`, by `git show`; `{}` where the commit has none."""
+    shown = subprocess.run(
+        ["git", "show", f"{commit}:{path.as_posix()}", "--"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return shown.stdout if shown.returncode == 0 else "{}"
 
 
 def _built(commit: str, work: Path, logs: Path, checks: list[dict[str, Any]]) -> Path:
@@ -987,14 +993,7 @@ def run_f2_checks(commit: str, work: Path) -> tuple[list[dict[str, Any]], dict[s
         **threads,
     )
     sides = {"installed": _json(installed_path), "checkout": _json(checkout_path)}
-    shown = subprocess.run(
-        ["git", "show", f"{commit}:{F0_REGISTRY.as_posix()}", "--"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    registered = registered_r0(shown.stdout if shown.returncode == 0 else "{}")
+    registered = registered_r0(_committed_text(commit, F0_REGISTRY))
     found = f2_findings(sides["installed"], sides["checkout"], registered)
     _check(
         checks,
