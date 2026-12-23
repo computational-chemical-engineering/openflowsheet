@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-23, 00:39Z; clock `date -u`)
+## Position (2026-12-23, morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
 `WO-LEDGER 0.7: wo 234 (merged 192, judged-pass 32, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 6, open 2); problems 0`
@@ -21,7 +21,7 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
-- **F6** (wp/F6-INT): every package judged PASS, the review done and fixed; E-F6-15 met (1.261 against 1.3, thin), E-F6-6 met; integration, close-out, card and CI are left (items 0 to 0c).
+- **F6** (wp/F6-INT d29532416): all WOs PASS, E-F6-1 to -22 pass in `evidence/F6/23fcbb3a*`; in CI, card open (items 0, 0a).
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
 - Worktrees: f6int, f6run (my test runs), f6wo3 (old), f6wo7, f6wo8, k0, k1p (0.8),
   codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
@@ -66,17 +66,21 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Limits:** at most 2 agents and 0.7's critical path only until hub lifts the brake (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
+**Limits:** at most 3 agents (hub, 12-23), 0.7's work only until the budget resets (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-0. **F6: all WOs judged PASS**, manifest `tested`, head 7e60dd71 on wp/F6-INT (worktree f6int, no agent runs). Card `ofs-line07-f6-adr` sent to hub 12-23 (`docs/briefs/F6-ADR-card.md`; act only on VERIFIED).
-0a. **Mine, running:** f6fina and f6finb (all test files, worktree f6run at 87c4c96f), f6nocp (CoolProp hidden; `~/.cache/line07/nocp.sh`); logs in `~/.cache/line07/<tag>/`. Clean: push wp/F6-INT for CI (do not wait for the card).
-   Merge into main needs both the card VERIFIED (then the ADR status lines) and CI green on all four legs. Not in the branch: c0b35104d (card `ofs-line07-review-wording`).
+0. **F6 is in CI**: wp/F6-INT d29532416 pushed 12-23, run **51264520546** (a background watcher prints its end or first failure; else `gh run view`). My final runs are clean: all 807 test files (6 order-dependent W3 failures, fixed in d29532416),
+   F0, and f4, f5, f6 with CoolProp hidden (2067 passed). No agent runs. No other job of mine runs.
+0a. **Merge into main needs BOTH:** CI green on all four legs, and card `ofs-line07-f6-adr` VERIFIED (exact action A or B from `docs/briefs/F6-ADR-card.md`; B: revert cc8cd3a1, correct `docs-site/guide/plugins.md`, new CI run). Then: merge `--no-ff`; ADR status lines to Accepted
+   with the card's name (0065 Am. 11 and 12, 0064 Am. 11, 0068 Amendment, 0062 F6-A1) as a docs commit on main; F0 on main; ledger rows of every F6, X01-SEL, ST-V2, SCALE-A, REL070-NOTES, LINE07-DOCFIX package `merged`; `tests/test_wo_ledger.py`; one push;
+   `executed` on the card; remove the merged worktrees (f6int, f6run, f6pub, f6rev, f6sat, f6wo3, f6wo7, f6wo8, rel070n, scalea, stv2, x01sel; docfix only after its last commit is decided; look for uncommitted files first).
+   The amendments need decision-register entries (R-1129 is written by F6-WO9 or free: check).
 0b. **F4 is merged** (c0941e82, F0 PASS on main). Pushed at 154e0979f, main's CI run 51216512229 green on all legs; the red run 51133378047 before it failed on the ledger test only. Worktree f4wo4b removed.
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
-0e. LINE07-DOCFIX judged PASS; 2e72e014a goes into wp/F6-INT; c0b35104d waits for card `ofs-line07-review-wording` (`docs/briefs/LINE07-review-wording-card.md`).
+0e. LINE07-DOCFIX judged PASS, 2e72e014a is in wp/F6-INT; **c0b35104d waits for card `ofs-line07-review-wording`** (`docs/briefs/LINE07-review-wording-card.md`): on A VERIFIED cherry-pick or merge it into main; needed before 0.7.0 only.
+0f. **Before REL070, while CI runs (mine):** `--ready` counts superseded misses as blocking (F4-WO4b, F4-WO4d, F6-WO7, F6-WO7b1, F6-WO7b2: each miss was closed by a later row): settle how a closed miss is recorded without erasing the miss. Line items L07-6 (`std.*` proved equivalent: E-F6-5, E-F6-6, `legacy_refused`) and L07-7 (preview slots registered, L07-SPEC1 3.5; per-instance overrides and templates confirmed) are open: check their evidence, set the rows.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Next to run: item 0.
+   merged head. Log, ledger row, commit. Next: items 0, 0f.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
