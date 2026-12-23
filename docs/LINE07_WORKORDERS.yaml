@@ -890,13 +890,13 @@ workorders:
     source: 'hub message 2026-12-23 (blind test on docs-site at 76ccd482)'
     closes: ['errors left in the public pages; before K3']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 48
-    branch: null
+    branch: 'wp/DOCFIX'
     brief: 'docs/briefs/LINE07-DOCFIX.md'
     judgment: null
     merge: null
-    note: 'after F6 is on main; item 2 (human review wording) shown to the user first'
+    note: 'merges into wp/F6-INT before its CI run; item 2 (human review wording) shown to the user first'
   - id: 'F6-WO9'
     aliases: ['F6 close-out', 'F6-CLOSE']
     package: 'F6'
