@@ -5605,3 +5605,47 @@ For FB-04 this gives S1 623.15 K (VAPOR) and S2 364.908 K (VAPOR+LIQUID, vapour 
 **Gates of ST-V2b.** F0 PASS (M1 to M9), no re-pin. `test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
 fails here and at dd96168e with the same digest (F1-cold-1 `c6ccc90f...`, pin `e4099543...`): the pin was stale before this work,
 its cause was not traced, and it is not re-pinned here. `test_st_core.py::test_g15` patches `CODES` in the module that now holds it.
+
+## SCALE-A (build lane, `opus-engineer`: the re-propagated start, D08-SCALE WO-A), 2026-12-23 (base dffbc547)
+
+**Verdict: E-F6-15 is MET** at c3f87cdc4 (interpreted kernel, one core, 3 repeats, CPU time; `benchmarks/f6/scaling/repropagated.json`):
+compile slope 0.564, iteration slope 1.261, limit 1.3. The margin is thin and rests on N = 100, whose median averages 32
+evaluations over 12 accepted iterations of two solves (F6-WO8b-2's definition). N = 263 was not run.
+
+| N | outcome | iterations | evaluations | compile, s | per iteration, s (before) |
+| --- | --- | --- | --- | --- | --- |
+| 10 | CONVERGED, VERIFIED | 4 | 5 | 0.688 | 2.69 (2.75) |
+| 20 | CONVERGED, VERIFIED | 5 | 6 | 0.859 | 5.21 (5.50) |
+| 40 | CONVERGED, VERIFIED | 5 | 6 | 1.202 | 11.81 (11.18) |
+| 70 | CONVERGED, VERIFIED | 6 | 7 | 1.817 | 18.34 (19.61) |
+| 100 | STAGNATION, then CONVERGED, VERIFIED | 6 + 6 | 23 + 9 | 2.562 | 63.73 (98.17) |
+
+N = 10 to 70: `x_sha256` as in `series.json`. **Identity** (base tree against head, every `run_v2_compiled` of the W3, x08
+and named f5/f6/f8 suites, 332 runs, and the coverage matrix's 56 cases): x, certificate and state documents, attempts,
+counters and messages equal, but for the two runs of SCALE-A-5. F0 passes, M1 to M9.
+
+**Runs that fail at the base and get the second start** (of those 388):
+
+| Run | Before | After |
+| --- | --- | --- |
+| `test_row5_pb.py::test_f3_n2...[minus-1e-3]`, `[minus-denormal]` (fault injected into the first solve) | BOUND_BLOCKED, FAILED | CONVERGED, VERIFIED, x bitwise PB-B's (`prop`) |
+| `test_w3_failed_run_typed.py::test_the_pre_step_1_start_fails_typed` | LINE_SEARCH_FAILED, FAILED | the same, every byte |
+| E-F6-15 at N = 100 | STAGNATION, FAILED | CONVERGED, VERIFIED |
+
+- **DECISION SCALE-A-1** *What "refused or failed in any way" catches.* `StatePointRefusedError`, `ValueError` (so
+  `DomainError`, `V2RunRefusedError`, `PolicyScalesError`) and `ArithmeticError` out of the second start or solve report the
+  first result. Any other exception is a defect and is raised. Alternative: `Exception`, which would hide defects.
+- **DECISION SCALE-A-2** *Where a run says which start it used.* `V2CompiledRun.start_source`, typed `StartSource`, read from the
+  attempts' `opening_source`. No bundle, certificate or state member carries a v2-compiled attempt record today, so a reader of
+  the bundle alone cannot tell. A notice would need a new catalogued code: left to the design lane.
+- **DECISION SCALE-A-3** *The script.* `solves` lists each solve's outcome, iterations and evaluations; iterations are summed over
+  all solves. A second start's compile (about 2 s at N = 100) is in no part.
+- **DECISION SCALE-A-4** *Code health.* `v2_compiled_run.py` debt 44.0 -> 45.0: it passes 2000 lines (2019, `huge_file`). The logic is
+  in `v2_repropagation.py`; the rest is the call and the start's argument. Paydown: ST-V2b's split of the file.
+- **DECISION SCALE-A-5** *F3-N2 tests one solve.* Its injection reaches the first call of the contract's `blocked` hook only, so the
+  second start converges. The test switches the second start off and keeps every assertion. Isolated in one commit; the
+  alternative, `BOUND_BLOCKED` out of `RETRY`, departs from D08-SCALE 5.1.
+
+**Red at the base too, unchanged:** `test_parity.py::test_e_f6_20_the_parity_table_is_current_and_closes_nothing`,
+`test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`,
+`test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today` (same digests on both trees).
