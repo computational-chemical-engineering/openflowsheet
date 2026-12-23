@@ -19,3 +19,6 @@ amendment as written on wp/F6-INT. The orchestrator sets their status to Accepte
 
 B: "Accept ADR 0065 Amendments 11 and 12, ADR 0064 Amendment 11 and the ADR 0068 stream-table amendment as written on wp/F6-INT, not the ADR 0062 D11
 amendment. The orchestrator reverts commit cc8cd3a1 on wp/F6-INT, and 0.7 has plugin property methods but no plugin units."
+
+From F6-INTEG: the ADR 0068 amendment must also say that `transport=True` on a v2 bundle is refused
+(`construct_unavailable(stream_table:transport, unassigned)`) and that each stream is evaluated by its producer's method. F6-WO9 part 1 adds both.

@@ -32,3 +32,8 @@ in `h_mass` (`ModelFacts.h_mass`)". Every built-in v2 manifest is `std.*`, so no
 
 "The attempt count holds for one loop. With several, a move of one controller clears the others' visited regimes, and a repeated joint regime ends the
 search `ACTIVE_SET_CYCLING`; each phase-set change also costs an attempt of the policy's budget (5)."
+
+## ADR 0068 "Amendment (Proposed)", two clauses to add (F6-INTEG)
+
+"`transport=True` on a v2 bundle is refused, `construct_unavailable(stream_table:transport, unassigned)`." and "Each stream is evaluated by the property
+method of its producer; `property_method` and `convention` are that method's."

@@ -849,15 +849,41 @@ workorders:
     aliases: []
     package: 'F6'
     source: 'docs/LINE07_STATE.md item 0g (integration order)'
-    closes: ['one F6 head with F4; undeclared-parameter refusal']
+    closes: ['one F6 head with F4 (the seven merges)']
+    lane: Opus
+    status: judged-pass
+    order: 46
+    branch: 'wp/F6-INT'
+    brief: 'docs/briefs/LINE07-F6-INTEG.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6262'
+    merge: null
+    note: 'part A only, 1ead665f; the rest split into F6-INTEG2 and F6-INTEG3'
+  - id: 'F6-INTEG2'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_STATE.md item 0g (integration order)'
+    closes: ['undeclared-parameter refusal; small items']
     lane: Opus
     status: running
     order: 46
     branch: 'wp/F6-INT'
-    brief: 'docs/briefs/LINE07-F6-INTEG.md'
+    brief: 'docs/briefs/LINE07-F6-INTEG2.md'
     judgment: null
     merge: null
-    note: 'full test run and CoolProp-hidden suites by the orchestrator on its head'
+    note: 'split of F6-INTEG'
+  - id: 'F6-INTEG3'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_STATE.md item 0g (integration order)'
+    closes: ['the re-pin and gate of the merged F6 head']
+    lane: Opus
+    status: briefed
+    order: 47
+    branch: 'wp/F6-INT'
+    brief: 'docs/briefs/LINE07-F6-INTEG3.md'
+    judgment: null
+    merge: null
+    note: 'split of F6-INTEG; full test run and CoolProp-hidden suites by the orchestrator'
   - id: 'F6-WO9'
     aliases: ['F6 close-out', 'F6-CLOSE']
     package: 'F6'
