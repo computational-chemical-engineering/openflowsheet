@@ -2037,6 +2037,12 @@ class Certified:
     #: ADR 0081 D5: each flowing connection's source, `point`, `routed` or `rediscovered` (a
     #: side number outside the certificate).
     stream_sources: tuple[tuple[str, str], ...] = ()
+    #: Side numbers the stream table reads (DECISION ST-V2-4): each `point` or `routed`
+    #: connection's source with its members, the claims they index, and each balanced unit's
+    #: energy terms as check (4) sums them.
+    sources: Mapping[str, StreamSource] = field(default_factory=dict)
+    claims: Mapping[str, ClaimedState | str] = field(default_factory=dict)
+    energy_units: tuple[UnitEnergy, ...] = ()
 
 
 def certify(
@@ -2100,7 +2106,13 @@ def certify(
         phase_report=evidence.phase_report,
     )
     return Certified(
-        certificate, verifier.recomposed_floats, verifier.stream_points, verifier.stream_sources
+        certificate,
+        verifier.recomposed_floats,
+        verifier.stream_points,
+        verifier.stream_sources,
+        verifier.sources,
+        verifier.claims,
+        tuple(verifier.energy_units()),
     )
 
 

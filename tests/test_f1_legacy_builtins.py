@@ -510,8 +510,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # `std.decanter` in `std.json`; 95 once STAB1-WO1 registered the trial set `F5-trials-v2` in
     # `phase.json` (ADR 0064 Amendment 5, D2.11); 96 once W3-WO2b registered
     # `std.conversion_reactor` in `std.json` (ADR 0065 Amendment 9-7); 97 once W3-WO3b registered
-    # `std.component_separator` there.
-    assert line.startswith("registry_builtin --check: clean, 97 descriptors in 8 tables")
+    # `std.component_separator` there; 99 once F6-WO7b1 registered `std.pid` and the coordinate
+    # `controller_regime` (ADR 0065 D8).
+    assert line.startswith("registry_builtin --check: clean, 99 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -594,12 +595,12 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
     # SL-18a (ADR 0065 D16): `std.json`'s seed units too (F6-W5b1: `std.valve`;
     # F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3: `std.pump`,
     # `std.compressor`; X08-WO2: `std.decanter`; W3-WO2b: `std.conversion_reactor`; W3-WO3b:
-    # `std.component_separator`).
+    # `std.component_separator`; F6-WO7b1: `std.pid`).
     std = {entry.id for entry in held if entry.id.startswith("std.")}
     assert std == {
         "std.feed", "std.sink", "std.turbine", "std.valve", "std.splitter", "std.mixer",
         "std.heater", "std.pump", "std.compressor", "std.flash", "std.decanter",
-        "std.conversion_reactor", "std.component_separator",
+        "std.conversion_reactor", "std.component_separator", "std.pid",
     }  # fmt: skip
     # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
     native = {entry.id for entry in held if entry.id.startswith("cubic.")}

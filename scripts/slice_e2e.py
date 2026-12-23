@@ -401,7 +401,7 @@ S8_ROWS: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str, tuple[str,
         "run",
         ("records_not_delegable(composed.iapws95-v1, mixed)",),
     ),
-    "connected work port": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
+    "connected work port": (_work, "step 2", ("port_unsupported(sink, work)",)),
     "std.turbine on nTP-v1": (
         _ntp,
         "step 2",

@@ -127,7 +127,7 @@ def _failed(check: CheckResult, reason: str) -> CheckResult:
     return replace(check, result="fail", reason=reason)
 
 
-def _rendered(members: Sequence[SourceSlot]) -> tuple[tuple[str, SourceSlot], ...]:
+def rendered_members(members: Sequence[SourceSlot]) -> tuple[tuple[str, SourceSlot], ...]:
     """Q4.R3's labels of the members as a phase set of their own: the source's order within each
     chain (its sort is per slot, so a subset keeps it), numbered from 1, chains in D6's order."""
     counts: dict[tuple[str, str | None], int] = {}
@@ -195,7 +195,7 @@ def source_check(
     t = source.temperature
     if source.domain is not None and not source.domain[0] <= t <= source.domain[1]:
         return _failed(enthalpy, f"stream_point_refused({connection})"), None
-    rendered = _rendered(source.members)
+    rendered = rendered_members(source.members)
     per_family = tuple(
         (
             family,

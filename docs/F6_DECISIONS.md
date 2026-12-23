@@ -5497,3 +5497,111 @@ certificate `c6ccc90f...` against the pin `e4099543...`, the same value at the b
 F6-PUB does not move it.
 **Left out (budget).** The refusal of an instance parameter the manifest does not declare (F7
 refresh review).
+
+## ST-V2: a stream table for `std.*` runs, design half (build lane, `opus-engineer`; brief `LINE07-ST-V2.md`), 2026-12-22 (base 7d981b9e)
+
+**Position: STOPPED after the design half, no code.** Bundle and certificate need nothing new. The frozen
+`schemas/stream-table.schema.json` (ADR 0068, `interfaces-frozen.md` ST row) does:
+
+1. `evaluator.phase_rule` is `const "st-phase-rule-v1"` (pinned in `tests/test_st_schema.py`). That rule is R0 to R3 over a
+   stored T: carried split, declared phase, TP flash. A v2 state stores no T; its phases come from the verifier's sources
+   (ADR 0081 D5: `point`, `routed`, `rediscovered`). The const would state a rule that was not applied.
+2. Energy connections (Q or W) and signals (value, kind) have no member. The root and `energy` are open, so undeclared members
+   would validate, but they would be new, undescribed fields of a frozen document.
+
+ADR 0068 D2 also says that the v2 table "is a later amendment".
+
+**What is recorded.** No T of a stream: the certificate holds `stream_point.<c>` rows (results, no T) and the phase report's
+sets; the state holds (n, h, P) and each state point's set; the evidence report uses the points' T and does not write it.
+So T is evaluated on read, once.
+
+**Measured** (scratch probe, one core; `~/.cache/line07/stv2/probe.py`). A fresh composition, every point opened by its
+unrestricted flash at the x read from the state document, the phase report read from the certificate document, `claimed=()`, then
+`certify`; T and phase set compared with the run's own `Certified.stream_points`:
+
+| case | streams with a derived state | largest dT, reopened | sets equal | point sets equal to the recorded | s |
+| --- | --- | --- | --- | --- | --- |
+| FB-04 | 2 | 0.0 | yes | yes | 0.09 |
+| `_pid_loop` | 2 | 0.0 | yes | yes | 0.18 |
+| template plant | 2 | 0.0 | yes | yes | 0.08 |
+| decanter, one liquid | 2 | 0.0 | yes | yes | 0.10 |
+| decanter, vapour dormant | 3 | 0.0 | yes | yes | 1.15 |
+| decanter, three phases | 4 | 0.0 | yes | yes | 1.75 |
+
+A plain re-flash of every stream at its (n, h, P) gives the same sets and at most 2.9e-13 K. FB-04's outlet is
+364.9079988854087 K, VAPOR+LIQUID. **Not shown:** the probe took the compile closures from the live run, not from a bundle on
+disk with its embedded records; no failed run; no compositions or fractions compared.
+
+**DECISION ST-V2-1 (proposed): the table's states are the verifier's.** The reader rebuilds the evidence from the bundle
+(`revision.json`, both policies, `data-lock.json`, the records through `replay_v2.served_stack`), without a solve, opens the points at x and runs check
+(6)'s own code. `v2_compiled_run.run_v2_compiled` splits into "compile and evidence" and "solve"; `verify/v2_certificate.py`
+exposes the sources' members beside `stream_points`. Alternative: re-flash each stream; simpler, but a second truth, and a
+saturated drum outlet may gain a trace phase. `substream.phase_source` (a free string) says `claimed_point`,
+`claimed_routed`, `flash` or `zero_flow`.
+**DECISION ST-V2-2 (proposed): refusals.** Integrity is checked first; a method, unit or record that is missing or has another
+hash than the bundle's is `unsupported`, before any number. A reopened set that differs from the recorded one gives no number:
+`flash_failed(<stream>, phase_set_differs)`. A run that is not VERIFIED keeps its `verification_status` at the root, and a
+stream without a verified source is flashed at its (n, h, P) with `phase_source: "flash"`.
+
+**Options (the orchestrator decides).** None moves a bundle, certificate, run digest, replay or existing v1 table.
+
+- **A (recommended): additive edit of `stream-table-v1` by an ADR 0068 amendment.** `phase_rule` becomes an enum with
+  `st-phase-rule-v2`; optional `energy.connections` and root `signals`. Cost: the schema file's bytes (its hash is found only
+  in past releases' archives), the pin in `test_st_schema.py`, the text of ADR 0068 D2 and the tests of the refusal. v1
+  documents stay byte-identical and valid. A client that validates with the old schema rejects a v2 run's table; today it gets a refusal.
+- **B: a new `stream-table-v2` schema.** Cost: one more schema and `schemas/registry.json` row (F0 to be checked), and a
+  branch in the CLI, CSV, web shell and `displayed`. Cleaner if v2 rows must later differ more.
+- **C: no schema change.** `phase_rule` keeps v1's name, energy connections and signals are left out. Rejected: false provenance.
+- **D: record T and phases in the certificate or the bundle.** Moves R0 and every v2 digest. Rejected: the probe shows no need.
+
+**Questions for the design lane, with defaults.**
+
+1. A `single` method's phases are `FLUID`, so ADR 0068 D5's vapour fraction (family VAPOR) would read 0 for a gas. Default: count the
+   phases of character `vapour_like`, as `stream_point.rediscovered` does.
+2. The three-phase decanter runs only with a material that the tests patch in (`test_std_decanter.decanter_route`). No bundle
+   of it can be read back, so acceptance 1 cannot be met "through `get_stream_table`" by that case. Default: test it on the
+   builder below the public route, and say so; or name a registered method that gives three phases.
+3. Where a method offers no s or v, the members are absent with `property_not_provided`. Default: as v1.
+
+**F4 (per-unit methods).** The place is the rebuilt evidence: each source is read at its producer's method, and
+`substream.convention` is per row already. `basis.provider_id` is one string: under F4 the amendment also needs a method per
+substream (optional member, same edit as A). A T jump at a method boundary then shows as two rows, not as an error.
+
+**Next action after a ruling for A:** amend the schema and ADR 0068, split `run_v2_compiled`, then a new module
+`application/stream_table_v2.py`, called where `from_bundle` and the service refuse today.
+
+### ST-V2b: built (option A; brief `LINE07-ST-V2b.md`), 2026-12-22
+
+ADR 0068 "Amendment (Proposed)" holds the rules. Code: `application/stream_table_v2.py` (document), `application/v2_reopen.py`
+(checks and rebuild), `application/stream_table_records.py` (records shared with v1), `application/v2_run_report.py` (moved
+out of `v2_compiled_run.py`, which would have passed the size limit). Tests: `tests/test_st_v2.py`, `tests/test_f8_v2_public.py`.
+
+- **DECISION ST-V2-3:** `run_v2_compiled` is `compile_v2` (no solve), the solve, `evidence_at` (the verifier's evidence at an
+  x). Alternative: a second builder of the evidence; rejected, two truths. The four certificate digests of
+  `test_perf2_reconstruct.py` are the same before and after the split.
+- **DECISION ST-V2-4:** `Certified` carries the verified sources, the claims and the units' energy terms as side numbers; the
+  certificate document has nothing new.
+- **DECISION ST-V2-5:** a stream's `H_flow` is m·h of the recorded state (the verifier's energy arithmetic), not the phases'
+  sum; it is given also when the phases are not. The two agree within the verifier's own tolerance.
+- **DECISION ST-V2-6:** one point of the producer with another phase set blocks every outlet of that producer. Alternative:
+  only the source point's stream; less strict.
+- **DECISION ST-V2-7:** environment differences alone do not refuse a table (v1 does not either); a used extension that
+  changed does, built-in ones included.
+
+**v1 unchanged:** documents, text and CSV of the ST corpus (53 documents, 9 refusals): one SHA-256 over all,
+`0a07f4baff17...`, at dd96168e and here.
+
+**Not shown.** No decanter, and no plant with an energy connection, was read from disk: their materials are patched in by the
+tests, so they are tested on `build`, below the public route (the energy connection as well as the decanter). A template plant
+needs a store that holds the template: from a bundle directory alone (`streams BUNDLE_DIR`) it is refused typed. No failed
+run was read. FB-04's UNVERIFIED case is an edited certificate, not a real unverified run.
+
+**Lines for the guide page and the example** (files held by wp/REL070-NOTES):
+`openflowsheet streams --project DIR --job JOB_ID` prints each stream's temperature, pressure, vapour fraction and phases,
+for `std.*` flowsheets too; `--format csv` gives one row per phase. In Python:
+`table = app.get_stream_table(job_id).value; print([(s["id"], s["T"]) for s in table["streams"]])`.
+For FB-04 this gives S1 623.15 K (VAPOR) and S2 364.908 K (VAPOR+LIQUID, vapour fraction 0.933).
+
+**Gates of ST-V2b.** F0 PASS (M1 to M9), no re-pin. `test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
+fails here and at dd96168e with the same digest (F1-cold-1 `c6ccc90f...`, pin `e4099543...`): the pin was stale before this work,
+its cause was not traced, and it is not re-pinned here. `test_st_core.py::test_g15` patches `CODES` in the module that now holds it.

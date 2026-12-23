@@ -4756,30 +4756,6 @@ Connection H cannot be checked because its source point decanter#drum is not ver
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_point_unsourced
 ```
 
-<a id="stream_table_unavailable"></a>
-
-## `stream_table_unavailable`: No stream table for this kind of run
-
-**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-
-- **Summary:** There is no stream table for a run of a version 2 flowsheet (&lt;bundle_format&gt;).
-- **Why:** The stream table is built from the results of the version 1 units. A run with the generic units (`std.*`) stores its state in another form, which the table does not read yet. The run itself is not affected.
-- **Do:** Read the flows, pressures and enthalpies from the run's `solution-state.json`.
-- **Parameters:** `bundle_format` (text)
-- **Not supported:** missing capability: a stream table for version 2 runs
-- **See also:** [`construct_unavailable`](#construct_unavailable)
-
-Example:
-
-```text
-There is no stream table for a run of a version 2 flowsheet (openflowsheet-bundle-v2).
-  Why:     The stream table is built from the results of the version 1 units. A run with the generic units (`std.*`) stores its state in another form, which the table does not read yet. The run itself is not affected.
-  Do:      Read the flows, pressures and enthalpies from the run's `solution-state.json`.
-  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    stream_table_unavailable (openflowsheet explain stream_table_unavailable)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_table_unavailable
-```
-
 <a id="surrogate_input_undefined"></a>
 
 ## `surrogate_input_undefined`: Surrogate input undefined

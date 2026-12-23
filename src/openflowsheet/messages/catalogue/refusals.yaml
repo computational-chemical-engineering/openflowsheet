@@ -2234,22 +2234,6 @@ entries:
     see_also: [revision_unsupported]
     examples:
       - params: {construct: property_methods, foundation: F4}
-  # F6-PUB (REL070N D5): the stream table of a version 2 run.
-  - code: stream_table_unavailable
-    family: refusal
-    kind: not_supported
-    complete: true
-    title: No stream table for this kind of run
-    args: [bundle_format]
-    params:
-      bundle_format: {type: text, label: bundle format}
-    summary: "There is no stream table for a run of a version 2 flowsheet ({bundle_format!raw})."
-    why: "The stream table is built from the results of the version 1 units. A run with the generic units (`std.*`) stores its state in another form, which the table does not read yet. The run itself is not affected."
-    action: "Read the flows, pressures and enthalpies from the run's `solution-state.json`."
-    gap: {limitation: null, capability: "a stream table for version 2 runs"}
-    see_also: [construct_unavailable]
-    examples:
-      - params: {bundle_format: openflowsheet-bundle-v2}
   # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
   - code: records_not_delegable
     family: refusal

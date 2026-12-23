@@ -141,6 +141,12 @@ from openflowsheet.application.v2_instances import (
     referenced_reactions,
     references_refusals,
 )
+from openflowsheet.application.v2_run_report import (
+    _label_scales,
+    _nominal,
+    _phase_report,
+    _tolerance,
+)
 from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.application.v2_templates import flattened
 from openflowsheet.compile.casadi_backend import compile_problem
@@ -164,7 +170,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.material.phase_id import render_phase_set
-from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
+from openflowsheet.material.scales import EnergyScales, energy_scales
 from openflowsheet.material.state import EvaluationState, StreamState
 from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
@@ -249,11 +255,7 @@ from openflowsheet.units_v2.types import (
     ZeroFlowFormInstance,
 )
 from openflowsheet.verify.phase_report import (
-    UNSUPPORTED_REASONS,
     PhaseReport,
-    PhaseStabilityEntry,
-    PointPhaseReport,
-    StabilityWitness,
 )
 from openflowsheet.verify.v2_certificate import (
     Certified,
@@ -267,10 +269,13 @@ from openflowsheet.verify.v2_sink import Pin
 from openflowsheet.verify.verdict import CheckPolicy
 
 __all__ = [
+    "V2Compilation",
     "V2CompiledRun",
     "V2RunRefusedError",
     "bound_reactions",
+    "compile_v2",
     "converged_states",
+    "evidence_at",
     "referenced_reactions",
     "references_refusals",
     "run_v2_compiled",
@@ -1578,38 +1583,6 @@ def _claimed(result: ContractResult) -> tuple[tuple[str, str, str], ...]:
     return tuple(e for e in result.signature if e[0] in claimed)
 
 
-def _label_scales(
-    compiled: CompiledUnitsV2, policy: SolvePolicy, saturated: Mapping[str, str] | None = None
-) -> tuple[dict[str, float], dict[str, float]]:
-    """`label_tolerance` and `label_nominal` (ruling LINE07-F6-cert §5): every label row of
-    `compiled` and every controller's `saturated` row (id -> kind,
-    `v2_controllers.saturated_rows`) by id, at the policy's tolerance and nominal of its kind; a
-    kind the policy does not carry is left out."""
-    kinds = {row.row: row.kind for found in compiled.labels.values() for row in found}
-    kinds.update(saturated or {})
-    tolerance = {
-        row: _tolerance(policy, kind)
-        for row, kind in kinds.items()
-        if kind in policy.residual_tolerances
-    }
-    return tolerance, {
-        r: _nominal(policy, kind) for r, kind in kinds.items() if kind in policy.scales
-    }
-
-
-def _nominal(policy: SolvePolicy, kind: str) -> float:
-    if kind not in policy.scales:
-        raise PolicyScalesError(f"the policy carries no nominal for kind {kind!r}")
-    return float(policy.scales[kind])
-
-
-def _tolerance(policy: SolvePolicy, kind: str) -> float:
-    entry = policy.residual_tolerances.get(kind)
-    if entry is None:
-        raise PolicyScalesError(f"the policy carries no residual tolerance for kind {kind!r}")
-    return float(entry["absolute"]) + float(entry["relative"]) * float(entry["scale"])
-
-
 # -- the start --
 
 
@@ -2523,47 +2496,6 @@ def converged_states(run: V2CompiledRun) -> dict[str, dict[str, float]]:
     return found
 
 
-def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
-    if not result.converged:
-        return None
-    entries = []
-    for point_id, report in result.closure:
-        if problem.model.opened_dormant(point_id):
-            # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
-            # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
-            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3)
-            continue
-        families = problem.model.signature(point_id) or ()
-        labels = tuple(label(f).render() for f in families)
-        witness = None
-        if report.witness is not None:
-            witness = StabilityWitness((1.0,), float(report.tm_min or 0.0), report.witness.render())
-        entries.append(
-            PointPhaseReport(
-                point_id,
-                "+".join(labels),
-                labels,
-                (),
-                PhaseStabilityEntry(
-                    # an `unsupported` test is told by its reason (ADR 0064 Amendment 5, 64-m:
-                    # `inconclusive` is never read as a pass; DECISION STAB1-WO1-3)
-                    "witness"
-                    if witness is not None
-                    else "unsupported"
-                    if report.reason in UNSUPPORTED_REASONS
-                    else "stable",
-                    report.claim,
-                    witness,
-                    report.trial_set,
-                    report.reason,
-                    report.near_threshold,
-                    report.tm_min,
-                ),
-            )
-        )
-    return PhaseReport(tuple(entries))
-
-
 #: A fresh composition: the material model and its provider.
 type _Fresh = tuple[MaterialModel, ComposedProvider | NativeProvider]
 
@@ -2584,19 +2516,26 @@ def _admitted_revision(
     return parsed, templates
 
 
-def run_v2_compiled(
-    revision: RevisionV2 | Mapping[str, Any],
-    store: StoreStack,
-    policy: SolvePolicy,
-    check_policy: CheckPolicy | None = None,
-) -> V2CompiledRun:
-    """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
-    `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
-    the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
-    `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
-    (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
-    `PolicyScalesError` for a policy without a constant the run needs. Template instances are
-    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
+@dataclass(frozen=True)
+class V2Compilation:
+    """A v2 revision compiled on its records, before any solve (`compile_v2`): what the solve and
+    the verifier's evidence are both built from (DECISION ST-V2-3)."""
+
+    parsed: RevisionV2
+    templates: tuple[tuple[str, str], ...]
+    material: _Material
+    data_lock_sha256: str
+    topology: _Topology
+    provider: ComposedProvider | NativeProvider
+    problem: V2Problem
+    policy: SolvePolicy
+
+
+def compile_v2(
+    revision: RevisionV2 | Mapping[str, Any], store: StoreStack, policy: SolvePolicy
+) -> V2Compilation:
+    """`revision` compiled on the records of `store` under `policy`; its refusals are
+    `run_v2_compiled`'s, in the same order."""
     parsed, templates = _admitted_revision(revision, store)
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
@@ -2607,24 +2546,27 @@ def run_v2_compiled(
         # A substream the method does not compose (`records_not_delegable`, ...) is the run's
         # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
         raise V2RunRefusedError((refused.coded,)) from refused
-    model = solver[0]
     compiled = _compile(parsed, topology, solver, lock_sha, templates)
-    problem = V2Problem(compiled, model, topology, policy)
-    try:
-        start = _start(problem)
-        start = problem.reactivate(start, reactivation.labelled_at(problem, start))
-        result = solve(problem, start, policy, trace=Trace())
-    except StatePointRefusedError as refused:
-        # a point the material model refuses at an opening (`specification_degenerate`,
-        # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
-        raise V2RunRefusedError((refused.coded,)) from refused
-    except _StartFailedError as failed:
-        # a unit's own start the material model refuses ends as the contract's first opening
-        # (`contract.solve`: `EVALUATION_ERROR`, no attempt), at the start's state so far
-        # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
-        result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
-    x = tuple(float(v) for v in result.x)
+    problem = V2Problem(compiled, solver[0], topology, policy)
+    return V2Compilation(
+        parsed, templates, material, lock_sha, topology, solver[1], problem, policy
+    )
 
+
+def evidence_at(
+    compilation: V2Compilation,
+    x: tuple[float, ...],
+    phase_report: PhaseReport | None,
+    outcome: str,
+    claimed: tuple[tuple[str, str, str], ...],
+) -> V2Evidence:
+    """What the verifier is handed at the state `x` of `compilation`'s problem, whose model's
+    points the caller has opened there: by the solve (`run_v2_compiled`) or from a bundle's
+    recorded state (`stream_table_v2`)."""
+    parsed, templates = compilation.parsed, compilation.templates
+    material, lock_sha = compilation.material, compilation.data_lock_sha256
+    topology, problem, policy = compilation.topology, compilation.problem, compilation.policy
+    compiled = problem.compiled
     parts = (topology.units, topology.forms)
 
     def fresh_compile(fresh: _Fresh) -> FreshCompile:
@@ -2654,7 +2596,7 @@ def run_v2_compiled(
         for pid, bound in compiled.points.items()
     }
     label_tolerance, label_nominal = _label_scales(compiled, policy, saturated_rows(topology.units))
-    evidence = V2Evidence(
+    return V2Evidence(
         variable_ids=problem.variable_ids,
         x=x,
         # the declared rows' (the fresh compile's), not an opened form's label rows: the same
@@ -2662,26 +2604,62 @@ def run_v2_compiled(
         row_tolerance=problem.declared_tolerance,
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
-        solver_model=model,
+        solver_model=problem.model,
         points=points,
         units=topology.terms,
         streams=streams,
         energy=material.scales,
-        phase_report=_phase_report(problem, result),
+        phase_report=phase_report,
         fresh_material=material.fresh,
         fresh_compile=fresh_compile,
         model_version=problem.backend.metadata.model_version,
         constants_sha256=problem.backend.metadata.constants_sha256,
         policy_id=policy.policy_id,
-        outcome=result.outcome,
+        outcome=outcome,
         method_id=material.descriptor.id,
-        claimed=_claimed(result),
+        claimed=claimed,
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
         signals=connection_documents(parsed, "signal"),
         energies=connection_documents(parsed, "energy"),
         pinned_compile=pinned_compile,
+    )
+
+
+def run_v2_compiled(
+    revision: RevisionV2 | Mapping[str, Any],
+    store: StoreStack,
+    policy: SolvePolicy,
+    check_policy: CheckPolicy | None = None,
+) -> V2CompiledRun:
+    """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
+    `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
+    the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
+    `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
+    (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
+    `PolicyScalesError` for a policy without a constant the run needs. Template instances are
+    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
+    compilation = compile_v2(revision, store, policy)
+    parsed, material = compilation.parsed, compilation.material
+    problem, topology = compilation.problem, compilation.topology
+    compiled, model = problem.compiled, problem.model
+    try:
+        start = _start(problem)
+        start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+        result = solve(problem, start, policy, trace=Trace())
+    except StatePointRefusedError as refused:
+        # a point the material model refuses at an opening (`specification_degenerate`,
+        # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
+        raise V2RunRefusedError((refused.coded,)) from refused
+    except _StartFailedError as failed:
+        # a unit's own start the material model refuses ends as the contract's first opening
+        # (`contract.solve`: `EVALUATION_ERROR`, no attempt), at the start's state so far
+        # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
+        result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
+    x = tuple(float(v) for v in result.x)
+    evidence = evidence_at(
+        compilation, x, _phase_report(problem, result), result.outcome, _claimed(result)
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
@@ -2701,7 +2679,8 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
+    lock_sha, lock = compilation.data_lock_sha256, material.lock.document
+    notices = _reaction_notices(parsed, material, compilation.provider)
     notices += regime_notices(result.outcome, evidence.claimed)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
