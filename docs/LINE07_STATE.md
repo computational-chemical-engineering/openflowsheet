@@ -17,13 +17,13 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
-- 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
+- 0.6.0 released. main is pushed up to 154e0979f; later commits are local. Register next free: **R-1129**.
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
 - **F6** (wp/F6-INT): every package judged PASS, the review done and fixed; E-F6-15 met (1.261 against 1.3, thin), E-F6-6 met; integration, close-out, card and CI are left (items 0 to 0c).
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
-- Worktrees: f4wo4b, f6wo3 (old), f6wo7, f6wo8, k0, k1p (0.8),
+- Worktrees: f6int, f6run (my test runs), f6wo3 (old), f6wo7, f6wo8, k0, k1p (0.8),
   codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
@@ -73,7 +73,7 @@ with F8), one per package at its widening end.
    failures of the full run `f6m7` below): the re-pin, F0, scaling. F6-INTEG's part A (seven merges) judged PASS at 1ead665f.
    Full run of all test files on 1ead665f: worktree f6run (detached), log `~/.cache/line07/f6m7/`; expected red: the compiler pin and the PERF certificate digests.
 0a. **On its head, mine:** one run over ALL test files (782 files at the last count; never a selection called "complete"), and `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Check its moved-and-changed list.
-0b. **F4 is merged** (c0941e82, F0 PASS on main). main's push run is its next CI: look at it once.
+0b. **F4 is merged** (c0941e82, F0 PASS on main). Pushed at 154e0979f, main's CI run 51216512229 (watched in the background); the red run 51133378047 before it failed on the ledger test only. Worktree f4wo4b removed.
 0c. Then F6-WO9 (Sonnet; brief `docs/briefs/LINE07-F6-WO9.md` written, fill in the start head; ADR text to apply `docs/briefs/F6-ADR-amendments.md`), and **one card via hub**
    (draft `docs/briefs/F6-ADR-card.md`, add what F6-INTEG's report names). L07-SPEC1 1.9, 3.5, 6.4 are already Accepted (card `ofs-line07-spec1` A, 12-22) and are not on it. Then CI, merge.
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
