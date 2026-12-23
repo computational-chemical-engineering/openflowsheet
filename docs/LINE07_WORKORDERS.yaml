@@ -72,6 +72,7 @@ workorders:
     closes: ['E-F4-2 (Q2.A5 boundary, Q2.A9 (a) flowsheet half)', 'E-F4-4 (Q1.A6)', 'E-F4-6 (species_basis_incompatible)']
     lane: Opus
     status: judged-miss
+    closed_by: ['F4-WO4d', 'F4-WO4e']
     order: 2
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4b.md'
@@ -111,6 +112,7 @@ workorders:
     closes: ['E-F4-4 (Q1.A6 run level)', 'E-F4-2 (Q2.A9 (a) flowsheet half)', 'method_boundary notices']
     lane: Opus
     status: judged-miss
+    closed_by: ['F4-WO4e']
     order: 17
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4d.md'
@@ -514,6 +516,7 @@ workorders:
     closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable)', 'D10 energy/signal constructs']
     lane: Opus
     status: judged-miss
+    closed_by: ['F6-WO7s', 'F6-WO7b', 'F6-WO7c', 'F6-WO7d']
     order: 3
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7.md'
@@ -579,6 +582,7 @@ workorders:
     closes: ['F6-WO7b checkpoint (i): std.pid registered (coverage per F6-std-seed 4.10), controller_regime coordinate, mode_unsupported reason, compiler re-pin with PERF proof, refusal tests, F0']
     lane: Opus
     status: judged-miss
+    closed_by: ['F6-WO7b3']
     order: 14
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b1.md'
@@ -592,6 +596,7 @@ workorders:
     closes: ['F6-WO7b plan steps 3-4: controller_regime in phase/contract.py, regime row swap in application/v2_controllers.py']
     lane: Opus
     status: judged-miss
+    closed_by: ['F6-WO7b3']
     order: 21
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b2.md'
@@ -877,11 +882,11 @@ workorders:
     source: 'docs/LINE07_STATE.md item 0g (integration order)'
     closes: ['the re-pin and gate of the merged F6 head']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 47
     branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-INTEG3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6273'
     merge: null
     note: 'split of F6-INTEG; full test run and CoolProp-hidden suites by the orchestrator'
   - id: 'LINE07-DOCFIX'
@@ -903,11 +908,11 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:604'
     closes: ['E-F6-1', 'E-F6-19', 'E-F6-5 (GAP-3)', 'E-F6-6 (GAP-3)', 'E-F6-10 (a)', 'all E-F6']
     lane: Sonnet
-    status: briefed
+    status: judged-pass
     order: 7
-    branch: null
+    branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-WO9.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6275'
     merge: null
     note: 'never built (harvest item 9); carries GAP-3 (TH-R1 undeclared tear), the rest of F6-WO6, per DECISION LINE07-B-ORDER; GAP-3 part needs Opus'
   - id: 'F8-WO1'
@@ -3188,7 +3193,7 @@ exits:
     evidence: 'wp/F6-WO7 d66b6fb8 tests/f6/test_architecture_imports.py'
     by: ['F6-WO9']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-2
     status: met
     evidence: 'evidence/F6/ab11af66 F6.E-F6-2; evidence/W3/20dd603f W3.EXIT.AM9-1'
@@ -3212,13 +3217,13 @@ exits:
     evidence: 'wp/F6-WO7 d66b6fb8 scripts/f6_equivalence.py: 8 equivalent + 1 legacy_refused of 9 (L07-SPEC1 G4.3)'
     by: ['F6-WO9', 'L07-SPEC1']
     moved_by: null
-    note: 're-taken at wp/F6-INT 221dc180b; manifest at F6-WO9'
+    note: 're-taken at wp/F6-INT 221dc180b; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-6
     status: met
     evidence: 'wp/F6-INT 221dc180b scripts/f6_equivalence.py: 4 of 4'
     by: ['F6-SATB', 'F6-WO9']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-7
     status: met
     evidence: 'evidence/X08/26932a44 X08.E-F6-7'
@@ -3238,23 +3243,23 @@ exits:
     moved_by: null
     note: ''
   - id: E-F6-10
-    status: partly
-    evidence: 'evidence/X08/26932a44 X08.E-F6-10, X08.A17'
+    status: met
+    evidence: 'evidence/F6/23fcbb3a F6.E-F6-10'
     by: ['F6-WO9']
     moved_by: null
-    note: '(a) holds only on E-F6-5''s 7 equivalent cases'
+    note: 'on wp/F6-INT; (a) as ADR 0065 Am. 11 reads it (Proposed)'
   - id: E-F6-11
     status: met
     evidence: 'wp/F6-WO7 4b87cf7c tests/f6/test_templates.py, tests/f6/test_template_energy.py'
     by: ['F6-WO8']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-12
-    status: open
-    evidence: 'wp/F6-WO3 396ac540 tests/f6/test_expressions.py (judged PASS, unmerged); manifest re-take at F6-WO9'
+    status: met
+    evidence: 'evidence/F6/23fcbb3a F6.E-F6-12'
     by: ['F6-WO3', 'F6-WO9']
     moved_by: null
-    note: 'built on wp/F6-WO3; met once merged and in the F6 manifest'
+    note: 'on wp/F6-INT'
   - id: E-F6-13
     status: met
     evidence: 'evidence/X08/26932a44 X08.E-F6-13'
@@ -3266,13 +3271,13 @@ exits:
     evidence: 'wp/F6-WO7 064bb3bd tests/f6/test_q5_a11.py (Q5.A11 (a) to (d) VERIFIED)'
     by: ['F6-WO7']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-15
     status: met
     evidence: 'wp/SCALE-A 858e9c7b benchmarks/f6/scaling/repropagated.json: slopes 0.564 and 1.261'
     by: ['F6-WO8', 'F6-WO8b', 'F6-WO8c']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-16
     status: met
     evidence: 'evidence/F6/ab11af66 F6.E-F6-16; evidence/F8/eca9f965 F8.S-2'
@@ -3290,13 +3295,13 @@ exits:
     evidence: 'wp/F6-WO7 5d680ea1 tests/f6/test_heat_direction.py (Q5.A12 (a) to (f), CR-1)'
     by: ['F6-WO7c', 'F6-WO7d']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-19
     status: met
     evidence: 'wp/F6-WO7 d66b6fb8 benchmarks/f6/heat-capacity.json'
     by: ['F6-WO9']
     moved_by: null
-    note: 'on the branch; manifest at F6-WO9'
+    note: 'on the branch; in the manifest evidence/F6/23fcbb3a'
   - id: E-F6-20
     status: met
     evidence: 'evidence/F6WO6/bc83ec7a F6WO6.E-F6-20'

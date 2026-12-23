@@ -278,6 +278,33 @@ def test_ready(tree, clean, tmp_path):
     assert out[1:] == ["F4-WO1 (judged-pass, wp/A not merged)"]
 
 
+def test_ready_counts_a_miss_until_it_is_closed(tree, clean, tmp_path):
+    led = copy.deepcopy(clean)
+    led["workorders"][1].update(status="judged-miss", closed_by=["F5-WO2"])
+    led["exits"][1]["status"] = "met"
+    led["workorders"].append(_wo("F5-WO2", "judged-miss", closed_by=["F5-WO3"]))
+    led["workorders"].append(_wo("F5-WO3", "running", order=2, brief="docs/briefs/LINE07-A.md"))
+    _, out = _run(tree[0], led, tmp_path, "--ready")
+    assert out[1:] == ["F5-WO1", "F5-WO2", "F5-WO3"]
+    led["workorders"][-1]["status"] = "judged-pass"
+    assert _run(tree[0], led, tmp_path, "--ready")[0] == 0
+    assert "judged-miss 2" in _run(tree[0], led, tmp_path, "--check")[1][0]
+    led["workorders"][-2]["closed_by"] = ["F5-WO1"]  # a cycle closes nothing
+    _, out = _run(tree[0], led, tmp_path, "--ready")
+    assert out[1:] == ["F5-WO1", "F5-WO2"]
+    del led["workorders"][-2]["closed_by"]
+    _, out = _run(tree[0], led, tmp_path, "--ready")
+    assert out[1:] == ["F5-WO1", "F5-WO2"]
+
+
+def test_closed_by_names_known_wos_of_a_miss(tree, clean, tmp_path):
+    led = copy.deepcopy(clean)
+    led["workorders"][0]["closed_by"] = ["F9-WO1"]
+    probs = _problems(tree, led, tmp_path)
+    assert "wo F4-WO1: closed_by on status merged" in probs
+    assert "wo F4-WO1: closed_by names unknown WO F9-WO1" in probs
+
+
 def test_state_file_quotes_summary(tree, clean, tmp_path):
     state = tmp_path / "STATE.md"
     state.write_text("stale: WO-LEDGER 0.7: wo 1\n", encoding="utf-8")
