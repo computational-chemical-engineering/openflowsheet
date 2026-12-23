@@ -9,7 +9,7 @@ converged run comes with a certificate from an independent verifier that says wh
 and what it does not claim.
 
 - **Equation-oriented, with process-specific numerics.** Damped Newton on the whole flowsheet,
-  tearing and Anderson acceleration for recycles, homotopy and restart recovery; CasADi supplies
+  tearing for recycles, homotopy and restart recovery; CasADi supplies
   the exact derivatives.
 - **Evidence, not just numbers.** A run is `VERIFIED`, `RELAXED`, `UNVERIFIED` or `FAILED`, with
   every residual, balance and specification check listed. Numerical verification, empirical

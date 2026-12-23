@@ -15,7 +15,8 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 - **Units:** the models of the [unit catalogue](units.md), each on the bases listed there, and the `std.*` units,
   each on the methods it is admitted with.
 - **Topologies:** acyclic flowsheets; recycles (single, nested, high-gain) by tearing with
-  safeguarded Anderson acceleration and restart, or merged into one equation-oriented region;
+  Newton on the tear variables, or merged into one equation-oriented region (the Anderson recycle
+  and its restart are library-only: no policy the application offers requests them);
   cross-unit specifications; exact zero flows. More than one loop or region per plan is not
   exercised by a registered case.
 - **Solve policies:** `T06-revision-v2` (the default for revision solves), `F6-compiled-v1` (the default for
@@ -23,7 +24,9 @@ row of the support matrix has its own section in [Limitations](../messages/limit
   explicit id `T08-warm-v1`, `RRC-revision-v1` ([Revision continuation](revision-continuation.md)) and
   the experimental `T08-ptc-v1`.
 - **Interfaces:** Python, CLI, HTTP and MCP, as in [Interfaces](interfaces.md).
-- **Platforms:** Linux x86-64 and aarch64, Python 3.13, with the pinned dependency set.
+- **Platforms:** Linux x86-64 and aarch64, Python 3.13, with the pinned dependency set. Windows
+  x86-64 and macOS arm64 run the same CI checks, with the limits under
+  [Windows](../getting-started/install.md#windows) and [macOS](../getting-started/install.md#macos).
 
 ## Not supported, and how each is refused
 

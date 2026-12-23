@@ -190,11 +190,14 @@ the package with [`extension_invalid`](../messages/refusals.md#extension_invalid
 read by record validation. A plugin descriptor of one of the last seven must satisfy its payload
 schema (a payload it refuses quarantines the package with
 [`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` in
-this release. Every other kind is accepted with a payload checked only to be an
-object, registered with the stability `preview`, and flagged
+this release. One exception: a `derived_quantity` whose auxiliary point lists its phase
+candidates, instead of `"method"`, is refused and quarantines the package with
+[`construct_unavailable`](../messages/refusals.md#construct_unavailable). Every other kind has no
+payload schema: its payload need only be an object, except that a `unit_model` payload must be a
+valid version 2 unit manifest and a `property_method` payload's `max_components`, if given, must be
+an integer of at least 1; otherwise the package is quarantined. These kinds are registered with the stability `preview`, and flagged
 [`preview_kind`](../messages/notices.md#preview_kind) wherever it is used. That includes
-`unit_model` and `property_method` (a unit model's payload must also be a valid version 2 unit
-manifest, or the package is quarantined), `connection_definition` (the plugin form of these three is the v2
+`unit_model`, `property_method`, `connection_definition` (the plugin form of these three is the v2
 form) and `functional_contributor` (listed, never passed to the assessment).
 
 ## Discovery, namespaces and quarantine
@@ -245,9 +248,10 @@ the *results* is a matter of evidence, and it is flagged rather than enforced:
   and `evidence_class` `unreviewed`.
 - Every `unreviewed` descriptor that a result uses carries the notice
   [`extension_unreviewed`](../messages/notices.md#extension_unreviewed), and every `preview` one
-  [`preview_kind`](../messages/notices.md#preview_kind). In this release only `check_admission`
-  reports carry the notices; `list_capabilities` items carry the same facts as the fields
-  `evidence_class` and `stability`.
+  [`preview_kind`](../messages/notices.md#preview_kind). `check_admission` reports carry these
+  notices, and so does the run evidence report (`artifacts/run-evidence.json`) of a version 2
+  replay bundle; `list_capabilities` items carry the same facts as the fields `evidence_class` and
+  `stability`.
 - Evidence never moves an identity: `status` and the flags enter no hash.
 
 ## Listing installed plugins

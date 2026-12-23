@@ -142,3 +142,22 @@ Older codes whose text 0.7 makes untrue: `construct_unavailable` (D5), and `sign
 2. The command lines `capabilities`, `admission` and `explain`; the quickstart's and README's commands through their tests.
 3. Overrides at `wp/F4-WO4b` 14a4a3bf: a per-unit override validates `READY_FOR_SIMULATION`; the tried pair (IAPWS-95 with CoolProp) then ends in the typed refusal `records_not_delegable`; `side` is refused. No override was solved through the application
    (the tests solve one through `run_v2_compiled_session`).
+
+## LINE07-DOCFIX
+
+Hub's blind test of 2026-12-23, checked against the code at dc2f191e5 (brief `docs/briefs/LINE07-DOCFIX.md`).
+
+| # | Finding | Evidence | Repair |
+| --- | --- | --- | --- |
+| 1 | Anderson and restart shown as offered | `docs/recovery-edges.yaml:79,101` (E1 library-only); L43 | `index.md`, `guide/limitations.md`; also the support matrix's Topologies statement (`support_envelope.yaml`) |
+| 2 | "human review pending in every manifest" | `review.numerical` and `review.process_model` signed in 10 of 150 package manifests (`evidence/{P00..P03,K01..K06}/*/manifest.json`) | separate last commit (waits for the user): `index.md`, `guide/limitations.md`, `README.md` |
+| 3 | optimisation validation "not offered" | `application/validation.py:112`, `local.py:388-413`, `cli.py:1062-1070` | `guide/concepts.md`: text and `READY_FOR_OPTIMIZATION` row |
+| 4 | other kinds' payloads "checked only to be an object" | `registry/__init__.py:254-291`, `registry/descriptor.py:152-177` | `guide/plugins.md` |
+| 5 | platforms Linux only | `getting-started/install.md:58,88`; matrix Platforms row | `guide/limitations.md`. L15's text ("Linux x86-64 and aarch64 only") is NOT changed: it moves the message catalogue's sha256, pinned in `application_results/message_entry` fixtures (`tests/test_t07_w5e_application_results.py` failed); open |
+| 6 | "every call" audited | `bindings/mcp_http.py:18-19`; `docs/design/T07-jobs-and-bindings.md` 10.7 (effects and refusals only: successful reads are not audited either) | `agents.md`, `guide/interfaces.md` |
+| 7 | `pr-c1-v1` "vapour only", "liquid unsupported" | `thermo/pr_c1.py:3-6,777-778`; L42 | `guide/property-bases.md` |
+| 8 | notices also in run evidence | `run/evidence.py:18-25`; `application/revision_run.py:1026` | `guide/plugins.md` |
+| 9 | `derived_quantity` with phase candidates refused | `registry/__init__.py:208-218` | `guide/plugins.md` |
+| 10 | matrix U02 and units page miss `std.*` | `list_capabilities --prefix std.`; `scripts/doc_pages.py` `FAMILIES` | `support_envelope.yaml` (U02, unit-models statement; matrix re-emitted), `doc_pages.py` header (`units.md` re-emitted) |
+
+Checks: `scripts/doc_pages.py --check` and `msg_catalogue.py sync-limitations --check` clean; ruff clean; msg, t07, t08_w2, m07a, x04, f1-identity tests 2989 passed, 1 failed (item 5's L15, reverted), rerun of the affected files 110 passed. No `src/` change.

@@ -22,7 +22,9 @@ The full table, with each operation's transports, is generated from the code int
 The local Python and CLI owner holds every right. A served project acts for a **capability**: a
 grant in the project policy with rights (`read`, `draft`, `execute`, `install`, `policy`,
 `publish`), budgets and an optional expiry, presented as a bearer token. A request never names its
-own identity, a revoked grant stops working on the next call, and every call is audited.
+own identity, and a revoked grant stops working on the next call. Every change made and every
+refused call is audited; successful reads are not, and neither is a request with no valid token
+(401), which has no principal.
 
 ## MCP over HTTP
 

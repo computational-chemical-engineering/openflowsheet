@@ -53,8 +53,9 @@ and turbine are single-phase vapour machines. The records ship with the package.
 ## Peng–Robinson for the ammonia loop (`pr-c1-v1`)
 
 The Peng–Robinson route of the ammonia-synthesis loop: hydrogen, nitrogen, ammonia, argon and
-methane, vapour only, with binary interaction parameters zero. It is validated for pure-component
-behaviour only, with no mixture VLE validation; a liquid regime is reported unsupported. It binds
+methane, with binary interaction parameters zero. Hydrogen, nitrogen, argon and methane are
+vapour only; the only liquid is pure ammonia (no dissolved gases: a liquid carrying a light gas is
+refused). It is validated for pure-component behaviour only, with no mixture VLE validation. It binds
 the `c1.*` models, including the PyMRM reactor, which runs out of process in its own pinned
 environment.
 
