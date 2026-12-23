@@ -11,8 +11,10 @@ audited beside it (VS1-WO4-Q2 ruling): F5 cold and FB-04, each solved as its CI 
 Judgement (D6): an audit row `fail` is a STOP to the design lane (derivation §6) and fails the
 preflight; an `unsupported(saturation_ambiguous(<connection>))` row is recorded in the decisions
 file and is not a STOP; any other `unsupported` row is listed. The audit status must equal the
-default status unless an audit row decides it. One summary line; `--json PATH` writes every
-audit row. Run with `PYTHONPATH=src` from the repository root (the thread pins are set here).
+default status unless an audit row decides it. A full run (no `--case`) must also audit every
+`REGISTERED` case, at least one audit row each, or it is FAIL. One summary line;
+`--json PATH` writes every audit row. Run with `PYTHONPATH=src` from the repository root (the
+thread pins are set here).
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import argparse
 import json
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final
 
@@ -113,6 +115,12 @@ def audit_corpus(names: Sequence[str] | None = None) -> list[dict[str, Any]]:
     return found
 
 
+def unaudited(found: Sequence[Mapping[str, Any]]) -> list[str]:
+    """The `REGISTERED` cases without a certificate in `found` that holds an audit row."""
+    audited = {entry["case"] for entry in found if entry["rows"]}
+    return [name for name in REGISTERED if f"registered/{name}" not in audited]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--json", type=Path)
@@ -137,11 +145,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if entry["audit_status"] != entry["status"]
         and not any(r["result"] in ("fail", "unsupported") for r in entry["rows"])
     ]
-    ok = not failed and not moved
+    missing = [] if args.case else unaudited(found)
+    ok = not failed and not moved and not missing
     print(
         f"{'PASS' if ok else 'FAIL'}: {len(found)} v2 certificates audited, {len(rows)} audit "
         f"rows; fail {len(failed)} {failed}; saturation_ambiguous {len(ambiguous)} {ambiguous}; "
         f"other unsupported {len(other)} {other}; status moved without an audit row {moved}"
+        + (f"; registered cases not audited {missing}" if missing else "")
     )
     return 0 if ok else 1
 
