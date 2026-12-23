@@ -31,3 +31,17 @@ Append-only.
   apart from the component order, converges with `mu`, `lambda` and 10 of 10 `D_ms` as numbers in S1 and S2, and a
   LIQUID phase S3 refused `dependency_missing` (`mu`, `lambda`) and `property_not_provided` (`D_ms`): it meets WX-4
   and WX-5. No choice is made here.
+- **DECISION REL070-WA2-1** *W-6: `wheel_data_check.py --x17` is built as D-4 (amended) says.* Checks: `wheel.built`
+  (WX-1), `x17.inputs`, `x17.probes` (WX-2), `x17.packaged_equal` (WX-3), `x17.packaged_numbers` (WX-4),
+  `x17.packaged_refusals` (WX-5), `x17.unpackaged_refused` (WX-6), and `x17.control.*`, one per control. A control passes
+  only when the set of failing findings, WX-2's clauses included, is exactly the set D-4 names.
+- **DECISION REL070-WA2-2** *Additions beside the note's text; none replaces an assertion.* `x17.inputs`: state (a)
+  differs from its registered document only in the component order and the specification values, which are D-4's, and
+  (b) reads `benchmarks/syn001/components.yaml`. WX-4 and WX-5 also ask that the `D_ms` cells name each of the 10 pairs
+  once. WX-6 also asks that the checkout's 18 LIQUID `D_ms` cells are `property_not_provided(syn001, D_ms@LIQUID)`.
+- **DECISION REL070-WA2-3** *Control 1 deletes `x17-transport-v1.json` in the item's own venv, after the wheel's probe,
+  probes again and writes the file back.* Without that, a second run into the same `--out` would find the wheel
+  damaged, because pip does not reinstall a version it has. The path is looked up under `<work>/wheelvenv` only.
+- **DECISION REL070-WA2-4** *Two helpers, `_installation` and `_committed_text`, are taken out of `--f1-f3` and `--f2`
+  in a commit of their own (103ab4363), so that `--x17` does not repeat them.* Alternative: a third copy. Reversible by
+  reverting that commit and writing the copies back into `--x17`.
