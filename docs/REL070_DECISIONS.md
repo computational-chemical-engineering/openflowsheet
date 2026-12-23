@@ -160,3 +160,13 @@
 - Peak 1-min load 13.03 (A). `rc/records.json` fb2bdac4…. Artifacts copied to `artifacts/rc/` here (git-ignored, `diff -rq` equal).
   `rc-c-070` and the runner's worktrees are kept, so that step 17 can run at C if the orchestrator wants it as information.
   `~/.cache/line07/rel070-cut/tools/` holds the record tool and the 148-path list for the next C.
+
+## REL070-C2 (2026-12-23): two tests hold the package version equal (R-1135); proposed new C, same K3 and J
+
+- Orchestrator. The stopped C's records stay on branch `wp/REL070-c1` (74a41e38d); `wp/REL070` was set back to 42d761d85 and
+  takes only that branch's log entry, so nothing before the new C holds an RC record (RP §5.1).
+- Cause measured leaf by leaf: 94 `extensions/<i>/distribution_version` and one `evaluator/package_version`, nothing else.
+- Change: `tests/test_perf2_reconstruct.py`, `tests/x17/test_x17_exposure.py`; both pins unchanged. The two tests pass at 0.7.0,
+  0.7.0.dev0 and 0.8.0.dev0. No D2.4 path changes, so K3 and J stand if `journey_carry(J, C)` holds.
+- A first hypothesis (another CPU on the arm runner) was wrong: both fail on x86-64 under four OpenBLAS kernels with one digest.
+- **Lesson for the procedure:** K3b ran `test_rel*.py` only. The full suite must run at K3, before J (about 1.7 h of CI found this).

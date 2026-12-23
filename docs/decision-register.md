@@ -21572,3 +21572,20 @@ passes at C with `LINKS` unchanged, and every judged run recorded D_b.
 
 **What would reopen it.** A finding that c_14 on change what an agent does; then a new campaign at C (billed; the user's).
 
+## R-1135: the package version is build provenance in two pinned digests, PERF-2b's P0 registry snapshot and X17's TH-C1 table (RP §7.3; the rule of R-902) (2026-12-23)
+
+(2026-12-23; REL070; decided by the orchestrator on the RC job's stop at C `ce884f411`, on R-902's precedent. Evidence:
+`docs/REL070_DECISIONS.md`, REL070-RC and REL070-C2.)
+
+**Measured.** At `ce884f411` both tests fail on x86-64 with the digests CI's aarch64 leg gave. A leaf-by-leaf comparison of the
+two documents at `0.7.0` and at `0.7.0.dev0` finds 94 differences in the snapshot, all `extensions/<i>/distribution_version`,
+and one in the table, `evaluator/package_version`. No other member differs.
+
+**Chosen.** Each test first asserts that the member equals the live `openflowsheet.__version__`, then holds that member alone at
+the version its pin was taken at (`0.7.0.dev0`) and compares the digest with the pin. Both pins are unchanged, and every
+other member stays compared exactly.
+
+**Rejected.** *Edit the two pins to their 0.7.0 values*: RP §7.3 forbids it, and it fails again at the next version.
+*Set `__version__` for the whole test*: other members could then move with it unseen.
+
+**What would reopen it.** A version that enters either document at another member; the test then fails, as it should.

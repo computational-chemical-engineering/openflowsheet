@@ -125,6 +125,8 @@ PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c
 #: `methods/compose.py`, X17-WO3-10) -> 83ac9871; (WO5, `resources.py`) -> 26db03eb. Re-taken at
 #: the merge of main 2d019182 into wp/X17 (X17-MM): 5f1ec715 (main) / 26db03eb (wp/X17) -> 50e24881.
 P0_SNAPSHOT_SHA256: Final = "50e2488173243740f201ac3ab391a7eca612a900139e55d11eacbfecd03a703c"
+#: The package version the pin above was taken at: build provenance, held equal (R-1135, RP 7.3).
+P0_SNAPSHOT_VERSION: Final = "0.7.0.dev0"
 HAS_P0_OBJECTS: Final = (
     subprocess.run(
         ["git", "-C", str(ROOT), "cat-file", "-e", f"{reconstruct.P0_SHA}^{{commit}}"],
@@ -334,7 +336,14 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     assert unheated["registry_sha256"] != PRIOR_REGISTRY_PIN  # F6-WO7d's move is load-bearing
     import hashlib
 
-    assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
+    import openflowsheet
+
+    # R-1135: each descriptor states the live version; only that member is held at the pin's.
+    extensions = restored["snapshot"]["extensions"]
+    assert {row["distribution_version"] for row in extensions} == {openflowsheet.__version__}
+    held = [{**row, "distribution_version": P0_SNAPSHOT_VERSION} for row in extensions]
+    snapshot = {**restored["snapshot"], "extensions": held}
+    assert hashlib.sha256(canonical_json(snapshot)).hexdigest() == P0_SNAPSHOT_SHA256
 
 
 @pytest.fixture(scope="module")
