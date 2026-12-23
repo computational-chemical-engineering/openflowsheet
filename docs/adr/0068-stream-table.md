@@ -277,6 +277,18 @@ none, because no served 0.3.0 document and no G7, G8 or G8u result moves (the re
 are SC-1's and SC-3's own U-VLV rows and NP-1's and SC-2's U-PHF rows on a declared S1). Acceptance evidence: the
 review's DC-1…DC-6 and the byte-identity of the 44 served documents.
 
+## Amendment X17-A3 (Accepted 2026-12-17, LINE07-X17): transport on the stream table (additive; ADR 0019 Amendment 20)
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/X17-registration.md` (section 11; decisions section 1; register R-1100 to R-1104).
+
+`get_stream_table(..., transport: bool =
+False)` and the phase `transport` object of section 1.4; computed on read, stored nowhere; F0 unchanged.
+
+The phase `transport` object is registration section 1.4. ADR 0019 Amendment 20 points here.
+
+With no sources declared, the table routes mu and lambda of a phase with one component present to transport.coolprop-v1 and of any other VAPOR or FLUID phase to transport.kinetic-gas-v1, D to transport.kinetic-gas-v1; each cell names its source.
+(Added 2026-12-18: X17 review ruling 3, Decision Desk `ofs-line07-x17-routing`, choice A, signed 2026-12-18T00:59:55Z; no fallback, a pure fluid CoolProp does not know is refused.)
+
 ## Amendment (Proposed) — the stream table of v2-compiled runs (2026-12-22, ST-V2)
 
 **Status: Proposed.** It takes effect when the user accepts it. It replaces D2's line note of 2026-11-30 (a v2 bundle is

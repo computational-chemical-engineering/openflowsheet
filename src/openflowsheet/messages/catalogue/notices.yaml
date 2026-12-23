@@ -208,6 +208,47 @@ entries:
     examples:
       - params: {instance: R-100, component: EDC}
 
+  # ADR 0063 D5 (F4-BND, DECISION F4-BND-2): a method boundary's report (evidence, not verification).
+  # Emitter: `application/v2_method_sets.py`, written by `run/evidence.py`.
+  - code: method_boundary
+    family: notice
+    kind: notice
+    complete: true
+    title: A stream is produced under one property method and read under another
+    args: [connection, producer, consumer, temperature_jump]
+    params:
+      connection: {type: text, label: stream}
+      producer: {type: text, label: producing method}
+      consumer: {type: text, label: consuming method}
+      temperature_jump: {type: text, label: temperature difference in K}
+    summary: "Stream {connection!raw} is produced under {producer!raw} and read under {consumer!raw}; at the stream's specific enthalpy the consumer's temperature minus the producer's is {temperature_jump!raw} K."
+    why: "Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes."
+    action: "Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream."
+    examples:
+      - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.wilson-ig-v2, temperature_jump: "-12.5"}
+  - code: method_boundary_unevaluated
+    family: notice
+    kind: notice
+    complete: true
+    title: A method boundary's temperature difference could not be evaluated
+    args: [connection, producer, consumer, reason]
+    params:
+      connection: {type: text, label: stream}
+      producer: {type: text, label: producing method}
+      consumer: {type: text, label: consuming method}
+      reason: {type: text, label: reason}
+    summary: "Stream {connection!raw} crosses from {producer!raw} to {consumer!raw}; the temperature difference was not evaluated ({reason!raw})."
+    why: "The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it."
+    action: "Nothing is needed. A converged run with flow in the stream reports the difference."
+    variants:
+      # F4 review M-3: a converged, flowing state one side cannot represent.
+      - when: {equals: {reason: refused}}
+        why: "One of the two methods has no state at the stream's amounts, enthalpy and pressure: the stream lies outside that method's range, or the two methods' reference states disagree. The energy balances do not show this, because both sides share one enthalpy flow."
+        action: "Check which method is assigned to the unit on each side of the stream: assign one that covers the stream's composition, temperature and pressure, or use one method on both sides. If both cover it, check the methods' reference states."
+    examples:
+      - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.wilson-ig-v2, reason: zero_flow}
+      - params: {connection: S2, producer: cubic.pr-v1, consumer: composed.pr-c1-v1, reason: refused}
+
   # F6-WO6 (ADR 0065 D17, "New catalogue codes"): `scripts/f6_equivalence.py`.
   - code: equivalence_pending
     family: notice
@@ -239,3 +280,18 @@ entries:
     action: "Nothing is needed if the limit is real. To reach the setpoint, widen the limit of {instance!raw}, change the setpoint, or change the process the output acts on; if the output is at the wrong limit, check `action`."
     examples:
       - params: {instance: TC-101, regime: saturated_high}
+  # F5 (ADR 0064 D6; F5-W5): the stability limitation of a method that declares
+  # `confined_exclusive`. Emitter: `phase/exclusion.py`.
+  - code: confined_exclusion
+    family: notice
+    kind: notice
+    complete: true
+    title: A stability test left out the unconfined phase rich in a confined component
+    args: [component]
+    params:
+      component: {type: text, label: component}
+    summary: "The stability test did not consider an unconfined phase rich in {component!raw}: the method represents that phase only by its confined model, so the stability claim is at most local."
+    why: "A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure {component!raw}, and no unconfined phase whose largest mole fraction is {component!raw} is a witness or opened. Stability against that representation is not tested, so a pass is local."
+    action: "Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove {component!raw} from the method's confined_exclusive declaration."
+    examples:
+      - params: {component: water}

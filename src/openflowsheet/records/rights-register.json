@@ -110,6 +110,56 @@
       "basis": "benchmarks/s07/components.yaml: v1 rights.notes of H2O; docs/reviews/F3-rulings-1.md",
       "decided_by": "design lane (reviewer), F3 ruling round 1",
       "date": "2026-11-18"
+    },
+    {
+      "source_id": "coolprop",
+      "source_sha256": "cf351655e41912d9ecad9671b7d7c2f7c69b25596abf0cea983fe819e95b7870",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": "cite CoolProp with its MIT notice (R-715)",
+      "basis": "benchmarks/x17/x17-transport-v1.json: critical densities of the CoolProp 8.0.0 reference EOS (MIT); same reading as the l01/m01 seed rows (published numerical constants quoted with their citations)",
+      "decided_by": "orchestrator ruling LINE07-X17-WO1-R2 (F3 ruling round 1 reading); design-lane rights check at the X17 reviewer pass",
+      "date": "2026-12-17"
+    },
+    {
+      "source_id": "nsrdsnbs10",
+      "source_sha256": "aed560101b42c83545b150d87e7dc062ed48278c2f3bf3bea4a13a8b91008d69",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": null,
+      "basis": "benchmarks/x17/x17-transport-v1.json: three published dipole moments (NH3, H2O, C3H8) quoted with the citation of NSRDS-NBS 10, a work of the United States Government; same reading as the l01/m01 seed rows (published numerical constants quoted with their citations)",
+      "decided_by": "orchestrator ruling LINE07-X17-WO1-R2 (F3 ruling round 1 reading); design-lane rights check at the X17 reviewer pass",
+      "date": "2026-12-17"
+    },
+    {
+      "source_id": "symmetry",
+      "source_sha256": "459439ccc4dd2eef89800a09744698278f2f22d75556345b50d583f9c6d12cc2",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": null,
+      "basis": "benchmarks/x17/x17-transport-v1.json: zeros by molecular symmetry; no third-party data; same reading as the l01/m01 seed rows (published numerical constants quoted with their citations)",
+      "decided_by": "orchestrator ruling LINE07-X17-WO1-R2 (F3 ruling round 1 reading); design-lane rights check at the X17 reviewer pass",
+      "date": "2026-12-17"
+    },
+    {
+      "source_id": "lucas1981",
+      "source_sha256": "bd3d8b19d94a68072475357d9873649a77b78b3517badc618c397bd6c5464fde",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": null,
+      "basis": "benchmarks/x17/x17-transport-v1.json: one published constant (Q of H2) quoted with its citation; same reading as the l01/m01 seed rows (published numerical constants quoted with their citations)",
+      "decided_by": "orchestrator ruling LINE07-X17-WO1-R2 (F3 ruling round 1 reading); design-lane rights check at the X17 reviewer pass",
+      "date": "2026-12-17"
+    },
+    {
+      "source_id": "zenodo.11244258",
+      "source_sha256": "538b9b4b8bd06ef868b17f0f7a4f23ec607e588e96910ffd31aa8283987cc5e9",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": "CC-BY-4.0: attribute Charalambous et al., Nature 632 (2024) 89-94, doi:10.1038/s41586-024-07683-8, data doi:10.5281/zenodo.11244258",
+      "basis": "the licence field of the Zenodo deposit 10.5281/zenodo.11244258 (CC-BY-4.0); extract benchmarks/prisma/zenodo/",
+      "decided_by": "LINE07-PRISMA-WO4 (PrISMa-registration §1.4)",
+      "date": "2026-12-22"
     }
   ]
 }

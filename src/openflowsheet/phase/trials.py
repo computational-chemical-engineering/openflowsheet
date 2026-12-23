@@ -70,6 +70,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
+from openflowsheet.phase.exclusion import omits
 from openflowsheet.phase.types import FlashError
 
 __all__ = [
@@ -585,6 +586,22 @@ def _renamed(job: _Job, name: str) -> _Job:
     )
 
 
+def _jobs(
+    evaluator: PhaseModelEvaluator,
+    starts: Sequence[tuple[str, Array]],
+    models: Sequence[str],
+    given: bool,
+) -> list[tuple[str, Array, str]]:
+    """The v1 job list, start-major then model; the generators' jobs D6 omits are left out
+    (`phase.exclusion.omits`), given starts never."""
+    return [
+        (name, np.asarray(start, dtype=float), model)
+        for name, start in starts
+        for model in models
+        if given or not omits(evaluator, model, name)
+    ]
+
+
 def run_trial_set(
     evaluator: PhaseModelEvaluator,
     temperature: float,
@@ -625,9 +642,7 @@ def run_trial_set(
             records.append(source)
         starts = _starts(evaluator.components, z / z.sum(), on, k)
     root_rule = root_rule and evaluator.fluid_model == "single"
-    jobs = [
-        (name, np.asarray(start, dtype=float), model) for name, start in starts for model in models
-    ]
+    jobs = _jobs(evaluator, starts, models, given)
     results: list[_Job | None] = [None] * len(jobs)
     ran: dict[tuple[str, bool, bytes], int] = {}
     for job in reversed(range(len(jobs))) if reverse else range(len(jobs)):

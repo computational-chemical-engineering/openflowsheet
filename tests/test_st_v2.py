@@ -269,7 +269,8 @@ def test_a_method_that_is_not_the_bundle_s_is_refused(
 ) -> None:
     snapshot = json.loads(json.dumps(default_registry().snapshot()))
     directory, store, run = cases["fb04"]
-    method = next(r for r in snapshot["extensions"] if r["id"] == run.evidence.method_id)
+    default = run.evidence.property_methods["default"]
+    method = next(r for r in snapshot["extensions"] if r["id"] == default)
     if change == "changed":
         method["self_sha256"] = "0" * 64
     else:

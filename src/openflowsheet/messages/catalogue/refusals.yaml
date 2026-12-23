@@ -2754,6 +2754,24 @@ entries:
     examples:
       - params: {cause: T}
 
+  # F4 review M-2 (ADR 0063 D8): the revision's assignment of methods. Emitter:
+  # `verify/method_assignment.py` `mismatch`, reason of the failed `state_point.<point>` or
+  # `stream_point.<connection>` row.
+  - code: method_not_assigned
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A state was computed with another method than the revision assigns
+    args: [method, assigned]
+    params:
+      method: {type: text, label: method used}
+      assigned: {type: text, label: method assigned}
+    summary: "The state was computed with the property method {method!raw}, but the revision assigns {assigned!raw}."
+    why: "Each unit is evaluated by the default property method or by its own override, and a stream by the method of the unit that produces it. The verifier reads this assignment from the revision and compares it with the method behind each state. A state under another method answers another question than the revision asks, so its row fails even when its numbers are consistent."
+    action: "The revision is not at fault and re-solving does not change this: do not use the result, and report it with the revision and the certificate."
+    examples:
+      - params: {method: cubic.pr-v1, assigned: composed.pr-c1-v1}
+
   # ADR 0081 D4.2 (VS1): canonical claims. Emitter: `verify/phase_check.py`, reason of the
   # failed `signature` row.
   - code: claim_not_canonical
@@ -2957,3 +2975,94 @@ entries:
     see_also: [legacy_family_closed, unit_coordinate_unsupported]
     examples:
       - params: {model: thermal.flash}
+
+  # X17 registration §7 (R-1101; X17-WO2). Emitter: `methods/transport/kinetic_gas.py`
+  # (S-KG, `transport.kinetic-gas-v1`); refusal per transport item and phase.
+  - code: transport_phase_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The transport property source does not cover this phase
+    args: [source, family]
+    params:
+      source: {type: text, label: property source}
+      family: {type: text, label: phase family}
+    summary: "The property source {source!raw} does not give transport properties of a {family!raw} phase."
+    why: "Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one."
+    action: "Assign the transport properties of {family!raw} phases to a source that covers them, or leave them unreported."
+    gap: {limitation: null, capability: "transport properties of a {family!raw} phase from {source!raw}"}
+    see_also: [transport_out_of_domain, transport_mixture_unsupported]
+    examples:
+      - params: {source: transport.kinetic-gas-v1, family: LIQUID}
+
+  # X17 registration §7 (X17-WO3). Emitter: `methods/transport/coolprop.py` (S-CP,
+  # `transport.coolprop-v1`); refusal per transport item and phase.
+  - code: transport_mixture_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The transport property source covers pure fluids only
+    args: [source, family]
+    params:
+      source: {type: text, label: property source}
+      family: {type: text, label: phase family}
+    summary: "The property source {source!raw} gives transport properties of a one-component phase only, and this {family!raw} phase holds more than one component."
+    why: "The CoolProp source evaluates the pure-fluid transport correlations of one fluid at the phase's temperature and pressure. A phase with more than one component present has no such correlation, and the source does not mix pure-fluid values into a guess."
+    action: "Assign the transport properties of mixed {family!raw} phases to a source that covers mixtures, or leave them unreported."
+    gap: {limitation: null, capability: "transport properties of a mixed {family!raw} phase from {source!raw}"}
+    see_also: [transport_component_unsupported, transport_phase_unsupported]
+    examples:
+      - params: {source: transport.coolprop-v1, family: VAPOR}
+
+  - code: transport_component_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The transport property source has no model of this component
+    args: [source, component]
+    params:
+      source:    {type: text, label: property source}
+      component: {type: text, label: component}
+    summary: "The property source {source!raw} has no transport model of component {component!raw}."
+    why: "The CoolProp source identifies a component by the CAS number of its record and serves a transport property only where CoolProp has a fluid of that CAS number with a correlation of that property. Without one it gives no number rather than an estimate."
+    action: "Assign the transport properties of {component!raw} to another source, or leave them unreported."
+    gap: {limitation: null, capability: "transport properties of {component!raw} from {source!raw}"}
+    see_also: [transport_mixture_unsupported]
+    examples:
+      - params: {source: transport.coolprop-v1, component: NH3}
+
+  - code: transport_out_of_domain
+    family: refusal
+    kind: input
+    complete: true
+    title: The state lies outside the transport property source's domain
+    args: [source, variable, value, bound]
+    params:
+      source:   {type: text, label: property source}
+      variable: {type: text, label: domain variable}
+      value:    {type: text, label: value at the state}
+      bound:    {type: text, label: bound}
+    summary: "The property source {source!raw} gives no transport properties here: {variable!raw} is {value!raw}, beyond the bound {bound!raw}."
+    why: "The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure."
+    action: "Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source."
+    see_also: [transport_phase_unsupported]
+    examples:
+      - params: {source: transport.kinetic-gas-v1, variable: reduced_density, value: "0.18437870623", bound: "0.05"}
+      - params: {source: transport.kinetic-gas-v1, variable: critical_compressibility, value: "0.3", bound: "0.292"}
+      - params: {source: transport.coolprop-v1, variable: state, value: "(298.15 K, 101325.0 Pa)", bound: "the VAPOR branch of CoolProp Water"}
+
+  - code: record_parameter_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: A component record lacks a parameter the property source needs
+    args: [source, component, id]
+    params:
+      source:    {type: text, label: property source}
+      component: {type: text, label: component}
+      id:        {type: text, label: parameter}
+    summary: "The property source {source!raw} needs parameter {id!raw} of component {component!raw}, and neither its record nor a matched parameter set gives it."
+    why: "A property source reads stated parameters of each component's record or of a parameter set matched to it. A quantity whose formula needs a parameter that is not there is not given; the quantities that do not need it are still given."
+    action: "Add {id!raw} for {component!raw} in a parameter set matched to its record, or use a source that does not need it."
+    examples:
+      - params: {source: transport.kinetic-gas-v1, component: NH3, id: x17.dipole_moment}

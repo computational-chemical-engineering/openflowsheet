@@ -180,8 +180,8 @@ either, and `#<cv>` names a `control_volumes` id). Fields (closed; additions by 
 
 | Field | Index | Meaning | Kind |
 | --- | --- | --- | --- |
-| `Q` | `[<energy port>]` | heat through that port when unconnected (connected: the connection's `~Q`) | `heat_rate` |
-| `W` | `[<energy port>]` | work through that port when unconnected | `power` |
+| `Q` | `[<energy port>]` | heat through that port when unconnected (connected: sigma * the connection's `~Q`, D10; no `Q` variable then) | `heat_rate` |
+| `W` | `[<energy port>]` | work through that port when unconnected (connected: sigma * the connection's `~W`, D10; no `W` variable then) | `power` |
 | `x` | `[<name>]` | an algebraic internal variable | declared |
 | `xi` | `[<reaction id>]` | an extent rate | `molar_flow` (or `segment_molar_flow`) |
 | `N`, `A` | carried index as connection `n` / `a`, with the `@<sub>` slot exactly as they carry it | material holdup of a control volume (`<U>#<cv>~N[...]`) | the amount / attribute kind |
@@ -319,8 +319,13 @@ Q4.R9, R13).
 
 ### D10. Energy and signal constructs; manipulable parameters; steady controllers
 
-ADR 0062 D9's constructs compile in v2: an energy connection's `~Q`/`~W` is the variable both endpoint units read with
-ADR 0001 D4.1's sign (inlet port: into the unit). A probe `{probe: target}` adds the signal variable `~s` and the
+ADR 0062 D9's constructs compile in v2: an energy connection's `~Q`/`~W` is one variable, the energy flow
+from the `from` unit to the `to` unit (ADR 0062 D9). Each endpoint unit reads sigma * `~Q` in place of its port variable,
+in the port's own convention (an inlet port: into the unit, ADR 0001 D4.1; an outlet port: out of it), with sigma = +1
+for the `to` end on an inlet port or the `from` end on an outlet port and -1 otherwise; so the `from` unit's D4.1 input
+is -`~Q` and the `to` unit's +`~Q` on every connection. An energy port's direction is its sign convention and constrains
+no connection (no `port_direction_conflict`). A `{energy: c}` target or probe reads `~Q`. (Amended: card `ofs-line07-spec1` A, signed 2026-12-22; L07-SPEC1
+§1.9.) A probe `{probe: target}` adds the signal variable `~s` and the
 algebraic row `s − target = 0` (target as a Specification v2 target, a derived quantity through its state point). A
 parameter sink makes the parameter `p[name]` a column equal to the signal's `~s` (one variable; the unit's rows read
 the signal symbol in place of the pinned value), refused if the parameter is not `manipulable`. A specification sink
@@ -367,7 +372,8 @@ expr := {c: <finite float>}                                   # constant, ADR 00
 
 No reordering, folding or simplification in canonical form: the document's SHA (`document_sha256`) pins the
 floating-point evaluation order. Validation infers each node's quantity kind and dimension (ADR 0001 D1.2 exponent
-vectors; `exp`/`log` arguments dimensionless; `add`/`sub` operands equal) and refuses `expression_dimension_mismatch`.
+vectors; `exp`/`log` arguments dimensionless; `add`/`sub` operands equal) and refuses `expression_dimension_mismatch`
+and, for ADR 0001 D1.3's two undefined temperature operations, `expression_kind_mismatch` (L07-SPEC1 §6.4).
 The compiler maps the AST onto the same `Algebra` that `EquationSpec.build` receives; a domain violation at evaluation
 raises `DomainError` (an invalid trial, as today). The verifier re-evaluates every expression with its own evaluator
 (`expressions/evaluate.py`, plain Python floats, no import of the compiler). Expression documents enter `content_hash`
@@ -489,9 +495,12 @@ v2 (members, roles, ordering); D4's fields; D5's per-side admission; D6's access
 grammar, selection rule, label values and the `zero_flow_form` coordinate; D8's kinds; D9's routing rule and coordinate;
 D10's endpoint semantics, `std.pid`'s steady rows and `controller_regime`; D11's interval rule and `stream_point` check;
 D12's document format and node set (additions by amendment); D14's class envelope; D15's role vocabulary; D16's matrix
-rule; D17's freeze, adapter limit and retirement rule. **Preview (to the end of 0.6, R-929):** templates (D13), per-side
-method overrides, phase assertions in `candidates`, declared port maps, expression *uses*, `equipment` and
-`equipment_class`, sizing and costing hooks.
+rule; D17's freeze, adapter limit and retirement rule. **Registered at 0.7.0** (L07-SPEC1 §3;
+card `ofs-line07-spec1` A, signed 2026-12-22; the byte-level schema freeze is the 0.9 rehearsal's, pre-1.0 policy): templates as D13
+(confirmed when F6-WO8 passes; else they join the preview list); per-instance method overrides `{instance, method_set:
+<method id>}`. **Preview into 0.8:** per-side method overrides, the MethodSet object form, phase assertions in
+`candidates`, declared port maps, expression *uses*, `equipment` and `equipment_class`, sizing and costing hooks; each
+refused typed (L07-SPEC1 §3.3).
 
 ## Alternatives rejected
 
@@ -583,7 +592,8 @@ structure v2 applies only to problems no released artifact contains.
 `mode_unsupported`, `inactive_phase_read`, `reactivation_seed_unavailable`, `zero_flow_form_missing`,
 `routing_order_changed` (notice), `semantic_role_mismatch`, `legacy_family_closed`, `legacy_unit_not_adaptable`,
 `template_unavailable`, `template_cycle`, `template_port_unknown`, `expression_invalid`,
-`expression_dimension_mismatch`, `controller_saturated` (notice), `equivalence_pending` (notice),
+`expression_dimension_mismatch`, `expression_kind_mismatch` (ADR 0001 D1.3's `temperature + temperature` and
+`temperature_difference - temperature` in an expression; L07-SPEC1 §6), `controller_saturated` (notice), `equivalence_pending` (notice),
 `stream_point_refused`, `dynamic_variant_ambiguous` (reserved for TX); check ids `heat_direction`, `stream_point`;
 `initialization_hint_invalid` (added 2026-12-19, card `ofs-line07-w3-accept` A, W3-WO4).
 

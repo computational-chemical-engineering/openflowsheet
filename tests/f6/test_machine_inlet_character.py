@@ -14,6 +14,7 @@ from typing import Any
 from sheet_method import evidence  # noqa: E402
 from test_std_machines import TRB_1, SheetTurbine, run_machine
 
+from openflowsheet.material.model import MaterialModel
 from openflowsheet.verify.v2_certificate import _Verifier
 
 ROW = "phase_admissibility.machine.inlet"
@@ -36,8 +37,14 @@ def _row(fluid_model: str, labels: tuple[str, ...]) -> Any:
         original = found.fresh_material
 
         def single() -> Any:
+            # the provider the verifier reads is the point's composition's (F4-BND §4.7)
             model, provider = original()
-            return model, _SingleProvider(provider)
+            compositions = [
+                dataclasses.replace(c, provider=_SingleProvider(c.provider))
+                for c in model._compositions.values()
+            ]
+            wrapped = MaterialModel(model._lock, compositions, model._scales)
+            return wrapped, _SingleProvider(provider)
 
         found = dataclasses.replace(found, fresh_material=single)
     verifier = _Verifier(found)

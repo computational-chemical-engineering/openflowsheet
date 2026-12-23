@@ -93,6 +93,28 @@ The capability conn:acme.slurry names something that is not registered, so it is
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#capability_unresolved
 ```
 
+<a id="confined_exclusion"></a>
+
+## `confined_exclusion`: A stability test left out the unconfined phase rich in a confined component
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The stability test did not consider an unconfined phase rich in &lt;component&gt;: the method represents that phase only by its confined model, so the stability claim is at most local.
+- **Why:** A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure &lt;component&gt;, and no unconfined phase whose largest mole fraction is &lt;component&gt; is a witness or opened. Stability against that representation is not tested, so a pass is local.
+- **Do:** Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove &lt;component&gt; from the method's confined_exclusive declaration.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+The stability test did not consider an unconfined phase rich in water: the method represents that phase only by its confined model, so the stability claim is at most local.
+  Why:     A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure water, and no unconfined phase whose largest mole fraction is water is a witness or opened. Stability against that representation is not tested, so a pass is local.
+  Do:      Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove water from the method's confined_exclusive declaration.
+  Kind:    Notice: not a failure.
+  Code:    confined_exclusion (openflowsheet explain confined_exclusion)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#confined_exclusion
+```
+
 <a id="controller_saturated"></a>
 
 ## `controller_saturated`: A controller ended at one of its limits
@@ -267,6 +289,61 @@ At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the
   Kind:    Notice: not a failure.
   Code:    indicator_untracked (openflowsheet explain indicator_untracked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#indicator_untracked
+```
+
+<a id="method_boundary"></a>
+
+## `method_boundary`: A stream is produced under one property method and read under another
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Stream &lt;connection&gt; is produced under &lt;producer&gt; and read under &lt;consumer&gt;; at the stream's specific enthalpy the consumer's temperature minus the producer's is &lt;temperature_jump&gt; K.
+- **Why:** Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes.
+- **Do:** Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream.
+- **Parameters:** `connection` (text), `producer` (text), `consumer` (text), `temperature_jump` (text)
+
+Example:
+
+```text
+Stream S2 is produced under cubic.pr-v1 and read under composed.wilson-ig-v2; at the stream's specific enthalpy the consumer's temperature minus the producer's is -12.5 K.
+  Why:     Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes.
+  Do:      Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary (openflowsheet explain method_boundary)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary
+```
+
+<a id="method_boundary_unevaluated"></a>
+
+## `method_boundary_unevaluated`: A method boundary's temperature difference could not be evaluated
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Stream &lt;connection&gt; crosses from &lt;producer&gt; to &lt;consumer&gt;; the temperature difference was not evaluated (&lt;reason&gt;).
+- **Why:** The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it.
+- **Do:** Nothing is needed. A converged run with flow in the stream reports the difference.
+- **Parameters:** `connection` (text), `producer` (text), `consumer` (text), `reason` (text)
+
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.wilson-ig-v2; the temperature difference was not evaluated (zero_flow).
+  Why:     The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it.
+  Do:      Nothing is needed. A converged run with flow in the stream reports the difference.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
+```
+
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.pr-c1-v1; the temperature difference was not evaluated (refused).
+  Why:     One of the two methods has no state at the stream's amounts, enthalpy and pressure: the stream lies outside that method's range, or the two methods' reference states disagree. The energy balances do not show this, because both sides share one enthalpy flow.
+  Do:      Check which method is assigned to the unit on each side of the stream: assign one that covers the stream's composition, temperature and pressure, or use one method on both sides. If both cover it, check the methods' reference states.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
 ```
 
 <a id="molar_mass_inconsistent"></a>

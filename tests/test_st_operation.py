@@ -177,6 +177,33 @@ def test_g11_the_table_is_one_document_on_every_transport(
     assert page["value"] == document["streams"][:2]
 
 
+def test_x17_transport_is_one_document_on_every_transport(
+    jobs: Jobs, clients: dict[str, Client], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X17-WO4 (ADR 0068 Amendment X17-A3): `transport: true` gives one document on the four
+    transports (the HTTP query's `true` is the boolean), each listed phase with its `transport`
+    object; `false` is the table without it, byte for byte."""
+    pytest.importorskip("CoolProp")
+    error, plain = _on_every_transport(clients, monkeypatch, {"job_id": jobs.converged})
+    assert not error, plain
+    request = {"job_id": jobs.converged, "transport": False}
+    error, unchanged = _on_every_transport(clients, monkeypatch, request)
+    assert not error and unchanged["sha256"] == plain["sha256"]
+    request = {"job_id": jobs.converged, "transport": True}
+    error, whole = _on_every_transport(clients, monkeypatch, request)
+    assert not error, whole
+    document = whole["value"]
+    assert whole["sha256"] == document_sha256(document) != plain["sha256"]
+    assert schema_errors(SCHEMA, document) == []
+    phases = [p for s in document["streams"] for p in s["substreams"][0]["phases"]]
+    assert phases and all(set(p["transport"]) == {"mu", "lambda", "D_ms"} for p in phases)
+    assert document == stream_table.from_bundle(
+        jobs.bundle(jobs.converged),
+        source={"job_id": jobs.converged, "bundle_id": f"{jobs.converged}:bundle"},
+        transport=True,
+    )
+
+
 def test_g11_a_run_without_a_solution_names_the_bundle_its_files_and_the_outcome(
     jobs: Jobs, clients: dict[str, Client], monkeypatch: pytest.MonkeyPatch
 ) -> None:

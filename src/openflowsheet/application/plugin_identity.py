@@ -43,16 +43,21 @@ def _unhashed(entry: Registered) -> bool:
 
 
 def selection_refusals(revision: RevisionV2) -> tuple[Coded, ...]:
-    """The refusals of the plugin units and method `revision` selects whose factory module is
-    outside their `modules`. An id the registry does not hold is F2's to refuse."""
+    """The refusals of the plugin units and methods (the default and the overrides') `revision`
+    selects whose factory module is outside their `modules`. An id the registry does not hold is
+    F2's to refuse."""
+    from openflowsheet.revision_v2 import method_overrides
+
     document, registry = revision.document, default_registry()
     models = [instance["model"] for instance in document["instances"]]
     named = {(model["id"], model["version"]) for model in models}
     units = [e for e in registry.descriptors(["unit_model"]) if (e.id, e.version) in named]
-    method = document["property_methods"]["default"]
+    overrides, _ = method_overrides(document)
+    default = document["property_methods"]["default"]
+    selected = {m for m in (default, *overrides.values()) if isinstance(m, str)}
     # the highest version, as the run resolves it; `descriptors` is sorted by version
-    methods = [e for e in registry.descriptors(["property_method"]) if e.id == method][-1:]
-    return tuple(_unavailable(entry) for entry in (*methods, *units) if _unhashed(entry))
+    methods = {e.id: e for e in registry.descriptors(["property_method"]) if e.id in selected}
+    return tuple(_unavailable(entry) for entry in (*methods.values(), *units) if _unhashed(entry))
 
 
 def misdeclared(entry: Registered, declaration: UnitDeclaration) -> tuple[Coded, ...]:

@@ -22,7 +22,9 @@ native enthalpy and entropy onto the elemental convention:
    `entropy_bridge_missing`. A method without `s` gets no S shift at all.
 
 On a native convention (Q2.R5) no shift is computed and only a method whose native convention it
-is is admitted (`convention_mismatch(<m>, <convention>)`).
+is is admitted (`convention_mismatch(<m>, <convention>)`). `ELEMENTAL-ref-v1` is never taken as
+native: a method that names it as its own still gets its constants from the records, so the claim
+is computed, not believed (review F4 S-1 (a)).
 
 **Application** (D4) is extensive, in fixed component order and without fma: Ḣ = n_tot·h_native,
 then Ḣ = Ḣ + n_c·Δ_{m,c} for each c (`shift_flow`); T and P derivatives stay native, ∂/∂n_c gains
@@ -141,6 +143,15 @@ def native_shifts(convention: str) -> Shifts:
     return Shifts(convention, empty, empty, empty, empty)
 
 
+def _own_shifts(evaluator: AnchorEvaluator, convention: str) -> Shifts:
+    """No constants on `convention` when it is the method's own (Q2.R5), else refused."""
+    if convention != evaluator.native_convention:
+        raise ConventionRefusedError(
+            Coded("convention_mismatch", {"method": evaluator.method, "convention": convention})
+        )
+    return native_shifts(convention)
+
+
 def cause_of(message: str) -> str:
     """The reason code of a refusal message `<code>: <text>` (the method's own, Q2.R9 (c))."""
     return message.split(":", 1)[0].strip()
@@ -152,12 +163,8 @@ def shifts(
     """D4's constants of `evaluator`'s method for `components` ((id, record) in substream order)
     on `convention`. Raises `ConventionRefusedError`."""
     method = evaluator.method
-    if convention == evaluator.native_convention:
-        return native_shifts(convention)
     if convention != ELEMENTAL:
-        raise ConventionRefusedError(
-            Coded("convention_mismatch", {"method": method, "convention": convention})
-        )
+        return _own_shifts(evaluator, convention)
     enthalpy: dict[str, float] = {}
     entropy: dict[str, float] = {}
     anchors: dict[str, str] = {}

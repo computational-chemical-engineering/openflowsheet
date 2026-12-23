@@ -308,3 +308,42 @@ equals the legacy `("TP",)` anyway.
 `parameter_set` (ADR 0061:10); the model reads the method's ideal-gas `h_ig`, `s_ig` of each adsorbate (Q2.R9 (b))
 and the sorbent record's constants. Other isotherm kinds are `construct_unavailable(isotherm:<kind>)`. *Migration:*
 none. *Evidence:* A1-A8, A18.
+
+## Amendment X17-A2 (Accepted 2026-12-17, LINE07-X17): transport items in `vocab-v2` and `property_source` routing (D1, D3; additive)
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/X17-registration.md` (section 11; decisions section 1; register R-1100 to R-1104).
+
+"`vocab-v2` adds `mu`, `lambda` (index none) and `D_ms` (component_pair, i < j),
+phase-specific, not reference-dependent, one kind on every basis, derivative order 0. A `property_source` descriptor
+is `{id, version, provides: [vocab tokens], phases: [families], requires: [record ids with their condition],
+options}`. Routing is per (item, family): `assign` keys `<item>` or `<item>@<FAMILY>`, the specific key first;
+conflict `source_conflict(<item>@<FAMILY>, a, b)`. Transport items are output-only: no residual, Jacobian,
+certificate or stored state reads them. `transport.coolprop-v1` and `transport.kinetic-gas-v1` are the first
+sources (X17-registration); every other source id keeps `construct_unavailable(property_source:<id>, X17)`."
+
+## Amendment F4-REVIEW (Accepted 2026-12-22, LINE07-F4-REVIEW): F4's close at 0.7
+
+**Status: Accepted, 2026-12-22** (the user, Decision Desk `ofs-line07-f4-adr-review`, choice A, signed
+2026-12-22T17:29:45Z; proposed the same day). Source: `docs/reviews/F4-review.md` (must-fixes M-1 to M-3, S-1, S-2, rulings 1 to 8), as built
+on `wp/F4-WO4b` (`docs/F4_DECISIONS.md`, F4-FIX).
+
+- **F4R-1 (D4).** On `ELEMENTAL-ref-v1` the shifts are always computed. A method that names `ELEMENTAL-ref-v1` as its own native
+  convention still gets its constants from the records: the claim is computed, not believed. No registered method names it.
+- **F4R-2 (D5, as built in 0.7).** A unit has one method set, and an override is a registered method id. `side` and the object form
+  of `MethodSet` in an override are refused. A stream's T, its derived specifications and its `stream_point` check are its
+  producer's. The boundary report is the notice `method_boundary`, or `method_boundary_unevaluated` when a side has no state, with
+  the consumer's `anchor_bridged`. A non-identity C is refused
+  `construct_unavailable(method_boundary_conversion:<c>, ...)`; within 0.7 both sides have one species
+  basis, so `species_basis_incompatible`, `species_dropped` and `method_boundary_conversion` cannot occur in a run. The jump
+  `T_B(h) - T_A(h)` is computed on the solver's model, for information; no certificate row judges it.
+- **F4R-3 (D8).** The verifier reads each instance's method set from the revision. A point or a stream composed under another method
+  fails its check, `method_not_assigned(<method>, <assigned>)`.
+- **F4R-4 (not in 0.7, moved to 0.8).** An anchor evaluator that disagrees with its method's own enthalpy is not detected by a run:
+  both sides of a boundary share one specific enthalpy, so every energy row closes by construction. The reference check of S-1 (b)
+  (each pure component at T0 and low P on both sides) is designed in 0.8. The registered pairs agree within 2.3e-13 J/mol
+  (`cubic.pr-v1`, `composed.pr-c1-v1`) and 2.7e-9 J/mol (`composed.iapws95-v1`, `composed.coolprop-heos-v1`), so the limit
+  concerns methods added by an extension.
+- **New catalogue codes.** `method_boundary`, `method_boundary_unevaluated` (notices), `method_not_assigned`.
+
+*Migration:* F4R-1 moves `compiler_sha256` and the `implementation_sha256` of the five methods that shift; no computed value moves
+(F0 PASS). *Evidence:* `tests/f4`; the wide run of F4-FIX at ef8fa2c3 (5428 passed, 0 failed).

@@ -511,8 +511,10 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # `phase.json` (ADR 0064 Amendment 5, D2.11); 96 once W3-WO2b registered
     # `std.conversion_reactor` in `std.json` (ADR 0065 Amendment 9-7); 97 once W3-WO3b registered
     # `std.component_separator` there; 99 once F6-WO7b1 registered `std.pid` and the coordinate
-    # `controller_regime` (ADR 0065 D8).
-    assert line.startswith("registry_builtin --check: clean, 99 descriptors in 8 tables")
+    # `controller_regime` (ADR 0065 D8); 100 and 101 with X17-WO2's and X17-WO3's property sources
+    # `transport.kinetic-gas-v1` and `transport.coolprop-v1` in `methods.json` (ADR 0063 Amendment
+    # X17-A2).
+    assert line.startswith("registry_builtin --check: clean, 101 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(

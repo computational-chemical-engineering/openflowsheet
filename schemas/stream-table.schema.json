@@ -318,6 +318,68 @@
         }
       }
     },
+    "transport": {
+      "description": "ADR 0068 Amendment X17-A3 (X17 registration decision 4): the phase's transport items, present only when the table is read with `transport` true; computed on read, output only. `mu` and `lambda` are one cell each; `D_ms` one cell per component pair, i < j in the declared order.",
+      "type": "object",
+      "required": ["mu", "lambda", "D_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "mu": {
+          "$ref": "#/$defs/transport_cell"
+        },
+        "lambda": {
+          "$ref": "#/$defs/transport_cell"
+        },
+        "D_ms": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/transport_cell"
+              },
+              {
+                "required": ["pair"],
+                "properties": {
+                  "pair": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "transport_cell": {
+      "description": "One transport value with its kind, SI unit and the property source that gave it, or the typed refusal of its routed source (X17 registration section 7).",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["value", "unit", "kind", "source"],
+          "properties": {
+            "pair": true,
+            "value": {"type": "number", "exclusiveMinimum": 0},
+            "unit": {"enum": ["Pa s", "W/(m K)", "m2/s"]},
+            "kind": {"enum": ["dynamic_viscosity", "thermal_conductivity", "diffusivity"]},
+            "source": {"type": "string", "minLength": 1}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["refused", "params"],
+          "properties": {
+            "pair": true,
+            "refused": {"type": "string", "minLength": 1},
+            "params": {"$ref": "#/$defs/entry/properties/params"}
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "phase_id": {
       "description": "Q4.R1's phase triple; never a rendered string (C-2).",
       "type": "object",
@@ -870,6 +932,9 @@
         },
         "rho": {
           "$ref": "#/$defs/q"
+        },
+        "transport": {
+          "$ref": "#/$defs/transport"
         },
         "absent": {
           "$ref": "#/$defs/absent"

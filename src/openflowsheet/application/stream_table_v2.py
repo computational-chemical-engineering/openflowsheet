@@ -140,7 +140,6 @@ class _Table:
         self.model, self.provider = run.evidence.fresh_material()
         self.described = self.provider.describe()
         self.derived = {p.connection: p for p in run.certified.stream_points}
-        self.context = EvaluationContext(run.evidence.method_id, self.described.data_sha256)
         self.rows = tuple(enumerate(checks))
         connections = compilation.parsed.document["connections"]
         self.connections: Mapping[str, Mapping[str, Any]] = {c["id"]: c for c in connections}
@@ -165,6 +164,13 @@ class _Table:
         return [quote(index, row) for index, row in self.rows if keep(row)]
 
     # -- a stream --
+
+    def composed(self, stream: StreamSlots) -> tuple[Any, EvaluationContext]:
+        """The provider and evaluation context (its `component_set_id`: the method) of `stream`'s
+        producer side, the method the verifier evaluates it by (F4-BND §4.4)."""
+        composition = self.model.composition(stream.substream)
+        data_sha256 = composition.provider.describe().data_sha256
+        return composition.provider, EvaluationContext(composition.method, data_sha256)
 
     def phases(self, stream: StreamSlots) -> _Phases:
         """The phase rule (module docstring) for the flowing connection `stream`."""
@@ -212,11 +218,10 @@ class _Table:
         return _Phases("flash", found.temperature, tuple(_Slot(*member) for member in members))
 
     def _phase(
-        self, basis: _Basis, name: str, slot: _Slot, temperature: float, pressure: float
+        self, basis: _Basis, stream: StreamSlots, slot: _Slot, at: tuple[float, float]
     ) -> tuple[Record, PhaseValues]:
-        s_value, v_value, vapour = _properties(
-            self.provider, self.context, slot, name, (temperature, pressure)
-        )
+        name = stream.connection
+        s_value, v_value, vapour = _properties(*self.composed(stream), slot, name, at)
         found = label(slot.rendering)
         phase_id = {"family": found.family, "qualifier": found.qualifier, "ordinal": found.ordinal}
         properties = (sum(slot.n) * slot.h, s_value, v_value)
@@ -228,7 +233,8 @@ class _Table:
         pressure = self.at[stream.pressure]
         masses = dict(zip(stream.components, stream.molar_masses, strict=True))
         basis = _Basis(stream.components, stream.components, masses)
-        convention = self.described.reference_convention
+        composition = self.model.composition(stream.substream)
+        convention = composition.provider.describe().reference_convention
         source, target = (end.get("instance") for end in self.ends[name])
         record = Record(id=name, **{"from": source, "to": target})
         dormant = all(amount == 0.0 for amount in n)
@@ -241,12 +247,12 @@ class _Table:
             substream = substream_header(basis, convention, state.source, near_boundary=False)
             t = state.temperature
             phases = [
-                self._phase(basis, name, slot, t, pressure)
+                self._phase(basis, stream, slot, (t, pressure))
                 for slot in state.slots
                 if isinstance(t, float) and sum(slot.n) != 0.0
             ]
             fill_substream(substream, basis, name, n, phases, self.flow[name], state.undecided)
-        substream.members["property_method"] = self.evidence.method_id
+        substream.members["property_method"] = composition.method
         record.put("P", pressure)
         record.members["dormant"] = dormant
         record.members["substreams"] = [substream.document()]
@@ -397,10 +403,13 @@ def from_bundle(
     bundle_format: Any,
     source: Mapping[str, str | None] | None = None,
     store: StoreStack | None = None,
+    *,
+    transport: bool = False,
 ) -> dict[str, Any]:
     """The document of the bundle in `root` whose manifest declares `bundle_format`
     (`stream_table.from_bundle` calls it). Raises `StreamTableError`: `unsupported` for another
-    format (`bundle_format_unsupported(<value>)`, ADR 0067 D5) and for what
+    format (`bundle_format_unsupported(<value>)`, ADR 0067 D5), for `transport` (ADR 0068
+    Amendment X17-A3 reads the v1 table's phases only; DECISION F6-INTEG-2) and for what
     `v2_reopen.compiled_bundle` refuses, `internal_error` as `build` does."""
     from openflowsheet.run.bundle import read_artifact  # noqa: PLC0415
     from openflowsheet.run.manifest_v2 import BUNDLE_FORMAT  # noqa: PLC0415
@@ -410,6 +419,12 @@ def from_bundle(
             "unsupported",
             f"bundle_format_unsupported({bundle_format})",
             bundle_format=str(bundle_format),
+        )
+    if transport:
+        raise StreamTableError(
+            "unsupported",
+            "construct_unavailable(stream_table:transport, unassigned)",
+            bundle_format=BUNDLE_FORMAT,
         )
     compilation, check_policy, manifest = compiled_bundle(root, store)
     return build(

@@ -21433,3 +21433,61 @@ unexplainable and ADR 0080 D2.11 and D3.3 could never apply); a substring or pre
 
 **What would reopen it.** An M3 row whose substituted projection does not reproduce the registered digest, or an ADR
 0080 amendment that words D2.7 otherwise.
+
+## R-1100: X17 serves μ, λ of gas and liquid phases and gas Đ_ij from two property sources (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X17; text: `docs/derivations/X17-registration.md` section 1.1; generator
+`docs/derivations/scripts/x17_reference.py --check`, 27 claims; oracle `x17_oracle.py` (chemicals 1.5.2). Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x17-adr`, choice A); R-1101 to R-1104 with it.)
+
+**Chosen.** `transport.coolprop-v1` (μ, λ of one-component phases, CoolProp HEOS at (T, P) with the phase imposed) and
+`transport.kinetic-gas-v1` (Lucas μ_i, Chung λ_i, Wilke, Wassiljewa-Mason-Saxena ε = 1, Chapman-Enskog Đ_ij with
+Tee-Gotoh-Stewart LJ; vapour at ρ_r ≤ 0.05). Dense and liquid mixtures, liquid diffusion, Fick, polar λ: 0.8.
+
+**Rejected.** CoolProp's mixture transport (undocumented model, binary pairs missing: NH3-H2 refused); Chung's dense
+method now (no oracle for its tables); Fuller diffusivity (new data, no oracle).
+
+**What would reopen it.** A 0.7 consumer that needs dense-gas or liquid-mixture transport.
+
+## R-1101: Transport items are vocab-v2 add-on items, routed per (item, phase family), output only (2026-12-17)
+
+(Same source, section 1.2; ADR text A1, A2 of section 11, accepted 2026-12-17, card `ofs-line07-x17-adr` A.)
+
+**Chosen.** Kinds `dynamic_viscosity`, `thermal_conductivity`, `diffusivity`, `electric_dipole_moment`; items `mu`,
+`lambda`, `D_ms` at derivative order 0; `assign` keys `<item>@<FAMILY>`; computed on read, never in a residual.
+
+**Rejected.** Transport as phase properties of thermo methods (every method would carry it); per-item routing only
+(F4-WO2-5's reading; a liquid and a vapour phase could not use different sources).
+
+**What would reopen it.** A unit model whose residual needs a transport property (then derivatives and identity).
+
+**Surface link c_18** (X17-WO1b, ruling LINE07-X17-WO1-R4; `docs/X17_DECISIONS.md` X17-WO1-7, -8). The four kinds and
+one sentence in `quantity.schema.json`'s kind enum, which `list_models`' `outputSchema` reaches twice, move the served
+MCP tool list from `D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` (R-1081) to `D_18` =
+`e5c04710e320613c4539a201d4e26ea975f0ba07276720c8afb131f3b775c69e`; `without_x17` (`tests/x17_schema_support.py`)
+restores `D_17` exactly. R4-G3: `list_models` 854fab33… -> c75074f7…, no other row. The three vocab-v2 items reach no
+served schema. X17-WO4 (R-1103) extends the link with `get_stream_table`'s optional input property `transport`
+(`{"type": "boolean"}`), which moves `D_18` to `0b168aaa6872a7dbc46011a254a1982d883b3d986d7a18139f4cd3f681687628`
+(the value above is `D_18` before X17-WO4); `without_x17` strips both and still restores `D_17` exactly; no description
+text moves. **Renumbered c_20** at the merge of `main` 2d019182 into `wp/X17` (R-1072's merge-order rule: X11's c_18 and
+PrISMa's c_19 reached `main` first; `docs/X17_DECISIONS.md` X17-MM-2): `D_20` =
+`724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c37e36`, and `without_x17` restores PrISMa's `D_19` =
+`9724cb2ad9e08040b7ceaab086fddba59e3ed710d477dd8f06f457fe00741938` exactly.
+
+## R-1102: X17's record values ship as a namespaced parameter set (2026-12-17)
+
+(Same source, section 1.3.) **Chosen.** `parameter_set` `x17-transport-v1`, InChIKey matching, ids
+`x17.critical_volume`, `x17.dipole_moment`, `x17.lucas_quantum_parameter`. **Rejected.** New entries in the m01/l01
+component records (moves record SHAs and legacy digests); core ids now (X11's, 0.8). **What would reopen it.** X11.
+
+## R-1103: Transport is exposed by `get_stream_table(transport=True)` (2026-12-17)
+
+(Same source, section 1.4; ADR text A3.) **Chosen.** One keyword, an optional phase object, the `without_x17` chain
+link. **Rejected.** A new MCP tool; storing transport values in the solution state. **What would reopen it.** A
+consumer needing transport outside a finished job.
+
+## R-1104: X17 is judged against a 50-digit generator cross-checked by chemicals 1.5.2 (2026-12-17)
+
+(Same source, sections 5-6.) **Chosen.** (a) 1e-10 relative (S-KG) and 1e-9 (S-CP) over measured floors 4e-16 and 0;
+(b) against CoolProp, reported as `mismatch`, not gated. **Rejected.** Printed textbook examples as the gate (not
+available verbatim to this pass). **What would reopen it.** A confirmed transcription difference (Q1).

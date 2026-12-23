@@ -263,6 +263,9 @@ class _OneUlp:
     def signature(self, point: str) -> Any:
         return self._model.signature(point)
 
+    def point_composition(self, point: str) -> Any:
+        return self._model.point_composition(point)
+
     def evaluate(self, point: str, inputs: Any) -> Any:
         found = self._model.evaluate(point, inputs)
         if not self._on_values:

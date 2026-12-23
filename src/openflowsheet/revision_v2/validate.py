@@ -147,6 +147,35 @@ def _duplicates(ids: Sequence[str]) -> Iterator[Coded]:
             yield _coded("id_duplicate", id=ident)
 
 
+def method_overrides(document: Mapping[str, Any]) -> tuple[dict[str, str], tuple[Coded, ...]]:
+    """`property_methods.overrides` of a v2 document (F4-BND §4.1, ADR 0063 D5 per instance):
+    the admitted `{instance: method id}` and the refusals, in document order, each entry's first
+    that applies: a `side` (still preview) `construct_unavailable(property_methods:side, F4)`, a
+    `method_set` that is not a method id (the MethodSet object form)
+    `construct_unavailable(property_methods, F4)`, an instance the document does not hold
+    `instance_missing(<instance>)`; then `id_duplicate(<instance>)` per instance overridden twice.
+    Whether the id is a registered method is the caller's (`_Checker.methods`, `admit`)."""
+    overrides = document["property_methods"]["overrides"]
+    instances = {i["id"] for i in document["instances"]}
+    admitted: dict[str, str] = {}
+    refusals: list[Coded] = []
+    for entry in overrides:
+        if "side" in entry:
+            refusals.append(
+                _coded("construct_unavailable", construct="property_methods:side", foundation="F4")
+            )
+        elif not isinstance(entry["method_set"], str):
+            refusals.append(
+                _coded("construct_unavailable", construct="property_methods", foundation="F4")
+            )
+        elif entry["instance"] not in instances:
+            refusals.append(_coded("instance_missing", instance=entry["instance"]))
+        else:
+            admitted[entry["instance"]] = entry["method_set"]
+    refusals += _duplicates([entry["instance"] for entry in overrides])
+    return admitted, tuple(refusals)
+
+
 def _port_name(endpoint: Mapping[str, Any]) -> str:
     return f"{endpoint['instance']}.{endpoint['port']}"
 
@@ -203,16 +232,14 @@ class _Checker:
                     "construct_unavailable", construct=f"convention:{convention}", foundation="F4"
                 )
             )
-        methods = self.document["property_methods"]
-        default = methods["default"]
-        if methods["overrides"] or not (
-            isinstance(default, str) and default in self.context.providers
+        default = self.document["property_methods"]["default"]
+        admitted, refused = method_overrides(self.document)
+        self.errors += refused
+        if not (isinstance(default, str) and default in self.context.providers) or any(
+            method not in self.context.providers for method in admitted.values()
         ):
-            # a per-side override is its own preview slot (L07-SPEC1 3.3 row 3)
-            sided = any("side" in entry for entry in methods["overrides"])
-            construct = "property_methods:side" if sided else "property_methods"
             self.errors.append(
-                _coded("construct_unavailable", construct=construct, foundation="F4")
+                _coded("construct_unavailable", construct="property_methods", foundation="F4")
             )
 
     # -- reaction sets ------------------------------------------------------------------------

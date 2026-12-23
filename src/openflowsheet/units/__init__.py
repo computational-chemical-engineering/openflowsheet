@@ -113,6 +113,11 @@ _KIND_DIMENSIONS: Final[dict[str, Dimension]] = {
     "specific_amount": (0, -1, 0, 0, 1, 0, 0),
     "reciprocal_pressure": (1, -1, 2, 0, 0, 0, 0),
     "mass_density": (-3, 1, 0, 0, 0, 0, 0),
+    # X17 registration decision 2a (ADR 0062 D1, additive).
+    "dynamic_viscosity": (-1, 1, -1, 0, 0, 0, 0),
+    "thermal_conductivity": (1, 1, -3, -1, 0, 0, 0),
+    "diffusivity": (2, 0, -1, 0, 0, 0, 0),
+    "electric_dipole_moment": (1, 0, 1, 0, 0, 1, 0),
 }
 
 _KIND_SI_UNITS: Final[dict[str, str]] = {
@@ -146,6 +151,10 @@ _KIND_SI_UNITS: Final[dict[str, str]] = {
     "specific_amount": "mol/kg",
     "reciprocal_pressure": "1/Pa",
     "mass_density": "kg/m3",
+    "dynamic_viscosity": "Pa s",
+    "thermal_conductivity": "W/(m K)",
+    "diffusivity": "m2/s",
+    "electric_dipole_moment": "C m",
 }
 
 _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
@@ -179,6 +188,10 @@ _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
     "specific_amount": None,
     "reciprocal_pressure": None,
     "mass_density": 0.0,
+    "dynamic_viscosity": 0.0,
+    "thermal_conductivity": 0.0,
+    "diffusivity": 0.0,
+    "electric_dipole_moment": None,
 }
 
 KINDS: Final[Mapping[str, Dimension]] = MappingProxyType(_KIND_DIMENSIONS)

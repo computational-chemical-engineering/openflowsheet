@@ -56,6 +56,9 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 - Optimisation holds phase and assessment regimes per start and verifies local stationarity only;
   its boundary, zero-flow and robustness limits are in
   [Optimising a revision](optimisation.md#declared-limitations).
+- Transport properties (`mu`, `lambda`, gas `D_ms` in the stream table, off by default): pure fluids from CoolProp's
+  reference correlations and dilute-gas kinetic theory; no dense-gas or liquid mixture, no liquid diffusivity, no
+  validation against experiment (changelog, X17).
 - Agent evidence: one pinned model and configuration, over MCP only, not out of sample.
 
 ## Verification, validation, optimality

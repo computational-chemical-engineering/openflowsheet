@@ -46,10 +46,15 @@ from openflowsheet.verify.verdict import CheckPolicy, grade  # noqa: E402
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 #: The phase check's source: the check and the reads it imports (CH07-PC), and its saturated-β
-#: route (F6GAP-B9 paydown (2)).
+#: route (F6GAP-B9 paydown (2)), and its reading of `confined_exclusive` (F5-W5b).
 MODULES: Final = tuple(
     ROOT / "src" / "openflowsheet" / "verify" / name
-    for name in ("phase_check.py", "phase_check_reads.py", "phase_check_saturated.py")
+    for name in (
+        "phase_check.py",
+        "phase_check_reads.py",
+        "phase_check_saturated.py",
+        "confined_exclusive.py",
+    )
 )
 FB04: Final[dict[str, Any]] = json.loads(
     (ROOT / "benchmarks/f5/fb04/reference.json").read_text(encoding="utf-8")
@@ -310,7 +315,7 @@ def test_the_check_does_not_import_phase() -> None:
             sys.executable,
             "-c",
             "import sys, openflowsheet.verify.phase_check, openflowsheet.verify.phase_check_reads, "
-            "openflowsheet.verify.phase_check_saturated; "
+            "openflowsheet.verify.phase_check_saturated, openflowsheet.verify.confined_exclusive; "
             "print(sorted(m for m in sys.modules if m.startswith(('openflowsheet.phase', "
             "'openflowsheet.material.point_eval', 'openflowsheet.material.model'))))",
         ],

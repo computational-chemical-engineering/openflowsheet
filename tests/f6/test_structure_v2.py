@@ -243,6 +243,13 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: on both sides, X09's saturation route and PrISMa's adsorbed phase taken together,
 #: `docs/PRISMA_DECISIONS.md` PRISMA-MM2-1; x, values, checks, reasons, outcomes and Newton
 #: counters equal to main's at 19626c66, `docs/PRISMA_DECISIONS.md` "PRISMA-MM2 identity").
+#: wp/X17's own history from b85bace6 (the base 1698d8b9's pin):
+#: -> c088e230 (wp/X17, WO1: `methods/vocabulary.py` (`vocab-v2`) and `units/__init__.py` (four
+#: kinds), ruling LINE07-X17-WO1-R3; `docs/X17_DECISIONS.md` X17-WO1-6).
+#: -> 17feda87 (wp/X17, WO3: `methods/compose.py`, per-(item, family) source routing;
+#: `docs/X17_DECISIONS.md` X17-WO3-10).
+#: -> 20810088 (wp/X17, WO5: `resources.py`'s `PACKAGED` gains the `x17-transport-v1` record;
+#: `docs/X17_DECISIONS.md` X17-WO5-2).
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -312,7 +319,31 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `phase/stability.py` and `phase/trials.py`, WO9a's above, F6-SAT ruling 1's `phase/flash.py`,
 #: `phase/stability.py` and `material/model.py`; old e6f21188; `docs/F6_DECISIONS.md`
 #: "F6-SATB-PIN").
-COMPILER_SHA256_PIN = "a5192e85db7147341db284135710a17955fc5ac44cf2beffb767474758b25b14"
+#: wp/X17's own history continues above (c088e230 -> 17feda87 -> 20810088, from b85bace6).
+#: Both -> 76f2c644 (merge of main 2d019182 into wp/X17, X17-MM: main's modules as at 4884c0fb
+#: with X17's `methods/compose.py`, `methods/vocabulary.py`, `resources.py`, `units/__init__.py`
+#: (both sides add kinds); old 20810088 (X17) and 4884c0fb (main); x, values, checks, reasons and
+#: outcomes equal to main's at 2d019182, `docs/X17_DECISIONS.md` "X17-MM identity").
+#: -> c4276c09 (wp/F5-W3, F5-W5 and F5-W5b: `phase/exclusion.py` added to `COMPILER_MODULES`,
+#: read by `phase/multiphase.py`, `phase/stability.py`, `phase/trials.py`; old 4884c0fb;
+#: `docs/F5_DECISIONS.md` "F5-W5b-6").
+#: -> 86e9df42 (wp/F5-W3, F5-FIX: `phase/exclusion.py` `unconfined` counts no sorbent, F5 review
+#: M-3; old c4276c09; `docs/F5_DECISIONS.md` "F5-FIX-3").
+#: Both -> c8dca8b1 (merge of main c7d43871 into wp/F5-W3, F5-MM: main's modules as at
+#: 76f2c644 with F5's `phase/` changes; old 86e9df42 (F5) and 76f2c644 (main);
+#: `docs/F5_DECISIONS.md` "F5-MM").
+#: -> ca840fff (F4-BND: model.py, compile.py; F4-WO4c's registered code-hash move, F4-BND design
+#: §5: composition keys `<substream>@<digest>` and per-unit dispatch; old 4884c0fb;
+#: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
+#: -> 32e29090 (F4-WO6a: `phase/stability.py` ends an unanswered scalar test as a refused job;
+#: old ca840fff; `docs/F4_DECISIONS.md` "F4-WO6a-PIN").
+#: -> a061bd49 (F4-FIX S-1 (a): `methods/convention.py` always computes the shifts on ELEMENTAL;
+#: old 32e29090; `docs/F4_DECISIONS.md` "F4-FIX-PIN").
+#: Both -> 30962450 (merge of F5's head c6ea558f, main c7d43871 included, into wp/F4-WO4b, F4-WO6:
+#: F4's `material/model.py`, `units_v2/compile.py`, `phase/stability.py` and `methods/convention.py`
+#: over F5's `phase/` changes and X17's modules; old a061bd49 (F4) and c8dca8b1 (F5/main);
+#: `docs/F4_DECISIONS.md` "F4-WO6").
+COMPILER_SHA256_PIN = "3096245024d78af2a7f612e39475b5c3e515273d53f1f0e888cb08697a480e40"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
