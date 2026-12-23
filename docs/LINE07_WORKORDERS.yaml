@@ -3178,6 +3178,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6321'
     merge: null
     note: 'card ofs-line07-rel070-real-rerun A, VERIFIED 2026-12-23'
+  - id: 'REL070-RC'
+    aliases: []
+    package: 'REL070'
+    source: 'docs/derivations/release-procedure.md sections 6, 8.5, 9.2'
+    closes: ['the RC preflight; RC steps 1 to 17 and the 18 items at C; the RC records; the lapse report']
+    lane: Opus
+    status: running
+    order: 58
+    branch: 'wp/REL070'
+    brief: 'docs/briefs/REL070-RC.md'
+    judgment: null
+    merge: null
+    note: 'C ce884f411'
 
 exits:
   - id: E-F4-1
