@@ -74,7 +74,7 @@ with F8), one per package at its widening end.
    **C ce884f411 STOPPED** (CI 51419310039 red on arm: two pinned digests contain the version). Its records: branch `wp/REL070-c1`. **Proposed C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135), same K3 and J; not pushed.
    **Card `ofs-line07-rel070-c2`** filed through hub 12-23 (text `docs/briefs/REL070-c2-card.md`). Push nothing before it is VERIFIED.
    **At C2 the whole suite passes** (26184 passed, 116 skipped, 0 failed; log), as do mypy and the 105 web tests. Step 17 at the stopped C: 15 of 18; L07-LINE and L07-TURBINE need a green push run and are untested.
-   CI at the stopped C: arm, ubuntu and macOS fail only the known two tests. Still running: windows-latest, default-install; a background watcher (task b5n200oo3) reports them. Another failure there: tell hub at once, one line, and hold the push.
+   CI at the stopped C: arm, ubuntu, macOS and default-install fail only the known two tests. Still running: windows-latest; a background watcher (task b5n200oo3) reports it, then one line to hub. Another failure there: tell hub at once, one line, and hold the push.
    **NEXT ACTION on A or B VERIFIED:** push C2 alone as `rc/60a3cd7`, dispatch `release_rc`, start the watcher, launch REL070-RC2 (brief REL070-RC.md with C2; ledger row first; tools and the 148-path list in `~/.cache/line07/rel070-cut/tools/`). Then RP §9.2: records, V17 carry row, verdict, ledger, H1, H2, step 18, merge to main, dry run, dispatch. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the runner's when read.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
