@@ -5649,3 +5649,54 @@ counters and messages equal, but for the two runs of SCALE-A-5. F0 passes, M1 to
 **Red at the base too, unchanged:** `test_parity.py::test_e_f6_20_the_parity_table_is_current_and_closes_nothing`,
 `test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`,
 `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today` (same digests on both trees).
+
+## F6-INTEG (build lane, `opus-engineer`: the F6 packages and F4 merged into one head), 2026-12-23 (base 221dc180b)
+
+Brief `docs/briefs/LINE07-F6-INTEG.md` (main checkout). **Position: part A is merged and committed; parts B, C and D are not
+started** (list at the end of this section).
+
+**Merges** (each `--no-ff`, in the brief's order): 56ffcc576 F6-FIX, 518d303ac F6-PUB, a93329979 ST-V2, 8e0e53bda X01-SEL,
+7186136fc SCALE-A, f85e0b3b5 REL070-NOTES, ce6e68d81 F4 (with main and F5).
+
+- **DECISION F6-INTEG-1** *`stream_table_unavailable` is gone.* ST-V2 serves every v2 bundle and refuses another format as
+  `bundle_format_unsupported(<value>)`, so F6-PUB's code had no emitter left: catalogue entry and page section removed; its one
+  test (`test_sl18f_3_...`) is ST-V2's two tests of the served table.
+- **DECISION F6-INTEG-2** *`transport=True` on a v2 bundle is refused*, `construct_unavailable(stream_table:transport,
+  unassigned)`. Main's X17-A3 reads v1 phases only, and before ST-V2 the whole table was refused for v2; ignoring the request would
+  be a silent success. Alternative: transport cells for v2 phases (new work). Reversible by: the `if transport` in
+  `stream_table_v2.from_bundle`.
+- **DECISION F6-INTEG-3** *An unregistered method of an override is refused by its id*, `construct_unavailable(property_method:<id>,
+  F4)`, as F6-PUB-2 does for the default (F4's side dropped the refusal at `admit`; F2's preview is filtered on this branch).
+- **DECISION F6-INTEG-4** *Documentation the merge made false is corrected in merge 6*: controllers on the public route, the
+  stream table of `std.*` runs, plugin units (X01-SEL's text kept). The strict xfail of REL070N-F1 is a plain test.
+
+**Moved on one side, changed on the other** (checked definition by definition against both parents, base = the merge base):
+
+| Merge | Definition | Where the change is now |
+| --- | --- | --- |
+| 3 | `run_v2_compiled`'s report helpers moved to `v2_run_report.py` (ST-V2) | not changed on the other side |
+| 5 | SCALE-A's `problem_on` and second start in `run_v2_compiled`, which ST-V2 split | `V2Compilation.again`, `_solved_from`, `run_v2_compiled`; `evidence_at` reads the compilation whose solve is reported |
+| 7 | X17's `transport` in `stream_table._phase`, whose record ST-V2 moved to `stream_table_records.phase_record` | `stream_table._phase`, after `phase_record` |
+| 7 | F4's `_boundaries`, `_notices`, `boundary_jumps` in `run_v2_compiled` | `compile_v2` (before the compile, same refusal order), `run_v2_compiled` after `certify` |
+| 7 | F4's `property_methods`, `connections`, `_stream_slots`, `_evidence_points` in the evidence | `evidence_at` |
+| 7 | F4's `producers` in `compile_units`' derived rows, which F6 moved to `_derived_rows` | `_derived_rows`, `_lowered_probes` |
+| 7 | F4's `_TearSeeding.register` with a side key; F6's `mixture` with an `output`, `_xp_flow`, `_probe_t` | `register(..., output)`, `mixture(pid, inputs)`; every caller passes the stream's producer key |
+
+**Semantic conflicts without a textual one** (merge 7; tests in `tests/f6/test_integration_methods.py`):
+- `MethodAssignment.read` took `from.instance` of every connection: a `KeyError` on each run with a signal. It reads material
+  connections only, and a derived signal probe's point `<c>#xp` is assigned its stream's producer's method (else such a run under
+  an override would fail `method_not_assigned`).
+- `_Verifier.pinned_residual` (F6) called `_point_rows` with F4's dropped argument.
+- `stream_table_v2` read the removed `V2Evidence.method_id` and evaluated every stream by the default method: each stream is
+  now evaluated by its producer's, and `property_method` and `convention` are that method's.
+- `plugin_identity.selection_refusals` (X01-SEL) read the default method only: it reads the overrides' too.
+
+**Measured at merge 6** (f85e0b3b5, exported tree): `coverage_matrix.py --check` clean, 56 cases VERIFIED; `f6_equivalence.py`
+8 + 1 of 9 and step 2 4 of 4; `f6_parity.py --check` PASS; `f6_heat_capacity.py` 64 runs, none not verified. The files written
+equal the committed ones byte for byte, so no run changed status between 221dc180b and merge 6.
+
+**Left:** acceptance 2 at merge 7 (`jobrun` job `f6integ-acc7`, log `~/.cache/line07/f6integ/f6integ-acc7.log`; it ends with
+`ACC-DONE`, and a `Files ... differ` line names a moved table); `tests/f4`, `tests/f5`, `tests/f6`, `tests/w3`, `tests/x08`
+have not been run at merge 7 (the F6-WO9a row 2 test, per-instance `overrides` admitted, is to be reviewed there);
+B; C1 to C4 (C3's two tests already pass since merge 2; C4 is unmeasured); D (`COMPILER_SHA256_PIN` holds F4's 30962450 and the
+PERF table's newest entry is F6-SATB's: both red); F0; the scaling run; the narrow tests; code health.
