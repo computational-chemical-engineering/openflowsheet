@@ -1,0 +1,221 @@
+{
+  "work_package": "F6",
+  "commit": "23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0065 exit tests E-F6-1 to E-F6-22 (F6 as a whole): slice manifest ab11af66; build decisions docs/F6_DECISIONS.md (F6-WO1 to F6-WO9); work order docs/briefs/LINE07-F6-WO9.md",
+    "case_hash": "1755351736b294bec2d9ecbfd82621a9ce9386c1e1e4e797bbe499d0858b9738",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/f6 tests/test_package_imports.py tests/w3/{component_separator,conversion_reactor,w3s1_grammar,w3_typed_refusals} tests/x09/test_x09_route.py tests/f5/test_vs1_streams.py at 23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7: 1193 passed, 0 skipped, 1 xfailed, 0 failed (log ~/.cache/line07/f6wo9/exits.log)",
+      "cwd": ".claude/worktrees/f6int",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check at 23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/f6int",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_equivalence.py --check, f6_parity.py --check, f6_heat_capacity.py --check, coverage_matrix.py --check: clean (preflight)",
+      "cwd": ".claude/worktrees/f6int",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q tests/test_evidence_manifests.py tests/test_m07a_harvest.py tests/test_t08_w2_support_envelope.py with this manifest and its harvest rows present: passed",
+      "cwd": ".claude/worktrees/f6int",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F6.E-F6-1",
+      "description": "AST scan: std and units_v2 import no thermo provider, openflowsheet.models or application.revision_binding (adapter_v1 excepted)",
+      "result": "pass",
+      "value": "tests/f6/test_architecture_imports.py 11 passed; tests/test_package_imports.py 29 passed"
+    },
+    {
+      "id": "F6.E-F6-2",
+      "description": "every std.* manifest validates; one invalid fixture per D2 rule and per inputs rule, refused with its code",
+      "result": "pass",
+      "value": "tests/f6/test_manifest_v2.py 48 passed; tests/f6/test_types_v2.py 3 passed; tests/f6/test_point_inputs.py 5 passed. Also evidence/F6/ab11af66 F6.E-F6-2 and evidence/W3/20dd603f W3.EXIT.AM9-1"
+    },
+    {
+      "id": "F6.E-F6-3",
+      "description": "per-side admission: every single-side verdict equals ADR 0060 D5 bitwise; a two-side probe is admitted per side",
+      "result": "pass",
+      "value": "tests/f6/test_admission_sides.py 9 passed; tests/f6/test_check_admission_sides.py 27 passed"
+    },
+    {
+      "id": "F6.E-F6-4",
+      "description": "coverage matrix complete; a deleted bases entry or an untyped refusal fails the check",
+      "result": "pass",
+      "value": "tests/f6/test_coverage_cases.py 7 passed; tests/f6/test_coverage_ci.py 17 passed; tests/f6/test_coverage_bases_units.py 10 passed; tests/f6/test_coverage_domain.py 4 passed. scripts/coverage_matrix.py --check in the preflight at this head"
+    },
+    {
+      "id": "F6.E-F6-5",
+      "description": "equivalence step 1 on every covered corpus case",
+      "result": "pass",
+      "value": "tests/f6/test_equivalence_run.py 11 passed; tests/f6/test_equivalence_map.py 13 passed. scripts/f6_equivalence.py --check: 8 equivalent and 1 legacy_refused of 9 (L07-SPEC1 G4.3)"
+    },
+    {
+      "id": "F6.E-F6-6",
+      "description": "equivalence step 2 at every non-degenerate corpus state",
+      "result": "pass",
+      "value": "tests/f6/test_equivalence_run.py 11 passed; tests/f6/test_heat_capacity.py 2 passed. scripts/f6_equivalence.py --check: 4 of 4"
+    },
+    {
+      "id": "F6.E-F6-7",
+      "description": "Q1.A9 (a) to (c) with the mutation control",
+      "result": "pass",
+      "value": "tests/f6/test_reactivation.py 15 passed; tests/f6/test_reactivation_flash.py 3 passed; tests/f6/test_reactivation_probes.py 3 passed. Also evidence/X08/26932a44 X08.E-F6-7"
+    },
+    {
+      "id": "F6.E-F6-8",
+      "description": "Q5.A8 with the mutation control: a row does not read an inactive phase",
+      "result": "pass",
+      "value": "tests/f6/test_no_read.py 4 passed; tests/f6/test_no_read_multicomponent.py 2 passed"
+    },
+    {
+      "id": "F6.E-F6-9",
+      "description": "zero-flow coverage: every std unit, dormancy pattern and specification set",
+      "result": "pass",
+      "value": "tests/f6/test_zero_flow_coverage.py 15 passed; tests/f6/test_zero_flow_swap.py 6 passed; tests/f6/test_std_decanter.py 13 passed; tests/w3/test_component_separator.py 16 passed; tests/w3/test_conversion_reactor.py 18 passed; tests/w3/test_w3_typed_refusals.py 3 passed"
+    },
+    {
+      "id": "F6.E-F6-10",
+      "description": "routing (a) to (g); (a): every split point routes by the same connection on both routes, amounts equal to rounding (ADR 0065 Amendment 11)",
+      "result": "pass",
+      "value": "tests/f6/test_routing.py 34 passed; tests/f6/test_routing_probes.py 9 passed; tests/f6/test_v2_certificate_routing.py 19 passed; tests/f6/test_routed_compiled.py 6 passed; tests/f6/test_equivalence_run.py 11 passed; tests/x09/test_x09_route.py 16 passed"
+    },
+    {
+      "id": "F6.E-F6-11",
+      "description": "templates: a two-level template flattens to stable ids; a cycle is refused template_cycle",
+      "result": "pass",
+      "value": "tests/f6/test_templates.py 34 passed; tests/f6/test_template_run.py 8 passed; tests/f6/test_template_energy.py 13 passed"
+    },
+    {
+      "id": "F6.E-F6-12",
+      "description": "expressions: round trip, SHA stability, dimension refusals, compiled row against the hand-written one and the verifier",
+      "result": "pass",
+      "value": "tests/f6/test_expressions.py 57 passed"
+    },
+    {
+      "id": "F6.E-F6-13",
+      "description": "mode_unsupported(dynamic); cosimulation and cape_open refused typed",
+      "result": "pass",
+      "value": "tests/f6/test_modes_refused.py 4 passed; tests/f6/test_compile.py 6 passed. Also evidence/X08/26932a44 X08.E-F6-13"
+    },
+    {
+      "id": "F6.E-F6-14",
+      "description": "steady PI (Q5.A11) through a specification sink, tracking then saturated_high",
+      "result": "pass",
+      "value": "tests/f6/test_q5_a11.py 7 passed; tests/f6/test_controller_regime.py 14 passed; tests/f6/test_controllers_interacting.py 4 passed"
+    },
+    {
+      "id": "F6.E-F6-15",
+      "description": "scaling: flash-stage column, 10 components, stages 10 to 100; log-log slope at most 1.3 for compile and per Newton iteration",
+      "result": "pass",
+      "value": "tests/f6/test_scaling_column.py 5 passed; tests/f6/test_repropagated_start.py 20 passed; tests/f6/test_structural_rank.py 18 passed. Slopes measured by F6-INTEG at its final head (source as at 4a97dff1e; docs/F6_DECISIONS.md, F6-INTEG3 gates; scripts/f6_scaling.py, not re-run here): compile 0.598, iteration 1.254, limit 1.3, 5 of 5 sizes VERIFIED"
+    },
+    {
+      "id": "F6.E-F6-16",
+      "description": "FB-04 turbine on std.turbine, composed.iapws95-v1: VERIFIED, outlet within the E-F5-6 tolerance",
+      "result": "pass",
+      "value": "tests/f6/test_fb04_verified.py 18 passed; tests/f6/test_std_turbine.py 5 passed"
+    },
+    {
+      "id": "F6.E-F6-17",
+      "description": "structure v2: model_version and constants_sha256 move as registered",
+      "result": "pass",
+      "value": "tests/f6/test_structure_v2.py 7 passed; tests/f6/test_structure_sources.py 4 passed; tests/w3/test_w3s1_grammar.py 19 passed"
+    },
+    {
+      "id": "F6.E-F6-18",
+      "description": "constructs: condenser-reboiler closes energy; heat_direction passes and fails reversed; probe and parameter sink compile",
+      "result": "pass",
+      "value": "tests/f6/test_energy_connections.py 26 passed; tests/f6/test_heat_direction.py 18 passed; tests/f6/test_public_constructs.py 34 passed"
+    },
+    {
+      "id": "F6.E-F6-19",
+      "description": "R19 measurement of c_p,eff and energy-check margins",
+      "result": "pass",
+      "value": "tests/f6/test_heat_capacity.py 2 passed. scripts/f6_heat_capacity.py --check against benchmarks/f6/heat-capacity.json"
+    },
+    {
+      "id": "F6.E-F6-20",
+      "description": "retirement: a forced-closed test family is refused legacy_family_closed; v1 runs unchanged",
+      "result": "pass",
+      "value": "tests/f6/test_parity.py 8 passed"
+    },
+    {
+      "id": "F6.E-F6-21",
+      "description": "v1 adapter: adapted rows equal the v1 rows bitwise; a legacy flash is refused legacy_unit_not_adaptable",
+      "result": "pass",
+      "value": "tests/f6/test_adapter_v1.py 9 passed. Within the bridge limit AdapterLimitError (ADR 0065 Amendment 10)"
+    },
+    {
+      "id": "F6.E-F6-22",
+      "description": "stream_point: an outlet h outside the method domain fails stream_point_refused and the run is not VERIFIED",
+      "result": "pass",
+      "value": "tests/f6/test_fb04_verified.py 18 passed; tests/f5/test_vs1_streams.py 14 passed"
+    },
+    {
+      "id": "F6.F0",
+      "description": "F0 identity check at the tested head",
+      "result": "pass",
+      "value": "F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0065-F6-unit-model-framework.md",
+      "sha256": "1755351736b294bec2d9ecbfd82621a9ce9386c1e1e4e797bbe499d0858b9738",
+      "description": "ADR 0065 with its amendments, at the tested commit"
+    },
+    {
+      "path": "docs/F6_DECISIONS.md",
+      "sha256": "05f437bfb61ba793d6afa3d214cc7355047db449e9ff83b5cb067c8fb5c1101c",
+      "description": "F6 build decisions and results"
+    },
+    {
+      "path": "benchmarks/f6/equivalence.json",
+      "sha256": "c19313087dd2d0adc499094eeb67aa798f93e6c4ff28c9f3adfedf5d51fab417",
+      "description": "E-F6-5 and E-F6-6 equivalence table"
+    },
+    {
+      "path": "benchmarks/f6/heat-capacity.json",
+      "sha256": "c7418c25b4a0ceb0dee72c977e60a3c6d8e3ff059d78f592c4ed8f2a0ecb0878",
+      "description": "E-F6-19 table"
+    },
+    {
+      "path": "benchmarks/f6/parity.json",
+      "sha256": "97719f70564d33122b4519a7a662e201668dec6f9b8283607144105521d45e49",
+      "description": "E-F6-20 parity table"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification of F6 as a whole (ADR 0065, ADR 0062 F6-A1, ADR 0068 A5) at 23fcbb3a; not empirical validation. Self-generated tables under benchmarks/f6 are regression fixtures.",
+    "No CI run has covered this head; the branch has not been pushed. No wide run was made for this manifest: the tests listed under commands were run, and the orchestrator runs all test files.",
+    "ADR 0065 Amendments 11 and 12, ADR 0064 Amendment 11, ADR 0062 F6-A1 and ADR 0068 A5 are Proposed; the branch merges only after acceptance on a signed card. The human numerical and process-modeling sign-off is pending.",
+    "E-F6-15: met with a thin margin (iteration slope 1.254 against 1.3); it rests on N = 100 and N = 263 was not run on the current code.",
+    "E-F6-15: the 1e4-variable rate-based probe is not buildable: std has no rate-based stage (docs/F6_DECISIONS.md F6-WO8b).",
+    "No bundle, certificate or state member records which start a v2-compiled run used (the initializer or the re-propagated one); only the in-memory attempt records do (ADR 0065 Amendment 12 item 4).",
+    "No legacy family is at parity and none is closed (benchmarks/f6/parity.json); closing is a release decision with its own card.",
+    "F6 review S2, not fixed: a saturated controller whose state lies across a phase or root boundary from the setpoint fails typed (docs/reviews/F6-review.md).",
+    "Finding Q-F6-WO7b-E, not fixed: the closure settle replaces a probe point face without the contract re-testing the rows, so a contract can report CONVERGED that the verifier then fails (docs/reviews/F6-review.md).",
+    "F6-FIX-F1: the policy allows 5 attempts and a phase-set change costs one, so a flowsheet meeting two can end ATTEMPTS_EXHAUSTED, typed.",
+    "F6-FIX-F2: the sheet controller case with a 300 K feed ends EVALUATION_ERROR at the start (probe_start:PV1 outside the T box), before any attempt.",
+    "Q5.R9 attempt count holds for one loop; with several, a repeated joint regime ends the search ACTIVE_SET_CYCLING.",
+    "heat_direction has no row for the component separator or work-v1; template flattening is not verified by the certificate, and a bundle embeds no template, so a replay without it is inspected.",
+    "Not established by the F6 review (docs/reviews/F6-review.md): heat_curve, v2_start_order.py, reactivation.py, most of binding.py and the pins were read in part or not at all; no probe ran on cubic or IAPWS methods beyond the heater case, nor with more than one template level.",
+    "The manifest commit adds this file, its harvest rows and the HARVEST_SIZE pin after the commands ran at the head above; the harvest and evidence-manifest tests were run with them present."
+  ],
+  "review": {
+    "numerical": "pending: human sign-off. The F6 package reviewer ran (docs/reviews/F6-review.md); M1 to M3 and S1, S3, S4, S5 are fixed in F6-FIX; that is data, not a sign-off",
+    "process_model": "pending"
+  }
+}

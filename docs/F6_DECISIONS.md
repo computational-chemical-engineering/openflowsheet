@@ -5803,3 +5803,7 @@ judge the head by the base's layers (inferred, the tool's code was not read). Ex
   edited too and `limitations.yaml` re-synced. Platforms as `docs-site/guide/limitations.md` gives them. Catalogue
   sha256 `dde87aec` (computed from the part-1 head's `src/`) -> `1a64d1ac`; the two `message_entry` fixtures change in
   that field only. `docs/support-matrix.md` and `docs-site/messages/limitations.md` re-emitted.
+- **Part 2.** `evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json`: E-F6-1 to E-F6-22 pass, F6.F0 pass, 15
+  limitations, status `tested`. At the code head: the exit-bearing test files 1193 passed, 1 xfailed, 0 failed (43 min,
+  `jobrun`), then F0 PASS (M1 to M9). E-F6-15's slopes (0.598, 1.254) are F6-INTEG3's, not re-measured. `HARVEST_SIZE`
+  (149, 1476, 205) -> (150, 1491, 205). The F6 slice manifest `ab11af66` is unchanged.
