@@ -890,11 +890,11 @@ workorders:
     source: 'hub message 2026-12-23 (blind test on docs-site at 76ccd482)'
     closes: ['errors left in the public pages; before K3']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 48
     branch: 'wp/DOCFIX'
     brief: 'docs/briefs/LINE07-DOCFIX.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6271'
     merge: null
     note: 'merges into wp/F6-INT before its CI run; item 2 (human review wording) shown to the user first'
   - id: 'F6-WO9'
@@ -3402,6 +3402,7 @@ non_wo_briefs:
   - docs/briefs/LINE07-D08-TX.md
   - docs/briefs/LINE07-D08-SCALE.md
   - docs/briefs/LINE07-REL070-NOTES.md
+  - docs/briefs/LINE07-review-wording-card.md
   - docs/briefs/LINE07-F4-ADR-card.md
   - docs/briefs/LINE07-ZENODO-card.md
   - docs/briefs/LINE07-F5-ADR-card.md
