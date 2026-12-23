@@ -4,6 +4,7 @@ the release candidate's (RP 6.11)."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
+import release_rc  # noqa: E402
 import vs1_audit_preflight as preflight  # noqa: E402
 
 
@@ -85,3 +87,26 @@ def test_a_full_run_audits_every_registered_case(
     assert ("registered cases not audited" in line) == (missing is not None)
     if missing is not None:
         assert line.endswith(f"registered cases not audited {missing}")
+
+
+def test_the_line_item_leaves_every_audit_row_in_the_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RP 6.11's rows at C: the item's own command, substituted and run by the RC runner, writes
+    them under `$RC_OUT`, and the item's check lists the file."""
+    found = [F5, FB04]
+    monkeypatch.setattr(preflight, "audit_corpus", lambda names: found)
+    (item,) = [i for i in release_rc._line_items("0.7") if i["id"] == "VS1-AUDIT"]
+
+    def run(argv: list[str], log: Path, environment: dict[str, str]) -> int:
+        assert argv[:2] == ["python-at-c", item["script"]]
+        log.write_bytes(b"")
+        return preflight.main(argv[2:])
+
+    check = release_rc.item_check(
+        item, tmp_path, {"coolprop": "python-at-c"}, {"RC_OUT": str(tmp_path)}, None, run
+    )
+    assert check["result"] == "pass"
+    (path,) = check["records"]
+    assert path == "step17/VS1-AUDIT/vs1-audit.json"
+    assert json.loads((tmp_path / path).read_text(encoding="utf-8")) == found

@@ -221,7 +221,7 @@ The registry marks the `std.*` units and the new methods `preview`, and each run
 - cost and LCA are Python-only
 - no ecoinvent data
 - Wilson is vapour-liquid only; a second liquid needs Peng-Robinson
-- the thermal.* units do not discover phases; only the std.* units do
+- the thermal.* units take declared stream phases and do not discover them
 - X31: one independent reference for the refluxed absorber
 - no rate-based column models
 - no W27 claim in 0.7.0

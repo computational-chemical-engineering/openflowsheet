@@ -131,7 +131,7 @@ can see a file that is read but not declared, and that defect occurred twice: th
 | L07-4 decanter | `L07-LINE`: X08.A22, A23; `WHEEL-V2-DECANTER` | as L07-2 |
 | L07-5 matrix | `L07-LINE`: `test_coverage_matrix_check_on_the_builtin_registry`, one mutation control, E-F6-9 [gen] | that test is `coverage_matrix.py --check` at C on both Linux legs; no separate local run. Run here: clean, 168 triples, 61 admitted, 56 cases VERIFIED, 107 refused |
 | L07-6 equivalence | `L07-EQUIV`, live | the tests judge the *committed* record; G4.5 asks for the RC head. Run here, 47 s: corpus 87, compared 9, skipped 0, pending 78, step 1 equivalent 8, step 2 4 |
-| L07-7 preview slots | `L07-LINE`: the seven functions of `test_preview_slots.py`, 18 cases (FR.1, FR.2) | `LINE07_DECISIONS.md:6284` |
+| L07-7 preview slots | `L07-LINE`: the seven functions of `test_preview_slots.py`, 18 cases (FR.1, FR.2), and for FR.1's row 7 (templates) `test_the_schema_closes_the_template_slot=6` and `test_a_two_level_template_flattens_to_the_hand_written_document=1` of `tests/f6/test_templates.py` | `LINE07_DECISIONS.md:6284`; row 7 was missing here and the review asked for it (S1) |
 | G17 | `gates.V17` with A-15 | D-3 |
 
 The counts after `=` were measured in run 51290307404 (27f273dd9): equal on every named leg, none skipped. A changed
@@ -143,16 +143,23 @@ item therefore names `test_tb_2_no_phase_is_declared=1`, to be written (W-3), an
 Without `--write` the script exits 0 whatever it finds, so `--check` is to be built. It exits 0 if and only if:
 **EQ-1** corpus 87, compared 9, pending 78, skipped 0, and the nine ids and `document_sha256` are the frozen ones;
 **EQ-2** step 1: `equivalent` 8, `legacy_refused` exactly {GP-M2}, `not_equivalent` 0, `refused` 0; **EQ-3** step 2
-equivalent for exactly TH-C1, TH-C2, TH-R1, TH-V1; **EQ-4** each control in `controls` has `fails: true`; **EQ-5** a last
+equivalent for exactly TH-C1, TH-C2, TH-R1, TH-V1, and in each of the four `non_vacuous` is true and `control_fails` is
+`[true, true]`; **EQ-4** each control in `controls` has `fails: true`; **EQ-5** a last
 line `equivalence check: PASS|FAIL`, exit 1 on any miss. Its test shows a FAIL for one flipped record per EQ-1 to EQ-4.
 The numerical criterion inside `equivalent` is the script's registered one, unchanged; no tolerance is added here.
+EQ-3's second clause was added 2026-12-23 because the review asked for it (M1): without it the check passed on a product
+whose second convention shifts nothing, so that step 2 compared a run with itself.
 
 **D-6. The RC preflight (question 6): an item, not a step.** RP §6.1 fixes steps 1 to 18, and a new step is an RP
 amendment. RP §6.11 requires the audit once per candidate at C, but nothing in the manifest or the gate would notice
 that it was skipped. As `VS1-AUDIT` it is a record under RP.S13. The early run before the local full gate stays, because
 a failure found there costs least; the item is the run of record. Measured: PASS, 2 certificates, 20 rows, 0 fail, 41 s.
 The two certificates are the registered cases; the corpus issues none (as §6.11 says). The script would also print PASS
-over 0 certificates, so W-4 adds the lower bound that the item's text states.
+over 0 certificates, so W-4 adds the lower bound that the item's text states. Two changes of 2026-12-23, both asked for by
+the review. M2: a registered case counts as audited only if its certificate is `VERIFIED` by default and at least one
+`audit.rediscovery.*` row is `pass`; before, 20 `unsupported` rows on two `UNVERIFIED` certificates passed. RP §6.11's rule
+that an `unsupported` row is listed and is no STOP is unchanged. S2: the command passes `--rc $RC_OUT`, and the script
+writes every audit row to `step17/VS1-AUDIT/vs1-audit.json` of the record; before, the record held the summary line only.
 
 **D-7. The phrases.** 29. A phrase states a limit of the whole release that a reader would otherwise assume away; a
 number, or a limit of one package, is plain notes text (section 5). Phrases 1, 2, 4 to 12, 15, 16, 18, 19, 28 and 29 are 0.6's.
@@ -160,7 +167,8 @@ number, or a limit of one package, is plain notes text (section 5). Phrases 1, 2
 | # | Change | Why |
 | --- | --- | --- |
 | 3 | the turbine case joins v2 lowering | `L07-TURBINE` reads Windows and macOS |
-| 13, 14 | restated | two liquids and phase discovery exist now, for `cubic.pr-v1` and the `std.*` units; the old text would read as a release-wide limit |
+| 13 | restated | a second liquid exists now, for `cubic.pr-v1`; the old text would read as a release-wide limit |
+| 14 | "the thermal.* units take declared stream phases and do not discover them" | phase discovery exists now for the `std.*` units, so the old text would read as a release-wide limit. The first restatement ended "only the std.* units do", which is false: the `syn001.*` and `c1.*` units find theirs too. The review asked for this text (M3) |
 | 17 | 0.7.0 | RP Q-14 |
 | 20, 21, 22 | new, in place of "solve only on the legacy route" (false now) | every `std.*` manifest is `steady`; no such units in `registry/builtin/std.json`; `docs-site/guide/limitations.md`, "Optimisation of ... `std.*` units" |
 | (0.6's 21) | dropped | false: the decanter solve reads its records from the project (X08.A22) |
@@ -180,7 +188,8 @@ and 0025, 0059, 0068 (amended since `v0.6.0`, the rule of REL060-line-0.6 D-7). 
 ## 4. Proposed RP amendment A-15 (text only; not applied)
 
 > **A-15 (§4.4; the V17 record of a line).** §4.4's first sentence is replaced by: "The **V17 record** of a line is the
-> agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the lines 0.3 to 0.6, `v17-c3` for 0.7. Its
+> agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the lines 0.4 to 0.6, `v17-c3` for 0.7
+> (0.3 carried `v17-c2` too; its line file has no `gates`). Its
 > **base** b is the index of the link whose registered digest D_b every judged run of the campaign recorded as its served
 > tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The record's evidence carries to C if and
 > only if (i) its verdict document says G17 is MET, (ii) step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS`
@@ -189,6 +198,9 @@ and 0025, 0059, 0068 (amended since `v0.6.0`, the rule of REL060-line-0.6 D-7). 
 > alpha spec §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. An instance is added: "At 0.7.0,
 > n = 21 and b = 13: `v17-c3` carries across c_14 to c_21." Unchanged: the chain and its rows down to `(3,None)`, RP.S14,
 > §8.2's extractors, T08.B50's surface comparison (which runs over c_1 to c_n), and the threshold of G17.
+
+(Corrected 2026-12-23 at the review's request, `docs/reviews/REL070-prep-review.md`, Notes: the text said "0.3 to 0.6",
+but `release/lines/0.3.json` has no `gates`. That 0.3.0 carried `v17-c2` is in `docs/reviews/V03-verdicts.md`, row V17.)
 
 Why: the user, 2026-11-29 (`docs/LINE07_RULES.md`): 0.7.0 never carries `v17-c2` again. Read literally, §4.4 would have
 the verdict judge exactly that. It is stricter than the old text: (i) and (iii) were not written. Affected: V13, V17,

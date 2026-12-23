@@ -45,3 +45,15 @@ Append-only.
 - **DECISION REL070-WA2-4** *Two helpers, `_installation` and `_committed_text`, are taken out of `--f1-f3` and `--f2`
   in a commit of their own (103ab4363), so that `--x17` does not repeat them.* Alternative: a third copy. Reversible by
   reverting that commit and writing the copies back into `--x17`.
+- **DECISION REL070-FIX-1** *EQ-3 judges the four registered cases by two clauses beside `equivalent`, and names a hollow
+  case apart from a lost or gained one* (review M1). `non_vacuous` and `control_fails` are read as the live run computes
+  them; no tolerance or case changes. A fifth case that turns equivalent still fails, as before.
+- **DECISION REL070-FIX-2** *`--rc DIR` writes `DIR/step17/VS1-AUDIT/vs1-audit.json`* (review S2), the item's own
+  directory, as `junit-cases` does; the runner then lists the file under the item's `records`. `--json PATH` stays, and
+  the two exclude each other. RP §6.11's command is not edited: it names `--json`, which still works for the early run.
+- **DECISION REL070-FIX-3** *The items' texts say what the checks now ask* (`L07-EQUIV`, `VS1-AUDIT`, `L07-LINE`).
+  Counts for the two template cases, read in the junit files of run 51290307404: 6 and 1 on each of the four legs, none
+  skipped or failed.
+- **DECISION REL070-FIX-4** *A-15 is corrected in place, not by a new amendment*: it is of today and in no release. "0.3
+  to 0.6" stays in "Migration", which is about the record and not about the line file, and holds: 0.3.0 carried `v17-c2`
+  (`docs/reviews/V03-verdicts.md`, row V17; RP §4.4 names no other record for it).
