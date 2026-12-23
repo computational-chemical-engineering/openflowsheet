@@ -5818,3 +5818,6 @@ judge the head by the base's layers (inferred, the tool's code was not read). Ex
 amount at the landing is round-off and has the other sign there. No product code is involved: SAT.A1 (the rule in place) passes on that leg.
 - **DECISION F6-CI1-1** *The tie control runs at a planted state*, `probe.control(1e-13)`: without the rule `FAILED` with exactly `phase_admissibility.P.inlet`, as registered, at each of
   beta = 5e-14, 9e-14, 1e-13, 1.1e-13, 2e-13, 5e-13; with it `VERIFIED` at each. Alternative: accept either end on macOS, which would control nothing. Reversible by: this commit.
+
+`default-install` (no `server` extra) failed on one test of 22300, `test_public_controller_through_mcp`: it lacked the `importorskip("mcp")` every other MCP test has. Added; run with the extra and with
+`mcp`, `anyio` and `fastapi` hidden. The preflight before a push had no such run: the hidden-extra run joins it (LINE07_DECISIONS LINE07-F6-CI1).

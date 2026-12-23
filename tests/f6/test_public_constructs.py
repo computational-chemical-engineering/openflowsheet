@@ -283,6 +283,7 @@ def test_public_controller_through_the_cli(tmp_path: Path) -> None:
 
 
 def test_public_controller_through_mcp(app: LocalApplication) -> None:
+    pytest.importorskip("mcp")
     revision_id = commit(app, _pid_loop())
 
     tool, request = (
