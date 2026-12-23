@@ -69,9 +69,10 @@ property method, and the solver finds the phases itself. Flowsheets written for 
 
 Limits of these parts:
 
-- **Scaling is not as good as registered (E-F6-15, a miss).** On a repeated-stage column the compile time grows with the exponent 0.595 in the number of stages
-  (limit 1.3), but the time per iteration with 1.383. At N = 100 stages (3826 variables) the solve stagnates; N = 10 to 70 verify.
-  <!-- benchmarks/f6/scaling/series.json; docs/F6_DECISIONS.md F6-WO8c -->
+- **Scaling is as registered, with a thin margin (E-F6-15, met).** On a repeated-stage column of 10 to 100 stages the compile time grows with the exponent 0.564
+  in the number of stages and the time per iteration with 1.261 (limit 1.3 for each). All five sizes verify. At N = 100 stages the first solve stagnates and
+  the second start, which a failed compiled solve now gets, converges to a `VERIFIED` run. A bundle does not say which start was used.
+  <!-- benchmarks/f6/scaling/repropagated.json; docs/F6_DECISIONS.md SCALE-A, DECISION SCALE-A-2 -->
 - A controller at its limit can fail when the state there lies across a phase boundary from the setpoint, and such a run can report
   `CONVERGED` with a row out of tolerance; the verifier then fails it, so it is never `VERIFIED`.
   <!-- docs/reviews/F6-review.md S2 and Q-F6-WO7b-E (wp/F6-FIX) -->
@@ -219,7 +220,7 @@ The sentence after the table then drops the phrase on the liquid-liquid split an
 | Id | What decides it |
 | --- | --- |
 | L07-6, E-F6-6 | TH-R1's second step; at the RC G4.3 and G4.4 decide. If not met, moving it to 0.8 is the user's decision, never a smaller denominator |
-| E-F6-15 | Judged: a miss. Open only whether the ADR 0065 card accepts it as recorded. The text above states the miss either way |
+| E-F6-15 | Met by the second start (SCALE-A): compile slope 0.564, iteration slope 1.261, limit 1.3. Nothing open |
 | F6-FIX | the review's M1 to M3, S1, S3 to S5: fixed on `wp/F6-FIX`, not judged or merged. If S1 lands, delete the limit on interacting controllers |
 | REL070N-F1 | `std.pid` on the public route. If not fixed, move controllers to "library only" |
 | V17 | G17 is MET for `v17-c3` on 0.6.0's product. What is open is the release verdict and how it covers links c_14 to c_20 |
@@ -234,7 +235,7 @@ The sentence after the table then drops the phrase on the liquid-liquid split an
 | E-F5-2 not met, 75 of 82 | Phase equilibrium |
 | Three F5 items to 0.8 | Phase equilibrium |
 | A wrong reference state is not detected (F4R-4) | Property methods |
-| E-F6-15's miss, N = 100 | Limits of energy connections, controllers and templates |
+| E-F6-15 (met since SCALE-A), N = 100 by the second start | Limits of energy connections, controllers and templates |
 | S2, Q-F6-WO7b-E, beta = 1 start, flattening, local template | the same list |
 | `msg_catalogue.py freeze` and `check` at the RC head | Digest table; a step of the cut, not done here |
 | X17 Q1 (NSRDS-NBS 10) | Transport properties |

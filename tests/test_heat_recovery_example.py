@@ -3,7 +3,8 @@
 `examples/heat-recovery.ipynb` (run and compared by `test_doc_examples.py`) has a template and an
 energy connection. Here `std.pid` moves the duty of its connection `Q` until the cold outlet is at
 330 K, and once with a limit of 1500 W. The compiled route solves both, and the public route admits
-the revision (finding REL070N-F1, `docs/REL070_DOC_AUDIT.md`, repaired by F6-PUB).
+the revision (finding REL070N-F1, `docs/REL070_DOC_AUDIT.md`, repaired by F6-PUB). The public
+stream table of the notebook's own plant gives both outlet temperatures and both duties.
 """
 
 from __future__ import annotations
@@ -14,7 +15,9 @@ from typing import Any, Final
 import pytest
 from conftest import REPO_ROOT
 
+from openflowsheet.application import stream_table_format
 from openflowsheet.application.local import LocalApplication
+from openflowsheet.application.operations import dispatch
 from openflowsheet.application.v2_compiled_run import run_v2_compiled
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.records.importers.legacy import available_records
@@ -94,3 +97,25 @@ def test_the_public_route_admits_the_controlled_plant(page: dict[str, Any]) -> N
         page["commit"](app, _controlled(page, 1.0e4), "controlled", "exchanger-side")
         report = app.validate("controlled", "simulation")
         assert report.status == "READY_FOR_SIMULATION", report.checks
+
+
+def test_the_public_stream_table_of_the_plant(page: dict[str, Any]) -> None:
+    """The notebook's 330 K plant by `get_stream_table`: one side gives what the other takes."""
+    with LocalApplication.in_memory() as app:
+        page["commit"](app, page["side"], "exchanger-side", None)
+        page["commit"](app, page["plant"](330.0), "recovery-330", "exchanger-side")
+        run = app.solve("recovery-330", "default")
+
+        def fetch(pointer: str, depth: int, cursor: str | None, limit: int) -> Any:
+            request = {"job_id": run.job_id, "pointer": pointer, "depth": depth, "limit": limit}
+            page_of = {} if cursor is None else {"cursor": cursor}
+            return dispatch(app, "get_stream_table", request | page_of)
+
+        table = stream_table_format.assemble(fetch)
+    assert table["verification_status"] == "VERIFIED"
+    temperatures = {stream["id"]: stream["T"] for stream in table["streams"]}
+    assert temperatures["COLD"] == pytest.approx(330.0, abs=1e-3)
+    assert temperatures["HOT"] == pytest.approx(330.08, abs=5e-3)  # two decimals are stated
+    duties = {unit["id"]: unit["Q"] for unit in table["energy"]["units"]}
+    assert duties["hot/hx"] == pytest.approx(-DUTY, abs=0.05)
+    assert duties["cold/hx"] == pytest.approx(DUTY, abs=0.05)

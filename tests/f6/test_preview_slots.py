@@ -1,9 +1,10 @@
 """FR.1, FR.2 and O-FR-2 (`docs/derivations/L07-SPEC1-rulings.md` §3.3, §3.4): the v2 schema's
 frozen and preview slots, one refusal per row, with the code and the construct the table names.
 
-A fixture that admits a preview slot fails here. Two rows are frozen by their own work orders and
-have no case here: row 2 (per-instance `overrides`) lands with wp/F4-WO4b, row 7
-(`instances[].template`) is E-F6-11's `test_templates.py`.
+A fixture that admits a preview slot fails here. Row 2 (per-instance `overrides`) is frozen and
+admitted: its case holds the stated shape and the refusals beside it; its runs are
+`tests/f4/test_bnd_plumbing.py`'s. Row 7 (`instances[].template`), frozen too, is E-F6-11's
+`test_templates.py`.
 """
 
 from __future__ import annotations
@@ -57,6 +58,43 @@ def test_fr_property_methods(fixture: str, construct: str) -> None:
     path = V2 / "refusals" / f"construct_unavailable_property_methods_{fixture}.yaml"
     errors, _ = validate(parse(_patched(_yaml(path))), context())
     assert errors == (_unavailable(construct, "F4"),)
+
+
+# -- row 2: per-instance `overrides`, frozen and admitted ----------------------------------------
+
+_METHOD: Final = "composed.iapws95-v1"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "refused"),
+    [
+        pytest.param([("turbine", _METHOD)], (), id="one instance"),
+        pytest.param([("feed", _METHOD), ("turbine", _METHOD)], (), id="two instances"),
+        pytest.param(
+            [("turbine", _METHOD), ("turbine", _METHOD)],
+            (Coded("id_duplicate", {"id": "turbine"}),),
+            id="an instance twice",
+        ),
+        pytest.param(
+            [("absent", _METHOD)],
+            (Coded("instance_missing", {"instance": "absent"}),),
+            id="an unknown instance",
+        ),
+        pytest.param(
+            [("turbine", "no-such-method")],
+            (_unavailable("property_method:no-such-method", "F4"),),
+            id="an unregistered method",
+        ),
+    ],
+)
+def test_fr1_row_2_a_per_instance_override_is_admitted(
+    overrides: list[tuple[str, str]], refused: tuple[Coded, ...]
+) -> None:
+    document = copy.deepcopy(_fb04())
+    document["property_methods"]["overrides"] = [
+        {"instance": instance, "method_set": method} for instance, method in overrides
+    ]
+    assert admit(parse(document)) == refused
 
 
 # -- rows 5, 9, 10, 13: constructs of a revision, the compiled route's admission ----------------
