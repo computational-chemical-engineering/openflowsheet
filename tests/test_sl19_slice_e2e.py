@@ -166,7 +166,7 @@ def _table_answers() -> dict[str, tuple[int, dict[str, Any]]]:
         }
         return {"sha256": "a" * 64, "truncated": False, "value": value}
 
-    detail = {"foundation": "unassigned", "bundle_format": "openflowsheet-bundle-v2"}
+    detail = {"bundle_format": "openflowsheet-bundle-v2"}
     message = "construct_unavailable(stream_table:transport, unassigned)"
     refused = {"code": "unsupported", "message": message, "detail": detail}
     return {"served": (0, table()), "source": (0, table()), "refused": (5, refused)}

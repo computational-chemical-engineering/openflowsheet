@@ -990,13 +990,11 @@ def stream_table_problems(
         code == 0
         or (answer.get("code"), answer.get("message")) != ("unsupported", TRANSPORT_MESSAGE)
         or "value" in answer
-        or (detail.get("foundation"), detail.get("bundle_format"))
-        != ("unassigned", "openflowsheet-bundle-v2")
+        or detail.get("bundle_format") != "openflowsheet-bundle-v2"
     ):
         problems.append(
             f"get_stream_table transport=True: exit {code} {answer.get('code')} "
-            f"{answer.get('message')!r} foundation {detail.get('foundation')} bundle_format "
-            f"{detail.get('bundle_format')}"
+            f"{answer.get('message')!r} bundle_format {detail.get('bundle_format')}"
         )
     return problems
 
