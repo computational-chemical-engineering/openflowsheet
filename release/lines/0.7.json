@@ -488,7 +488,7 @@
     },
     {
       "id": "WHEEL-X17",
-      "assertion": "get_stream_table(transport=True) answers from the installed wheel as from C, with values present (X17 review M1 was a file missing from the wheel only; WX-1 to WX-5 of docs/briefs/REL070-line-0.7.md)",
+      "assertion": "get_stream_table(transport=True) on the installed wheel: a case whose record file the package carries answers as from C, with values present; a case whose record file it does not carry gives a table with the registered data_unavailable refusals, never an error (X17 review M1; WX-1 to WX-6 of docs/briefs/REL070-line-0.7.md)",
       "script": "scripts/wheel_data_check.py",
       "where": "local:project",
       "command": ["python", "scripts/wheel_data_check.py", "--commit", "$C", "--x17"]
