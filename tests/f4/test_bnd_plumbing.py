@@ -113,7 +113,8 @@ def test_wo_a_1_validate_and_admit(registry: Registry, monkeypatch: pytest.Monke
     P's: F2 refuses the derived T target, which the compiler admits; F2's own providers are the
     legacy ones, so the context here adds `cubic.pr-v1` and `t4.ig-v1`) and
     `construct_unavailable(property_methods, F4)` once for method ids that are not; the
-    compiler's `admit` admits P' and refuses an unregistered override per instance (`F6-WO5`)."""
+    compiler's `admit` admits P' and refuses each unregistered override by its id (DECISION
+    F6-INTEG-3)."""
     bs.serve(registry, monkeypatch)
     admitted = parse(bs.revision_p(disjoint=True))
     context = unit_binding.validation_context(admitted, registry)
@@ -129,7 +130,10 @@ def test_wo_a_1_validate_and_admit(registry: Registry, monkeypatch: pytest.Monke
         _unavailable("derived:T", "F4"),
         _unavailable("property_methods", "F4"),
     )
-    assert unit_binding.admit(unknown, registry) == (_unavailable("property_methods", "F6-WO5"),)
+    assert unit_binding.admit(unknown, registry) == (
+        _unavailable("property_method:t4.none-v1", "F4"),
+        _unavailable("property_method:x", "F4"),
+    )
     duplicate = parse(_with([{"instance": "G", "method_set": IG_ID}] * 2))
     assert Coded("id_duplicate", {"id": "G"}) in validate(duplicate, context)[0]
     assert Coded("id_duplicate", {"id": "G"}) in unit_binding.admit(duplicate, registry)

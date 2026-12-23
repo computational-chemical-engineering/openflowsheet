@@ -5666,7 +5666,8 @@ started** (list at the end of this section).
   be a silent success. Alternative: transport cells for v2 phases (new work). Reversible by: the `if transport` in
   `stream_table_v2.from_bundle`.
 - **DECISION F6-INTEG-3** *An unregistered method of an override is refused by its id*, `construct_unavailable(property_method:<id>,
-  F4)`, as F6-PUB-2 does for the default (F4's side dropped the refusal at `admit`; F2's preview is filtered on this branch).
+  F4)`, as F6-PUB-2 does for the default. The two sides differed: F4 refused them as one `construct_unavailable(property_methods,
+  F6-WO5)`. `tests/f4/test_bnd_plumbing.py` (WO-A 1) expects the two ids now; nothing is admitted that was refused.
 - **DECISION F6-INTEG-4** *Documentation the merge made false is corrected in merge 6*: controllers on the public route, the
   stream table of `std.*` runs, plugin units (X01-SEL's text kept). The strict xfail of REL070N-F1 is a plain test.
 
@@ -5693,10 +5694,11 @@ started** (list at the end of this section).
 
 **Measured at merge 6** (f85e0b3b5, exported tree): `coverage_matrix.py --check` clean, 56 cases VERIFIED; `f6_equivalence.py`
 8 + 1 of 9 and step 2 4 of 4; `f6_parity.py --check` PASS; `f6_heat_capacity.py` 64 runs, none not verified. The files written
-equal the committed ones byte for byte, so no run changed status between 221dc180b and merge 6.
+equal the committed ones byte for byte, so no run changed status between 221dc180b and merge 6. **At merge 7** (ac8efe340):
+the same four results, and again every table byte for byte (56 VERIFIED, E-F6-5 8 + 1 of 9, E-F6-6 4 of 4). No status change.
 
-**Left:** acceptance 2 at merge 7 (`jobrun` job `f6integ-acc7`, log `~/.cache/line07/f6integ/f6integ-acc7.log`; it ends with
-`ACC-DONE`, and a `Files ... differ` line names a moved table); `tests/f4`, `tests/f5`, `tests/f6`, `tests/w3`, `tests/x08`
-have not been run at merge 7 (the F6-WO9a row 2 test, per-instance `overrides` admitted, is to be reviewed there);
+**Left:** `tests/f4`, `tests/f5`, `tests/f6`, `tests/w3` and `tests/x08` as a whole have not been run at merge 7 (eight files were:
+152 passed and the one test of F6-INTEG-3, corrected since), and FR.1 row 2 (per-instance `overrides` admitted) has no row in
+`tests/f6/test_preview_slots.py` yet;
 B; C1 to C4 (C3's two tests already pass since merge 2; C4 is unmeasured); D (`COMPILER_SHA256_PIN` holds F4's 30962450 and the
 PERF table's newest entry is F6-SATB's: both red); F0; the scaling run; the narrow tests; code health.
