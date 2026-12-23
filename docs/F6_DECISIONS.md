@@ -5426,3 +5426,13 @@ under the brief's stop of 1e-6. The margin is small: a registered pump case belo
   `phase/contract.py` 20.4 -> 23.6 (`_recurrence` and its norm; the attempt observations moved to `phase/observations.py`
   to stay under the 1000-line limit) and `material/model.py` 30.0 -> 31.0 (the removal at a fixed set). `phase/flash.py`
   falls 55.4 -> 50.4. The next addition to `contract.py` has to split it: a paydown item.
+
+**Gates at 3772ec81 (narrow; no wide run).** `tests/f5 tests/f6`: 1824 passed, 1 skipped, 14 xfailed, 0 failed (base dffbc547:
+`test_the_compiler_digest_is_pinned` and E-F6-20's parity test failed; both pass). `tests/w3 -k "not vcm"`: 314 passed, 1 xfailed.
+T03, T05, PERF-2, F8, MSG, F1 identity: 1271 passed, 8 skipped, 3 xfailed, 2 failed, both in `tests/test_msg_docs.py` and both
+failing at dffbc547 too (`test_each_page_anchors_exactly_its_familys_codes_in_key_order`,
+`test_every_entrys_docs_url_resolves_to_its_section`: `sink_rows_missing` and `sink_unread` have no section in the refusals
+page). F0 PASS, `coverage_matrix --check` clean (56 of 56 `VERIFIED`), `mypy` and whole-tree ruff clean.
+**What moved.** Every v3 solve and v2 certificate of those runs, base against head by test: attempts, iterations, causes, x
+bytes, final signature, status and failing rows. 1524 records in both, 1523 equal; the one that moved is TH-R1 step 1 (M1).
+That covers FB-04, HD-a, Q5.A11, w3 and the 56 coverage cases (SAT.A11); PERF-2's x digests and counts are equal (above).
