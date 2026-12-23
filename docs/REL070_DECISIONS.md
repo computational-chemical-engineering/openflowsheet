@@ -91,3 +91,32 @@
 - Not re-run: RP §12 forbids a re-run to pass, and the choice is the caller's. Proposed: a REAL re-run from a new clean tree
   at K3 with `LINE07_CORES=8` and nothing else changed (`bin/real_only.sh`, not run), the same for the journey.
   No J, no C. The run tree is removed.
+
+## REL070-J2 (2026-12-23): J `b5a778006de99ef00f1497a143574b3a4ef2355a`, proposed C `ce884f411a2f2347145b9b77e6a29fda9c25ecf2`
+
+- Authority: card `ofs-line07-rel070-real-rerun`, one REAL re-run at K3 `0aa42e022` with 8 cores, nothing else changed.
+  Host SMM-TR09, kernel 6.12.86+deb13-amd64 throughout. Outputs, drivers and logs `~/.cache/line07/rel070-cut/`.
+- Pre-check in a `run.sh` job with `LINE07_CORES=8` (`logs/precheck.txt`): `cpu.max` 800000/100000, `truths.fd_workers()` 7.
+- `bin/with_uptime.sh` wraps the unchanged drivers: it starts them only once 8 host cores are idle over 20 s (11.7 before
+  REAL, 10.3 before the journey) and logs `uptime` each minute (`logs/uptime-{real,journey}.log`).
+- The six earlier proofs were re-checked with the same tool on the kept outputs: all `PASS`, the counts logged above.
+- **REAL, new clean tree at K3 (0 lines), 18:22:28: exit 0, 2139 s**, DECISION_STABLE, T* 653.1500351610193, run_cold 32.
+  `RETAKE-DIGEST-ONLY PASS trust-region-study-real: changed-digests=5 digest=9 timing=528 path=0 version=0 platform=0
+  other=0 environment=equal host=0`, 0.6.0's counts. The 48 experiments' certificate walls (`diagnostics/certificate/wall_s`)
+  are 1.02 to 1.17 times the committed ones, median 1.06. Load (1 min) 4.8 to 15.2, median 5.8. REAL's own core rate was not measured: the wrapper read
+  the root cgroup. `bin/with_uptime2.sh` cures that for the journey.
+- **J**: the same 42 paths as 0.6.0's J'; IDAES byte-identical, so not in the commit. At J: `test_m05_g10_replay` 5 passed;
+  REAL `--replay` REPLAY PASS differences=0; retake and journey-record tests 210 passed, 7 deselected. Step 14's line in the
+  clean tree `rc-j-070-nlp`: exit 0, 215 passed, 225 deselected, both inventory checks passed, 225 s.
+- **Journey, clean tree at J (0 lines), 19:05:14: exit 0, 4789 s, refined.** R0 INDIFFERENT, R1 DECIDED, R2
+  SURROGATE_NOT_PROMOTABLE, R3 DECISION_STABLE, T* 653.1500351610193 (BOUND_LOWER), J* 0.4524965242483627 mol/s. Walls
+  R0 4.83, R1 2248.4 (budget 5400), R3 2115.1 (budget 14400), re-solve 417.9, journey 4786.2 s (0.6.0: 4559.7). Mean 1.33
+  cores (6357 CPU-s), never throttled; load 3.9 to 11.9, median 5.9.
+- **Proposed C**: J plus the 12 record files. `journey.json` against 0.6.0's `412dd30b`: 71 of 10794 leaves (wall_s 27,
+  digest 41, m05_record 2, commit 1), no other leaf, every number bitwise. Coupling 34/34/34/30, m05 study 15/446, ledger, store and
+  environment 0; experiments 148/228 and 48/144, both NORM-EQUAL (`logs/compare.txt`).
+- At C in clean `rc-c-070` (0 lines): `check` ACCEPT; replay bitwise with `PYTHONPATH=src` (28 s) and with step 15's
+  environment (27 s); `journey_carry(J, C)` carried, differs=(); `test_m07_journey_record` 141 passed, 8 deselected.
+- `git diff --name-only K3 C`: 42 `benchmarks/m05/records`, 12 `benchmarks/m07/journey/<J>`, 8 `docs/`; nothing under `src/`,
+  `schemas/`, `README.md` or the packaging files.
+- Not done: no RC job, push, merge or tag; the full suite was not run at J or C. The run trees are removed.
