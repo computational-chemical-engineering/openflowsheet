@@ -3132,11 +3132,11 @@ workorders:
     source: 'RP sections 5 and 7'
     closes: ['inventories, F0 and the preconditions at K3']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 54
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-K3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6317'
     merge: null
     note: ''
   - id: 'REL070-FIX'
@@ -3152,6 +3152,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6312'
     merge: null
     note: 'before K3b'
+  - id: 'REL070-J'
+    aliases: []
+    package: 'REL070'
+    source: 'RP sections 4.5, 5.1 and 7.1'
+    closes: ['records re-taken at K3 (J) and the journey at J (the proposed C)']
+    lane: Opus
+    status: running
+    order: 56
+    branch: 'wp/REL070'
+    brief: 'docs/briefs/REL070-J.md'
+    judgment: null
+    merge: null
+    note: ''
 
 exits:
   - id: E-F4-1
