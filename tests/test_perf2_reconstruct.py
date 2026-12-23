@@ -799,6 +799,17 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken once at the merged F6 head (F6-INTEG3, `docs/F6_DECISIONS.md` "F6-INTEG3-PIN"): F4, F5
+#: and X17 merged into wp/F6-INT. `model_version` follows `compiler_sha256` (a5192e85 -> 1d8b9be7)
+#: and the method rows' `implementation_sha256` (`composed.iapws95-v1` ba6fd3dd -> eac2a284,
+#: `cubic.pr-v1` 399a1f2f -> e9fd673b), nothing else: with the old compiler digest and rows forced
+#: at the head F1 cold and F5D give the pins above; x_sha256, checks_sha256 and every count are
+#: equal on the three cold samples, and F1's replay has its cold run's digest. F4 unmoved.
+F6_INTEG3_MOVED: Final = {
+    "F1-cold-1": "72d5b2da727097ac087fe34781637a556f1ee95ac4341c78dabc0a40984db06d",
+    "F1-replay-1": "72d5b2da727097ac087fe34781637a556f1ee95ac4341c78dabc0a40984db06d",
+    "F5D-cold-1": "f005da0e6b2d11b31446e7e5c496740ff849ff0f74f8867eb158e5359ad4ebfc",
+}
 #: Re-taken for F5-W5 and F5-W5b (DECISION F5-W5b-6): `model_version` follows `compiler_sha256`
 #: (4884c0fb -> c4276c09: `phase/exclusion.py` new, read by `phase/multiphase.py`,
 #: `phase/stability.py`, `phase/trials.py`), nothing else: with the old compiler digest forced,
@@ -866,6 +877,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F6_INTEG3_MOVED,
     F6_SATB_MOVED,
     F6_WO9A_MOVED,
     F6_MM_MOVED,

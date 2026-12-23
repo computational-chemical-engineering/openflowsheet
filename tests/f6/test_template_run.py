@@ -235,8 +235,12 @@ def test_a_revision_without_a_template_keeps_its_identity() -> None:
 
 
 BASE_COMPILER: Final = "973c1959902487087c8a8b7f13d0f258553c230274f21310eda09bc4ffef5cd8"
+#: Re-pinned once at the merged F6 head (`docs/F6_DECISIONS.md` "F6-INTEG3-PIN"; old 071a7d20): the
+#: merge of F4, F5 and X17 moved `composed.iapws95-v1`'s `implementation_sha256` (ba6fd3dd ->
+#: eac2a284), which the `data_lock` source and each unit's (`sides[0].method_set_sha256`) carry.
+#: With those four sources as before the merge the version is the old one.
 BASE_MODEL_VERSION: Final = (
-    "FSR2-4dc08514026c@071a7d203fd694e0d77fffb629f2b8bfffa3d54da1af0e876c2a442e1a560c51"
+    "FSR2-4dc08514026c@8923bbc096291a9068a8294af80e8aa354fe44470b26622fa61e2baf81eb28cb"
 )
 
 

@@ -343,7 +343,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: F4's `material/model.py`, `units_v2/compile.py`, `phase/stability.py` and `methods/convention.py`
 #: over F5's `phase/` changes and X17's modules; old a061bd49 (F4) and c8dca8b1 (F5/main);
 #: `docs/F4_DECISIONS.md` "F4-WO6").
-COMPILER_SHA256_PIN = "3096245024d78af2a7f612e39475b5c3e515273d53f1f0e888cb08697a480e40"
+#: Both -> 1d8b9be7 (merge of F4's head c31ebd9f, main and F5 included, into wp/F6-INT, F6-INTEG3:
+#: F6's modules as at a5192e85 with F4's, F5's and X17's; old a5192e85 (F6) and 30962450 (F4);
+#: `docs/F6_DECISIONS.md` "F6-INTEG3-PIN").
+COMPILER_SHA256_PIN = "1d8b9be708975d0d29becad7765e305618842e8b9aae5e63ab2a4156fa8fb828"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
