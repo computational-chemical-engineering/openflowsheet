@@ -78,7 +78,7 @@ with F8), one per package at its widening end.
 0b. **F4 is merged** (c0941e82, F0 PASS on main). Pushed at 154e0979f, main's CI run 51216512229 green on all legs; the red run 51133378047 before it failed on the ledger test only. Worktree f4wo4b removed.
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 0e. LINE07-DOCFIX judged PASS, 2e72e014a is in wp/F6-INT; **c0b35104d waits for card `ofs-line07-review-wording`** (`docs/briefs/LINE07-review-wording-card.md`): on A VERIFIED cherry-pick or merge it into main; needed before 0.7.0 only.
-0f. **Before REL070, while CI runs (mine):** `--ready` counts superseded misses as blocking (F4-WO4b, F4-WO4d, F6-WO7, F6-WO7b1, F6-WO7b2: each miss was closed by a later row): settle how a closed miss is recorded without erasing the miss. Line items L07-6 (`std.*` proved equivalent: E-F6-5, E-F6-6, `legacy_refused`) and L07-7 (preview slots registered, L07-SPEC1 3.5; per-instance overrides and templates confirmed) are open: check their evidence, set the rows.
+0f. **Done 12-23:** closed misses carry `closed_by` in the ledger (DECISION LINE07-LEDGER-CLOSED-MISS). L07-6 and L07-7 have their evidence at d29532416 (LINE07_DECISIONS, last entries): set both rows `met` in the ledger commit of F6's merge.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Next: items 0, 0f.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).

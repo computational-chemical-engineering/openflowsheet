@@ -72,6 +72,7 @@ workorders:
     closes: ['E-F4-2 (Q2.A5 boundary, Q2.A9 (a) flowsheet half)', 'E-F4-4 (Q1.A6)', 'E-F4-6 (species_basis_incompatible)']
     lane: Opus
     status: judged-miss
+    closed_by: ['F4-WO4d', 'F4-WO4e']
     order: 2
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4b.md'
@@ -111,6 +112,7 @@ workorders:
     closes: ['E-F4-4 (Q1.A6 run level)', 'E-F4-2 (Q2.A9 (a) flowsheet half)', 'method_boundary notices']
     lane: Opus
     status: judged-miss
+    closed_by: ['F4-WO4e']
     order: 17
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4d.md'
@@ -514,6 +516,7 @@ workorders:
     closes: ['E-F6-18 (probe and sinks compile; no construct_unavailable)', 'D10 energy/signal constructs']
     lane: Opus
     status: judged-miss
+    closed_by: ['F6-WO7s', 'F6-WO7b', 'F6-WO7c', 'F6-WO7d']
     order: 3
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7.md'
@@ -579,6 +582,7 @@ workorders:
     closes: ['F6-WO7b checkpoint (i): std.pid registered (coverage per F6-std-seed 4.10), controller_regime coordinate, mode_unsupported reason, compiler re-pin with PERF proof, refusal tests, F0']
     lane: Opus
     status: judged-miss
+    closed_by: ['F6-WO7b3']
     order: 14
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b1.md'
@@ -592,6 +596,7 @@ workorders:
     closes: ['F6-WO7b plan steps 3-4: controller_regime in phase/contract.py, regime row swap in application/v2_controllers.py']
     lane: Opus
     status: judged-miss
+    closed_by: ['F6-WO7b3']
     order: 21
     branch: 'wp/F6-WO7'
     brief: 'docs/briefs/LINE07-F6-WO7b2.md'

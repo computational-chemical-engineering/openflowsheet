@@ -8,8 +8,12 @@ The ledger is ``docs/LINE07_WORKORDERS.yaml`` (format ``wo-ledger-v1``). Modes:
 ``--next``   the open, briefed and running WOs in ``order``, one line each.
 ``--ready``  exit 0 only when every exit and line item is ``met`` or ``moved`` (or ``partly`` with
              its rest moved by ``moved_by`` and no ``by``), no WO is open,
-             briefed, running or judged-miss, no judged-pass ``wp/`` branch is unmerged, and the
-             ledger has no problem.
+             briefed or running, every judged-miss is closed, no judged-pass ``wp/`` branch is
+             unmerged, and the ledger has no problem.
+
+A ``judged-miss`` stays a miss and stays in the count. Its row may name in ``closed_by`` the later
+WOs whose own acceptance met what it missed; the miss is closed once each of them is judged-pass,
+merged, or itself a closed miss.
 
 ``--state PATH`` adds a problem when the file at PATH does not quote the current summary line.
 
@@ -275,6 +279,7 @@ def check(root: Path, ledger: dict, state: Path | None = None) -> list[str]:
             if not (root / b).is_file():
                 problems.append(f"wo {rid}: brief {b} does not exist")
         problems += _check_judgment(root, row)
+    problems += _check_closed_by(wos)
 
     # Every LINE07 brief has a ledger row (addendum a).
     referenced = {b for r in wos for b in _as_list(r.get("brief"))}
@@ -294,6 +299,33 @@ def check(root: Path, ledger: dict, state: Path | None = None) -> list[str]:
         text = state.read_text(encoding="utf-8") if state.is_file() else ""
         if _summary(ledger, len(problems)) not in text:
             problems.append(f"state {state}: does not quote the current summary line")
+    return problems
+
+
+def _closed(rid: str, by_id: dict[str, dict], seen: frozenset[str] = frozenset()) -> bool:
+    """A miss whose ``closed_by`` WOs all passed, directly or as closed misses (no cycles)."""
+    closers = _as_list(by_id[rid].get("closed_by"))
+    seen = seen | {rid}
+    for c in closers:
+        status = by_id[c].get("status") if c in by_id else None
+        if status in ("judged-pass", "merged"):
+            continue
+        if status != "judged-miss" or c in seen or not _closed(c, by_id, seen):
+            return False
+    return bool(closers)
+
+
+def _check_closed_by(wos: list[dict]) -> list[str]:
+    """``closed_by`` belongs to a judged-miss only, and names WO ids of the ledger."""
+    ids = {str(r.get("id")) for r in wos}
+    problems: list[str] = []
+    for row in wos:
+        closers = _as_list(row.get("closed_by"))
+        if closers and row.get("status") != "judged-miss":
+            problems.append(f"wo {row.get('id')}: closed_by on status {row.get('status')}")
+        problems += [
+            f"wo {row.get('id')}: closed_by names unknown WO {c}" for c in closers if c not in ids
+        ]
     return problems
 
 
@@ -351,11 +383,15 @@ def _done(row: dict) -> bool:
 
 
 def blocking(ledger: dict) -> list[str]:
-    """Ids that keep the line from done: live WOs, a judged-pass wp/ branch not yet merged, and
-    every exit or line item that is not met or moved."""
+    """Ids that keep the line from done: live WOs, a miss not closed, a judged-pass wp/ branch
+    not yet merged, and every exit or line item that is not met or moved."""
     out: list[str] = []
-    for r in ledger.get("workorders") or []:
-        if r.get("status") in ("open", "briefed", "running", "judged-miss"):
+    wos = ledger.get("workorders") or []
+    by_id = {str(r.get("id")): r for r in wos}
+    for r in wos:
+        if r.get("status") in ("open", "briefed", "running"):
+            out.append(str(r.get("id")))
+        elif r.get("status") == "judged-miss" and not _closed(str(r.get("id")), by_id):
             out.append(str(r.get("id")))
         elif r.get("status") == "judged-pass" and str(r.get("branch") or "").startswith("wp/"):
             out.append(f"{r.get('id')} (judged-pass, {r.get('branch')} not merged)")
