@@ -10,7 +10,8 @@ f6wo6_corpus.json`, written by its generator); the legacy -> `std.*` corresponde
 case's `std_method` and convention, every legacy parameter and specification through the map.
 
 Run: `PYTHONPATH=src .venv/bin/python scripts/f6_equivalence.py [--case ID ...] [--write]`;
-`--summary` prints CAP-PILOT-2's summary of the written record (`summary`).
+`--summary` prints CAP-PILOT-2's summary of the written record (`summary`); `--check` runs every
+case live and judges the result by EQ-1 to EQ-5 (`check`), exit 1 on any miss.
 """
 
 from __future__ import annotations
@@ -938,6 +939,12 @@ def _outcome(step: Mapping[str, Any]) -> str:
     return f"not_equivalent {'/'.join(step['verdicts'])} {step['refusals'] or step.get('failures')}"
 
 
+def _digests(case: Mapping[str, Any], in_corpus: Mapping[str, Any]) -> tuple[str, str | None, str]:
+    """A frozen case's document digest: as frozen, as the corpus lists it, of the file now."""
+    listed = in_corpus.get(case["revision_id"], {}).get("document_sha256")
+    return case["document_sha256"], listed, _file_sha256(ROOT / case["case"])
+
+
 def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha: str) -> list[str]:
     """CAP-PILOT-2 B3/B4's structured summary of a written record (`text`, the JSON of
     `RESULT`): SHA; frozen ids against observed, duplicates, skips; each frozen document digest
@@ -959,9 +966,8 @@ def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha
         f"extra {sorted(set(cases) - set(ids))} duplicates {duplicates} skipped {skipped}",
     ]
     for case in frozen["cases"]:
-        rid, pinned = case["revision_id"], case["document_sha256"]
-        listed = in_corpus.get(rid, {}).get("document_sha256")
-        held = _file_sha256(ROOT / case["case"])
+        rid = case["revision_id"]
+        pinned, listed, held = _digests(case, in_corpus)
         verdict = "equal" if pinned == listed == held else "DIFFERS"
         lines.append(
             f"document {rid} {verdict} frozen {pinned[:12]} corpus "
@@ -989,6 +995,90 @@ def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha
     return lines
 
 
+#: `--check`'s registered expectations (`docs/briefs/REL070-line-0.7.md` D-5, EQ-1 to EQ-3).
+EXPECTED_COUNTS: Final[Mapping[str, int]] = {
+    "corpus": 87,
+    "compared": 9,
+    "pending": 78,
+    "skipped": 0,
+}
+EXPECTED_STEP1: Final[Mapping[str, int]] = {
+    "equivalent": 8,
+    "legacy_refused": 1,
+    "not_equivalent": 0,
+    "refused": 0,
+}
+EXPECTED_LEGACY_REFUSED: Final = ["S11-GP-M2"]
+EXPECTED_STEP2: Final = ["S11-TH-C1", "S11-TH-C2", "S11-TH-R1", "S11-TH-V1"]
+
+
+def _eq1(
+    result: Mapping[str, Any], frozen: Mapping[str, Any], corpus: Mapping[str, Any]
+) -> list[str]:
+    """EQ-1: the counts, the frozen ids, and each frozen document digest against the corpus and
+    the case file."""
+    counts = {k: result["counts"][k] for k in EXPECTED_COUNTS}
+    misses = [] if counts == EXPECTED_COUNTS else [f"counts {counts}"]
+    ids = sorted(c["revision_id"] for c in frozen["cases"])
+    if sorted(result["cases"]) != ids:
+        misses.append(f"ids {sorted(result['cases'])}, frozen {ids}")
+    in_corpus = {c["revision_id"]: c for c in corpus["cases"]}
+    moved = [c["revision_id"] for c in frozen["cases"] if len(set(_digests(c, in_corpus))) != 1]
+    return misses + ([f"document_sha256 differs {moved}"] if moved else [])
+
+
+def _eq2(run: Mapping[str, Any]) -> list[str]:
+    """EQ-2: the step-1 statuses (`f6_parity.case_status`) and the one legacy refusal."""
+    statuses = {rid: f6_parity.case_status(rid, entry["step1"]) for rid, entry in run.items()}
+    held = list(statuses.values())
+    refused = sorted(rid for rid, status in statuses.items() if status == "legacy_refused")
+    if (
+        {k: held.count(k) for k in EXPECTED_STEP1} == EXPECTED_STEP1
+        and len(held) == sum(EXPECTED_STEP1.values())
+        and refused == EXPECTED_LEGACY_REFUSED
+    ):
+        return []
+    return [f"step1 statuses {statuses}"]
+
+
+def _eq3(run: Mapping[str, Any]) -> list[str]:
+    """EQ-3: step 2 is equivalent for exactly the registered cases."""
+    good = sorted(rid for rid, entry in run.items() if entry["step2"]["equivalent"] is True)
+    return [] if good == EXPECTED_STEP2 else [f"step2 equivalent {good}"]
+
+
+def _eq4(controls: Mapping[str, Any], frozen: Mapping[str, Any]) -> list[str]:
+    """EQ-4: every frozen basis has a control, and every control fails the relation."""
+    absent = sorted({c["basis"] for c in frozen["cases"]} - set(controls))
+    held = sorted(basis for basis, control in controls.items() if control["fails"] is not True)
+    misses = [f"control absent {absent}"] if absent else []
+    return misses + ([f"control did not fail {held}"] if held else [])
+
+
+def check(
+    result: Mapping[str, Any], frozen: Mapping[str, Any], corpus: Mapping[str, Any]
+) -> dict[str, list[str]]:
+    """The misses of a full run's `result` per criterion EQ-1 to EQ-4; all empty is a pass."""
+    run = {rid: entry for rid, entry in result["cases"].items() if "skipped" not in entry}
+    return {
+        "EQ-1": _eq1(result, frozen, corpus),
+        "EQ-2": _eq2(run),
+        "EQ-3": _eq3(run),
+        "EQ-4": _eq4(result["controls"], frozen),
+    }
+
+
+def _report_check(result: Mapping[str, Any]) -> int:
+    """EQ-5: one line per criterion, then the verdict as the last line; the exit status."""
+    frozen = json.loads(FROZEN.read_text(encoding="utf-8"))["trial"]
+    found = check(result, frozen, load_corpus())
+    for criterion, misses in found.items():
+        print(f"{criterion} {'FAIL ' + '; '.join(misses) if misses else 'PASS'}")
+    failed = any(found.values())
+    print(f"equivalence check: {'FAIL' if failed else 'PASS'}")
+    return 1 if failed else 0
+
+
 def _head() -> str:
     import subprocess
 
@@ -1007,7 +1097,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help=f"print the trial's summary of the written {RESULT.name} (runs nothing)",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="judge a full live run by EQ-1 to EQ-5; exit 1 on any miss",
+    )
     args = parser.parse_args(argv)
+    if args.check and (args.case or args.write or args.summary):
+        parser.error("--check judges a full run: not with --case, --write or --summary")
     if args.summary:
         frozen = json.loads(FROZEN.read_text(encoding="utf-8"))["trial"]
         text = RESULT.read_text(encoding="utf-8")
@@ -1031,7 +1128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"SUMMARY counts {result['counts']}")
     if args.write:
         RESULT.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    return 0
+    return _report_check(result) if args.check else 0
 
 
 if __name__ == "__main__":

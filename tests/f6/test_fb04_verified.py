@@ -11,6 +11,9 @@ kind nominals with ĥ's c_ref·s_T and Ṡ's `heat_rate`/`temperature` (ruling F
 SL-15's row tolerances (absolute, relative 0), and D6's registered `energy_check`. It replaced
 SL-17's test-only `F6-S3-fb04`, which differed from it in the id alone (F6 decision S18a-6). Run
 with `-s` for the numbers.
+
+TB.2 (`docs/derivations/L07-SPEC1-rulings.md` 4.3): the case declares no phase, by either of its two
+readings, the revision's and `std.turbine`'s registered state points.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from openflowsheet.application.v2_compiled_run import (
 )
 from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+from openflowsheet.registry import default_registry
 from openflowsheet.run.identity import floats_in, r0_projection
 from openflowsheet.run.solution_state import inconsistencies_v2
 from openflowsheet.verify.phase_report import PhaseReport
@@ -167,6 +171,40 @@ def test_fb04_phase_report_and_solution_state(run: V2CompiledRun) -> None:
         "VAPOR",
         "VAPOR+LIQUID",
     ]
+
+
+# -- TB.2: no phase is declared --
+
+
+def _declared_phases(node: Any, at: str = "") -> list[str]:
+    """The path of every `phase_assertion` and `phase_capability` member anywhere under `node`."""
+    if isinstance(node, dict):
+        here = [f"{at}/{k}" for k in node if k in ("phase_assertion", "phase_capability")]
+        return here + [p for k, v in node.items() for p in _declared_phases(v, f"{at}/{k}")]
+    if isinstance(node, list):
+        return [p for i, v in enumerate(node) for p in _declared_phases(v, f"{at}/{i}")]
+    return []
+
+
+def _turbine_candidates(revision: dict[str, Any]) -> dict[str, Any]:
+    """State point id -> `candidates` of the turbine the revision names, from the registered
+    manifest the route resolves (model and version exact)."""
+    (model,) = [i["model"] for i in revision["instances"] if i["id"] == "turbine"]
+    assert model["id"] == "std.turbine"
+    found = default_registry().resolve("unit_model", model["id"], model["version"])
+    return {p["id"]: p["candidates"] for p in found.document["payload"]["state_points"]}
+
+
+def test_tb_2_no_phase_is_declared() -> None:
+    """TB.2 reads both: the revision has no `phase_assertion` and no `phase_capability`, and every
+    state point of `std.turbine` leaves its phases to the method. Controls: one of either member
+    planted on a connection is found."""
+    assert _declared_phases(REVISION) == []
+    assert _turbine_candidates(REVISION) == {"in": "method", "isen": "method"}
+    for member, value in (("phase_assertion", "VAPOR"), ("phase_capability", "vapor")):
+        planted = copy.deepcopy(REVISION)
+        planted["connections"][1][member] = value
+        assert _declared_phases(planted) == [f"/connections/1/{member}"]
 
 
 # -- acceptance 3: E-F4-5 --

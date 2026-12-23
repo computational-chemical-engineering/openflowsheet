@@ -10,6 +10,7 @@ import json
 import math
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -243,3 +244,113 @@ def test_the_summary_reads_the_frozen_record_and_flags_a_duplicate_and_a_moved_d
     assert " DIFFERS frozen 000000000000" in "\n".join(
         fe.summary(text, moved, fe.load_corpus(), "sha")
     )
+
+
+# -- `--check` (docs/briefs/REL070-line-0.7.md D-5, EQ-1 to EQ-5), on the committed record --
+
+TRIAL = json.loads(fe.FROZEN.read_text(encoding="utf-8"))["trial"]
+
+
+def _copy(document: Any) -> Any:
+    return json.loads(json.dumps(document))
+
+
+def _checked(
+    result: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> tuple[int, list[str], str]:
+    """`--check` on `result` in place of the live run: exit status, failed criteria, last line."""
+    monkeypatch.setattr(fe, "run_all", lambda only: result)
+    status = fe.main(["--check"])
+    lines = capsys.readouterr().out.splitlines()
+    return status, [line.split()[0] for line in lines if line[5:9] == "FAIL"], lines[-1]
+
+
+def test_check_passes_on_the_record(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert fe.check(RECORD, TRIAL, CORPUS) == {"EQ-1": [], "EQ-2": [], "EQ-3": [], "EQ-4": []}
+    assert _checked(RECORD, monkeypatch, capsys) == (0, [], "equivalence check: PASS")
+
+
+def _skip_th_c2(result: Any) -> None:
+    result["cases"]["S11-TH-C2"] = {"skipped": "stub"}
+    result["counts"] |= {"compared": 8, "skipped": 1}
+
+
+def _flip(*path: str, value: Any) -> Callable[[Any], None]:
+    def edit(result: Any) -> None:
+        for key in path[:-1]:
+            result = result[key]
+        assert result[path[-1]] != value
+        result[path[-1]] = value
+
+    return edit
+
+
+@pytest.mark.parametrize(
+    ("edit", "failed"),
+    [
+        pytest.param(_flip("counts", "pending", value=77), ["EQ-1"], id="eq1-count"),
+        pytest.param(_skip_th_c2, ["EQ-1", "EQ-2", "EQ-3"], id="eq1-skipped"),
+        pytest.param(
+            _flip("cases", "S11-GP-C1", "step1", "equivalent", value=False),
+            ["EQ-2"],
+            id="eq2-not-equivalent",
+        ),
+        pytest.param(
+            _flip("cases", "S11-GP-M2", "step1", "refusals", value=["another_refusal"]),
+            ["EQ-2"],
+            id="eq2-another-legacy-refusal",
+        ),
+        pytest.param(
+            _flip("cases", "S11-TH-R1", "step2", "equivalent", value=False),
+            ["EQ-3"],
+            id="eq3-lost",
+        ),
+        pytest.param(
+            _flip("cases", "S11-GP-C1", "step2", "equivalent", value=True),
+            ["EQ-3"],
+            id="eq3-gained",
+        ),
+        pytest.param(
+            _flip("controls", "Wilson", "fails", value=False), ["EQ-4"], id="eq4-control-holds"
+        ),
+        pytest.param(
+            _flip("controls", "Wilson", "fails", value=None), ["EQ-4"], id="eq4-no-control-ran"
+        ),
+        pytest.param(lambda result: result["controls"].clear(), ["EQ-4"], id="eq4-absent"),
+    ],
+)
+def test_check_fails_on_one_flipped_record(
+    edit: Callable[[Any], None],
+    failed: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """EQ-5 with one change per case: the criterion it breaks, the last line and exit 1."""
+    result = _copy(RECORD)
+    edit(result)
+    assert _checked(result, monkeypatch, capsys) == (1, failed, "equivalence check: FAIL")
+
+
+def test_check_eq1_reads_the_ids_and_the_document_digests() -> None:
+    """EQ-1's frozen side: another id, and a digest moved in the frozen record or the corpus."""
+    renamed = _copy(RECORD)
+    renamed["cases"]["S11-XX"] = renamed["cases"].pop("S11-GP-C1")
+    (miss,) = fe.check(renamed, TRIAL, CORPUS)["EQ-1"]
+    assert miss.startswith("ids ")
+    frozen = _copy(TRIAL)
+    frozen["cases"][0]["document_sha256"] = "0" * 64
+    corpus = _copy(CORPUS)
+    (row,) = [c for c in corpus["cases"] if c["revision_id"] == "S11-GP-C1"]
+    row["document_sha256"] = "0" * 64
+    moved = ["document_sha256 differs ['S11-GP-C1']"]
+    assert fe.check(RECORD, frozen, CORPUS)["EQ-1"] == moved
+    assert fe.check(RECORD, TRIAL, corpus)["EQ-1"] == moved
+
+
+@pytest.mark.parametrize("other", [["--case", "S11-GP-C1"], ["--write"], ["--summary"]])
+def test_check_takes_no_partial_run(other: list[str]) -> None:
+    with pytest.raises(SystemExit) as error:
+        fe.main(["--check", *other])
+    assert error.value.code == 2
