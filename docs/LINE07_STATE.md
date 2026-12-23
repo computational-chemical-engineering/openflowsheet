@@ -72,11 +72,11 @@ with F8), one per package at its widening end.
 0. **F6 is in CI, second run**: wp/F6-INT 27f273dd9, run **51290307404**, pushed 12-23 about 09:00Z; Windows needs 3 to 4 h. The first run 51264520546 (d29532416) was red by two test faults, both fixed (LINE07_DECISIONS LINE07-F6-CI1); its Windows leg still runs and is watched as an early warning. The `codehealth` job is informational and red until the merge. No agent runs.
 0a. **Merge into main needs only CI green on all four legs and default-install**: card `ofs-line07-f6-adr` A is VERIFIED, and its ADR status lines and R-1129 to R-1133 are already on the branch. Then: merge `--no-ff`; F0 on main;
    ledger rows of every F6, X01-SEL, ST-V2, SCALE-A, REL070-NOTES, LINE07-DOCFIX package `merged` (REL070-NOTES: check it is in), L07-6 and L07-7 `met`; `tests/test_wo_ledger.py`; one push; then main's own CI, where `codehealth` should turn green.
-   `executed` on the card; remove the merged worktrees (f6int, f6run, f6pub, f6rev, f6sat, f6wo3, f6wo7, f6wo8, rel070n, scalea, stv2, x01sel; docfix only after its last commit is decided; look for uncommitted files first).
+   `executed` on the card; remove the merged worktrees (f6int, f6run, f6pub, f6rev, f6sat, f6wo3, f6wo7, f6wo8, rel070n, scalea, stv2, x01sel, docfix; look for uncommitted files first).
    Release notes owe the five amendments' limits (the card's action): second start not recorded, 1.254 against 1.3, F6-SATB-4 and -5, no transport in a `std.*` stream table, no family closed.
 0b. **F4 is merged** (c0941e82, F0 PASS on main). Pushed at 154e0979f, main's CI run 51216512229 green on all legs; the red run 51133378047 before it failed on the ledger test only. Worktree f4wo4b removed.
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
-0e. LINE07-DOCFIX: 2e72e014a is in wp/F6-INT; **c0b35104d is NOT merged** (the user answered "something else"). New text: `docs/briefs/LINE07-review-wording-card.md`, card `ofs-line07-review-wording-2` requested from hub; on A or B VERIFIED apply that text on main (docs only). Needed before 0.7.0 only.
+0e. **Done:** the trust wording (card `ofs-line07-review-wording-2` A) is on main, 23d31d379, and goes out with F6's push. LINE07-DOCFIX 2e72e014a is in wp/F6-INT; c0b35104d is dropped, so remove the docfix worktree with the others.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Next: items 0, 0f.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
