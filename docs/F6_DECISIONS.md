@@ -5782,3 +5782,14 @@ schema, `get_solve_policy`'s output schema and its resolved response. The stream
 
 **Found besides the brief's list.** `test_t08_w2_recovery_edges.py::test_a33_the_bijection_holds` was red: `_recurrence`'s restart
 (F6-SATB) had no row in `docs/recovery-edges.yaml`. It is edge E4's; label, trigger and its test (SAT.A8) added.
+
+**Gates** (source as at 4a97dff1e, which no commit here changes). F0 PASS (M1 50/50 to M9 42/42). `coverage_matrix.py --check` clean, 56 cases
+VERIFIED; `f6_equivalence.py` 8 (+ 1 `legacy_refused`) of 9 and 4 of 4; `f6_parity.py --check` PASS; `f6_heat_capacity.py` 64 runs, none not
+verified. E-F6-15 (`f6_scaling.py`, one core through `jobrun`; the host had other jobs, load 7 to 12): compile **0.598**, iteration
+**1.254**, limit 1.3, MET, 5 of 5 sizes VERIFIED, N = 100 with 3826 variables; information only: solve 1.448, start 1.198, certify 0.993.
+Tests: `test_t07_*`, message pages, X06 HTTP and the surface chain 2451 passed, 28 skipped; `test_t08_w2_*`, F1 identity and PERF-2 187
+passed, 8 skipped, and the recovery-edge test, green since; M02 and M04 schemas, `test_structure_v2.py` and `test_template_run.py` pass. Whole-tree ruff and mypy clean.
+Code health at dc2f191e5: against 221dc180b PASS, debt 925.60 -> 886.60; against c31ebd9f **FAIL**, debt 823.50 -> 789.80 with 9 "new
+architecture violation" lines, all imports of `expressions` (6) and `units_v2.templates` (3). Main's `.codehealth/config.toml` has no layer
+entry for either module; the head's has both (F6-WO3, F6-WO8), and `codehealth arch` at the head lists none of the nine. So the diff appears to
+judge the head by the base's layers (inferred, the tool's code was not read). Expect the same FAIL line at the merge into main.
