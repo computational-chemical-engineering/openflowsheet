@@ -20,7 +20,7 @@
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_equivalence.py --check, f6_parity.py --check, f6_heat_capacity.py --check, coverage_matrix.py --check: clean (preflight)",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/f6_parity.py --check and coverage_matrix.py --check: clean; f6_equivalence.py: 8 + 1 legacy_refused of 9 and 4 of 4; f6_heat_capacity.py --write: no diff (preflight)",
       "cwd": ".claude/worktrees/f6int",
       "exit_code": 0
     },
@@ -59,13 +59,13 @@
       "id": "F6.E-F6-5",
       "description": "equivalence step 1 on every covered corpus case",
       "result": "pass",
-      "value": "tests/f6/test_equivalence_run.py 11 passed; tests/f6/test_equivalence_map.py 13 passed. scripts/f6_equivalence.py --check: 8 equivalent and 1 legacy_refused of 9 (L07-SPEC1 G4.3)"
+      "value": "tests/f6/test_equivalence_run.py 11 passed; tests/f6/test_equivalence_map.py 13 passed. scripts/f6_equivalence.py at this head (it has no --check mode): 8 equivalent and 1 legacy_refused of 9 (L07-SPEC1 G4.3; S11-GP-M2, legacy leg INITIALIZATION_FAILED with isentropic_state_two_phase)"
     },
     {
       "id": "F6.E-F6-6",
       "description": "equivalence step 2 at every non-degenerate corpus state",
       "result": "pass",
-      "value": "tests/f6/test_equivalence_run.py 11 passed; tests/f6/test_heat_capacity.py 2 passed. scripts/f6_equivalence.py --check: 4 of 4"
+      "value": "tests/f6/test_equivalence_run.py 11 passed; tests/f6/test_heat_capacity.py 2 passed. scripts/f6_equivalence.py at this head: 4 of 4"
     },
     {
       "id": "F6.E-F6-7",
@@ -143,7 +143,7 @@
       "id": "F6.E-F6-19",
       "description": "R19 measurement of c_p,eff and energy-check margins",
       "result": "pass",
-      "value": "tests/f6/test_heat_capacity.py 2 passed. scripts/f6_heat_capacity.py --check against benchmarks/f6/heat-capacity.json"
+      "value": "tests/f6/test_heat_capacity.py 2 passed. scripts/f6_heat_capacity.py --write at this head reproduces benchmarks/f6/heat-capacity.json byte for byte: 64 runs, none not verified"
     },
     {
       "id": "F6.E-F6-20",

@@ -5807,3 +5807,7 @@ judge the head by the base's layers (inferred, the tool's code was not read). Ex
   limitations, status `tested`. At the code head: the exit-bearing test files 1193 passed, 1 xfailed, 0 failed (43 min,
   `jobrun`), then F0 PASS (M1 to M9). E-F6-15's slopes (0.598, 1.254) are F6-INTEG3's, not re-measured. `HARVEST_SIZE`
   (149, 1476, 205) -> (150, 1491, 205). The F6 slice manifest `ab11af66` is unchanged.
+- **Part 3, preflight** (at 77b17bde3): registry, msg catalogue, doc pages, coverage matrix, `f6_parity.py --check`, F1
+  identity, support envelope, harvest, ruff, format and mypy clean. `f6_equivalence.py` and `f6_heat_capacity.py` have no
+  `--check` (the brief names it): run plain, 8 + 1 `legacy_refused` of 9 and 4 of 4; and with `--write`, no diff in
+  `heat-capacity.json` (64 runs, none not verified). The manifest's two commands are worded so.
