@@ -17,7 +17,7 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
-- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1135** (R-1134 is RP A-15, REL070-WC).
+- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1136** (R-1135 is the version in the two pinned digests).
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
@@ -71,10 +71,10 @@ with F8), one per package at its widening end.
 0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
    **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
    **K3 = 0aa42e0229e06759ad13f6439724f7432b43ccdf, J = b5a778006de99ef00f1497a143574b3a4ef2355a, C = ce884f411a2f2347145b9b77e6a29fda9c25ecf2** (K3b, J2 judged PASS; the first J's stop is closed by card `ofs-line07-rel070-real-rerun` A, executed; the presign card stays in force).
-   **CI at C since 19:29Z**, branch `rc/ce884f4`: `ci` push run **51419310039**, `release_rc` dispatch **51419346366**. One background watcher prints "RC CI <run> ..." for each (every 300 s); if it is lost, start it again. A red leg is a stop: read the log, then a card (the presign card's condition).
    **C ce884f411 STOPPED** (CI 51419310039 red on arm: two pinned digests contain the version). Its records: branch `wp/REL070-c1`. **Proposed C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135), same K3 and J; not pushed.
    **Card `ofs-line07-rel070-c2`** filed through hub 12-23 (text `docs/briefs/REL070-c2-card.md`). Push nothing before it is VERIFIED.
-   Running: `rel070-c2-full` (whole suite at C2, tree `rel070-gate2`, results `~/.cache/line07/rel070-c2-full.d/results.txt`; must be all green before the push; a file with rc 5 has only deselected tests); `rel070-items-info` (step 17 at the stopped C, for information, tree `rc-c-070`, driver log `~/.cache/line07/rel070-cut/logs/rc-items-driver.txt`): judge the seven new items. mypy and the 105 web tests already pass at C2. Also read which tests CI's other legs at ce884f411 fail: only the same two are expected.
+   **At C2 the whole suite passes** (26184 passed, 116 skipped, 0 failed; log), as do mypy and the 105 web tests. Step 17 at the stopped C: 15 of 18; L07-LINE and L07-TURBINE need a green push run and are untested.
+   CI at the stopped C: arm, ubuntu and macOS fail only the known two tests. Still running: windows-latest, default-install; a background watcher (task b5n200oo3) reports them. Another failure there: tell hub at once, one line, and hold the push.
    **NEXT ACTION on A or B VERIFIED:** push C2 alone as `rc/60a3cd7`, dispatch `release_rc`, start the watcher, launch REL070-RC2 (brief REL070-RC.md with C2; ledger row first; tools and the 148-path list in `~/.cache/line07/rel070-cut/tools/`). Then RP §9.2: records, V17 carry row, verdict, ledger, H1, H2, step 18, merge to main, dry run, dispatch. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the runner's when read.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
