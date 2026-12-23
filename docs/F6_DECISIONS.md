@@ -5702,3 +5702,48 @@ the same four results, and again every table byte for byte (56 VERIFIED, E-F6-5 
 `tests/f6/test_preview_slots.py` yet;
 B; C1 to C4 (C3's two tests already pass since merge 2; C4 is unmeasured); D (`COMPILER_SHA256_PIN` holds F4's 30962450 and the
 PERF table's newest entry is F6-SATB's: both red); F0; the scaling run; the narrow tests; code health.
+
+## F6-INTEG2 (build lane, `opus-engineer`: the undeclared-parameter refusal and the small items), 2026-12-23 (base 1ead665f)
+
+Brief `docs/briefs/LINE07-F6-INTEG2.md` (main checkout). **Position: B and C1 to C5 are done; no pin moved.**
+
+**B.** `units_v2.binding.admit` refuses a parameter that the manifest of a v2 unit (`std.*` or plugin) does not declare. The public
+`validate` and the compiled entry both read `admit`, on the flattened revision, so an instance inside a template is held to it too.
+- **DECISION F6-INTEG2-1** *The code is `parameter_unsupported(<instance>, <parameter>)`*, not a new one: it is what a template
+  instance's unexposed parameter (F6-WO8) and a v1 unit's unknown parameter already have. Alternative: a new
+  `parameter_unknown`, a second code for one fault. Reversible by: `_undeclared_parameters`. Its catalogue entry stays the stub it was
+  (the refusal names the instance and the parameter); an explanation would move the catalogue digest.
+- A string under an undeclared name was `parameter_quantity_invalid` at the compiled route's topology and nothing at `validate`; both
+  now give the one code.
+- Tests: `tests/f6/test_undeclared_parameter.py` (each route, a quantity and a string), one case in `test_public_constructs.py`
+  (`std.pid`), one in `tests/test_x01_plugin_selection.py` (plugin unit). With the check switched off these six fail.
+- **Committed documents, no finding.** Every member with `instances` in the 2425 tracked JSON, YAML and notebook files of `benchmarks/`,
+  `examples/`, `docs-site/` and the fixtures: 193 distinct documents in `benchmarks/`, 11 with a v2 unit (`f5/fb04`, `w3`, `w3/panel/hr`,
+  `w3/panel/pb` (7 in one file), `x08`), none in `examples/` (its v2 flowsheet, `heat-recovery.ipynb`, is built by code and is run by
+  `test_doc_examples.py`); no undeclared parameter. Read without a record stack, only `f5/fb04` is admitted and the ten others are refused
+  `component_unknown`, with or without B; their own suites run them on their stacks. The last test of the new file keeps the JSON files to it.
+
+**C1.** `test_the_public_stream_table_of_the_plant`, by `get_stream_table`: COLD 330.00 K (1e-3), HOT 330.08 K (5e-3, the two decimals
+stated), `hot/hx` -2258.8 W and `cold/hx` +2258.8 W (0.05 W, the file's own tolerance).
+**C2.** `docs/briefs/REL070-notes-draft.md`: E-F6-15 is met, three places, and a bundle does not say which start was used.
+**C3.** `tests/test_msg_docs.py` passes; the sections of `sink_rows_missing` and `sink_unread` are on the page since merge 2. Nothing changed.
+**C4.** Debt of `v2_compiled_run.py`: 44.0 at 221dc180b, 41.0 at 1ead665f (ST-V2's split had already paid SCALE-A's rise), 33.0 now. At
+1ead665f it had the new smell `huge_file` (2080 lines of code, limit 2000).
+- **DECISION F6-INTEG2-2** *What moved*: the declared tears to a new `v2_tear_seeds.py` (`hint_seeds`, split in two for its
+  complexity), the parameter readers to `v2_instances.py` (`parameter_value`, `parameter_refusals`, formerly with an underscore).
+  `units_v2.binding` keeps importing them through `v2_compiled_run`, its one registered exception to the layers.
+**C5.** FR.1 row 2 in `tests/f6/test_preview_slots.py`: one and two overrides admitted; an instance twice, an unknown instance and an
+unregistered method refused.
+
+**FINDING F6-INTEG2-F1** (repaired, test support only, its own commit). Five tests of `tests/f6/test_q5_a11.py` were red at 1ead665f:
+`UNVERIFIED`, `controller_tolerance_missing(tic.saturated_high)`. Merge 7 kept both parents' call of `_label_scales` in
+`tests/f6/sheet_method.py`, and F4's, without F6-FIX's saturated rows, came last. The product route was right.
+**FINDING F6-INTEG2-F2** (red at 1ead665f with the same digests, no pin moved; for F6-INTEG3).
+`tests/f6/test_template_run.py::test_a_revision_without_a_template_keeps_its_identity`: model version `...8923bbc0` against the pin
+`...071a7d20`. It is not in the brief's list of expected reds; its cause was not looked into.
+
+**Measured.** The 136 test files that use `std.*` units, `admit` or the compiled route: 2935 passed, 8 failed, the same 8 as at
+1ead665f: the five of F1 (green since), F2, `COMPILER_SHA256_PIN` and the certificate digest of `test_perf2_reconstruct.py`.
+Bitwise, base tree against head: start, solution and r0 of the hinted loop (`test_cycle_start.digests`), the states of FB-04 and of
+the `std.pid` loop. `coverage_matrix.py --check` clean, 56 cases VERIFIED; `f6_equivalence.py` 8 (+ 1 `legacy_refused`) of 9 and
+4 of 4. Not run: F0, the scaling run, `tests/test_t07_*`, `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`.
