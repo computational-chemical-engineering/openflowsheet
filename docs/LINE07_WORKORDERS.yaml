@@ -864,11 +864,11 @@ workorders:
     source: 'docs/LINE07_STATE.md item 0g (integration order)'
     closes: ['undeclared-parameter refusal; small items']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 46
     branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-INTEG2.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6266'
     merge: null
     note: 'split of F6-INTEG'
   - id: 'F6-INTEG3'
@@ -877,7 +877,7 @@ workorders:
     source: 'docs/LINE07_STATE.md item 0g (integration order)'
     closes: ['the re-pin and gate of the merged F6 head']
     lane: Opus
-    status: briefed
+    status: running
     order: 47
     branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-INTEG3.md'

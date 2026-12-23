@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, 00:39Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 233 (merged 192, judged-pass 28, running 1, briefed 2, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 233 (merged 192, judged-pass 29, running 1, briefed 1, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -69,9 +69,8 @@ with F8), one per package at its widening end.
 **Limits:** at most 2 agents and 0.7's critical path only until hub lifts the brake (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-0. **F6-INTEG2 RUNS** (`opus-engineer`, launched 12-23 01:15Z, worktree f6int from 1ead665f): undeclared-parameter refusal, small items. Then F6-INTEG3 (brief written; fill in the start head and the
-   failures of the full run `f6m7` below): the re-pin, F0, scaling. F6-INTEG's part A (seven merges) judged PASS at 1ead665f.
-   Full run of all test files on 1ead665f: worktree f6run (detached), log `~/.cache/line07/f6m7/`; expected red: the compiler pin and the PERF certificate digests.
+0. **F6-INTEG3 RUNS** (`opus-engineer`, launched 12-23 02:20Z, worktree f6int from 4a97dff1e): surface registration, re-pin, F0, scaling. F6-INTEG and F6-INTEG2 judged PASS.
+   My test runs f6m8a and f6m8b (679 files, worktree f6run at 4a97dff1e, logs `~/.cache/line07/f6m8{a,b}/`): send new failures to that engineer. Hub allows 3 agents for 0.7 work (12-23).
 0a. **On its head, mine:** one run over ALL test files (782 files at the last count; never a selection called "complete"), and `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Check its moved-and-changed list.
 0b. **F4 is merged** (c0941e82, F0 PASS on main). Pushed at 154e0979f, main's CI run 51216512229 (watched in the background); the red run 51133378047 before it failed on the ledger test only. Worktree f4wo4b removed.
 0c. Then F6-WO9 (Sonnet; brief `docs/briefs/LINE07-F6-WO9.md` written, fill in the start head; ADR text to apply `docs/briefs/F6-ADR-amendments.md`), and **one card via hub**
