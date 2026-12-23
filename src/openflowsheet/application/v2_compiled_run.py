@@ -514,7 +514,8 @@ def _parameter_refusals(
     9-2, 9-3), `reactions` the instance's (`referenced_reactions`): a string only on a choice
     parameter and only one of its `values`, or on a component parameter naming a component whose
     coefficient in the one reaction is negative; a map only on a carried-indexed parameter, which
-    takes nothing else; any other value is `parameter_quantity_invalid`. Then each manifest
+    takes nothing else; any other value is `parameter_quantity_invalid` (a name the manifest does
+    not declare is `admit`'s `parameter_unsupported`). Then each manifest
     parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
     map's members against the unit's carried index are `carried_refusals`'."""
     declared = {p["name"]: p for p in manifest.get("parameters") or ()}

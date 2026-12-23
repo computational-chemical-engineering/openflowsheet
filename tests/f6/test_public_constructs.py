@@ -213,6 +213,8 @@ def _with(change: str) -> dict[str, Any]:
     elif change == "sunk sp kind":
         sink = {"instance": "P-1", "parameter": "sp"}
         connections.append(_signal("C9", {"variable": "S5~P"}, sink, "pressure"))
+    elif change == "undeclared parameter":
+        controller["parameters"]["tau_i"] = dict(controller["parameters"]["gain"])
     else:
         assert change == "fixed kind"
         sink = {"instance": "E-101", "parameter": "pressure_drop"}
@@ -230,6 +232,7 @@ def _with(change: str) -> dict[str, Any]:
         ("sp kind", {"parameter_quantity_invalid(P-1, sp)"}),
         ("sunk sp kind", {"signal_kind_mismatch(C9)"}),
         ("fixed kind", {"signal_kind_mismatch(C9)"}),
+        ("undeclared parameter", {"parameter_unsupported(P-1, tau_i)"}),
         (
             "out kind",
             {

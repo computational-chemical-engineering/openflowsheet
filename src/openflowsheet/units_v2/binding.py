@@ -91,6 +91,10 @@ names), a specification sink of another kind `signal_kind_mismatch(<c>)`. `admit
 refusals and refuses a sink into a v2 unit's parameter its manifest does not declare `manipulable`
 `parameter_not_manipulable(<instance>, <parameter>)`, or of another kind
 `signal_kind_mismatch(<c>)`, F2's codes.
+
+A parameter of a v2 unit instance that its manifest does not declare is
+`parameter_unsupported(<instance>, <parameter>)`, the code a template instance's unexposed one has
+(DECISION F6-INTEG2-1).
 """
 
 from __future__ import annotations
@@ -587,6 +591,16 @@ def _manipulable_refusals(
     return found
 
 
+def _undeclared_parameters(
+    instance: Mapping[str, Any], manifest: Mapping[str, Any]
+) -> Iterator[Coded]:
+    """A parameter of `instance` its unit's manifest does not declare: nothing would read it."""
+    declared = {p["name"] for p in manifest.get("parameters") or ()}
+    for name in instance["parameters"]:
+        if name not in declared:
+            yield Coded("parameter_unsupported", {"instance": instance["id"], "parameter": name})
+
+
 def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow]) -> list[Coded]:
     """The compiler's refusals of `rows`' derived targets that read the revision alone (module
     docstring; DECISION W3-WO13-3), in `units_v2.compile._derived`'s order: an unknown stream
@@ -808,6 +822,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)
         if role is not None:
             refusals.append(role)
+        refusals.extend(_undeclared_parameters(instance, manifest))
         # F4-BND §4.1: the instance's own method set, the override's else the default's
         method = _method(overrides.get(instance["id"], default), found_registry)
         if method is None:

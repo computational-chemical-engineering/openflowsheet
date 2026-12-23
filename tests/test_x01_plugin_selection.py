@@ -249,6 +249,17 @@ def test_a_package_without_an_entry_point_is_never_imported(
     assert MODULE not in sys.modules and _imported() == set()
 
 
+def test_a_parameter_the_plugin_unit_does_not_declare_is_refused(
+    site: Path, use: Callable[..., Registry], app: LocalApplication
+) -> None:
+    """The plugin's manifest decides it (`dp` alone), as a `std.*` unit's does."""
+    use(site)
+    document = _document()
+    parameters = document["instances"][-1]["parameters"]
+    parameters["pressure_drop"] = dict(parameters["dp"])
+    assert _refused(app, document) == "parameter_unsupported(drop, pressure_drop)"
+
+
 def test_a_duplicate_id_quarantines_the_package_and_its_unit_is_refused(
     site: Path, use: Callable[..., Registry], app: LocalApplication
 ) -> None:
