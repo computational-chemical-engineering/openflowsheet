@@ -120,3 +120,43 @@
 - `git diff --name-only K3 C`: 42 `benchmarks/m05/records`, 12 `benchmarks/m07/journey/<J>`, 8 `docs/`; nothing under `src/`,
   `schemas/`, `README.md` or the packaging files.
 - Not done: no RC job, push, merge or tag; the full suite was not run at J or C. The run trees are removed.
+
+## REL070-RC (2026-12-23): the RC job at C `ce884f411a2f2347145b9b77e6a29fda9c25ecf2`; STOP: CI's push run is red, two pins move with the version
+
+- **STOP (RP §12, §7.3): push run 51419310039 (attempt 1), `check (ubuntu-24.04-arm)` failure**: 2 failed, 26128 passed, 138
+  skipped, 25 xfailed (`rc-ci-aarch64-check.log`). Nothing was re-run in CI. At 21:26Z the other three `check` legs and
+  `default-install` were still running.
+  - `tests/test_perf2_reconstruct.py::test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot`:
+    `P0_SNAPSHOT_SHA256` found `eee9607f…`, pinned `50e24881…` (line 337; the registry pins before it hold).
+  - `tests/x17/test_x17_exposure.py::test_e2_without_transport_the_document_is_mains_byte_for_byte`:
+    `TH_C1_TABLE_SHA256` found `54bcfd8c…`, pinned `c8a8bfac…` (line 206).
+- **Cause, measured on x86-64 at C (diagnosis, not a re-run of a gate):** both fail there with the same two digests, so it is not
+  the architecture. With only `openflowsheet.__version__` set to `0.7.0.dev0` by a scratch pytest plugin, both pass. So
+  the K3 bump `281067951` moves them, and every leg that runs them is expected to fail. main's `4935f8ece` was green at `.dev0`. K3b's
+  test set was `test_rel*.py` and did not hold them (`rc-diag-x86{,-devversion}.log`).
+- §7.3: the remedy is a register-recorded ruling that classifies the field as provenance, never an edited expectation. The
+  fix is in `tests/`, not a D2.4 path, but it needs a commit before C, so a new C. Whether K3's re-takes and J carry to it
+  is for the design lane. Not chosen here.
+- `release_rc` dispatch 51419346366 (attempt 1): `success`.
+- Preflight (RP §6.11): PASS, 2 v2 certificates audited (F5, FB-04), 20 audit rows, fail 0, `unsupported` rows none, 19:33:57Z.
+- Host SMM-TR09, kernel 6.12.86+deb13-amd64. `rc-c-070` 0 lines with `--ignored` when added and after the preflight; W27
+  tarball SHA-256 `6d42c02f…4526`. Drivers `bin/rc_local.sh`, `rc_items.sh` (not run), `with_uptime3.sh`; logs `logs/rc-*`.
+- A `2,6,7,8,9,11,13` 19:34-19:53Z exit 0 (3 cores declared: the ensemble beside one serial step and its child); B `12,10`
+  20:01-21:10Z exit 0 (8); C `14,15,16` 21:10-21:23Z exit 0 (8). Non-zero command exits only by design:
+  `step14-nlp-collect-all` (2), `step16-dryrun` (1). CPU used 1119, 20642, 808 s; throttled 61, 17, 0.1 s.
+- Records (pass/total), against 0.6.0's C' by check id and result: 2 3/3, 6 7/7, 7 12/12 same; **8 26/26** (18; the 8 new
+  links): 23 chain rows as registered, `LINKS` 21, G16-b 55 of 55 clean; 9 "A30 PASS" (381 objects, 8 distributions,
+  closure 150) same; 10 2/2 same (**100** certificates, 77 there; 0 violations); 11 3/3 (`differing_members` []); 12 6/6 and
+  `r375.audit` 1/1; 13 3/3; 14 5/5 (215 passed, both inventory checks, 713 tests, REAL differences=0); 15 3/3 (carried,
+  ACCEPT, bitwise); 16 4/4, all same. Steps 14, 15: `host_platform` = `record_platform`.
+- **Not run: step 1, `ci`, step 17.** Steps 3, 4, 5 and the CI legs of 2 and 6 to 10 were not fetched. None of the 18 items has
+  run in this job, so the seven new ones are untested at C (VS1-AUDIT's script passed as the preflight).
+- DECISION: the local records are committed as they are (RP §12): 55 of the 148 cited paths, 3 gzip; no RC record and no tree
+  record, since the table needs a row per step. `rc/records.json` names `docs/REL070-rc-record.md`, which does not exist.
+  Alternative: the log only, as 0.6.0's stopped C on its released branch. Reversible by: reverting d80d9f2f8 and a5e6ed01d.
+- **Lapse report** (`acceptance-lapses.txt` ebce8632…, exit 0): 5 stand (X31 (c), Claim set, M02 N1, M03 N1, coolprop and lca
+  licences), 2 lapsed (V14 (b) on 205 `src/` paths; V17 carry `extract:links; extract:served_digest`), 0 unsupported: as predicted.
+  Taken before the records' commit, the V17 row read `unsupported (no …/rc/records.json …)`; the report was then taken from the branch.
+- Peak 1-min load 13.03 (A). `rc/records.json` fb2bdac4…. Artifacts copied to `artifacts/rc/` here (git-ignored, `diff -rq` equal).
+  `rc-c-070` and the runner's worktrees are kept, so that step 17 can run at C if the orchestrator wants it as information.
+  `~/.cache/line07/rel070-cut/tools/` holds the record tool and the 148-path list for the next C.
