@@ -76,7 +76,7 @@ workorders:
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4b.md'
     judgment: 'docs/LINE07_DECISIONS.md:5638'
-    merge: null
+    merge: 'c0941e82'
     note: 'never built (harvest item 1): material/boundary.py; F4-WO4 is its parent, WO4a merged; D5 design-adjacent, reviewer'
   - id: 'F4-BND-D'
     aliases: []
@@ -84,12 +84,12 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5638 (split of F4-WO4b)'
     closes: ['design of a v2 run with two method sets (overrides preview, ADR 0062 D11, ADR 0065 D5/D19)', 'boundary report place in run evidence', 'Q1.A6 method pair']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 12
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-BND-D.md'
     judgment: 'docs/LINE07_DECISIONS.md:5685'
-    merge: null
+    merge: 'c0941e82'
     note: 'design note docs/derivations/F4-BND-design.md; an ADR amendment needs the user card'
   - id: 'F4-WO4c'
     aliases: []
@@ -97,12 +97,12 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5638 (split of F4-WO4b)'
     closes: ['F4-BND-design WO-A: overrides admission, per-method-set material and lock, verifier per provider, disjoint runs']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 13
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4c.md'
     judgment: 'docs/LINE07_DECISIONS.md:5742'
-    merge: null
+    merge: 'c0941e82'
     note: 'docs/derivations/F4-BND-design.md §6 WO-A (9 acceptance items) on wp/F4-WO4b e3e550d6; compiler_sha256 and v2 model_version move once'
   - id: 'F4-WO4d'
     aliases: []
@@ -115,7 +115,7 @@ workorders:
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4d.md'
     judgment: 'docs/LINE07_DECISIONS.md:5777'
-    merge: null
+    merge: 'c0941e82'
     note: 'docs/derivations/F4-BND-design.md §6 WO-B (8 acceptance items); after F4-WO4c'
   - id: 'F4-WO5'
     aliases: ['F4-WO5b', 'F4-WO5c', 'X08-F4C']
@@ -136,12 +136,12 @@ workorders:
     source: 'docs/F4_DECISIONS.md FINDING F4-WO4d-F1 and DECISION F4-WO4d-5 (split of row F4-WO6)'
     closes: ['FINDING F4-WO4d-F1 (untyped ValueError of composed.pr-c1-v1); boundary.py paydown']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 24
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO6a.md'
     judgment: 'docs/LINE07_DECISIONS.md:6002'
-    merge: null
+    merge: 'c0941e82'
     note: 'on wp/F4-WO4b 5a3f07aa; before F4-WO6'
   - id: 'F4-REVIEW'
     aliases: []
@@ -149,12 +149,12 @@ workorders:
     source: 'docs/LINE07_RULES.md (one reviewer pass per package before its merge)'
     closes: ['the F4 package review (wp/F4-WO4b)']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 28
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-REVIEW.md'
     judgment: 'docs/LINE07_DECISIONS.md:5986'
-    merge: null
+    merge: 'c0941e82'
     note: 'on wp/F4-WO4b dc3bd812; before the close-out manifest, so that it is taken once'
   - id: 'F4-FIX'
     aliases: []
@@ -162,12 +162,12 @@ workorders:
     source: 'docs/reviews/F4-review.md M-1, M-2, M-3, S-1 (a), S-2, ruling 6 (wp/F4-WO4b)'
     closes: ['F4 review M-1, M-2, M-3 (E-F4-4 depends on M-1)']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 29
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-FIX.md'
     judgment: 'docs/LINE07_DECISIONS.md:6091'
-    merge: null
+    merge: 'c0941e82'
     note: 'on wp/F4-WO4b from 8cceb1bf; then the ADR 0063 amendment (D4, D5, D8) and its card, then F4-WO6'
   - id: 'F5-MM'
     aliases: []
@@ -188,12 +188,12 @@ workorders:
     source: 'docs/adr/0063-F4-property-methods.md:211'
     closes: ['all E-F4 (manifest)', 'E-F4-8 (run level recorded)']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 8
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO6.md'
     judgment: 'docs/LINE07_DECISIONS.md:6170'
-    merge: null
+    merge: 'c0941e82'
     note: 'never built (harvest item 2): catalogue, manifest naming E-F4-8''s run level, gate, CI'
   - id: 'F5-S1'
     aliases: ['SL-10']
@@ -539,12 +539,12 @@ workorders:
     source: 'docs/LINE07_DECISIONS.md:5777 (fix of F4-WO4d item 8)'
     closes: ['F4-WO4d item 8 (v2_compiled_run.py debt at most main 49.4, bit-identical)']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 20
     branch: 'wp/F4-WO4b'
     brief: 'docs/briefs/LINE07-F4-WO4e.md'
     judgment: 'docs/LINE07_DECISIONS.md:5814'
-    merge: null
+    merge: 'c0941e82'
     note: 'on wp/F4-WO4b f172408b; small refactor; F0 and bnd tests unchanged'
   - id: 'F6-WO7b4'
     aliases: []
