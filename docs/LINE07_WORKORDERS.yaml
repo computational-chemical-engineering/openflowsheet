@@ -3171,11 +3171,11 @@ workorders:
     source: 'docs/REL070_DECISIONS.md, REL070-J first attempt'
     closes: ['REAL re-taken once with 8 cores; J; the journey at J (the proposed C)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 57
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-J2.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6321'
     merge: null
     note: 'card ofs-line07-rel070-real-rerun A, VERIFIED 2026-12-23'
 
