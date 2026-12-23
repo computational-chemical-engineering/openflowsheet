@@ -40,9 +40,9 @@ judged against changes only through A-15, which amends RP §4.4, already the fir
 - *Facts.* G17 is MET on `v17-c3`: 27 of 30, one-sided 95 % lower bound 0.761402, threshold 24, four zero terms 0 and
   established (`docs/reviews/V17C3-G17-verdict.md:13`; `docs/LINE07_DECISIONS.md:857`). All 33 `run.json` record the
   served digest `de241b22b436…` (`sha256.tool_descriptions`). That is the registered digest of link c_13, R-1076
-  (`scripts/m07a_rc.py` `LINKS`). `LINKS` now has 20 links; c_14 to c_20 are R-1077, R-1078, R-1079, R-1081, R-1109,
-  PRISMA-A2 and R-1101.
-- *Consequence.* 0.7.0 does not carry `v17-c2`. It does carry `v17-c3`, taken on 0.6.0's product, across seven links.
+  (`scripts/m07a_rc.py` `LINKS`). `LINKS` now has 21 links; c_14 to c_21 are R-1077, R-1078, R-1079, R-1081, R-1109,
+  PRISMA-A2, R-1101 and F5-A11 (R-1131). (Corrected by the orchestrator, 2026-12-23: this note first said 20 links.)
+- *Consequence.* 0.7.0 does not carry `v17-c2`. It does carry `v17-c3`, taken on 0.6.0's product, across eight links.
   The carry is therefore not gone, and `frank_items`, `links_item` and `rejudge_waits` keep `V17 carry`. The present
   row (`release/acceptances.md:32`) names `v17-c2` and thirteen links; it lapses and must be **replaced**, which is the
   user's answer (section 10).
@@ -153,7 +153,7 @@ and 0025, 0059, 0068 (amended since `v0.6.0`, the rule of REL060-line-0.6 D-7). 
 > unchanged, and (iii) every judged run recorded D_b." In the sentence on the `V17 carry` row, "it names the register entry
 > of every link" is kept, and gains "and the campaign it carries, with the links after b that no agent has seen". Where the
 > alpha spec §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. An instance is added: "At 0.7.0,
-> n = 20 and b = 13: `v17-c3` carries across c_14 to c_20." Unchanged: the chain and its rows down to `(3,None)`, RP.S14,
+> n = 21 and b = 13: `v17-c3` carries across c_14 to c_21." Unchanged: the chain and its rows down to `(3,None)`, RP.S14,
 > §8.2's extractors, T08.B50's surface comparison (which runs over c_1 to c_n), and the threshold of G17.
 
 Why: the user, 2026-11-29 (`docs/LINE07_RULES.md`): 0.7.0 never carries `v17-c2` again. Read literally, §4.4 would have
@@ -224,8 +224,8 @@ W-1, W-5 and W-6 change release checks, so RP §13 (3)'s `reviewer` pass is advi
 ## 10. For the user's message 1
 
 Predicted, the lapse report at C deciding: `V17 carry` lapses. Proposed new row: "carry `v17-c3`'s agent evidence (G17
-met, 27 of 30, on 0.6.0's product) to 0.7.0 across the seven surface changes since: R-1077, R-1078, R-1079, R-1081, R-1109,
-PRISMA-A2, R-1101, with no new agent run; T08.B50's surface across all twenty links". Alternative: a new billed campaign on
+met, 27 of 30, on 0.6.0's product) to 0.7.0 across the eight surface changes since: R-1077, R-1078, R-1079, R-1081, R-1109,
+PRISMA-A2, R-1101, F5-A11 (R-1131), with no new agent run; T08.B50's surface across all twenty-one links". Alternative: a new billed campaign on
 0.7's surface. `V14 (b)` lapses (`src/` changed, 205 files) and is asked after the verdict. `M02 N1`, `M03 N1`, the
 licences and `X31 (c)` are predicted to stand; a re-take of `benchmarks/m03/ipopt-inventory-*.json` at K3 would lapse `M03 N1`, as at 0.6.0.
 

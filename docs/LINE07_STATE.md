@@ -13,11 +13,11 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, afternoon; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 234 (merged 220, judged-pass 4, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 237 (merged 220, judged-pass 4, running 3, briefed 0, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
-- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1134**.
+- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1135** (R-1134 is RP A-15, REL070-WC).
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
@@ -69,13 +69,14 @@ with F8), one per package at its widening end.
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
 0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
-   **Running since 13:25Z: the `specifier` on `docs/briefs/REL070-L1.md`** (0.7 line file; it commits the line file and `docs/briefs/REL070-line-0.7.md`). Judge it on the brief's item 2 and the six answers. Then the build-lane work it names, K3 (RP §5, §7.1), J, C, RC (rel050 order).
+   **L1 judged PASS** (844e94acd; note `docs/briefs/REL070-line-0.7.md`). **Running:** REL070-WA (worktree rel070a), REL070-WB (rel070b), REL070-WC (this worktree); briefs `docs/briefs/REL070-W{A,B,C}.md`, acceptance there. Then: judge, merge WA and WB into wp/REL070, one scoped `reviewer` pass on the four scripts and the note (RP §13 (3)), then K3.
+   **Card `ofs-line07-rel070-v17-carry`** (V17 carry row for `v17-c3`, A-15): sent to hub 12-23; needed at the candidate C, not before K3. Text `docs/briefs/REL070-v17-carry-card.md`.
 0a. **main's CI** after the F6 merge: run **51342252994** at 4935f8ece; one background watcher prints one line, "main CI ...". On failure: read the leg's log, fix. `codehealth` is green there but compares main with itself. The dispatch of 0.7.0 needs main's push run green.
 0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
    In this worktree put `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH (ledger, commit hook).
    Harvest tests fail in the main checkout only (LINE07-HARVEST-LOCAL): run them in a clean worktree.
 0c. **Presign card** `ofs-line07-rel070-presign`: **A VERIFIED** 12-23 (log). Valid until **2026-12-28 23:35 CET**; all its conditions must hold, any miss is a stop and a card. Verify again before the merge to main and before the dispatch. PyPI stays the user's. Tell hub when the tag exists or the release stops.
-   After L1 is judged: fill the `<L1>` fields of `docs/briefs/REL070-K3.md` (draft) and launch it (`opus-engineer`).
+   After WA, WB, WC and the review: fill the `<L1>` fields of `docs/briefs/REL070-K3.md` (draft) and launch it (`opus-engineer`).
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 0e. **Done:** the trust wording (card `ofs-line07-review-wording-2` A) is on main, 23d31d379, and goes out with F6's push. LINE07-DOCFIX 2e72e014a is in wp/F6-INT; c0b35104d is dropped, so remove the docfix worktree with the others.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
