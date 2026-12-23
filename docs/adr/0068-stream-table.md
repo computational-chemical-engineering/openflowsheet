@@ -289,9 +289,11 @@ The phase `transport` object is registration section 1.4. ADR 0019 Amendment 20 
 With no sources declared, the table routes mu and lambda of a phase with one component present to transport.coolprop-v1 and of any other VAPOR or FLUID phase to transport.kinetic-gas-v1, D to transport.kinetic-gas-v1; each cell names its source.
 (Added 2026-12-18: X17 review ruling 3, Decision Desk `ofs-line07-x17-routing`, choice A, signed 2026-12-18T00:59:55Z; no fallback, a pure fluid CoolProp does not know is refused.)
 
-## Amendment (Proposed) — the stream table of v2-compiled runs (2026-12-22, ST-V2)
+## Amendment (Accepted, 2026-12-23) — the stream table of v2-compiled runs (2026-12-22, ST-V2)
 
-**Status: Proposed.** It takes effect when the user accepts it. It replaces D2's line note of 2026-11-30 (a v2 bundle is
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712; proposed
+2026-12-22). Register R-1132. It replaces D2's line note of 2026-11-30 (a v2 bundle is
 refused `construct_unavailable(stream_table:...)`). v1 documents and every v1 path are unchanged.
 
 **Reason.** A `solution-state-v2` stores (n, h, P) per connection and no temperature, so a user of a `std.*` run could not

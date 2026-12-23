@@ -1118,11 +1118,12 @@ deferring E-F6-5, -6, -21 to 0.8 (am10 C: drops a 0.7 line item); GP-M2 blocking
 turbine handles a two-phase outlet (gap4 B: the weaker leg would hold the retirement of the stronger).
 *Affected:* R-929 (M2), E-F6-5, -6, -21, D17's parity. *Migration:* no released byte, no F0 measure.
 
-## Amendment 11 (Proposed, 2026-12-22, LINE07-F6-SATB): D17's matrix triples, the map's tears, E-F6-10 (a)
+## Amendment 11 (Accepted, 2026-12-23, LINE07-F6-SATB): D17's matrix triples, the map's tears, E-F6-10 (a)
 
-**Status: Proposed, 2026-12-22.** Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` section 8
-(ruling 2); the tear sentence is ruling 2.1's (`docs/F6_DECISIONS.md`, section F6-WO9a). Built on `wp/F6-INT`; the branch
-merges after acceptance on a signed card.
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712; proposed
+2026-12-22). Register R-1129. Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` section 8
+(ruling 2); the tear sentence is ruling 2.1's (`docs/F6_DECISIONS.md`, section F6-WO9a). Built on `wp/F6-INT`.
 
 *D17, retirement*, gains: "Its matrix triples are the pairs of a unit of the family and a legacy provider it binds on,
 read on the coverage row of its `std.*` counterpart and that provider's composed counterpart; a pair passes when a
@@ -1146,10 +1147,12 @@ turbine on `coolprop-heos-v1`. It is not at parity; no family is, and `CLOSED_MO
 parity without a decision (closing refuses v2 revisions a working unit). *Affected:* E-F6-20, R-929. *Migration:* no
 released byte, no F0 measure. *Acceptance evidence:* PAR.A1 to A3 (`tests/f6/test_parity.py`).
 
-## Amendment 12 (Proposed, 2026-12-23, LINE07-F6-WO9): the build's rulings of F6's second half
+## Amendment 12 (Accepted, 2026-12-23, LINE07-F6-WO9): the build's rulings of F6's second half
 
-**Status: Proposed, 2026-12-23.** Sources: `docs/reviews/F6-review.md` "ADR text owed", `docs/F6_DECISIONS.md` (F6-WO7e,
-F6-FIX, SCALE-A). Built on `wp/F6-INT`; the branch merges after acceptance on a signed card. Text already Accepted (card
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712). Register
+R-1130. Sources: `docs/reviews/F6-review.md` "ADR text owed", `docs/F6_DECISIONS.md` (F6-WO7e,
+F6-FIX, SCALE-A). Built on `wp/F6-INT`. Text already Accepted (card
 `ofs-line07-spec1` A: L07-SPEC1 sections 1.9, 3.5 and 6.4) is not repeated here.
 
 ### 1. D2, D10, D11, D12, D13, codes and check ids

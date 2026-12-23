@@ -168,6 +168,9 @@ States and documents are those of `f6_sat_probe.py`. Sets, outcomes and attempt 
   2.2e-14, the value at β = 0, 1.4 %. A dropped factor of T or a witness of the wrong sign misses by far more.
 - **SAT.A7** Mutation control, one item left out: without 1 and 2, TH-R1 start 2 native is `FAILED` (`P.inlet`); without 3,
   SAT.A5's β = 1e-13 is `ACTIVE_SET_CYCLING`; without 4, TH-R1 start 1 native is `ACTIVE_SET_CYCLING`. Measured, all three.
+  *Erratum 2026-12-23 (orchestrator, CI 51264520546):* the first clause holds on x86-64 only. On macOS arm64 the round-off of
+  section 1 (ii) has the other sign and TH-R1 start 2 is `VERIFIED` without items 1 and 2. The test takes SAT.A5's β = 1e-13
+  instead, a planted amount about 100 times the lever rule's floor: without 1 and 2 it is `FAILED` (`P.inlet`), also at β = 5e-14 to 5e-13.
 - **SAT.A8** Refused recurrence (unit test): openings with r = 1.352 against r₀ = 0.659, and with r = 0.11 r₀, end
   `ACTIVE_SET_CYCLING` with today's message; the model's openings, routings and `labelled` set equal those saved before.
   r = 0.09 r₀ opens the attempt.

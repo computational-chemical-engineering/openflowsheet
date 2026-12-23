@@ -1132,13 +1132,14 @@ Source: `docs/reviews/F5-review.md` (rulings 1, 3, 4, 7; must-fixes M-1 to M-3).
 *Migration:* none; no registered method declares `confined_exclusive` and no released number moves. *Evidence:*
 `evidence/F5/` manifest at the fixed head.
 
-## Amendment 11 (Proposed, 2026-12-22, LINE07-F6-SATB): a unit inlet on a phase boundary
+## Amendment 11 (Accepted, 2026-12-23, LINE07-F6-SATB): a unit inlet on a phase boundary
 
 *Numbered after Amendment 10 (LINE07-F5-REVIEW).*
 
-**Status: Proposed, 2026-12-22.** Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` (ruling 1,
-sections 1 to 7; finding F6-SAT-F2, section 9, ruled by the orchestrator as proposed there). Built on `wp/F6-INT`; the
-branch merges after acceptance on a signed card.
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712; proposed
+2026-12-22). Register R-1131. Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` (ruling 1,
+sections 1 to 7; finding F6-SAT-F2, section 9, ruled by the orchestrator as proposed there). Built on `wp/F6-INT`.
 
 **D1 at one component.** The removal rule (a slot below τ_β n_tot is dropped) holds at C = 1 on a method without a
 phase-model face, in discovery and at a fixed set, at PH and PS points; the βP point keeps its pair (Amendment 9). The

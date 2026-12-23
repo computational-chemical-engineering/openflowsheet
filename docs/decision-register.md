@@ -21434,6 +21434,71 @@ unexplainable and ADR 0080 D2.11 and D3.3 could never apply); a substring or pre
 **What would reopen it.** An M3 row whose substituted projection does not reproduce the registered digest, or an ADR
 0080 amendment that words D2.7 otherwise.
 
+## R-1129: a legacy unit family at parity may be closed, by a release decision with its own card; matrix triples and tears of the equivalence map; E-F6-10 (a) reads the route, not the amount (ADR 0065 Amendment 11, Accepted) (2026-12-23)
+
+(2026-12-23; design lane `specifier`, `docs/derivations/F6-SAT-rulings.md` section 8; status **Accepted 2026-12-23**,
+card `ofs-line07-f6-adr` A.)
+
+**Chosen.** Parity is counted on pairs of a unit and a legacy provider it binds on, and a pair passes only by an
+equivalent compared case. Closing a family is a separate decision. The map may declare a tear seeded from document data.
+"Route bitwise as legacy" means each phase leaves by the same connection; amounts may differ in the last digits (5 ulp on
+TH-R1). Nothing closes in 0.7: `thermal` has 10 of 16 triples.
+
+**Rejected.** A `VERIFIED` coverage row as a pass (it compares `std.*` with nothing); closing at parity automatically.
+
+**What would reopen it.** A family at parity whose closing is proposed.
+
+## R-1130: the build's rulings of F6's second half: probes and sinks read by the verifier, controller regimes, heat direction, templates, the second start (ADR 0065 Amendment 12, Accepted) (2026-12-23)
+
+(2026-12-23; `docs/reviews/F6-review.md` "ADR text owed", `docs/F6_DECISIONS.md`; status **Accepted 2026-12-23**,
+card `ofs-line07-f6-adr` A.)
+
+**Chosen.** The text of Amendment 12, items 1 on. The limits it states go into the 0.7 release notes: a result does not say
+which start was used, and E-F6-15 is met narrowly (1.254 against 1.3).
+
+**Rejected.** `BOUND_BLOCKED` never retried (N = 100 then does not converge). The other alternatives are in the DECISIONs
+that `docs/F6_DECISIONS.md` records for F6-WO7e, F6-FIX and SCALE-A.
+
+**What would reopen it.** A second start that hides a defect of the first, or a slope above 1.3.
+
+## R-1131: a slot below tau_beta is not a slot at one component; a phase signature may recur after a tenfold decrease; the sign of a machine's work is judged at the work row's tolerance (ADR 0064 Amendment 11, Accepted; surface link c_21, label `F5-A11`) (2026-12-23)
+
+(2026-12-23; design lane `specifier`, `docs/derivations/F6-SAT-rulings.md` sections 1 to 7 and 9; status **Accepted
+2026-12-23**, card `ofs-line07-f6-adr` A.)
+
+**Chosen.** The removal rule holds at C = 1 at PH and PS points; contract v3 uses `no_repeated_signature_without_progress`
+(factor 0.1); `bounds_and_domain.<unit>.work` is judged at 1e-6 W under `F6-compiled-v1`. `SolvePolicy.cycle_rule` gains a
+second value, which moves the served surface 724a4809 -> 01991c15: link c_21, whose label `F5-A11` (DECISION F6-INTEG3-1) is
+this entry. Contracts v1 and v2 ignore the new value without a message (F6-SATB-4); a looser heat-rate tolerance also
+loosens the sign check (F6-SATB-5).
+
+**Rejected.** Either rule alone; a tolerance on `P.inlet`; inheriting the outlet's phase set; a stated limit.
+
+**What would reopen it.** A pump case with a real work below 1 W, or a recurrence that ends in a wrong set.
+
+## R-1132: the stream table serves v2-compiled runs by the rule `st-phase-rule-v2` (ADR 0068 Amendment of 2026-12-22, Accepted) (2026-12-23)
+
+(2026-12-23; ST-V2 and F6-INTEG; status **Accepted 2026-12-23**, card `ofs-line07-f6-adr` A.)
+
+**Chosen.** The run is compiled again from its bundle without a solve, and each state point is opened at the recorded
+state. Transport properties on such a run are refused, `construct_unavailable(stream_table:transport, unassigned)`; each
+stream is evaluated by its producer's property method.
+
+**Rejected.** Keeping the refusal of D2's line note (a user could not see a stream's temperature or phases).
+
+**What would reopen it.** Transport properties for v2 runs, or a bundle that stores temperatures.
+
+## R-1133: `h_mass` admits installed plugin units whose payload is a v2 manifest that solves in `h_mass` (ADR 0062 Amendment F6-A1, Accepted) (2026-12-23)
+
+(2026-12-23; F6-PUB; status **Accepted 2026-12-23**, card `ofs-line07-f6-adr` A.)
+
+**Chosen.** Plugin units run on the new framework in 0.7. The interfaces they are written against are not frozen before 1.0
+(`docs-site/guide/plugins.md`).
+
+**Rejected.** Plugin property methods only, with the unit route reverted (card choice B).
+
+**What would reopen it.** A plugin unit the verifier cannot judge.
+
 ## R-1100: X17 serves μ, λ of gas and liquid phases and gas Đ_ij from two property sources (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X17; text: `docs/derivations/X17-registration.md` section 1.1; generator

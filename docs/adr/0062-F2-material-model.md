@@ -466,9 +466,11 @@ lower bounds none, none and 0.
 add `dynamic_viscosity` `Pa s` (−1,1,−1,0,0,0,0), `thermal_conductivity` `W/(m K)`
 (1,1,−3,−1,0,0,0), `diffusivity` `m2/s` (2,0,−1,0,0,0,0), `electric_dipole_moment` `C m` (1,0,1,0,0,1,0).
 
-## Amendment F6-A1 (Proposed, 2026-12-23, LINE07-F6-WO9): plugin units on `h_mass`
+## Amendment F6-A1 (Accepted, 2026-12-23, LINE07-F6-WO9): plugin units on `h_mass`
 
-**Status: Proposed, 2026-12-23.** Built on `wp/F6-INT`; the branch merges after acceptance on a signed card.
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712). Register
+R-1133. Built on `wp/F6-INT`.
 
 D11: "`h_mass` admits `std.*` units only" becomes "`h_mass` admits `std.*` units and every unit whose registered payload is a v2 manifest that
 solves in `h_mass` (`ModelFacts.h_mass`)". Every built-in v2 manifest is `std.*`, so no built-in changes side.

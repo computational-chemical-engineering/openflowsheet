@@ -4,7 +4,8 @@ The documents are the ruling's own (`docs/derivations/scripts/f6_sat_probe.py`):
 starts in two conventions, and its drum feeding a pump without the recycle on three methods. The
 expectations are not the solver's: a drum's liquid at its own (T, P) is one liquid phase, and
 SAT.A6's slope is the closed form -beta lambda^2 / (R T^2 c_p,L). SAT.A7 leaves out one item of the
-rule at a time. SAT.A8 is `tests/f5/test_recurrence.py`'s.
+rule at a time; the first two at a planted vapour fraction, since TH-R1's own amount at the landing
+is round-off, whose sign differs between platforms. SAT.A8 is `tests/f5/test_recurrence.py`'s.
 """
 
 from __future__ import annotations
@@ -144,7 +145,7 @@ def _without_recurrence(patch: pytest.MonkeyPatch) -> None:
     [
         (
             _without_tie,
-            lambda: probe.th_r1(start=probe.START_2),
+            lambda: probe.control(1e-13),
             ("CONVERGED", "FAILED", ["phase_admissibility.P.inlet"]),
         ),
         (_without_witness, lambda: probe.control(1e-13), ("ACTIVE_SET_CYCLING", None, None)),
@@ -162,6 +163,8 @@ def test_sat_a7_each_item_is_needed(
     leave_out(monkeypatch)
     found = _solved(built, "ablation")
     outcome, status, failing = end
+    if leave_out is _without_tie:
+        assert found["sets"][-1] == "VAPOR+LIQUID"
     assert found["outcome"] == outcome and found["status"] != "VERIFIED"
     if status is not None:
         assert (found["status"], found["failing"]) == (status, failing)

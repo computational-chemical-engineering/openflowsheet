@@ -5811,3 +5811,10 @@ judge the head by the base's layers (inferred, the tool's code was not read). Ex
   identity, support envelope, harvest, ruff, format and mypy clean. `f6_equivalence.py` and `f6_heat_capacity.py` have no
   `--check` (the brief names it): run plain, 8 + 1 `legacy_refused` of 9 and 4 of 4; and with `--write`, no diff in
   `heat-capacity.json` (64 runs, none not verified). The manifest's two commands are worded so.
+
+## F6-CI1 (orchestrator): CI 51264520546, one red test on macOS, 2026-12-23
+
+`test_sat_a7_each_item_is_needed[tie]` failed on macos-latest only (1 of 22677 tests): with the fix left out, TH-R1 start 2 ended `VERIFIED`, because the vapour
+amount at the landing is round-off and has the other sign there. No product code is involved: SAT.A1 (the rule in place) passes on that leg.
+- **DECISION F6-CI1-1** *The tie control runs at a planted state*, `probe.control(1e-13)`: without the rule `FAILED` with exactly `phase_admissibility.P.inlet`, as registered, at each of
+  beta = 5e-14, 9e-14, 1e-13, 1.1e-13, 2e-13, 5e-13; with it `VERIFIED` at each. Alternative: accept either end on macOS, which would control nothing. Reversible by: this commit.
