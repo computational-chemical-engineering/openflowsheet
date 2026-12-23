@@ -3158,13 +3158,26 @@ workorders:
     source: 'RP sections 4.5, 5.1 and 7.1'
     closes: ['records re-taken at K3 (J) and the journey at J (the proposed C)']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 56
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-J.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6318'
     merge: null
     note: ''
+  - id: 'REL070-J2'
+    aliases: []
+    package: 'REL070'
+    source: 'docs/REL070_DECISIONS.md, REL070-J first attempt'
+    closes: ['REAL re-taken once with 8 cores; J; the journey at J (the proposed C)']
+    lane: Opus
+    status: briefed
+    order: 57
+    branch: null
+    brief: 'docs/briefs/REL070-J2.md'
+    judgment: null
+    merge: null
+    note: 'waits for card ofs-line07-rel070-real-rerun'
 
 exits:
   - id: E-F4-1
