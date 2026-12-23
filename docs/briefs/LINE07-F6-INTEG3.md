@@ -20,6 +20,10 @@ runs all test files on 1ead665f in another worktree; its result is in the log or
 equal). A number that moves for a reason you cannot name is a STOP.
 
 **E. Failures of the orchestrator's full run** at 1ead665f: **<list filled in at launch>**. Fix each at its cause; no assertion is weakened.
+Known already: the served surface moved with F6 (at least `solve-policy`'s second `cycle_rule` value, response `get_solve_policy`; look for the stream table
+too), and the move is not registered: 11 or more tests of `tests/test_t08_w2_surface_digest.py` (the chain `test_<pkg>s_surface_move_decomposes_onto_...`, and
+`test_a26_the_model_facing_size_of_the_tool_list`) and 6 or more of `tests/test_t07_w5e_application_results.py`. Register it as one link with the `without_<pkg>` pattern
+(precedent: X17's and F5's links in both files), with a test that the link removed gives the old digest; a served change you cannot attribute to a named F6 commit is a STOP.
 
 ## Acceptance (judged on this alone)
 
