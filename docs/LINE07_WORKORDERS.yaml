@@ -3093,11 +3093,11 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md section 9'
     closes: ['RP A-15, L12, the draft notes, the tests name the 0.7 line']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 51
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-WC.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6309'
     merge: null
     note: 'before K3'
   - id: 'REL070-WA2'

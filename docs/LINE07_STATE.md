@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, afternoon; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 238 (merged 220, judged-pass 6, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 6); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 238 (merged 220, judged-pass 7, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 6); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -69,7 +69,7 @@ with F8), one per package at its widening end.
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
 0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
-   **L1 judged PASS** (844e94acd; note `docs/briefs/REL070-line-0.7.md`). WA2 and WB judged PASS, all merged; WC committed, judged on run `rel070-wcpar` (`~/.cache/line07/rel070-wcpar.log`, tests the merged head). **Running:** the `reviewer` (`docs/briefs/REL070-REV.md`, worktree rel070a, writes `docs/reviews/REL070-prep-review.md` on wp/REL070-WA). Then: fix round, merge, K3.
+   **L1 judged PASS** (844e94acd; note `docs/briefs/REL070-line-0.7.md`). WA2 and WB judged PASS, all merged; WC judged PASS (89 files, one sha pin re-taken). **Running:** the `reviewer` (`docs/briefs/REL070-REV.md`, worktree rel070a, writes `docs/reviews/REL070-prep-review.md` on wp/REL070-WA). Then: fix round, merge, K3.
    **Card `ofs-line07-rel070-v17-carry`** (V17 carry row for `v17-c3`, A-15): sent to hub 12-23; needed at the candidate C, not before K3. Text `docs/briefs/REL070-v17-carry-card.md`.
 0a. **main's CI** after the F6 merge: run **51342252994** at 4935f8ece; one background watcher prints one line, "main CI ...". On failure: read the leg's log, fix. `codehealth` is green there but compares main with itself. The dispatch of 0.7.0 needs main's push run green.
 0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
