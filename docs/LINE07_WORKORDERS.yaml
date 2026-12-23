@@ -3119,11 +3119,11 @@ workorders:
     source: 'RP sections 5 and 7'
     closes: ['harvest of the REL060 manifest; version 0.7.0 and the pinned envelope']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 53
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-K3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6314'
     merge: null
     note: ''
   - id: 'REL070-K3b'

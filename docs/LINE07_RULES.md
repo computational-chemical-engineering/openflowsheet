@@ -152,3 +152,6 @@
 - **Host runs (FINDINGS LINE07-JOBWATCH-CORES, LINE07-TMP-INODES, 2026-12-20).** Every `run.sh` launch sets
   `LINE07_CORES` to its worker count (run.sh refuses without it); run.sh points `TMPDIR` at `~/.cache/line07/tmp/<name>`.
   A pytest run outside run.sh passes `--basetemp` under `~/.cache/line07/pt/`. Timestamps come from `date -u`.
+- **Slow runs are split (2026-12-23).** A test list runs one process per file, several at a time: `run.sh <tag> bash
+  .claude/skills/line07/parfiles.sh <tag> <workers> <files...>`, in the background, `LINE07_CORES` = workers, within the core agreement.
+  Same tests, same checks. No commit in a worktree while its tests run.
