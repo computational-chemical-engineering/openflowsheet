@@ -3113,6 +3113,33 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6308'
     merge: null
     note: 'split of REL070-WA: its W-6'
+  - id: 'REL070-K3a'
+    aliases: []
+    package: 'REL070'
+    source: 'RP sections 5 and 7'
+    closes: ['harvest of the REL060 manifest; version 0.7.0 and the pinned envelope']
+    lane: Opus
+    status: running
+    order: 53
+    branch: 'wp/REL070'
+    brief: 'docs/briefs/REL070-K3.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL070-K3b'
+    aliases: []
+    package: 'REL070'
+    source: 'RP sections 5 and 7'
+    closes: ['inventories, F0 and the preconditions at K3']
+    lane: Opus
+    status: briefed
+    order: 54
+    branch: null
+    brief: 'docs/briefs/REL070-K3.md'
+    judgment: null
+    merge: null
+    note: ''
+
 exits:
   - id: E-F4-1
     status: met
