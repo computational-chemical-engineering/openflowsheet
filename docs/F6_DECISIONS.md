@@ -5279,6 +5279,23 @@ energy ports: two streams on `E-101.inlet` are `port_multiplicity_unsupported(S7
 2000-line health limit (2012), so what the route hands the verifier (`routed_enthalpy`, the fresh and the pinned compile's
 record, the connections as written) moved there, code unchanged. Part of M3: revert this commit with M3's.
 
+**F6-FIX-PIN.** `compiler_sha256` d9db315e -> 87851324: S5 edits `phase/trials.py` and `phase/stability.py`, the only two of
+`COMPILER_MODULES` this branch touches, so `model_version` moves in every v2 certificate. PERF certificate digests: F1
+e4099543 -> c6ccc90f, F5D 538ebf24 -> 1bc61e63, F4 unmoved, x_sha256 equal. Message catalogue 717f5be3 -> 77ee6fda (two codes
+of M3) in two `message_entry` fixtures. Proof: with S5's two files put back to 4b87cf7c's, the old compiler and PERF pins pass,
+and E-101, T-100, HD-a, PR-1, a drum in T mode, two trains and three `std.pid` runs give certificate documents equal to
+4b87cf7c's; with them, only `model_version` differs (E-101, 15553 bytes, canonical JSON sha256 d9d1c12e -> 2f781bb8), x equal
+bitwise. The parameter-sink run differs by `sink.C3` besides.
+
+**Gates.** Wide run `f6fix-wide` at 7d981b9e (the final `src/`), 325 files: 7889 passed, 5 failed, 39 skipped, 18 xfailed, 1
+deselected; F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). The five are this branch's own stale
+pins and pages, green at base: `test_structure_v2.py::test_the_compiler_digest_is_pinned`,
+`test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`,
+`test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`, and two of `test_msg_docs.py`
+(`test_each_page_anchors_exactly_its_familys_codes_in_key_order`, `test_every_entrys_docs_url_resolves_to_its_section`).
+Re-taken after it; those files and every `test_msg_*`: 286 passed. The wide run was not repeated (no `src/` edit since).
+Code health 4b87cf7c to 7d981b9e: 13 touched files, debt 215.60 -> 209.50, no file's debt rose.
+
 ## F6-WO9a (build lane, `opus-engineer`: GAP-3, E-F6-1, E-F6-19, FR.1/FR.2/O-FR-2), 2026-12-22 (base 4b87cf7c)
 
 **GAP-3 is not closed: step 1 holds, step 2 does not.** `scripts/f6_equivalence.py --write` over the 9 frozen ids:
