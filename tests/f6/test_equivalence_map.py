@@ -66,6 +66,40 @@ def test_s3_a_splitter_takes_its_branches_in_the_map_order() -> None:
     assert outlets == [expected[recycle], expected[purge]]
 
 
+def test_gap3_the_tear_is_the_legacy_routes_from_document_data(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """GAP-3: TH-R1's std document declares one tear, on the recycle connection S8 the legacy
+    route tears, seeded dormant at the feed's specified T and P (the mixer's computed inlet);
+    no legacy run is made. The acyclic cases declare none."""
+
+    def no_run(*_: Any, **__: Any) -> Any:
+        raise AssertionError("the tear start must not read a run")
+
+    monkeypatch.setattr("openflowsheet.orchestrator.executor.execute_plan", no_run)
+    monkeypatch.setattr(fe, "run_legacy", no_run)
+    found = {}
+    for case in COMPARED:
+        document, _ = fe.std_document(case, fe.legacy_document(case), MODELS)
+        for c in document["connections"]:
+            if "initialization_hint" in c:
+                hint = c["initialization_hint"]
+                found[case["revision_id"], c["id"]] = {k: q["value"] for k, q in hint.items()}
+    (case,) = [c for c in COMPARED if c["revision_id"] == "S11-TH-R1"]
+    given = {
+        s["target"]["path"]: s["value"]
+        for s in fe.legacy_document(case)["specifications"]
+        if s["target"]["object_id"] == "S1"
+    }
+    assert found == {
+        ("S11-TH-R1", "S8"): {
+            "S8@mixed~n[H2O]": 0.0,
+            "S8~T": given["state.T"],
+            "S8~P": given["state.P"],
+        }
+    }
+
+
 def _model(legacy: dict[str, Any], instance: str) -> str:
     (model,) = [i["model"]["id"] for i in legacy["instances"] if i["id"] == instance]
     return str(model)

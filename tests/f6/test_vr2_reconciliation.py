@@ -345,14 +345,8 @@ def _compiled_points(document: Mapping[str, Any], store: Any) -> tuple[str, ...]
 def _coverage_points() -> dict[str, tuple[str, ...]]:
     registry = cm._builtin_registry()  # noqa: SLF001
     bases = cm.load_bases()
-    units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
-    methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
     found = {}
-    for row in cm.verdict_rows(registry):
-        if not row["admitted"]:
-            continue
-        unit = units[(row["unit"], row["unit_version"])]
-        method = methods[(row["method"], row["method_version"])]
+    for _, unit, method in cm.admitted_cases(registry):  # none for std.pid (F6-WO7b-5)
         document = cm.case_revision(unit, method, bases[method.id])
         found[f"{unit.id}@{method.id}"] = _compiled_points(document, cm._store())  # noqa: SLF001
     return found

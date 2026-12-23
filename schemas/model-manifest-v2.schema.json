@@ -1063,8 +1063,7 @@
       "additionalProperties": false,
       "required": [
         "parameters",
-        "specifications",
-        "feed"
+        "specifications"
       ],
       "properties": {
         "parameters": {
@@ -1077,6 +1076,7 @@
           }
         },
         "feed": {
+          "description": "The coverage case's feed state. Absent only for a unit with no material port (std.pid, DECISION F6-WO7b-5): it has no material case, its D16 row is sheet 4.10's (no h_mass rows, forms, reactivation or t_seed).",
           "enum": [
             "liquid",
             "vapour",

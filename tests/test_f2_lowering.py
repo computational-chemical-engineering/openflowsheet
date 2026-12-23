@@ -406,7 +406,8 @@ def test_refused_semantic_role_outside_v1(role: str) -> None:
 def test_refused_instance_preview_field(key: str) -> None:
     document = _raised()
     instance = document["instances"][0]
-    instance[key] = [] if key == "references" else {"id": "t"}
+    slot = {"revision": "a" * 64, "ports": {}, "parameters": {}}  # ADR 0065 D13's shape
+    instance[key] = [] if key == "references" else slot
     assert _refusals(document) == _unavailable((f"{key}:{instance['id']}", "F6"))
 
 

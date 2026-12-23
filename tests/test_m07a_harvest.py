@@ -183,7 +183,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: 2026-12-22) moves it.
 #: F4's close-out manifest (930d8c758, 10 limitations, no non-pass check; LINE07 F4-WO6,
 #: 2026-12-22) moves it.
-HARVEST_SIZE = (149, 1476, 205)
+#: F6's close-out manifest (23fcbb3a1, 15 limitations, no non-pass check; LINE07 F6-WO9,
+#: 2026-12-23) moves it.
+HARVEST_SIZE = (150, 1491, 205)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

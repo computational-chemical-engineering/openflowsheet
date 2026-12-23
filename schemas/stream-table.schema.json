@@ -103,7 +103,7 @@
       ],
       "properties": {
         "phase_rule": {
-          "const": "st-phase-rule-v1"
+          "enum": ["st-phase-rule-v1", "st-phase-rule-v2"]
         },
         "package_version": {
           "type": "string"
@@ -153,6 +153,36 @@
         },
         "overall": {
           "$ref": "#/$defs/overall"
+        },
+        "connections": {
+          "description": "ADR 0068 Amendment (v2 runs): the heat and work connections of a v2 run, the rate in W, positive from `from` to `to`.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "definition", "from", "to", "value"],
+            "properties": {
+              "id": { "type": "string" },
+              "definition": { "type": "string" },
+              "from": { "type": "object" },
+              "to": { "type": "object" },
+              "value": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "signals": {
+      "description": "ADR 0068 Amendment (v2 runs): the signal connections of a v2 run, each value in the SI unit of its quantity kind.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "quantity_kind", "from", "to", "value"],
+        "properties": {
+          "id": { "type": "string" },
+          "quantity_kind": { "type": "string" },
+          "from": { "type": "object" },
+          "to": { "type": "object" },
+          "value": { "type": "number" }
         }
       }
     },
@@ -650,6 +680,10 @@
           }
         },
         "convention": {
+          "type": "string"
+        },
+        "property_method": {
+          "description": "ADR 0068 Amendment (v2 runs): the id of the property method the substream is evaluated with.",
           "type": "string"
         },
         "phase_source": {

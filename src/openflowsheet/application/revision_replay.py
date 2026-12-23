@@ -188,7 +188,7 @@ def _reproduce_registered(
     return Reproduction(replay(directory, fresh), read_manifest(Path(rerun_directory))[0])
 
 
-def _recorded_policies(
+def recorded_policies(
     directory: Path, manifest: RunManifest
 ) -> tuple[SolvePolicy, CheckPolicy] | None:
     """`reproduce_bundle`'s policy documents of the bundle in `directory`, or `None` when they do
@@ -324,7 +324,7 @@ def _reproduce_v2(
 ) -> Reproduction:
     """ADR 0067 D5 for a v2 bundle (F8-WO6): `replay_v2` decides first, without a rerun; when
     it would compare, the recorded v2 revision is rerun on the v2-compiled route under the
-    recorded policies (`_recorded_policies`), its records read from the bundle before `store`
+    recorded policies (`recorded_policies`), its records read from the bundle before `store`
     (`served_stack`), the usage the session recorded handed over (`on_usage`, a `RerunV2`, F8
     decision WO3-5; LINE07 SL-18-R §5.3 F-1: an outer `usage()` block here would see none of the
     session's resolves, nested blocks recording into the innermost), and compared. Nothing is
@@ -349,7 +349,7 @@ def _reproduce_v2(
         at("compare")
         return Reproduction(replace(decided, reasons=reasons) if reasons else decided)
     manifest, _ = bundle_v2.read_manifest(directory)
-    policies = _recorded_policies(directory, manifest)
+    policies = recorded_policies(directory, manifest)
     if policies is None:
         at("compare")
         return Reproduction(_inspected(directory, "policy_document_mismatch"))
@@ -430,7 +430,7 @@ def _rerun_inputs(
     directory: Path, manifest: RunManifest, at: Stage
 ) -> tuple[Any, tuple[SolvePolicy, CheckPolicy], Any, Route] | Reproduction:
     """R2.5's rerun inputs of a bundle with `revision.json`: the `solve-path.json` record, the
-    policy documents (`_recorded_policies`), the revision document and the recorded route bound
+    policy documents (`recorded_policies`), the revision document and the recorded route bound
     to it.
     Or, after `compare` is staged, the archive inspected with the reason no rerun happens: no
     `solve-path.json`, policy documents that do not recompute to the manifest's hashes, or a
@@ -439,7 +439,7 @@ def _rerun_inputs(
         at("compare")
         return Reproduction(_inspected(directory, "rerun_unsupported(no_solve_path)"))
     recorded = read_artifact(directory, "solve-path.json")
-    policies = _recorded_policies(directory, manifest)
+    policies = recorded_policies(directory, manifest)
     if policies is None:
         at("compare")
         return Reproduction(_inspected(directory, "policy_document_mismatch"))

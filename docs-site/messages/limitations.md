@@ -554,7 +554,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Linux x86-64 and aarch64 only; Python 3.13; the one lock. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44).
+- **Summary:** Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44).
 
 <a id="L16"></a>
 

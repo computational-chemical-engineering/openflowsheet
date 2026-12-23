@@ -71,6 +71,7 @@ from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
 from openflowsheet.phase.exclusion import omits
+from openflowsheet.phase.types import FlashError
 
 __all__ = [
     "DESCRIPTOR_PAYLOAD",
@@ -95,6 +96,7 @@ __all__ = [
     "TrialOutcome",
     "TrialRun",
     "TrialUnansweredError",
+    "unscreened",
     "enumerate_roots",
     "evaluate_point",
     "k_values",
@@ -262,6 +264,14 @@ class TrialUnansweredError(Exception):
         self.roots = roots
 
 
+def unscreened(model: str, temperature: float, pressure: float, error: Exception) -> FlashError:
+    """The point's refusal where a stability matrix of `model` has no eigenvalues (LAPACK's
+    `LinAlgError`: a matrix that is not finite), so that no run ends untyped."""
+    return FlashError(
+        f"stability: {model} at T {temperature!r} K, P {pressure!r} Pa refused: {error}"
+    )
+
+
 def evaluate_point(
     evaluator: PhaseModelEvaluator,
     model: str,
@@ -381,7 +391,8 @@ def _minimise(
     max|∇_α tm*|. D5's continuation of a tracked W (`phase.indicators`) is the Newton stage
     alone (`successive=0`). `at` evaluates the model at an iterate (default: the minimum-Gibbs
     root, `evaluate_point`); the returned W is always the last point it evaluated. An iterate
-    the model does not answer raises `TrialUnansweredError`."""
+    the model does not answer raises `TrialUnansweredError`, a Hessian without eigenvalues
+    `FlashError` (`unscreened`)."""
     if at is None:
 
         def at(n: Array) -> ModelPoint:
@@ -408,7 +419,10 @@ def _minimise(
             + np.diag(g_vec / 2.0)
         )
         hess = np.asarray((hess + hess.T) / 2.0, dtype=np.float64)
-        lowest = float(np.linalg.eigvalsh(hess)[0])
+        try:
+            lowest = float(np.linalg.eigvalsh(hess)[0])
+        except np.linalg.LinAlgError as error:  # a Hessian that is not finite (T = 0, say)
+            raise unscreened(model, temperature, pressure, error) from error
         if lowest <= 1e-10:
             hess = hess + (1e-3 - lowest) * np.eye(idx.size)
         delta = np.linalg.solve(hess, -grad)

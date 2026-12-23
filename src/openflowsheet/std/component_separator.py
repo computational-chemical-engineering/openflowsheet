@@ -3,7 +3,8 @@
 
 Ports `inlet` (material, 1), `top`, `bottom` (material outlets) and `duty` (energy, inlet;
 unconnected here, so its variable is the unit-owned `Q[duty]`, D4, positive into the unit: the
-net of condenser and reboiler, the split between them not modelled). Parameters `split_top` ξ_c
+net of condenser and reboiler, the split between them not modelled, so ADR 0065 D11's `heat_ports`
+has no interval for it). Parameters `split_top` ξ_c
 in [0, 1], a carried-indexed parameter (Amendment 9-3: one member per carried amount, ids
 `<U>~p[split_top][<c>]` in the binding's carried order), `p_top` and `p_bottom` (Pa); none
 structural, none manipulable. No point, no owned T: each outlet's thermal state is a

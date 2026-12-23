@@ -24,9 +24,11 @@ from compose_support import stack  # type: ignore[import-not-found]  # noqa: E40
 
 from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2RunRefusedError,
-    _parameter,
-    _parameter_refusals,
     run_v2_compiled,
+)
+from openflowsheet.application.v2_instances import (  # noqa: E402
+    parameter_refusals,
+    parameter_value,
 )
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.registry.tokens import Coded  # noqa: E402
@@ -57,18 +59,18 @@ def test_parse_passes_a_string_through() -> None:
 
 
 def test_parameter_leaves_a_string_and_converts_a_quantity() -> None:
-    assert _parameter("work_model", "isentropic") == "isentropic"
-    assert _parameter("eta", {"kind": "dimensionless", "unit": "1", "value": 0.75}) == 0.75
+    assert parameter_value("work_model", "isentropic") == "isentropic"
+    assert parameter_value("eta", {"kind": "dimensionless", "unit": "1", "value": 0.75}) == 0.75
 
 
 def test_manifest_admits_a_member_of_values() -> None:
     for value in ("isentropic", "incompressible"):
         instance = _pump(work_model=value)["instances"][1]
-        assert _parameter_refusals(PUMP_MANIFEST, instance) == []
+        assert parameter_refusals(PUMP_MANIFEST, instance) == []
     # quantities only, on parameters that are not choices: as before
     turbine = pmp_w("isentropic")["instances"][1]
     del turbine["parameters"]["work_model"]
-    assert _parameter_refusals(TURBINE_MANIFEST, turbine) == []
+    assert parameter_refusals(TURBINE_MANIFEST, turbine) == []
 
 
 @pytest.mark.parametrize(

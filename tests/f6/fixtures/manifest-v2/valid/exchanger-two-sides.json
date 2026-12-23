@@ -83,14 +83,7 @@
   },
   "t_seed": "first_flowing_inlet",
   "phase_routing": [],
-  "heat_ports": [
-    {
-      "port": "hot_in",
-      "side": "hot",
-      "from": "inlet",
-      "to": "outlet"
-    }
-  ],
+  "heat_ports": [],
   "heat_curve": null,
   "derivatives": [
     {

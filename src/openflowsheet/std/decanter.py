@@ -37,6 +37,7 @@ from openflowsheet.std import (
     descriptor,
     descriptor_sha256,
     dimension,
+    heat_port,
     material_port,
     point_requests,
     row_entry,
@@ -129,6 +130,7 @@ MANIFEST: Final = common_manifest(
     reactivation={port: {"kind": "phase_outlet", "point": "drum"} for port in PORTS},
     t_seed={"specification": True},
     phase_routing=[ROUTING],
+    heat_ports=[heat_port("drum")],
     initialization={
         "strategy": "upstream_propagation",
         "notes": "ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D; outlets from the opening's drum point.",

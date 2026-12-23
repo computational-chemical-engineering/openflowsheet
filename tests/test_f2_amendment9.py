@@ -412,7 +412,7 @@ def test_s6_one_fault_one_refusal_for_a_component_this_build_cannot_serve() -> N
         "component_unknown(H2O); "
         "construct_unavailable(legacy_unit:syn001.feed_source, design-lane); "
         "construct_unavailable(legacy_unit:syn001.product_sink, design-lane); "
-        "construct_unavailable(property_methods, F4); "
+        "construct_unavailable(property_method:syn001-ideal, F4); "
         "construct_unavailable(specification_target:legacy, design-lane)"
     )
     (check,) = validate(document, now=_now).checks
@@ -444,11 +444,10 @@ def test_rows_8_9_check_admission_refuses_a_non_expressible_v2_draft() -> None:
         app.check_admission(revision=_energy(_raised(_base())))
     error = caught.value.error
     assert error.code == "revision_unsupported"
-    # The energy connection on a material port: the validator's refusal first (sorted), and the
-    # v2 compiler's `construct_unavailable` beside it (D-S5; before SL-18b the lowering's
-    # `construct_unavailable(energy:S1, F6)`, DECISION F8-SL18b-1).
+    # The energy connection on a material port is the validator's refusal alone: the v2 compiler
+    # builds energy connections since F6-WO7c.
     assert error.detail["unbound"] == "unsupported(connection_kind_unsupported(S1, U-FEED.outlet))"
-    assert "construct_unavailable(energy:S1, F6-WO7)" in error.detail["hint"]
+    assert "construct_unavailable(energy:" not in json.dumps(error.detail)
 
 
 def test_rows_10_11_12_commit_preview_diff_and_run_a_v2_revision() -> None:

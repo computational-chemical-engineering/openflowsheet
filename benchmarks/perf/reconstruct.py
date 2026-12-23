@@ -967,6 +967,14 @@ def provides_at(
     return found
 
 
+def payloads_at(
+    into: Path, keys: Iterable[tuple[str, str, str]]
+) -> dict[tuple[str, str, str], dict[str, Any]]:
+    """The payloads of the (kind, id, version) descriptors `keys`, as `provides_at`."""
+    rows = {(r["kind"], r["id"], r["version"]): r for r in _rows_at(into)}
+    return {key: rows[key]["payload"] for key in keys}
+
+
 def _rows_at(into: Path) -> list[dict[str, Any]]:
     """Every row of the built-in tables in the sources extracted into `into`."""
     return [
@@ -1002,13 +1010,16 @@ def _at_p0(
 
 
 def _with_provides(entry: Registered, provides: tuple[str, ...]) -> Registered:
-    """`entry` with its `provides` list replaced by `provides` (asserted to differ) and the
+    """`_with_member` of the `provides` list."""
+    return _with_member(entry, "provides", list(provides))
+
+
+def _with_member(entry: Registered, member: str, value: Any) -> Registered:
+    """`entry` with its document's `member` replaced by `value` (asserted to differ) and the
     descriptor digest of that document."""
-    assert list(entry.document["provides"]) != list(provides), (
-        f"{entry.id}: a `provides_moved` list did not move"
-    )
     document = copy.deepcopy(dict(entry.document))
-    document["provides"] = list(provides)
+    assert document[member] != value, f"{entry.id}: a moved `{member}` did not move"
+    document[member] = value
     return replace(entry, document=document, descriptor_sha256=descriptor_sha256(document))
 
 
@@ -1019,6 +1030,7 @@ def without_perf2(
     modules_moved_by: str | None = None,
     provides_moved_by: str | None = None,
     provides_moved: Mapping[tuple[str, str, str], tuple[str, ...]] | None = None,
+    payloads_moved: Mapping[tuple[str, str, str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
     sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
@@ -1033,15 +1045,18 @@ def without_perf2(
     `provides_moved` maps other descriptors whose `provides` another package changed after
     PERF-2 to their P0 list (`provides_at`; F6GAP GAP-1: `flash:PBETA` on the two delegating
     pure-fluid methods, F6GAP rulings §2.5): restored with its descriptor digest, as `moved`
-    restores `self_sha256`."""
+    restores `self_sha256`. `payloads_moved` does the same for payloads (`payloads_at`; F6-WO7d:
+    `heat_ports` and `heat_curve` of the `std.*` units with a duty, ADR 0065 D11)."""
     from openflowsheet.registry import Registry, discovery
 
     moved = moved or {}
     provides_moved = provides_moved or {}
+    payloads_moved = payloads_moved or {}
     registry = Registry.build(builtin_tables=discovery.builtin_tables())
     held = {(e.kind, e.id, e.version) for e in registry.descriptors()}
     assert set(moved) <= held - {METHOD}, "a `moved` id is not held, or is the method"
     assert set(provides_moved) <= held - {METHOD}, "a `provides_moved` id is not held"
+    assert set(payloads_moved) <= held - {METHOD}, "a `payloads_moved` id is not held"
 
     def restored(entry: Registered) -> Registered:
         key = (entry.kind, entry.id, entry.version)
@@ -1051,6 +1066,8 @@ def without_perf2(
             entry = replace(entry, self_sha256=moved[key])
         if key in provides_moved:
             entry = _with_provides(entry, provides_moved[key])
+        if key in payloads_moved:
+            entry = _with_member(entry, "payload", payloads_moved[key])
         return entry
 
     entries = [

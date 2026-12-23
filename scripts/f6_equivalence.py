@@ -30,6 +30,7 @@ ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import coverage_matrix as cm  # noqa: E402
+import f6_parity  # noqa: E402
 
 MAP: Final = ROOT / "benchmarks" / "f6" / "equivalence-map.yaml"
 MAP_FORMAT: Final = "openflowsheet-f6-equivalence-map-v1"
@@ -216,6 +217,50 @@ def _map_ordered(
     return ordered
 
 
+def _cyclic(connections: Sequence[Mapping[str, Any]]) -> bool:
+    """Whether the connections' instance graph holds a cycle (sources removed until none is)."""
+    left = {(c["from"]["instance"], c["to"]["instance"]) for c in connections}
+    while left:
+        targets = {to for _, to in left}
+        kept = {edge for edge in left if edge[0] in targets}
+        if kept == left:
+            return True
+        left = kept
+    return False
+
+
+def legacy_tears(legacy: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """GAP-3: the `initialization_hint` of each connection the legacy route tears, by that route's
+    own rule (`RevisionFlowsheet.traverse` without guesses, T05 §1.5): a dormant stream labelled
+    with the `(T, P)` of the torn unit's first computed inlet. One causal pass over the bound
+    document: no equation is solved and no legacy run is read. `{}` on an acyclic document,
+    which is not bound (a CoolProp case needs no extra here)."""
+    if not _cyclic(legacy["connections"]):
+        return {}
+    from openflowsheet.application.revision_binding import RevisionBinding, bind_revision_flowsheet
+
+    binding = bind_revision_flowsheet(legacy)
+    if not isinstance(binding, RevisionBinding):
+        raise ValueError(f"legacy binding refused: {binding}")
+    first = binding.flowsheet.traverse()
+    components = legacy["component_set"]["components"]
+
+    def guess(kind: str, unit: str, value: float) -> dict[str, Any]:
+        quantity = cm._quantity(kind, unit, value, "F6-WO9a: the legacy route's tear start")
+        return {**quantity, "role": "free"}
+
+    hints: dict[str, dict[str, Any]] = {}
+    for stream in first.torn:
+        seed = first.streams[stream]
+        hints[stream] = {
+            f"{stream}@{SUBSTREAM}~n[{c}]": guess("molar_flow", "mol/s", n)
+            for c, n in zip(components, seed.n, strict=True)
+        }
+        hints[stream][f"{stream}~T"] = guess("temperature", "K", seed.temperature)
+        hints[stream][f"{stream}~P"] = guess("pressure", "Pa", seed.pressure)
+    return hints
+
+
 def std_document(
     case: Mapping[str, Any],
     legacy: Mapping[str, Any],
@@ -234,6 +279,7 @@ def std_document(
     records = {c["id"]: c["record"] for c in entry["components"]}
     components = list(legacy["component_set"]["components"])
     ports = {i: build.entry[i].get("ports") or {} for i in build.model_of}
+    tears = legacy_tears(legacy)
     connections = [
         {
             "id": c["id"],
@@ -247,6 +293,7 @@ def std_document(
                 "port": ports[c["to"]["instance"]].get(c["to"]["port"], c["to"]["port"]),
             },
             "definition": DEFINITION,
+            **({"initialization_hint": tears[c["id"]]} if c["id"] in tears else {}),
         }
         for c in _map_ordered(legacy["connections"], ports)
     ]
@@ -895,7 +942,8 @@ def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha
     """CAP-PILOT-2 B3/B4's structured summary of a written record (`text`, the JSON of
     `RESULT`): SHA; frozen ids against observed, duplicates, skips; each frozen document digest
     against the corpus and the case file at this SHA; ids per verdict and step; the counts over
-    their denominators (E-F6-5 over the 9; E-F6-6 over the frozen step-2 set); the GAP-3 (TH-R1)
+    their denominators (E-F6-5 over the 9; E-F6-6 over the frozen step-2 set); each case's one
+    step-1 status (L07-SPEC1 G4.1); the GAP-3 (TH-R1)
     and GAP-4 (GP-M2) lines; the controls."""
     import hashlib
 
@@ -927,6 +975,10 @@ def summary(text: str, frozen: Mapping[str, Any], corpus: Mapping[str, Any], sha
         for rid in held:
             if rid not in good:
                 lines.append(f"{step} {rid}: {_outcome(cases[rid][step])}")
+    statuses = {
+        k: f6_parity.case_status(k, v["step1"]) for k, v in sorted(cases.items()) if "step1" in v
+    }
+    lines.append(f"step1 statuses {json.dumps(statuses)}")
     for gap, rid in (("GAP-3", "S11-TH-R1"), ("GAP-4", "S11-GP-M2")):
         if rid in cases and "skipped" not in cases[rid]:
             entry = cases[rid]

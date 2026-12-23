@@ -54,6 +54,7 @@ __all__ = [
     "StreamPoint",
     "StreamPointInput",
     "StreamSource",
+    "rediscovered",
     "reflash",
     "source_check",
     "stream_point_checks",
@@ -126,7 +127,7 @@ def _failed(check: CheckResult, reason: str) -> CheckResult:
     return replace(check, result="fail", reason=reason)
 
 
-def _rendered(members: Sequence[SourceSlot]) -> tuple[tuple[str, SourceSlot], ...]:
+def rendered_members(members: Sequence[SourceSlot]) -> tuple[tuple[str, SourceSlot], ...]:
     """Q4.R3's labels of the members as a phase set of their own: the source's order within each
     chain (its sort is per slot, so a subset keeps it), numbered from 1, chains in D6's order."""
     counts: dict[tuple[str, str | None], int] = {}
@@ -194,7 +195,7 @@ def source_check(
     t = source.temperature
     if source.domain is not None and not source.domain[0] <= t <= source.domain[1]:
         return _failed(enthalpy, f"stream_point_refused({connection})"), None
-    rendered = _rendered(source.members)
+    rendered = rendered_members(source.members)
     per_family = tuple(
         (
             family,
@@ -205,15 +206,12 @@ def source_check(
     return enthalpy, StreamPoint(connection, t, tuple(r for r, _ in rendered), per_family)
 
 
-def reflash(
+def _registered(
     model: MaterialModel, stream: StreamPointInput
-) -> tuple[tuple[str, ...], PointEvaluation, tuple[str, ...]]:
-    """D5 (c)'s re-flash (and D6's `audit.stream_point`): registers the point
-    `stream_point:<connection>` on `model` at the connection's (n, ĥ, P), opens it by the
-    method's unrestricted flash and evaluates it; the output names, the evaluation and the
-    signature. A refusal raises `DomainError` or `StatePointRefusedError`."""
+) -> tuple[str, tuple[float, ...], tuple[str, ...]]:
+    """The point `stream_point:<connection>` registered on `model`: its id, its inputs (the
+    connection's n, ĥ, P) and its output names."""
     point = _point_id(stream.connection)
-    inputs = (*stream.n, stream.h, stream.pressure)
     symbols = model.state_point(
         point,
         StateInputs(tuple(f"{point}.n{i}" for i in range(len(stream.n))), ("h", "P")),
@@ -222,9 +220,34 @@ def reflash(
         PhasePolicy("method", "equilibrium"),
         OutputRequest(per_phase=("n",), mixture=("T",)),
     )
+    return point, (*stream.n, stream.h, stream.pressure), tuple(symbols.outputs)
+
+
+def reflash(
+    model: MaterialModel, stream: StreamPointInput
+) -> tuple[tuple[str, ...], PointEvaluation, tuple[str, ...]]:
+    """D5 (c)'s re-flash (and D6's `audit.stream_point`): registers the point
+    `stream_point:<connection>` on `model` at the connection's (n, ĥ, P), opens it by the
+    method's unrestricted flash and evaluates it; the output names, the evaluation and the
+    signature. A refusal raises `DomainError` or `StatePointRefusedError`."""
+    point, inputs, outputs = _registered(model, stream)
     model.open(point, inputs)
     evaluation = model.evaluate(point, inputs)
-    return tuple(symbols.outputs), evaluation, tuple(model.signature(point) or ())
+    return outputs, evaluation, tuple(model.signature(point) or ())
+
+
+def rediscovered(model: MaterialModel, stream: StreamPointInput) -> tuple[float, float]:
+    """T (K) and the vapour fraction by the method's unrestricted flash at the connection's
+    (n, ĥ, P), at a point registered on `model` as `reflash`'s. The vapour is the `VAPOR` phases,
+    or a `single` method's `vapour_like` ones. A refusal raises as there."""
+    point, inputs, _ = _registered(model, stream)
+    found = model.discover(point, inputs)
+    vapour = [
+        found.fraction(p.phase)
+        for p in found.phases
+        if p.phase.family == "VAPOR" or p.character == "vapour_like"
+    ]
+    return found.temperature, _sum(vapour)
 
 
 def stream_point_checks(

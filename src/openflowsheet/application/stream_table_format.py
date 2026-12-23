@@ -533,6 +533,29 @@ def _energy_row(
     return f"{name:<{LABEL_WIDTH}}{model:<{LABEL_WIDTH}}{cells}  {_verifier(holder['checks'])}"
 
 
+def _connection_lines(document: Mapping[str, Any]) -> list[str]:
+    """A v2 run's energy connections and signals in SI, one line each; none for a v1 run."""
+
+    def end(at: Mapping[str, Any]) -> str:
+        if "instance" in at:
+            return f"{at['instance']}.{at['port']}"
+        ((kind, target),) = list(at.items())[:1]
+        return f"{kind} {target}" if isinstance(target, str) else str(kind)
+
+    blocks = (
+        ("energy connections [W]:", document["energy"].get("connections", ()), "definition"),
+        ("signals (SI):", document.get("signals", ()), "quantity_kind"),
+    )
+    lines: list[str] = []
+    for title, rows, kind in blocks:
+        if rows:
+            lines += ["", title]
+        for row in rows:
+            ends = f"{end(row['from'])} -> {end(row['to'])}"
+            lines.append(f"  {row['id']}  {row[kind]}  {row['value']:.6g}  {ends}")
+    return lines
+
+
 def to_text(document: Mapping[str, Any]) -> str:
     """§6.3 `text`: a warning when the status is not `VERIFIED`, the header, the stream blocks,
     the energy table and the footnotes, each line without trailing blanks, ending in a newline."""
@@ -583,6 +606,7 @@ def to_text(document: Mapping[str, Any]) -> str:
     overall = energy["overall"]
     members = ("H_feeds", "H_products", "Q", "W", "closure")
     lines.append(_energy_row("overall", "", overall, "overall", members, notes, units))
+    lines += _connection_lines(document)
     footnotes = notes.lines()
     if footnotes:
         lines.append("")

@@ -148,6 +148,12 @@ the served digest moves to `X17_SERVED_SHA256`. With X17's additions removed fir
 (`test_x17s_surface_move_decomposes_onto_prismas`; c_20 onto c_19, re-taken at the merge of `main`
 into `wp/X17`), and every decomposition below holds as before. X17-WO4 extends the link with
 `get_stream_table`'s input property `transport` (R-1103).
+
+**F6-SATB (ADR 0064 Amendment 11) widens it once more, additively**: `cycle_rule`'s second value,
+in `register_solve_policy`'s input schema and `get_solve_policy`'s output schema; the served digest
+moves to `F6_CYCLE_SERVED_SHA256`. With it removed first (`without_f6_cycle`,
+`tests/f6_cycle_schema_support.py`) the list is X17's `724a4809…` exactly
+(`test_f6_satbs_surface_move_decomposes_onto_x17s`; c_21 onto c_20).
 """
 
 from __future__ import annotations
@@ -165,6 +171,12 @@ from f2_schema_support import F2_DESCRIPTIONS, F2_KIND_NOTE, F2_KINDS, pre_f2_te
 from f3_schema_support import F3_OPERATIONS, without_f3
 from f4_schema_support import F4_ENERGY_CHECK, F4_SCALE_KIND, without_f4
 from f5_schema_support import F5_CONTRACT, F5_SENTENCE, without_f5
+from f6_cycle_schema_support import (
+    F6_CYCLE_BEFORE,
+    F6_CYCLE_MOVED_TOOLS,
+    F6_CYCLE_RULES,
+    without_f6_cycle,
+)
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
 from f8_route_schema_support import F8_ROUTE, F8_ROUTE_SENTENCE, PRE_F8_ROUTES, without_f8_route
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
@@ -292,6 +304,10 @@ PRISMA_SERVED_SHA256 = "9724cb2ad9e08040b7ceaab086fddba59e3ed710d477dd8f06f457fe
 #: `get_stream_table`'s optional `transport` (`{"type": "boolean"}`); the link `without_x17` takes
 #: both out.
 X17_SERVED_SHA256 = "724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c37e36"
+#: F6-SATB (ADR 0064 Amendment 11), registered at F6-INTEG3: the served digest with `cycle_rule`'s
+#: second value (`scripts/m07a_rc.py`'s `D_21`). Without it, it is `X17_SERVED_SHA256` (c_21 onto
+#: c_20). The other F6 packages move nothing that is served.
+F6_CYCLE_SERVED_SHA256 = "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -327,10 +343,17 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f6_cycle(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without `cycle_rule`'s second value (`without_f6_cycle`), X17's list."""
+    stripped = without_f6_cycle(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_x17(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without X17's four kinds, their sentence and `get_stream_table`'s
-    `transport` (`without_x17`), PrISMa's list."""
-    stripped = without_x17(_tools(mcp))
+    """The served tool list without F6-SATB's value and X17's four kinds, their sentence and
+    `get_stream_table`'s `transport` (`without_x17`), PrISMa's list."""
+    stripped = without_x17(_before_f6_cycle(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -998,7 +1021,7 @@ def test_prisma_surface_move_decomposes_onto_x11s(mcp: ModuleType) -> None:
 
 
 def test_x17s_surface_move_decomposes_onto_prismas(mcp: ModuleType) -> None:
-    """X17-WO1 (R-1101; ruling LINE07-X17-WO1-R4): the served list is `X17_SERVED_SHA256`; minus
+    """X17-WO1 (R-1101; ruling LINE07-X17-WO1-R4): X17's list is `X17_SERVED_SHA256`; minus
     X17's additions it is PrISMa's (`PRISMA_SERVED_SHA256`, which decomposes onto X11's and the
     earlier lists above; c_20 onto c_19 at the merge of `main` into `wp/X17`). X17 added no tool
     and changed no tool's name or description text; two tools moved. `list_models`, in exactly
@@ -1006,7 +1029,7 @@ def test_x17s_surface_move_decomposes_onto_prismas(mcp: ModuleType) -> None:
     sentence appended to the description, nothing else. And (X17-WO4, R-1103) `get_stream_table`,
     in exactly its input schema: the optional boolean `transport`. The three `vocab-v2` items
     reach no served schema (DECISION X17-WO1-7)."""
-    served = _tools(mcp)
+    served = _before_f6_cycle(mcp)  # F6-SATB's c_21 postdates X17
     stripped = without_x17(served)
     assert _digest(served) == X17_SERVED_SHA256
     assert _digest(stripped) == PRISMA_SERVED_SHA256
@@ -1045,6 +1068,26 @@ def test_x17s_surface_move_decomposes_onto_prismas(mcp: ModuleType) -> None:
     assert all(text.count(f'"{name}"') == 2 for name in X17_KINDS)  # the two enums
     assert all(f'"{item}"' not in text for item in X17_VOCAB_ITEMS)
     assert "vocab" not in text
+
+
+def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
+    """F6-SATB (ADR 0064 Amendment 11): the served list is `F6_CYCLE_SERVED_SHA256`; with
+    `cycle_rule` the one constant again it is X17's (`X17_SERVED_SHA256`; c_21 onto c_20). No tool
+    and no name or description text moved; two tools moved, `register_solve_policy` in its input
+    schema and `get_solve_policy` in its output schema, each in `cycle_rule` alone."""
+    served = _tools(mcp)
+    stripped = without_f6_cycle(served)
+    assert _digest(served) == F6_CYCLE_SERVED_SHA256
+    assert _digest(stripped) == X17_SERVED_SHA256
+    moved = {t["name"]: (t, u) for t, u in zip(served, stripped, strict=True) if t != u}
+    assert moved.keys() == F6_CYCLE_MOVED_TOOLS.keys()
+    for name, member in F6_CYCLE_MOVED_TOOLS.items():
+        tool, before = moved[name]
+        holder = {"inputSchema": "policy", "outputSchema": "document"}[member]
+        policy = tool[member]["properties"][holder]["properties"]
+        assert policy["cycle_rule"] == F6_CYCLE_RULES
+        policy["cycle_rule"] = F6_CYCLE_BEFORE
+        assert tool == before
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

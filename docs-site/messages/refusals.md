@@ -1290,8 +1290,8 @@ Component H2O cannot take part in this reaction: its record gives no formation d
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
 - **Summary:** &lt;construct&gt; is not available in this version; it needs foundation &lt;foundation&gt;.
-- **Why:** The document format names some constructs (a convention other than the legacy provider's native one, property methods beyond that provider, a derived target, an energy or signal connection, …) that a later foundation implements. This version refuses them rather than ignoring them.
-- **Do:** Remove &lt;construct&gt; from the document, or wait for the version that provides foundation &lt;foundation&gt;.
+- **Why:** The document format has places for constructs that a later version builds: a convention other than the native one, a property method given as an object or per side, some derived quantities and state-point forms, references inside a template. A property method that no installed package registers is refused the same way. This version refuses such a construct rather than ignoring it.
+- **Do:** Remove or replace &lt;construct&gt; in the document (`list_capabilities` gives the methods and units this version has), or wait for the version that provides foundation &lt;foundation&gt;.
 - **Parameters:** `construct` (text), `foundation` (text)
 - **Not supported:** missing capability: the construct named, which foundation {foundation!raw} provides
 - **See also:** [`revision_unsupported`](api-errors.md#revision_unsupported)
@@ -1300,8 +1300,8 @@ Example:
 
 ```text
 property_methods is not available in this version; it needs foundation F4.
-  Why:     The document format names some constructs (a convention other than the legacy provider's native one, property methods beyond that provider, a derived target, an energy or signal connection, …) that a later foundation implements. This version refuses them rather than ignoring them.
-  Do:      Remove property_methods from the document, or wait for the version that provides foundation F4.
+  Why:     The document format has places for constructs that a later version builds: a convention other than the native one, a property method given as an object or per side, some derived quantities and state-point forms, references inside a template. A property method that no installed package registers is refused the same way. This version refuses such a construct rather than ignoring it.
+  Do:      Remove or replace property_methods in the document (`list_capabilities` gives the methods and units this version has), or wait for the version that provides foundation F4.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    construct_unavailable (openflowsheet explain construct_unavailable)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
@@ -1316,6 +1316,98 @@ property_methods is not available in this version; it needs foundation F4.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: continuation level.
+
+<a id="controller_regime_changed"></a>
+
+## `controller_regime_changed`: The solve restarted with a controller in another regime
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The solve restarted because controller &lt;instance&gt; moved between tracking its setpoint and one of its limits.
+- **Why:** A controller either holds its measured value at the setpoint or has its output at out_min or out_max. The attempt ended at a point that does not fit the regime it assumed, for example an output above out_max while tracking, so the next attempt uses the other regime.
+- **Do:** Nothing is needed if the run converged. If it ended without a solution, check the setpoint, the limits and `action` of &lt;instance&gt;, and start closer to the expected operating point.
+- **Parameters:** `instance` (text)
+- **See also:** [`controller_saturated`](notices.md#controller_saturated), [`controller_regime_open`](#controller_regime_open)
+
+Example:
+
+```text
+The solve restarted because controller TC-101 moved between tracking its setpoint and one of its limits.
+  Why:     A controller either holds its measured value at the setpoint or has its output at out_min or out_max. The attempt ended at a point that does not fit the regime it assumed, for example an output above out_max while tracking, so the next attempt uses the other regime.
+  Do:      Nothing is needed if the run converged. If it ended without a solution, check the setpoint, the limits and `action` of TC-101, and start closer to the expected operating point.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    controller_regime_changed (openflowsheet explain controller_regime_changed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#controller_regime_changed
+```
+
+<a id="controller_regime_open"></a>
+
+## `controller_regime_open`: The solution does not fit the controller's regime
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The solution does not fit the state reported for this controller (&lt;regime&gt;), so the check fails.
+- **Why:** `tracking` needs the measured value at the setpoint and the output between out_min and out_max. `saturated_high` and `saturated_low` need the remaining control error to push the output against that limit. The verifier recomputed this from the solution and it does not hold within the tolerance.
+- **Do:** Do not use the result as verified. Check the setpoint, the limits and `action` of the controller and solve again; if it fails again, report it with the replay bundle.
+- **Parameters:** `regime` (text)
+- **See also:** [`controller_saturated`](notices.md#controller_saturated), [`controller_regime_unknown`](#controller_regime_unknown)
+
+Example:
+
+```text
+The solution does not fit the state reported for this controller (tracking), so the check fails.
+  Why:     `tracking` needs the measured value at the setpoint and the output between out_min and out_max. `saturated_high` and `saturated_low` need the remaining control error to push the output against that limit. The verifier recomputed this from the solution and it does not hold within the tolerance.
+  Do:      Do not use the result as verified. Check the setpoint, the limits and `action` of the controller and solve again; if it fails again, report it with the replay bundle.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    controller_regime_open (openflowsheet explain controller_regime_open)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#controller_regime_open
+```
+
+<a id="controller_regime_unknown"></a>
+
+## `controller_regime_unknown`: The controller's regime is not stated once
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The run does not say once whether this controller tracks its setpoint or is at a limit (stated: &lt;claims&gt;).
+- **Why:** The verifier checks a controller in the one regime the run reports: `tracking`, `saturated_low` or `saturated_high`. Here the run reports none (`unclaimed`), more than one, or an unknown one, so the check fails.
+- **Do:** Solve the revision again. A run made by this version always states one regime, so if this returns, report it with the replay bundle.
+- **Parameters:** `claims` (text)
+- **See also:** [`controller_regime_open`](#controller_regime_open)
+
+Example:
+
+```text
+The run does not say once whether this controller tracks its setpoint or is at a limit (stated: unclaimed).
+  Why:     The verifier checks a controller in the one regime the run reports: `tracking`, `saturated_low` or `saturated_high`. Here the run reports none (`unclaimed`), more than one, or an unknown one, so the check fails.
+  Do:      Solve the revision again. A run made by this version always states one regime, so if this returns, report it with the replay bundle.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    controller_regime_unknown (openflowsheet explain controller_regime_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#controller_regime_unknown
+```
+
+<a id="controller_tolerance_missing"></a>
+
+## `controller_tolerance_missing`: No tolerance for the controller's check
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** This controller cannot be checked against its setpoint and limits: there is no tolerance for row &lt;row&gt;.
+- **Why:** The verifier compares the controller's output with its limits, and its measured value with its setpoint, within the check policy's tolerance for that quantity kind. The policy used gives none for &lt;row&gt;, so the check is unsupported, not passed.
+- **Do:** Use a check policy with a tolerance for the quantity kinds of the controller's measured value and output, then solve again.
+- **Parameters:** `row` (text)
+- **See also:** [`controller_regime_open`](#controller_regime_open)
+
+Example:
+
+```text
+This controller cannot be checked against its setpoint and limits: there is no tolerance for row TC-101.pid.
+  Why:     The verifier compares the controller's output with its limits, and its measured value with its setpoint, within the check policy's tolerance for that quantity kind. The policy used gives none for TC-101.pid, so the check is unsupported, not passed.
+  Do:      Use a check policy with a tolerance for the quantity kinds of the controller's measured value and output, then solve again.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    controller_tolerance_missing (openflowsheet explain controller_tolerance_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#controller_tolerance_missing
+```
 
 <a id="convention_mismatch"></a>
 
@@ -1639,6 +1731,75 @@ The energy balance of unit 'X1' (external.coupled) is not given: the solution's 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: exchanger specification.
+
+<a id="expression_dimension_mismatch"></a>
+
+## `expression_dimension_mismatch`: An expression combines quantities of different dimensions
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The expression has dimension &lt;found&gt; at &lt;pointer&gt; where &lt;expected&gt; is required.
+- **Why:** Each node of an expression has a dimension, written as its exponents of length, mass, time, temperature, amount, current and luminous intensity. Operands of add and sub must have the same dimension, the argument of exp and log must be dimensionless, all cases of a regime must have the same dimension, and the whole expression must have the dimension of its declared quantity kind. A constant is dimensionless, so a dimensioned constant must be a parameter.
+- **Do:** Change the node at &lt;pointer&gt; to have dimension &lt;expected&gt;, or declare the quantity kind the expression has.
+- **Parameters:** `pointer` (text), `expected` (text), `found` (text)
+- **See also:** [`expression_invalid`](#expression_invalid)
+
+Example:
+
+```text
+The expression has dimension [0,0,-1,0,1,0,0] at /body/args/1 where [2,1,-3,0,0,0,0] is required.
+  Why:     Each node of an expression has a dimension, written as its exponents of length, mass, time, temperature, amount, current and luminous intensity. Operands of add and sub must have the same dimension, the argument of exp and log must be dimensionless, all cases of a regime must have the same dimension, and the whole expression must have the dimension of its declared quantity kind. A constant is dimensionless, so a dimensioned constant must be a parameter.
+  Do:      Change the node at /body/args/1 to have dimension [2,1,-3,0,0,0,0], or declare the quantity kind the expression has.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    expression_dimension_mismatch (openflowsheet explain expression_dimension_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_dimension_mismatch
+```
+
+<a id="expression_invalid"></a>
+
+## `expression_invalid`: An expression cannot be read
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The expression is not valid at &lt;pointer&gt;.
+- **Why:** An expression is a closed document: constants, named variables, parameters and state-point outputs, the operations add, mul, sub, div, pow, neg, exp, log and sqrt with their number of operands, and regimes over a declared discrete coordinate. Every name it uses must be bound where the expression is used, and a regime needs a case for the coordinate's value. The node at this position breaks one of these rules.
+- **Do:** Correct the node at &lt;pointer&gt;: use a listed operation with its number of operands, a name the use binds, or a regime value the coordinate takes.
+- **Parameters:** `pointer` (text)
+- **See also:** [`expression_dimension_mismatch`](#expression_dimension_mismatch)
+
+Example:
+
+```text
+The expression is not valid at /body/args/1.
+  Why:     An expression is a closed document: constants, named variables, parameters and state-point outputs, the operations add, mul, sub, div, pow, neg, exp, log and sqrt with their number of operands, and regimes over a declared discrete coordinate. Every name it uses must be bound where the expression is used, and a regime needs a case for the coordinate's value. The node at this position breaks one of these rules.
+  Do:      Correct the node at /body/args/1: use a listed operation with its number of operands, a name the use binds, or a regime value the coordinate takes.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    expression_invalid (openflowsheet explain expression_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_invalid
+```
+
+<a id="expression_kind_mismatch"></a>
+
+## `expression_kind_mismatch`: An expression misuses an absolute temperature
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The expression has a &lt;found&gt; at &lt;pointer&gt; where a &lt;expected&gt; is required.
+- **Why:** An absolute temperature and a temperature difference have the same dimension but are different quantities. The sum of two absolute temperatures, and a temperature difference minus an absolute temperature, have no physical meaning. The difference of two absolute temperatures is a temperature difference, and a temperature difference can be added to or subtracted from an absolute temperature. Operands are combined from left to right.
+- **Do:** Change the node at &lt;pointer&gt; to a &lt;expected&gt;, for example the difference of two temperatures, or correct the quantity kind of the variable or parameter it reads.
+- **Parameters:** `pointer` (text), `expected` (text), `found` (text)
+- **See also:** [`expression_dimension_mismatch`](#expression_dimension_mismatch)
+
+Example:
+
+```text
+The expression has a temperature at /body/args/1 where a temperature_difference is required.
+  Why:     An absolute temperature and a temperature difference have the same dimension but are different quantities. The sum of two absolute temperatures, and a temperature difference minus an absolute temperature, have no physical meaning. The difference of two absolute temperatures is a temperature difference, and a temperature difference can be added to or subtracted from an absolute temperature. Operands are combined from left to right.
+  Do:      Change the node at /body/args/1 to a temperature_difference, for example the difference of two temperatures, or correct the quantity kind of the variable or parameter it reads.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    expression_kind_mismatch (openflowsheet explain expression_kind_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#expression_kind_mismatch
+```
 
 <a id="extension_changed"></a>
 
@@ -2077,7 +2238,7 @@ The cas identifier of component H2O is malformed, or the component is synthetic 
 
 - **Summary:** Row &lt;row&gt; reads an output of phase &lt;phase&gt; directly, and that phase is not present at this opening.
 - **Why:** An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label.
-- **Do:** Read &lt;phase&gt; through its amount-weighted output in &lt;row&gt;, or declare a zero-flow form that swaps &lt;row&gt; when &lt;phase&gt; is absent.
+- **Do:** Read &lt;phase&gt; through its amount-weighted output in &lt;row&gt;, or declare a zero-flow form that swaps &lt;row&gt; when &lt;phase&gt; is absent. If &lt;row&gt; is the probe of a signal connection (`<connection>#probe`), the stream it measures has no flow: give that stream a flow, or measure another stream.
 - **Parameters:** `row` (text), `phase` (text)
 
 Example:
@@ -2085,7 +2246,7 @@ Example:
 ```text
 Row U1.energy reads an output of phase LIQUID directly, and that phase is not present at this opening.
   Why:     An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label.
-  Do:      Read LIQUID through its amount-weighted output in U1.energy, or declare a zero-flow form that swaps U1.energy when LIQUID is absent.
+  Do:      Read LIQUID through its amount-weighted output in U1.energy, or declare a zero-flow form that swaps U1.energy when LIQUID is absent. If U1.energy is the probe of a signal connection (`<connection>#probe`), the stream it measures has no flow: give that stream a flow, or measure another stream.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    inactive_phase_read (openflowsheet explain inactive_phase_read)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#inactive_phase_read
@@ -2550,10 +2711,10 @@ The state was computed with the property method cubic.pr-v1, but the revision as
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run's mode &lt;mode&gt; is not supported here.
-- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
-- **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;.
-- **Parameters:** `mode` (text)
+- **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;).
+- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+- **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;. For a controller refused as `proportional_only`, set `law: pi`.
+- **Parameters:** `mode` (text), `reason` (text, optional)
 - **Not supported:** missing capability: unit models and runs in mode {mode!raw}
 - **See also:** [`construct_unavailable`](#construct_unavailable)
 
@@ -2561,8 +2722,19 @@ Example:
 
 ```text
 The run's mode dynamic is not supported here.
-  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
-  Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic.
+  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic. For a controller refused as `proportional_only`, set `law: pi`.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    mode_unsupported (openflowsheet explain mode_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#mode_unsupported
+```
+
+Example:
+
+```text
+A proportional-only controller (law p) has no steady state of its own: a steady run needs integral action (law pi).
+  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in steady. For a controller refused as `proportional_only`, set `law: pi`.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    mode_unsupported (openflowsheet explain mode_unsupported)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#mode_unsupported
@@ -4028,6 +4200,26 @@ The quantity kind of signal S1 does not match the quantity at one of its ends.
 
 - **Summary:** Refused: single phase admissible.
 
+<a id="sink_rows_missing"></a>
+
+## `sink_rows_missing`: Sink rows missing
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: sink rows missing.
+
+<a id="sink_unread"></a>
+
+## `sink_unread`: Sink unread
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: sink unread.
+
 <a id="solid_role_conflict"></a>
 
 ## `solid_role_conflict`: A component is given a role that conflicts with its solid role
@@ -4732,6 +4924,75 @@ A change is checked for the task "simulation" only; this version cannot check it
 
 - **Summary:** Refused: temperature outside domain.
 
+<a id="template_cycle"></a>
+
+## `template_cycle`: A template contains itself
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The template revision &lt;revision&gt; contains itself, directly or through another template.
+- **Why:** Every template instance is replaced by the content of its revision before the flowsheet is built. A template that is reached again inside itself never ends.
+- **Do:** Remove the instance that uses &lt;revision&gt; from the template, or from the templates inside it.
+- **Parameters:** `revision` (text)
+- **See also:** [`template_unavailable`](#template_unavailable)
+
+Example:
+
+```text
+The template revision 3f8a1c contains itself, directly or through another template.
+  Why:     Every template instance is replaced by the content of its revision before the flowsheet is built. A template that is reached again inside itself never ends.
+  Do:      Remove the instance that uses 3f8a1c from the template, or from the templates inside it.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    template_cycle (openflowsheet explain template_cycle)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#template_cycle
+```
+
+<a id="template_port_unknown"></a>
+
+## `template_port_unknown`: A template instance has no such port
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Template instance &lt;instance&gt; has no port &lt;port&gt; to connect.
+- **Why:** Outside a template only the ports its instance exposes can be connected. Either &lt;port&gt; is not in the instance's list of exposed ports, or that list points to a unit or port that the template does not have.
+- **Do:** Add &lt;port&gt; to the ports &lt;instance&gt; exposes, pointing to a port of a unit inside the template, or connect a port that it does expose.
+- **Parameters:** `instance` (text), `port` (text)
+- **See also:** [`template_unavailable`](#template_unavailable), [`port_unsupported`](#port_unsupported)
+
+Example:
+
+```text
+Template instance train has no port outlet to connect.
+  Why:     Outside a template only the ports its instance exposes can be connected. Either outlet is not in the instance's list of exposed ports, or that list points to a unit or port that the template does not have.
+  Do:      Add outlet to the ports train exposes, pointing to a port of a unit inside the template, or connect a port that it does expose.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    template_port_unknown (openflowsheet explain template_port_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#template_port_unknown
+```
+
+<a id="template_unavailable"></a>
+
+## `template_unavailable`: A template revision is not in the project
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The template revision &lt;revision&gt; is not in this project.
+- **Why:** An instance made from a template names the template's revision by its content hash, and the flowsheet is built by reading that revision from the project. No revision with this hash is stored here: it was not committed to this project, or the hash is that of another version of the template.
+- **Do:** Commit the template's revision to this project first, or set the instance's `template.revision` to the content hash of a revision that is in it.
+- **Parameters:** `revision` (text)
+- **See also:** [`template_cycle`](#template_cycle), [`template_port_unknown`](#template_port_unknown)
+
+Example:
+
+```text
+The template revision 3f8a1c is not in this project.
+  Why:     An instance made from a template names the template's revision by its content hash, and the flowsheet is built by reading that revision from the project. No revision with this hash is stored here: it was not committed to this project, or the hash is that of another version of the template.
+  Do:      Commit the template's revision to this project first, or set the instance's `template.revision` to the content hash of a revision that is in it.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    template_unavailable (openflowsheet explain template_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#template_unavailable
+```
+
 <a id="terminal_refinement"></a>
 
 ## `terminal_refinement`: Terminal refinement
@@ -5001,7 +5262,7 @@ At drum#drum every stability trial of model FLUID was refused, so stability is n
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** Unit &lt;instance&gt; does not support the thermal coordinate &lt;coordinate&gt;.
-- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
 - **Do:** Replace &lt;instance&gt; by a unit that supports the thermal coordinate &lt;coordinate&gt;, or change the document's thermal coordinate.
 - **Parameters:** `instance` (text), `coordinate` (text)
 - **See also:** [`thermal_coordinate_mismatch`](#thermal_coordinate_mismatch)
@@ -5010,7 +5271,7 @@ Example:
 
 ```text
 Unit R1 does not support the thermal coordinate h_mass.
-  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
   Do:      Replace R1 by a unit that supports the thermal coordinate h_mass, or change the document's thermal coordinate.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    unit_coordinate_unsupported (openflowsheet explain unit_coordinate_unsupported)

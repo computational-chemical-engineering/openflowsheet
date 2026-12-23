@@ -25,6 +25,7 @@ from t07_corpus import A02_FILES, CORPUS
 from t07_jobs_support import commit
 from test_opt_request import _fixture
 
+from openflowsheet.application.authz import grant
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_requests import JobRequest
 from openflowsheet.application.jobs.runner import record_stack
@@ -309,7 +310,8 @@ S8_PATHS: Final = {
     # finding F6-W4b1-F2: no `specific_enthalpy` row tolerance) until X08-R3 (ruling 4) gave the
     # registered policy that tolerance; it runs `completed` now, see
     # `test_x08r3_the_dormant_variant_is_completed_not_refused`.
-    "work": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
+    # An energy connection compiles (F6-WO7c); this one starts on a port `std.sink` has not.
+    "work": (_work, "step 2", ("port_unsupported(sink, work)",)),
     "ntp": (
         _ntp,
         "step 2",
@@ -497,7 +499,7 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
 
     refusals = [
         Coded("construct_unavailable", {"construct": "expression:rs", "foundation": "F6-WO3"}),
-        Coded("construct_unavailable", {"construct": "energy:W1", "foundation": "F6-WO7"}),
+        Coded("construct_unavailable", {"construct": "template:u", "foundation": "F6-WO8"}),
     ]
 
     def refused() -> None:
@@ -507,7 +509,7 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
     with pytest.raises(RunUnsupportedError) as caught:
         _refused_typed(refused, "F6-compiled-v1")
     assert caught.value.code == (
-        "construct_unavailable(expression:rs, F6-WO3); construct_unavailable(energy:W1, F6-WO7)"
+        "construct_unavailable(expression:rs, F6-WO3); construct_unavailable(template:u, F6-WO8)"
     )
     assert caught.value.detail == {}
     assert audit.misses() == before
@@ -560,22 +562,55 @@ def test_sl18f_1_a_dormant_feed_opens_dormant_and_reaches_the_label_rows(
     assert "feed#feed" in recorded
 
 
-def test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed(
+def test_stv2_the_stream_table_of_a_v2_job_shows_its_temperatures(
+    project: tuple[LocalApplication, str],
+    public_run: dict[str, Any],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """ADR 0068, the amendment on v2 runs (it replaces LINE07-SL-18-R2 §12.4's refusal): the
+    operation, and the CLI on the project's job and on the bundle, give the same streams."""
+    from openflowsheet.application import cli
+
+    app, _ = project
+    job = public_run["job_id"]
+    view = app.get_stream_table(job).value
+    assert view["verification_status"] == "VERIFIED"
+    outlet = pytest.approx(364.90799888540881, abs=1e-9)
+    assert [s["T"] for s in view["streams"]] == [623.15, outlet]
+    places = (["--project", str(app.store.directory), "--job", job], [str(_bundle(app, job))])
+    for place in places:
+        assert cli.main(["streams", *place]) == 0
+        text = capsys.readouterr().out
+        assert "364.908" in text and "VAPOR+LIQUID" in text
+        assert cli.main(["streams", *place, "--format", "csv"]) == 0
+        assert "364.90799" in capsys.readouterr().out
+
+
+def test_stv2_http_serves_the_same_table_as_the_operation(
     project: tuple[LocalApplication, str], public_run: dict[str, Any]
 ) -> None:
-    """LINE07-SL-18-R2 §12.4 (G18): a v2 bundle's stream table is refused `unsupported`, never
-    `internal_error`."""
+    """The amendment's table crosses the HTTP binding unchanged, for a client with a read grant."""
+    pytest.importorskip("starlette")
+    pytest.importorskip("httpx")
+    from starlette.testclient import TestClient
+
+    from openflowsheet.application.bindings import http
+    from openflowsheet.application.operations import OPERATIONS
+
     app, _ = project
-    error = _refusal(lambda: app.get_stream_table(public_run["job_id"]))
-    message = "construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)"
-    assert (error["code"], error["message"]) == ("unsupported", message)
-    detail = error["detail"]
-    assert detail["job_id"] == public_run["job_id"]
-    assert detail["construct"] == "stream_table:openflowsheet-bundle-v2"
-    assert detail["foundation"] == "unassigned"
-    assert detail["bundle_format"] == "openflowsheet-bundle-v2"
-    audited = app.list_audit(operation="get_stream_table", order="descending", limit=1)
-    assert [(r.outcome, r.code) for r in audited.items] == [("refused", "unsupported")]
+    assert app.store.directory is not None
+    _, token = grant(
+        app.store.directory, principal_id="reader", rights=("read",), capability_id="stv2-reader"
+    )
+    route = OPERATIONS["get_stream_table"].http
+    assert route is not None and route[0] == "GET"
+    url = route[1].replace("{job_id}", public_run["job_id"])
+    with TestClient(http.create_app(app), raise_server_exceptions=False) as client:
+        response = client.get(url, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, response.text
+    served = response.json()["value"]
+    assert served == json.loads(json.dumps(app.get_stream_table(public_run["job_id"]).value))
+    assert served["evaluator"]["phase_rule"] == "st-phase-rule-v2"
 
 
 def test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_reason_alone(

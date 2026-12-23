@@ -113,7 +113,10 @@ axes:
   - id: unit_models
     title: Unit models
     statement: >-
-      The thirty models of `MODEL_BUILDERS`, each with its registered limitations (L02,
+      For version 2 documents, the `std.*` units, each on the property methods it is admitted
+      with (`check_admission`); they are registry entries, not members of `MODEL_BUILDERS`, and the
+      enumerated list below does not name them. For the other documents:
+      the thirty models of `MODEL_BUILDERS`, each with its registered limitations (L02,
       L27–L31, L-CSTR-1..3, L-COL-1..10, L-TH-1..8, L-GP-1..3; the surrogate's Q0–Q7): SYN-001's
       thirteen, on SYN-001's basis only except the three routing models (`syn001.feed_source`,
       `syn001.product_sink`, `syn001.stream_splitter`), which since S11 (R-810) bind on every
@@ -177,8 +180,9 @@ axes:
   - id: topologies
     title: Topologies
     statement: >-
-      Acyclic flowsheets; recycles (single, nested, high-gain) by tear with safeguarded Anderson
-      and restart (L43), or merged to EO; EO regions; cross-unit specifications promoted to EO; exact
+      Acyclic flowsheets; recycles (single, nested, high-gain) by tear with Newton on the tear
+      variables (the safeguarded Anderson recycle and its restart are library-only, L43), or merged
+      to EO; EO regions; cross-unit specifications promoted to EO; exact
       zero-flow streams and components (ADR 0001 D3; the `ZERO_FLOW` regime). More than one loop
       or region per plan is not exercised by a registered case (L23).
     evidence:
@@ -418,14 +422,15 @@ unsupported:
 
   - id: U02
     capability: >-
-      Any property method other than the five selectable bases (`syn001`, `pr-c1-v1`,
-      `iapws95-v1`, `wilson-ig-v2`, `coolprop-heos-v1`)
+      In a version 1 revision, any property method other than the five selectable bases
+      (`syn001`, `pr-c1-v1`, `iapws95-v1`, `wilson-ig-v2`, `coolprop-heos-v1`)
     outcome: >-
       Not representable: a revision has no property-method member, so naming one is `SCHEMA-01`
       INVALID; a model of another package is `model_unsupported(<id>)` at binding. A
       `record_source` that no selectable basis reads selects SYN-001's basis, so another
       provider's components are refused `components_unsupported` (U01); `pr-lib-v1` is
-      library-only this way (R-569).
+      library-only this way (R-569). A version 2 document names its property method, for its
+      `std.*` units.
     evidence:
       - tests/test_t08_w2_unsupported.py::test_u02_a_property_method_member_is_a_schema_refusal
       - tests/test_t08_w2_unsupported.py::test_u02_a_model_of_another_property_package_is_model_unsupported
@@ -678,7 +683,8 @@ limitations:
       - tests/test_t07_r7_admission.py::test_a_route_bound_without_admission_ends_typed_at_plan_time
   - id: L15
     text: >-
-      Linux x86-64 and aarch64 only; Python 3.13; the one lock. The C1 reactor (`c1.reactor`) is
+      Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the
+      same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is
       measured on x86-64 only (L44).
     evidence:
       - doc:.github/workflows/ci.yml
@@ -10392,6 +10398,96 @@ harvest:
   class: P
   to: []
   note: "process note: E-F5-10 not built in the 0.7 slice (F5-W2)"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[0]
+  sha256: 510e7b64a67de64369a50767609ec551d27e3898e65ad102a5747e147bea9230
+  class: P
+  to: []
+  note: "provenance note: scope and evidence class"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[1]
+  sha256: 40e6e0d9c87d63361c8cecd03b1dd1905767ad50b28fdcb4174d08976db4f97d
+  class: P
+  to: []
+  note: "provenance note: no CI, no wide run"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[2]
+  sha256: 3004ce836eb59d33aaa47026bbef6062336bc58ea75e09bcf84ff9eae1ddd2d8
+  class: P
+  to: []
+  note: "process note: Proposed amendments and pending sign-off"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[3]
+  sha256: 49decdee79bb28c35d37785e195d2a2c50cafbe473269245b4600cb7beb348ab
+  class: P
+  to: []
+  note: "stated limit: E-F6-15 thin margin, N = 263 not run"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[4]
+  sha256: a3c35280d2a5f46bc8aeb4b57bab6c7c8612e0fca036a090ed263a77ce955a28
+  class: P
+  to: []
+  note: "stated limit: 1e4-variable probe not buildable"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[5]
+  sha256: bb2c1739c72b1b53d1940a24f6801d9fc70877e7f7add62a6be1f6479a1d5119
+  class: P
+  to: []
+  note: "stated limit: which start was used is not recorded"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[6]
+  sha256: 8a4793edbb9aa843833398173c9dcdd5a718a2f6c9ce5d73e3349d048075da9d
+  class: P
+  to: []
+  note: "stated limit: no legacy family at parity"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[7]
+  sha256: ea966505194b18c8a52830451edf3c0c8d2a13f31064346a4492e51ab6d6c619
+  class: P
+  to: []
+  note: "stated limit: F6 review S2"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[8]
+  sha256: cd3fdbf7a25795599fad818ee75ced9509ecd6ee3ba7d78bb1c5328e211a6831
+  class: P
+  to: []
+  note: "stated limit: Q-F6-WO7b-E"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[9]
+  sha256: db64ecb4cec880472d87229d4b80b1292ea8caee982101351fc70415bfe4aeed
+  class: P
+  to: []
+  note: "stated limit: F6-FIX-F1"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[10]
+  sha256: 1061b5c7d77f649ee9572623593d59ffa609a3669f07669eda00c7c2cdf09b87
+  class: P
+  to: []
+  note: "stated limit: F6-FIX-F2"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[11]
+  sha256: 8810fbc6d7d1cf6e2b11de51c854beae822ad8aca92c9e819d36d3fe9540c6dd
+  class: P
+  to: []
+  note: "stated limit: several controllers"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[12]
+  sha256: 5648f770f9d522b78bf8121cc1b55b508cd0bfac9d91d926001c7e0353eb786e
+  class: P
+  to: []
+  note: "stated limit: heat_direction and template coverage"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[13]
+  sha256: e576c590c8edb42889ba5ed2438ecbf633fbfc1393d68e8dd47bf8734ec0e822
+  class: P
+  to: []
+  note: "provenance note: review coverage"
+- manifest: evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json
+  item: limitations[14]
+  sha256: b285eaedf36a18fd86811c276a8c8db8ad111a6157e066976eef51b58a742f2a
+  class: P
+  to: []
+  note: "provenance note: manifest commit"
 - manifest: evidence/F6/ab11af662b1da4a821b2edb804070a8f2fa23bcd/manifest.json
   item: limitations[0]
   sha256: 0d5192a96870effb1b922f3082ce44f5c96791754b6cb655e52c60e7f5c02b80

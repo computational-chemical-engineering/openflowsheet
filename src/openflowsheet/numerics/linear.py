@@ -27,8 +27,9 @@ from typing import Any, Final, Literal
 import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
-from scipy.sparse.csgraph import structural_rank
 from scipy.sparse.linalg import splu
+
+from openflowsheet.numerics.transversal import structural_rank
 
 #: ADR 0004 D1.1, verbatim. Recorded once per plan and referenced by later events.
 SUPERLU_OPTIONS: Final[Mapping[str, Any]] = {
@@ -118,7 +119,7 @@ def factorize(csc: sp.csc_matrix) -> Any:
     if csc.shape[0] != csc.shape[1]:
         raise ValueError(f"a factorization needs a square matrix, got {csc.shape}")
     size = csc.shape[0]
-    rank = int(structural_rank(csc)) if size else 0
+    rank = structural_rank(csc)
     if rank < size:
         raise StructurallySingularError(f"structurally singular: rank {rank} of {size}")
     return splu(csc, **SUPERLU_OPTIONS)

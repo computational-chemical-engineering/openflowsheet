@@ -22,7 +22,9 @@ The full table, with each operation's transports, is generated from the code int
 The local Python and CLI owner holds every right. A served project acts for a **capability**: a
 grant in the project policy with rights (`read`, `draft`, `execute`, `install`, `policy`,
 `publish`), budgets and an optional expiry, presented as a bearer token. A request never names its
-own identity, a revoked grant stops working on the next call, and every call is audited.
+own identity, and a revoked grant stops working on the next call. Every change made and every
+refused call is audited; successful reads are not, and neither is a request with no valid token
+(401), which has no principal.
 
 ## MCP over HTTP
 
@@ -78,7 +80,7 @@ To try a what-if, create a branch at the current revision and commit on it. To *
 
 ## Solve policies of a project
 
-Besides the five offered solve policies, a project can register its own: `register_solve_policy` takes
+Besides the offered solve policies, a project can register its own: `register_solve_policy` takes
 a `solve-policy` document whose `policy_id` starts with `user.` (then a letter or digit and up to 63 of
 letters, digits, `_`, `.`, `-`) and needs the `draft` right. The document is checked at registration,
 including every value the schema leaves open (initializer chain, linear solver, residual tolerances,
@@ -120,7 +122,7 @@ caller holds needs a limit or expiry no larger. Every write is audited.
 
 ## Resuming a job
 
-Resuming an interrupted job is not offered in 0.6. It is planned with the checkpoints of the run
+Resuming an interrupted job is not offered. It is planned with the checkpoints of the run
 operations (ADR 0066 D14, version 0.8). What exists today: a job resubmitted for an experiment, a
 surrogate study or a coupled solve reuses the experiments that completed before, from the project's
 experiment store (`test_g5_a_new_key_with_the_same_body_is_a_cache_hit_with_no_new_attempt`,

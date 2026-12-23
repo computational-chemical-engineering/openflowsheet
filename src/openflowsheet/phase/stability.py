@@ -3,10 +3,11 @@
 With one component every phase has x = 1, so ln f_p = ln φ_p + ln P and the tangent-plane
 distance of a trial phase against the reference phase at the same (T, P) is the scalar
 tm* = ln φ_trial − ln φ_ref. There is no trial composition to search, so the test is exact: a
-candidate the method answers at (T, P) with tm* < 0 is a witness. The reference is the first active
-phase in signature order; `active_tm_max` = max |tm*| of the other active phases taken as trials
-is O-2's quantity (≤ 1e-10 at a converged equilibrium, E-F5-9). A candidate the method refuses at
-(T, P) (outside the legacy guard's band a metastable phase is `phase_not_stable`) is the method's
+candidate the method answers at (T, P) with tm* < −τ_tm is a witness (the verifier's rule, ADR 0064
+Amendment 6 decision 3; F6-SAT ruling 1, item 3). The reference is the first active phase in
+signature order; `active_tm_max` = max |tm*| of the other active phases taken as trials is O-2's
+quantity (≤ 1e-10 at a converged equilibrium, E-F5-9). A candidate the method refuses at (T, P)
+(outside the legacy guard's band a metastable phase is `phase_not_stable`) is the method's
 admissibility decision (Q5.R5): it is recorded as unanswered and is not a witness.
 
 **C > 1** (F5-W1; ADR 0064 D2, D7; Q5.R1–R4): `tangent_plane` runs a registered trial set
@@ -70,6 +71,7 @@ from openflowsheet.phase.trials import (
     enumerate_roots,
     evaluate_point,
     run_trial_set,
+    unscreened,
 )
 from openflowsheet.phase.types import CLAIM_EXACT, FlashError, StabilityReport
 
@@ -145,7 +147,7 @@ def stability(
         tm = value - reference
         if tm_min is None or tm < tm_min:
             tm_min = tm
-            witness = phase if tm < 0.0 else None
+            witness = phase if tm < -TAU_TM else None
     near = tm_min is not None and abs(tm_min) <= TAU_TM
     # `verify.phase_report.REASONS`' words (F5 slice review F-5): the witness is in `witness`
     reason = (
@@ -264,7 +266,10 @@ def stability_matrix(
     point = evaluate_point(evaluator, model, temperature, pressure, z, root)
     root_z = np.sqrt(z[idx])
     b = np.eye(idx.size) + np.outer(root_z, root_z) * point.d_ln_phi[np.ix_(idx, idx)]
-    eigenvalues, vectors = np.linalg.eigh((b + b.T) / 2.0)
+    try:
+        eigenvalues, vectors = np.linalg.eigh((b + b.T) / 2.0)
+    except np.linalg.LinAlgError as error:
+        raise unscreened(model, temperature, pressure, error) from error
     u = vectors[:, 0]
     if u[0] < 0.0:
         u = -u

@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/heat_ports/0/side": "shell"
+  },
+  "rule": "every heat_ports side declared",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/heat_ports/0/side"
+  }
+}

@@ -22,7 +22,7 @@ _XP_POINT: Final = "xp"
 @dataclass(frozen=True)
 class MethodAssignment:
     """The default method's id, the override by instance, the producing instance by connection and
-    the connection by derived specification."""
+    the connection by derived specification or derived signal probe (whose point is `<c>#xp`)."""
 
     default: str
     overrides: Mapping[str, str]
@@ -37,10 +37,12 @@ class MethodAssignment:
         specifications: Sequence[Mapping[str, Any]],
     ) -> MethodAssignment:
         targets = {s["id"]: s["target"] for s in specifications}
+        targets |= {c["id"]: c["from"]["probe"] for c in connections if "probe" in c["from"]}
+        material = [c for c in connections if c["kind"] == "material"]
         return cls(
             property_methods["default"],
             {o["instance"]: o["method_set"] for o in property_methods["overrides"]},
-            {c["id"]: c["from"]["instance"] for c in connections},
+            {c["id"]: c["from"]["instance"] for c in material},
             {i: t["stream"] for i, t in targets.items() if "derived" in t and "stream" in t},
         )
 

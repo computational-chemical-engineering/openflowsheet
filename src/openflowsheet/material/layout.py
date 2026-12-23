@@ -104,12 +104,14 @@ class MaterialFacts:
 @dataclass(frozen=True, slots=True)
 class ConnectionInput:
     """One connection of the revision: its id, its `definition` reference (D11), its definition
-    instance (D3) and that instance's `definition_sha256`."""
+    instance (D3) and that instance's `definition_sha256`. `owner` is the id's path when the
+    connection comes from a template (`<outer>/<inner>`, ADR 0065 D13); empty: the id alone."""
 
     connection: str
     definition: str
     instance: Mapping[str, Any]
     definition_sha256: str
+    owner: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +157,7 @@ class ConnectionLayout:
     thermal_coordinate: str | None
     slots: tuple[Slot, ...]
     substreams: tuple[SubstreamLayout, ...]
+    owner: tuple[str, ...] = ()
 
     def variable_id(self, slot: Slot) -> str:
         """`slot`'s id (D7), rendered; an `nTP-v1` connection's are today's ids."""
@@ -162,7 +165,9 @@ class ConnectionLayout:
             component = None if slot.substream is None else str(slot.index[0])
             return legacy_variable_id(self.connection, slot.field, component)
         index = tuple(str(part) for part in slot.index)
-        return VariableId((self.connection,), slot.field, index, slot.substream).render()
+        return VariableId(
+            self.owner or (self.connection,), slot.field, index, slot.substream
+        ).render()
 
     def document(self) -> dict[str, Any]:
         return {
@@ -358,6 +363,7 @@ def draft_connection(given: ConnectionInput, facts: MaterialFacts) -> Connection
         thermal,
         tuple(Slot(s, f, i, k, -1) for s, f, i, k in slots.entries),
         substreams,
+        given.owner,
     )
 
 
@@ -381,6 +387,7 @@ def _connection(
         draft.thermal_coordinate,
         tuple(placed),
         draft.substreams,
+        draft.owner,
     )
 
 

@@ -86,7 +86,9 @@ def test_mode_unsupported_is_catalogued() -> None:
     entry = CATALOGUE.entry("mode_unsupported")
     assert entry is not None
     assert entry.family == "refusal"
-    assert entry.args == ("mode",)
+    # F6-WO7b1 (ruling Q-F6-WO7b-C): `reason` joined, optional; `std.pid`'s `law: p` gives it.
+    assert entry.args == ("mode", "reason")
+    assert {p.name: p.optional for p in entry.params.values()} == {"mode": False, "reason": True}
 
 
 def test_a_dynamic_mode_is_refused_mode_unsupported(monkeypatch: pytest.MonkeyPatch) -> None:

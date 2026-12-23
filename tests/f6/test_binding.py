@@ -51,6 +51,8 @@ def test_a_legacy_unit_is_refused_until_the_adapter(probed: Registry) -> None:
     assert _rendered(admit(parse(_legacy()), probed)) == [
         "construct_unavailable(legacy_unit:syn001.feed_source, design-lane)",
         "construct_unavailable(legacy_unit:syn001.product_sink, design-lane)",
+        # the fixture's method is not registered (REL070N D11)
+        "construct_unavailable(property_method:syn001-ideal, F4)",
         # `t_legacy`'s v1 target form (ruling R4, ADR 0065 Amendment 6)
         "construct_unavailable(specification_target:legacy, design-lane)",
     ]
@@ -73,12 +75,12 @@ def test_the_role_and_the_sides_refuse_typed(probed: Registry) -> None:
     refused = _rendered(admit(parse(_probe_revision(method="composed.iapws95-v1")), probed))
     assert refused[0] == "capability_missing(probe.heater, composed.iapws95-v1, conn:nTP-v1)"
     unregistered = _rendered(admit(parse(_probe_revision(method="no-such-method")), probed))
-    assert "construct_unavailable(property_methods, F6-WO5)" in unregistered
+    assert "construct_unavailable(property_method:no-such-method, F4)" in unregistered
 
 
 def test_the_constructs_not_built_are_refused_typed(probed: Registry) -> None:
     document = _probe_revision()
-    document["instances"][1]["template"] = {"id": "t1"}
+    document["instances"][1]["template"] = {"revision": "a" * 64, "ports": {}, "parameters": {}}
     energy = copy.deepcopy(document["connections"][0])
     energy.update(id="Q1", kind="energy", definition="heat-v1")
     signal = copy.deepcopy(document["connections"][0])
@@ -88,9 +90,10 @@ def test_the_constructs_not_built_are_refused_typed(probed: Registry) -> None:
     found = _rendered(admit(type("R", (), {"document": document})(), probed))
     for expected in (
         "construct_unavailable(expression:rs, F6-WO3)",
-        "construct_unavailable(template:lsink, F6-WO8)",
-        "construct_unavailable(energy:Q1, F6-WO7)",
-        "construct_unavailable(signal:Y1, F6-WO7)",
+        # `admit` reads the flattened revision; a template left in it had no store (F6-WO8)
+        f"template_unavailable({'a' * 64})",
+        # a unit signal port end (F6-WO7b's `std.pid`); a probe end compiles (F6-WO7s)
+        "construct_unavailable(signal_port:Y1, F6-WO7b)",
     ):
         assert expected in found
     assert found == sorted(set(found), key=lambda s: s.encode())
@@ -127,6 +130,7 @@ def test_validation_context_adds_the_v2_units(probed: Registry) -> None:
         ("std.decanter", "1.0.0"),  # X08-WO2
         ("std.conversion_reactor", "1.0.0"),  # W3-WO2b
         ("std.component_separator", "1.0.0"),  # W3-WO3b
+        ("std.pid", "1.0.0"),  # F6-WO7b1
     }
     heater = context.models["probe.heater"]
     assert heater.ports["inlet"].definitions == frozenset({"mat-v1"})
