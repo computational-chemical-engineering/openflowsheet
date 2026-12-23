@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, 00:39Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 231 (merged 185, judged-pass 34, running 1, briefed 0, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 231 (merged 185, judged-pass 34, running 1, briefed 1, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -73,8 +73,8 @@ with F8), one per package at its widening end.
    86709b60, F4 c31ebd9f; refuses undeclared instance parameters; one re-pin. If it stopped: a fresh agent continues from its commits. All packages in it are judged PASS.
 0a. **On its head, mine:** one run over ALL test files (782 files at the last count; never a selection called "complete"), and `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Check its moved-and-changed list.
 0b. **F4 in CI at c31ebd9f** (runs 51183400551 and 51183400622; site green; ubuntu, macOS, default-install green, ARM and Windows still running at the last look; background watcher bt4s892dg reports when they end or one fails). Green on all legs: merge into main (`--no-ff`), F0 on main, ledger rows (F4 WOs `merged`), `tests/test_wo_ledger.py`, one push, remove worktree f4wo4b.
-0c. Then F6-WO9 (Sonnet: manifest, preflight; model `docs/briefs/LINE07-F5-MM.md`), and **one card via hub** with: ADR 0065 amendment (`docs/reviews/F6-review.md` "ADR text owed"; L07-SPEC1 1.9, 3.5, 6.4; Am. 10's tear sentence; D17's triples; E-F6-10 (a) route exact, amounts to rounding; F6-FIX's three sentences; SCALE-A's start rule),
-   ADR 0064 Am. 11 (removal rule, `cycle_rule`, F2 tolerance; name DECISIONs F6-SATB-4 and -5; `thermal` not at parity, nothing closes in 0.7), ADR 0068 (ST-V2), ADR 0062 D9, D11 (plugin units; alternative: revert cc8cd3a1), D13, the Q5.R9 note. Then CI, merge.
+0c. Then F6-WO9 (Sonnet; brief `docs/briefs/LINE07-F6-WO9.md` written, fill in the start head; ADR text to apply `docs/briefs/F6-ADR-amendments.md`), and **one card via hub**
+   (draft `docs/briefs/F6-ADR-card.md`, add what F6-INTEG's report names). L07-SPEC1 1.9, 3.5, 6.4 are already Accepted (card `ofs-line07-spec1` A, 12-22) and are not on it. Then CI, merge.
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Next to run: item 0.

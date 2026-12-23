@@ -864,10 +864,10 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:604'
     closes: ['E-F6-1', 'E-F6-19', 'E-F6-5 (GAP-3)', 'E-F6-6 (GAP-3)', 'E-F6-10 (a)', 'all E-F6']
     lane: Sonnet
-    status: open
+    status: briefed
     order: 7
     branch: null
-    brief: null
+    brief: 'docs/briefs/LINE07-F6-WO9.md'
     judgment: null
     merge: null
     note: 'never built (harvest item 9); carries GAP-3 (TH-R1 undeclared tear), the rest of F6-WO6, per DECISION LINE07-B-ORDER; GAP-3 part needs Opus'
