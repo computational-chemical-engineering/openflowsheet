@@ -68,3 +68,26 @@
   the two variables as unset. It passes under the registered line, which sets only `OMP_NUM_THREADS`.
 - Preconditions: P1 45/45 packages; P3 44/44 (`v0_2_gate.adr_problems` empty); P4 `RP.L01-L11: PASS`; P6 `ref-x86-64`.
   `evidence/REL070/` has no file at K3.
+
+## REL070-J, first attempt (2026-12-23): STOP before J; the REAL proof is FAIL, the CPU quota set by the engineer is the cause found
+
+- Tree `rc-k3-070`, new, detached, at K3 `0aa42e022`: `git status --porcelain --ignored` 0 lines (16:33:44 local, kernel
+  6.12.86+deb13-amd64, SMM-TR09). Load (1 min) 7.8 at the start, 14.9 at the end. Outputs `~/.cache/line07/rel070-cut/`.
+- G10 (5 to 7 s each) and IDAES (8 s) proved, nothing committed: TR-E2 41/146/20, TR-E2-FAR 79/320/35, TR-E2-FD 70/215/20,
+  LOOP-R 91/285/26, LOOP-S 37/124/20 (changed-digests/digest/timing), version 4/7/4/3/4, all `PASS` with path=0
+  platform=0 other=0 environment=equal host=0 (`--old-version 0.7.0.dev0 --old-host SMM-TR09`), the counts of 0.6.0's J'.
+  `IDAES-RETAKE PASS differing= platform=0 inputs=0 other=0`, byte-identical.
+- **REAL: exit 1 after 1844 s, `FAILED(trf_aborted:TRF_TRUTH_REFUSED(error:external_timed_out))`.** Proof
+  `RETAKE-DIGEST-ONLY FAIL trust-region-study-real: changed-digests=3 digest=3 timing=61 path=0 version=0 platform=0
+  other=249 environment=equal host=0`. Kept in `real-stop1-quota2/`, `logs/{real,proof-real}-stop1.log`.
+- Cause found: the run was started with `LINE07_CORES=2`, on the brief's word that the re-takes are single-threaded.
+  jobwatch turns that into `CPUQuota=200%`. REAL runs up to 7 single-threaded reactor children at once
+  (`truths.fd_workers`), and jobwatch measured a rate of 2.00 cores, the quota. The experiments with near-normal walls
+  took 1.05 to 1.21 times the committed wall (7); the other 21 completed took 2.2 to 4.4 times. The 7 whose committed walls are
+  120 to 128 s all reached the 450 s limit, on both attempts. Host load may have added to it; it was not separated.
+- No number moved in what completed: all 28 completed experiments equal the committed ones bitwise except walls and the
+  stderr digest (26 of them; the child log now holds only matplotlib's font-cache line). The study's decision and the
+  journey were not reached, so this does not show that REAL's result is unchanged.
+- Not re-run: RP §12 forbids a re-run to pass, and the choice is the caller's. Proposed: a REAL re-run from a new clean tree
+  at K3 with `LINE07_CORES=8` and nothing else changed (`bin/real_only.sh`, not run), the same for the journey.
+  No J, no C. The run tree is removed.
