@@ -5793,3 +5793,13 @@ Code health at dc2f191e5: against 221dc180b PASS, debt 925.60 -> 886.60; against
 architecture violation" lines, all imports of `expressions` (6) and `units_v2.templates` (3). Main's `.codehealth/config.toml` has no layer
 entry for either module; the head's has both (F6-WO3, F6-WO8), and `codehealth arch` at the head lists none of the nine. So the diff appears to
 judge the head by the base's layers (inferred, the tool's code was not read). Expect the same FAIL line at the merge into main.
+
+## F6-WO9 (LINE07-F6-WO9): close-out (2026-12-23)
+
+- **Part 1.** ADR 0065 Amendment 12, ADR 0062 F6-A1, ADR 0068 A5 (Proposed), ADR 0064 Amendment 11's numbering note.
+  No Accepted text changed. Item 4 of Amendment 12 matches `application/v2_repropagation.py` (`RETRY` and the module
+  docstring); no clause corrected.
+- **Part 2b, L15** (DOCFIX's STOP). The text is generated from `benchmarks/t08/support_envelope.yaml`, so that row is
+  edited too and `limitations.yaml` re-synced. Platforms as `docs-site/guide/limitations.md` gives them. Catalogue
+  sha256 `dde87aec` (computed from the part-1 head's `src/`) -> `1a64d1ac`; the two `message_entry` fixtures change in
+  that field only. `docs/support-matrix.md` and `docs-site/messages/limitations.md` re-emitted.

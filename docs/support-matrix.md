@@ -116,7 +116,7 @@ Envelope `v0.2-envelope-dev` (T08 release spec §5). **Unlisted is unsupported**
 | L12 | Agent evidence: one pinned model and configuration, MCP only, not out of sample (CP lower bound 0.681); T09 0/6, T10 1/3; INJ-4 never exposed. | `doc:docs/reviews/T07-verdicts.md` |
 | L13 | `worker.log` is readable through `get_artifact`. | `doc:docs/T07_DECISIONS.md` |
 | L14 | The v0.1 rank rule is exactly one freed column per promoted target. | `doc:docs/derivations/T02-recycle-spec.md §7.1`<br>`tests/test_t07_r7_admission.py::test_a_route_bound_without_admission_ends_typed_at_plan_time` |
-| L15 | Linux x86-64 and aarch64 only; Python 3.13; the one lock. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44). | `doc:.github/workflows/ci.yml`<br>`check:K05.G05.two_platform_structural_equality` |
+| L15 | Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44). | `doc:.github/workflows/ci.yml`<br>`check:K05.G05.two_platform_structural_equality` |
 | L16 | IDAES agreement holds at the registered near-sharp SmoothVLE ε only. | `check:T06.A83` |
 | L17 | The reference environment's DWSIM runs on .NET 8, end of life 2026-11-10. | `doc:docs/reference-environments.md` |
 | L-CSTR-1 | The kinetic CSTR's rate law and coolant model are synthetic (the Frank-Kamenetskii γ → ∞ form and a coolant capacity rate); no Arrhenius or physical-conductance claim is made. | `doc:docs/derivations/T08-build-first-spec.md §A1.1`<br>`doc:docs/adr/0023-kinetic-cstr-and-ptc-r1.md` |

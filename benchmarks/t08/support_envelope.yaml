@@ -683,7 +683,8 @@ limitations:
       - tests/test_t07_r7_admission.py::test_a_route_bound_without_admission_ends_typed_at_plan_time
   - id: L15
     text: >-
-      Linux x86-64 and aarch64 only; Python 3.13; the one lock. The C1 reactor (`c1.reactor`) is
+      Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the
+      same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is
       measured on x86-64 only (L44).
     evidence:
       - doc:.github/workflows/ci.yml

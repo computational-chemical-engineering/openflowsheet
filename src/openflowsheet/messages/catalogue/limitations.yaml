@@ -107,8 +107,9 @@ entries:
   kind: notice
   complete: false
   title: L15
-  summary: Linux x86-64 and aarch64 only; Python 3.13; the one lock. The C1 reactor (`c1.reactor`) is
-    measured on x86-64 only (L44).
+  summary: Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the
+    same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is measured
+    on x86-64 only (L44).
 - code: L16
   family: limitation
   kind: notice
