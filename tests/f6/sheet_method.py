@@ -530,7 +530,6 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
     label_tolerance, label_nominal = _label_scales(
         compiled, RUN_POLICY, saturated_rows([u for u, _ in sheet.units])
     )
-    label_tolerance, label_nominal = _label_scales(compiled, RUN_POLICY)
     producers = {c: terms.instance for _, terms in sheet.units for c in terms.outlets}
     return V2Evidence(
         variable_ids=problem.variable_ids,
