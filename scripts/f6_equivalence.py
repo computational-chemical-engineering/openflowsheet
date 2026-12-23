@@ -1042,9 +1042,17 @@ def _eq2(run: Mapping[str, Any]) -> list[str]:
 
 
 def _eq3(run: Mapping[str, Any]) -> list[str]:
-    """EQ-3: step 2 is equivalent for exactly the registered cases."""
+    """EQ-3: step 2 is equivalent for exactly the registered cases, and in each of them the second
+    convention shifts the heat rates and both of the step's controls fail."""
     good = sorted(rid for rid, entry in run.items() if entry["step2"]["equivalent"] is True)
-    return [] if good == EXPECTED_STEP2 else [f"step2 equivalent {good}"]
+    vacuous = [
+        rid
+        for rid in good
+        if run[rid]["step2"].get("non_vacuous") is not True
+        or run[rid]["step2"].get("control_fails") != [True, True]
+    ]
+    misses = [] if good == EXPECTED_STEP2 else [f"step2 equivalent {good}"]
+    return misses + ([f"step2 shows nothing {vacuous}"] if vacuous else [])
 
 
 def _eq4(controls: Mapping[str, Any], frozen: Mapping[str, Any]) -> list[str]:
