@@ -1,5 +1,8 @@
 # Property bases
 
+This page is about version 1 documents. A version 2 document names its property method instead; see
+[Generic units](generic-units.md#property-methods).
+
 A revision's `component_set.record_source` selects one property basis; every stream and unit of
 the revision evaluates on it, and streams of different bases never mix. Any value that is not a
 registered key selects the synthetic SYN-001 basis, whose components are then the only ones
@@ -24,7 +27,7 @@ attribution is in [Licence and attributions](../licence.md)). Its reference stat
 formulation's own — internal energy and entropy zero for the saturated liquid at the triple point —
 which is not a formation datum, so no reacting unit can be built on it. Stream regimes are declared
 (`liquid`, `vapor`, or `vapor_liquid` for saturated states); saturated streams are produced only
-by `thermal.*` units, and there is no phase-regime discovery. Close to the critical point the
+by `thermal.*` units, and these units do not discover the phase regime. Close to the critical point the
 near-critical rules of the provider apply.
 
 ## CoolProp pure fluids (`coolprop-heos-v1`)

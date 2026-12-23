@@ -59,8 +59,9 @@ Rules worth giving an agent, because they are how the software is meant to be re
 - **Keep the claims apart.** A verified solve is numerical verification of the stated equations
   at the stated state. It is not empirical validation of the property model, and not an optimality
   claim. The certificate's `statements` say so in words an agent can quote.
-- **Use `list_models` and `inspect_structure` before guessing.** They state every model's ports,
-  parameters and accepted specifications, and the degrees of freedom of a revision.
+- **Use `list_models` and `inspect_structure` before guessing.** They state every version 1 model's ports,
+  parameters and accepted specifications, and the degrees of freedom of a revision. For the
+  [generic units](guide/generic-units.md) use `list_capabilities` and `check_admission`.
 - **Commit against the head you read.** `commit_change` takes the expected head revision and an
   idempotency key; a conflict is reported, never overwritten.
 

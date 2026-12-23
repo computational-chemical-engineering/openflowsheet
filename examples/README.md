@@ -6,7 +6,7 @@ with no private path that bypasses validation. The one addition is the assessmen
 (`openflowsheet.assessment`, E01), which no transport offers yet: `rankine-cost-and-gwp.ipynb`
 solves through the contract and then assesses the solved state read from the run's replay bundle.
 
-**The notebooks.** Five Jupyter notebooks, rendered with their output on the documentation site
+**The notebooks.** Six Jupyter notebooks, rendered with their output on the documentation site
 (`docs-site/examples/`, built by `.github/workflows/site.yml`). Outputs are not committed; the site
 build executes them, and `tests/test_doc_examples.py` executes them again and compares each number a
 notebook's closing cell states in bold with the value it computes.
@@ -17,6 +17,7 @@ notebook's closing cell states in bold with the value it computes.
 | `refrigeration-cycle.ipynb` | An R134a vapour-compression cycle on CoolProp | the `coolprop` extra (a stated skip without it) |
 | `methanol-water-column.ipynb` | A 20-stage methanol–water column on the Wilson γ–φ basis | — |
 | `what-if-and-refusals.ipynb` | A sweep by edits; a state outside the domain; a unit on the wrong basis | — |
+| `heat-recovery.ipynb` | Generic `std.*` units on IAPWS-95 water: a template used twice and an energy connection | — |
 | `rankine-cost-and-gwp.ipynb` | Capital and operating cost and climate impact of the Rankine cycle (E01 assessment, synthetic LCA background) | a source checkout (the Rankine change set) |
 
 An example is a demonstration, never gate evidence by itself: release claims come from the

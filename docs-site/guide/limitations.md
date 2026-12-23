@@ -10,13 +10,16 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 
 ## Supported
 
-- **Property bases:** the five of [Property bases](property-bases.md), each within its domain.
-- **Units:** the models of the [unit catalogue](units.md), each on the bases listed there.
+- **Property bases:** the five of [Property bases](property-bases.md), each within its domain; in a version 2
+  document, the property methods of [Generic units](generic-units.md#property-methods).
+- **Units:** the models of the [unit catalogue](units.md), each on the bases listed there, and the `std.*` units,
+  each on the methods it is admitted with.
 - **Topologies:** acyclic flowsheets; recycles (single, nested, high-gain) by tearing with
   safeguarded Anderson acceleration and restart, or merged into one equation-oriented region;
   cross-unit specifications; exact zero flows. More than one loop or region per plan is not
   exercised by a registered case.
-- **Solve policies:** `T06-revision-v2` (the default for revision solves), `T04-W12`, and by
+- **Solve policies:** `T06-revision-v2` (the default for revision solves), `F6-compiled-v1` (the default for
+  flowsheets of generic units), `T04-W12`, and by
   explicit id `T08-warm-v1`, `RRC-revision-v1` ([Revision continuation](revision-continuation.md)) and
   the experimental `T08-ptc-v1`.
 - **Interfaces:** Python, CLI, HTTP and MCP, as in [Interfaces](interfaces.md).
@@ -26,11 +29,12 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 
 | Request | What happens |
 | --- | --- |
-| A property method other than the selectable bases | not representable: a revision has no property-method member; another provider's components are [`components_unsupported`](../messages/refusals.md#components_unsupported) |
+| A property method other than the selectable bases | a version 1 document has no property-method member; a version 2 document names one, and a method the registry does not hold is refused; another provider's components are [`components_unsupported`](../messages/refusals.md#components_unsupported) |
+| A `std.*` unit with a method it is not admitted with | refused before the solve, with the reason, for example [`liquid_components_excluded`](../messages/refusals.md#liquid_components_excluded) |
 | A model not in the registry, or on a basis it does not bind on | [`model_unsupported(<id>)`](../messages/refusals.md#model_unsupported) at binding, with the bases it does support |
 | A state outside a basis's domain | [`INITIALIZATION_FAILED`](../messages/outcomes.md#INITIALIZATION_FAILED), or `invalid_trial_state` inside a solve; never extrapolated |
 | Optimisation (`validate` with `task: optimization`, the `optimize` job) without the audited `nlp` environment, or off Linux x86-64 | [`unsupported`](../messages/api-errors.md#unsupported) ([`nlp_solver_unavailable`](../messages/refusals.md#nlp_solver_unavailable)); the library returns an `UNSUPPORTED` report |
-| Optimisation of a coupled (torn) flowsheet or a `legacy_eo` document | `UNSUPPORTED` ([`OPTIMIZATION_ROUTE_UNAVAILABLE`](../messages/refusals.md#OPTIMIZATION_ROUTE_UNAVAILABLE)) |
+| Optimisation of a coupled (torn) flowsheet, of `std.*` units or of a `legacy_eo` document | `UNSUPPORTED` ([`OPTIMIZATION_ROUTE_UNAVAILABLE`](../messages/refusals.md#OPTIMIZATION_ROUTE_UNAVAILABLE)) |
 | A change with `task: optimization` (`commit_change`, `preview_change`) | [`task_unsupported(optimization)`](../messages/refusals.md#task_unsupported) |
 | Dynamics or time-varying specifications | not representable; a time member is a schema refusal |
 | Gauge pressure, unregistered unit spellings | refused at validation |
@@ -44,7 +48,7 @@ row of the support matrix has its own section in [Limitations](../messages/limit
   is recorded, not promised. Energy checks share the property provider with the solver.
 - Bitwise reproduction is reported, never promised across platforms.
 - Pseudo-transient continuation (`T08-ptc-v1`) is experimental.
-- Pure-fluid stream regimes are declared; there is no regime discovery, and a closure in another
+- The `thermal.*` units take declared stream regimes; they do not discover them (the `std.*` units do), and a closure in another
   regime is refused [`phase_regime_mismatch`](../messages/refusals.md#phase_regime_mismatch). A dormant single-phase thermal outlet certifies
   [`UNVERIFIED`](../messages/statuses.md#UNVERIFIED) (rank-deficient).
 - The column: see [Distillation column](column.md#what-the-column-does-not-do).

@@ -23,7 +23,8 @@ and what it does not claim.
 
 | Area | What is available |
 | --- | --- |
-| Property bases | IAPWS-95 water; CoolProp Helmholtz equations of state for one pure fluid (optional extra); the Wilson activity model with an ideal-gas vapour for methanol–ethanol–water; Peng–Robinson for the ammonia-synthesis loop; the synthetic SYN-001 test system |
+| Property bases | IAPWS-95 water; CoolProp Helmholtz equations of state for one pure fluid (optional extra); the Wilson activity model with an ideal-gas vapour for methanol–ethanol–water; Peng–Robinson for the ammonia-synthesis loop, and for other mixtures with the generic units; the synthetic SYN-001 test system |
+| Generic units | Flowsheets with `std.*` units on a property method you choose, where the solver finds the phases, up to a vapour with two liquids; energy connections and reusable templates; see [Generic units](guide/generic-units.md) |
 | Units | Pumps, compressors, turbines, valves, heaters and coolers, mixers, splitters, flashes, heat exchangers, reactors, and countercurrent equilibrium-stage distillation columns — see the [unit catalogue](guide/units.md) |
 | Flowsheets | Acyclic and recycle flowsheets, solved equation-oriented or by tearing, with specifications on streams or units |
 | Studies | Parametric sensitivities, sweeps and estimation on registered flowsheets; an optional NLP bridge (Pyomo/Ipopt) |

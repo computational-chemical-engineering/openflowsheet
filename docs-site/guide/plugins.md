@@ -180,8 +180,8 @@ $ openflowsheet explain demo.feed_too_wet
 Eleven kinds have a payload schema for plugins in this release: `message_entries`, `record_type`,
 `correlation_form`, `data_source`, `attribute_kind`, `derived_quantity`, `kinetics_kind`,
 `phase_family`, `revision_section`, `semantic_role` and `equipment_class` (ADR 0061 installs
-`record_type`, `correlation_form` and `data_source`; ADR 0062, still Proposed, the next five; ADR
-0065, also Proposed, the last two). A plugin descriptor of one of the first
+`record_type`, `correlation_form` and `data_source`; ADR 0062 the next five; ADR
+0065 the last two). A plugin descriptor of one of the first
 four is registered as `core`, with one exception: a `record_type` whose payload has
 `payload_schema: null` is `preview`; a `record_type` naming a `payload_schema` (`{package, path,
 sha256}`) is `core`, and a `sha256` that is wrong, or names a file that cannot be read, quarantines
@@ -189,12 +189,13 @@ the package with [`extension_invalid`](../messages/refusals.md#extension_invalid
 `/payload/payload_schema/sha256`. Registered `record_type` and `correlation_form` descriptors are
 read by record validation. A plugin descriptor of one of the last seven must satisfy its payload
 schema (a payload it refuses quarantines the package with
-[`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` until
-its ADR (0062 or 0065) is Accepted. Every other kind is accepted with a payload checked only to be an
+[`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` in
+this release. Every other kind is accepted with a payload checked only to be an
 object, registered with the stability `preview`, and flagged
 [`preview_kind`](../messages/notices.md#preview_kind) wherever it is used. That includes
 `unit_model` and `property_method` (a unit model's payload must also be a valid version 2 unit
-manifest, or the package is quarantined), `connection_definition` and `functional_contributor` (listed, never passed to the assessment).
+manifest, or the package is quarantined), `connection_definition` (the plugin form of these three is the v2
+form) and `functional_contributor` (listed, never passed to the assessment).
 
 ## Discovery, namespaces and quarantine
 

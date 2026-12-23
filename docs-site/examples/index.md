@@ -13,6 +13,7 @@ code.
 | [Refrigeration cycle](refrigeration-cycle.ipynb) | An R134a vapour-compression cycle on CoolProp, and its coefficient of performance | the `coolprop` extra; without it the notebook says it is skipped |
 | [Methanol–water column](methanol-water-column.ipynb) | A 20-stage distillation column on the Wilson γ–φ basis | — |
 | [What-if studies and refusals](what-if-and-refusals.ipynb) | A sweep by edits; a state outside the domain; a unit on a basis it does not support | — |
+| [Heat recovery](heat-recovery.ipynb) | Generic `std.*` units on IAPWS-95 water: a template used twice, an energy connection, and what the verdict covers | — |
 | [Cost and climate impact](rankine-cost-and-gwp.ipynb) | The Rankine cycle's capital and operating cost, its impact on a synthetic background, and their sensitivity to the boiler temperature | a source checkout (it reads the Rankine change set) |
 
 The notebooks solve through the public application contract only; the cost and impact example
