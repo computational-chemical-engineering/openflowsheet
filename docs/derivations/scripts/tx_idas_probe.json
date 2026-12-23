@@ -1,0 +1,535 @@
+{
+ "format": "tx-idas-probe-v1",
+ "class": "R3: one platform's measurements, never expectations",
+ "integrator": {
+  "via": "casadi 3.8.0",
+  "solver": "idas",
+  "sundials": "CasADi's vendored 2.6 line, patched"
+ },
+ "worst": {
+  "E_over_rtol": 69.707,
+  "event_error_over_tau_e_rtol": 5.766,
+  "ledger_closure": 5.43e-13,
+  "cold_restart_over_rtol": 27.287
+ },
+ "cases": {
+  "TX-1": {
+   "0.0001": {
+    "E_over_rtol": 1.598,
+    "steps": 62,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "ledger_closure": 5.43e-13,
+    "cold_restart_over_rtol": 1.697
+   },
+   "1e-06": {
+    "E_over_rtol": 13.677,
+    "steps": 212,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "ledger_closure": 5.21e-15,
+    "cold_restart_over_rtol": 12.903
+   },
+   "1e-08": {
+    "E_over_rtol": 6.222,
+    "steps": 292,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "ledger_closure": 5.81e-16,
+    "cold_restart_over_rtol": 3.597
+   },
+   "1e-10": {
+    "E_over_rtol": 10.8,
+    "steps": 485,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "ledger_closure": 8.71e-16,
+    "cold_restart_over_rtol": 3.881
+   }
+  },
+  "TX-2": {
+   "0.0001": {
+    "E_over_rtol": 2.663,
+    "steps": 77,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 2.408
+   },
+   "1e-06": {
+    "E_over_rtol": 4.574,
+    "steps": 153,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 5.609
+   },
+   "1e-08": {
+    "E_over_rtol": 6.535,
+    "steps": 233,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 4.685
+   },
+   "1e-10": {
+    "E_over_rtol": 27.158,
+    "steps": 526,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 27.287
+   }
+  },
+  "TX-3": {
+   "0.0001": {
+    "E_over_rtol": 2.992,
+    "steps": 35,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 5.765
+   },
+   "1e-06": {
+    "E_over_rtol": 4.826,
+    "steps": 74,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 2.899
+   },
+   "1e-08": {
+    "E_over_rtol": 5.114,
+    "steps": 220,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 6.17
+   },
+   "1e-10": {
+    "E_over_rtol": 8.482,
+    "steps": 423,
+    "event_error_s": [],
+    "event_error_over_tau_e_rtol": [],
+    "cold_restart_over_rtol": 8.893
+   }
+  },
+  "TX-4": {
+   "0.0001": {
+    "E_over_rtol": 3.208,
+    "steps": 174,
+    "event_error_s": [
+     -0.125,
+     -0.00641
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.605,
+     0.07
+    ],
+    "ledger_closure": 4.87e-16,
+    "cold_restart_over_rtol": 1.529
+   },
+   "1e-06": {
+    "E_over_rtol": 6.561,
+    "steps": 411,
+    "event_error_s": [
+     -0.000454,
+     0.000948
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.219,
+     1.039
+    ],
+    "ledger_closure": 7.67e-16,
+    "cold_restart_over_rtol": 1.975
+   },
+   "1e-08": {
+    "E_over_rtol": 22.073,
+    "steps": 752,
+    "event_error_s": [
+     -3e-05,
+     3.83e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.447,
+     0.42
+    ],
+    "ledger_closure": 1.25e-15,
+    "cold_restart_over_rtol": 5.274
+   },
+   "1e-10": {
+    "E_over_rtol": 15.454,
+    "steps": 1414,
+    "event_error_s": [
+     1.77e-07,
+     5.26e-07
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.851,
+     5.766
+    ],
+    "ledger_closure": 2.39e-15,
+    "cold_restart_over_rtol": 17.564
+   }
+  },
+  "TX-5": {
+   "0.0001": {
+    "E_over_rtol": 1.492,
+    "steps": 42,
+    "event_error_s": [
+     -0.0309
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.235
+    ]
+   },
+   "1e-06": {
+    "E_over_rtol": 4.263,
+    "steps": 60,
+    "event_error_s": [
+     -0.000285
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.14
+    ]
+   },
+   "1e-08": {
+    "E_over_rtol": 8.282,
+    "steps": 104,
+    "event_error_s": [
+     8.53e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     3.413
+    ]
+   },
+   "1e-10": {
+    "E_over_rtol": 4.788,
+    "steps": 212,
+    "event_error_s": [
+     -9.98e-08
+    ],
+    "event_error_over_tau_e_rtol": [
+     3.991
+    ]
+   }
+  },
+  "TX-6": {
+   "0.0001": {
+    "E_over_rtol": 1.422,
+    "steps": 257,
+    "event_error_s": [
+     0.000889
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.321
+    ],
+    "ledger_closure": 3.94e-15,
+    "cold_restart_over_rtol": 1.395
+   },
+   "1e-06": {
+    "E_over_rtol": 2.275,
+    "steps": 586,
+    "event_error_s": [
+     2.84e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.103
+    ],
+    "ledger_closure": 1.82e-15,
+    "cold_restart_over_rtol": 0.78
+   },
+   "1e-08": {
+    "E_over_rtol": 2.739,
+    "steps": 1144,
+    "event_error_s": [
+     2.96e-08
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.107
+    ],
+    "ledger_closure": 2.28e-16,
+    "cold_restart_over_rtol": 3.166
+   },
+   "1e-10": {
+    "E_over_rtol": 11.145,
+    "steps": 2344,
+    "event_error_s": [
+     9.14e-10
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.33
+    ],
+    "ledger_closure": 8.07e-15,
+    "cold_restart_over_rtol": 8.905
+   }
+  },
+  "TX-7": {
+   "0.0001": {
+    "E_over_rtol": 3.736,
+    "steps": 111,
+    "event_error_s": [
+     -0.0162,
+     0.00487
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.585,
+     0.464
+    ],
+    "cold_restart_over_rtol": 0.0
+   },
+   "1e-06": {
+    "E_over_rtol": 1.393,
+    "steps": 192,
+    "event_error_s": [
+     3.95e-05,
+     -1.18e-05
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.142,
+     0.113
+    ],
+    "cold_restart_over_rtol": 0.071
+   },
+   "1e-08": {
+    "E_over_rtol": 5.429,
+    "steps": 382,
+    "event_error_s": [
+     1.96e-06,
+     -5.88e-07
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.705,
+     0.56
+    ],
+    "cold_restart_over_rtol": 0.0
+   },
+   "1e-10": {
+    "E_over_rtol": 8.579,
+    "steps": 622,
+    "event_error_s": [
+     3.2e-08,
+     -9.61e-09
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.153,
+     0.915
+    ],
+    "cold_restart_over_rtol": 8.326
+   }
+  },
+  "TX-9": {
+   "0.0001": {
+    "E_over_rtol": 4.076,
+    "steps": 167,
+    "event_error_s": [
+     -0.196,
+     -0.162,
+     0.0559,
+     0.0772
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.943,
+     1.841,
+     0.35,
+     0.696
+    ],
+    "ledger_closure": 4.46e-16,
+    "cold_restart_over_rtol": 2.701
+   },
+   "1e-06": {
+    "E_over_rtol": 10.604,
+    "steps": 398,
+    "event_error_s": [
+     0.00113,
+     0.00373,
+     -0.000907,
+     0.000775
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.545,
+     4.237,
+     0.568,
+     0.699
+    ],
+    "ledger_closure": 4.73e-16,
+    "cold_restart_over_rtol": 3.176
+   },
+   "1e-08": {
+    "E_over_rtol": 6.979,
+    "steps": 739,
+    "event_error_s": [
+     -4.91e-05,
+     -1.69e-05,
+     8.13e-06,
+     3.3e-05
+    ],
+    "event_error_over_tau_e_rtol": [
+     2.367,
+     1.919,
+     0.509,
+     2.978
+    ],
+    "ledger_closure": 6.55e-16,
+    "cold_restart_over_rtol": 6.349
+   },
+   "1e-10": {
+    "E_over_rtol": 15.185,
+    "steps": 1368,
+    "event_error_s": [
+     3.47e-07,
+     9.82e-08,
+     -2.22e-09,
+     -2.02e-07
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.671,
+     1.115,
+     0.014,
+     1.82
+    ],
+    "ledger_closure": 1.58e-15,
+    "cold_restart_over_rtol": 15.389
+   }
+  },
+  "TX-7B": {
+   "0.0001": {
+    "E_over_rtol": 3.756,
+    "steps": 117,
+    "event_error_s": [
+     -0.0162,
+     0.0079
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.585,
+     0.718
+    ],
+    "cold_restart_over_rtol": 2.428
+   },
+   "1e-06": {
+    "E_over_rtol": 1.961,
+    "steps": 207,
+    "event_error_s": [
+     3.95e-05,
+     -3.2e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.142,
+     0.029
+    ],
+    "cold_restart_over_rtol": 1.858
+   },
+   "1e-08": {
+    "E_over_rtol": 6.956,
+    "steps": 382,
+    "event_error_s": [
+     1.96e-06,
+     -1.11e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.705,
+     1.008
+    ],
+    "cold_restart_over_rtol": 8.616
+   },
+   "1e-10": {
+    "E_over_rtol": 9.214,
+    "steps": 844,
+    "event_error_s": [
+     3.2e-08,
+     -8.65e-09
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.153,
+     0.786
+    ],
+    "cold_restart_over_rtol": 19.036
+   }
+  },
+  "TX-9B": {
+   "0.0001": {
+    "E_over_rtol": 3.021,
+    "steps": 179,
+    "event_error_s": [
+     -0.0733,
+     0.0244,
+     0.0326,
+     0.0577
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.353,
+     0.259,
+     0.202,
+     0.531
+    ],
+    "ledger_closure": 5.05e-16,
+    "cold_restart_over_rtol": 1.653
+   },
+   "1e-06": {
+    "E_over_rtol": 7.495,
+    "steps": 418,
+    "event_error_s": [
+     0.000274,
+     0.00167,
+     -0.000254,
+     1.84e-05
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.132,
+     1.77,
+     0.157,
+     0.017
+    ],
+    "ledger_closure": 1.64e-16,
+    "cold_restart_over_rtol": 4.568
+   },
+   "1e-08": {
+    "E_over_rtol": 11.585,
+    "steps": 854,
+    "event_error_s": [
+     -1.37e-05,
+     -2.66e-05,
+     -2.87e-05,
+     2.1e-05
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.662,
+     2.816,
+     1.772,
+     1.928
+    ],
+    "ledger_closure": 1.13e-15,
+    "cold_restart_over_rtol": 8.823
+   },
+   "1e-10": {
+    "E_over_rtol": 14.068,
+    "steps": 1534,
+    "event_error_s": [
+     2.33e-07,
+     6.27e-08,
+     1.07e-07,
+     -1.95e-07
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.122,
+     0.664,
+     0.664,
+     1.791
+    ],
+    "ledger_closure": 9.14e-16,
+    "cold_restart_over_rtol": 8.148
+   }
+  },
+  "TX-8": {
+   "0.0001": {
+    "E_over_rtol": 0.004,
+    "steps": 1100
+   },
+   "1e-06": {
+    "E_over_rtol": 0.334,
+    "steps": 1362
+   },
+   "1e-08": {
+    "E_over_rtol": 21.725,
+    "steps": 2105
+   },
+   "1e-10": {
+    "E_over_rtol": 69.707,
+    "steps": 3174
+   }
+  }
+ }
+}

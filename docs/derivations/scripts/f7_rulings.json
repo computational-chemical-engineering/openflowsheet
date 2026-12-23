@@ -1,0 +1,401 @@
+{
+ "format": "f7-rulings-v1",
+ "generator": "docs/derivations/scripts/f7_rulings.py",
+ "controller": {
+  "registered_states": {
+   "S1": {
+    "sigma": 1,
+    "sp": 1.0,
+    "pv": 0.8,
+    "tau_t": 10.0,
+    "unclamped": 0.58,
+    "regime": "tracking",
+    "out": 0.58,
+    "dr_dt": 0.2
+   },
+   "S2": {
+    "sigma": 1,
+    "sp": 1.0,
+    "pv": 0.2,
+    "tau_t": 10.0,
+    "unclamped": 0.94,
+    "regime": "saturated_high",
+    "out": 0.9,
+    "dr_dt": 0.533333333333333
+   },
+   "S3": {
+    "sigma": 1,
+    "sp": 1.0,
+    "pv": 1.6,
+    "tau_t": 10.0,
+    "unclamped": 0.1,
+    "regime": "tracking",
+    "out": 0.1,
+    "dr_dt": -0.6
+   },
+   "S4": {
+    "sigma": 1,
+    "sp": 1.0,
+    "pv": 2.0,
+    "tau_t": 10.0,
+    "unclamped": -0.14,
+    "regime": "saturated_low",
+    "out": 0.1,
+    "dr_dt": 0.6
+   },
+   "S5": {
+    "sigma": -1,
+    "sp": 1.0,
+    "pv": 0.2,
+    "tau_t": 10.0,
+    "unclamped": -0.14,
+    "regime": "saturated_low",
+    "out": 0.1,
+    "dr_dt": -0.8
+   },
+   "S6": {
+    "sigma": 1,
+    "sp": 1.0,
+    "pv": 0.2,
+    "tau_t": 40.0,
+    "unclamped": 0.94,
+    "regime": "saturated_high",
+    "out": 0.9,
+    "dr_dt": 0.733333333333333
+   },
+   "S7": {
+    "sigma": 1,
+    "sp": 0.0,
+    "pv": 0.2,
+    "tau_t": 10.0,
+    "unclamped": 0.34,
+    "regime": "tracking",
+    "out": 0.34,
+    "dr_dt": -0.2
+   },
+   "S8": {
+    "sigma": 1,
+    "sp": -0.6,
+    "pv": 0.2,
+    "tau_t": 10.0,
+    "unclamped": -0.02,
+    "regime": "saturated_low",
+    "out": 0.1,
+    "dr_dt": 0.0
+   }
+  },
+  "states": 200000,
+  "relative_gap_of_du_dt_at_limit": 1e-12,
+  "frozen_at_limit": {
+   "no_regime": 24966,
+   "two_regimes": 25013
+  },
+  "algebraic_loop_three_regimes": 20789,
+  "tx7s_switches_by_step": {
+   "0.1": {
+    "frozen": 14,
+    "back_calculation": 2
+   },
+   "0.01": {
+    "frozen": 116,
+    "back_calculation": 2
+   },
+   "0.001": {
+    "frozen": 1128,
+    "back_calculation": 2
+   }
+  },
+  "stuck_frozen_controller": {
+   "state": "TX-7 loop, F_in = 20 kg/s, pv = 0.4, r = -60 s, out = 1",
+   "unclamped": 1.1,
+   "release_s_back_calculation": 57.5364145
+  }
+ },
+ "watch": {
+  "registered": {
+   "W1": {
+    "G": "t (0.3 - t)",
+    "step": 1,
+    "event": 0.3,
+    "touched": false,
+    "evaluations": 24
+   },
+   "W2": {
+    "G": "-t",
+    "step": 1,
+    "event": 0.0,
+    "touched": false,
+    "evaluations": 2
+   },
+   "W3": {
+    "G": "t",
+    "step": 1,
+    "event": null,
+    "touched": false,
+    "evaluations": 1
+   },
+   "W4": {
+    "G": "t^2 (0.3 - t)",
+    "step": 1,
+    "event": 0.3,
+    "touched": false,
+    "evaluations": 14
+   },
+   "W5": {
+    "G": "t (0.3 - t) - 1e-17",
+    "step": 1,
+    "event": 0.3,
+    "touched": false,
+    "evaluations": 24
+   },
+   "W6": {
+    "G": "(t - 0.5)^2",
+    "step": 0.5,
+    "event": null,
+    "touched": true,
+    "evaluations": 2
+   },
+   "W7": {
+    "G": "(t - 0.5)^2 - 0.01, h = 1",
+    "step": 1,
+    "event": null,
+    "touched": false,
+    "evaluations": 1
+   },
+   "W8": {
+    "G": "the same, h = 0.25",
+    "step": 0.25,
+    "event": 0.4,
+    "touched": false,
+    "evaluations": 11
+   }
+  },
+  "random": {
+   "rises_then_crosses": 3364,
+   "falls_at_once": 6720,
+   "never": 6597
+  },
+  "most_evaluations_in_a_step": 36,
+  "literal_rule": {
+   "missed_when_exactly_zero": 10084,
+   "spurious_when_one_rounding_below_zero": 9961
+  }
+ },
+ "drum_tx9": {
+  "E_held_columns": 1.8e-11,
+  "event_error_s": [
+   2.1e-09,
+   2.9e-09,
+   1.3e-09,
+   2.6e-09
+  ],
+  "tau_i_100": [
+   [
+    "vapour_appears",
+    357.8571
+   ],
+   [
+    "out_max_left",
+    644.1541
+   ],
+   [
+    "out_max_reached",
+    2178.404
+   ],
+   [
+    "vapour_vanishes",
+    2423.734
+   ]
+  ],
+  "vapor_outlet_valve": [
+   [
+    "vapour_appears",
+    357.857
+   ],
+   [
+    "vapour_vanishes",
+    516.906
+   ],
+   [
+    "vapour_appears",
+    645.482
+   ],
+   [
+    "vapour_vanishes",
+    803.676
+   ],
+   [
+    "vapour_appears",
+    932.441
+   ],
+   [
+    "vapour_vanishes",
+    1090.0
+   ],
+   [
+    "vapour_appears",
+    1218.89
+   ],
+   [
+    "vapour_vanishes",
+    1375.98
+   ],
+   [
+    "vapour_appears",
+    1504.97
+   ],
+   [
+    "vapour_vanishes",
+    1661.69
+   ],
+   [
+    "vapour_appears",
+    1790.75
+   ],
+   [
+    "vapour_vanishes",
+    1947.2
+   ]
+  ],
+  "new_phase_growth_mol_s": {
+   "vapour_in_flooded_drum": {
+    "valve_void": 1.407e-05,
+    "valve": 0.05176
+   },
+   "liquid_in_vapour_drum": {
+    "valve_void": 0.6596,
+    "valve": -1.841,
+    "valve_closed": 0.6596
+   }
+  }
+ },
+ "drum_example": {
+  "steady_100": {
+   "P": 997057.9,
+   "T": 452.9,
+   "F_V": 39.76463,
+   "F_L": 60.23537,
+   "out": 0.5049325,
+   "r": -0.4932507
+  },
+  "steady_120": {
+   "P": 981102.4,
+   "T": 452.2007,
+   "F_V": 38.48819,
+   "F_L": 81.51181,
+   "out": 0.7059465,
+   "r": -20.59465
+  },
+  "trajectory": {
+   "60": {
+    "P": 997058.0,
+    "T": 452.9,
+    "level": 0.5,
+    "out": 0.504933,
+    "F_V": 39.7646,
+    "F_L": 60.2354
+   },
+   "120": {
+    "P": 987427.0,
+    "T": 452.479,
+    "level": 0.511777,
+    "out": 0.532048,
+    "F_V": 38.9941,
+    "F_L": 62.2403
+   },
+   "300": {
+    "P": 982112.0,
+    "T": 452.245,
+    "level": 0.537251,
+    "out": 0.629954,
+    "F_V": 38.5689,
+    "F_L": 72.8899
+   },
+   "600": {
+    "P": 980867.0,
+    "T": 452.19,
+    "level": 0.538698,
+    "out": 0.757963,
+    "F_V": 38.4694,
+    "F_L": 87.4751
+   },
+   "1200": {
+    "P": 980749.0,
+    "T": 452.185,
+    "level": 0.491172,
+    "out": 0.744973,
+    "F_V": 38.4599,
+    "F_L": 85.9547
+   },
+   "1800": {
+    "P": 981284.0,
+    "T": 452.209,
+    "level": 0.493398,
+    "out": 0.679889,
+    "F_V": 38.5027,
+    "F_L": 78.5327
+   }
+  },
+  "range_after_step": {
+   "P": [
+    980510.0,
+    997060.0
+   ],
+   "level": [
+    0.48611,
+    0.54358
+   ],
+   "u": [
+    0.50493,
+    0.78787
+   ]
+  },
+  "implicit_euler_level_at_300_s": {
+   "4": 0.53695,
+   "2": 0.5371,
+   "1": 0.537176
+  },
+  "events": [],
+  "gap_to_steady_120_at_20000_s": 2e-09
+ },
+ "claims": [
+  "A1: 200000 random states have exactly one regime each",
+  "A2: at the limit both regimes give one du/dt (below 1e-11 relative)",
+  "A2: the frozen integral has states with 0 and with 2",
+  "A3: 200000 random static plants: one rest point each, and it is Q5.R9's",
+  "A4: a regime exists in every algebraic loop",
+  "A4: it is the only one when K dpv/dout > -1",
+  "A4: 1 or 3 when K dpv/dout < -1",
+  "A5: TX-7S: 2 switches at every step length; the frozen count grows as 1/h",
+  "A6: closed form of the release time",
+  "A7: TX-9B starts saturated: r = -62.5 (1 - exp(-t/500)) at 200 and 400 s",
+  "A0 S1: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S2: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S3: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S4: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S5: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S6: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S7: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S8: u, regime, out and dr/dt equal the hand-computed values",
+  "B W1: G = t (0.3 - t): event at 0.3",
+  "B W2: G = -t: event at 0.0",
+  "B W3: G = t: event at None",
+  "B W4: G = t^2 (0.3 - t): event at 0.3",
+  "B W5: G = t (0.3 - t) - 1e-17: event at 0.3",
+  "B W6: G = (t - 0.5)^2: event at None",
+  "B W7: G = (t - 0.5)^2 - 0.01, h = 1: event at None",
+  "B W8: G = the same, h = 0.25: event at 0.4",
+  "B: 16681 random cubics, zero at the start: event as exact",
+  "C1: the drum of R3 on TX-9's data has TX-9B's event sequence",
+  "C1: E against TX-9B below 1e-7 in the held columns, 21 grid times",
+  "C1: the four instants within 1 ms of TX-9B's",
+  "C2: TX-9 with tau_i = 100 s (no solution under the frozen rule): TX-9B's four events",
+  "C3: with `valve` on the vapour outlet the bubble of TX-9 vents and returns in a cycle",
+  "C3: vapour in a flooded drum grows",
+  "C3: liquid in a vapour-filled drum grows under valve_void or a closed valve and shrinks under an open valve: that run slides",
+  "C4: the rows hold at the steady state found from the balances alone",
+  "C5: no phase, regime or reversal event in the example",
+  "C7: implicit Euler: the error of the level at 300 s halves with h = 4, 2, 1 s",
+  "C6: the run settles on the second steady state (20000 s)"
+ ]
+}

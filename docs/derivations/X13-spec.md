@@ -1,0 +1,640 @@
+# X13: equilibrium (Gibbs) and kinetic reactors as `std.*` units
+
+**SECOND CHECK PENDING (2026-12-22).** Corrected after the derivation check (`docs/reviews/X13-derivation-check.md`); section 13 lists every change. The new arguments (2.2, 2.4, 2.5, 3.3) have not been checked independently: WO2 and WO3 wait for that check.
+
+**Status:** specification, design lane (`specifier`), 2026-12-22, briefs `docs/briefs/LINE07-D08-X13.md` and `LINE07-D08-X13-R2.md`. Not reviewed.
+**Generator:** `docs/derivations/scripts/x13_reference.py` (model in `x13_kernel.py`), values in `x13_reference.json`,
+`--check` recomputes byte for byte (about 3 min on one core). It imports nothing of `openflowsheet`.
+
+## 0. Authority and scope
+
+This document fixes the equations, the algorithm, the refusals and the acceptance numbers of four steady units on the
+`h_mass` coordinate: `std.gibbs_reactor`, `std.equilibrium_reactor`, `std.cstr`, `std.pfr` (roadmap 0.8, X13). It fills
+the conserved-basis slot of ADR 0064 D8 (Q3.R6). It is consistent with ADR 0011 D2 (total enthalpy on a formation
+datum), ADR 0063 D4 and Q2.R1 to R10 (`ELEMENTAL-ref-v1`, third-law entropy), ADR 0064 D1 to D7, and ADR 0065 with
+Amendment 9. The interface additions it needs are listed in section 8 as findings; an ADR must carry them, this document
+does not change a frozen interface. Where this document and an accepted ADR disagree, the ADR holds.
+
+Notation: C components, amounts n in mol/s, T° = 298.15 K, P° = 1e5 Pa, R = 8.31446261815324 J/(mol K). A bar over μ
+means divided by RT: μ̄_i = g°_i(T)/(RT) + ln(x_i φ_i P/P°), with g°_i = h_ig,i − T s_ig,i of the pure ideal gas at P° on
+`ELEMENTAL-ref-v1`. ln K_r = −Σ_c ν_cr g°_c/(RT). Q_r is the reaction quotient in fugacities f_c/P°.
+
+## 1. First fact: which property methods carry a Gibbs reactor
+
+It needs, for every component whose amount can change by reaction: h with a formation enthalpy, **s with an absolute
+entropy**, and ln φ, all from one method. Read in the code at bb7d0fa7:
+
+| Method | h, formation datum | s, S shift | ln φ | g° at T (`h_ig`, `s_ig`) | Carries a Gibbs reactor |
+| --- | --- | --- | --- | --- | --- |
+| `cubic.pr-v1` | yes | yes | yes | yes, both items | **the method does; the shipped records do not** |
+| `composed.wilson-ig-v2` | yes | yes | yes | no: the items are not in its vocabulary | no |
+| `composed.pr-c1-v1` | yes | **no `s`** | yes | no | never (Q2.R10 (a)) |
+| `composed.iapws95-v1`, `composed.coolprop-heos-v1` | yes | yes | yes | no | no: one component, no reaction |
+
+- **No shipped record has an absolute entropy.** The legacy importer writes every formation entry as `{phase: ig, h,
+  s: null}` (`records/importers/legacy.py`, `formation`). `m01`, `l01` and `s10` have h only; `w3`, `x08`, `s05` and `s07`
+  have no formation data. The record schema has the field (ADR 0061 D3, `formation[].s`), so a user's record can carry it.
+- **The refusal exists and is never called.** `methods.convention.check_reaction(records, coefficients, reads="g")`
+  raises `component_not_reaction_consistent(<c>)`; no module calls it. X13 is its first caller.
+- **Upper temperature.** The only ideal-gas form is `cp_ig_poly4_theta`, valid 200 to 1000 K in the shipped records.
+  Industrial reforming (1100 to 1200 K) is outside the domain and is refused by it (open question X13-Q2).
+
+**Consequence.** In 0.8 the equilibrium units, and reversible kinetics, run on `cubic.pr-v1` with records that have s°.
+Irreversible kinetics driven by partial pressure need only h and run on every multi-component method. The X13 records
+(section 6.1) supply s° for H2, N2, NH3, CO, CO2, H2O, CH4, O2 and Ar. They are **new** records: adding s° to an existing
+one would move its identity.
+
+## 2. The equilibrium units
+
+### 2.1 Units and rows
+
+Both units: ports `inlet` (material, many), `outlet` (material, one), `duty` (energy); parameter `p_spec` (Pa); owned
+`Q[duty]`. Inlet sums as `std.conversion_reactor`: n_I,c = Σ_k n_k,c, Ḣ_I = Σ_k ṁ_k ĥ_k.
+
+State point `rx`: amounts `{port: inlet}`, specification (h `specific`, P), both read from `{port: outlet}`, conserved
+basis (R, B) of 2.2, candidates the method's, outputs the amounts per phase. It is the state of **largest entropy** among
+all states with the conserved amounts of n_I, the pressure P_O and the enthalpy Ḣ(T, P_O, n) = ṁ(n) ĥ_O; equivalently, a state
+of least Gibbs energy at its own temperature that has this enthalpy (2.5). It is not the least Gibbs energy at given enthalpy.
+The inlets' amounts reach the point one stream at a time, so that their sum is exact (2.2).
+
+| Row | Equation | Kind |
+| --- | --- | --- |
+| `mole[<c>]` | n_O,c − Σ_p n_p,c(`rx`) = 0 | molar_flow |
+| `rx_p` | P_O − p_spec = 0 | pressure |
+| `rx_energy` | Q + Ḣ_I − ṁ_O ĥ_O = 0 | heat_rate |
+
+That is C + 2 rows for n_O, P_O, ĥ_O, and Q is closed by one specification. **Adiabatic:** `{variable: <U>~Q[duty]}` = 0.
+**T and P given:** `{derived: T}` on the outlet (sheet C3), and Q is then the duty. No row contains a heat of reaction:
+Ḣ carries the formation enthalpies (ADR 0011 D2). The inlet pressures are not constrained, as in the conversion reactor.
+
+`std.gibbs_reactor` has no `reactions` member: R is every reaction the element balances admit.
+`std.equilibrium_reactor` declares `reactions: {multiplicity: "many"}`; R is the span of the referenced reactions, and
+everything else is conserved. It adds an owned extent and a row per reaction:
+`rx_extent[<r>]`: ξ_r − Σ_c L_rc (n_O,c − n_I,c) = 0, L = (NᵀN)⁻¹Nᵀ in exact rationals, N the C × |R| matrix of ν. The
+reactions must be linearly independent (`reactions_dependent`) and conservative (`reactions_not_conservative`, 2.3). The certificate's check (3) then applies as it is.
+
+Zero flow: form `reactor_dormant`, reactivation and `t_seed` exactly as `std.conversion_reactor` (Amendment 9-7);
+extents are 0 there because `mole` and `rx_extent` are linear and homogeneous.
+
+### 2.2 The conserved basis
+
+For the Gibbs reactor, A is the element matrix (one row per element) and R = ker A; for the equilibrium reactor, R is
+given and A is any rational basis of the left null space of N. The solver never uses A itself. It uses **B, the reduced row
+echelon form of A over the reachable species S+ (2.3), with the pivot columns taken in the order of decreasing current
+amount** N_i = Σ_p n_p,i, ties by component order, in exact rational arithmetic. The E pivots are the **basis species**. Then:
+
+- dependent element rows disappear (E = rank of A over S+), so no element matrix is ever singular;
+- b = B n_I, computed exactly from the doubles (`fractions.Fraction`) and rounded once. With several inlets n_I = Σ_k n_k is
+  summed as rationals too: an excess of 1e-20 between two streams of 1 mol/s survives (ST9, ST10), in a sum of doubles it does not.
+
+**Why the current amounts.** (a) If B_ei ≠ 0 for a species i outside the basis, then N_i ≤ N_e: otherwise i could replace e
+and the elimination in decreasing order would have taken i first. (b) So, scaled with the basis amounts, the matrix of an
+ideal phase is Σ_i N_i B_ei B_fi/√(N_e N_f) = (I + K Kᵀ)_ef with |K_ei| = |B_ei| √(N_i/N_e) ≤ |B_ei|, and its condition
+number is at most 1 + Σ B_ei² (sum outside the basis), **whatever the traces are**. Measured at the registered solutions: 1.0 to 3.1,
+against 2e15 (ST1) to 2e44 (ST4) with pivots in the order of the feed. (c) Every term of balance row e is at most
+|B_ei| N_e, so the row is resolved to a few units in the last place of its own basis amount.
+
+**When it is chosen again.** Before each linear solve, if some B_ei ≠ 0 has N_i > 10 N_e; b is then recomputed from the
+rationals. (The bound in (b) becomes 1 + 10 Σ B_ei².) This is free of side effects: the iterate is ln n, and with B → QB,
+b → Qb, λ → Q⁻ᵀλ every step Δ ln n of 2.4 is unchanged, so a change of basis changes rounding only.
+
+**What stays regular when an element is present only in traces.** Its basis species has diagonal 1 in the scaled matrix like
+any other. The bordered matrix (2.2) also stays regular: for one phase its Schur complement is vᵀ(I + KKᵀ)⁻¹v with
+v_e = (Bn)_e/√(n_e n_tot). A conservative system (2.3) has w > 0 with w = Σ_e w_e B_e, so Σ_e w_e (Bn)_e = wᵀn ≥ w_min n_tot,
+some v_e ≥ w_min/(E w_max), and the complement is at least (w_min/(E w_max))²/(1 + 10 Σ B²): no trace enters. Two elements at
+trace level at once are TR1 (all reacting matter, in argon) and TR2 (C and N in steam and hydrogen).
+
+*Why not element amounts in floating point.* Feed CO = 1 and CO2 = 1e-20 mol/s with O2 in the list: the element amounts
+are C = 1 + 1e-20 and O = 1 + 2e-20, both 1.0 in binary64. The oxygen excess, which decides CO2 and O2, is gone. The rule
+above gives the basis CO, CO2 with the second row CO2 + 2 O2 = 1e-20, exact. Case EQ6 registers this.
+
+### 2.3 Which species can be present: S+
+
+Let supp be the species with n_I,c > 0 (exactly). **Definition.** S+ = supp ∪ {i : some ν ∈ span R has ν_i > 0 and ν_j ≥ 0
+for every j ∉ supp}.
+
+**Conditions.** (C1) *Conservative reactions:* some w > 0 has wᵀν = 0 for every ν ∈ R. Without it amounts can grow without
+bound or vanish, and a minimum need not exist. (C2) *No pure condensed phase:* every species of S+ can be present in every
+phase of the point, and there ln φ_i is bounded for all compositions at the given T, P. This holds for `cubic` and the ideal gas.
+
+**Theorem.** Under C1 and C2, at equilibrium n_i > 0 for every i ∈ S+ and n_i = 0 exactly for every i ∉ S+.
+*Proof.* (i) If i ∉ supp and n is feasible, then ν = n − n_I ∈ span R with ν_j = n_j ≥ 0 off supp; so n_i > 0 implies
+i ∈ S+. (ii) For each i ∈ S+ \ supp take its ν; their sum, scaled small enough, added to n_I gives a feasible n̂ with
+n̂_i > 0 on all of S+ (species of supp stay positive for a small step). (iii) By C1 the feasible set is compact, so a minimum
+exists. Let n be feasible with n_i = 0 for some i ∈ S+. Along n + t(n̂ − n) the derivative of G/RT at t → 0⁺ contains
+n̂_i ln x_i → −∞, and every other term is bounded or also → −∞ (C2; a term → +∞ would need a decreasing species that is
+already 0). So n is not a minimum. ∎
+
+*C2 is needed.* CO 1, H2O 3 with C(s) in the list at 1000 K, 1 bar: 2 CO = C + CO2 puts C(s) in S+, but the carbon activity of
+the gas is 0.0073 (derivation check), so n_C(s) = 0. A solid is absent or present by an inequality, not by S+.
+
+**Two refusals follow.** C1: `reactions_not_conservative(<instance>)`, for a declared set. The test is exact and is the function
+of the definition: by Stiemke's lemma C1 holds iff the S+ of the empty support is empty (no ν ≥ 0, ν ≠ 0, in span R). For the
+Gibbs unit C1 always holds (w = the number of atoms). C2: `condensed_phase_unsupported(<instance>, <c>)`, for a reacting component
+whose formation anchor is a solid form (`s:<form>`).
+
+Consequences, each a registered case: an **absent element** removes all its species; an **inert** (no ν touches it)
+passes through; a species can be **forced to zero although every element is present** (feed pure CO, list CO, CO2, O2:
+2 CO2 = 2 CO + O2 cannot run backwards without O2 or CO2). In that last case an element-potential code diverges
+(λ_O → −∞), and no test on element amounts finds it. S+ depends only on the zero pattern of n_I, so it is structural:
+it is fixed at the opening like a phase set, by a rational linear feasibility test per absent species. At (h, P) the theorem is
+applied at the solution's own T; S+ does not depend on T.
+
+### 2.4 Formulation chosen: feasible steps that lower G, Newton where it is safe
+
+**Choice.** Lagrange multipliers λ (one per row of B, equal to μ̄ of the basis species) with ln n as the species variable. Every
+iterate satisfies the balances, so G itself is the merit function. Two steps: the *substitution step*, which always lowers G,
+and the second-order "modified RAND" step (Newton), used only where it is a descent direction and accepted only if G falls.
+**Sources.** White, Johnson and Dantzig, J. Chem. Phys. 28 (1958) 751 (RAND); Smith and Missen, *Chemical Reaction Equilibrium
+Analysis* (Wiley 1982) (basis species); Tsanas, Stenby and Yan, Ind. Eng. Chem. Res. 56 (2017) 11983,
+doi:10.1021/acs.iecr.7b02714 (modified RAND, several non-ideal phases); Mine and Fukushima, J. Optim. Theory Appl. 33 (1981) 9,
+doi:10.1007/BF00935173 (the substitution step's convergence: convex plus smooth function, minimise the convexified model, search on
+the segment); Luenberger and Ye, *Linear and Nonlinear Programming*, "spacer step theorem" (mixing in other steps).
+
+**Conditions** at fixed (T, P) and phases p = 1..π, over S+:
+Σ_p B n_p = b, and μ̄_p = Bᵀ λ for every p. The second says at once that every reaction's affinity is 0 in each phase and that
+fugacities are equal between phases. Every phase uses the root of least Gibbs energy at its composition.
+
+**Balancing (the inner solve).** For amounts a_ip > 0, Π(a)_ip = a_ip exp(Σ_e B_ei v_e) with v such that Σ_p B Π(a)_p = b.
+v minimises ψ(v) = Σ_i a_i exp((Bᵀv)_i) − vᵀb with a_i = Σ_p a_ip. ψ is strictly convex, and it has a minimum because
+b = B n̂ with n̂ > 0 (2.3 (ii)). Newton: S δ = b − BN with S = Σ_i N_i B_i B_iᵀ, t = Bᵀδ, then **ω = min(1, 1/max_i t_i)**.
+*Lemma: this step length lowers ψ by at least 0.28 ω Σ_i N_i t_i², term by term, without evaluating ψ.* With δᵀ(b − BN) = Σ N_i t_i²,
+ψ(v + ωδ) − ψ(v) = Σ_i N_i (e^{ωt_i} − 1 − ωt_i − ωt_i²); for 0 < ωt_i ≤ 1, e^τ − 1 − τ ≤ 0.72 τ², and for t_i < 0 it is ≤ τ²/2. ∎
+So the solve converges from any a > 0, quadratically at the end, and a trace row is judged by its own terms, not in a sum it is lost in.
+Stop after the step with max|t| ≤ 1e-8. Any a exp(Bᵀv₀) has the same Π: before the solve the amounts are scaled so that the
+basis species keep their current values, and then by exp(−c w_i), w of 2.3 (the number of atoms), until none exceeds its bound u_i (no overflow).
+
+**Substitution step.** Split G/RT = g + f, g = Σ_ip n_ip (g°_i/RT + ln(P/P°) + ln n_ip) convex, f = Σ_ip n_ip ln φ_ip − Σ_p N_p ln N_p
+smooth. The model g + (f linearised at n) has on the feasible set the unique minimiser
+
+  n̄ = Π(n exp(−μ̄)),  and exceeds its minimum at n by  D(n) = Σ_ip [n ln(n/n̄) − n + n̄] ≥ 0.    (2.1)
+
+Set n ← n + ω(n̄ − n), ω = 1, ½, ¼, ... until G/RT falls by at least 1e-4 ω D. Both ends satisfy the balances and are positive, so
+every point of the segment does. For an ideal phase ω = 1 always passes, since −N ln N is concave and lies below its tangent.
+
+**Theorem (convergence from any start).** Let the number of phases be fixed, with N_p bounded away from 0. From any start
+n > 0 (made feasible by Π) the substitution step is defined, G decreases, D → 0, and every accumulation point
+satisfies the conditions above.
+*Proof.* The feasible set is compact (C1), ∇f is uniformly continuous on it, and G is bounded below. By convexity of g,
+G(n + ω(n̄ − n)) ≤ G(n) − ωD + o(ω) uniformly, so ω is bounded below while D ≥ ε > 0; as the total decrease is finite,
+D → 0. n ↦ n̄ is continuous (unique minimiser on a compact set), so D = 0 at an accumulation point n*. Then
+n* = n̄(n*) > 0 on S+, and (2.1) reads μ̄ = Bᵀλ. ∎
+*Limits of it:* where the least root changes, f = min(f_low, f_high); a decrease on the current branch is one of G, so the proof
+holds per branch, and a limit on the switch with another branch below its tangent plane is a case for step 5. One phase always has
+N bounded below (C1); a second phase with N_2 → 0 is removed (step 5). At a critical point ∇²f is unbounded and no rate is claimed.
+
+**Newton step.** Let Φ_p,ij = ∂ ln φ_i/∂n_j, M̂_p = diag(1/n_p) + Φ_p, H_p = M̂_p − 11ᵀ/N_p (the Hessian of G/RT), s_p = Σ_j Δn_p,j/N_p.
+Linearising μ̄_p = Bᵀλ: M̂_p Δn_p − s_p 1 = Bᵀλ − μ̄_p. By Gibbs-Duhem Φ_p n_p = 0, so M̂_p⁻¹ 1 = n_p, Δn_p = s_p n_p + M̂_p⁻¹(Bᵀλ − μ̄_p),
+and with the symmetry of M̂_p
+
+    [ Σ_p B M̂_p⁻¹ Bᵀ   B n_1 … B n_π ] [ λ ]   [ b − Σ_p B n_p + Σ_p B M̂_p⁻¹ μ̄_p ]
+    [ (B n_p)ᵀ          0            ] [ s ] = [ n_pᵀ μ̄_p                         ]    (2.2)
+
+M̂_p⁻¹ = q K_p⁻¹ q with q = diag(√n_p), K_p = I + q Φ_p q, which is I on traces. **Newton is tried only if every K_p has a Cholesky
+factor.** Then H_p ≥ 0 (Cauchy-Schwarz with M̂_p n_p = 1) and at a feasible point the slope of G/RT along Δn is
+−Σ_p Δn_pᵀH_pΔn_p < 0. A solution with some K_p not positive definite is a phase that splits, so nothing is lost. The step is
+**n⁺ = Π(n exp(Δn/n))**: feasible, and equal to n + Δn to second order. It is accepted iff max|Δn/n| ≤ 1 and G/RT falls by at
+least 1e-4 of the slope. Otherwise the substitution step is taken from n.
+After ten Newton steps in a row a substitution step is taken. By the spacer step theorem the convergence theorem then holds for the mixture.
+
+**Resolution.** G/RT is known to ε_G = 1e-14 Σ|n μ̄|, and every test above allows ε_G. When the predicted decrease is below ε_G, a Newton step
+is accepted iff max|Δn/n| is at most half the last one, and the fourth miss is a typed failure. Traces need no resolution in G: they
+affect neither N_p nor φ, and one substitution step puts each at its equilibrium with the rest, through the inner solve.
+
+**Why this and not the others.** *G with no balance control* (the first version): the update n exp(ωΔn/n) alone leaves the balances at order ω²,
+and G off the feasible set can lie below its minimum (EQ2: −0.085 after one step), so its line search is meaningless. *A penalty* on the
+balances needs weights above |λ_e|, which are of order 100, and does not see trace rows. *A shifted Hessian or a trust region* gives a
+descent direction where Φ is indefinite, at the price of a factorisation per trial; dropping Φ is the same cure with a convergence proof.
+*Reaction extents:* 2.8.
+
+**Algorithm** (normative):
+1. *Ideal stage*, one phase, φ = 1, from n_i = u_i/|S+|, where u_i is the least b_e/B_ei over the rows (of B and of A) without
+   negative entries on S+, or n_I,tot if none; or from any declared positive start. The first step is a substitution step.
+   Stop at max|Δn/n| ≤ 1e-3 (ideal gas method: 1e-12, and this is the end).
+2. *Stability* of that composition n° on the real method (F5's trials). A witness W with tm < 0 opens a second slot: n° − eW, eW with e halved
+   from half of min_i n°_i/W_i until G is below G(n°). Such an e exists, since dG/de = RT·tm at e = 0.
+3. *Descend* on the real method: a substitution step, then Newton under the rules above, to max|Δn/n| ≤ 1e-12 (1e-9 where Newton is barred; step 5 then decides); at most 400 steps.
+4. *During 3*, a slot below τ_β n_tot is removed, and two slots of one composition and volume (1e-6) are merged (ADR 0064 D1).
+5. *Stability* at the result; a witness opens a slot (as in 2) and 3 is repeated. A result where some K_p is not positive definite and no
+   witness is found is `reaction_equilibrium_not_converged(<instance>, stability)`. G never rises between openings, so no phase set recurs
+   with the same state; at most 8 openings.
+Every exit without convergence is typed with its stage (`balance`, `newton`, `substitution`, `steps`, `split`, `phases`, `stability`,
+`enthalpy`) and returns no state.
+
+**Measured** (generator, binary64). All 23 cases of section 6.3 from 4 starts each (default, uniform, two spreads over 40 e-folds), real-method
+cases with E > 1 from 2 more with two phases, VL1 to VL3 also from splits 0.05, 0.2, 0.5, VL3 also from the ascent point: all converge to the 50-digit
+state within 8.4e-14 relative, traces included, in 2 to 17 steps, and G never rises above ε_G. 120 random systems (3 to 7 species, feeds down to
+1e-25, 300 to 1000 K, 1 to 200 bar): 624 solves, all starts agree within 1e-11. At VL3's ascent point Newton has slope +14.947 and
+K_p is indefinite; the rule takes 7 substitution steps, then 5 Newton steps, to VL3's state.
+
+**Uniqueness.** For ideal phases G is convex on the feasible set, so the solution is the global minimum. For a non-ideal
+method the claim is that of the stability test: local search (ADR 0064 D7).
+
+### 2.5 Enthalpy specification and derivatives
+
+**The state.** At (h, P) equilibrium is the feasible state of **largest entropy** with Ḣ(T, P, n) = ṁ(n) ĥ_O =: H. It is not the state of
+least G among those with that enthalpy: at fixed (H, P), dG = Σ(μ_i + S h̄_i/C_p) dn_i, which is not zero where the affinities are.
+AD1: S = 910.04373 J/(s K) at the registered state (825.95 K, ξ 0.8932) and 908.96 at ξ = 0.999999 (850.29 K), where G is 2.1e4 J/s *lower*.
+
+**Theorem.** If n* is a state of least G at its own temperature T* and H(T*, n*) = H, then no feasible state with enthalpy H has a
+larger entropy. *Proof.* For fixed n, S(T, n) − H(T, n)/T* has the derivative C_p(1/T − 1/T*), so with C_p > 0 it is largest at T*, where it is
+−G(T*, n)/T* ≤ −G(T*, n*)/T* = S* − H/T*. A state (T', n) with H(T', n) = H thus has S − H/T* ≤ S* − H/T*. ∎
+So everything of 2.3, 2.4 and 2.6 applies at T*, unchanged, and only the search for T* is new.
+
+**The search.** G_min/(RT) is an infimum of functions of β = 1/(RT) that are each concave (∂²(G/RT)/∂β² = −RT² C_p), so it is concave, and
+the enthalpy H_eq(T) of the least-G states **never decreases with T**. Its root is bracketed by the method's temperature domain, found by
+Newton with the slope 1/(∂T/∂Ḣ) of (2.4) and by bisection when Newton leaves the bracket. No enthalpy in the domain's range:
+the method's domain refusal. **If the bracket closes (1e-12 T) on a jump of H_eq**, the states n_a, n_b at its two ends have the same G, so has every
+mixture θ n_a + (1 − θ) n_b phase by phase, and H fixes θ by the lever rule: this is the case π = E + 1, and ADR 0064 D1's union of slots.
+T is then fixed by equilibrium, not free. Case HJ1 registers it.
+
+**Derivatives.** With θ = d(1/(RT)) = −dT/(RT²), h̄_p, v̄_p the partial molar enthalpies and volumes and m_p = h̄_p θ + v̄_p dP/(RT), the
+conditions differentiate to dn_p = ds_p n_p + M̂_p⁻¹(Bᵀdλ − m_p) and the bordered symmetric system
+
+    [ Σ B M̂⁻¹Bᵀ       B n_p    −Σ B M̂⁻¹h̄          ] [ dλ ]   [ B dn_I + Σ B M̂⁻¹v̄ dP/(RT)       ]
+    [ (B n_p)ᵀ         0        −Ḣ_p              ] [ ds ] = [ V_p dP/(RT)                      ]    (2.4)
+    [ −(Σ B M̂⁻¹h̄)ᵀ   −Ḣ_p     Σ h̄ᵀM̂⁻¹h̄ + RT²C_p ] [ θ  ]   [ κ dP − dḢ − Σ h̄ᵀM̂⁻¹v̄ dP/(RT)     ]
+
+(sums over p; Ḣ_p = n_pᵀh̄_p and V_p = n_pᵀv̄_p of phase p; C_p and κ the derivatives of the total Ḣ in T and P at fixed amounts).
+At (T, P), drop the last row and column with θ given. For locally stable phases (2.4) is regular iff the vectors (B n_p, Ḣ_p) are linearly
+independent. *Proof.* With a zero right-hand side, rows 1 and 3 give, with the Hessians H_p of 2.4, Σ_p dn_pᵀH_pdn_p = −θ Σ_p h̄_pᵀdn_p = −RT²C_p θ² ≤ 0, so θ = 0 and
+dn_p = ds_p n_p (the kernel of H_p); then Bᵀdλ = 0, dλ = 0, and Σ_p ds_p (B n_p, Ḣ_p) = 0. ∎
+So it serves π = E + 1 as well, where the system at (T, P) does not exist: **at (h, P) the implementation uses (2.4), never a nested derivative.** Special case: one component, two phases gives dT/dP = TΔv/Δh (HJ1, within 1e-18). It is singular for two slots of one
+composition, at a spinodal, and at (T, P) where B n_1 ∥ B n_2 (a reactive azeotrope: the split is not determined).
+
+**Zero columns.** Only a component j ∉ S+ has the zero column. A product absent from the feed is in S+ and has the column of (2.4) like any other:
+AD1, adding CO2 at 600 K, ∂n_CO2/∂n_I,CO2 = 0.95113366 and ∂T/∂n_I,CO2 = −82.168694 K s/mol. For j ∉ S+ the zero is a convention for a
+frozen S+: a real amount of j changes S+ (an absent inert would come out with derivative 1). The zero pattern of n_I is compared at closure; if it
+changed, the point is reopened and the reopening recorded. The columns of `rx` in n_I have rank E at fixed (T, P): that is correct, not a defect.
+
+### 2.6 Phases
+
+- *Slot limit.* At TP at most E phases, otherwise E + 1, with E = rank B. This replaces "C" in ADR 0064 D1 for a point
+  with R ≠ ∅ (the phase rule with C − E independent reactions). A single isomerisation (E = 1) at TP is one phase. The (E + 1)th phase
+  arises only from the jump of 2.5, never from a solve at TP.
+- *Stability test unchanged, at (T, P) and at (h, P).* At equilibrium the tangent plane over species is μ̄ = Bᵀλ, the same plane F5's test uses at
+  composition n_p. So F5's `stability()` at the equilibrium composition and **its own T** is the exact test of the reacting system, over S+; by 2.5's
+  theorem it is also the test for the largest entropy. A comparison of G between states of different T decides nothing.
+- *The signature* of `rx` is an ordinary `phase_set` coordinate (ADR 0064 D3). The outlet connection's own flash at
+  (n_O, ĥ_O, P_O) must give the same phases; that is assertion A14, not a new row.
+
+### 2.7 Traces and underflow
+
+ln n_i is the working variable, so no floor is applied. A result below 2.2250738585072014e-308 (the least normal double)
+is returned as +0.0 with the notice `trace_underflow(<instance>, <c>)`. Relative accuracy of traces is claimed for the
+point `rx`, **with the basis of 2.2 and b from exact sums**; with a basis fixed by the feed it is false (ST1 to ST10 and TR1 all fail, the
+control in the generator). On the connection, n_O is accurate to the row tolerance of `mole` (absolute); no relative claim is made there.
+
+### 2.8 Why not reaction extents
+
+n = n_I + N ξ holds a species only to the spacing of doubles at its **fed** amount. Best case (exact ξ, rounded once), largest relative error of an amount:
+
+| | EQ1 to EQ4, EQ6 | VL1 | VL2 | VL3 | EQ5 | ST1 | ST2, ST4 | ST3 | TR1 | TR2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| extents | ≤ 3.1e-16 | 1.5e-14 | 1.1e-9 | 1.3e-6 | 3.0e-3 | 4.9e-2 | 1 | 4.2e-6 | 1.4e-6 | 9.5e-3 |
+| 2.4, worst start | ≤ 3.5e-14 | 2.3e-14 | 8.4e-14 | 2.8e-14 | 1.9e-14 | 1.5e-14 | 4.9e-14 | 7.1e-15 | 1.4e-14 | 2.3e-14 |
+
+So extents do as well on EQ1 to EQ4 and on EQ6 (its trace O2 is a product and equals ξ; the first version of this text said they fail there, which was false), and
+they fail wherever a fed species is consumed to a trace: every complete conversion, which is what a Gibbs reactor is mostly used for. Extents
+measured from complete conversion instead of the feed would hold these, but the reference state then has to follow the solution, which is what the
+basis of 2.2 does. The choice stands for that reason and for positivity without step cuts. Its linear system has size E + π against C − E for
+extents; that is no argument either way. Extents stay right for kinetics (section 3), where they are the physical unknowns.
+
+## 3. Kinetic units
+
+### 3.1 Rate laws
+
+Today the data model admits a `kinetics` envelope `{kind, version, …}` on a reaction set (ADR 0062 D5, D11), registers no
+kind, and refuses every set that has one. X13 registers one kind, **`power_law` 1.0.0**, whose body is per reaction r:
+
+`{k_ref: Quantity, T_ref: Quantity, E_a: Quantity, orders: {<c>: number}, reversible: bool}`, and per set
+`driving: "partial_pressure" | "fugacity" | "concentration"`.
+
+With a_c = x_c P/P°, x_c φ_c P/P°, or (x_c/v)/(1 mol/m³), and k(T) = k_ref exp(−(E_a/R)(1/T − 1/T_ref)):
+
+- irreversible: r = k Π_c a_c^α_c;
+- reversible: **r = k (Π_c a_c^α_c − K⁻¹ Π_c a_c^(α_c + ν_c))**, K from the method's g°.    (3.1)
+
+Because every a is dimensionless, k_ref always has the kind mol/(m³ s), whatever the orders. **Where Π_c a_c^α_c > 0**,
+r = k Π a^α (1 − Q/K), so r is zero exactly where the affinity ln(K/Q) is zero and has its sign: r · ln(K/Q) ≥ 0. (3.1) is written as a
+difference because the product form is 0·∞ when a reactant is absent.
+
+**Where Π a^α = 0** the rate is −k K⁻¹ Π a^(α+ν) ≤ 0: right in sign, and zero if that product vanishes too. Then the reaction rests away from
+equilibrium. The rules below admit this: α_CO = 2, α_H2O = 1 (reverse orders 1, 0, 1, 1) with CO2 and H2 fed gives r = 0 at the inlet, and a
+plug flow of any length returns the feed, while equilibrium has CO 0.245857247108 (KC5). It is what the declared law says, so it is not refused, but it is
+never silent: the notice `reaction_at_rest(<instance>, <r>)` is given when both terms of a reversible rate are exactly 0 at the outlet
+state. "A long reactor is the Gibbs reactor" (PF3) holds only if every reaction is reversible and none is at rest at the inlet.
+
+Rules (refusals in section 5): each order is 0 or ≥ 1; for a reversible reaction each reverse order α_c + ν_c is 0 or ≥ 1; and
+`reversible` requires `driving: fugacity`. With another driving force the zero of the rate would not be the equilibrium of
+the method, and a long reactor would not agree with the Gibbs reactor. Between 0 and 1 the derivative at an absent
+component is infinite. Rates are per reactor volume; a rate per catalyst mass is multiplied by the bulk density by the user.
+
+### 3.2 `std.cstr`
+
+Ports, `p_spec` and `Q` as 2.1; parameter `volume` (m³); `reactions: many`, owned ξ_r. Point `rx`: PH at the outlet
+(n_O, ĥ_O, P_O), one phase. Rows: `rate[<r>]`: ξ_r − V r_r(T, P_O, n_O) = 0; `mole[<c>]`: n_O,c − n_I,c − Σ_r ν_cr ξ_r = 0;
+`rx_p`; `rx_energy`. Dependent reactions are allowed: the rates fix each extent. Two active slots at `rx` are refused
+(`reaction_phase_ambiguous`): which phase reacts, and in what volume, is not in the model. Zero flow: form
+`reactor_dormant` also swaps every `rate[<r>]` for ξ_r − 0 = 0, since a rate at a dormant point is undefined.
+
+**Several steady states exist** (KC3 has three). The default start is the inlet state with ξ = 0; Newton in
+ξ from there reaches the least converted state of KC3, and from 0.97 the most converted (generator claims). Another state is reached by a declared start (`initialization_hint`, ADR 0065 D8). A result never
+claims uniqueness or stability; the evidence carries `steady_state_not_unique_checked(<instance>)`.
+
+### 3.3 `std.pfr`
+
+Steady plug flow, isobaric at `p_spec`, one phase. Unknown functions of z ∈ [0, 1] (volume fraction): ξ_r(z), and
+n(z) = n_I + N ξ(z), so the element balance holds identically. dξ_r/dz = V r_r(T, P, n), ξ(0) = 0.
+Structural parameters: `elements` N (integer, 1 to 256) and `thermal`:
+`uniform_flux`: Ḣ(z) = Ḣ_I + z Q (Q = 0 adiabatic); `isothermal`: T(z) = T_R, an owned variable, with Q the total duty.
+
+**Discretisation:** N equal elements, 3-stage Radau IIA collocation (Hairer and Wanner, *Solving ODEs II*, 1996, IV.5):
+L-stable, last stage at the element's end, **order 5 where the rate is smooth along the path**. A forward or reverse order q ∈ (1, 4), not an
+integer, of a species absent at the inlet gives r a term in ξ^q there and lowers the order to q + 1: PF4 has q = 1.5 and falls by 5.6 per
+doubling, 2^2.5, not by 32. The case is admitted, without a graded first element: its error is small (5.9e-9 at N = 8, below the threshold of the
+check), and the check below measures it whatever the order is. With e = 1..N, i = 1..3, s = √6:
+
+c = ((4 − s)/10, (4 + s)/10, 1), and the matrix a:
+(88 − 7s)/360, (296 − 169s)/1800, (−2 + 3s)/225; (296 + 169s)/1800, (88 + 7s)/360, (−2 − 3s)/225; (16 − s)/36, (16 + s)/36, 1/9.
+
+- `colloc[<r>][<k>]`: ξ_r,(e,i) − ξ_r,(e−1,3) − (V/N) Σ_j a_ij r_r at node (e,j) = 0, k = 3(e − 1) + i;
+- `node_h[<k>]` (`uniform_flux`): H_k − Ḣ_I − ((e − 1 + c_i)/N) Q = 0; the node's point is (H `extensive`, P);
+- `iso` (`isothermal`): ṁ_O ĥ_O − Ḣ^TP(n_O, T_R, P_O) = 0; the node's point is (T_R, P);
+- `mole[<c>]`: n_O,c − n_I,c − Σ_r ν_cr ξ_r,3N = 0; `rx_p`; `rx_energy`.
+
+All 3N node points are rows and points of the flowsheet system, so the property calls are one batch per iteration, and
+residual and Jacobian are one function. The start is a march, element by element, of the same equations (`initialize`).
+Why not finite volumes: order 1 or 2 needs far more points for the same error. Why not an adaptive integrator inside a block:
+its step choice makes the residual discontinuous in the inlet.
+
+**Error control.** N is the revision's and is never changed silently (it is structural and enters `model_version`).
+1. *Before:* on first-order decay all stages stay positive while k V/N < 5.14892565; above it a stage is negative, which
+   the rate law reads as an invalid trial. A march that fails for this reason reports
+   `discretisation_unresolved(<instance>, <elements>)`.
+2. *After:* the verifier marches the same reactor with 2N and 4N elements and estimates **ε = (4/3) max_r |ξ_N − ξ_4N|**. The check
+   `discretisation.<instance>` passes iff ε ≤ 1e-6 · max_r |ξ_4N|. It also reports the observed order
+   p̂ = log2(|ξ_N − ξ_2N|/|ξ_2N − ξ_4N|), clipped to [1, 5]. A miss fails the certificate and reports ε, p̂ and the suggestion
+   N' = ⌈N (ε/tol)^(1/p̂)⌉.
+   *What ε is:* e_N ≤ |ξ_N − ξ_4N| + e_4N, so ε ≥ e_N whenever e_4N ≤ e_N/4, that is when two doublings gain a factor 4 between them (order 1
+   is enough). It is an estimate, not a bound: no finite set of grids proves that condition. The two-grid form (32/31)|ξ_N − ξ_2N| assumes order 5
+   and falls below the error whenever a doubling gains less than 32. On adiabatic ignition (62 cases, N = 2 to 16) it does so in 60,
+   down to 0.81 of the error; the three-grid form never does (least ratio 1.32), nor on PF2 and PF4.
+
+## 4. What the verifier checks independently
+
+It uses a fresh composition, its own rate and equilibrium code (no import of the solver's), the claimed slots of `rx` (ADR 0081)
+and ν and element matrices read from the revision and records, never from the unit.
+
+- **V1 Conserved amounts**, `conserved_balance.<unit>.<basis row or element>`, on the claim of `rx`:
+  |Σ_p A n_p − A n_I| ≤ 1e-10 · Σ_c |A_c| n_I,c **of that row**, so a trace element is judged at its own size. On the connection
+  the present check (3) (equilibrium and kinetic units) or the same sum within the flow tolerance (Gibbs unit).
+- **V2 Affinity**, `reaction_equilibrium.<unit>.<k>`: |ln(Q_k/K_k)| ≤ 1e-8 for an exact basis of the reactions over S+, in
+  each phase. Reactions are chosen by the verifier from the records.
+- **V3 Support:** the verifier's own S+ equals the set of non-zero amounts.
+- **V4 Phases:** ADR 0064 D7's checks on `rx`, over S+, at the claimed T. With V2 and V5 this certifies the largest entropy at (h, P) (2.5's
+  theorem), to the reach of a local stability search. No check compares G between states of different T.
+- **V5 Energy:** check (4) unchanged. It is a heat of reaction because every reacting component has a formation datum;
+  otherwise `reaction_heat_datum` (kinetic units) or refusal (equilibrium units).
+- **V6 Rates:** `rate.<unit>.<r>`: |ξ_r − V r_r| within the flow tolerance; for a reversible reaction also r_r ln(K/Q) ≥ 0,
+  where the product counts as 0 if r_r is exactly 0; if both terms of r_r are exactly 0, the notice `reaction_at_rest` must be present.
+- **V7 Discretisation** (`std.pfr`): section 3.3.
+- **V8 Outlet amounts** ≥ 0: check (7), as it is.
+
+## 5. Refusals and notices
+
+Existing codes keep their meaning: `capability_missing(<unit>, <method>, <clause>)`, `component_not_reaction_consistent(<c>)`,
+`references_invalid`, `construct_unavailable`. New ones:
+
+| Code | When | Where |
+| --- | --- | --- |
+| `capability_missing(…, vocab:s_ig:1)` (existing) | an equilibrium unit, or a reversible reaction, on a method without `h_ig`, `s_ig`, `lnphi` | admission |
+| `component_not_reaction_consistent(<c>)` (existing) | c reacts (some ν ∈ R has ν_c ≠ 0) and its record lacks h or s°; an inert is admitted | binding |
+| `elements_unknown(<instance>, <c>)` | Gibbs unit, a record with `elements: null` | binding |
+| `charged_reaction_unsupported(<instance>, <c>)` | a component with charge ≠ 0 (X18) | binding |
+| `reactions_dependent(<instance>)` | equilibrium unit, rank N < number of reactions | binding |
+| `reactions_not_conservative(<instance>)` | equilibrium unit, no w > 0 with wᵀν = 0 for all its reactions (2.3 C1) | binding |
+| `condensed_phase_unsupported(<instance>, <c>)` | equilibrium unit, a reacting component anchored on a solid form (2.3 C2) | binding |
+| `rate_order_unsupported(<set>, <r>, <c>)` | an order, or a reverse order, outside {0} ∪ [1, ∞) | binding |
+| `rate_equilibrium_inconsistent(<set>, <r>)` | `reversible` without `driving: fugacity` | binding |
+| `reaction_phase_ambiguous(<instance>, <signature>)` | two phases at a kinetic point | opening, closure |
+| `discretisation_unresolved(<instance>, <N>)` | 3.3 | start, closure |
+| `reaction_equilibrium_not_converged(<instance>, <stage>)` | 2.4 or 2.5 ends without convergence; the stage is named (list in 2.4), no state is returned | opening |
+| notice `trace_underflow(<instance>, <c>)` | 2.7 | evidence |
+| notice `reaction_at_rest(<instance>, <r>)` | 3.1 | evidence |
+| notice `steady_state_not_unique_checked(<instance>)` | every kinetic unit | evidence |
+
+A state with T outside the records' range is refused by the method's domain, unchanged.
+
+## 6. Registered cases
+
+### 6.1 Data
+
+`records` in the JSON: M, T_c, P_c, ω of `benchmarks/l01` and `m01`; CO from Lemmon and Span (2006). b0..b4 are the
+low-range NASA-7 coefficients (McBride, Gordon and Reno, NASA TM-4513, 1993) from Cantera 3.2.0 `nasa_gas.yaml`, whose SHA-256
+equals the one `benchmarks/s10/nasa7-low.json` records. Δf h° (2 decimals, elements 0) and s° (4 decimals) are the
+polynomials' values at T°, so h, s and c_p have one source. k_ij = 0 for every pair.
+
+### 6.2 Against published values
+
+| Quantity | Registered | Published | Difference |
+| --- | --- | --- | --- |
+| log10 K, water-gas shift, 700 K / 1000 K | 0.973837 / 0.156967 | 0.975 / 0.158 (NIST-JANAF) | ≤ 0.0023 at 600 to 1000 K |
+| log10 K, CH4 + H2O = CO + 3 H2, 700 K / 1000 K | −3.561378 / 1.423227 | −3.577 / 1.419 (NIST-JANAF) | ≤ 0.020 |
+| log10 K, N2 + 3 H2 = 2 NH3, 700 K / 1000 K | −4.056633 / −6.469922 | −4.058 / −6.468 (NIST-JANAF) | ≤ 0.0024 |
+| % NH3 at 400 °C; 1, 30, 100, 200 atm | 0.4383, 10.763, 26.103, 39.178 | 0.44, 10.7, 25.1, 36.3 (Haber 1914) | 0.4, 0.6, 4.0, 7.9 % |
+| % NH3 at 500 °C; 1, 30, 100, 200 atm | 0.1298, 3.669, 10.829, 18.886 | 0.129, 3.62, 10.4, 17.6 (Haber 1914) | 0.7, 1.3, 4.1, 7.3 % |
+
+Haber's table is Z. Elektrochem. 20 (1914) 600, as reprinted in *Physical and Chemical Data of Nitrogen Fixation* (Ministry
+of Munitions, London 1918), p. 18; the original was not seen. The growth of the difference with pressure is Peng-Robinson with
+k_ij = 0 against data of that time; it is a plausibility check of signs, stoichiometry and P°, not a validation of the method.
+
+### 6.3 Equilibrium cases (amounts in mol/s; all digits in the JSON)
+
+"Liquid" is the total liquid amount, the sum of the JSON's `liquid_like`.
+
+| Id | Species, feed | T, P | Face | Result | Why registered |
+| --- | --- | --- | --- | --- | --- |
+| EQ1 | CO 1, H2O 1, CO2, H2 | 700 K, 1 bar | ideal | CO2 0.754205885065860 | closed form √K/(1 + √K) |
+| EQ2 | CH4 1, H2O 3, CO, CO2, H2 | 1000 K, 25 bar | ideal | CH4 0.495313272625890 | two reactions, mole change |
+| EQ3 | as EQ2 | as EQ2 | PR | CH4 0.498008066103983, CO 0.185524868651537, H2 1.82244286693253 | ln φ enters; mutations below |
+| EQ4 | N2 1, H2 3, NH3, Ar 0.1 | 700 K, 150 atm | PR | NH3 0.843730478350077 | strong non-ideality, an inert |
+| EQ5 | CH4 1, H2O 3, N2 1e-20 and CO, CO2, H2, O2, NH3, Ar | 800 K, 1 bar | ideal | O2 1.42247873124357e-26, N2 1.42519501590731e-34, NH3 1.99999999999997e-20, Ar 0 | trace element, trace product, absent element |
+| EQ6 | CO 1, CO2 1e-20, O2 | 1000 K, 1 bar | ideal | O2 3.70691703012307e-61 | the trace that element amounts lose |
+| EQ7 | CO 1, CO2, O2 | 1000 K, 1 bar | ideal | the feed, bitwise | forced zero, no absent element |
+| EQ8 | CH4 0.5, H2O 2, CO 1, CO2 0.1, H2 0.3; R = shift | 700 K, 25 bar | PR | ξ 0.88606152509807; CH4 0.5 exactly | declared reactions; unrestricted, CH4 would be 0.798447786292644 |
+| AD1 | CO 1, H2O 3; from 600 K, Q = 0 | 1 bar | PR | T 825.950660728180 K, ξ 0.893207516646602 | exothermic |
+| AD2 | CH4 1, H2O 3, H2 0.2; from 1000 K, Q = 0 | 25 bar | PR | T 837.241952684277 K, CH4 0.830740742078498 | endothermic, two reactions |
+| VL1 | CO 1, H2O 3 | 440 K, 25 bar | PR | CO 0.00230695459035449, liquid 1.08162 | condensation doubles the unconverted CO (one phase: 0.00108947360843135) |
+| VL2 | N2 1, H2 4, Ar 0.5 | 340 K, 100 bar | PR | N2 3.85365362530512e-08, liquid 0.907481 | condensing product, trace reactant |
+| VL3 | as VL2 | 300 K, 100 bar | PR | N2 2.0708852725488e-11, liquid 1.763127 | Newton can climb: ascent point below |
+| HJ1 | NH3 1 (alone), Ḣ = -61986.10673129994 W | 10 bar | PR | T 298.144688950301 K, vapour 0.25 | π = E + 1: the enthalpy lies in the jump |
+
+**Near-stoichiometric and trace feeds**, all ideal, 1 bar. ST1 to ST3, ST5 to ST10 and TR1 are roots of one scalar equation; ST4 and TR2 satisfy the
+optimality conditions at 50 digits. ST9 and ST10 need two inlets: 1 + 1e-20 is not a double.
+
+| Id | Feed | T | Result |
+| --- | --- | --- | --- |
+| ST1 | H2 2, O2 1; H2O | 500 K | H2 1.40022168603468e-15, O2 7.00110843017340e-16 |
+| ST2, ST3 | CO 2, O2 1; CO2 | 500, 700 K | CO 5.26601453653045e-17, 2.31895738955143e-11 |
+| ST4 | CH4 1, O2 2; CO2, H2O, CO, H2 | 600 K | O2 5.55165325698577e-13, CH4 2.67698086346776e-45 |
+| ST5, ST7, ST9 | ST1 and a second inlet with O2 1e-6, 1e-12, 1e-20 | 500 K | H2 3.70493258572566e-20, 3.70489734399191e-17, 1.40021501939976e-15 |
+| ST6, ST8, ST10 | ST1 and a second inlet with H2 1e-6, 1e-12, 1e-20 | 500 K | O2 1.37265254647721e-33, 1.37265185261527e-21, 7.00107509687975e-16 |
+| TR1 | H2 2e-15, O2 1e-15, Ar 1; H2O | 500 K | H2 1.11135668865890e-25: both reacting elements are traces, and stoichiometric |
+| TR2 | H2O 1, H2 1, CO2 1e-18, N2 1e-20; all nine | 700 K | CH4 9.88691186419947e-19, CO 1.08578243302178e-21: C and N are traces |
+
+**Starts.** Every case runs from `cap` (2.4 step 1), `uniform`, `spread` and `spread_reversed` (ln n_i = ln n_I,tot − 40 {(i + 1) 0.6180339887498949}, {} the
+fractional part, i from 0 over S+, and its mirror 40 (1 − {})); real-method cases with E > 1 also from the two spreads as two phases, in both orders.
+**VL3's ascent point** (`globalization_controls`): the one-phase reaction equilibrium of VL3, with 5 % of the attainable amount of its witness split off.
+
+The liquid of VL1's feed appears at 460.298362563 K at 25 bar. Mutations of EQ3, largest change of an amount: s° set to 0
+1.79; h set to 0 1.18; ln φ dropped 0.0098; P° = 101325 Pa 0.0083 mol/s. The tolerance below is 1e-9: seven decades lower.
+
+### 6.4 Kinetic cases (reaction CO + H2O = CO2 + H2)
+
+| Id | Definition | Result | Why registered |
+| --- | --- | --- | --- |
+| KC1 | CSTR, r = k a_CO (partial pressure), 700 K, 2 bar, CO 1, H2O 1, k_ref 2 mol/(m³ s) at 700 K, V 1.5 m³ | Da = 3, ξ = 0.75 | closed form, independent of the equation of state |
+| KC4 | KC1's data with N2 + 3 H2 → 2 NH3, r = k a_N2, N2 1, H2 3 | ξ = (10 − √52)/4 = 0.697224362268005 | closed form with a mole change, on a method without s |
+| KC2 | CSTR, reversible (3.1), 700 K, 25 bar, CO 1, H2O 2, CO2 0.1, k_ref 0.05 | ξ(0.1 m³) 0.343950040555903, ξ(10) 0.889029242861592, ξ(1e6) 0.908675018045963; equilibrium 0.908675221377514 | tends to the Gibbs state as 1/V |
+| KC5 | CSTR and PFR, CO2 1, H2 1 fed, 700 K, 1 bar, (3.1) with α_CO = 2, α_H2O = 1, any k and V | ξ = 0 exactly, notice `reaction_at_rest` | both terms vanish; equilibrium has CO 0.245857247108 |
+| KC3 | CSTR, adiabatic from 500 K, 1 bar, CO 1, H2O 3, r = k a_CO, k_ref 4 at 640 K, E_a 120 kJ/mol, V 1 m³ | T = 500.545872987958, 640.855835595682, 756.491983436818 K | three steady states |
+| PF1 | KC1 in a PFR, isothermal | exact 1 − e⁻³ = 0.950212931632136; discrete N = 4: 0.950208488702192, N = 8: 0.950212786440731 | the **discrete** outlet is a closed form: 1 − R₃(−Da/N)^N |
+| PF2 | PFR, adiabatic from 600 K, 1 bar, CO 1, H2O 3, reversible, k_ref 10 at 700 K, E_a 60 kJ/mol, V 1 m³ | ξ exact 0.785208248796293, T 800.811325006073 K; N = 16: 0.785208383202501 | reference by quadrature, not by the scheme |
+| PF3 | PF2 with V = 5 m³, N = 40 | ξ − ξ(AD1) = −2e-17 | a long reactor is the Gibbs reactor |
+
+| PF4 | PFR, isothermal 700 K, 1 bar, CO 1, H2O 1, CO2 0.5, V 1 m³, the shift with ν = (−1.5, −1.5, 1.5, 1.5), orders 1.5, 1.5, k 8, E_a 0 | ξ exact 0.24685423616038; N = 8: 0.24685424201137 | reverse order 1.5 in H2, absent at the inlet: order 2.5 |
+
+E_a of KC1 and PF1 is 80 kJ/mol, of KC2 60 kJ/mol, with T_ref 700 K. R₃(−y) = (1 − 2y/5 + y²/20)/(1 + 3y/5 + 3y²/20 + y³/60).
+PF2 errors at N = 4, 8, 16, 32, 64: 1.15e-4, 4.18e-6, 1.34e-7, 4.28e-9, 1.35e-10; ratios 27.6, 31.1, 31.4, 31.6 (order 5 gives 32).
+PF4 errors at N = 4 to 128: 1.15e-7, 5.85e-9, 5.56e-10, 8.45e-11, 1.47e-11, 2.6e-12; ratios 19.6, 10.5, 6.58, 5.77, 5.65 (order 2.5 gives 5.66).
+
+## 7. Numbered assertions
+
+**Floors, measured** by running the specified algorithm in binary64 (generator, lines `measured` on stderr) against 50 digits, over every registered
+start: largest relative error of any amount 8.4e-14 (traces included). An implementation with analytic Φ should do no worse. A tolerance of 1e-10
+leaves a factor above 1000 to this floor.
+
+| Id | Assertion | Tolerance and argument |
+| --- | --- | --- |
+| X13.A1 | Kernel, ideal face: EQ1, EQ2, EQ5, EQ6 from the four one-phase starts: every amount as registered, including 3.7e-61 | 1e-10 relative: floor 8.4e-14; extents err by 3e-3 on EQ5 |
+| X13.A2 | EQ7: the outlet equals the feed; EQ5: Ar | bitwise +0.0 / equal |
+| X13.A3 | S+ of the seven patterns in `structure` | exact sets |
+| X13.A4 | Kernel, `cubic.pr-v1`: EQ3, EQ4 | 1e-9 relative: floor 1.3e-14, plus the method's own roundoff (section 7.1) |
+| X13.A5 | Mutations of EQ3 (s° = 0, h = 0, φ = 1, P° = 1 atm) each fail A4 | each moves an amount ≥ 8.2e-3 mol/s |
+| X13.A6 | Element balances of EQ5 per element, N at 2e-20 | V1's 1e-10 of the row; control: judged at an absolute 3.1e-8 mol/s, dropping all nitrogen passes, so the relative form is required |
+| X13.A7 | EQ8: extent and CH4 | 1e-9 relative; CH4 bitwise 0.5 |
+| X13.A8 | VL1, VL2, VL3: amounts per phase, from every start of 6.3 and from splits 0.05, 0.2 and 0.5 | 1e-9 relative: floor 8.4e-14 |
+| X13.A9 | VL3 from the ascent point: the first step is a substitution step, G/RT never rises by more than ε_G, VL3's state is reached. Control: Newton without the Cholesky test has slope +14.947 there | amounts 1e-9 relative; slope 1e-6 relative; G on every accepted step |
+| X13.A10 | VL1's feed: one phase at 460.8 K, two at 459.8 K | signature |
+| X13.A11 | Derivatives of `rx` (2.4) at EQ3 (T, P), AD1 and VL1 (h, P) against central differences, relative step 1e-5 and 2e-5 with Richardson, S+ held (the kernel's entry takes b, so a negative step from 0 is legal). **AD1 includes the columns of CO2 and H2, absent from the feed**: registered with CO2 entering at 600 K, 0.95113366 and −82.168694 K s/mol. A component outside S+: the zero column, bitwise | 1e-6 relative; at 50 digits the two agree within 1e-18; the implementer measures and quotes the floor first (F5 measured 2.81e-9 on PBETA); controls: dropping m_p fails, a zero CO2 column fails by 0.95 |
+| X13.A12 | Unit solve, T given: EQ3 with the feed at 1000 K, 25 bar: VERIFIED, Q = 102424.022345101 W | amounts 3.1e-8 mol/s; Q within 1e-2 W (the flow tolerance times 2.3e5 J/mol, plus τ_E) |
+| X13.A13 | Unit solve, adiabatic: AD1, AD2: VERIFIED; the kernel's (h, P) search from 250, 600 and 950 K, and VL1 at its own enthalpy gives 440 K and two phases | T within 1e-4 K (kernel: 1e-8 K, floor 3e-10 K): the flow tolerance times the reaction heat over the heat capacity is 1e-5 K (AD1) and 3e-5 K (AD2); amounts 1e-7 mol/s; each mutation of A5 moves T by kelvins |
+| X13.A14 | Unit solve at VL1: outlet connection's phase set equals that of `rx` | signature; vapour amount 3.1e-8 mol/s |
+| X13.A15 | Published values: section 6.2 recomputed through the tool's method | JANAF 0.03 in log10 K; Haber 5 % to 100 atm, 10 % at 200 atm |
+| X13.A16 | Refusals of section 5: one test per code; PR-C1: `capability_missing`; `l01` records on `cubic.pr-v1`: `component_not_reaction_consistent` naming the first reacting component in component order; an Ar record without s° as an inert: admitted; a declared set with ν = (1, 1, 1): `reactions_not_conservative`; a reacting component anchored on `s:graphite`: `condensed_phase_unsupported` | exact code and parameters |
+| X13.A17 | KC1 on `cubic.pr-v1`; KC4 on `composed.pr-c1-v1` (`m01` records) and `cubic.pr-v1` | ξ within 3.1e-8 mol/s |
+| X13.A18 | KC2 at three volumes; \|ξ(1e6) − ξ_eq\| = 2.03331551e-7 | 3.1e-8 mol/s; control: a solver K 1 % off fails V6 at V = 1e6 (by the sign test if too high, by the row if too low) |
+| X13.A19 | KC3: default start gives T₁; a start at T₃'s state gives T₃; neither run claims uniqueness | T within 1e-4 K (A13's argument); notice present |
+| X13.A20 | PF1: discrete outlet at N = 1, 2, 4, 8, 16 equals the closed form of the scheme | 3.1e-8 mol/s; N = 1, 2, 4, 8 differ from the exact outlet by 4.6e-3 to 1.5e-7, so another scheme fails |
+| X13.A21 | PF2: N = 16 equals the registered discrete value | 3.1e-8 mol/s; the exact value differs by 1.34e-7, so the test tells scheme from solution |
+| X13.A22 | PF2: ε (three grids) at N = 16 between 1 and 1.5 times 1.34e-7; the check passes at 16 and fails at 4; p̂ at 16 above 4.8 | threshold 7.85e-7: ε 1.79e-7 and 1.54e-4 |
+| X13.A23 | PF3 equals AD1's extent | 3.1e-8 mol/s |
+| X13.A24 | Zero flow of each unit: VERIFIED, all outlet amounts and extents +0.0, ĥ_O the first inlet's | bitwise |
+| X13.A25 | Verifier independence: one solver-side defect each in ln φ, s°, K and a_ij is caught by V2, V2, V6 and V7 | the named check fails |
+| X13.A26 | Kernel, ideal face: ST1 to ST10, TR1, TR2 from the four one-phase starts. Control: the basis taken from the feed and kept fails ST1 to ST10 and TR1 | 1e-10 relative: floor 5.1e-14; the control errs by more than 1e-10 or does not converge |
+| X13.A27 | On every kernel run of A1, A4, A7, A8, A26: G/RT rises on no accepted step by more than ε_G; at most 20 steps; every exit without convergence is typed (test: `balance` limited to 1 iteration, steps limited to 2) | the generator claims the same of the prototype; a full step without Π puts EQ2 0.085 below the minimum of G/RT |
+| X13.A28 | (h, P): at AD1 the entropy of the solution exceeds that at ξ ± 0.01 and at 0.999999, while G at 0.999999 is lower than at the solution. HJ1 from 250, 600 and 950 K: two phases, T and the vapour amount; dT/dP by (2.4) | S within 1e-6 J/(s K): the least gap is 0.00553 J/(s K); T 1e-8 K, amount 1e-8 mol/s; dT/dP = 3.22934669671e-5 K/Pa within 1e-6 relative |
+| X13.A29 | KC5, CSTR and PFR: extent bitwise 0, notice present, certificate passes; KC2 and PF2: notice absent | exact |
+| X13.A30 | PF4: N = 8 equals the registered discrete value; ε at N = 8 is 1 to 1.5 times the error; p̂ at N = 32 is 2.5 ± 0.2 (registered values: 2.53) | 1e-9 on ξ with a tightened solve (the 3.1e-8 of A21 exceeds the error of 5.9e-9); p̂ from the march, whose floor must be below 1e-12 |
+
+### 7.1 Cross-check already made
+
+`docs/derivations/scripts/x13_crosscheck.py` evaluates the shipped `cubic.pr-v1` with ADR 0063 D4's shifts at EQ3 and EQ4: h, v and
+ln φ agree with the reference model within 2.2e-16 relative (ln φ 5e-17 absolute), and with s° in the records (H − TS)/(RT) equals
+Σ n μ̄ within 1.5e-16 relative. So the method carries a Gibbs reactor as it stands; only data are missing. With `s: null` every one
+of the nine components is refused `component_not_reaction_consistent`. The reference stays the expectation; this is not one.
+
+## 8. Findings: interface additions an ADR must carry (not made here)
+
+- **F1 (ADR 0065 D2, state points).** A point may declare `basis: "elements" | "references"`; without it A = I, R = ∅ as now.
+  Its amounts input takes the inlets one by one, so that the point sums them exactly (2.2); a sum in binary64 loses ST9 and ST10.
+- **F2 (ADR 0064 D1, D8).** The conserved-basis slot is filled by 2.2 to 2.6; "C" in the slot limits reads E for such a point.
+- **F3 (ADR 0065 D2, D4, D6).** An index kind `node` for internal variables, rows and state points, whose length is 3 × a
+  structural integer parameter; ids `xi[<r>][<k>]`. X22 (rate-based columns) and TX will need the same.
+- **F4 (ADR 0065 D7).** A label row on `xi` with the label zero.
+- **F5 (ADR 0062 D1).** Quantity kinds `volume` (m³) and `volumetric_reaction_rate` (mol/(m³ s)); neither exists.
+- **F6 (ADR 0062 D5, D13).** `kinetics_kind` `power_law` 1.0.0, its body schema no longer preview; the binder's blanket refusal
+  narrows to unregistered kinds. `tests/test_f8_fr1.py` uses a `power_law` set as its refused example: it needs another kind.
+- **F7 (ADR 0061 D12).** An import mapping that reads `standard_entropy` into `formation[].s`, for the new `x13` profile only.
+- **F8 (catalogue).** The codes of section 5.
+
+## 9. Work orders (each about one engineer context; order as listed)
+
+| # | Work | Acceptance | Size |
+| --- | --- | --- | --- |
+| WO1 | Records `benchmarks/x13` with s°, F7, rights row for NASA TM-4513 reuse | JSON `records` reproduced; no existing record SHA moves; A15's JANAF part | S (Sonnet) |
+| WO2 | Kernel: S+, basis, algorithm 2.4, TP, with an ideal test-only face and `cubic.pr-v1` | A1 to A9, A26, A27 | L (Opus) |
+| WO3 | (h, P) by 2.5, the jump, phase appearance, derivatives (2.4); slot in the phase service (F1, F2) | A8, A10, A11, A13 (kernel part), A28 | L (Opus) |
+| WO4 | `std.gibbs_reactor`, `std.equilibrium_reactor`; verifier V1 to V5; refusals; coverage rows | A7, A12 to A16, A24, A25 | L (Opus), `reviewer` |
+| WO5 | `power_law`, quantity kinds, `std.cstr`, V6 | A16 to A19, A24, A29 | M (Opus) |
+| WO6 | Index `node`, `std.pfr`, V7 | A20 to A25, A29, A30 | L (Opus), `reviewer` |
+
+**WO2 and WO3 start only after the second check of 2.2 to 2.5.** WO1 can start now, and WO2 before the ADR is accepted; they touch no frozen interface. WO5 does not depend on WO2 to WO4 except for
+the K of reversible rates, which needs only g°. The ADR (section 8) is needed before WO3.
+
+## 10. Out of 0.8
+
+Charged species and speciation (X18); solids as reaction products (carbon deposition: **a Gibbs result for CH4 or CO without
+C(s) in the list can be metastable against carbon**, and the evidence says so by listing the species); approach temperatures;
+kinetics in two phases; pressure drop, dispersion, wall heat transfer coefficients, catalyst effectiveness; fractional and
+negative orders, Langmuir-Hinshelwood and `expression` laws; rates per catalyst mass; dynamic reactors (TX); steady-state
+multiplicity search; c_p above 1000 K; Gibbs reactors on `composed.wilson-ig-v2`.
+
+## 11. Open questions
+
+| Id | Question | Kind | Default |
+| --- | --- | --- | --- |
+| X13-Q1 | Is `std.equilibrium_reactor` in 0.8, or only the Gibbs unit the roadmap names? | the user's preference | in: same kernel, one more manifest; droppable without touching the rest |
+| X13-Q2 | A two-range c_p form (NASA-7 above 1000 K), so that reforming runs at industrial temperatures? | the user's preference | not in 0.8; refused by the domain. If wanted: one correlation form plus a reader, size S to M; its slope jumps at 1000 K |
+| X13-Q3 | Fractional reaction orders, common in fitted rate laws? | the user's preference | refused typed; later through `expression` with a > 0 required |
+| X13-Q4 | Is 1e-6 relative the right discretisation threshold? | needs a fact | yes; settled by A22 and the first real case |
+| X13-Q5 | Does 2.4 converge near a critical point or with three phases? | needs a fact | VL2's feed over 250 to 420 K and 10 to 300 bar, 288 points: all converge, at most 15 steps (prototype). Three phases: the prototype opens at most two; not claimed; typed non-convergence, settled in WO3 if a case appears |
+| X13-Q6 | Do several extra node points slow the flowsheet solve? | needs a fact | accept; WO6 reports time per iteration at N = 32 (96 points) |
+
+| X13-Q7 | The slack 10 of the basis rule and the spacer 10 of 2.4 | needs a fact | keep: every registered case and 120 random systems pass; WO2 reports time and steps before changing either |
+
+None of these blocks WO1 or WO2.
+
+## 12. What this document does not establish
+
+- **Accuracy of any reactor against plant or laboratory data.** The published values test K and one mixture family. Peng-Robinson
+  with k_ij = 0 is off by 4 % at 100 atm and 8 % at 200 atm for ammonia, and VL1 to VL3 are numerical references only:
+  k_ij = 0 for water with gases is not a usable model of condensing syngas.
+- That the binary64 kernel in `x13_kernel.py` is production code. It is the reference and the falsifier. Its Φ is a finite difference.
+- A rate of convergence near a critical point or a spinodal, or convergence to the *global* minimum of a non-ideal G: the theorem of 2.4 gives a
+  stationary point below the start, for a fixed number of phases with none vanishing; the sweeps are measurements.
+- That ε bounds the discretisation error: it does if two doublings gain a factor 4 (3.3).
+- Equilibrium with a pure condensed phase. 2.3 is false there, and the units refuse it. X18 needs its own support rule.
+- Global optimality for a non-ideal method: stability is a local search. The 50-digit solutions satisfy the optimality conditions
+  and F5's trial starts, no more.
+- The rate constants, which are invented, or the kinetics of any catalyst.
+- Uniqueness or stability of a steady state.
+- That the units converge inside a recycle; no flowsheet was solved.
+- Independent review of the corrected 2.2 to 2.5 and 3.3. The first derivation check covers 2.3's theorem, (2.2), the differentiated conditions and the
+  datum; the choice of basis during the solve, the convergence theorem, the entropy theorem, (2.4) at π = E + 1 and the three-grid estimate are new here.
+
+## 13. Changes after the check
+
+Findings of `docs/reviews/X13-derivation-check.md`, in the order of brief `LINE07-D08-X13-R2`. All were reproduced here; none is refuted.
+
+| Finding | Verdict | Change |
+| --- | --- | --- |
+| 1. Basis in the order of the feed loses stoichiometric feeds | accepted | 2.2: basis by current amounts, re-chosen in the solve, bound on the condition number, trace elements; exact sum over inlets; ST1 to ST10, TR1, TR2; A26. EQ6's example basis corrected to CO, CO2 |
+| 2. The line search on G guarantees no descent (ideal: balances lost at order ω²; cubic: Newton can climb) | accepted | 2.4 rewritten: feasible steps through Π, substitution step with convergence proof, Newton only with K_p positive definite and G falling; in the prototype; all cases from 4 to 10 starts; ascent point registered; A9, A27. The damping of NASA RP-1311 is no longer used |
+| 3. Least G at (h, P) is not the equilibrium; π = E + 1 | accepted | 2.1, 2.5 (entropy theorem, monotone H_eq(T), jump by the lever rule, bordered system (2.4)), 2.6, V4; HJ1; A28 |
+| 4. Theorem 2.3 needs conditions; zero column only for j ∉ S+ | accepted | C1, C2 and their two refusals; 2.5 "Zero columns"; A11 with AD1's CO2 column 0.951 |
+| 5. Loss claims of 2.4, 2.7, A1 | accepted | 2.8 with both forms' numbers. Extents do as well on EQ1 to EQ4, EQ6; the choice stands because they lose 15 others |
+| 6. Reverse rate at a vanishing product; order 5; the estimate | accepted | 3.1 condition, notice `reaction_at_rest`, KC5, V6; order q + 1 stated, PF4 kept without refusal; three-grid estimate instead of the claim "never silent"; A22, A29, A30 |
+
+Every amount, temperature and enthalpy registered before the check is reproduced by the new algorithm to all 40 printed digits; none moved.
