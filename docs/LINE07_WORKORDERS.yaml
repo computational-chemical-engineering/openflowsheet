@@ -760,11 +760,11 @@ workorders:
     source: 'docs/derivations/F6-SAT-rulings.md on wp/F6-SAT'
     closes: ['E-F6-6; E-F6-5; E-F6-20; F6-SAT-F2']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 43
     branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-SATB.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6255'
     merge: null
     note: 'closes L07-6 if it passes; ADR 0064 Am. 11 on the F6 card'
   - id: 'F6-SAT'
@@ -845,6 +845,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6144'
     merge: null
     note: 'structural_rank is exponential on column patterns; numerics/linear.py'
+  - id: 'F6-INTEG'
+    aliases: []
+    package: 'F6'
+    source: 'docs/LINE07_STATE.md item 0g (integration order)'
+    closes: ['one F6 head with F4; undeclared-parameter refusal']
+    lane: Opus
+    status: briefed
+    order: 46
+    branch: 'wp/F6-INT'
+    brief: 'docs/briefs/LINE07-F6-INTEG.md'
+    judgment: null
+    merge: null
+    note: 'full test run and CoolProp-hidden suites by the orchestrator on its head'
   - id: 'F6-WO9'
     aliases: ['F6 close-out', 'F6-CLOSE']
     package: 'F6'
@@ -3160,13 +3173,13 @@ exits:
     evidence: 'wp/F6-WO7 d66b6fb8 scripts/f6_equivalence.py: 8 equivalent + 1 legacy_refused of 9 (L07-SPEC1 G4.3)'
     by: ['F6-WO9', 'L07-SPEC1']
     moved_by: null
-    note: 'on the branch; re-taken by F6-SATB; manifest at F6-WO9'
+    note: 're-taken at wp/F6-INT 221dc180b; manifest at F6-WO9'
   - id: E-F6-6
-    status: partly
-    evidence: 'wp/F6-WO7 d66b6fb8: 3 of 4'
-    by: ['F6-WO9']
+    status: met
+    evidence: 'wp/F6-INT 221dc180b scripts/f6_equivalence.py: 4 of 4'
+    by: ['F6-SATB', 'F6-WO9']
     moved_by: null
-    note: 'TH-R1 step 2 ACTIVE_SET_CYCLING on the elemental leg; F6-SATB builds the ruling'
+    note: 'on the branch; manifest at F6-WO9'
   - id: E-F6-7
     status: met
     evidence: 'evidence/X08/26932a44 X08.E-F6-7'

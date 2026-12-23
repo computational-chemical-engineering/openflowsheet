@@ -10,28 +10,18 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, 14:22Z; clock `date -u`)
+## Position (2026-12-23, 00:39Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 230 (merged 185, judged-pass 33, running 1, briefed 0, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 41, partly 5, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 231 (merged 185, judged-pass 34, running 0, briefed 1, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
-- **Pace (the user, relayed by hub 12-22):** full speed until 98% of the weekly limit, then save the state and pause; the user
-  resets the limit tonight; then full speed until Thu 12-24 13:00 CET. No approval for anything. Cores stay at about 7.
+- **Pace:** the budget brake under Next action.
 - 0.6.0 released. main has X17 (pushed 67271cfb); everything later on main is local. Register next free: **R-1129**.
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
-- **F4** (wp/F4-WO4b 14a4a3bf, worktree f4wo4b): **all WOs PASS, E-F4-1 to -8 met**, ADR amendment Accepted, main merged in, manifest
-  `evidence/F4/930d8c75...`. **In CI: run 51151766086.** Green on four legs -> merge into main (`--no-ff`), F0 on main, push, ledger rows
-  (F4 WOs `merged`), remove the worktree. No card needed.
-- **F6** (wp/F6-WO7 4b87cf7c, worktree f6wo7): every feature WO PASS and merged on the branch (WO3, 3b, 7s, 7b to 7e, 8, 8b, 8c, MM). E-F6-15 is a
-  recorded **MISS** (iteration slope 1.383; N = 100 stagnates). **Running:** F6-WO9a (GAP-3, E-F6-1, E-F6-19, preview refusals), F6-FIX
-  (worktree f6rev, wp/F6-FIX: the review's M1 to M3, S1, S3 to S5; the review is done). Then: merge wp/F6-FIX in, F6-WO9 (Sonnet: merge main with F5 and F4
-  in, one re-pin, manifest, preflight; model LINE07-F5-MM.md), one ADR 0065 amendment and its card (all text in
-  `docs/reviews/F6-review.md` "ADR text owed": D2 `from_port`, `coverage.feed`, D10
-  `signal.<c>`, D19 per L07-SPEC1 3.5, F6-WO8-1 to -4, the E-F6-15 miss), CI, merge.
-  For the reviewer: Q-F6-WO7b-E, DECISIONs F6-WO7b-10 to -15, F6-WO3b-2, F6-WO7c-2, -3, F6-WO7d-1, -2, -6, -7, -8, F6-WO7e-3, F6-WO8-1 to -4, FINDINGs F6-WO7s-F2, F6-WO7e-F1,
-  two failing runs near T = 535.156 K.
+- **F4** (wp/F4-WO4b c31ebd9f): all WOs PASS, E-F4-1 to -8 met, ADR amendment Accepted; in CI (item 0b).
+- **F6** (wp/F6-INT): every package judged PASS, the review done and fixed; E-F6-15 met (1.261 against 1.3, thin), E-F6-6 met; integration, close-out, card and CI are left (items 0 to 0c).
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
 - Worktrees: f4wo4b, f6wo3 (old), f6wo7, f6wo8, k0, k1p (0.8),
   codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
@@ -76,28 +66,18 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Agents (the user, 2026-12-22): more than two allowed** for independent work on separate worktrees. **Cores: about 7 of 14
-until 12-24** (hub, gallery): wide runs only through `~/.cache/line07/wide.sh <tag> <paths>` (two slots of 3 cores; from the
-worktree, in the background); it calls `chk_shard.sh` (parallel parts plus F0).
+**Limits:** at most 2 agents and 0.7's critical path only until hub lifts the brake (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
+`~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-0. **Usage (hub relays the user, 2026-12-22 evening): no pause at 98%; continue; the user resets the limit soon.** Pace only. If the limit cut the agents
-   off: check `git status` and `git log` in f6wo7 (F6-WO9a: only its wide run and report were left), f6rev (F6-FIX: one commit per item) and f6sat
-   (F6-SAT), then a fresh agent continues each brief from the commits. F4's CI run (above) goes on by itself.
-0a. **Side lanes until Thu 12-24 13:00** (usage limit reset 12-22 20:53; briefs `docs/briefs/LINE07-{D08-F7,D08-X13,D08-TX,D08-SCALE,REL070-NOTES}.md`; worktrees d08f7, d08x13,
-   d08tx, d08scale, rel070n; branches wp/<name>). Judge each, merge the documents into main (docs only); none delays F4, F6, REL070.
-0b. **New before F6's merge (from the release audit, judged met):** F6-PUB (worktree f6pub; `std.pid` refused on the public route), ST-V2b (stv2; stream table for `std.*` runs, option A; its ADR 0068 amendment goes on F6's card), X01-SEL (x01sel; roadmap item that had no row), all from
-   wp/F6-FIX 7d981b9e, narrow tests only; one wide run of mine on the merged stack. wp/REL070-NOTES (rel070n) merges with that stack.
-0c. **SCALE-A** (worktree scalea) and **SCALE-B** (scaleb), from wp/F6-INT dffbc547: into 0.7 only if judged before the final F6 head; they do not hold it. D08-F7, D08-X13, D08-SCALE judged met and in main; D08-TX and D08-F7-R2 too; D08-S0 too; **next for F7, when the brake lifts:** a derivation check of `docs/derivations/F7-rulings.md`, then insert Amendment 1 as Proposed and file `docs/briefs/F7-ADR-card.md` through hub,
-   D08-X13-CHECK2 is **PARKED** (brief written, not started; relaunch when hub lifts the brake; WO2 and WO3 of the spec wait for it).
-00. **BUDGET BRAKE (hub, 2026-12-22 evening, from the user): at most 2 working agents, 0.7's critical path only (F6-SATB, F6-FIX, F6-PUB, F6-WO9 on Sonnet, F4), no new side lanes until hub lifts it.** Parked: D08-X13-CHECK2, the check of F7-rulings; SCALE-B (moved to 0.8, wp/SCALE-B 5d01581e). F6's test jobs wait in TR09's core queue behind other sessions' jobs.
-0e. **F4 in CI again at c31ebd9f** (runs 51183400551, 51183400622; the first run was red on one missing CoolProp skip only). Green on all legs: merge into main, F0, ledger rows, `tests/test_wo_ledger.py`, one push. Before F6's first CI: its suites with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`).
-0f. F6-FIX judged PASS at d0d050da; its last commits (7d981b9e..) are not in wp/F6-INT yet: merge them at integration, after F6-SATB reports.
-0g. **Integration order for wp/F6-INT, once F6-SATB reports:** F6-FIX d0d050da, F6-PUB eadd8c1d, wp/ST-V2's head, X01-SEL 98990e25, SCALE-A 858e9c7b (E-F6-15 met: REL070-NOTES' text on it changes), REL070-NOTES 86709b60, then main with F4. Known conflicts: `from_bundle`'s v2 refusal (ST-V2's serving wins, F6-PUB's `stream_table_unavailable` stays only for another
-   format, if at all), message catalogue digests, PERF2 pins (one re-pin at the end). Then: refuse an undeclared instance parameter (new, F6-PUB left it), the heat-recovery stream-table test, suites with CoolProp hidden, one run over ALL test files.
-0d. ST-V2 and X01-SEL judged PASS, not merged yet. X01-SEL needs an ADR 0062 D11 amendment (plugin units on `h_mass`) on the F6 card. Wide run `f6rest-wide` (worktree stv2, log `~/.cache/line07/f6rest-wide.log`): the 450-odd test files outside every
-   earlier F6 wide run; each failure is triaged as inherited, a pin F6-SATB re-takes, or a defect. At integration: add the public stream-table test of the heat-recovery plant to `tests/test_heat_recovery_example.py`.
+0. **LAUNCH F6-INTEG first** (`opus-engineer`, ledger row to `running`; no agent runs now; worktree f6int clean, wp/F6-INT from 221dc180b, brief `docs/briefs/LINE07-F6-INTEG.md`): merges F6-FIX d0d050da, F6-PUB eadd8c1d, wp/ST-V2 da282e3c, X01-SEL 98990e25, SCALE-A 858e9c7b, REL070-NOTES
+   86709b60, F4 c31ebd9f; refuses undeclared instance parameters; one re-pin. If it stopped: a fresh agent continues from its commits. All packages in it are judged PASS.
+0a. **On its head, mine:** one run over ALL test files (782 files at the last count; never a selection called "complete"), and `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Check its moved-and-changed list.
+0b. **F4 in CI at c31ebd9f** (runs 51183400551 and 51183400622; site green; ubuntu, macOS, default-install green, ARM and Windows still running at the last look; background watcher bt4s892dg reports when they end or one fails). Green on all legs: merge into main (`--no-ff`), F0 on main, ledger rows (F4 WOs `merged`), `tests/test_wo_ledger.py`, one push, remove worktree f4wo4b.
+0c. Then F6-WO9 (Sonnet: manifest, preflight; model `docs/briefs/LINE07-F5-MM.md`), and **one card via hub** with: ADR 0065 amendment (`docs/reviews/F6-review.md` "ADR text owed"; L07-SPEC1 1.9, 3.5, 6.4; Am. 10's tear sentence; D17's triples; E-F6-10 (a) route exact, amounts to rounding; F6-FIX's three sentences; SCALE-A's start rule),
+   ADR 0064 Am. 11 (removal rule, `cycle_rule`, F2 tolerance; name DECISIONs F6-SATB-4 and -5; `thermal` not at parity, nothing closes in 0.7), ADR 0068 (ST-V2), ADR 0062 D9, D11 (plugin units; alternative: revert cc8cd3a1), D13, the Q5.R9 note. Then CI, merge.
+0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
-   merged head. Log, ledger row, commit. Running: F6-FIX (its wide run), F6-SATB (worktree f6int, **wp/F6-INT, the integration branch**: ruling F6-SAT; L07-6 depends on it; its ADR 0064 Am. 11 goes on F6's card); F4's CI. (My run on 4b87cf7c: 8214 passed, 0 failed, F0 PASS.)
+   merged head. Log, ledger row, commit. Next to run: item 0.
 2. **Reset the context as soon as no agent runs** (it is far above 150k).
 3. Merge order: F4, then F6 (F5 is in). Each: main merged in, preflight (LINE07_RULES "Before any push"), one
    CI run, merge, F0 on main.
@@ -107,7 +87,7 @@ Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k)
 
 Owed at REL070: the notes name E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
 Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A), and that a run does not detect a property method whose own reference state is
-wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); F6's limits (E-F6-15 miss, N = 100;
+wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); F6's limits (E-F6-15's thin margin;
 S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); L12's agent numbers to `v17-c3`'s (audit D9); a trace-flow derived probe or T specification fails its check (F6-FIX M1); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
