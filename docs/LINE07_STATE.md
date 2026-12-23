@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, afternoon; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 241 (merged 220, judged-pass 9, running 0, briefed 1, open 0, moved 5, dropped 0, judged-miss 6); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 241 (merged 220, judged-pass 9, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 6); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -69,8 +69,8 @@ with F8), one per package at its widening end.
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
 0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
-   **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged; no agent runs.
-   **NEXT ACTION: launch REL070-K3b** (`docs/briefs/REL070-K3.md`, fresh `opus-engineer`, this worktree), set its ledger row to `running`. Then J (re-takes, RP §7.1; precedent `docs/REL060_DECISIONS.md` "LINE06-J"), C, RC (rel050 order).
+   **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
+   **RUNNING since 12-23 15:15Z: REL070-K3b** (`docs/briefs/REL070-K3.md`, `opus-engineer`, this worktree; no other commit here while it runs). NEXT ACTION: judge its report on the brief's Checks (if the session was reset: read the end of `docs/REL070_DECISIONS.md` and `git log`). Then J (re-takes, RP §7.1; precedent `docs/REL060_DECISIONS.md` "LINE06-J"), C, RC (rel050 order).
    At the cut: the notes show each new package's manifest visibly (RP §10).
    **Card `ofs-line07-rel070-v17-carry`** (V17 carry row for `v17-c3`, A-15): on the Desk since 12-23, due 12-24 21:00 CET; needed at the candidate C, not before K3. Verify on hub's doorbell. Text `docs/briefs/REL070-v17-carry-card.md`.
 0a. **main's CI** after the F6 merge: run **51342252994** at 4935f8ece; one background watcher prints one line, "main CI ...". On failure: read the leg's log, fix. `codehealth` is green there but compares main with itself. The dispatch of 0.7.0 needs main's push run green.

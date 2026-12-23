@@ -3132,9 +3132,9 @@ workorders:
     source: 'RP sections 5 and 7'
     closes: ['inventories, F0 and the preconditions at K3']
     lane: Opus
-    status: briefed
+    status: running
     order: 54
-    branch: null
+    branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-K3.md'
     judgment: null
     merge: null
