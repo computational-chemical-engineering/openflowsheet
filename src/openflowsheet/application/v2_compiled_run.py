@@ -117,6 +117,7 @@ from openflowsheet.application.v2_controllers import (
     Loops,
     RegimeRow,
     controller_refusals,
+    loop_refusals,
     regime_notices,
     saturated_rows,
     setpoint_target,
@@ -2577,7 +2578,7 @@ def _admitted_revision(
         parsed, templates = flattened(authored, store)
     except TemplateRefusedError as refused:
         raise V2RunRefusedError(refused.refusals) from refused
-    refusals = admit(parsed)
+    refusals = (*admit(parsed), *loop_refusals(parsed.document))
     if refusals:
         raise V2RunRefusedError(refusals)
     return parsed, templates

@@ -557,11 +557,16 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     return tuple(rows), tuple(refusals)
 
 
+#: The manifest kind of a port or parameter whose kind is its connection's (`std.pid.FROM_PORT`).
+_FROM_PORT: Final = "from_port"
+
+
 def _manipulable_refusals(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
 ) -> list[Coded]:
     """A signal sink into a v2 unit's parameter its manifest does not declare `manipulable`, or
-    declares of another kind than the signal's (F2's codes)."""
+    declares of another kind than the signal's (F2's codes); a `from_port` kind is the loop's,
+    `application.v2_controllers.loop_refusals`' check."""
     models = {i["id"]: (i["model"]["id"], i["model"]["version"]) for i in document["instances"]}
     found: list[Coded] = []
     for connection in document["connections"]:
@@ -576,7 +581,7 @@ def _manipulable_refusals(
         if sink["parameter"] not in kinds:
             params = {"instance": sink["instance"], "parameter": sink["parameter"]}
             found.append(Coded("parameter_not_manipulable", params))
-        elif kinds[sink["parameter"]] != connection["quantity_kind"]:
+        elif kinds[sink["parameter"]] not in (connection["quantity_kind"], _FROM_PORT):
             found.append(Coded("signal_kind_mismatch", {"connection": connection["id"]}))
     return found
 
@@ -710,6 +715,15 @@ def _method(document: Mapping[str, Any], registry: Registry) -> Registered | Non
         return None
 
 
+def _method_refusals(methods: Mapping[str, Any], method: Registered | None) -> list[Coded]:
+    """The refusal of a set `_method` gives no `method` for: an unregistered method by its id."""
+    if method is not None:
+        return []
+    if methods["overrides"] or not isinstance(methods["default"], str):
+        return [_unavailable("property_methods", "F6-WO5")]
+    return [_unavailable(f"property_method:{methods['default']}", "F4")]
+
+
 def _side_templates(
     instance: str, manifest: Mapping[str, Any], document: Mapping[str, Any]
 ) -> dict[str, list[str]]:
@@ -768,6 +782,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)
+    refusals.extend(_method_refusals(document["property_methods"], method))
     for instance in document["instances"]:
         model = instance["model"]
         unit = units.get((model["id"], model["version"]))
@@ -785,7 +800,6 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         if role is not None:
             refusals.append(role)
         if method is None:
-            refusals.append(_unavailable("property_methods", "F6-WO5"))
             continue
         side = _sides(
             unit, method, _side_templates(instance["id"], manifest, document), found_registry

@@ -557,27 +557,59 @@ entries:
   - code: controller_regime_changed
     family: refusal
     kind: numerical
-    complete: false
-    title: Controller regime changed
-    summary: 'Refused: controller regime changed.'
+    complete: true
+    title: The solve restarted with a controller in another regime
+    args: [instance]
+    params:
+      instance: {type: text, label: controller}
+    summary: "The solve restarted because controller {instance!raw} moved between tracking its setpoint and one of its limits."
+    why: "A controller either holds its measured value at the setpoint or has its output at out_min or out_max. The attempt ended at a point that does not fit the regime it assumed, for example an output above out_max while tracking, so the next attempt uses the other regime."
+    action: "Nothing is needed if the run converged. If it ended without a solution, check the setpoint, the limits and `action` of {instance!raw}, and start closer to the expected operating point."
+    see_also: [controller_saturated, controller_regime_open]
+    examples:
+      - params: {instance: TC-101}
   - code: controller_regime_open
     family: refusal
     kind: numerical
-    complete: false
-    title: Controller regime open
-    summary: 'Refused: controller regime open.'
+    complete: true
+    title: The solution does not fit the controller's regime
+    args: [regime]
+    params:
+      regime: {type: text, label: regime}
+    summary: "The solution does not fit the state reported for this controller ({regime!raw}), so the check fails."
+    why: "`tracking` needs the measured value at the setpoint and the output between out_min and out_max. `saturated_high` and `saturated_low` need the remaining control error to push the output against that limit. The verifier recomputed this from the solution and it does not hold within the tolerance."
+    action: "Do not use the result as verified. Check the setpoint, the limits and `action` of the controller and solve again; if it fails again, report it with the replay bundle."
+    see_also: [controller_saturated, controller_regime_unknown]
+    examples:
+      - params: {regime: tracking}
   - code: controller_regime_unknown
     family: refusal
     kind: numerical
-    complete: false
-    title: Controller regime unknown
-    summary: 'Refused: controller regime unknown.'
+    complete: true
+    title: The controller's regime is not stated once
+    args: [claims]
+    params:
+      claims: {type: text, label: regimes stated}
+    summary: "The run does not say once whether this controller tracks its setpoint or is at a limit (stated: {claims!raw})."
+    why: "The verifier checks a controller in the one regime the run reports: `tracking`, `saturated_low` or `saturated_high`. Here the run reports none (`unclaimed`), more than one, or an unknown one, so the check fails."
+    action: "Solve the revision again. A run made by this version always states one regime, so if this returns, report it with the replay bundle."
+    see_also: [controller_regime_open]
+    examples:
+      - params: {claims: unclaimed}
   - code: controller_tolerance_missing
     family: refusal
     kind: input
-    complete: false
-    title: Controller tolerance missing
-    summary: 'Refused: controller tolerance missing.'
+    complete: true
+    title: No tolerance for the controller's check
+    args: [row]
+    params:
+      row: {type: text, label: controller row}
+    summary: "This controller cannot be checked against its setpoint and limits: there is no tolerance for row {row!raw}."
+    why: "The verifier compares the controller's output with its limits, and its measured value with its setpoint, within the check policy's tolerance for that quantity kind. The policy used gives none for {row!raw}, so the check is unsupported, not passed."
+    action: "Use a check policy with a tolerance for the quantity kinds of the controller's measured value and output, then solve again."
+    see_also: [controller_regime_open]
+    examples:
+      - params: {row: TC-101.pid}
   - code: declaration_mismatch
     family: refusal
     kind: input
@@ -1659,21 +1691,46 @@ entries:
   - code: template_cycle
     family: refusal
     kind: input
-    complete: false
-    title: Template cycle
-    summary: 'Refused: template cycle.'
+    complete: true
+    title: A template contains itself
+    args: [revision]
+    params:
+      revision: {type: text, label: template revision}
+    summary: "The template revision {revision!raw} contains itself, directly or through another template."
+    why: "Every template instance is replaced by the content of its revision before the flowsheet is built. A template that is reached again inside itself never ends."
+    action: "Remove the instance that uses {revision!raw} from the template, or from the templates inside it."
+    see_also: [template_unavailable]
+    examples:
+      - params: {revision: 3f8a1c}
   - code: template_port_unknown
     family: refusal
     kind: input
-    complete: false
-    title: Template port unknown
-    summary: 'Refused: template port unknown.'
+    complete: true
+    title: A template instance has no such port
+    args: [instance, port]
+    params:
+      instance: {type: text, label: template instance}
+      port: {type: text, label: port}
+    summary: "Template instance {instance!raw} has no port {port!raw} to connect."
+    why: "Outside a template only the ports its instance exposes can be connected. Either {port!raw} is not in the instance's list of exposed ports, or that list points to a unit or port that the template does not have."
+    action: "Add {port!raw} to the ports {instance!raw} exposes, pointing to a port of a unit inside the template, or connect a port that it does expose."
+    see_also: [template_unavailable, port_unsupported]
+    examples:
+      - params: {instance: train, port: outlet}
   - code: template_unavailable
     family: refusal
     kind: input
-    complete: false
-    title: Template unavailable
-    summary: 'Refused: template unavailable.'
+    complete: true
+    title: A template revision is not in the project
+    args: [revision]
+    params:
+      revision: {type: text, label: template revision}
+    summary: "The template revision {revision!raw} is not in this project."
+    why: "An instance made from a template names the template's revision by its content hash, and the flowsheet is built by reading that revision from the project. No revision with this hash is stored here: it was not committed to this project, or the hash is that of another version of the template."
+    action: "Commit the template's revision to this project first, or set the instance's `template.revision` to the content hash of a revision that is in it."
+    see_also: [template_cycle, template_port_unknown]
+    examples:
+      - params: {revision: 3f8a1c}
   - code: terminal_refinement
     family: refusal
     kind: input
@@ -2171,12 +2228,28 @@ entries:
       construct: {type: text, label: construct}
       foundation: {type: text, label: foundation}
     summary: "{construct!raw} is not available in this version; it needs foundation {foundation!raw}."
-    why: "The document format names some constructs (a convention other than the legacy provider's native one, property methods beyond that provider, a derived target, an energy or signal connection, …) that a later foundation implements. This version refuses them rather than ignoring them."
-    action: "Remove {construct!raw} from the document, or wait for the version that provides foundation {foundation!raw}."
+    why: "The document format has places for constructs that a later version builds: a convention other than the native one, a property method given as an object or per side, some derived quantities and state-point forms, references inside a template. A property method that no installed package registers is refused the same way. This version refuses such a construct rather than ignoring it."
+    action: "Remove or replace {construct!raw} in the document (`list_capabilities` gives the methods and units this version has), or wait for the version that provides foundation {foundation!raw}."
     gap: {limitation: null, capability: "the construct named, which foundation {foundation!raw} provides"}
     see_also: [revision_unsupported]
     examples:
       - params: {construct: property_methods, foundation: F4}
+  # F6-PUB (REL070N D5): the stream table of a version 2 run.
+  - code: stream_table_unavailable
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: No stream table for this kind of run
+    args: [bundle_format]
+    params:
+      bundle_format: {type: text, label: bundle format}
+    summary: "There is no stream table for a run of a version 2 flowsheet ({bundle_format!raw})."
+    why: "The stream table is built from the results of the version 1 units. A run with the generic units (`std.*`) stores its state in another form, which the table does not read yet. The run itself is not affected."
+    action: "Read the flows, pressures and enthalpies from the run's `solution-state.json`."
+    gap: {limitation: null, capability: "a stream table for version 2 runs"}
+    see_also: [construct_unavailable]
+    examples:
+      - params: {bundle_format: openflowsheet-bundle-v2}
   # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
   - code: records_not_delegable
     family: refusal
@@ -2470,7 +2543,7 @@ entries:
       reason: {type: text, optional: true, label: reason}
     summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})]."
     why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
-    action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}."
+    action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}. For a controller refused as `proportional_only`, set `law: pi`."
     variants:
       - when: {equals: {reason: proportional_only}}
         summary: "A proportional-only controller (law p) has no steady state of its own: a {mode!raw} run needs integral action (law pi)."
@@ -2492,7 +2565,7 @@ entries:
       phase: {type: text, label: phase}
     summary: "Row {row!raw} reads an output of phase {phase!raw} directly, and that phase is not present at this opening."
     why: "An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label."
-    action: "Read {phase!raw} through its amount-weighted output in {row!raw}, or declare a zero-flow form that swaps {row!raw} when {phase!raw} is absent."
+    action: "Read {phase!raw} through its amount-weighted output in {row!raw}, or declare a zero-flow form that swaps {row!raw} when {phase!raw} is absent. If {row!raw} is the probe of a signal connection (`<connection>#probe`), the stream it measures has no flow: give that stream a flow, or measure another stream."
     examples:
       - params: {row: U1.energy, phase: LIQUID}
 

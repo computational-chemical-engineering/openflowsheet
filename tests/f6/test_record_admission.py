@@ -54,11 +54,8 @@ X08: Final = {
     "HO": "d904f1656dd3802431beb701700a1e4c5385bf3dbb5d4bdf648415c0250310b8",
     "pr_kij": "4b1ea5b21e15e47c9649db4e9332d42622289690b2e4cbb8198792c2ba34bf76",
 }
-#: F2's refusal without the stack, as the base 6cf34660 renders it (DECISION X08-WO3a-1).
-WITHOUT: Final = (
-    "component_unknown(H); component_unknown(HO); component_unknown(W); "
-    "construct_unavailable(property_methods, F4)"
-)
+#: F2's refusal without the stack, without its previews (DECISIONs X08-WO3a-1, F6-PUB-2).
+WITHOUT: Final = "component_unknown(H); component_unknown(HO); component_unknown(W)"
 
 
 def case_revision() -> dict[str, Any]:
@@ -128,7 +125,7 @@ def test_t2_t3_a_w_record_the_stack_does_not_serve_stays_unknown(
     w["record"] = sha
     assert _message(document, app._core.records) == (
         "INVALID",
-        "component_unknown(W); construct_unavailable(property_methods, F4)",
+        "component_unknown(W)",
     )
 
 
@@ -225,9 +222,6 @@ def test_t5_plumbing_without_the_duty_specification(app: LocalApplication) -> No
 
 
 #: F2's F4 preview of the case's method, which joins any refused list (DECISION X08-WO3a-1).
-PREVIEW: Final = Coded(
-    "construct_unavailable", {"construct": "property_methods", "foundation": "F4"}
-)
 
 
 def test_m1_a_field_the_unit_does_not_own_is_refused_at_admission(app: LocalApplication) -> None:
@@ -242,12 +236,12 @@ def test_m1_a_field_the_unit_does_not_own_is_refused_at_admission(app: LocalAppl
     revision = parse(document)
     admission = v2_admission(revision, app._core.records)
     assert admission.outcome == "refused"
-    assert admission.refusals == (PREVIEW, unknown)
+    assert admission.refusals == (unknown,)
     assert admit(revision) == (unknown,)
     assert unit_field_targets(revision) == {"q_decanter": unknown}
     assert _message(document, app._core.records) == (
         "INVALID",
-        "construct_unavailable(property_methods, F4); specification_target_unknown(q_decanter)",
+        "specification_target_unknown(q_decanter)",
     )
 
 
@@ -259,6 +253,6 @@ def test_m2_a_connection_target_stays_f2s(app: LocalApplication) -> None:
     assert spec["target"] == {"variable": "S1@mixed~n[H2O]"}
     spec["target"] = {"variable": "S1@mixed~nx[H2O]"}
     assert unit_field_targets(parse(document)) == {}
-    base = "construct_unavailable(property_methods, F4); specification_target_unknown(n_feed)"
+    base = "specification_target_unknown(n_feed)"
     for records in (None, app._core.records):
         assert _message(document, records) == ("INVALID", base)

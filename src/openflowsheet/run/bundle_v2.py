@@ -1,9 +1,9 @@
 """The v2 replay bundle: a v2-compiled run's archive. ADR 0067 D3, D4 (F8-WO2).
 
 DRAFT until ADR 0067 is Accepted. `run/bundle.py` is untouched (D3): a v1-path run, lowered v2
-documents included (D1, ADR 0062 D8), writes its bundle there exactly as before. In 0.6 nothing in
-`src/` writes a v2 bundle; v2-compiled runs come with F6 (F8-WO6), and the only writer is F8-WO2's
-test-only factory (`tests/f8_bundle_v2_support.py`).
+documents included (D1, ADR 0062 D8), writes its bundle there exactly as before. A
+v2-compiled run writes its bundle here, through `application/revision_run.py`
+(`run_v2_compiled_session`); the tests' own factory is `tests/f8_bundle_v2_support.py`.
 
 D3's layout, beside the v1 artifacts:
 
