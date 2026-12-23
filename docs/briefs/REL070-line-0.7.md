@@ -70,15 +70,49 @@ can see a file that is read but not declared, and that defect occurred twice: th
   to be refused, and ADR 0068's amendment of 2026-12-23 (:292) serves it. Build-lane fix, section 9 W-1. Until then the
   item fails, visibly.
 - `WHEEL-V2-DECANTER`: the same script with `--case x08-decanter` (X08.A25). **Measured: PASS 2/2, 33 s.**
-- `WHEEL-X17`: `scripts/wheel_data_check.py --commit $C --x17`, to be built (`--x17` is refused today, exit 2):
+- `WHEEL-X17`: `scripts/wheel_data_check.py --commit $C --x17`, to be built (`--x17` is refused today, exit 2). States,
+  assertions and controls amended 2026-12-23 (Q-3). Two states; both documents are built in the checkout and read by both
+  probes as data. Each side solves each and calls `get_stream_table(transport=True)`:
+  - **State (a)**: `m02/C1-FLASH-F1-M02-v1` changed as `vapour_bundle` does (`tests/x17/test_x17_exposure.py:108`):
+    components declared CH4, NH3, H2, Ar, N2; every pressure 1.0e6 Pa; the temperature of S2 and S3 240 K (S1 stays at
+    673.15 K). Its records and the `x17-transport-v1` set are package data, so the wheel must answer as the checkout does.
+    S1 and S2 are one VAPOR phase each, S3 one LIQUID phase.
+  - **State (b)**: `g8/SYN-001-T06-NET02`, unchanged: 2 VAPOR and 6 LIQUID phases, 3 component pairs. Its record file
+    `benchmarks/syn001/components.yaml` is not package data, the class in which M1 failed. There an installed package
+    refuses by design (DECISION X17-FIX-1, `docs/X17_DECISIONS.md`), so its answer differs from the checkout's.
+  - *The part* of a state on a side is the list `[stream id, phase id, transport]` over every listed phase, in document
+    order, of a table that is whole (not truncated) and `VERIFIED`. A side that raises, or answers with an error, has no
+    part, and every assertion that reads that part fails.
   - **WX-1** the wheel is built as in WV-1. **WX-2** the two probes run as in WV-2, with CoolProp made unimportable on
-    both sides, so that the optional extra cannot decide a value.
-  - **WX-3** each side solves `g8/SYN-001-T06-NET02` and calls `get_stream_table(transport=True)`; the canonical JSON of
-    the two `transport` parts is equal, as strings (no float comparison, so no tolerance).
-  - **WX-4** the part holds at least one viscosity, one conductivity and one binary diffusivity that is a number, so an
-    empty answer cannot pass. **WX-5** at least one stream phase is refused with a typed code, the same on both sides.
-  - Controls: the installed `x17-transport-v1.json` deleted (WX-3); one number altered (WX-3); every number set to null
-    (WX-4). Why this state: its record file is not package data, the class in which M1 failed.
+    both sides before the first `openflowsheet` import, and each probe records that `import CoolProp` failed: the
+    optional extra would otherwise answer S3 in the checkout only.
+  - **WX-3**, state (a): the canonical JSON of the two parts is equal, as strings (no float comparison, so no tolerance).
+  - **WX-4**, state (a), each side: `mu`, `lambda` and all 10 `D_ms` cells (5 components) of S1 and of S2 are numbers,
+    finite and above zero: 24 numbers, so an empty answer cannot pass.
+  - **WX-5**, state (a), each side: in S3 `mu` and `lambda` are refused `dependency_missing` with `id`
+    `transport.coolprop-v1`, `extra` `coolprop`, and all 10 `D_ms` cells `property_not_provided` with `provider`
+    `pr-c1-v1`, `property` `D_ms@LIQUID`.
+  - **WX-6**, state (b): the canonical JSON of the wheel's part equals, as a string, that of the checkout's part in which
+    each cell that ADR 0068 X17-A3 routes to a source is replaced by `data_unavailable` with `params` `{"sha": <sha>}`
+    (a `D_ms` cell keeps its `pair`). These are `mu` and `lambda` of all 8 phases and `D_ms` of the 2 VAPOR phases, 22
+    cells. The other 18, `D_ms` of the 6 LIQUID phases, stay the checkout's `property_not_provided` (`syn001`,
+    `D_ms@LIQUID`). The phase counts 2 and 6 are asserted. `<sha>` is the SHA-256 of component `A` (the first in provider
+    order) of that file in `src/openflowsheet/records/legacy_index.json` at C, read by `git show`, never from the wheel's
+    answer; at 390fc6f7d it is `03a4bfc4f7534c756f4d5ebc7404eb40de63e139ab4de83c817e6cc9ca7c283e`.
+  - Controls, each failing exactly the assertions named: (1) the installed `x17-transport-v1.json` deleted before the
+    wheel's probe (WX-3, WX-4); (2) one number of the wheel's part altered by one unit in the last place (WX-3); (3) every
+    number set to null on both sides (WX-4); (4) the wheel's answer for state (b) replaced by a raised
+    `FileNotFoundError`, which is what M1 gave (WX-6).
+  - **Measured** at 390fc6f7d by a scratch driver, with the wheel of `scripts/t08_dist.py` in a fresh venv
+    (`requirements.lock`, then `--no-deps`) against the checkout: WX-3 to WX-6 met; the four controls fail exactly as
+    listed. The checkout's own answer given as the wheel's also fails WX-6, so a probe that read the checkout is caught.
+  - *What was wrong.* This row put WX-3 to WX-5 on state (b) without running it. The checkout itself gives no number there
+    (SYN-001's fictitious components carry no critical constants), so WX-4 could not pass; and WX-3 demanded the
+    checkout's answer where the product is specified to refuse. All 50 `g8` cases use that same record file, so Q-3's
+    default, another `g8` case, could not have met it either.
+  - *Why this is not a relaxation.* No assertion is dropped and no tolerance enters. WX-3 is unchanged and now runs where
+    it can hold. WX-4 and WX-5 go from "at least one" to every cell. State (b) stays, with an exact expected answer for
+    all 40 cells taken from the ADR, the decision and the committed index: M1's path, which no check ran on a real wheel.
 - Not added: an item for the Seider case. `slice_e2e.py --case w3-seider-vcm` appends to `evidence/W3/` in the tree
   (its docstring), so it would make C's tree dirty; `L07-LINE` reads the case from CI. PrISMa and X11 need no item: no
   package data beyond the registry's and one description file (step 3).
@@ -187,7 +221,11 @@ lessons do apply: run every item command before K3 (done here for four of seven;
 ## 7. What this does not establish
 
 - No verdict on any gate, and no lapse: predictions only (section 10). That A-15 is accepted: it is a proposal.
-- That `WHEEL-X17`, `--check` of the equivalence script or the TB.2 test exist: they do not. `WHEEL-X17`'s state was not run.
+- That `WHEEL-X17`, `--check` of the equivalence script or the TB.2 test exist: they do not. `WHEEL-X17`'s two states were
+  run once, by a scratch driver at 390fc6f7d (D-4), not by the item and not at C.
+- By `WHEEL-X17`: that a transport number is right (`tests/x17` judges state (a)'s cells in the checkout; the item carries
+  that to the wheel by equality only); any CoolProp-served cell on the wheel; the other record files that are not package
+  data (l01, s07, x08, s10's verification records), which take state (b)'s branch but are not run.
 - That an agent works on 0.7's surface. That anything but the named cases passes on Windows or macOS at C.
 - Validation against a plant or an experiment, by any item. Measurements here are at 6ab5da13a to 3fbc32803, not at C.
 
@@ -214,7 +252,7 @@ RP.L05 and RP.L08 passed too, read at the worktree's paths; P4 re-reads them at 
 | W-3 | `tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared` (TB.2) | passes; one planted `phase_assertion` fails it |
 | W-4 | `scripts/vs1_audit_preflight.py`: a full run that audits fewer than the registered cases, or misses one of them, is FAIL | a test with an empty list gives exit 1 |
 | W-5 | `scripts/f6_equivalence.py --check` (EQ-1 to EQ-5) | exit 0 in the coolprop environment; its four controls fail |
-| W-6 | `scripts/wheel_data_check.py --x17` (WX-1 to WX-5) | PASS at the head; its three controls fail |
+| W-6 | `scripts/wheel_data_check.py --x17` (D-4 as amended 2026-12-23: states (a) and (b), WX-1 to WX-6) | PASS at the head; each of its four controls fails exactly the assertions D-4 names for it |
 | W-7 | `benchmarks/t08/support_envelope.yaml` L12 (D-3), then the generated `docs/support-matrix.md` and `docs-site/messages/limitations.md` | the generators' `--check`; `tests/test_t08_w2_support_envelope.py` |
 | W-8 | `docs/briefs/REL070-notes-draft.md`: section 5 and the 29 phrases, each once | RP.S10 at the cut |
 | W-9 | `tests/test_rel_*.py`: name the 0.7 line where a test lists the lines by hand (`test_rel_junit_cases.py:234` reads 0.6 only; 280 tests pass with and without the 0.7 file, so the count shows no 0.7 case) | the added cases pass |
@@ -233,6 +271,7 @@ licences and `X31 (c)` are predicted to stand; a re-take of `benchmarks/m03/ipop
 
 - **Q-1 (needs the user's preference): the carry of `v17-c3`** instead of a new campaign. Default: carry, section 10. Whether the signed presign card covers this answer is the orchestrator's check.
 - **Q-2 (needs a decision before K3): A-15.** Default: apply it as written, as A-12 was, under the user's 2026-11-29 words. Without it V17 (a) cannot be judged on `v17-c3`.
-- **Q-3 (needs a fact): does `SYN-001-T06-NET02` meet WX-4 and WX-5?** The first run of `--x17` settles it. Default if not: another `g8` case, named here by a design-lane edit.
+- **Q-3, closed 2026-12-23: does `SYN-001-T06-NET02` meet WX-4 and WX-5?** WX-5 yes, WX-4 no: 0 numbers in 8 phases
+  (`docs/REL070-WA_DECISIONS.md` WA-2). WX-3 to WX-5 move to state (a); NET02 stays as state (b) under WX-6 (D-4).
 - **Q-4 (preference): `L07-LINE` on two legs.** Default: Linux, as the release is judged. The matrix check is skipped on Windows and macOS.
 - **Q-5 (preference): `PERF`, `POL`, `CH07` in `packages`.** Default: out (D-8). Adding them makes P1 stricter and nothing fails today.
