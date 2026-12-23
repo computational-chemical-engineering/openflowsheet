@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Final
 
@@ -67,6 +68,14 @@ PB: Final[dict[str, Any]] = json.loads(
 PB_D: Final = next(s for s in PB["states"] if s["id"] == "PB-D")
 #: F9's amounts (mol/s) in the face's order C2H4, Cl2, EDC, VC, HCl.
 Z: Final = np.array([float(PB["n_mol_s"][c]) for c in ("C2H4", "Cl2", "EDC", "VC", "HCl")])
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _reference_digits() -> Iterator[None]:
+    """The reference's own precision: it sets `mp.dps` at import, and a module imported after it
+    (30 or 40 digits) would leave its flash short of its tolerance."""
+    with mp.workdps(vcm.DIGITS):
+        yield
 
 
 @pytest.fixture(scope="module")
