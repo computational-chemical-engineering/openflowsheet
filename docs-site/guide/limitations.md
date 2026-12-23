@@ -61,10 +61,11 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 
 | | Status |
 | --- | --- |
-| Numerical verification | established against independent references (for example the SYN-001 oracle against 20-digit reference values) and by blind comparison with IDAES, DWSIM and BioSTEAM on shared cases — which share the equations, so this is verification |
+| Numerical verification | established against independent references (for example the SYN-001 oracle against 20-digit reference values) and by blind comparison on four shared distillation cases, to about one part in a million: BioSTEAM agrees on all four, IDAES on three and DWSIM on two (the other runs gave no result that could be compared) — these programs share the equations, so this is verification |
 | Empirical validation | the Wilson basis against measured vapour–liquid equilibrium (within its bands; methanol's liquid enthalpy and heat capacity not within band); IAPWS-95 and CoolProp carry their own published validation; the ammonia loop, its reactor and every SYN-001 result are **not** empirically validated |
 | Optimality | **not** established |
-| Human review | numerical and process-modelling review by a person is pending in every evidence manifest |
+
+The checks are automated, and AI agents wrote most of the code and the checks.
 
 What each work package has and has not shown is recorded in its evidence manifest
 ([`evidence/`](https://github.com/computational-chemical-engineering/openflowsheet/tree/main/evidence)).

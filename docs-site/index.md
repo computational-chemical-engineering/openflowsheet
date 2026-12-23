@@ -36,9 +36,16 @@ anything not listed there as supported is unsupported.
 
 OpenFlowsheet is in early development. Released versions are on
 [PyPI](https://pypi.org/project/openflowsheet/), and the [changelog](changelog.md) says what each
-release contains and what it does not claim. Comparisons with IDAES, DWSIM and BioSTEAM on shared
-cases agree to tight tolerances; because those tools share the equations, this is verification,
-not validation. Human numerical and process-modelling review of the project is still pending.
+release contains and what it does not claim.
+
+Why trust a result, and how far? Every converged run is checked again by a separate verifier, and
+its certificate lists every check. Four distillation cases were also solved with other programs:
+BioSTEAM agrees on all four, IDAES on three and DWSIM on two, to about one part in a million; the
+other runs gave no result that could be compared. Those programs use the same equations, so this
+shows that the equations are solved correctly, not that they describe a real plant. What has been
+compared with measurements, and what has not, is in
+[Limitations and support](guide/limitations.md#verification-validation-optimality). The checks are
+automated, and AI agents wrote most of the code and the checks.
 
 ## Where to go next
 
