@@ -26,9 +26,12 @@ reports `SCHEMA-01` alone.) The status is one of:
 | `INVALID` | the document breaks a rule (schema, units, an unknown component) |
 | `DRAFT` | well-formed but not solvable as it stands — for example a model the basis cannot bind, or open degrees of freedom |
 | `READY_FOR_SIMULATION` | it can be solved |
+| `READY_FOR_OPTIMIZATION` | the `optimization` task only: nothing stops an optimisation of it |
 
 `solve` refuses a revision that is not ready (`revision_not_ready`). Validation for the
-`optimization` task is not offered through the application.
+`optimization` task takes an optimisation request, runs static checks and never solves; it needs
+the audited `nlp` environment on Linux x86-64 and is otherwise refused `unsupported`
+(`nlp_solver_unavailable`). See [Optimising a revision](optimisation.md).
 
 ## Solving, and what a run returns
 

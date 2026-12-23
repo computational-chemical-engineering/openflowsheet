@@ -113,7 +113,10 @@ axes:
   - id: unit_models
     title: Unit models
     statement: >-
-      The thirty models of `MODEL_BUILDERS`, each with its registered limitations (L02,
+      For version 2 documents, the `std.*` units, each on the property methods it is admitted
+      with (`check_admission`); they are registry entries, not members of `MODEL_BUILDERS`, and the
+      enumerated list below does not name them. For the other documents:
+      the thirty models of `MODEL_BUILDERS`, each with its registered limitations (L02,
       L27–L31, L-CSTR-1..3, L-COL-1..10, L-TH-1..8, L-GP-1..3; the surrogate's Q0–Q7): SYN-001's
       thirteen, on SYN-001's basis only except the three routing models (`syn001.feed_source`,
       `syn001.product_sink`, `syn001.stream_splitter`), which since S11 (R-810) bind on every
@@ -177,8 +180,9 @@ axes:
   - id: topologies
     title: Topologies
     statement: >-
-      Acyclic flowsheets; recycles (single, nested, high-gain) by tear with safeguarded Anderson
-      and restart (L43), or merged to EO; EO regions; cross-unit specifications promoted to EO; exact
+      Acyclic flowsheets; recycles (single, nested, high-gain) by tear with Newton on the tear
+      variables (the safeguarded Anderson recycle and its restart are library-only, L43), or merged
+      to EO; EO regions; cross-unit specifications promoted to EO; exact
       zero-flow streams and components (ADR 0001 D3; the `ZERO_FLOW` regime). More than one loop
       or region per plan is not exercised by a registered case (L23).
     evidence:
@@ -418,14 +422,15 @@ unsupported:
 
   - id: U02
     capability: >-
-      Any property method other than the five selectable bases (`syn001`, `pr-c1-v1`,
-      `iapws95-v1`, `wilson-ig-v2`, `coolprop-heos-v1`)
+      In a version 1 revision, any property method other than the five selectable bases
+      (`syn001`, `pr-c1-v1`, `iapws95-v1`, `wilson-ig-v2`, `coolprop-heos-v1`)
     outcome: >-
       Not representable: a revision has no property-method member, so naming one is `SCHEMA-01`
       INVALID; a model of another package is `model_unsupported(<id>)` at binding. A
       `record_source` that no selectable basis reads selects SYN-001's basis, so another
       provider's components are refused `components_unsupported` (U01); `pr-lib-v1` is
-      library-only this way (R-569).
+      library-only this way (R-569). A version 2 document names its property method, for its
+      `std.*` units.
     evidence:
       - tests/test_t08_w2_unsupported.py::test_u02_a_property_method_member_is_a_schema_refusal
       - tests/test_t08_w2_unsupported.py::test_u02_a_model_of_another_property_package_is_model_unsupported

@@ -34,8 +34,9 @@ claude mcp add openflowsheet -- openflowsheet serve-mcp --project "$PWD/plant" -
 
 `grant` prints the token once, alone on standard output, so the redirect writes exactly the file
 `serve-mcp` reads; the capability, principal and rights go to standard error. Keep the file private. Authority comes from the credential only:
-the server never trusts an identity a request claims, and every call — refused ones included — is
-in the project's audit log (`list_audit`).
+the server never trusts an identity a request claims. Every change made and every refused call is
+in the project's audit log (`list_audit`); successful reads are not, and neither is a request with
+no valid token (401), which has no principal.
 
 ## Asking an agent to work with OpenFlowsheet
 
