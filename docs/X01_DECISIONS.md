@@ -70,3 +70,39 @@ nav line), `examples/plugins/demo/`, `examples/README.md`, `tests/test_x01_examp
 - **Q-3. `explain` on an extension code prints a `Docs:` link into the core site's message pages**
   (`.../messages/refusals/#demo.feed_too_wet`), an anchor that does not exist for extension codes. Default: unchanged;
   a fix belongs to MSG's renderer.
+
+## X01-SEL: a plugin's unit and property method selected by a revision (2026-12-22)
+
+**Measured** at 7d981b9e with the example plugin `examples/plugins/units/` installed on the path, FB-04 (`feed`, `turbine`,
+`sink`) through `LocalApplication`; "after" is this branch. Test: `tests/test_x01_plugin_selection.py`.
+
+| Step | Plugin unit, before | Plugin unit, after | Plugin method, before and after |
+| --- | --- | --- | --- |
+| discover, list | registered | registered | registered |
+| validate | INVALID, `unit_coordinate_unsupported(drop, h_mass)` | READY_FOR_SIMULATION | READY_FOR_SIMULATION |
+| solve | refused `revision_not_ready` | CONVERGED, VERIFIED (S3: P = 50000 Pa = 75000 - 25000) | CONVERGED, VERIFIED |
+| replay with the plugin | not reached | `exact_replay` MATCH, no difference | `exact_replay` MATCH, no difference |
+| replay without it | not reached | NOT_RUN, `extension_unavailable` | NOT_RUN, `extension_unavailable` |
+| replay with edited code | not reached | NOT_RUN, `extension_changed`; `model_version` moves | the same |
+
+- **DECISION X01-SEL-1: which units run on `h_mass` -> `std.*` ids, and every unit whose registered payload is a v2 manifest
+  (`ModelFacts.h_mass`).** The rule was the id prefix `std.`, so it refused a plugin unit on the same framework.
+  **Open for the design lane:** ADR 0062 D11's text says "`h_mass` admits `std.*` units only" (F2 review ruling 2); this
+  reading goes beyond it and needs an amendment. No built-in changes side: every built-in v2 manifest is `std.*`.
+  Alternative: keep the rule, and 0.7 has plugin methods but no plugin units. Reversible by: reverting the one condition in
+  `revision_v2/validate.py` `coordinate_rules`.
+- **DECISION X01-SEL-2: a plugin whose identity does not cover its code -> refused where it is selected,
+  `factory_unavailable(<kind>, <id>)`** (`application/plugin_identity.py`): the factory's module is not in `modules`
+  (validation), or the unit declares digests other than its registered descriptor's (the run). Not in
+  `registry/__init__.py`, as a quarantine: that file is in `COMPILER_MODULES`, so an edit moves every v2 `model_version`.
+  Limit: helper modules a plugin forgets to list are not found (built-ins have `registry_builtin.py --check`); the guide
+  says so. Alternative: an import-closure check of the plugin's package. Reversible by: removing the two calls.
+- **DECISION X01-SEL-3: "installed but not enabled" -> a distribution that is importable but declares no
+  `openflowsheet.extensions` entry point.** ADR 0060 D7 makes installing the trust boundary and rejects enable lists
+  ("Alternatives rejected"), so no separate enabled state exists and none was added. If the user wants a switch, that is an
+  ADR 0060 amendment. The trust test: `test_a_package_without_an_entry_point_is_never_imported` (the revision names the
+  unit, also with `model.artifact_ref` naming the callable; refused `model_unsupported`, the package is not in
+  `sys.modules`). Duplicate ids and duplicate namespaces: quarantined, the revision refused `model_unsupported`, no
+  implementation module imported.
+- **Not covered:** plugin units with phase routing, reactions, energy or signal ports, or C > 1; a unit that raises in its
+  own code (no typed refusal); the frozen-interface question for `openflowsheet.std` and `units_v2`.

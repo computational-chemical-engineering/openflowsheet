@@ -5101,7 +5101,7 @@ At drum#drum every stability trial of model FLUID was refused, so stability is n
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** Unit &lt;instance&gt; does not support the thermal coordinate &lt;coordinate&gt;.
-- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+- **Why:** Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
 - **Do:** Replace &lt;instance&gt; by a unit that supports the thermal coordinate &lt;coordinate&gt;, or change the document's thermal coordinate.
 - **Parameters:** `instance` (text), `coordinate` (text)
 - **See also:** [`thermal_coordinate_mismatch`](#thermal_coordinate_mismatch)
@@ -5110,7 +5110,7 @@ Example:
 
 ```text
 Unit R1 does not support the thermal coordinate h_mass.
-  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
+  Why:     Each unit runs on one thermal coordinate: legacy units on 'T', standard ('std.*') units and the units of installed extensions on 'h_mass'. Every unit in a revision must support the coordinate the document declares.
   Do:      Replace R1 by a unit that supports the thermal coordinate h_mass, or change the document's thermal coordinate.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    unit_coordinate_unsupported (openflowsheet explain unit_coordinate_unsupported)
