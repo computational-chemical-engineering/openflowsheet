@@ -74,7 +74,7 @@ with F8), one per package at its widening end.
    Between K3 and C only J's records and the journey record may touch a D2.4 path (RP §5.1): `src/`, `schemas/`, `benchmarks/`, README and packaging files are frozen.
    At the cut: the notes show each new package's manifest visibly (RP §10).
    **Card `ofs-line07-rel070-v17-carry`** (V17 carry row for `v17-c3`, A-15): on the Desk since 12-23, due 12-24 21:00 CET; needed at the candidate C, not before K3. Verify on hub's doorbell. Text `docs/briefs/REL070-v17-carry-card.md`.
-0a. **main's CI** after the F6 merge: run **51342252994** at 4935f8ece; one background watcher prints one line, "main CI ...". On failure: read the leg's log, fix. `codehealth` is green there but compares main with itself. The dispatch of 0.7.0 needs main's push run green.
+0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
 0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
    In this worktree put `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH (ledger, commit hook).
    Harvest tests fail in the main checkout only (LINE07-HARVEST-LOCAL): run them in a clean worktree.
