@@ -45,3 +45,26 @@ Append-only.
 - **DECISION REL070-WA2-4** *Two helpers, `_installation` and `_committed_text`, are taken out of `--f1-f3` and `--f2`
   in a commit of their own (103ab4363), so that `--x17` does not repeat them.* Alternative: a third copy. Reversible by
   reverting that commit and writing the copies back into `--x17`.
+- **DECISION REL070-FIX-1** *EQ-3 judges the four registered cases by two clauses beside `equivalent`, and names a hollow
+  case apart from a lost or gained one* (review M1). `non_vacuous` and `control_fails` are read as the live run computes
+  them; no tolerance or case changes. A fifth case that turns equivalent still fails, as before.
+- **DECISION REL070-FIX-2** *`--rc DIR` writes `DIR/step17/VS1-AUDIT/vs1-audit.json`* (review S2), the item's own
+  directory, as `junit-cases` does; the runner then lists the file under the item's `records`. `--json PATH` stays, and
+  the two exclude each other. RP §6.11's command is not edited: it names `--json`, which still works for the early run.
+- **DECISION REL070-FIX-3** *The items' texts say what the checks now ask* (`L07-EQUIV`, `VS1-AUDIT`, `L07-LINE`).
+  Counts for the two template cases, read in the junit files of run 51290307404: 6 and 1 on each of the four legs, none
+  skipped or failed.
+- **DECISION REL070-FIX-4** *A-15 is corrected in place, not by a new amendment*: it is of today and in no release. "0.3
+  to 0.6" stays in "Migration", which is about the record and not about the line file, and holds: 0.3.0 carried `v17-c2`
+  (`docs/reviews/V03-verdicts.md`, row V17; RP §4.4 names no other record for it).
+- **FINDING REL070-FIX-5** *One of STAB1's two recorded misses was settled after its manifest.* The review (S5) asks for
+  both in the notes. `E-VS1-10.7-ambiguous` is `fail` in `evidence/STAB1/633ac45a...`, but c9807ac9 re-registered the case
+  the same day: the expectation was wrong, the case now expects and measures `pass`, and a new `condensing` case gives
+  `saturation_ambiguous(V)` (`docs/VS1_DECISIONS.md`). The draft states the miss and what followed. A12 stays a miss.
+- **DECISION REL070-FIX-6** *The draft's "two heaters in series" becomes "one recorded test case with a 300 K feed".*
+  F6-FIX-F2 and the F6 manifest say "the sheet [controller] case with a 300 K feed"; the finding's "in series" stands
+  beside the start of the temperature probe, and neither says that this case is the two-heater one.
+- **DECISION REL070-FIX-7** *The eight packages that the entry did not name (review S8) stand in a section of their own*,
+  each with one line from its manifest and the visible path; of PERF's five manifests the one with status `tested`.
+  Alternative: one table of all packages new since 0.6.0. The others are named in the entry's comments only, which the
+  cut may want to make visible.

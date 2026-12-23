@@ -675,6 +675,7 @@ limitations:
       (met).
     evidence:
       - doc:docs/reviews/V17C3-G17-verdict.md
+      - doc:docs/reviews/T07-verdicts.md
   - id: L13
     text: "`worker.log` is readable through `get_artifact`."
     evidence:

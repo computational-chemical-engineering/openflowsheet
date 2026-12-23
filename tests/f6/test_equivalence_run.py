@@ -313,6 +313,26 @@ def _flip(*path: str, value: Any) -> Callable[[Any], None]:
             id="eq3-gained",
         ),
         pytest.param(
+            _flip("cases", "S11-TH-V1", "step2", "non_vacuous", value=False),
+            ["EQ-3"],
+            id="eq3-vacuous",
+        ),
+        pytest.param(
+            _flip("cases", "S11-TH-C1", "step2", "control_fails", value=[False, True]),
+            ["EQ-3"],
+            id="eq3-unshifted-control-holds",
+        ),
+        pytest.param(
+            _flip("cases", "S11-TH-R1", "step2", "control_fails", value=[True, False]),
+            ["EQ-3"],
+            id="eq3-reversed-control-holds",
+        ),
+        pytest.param(
+            lambda result: result["cases"]["S11-TH-C2"]["step2"].pop("control_fails"),
+            ["EQ-3"],
+            id="eq3-no-control-ran",
+        ),
+        pytest.param(
             _flip("controls", "Wilson", "fails", value=False), ["EQ-4"], id="eq4-control-holds"
         ),
         pytest.param(

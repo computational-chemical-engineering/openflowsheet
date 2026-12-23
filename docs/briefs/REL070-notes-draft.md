@@ -2,7 +2,7 @@
 
 Working text for the 0.7.0 entry of `CHANGELOG.md` (LINE07-REL070-NOTES, 2026-12-22). Everything below "The entry" is meant to be moved there
 at the cut. Each claim names its evidence in an HTML comment. Paths are in the repository. `PENDING(<id>)` marks what is still open; the list of them is at the end.
-Revised 2026-12-23 (REL070-WC).
+Revised 2026-12-23 (REL070-WC; REL070-FIX after `docs/reviews/REL070-prep-review.md`).
 
 ---
 
@@ -75,8 +75,8 @@ Limits of these parts:
   public operation yet.
   <!-- docs/LINE07_DECISIONS.md, LINE07-F6-PUB-JUDGED -->
 - With several controllers, a phase-set change costs one of the policy's 5 attempts: a flowsheet that meets two can end
-  `ATTEMPTS_EXHAUSTED`, and a repeated joint regime ends the search `ACTIVE_SET_CYCLING`. One recorded case, two heaters
-  in series from a 300 K feed, ends `EVALUATION_ERROR` at the start. All three are typed failures.
+  `ATTEMPTS_EXHAUSTED`, and a repeated joint regime ends the search `ACTIVE_SET_CYCLING`. One recorded test
+  case with a 300 K feed ends `EVALUATION_ERROR` at the start, before any attempt. All three are typed failures.
   <!-- docs/F6_DECISIONS.md FINDING F6-FIX-F1, -F2; the F6 manifest's limitations -->
 - At very small flows (the recorded case: a feed of 3.4e-5 mol/s), a specification or a signal that is derived through
   a probe can fail its check, so the run is not `VERIFIED`: the check allows 1e-6 K.
@@ -103,7 +103,9 @@ Limits of these parts:
 - The verifier reads the method assignment from the flowsheet itself: a unit computed with another method than the one assigned fails
   (`method_not_assigned`). <!-- F4R-3; docs/F4_DECISIONS.md F4-FIX -->
 - **A run does not detect a property method whose own reference state is wrong.** Every energy balance still closes, because both sides share one enthalpy.
-  The built-in methods agree within 2.7e-9 J/mol, so this concerns methods you add. A check is planned for 0.8.
+  The two registered pairs of built-in methods (`cubic.pr-v1` with `composed.pr-c1-v1`, `composed.iapws95-v1` with
+  `composed.coolprop-heos-v1`) agree within 2.7e-9 J/mol; `composed.wilson-ig-v2` is in neither pair. The limit
+  concerns methods you add. A check is planned for 0.8.
   <!-- F4R-4; card ofs-line07-f4-adr-review A; docs/adr/0063-F4-property-methods.md -->
 - Overrides are exercised with two built-in pairs and test methods only. A reaction with inconsistent reference data gives the notice
   `reaction_heat_datum`, not a refusal. <!-- evidence/F4/930d8c75.../manifest.json limitations -->
@@ -122,8 +124,15 @@ Limits of these parts:
 - **Not met (E-F5-2):** the opening of the older phase controller agrees with the property method's own flash at 75 of 82 registered two-candidate points. The
   other 7 are restarts after a phase disappeared, where the opening follows from the cause. Version 1 flowsheets keep the older controller.
   <!-- benchmarks/f5/e-f5-2-differing.json; docs/adr/0064-F5-phase-equilibrium.md Amendment 10-1; card ofs-line07-f5-adr-am10 A -->
-- E-F5-3 and E-F5-5 are met in part. **Moved to 0.8**, three items: the attempt-level record of a root switch (Q5.A10 (a)), a heater with kinetics on a stream that carries solids (Q8.A7), and
-  the disappearance of a precipitated salt (Q8.A5). <!-- ADR 0064 Amendment 10-2; card ofs-line07-f5-adr-am10 A -->
+- **Not met (E-F5-3, E-F5-5):** three of their items are open and moved to 0.8: the attempt-level record of a root switch (Q5.A10 (a), E-F5-3), and, of E-F5-5,
+  a heater with kinetics on a stream that carries solids (Q8.A7) and the disappearance of a precipitated salt (Q8.A5). In E-F5-3 one registered vapour value of a
+  stability test is also not reproduced by the test as it is specified (Q-F5-W1-1).
+  <!-- evidence/F5/7621248755a530c33daea6b367f0ba2023e1085e/manifest.json F5.E-F5-3, F5.E-F5-5 (both `fail`); ADR 0064 Amendment 10-2; card ofs-line07-f5-adr-am10 A -->
+- **Two misses are recorded for the stability test (STAB1).** On the registered decanter case the new set of trial phases costs 17.6 % more evaluations than the
+  old one (the registered band was 15 %). In one case at a phase boundary the verifier's audit passed where the registration expected the typed answer
+  `saturation_ambiguous`; the review then found that expectation wrong, and the case is registered again as a pass, beside a new one that does give that answer.
+  <!-- evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json STAB1.A12, E-VS1-10.7-ambiguous (both `fail`); docs/STAB1_DECISIONS.md item 6 (A12');
+       docs/VS1_DECISIONS.md "E-VS1-10.7 re-registered" (c9807ac9); tests/f5/test_vs1_audit.py `ambiguous`, `condensing` -->
 
 ### Transport properties (X17)
 
@@ -132,6 +141,8 @@ Limits of these parts:
   <!-- evidence/X17/29d23fc7d5d06ae3fbf12f3ab91697cc4ec4da19/manifest.json; ADR 0068 X17-A3; card ofs-line07-x17-routing A -->
 - Dense-gas mixtures (reduced density above 0.05) and liquid mixtures are refused, not extrapolated; liquid diffusivity is not there. No value is
   validated against experiment. <!-- the same manifest, limitations -->
+- Reported, not gated: for pure gases at 1e3 Pa the kinetic theory was found to differ from CoolProp's reference correlations by up to 7.4 % in viscosity, 8.2 % in the thermal
+  conductivity of nonpolar gases and 31 % in that of polar gases. <!-- the same manifest, X17.B1 (7.388, 8.248 and 30.98 %) -->
 - The dipole moments were not checked against their primary table (NSRDS-NBS 10, question X17 Q1). For ammonia the choice of branch would change only if the true
   value were 1.439 D or less; 1.47 D is used. <!-- the same manifest, limitation "Q1"; docs/reviews/X17-review.md ruling 4 -->
 - `get_stream_table` serves runs with `std.*` units too, without transport: the run is compiled again from its bundle
@@ -144,8 +155,9 @@ Limits of these parts:
 - `fit_record` fits the ideal-gas heat-capacity correlation to a table of temperatures and heat capacities. Other correlations cannot be fitted. Estimation
   (group contribution) and web fetchers are in 0.8. A run that reads estimated data says so (`estimated_data_read`).
   <!-- evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json; docs/derivations/X11-registration.md "To 0.8" -->
-- A gas can be flashed (TP or PH) against a solid sorbent with a multi-component Langmuir isotherm (IAST). Other flash types, an adsorbed-only state and
-  reactions with the sorbent are refused. The evidence is synthetic: nothing is compared with a measured isotherm.
+- The flash routine can flash a gas (TP or PH) against a solid sorbent with a multi-component Langmuir isotherm (IAST). Other flash types, an adsorbed-only state and
+  reactions with the sorbent are refused. No test runs it through a `std.flash` unit: the compiled route was exercised through one `std.heater`, without a
+  certificate, and no other unit, recycle or mixed gas and sorbent network was tried. The evidence is synthetic: nothing is compared with a measured isotherm.
   <!-- evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json; docs-site/guide/adsorbed-phase.md -->
 - A small extract of the published PrISMa data is in the repository, with its CC-BY-4.0 attribution. No case uses it yet.
   <!-- benchmarks/prisma/zenodo/SOURCE.json; docs/PRISMA_DECISIONS.md PRISMA-WO4 -->
@@ -165,8 +177,28 @@ Limits of these parts:
   cold-start benchmark now takes 2.5 s on the same workstation.
   <!-- evidence/X08/26932a44.../manifest.json X08.A22 (416.5 s); evidence/E0/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json E0.F5-cold (3.562 to 2.539 s) -->
 - **Agents:** in the campaign `v17-c3` an agent completed 27 of 30 registered tasks over MCP (threshold 24), with no false verification and no unauthorized
-  action. It ran on the 0.6.0 product with one pinned model and has not used the operations 0.7 adds. The gate's verdict for 0.7.0 is PENDING(V17).
-  <!-- docs/reviews/V17C3-G17-verdict.md; benchmarks/t07/v17/runs/v17-c3/ -->
+  action. It ran on the 0.6.0 product with one pinned model and has not used the operations 0.7 adds. Earlier campaigns: `v17-c1` 19 of 30 (failed), `v17-c2` 25 of 30
+  (met). The gate's verdict for 0.7.0 is PENDING(V17).
+  <!-- docs/reviews/V17C3-G17-verdict.md; docs/reviews/T07-verdicts.md:32, :44; benchmarks/t07/v17/runs/v17-c3/ -->
+
+### Work behind these features, with its manifests
+
+- **RR:** the inner solve for the phase amounts no longer runs into its pass limit on the registered decanter case (903 capped calls before, 0 after).
+  Manifest `evidence/RR/f6abebb8…/manifest.json`. <!-- RR-F5-CAPPED -->
+- **F6WO6:** the comparison of `std.*` with the legacy units, the rule for retiring a legacy unit family, and the adapter for version 1 units. Its own two equivalence
+  criteria were not met there; the counts above are F6's, after F6GAP.
+  Manifest `evidence/F6WO6/bc83ec7a…/manifest.json`. <!-- F6WO6.E-F6-5, E-F6-6 (`fail`), E-F6-20, E-F6-21 -->
+- **F6GAP:** two gaps that comparison found are closed: a vapour fraction as specification with the pure-fluid methods, and an entropy flash with a component at zero flow.
+  Manifest `evidence/F6GAP/f40c695c…/manifest.json`. <!-- F6GAP.B1, B2 -->
+- **V17C3:** the tasks, reference answers and scorer of the campaign `v17-c3`. The manifest covers the build, not the campaign's result.
+  Manifest `evidence/V17C3/c691ae44…/manifest.json`. <!-- limitations; the result: docs/reviews/V17C3-G17-verdict.md -->
+- **PERF:** property evaluations are reused within a run when the inputs are exactly equal; no solution value moved.
+  Manifest `evidence/PERF/600a4d34…/manifest.json`. <!-- PERF6-COUNTS, PERF6-ID-TIMING (x equal on all 47 keys); docs/derivations/PERF-plan.md section 0 -->
+- **PERF-VCM:** 16.1 s instead of 24.5 s for a timing probe of the vinyl chloride process (median of 3 on one workstation), with bit-identical results of the property method.
+  Manifest `evidence/PERF-VCM/0eed0773…/manifest.json`. <!-- PERF-VCM.A2, A3 -->
+- **CH07:** restructured code with the released results identical. Manifest `evidence/CH07/05113094…/manifest.json`. <!-- CH07.G4 -->
+- **POL:** a tool for developers that judges each moved result by its size and sign before a release accepts it (ADR 0080).
+  Manifest `evidence/POL/c39f3d97…/manifest.json`. <!-- POL.seeded-faults -->
 
 ### Parts of the version 2 document: registered and preview
 
@@ -221,7 +253,7 @@ The registry marks the `std.*` units and the new methods `preview`, and each run
 - cost and LCA are Python-only
 - no ecoinvent data
 - Wilson is vapour-liquid only; a second liquid needs Peng-Robinson
-- the thermal.* units do not discover phases; only the std.* units do
+- the thermal.* units take declared stream phases and do not discover them
 - X31: one independent reference for the refluxed absorber
 - no rate-based column models
 - no W27 claim in 0.7.0

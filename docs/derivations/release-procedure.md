@@ -310,7 +310,7 @@ applies it and does not choose it. A verdict that writes "met with two reference
 ### 4.4 The V17 carry
 
 The **V17 record** of a line is the agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the
-lines 0.3 to 0.6, `v17-c3` for 0.7. Its **base** b is the index of the link whose registered digest D_b every judged run
+lines 0.4 to 0.6, `v17-c3` for 0.7 (0.3 carried `v17-c2` too; its line file has no `gates`). Its **base** b is the index of the link whose registered digest D_b every judged run
 of the campaign recorded as its served tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The
 record's evidence carries to C if and only if (i) its verdict document says G17 is MET, (ii) step 8
 (`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest). Where the
@@ -1437,7 +1437,8 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
 
 - **A-15 (§4.4; the V17 record of a line; R-1134; `docs/briefs/REL070-line-0.7.md` section 4).** §4.4's first
   sentence is replaced by: "The **V17 record** of a line is the agent campaign whose run directory
-  `gates.V17.documents` names: `v17-c2` for the lines 0.3 to 0.6, `v17-c3` for 0.7. Its **base** b is the index of the
+  `gates.V17.documents` names: `v17-c2` for the lines 0.4 to 0.6, `v17-c3` for 0.7 (0.3 carried `v17-c2` too; its line file has no
+  `gates`). Its **base** b is the index of the
   link whose registered digest D_b every judged run of the campaign recorded as its served tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The record's evidence carries to C if and only if (i) its verdict
   document says G17 is MET, (ii) step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest)." In the sentence on the `V17 carry` row, "it names the register entry of every link"
   is kept, and gains "and the campaign it carries, with the links after b that no agent has seen". Where the alpha spec

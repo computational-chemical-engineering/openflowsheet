@@ -165,7 +165,7 @@
     "cost and LCA are Python-only",
     "no ecoinvent data",
     "Wilson is vapour-liquid only; a second liquid needs Peng-Robinson",
-    "the thermal.* units do not discover phases; only the std.* units do",
+    "the thermal.* units take declared stream phases and do not discover them",
     "X31: one independent reference for the refluxed absorber",
     "no rate-based column models",
     "no W27 claim in 0.7.0",
@@ -550,7 +550,7 @@
     },
     {
       "id": "L07-LINE",
-      "assertion": "line acceptance L07-2, L07-4, L07-5 and L07-7 at C: the named cases of the Seider process, the decanter, the coverage matrix check and the preview slots passed, none skipped, with the registered counts, on both Linux legs of the push run step 1 judged (TO-1 to TO-6 of docs/briefs/REL060-line-0.6.md; docs/briefs/REL070-line-0.7.md D-5)",
+      "assertion": "line acceptance L07-2, L07-4, L07-5 and L07-7 at C: the named cases of the Seider process, the decanter, the coverage matrix check, the template slot and the preview slots passed, none skipped, with the registered counts, on both Linux legs of the push run step 1 judged (TO-1 to TO-6 of docs/briefs/REL060-line-0.6.md; docs/briefs/REL070-line-0.7.md D-5)",
       "script": "scripts/release_rc.py",
       "where": "local:project",
       "command": [
@@ -588,6 +588,10 @@
         "--case",
         "tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5",
         "--case",
+        "tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6",
+        "--case",
+        "tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1",
+        "--case",
         "tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4",
         "--case",
         "tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2",
@@ -601,17 +605,17 @@
     },
     {
       "id": "L07-EQUIV",
-      "assertion": "line acceptance L07-6 at C (G4.1 to G4.5 of docs/derivations/L07-SPEC1-rulings.md): the nine frozen corpus cases run live, 8 equivalent and GP-M2 legacy_refused, none not_equivalent, refused or skipped; the second step holds for 4 of 4 (EQ-1 to EQ-5 of docs/briefs/REL070-line-0.7.md)",
+      "assertion": "line acceptance L07-6 at C (G4.1 to G4.5 of docs/derivations/L07-SPEC1-rulings.md): the nine frozen corpus cases run live, 8 equivalent and GP-M2 legacy_refused, none not_equivalent, refused or skipped; the second step holds for 4 of 4, each with a shift that is not vacuous and both of its controls failing (EQ-1 to EQ-5 of docs/briefs/REL070-line-0.7.md)",
       "script": "scripts/f6_equivalence.py",
       "where": "local:coolprop",
       "command": ["python", "scripts/f6_equivalence.py", "--check"]
     },
     {
       "id": "VS1-AUDIT",
-      "assertion": "RP 6.11 (ADR 0081 D6) at C: every v2 certificate of the corpus and the two registered cases F5 and FB-04 is certified again with audit=True, no audit row fails, and at least the two registered cases are audited (docs/briefs/REL070-line-0.7.md D-6)",
+      "assertion": "RP 6.11 (ADR 0081 D6) at C: every v2 certificate of the corpus and the two registered cases F5 and FB-04 is certified again with audit=True, no audit row fails, and at least the two registered cases are audited, each VERIFIED by default with one audit.rediscovery row passed; the rows are in the record (docs/briefs/REL070-line-0.7.md D-6)",
       "script": "scripts/vs1_audit_preflight.py",
       "where": "local:coolprop",
-      "command": ["python", "scripts/vs1_audit_preflight.py"]
+      "command": ["python", "scripts/vs1_audit_preflight.py", "--rc", "$RC_OUT"]
     },
     {
       "id": "PTC-R1",
