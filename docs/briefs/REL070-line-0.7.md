@@ -217,6 +217,7 @@ RP.L05 and RP.L08 passed too, read at the worktree's paths; P4 re-reads them at 
 | W-6 | `scripts/wheel_data_check.py --x17` (WX-1 to WX-5) | PASS at the head; its three controls fail |
 | W-7 | `benchmarks/t08/support_envelope.yaml` L12 (D-3), then the generated `docs/support-matrix.md` and `docs-site/messages/limitations.md` | the generators' `--check`; `tests/test_t08_w2_support_envelope.py` |
 | W-8 | `docs/briefs/REL070-notes-draft.md`: section 5 and the 29 phrases, each once | RP.S10 at the cut |
+| W-9 | `tests/test_rel_*.py`: name the 0.7 line where a test lists the lines by hand (`test_rel_junit_cases.py:234` reads 0.6 only; 280 tests pass with and without the 0.7 file, so the count shows no 0.7 case) | the added cases pass |
 
 W-1, W-5 and W-6 change release checks, so RP §13 (3)'s `reviewer` pass is advised, scoped to these scripts and this note.
 
