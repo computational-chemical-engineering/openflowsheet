@@ -3066,13 +3066,14 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md section 9'
     closes: ['WHEEL-V2-TURBINE and WHEEL-X17 can pass']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 49
     branch: 'wp/REL070-WA'
     brief: 'docs/briefs/REL070-WA.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6308'
     merge: null
     note: 'before K3'
+    closed_by: ['REL070-WA2']
   - id: 'REL070-WB'
     aliases: []
     package: 'REL070'
@@ -3105,14 +3106,13 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md D-4, amended 2026-12-23'
     closes: ['WHEEL-X17 can pass and can fail']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 52
     branch: 'wp/REL070-WA'
     brief: 'docs/briefs/REL070-WA2.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6308'
     merge: null
     note: 'split of REL070-WA: its W-6'
-
 exits:
   - id: E-F4-1
     status: met
