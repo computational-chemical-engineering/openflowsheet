@@ -20,3 +20,7 @@
   REL070N-F1, F4-merge and F6-merge items closed against their records. Left out, not in section 5 or ruling 9, though
   F6-PUB listed them as "limits for the notes" (`docs/LINE07_DECISIONS.md`, LINE07-F6-PUB-JUDGED): a heat curve has no
   public operation; a signal into a setpoint far from its declared value does not end `VERIFIED`. For the orchestrator.
+- **REL070-WC-1 closed (orchestrator, 2026-12-23).** Confirmed: `v17-c2`'s runs recorded `6d13e13d…`; R-133 and R-137 carry
+  it to D_0 `171dd768…` across N1 and N2, and the chain's last row `(3,None)` checks that step. RP §4.4, §17.8, the note's
+  section 4 and R-1134 now say so. Only the statement about 0.3 to 0.6 changes; 0.7's (b = 13, 33 of 33) stands.
+- **DECISION REL070-WC-5.** F6-PUB's two limits enter the notes draft (WC-4 left them to the orchestrator).

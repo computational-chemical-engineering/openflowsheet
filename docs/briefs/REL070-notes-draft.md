@@ -71,6 +71,9 @@ Limits of these parts:
 - A controller at its limit can fail when the state there lies across a phase boundary from the setpoint, and such a run can report
   `CONVERGED` with a row out of tolerance; the verifier then fails it, so it is never `VERIFIED`.
   <!-- docs/reviews/F6-review.md S2 and Q-F6-WO7b-E -->
+- A signal that writes a setpoint far from the value declared in the document does not end `VERIFIED`. A heat curve has no
+  public operation yet.
+  <!-- docs/LINE07_DECISIONS.md, LINE07-F6-PUB-JUDGED -->
 - With several controllers, a phase-set change costs one of the policy's 5 attempts: a flowsheet that meets two can end
   `ATTEMPTS_EXHAUSTED`, and a repeated joint regime ends the search `ACTIVE_SET_CYCLING`. One recorded case, two heaters
   in series from a 300 K feed, ends `EVALUATION_ERROR` at the start. All three are typed failures.

@@ -148,9 +148,9 @@ and 0025, 0059, 0068 (amended since `v0.6.0`, the rule of REL060-line-0.6 D-7). 
 > **A-15 (§4.4; the V17 record of a line).** §4.4's first sentence is replaced by: "The **V17 record** of a line is the
 > agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the lines 0.3 to 0.6, `v17-c3` for 0.7. Its
 > **base** b is the index of the link whose registered digest D_b every judged run of the campaign recorded as its served
-> tool descriptions: b = 0 for `v17-c2` (R-133), b = 13 for `v17-c3` (R-1076). The record's evidence carries to C if and
+> tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The record's evidence carries to C if and
 > only if (i) its verdict document says G17 is MET, (ii) step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS`
-> unchanged, and (iii) every judged run recorded D_b." In the sentence on the `V17 carry` row, "it names the register entry
+> unchanged, and (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest)." In the sentence on the `V17 carry` row, "it names the register entry
 > of every link" is kept, and gains "and the campaign it carries, with the links after b that no agent has seen". Where the
 > alpha spec §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. An instance is added: "At 0.7.0,
 > n = 21 and b = 13: `v17-c3` carries across c_14 to c_21." Unchanged: the chain and its rows down to `(3,None)`, RP.S14,

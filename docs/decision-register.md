@@ -21564,7 +21564,7 @@ card `ofs-line07-rel070-v17-carry`**. Text: `docs/derivations/release-procedure.
 `docs/briefs/REL070-line-0.7.md` section 4.)
 
 **Chosen.** The record is the run directory `gates.V17.documents` names, with base b the link whose registered digest every
-judged run recorded (b = 0 for `v17-c2`, b = 13 for `v17-c3`). It carries to C if and only if its verdict says G17 MET, step 8
+judged run recorded (b = 13 for `v17-c3`; b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, which the chain's last row reaches from D_0: R-133, R-137). It carries to C if and only if its verdict says G17 MET, step 8
 passes at C with `LINKS` unchanged, and every judged run recorded D_b.
 
 **Rejected.** Reading §4.4 literally, which would judge `v17-c2` at 0.7.0 against the user's 2026-11-29 words

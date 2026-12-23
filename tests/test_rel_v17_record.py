@@ -4,8 +4,8 @@ Every `run.json` under the run directory that line's `gates.V17.documents` names
 registered digest of the served tool descriptions at the record's base b (`scripts/m07a_rc.py`
 `LINKS`): b = 13 for `v17-c3`, 33 judged runs.
 
-The lines 0.3 to 0.6 name `v17-c2` and are not asserted here: A-15 gives b = 0 (R-133's D_0) for it,
-but its runs record R-137's digest (`docs/REL070_DECISIONS.md`, finding REL070-WC-1)."""
+The lines 0.3 to 0.6 name `v17-c2` and are not asserted here: its runs
+recorded `v17-c2`'s own digest, which the chain's last row reaches from D_0 (REL070-WC-1)."""
 
 from __future__ import annotations
 
