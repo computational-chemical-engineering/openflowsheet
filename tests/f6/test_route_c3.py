@@ -117,6 +117,8 @@ def revision(
         "components": [{"id": c, "record": RECORDS[c]} for c in COMPONENTS],
         "parameter_sets": [],
     }
+    # the method the sheet's materials are composed under (`sheet_method`, `routed_support`)
+    base["property_methods"] = {"default": "cubic.pr-v1", "overrides": []}
     base["materials"]["definitions"] = [
         {
             "id": "sheet",
@@ -233,8 +235,7 @@ class _SheetMaterial:
     def descriptor(self) -> Any:
         return type("Descriptor", (), {"id": METHOD_ID})()
 
-    @property
-    def method_set_sha256(self) -> str:
+    def method_set_sha256_of(self, instance: str) -> str:
         return "m" * 64
 
     def fresh(self) -> Any:

@@ -40,7 +40,7 @@ import json
 import re
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
@@ -1009,8 +1009,8 @@ def run_v2_compiled_session(
             artifacts={},
             outcome=run.result.outcome,
             verification_status=run.certificate.verification_status,
-            # Computed as `run_session` computes it: R3 iff the run's method is external.
-            reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
+            # Computed as `run_session` computes it: R3 iff a method of the run is external
+            reproducibility_class=_reproducibility_class(run.data_lock, EXTERNAL_PROVIDERS),
             started_at=started,
             elapsed_seconds=time.monotonic() - clock,
             data_lock_sha256=run.data_lock_sha256,
@@ -1291,3 +1291,9 @@ def _diagnosis(result: RouteRun) -> dict[str, Any] | None:
     if last.diagnostic is None or last.outcome != result.failure.outcome:
         return None
     return last.diagnostic.as_document()
+
+
+def _reproducibility_class(lock: Mapping[str, Any], external: Collection[str]) -> str:
+    """R3 iff a method of the run is external: the data lock's `methods` rows (the default's and
+    each override's, F4-BND §4.2), else R1."""
+    return "R3" if any(row["method"] in external for row in lock["methods"]) else "R1"

@@ -308,7 +308,18 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: Both -> c8dca8b1 (merge of main c7d43871 into wp/F5-W3, F5-MM: main's modules as at
 #: 76f2c644 with F5's `phase/` changes; old 86e9df42 (F5) and 76f2c644 (main);
 #: `docs/F5_DECISIONS.md` "F5-MM").
-COMPILER_SHA256_PIN = "c8dca8b1690e212877273bb32bf0290ec505c9ddc85c7aec21aa081f52b39b98"
+#: -> ca840fff (F4-BND: model.py, compile.py; F4-WO4c's registered code-hash move, F4-BND design
+#: §5: composition keys `<substream>@<digest>` and per-unit dispatch; old 4884c0fb;
+#: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
+#: -> 32e29090 (F4-WO6a: `phase/stability.py` ends an unanswered scalar test as a refused job;
+#: old ca840fff; `docs/F4_DECISIONS.md` "F4-WO6a-PIN").
+#: -> a061bd49 (F4-FIX S-1 (a): `methods/convention.py` always computes the shifts on ELEMENTAL;
+#: old 32e29090; `docs/F4_DECISIONS.md` "F4-FIX-PIN").
+#: Both -> 30962450 (merge of F5's head c6ea558f, main c7d43871 included, into wp/F4-WO4b, F4-WO6:
+#: F4's `material/model.py`, `units_v2/compile.py`, `phase/stability.py` and `methods/convention.py`
+#: over F5's `phase/` changes and X17's modules; old a061bd49 (F4) and c8dca8b1 (F5/main);
+#: `docs/F4_DECISIONS.md` "F4-WO6").
+COMPILER_SHA256_PIN = "3096245024d78af2a7f612e39475b5c3e515273d53f1f0e888cb08697a480e40"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

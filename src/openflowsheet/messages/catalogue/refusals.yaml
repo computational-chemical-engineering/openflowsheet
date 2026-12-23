@@ -2588,6 +2588,24 @@ entries:
     examples:
       - params: {cause: T}
 
+  # F4 review M-2 (ADR 0063 D8): the revision's assignment of methods. Emitter:
+  # `verify/method_assignment.py` `mismatch`, reason of the failed `state_point.<point>` or
+  # `stream_point.<connection>` row.
+  - code: method_not_assigned
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A state was computed with another method than the revision assigns
+    args: [method, assigned]
+    params:
+      method: {type: text, label: method used}
+      assigned: {type: text, label: method assigned}
+    summary: "The state was computed with the property method {method!raw}, but the revision assigns {assigned!raw}."
+    why: "Each unit is evaluated by the default property method or by its own override, and a stream by the method of the unit that produces it. The verifier reads this assignment from the revision and compares it with the method behind each state. A state under another method answers another question than the revision asks, so its row fails even when its numbers are consistent."
+    action: "The revision is not at fault and re-solving does not change this: do not use the result, and report it with the revision and the certificate."
+    examples:
+      - params: {method: cubic.pr-v1, assigned: composed.pr-c1-v1}
+
   # ADR 0081 D4.2 (VS1): canonical claims. Emitter: `verify/phase_check.py`, reason of the
   # failed `signature` row.
   - code: claim_not_canonical

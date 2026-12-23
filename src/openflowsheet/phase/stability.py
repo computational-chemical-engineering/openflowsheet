@@ -32,7 +32,8 @@ witness (or a scalar test is one), whatever the other jobs' classes; `unsupporte
 (`trial_search_incomplete`, claim `inconclusive`) if a job ended `capped` or `nonfinite`, the
 first named in the record `trial_search_incomplete(<point>, <model>: <trial>, <gradient>)`;
 `unsupported` (`trial_search_refused`, claim `inconclusive`) if a fluid candidate model has
-every job `refused`, the first named in `trial_search_refused(<point>, <model>)`; else `pass` as
+every job `refused`, the first named in `trial_search_refused(<point>, <model>)` (a scalar test
+is its model's one job, refused where the model has no root on the pure component); else `pass` as
 above. `inconclusive` is never a pass: the flash closes on its set as for `near_critical`, and the
 verifier's row is `unsupported`. 64-n: `minima` (hence D5's tracked W and ι) are the `stationary`
 ends only, and `tm_min` is the least of their tm*, the witness's score and the scalar tests. The
@@ -62,8 +63,10 @@ from openflowsheet.phase.trials import (
     TRIAL_SET_ID,
     TRIAL_SET_V2,
     TRIAL_SETS,
+    UNANSWERED,
     RetainedPoint,
     TrialOutcome,
+    TrialUnansweredError,
     enumerate_roots,
     evaluate_point,
     run_trial_set,
@@ -208,9 +211,10 @@ class TangentPlaneReport:
 
     `tm_min` is the least tm* over the non-trivial outcomes and the scalar tests (`None` when
     there are none); `solids` holds the scalar tests (model, tm), pure solids and one-component
-    confined fluids alike. `minima` are the distinct non-trivial outcomes (one per model,
-    composition within τ_comp and, under FLUID, ln v within τ_comp; the first by generator
-    order), and `iota` their least tm* (Q5.R8's FLUID ι at an opening; `None` without one).
+    confined fluids alike, tm +inf for an unanswered one, which `trials` then lists last
+    (`refused`). `minima` are the distinct non-trivial outcomes (one per model, composition within
+    τ_comp and, under FLUID, ln v within τ_comp; the first by generator order), and `iota` their
+    least tm* (Q5.R8's FLUID ι at an opening; `None` without one).
     `lambda_min` and `c3` describe the reference phase (c3 only when the `unsupported` rule was
     evaluated). `records` carries the trial set's records (`WILSON_SKIPPED`). Under
     `F5-trials-v2` (64-n) `minima` and `tm_min` read the `stationary` ends only (module
@@ -400,25 +404,14 @@ def tangent_plane(
             retain=retain, ideal_steps=ideal_steps,
         )  # fmt: skip
         outcomes, records, retained = list(run.outcomes), list(run.records), run.witnesses
-    solids: list[tuple[str, float]] = []
-    roots: dict[str, int] = {}
-    for model in solid_models:
-        k = evaluator.components.index(str(scalar[model]))
-        if not on[k]:
-            continue
-        pure = np.zeros_like(z)
-        pure[k] = 1.0
-        at = evaluate_point(evaluator, model, temperature, pressure, pure)
-        solids.append((model, float(at.ln_phi[k] - d[k])))
-        roots[model] = at.root
-    scalars: list[tuple[float, Witness]] = []
-    for model, tm in solids:
-        k = evaluator.components.index(str(scalar[model]))
-        unit = tuple(1.0 if i == k else 0.0 for i in range(z.size))
-        if _solid_component(model) is not None:
-            scalars.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
-        else:  # a one-component confined fluid on its least-Gibbs root (Q4.R8)
-            scalars.append((tm, Witness(unit, tm, "pure_phase", model, roots[model])))
+    solids, scalars, refused = _scalar_tests(
+        evaluator, temperature, pressure, plane, [(m, str(scalar[m])) for m in solid_models]
+    )
+    outcomes.extend(refused)
+    retained = (*retained, *(None for _ in refused))
+    records.extend(
+        f"{UNANSWERED}({o.model}, {o.trial}, {temperature!r}, {pressure!r})" for o in refused
+    )
     lam, _, c3 = stability_matrix(evaluator, active[0].model, temperature, pressure, z, plane.root)
     exhaustive = enumerated or all(
         scalar[m] is not None or getattr(evaluator, "composition_free_k", False) for m in models
@@ -453,6 +446,47 @@ def tangent_plane(
         records=(*records, *extra),
         retained=tuple(retained),
     )
+
+
+def _scalar_tests(
+    evaluator: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    plane: ReferencePlane,
+    models: Sequence[tuple[str, str]],
+) -> tuple[list[tuple[str, float]], list[tuple[float, Witness]], list[TrialOutcome]]:
+    """The scalar test of each (model, component k) of `models` with k in the support: (model,
+    tm*) for the report, the answered tests as witness candidates, and the unanswered ones. A
+    model with no present root on pure k (a liquid above k's saturation) answers no tm*: it is a
+    `refused` job (64-m), tm* +inf as an unanswered trial's, never a candidate."""
+    solids: list[tuple[str, float]] = []
+    scalars: list[tuple[float, Witness]] = []
+    refused: list[TrialOutcome] = []
+    for model, component in models:
+        k = evaluator.components.index(component)
+        if not plane.on[k]:
+            continue
+        pure = np.zeros_like(plane.z)
+        pure[k] = 1.0
+        unit = tuple(float(v) for v in pure)
+        # a pure solid, or a one-component confined fluid on its least-Gibbs root (Q4.R8)
+        solid = _solid_component(model) is not None
+        trial = "pure_solid" if solid else "pure_phase"
+        try:
+            at = evaluate_point(evaluator, model, temperature, pressure, pure, answered=True)
+        except TrialUnansweredError:
+            solids.append((model, math.inf))
+            refused.append(
+                TrialOutcome(
+                    trial=trial, model=model, w=unit, tm=math.inf, root=0, ln_v=math.nan,
+                    converged=False, iterations=0, gradient=math.inf, reached=None, end="refused",
+                )
+            )  # fmt: skip
+            continue
+        tm = float(at.ln_phi[k] - plane.d[k])
+        solids.append((model, tm))
+        scalars.append((tm, Witness(unit, tm, trial, model, 0 if solid else at.root)))
+    return solids, scalars, refused
 
 
 type _Claim = tuple[

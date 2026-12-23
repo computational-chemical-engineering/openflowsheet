@@ -106,6 +106,7 @@ import copy
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Final
 
 import numpy as np
@@ -122,10 +123,23 @@ from openflowsheet.application.v2_instances import (
     referenced_reactions,
     references_refusals,
 )
+from openflowsheet.application.v2_method_sets import (
+    admit_boundaries,
+    boundary_jumps,
+    boundary_keys,
+    distinct_methods,
+    lock_rows,
+    resolve_overrides,
+)
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.material.boundary import (
+    BoundaryRefusedError,
+    BoundaryReport,
+    method_boundaries,
+)
 from openflowsheet.material.definitions import definition_sha256
 from openflowsheet.material.layout import (
     ConnectionLayout,
@@ -165,7 +179,6 @@ from openflowsheet.records.lock import (
     build_lock,
     data_lock_sha256,
     implementation_sha256,
-    method_entry,
 )
 from openflowsheet.records.stack import StoreStack
 from openflowsheet.registry import FactoryRefusedError, Registry, default_registry
@@ -197,6 +210,8 @@ from openflowsheet.units_v2.compile import (
     UnitToCompile,
     compile_units,
     material_spec,
+    stream_methods,
+    unit_methods,
 )
 from openflowsheet.units_v2.compile import point_id as v2_point
 from openflowsheet.units_v2.points import opening_refusals
@@ -333,41 +348,57 @@ class _Material:
     substreams: Mapping[str, tuple[str, ...]]
     convention: str | None
     scales: EnergyScales
+    #: F4-BND §4.2: instance id -> its override's method (`v2_method_sets.resolve_overrides`).
+    overrides: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
     def fresh(self) -> tuple[MaterialModel, ComposedProvider | NativeProvider]:
-        """A fresh composition on the lock (ADR 0063 D8) and a material model over it, through
-        `compose_method` (a delegating method by `compose`, unchanged; a native one by
-        `compose_native`, F4-WO5c). A delegating method of `_CACHED_METHODS` is wrapped in its own
-        `_CachedComposition` (PERF-5), unless `exact_reuse_disabled()` holds (PERF-R finding 3):
-        the switch is read once per composition, so its store is built or skipped as a whole."""
+        """Fresh compositions on the lock (ADR 0063 D8) and a material model over them: for the
+        one substream, the default's then each distinct override's (`distinct_methods`), each
+        keyed by its method set's digest (F4-BND D3), each through `compose_method` (a
+        delegating method by `compose`, unchanged; a native one by `compose_native`, F4-WO5c).
+        A delegating method of `_CACHED_METHODS` is wrapped in its own `_CachedComposition`
+        (PERF-5), unless `exact_reuse_disabled()` holds (PERF-R finding 3): the switch is read
+        once per composition, so its store is built or skipped as a whole. The second element is
+        the default's provider."""
         (substream,) = self.substreams  # the slice: one substream (F5-WO2 widens it)
-        provider = compose_method(self.descriptor, self.lock, substream, convention=self.convention)
+        compositions = [
+            self._composition(substream, d)
+            for d in (self.descriptor, *distinct_methods(self.overrides))
+        ]
+        return MaterialModel(self.lock, compositions, self.scales), compositions[0].provider
+
+    def _composition(self, substream: str, descriptor: Any) -> Composition:
+        provider = compose_method(descriptor, self.lock, substream, convention=self.convention)
         if (
             isinstance(provider, ComposedProvider)
-            and self.descriptor.id in _CACHED_METHODS
+            and descriptor.id in _CACHED_METHODS
             and EXACT_REUSE.get()
         ):
             provider = _CachedComposition(provider)
-        composition = Composition(substream, self.descriptor.id, self.descriptor.version, provider)
-        return MaterialModel(self.lock, [composition], self.scales), provider
+        digest = implementation_sha256(descriptor)
+        return Composition(substream, descriptor.id, descriptor.version, provider, digest)
 
-    @property
-    def method_set_sha256(self) -> str:
-        """DECISION S3-5: a side's `method_sets` entry is the method's `implementation_sha256`
+    def method_of(self, instance: str) -> Any:
+        """The registered method `instance` is evaluated by: its override's, else the default."""
+        return self.overrides.get(instance, self.descriptor)
+
+    def method_set_sha256_of(self, instance: str) -> str:
+        """DECISION S3-5: a side's `method_sets` entry is its method's `implementation_sha256`
         (ADR 0061 D10's lock row; ADR 0063 D5 names no other digest of a one-method set)."""
-        return implementation_sha256(self.descriptor)
+        return implementation_sha256(self.method_of(instance))
 
 
 def _material(revision: RevisionV2, store: StoreStack, scales: EnergyScales) -> _Material:
     document = revision.document
     registry = default_registry()
     descriptor = registry.resolve("property_method", document["property_methods"]["default"])
+    overrides = resolve_overrides(document, registry, descriptor)
     members: dict[str, tuple[str, ...]] = {}
     for definition in document["materials"]["definitions"]:
         for substream in definition.get("substreams", ()):
             members.setdefault(substream["id"], tuple(substream["components"]))
     components = [(c["id"], c["record"]) for c in document["component_set"]["components"]]
-    rows = [method_entry(substream, descriptor) for substream in members]
+    rows = lock_rows(members, descriptor, overrides)
     lock = build_lock(components, document["component_set"]["parameter_sets"], rows, {}, store)
     return _Material(
         DataLock.resolved(lock, store.record, members),
@@ -375,6 +406,7 @@ def _material(revision: RevisionV2, store: StoreStack, scales: EnergyScales) -> 
         members,
         document.get("convention"),
         scales,
+        MappingProxyType(overrides),
     )
 
 
@@ -474,6 +506,15 @@ class _Topology:
     specifications: tuple[SpecificationRow, ...]
     #: Declared tears by connection (W4-D1); empty for a revision without a non-empty hint.
     seeds: Mapping[str, TearSeed] = field(default_factory=dict)
+    #: By connection, its producer side's `state_point` key (F4-BND §4.4, `stream_methods`).
+    stream_methods: Mapping[str, str] = field(default_factory=dict)
+    #: ADR 0063 D5's method boundaries, first-seen order (F4-BND §4.5, `method_boundaries`).
+    boundaries: tuple[str, ...] = ()
+
+    def stream_key(self, layout: ConnectionLayout) -> str:
+        """`layout`'s producer key; a connection no unit produces keeps the bare key of its
+        first substream (one composition only: `MaterialModel.composition` rule 2)."""
+        return self.stream_methods.get(layout.connection, layout.substreams[0].substream)
 
 
 def _builder(
@@ -655,7 +696,18 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     refusals.extend(unread)
     if refusals:
         raise V2RunRefusedError(refusals)
-    return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications, seeds)
+    return _Topology(
+        layouts,
+        tuple(units),
+        tuple(terms),
+        forms,
+        kinds,
+        specifications,
+        seeds,
+        stream_methods(units),
+        # ADR 0063 D5's seam: a connection between two method sets (F4-BND §4.5)
+        method_boundaries(unit.binding for unit in units),
+    )
 
 
 def _unit_binding(
@@ -678,7 +730,7 @@ def _unit_binding(
             )
             for p, found in ports.items()
         },
-        {"main": material.method_set_sha256},
+        {"main": material.method_set_sha256_of(instance["id"])},
         "steady",
         bound_reactions(reactions, order),
     )
@@ -1673,26 +1725,24 @@ class _TearSeeding:
         layout = self.problem.topology.layouts[connection]
         if zero_flow.port_dormant(seed.amounts):
             return (*seed.amounts, 0.0, seed.p)
-        flow = self.enthalpy_flow(
-            f"tear_seed:{connection}",
-            layout,
-            (("T", "temperature"), ("P", "pressure")),
-            (*seed.amounts, seed.t, seed.p),
-        )
+        pid = f"tear_seed:{connection}"
+        spec = (("T", "temperature"), ("P", "pressure"))
+        self.register(pid, layout, self.problem.topology.stream_key(layout), spec)
+        flow = self.enthalpy_flow(pid, (*seed.amounts, seed.t, seed.p))
         return (*seed.amounts, flow / _mass(layout, seed.amounts), seed.p)
 
-    def enthalpy_flow(
+    def register(
         self,
         pid: str,
         layout: ConnectionLayout,
+        methods: str,
         spec: tuple[tuple[str, str], tuple[str, str]],
-        inputs: tuple[float, ...],
         degenerate: Coded | None = None,
-    ) -> float:
-        """The mixture Ḣ of the point `pid` (`spec`, on `layout`'s carried amounts and first
-        substream, the method's equilibrium candidates) at `inputs` = (n..., X, P), registered
-        once and opened on the detached sibling. A refusal at the opening raises
-        `StatePointRefusedError` (`degenerate` where the spec does not fix the state)."""
+    ) -> None:
+        """The point `pid` (`spec`, on `layout`'s carried amounts, the `state_point` key
+        `methods` of the side it is made for, F4-BND §4.4, the method's equilibrium candidates,
+        the mixture Ḣ), registered once on the detached sibling (`degenerate` where the spec
+        does not fix the state)."""
         if self.detached is None:
             self.detached = self.problem.model.detached()
         if pid not in self.registered:
@@ -1704,11 +1754,16 @@ class _TearSeeding:
                     (f"{pid}:{spec[0][0]}", f"{pid}:{spec[1][0]}"),
                 ),
                 spec,
-                layout.substreams[0].substream,
+                methods,
                 PhasePolicy("method", "equilibrium"),
                 OutputRequest(mixture=("enthalpy_flow",)),
                 degenerate=degenerate,
             )
+
+    def enthalpy_flow(self, pid: str, inputs: tuple[float, ...]) -> float:
+        """The mixture Ḣ of the registered point `pid` at `inputs` = (n..., X, P), opened on the
+        detached sibling. A refusal at the opening raises `StatePointRefusedError`."""
+        assert self.detached is not None
         self.detached.open(pid, inputs)
         return float(self.detached.evaluate(pid, inputs).values[0])
 
@@ -1799,13 +1854,15 @@ def _drum_inlet(
         h = h_in if dormant or q == 0.0 else (mass * h_in + q) / mass
     else:
         specification, spec = target
-        flow = _TearSeeding(problem).enthalpy_flow(
-            f"drum_start:{terms.instance}",
+        seeding, pid = _TearSeeding(problem), f"drum_start:{terms.instance}"
+        seeding.register(
+            pid,
             layout,
+            unit_methods(unit, layout.substreams[0].substream),
             material_spec(spec),
-            (*amounts, specification.value, p),
             Coded("specification_degenerate", {"specification": specification.id}),
         )
+        flow = seeding.enthalpy_flow(pid, (*amounts, specification.value, p))
         h = flow / mass
         q = flow - mass * h_in
     values.update({h_drum: h, duty: q})
@@ -1912,16 +1969,19 @@ def _target_flow(
     if target is None:
         return None
     specification, spec = target
-    return seeding.enthalpy_flow(
-        f"{prefix}:{connection}",
-        problem.topology.layouts[connection],
+    layout, pid = problem.topology.layouts[connection], f"{prefix}:{connection}"
+    seeding.register(
+        pid,
+        layout,
+        # `connection` is the calling unit's outlet: its producer key is that unit's side key
+        problem.topology.stream_key(layout),
         material_spec(spec),
-        (*amounts, specification.value, p),
         # the TP point's opening check (`MaterialModel.state_point`); a βP point has none
         Coded("specification_degenerate", {"specification": specification.id})
         if spec[0][0] == "T"
         else None,
     )
+    return seeding.enthalpy_flow(pid, (*amounts, specification.value, p))
 
 
 def _reactor_start(
@@ -2280,6 +2340,9 @@ class V2CompiledRun:
     #: ADR 0065 Amendment 9-6: the evidence notices of the revision's reactions on the locked
     #: records (`reaction_heat_notices`), for `run.evidence.run_evidence`; never certified.
     notices: tuple[Coded, ...] = ()
+    #: F4-BND D6: the run's method boundaries, each with its jump or why it is absent; their
+    #: notices (`BoundaryReport.as_notice`) follow the reaction notices in `notices`.
+    boundaries: tuple[BoundaryReport, ...] = ()
 
     @property
     def certificate(self) -> Any:
@@ -2374,6 +2437,7 @@ def run_v2_compiled(
         # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
         raise V2RunRefusedError((refused.coded,)) from refused
     model = solver[0]
+    keys, reports = _boundaries(parsed, topology, material, model)
     compiled = _compile(parsed, topology, solver, lock_sha)
     problem = V2Problem(compiled, model, topology, policy)
     try:
@@ -2401,25 +2465,6 @@ def run_v2_compiled(
             again, compile_problem(again.spec), triggers, _routed_enthalpy(topology)
         )
 
-    streams = tuple(
-        StreamSlots(
-            c.connection,
-            tuple(_components(c)),
-            tuple(c.variable_id(c.slots[i]) for i in _carried(c)),
-            c.variable_id(c.slots[-2]),
-            c.variable_id(c.slots[-1]),
-            _masses(c),
-            next(iter(material.substreams)),
-        )
-        for c in topology.layouts.values()
-    )
-    points = {
-        pid: (
-            material_spec(_declared_spec(compiled, pid)),
-            (*bound.amounts, *bound.spec_inputs),
-        )
-        for pid, bound in compiled.points.items()
-    }
     label_tolerance, label_nominal = _label_scales(compiled, policy)
     evidence = V2Evidence(
         variable_ids=problem.variable_ids,
@@ -2430,9 +2475,9 @@ def run_v2_compiled(
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=model,
-        points=points,
+        points=_evidence_points(compiled),
         units=topology.terms,
-        streams=streams,
+        streams=_stream_slots(topology),
         energy=material.scales,
         phase_report=report,
         fresh_material=material.fresh,
@@ -2441,11 +2486,12 @@ def run_v2_compiled(
         constants_sha256=problem.backend.metadata.constants_sha256,
         policy_id=policy.policy_id,
         outcome=result.outcome,
-        method_id=material.descriptor.id,
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
+        property_methods=copy.deepcopy(parsed.document["property_methods"]),
+        connections=tuple(copy.deepcopy(parsed.document["connections"])),
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
@@ -2467,20 +2513,74 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    lock, notices = material.lock.document, _reaction_notices(parsed, material, solver[1])
+    reports = boundary_jumps(reports, keys, evidence, result.converged)
+    lock, notices = material.lock.document, _notices(parsed, material, solver[1], reports)
     return V2CompiledRun(
-        result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices
+        result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, reports
     )
 
 
-def _reaction_notices(
-    revision: RevisionV2, material: _Material, provider: ComposedProvider | NativeProvider
+def _boundaries(
+    revision: RevisionV2, topology: _Topology, material: _Material, model: MaterialModel
+) -> tuple[dict[str, tuple[str, str]], tuple[BoundaryReport, ...]]:
+    """F4-BND §4.5: the boundaries' side keys and reports; a refused boundary is the run's typed
+    refusal."""
+    keys = boundary_keys(revision.document, topology)
+    try:
+        return keys, admit_boundaries(
+            revision.document, keys, model, _facts(revision, material.lock)
+        )
+    except BoundaryRefusedError as refused:
+        raise V2RunRefusedError((refused.coded,)) from refused
+
+
+def _notices(
+    revision: RevisionV2,
+    material: _Material,
+    provider: ComposedProvider | NativeProvider,
+    boundaries: Sequence[BoundaryReport],
 ) -> tuple[Coded, ...]:
-    """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention."""
+    """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention,
+    then each method boundary's (F4-BND D6, `BoundaryReport.as_notice`) with its consumer's
+    bridges (Q2.R8, `anchor_bridged`; each distinct one once: a bridge is its method's)."""
     lock = material.lock
     records = {c: lock.record(sha) for s in material.substreams for c, sha in lock.components(s)}
     convention = provider.describe_method().convention
-    return reaction_heat_notices(revision.document, records, convention)
+    reactions = reaction_heat_notices(revision.document, records, convention)
+    found = [*reactions]
+    for report in boundaries:
+        found.append(report.as_notice())
+        found += [bridge for bridge in report.bridges if bridge not in found]
+    return tuple(found)
+
+
+def _stream_slots(topology: _Topology) -> tuple[StreamSlots, ...]:
+    """Each connection's slots for the certificate's stream checks (`V2Evidence.streams`)."""
+    return tuple(
+        StreamSlots(
+            c.connection,
+            tuple(_components(c)),
+            tuple(c.variable_id(c.slots[i]) for i in _carried(c)),
+            c.variable_id(c.slots[-2]),
+            c.variable_id(c.slots[-1]),
+            _masses(c),
+            topology.stream_key(c),
+        )
+        for c in topology.layouts.values()
+    )
+
+
+def _evidence_points(
+    compiled: CompiledUnitsV2,
+) -> dict[str, tuple[tuple[tuple[str, str], tuple[str, str]], tuple[str, ...]]]:
+    """Each state point's D2 spec and bound inputs (`V2Evidence.points`)."""
+    return {
+        pid: (
+            material_spec(_declared_spec(compiled, pid)),
+            (*bound.amounts, *bound.spec_inputs),
+        )
+        for pid, bound in compiled.points.items()
+    }
 
 
 def _components(layout: ConnectionLayout) -> list[str]:

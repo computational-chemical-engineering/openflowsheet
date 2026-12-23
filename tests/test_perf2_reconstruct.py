@@ -708,19 +708,60 @@ F5FIX_MOVED: Final = {
 #: Re-taken at the merge of main c7d43871 into wp/F5-W3 (F5-MM, `docs/F5_DECISIONS.md` "F5-MM"):
 #: `model_version` follows `compiler_sha256` (86e9df42 (F5) / 76f2c644 (main) -> c8dca8b1: F5's
 #: `phase/` changes over main's modules), nothing else: with the old compiler digest forced, main's
-#: digests hold. First in the chain, so each key resolves to the merged tree's value.
+#: digests hold.
 MERGE_F5_MAIN_MOVED: Final = {
     "F1-cold-1": "f084a2ec173b42cfacd618f4411f7726e0e7a25ee3d1a1fcbafbed7a5c728283",
     "F1-replay-1": "f084a2ec173b42cfacd618f4411f7726e0e7a25ee3d1a1fcbafbed7a5c728283",
     "F5D-cold-1": "880cfda2e3ec3326fb20d81d110e79ee03ccb6a327ac30eb0551b9fe557b510e",
 }
+#: Re-taken on wp/F4-WO4b (F4-WO4c, F4-BND §5, `docs/F4_DECISIONS.md` "F4-WO4c-PIN"):
+#: `model_version` follows `compiler_sha256` (4884c0fb -> ca840fff: `material/model.py`,
+#: `units_v2/compile.py`), nothing else: F1 c9fa29e7 -> 9103b405, F5D e3910dfe -> 0000a511; x
+#: digests unchanged (F1 c57f3626, F5D 89227638), F1's bundle certificate differs from ad3d9416's in
+#: `model_version` alone and its state document is byte for byte equal. F4 unmoved.
+F4WO4C_MOVED: Final = {
+    "F1-cold-1": "9103b405ef6826438d28176eecd130e33e155e0ef06bddc935bb00875fe2b3c3",
+    "F1-replay-1": "9103b405ef6826438d28176eecd130e33e155e0ef06bddc935bb00875fe2b3c3",
+    "F5D-cold-1": "0000a51114e14e6c9d1748b79595227ba4c6bd6766e66fa74784d2d21ccc13f7",
+}
+#: Re-taken on wp/F4-WO4b (F4-WO6a, `docs/F4_DECISIONS.md` "F4-WO6a-PIN"): `model_version` follows
+#: `compiler_sha256` (ca840fff -> 32e29090: `phase/stability.py`), nothing else: F1 9103b405 ->
+#: 3cbba69b, F5D 0000a511 -> 11c8042b; x digests unchanged, F4 unmoved.
+F4WO6A_MOVED: Final = {
+    "F1-cold-1": "3cbba69b7aca506b45c976017a8fe6999f7529dcef15d96e8721aac1437e1162",
+    "F1-replay-1": "3cbba69b7aca506b45c976017a8fe6999f7529dcef15d96e8721aac1437e1162",
+    "F5D-cold-1": "11c8042bc956dbb3ddf18e178946b62777ce1e013fb45e34991c86ea52c492b1",
+}
+#: Re-taken on wp/F4-WO4b (F4-FIX S-1 (a), `docs/F4_DECISIONS.md` "F4-FIX-PIN"): `model_version`
+#: follows `compiler_sha256` (32e29090 -> a061bd49: `methods/convention.py`) and the lock's
+#: `implementation_sha256` rows, nothing else: F1 3cbba69b -> 0fa1e1b2, F5D 11c8042b -> 8db4e664; x
+#: digests unchanged, F4 unmoved.
+F4FIX_MOVED: Final = {
+    "F1-cold-1": "0fa1e1b294dfda42ff926a5d5c830509a1e17240b912c12caf3e4d8a3c0d0c30",
+    "F1-replay-1": "0fa1e1b294dfda42ff926a5d5c830509a1e17240b912c12caf3e4d8a3c0d0c30",
+    "F5D-cold-1": "8db4e664d41059c29a1a599a562a6c19edf5540dca03e3494316312d493adf44",
+}
+#: Re-taken at the merge of F5's head c6ea558f (main c7d43871 included) into wp/F4-WO4b (F4-WO6,
+#: `docs/F4_DECISIONS.md` "F4-WO6"): `model_version` follows `compiler_sha256` (a061bd49 (F4) /
+#: c8dca8b1 (F5) -> 30962450) and the lock's `implementation_sha256` rows of `composed.iapws95-v1`
+#: and `cubic.pr-v1`, nothing else: with either side's compiler digest and two rows forced, that
+#: side's digests hold. x digests unchanged, F4 unmoved. First in the chain.
+MERGE_F4_F5_MOVED: Final = {
+    "F1-cold-1": "1df6680dc375002685effdc9f37a4e2e93fe2a754a369487ad09534b3e2f6ab3",
+    "F1-replay-1": "1df6680dc375002685effdc9f37a4e2e93fe2a754a369487ad09534b3e2f6ab3",
+    "F5D-cold-1": "07788f2d27883aef2fcd0cb1d25d10f58a934d8fa6076ce9beeee8eb08fdab20",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    MERGE_F4_F5_MOVED,
     MERGE_F5_MAIN_MOVED,
     F5FIX_MOVED,
     F5W5_MOVED,
     MERGE_X17_MOVED,
+    F4FIX_MOVED,
+    F4WO6A_MOVED,
+    F4WO4C_MOVED,
     F6GAP_MOVED,
     CH07_MM_MOVED,
     CH07_M2_MOVED,

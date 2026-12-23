@@ -26,8 +26,10 @@ a model that is not a v2 unit and the v1 adapter wraps (`design-lane`: a T <-> h
 F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refused
 `legacy_unit_not_adaptable(<model>)`, and one of a family at parity `legacy_family_closed(<family>,
 <std model>)`, ADR 0065 D17), and
-`property_methods` when the revision's default method set is not one registered
-`property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). An instance of a
+`property_methods` when the instance's method set (its override's, F4-BND §4.1, else the
+revision's default) is not one registered `property_method` (ADR 0062 D11; F6-WO5), with the
+refusals of `revision_v2.validate.method_overrides` (a `side`, an object form, an unknown
+instance, an instance overridden twice). An instance of a
 model the registry does not hold is F2's to refuse
 (`validation_context` has no facts for it).
 
@@ -36,7 +38,7 @@ unit instance is refused `unit_coordinate_unsupported(<instance>, T)` (no `std.*
 `T`), and a definition whose coordinate is not the document's `thermal_coordinate_mismatch(
 <definition>)`, before compile.
 
-Per side (D5), the method is the revision's default and the definition the template of each
+Per side (D5), the method is the instance's (above) and the definition the template of each
 connection on the side's ports (`nTP-v1`, or `mat-v1` for a revision-local definition); a side
 whose connections use two templates is admitted once per template.
 
@@ -485,13 +487,14 @@ def unit_field_targets(
     return judged
 
 
-def _method(document: Mapping[str, Any], registry: Registry) -> Registered | None:
-    methods = document["property_methods"]
-    if methods["overrides"] or not isinstance(methods["default"], str):
+def _method(method: Any, registry: Registry) -> Registered | None:
+    """The registered `property_method` `method` names, `None` where it names none (the
+    MethodSet object form, an unknown id or a version the registry cannot read)."""
+    if not isinstance(method, str):
         return None
     try:
-        return registry.resolve("property_method", methods["default"])
-    except KeyError:
+        return registry.resolve("property_method", method)
+    except (KeyError, ValueError):
         return None
 
 
@@ -549,7 +552,11 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     refusals.extend(derived_targets(document, rows))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
-    method = _method(document, found_registry)
+    from openflowsheet.revision_v2 import method_overrides
+
+    overrides, refused_overrides = method_overrides(document)
+    refusals.extend(refused_overrides)
+    default = document["property_methods"]["default"]
     for instance in document["instances"]:
         model = instance["model"]
         unit = units.get((model["id"], model["version"]))
@@ -566,6 +573,8 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)
         if role is not None:
             refusals.append(role)
+        # F4-BND §4.1: the instance's own method set, the override's else the default's
+        method = _method(overrides.get(instance["id"], default), found_registry)
         if method is None:
             refusals.append(_unavailable("property_methods", "F6-WO5"))
             continue
