@@ -57,3 +57,14 @@ Append-only.
 - **DECISION REL070-FIX-4** *A-15 is corrected in place, not by a new amendment*: it is of today and in no release. "0.3
   to 0.6" stays in "Migration", which is about the record and not about the line file, and holds: 0.3.0 carried `v17-c2`
   (`docs/reviews/V03-verdicts.md`, row V17; RP §4.4 names no other record for it).
+- **FINDING REL070-FIX-5** *One of STAB1's two recorded misses was settled after its manifest.* The review (S5) asks for
+  both in the notes. `E-VS1-10.7-ambiguous` is `fail` in `evidence/STAB1/633ac45a...`, but c9807ac9 re-registered the case
+  the same day: the expectation was wrong, the case now expects and measures `pass`, and a new `condensing` case gives
+  `saturation_ambiguous(V)` (`docs/VS1_DECISIONS.md`). The draft states the miss and what followed. A12 stays a miss.
+- **DECISION REL070-FIX-6** *The draft's "two heaters in series" becomes "one recorded test case with a 300 K feed".*
+  F6-FIX-F2 and the F6 manifest say "the sheet [controller] case with a 300 K feed"; the finding's "in series" stands
+  beside the start of the temperature probe, and neither says that this case is the two-heater one.
+- **DECISION REL070-FIX-7** *The eight packages that the entry did not name (review S8) stand in a section of their own*,
+  each with one line from its manifest and the visible path; of PERF's five manifests the one with status `tested`.
+  Alternative: one table of all packages new since 0.6.0. The others are named in the entry's comments only, which the
+  cut may want to make visible.
