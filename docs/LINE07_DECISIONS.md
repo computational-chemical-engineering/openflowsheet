@@ -6301,3 +6301,7 @@ the 150k reset). Routed to `docs/briefs/LINE07-F6GAP-MERGE.md` (F6GAP's Am9 kept
   DECISION: RP amendment A-15 is applied now (R-1134), under the user's rule of 2026-11-29 -> as A-12 was. Alternative: wait for the card, which would hold K3. Reversible by: reverting WC's first commit. The card asks the user to accept it.
   DECISION: PERF, POL, CH07 stay out of `packages`; L07-LINE reads the two Linux legs (note Q-4, Q-5 defaults).
   Card `ofs-line07-rel070-v17-carry` DECISION-REQUEST sent to hub (`docs/briefs/REL070-v17-carry-card.md`): the presign card does not cover this row. Launched: REL070-WA (rel070a), REL070-WB (rel070b), both Opus, and REL070-WC (Sonnet, f6run).
+- 2026-12-23 14:06Z **LINE07-REL070-WB-JUDGED: PASS** at cf4245072 (`opus-engineer`, 128k tokens): W-3, W-4, W-5; diff read; `f6_equivalence.py --check` run again by the orchestrator: PASS, exit 0. Merged into wp/REL070 (2321d571e).
+  REL070-WA (166k): W-1 done (`slice_e2e.py` 8/8, a5bff5a29); W-6 stopped as briefed, because NET02 gives 0 numbers and an installed package refuses it by design (DECISION X17-FIX-1). `specifier` ruling bf05f530e (131k): two states, WX-1 to WX-6, stricter. Build: REL070-WA2, running.
+  REL070-WC (222k): W-2, W-7, W-8, W-9 committed to 93606c6e3; its finding REL070-WC-1 (a wrong sentence on `v17-c2` in A-15) is fixed, 1748c4146. Judged when the parallel acceptance run `rel070-wcpar` ends (89 files, 5 workers, at the merged head).
+  Runs: long suites now go through `~/.cache/line07/parfiles.sh <tag> <workers> <files>` under run.sh, one process per file.

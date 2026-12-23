@@ -3079,11 +3079,11 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md section 9'
     closes: ['L07-TURBINE, L07-EQUIV and VS1-AUDIT can pass and can fail']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 50
     branch: 'wp/REL070-WB'
     brief: 'docs/briefs/REL070-WB.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6304'
     merge: null
     note: 'before K3'
   - id: 'REL070-WC'
@@ -3099,6 +3099,19 @@ workorders:
     judgment: null
     merge: null
     note: 'before K3'
+  - id: 'REL070-WA2'
+    aliases: []
+    package: 'REL070'
+    source: 'docs/briefs/REL070-line-0.7.md D-4, amended 2026-12-23'
+    closes: ['WHEEL-X17 can pass and can fail']
+    lane: Opus
+    status: running
+    order: 52
+    branch: 'wp/REL070-WA'
+    brief: 'docs/briefs/REL070-WA2.md'
+    judgment: null
+    merge: null
+    note: 'split of REL070-WA: its W-6'
 
 exits:
   - id: E-F4-1
