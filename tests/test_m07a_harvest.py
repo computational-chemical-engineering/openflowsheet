@@ -12,7 +12,8 @@ C (R-911), as R-485 excluded M07's from 0.2.0's harvest. At 0.4.0 it names `evid
 the 0.4 line's own package, written after C; S13's manifest is harvested. At 0.5.0 it names
 `evidence/REL050/` and REL040's manifest is harvested (RP §5.2). At 0.5.1 (REL051, R-1069) it names
 `evidence/REL051/` and REL050's manifest is harvested. At 0.6.0 (REL060, R-1070) it names
-`evidence/REL060/` and REL051's manifest is harvested. The harvest's size is held equal to
+`evidence/REL060/` and REL051's manifest is harvested. At 0.7.0 (REL070) it names
+`evidence/REL070/` and REL060's manifest is harvested. The harvest's size is held equal to
 `HARVEST_SIZE`, which M07a's manifest quotes at `C_α` (MR-5); a new manifest moves it, and this
 test with it.
 
@@ -185,7 +186,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: 2026-12-22) moves it.
 #: F6's close-out manifest (23fcbb3a1, 15 limitations, no non-pass check; LINE07 F6-WO9,
 #: 2026-12-23) moves it.
-HARVEST_SIZE = (150, 1491, 205)
+#: REL060's manifest (`139a20e…`, `tested`, 3 and 0), harvested for 0.7.0, moves it on `wp/REL070`.
+HARVEST_SIZE = (151, 1494, 205)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
@@ -264,10 +266,10 @@ def test_m07a_a50_nothing_is_excluded_from_the_harvest_at_c_alpha() -> None:
 
 def test_c4_the_post_0_2_0_harvest_reads_m07a_and_m07() -> None:
     """R-485's next harvest (C4): nothing is excluded, and every item of the manifests R-485
-    deferred is in the harvest and classified once in the envelope. Only REL060's own directory is
-    excluded at 0.6.0 (0.5.1 excluded `evidence/REL051/`, 0.5.0 `evidence/REL050/`, 0.4.0
-    `evidence/REL040/`; 0.3.0 `evidence/S13/`, R-911)."""
-    assert matrix.HARVEST_EXCLUDED == ("evidence/REL060/",)
+    deferred is in the harvest and classified once in the envelope. Only REL070's own directory is
+    excluded at 0.7.0 (0.6.0 excluded `evidence/REL060/`, 0.5.1 `evidence/REL051/`, 0.5.0
+    `evidence/REL050/`, 0.4.0 `evidence/REL040/`; 0.3.0 `evidence/S13/`, R-911)."""
+    assert matrix.HARVEST_EXCLUDED == ("evidence/REL070/",)
     items = matrix.harvest_items()
     classified = [(entry["manifest"], entry["item"]) for entry in matrix.load()["harvest"]]
     for directory, size in DEFERRED_BY_R485.items():
@@ -291,7 +293,7 @@ def test_r911_s13s_manifest_is_excluded_and_nothing_else() -> None:
     assert listed == "", listed
     excluded = [path for path in matrix._manifests() if path.startswith(matrix.HARVEST_EXCLUDED)]
     assert all(
-        re.fullmatch(r"evidence/REL060/[0-9a-f]{40}/manifest\.json", path) for path in excluded
+        re.fullmatch(r"evidence/REL070/[0-9a-f]{40}/manifest\.json", path) for path in excluded
     )
     harvested = {path for path, _ in matrix.harvest_items()}
     assert S13A_MANIFEST in harvested
@@ -303,6 +305,8 @@ def test_r911_s13s_manifest_is_excluded_and_nothing_else() -> None:
     assert any(path.startswith("evidence/REL050/") for path in harvested)
     # 0.6.0's harvest takes REL051's manifest, which 0.5.1's excluded (RP §5.2, R-1070).
     assert any(path.startswith("evidence/REL051/") for path in harvested)
+    # 0.7.0's harvest takes REL060's manifest, which 0.6.0's excluded (RP §5.2).
+    assert any(path.startswith("evidence/REL060/") for path in harvested)
 
 
 def test_m07a_a50_t08s_manifest_is_harvested_in_full() -> None:

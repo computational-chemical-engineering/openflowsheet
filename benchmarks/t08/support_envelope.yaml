@@ -12362,3 +12362,21 @@ harvest:
   class: P
   to: []
   note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/manifest.json
+  item: limitations[0]
+  sha256: b18417241ee5486ed354645f133e3e6e1b113b52c7b61a2d00a2ca78ac11fbd3
+  class: P
+  to: []
+  note: 'provenance note: REL060''s evidence class (verification at C; self-generated records are regression evidence, not validation)'
+- manifest: evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/manifest.json
+  item: limitations[1]
+  sha256: 8c82fd508cfc48878e61341f1cff125f41c954ef7036b554e6600ea58679aaf6
+  class: P
+  to: []
+  note: 'process note: REL060''s manifest was not harvested into v0.6-envelope-1 (RP §5.2); this harvest, at 0.7.0''s envelope, takes it'
+- manifest: evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/manifest.json
+  item: limitations[2]
+  sha256: d1cbc79fc0929ddf961bac81a794576469005509f146724a584e0d1e5b97c1b0
+  class: P
+  to: []
+  note: 'release-candidate item: step 18 (release_gate.py --line 0.6 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
