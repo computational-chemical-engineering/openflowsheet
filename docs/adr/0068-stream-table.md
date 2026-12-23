@@ -325,3 +325,6 @@ refusal. Another `bundle_format` is `bundle_format_unsupported(<value>)`. A run 
 **Affected requirements:** D2 (the refusal), D3, D5 (vapour group). **Migration:** none; a client that validates with the
 old schema rejects a v2 run's table, where today it gets a refusal. **Acceptance evidence:** `tests/test_st_v2.py`,
 `tests/test_f8_v2_public.py::test_stv2_...`, and the v1 documents, text and CSV of the ST corpus byte-identical.
+
+**A5. Two clauses (F6-INTEG).** "`transport=True` on a v2 bundle is refused, `construct_unavailable(stream_table:transport, unassigned)`."
+and "Each stream is evaluated by the property method of its producer; `property_method` and `convention` are that method's."

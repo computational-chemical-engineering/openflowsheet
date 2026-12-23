@@ -1134,7 +1134,7 @@ Source: `docs/reviews/F5-review.md` (rulings 1, 3, 4, 7; must-fixes M-1 to M-3).
 
 ## Amendment 11 (Proposed, 2026-12-22, LINE07-F6-SATB): a unit inlet on a phase boundary
 
-*Numbered after Amendment 10 on `main` (LINE07-F5-REVIEW), which this branch does not hold yet.*
+*Numbered after Amendment 10 (LINE07-F5-REVIEW).*
 
 **Status: Proposed, 2026-12-22.** Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` (ruling 1,
 sections 1 to 7; finding F6-SAT-F2, section 9, ruled by the orchestrator as proposed there). Built on `wp/F6-INT`; the

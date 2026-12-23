@@ -1145,3 +1145,67 @@ turbine on `coolprop-heos-v1`. It is not at parity; no family is, and `CLOSED_MO
 *Alternatives rejected:* a `VERIFIED` coverage row counts as a pass (it compares `std.*` with nothing); closing at
 parity without a decision (closing refuses v2 revisions a working unit). *Affected:* E-F6-20, R-929. *Migration:* no
 released byte, no F0 measure. *Acceptance evidence:* PAR.A1 to A3 (`tests/f6/test_parity.py`).
+
+## Amendment 12 (Proposed, 2026-12-23, LINE07-F6-WO9): the build's rulings of F6's second half
+
+**Status: Proposed, 2026-12-23.** Sources: `docs/reviews/F6-review.md` "ADR text owed", `docs/F6_DECISIONS.md` (F6-WO7e,
+F6-FIX, SCALE-A). Built on `wp/F6-INT`; the branch merges after acceptance on a signed card. Text already Accepted (card
+`ofs-line07-spec1` A: L07-SPEC1 sections 1.9, 3.5 and 6.4) is not repeated here.
+
+### 1. D2, D10, D11, D12, D13, codes and check ids
+
+- **D2, parameters and signal ports:** "`quantity_kind` may be `from_port` on a signal port, a parameter or a row of a unit without a
+  material port: the kind and dimension are the connection's, bound at compile."
+- **D2, `coverage`:** "`feed` is required of a unit with a material port and absent otherwise; such a unit is crossed with `mat-v1` only and
+  its admitted triples carry `no_material_case` (D16)."
+- **D2, validation:** "`out_min > out_max` is `parameter_quantity_invalid(<instance>, out_min)`. A second connection on a port of multiplicity
+  1 is `port_multiplicity_unsupported(<c>, <port>)`." This holds for every port whose manifest says multiplicity 1, of any kind.
+- **D10, probes:** "The verifier reads each probe itself: for every signal connection whose source is a probe, a required row
+  `signal.<c>` (category `specification`) compares x[`<c>~s`] with the target as the revision writes it, a derived target by the
+  verifier's own flash of the stream at `x` (less the X-form row's remainder at first order, when that remainder is at most 1e-6 K
+  (1e-6 for a vapour fraction); a larger one fails the row), at the policy's residual tolerance of the signal's quantity kind; a
+  probe it cannot read, a derived quantity of a dormant stream included, is `unsupported`." A `{derived}` specification is compared
+  with the verifier's own value of the stream in the same way.
+- **D10, sinks:** "For a parameter sink, a required row `sink.<c>` compares the unit's rows with those of a compile that pins the parameter at
+  x[`<c>~s`]."
+- **D10, controller:** "Integral action is the structural choice `law: pi`; `law: p` is `mode_unsupported(steady, proportional_only)`. Q5.R9's
+  inequalities are read at the certificate tolerance of the signal each bounds. The verifier's row
+  `phase_admissibility.<pid>.controller_regime` judges the claimed regime's equation and inequality from `x`. A `pv` on a derived quantity of a
+  dormant stream is `inactive_phase_read`. Q5.R9's attempt count holds for one loop." A move of one controller clears the others' visited
+  regimes; a repeated joint regime ends the search.
+- **D11:** "`port` names an energy port. A connection with an end that declares no interval, and a `work-v1` connection, have no row.
+  `zero_flow` is read before |Q| <= tau_Q. Curves exist for a `VERIFIED` run only."
+- **D12 and the catalogue:** "names are bound by the use".
+- **D13:** "`model.id` of a template instance is `template`. A template's convention, component set, thermal coordinate, phase-order keys and
+  default method equal the outer revision's; its definitions and reaction sets are a subset, by id and body; else
+  `construct_unavailable(template_<member>:<instance>)`. Depth above 8 is `construct_unavailable(template_depth:<instance>)`; a parameter not
+  exposed is `parameter_unsupported`. `sources` holds one row per template instance. A flattened revision never lowers to v1. The
+  certificate judges the flattened revision. A bundle embeds no template: a replay without it is `inspected`."
+- **New codes and ids:** `expression_kind_mismatch`, `controller_regime_changed`, `controller_regime_open`, `controller_regime_unknown`,
+  `controller_tolerance_missing`; check ids `signal`, `sink`, `controller_regime`.
+
+### 2. D10, dormant probes (F6-FIX S4)
+
+"A derived probe that reads a dormant stream is refused `inactive_phase_read`, whether it serves a `pv` or a parameter."
+
+### 3. D10, sinks (F6-FIX-4)
+
+"The rows compared for a connection are those of the unit it sinks into and of the units without a parameter sink."
+
+### 4. The second start (SCALE-A)
+
+"When the first solve of a v2-compiled run ends `STAGNATION`, `LINE_SEARCH_FAILED`, `BOUND_BLOCKED` or `BUDGET_EXHAUSTED` and its start
+discarded an outlet state for a declared tear, the route makes one more pass of the same propagation, each tear at that discarded state, on a
+fresh compile, and solves once with its own attempt budget. The second result is used only when it converged; otherwise, also when the pass
+moves nothing or is refused, the run reports the first, unchanged. A run whose first solve converges is never touched. Phase decisions
+(`ACTIVE_SET_CYCLING`, `ATTEMPTS_EXHAUSTED`) and refused evaluations get no second start. Limit in 0.7: no bundle, certificate or state member
+says which start was used."
+
+### 5. E-F6-15
+
+E-F6-15 is met at slopes 0.564 (compile) and 1.261 (iteration) against 1.3; the margin is thin and rests on N = 100.
+
+### The note beside Q5.R9
+
+"The attempt count holds for one loop. With several, a move of one controller clears the others' visited regimes, and a repeated joint regime
+ends the search `ACTIVE_SET_CYCLING`; each phase-set change also costs an attempt of the policy's budget (5)."
