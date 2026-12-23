@@ -309,10 +309,14 @@ applies it and does not choose it. A verdict that writes "met with two reference
 
 ### 4.4 The V17 carry
 
-`v17-c2`'s evidence carries to C if and only if step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS`
-unchanged. "Unchanged" means that a `V17 carry` row stands at C (§8.3): its scope `extract:links +
-extract:served_digest` (§8.2 (E3), (E4)) reproduces at C, and it names the register entry of every link (M07 O3,
-R-457). Write `LINKS` at C, in its order, as c_1 … c_n. Link c_k has a register entry, a strip function s_k and a
+The **V17 record** of a line is the agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the
+lines 0.3 to 0.6, `v17-c3` for 0.7. Its **base** b is the index of the link whose registered digest D_b every judged run
+of the campaign recorded as its served tool descriptions: b = 0 for `v17-c2` (R-133), b = 13 for `v17-c3` (R-1076). The
+record's evidence carries to C if and only if (i) its verdict document says G17 is MET, (ii) step 8
+(`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii) every judged run recorded D_b. Where the
+alpha spec §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. "Unchanged" means that a `V17 carry` row stands at C (§8.3): its scope `extract:links +
+extract:served_digest` (§8.2 (E3), (E4)) reproduces at C, and it names the register entry of every link and the campaign it
+carries, with the links after b that no agent has seen (M07 O3, R-457). Write `LINKS` at C, in its order, as c_1 … c_n. Link c_k has a register entry, a strip function s_k and a
 registered digest D_k, and D_0 is R-133's. The served digest must equal the last link's registered digest, D_n. The
 chain's rows must be exactly these n + 2, in this order: `(1,c_n)`, then `(2,c_k)` for k = n, n−1, …, 1, then
 `(3,None)`. Each is judged as alpha spec §5.3 items 1–3 state, and each passes.
@@ -321,10 +325,11 @@ chain's rows must be exactly these n + 2, in this order: `(1,c_n)`, then `(2,c_k
   `[(1,c_3),(2,c_3),(2,c_2),(2,c_1),(3,None)]`.
 - At 0.4.0, n = 8: c_4 R-934, c_5 R-950, c_6 R-960, c_7 R-1000 and c_8 R-1010 follow c_3; D_8 = `6be1c002…ba57`; the
   rows are `[(1,c_8),(2,c_8),(2,c_7),(2,c_6),(2,c_5),(2,c_4),(2,c_3),(2,c_2),(2,c_1),(3,None)]`.
+- At 0.7.0, n = 21 and b = 13: `v17-c3` carries across c_14 to c_21.
 
 If the digest differs, the RC stops (§12). A new link then needs a register entry, a strip function, a registered
 digest, and Frank's `V17 carry` row replaced, or else a new V17 campaign. The release-time edit is not improvised.
-(Amendment A-12, §17.5.)
+(Amendment A-12, §17.5. Amendment A-15, §17.8.)
 
 ### 4.5 W25: the journey at J
 
@@ -1427,3 +1432,23 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   `test_s02_the_table_follows_the_line_s_release`, `test_s02_and_s05_hold_for_the_committed_lines[0.5]` and
   `test_s02_controls_for_a_patch_release` (a `covers` missing 0.5.1's b/rc forms, and one admitting its alpha, each
   fail); the Z = 0 table misclassifies the committed 0.5 line's `0.5.1`, as the verdict measured.
+
+### 17.8 Amendment A-15 (REL070, 2026-12-23; R-1134)
+
+- **A-15 (§4.4; the V17 record of a line; R-1134; `docs/briefs/REL070-line-0.7.md` section 4).** §4.4's first
+  sentence is replaced by: "The **V17 record** of a line is the agent campaign whose run directory
+  `gates.V17.documents` names: `v17-c2` for the lines 0.3 to 0.6, `v17-c3` for 0.7. Its **base** b is the index of the
+  link whose registered digest D_b every judged run of the campaign recorded as its served tool descriptions: b = 0 for
+  `v17-c2` (R-133), b = 13 for `v17-c3` (R-1076). The record's evidence carries to C if and only if (i) its verdict
+  document says G17 is MET, (ii) step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii)
+  every judged run recorded D_b." In the sentence on the `V17 carry` row, "it names the register entry of every link"
+  is kept, and gains "and the campaign it carries, with the links after b that no agent has seen". Where the alpha spec
+  §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. An instance is added: "At 0.7.0, n = 21 and
+  b = 13: `v17-c3` carries across c_14 to c_21." Unchanged: the chain and its rows down to `(3,None)`, RP.S14, §8.2's
+  extractors, T08.B50's surface comparison (which runs over c_1 to c_n), and the threshold of G17.
+
+  Why: the user, 2026-11-29 (`docs/LINE07_RULES.md`): 0.7.0 never carries `v17-c2` again. Read literally, §4.4 would
+  have the verdict judge exactly that. It is stricter than the old text: (i) and (iii) were not written. Affected: V13,
+  V17, the `V17 carry` row; no assertion number changes. Migration: none for 0.3 to 0.6 (same record, b = 0). Evidence:
+  `tests/test_rel_v17_record.py`. If c_14 on had been judged to change what an agent does, the alternative is a campaign
+  `v17-c4` at C (billed; the user's).

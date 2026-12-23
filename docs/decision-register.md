@@ -21556,3 +21556,19 @@ consumer needing transport outside a finished job.
 (Same source, sections 5-6.) **Chosen.** (a) 1e-10 relative (S-KG) and 1e-9 (S-CP) over measured floors 4e-16 and 0;
 (b) against CoolProp, reported as `mismatch`, not gated. **Rejected.** Printed textbook examples as the gate (not
 available verbatim to this pass). **What would reopen it.** A confirmed transcription difference (Q1).
+
+## R-1134: the V17 record of a line is the campaign its line file names; 0.7 carries `v17-c3`, never `v17-c2` (RP amendment A-15) (2026-12-23)
+
+(2026-12-23; REL070; status **applied 2026-12-23 by the design lane's text; the `V17 carry` row itself waits for the user's
+card `ofs-line07-rel070-v17-carry`**. Text: `docs/derivations/release-procedure.md` §4.4 and §17.8;
+`docs/briefs/REL070-line-0.7.md` section 4.)
+
+**Chosen.** The record is the run directory `gates.V17.documents` names, with base b the link whose registered digest every
+judged run recorded (b = 0 for `v17-c2`, b = 13 for `v17-c3`). It carries to C if and only if its verdict says G17 MET, step 8
+passes at C with `LINKS` unchanged, and every judged run recorded D_b.
+
+**Rejected.** Reading §4.4 literally, which would judge `v17-c2` at 0.7.0 against the user's 2026-11-29 words
+(`docs/LINE07_RULES.md`).
+
+**What would reopen it.** A finding that c_14 on change what an agent does; then a new campaign at C (billed; the user's).
+
