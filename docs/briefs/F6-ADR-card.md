@@ -5,6 +5,8 @@ Texts: wp/F6-INT at 7e60dd712 (local branch, all marked Proposed).
 Facts for the card
 1. **Unit framework (ADR 0065 Amendments 11 and 12).** The rules built in F6's second half are written down: controllers, signals, templates, checks by
    the independent verifier. No legacy unit family is retired in 0.7: `thermal` matches in 10 of 16 combinations, 5 have no comparison case and 1 is refused by the old route.
+   **An acceptance criterion is read less strictly:** E-F6-10 (a) asks that phases are routed "bitwise as" the old units. Amendment 11 reads this as: each phase leaves by the same connection;
+   the amounts may differ in the last digits (measured: 5 units in the last place), because the new units solve in enthalpy and the old ones in temperature. F6 counts this exit as met on that reading.
 2. **Second start.** A recycle flowsheet whose solve stalls gets one more try from a recomputed start. This made the 100-unit scaling case converge; the
    scaling target is met narrowly (1.254 against 1.3). The saved result does not say which start was used (named in the release notes).
 3. **Inlets exactly on a phase boundary (ADR 0064 Amendment 11).** A drum whose liquid is pumped now runs. The restart rule against cycling allows a
