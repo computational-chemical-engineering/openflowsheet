@@ -47,3 +47,24 @@
   `test_x02_g0_experiment_keys`, `test_f8_route_policy`, `test_x04_ambient`, `test_msg_docs`, `test_doc_examples` pass.
   `test_m07_journey.py::test_a21_the_carry_identity_…` failed on the uncommitted `src/` edit and passes at `281067951`.
   Not run: the nlp-marked tests (all 17 of `test_m05_basis.py`), where a version-only failure in a G10 record would show.
+
+## REL070-K3b (2026-12-23): K3 = `0aa42e0229e06759ad13f6439724f7432b43ccdf`
+
+- **Item 3: no re-take.** In a new clean detached tree at `0aa42e022` both `m03_ipopt_inventory.py --check` (nlp-1 and
+  trsp-exe) pass, G1 to G6 PASS. The check compares `workload.*.skipped_modules`; the list is still 0.6.0's four server
+  bindings. It prints drift of glibc files (`libm.so.6` and others), which it does not compare. So K3b has no code commit
+  and K3 is the head it started from.
+- Tests at K3 (the brief's set by `test_rel*.py`, 115 files, clean tree): files 115 of 115, failed files 0, passed 4761, skipped 73. Whole-tree ruff check and format clean.
+- F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42).
+  `coverage_matrix --check` clean (168 triples), `registry_builtin --check` clean (101 descriptors), `msg_catalogue check`
+  PASS (538 entries), `t08_support_matrix --check` 0 problems.
+- nlp tier, the registered step-14 line (`env -i`, 20 modules, 215 ids, the same set as over `tests/`): exit 1, 210 passed,
+  5 failed, both inventory checks exit 0. The 5 are `test_m05_g10_replay.py::test_g10_in_process_replay` `[TR-E2]`,
+  `[TR-E2-FAR]`, `[TR-E2-FD]`, `[LOOP-R]`, `[LOOP-S]`: class (a), G10 records at `0.7.0.dev0` that J re-takes. Control: the
+  same 5 tests with only `openflowsheet.__version__` set to `0.7.0.dev0` by a scratch pytest plugin: 5 passed, so the
+  version is the only cause. All 17 ids of `test_m05_basis.py` pass.
+- **Finding: do not export `OPENBLAS_NUM_THREADS` or `MKL_NUM_THREADS` for the nlp tier.** A first run with both at 1 had
+  a sixth failure, `test_m03_nlp_greybox.py::test_the_nlp_fixtures_are_what_the_adapter_emits_today`: the fixture records
+  the two variables as unset. It passes under the registered line, which sets only `OMP_NUM_THREADS`.
+- Preconditions: P1 45/45 packages; P3 44/44 (`v0_2_gate.adr_problems` empty); P4 `RP.L01-L11: PASS`; P6 `ref-x86-64`.
+  `evidence/REL070/` has no file at K3.
