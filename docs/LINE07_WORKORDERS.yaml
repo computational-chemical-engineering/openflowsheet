@@ -851,7 +851,7 @@ workorders:
     source: 'docs/LINE07_STATE.md item 0g (integration order)'
     closes: ['one F6 head with F4; undeclared-parameter refusal']
     lane: Opus
-    status: briefed
+    status: running
     order: 46
     branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-INTEG.md'

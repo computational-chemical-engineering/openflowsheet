@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, 00:39Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 231 (merged 185, judged-pass 34, running 0, briefed 1, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 231 (merged 185, judged-pass 34, running 1, briefed 0, open 1, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -69,7 +69,7 @@ with F8), one per package at its widening end.
 **Limits:** at most 2 agents and 0.7's critical path only until hub lifts the brake (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-0. **LAUNCH F6-INTEG first** (`opus-engineer`, ledger row to `running`; no agent runs now; worktree f6int clean, wp/F6-INT from 221dc180b, brief `docs/briefs/LINE07-F6-INTEG.md`): merges F6-FIX d0d050da, F6-PUB eadd8c1d, wp/ST-V2 da282e3c, X01-SEL 98990e25, SCALE-A 858e9c7b, REL070-NOTES
+0. **F6-INTEG RUNS** (`opus-engineer`, launched 12-23 00:42Z; worktree f6int clean, wp/F6-INT from 221dc180b, brief `docs/briefs/LINE07-F6-INTEG.md`): merges F6-FIX d0d050da, F6-PUB eadd8c1d, wp/ST-V2 da282e3c, X01-SEL 98990e25, SCALE-A 858e9c7b, REL070-NOTES
    86709b60, F4 c31ebd9f; refuses undeclared instance parameters; one re-pin. If it stopped: a fresh agent continues from its commits. All packages in it are judged PASS.
 0a. **On its head, mine:** one run over ALL test files (782 files at the last count; never a selection called "complete"), and `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Check its moved-and-changed list.
 0b. **F4 in CI at c31ebd9f** (runs 51183400551 and 51183400622; site green; ubuntu, macOS, default-install green, ARM and Windows still running at the last look; background watcher bt4s892dg reports when they end or one fails). Green on all legs: merge into main (`--no-ff`), F0 on main, ledger rows (F4 WOs `merged`), `tests/test_wo_ledger.py`, one push, remove worktree f4wo4b.
