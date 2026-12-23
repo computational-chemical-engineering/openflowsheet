@@ -5747,3 +5747,38 @@ unregistered method refused.
 Bitwise, base tree against head: start, solution and r0 of the hinted loop (`test_cycle_start.digests`), the states of FB-04 and of
 the `std.pid` loop. `coverage_matrix.py --check` clean, 56 cases VERIFIED; `f6_equivalence.py` 8 (+ 1 `legacy_refused`) of 9 and
 4 of 4. Not run: F0, the scaling run, `tests/test_t07_*`, `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`.
+
+## F6-INTEG3 (build lane, `opus-engineer`: the served surface, one re-pin, the gate), 2026-12-23 (base 4a97dff1e)
+
+Brief `docs/briefs/LINE07-F6-INTEG3.md` (main checkout). No file under `src/` changed.
+
+**The surface.** Tool lists and all 40 resolved responses compared member by member, c31ebd9f against 4a97dff1e: three places
+moved, one cause, `cycle_rule`'s second value (68d087c8, F6-SATB 1; ADR 0064 Amendment 11). `register_solve_policy`'s input
+schema, `get_solve_policy`'s output schema and its resolved response. The stream table and the other packages move nothing served.
+- Link **c_21** onto X17's c_20: `without_f6_cycle` (`tests/f6_cycle_schema_support.py`), served 724a4809 -> 01991c15; removed, the
+  list is 724a4809 exactly. R4-G3: `get_solve_policy` alone, `SNAPSHOT_F6_CYCLE`; removed, it is F4's 3b6f1cec. Tests of the link, its control
+  and the snapshot in `test_t08_w2_surface_digest.py`, `test_m07a_surface_chain.py`, `test_t07_w5e_application_results.py`.
+- de241b22 (the v17-c3 harness's list, F8's 0.6 surface) is what the strip chain gives again; no record of the campaign was touched.
+- **DECISION F6-INTEG3-1** *The link's register label is `F5-A11`* (ADR 0064 Amendment 11, Proposed), as PrISMa's is `PRISMA-A2`: its
+  register entry is written with the amendment's card. Alternative: an R number now. Reversible by: the label in `scripts/m07a_rc.py`.
+
+**F6-INTEG3-PIN** (one re-pin; cause: merge 7, F4's head c31ebd9f with main, F5 and X17).
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `COMPILER_SHA256_PIN` | a5192e85 (F6), 30962450 (F4) | 1d8b9be7 |
+| PERF-2 F1 cold and replay | bb2deaa6 | 72d5b2da |
+| PERF-2 F5D | e1982527 | f005da0e |
+| PERF-2 F4 | de76bd51 | unmoved |
+| FB-04 `BASE_MODEL_VERSION` (`test_template_run.py`) | 071a7d20 | 8923bbc0 |
+
+- Two identities move: the compiler's modules (13 differ between merge 6 and the head) and the method rows' `implementation_sha256`
+  (`composed.iapws95-v1` ba6fd3dd -> eac2a284, `cubic.pr-v1` 399a1f2f -> e9fd673b). The row enters `data_lock` and each unit's
+  declaration (`sides[0].method_set_sha256`). That second path is F6-INTEG2-F2's cause: its test puts back the compiler's digest only.
+- **Proof.** The head's code with merge 6's compiler digest and method rows forced gives bb2deaa6 (F1 cold), e1982527 and de76bd51, and all
+  nine structure sources of FB-04 equal merge 6's. Merge 6 against the head: F1's certificates differ in `model_version` alone; x_sha256, checks_sha256 and every
+  count are equal on the three cold samples (call-site line numbers and wall times apart). F1's replay was not forced (an exported tree inspects a
+  bundle and does not solve it); at the head it has the cold run's digest. FB-04 with `data_lock` and the three `unit` sources of merge 6 is 071a7d20.
+
+**Found besides the brief's list.** `test_t08_w2_recovery_edges.py::test_a33_the_bijection_holds` was red: `_recurrence`'s restart
+(F6-SATB) had no row in `docs/recovery-edges.yaml`. It is edge E4's; label, trigger and its test (SAT.A8) added.
