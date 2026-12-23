@@ -1203,7 +1203,8 @@ says which start was used."
 
 ### 5. E-F6-15
 
-E-F6-15 is met at slopes 0.564 (compile) and 1.261 (iteration) against 1.3; the margin is thin and rests on N = 100.
+E-F6-15 is met at slopes 0.564 (compile) and 1.261 (iteration) against 1.3 at c3f87cdc4, and 0.598 and 1.254 at the merged head
+(a44509379); the margin is thin and rests on N = 100.
 
 ### The note beside Q5.R9
 
