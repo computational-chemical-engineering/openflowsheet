@@ -634,7 +634,7 @@ def _owned_variables(
 ) -> frozenset[str] | None:
     """The variable ids `instance` owns on the compiled route, or `None` when the run does not
     build its unit: `declare`'s `owned_variables` on the unit the run builds (its `_builder` from
-    the instance's parameters as `_parameter` gives them, after `_parameter_refusals` and the
+    the instance's parameters as `parameter_value` gives them, after `parameter_refusals` and the
     instance-level `references_refusals`), bound on its material ports as the run binds them,
     and its energy ports (a connected one owns no variable, L07-SPEC1 S1-R6),
     with its reactions (Amendment 9-1; the stoichiometry in component-set order: the owned ids
@@ -643,9 +643,9 @@ def _owned_variables(
     definition SHA and no method set: the owned ids (D4) read neither."""
     from openflowsheet.application.v2_compiled_run import (
         _builder,
-        _parameter,
-        _parameter_refusals,
         bound_reactions,
+        parameter_refusals,
+        parameter_value,
         referenced_reactions,
         references_refusals,
     )
@@ -656,7 +656,7 @@ def _owned_variables(
     reactions = referenced_reactions(document, instance)
     if (
         isinstance(builder, Coded)
-        or _parameter_refusals(manifest, instance, reactions)
+        or parameter_refusals(manifest, instance, reactions)
         or references_refusals(document, instance, manifest, ())
     ):
         return None
@@ -669,7 +669,7 @@ def _owned_variables(
                 found = BoundConnection(connection["id"], None, ())
                 ports.setdefault(connection[end]["port"], []).append(found)
     try:
-        unit = builder({n: _parameter(n, e) for n, e in instance["parameters"].items()})
+        unit = builder({n: parameter_value(n, e) for n, e in instance["parameters"].items()})
         components = [entry["id"] for entry in document["component_set"]["components"]]
         binding = UnitBinding(
             instance["id"],

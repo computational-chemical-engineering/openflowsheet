@@ -11,6 +11,8 @@
   coefficient in the instance's one reaction is negative.
 - `indexed`: whether an instance parameter value is 9-3's map `{<component id>: Quantity}` (a
   Quantity's members are not all objects, a string is not a mapping).
+- `parameter_value`, `parameter_refusals`: a parameter's value as the unit's factory takes it, and
+  the instance's parameters against its manifest.
 - `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
 - `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
 - `heat_intervals`: `verify.v2_certificate.UnitTerms.heat_ports` (D11), the manifest's `heat_ports`
@@ -30,8 +32,9 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo.conventions import is_reaction_consistent
+from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2.manifest import material_sides
-from openflowsheet.units_v2.types import BoundReaction
+from openflowsheet.units_v2.types import BoundReaction, ParameterValue
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
 
 __all__ = [
@@ -41,6 +44,8 @@ __all__ = [
     "heat_intervals",
     "indexed",
     "key_admitted",
+    "parameter_refusals",
+    "parameter_value",
     "reaction_heat_notices",
     "reaction_terms",
     "referenced_reactions",
@@ -128,6 +133,80 @@ def indexed(value: Any) -> bool:
     )
 
 
+def _si(name: str, entry: Mapping[str, Any]) -> float:
+    kind = entry["kind"]
+    value, _ = convert_input_value(name, entry["value"], entry["unit"], kind, kind, "", None, {})
+    return float(value)
+
+
+def parameter_value(name: str, entry: Mapping[str, Any] | str) -> ParameterValue:
+    """An instance parameter as the unit's factory takes it: a quantity in SI (`_si`), a choice
+    or component parameter's string as given (LINE07-X08 ruling 6, ADR 0065 Amendment 9-2;
+    `parameter_refusals` admitted it), a carried-indexed parameter's map (Amendment 9-3) as its
+    values in SI by component, in the map's order (`_topology` reorders it to carried order)."""
+    if isinstance(entry, str):
+        return entry
+    if indexed(entry):
+        return {c: _si(f"{name}[{c}]", quantity) for c, quantity in entry.items()}
+    return _si(name, entry)
+
+
+def _choice(declared: Mapping[str, Any]) -> bool:
+    """A choice parameter (ADR 0065 D2 as amended by LINE07-X08 ruling 6): structural, not
+    manipulable, dimensionless, its `domain.values` all strings."""
+    values = (declared.get("domain") or {}).get("values") or ()
+    return (
+        declared.get("structural") is True
+        and declared.get("manipulable") is False
+        and declared.get("quantity_kind") == "dimensionless"
+        and bool(values)
+        and all(isinstance(v, str) for v in values)
+    )
+
+
+def _admitted(
+    found: Mapping[str, Any] | None, entry: Any, reactions: Sequence[Mapping[str, Any]]
+) -> bool:
+    """Whether `entry` is a value of the declared parameter `found` (`parameter_refusals`)."""
+    if found is None:
+        return not isinstance(entry, str) and not indexed(entry)
+    if "values_from" in found["domain"]:
+        return key_admitted(entry, reactions)
+    if found.get("index") == "carried":
+        return indexed(entry)
+    if isinstance(entry, str):
+        return _choice(found) and entry in found["domain"]["values"]
+    return not _choice(found) and not indexed(entry)
+
+
+def parameter_refusals(
+    manifest: Mapping[str, Any],
+    instance: Mapping[str, Any],
+    reactions: Sequence[Mapping[str, Any]] = (),
+) -> list[Coded]:
+    """The instance's parameters against its manifest (LINE07-X08 ruling 6; ADR 0065 Amendment
+    9-2, 9-3), `reactions` the instance's (`referenced_reactions`): a string only on a choice
+    parameter and only one of its `values`, or on a component parameter naming a component whose
+    coefficient in the one reaction is negative; a map only on a carried-indexed parameter, which
+    takes nothing else; any other value is `parameter_quantity_invalid` (a name the manifest does
+    not declare is `admit`'s `parameter_unsupported`). Then each manifest
+    parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
+    map's members against the unit's carried index are `carried_refusals`'."""
+    declared = {p["name"]: p for p in manifest.get("parameters") or ()}
+    refusals = []
+    for name, entry in instance["parameters"].items():
+        if not _admitted(declared.get(name), entry, reactions):
+            refusals.append(
+                Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
+            )
+    refusals.extend(
+        Coded("parameter_missing", {"instance": instance["id"], "parameter": name})
+        for name in declared
+        if name not in instance["parameters"]
+    )
+    return refusals
+
+
 def carried_refusals(
     instance: Mapping[str, Any],
     manifest: Mapping[str, Any],
@@ -139,7 +218,7 @@ def carried_refusals(
     naming no carried amount `parameter_quantity_invalid(<instance>, <name>[<c>])` (map order)
     and each carried amount without a member `parameter_missing(<instance>, <name>[<c>])`
     (carried order). A parameter the instance omits or gives in another form is not judged
-    here (`_parameter_refusals`)."""
+    here (`parameter_refusals`)."""
     found: list[Coded] = []
     values = instance["parameters"]
     for declared in manifest.get("parameters") or ():

@@ -139,8 +139,8 @@ from openflowsheet.application.v2_instances import (
     bound_reactions,
     carried_refusals,
     heat_intervals,
-    indexed,
-    key_admitted,
+    parameter_refusals,
+    parameter_value,
     reaction_heat_notices,
     reaction_terms,
     referenced_reactions,
@@ -162,6 +162,7 @@ from openflowsheet.application.v2_run_report import (
     _tolerance,
 )
 from openflowsheet.application.v2_start_order import next_start
+from openflowsheet.application.v2_tear_seeds import TearSeed, hint_seeds
 from openflowsheet.application.v2_templates import flattened
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
@@ -191,7 +192,6 @@ from openflowsheet.material.model import (
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, energy_scales
 from openflowsheet.material.state import EvaluationState, StreamState
-from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
 from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.lock_view import DataLock
@@ -227,7 +227,7 @@ from openflowsheet.thermo import (
     PropertyResult,
 )
 from openflowsheet.thermo.cache import ExactPropertyCache
-from openflowsheet.units import UnitConversionError, convert_input_value, normalize_zero
+from openflowsheet.units import normalize_zero
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.binding import (
@@ -296,6 +296,8 @@ __all__ = [
     "compile_v2",
     "converged_states",
     "evidence_at",
+    "parameter_refusals",
+    "parameter_value",
     "referenced_reactions",
     "references_refusals",
     "run_v2_compiled",
@@ -459,90 +461,6 @@ def _material(revision: RevisionV2, store: StoreStack, scales: EnergyScales) -> 
 # -- the units and the compile --
 
 
-def _si(name: str, entry: Mapping[str, Any]) -> float:
-    kind = entry["kind"]
-    value, _ = convert_input_value(name, entry["value"], entry["unit"], kind, kind, "", None, {})
-    return float(value)
-
-
-def _parameter(name: str, entry: Mapping[str, Any] | str) -> ParameterValue:
-    """An instance parameter as the unit's factory takes it: a quantity in SI (`_si`), a choice
-    or component parameter's string as given (LINE07-X08 ruling 6, ADR 0065 Amendment 9-2;
-    `_parameter_refusals` admitted it), a carried-indexed parameter's map (Amendment 9-3) as its
-    values in SI by component, in the map's order (`_topology` reorders it to carried order)."""
-    if isinstance(entry, str):
-        return entry
-    if indexed(entry):
-        return {c: _si(f"{name}[{c}]", quantity) for c, quantity in entry.items()}
-    return _si(name, entry)
-
-
-def _choice(declared: Mapping[str, Any]) -> bool:
-    """A choice parameter (ADR 0065 D2 as amended by LINE07-X08 ruling 6): structural, not
-    manipulable, dimensionless, its `domain.values` all strings."""
-    values = (declared.get("domain") or {}).get("values") or ()
-    return (
-        declared.get("structural") is True
-        and declared.get("manipulable") is False
-        and declared.get("quantity_kind") == "dimensionless"
-        and bool(values)
-        and all(isinstance(v, str) for v in values)
-    )
-
-
-def _admitted(
-    found: Mapping[str, Any] | None, entry: Any, reactions: Sequence[Mapping[str, Any]]
-) -> bool:
-    """Whether `entry` is a value of the declared parameter `found` (`_parameter_refusals`)."""
-    if found is None:
-        return not isinstance(entry, str) and not indexed(entry)
-    if "values_from" in found["domain"]:
-        return key_admitted(entry, reactions)
-    if found.get("index") == "carried":
-        return indexed(entry)
-    if isinstance(entry, str):
-        return _choice(found) and entry in found["domain"]["values"]
-    return not _choice(found) and not indexed(entry)
-
-
-def _parameter_refusals(
-    manifest: Mapping[str, Any],
-    instance: Mapping[str, Any],
-    reactions: Sequence[Mapping[str, Any]] = (),
-) -> list[Coded]:
-    """The instance's parameters against its manifest (LINE07-X08 ruling 6; ADR 0065 Amendment
-    9-2, 9-3), `reactions` the instance's (`referenced_reactions`): a string only on a choice
-    parameter and only one of its `values`, or on a component parameter naming a component whose
-    coefficient in the one reaction is negative; a map only on a carried-indexed parameter, which
-    takes nothing else; any other value is `parameter_quantity_invalid` (a name the manifest does
-    not declare is `admit`'s `parameter_unsupported`). Then each manifest
-    parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
-    map's members against the unit's carried index are `carried_refusals`'."""
-    declared = {p["name"]: p for p in manifest.get("parameters") or ()}
-    refusals = []
-    for name, entry in instance["parameters"].items():
-        if not _admitted(declared.get(name), entry, reactions):
-            refusals.append(
-                Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
-            )
-    refusals.extend(
-        Coded("parameter_missing", {"instance": instance["id"], "parameter": name})
-        for name in declared
-        if name not in instance["parameters"]
-    )
-    return refusals
-
-
-@dataclass(frozen=True)
-class TearSeed:
-    """A declared tear's start (W3-cycle-start W4-D2): the hint's carried amounts in carried order
-    (`+0.0` where omitted), T and P, in SI."""
-
-    amounts: tuple[float, ...]
-    t: float
-    p: float
-
-
 @dataclass(frozen=True)
 class _Topology:
     layouts: Mapping[str, ConnectionLayout]
@@ -681,7 +599,9 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     if invalid:
         refusals.extend(r for r in invalid if r not in refusals)
         return
-    parameters = {n: _in_order(_parameter(n, e), order) for n, e in instance["parameters"].items()}
+    parameters = {
+        n: _in_order(parameter_value(n, e), order) for n, e in instance["parameters"].items()
+    }
     unit = builder(parameters)
     signals = signal_ports(document, instance["id"])
     binding = _unit_binding(building, instance, ports, reactions, order)
@@ -763,7 +683,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     signals, refused = signal_rows(revision)
     refusals.extend(refused)
     kinds.update(_signal_kinds(signals))
-    seeds, unread = _hint_seeds(document, layouts)
+    seeds, unread = hint_seeds(document, layouts)
     refusals.extend(unread)
     if refusals:
         raise V2RunRefusedError(refusals)
@@ -881,7 +801,7 @@ def _instance_refusals(
     one component) cannot name one row per amount (F5-WO2b section 6); a carried-indexed
     parameter against the unit's carried index (Amendment 9-3)."""
     carried = [carried_index(layout) for layout in connected]
-    invalid = _parameter_refusals(payload, instance, reactions)
+    invalid = parameter_refusals(payload, instance, reactions)
     invalid.extend(references_refusals(document, instance, payload, carried))
     invalid.extend(controller_refusals(instance))
     order, single = _unit_carried(connected)
@@ -912,88 +832,6 @@ def _unit_carried(layouts: Sequence[ConnectionLayout]) -> tuple[tuple[str, ...],
         single = single and len(layout.substreams) == 1
         single = single and all(len(layout.slots[i].index) == 1 for i in _carried(layout))
     return tuple(order), single
-
-
-def _seedable(layout: ConnectionLayout) -> bool:
-    """A layout a tear seed can represent (W4-D5): one substream, no attribute slot, `h` then
-    `P` after the carried amounts."""
-    return (
-        len(layout.substreams) == 1
-        and len(layout.slots) == len(_carried(layout)) + 2
-        and layout.slots[-2].field == "h"
-        and layout.slots[-1].field == "P"
-    )
-
-
-def _hint_seeds(
-    document: Mapping[str, Any], layouts: Mapping[str, ConnectionLayout]
-) -> tuple[dict[str, TearSeed], list[Coded]]:
-    """The declared tears (W3-cycle-start W4-D1, W4-D2, §4.1): every material connection whose
-    `initialization_hint` is a non-empty object, its seed read from the hint. The keys are the
-    connection's rendered variable ids, matched by equality: each carried amount's (omitted:
-    `+0.0`), `<connection>~T` and `<connection>~P` (both required), each read in SI as an
-    instance parameter is. A connection the seed cannot represent is
-    `construct_unavailable(initialization_hint:<connection>, unassigned)`; each key it cannot
-    read (unknown, absent, of another kind, unconvertible, non-finite, an amount < 0, T or P
-    <= 0) is one `initialization_hint_invalid(<connection>, <key>)`, in key order."""
-    seeds: dict[str, TearSeed] = {}
-    refusals: list[Coded] = []
-    for connection in document["connections"]:
-        hint = connection.get("initialization_hint")
-        if not hint:
-            continue  # None or {}: no hint
-        c = connection["id"]
-        layout = layouts.get(c)
-        if connection["kind"] != "material" or layout is None or not _seedable(layout):
-            refusals.append(_unavailable(f"initialization_hint:{c}", "unassigned"))
-            continue
-        amounts = [layout.variable_id(layout.slots[i]) for i in _carried(layout)]
-        t_id = VariableId(tuple(c.split("/")), "T", (), None).render()
-        p_id = layout.variable_id(layout.slots[-1])
-        expected = {
-            a: layout.slots[i].quantity_kind for a, i in zip(amounts, _carried(layout), strict=True)
-        }
-        expected.update({t_id: "temperature", p_id: "pressure"})
-        found: dict[str, float] = {}
-        bad = [
-            key
-            for key in sorted(set(hint) | {t_id, p_id})
-            if not _hint_value(key, hint.get(key), expected.get(key), found, key in (t_id, p_id))
-        ]
-        refusals.extend(
-            Coded("initialization_hint_invalid", {"connection": c, "key": key}) for key in bad
-        )
-        if not bad:
-            seeds[c] = TearSeed(tuple(found.get(a, 0.0) for a in amounts), found[t_id], found[p_id])
-    return seeds, refusals
-
-
-def _hint_value(
-    key: str,
-    entry: Any,
-    kind: str | None,
-    found: dict[str, float],
-    positive: bool,
-) -> bool:
-    """Reads one hint key into `found` (SI, signed zero normalised); `False` when it cannot."""
-    if kind is None or not isinstance(entry, Mapping) or entry.get("kind") != kind:
-        return False
-    value = entry.get("value")
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return False
-    try:
-        converted, _ = convert_input_value(
-            key, float(value), entry.get("unit"), kind, kind, "", None, {}
-        )
-    except UnitConversionError:
-        return False
-    if converted is None or not math.isfinite(converted):
-        return False
-    si = normalize_zero(float(converted))
-    if si <= 0.0 if positive else si < 0.0:
-        return False
-    found[key] = si
-    return True
 
 
 def _compile(
