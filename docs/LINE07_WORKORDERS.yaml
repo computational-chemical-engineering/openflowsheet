@@ -3145,11 +3145,11 @@ workorders:
     source: 'docs/reviews/REL070-prep-review.md'
     closes: ['the review: M1 to M3, S1 to S8']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 55
     branch: 'wp/REL070-WA'
     brief: 'docs/briefs/REL070-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6312'
     merge: null
     note: 'before K3b'
 
