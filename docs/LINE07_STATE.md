@@ -71,10 +71,11 @@ with F8), one per package at its widening end.
 0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
    **Running since 13:25Z: the `specifier` on `docs/briefs/REL070-L1.md`** (0.7 line file; it commits the line file and `docs/briefs/REL070-line-0.7.md`). Judge it on the brief's item 2 and the six answers. Then the build-lane work it names, K3 (RP §5, §7.1), J, C, RC (rel050 order).
 0a. **main's CI** after the F6 merge: run **51342252994** at 4935f8ece; one background watcher prints one line, "main CI ...". On failure: read the leg's log, fix. `codehealth` is green there but compares main with itself. The dispatch of 0.7.0 needs main's push run green.
-0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr`: asked of hub 12-23, check once. The 12 merged worktrees are removed (branches kept).
+0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
    In this worktree put `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH (ledger, commit hook).
    Harvest tests fail in the main checkout only (LINE07-HARVEST-LOCAL): run them in a clean worktree.
-0c. **Presign card** `ofs-line07-rel070-presign`: filed 12-21; the log records no signature. Verify it before relying on it; unsigned, each release step gets its own card.
+0c. **Presign card** `ofs-line07-rel070-presign`: **A VERIFIED** 12-23 (log). Valid until **2026-12-28 23:35 CET**; all its conditions must hold, any miss is a stop and a card. Verify again before the merge to main and before the dispatch. PyPI stays the user's. Tell hub when the tag exists or the release stops.
+   After L1 is judged: fill the `<L1>` fields of `docs/briefs/REL070-K3.md` (draft) and launch it (`opus-engineer`).
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 0e. **Done:** the trust wording (card `ofs-line07-review-wording-2` A) is on main, 23d31d379, and goes out with F6's push. LINE07-DOCFIX 2e72e014a is in wp/F6-INT; c0b35104d is dropped, so remove the docfix worktree with the others.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
