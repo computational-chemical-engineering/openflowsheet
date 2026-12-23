@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, afternoon; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 244 (merged 220, judged-pass 11, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 7); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 244 (merged 220, judged-pass 11, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -72,10 +72,11 @@ with F8), one per package at its widening end.
    **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
    **K3 = 0aa42e0229e06759ad13f6439724f7432b43ccdf, J = b5a778006de99ef00f1497a143574b3a4ef2355a, C = ce884f411a2f2347145b9b77e6a29fda9c25ecf2** (K3b, J2 judged PASS; the first J's stop is closed by card `ofs-line07-rel070-real-rerun` A, executed; the presign card stays in force).
    **CI at C since 19:29Z**, branch `rc/ce884f4`: `ci` push run **51419310039**, `release_rc` dispatch **51419346366**. One background watcher prints "RC CI <run> ..." for each (every 300 s); if it is lost, start it again. A red leg is a stop: read the log, then a card (the presign card's condition).
-   **REL070-RC RUNS** (brief `docs/briefs/REL070-RC.md`, `opus-engineer`, launched 12-23 19:35Z): preflight, RC steps 1 to 17, the 18 items, records, lapse report. Its logs: `~/.cache/line07/rel070-cut/logs/rc-*`; tree `rc-c-070`.
-   **Local full gate at C**: tree `rel070-gate` (mine), starts by itself when `~/.cache/line07/rel070-cut/logs/preflight-result.txt` says PASS; job `rel070-gate`, log `~/.cache/line07/rel070-gate-full.log`, summary line `GATE PASS|FAIL`. If the waiting shell is lost, start it again (`run.sh rel070-gate bash scripts/gate.sh <log>`, 1 core, thread pins 1, main's .venv on PATH, `PYTHONPATH=src`). Remove the tree after a PASS.
-   Hub granted 9 cores (8 RC, 1 gate) from 21:00 CET for about 1.5 h. **Owed to hub:** one line when the last 8-core part ends (`logs/cores-released.txt`), and one when tag v0.7.0 exists.
-   **NEXT ACTION:** wait for the RC report, the gate and both CI runs; judge them. Then RP §9.2 from step 3: V17 carry row, verdict, ledger, manifest H1, H2, step 18, merge to main, dry run, dispatch. A red leg, a failed step or an unpredicted lapse is a stop and a card.
+   **C ce884f411 STOPPED** (CI 51419310039 red on arm: two pinned digests contain the version). Its records: branch `wp/REL070-c1`. **Proposed C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135), same K3 and J; not pushed.
+   **Card `ofs-line07-rel070-c2`** filed through hub 12-23 (text `docs/briefs/REL070-c2-card.md`). Push nothing before it is VERIFIED.
+   Running: `rel070-c2-full` (whole suite at C2, tree `rel070-gate2`, results `~/.cache/line07/rel070-c2-full.d/results.txt`; must be all green before the push; a file with rc 5 has only deselected tests); `rel070-items-info` (step 17 at the stopped C, for information, tree `rc-c-070`, driver log `~/.cache/line07/rel070-cut/logs/rc-items-driver.txt`): judge the seven new items. mypy and the 105 web tests already pass at C2. Also read which tests CI's other legs at ce884f411 fail: only the same two are expected.
+   **NEXT ACTION on A or B VERIFIED:** push C2 alone as `rc/60a3cd7`, dispatch `release_rc`, start the watcher, launch REL070-RC2 (brief REL070-RC.md with C2; ledger row first; tools and the 148-path list in `~/.cache/line07/rel070-cut/tools/`). Then RP §9.2: records, V17 carry row, verdict, ledger, H1, H2, step 18, merge to main, dry run, dispatch. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the runner's when read.
+   **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
    **Card `ofs-line07-rel070-v17-carry` A VERIFIED** 12-23, **not yet applied**: at the RC, after step 8 passes at C, verify again (text `docs/briefs/REL070-v17-carry-card.md`), write the `V17 carry` row, then `executed`. The notes must say that no agent has used the operations 0.7 adds.
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.

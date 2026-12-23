@@ -3184,13 +3184,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 6, 8.5, 9.2'
     closes: ['the RC preflight; RC steps 1 to 17 and the 18 items at C; the RC records; the lapse report']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 58
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-RC.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6324'
     merge: null
-    note: 'C ce884f411'
+    note: 'C ce884f411 stopped, CI red on arm; records on wp/REL070-c1'
 
 exits:
   - id: E-F4-1
