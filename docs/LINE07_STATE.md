@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, 00:39Z; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 234 (merged 192, judged-pass 30, running 1, briefed 1, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 234 (merged 192, judged-pass 31, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 5); exits 47 (met 42, partly 4, open 1, moved 0); line items 8 (met 6, open 2); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -69,11 +69,10 @@ with F8), one per package at its widening end.
 **Limits:** at most 2 agents and 0.7's critical path only until hub lifts the brake (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-0. **F6-INTEG3 RUNS** (`opus-engineer`, launched 12-23 02:20Z, worktree f6int from 4a97dff1e): surface registration, re-pin, F0, scaling. F6-INTEG and F6-INTEG2 judged PASS.
-   My runs f6m8a and f6m8b are done (4 failures, 3 fixed by INTEG3, the ledger test needs main merged in). After INTEG3 is judged: merge main into wp/F6-INT, then the final full run (split over two wide.sh runs) and the CoolProp-hidden suites.
-0a. **On its head, mine:** one run over ALL test files (782 files at the last count; never a selection called "complete"), and `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`). Check its moved-and-changed list.
+0. **F6-WO9 RUNS** (Sonnet, launched 12-23, worktree f6int, wp/F6-INT from 87c4c96f7): ADR text, L15, manifest, preflight. F6-INTEG, -2, -3 judged PASS (slopes 0.598, 1.254).
+0a. **Final full run, mine:** f6fina and f6finb (all test files, worktree f6run at 87c4c96f7, logs `~/.cache/line07/f6fin{a,b}/`), then `tests/f4 tests/f5 tests/f6` with CoolProp hidden (`-p hide_coolprop`, PYTHONPATH plus `~/.cache/line07/nocp`).
 0b. **F4 is merged** (c0941e82, F0 PASS on main). Pushed at 154e0979f, main's CI run 51216512229 (watched in the background); the red run 51133378047 before it failed on the ledger test only. Worktree f4wo4b removed.
-0c. Then F6-WO9 (Sonnet; brief `docs/briefs/LINE07-F6-WO9.md` written, fill in the start head; ADR text to apply `docs/briefs/F6-ADR-amendments.md`), and **one card via hub**
+0c. When F6-WO9 is judged (ADR text `docs/briefs/F6-ADR-amendments.md`), and **one card via hub**
    (draft `docs/briefs/F6-ADR-card.md`, add what F6-INTEG's report names). L07-SPEC1 1.9, 3.5, 6.4 are already Accepted (card `ofs-line07-spec1` A, 12-22) and are not on it. Then CI, merge.
 0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 0e. LINE07-DOCFIX judged PASS; 2e72e014a goes into wp/F6-INT; c0b35104d waits for card `ofs-line07-review-wording` (`docs/briefs/LINE07-review-wording-card.md`).

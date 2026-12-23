@@ -877,11 +877,11 @@ workorders:
     source: 'docs/LINE07_STATE.md item 0g (integration order)'
     closes: ['the re-pin and gate of the merged F6 head']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 47
     branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-INTEG3.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6273'
     merge: null
     note: 'split of F6-INTEG; full test run and CoolProp-hidden suites by the orchestrator'
   - id: 'LINE07-DOCFIX'
@@ -903,9 +903,9 @@ workorders:
     source: 'docs/adr/0065-F6-unit-model-framework.md:604'
     closes: ['E-F6-1', 'E-F6-19', 'E-F6-5 (GAP-3)', 'E-F6-6 (GAP-3)', 'E-F6-10 (a)', 'all E-F6']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 7
-    branch: null
+    branch: 'wp/F6-INT'
     brief: 'docs/briefs/LINE07-F6-WO9.md'
     judgment: null
     merge: null
