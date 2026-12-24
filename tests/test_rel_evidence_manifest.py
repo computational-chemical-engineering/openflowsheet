@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PureWindowsPath
 from typing import Any
@@ -533,6 +534,40 @@ def test_a4_the_generator_refuses_before_it_runs_anything(tmp_path: Path) -> Non
     with pytest.raises(SystemExit, match="2 workflow_dispatch runs given"):
         rem.main(argv)
     assert not (tmp_path / "m.json").exists()
+
+
+class _ReachedError(Exception):
+    """Raised in place of the selections: the generator got as far as its temp root."""
+
+
+def test_the_default_temp_root_is_fresh_and_outside_the_repository(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """H-B-2: the default was `artifacts / "tmp"`, under `evidence/`, so a run counted its own
+    fixtures. Control: `--tmp` is used as given."""
+    roots: list[Path] = []
+
+    def run_tests(artifacts: Path, tmp: Path) -> None:
+        roots.append(tmp)
+        raise _ReachedError
+
+    system = tmp_path / "system"
+    system.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(system))
+    monkeypatch.setattr(rem, "run_tests", run_tests)
+    argv = ["--line", "0.3", "--commit", S13.name, "--evidence=evidence/S13"]
+    argv += [f"--ci-json={path}" for path in sorted(CI.glob("ci-run-*.json"))]
+    argv += [f"--out={tmp_path / 'out' / 'm.json'}", f"--rel-a20={S13 / 'manifest.json'}"]
+    for extra in ([], [], [f"--tmp={tmp_path / 'given'}"]):
+        with pytest.raises(_ReachedError):
+            rem.main([*argv, *extra])
+    first, second, given = roots
+    assert first != second
+    for root in (first, second):
+        assert root.parent == system
+        assert not root.is_relative_to(ROOT)
+        assert not root.is_relative_to(tmp_path / "out")
+    assert given == tmp_path / "given"
 
 
 def test_rp_s22_reads_harvest_excluded_where_the_manifest_was_written() -> None:

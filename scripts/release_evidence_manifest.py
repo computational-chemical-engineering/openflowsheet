@@ -45,6 +45,7 @@ import ast
 import json
 import re
 import sys
+import tempfile
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -940,7 +941,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--ci-json", action="append", type=Path, default=[], help="a saved run")
     parser.add_argument("--manifest-adr", action="append", default=[], help="R-914 (repeatable)")
     parser.add_argument("--evidence", type=Path, default=None, help="evidence/<pkg> (default)")
-    parser.add_argument("--tmp", type=Path, default=None, help="private pytest temp root")
+    parser.add_argument("--tmp", type=Path, default=None, help="pytest temp root (default: fresh)")
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--rel-a20", type=Path, default=None, help="S13's manifest: REL.A20")
     arguments = parser.parse_args(argv)
@@ -962,7 +963,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     destination = arguments.out or (ROOT / "evidence" / package / commit / "manifest.json")
     artifacts = destination.parent / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
-    tmp = arguments.tmp or (artifacts / "tmp")
+    # Outside the repository by default: under evidence/, a run counts its own fixtures (H-B-2).
+    tmp = arguments.tmp or Path(tempfile.mkdtemp(prefix="release-evidence-"))
     tmp.mkdir(parents=True, exist_ok=True)
 
     head = t08._git("rev-parse", "HEAD").strip()

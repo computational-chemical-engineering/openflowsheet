@@ -31,6 +31,7 @@ RELEASED = {
     "0.5.0": "63b005046f34ff25a1f4dacb34645a78ce49f79b",
     "0.5.1": "ca65ec1acaa965bf6caceda5bd9aff10daccc365",
     "0.6.0": "a663d95108fbd2c263c23d8259d770e7c591375b",
+    "0.7.0": "2587057879fb7093b5ddaaed9cd6c19906836d11",
 }
 #: R-193's working envelope.
 WORKING_ENVELOPE = ("v0.2-envelope-dev", "0.2.0.dev0")
