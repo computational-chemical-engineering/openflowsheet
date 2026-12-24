@@ -83,3 +83,28 @@ archive, `.venv-nlp`) pass in a temporary worktree linked to the main checkout's
 - **DECISION INFRA-9 (orchestrator).** `s07_reference` starts 4 processes and counted as one worker, so 7 workers put 10
   processes on 7 cores. A check now takes as many workers as its `--jobs` says (`Cores`), at most all of them.
   Alternative: `--jobs 1`, which takes 5595 s. Reversible by: `processes` returning 1.
+
+## INFRA-3 (2026-12-25): the review's must-fixes and should-fixes
+
+- **M1.** Steps `clean-tree` and `clean-tree-end`. The SUMMARY's sha is HEAD at the start of the run.
+- **S1.** The line counts changed files that no row with `inputs` matches, `wo_ledger` aside.
+- **S2.** A row differs when one of the fields the runner reads differs. A base whose list cannot be read counts as a base
+  without one, so every row is due. A change of `common_inputs` or `requires` alone makes no row due.
+- **S3.** `OPENFLOWSHEET_REQUIRE_COOLPROP=1` as `ci.yml` sets it: on Linux, and unset elsewhere.
+- **S5.** New steps `collect-tests`, `surface-tests` and `web-tests` (all of `tests/web`, so `changed-web-tests` is gone).
+  **Left:** the changed tests run again with CoolProp and `mcp` hidden.
+- **N1.** A check's own group gets no signal from the terminal, so an interrupted run ends each group, and the runner as a
+  program takes SIGTERM and SIGHUP as an interrupt. On Windows only the check's own process is ended.
+- **Not done:** S6 (D08-T07-GC19), N2, N3.
+
+Measured (TR09, scratch clones, 2 workers):
+
+| run | exit | total | without generators |
+|---|---|---|---|
+| the review's three faults in one commit | 1, all three named | 438 s | 379 s |
+| one line of a document | 0 | 375 s | 374 s |
+| one comment in `adapters/experiments/request.py` | 0 | 638 s | 373 s |
+
+The three tried faults of M2 each select their check and FAIL (`corpus_identity` M7 1/52; `t08_support_matrix`;
+`e01_d04_inventory` "no D04 entry", for a new file under `src/openflowsheet/_data/assessment/`). `corpus_identity`,
+`t08_support_matrix`, `e01_d04_inventory` and `x10g_reference` pass. `s07_reference` (5595 s) was not run.
