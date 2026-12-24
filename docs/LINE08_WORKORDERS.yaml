@@ -261,11 +261,11 @@ workorders:
     source: 'docs/X13_DECISIONS.md (WO3a)'
     closes: ['rulings on states at a phase boundary; gates X13-WO3c']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 100
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-R4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:59'
     merge: null
     note: ''
   - id: 'X13-WO3c'
@@ -274,10 +274,10 @@ workorders:
     source: 'docs/X13_DECISIONS.md (WO3a)'
     closes: ['the rulings of D08-X13-R4 in the kernel; set S8; X13-Q8']
     lane: Opus
-    status: open
+    status: running
     order: 101
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-WO3c.md'
     judgment: null
     merge: null
     note: 'after D08-X13-R4, before X13-WO3b'
