@@ -422,8 +422,11 @@ def _bind_point(
             _material_spec(request),
             composition_key(substream, unit.binding.method_sets[request.side]),
             policy,
-            OutputRequest(per_phase=per_phase, mixture=mixture),
-            volumes=discovered and request.amounts[0] == "holdup",  # F7: v_p by slot
+            OutputRequest(
+                per_phase=per_phase,
+                mixture=mixture,
+                volumes=discovered and request.amounts[0] == "holdup",  # F7: v_p by slot
+            ),
         )
     except StatePointRefusedError as refused:
         raise CompileRefusedError([refused.coded]) from None

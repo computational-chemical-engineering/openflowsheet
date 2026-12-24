@@ -285,6 +285,9 @@ class PhasePolicy:
 class OutputRequest:
     per_phase: tuple[str, ...] = ()
     mixture: tuple[str, ...] = ()
+    #: Whether evaluations fill `PointEvaluation.phase_volumes` (a `candidates: "method"` point
+    #: only): an internal channel, no output.
+    volumes: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -450,6 +453,18 @@ class _Point:
         """The items read by slot beside the outputs (`phase_enthalpies`, `phase_volumes`)."""
         return ("h", "v") if self.volumes else ("h",)
 
+    def no_channels(self) -> dict[str, _Channel]:
+        """The channels before a slot is read."""
+        return {item: [] for item in self.channels}
+
+    def slot_reads(
+        self, family: str, channels: Mapping[str, _Channel]
+    ) -> tuple[tuple[str, _Channel | None], ...]:
+        """What one slot of `family` is read for: its channels first (ruling 5: `<family>.h`'s own
+        partials, and `.v`'s), each with the list it fills, then the outputs (`None`)."""
+        own = tuple((f"{family}.{item}", channels[item]) for item in self.channels)
+        return (*own, *((output, None) for output in self.outputs))
+
 
 @dataclass(frozen=True, slots=True)
 class _FaceRead:
@@ -576,13 +591,11 @@ class MaterialModel:
         outputs: OutputRequest,
         formulation: Literal["procedural", "smooth"] = "procedural",
         degenerate: Coded | None = None,
-        volumes: bool = False,
     ) -> StatePointSymbols:
         """Register a point; its outputs' compiled ids. Raises `StatePointRefusedError`
         (`construct_unavailable`) for what SL-08 does not build, `ValueError` for a malformed
         request. `degenerate` (a `candidates: "method"` TP point only: an X-form specification's
-        XP point, sheet C3) is the refusal `open` raises where (T, P) does not fix the state.
-        `volumes` (a `candidates: "method"` point only) fills `PointEvaluation.phase_volumes`."""
+        XP point, sheet C3) is the refusal `open` raises where (T, P) does not fix the state."""
         if point_id in self._points:
             raise ValueError(f"state point {point_id!r} is registered twice")
         composition = self.composition(methods)
@@ -597,9 +610,9 @@ class MaterialModel:
         families = _point_families(point_id, composition, phases, discovered, phase_models)
         phase = "" if discovered else families[0]
         requested = _point_outputs(point_id, outputs, families)
-        if volumes and not discovered:
+        if outputs.volumes and not discovered:
             raise ValueError(f'{point_id}: volumes by slot take a candidates "method" point')
-        read = (*requested, f"{families[0]}.v") if volumes else requested
+        read = (*requested, f"{families[0]}.v") if outputs.volumes else requested
         self._outputs_admitted(composition, form, read, families, components)
         capabilities = provider.describe()
         identity = (
@@ -621,7 +634,7 @@ class MaterialModel:
             (identity, spec, ("method", *families) if discovered else (phase,)),
             families if discovered else (),
             degenerate,
-            volumes,
+            outputs.volumes,
         )
         if degenerate is not None and (form != "TP" or not discovered):
             raise ValueError(f'{point_id}: a degeneracy check takes a candidates "method" TP point')
@@ -1323,7 +1336,7 @@ class MaterialModel:
         values: dict[str, tuple[float, tuple[float, ...]]] = {
             "T": (temperature, solution.temperature_row)
         }
-        channels: dict[str, _Channel] = {item: [] for item in point.channels}
+        channels = point.no_channels()
         case = _TwoPhase(provider, point, solution, index, is_p, width, values, sums, channels)
         for family, amount, amount_row in zip(
             signature, solution.amounts, solution.amount_rows, strict=True
@@ -1390,7 +1403,7 @@ class MaterialModel:
         order = [*range(count), *(count if name != "P" else count + 1 for name in names)]
         is_p = count + names.index("P")
         d_t = [float(rows.temperature[j]) for j in order]
-        acc = _FaceAcc({"T": (t, tuple(d_t))}, {}, {}, [], [], {c: [] for c in point.channels})
+        acc = _FaceAcc({"T": (t, tuple(d_t))}, {}, {}, [], [], point.no_channels())
         members = Counter(slot.phase.family for slot in slots)
         read = _FaceRead(provider, point, t, pressure, rows, order, d_t, is_p, width, members)
         for k, slot in enumerate(slots):
@@ -2123,11 +2136,9 @@ def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
     held = carries(provider.face, slot.model)
     acc.phase_amounts.append(tuple(float(a) for a in slot.n))
     acc.phase_rows.append(tuple(tuple(r) for r in d_n))
-    # the channels (ruling 5) first, every slot, by `<family>.h`'s own partials (and `.v`'s)
-    channels = tuple((f"{family}.{item}", acc.channels[item]) for item in point.channels)
     amount = f"{family}.n"
     extra = ((amount, None),) if pool and amount not in point.outputs else ()
-    for output, channel in (*channels, *((o, None) for o in point.outputs), *extra):
+    for output, channel in (*point.slot_reads(family, acc.channels), *extra):
         mixture = output in ("enthalpy_flow", "entropy_flow")
         named = (head or pool) and output.startswith(f"{family}.")
         if not (channel is not None or mixture or named):
@@ -2227,9 +2238,7 @@ def _two_phase_outputs(
     row has no amount term: F6GAP rulings A4 §12.2)."""
     provider, solution, index = case.provider, case.solution, case.index
     temperature = solution.temperature
-    # the channels (ruling 5) first, by `<family>.h`'s own partials and row (and `.v`'s)
-    channels = tuple((f"{family}.{c}", case.channels[c]) for c in case.point.channels)
-    for output, channel in (*channels, *((o, None) for o in case.point.outputs)):
+    for output, channel in case.point.slot_reads(family, case.channels):
         flow = output in ("enthalpy_flow", "entropy_flow")
         if flow or output.startswith(f"{family}."):
             at = own if whole is None or flow or output == f"{family}.n" else whole

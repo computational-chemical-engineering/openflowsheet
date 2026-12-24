@@ -65,10 +65,12 @@ def set_change(held: PhaseSet, prescribed: PhaseSet) -> tuple[Counter[tuple[str,
     point's set one way, and one phase appears at a time."""
     old, new = Counter(map(_kind, held)), Counter(map(_kind, prescribed))
     gone, born = old - new, new - old
-    if (gone and born) or born.total() > 1 or not prescribed:
-        names = [", ".join(p.render() for p in s) for s in (held, prescribed)]
-        raise DomainError(f"no opening leads from the set ({names[0]}) to ({names[1]})")
-    return gone or born, 1 if born else -1 if gone else 0
+    if prescribed and not born:
+        return gone, -1 if gone else 0
+    if born.total() == 1 and not gone:
+        return born, 1
+    names = [", ".join(p.render() for p in s) for s in (held, prescribed)]
+    raise DomainError(f"no opening leads from the set ({names[0]}) to ({names[1]})")
 
 
 def labelled(slots: Sequence[Slot], rendered: Sequence[str]) -> tuple[Slot, ...]:

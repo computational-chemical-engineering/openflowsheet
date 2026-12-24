@@ -80,8 +80,7 @@ def model() -> MaterialModel:
         PH,
         w3.SUBSTREAM,
         PhasePolicy("method", "equilibrium"),
-        OutputRequest(per_phase=("h", "n", "v"), mixture=("T", "enthalpy_flow")),
-        volumes=True,
+        OutputRequest(per_phase=("h", "n", "v"), mixture=("T", "enthalpy_flow"), volumes=True),
     )
     return found
 

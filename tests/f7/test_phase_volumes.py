@@ -98,8 +98,7 @@ def _water(volumes: bool) -> MaterialModel:
         material_spec((("h", "specific"), ("P", "specific"))),
         key,
         PhasePolicy("method", "equilibrium"),
-        OutputRequest(per_phase=("n",), mixture=("T",)),
-        volumes=volumes,
+        OutputRequest(per_phase=("n",), mixture=("T",), volumes=volumes),
     )
     return material
 
@@ -156,9 +155,9 @@ def test_volumes_need_a_discovered_point_and_the_property() -> None:
         material_spec((("h", "specific"), ("P", "specific"))),
         key,
     )
-    outputs = OutputRequest(per_phase=("n",), mixture=())
+    outputs = OutputRequest(per_phase=("n",), mixture=(), volumes=True)
     with pytest.raises(ValueError, match="volumes by slot"):
-        material.state_point("d", *request, PhasePolicy(("VAPOR",)), outputs, volumes=True)
+        material.state_point("d", *request, PhasePolicy(("VAPOR",)), outputs)
     provider = material.composition(key).provider
     provided = provider.describe().properties
     assert "v" in provided
@@ -174,9 +173,7 @@ def test_volumes_need_a_discovered_point_and_the_property() -> None:
         key, "composed.iapws95-v1", material.composition(key).version, lacking
     )
     with pytest.raises(StatePointRefusedError) as refused:
-        material.state_point(
-            "e", *request, PhasePolicy("method", "equilibrium"), outputs, volumes=True
-        )
+        material.state_point("e", *request, PhasePolicy("method", "equilibrium"), outputs)
     assert "property:v:" in str(refused.value.coded.params)
 
 
