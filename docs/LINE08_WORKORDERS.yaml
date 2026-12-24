@@ -78,11 +78,11 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
     closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 92
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:41'
     merge: null
     note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
   - id: 'D08-T07-GC19'
