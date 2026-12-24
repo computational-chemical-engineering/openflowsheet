@@ -1,0 +1,36 @@
+{
+ "assertion": "line acceptance L07-6 at C (G4.1 to G4.5 of docs/derivations/L07-SPEC1-rulings.md): the nine frozen corpus cases run live, 8 equivalent and GP-M2 legacy_refused, none not_equivalent, refused or skipped; the second step holds for 4 of 4, each with a shift that is not vacuous and both of its controls failing (EQ-1 to EQ-5 of docs/briefs/REL070-line-0.7.md)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel070-cut2/rc/cpvenv/bin/python",
+    "scripts/f6_equivalence.py",
+    "--check"
+   ],
+   "environment": "coolprop",
+   "exit_status": 0,
+   "id": "L07-EQUIV",
+   "output": "step17/L07-EQUIV.log",
+   "output_sha256": "c084c1b6aaf654acb1ebbfb93bf31cad1da546ae3e2bbf52e743b87cbbe666c9",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "L07-EQUIV"
+}

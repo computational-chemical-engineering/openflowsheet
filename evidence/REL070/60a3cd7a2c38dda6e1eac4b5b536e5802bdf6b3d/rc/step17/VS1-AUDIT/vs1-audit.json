@@ -1,0 +1,136 @@
+[
+  {
+    "case": "registered/F5",
+    "status": "VERIFIED",
+    "audit_status": "VERIFIED",
+    "rows": [
+      {
+        "id": "audit.rediscovery.feed#feed",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stability.feed#feed",
+        "result": "pass",
+        "value": null,
+        "reason": "local search; global stability not established"
+      },
+      {
+        "id": "audit.scan.feed#feed",
+        "result": "pass",
+        "value": -2.4942896169226124e-15,
+        "reason": "scan: least grid tm -2.4942896169226124e-15 at u 37.0 on FLUID; 0 grid witnesses, 0 unanswered grid points"
+      },
+      {
+        "id": "audit.rediscovery.decanter#drum",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stability.decanter#drum",
+        "result": "pass",
+        "value": null,
+        "reason": "local search; global stability not established"
+      },
+      {
+        "id": "audit.scan.decanter#drum",
+        "result": "pass",
+        "value": -7.259742933378985e-16,
+        "reason": "scan: least grid tm -7.259742933378985e-16 at u 37.5 on FLUID; 0 grid witnesses, 0 unanswered grid points"
+      },
+      {
+        "id": "audit.stream_point.I",
+        "result": "pass",
+        "value": 1.8947806286936006e-16,
+        "reason": ""
+      },
+      {
+        "id": "audit.stream_point.V",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stream_point.L",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stream_point.H",
+        "result": "pass",
+        "value": 1.6959690928849016e-16,
+        "reason": ""
+      }
+    ]
+  },
+  {
+    "case": "registered/FB-04",
+    "status": "VERIFIED",
+    "audit_status": "VERIFIED",
+    "rows": [
+      {
+        "id": "audit.rediscovery.feed#feed",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stability.feed#feed",
+        "result": "not_applicable",
+        "value": null,
+        "reason": "C = 1"
+      },
+      {
+        "id": "audit.scan.feed#feed",
+        "result": "not_applicable",
+        "value": null,
+        "reason": "scan_support_not_binary"
+      },
+      {
+        "id": "audit.rediscovery.turbine#in",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stability.turbine#in",
+        "result": "not_applicable",
+        "value": null,
+        "reason": "C = 1"
+      },
+      {
+        "id": "audit.scan.turbine#in",
+        "result": "not_applicable",
+        "value": null,
+        "reason": "scan_support_not_binary"
+      },
+      {
+        "id": "audit.rediscovery.turbine#isen",
+        "result": "pass",
+        "value": 0.0,
+        "reason": ""
+      },
+      {
+        "id": "audit.stability.turbine#isen",
+        "result": "not_applicable",
+        "value": null,
+        "reason": "C = 1"
+      },
+      {
+        "id": "audit.scan.turbine#isen",
+        "result": "not_applicable",
+        "value": null,
+        "reason": "scan_support_not_binary"
+      },
+      {
+        "id": "audit.stream_point.S1",
+        "result": "pass",
+        "value": 3.6487791935044863e-16,
+        "reason": ""
+      }
+    ]
+  }
+]
