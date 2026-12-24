@@ -200,3 +200,53 @@ against 378c857f3: debt 146.10 -> 146.10, PASS. The full suite was not run.
 
 Beyond the brief: the prototype with `anchor`, `open_at` and `phase_volumes` in place of its own claims gives the note's rows again, order 1 at
 2 s (11.35218 s in 6 solves, 62.15253 s in 9) and order 2 at 1 s (11.09910 s in 6, 62.27744 s in 7), closures 1.9e-16 and 6.9e-16.
+
+## F7-WO2b (the probe tank, E-F7-1, E-F7-2, three open tests of WO4), 2026-12-24, base 4661a0125
+
+Test code only; no file under `src/` changes, so no pin can move.
+
+- **FINDING LINE08-F7-WO4-GAPS, closed.** Each mutation, in a scratch copy, fails a new test: the seed's cap at 5.0 fails
+  `test_a_seed_moves_at_most_half_of_a_component`; `holds=stable` as `True` fails `test_an_untracked_slot_with_a_witness`; `holds=not
+  found.iota` as `True` fails `test_one_component_past_its_boundary`. The third was no gap: it already failed
+  `test_a_slot_without_an_iota[C3]` and `[C1]` at the base (2 failed, 20 passed). The new test adds a point opened by the kernel, not by a claim.
+- **DECISION F7-WO2b-1.** `ProbeTank` has the four rows of note 3.1 and, beside them, the rows that give the outlet the contents' state:
+  `outlet_n[c]` = n_out,c - F N_c / sum N, `outlet_h`, `outlet_p`. The outlet is a connection with C + 2 columns of its own, so four rows alone
+  do not determine it. F is the column `x[flow]`, as in note 3.7 (C independent rows at every C). `outlet_n` divides by the total amount held, so
+  an empty tank is outside it. h and P of the contents are owned (`x[h]`, `x[p]`). Alternative: the point reads the outlet's slots; two
+  rows less, but not the pattern of 3.1. Reversible by: `ProbeTank.contribute`.
+- **DECISION F7-WO2b-2.** The steady variant is the balances, `outlet_h` and `outlet_p`: a steady well-mixed tank needs no contents. It is closed
+  by the duty and one pressure, the dynamic one by the duty and F. The shared rows of the unit are C + 3. On an `h_mass` connection they
+  read stream slots and `x[h]`, `x[p]`, no property value: phases enter E-F7-2 through the state only, not through a flash in a shared row.
+- **DECISION F7-WO2b-3.** `tank_support.POLICY` is a test-only policy: `F6_COMPILED_V1` with note 3.5's nominals of `amount`, `energy` and `volume`
+  and row tolerances of 1e-10 of them. `F7-dynamic-v1` stays WO5's. `TankCase.hold` makes the re-initialisation's system by putting
+  `column - value` in place of each differential row through `V2Problem`'s private row replacement; the real one is WO5's.
+- **FINDING F7-WO2b-1 (design lane; for WO3, WO5).** The Jacobian is wrong in the column of a component that is absent from the contents. At
+  N_c = +0.0 a point's `phase_amount_rows` are 0 for c (one phase: d n_c / d N_c should be 1), so `volume_state`'s entry misses that
+  component's volume. The difference from the one-sided derivative, in units of the row's largest entry: 0.079 and 0.25 (C = 3, one and two phases),
+  0.11 and 0.73 (C = 1). The residual is right, and so are all other rows. With the component present at 1 % of the total the entry is right too.
+  Effect, measured on the re-initialisation: letting in an absent component at 1e-3 or 1e-2 of the total takes 3 or 4 iterations, a present
+  one 2 or 3, with the same outcome, one attempt. It matters when a feed brings a new component into a volume. Pinned as measured in
+  `test_the_column_of_an_absent_component`. Not changed: the rows are those steady points read, so a repair is outside this order.
+- **FINDING F7-WO2b-2.** An attribute's holdup has no scale. `number_flow` has no nominal or tolerance in `F6_COMPILED_V1`, note 3.5 lists none,
+  and no quantity kind names a number held (the probe uses `dimensionless`, whose dimension fits). WO5's policy document must add both,
+  or a volume with moments or counts is refused by `PolicyScalesError`.
+- **FINDING F7-WO2b-3.** The compiler does not enforce Q1.R7. A unit that holds a species beside its groups, or a parent beside its classes, compiles:
+  `unit_problem` checks a pair's kinds and dimensions, not which quantities the substream carries. The test's comparison with the inlet's layout
+  sees both. Proposed: a check in `units_v2/holdups.py` of a `HoldupDecl` against the layout, when the binder makes the declaration (WO5).
+- **FINDING F7-WO2b-4.** No unit can state a lower bound on an owned variable: `OwnedVariable` (`units_v2/types.py:261`) has id, kind and role, the
+  manifest schema v2 has no bound, and `_lower_bounds` (`application/v2_compiled_run.py:891`) covers carried and held amounts only. An owned P may
+  therefore be tried below 0 (FINDING F7-WO4-5). The tests start near the solution and never met it.
+
+**The premise of part 4** holds: no registered method carries a group basis or a `probe.*` attribute. What was tested instead: `ProbeCarried`, a
+unit that holds what its inlet's layout carries, through `compile_units`. **Q1.A10 stays open in its other half:** `energy_state` and `volume_state`
+on a group basis, a partition or moments, that is a solved tank there, needs a property method on that basis.
+
+**F7-WO2b acceptance.** (1) Above. (2) 0 differing bits on the shared rows at C = 1 and 3, one and two phases, at the steady solution and at a state
+with every column moved by up to 1e-3. The other rows hold there to at most 5.5e-4 of their tolerance. Controls: x' = 1e-300 differs on
+all five amount balances; ((n_in + V/3) - n_out) - V/3 differs as well (CasADi cancels (r + V/3) - V/3, so that form shows nothing). The
+re-initialisation returns its own state in 0 iterations with 0.0 change, and from the moved state in 2 iterations within 1.2e-11. (3) Jacobian
+against Richardson differences: worst 2.9e-9 for the components present, and for all five when all are present; **a miss at an absent component**
+(FINDING F7-WO2b-1). M is 1.0 on the map and 0 elsewhere. (4) From a fresh flash and the equation of state by phase: V within 3.8e-15, U within
+2.2e-16 relative. (5) MEA, CO2, H2O: three group holdups and one energy, no species; the four classes of C, not C; moments 0 and 2 of P.
+(6) `tests/f7` 179 passed; `tests/f6/test_structure_v2.py` 7 passed; F0 PASS on M1 to M9; ruff, ruff format and mypy clean on the whole tree;
+`codehealth diff` against 4661a0125: PASS, debt 0.00 -> 0.00, 0 touched files (it does not count tests). The full suite was not run.
