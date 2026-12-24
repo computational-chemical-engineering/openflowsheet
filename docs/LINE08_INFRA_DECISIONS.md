@@ -63,3 +63,16 @@ today (`k03`, `k04`, `p02`, `syn001`, `t01`, `t02`, `t03`, `t05`); `k04f9`, `t04
 
 `s05_crosscheck` (iapws), `s10_records_vetting` (Cantera) and `x17_oracle` (chemicals). The other five UNMET checks (the W27
 archive, `.venv-nlp`) pass in a temporary worktree linked to the main checkout's copies.
+
+## INFRA-2 (2026-12-24)
+
+- **DECISION INFRA-8.** `prepush.py` also runs changed `tests/web/*.test.mjs` with `node --test`. Alternative: pytest
+  files only. A step is `UNMET` when nothing in it failed and a generator check was UNMET. `prepush.py` is a
+  `not_a_check` row of `generator_checks.yaml` (it names other scripts' `--check`).
+- **OPEN, design of x10g.** With the std.pid unit left out, `x10g_reference --check` still refuses: the claim "the
+  committed triples are exactly the 156" sees 168, the 12 extra rows being std.pid's in `coverage-matrix.json`. In a
+  scratch copy, restricting `committed` to units other than std.pid passes with identical bytes. Not applied: it
+  narrows a registered claim.
+- **Full set, missed.** 1942 s at 7 workers (limit 1800 s), load average 3.2 before and 1.8 after; 105 PASS, 2 FAIL
+  (`t07`, `x10g`), 8 UNMET. `s07_reference` alone took the whole 1942 s (1412 s in the 2-worker pre-push run).
+- **Pre-push time.** 164 s without the generator step. With it, 2811 s against `main`, where all 115 checks are due.
