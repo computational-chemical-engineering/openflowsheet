@@ -169,10 +169,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
-    status: open
+    status: running
     order: 112
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO2b.md'
     judgment: null
     merge: null
     note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
