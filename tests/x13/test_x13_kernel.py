@@ -267,6 +267,15 @@ def test_a34_accuracy_and_the_floor_of_the_split() -> None:
         assert stage_of(case, never) == "newton"
 
 
+def test_a_slot_removed_and_restored_without_end_is_typed() -> None:
+    """At three phases of CO2, a CH4 trace and H2O the removal of 4 (b) and its restoration
+    alternate for ever, in the reference kernel too; the 400 steps hold for the whole solve."""
+    names = ("CO2", "CH4", "H2O")
+    case = {"species": names, "feed": [1.0, 1.6773934713039192e-09, 0.31889], "face": "cubic"}
+    with pytest.raises(ReactionEquilibriumNotConvergedError, match="steps"):
+        solve({**case, "T": 275.30522528976996, "P": 3641987.3390095523})
+
+
 def test_no_matter_is_refused() -> None:
     species = tuple(EQ["EQ1"]["species"])
     with pytest.raises(ValueError, match="no matter"):

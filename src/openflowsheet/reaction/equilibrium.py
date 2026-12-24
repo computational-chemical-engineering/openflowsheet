@@ -173,6 +173,9 @@ class _Search:
         hold = 0
         while True:
             landing = self._descend(self._point, ln, self._controls.newton_stop, hold)
+            # removals and restorations can alternate without end (FINDING X13-WO3a-ENDLESS)
+            if sum(entry.is_step for entry in self.log) > self._controls.steps:
+                raise ReactionEquilibriumNotConvergedError("steps")
             if landing.ask in ("leave", "stalled"):
                 ln, hold = self._remove(landing), 0
                 continue
