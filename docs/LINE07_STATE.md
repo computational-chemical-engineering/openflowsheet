@@ -74,7 +74,7 @@ with F8), one per package at its widening end.
    2. Dry run `success`: fetch and verify card `ofs-line07-rel070-presign` again (valid until 12-28 23:35 CET), then the same with `dry_run=false`. It creates tag v0.7.0. Write `executed` on the card, tell hub in one line. PyPI is the user's approval.
    3. After the release: log both REAL attempts (verdict F-7) in the release entry; `msg_catalogue.py freeze` on main; RP §7.4 (0.8.0.dev0, working envelope, G10 re-takes; precedent LINE07-REL060-after); `release_evidence_manifest.py` temp root; pushed only with the next CI-judged push.
    4. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070`, the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) and f6run (look first); `rel070-cut2/` stays.
-   **Running:** RUNLINE
+   **Running:** main's push run at 258705787 (the merge plus its ledger rows; this is the commit the tag goes on): `ci` **51550105295**, `Site` 51550105210, both from 08:55Z 12-24, about 3.5 h. A background shell of this session runs `~/.cache/line07/watch_run.sh` on both and gives one notice at the end; if it is gone: `gh run view 51550105295 --json status,conclusion`. Do not push main again before the tag exists: local commits stay local.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
