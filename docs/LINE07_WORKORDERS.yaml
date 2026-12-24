@@ -3204,6 +3204,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6334'
     merge: null
     note: 'C 60a3cd7a2; part 1 (runs) by the orchestrator, part 2 (records) by an engineer'
+  - id: 'REL070-VERDICT'
+    aliases: []
+    package: 'REL070'
+    source: 'docs/derivations/release-procedure.md sections 4, 9.2 step 3'
+    closes: ['docs/reviews/REL070-verdicts.md: the 17 gates at C2, the seven new items, the line acceptance']
+    lane: verdict
+    status: running
+    order: 60
+    branch: 'wp/REL070'
+    brief: 'docs/briefs/REL070-verdict.md'
+    judgment: null
+    merge: null
+    note: ''
 
 exits:
   - id: E-F4-1
