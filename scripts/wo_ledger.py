@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""The 0.7 line's work-order ledger: one checked list of every WO, exit and line item.
+"""A release line's work-order ledger: one checked list of every WO, exit and line item.
 
-The ledger is ``docs/LINE07_WORKORDERS.yaml`` (format ``wo-ledger-v1``). Modes:
+The ledger is ``docs/LINE<nn>_WORKORDERS.yaml`` (format ``wo-ledger-v1``); its ``line`` selects the
+entry of ``LINES`` (ADRs, briefs, tags) it is checked against. ``--line`` picks the file; the
+default is the current line. Modes:
 
 ``--check``  print one summary line; exit 0 when the ledger has no problem, else exit 1 and
              print one line per problem after the summary.
@@ -31,6 +33,7 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import NamedTuple
 
 try:
     import yaml
@@ -41,11 +44,7 @@ except ImportError:  # pragma: no cover - the system python may lack PyYAML
     raise
 
 FORMAT = "wo-ledger-v1"
-LINE = "0.7"
-LEDGER = "docs/LINE07_WORKORDERS.yaml"
-BRIEF_GLOB = "LINE07-*.md"
 BRIEF_DIR = "docs/briefs"
-BASE_TAG = "v0.6.0"
 MAIN = "main"
 
 WO_STATUS = (
@@ -62,14 +61,45 @@ EXIT_STATUS = ("met", "partly", "open", "moved")
 ITEM_STATUS = ("met", "open")
 NEEDS_ORDER = ("open", "briefed", "running")
 
-# (path, package, exit source). The exit source is "exit-tests" (every bold E-id in the
-# "## Exit tests" section) or the WO ids whose table rows name the in-scope exits.
-ADRS = (
-    ("docs/adr/0063-F4-property-methods.md", "F4", "exit-tests"),
-    ("docs/adr/0064-F5-phase-equilibrium.md", "F5", "exit-tests"),
-    ("docs/adr/0065-F6-unit-model-framework.md", "F6", "exit-tests"),
-    ("docs/adr/0067-F8-identity-replay-evidence.md", "F8", ("F8-WO4", "F8-WO6")),
-)
+
+class Line(NamedTuple):
+    """What a line's ledger is checked against.
+
+    ``adrs`` holds (path, package, exit source). The exit source is "exit-tests" (every bold E-id
+    in the "## Exit tests" section) or the WO ids whose table rows name the in-scope exits. The
+    ``wp/`` merges looked at run from ``base_tag`` to ``end_tag``, or to main while that tag does
+    not exist.
+    """
+
+    ledger: str
+    brief_glob: str
+    base_tag: str
+    end_tag: str
+    adrs: tuple[tuple[str, str, str | tuple[str, ...]], ...]
+
+
+LINES = {
+    "0.7": Line(
+        ledger="docs/LINE07_WORKORDERS.yaml",
+        brief_glob="LINE07-*.md",
+        base_tag="v0.6.0",
+        end_tag="v0.7.0",
+        adrs=(
+            ("docs/adr/0063-F4-property-methods.md", "F4", "exit-tests"),
+            ("docs/adr/0064-F5-phase-equilibrium.md", "F5", "exit-tests"),
+            ("docs/adr/0065-F6-unit-model-framework.md", "F6", "exit-tests"),
+            ("docs/adr/0067-F8-identity-replay-evidence.md", "F8", ("F8-WO4", "F8-WO6")),
+        ),
+    ),
+    "0.8": Line(
+        ledger="docs/LINE08_WORKORDERS.yaml",
+        brief_glob="LINE08-*.md",
+        base_tag="v0.7.0",
+        end_tag="v0.8.0",
+        adrs=(("docs/adr/0066-F7-problem-ir-run-kinds.md", "F7", "exit-tests"),),
+    ),
+}
+CURRENT = "0.8"
 
 BOLD = re.compile(r"\*\*([^*]+)\*\*")
 WO_TOKEN = re.compile(r"^(F\d-)?(WO\d+[a-z]?|S\d+[a-z]?|W\d+[a-z]?)$")
@@ -100,13 +130,13 @@ def _section(lines: list[str], heading: str) -> list[str]:
     return out
 
 
-def adr_bold_ids(root: Path) -> list[tuple[str, str]]:
-    """(token, qualified token) for every bold WO id in the four ADR work-order sections."""
+def adr_bold_ids(root: Path, line: Line) -> list[tuple[str, str]]:
+    """(token, qualified token) for every bold WO id in the ADRs' work-order sections."""
     found: list[tuple[str, str]] = []
-    for path, package, _ in ADRS:
+    for path, package, _ in line.adrs:
         text = (root / path).read_text(encoding="utf-8").splitlines()
-        for line in _section(text, "Work orders"):
-            for token in BOLD.findall(line):
+        for row in _section(text, "Work orders"):
+            for token in BOLD.findall(row):
                 token = token.strip()
                 if WO_TOKEN.match(token):
                     qual = token if token.startswith("F") else f"{package}-{token}"
@@ -114,18 +144,18 @@ def adr_bold_ids(root: Path) -> list[tuple[str, str]]:
     return found
 
 
-def adr_exit_ids(root: Path) -> list[str]:
-    """Every in-scope exit id of the four ADRs, in file order, without repeats."""
+def adr_exit_ids(root: Path, line: Line) -> list[str]:
+    """Every in-scope exit id of the line's ADRs, in file order, without repeats."""
     ids: list[str] = []
-    for path, _, source in ADRS:
+    for path, _, source in line.adrs:
         text = (root / path).read_text(encoding="utf-8").splitlines()
         if source == "exit-tests":
-            for line in _section(text, "Exit tests"):
-                ids.extend(EXIT_BOLD.findall(line))
+            for row in _section(text, "Exit tests"):
+                ids.extend(EXIT_BOLD.findall(row))
         else:
-            for line in _section(text, "Work orders"):
-                if any(f"**{wo}**" in line for wo in source):
-                    ids.extend(EXIT_ANY.findall(line))
+            for row in _section(text, "Work orders"):
+                if any(f"**{wo}**" in row for wo in source):
+                    ids.extend(EXIT_ANY.findall(row))
     return list(dict.fromkeys(ids))
 
 
@@ -166,14 +196,15 @@ class Git:
             resolved[ref] = parts[0] if ok else None
         return resolved
 
-    def wp_merges(self) -> list[tuple[str, str]]:
-        """(sha, subject) of merges since BASE_TAG naming a wp/ branch, but not main into it."""
+    def wp_merges(self, line: Line) -> list[tuple[str, str]]:
+        """(sha, subject) of the line's merges naming a wp/ branch, but not main into it."""
+        end = line.end_tag if self.resolve([f"{line.end_tag}^{{commit}}"]).popitem()[1] else MAIN
         log = _git(
-            self.root, "log", "--merges", "--format=%H %P%x09%s", f"{BASE_TAG}..{MAIN}"
+            self.root, "log", "--merges", "--format=%H %P%x09%s", f"{line.base_tag}..{end}"
         ).splitlines()
         out: list[tuple[str, str]] = []
-        for line in log:
-            head, _, subject = line.partition("\t")
+        for entry in log:
+            head, _, subject = entry.partition("\t")
             shas = head.split()
             if not WP_BRANCH.search(subject):
                 continue
@@ -191,7 +222,8 @@ def _summary(ledger: dict, n_problems: int) -> str:
     e = Counter(str(r.get("status")) for r in exits)
     i = Counter(str(r.get("status")) for r in items)
     return (
-        f"WO-LEDGER {LINE}: wo {len(wos)} (merged {w['merged']}, judged-pass {w['judged-pass']}, "
+        f"WO-LEDGER {ledger.get('line')}: wo {len(wos)} "
+        f"(merged {w['merged']}, judged-pass {w['judged-pass']}, "
         f"running {w['running']}, briefed {w['briefed']}, open {w['open']}, moved {w['moved']}, "
         f"dropped {w['dropped']}, judged-miss {w['judged-miss']}); exits {len(exits)} "
         f"(met {e['met']}, partly {e['partly']}, open {e['open']}, moved {e['moved']}); "
@@ -221,8 +253,9 @@ def check(root: Path, ledger: dict, state: Path | None = None) -> list[str]:
     problems: list[str] = []
     if ledger.get("format") != FORMAT:
         problems.append(f"ledger: format {ledger.get('format')!r} is not {FORMAT}")
-    if str(ledger.get("line")) != LINE:
-        problems.append(f"ledger: line {ledger.get('line')!r} is not {LINE}")
+    line = LINES.get(str(ledger.get("line")))
+    if line is None:
+        return [*problems, f"ledger: line {ledger.get('line')!r} is not one of {', '.join(LINES)}"]
     wos = ledger.get("workorders") or []
     exits = ledger.get("exits") or []
     items = ledger.get("line_items") or []
@@ -244,15 +277,15 @@ def check(root: Path, ledger: dict, state: Path | None = None) -> list[str]:
                 problems.append(f"{kind} {row.get('id')}: unknown status {row.get('status')!r}")
 
     # The ADR work-order tables and exit sections.
-    for token, qual in adr_bold_ids(root):
+    for token, qual in adr_bold_ids(root, line):
         if token not in names and qual not in names:
             problems.append(f"adr: bold WO id {token} ({qual}) is neither an id nor an alias")
     listed = Counter(str(r.get("id")) for r in exits)
-    adr_text = "\n".join((root / path).read_text(encoding="utf-8") for path, _, _ in ADRS)
+    adr_text = "\n".join((root / path).read_text(encoding="utf-8") for path, _, _ in line.adrs)
     for eid in sorted(listed):
         if not re.search(rf"{re.escape(eid)}(?![0-9])", adr_text):
-            problems.append(f"exit {eid}: named in none of the four ADRs")
-    for eid in adr_exit_ids(root):
+            problems.append(f"exit {eid}: named in none of the line's ADRs")
+    for eid in adr_exit_ids(root, line):
         if listed[eid] == 0:
             problems.append(f"exit {eid}: in an ADR exit section, missing from exits")
     problems += [f"exit {e}: listed {c} times" for e, c in sorted(listed.items()) if c > 1]
@@ -281,10 +314,10 @@ def check(root: Path, ledger: dict, state: Path | None = None) -> list[str]:
         problems += _check_judgment(root, row)
     problems += _check_closed_by(wos)
 
-    # Every LINE07 brief has a ledger row (addendum a).
+    # Every brief of the line has a ledger row (addendum a).
     referenced = {b for r in wos for b in _as_list(r.get("brief"))}
     referenced |= set(_as_list(ledger.get("non_wo_briefs")))
-    for path in sorted((root / BRIEF_DIR).glob(BRIEF_GLOB)):
+    for path in sorted((root / BRIEF_DIR).glob(line.brief_glob)):
         rel = path.relative_to(root).as_posix()
         if rel not in referenced:
             problems.append(f"brief without ledger row: {rel}")
@@ -292,7 +325,7 @@ def check(root: Path, ledger: dict, state: Path | None = None) -> list[str]:
         if not (root / b).is_file():
             problems.append(f"non_wo_briefs: {b} does not exist")
 
-    problems += _check_git(root, wos, ledger)
+    problems += _check_git(root, line, wos, ledger)
 
     # The state file quotes the line --check prints when the state file is current (addendum d).
     if state is not None:
@@ -348,7 +381,7 @@ def _check_judgment(root: Path, row: dict) -> list[str]:
     return [f"wo {rid}: judgment anchor {anchor} does not mention the WO or an alias"]
 
 
-def _check_git(root: Path, wos: list[dict], ledger: dict) -> list[str]:
+def _check_git(root: Path, line: Line, wos: list[dict], ledger: dict) -> list[str]:
     problems: list[str] = []
     git = Git(root)
     merges = {r["id"]: _as_list(r.get("merge")) for r in wos}
@@ -367,14 +400,14 @@ def _check_git(root: Path, wos: list[dict], ledger: dict) -> list[str]:
         if full.get(m) is None or full[m] not in git.ancestors:
             problems.append(f"non_wo_merges: {m} is not an ancestor of {MAIN}")
     covered = {full[m] for m in refs if full.get(m)}
-    for sha, subject in git.wp_merges():
+    for sha, subject in git.wp_merges(line):
         if sha not in covered:
             problems.append(f"merge without ledger row: {sha[:8]} {subject[:60]}")
     return problems
 
 
 def _done(row: dict) -> bool:
-    """Met or moved; or partly with no 0.7 owner because the rest moved (``moved_by``)."""
+    """Met or moved; or partly with no owner in the line because the rest moved (``moved_by``)."""
     if row.get("status") in ("met", "moved"):
         return True
     return (
@@ -418,10 +451,11 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--ready", action="store_true")
     ap.add_argument("--state", type=Path, help="a file that must quote the summary line")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    ap.add_argument("--ledger", type=Path, help=f"default <root>/{LEDGER}")
+    ap.add_argument("--ledger", type=Path, help="default: the ledger of --line")
+    ap.add_argument("--line", choices=sorted(LINES), default=CURRENT)
     args = ap.parse_args(argv)
     root = args.root.resolve()
-    ledger_path = args.ledger or root / LEDGER
+    ledger_path = args.ledger or root / LINES[args.line].ledger
     ledger = yaml.safe_load(ledger_path.read_text(encoding="utf-8")) or {}
 
     if args.next:
@@ -437,7 +471,9 @@ def main(argv: list[str] | None = None) -> int:
     block = blocking(ledger)
     if problems:
         block.append(f"ledger-problems({len(problems)})")
-    print(f"WO-LEDGER {LINE} ready: {'NO' if block else 'YES'} ({len(block)} blocking)")
+    print(
+        f"WO-LEDGER {ledger.get('line')} ready: {'NO' if block else 'YES'} ({len(block)} blocking)"
+    )
     for b in block:
         print(b)
     return 1 if block else 0
