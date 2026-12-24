@@ -13,11 +13,11 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 247 (merged 220, judged-pass 13, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 247 (merged 230, judged-pass 4, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
-- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1137** (R-1136 is surface link c_19; on wp/REL070).
+- 0.6.0 released. main: the release merge 85a8b0cb2 plus its ledger rows, pushed 12-24. Register next free: **R-1137** (R-1136 is surface link c_19; on wp/REL070).
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
@@ -68,18 +68,13 @@ with F8), one per package at its widening end.
 **Limits:** at most 3 agents (hub, 12-23), 0.7's work only until the budget resets (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
-   **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
-   **K3 = 0aa42e0229e06759ad13f6439724f7432b43ccdf, J = b5a778006de99ef00f1497a143574b3a4ef2355a, C = ce884f411a2f2347145b9b77e6a29fda9c25ecf2** (K3b, J2 judged PASS; the first J's stop is closed by card `ofs-line07-rel070-real-rerun` A, executed; the presign card stays in force).
-   **C ce884f411 STOPPED** (two pinned digests contain the version); its records: branch `wp/REL070-c1`. **The candidate is now C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135; same K3 and J), card `ofs-line07-rel070-c2` A VERIFIED 12-24. The whole suite passes at C2 locally.
-   **REL070-RC2: PASS, judged** (log `REL070-RC2-JUDGED`): all steps, both CI runs (51469245905, 51469244729) and 18 of 18 items at C2; records and lapse report committed (d65937ae6): only `V17 carry` and `V14 (b)` lapse.
-   **NEXT ACTION (RP §9.2; presign card `docs/briefs/REL070-presign-card.md`):**
-   1. DONE 12-24: `V17 carry` row (9e95085ff; card executed). DONE: verdict da78c0f02 `docs/reviews/REL070-verdicts.md`: 15 PASS, V14 (b) and X31 (c) FAIL as at 0.6.0, no new C.
-   2. DONE 12-24: card `ofs-line07-rel070-dates` A VERIFIED and `executed`; both rows in ec0b49965; `--lapses` shows seven `stands`; step 18 lacks only the manifest.
-   3. DONE: REL070-H part A (ledger b5acae78c, notes 5029808ae, five `PENDING(F1)`). Part B (item 4) runs since 12-24 morning; one agent at most until 13:00 CET.
-   4. **Part B, RUNNING** (`opus-engineer`; brief `docs/briefs/REL070-H.md`, its last section): fill `PENDING(F1)`, the released-codes sentence, H1 (manifest `tested`, alone), H2, step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3.
-   5. Merge to main, F0, push, main's push run green, dry run, verify the presign card, dispatch. PyPI is the user's. Both REAL attempts go in the release log (verdict F-7).
-   6. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`). `rc-c2-070` and its runner's trees are gone; `rel070-cut2/` stays.
+0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
+   **NEXT ACTION:** main's push run of the release merge (id and watcher under "Running" below) must be `success` on all four legs, default-install, codehealth, identity, and `Site` too. Any red: stop, card via hub (presign card A).
+   1. Green: dry run `gh workflow run release.yml --ref main -f version=0.7.0 -f rc=60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d -f dry_run=true`; origin/main must still be the pushed commit.
+   2. Dry run `success`: fetch and verify card `ofs-line07-rel070-presign` again (valid until 12-28 23:35 CET), then the same with `dry_run=false`. It creates tag v0.7.0. Write `executed` on the card, tell hub in one line. PyPI is the user's approval.
+   3. After the release: log both REAL attempts (verdict F-7) in the release entry; `msg_catalogue.py freeze` on main; RP §7.4 (0.8.0.dev0, working envelope, G10 re-takes; precedent LINE07-REL060-after); `release_evidence_manifest.py` temp root; pushed only with the next CI-judged push.
+   4. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070`, the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) and f6run (look first); `rel070-cut2/` stays.
+   **Running:** RUNLINE
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.

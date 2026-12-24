@@ -3080,12 +3080,12 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md section 9'
     closes: ['L07-TURBINE, L07-EQUIV and VS1-AUDIT can pass and can fail']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 50
     branch: 'wp/REL070-WB'
     brief: 'docs/briefs/REL070-WB.md'
     judgment: 'docs/LINE07_DECISIONS.md:6304'
-    merge: null
+    merge: '2321d571'
     note: 'before K3'
   - id: 'REL070-WC'
     aliases: []
@@ -3093,12 +3093,12 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md section 9'
     closes: ['RP A-15, L12, the draft notes, the tests name the 0.7 line']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 51
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-WC.md'
     judgment: 'docs/LINE07_DECISIONS.md:6309'
-    merge: null
+    merge: '85a8b0cb'
     note: 'before K3'
   - id: 'REL070-WA2'
     aliases: []
@@ -3106,12 +3106,12 @@ workorders:
     source: 'docs/briefs/REL070-line-0.7.md D-4, amended 2026-12-23'
     closes: ['WHEEL-X17 can pass and can fail']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 52
     branch: 'wp/REL070-WA'
     brief: 'docs/briefs/REL070-WA2.md'
     judgment: 'docs/LINE07_DECISIONS.md:6308'
-    merge: null
+    merge: 'ac8a2244'
     note: 'split of REL070-WA: its W-6'
   - id: 'REL070-K3a'
     aliases: []
@@ -3119,12 +3119,12 @@ workorders:
     source: 'RP sections 5 and 7'
     closes: ['harvest of the REL060 manifest; version 0.7.0 and the pinned envelope']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 53
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-K3.md'
     judgment: 'docs/LINE07_DECISIONS.md:6314'
-    merge: null
+    merge: '85a8b0cb'
     note: ''
   - id: 'REL070-K3b'
     aliases: []
@@ -3132,12 +3132,12 @@ workorders:
     source: 'RP sections 5 and 7'
     closes: ['inventories, F0 and the preconditions at K3']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 54
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-K3.md'
     judgment: 'docs/LINE07_DECISIONS.md:6317'
-    merge: null
+    merge: '85a8b0cb'
     note: ''
   - id: 'REL070-FIX'
     aliases: []
@@ -3145,12 +3145,12 @@ workorders:
     source: 'docs/reviews/REL070-prep-review.md'
     closes: ['the review: M1 to M3, S1 to S8']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 55
     branch: 'wp/REL070-WA'
     brief: 'docs/briefs/REL070-FIX.md'
     judgment: 'docs/LINE07_DECISIONS.md:6312'
-    merge: null
+    merge: '30df87da'
     note: 'before K3b'
   - id: 'REL070-J'
     aliases: []
@@ -3171,12 +3171,12 @@ workorders:
     source: 'docs/REL070_DECISIONS.md, REL070-J first attempt'
     closes: ['REAL re-taken once with 8 cores; J; the journey at J (the proposed C)']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 57
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-J2.md'
     judgment: 'docs/LINE07_DECISIONS.md:6321'
-    merge: null
+    merge: '85a8b0cb'
     note: 'card ofs-line07-rel070-real-rerun A, VERIFIED 2026-12-23'
   - id: 'REL070-RC'
     aliases: []
@@ -3197,12 +3197,12 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 6, 8.5, 9.2; card ofs-line07-rel070-c2 A'
     closes: ['the RC preflight; RC steps 1 to 17 and the 18 items at C2; the RC records; the lapse report']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 59
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-RC2.md'
     judgment: 'docs/LINE07_DECISIONS.md:6334'
-    merge: null
+    merge: '85a8b0cb'
     note: 'C 60a3cd7a2; part 1 (runs) by the orchestrator, part 2 (records) by an engineer'
   - id: 'REL070-VERDICT'
     aliases: []
@@ -3210,12 +3210,12 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 4, 9.2 step 3'
     closes: ['docs/reviews/REL070-verdicts.md: the 17 gates at C2, the seven new items, the line acceptance']
     lane: verdict
-    status: judged-pass
+    status: merged
     order: 60
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-verdict.md'
     judgment: 'docs/LINE07_DECISIONS.md:6336'
-    merge: null
+    merge: '85a8b0cb'
     note: '15 PASS, V14 (b) and X31 (c) FAIL as at 0.6.0; F-1 needs a newly dated answer'
   - id: 'REL070-H'
     aliases: []
@@ -3223,13 +3223,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 9.2 steps 3 to 7, 10, 11'
     closes: ['requirements ledger; release notes; H1; H2; step 18 at H2']
     lane: Opus
-    status: running
+    status: merged
     order: 61
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-H.md'
-    judgment: null
-    merge: null
-    note: 'part A (ledger, notes) judged PASS 12-24; part B (PENDING(F1), H1, H2, step 18) launched 12-24 after card ofs-line07-rel070-dates A (rows ec0b49965)'
+    judgment: 'docs/LINE07_DECISIONS.md:6341'
+    merge: '85a8b0cb'
+    note: 'part A judged PASS 12-24, part B judged PASS 12-24; step 18 YES at H2'
 
 exits:
   - id: E-F4-1
@@ -3677,4 +3677,6 @@ non_wo_merges:
   - merge: 'f4cd81de'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: 'f5a20438'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'a2d7a0bf'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
