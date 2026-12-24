@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import mpmath as mp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import x13_cases  # noqa: E402
 import x13_kernel as k  # noqa: E402
 from x13_kernel import (  # noqa: E402
     FL,
@@ -209,7 +210,7 @@ def starts(species, inlets, conserved, ideal):
 MEASURED: dict[str, dict] = {}
 
 
-def floor(name, species, feed, t, p, ideal, want, conserved=None, more=None):
+def floor(name, species, feed, t, p, ideal, want, conserved=None, more=None, limit=20):
     """The largest relative error of any amount in binary64 over every registered start; records the
     steps, and claims that every accepted step keeps G from rising above its rounding."""
     f, worst, rows = Face(species, ideal, FL), 0, {}
@@ -227,7 +228,7 @@ def floor(name, species, feed, t, p, ideal, want, conserved=None, more=None):
         )
     claim(f"{name}: binary64 from every start within 1e-12 relative", worst < 1e-12, str(worst))
     most = max(q["steps"] for q in rows.values())
-    claim(f"{name}: at most 20 steps from every start", most <= 20, str(rows))
+    claim(f"{name}: at most {limit} steps from every start", most <= limit, str(rows))
     MEASURED[name] = {
         "worst": float(worst),
         "steps": [min(q["steps"] for q in rows.values()), most],
@@ -1439,6 +1440,29 @@ def build():
     doc["specified_enthalpy"] = specified_enthalpy(doc)
     doc["stirred_tank"] = stirred()
     doc["plug_flow"] = plug_flow()
+    lib = SimpleNamespace(claim=claim, s=s, kkt=kkt, floor=floor, measured=MEASURED)
+    doc["phase_changes"] = x13_cases.fixed(lib)
+    doc["joint"] = x13_cases.specified(lib)
+    doc["plug_flow"]["PF5"] = x13_cases.ignition(lib, radau()[0])
+    doc["synthetic_records"] = {
+        c: dict(
+            zip(
+                (
+                    "elements",
+                    "molar_mass",
+                    "critical_temperature",
+                    "critical_pressure",
+                    "acentric_factor",
+                    "cp_b0_b4",
+                    "formation_ig_h",
+                    "formation_ig_s",
+                ),
+                v,
+                strict=True,
+            )
+        )
+        for c, v in k.SYNTHETIC.items()
+    }
     doc["claims"] = CLAIMS
     return json.dumps(doc, indent=1) + "\n"
 

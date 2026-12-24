@@ -380,6 +380,8 @@ ARMIJO, REMOVE = 1e-4, 1e-12  # sufficient decrease; tau_beta of ADR 0064 D1
 STEPS, OPENINGS = 400, 8  # one descent; one solve
 WITNESS = -1e-9  # tm below which a trial is a witness
 SPLIT, RESIDUAL = 1e-8, 1e-10  # section 2.4, "Stop": the largest last step, the largest affinity
+DAMPED = (0.95, 0.8, 0.5)  # the fractions of Phi tried where Newton is barred
+REACH = 100  # the largest max |dn/n| of a Newton step that is cut to 1 instead of refused
 BARRED = 3  # steps in a row with an indefinite K_p after which the phase is tested at once
 
 
@@ -492,16 +494,17 @@ class Balance:
         raise NotConverged("balance")
 
 
-def look(face, bal, t, p, lns, g, ideal):
-    """Per phase n, n_tot, mu-bar, v; and G/RT on the least-Gibbs root of every phase."""
+def look(face, bal, t, p, lns, g, ideal, roots=None):
+    """Per phase n, n_tot, mu-bar, v; and G/RT on the least-Gibbs root of every phase (`roots`: the
+    branch each slot is held on, for the (h, P) system only)."""
     num, out, gibbs, size = face.n, [], num0(face), num0(face)
-    for q in lns:
+    for k, q in enumerate(lns):
         n = [num.exp(v) for v in q]
         tot = sum(n)
         full = [num0(face)] * bal.width
         for i, v in zip(bal.act, n, strict=True):
             full[i] = v
-        f, _, vol = face.phase(t, p, full) if not ideal else (full, 0, None)
+        f, _, vol = (full, 0, None) if ideal else face.phase(t, p, full, roots[k] if roots else "min")
         lt = num.log(tot)
         mu = [a + v - lt + (0 if ideal else f[i]) for a, v, i in zip(g, q, bal.act, strict=True)]
         gibbs += sum(a * m for a, m in zip(n, mu, strict=True))
@@ -517,10 +520,11 @@ def num0(face):
     return face.n.num(0)
 
 
-def kernels(face, bal, t, p, z, ideal, force=False):
+def kernels(face, bal, t, p, z, ideal, force=False, part=1):
     """Per phase (q, Phi, solve): q = sqrt(n), Phi = d ln phi/dn (forward difference), `solve` with
     K = I + q Phi q by its Cholesky factor. None when some K is not positive definite, unless
-    `force` (the control: Newton's direction where section 2.4 forbids it)."""
+    `force` (the control: Newton's direction where section 2.4 forbids it). `part`: the fraction
+    alpha of Phi that is kept (the damped step)."""
     num, out = face.n, []
     for ph in z.phases:
         nc = len(ph.n)
@@ -534,7 +538,7 @@ def kernels(face, bal, t, p, z, ideal, force=False):
                 fj = face.phase(t, p, up, ph.root)[0]
                 for i in range(nc):
                     phi[i][j] = (fj[bal.act[i]] - ph.f[bal.act[i]]) / d
-            phi = [[(phi[i][j] + phi[j][i]) / 2 for j in range(nc)] for i in range(nc)]
+            phi = [[part * (phi[i][j] + phi[j][i]) / 2 for j in range(nc)] for i in range(nc)]
         mat = [
             [(1 if i == j else 0) + q[i] * phi[i][j] * q[j] for j in range(nc)] for i in range(nc)
         ]
@@ -614,13 +618,56 @@ def substitution(bal, z):
     return new, gain
 
 
-def resolved(rows, z, lam):
-    """Whether the conditions mu-bar_p = B' lambda hold at z within RESIDUAL in every species."""
-    return all(
-        abs(m - sum(r[i] * v for r, v in zip(rows, lam, strict=True))) <= RESIDUAL
-        for ph in z.phases
-        for i, m in enumerate(ph.mu)
+def settled(bal, z, y, lam, rows, us, away, last):
+    """Section 2.4, stop (ii): the Newton step is small where it matters (a slot's own scale s_p
+    counts by its share of the matter) and the conditions hold at z within RESIDUAL."""
+    whole = sum(ph.tot for ph in z.phases)
+    size = 0
+    for ph, q, a in zip(z.phases, us, away, strict=True):
+        size = max(size, abs(a) * ph.tot / whole, *(abs(u - a) for u in q))
+    y.accuracy = size
+    return (
+        size <= SPLIT
+        and max(abs(a) for a in away) <= 1e-2
+        and last <= 1e-2
+        and all(
+            abs(m - sum(r[i] * v for r, v in zip(rows, lam, strict=True))) <= RESIDUAL
+            for ph in z.phases
+            for i, m in enumerate(ph.mu)
+        )
     )
+
+
+def damped(face, bal, t, p, z, g, ideal):
+    """The step where Newton is barred: (2.2) with alpha Phi for the first alpha of DAMPED at which
+    every K_p has a Cholesky factor, cut to max |dn/n| = 1. (state, step) or None."""
+    num = face.n
+    for part in DAMPED:
+        if kers := kernels(face, bal, t, p, z, ideal, part=num.num(part)):
+            break
+    else:
+        return None
+    lam, _, us = rand_step(bal, z, kers, num)
+    top = max(abs(u) for q in us for u in q)
+    if not top < REACH:
+        return None
+    drop, w = -slope(z, us, bal.rows, lam), 1 / max(1, top)
+    for _ in range(4):
+        if not w * drop > z.floor:
+            return None
+        y = look(face, bal, t, p, bal.project(moved(z, us, w)), g, ideal)
+        if y.G <= z.G - num.num(ARMIJO) * w * drop:
+            return y, w * top
+        w = w / 4
+    return None
+
+
+def moved(z, us, w):
+    """ln n + w dn/n per slot."""
+    return [
+        [a + w * u for a, u in zip(ph.ln, q, strict=True)]
+        for ph, q in zip(z.phases, us, strict=True)
+    ]
 
 
 def drop_slots(bal, z, log):
@@ -665,25 +712,27 @@ def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=
                 z.ask, z.leave, z.log, z.stable = "leave", away.index(min(away)), log, True
                 return z
             top = max(abs(u) for q in us for u in q)
-            if top <= 1:
-                drop = -slope(z, us, rows, lam)
-                new = bal.project(
-                    [
-                        [a + u for a, u in zip(ph.ln, q, strict=True)]
-                        for ph, q in zip(z.phases, us, strict=True)
-                    ]
-                )
-                y = look(face, bal, t, p, new, g, ideal)
-                log.append(("newton", y.G, y.floor, top, 1))
+            if top < REACH:
+                w, fall = 1 if top <= 1 else 1 / top, -slope(z, us, rows, lam)
+                for _ in range(4):  # cut to max |dn/n| = 1, then by 4 while G refuses
+                    y = look(face, bal, t, p, bal.project(moved(z, us, w)), g, ideal)
+                    if w * fall > z.floor:
+                        good = y.G <= z.G - num.num(ARMIJO) * w * fall + z.floor
+                    else:  # G does not resolve it; every K_p is positive definite
+                        good = y.G <= z.G + z.floor
+                    if good or w * top <= 0.1:
+                        break
+                    w = w / 4
+                log.append(("newton", y.G, y.floor, top, w))
                 if top <= tol:
                     y.lam, y.log, y.stable, y.accuracy = lam, log, True, top
                     return y
-                if drop > z.floor:
-                    good = y.G <= z.G - num.num(ARMIJO) * drop + z.floor
-                else:  # G no longer resolves the step: the step itself must contract
+                if w < 1:
+                    last = None
+                elif not fall > z.floor:  # the step itself must contract
                     good = last is None or top <= last / 2
-                    if not good and max(top, last) <= SPLIT and resolved(rows, z, lam):
-                        y.lam, y.log, y.stable, y.accuracy = lam, log, True, max(top, last)
+                    if not good and settled(bal, z, y, lam, rows, us, away, last):
+                        y.lam, y.log, y.stable = lam, log, True
                         return y  # the floor of the split: the conditions hold, the steps are noise
                     last = top
                     strikes += not good
@@ -697,6 +746,10 @@ def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=
         if hold is not None and step >= hold and barred >= BARRED:
             z.ask, z.log, z.stable = "test", log, False
             return z
+        if not kers and since <= SPACER and (got := damped(face, bal, t, p, z, g, ideal)):
+            z = got[0]
+            log.append(("damped", z.G, z.floor, got[1], 1))
+            continue
         new, gain = substitution(bal, z)
         w = num.num(1)
         top = max(
@@ -971,8 +1024,8 @@ def _dot(a, b):
 
 
 def union(num, a, b, w):
-    """The slots of w a + (1 - w) b: a slot of a and one of b that are the same phase at slightly
-    different T (volumes within 20 %, mole fractions within 0.1) are added, the others kept."""
+    """(ln n, branch) of the slots of w a + (1 - w) b: a slot of a and one of b that are the same
+    phase at slightly different T (volumes within 20 %, mole fractions within 0.1) are added."""
     out, left = [], list(b)
     for x in a:
         same = [
@@ -985,33 +1038,32 @@ def union(num, a, b, w):
         if same:
             left.remove(same[0])
             part = slot_sum(num, [part, [num.log(1 - w) + v for v in same[0].ln]])
-        out.append(part)
-    return out + [[num.log(1 - w) + v for v in y.ln] for y in left]
+        out.append((part, x.root))
+    return out + [([num.log(1 - w) + v for v in y.ln], y.root) for y in left]
 
 
-def joint(face, bal, t, p, h, lns, lo, hi, tol=None):
-    """The (h, P) system of section 2.5 by Newton in (ln n, T) at a fixed number of slots, each
-    d ln n clipped to [-1, 1] and balanced by the inner solve. None when it does not converge inside
-    [lo, hi], a slot empties, or some K_p is not positive definite at the end."""
+def joint(face, bal, t, p, h, slots, lo, hi, tol=None):
+    """The (h, P) system of section 2.5 by Newton in (ln n, T) at a fixed number of slots, each on
+    its own branch, d ln n clipped to [-1, 1] and balanced by the inner solve. None when it does not
+    converge inside [lo, hi], a slot empties, or some K_p is not positive definite at the end."""
     num, last, away = face.n, None, 0
-    tol = tol or num.eps()
-    for _ in range(40):
-        g = _g(face, bal, t, p)
-        z = look(face, bal, t, p, bal.project(lns), g, False)
+    tol, lns, roots = tol or num.eps(), [q for q, _ in slots], [r for _, r in slots]
+    for it in range(1, 41):
+        z = look(face, bal, t, p, bal.project(lns), _g(face, bal, t, p), False, roots)
         if min(ph.tot for ph in z.phases) <= REMOVE * sum(ph.tot for ph in z.phases):
             return None
-        dn, dt = tangent(face, bal, z, t, p, force=True)(
-            None, h - flow_enthalpy(face, z, t, p), newton=True
-        )
+        for ph, r in zip(z.phases, roots, strict=True):
+            ph.root = r
+        gap = h - sum(face.enthalpy(t, p, ph.full, ph.root) for ph in z.phases)
+        dn, dt = tangent(face, bal, z, t, p, force=True)(None, gap, newton=True)
         us = [[a / b for a, b in zip(q, ph.n, strict=True)] for q, ph in zip(dn, z.phases)]  # noqa: B905
         top = max(max(abs(u) for q in us for u in q), abs(dt) / t)
         away = away + 1 if any(sum(q) <= -ph.tot for q, ph in zip(dn, z.phases)) else 0  # noqa: B905
         if away > 2 or not lo <= t <= hi:
             return None
         if top <= tol or (last and last <= SPLIT and last / 2 < top <= SPLIT):
-            good = kernels(face, bal, t, p, z, False) is not None
-            z.accuracy = top
-            return (t, z) if good else None
+            z.accuracy, z.steps = top, it
+            return (t, z) if kernels(face, bal, t, p, z, False) is not None else None
         last = top
         lns = [
             [a + max(-1, min(1, u)) for a, u in zip(ph.ln, q, strict=True)]
