@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 32 (merged 0, judged-pass 3, running 2, briefed 1, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 33 (merged 0, judged-pass 5, running 2, briefed 0, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
@@ -22,18 +22,20 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** D08-X13-R3 (`specifier`, worktree d08x13, wp/D08-X13, `docs/briefs/LINE08-D08-X13-R3.md`) and INFRA-1 (`opus-engineer`,
-   worktree infra1, wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; its sweeps run in the background). Judge each on its brief, log, ledger row.
+1. **Running:** F7-WO2a (`opus-engineer`, worktree f7, wp/F7, `docs/briefs/LINE08-F7-WO2a.md`) and INFRA-1 (`opus-engineer`, worktree infra1,
+   wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; waits on its serial run, log `~/.cache/line07/infra1-w1.log`; its 4-worker run took 2898 s against 1800 s).
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
-3. X13: X13-WO1 (Sonnet) and X13-WO5 are not blocked; X13-WO2 (Opus) after R3 passes its sweeps, with no third check (LINE08-X13-R3-LAST).
-4. **F7 may start:** F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") takes the next free slot; brief `docs/briefs/LINE08-F7-WO1.md`.
-5. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
+3. **X13: the specification passes** (bd7f03f3d on wp/D08-X13). Next free slots: X13-WO1 (Sonnet) and X13-WO2 (Opus) on wp/X13 from wp/D08-X13 plus main; briefs
+   to be written; WO2 takes FINDING LINE08-X13-BUBBLE as set S7. X13-ADR (`specifier`) before WO3.
+4. F7-WO1 passes (A-1 wording a miss, F7_DECISIONS RULING on STOP F7-WO1-A). After F7-WO2a: F7-WO2b (probe tank, E-F7-1, -2), then WO3.
+5. Pre-push command (promised to the user 12-24): lint, pins, harvest counts, ledger and `generator_checks.py --affected`; a work order after INFRA-1.
+6. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
 | Gate | Pass criterion |
 | --- | --- |
-| D (design) | F7: done; X13-R3: sweeps S1 to S4 with 0 failures; ADR 0066 Accepted 12-24 |
+| D (design) | F7: done; X13-R3: done, S1 to S4 with 0 failures; ADR 0066 Accepted 12-24 |
 | INFRA-1 | full generator check under 30 min with the coverage of the old sweep; it finds F6GAP cand-1's known defect and passes on its fix |
 | F7 | E-F7-1 to -14 met, or moved to X26 as Amendment 1 says; the numbers in F7-refresh section 4; F0 PASS |
 | X13 | X13.A1 to A30 at their registered tolerances; F0 PASS |

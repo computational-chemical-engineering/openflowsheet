@@ -25,11 +25,11 @@ workorders:
     source: 'docs/briefs/LINE08-D08-X13-R3.md:1'
     closes: ['specification corrected, sweeps S1 to S4; gates X13-WO2, X13-WO3']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 15
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-R3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:14'
     merge: null
     note: ''
   - id: 'D08-F7-CHECK'
@@ -77,11 +77,11 @@ workorders:
     source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
     closes: ['E-F7-7', 'E-F7-12']
     lane: Opus
-    status: briefed
+    status: judged-pass
     order: 40
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:16'
     merge: null
     note: 'ADR 0066 Accepted 2026-12-24'
   - id: 'X13-WO1'
@@ -101,7 +101,7 @@ workorders:
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A1 to A9, A26, A27']
+    closes: ['X13.A1 to A9, A26, A27, A31, A33 (S1 to S6), A34, A35, S7']
     lane: Opus
     status: open
     order: 60
@@ -109,20 +109,33 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-R3'
-  - id: 'F7-WO2'
+    note: 'may start; adds set S7 (FINDING LINE08-X13-BUBBLE)'
+  - id: 'F7-WO2a'
+    aliases: ['F7-WO2']
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-3']
+    lane: Opus
+    status: running
+    order: 70
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO2a.md'
+    judgment: null
+    merge: null
+    note: 'split of F7-WO2: the compiler mechanism'
+  - id: 'F7-WO2b'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
-    closes: ['E-F7-1', 'E-F7-2', 'E-F7-3']
+    closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
     status: open
-    order: 70
+    order: 75
     branch: 'wp/F7'
     brief: null
     judgment: null
     merge: null
-    note: ''
+    note: 'split of F7-WO2: the probe tank; after F7-WO2a'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
@@ -153,7 +166,7 @@ workorders:
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A8, A10, A11, A13, A28']
+    closes: ['X13.A8, A10, A11, A13, A28, A32, A33 (H1, H2)']
     lane: Opus
     status: open
     order: 100
@@ -244,7 +257,7 @@ workorders:
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A20 to A25, A29, A30']
+    closes: ['X13.A20 to A25, A29, A30, A36']
     lane: Opus
     status: open
     order: 170
@@ -427,19 +440,19 @@ exits:
   - id: E-F7-1
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-2
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-3
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2a']
     moved_by: null
     note: ''
   - id: E-F7-4
