@@ -50,8 +50,11 @@ sunk parameter id as its signal's symbol, and the sunk ids leave the parameters.
 that is not a variable of the problem is `specification_target_unknown(<c>)`, one of another kind
 `signal_kind_mismatch(<c>)`.
 
-A binding whose mode is not `steady` is refused `mode_unsupported(<mode>)` (ADR 0065 D18,
-E-F6-13; `CompileRefusedError`).
+Mode is per instance (ADR 0066 A-3). A unit bound in dynamic mode pairs its differential rows with
+its holdup and rate-state columns; `units_v2.holdups` lowers the pairs to the problem's
+differential map, a member of the spec and of the structure document (none for a steady problem).
+A dynamic binding in a problem without a differential row is refused `mode_unsupported(dynamic)`
+(ADR 0065 D18, E-F6-13; `CompileRefusedError`): nothing in it moves in time.
 
 Refused typed (`CompileRefusedError`, I4), each with the work order that builds it: a selected
 form whose labels have no target (`zero_flow_label:<instance>:<form>`, F6-WO5): a unit with one
@@ -93,7 +96,7 @@ from openflowsheet.compile.spec import EquationSpec, ProblemSpec, RowBuilder
 from openflowsheet.compile.structure_v2 import (
     COMPILER_ID,
     compiler_sha256,
-    structure_document_v2,
+    spec_structure,
     v2_model_version,
 )
 from openflowsheet.material.layout import ConnectionLayout, SubstreamLayout
@@ -108,8 +111,9 @@ from openflowsheet.material.model import (
 )
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.units import dimension_of
+from openflowsheet.units import KINDS, dimension_of
 from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2 import holdups
 from openflowsheet.units_v2.energy import (
     EnergyConnection,
     connected,
@@ -342,10 +346,26 @@ def _spec_input(
 
 
 def _point_inputs(
-    instance: str, request: StatePointRequest, wiring: WiringV2, owned: Mapping[str, str]
+    instance: str,
+    request: StatePointRequest,
+    wiring: WiringV2,
+    owned: Mapping[str, str],
+    contribution: ContributionV2,
 ) -> tuple[StateInputs, str]:
     """The variable ids feeding `request` and the substream whose method evaluates it. Each spec
-    entry comes from its `inputs` source (default: the amounts port's slot)."""
+    entry comes from its `inputs` source (default: the amounts port's slot). A point over a
+    volume's contents (`("holdup", <cv>)`) has the volume's `~N` columns as its amounts, and no
+    default source."""
+    if request.amounts[0] == "holdup":
+        volume = holdups.contents(contribution, request)
+        if request.inputs is None:
+            raise ValueError(f"{instance}: point {request.id!r} over a holdup declares its inputs")
+        first, second = request.inputs
+        spec = (
+            _spec_input(instance, first, request.spec[0], wiring, owned),
+            _spec_input(instance, second, request.spec[1], wiring, owned),
+        )
+        return StateInputs(volume.amounts, spec), volume.substream
     if request.amounts[0] != "port":
         raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
     port = request.amounts[1]
@@ -380,10 +400,11 @@ def _bind_point(
     owned: Mapping[str, str],
     material: MaterialModel,
     opening: PointOpening,
+    contribution: ContributionV2,
 ) -> BoundPoint:
     """`unit`'s `request` registered on `material` under its side's method set (F4-BND §4.4)."""
     instance = unit.binding.instance
-    inputs, substream = _point_inputs(instance, request, unit.wiring, owned)
+    inputs, substream = _point_inputs(instance, request, unit.wiring, owned, contribution)
     active = tuple(slot for slot in opening.candidates if slot in opening.active)
     mixture = tuple(o for o in request.outputs if o in _MIXTURE)
     per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)
@@ -861,8 +882,11 @@ def _contributed(
     """The unit's declaration with its energy ports unconnected (its own code's), its D3
     declaration, and its contribution reading its energy connections (`units_v2.energy`)."""
     given = unit.model.declare(unit.binding)
-    contribution = unit.model.contribute(given, unit.wiring, material, "steady")
+    contribution = unit.model.contribute(given, unit.wiring, material, unit.binding.mode)
     _checked(given, contribution.rows, [v.vid for v in contribution.owned_variables])
+    missing = holdups.unavailable(given.instance, contribution)
+    if missing:
+        raise CompileRefusedError([_unavailable(c, holdups.DYNAMIC_FOUNDATION) for c in missing])
     reads = port_reads(energies, unit.binding.instance)
     if not reads:
         return given, given, contribution
@@ -920,8 +944,6 @@ def compile_units(
 
     for unit in units:
         instance = unit.binding.instance
-        if unit.binding.mode != "steady":
-            raise CompileRefusedError([Coded("mode_unsupported", {"mode": unit.binding.mode})])
         given, decl, contribution = _contributed(unit, material, energies)
         contributed.append(given)
         local: dict[str, BoundPoint] = {}
@@ -930,7 +952,9 @@ def compile_units(
             compiled = point_id(instance, request.id)
             if compiled not in opening:
                 raise ValueError(f"the opening holds no phase set for point {compiled!r}")
-            local[request.id] = _bind_point(unit, request, owned, material, opening[compiled])
+            local[request.id] = _bind_point(
+                unit, request, owned, material, opening[compiled], contribution
+            )
             points[compiled] = local[request.id]
         inactive = frozenset(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
@@ -1044,18 +1068,13 @@ def compile_units(
         *(("template", path, template) for path, template in templates),
         *_own_sources(connections, declarations),
     ]
-    structure = structure_document_v2(
-        spec.variable_ids,
-        spec.equation_ids,
-        spec.parameter_ids,
-        spec.row_accumulation,
-        sources,
+    ordered = tuple(sorted(sources, key=lambda s: (s[0].encode("utf-8"), s[1].encode("utf-8"))))
+    spec = _with_differential_map(
+        replace(spec, structure_sources=ordered), [(d, c) for _, d, c, _ in staged]
     )
+    structure = spec_structure(spec)
     version = v2_model_version(configuration_sha256, structure)
-    ordered = tuple(
-        sorted(set(sources), key=lambda s: (s[0].encode("utf-8"), s[1].encode("utf-8")))
-    )
-    spec = replace(spec, label=version.partition("@")[0], structure_sources=ordered)
+    spec = replace(spec, label=version.partition("@")[0])
     spec.validate()
     return CompiledUnitsV2(
         spec,
@@ -1074,6 +1093,21 @@ def compile_units(
         tuple(contributed),
         tuple(energies),
     )
+
+
+def _with_differential_map(
+    spec: ProblemSpec, units: Sequence[tuple[UnitDeclaration, ContributionV2]]
+) -> ProblemSpec:
+    """`spec`, holding its sources, with the units' differential map, or the map's refusal."""
+    reason = next(filter(None, (holdups.unit_problem(*unit, KINDS) for unit in units)), None)
+    if reason is None:
+        spec = replace(spec, differential_map=holdups.lowered_map(units, spec.equation_ids))
+        reason = spec.differential_map_problem()
+    if reason is not None:
+        raise CompileRefusedError([Coded("differential_map_invalid", {"reason": reason})])
+    if spec.differential_map is None and any(decl.mode == "dynamic" for decl, _ in units):
+        raise CompileRefusedError([Coded("mode_unsupported", {"mode": "dynamic"})])
+    return spec
 
 
 def _outputs_of(block: MethodBlock) -> tuple[str, ...]:

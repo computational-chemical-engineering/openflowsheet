@@ -14,6 +14,9 @@ more entry than `col_ids`, that `indices` are valid rows, that rows ascend withi
 exist. These functions are what the round-trip fixtures run alongside the schema, the same way
 `openflowsheet.units.check_quantity` runs alongside the P01 schemas.
 
+The differential map's rules and document form (ADR 0066 D4) are here for the metadata, the spec and
+the structure document v2 alike, so this module is in the v2 compiler's module set.
+
 They raise rather than return a bool: a caller that forgets to check a returned flag gets a silent
 pass, which is the failure mode this whole module exists to prevent.
 """
@@ -21,6 +24,7 @@ pass, which is the failure mode this whole module exists to prevent.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Any, Final
@@ -32,7 +36,11 @@ from openflowsheet.compiled import (
     DifferentialPair,
     EvaluationResult,
     JacobianResult,
+    RowAccumulation,
 )
+
+#: The label of a v2-compiled problem's `model_version` (ADR 0065 D3, `compile.structure_v2`).
+_V2_LABEL: Final = re.compile(r"FSR2-[0-9a-f]{12}")
 
 
 class DocumentError(ValueError):
@@ -63,15 +71,7 @@ def metadata_to_document(metadata: CompiledProblemMetadata) -> dict[str, Any]:
     }
     # ADR 0066 D4: written only for a dynamic problem, so a steady document keeps its bytes.
     if metadata.differential_map is not None:
-        document["differential_map"] = [
-            {
-                "row": pair.row,
-                "column": pair.column,
-                "kind": pair.kind,
-                "holdup_kind": pair.holdup_kind,
-            }
-            for pair in metadata.differential_map
-        ]
+        document["differential_map"] = differential_map_document(metadata.differential_map)
     return document
 
 
@@ -117,6 +117,13 @@ def jacobian_result_to_document(result: JacobianResult) -> dict[str, Any]:
 # -- decoding ---------------------------------------------------------------------------------
 
 
+def _pairs(pairs: Sequence[Mapping[str, Any]]) -> tuple[DifferentialPair, ...]:
+    return tuple(
+        DifferentialPair(pair["row"], pair["column"], pair["kind"], pair["holdup_kind"])
+        for pair in pairs
+    )
+
+
 def metadata_from_document(document: Mapping[str, Any]) -> CompiledProblemMetadata:
     capabilities = document["capabilities"]
     pairs = document.get("differential_map")
@@ -137,12 +144,7 @@ def metadata_from_document(document: Mapping[str, Any]) -> CompiledProblemMetada
             hessian=capabilities["hessian"],
         ),
         constants_sha256=document["constants_sha256"],
-        differential_map=None
-        if pairs is None
-        else tuple(
-            DifferentialPair(pair["row"], pair["column"], pair["kind"], pair["holdup_kind"])
-            for pair in pairs
-        ),
+        differential_map=None if pairs is None else _pairs(pairs),
     )
 
 
@@ -188,9 +190,10 @@ def jacobian_result_from_document(document: Mapping[str, Any]) -> JacobianResult
 def check_metadata_document(document: Mapping[str, Any]) -> None:
     """Rules relating one field of a metadata document to another.
 
-    Includes ADR 0002 D2.9: the structure digest inside `model_version` is **recomputed** from this
-    document's own id lists and accumulation kinds, and a mismatch is refused. That is what makes
-    the digest a check rather than a claim — a document can otherwise assert any structure it likes.
+    Includes ADR 0002 D2.9: the structure digest inside a v1 `model_version` is **recomputed** from
+    this document's own id lists and accumulation kinds, and a mismatch is refused. That is what
+    makes the digest a check rather than a claim — a document can otherwise assert any structure it
+    likes. `_check_model_version` says what is checked of a v2 one.
     """
     for key in ("variable_ids", "equation_ids", "parameter_ids"):
         names: Sequence[str] = document[key]
@@ -208,22 +211,7 @@ def check_metadata_document(document: Mapping[str, Any]) -> None:
             f"unknown {sorted(accumulation - equations)}"
         )
 
-    try:
-        _, declared = split_model_version(document["model_version"])
-    except ValueError as error:
-        raise DocumentError(str(error)) from error
-    recomputed = structure_sha256(
-        document["variable_ids"],
-        document["equation_ids"],
-        document["parameter_ids"],
-        document["row_accumulation"],
-    )
-    if declared != recomputed:
-        raise DocumentError(
-            "model_version's structure digest does not match this document's own structure "
-            f"(ADR 0002 D2.9). Declared {declared}, recomputed {recomputed} from variable_ids, "
-            "equation_ids, parameter_ids and row_accumulation."
-        )
+    _check_model_version(document)
 
     for key, allowed, label in (
         ("column_scales", variables, "variable"),
@@ -242,35 +230,104 @@ def check_metadata_document(document: Mapping[str, Any]) -> None:
     _check_differential_map(document)
 
 
+def _check_model_version(document: Mapping[str, Any]) -> None:
+    """ADR 0002 D2.9 on the document's `model_version`, by the form its label names.
+
+    A v1 digest is recomputed from the document. A v2-compiled problem's digest (ADR 0065 D3,
+    label `FSR2-<configuration_sha256[:12]>`) also covers the structure sources, which this
+    document does not hold, so it cannot be recomputed here: `ProblemSpec.validate` and
+    `spec_model_version` hold it to the sources. What is checked is that the label has the v2 form
+    and that the digest is not the v1 digest of the same lists, which no v2 structure has.
+    """
+    try:
+        label, declared = split_model_version(document["model_version"])
+    except ValueError as error:
+        raise DocumentError(str(error)) from error
+    recomputed = structure_sha256(
+        document["variable_ids"],
+        document["equation_ids"],
+        document["parameter_ids"],
+        document["row_accumulation"],
+    )
+    if _V2_LABEL.fullmatch(label):
+        if declared == recomputed:
+            raise DocumentError(
+                f"model_version is labelled {label!r}, the form of a v2-compiled problem, but its "
+                "digest is that of the v1 structure document (ADR 0065 D3)"
+            )
+    elif declared != recomputed:
+        raise DocumentError(
+            "model_version's structure digest does not match this document's own structure "
+            f"(ADR 0002 D2.9). Declared {declared}, recomputed {recomputed} from variable_ids, "
+            "equation_ids, parameter_ids and row_accumulation."
+        )
+
+
 #: ADR 0066 D4: the accumulation of the row of a differential pair, by the pair's kind.
-_PAIR_ACCUMULATION: Final[Mapping[str, str]] = MappingProxyType(
+_PAIR_ACCUMULATION: Final[Mapping[str, RowAccumulation]] = MappingProxyType(
     {"holdup": "holdup_balance", "rate_state": "state_rate"}
 )
 
 
-def _check_differential_map(document: Mapping[str, Any]) -> None:
-    """Refuse a `differential_map` with the first of its reasons that holds; no map is valid."""
-    if "differential_map" not in document:
-        return
-    pairs: Sequence[Mapping[str, Any]] = document["differential_map"]
-    position = {row: index for index, row in enumerate(document["equation_ids"])}
-    rows = [pair["row"] for pair in pairs]
-    columns = [pair["column"] for pair in pairs]
-    found = [document["row_accumulation"].get(row) for row in rows]
+def differential_map_problem(
+    pairs: Sequence[DifferentialPair],
+    variable_ids: Sequence[str],
+    equation_ids: Sequence[str],
+    row_accumulation: Mapping[str, str],
+) -> str | None:
+    """The first reason why `pairs` is not a map of this problem's differential rows to their
+    columns, each once, in `equation_ids` order (ADR 0066 D4); `None` when it is one."""
+    position = {row: index for index, row in enumerate(equation_ids)}
+    rows = [pair.row for pair in pairs]
+    columns = [pair.column for pair in pairs]
+    found = [row_accumulation.get(row) for row in rows]
     problems = {
         "empty": not pairs,
         "unknown_row": not position.keys() >= set(rows),
-        "unknown_column": not set(document["variable_ids"]) >= set(columns),
+        "unknown_column": not set(variable_ids) >= set(columns),
         "repeated_row": len(set(rows)) != len(rows),
         "repeated_column": len(set(columns)) != len(columns),
         "order": rows != sorted(rows, key=lambda row: position.get(row, -1)),
-        "accumulation": found != [_PAIR_ACCUMULATION[pair["kind"]] for pair in pairs],
+        "accumulation": found != [_PAIR_ACCUMULATION[pair.kind] for pair in pairs],
     }
-    reason = next((name for name, holds in problems.items() if holds), None)
+    return next((name for name, holds in problems.items() if holds), None)
+
+
+def differential_map_document(
+    pairs: Sequence[DifferentialPair],
+) -> list[dict[str, str | None]]:
+    """The map as the metadata document and the structure document v2 write it."""
+    return [
+        {
+            "row": pair.row,
+            "column": pair.column,
+            "kind": pair.kind,
+            "holdup_kind": pair.holdup_kind,
+        }
+        for pair in pairs
+    ]
+
+
+def _check_differential_map(document: Mapping[str, Any]) -> None:
+    """Refuse a `differential_map` with the first of its reasons that holds, and a map on a
+    problem that is not v2-compiled; no map is valid."""
+    if "differential_map" not in document:
+        return
+    reason = differential_map_problem(
+        _pairs(document["differential_map"]),
+        document["variable_ids"],
+        document["equation_ids"],
+        document["row_accumulation"],
+    )
     if reason is not None:
         raise DocumentError(
             f"differential_map_invalid({reason}): the map pairs differential rows with "
             "their columns, each once, in equation_ids order (ADR 0066 D4)"
+        )
+    if not _V2_LABEL.fullmatch(split_model_version(document["model_version"])[0]):
+        raise DocumentError(
+            f"model_version {document['model_version']!r} is not that of a v2-compiled problem, "
+            "and a dynamic problem always is one: a v1 digest does not cover its map (ADR 0066 D4)"
         )
 
 

@@ -14,6 +14,9 @@ of `[role, id, sha256]` sorted by (role, id) in UTF-8 bytes. The roles:
   D13; F6-WO3 and F6-WO8 build them, the compiler refuses them until then).
 - `unit`: each instance path and its `declaration_sha256`.
 
+A dynamic problem's document has one member more, `differential_map` (ADR 0066 D4): the pairs of
+differential row and column in `equation_ids` order. A steady problem's has none.
+
 `model_version = FSR2-<configuration_sha256[:12]>@sha256(structure document v2)`. `canonical.py`
 is not edited: v1's structure document and its digest stay where they are.
 
@@ -47,6 +50,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.canonical import document_sha256, model_version
 from openflowsheet.registry.selfhash import self_sha256
+from openflowsheet.serialize import differential_map_document
 
 if TYPE_CHECKING:
     from openflowsheet.compile.spec import ProblemSpec
@@ -62,6 +66,7 @@ __all__ = [
     "configuration_document",
     "configuration_sha256",
     "spec_model_version",
+    "spec_structure",
     "structure_document_v2",
     "v2_model_version",
 ]
@@ -135,11 +140,13 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/registry/tokens.py",
     "openflowsheet/resources.py",
     "openflowsheet/schema_check.py",
+    "openflowsheet/serialize.py",
     "openflowsheet/thermo/__init__.py",
     "openflowsheet/units/__init__.py",
     "openflowsheet/units_v2/compile.py",
     "openflowsheet/units_v2/energy.py",
     "openflowsheet/units_v2/forms.py",
+    "openflowsheet/units_v2/holdups.py",
     "openflowsheet/units_v2/manifest.py",
     "openflowsheet/units_v2/points.py",
     "openflowsheet/units_v2/routing.py",
@@ -294,20 +301,24 @@ def check_structure_sources(label: str, sources: Sequence[tuple[str, str, str]])
         )
 
 
+def spec_structure(spec: ProblemSpec) -> dict[str, object]:
+    """The structure document v2 of a spec with `structure_sources`, from its own ids, with its
+    `differential_map` when it is dynamic."""
+    if spec.structure_sources is None:
+        raise ValueError("spec_structure: a v1 spec has no structure sources")
+    document = structure_document_v2(
+        spec.variable_ids,
+        spec.equation_ids,
+        spec.parameter_ids,
+        spec.row_accumulation,
+        spec.structure_sources,
+    )
+    if spec.differential_map is not None:
+        document["differential_map"] = differential_map_document(spec.differential_map)
+    return document
+
+
 def spec_model_version(spec: ProblemSpec) -> str:
     """R2: the v2 `model_version` of a spec with `structure_sources`, from its own ids: the one
     helper `CasadiCompiledProblem` and the parametric twin both call."""
-    if spec.structure_sources is None:
-        raise ValueError("spec_model_version: a v1 spec has no structure sources")
-    return model_version(
-        spec.label,
-        document_sha256(
-            structure_document_v2(
-                spec.variable_ids,
-                spec.equation_ids,
-                spec.parameter_ids,
-                spec.row_accumulation,
-                spec.structure_sources,
-            )
-        ),
-    )
+    return model_version(spec.label, document_sha256(spec_structure(spec)))

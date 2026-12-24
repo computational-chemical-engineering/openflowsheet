@@ -68,8 +68,9 @@ def _load(path: Path) -> dict[str, Any]:
 
 
 def _dynamic() -> dict[str, Any]:
-    """The rows and the digest of the invalid fixtures, with the map each of them spoils."""
+    """The rows of the invalid fixtures, with the map each of them spoils, under a v2 version."""
     document = _load(METADATA / "invalid" / "differential_map_order.json")
+    document["model_version"] = "FSR2-" + "c" * 12 + "@" + "5" * 64
     document["differential_map"] = copy.deepcopy(PAIRS)
     return document
 

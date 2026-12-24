@@ -888,9 +888,15 @@ def _copy_rows(topology: _Topology) -> dict[str, tuple[tuple[str, str], ...]]:
     }
 
 
-def _lower_bounds(topology: _Topology) -> dict[str, float]:
-    """`V2Problem.lower_bounds`: 0 on every carried amount."""
-    return {
+def _lower_bounds(topology: _Topology, compiled: CompiledUnitsV2) -> dict[str, float]:
+    """`V2Problem.lower_bounds`: 0 on every carried amount, of a connection or held (`~N`, the
+    `amount` pairs of the differential map; ADR 0066 D2)."""
+    held = {
+        pair.column: 0.0
+        for pair in compiled.spec.differential_map or ()
+        if pair.holdup_kind == "amount"
+    }
+    return held | {
         c.variable_id(c.slots[i]): 0.0
         for c in topology.layouts.values()
         for sub in c.substreams
@@ -999,7 +1005,7 @@ class V2Problem:
         #: declared one (`_apply_rows`), by the index of the row each replaces.
         self._regime_rows: dict[int, RegimeRow] = {}
         self._replaced: dict[int, zero_flow.LabelRow | RegimeRow] = {}
-        self.lower_bounds = _lower_bounds(topology)
+        self.lower_bounds = _lower_bounds(topology, compiled)
         index = {row: at for at, row in enumerate(self.row_ids)}
         #: ADR 0065 D10: the `std.pid` loops (`controller_reading`, `open_regime`).
         self._loops = Loops(
