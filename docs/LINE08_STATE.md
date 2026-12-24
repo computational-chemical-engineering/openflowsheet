@@ -29,7 +29,7 @@ together about 14 % per day; about 7 cores for this line.
 5. INFRA-1 to -3 pass (wp/INFRA-1), with wp/REL070-after and the line's records merged in: `prepush.py --base origin/main` on it (`~/.cache/line07/infra-push/`), push, CI on four legs,
    merge into main, F0 on main, push main. That merge also brings item 2.
    One check stays red at `main`: T07, D08-T07-GC19 (`specifier`, no brief yet).
-6. **Open cards:** `ofs-08-workflow-limit` and `ofs-08-workflow-briefs` (filed by hub, one question each; verify each id by itself; text `docs/briefs/LINE08-WORKFLOW-CARD.md`). Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
+6. Cards `ofs-08-workflow-limit` A (applied) and `ofs-08-workflow-briefs` A: **X13-WO4, WO5, WO6 as one outcome brief after X13-WO3b**, signature valid to 12-31 23:22Z, `executed` at the start. Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
@@ -47,5 +47,5 @@ together about 14 % per day; about 7 cores for this line.
 ## Open decisions (defaults stand until the user says otherwise)
 
 - Order: INFRA-1, F7 and X13 side by side in two slots, TX after F7-WO5, X07b when a specification exists. Default: as the ledger's `order`.
-- Outcome briefs instead of per-work-order briefs as the 0.8 default: needs a Desk card. Until then per-work-order briefs.
+- Outcome briefs: one trial on X13-WO4 to WO6 (signed); per-work-order briefs elsewhere.
 - The 0.7 state file's "Open decisions" on 0.8 infrastructure and code health are the source for INFRA-1 and CH08.
