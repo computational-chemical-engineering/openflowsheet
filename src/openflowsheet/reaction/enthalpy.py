@@ -202,6 +202,7 @@ class _Search:
         controls, t, ln = self.controls, start.temperature, start.ln
         log: list[Entry] = []
         last, emptying = math.inf, 0
+        lo, hi = lo * (1.0 - controls.bracket_slack), hi * (1.0 + controls.bracket_slack)
         for _ in range(controls.joint_iterations):
             point = self._point(t)
             heat = heat_state(point, self.datum, self.amounts.project(ln), branch(start.high))

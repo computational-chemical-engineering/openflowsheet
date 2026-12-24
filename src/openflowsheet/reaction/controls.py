@@ -63,6 +63,9 @@ class Controls:
     joint_iterations: int = 40
     joint_warming: float = 0.02
     joint_emptying: int = 3
+    #: How far, relative, that system may leave the bracket: an end misses a phase with tm* above
+    #: −1e-9, and T is then off by up to 1e-9 RT/Δh of itself (X13-WO3a-SLACK, beside 2.5).
+    bracket_slack: float = 1e-9
     enthalpy_solves: int = 200
     #: A slot of each end is one phase when ln v and every mole fraction differ by less than this.
     union_volume: float = 0.2

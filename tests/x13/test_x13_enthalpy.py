@@ -353,6 +353,29 @@ def test_newton_that_jumps_across_a_kink_is_stopped() -> None:
     assert found.solves <= 12
 
 
+@pytest.mark.parametrize("start", (200.0, 600.0, 1000.0))
+def test_a_vapour_share_of_1e_10_beside_the_bubble_point(start: float) -> None:
+    """The one-phase states up to 3e-8 K above this bubble point have no witness (tm* > -1e-9), so
+    the bracket's lower end lies above the state. Without the slack no start finds it."""
+    names, feed, p, h = (
+        ("NH3", "Ar"),
+        (1.0, 6.80380425386231e-08),
+        669865.006927574,
+        -68172.62062437722,
+    )
+    found = at_enthalpy(names, feed, h, p, start)
+    assert found.joint
+    assert 1e-11 < sum(found.state.phases[0].amounts) < 1e-9
+    got = found.state.temperature, [phase.amounts for phase in found.state.phases], found.solves
+    oracle()  # puts the scripts on the path
+    assert importlib.import_module("x13_sweeps").judge(names, feed, None, p, h, got)[0] is None
+    with pytest.raises(ReactionEquilibriumNotConvergedError, match="enthalpy"):
+        equilibrium_at_enthalpy(
+            gibbs_system(names), [feed], h, p, datum(names), face(names),
+            domain=DOMAIN, start=start, controls=replace(CONTROLS, bracket_slack=0.0),
+        )  # fmt: skip
+
+
 def test_the_datum_is_the_one_of_the_potentials() -> None:
     names = tuple(EQ3["species"])
     assert isinstance(datum(names), FormationDatum)
