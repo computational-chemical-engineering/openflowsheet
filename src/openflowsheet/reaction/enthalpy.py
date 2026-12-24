@@ -96,6 +96,30 @@ class _End:
     gap: float
 
 
+@dataclass(slots=True)
+class _Bracket:
+    """The temperatures and the ends known so far on both sides, and Newton's last two steps."""
+
+    lo: float
+    hi: float
+    above: _End | None = None
+    below: _End | None = None
+    _last: float = math.inf
+    _before_last: float = math.inf
+
+    def close(self, end: _End) -> None:
+        if end.gap > 0:
+            self.hi, self.above = end.temperature, end
+        else:
+            self.lo, self.below = end.temperature, end
+
+    def jumps(self, step: float) -> bool:
+        """Between two known ends, a step longer than half the step before the last one."""
+        before_last, self._before_last, self._last = self._before_last, self._last, abs(step)
+        both = self.above is not None and self.below is not None
+        return both and abs(step) > before_last / 2.0
+
+
 @dataclass(frozen=True, slots=True)
 class _Mixture:
     """The start of the (h, P) system: the slots' ln n, their branches and T."""
@@ -116,32 +140,23 @@ class _Search:
 
     def run(self, domain: tuple[float, float], t: float) -> EnthalpyState:
         """The bracketed search in T."""
-        lo, hi = domain
-        above: _End | None = None
-        below: _End | None = None
-        last = before_last = math.inf
+        bracket, stop = _Bracket(*domain), self.controls.enthalpy_stop
         for solves in range(1, self.controls.enthalpy_solves + 1):
             end = self._solve(t)
-            if end.gap > 0:
-                hi, above = t, end
-            else:
-                lo, below = t, end
+            bracket.close(end)
             step = self._step(end)
-            if abs(step) <= self.controls.enthalpy_stop * t:
+            if abs(step) <= stop * t:
                 return EnthalpyState(end.state, solves, joint=False)
-            inside = lo < t + step < hi
-            both = above is not None and below is not None
-            jumps = both and abs(step) > before_last / 2.0
-            before_last, last = last, abs(step)
+            jumps, inside = bracket.jumps(step), bracket.lo < t + step < bracket.hi
             if inside and not jumps:
                 t += step
                 continue
-            if above is not None and below is not None and not inside:
-                if (state := self._between(above, below)) is not None:
-                    return EnthalpyState(state, solves, joint=True)
-            if hi - lo <= self.controls.enthalpy_stop * t:
+            state = None if inside else self._between(bracket.above, bracket.below)
+            if state is not None:
+                return EnthalpyState(state, solves, joint=True)
+            if bracket.hi - bracket.lo <= stop * t:
                 break
-            t = (lo + hi) / 2.0
+            t = (bracket.lo + bracket.hi) / 2.0
         raise ReactionEquilibriumNotConvergedError("enthalpy")
 
     def _point(self, t: float) -> GibbsPoint:
@@ -165,9 +180,9 @@ class _Search:
 
     # -- between two ends --------------------------------------------------------------------
 
-    def _between(self, above: _End, below: _End) -> EquilibriumState | None:
+    def _between(self, above: _End | None, below: _End | None) -> EquilibriumState | None:
         """The state of the (h, P) system from the slots of both ends, if it is the equilibrium."""
-        if not above.gap > 0.0 > below.gap:
+        if above is None or below is None or not above.gap > 0.0 > below.gap:
             return None
         start = _mixture(above, below, self.controls)
         if len(start.ln) > self.amounts.rank + 1:
