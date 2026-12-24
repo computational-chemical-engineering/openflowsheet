@@ -29,7 +29,7 @@ together about 14 % per day; about 7 cores for this line.
 5. INFRA-1 to -3 pass (wp/INFRA-1), with wp/REL070-after and the line's records merged in: `prepush.py --base origin/main` on it (`~/.cache/line07/infra-push/`), push, CI on four legs,
    merge into main, F0 on main, push main. That merge also brings item 2.
    One check stays red at `main`: T07, D08-T07-GC19 (`specifier`, no brief yet).
-6. **Open card:** `ofs-08-workflow` (limit per order; outcome briefs; text `docs/briefs/LINE08-WORKFLOW-CARD.md`). Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
+6. **Open cards:** `ofs-08-workflow-limit` and `ofs-08-workflow-briefs` (filed by hub, one question each; verify each id by itself; text `docs/briefs/LINE08-WORKFLOW-CARD.md`). Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
