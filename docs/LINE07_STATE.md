@@ -13,11 +13,11 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 245 (merged 220, judged-pass 12, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 247 (merged 220, judged-pass 13, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
-- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1136** (R-1135 is the version in the two pinned digests).
+- 0.6.0 released. main is pushed at 4935f8ece. Register next free: **R-1137** (R-1136 is surface link c_19; on wp/REL070).
 - **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
   main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
@@ -72,17 +72,20 @@ with F8), one per package at its widening end.
    **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
    **K3 = 0aa42e0229e06759ad13f6439724f7432b43ccdf, J = b5a778006de99ef00f1497a143574b3a4ef2355a, C = ce884f411a2f2347145b9b77e6a29fda9c25ecf2** (K3b, J2 judged PASS; the first J's stop is closed by card `ofs-line07-rel070-real-rerun` A, executed; the presign card stays in force).
    **C ce884f411 STOPPED** (two pinned digests contain the version); its records: branch `wp/REL070-c1`. **The candidate is now C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135; same K3 and J), card `ofs-line07-rel070-c2` A VERIFIED 12-24. The whole suite passes at C2 locally.
-   **REL070-RC2: PASS, judged** (log `REL070-RC2-JUDGED`): all steps, both CI runs (51469245905, 51469244729) and 18 of 18 items at C2; records and lapse report committed (d65937ae6): only `V17 carry` and `V14 (b)` lapse. Nothing runs now: no agent, no job.
-   **NEXT ACTION (RP §9.2 from step 2; presign card `docs/briefs/REL070-presign-card.md`):**
-   1. `V17 carry`: fetch and verify card `ofs-line07-rel070-v17-carry` again (its condition, step 8 passes with 21 links, is met), write the replacement row in `release/acceptances.md` (at C2; form as line 32 and note section 4), then `executed` on the card.
-   2. Verdict: a brief for one `verdict` agent at C2 (precedent `docs/briefs/LINE06-verdict.md`; facts `docs/briefs/REL070-line-0.7.md`). Any failure beyond standing rows is a stop and a card.
-   3. `V14 (b)`: re-accept under the presign card only if its numbers are identical to 0.6.0's; verify that card again first.
-   4. Ledger from the verdict, H1 (manifest `tested`, alone), H2 (ADRs), step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3 (build log).
-   5. Notes check (Owed at REL070, below), merge to main, F0, push, main's push run green, dry run, verify the presign card, dispatch. PyPI is the user's.
+   **REL070-RC2: PASS, judged** (log `REL070-RC2-JUDGED`): all steps, both CI runs (51469245905, 51469244729) and 18 of 18 items at C2; records and lapse report committed (d65937ae6): only `V17 carry` and `V14 (b)` lapse.
+   **NEXT ACTION (RP §9.2; presign card `docs/briefs/REL070-presign-card.md`):**
+   1. DONE 12-24: `V17 carry` row (9e95085ff; card executed). DONE: verdict da78c0f02 `docs/reviews/REL070-verdicts.md`: 15 PASS, V14 (b) and X31 (c) FAIL as at 0.6.0, no new C.
+   2. **Waiting: card `ofs-line07-rel070-dates`** (text `docs/briefs/REL070-dates-card.md`, sent to hub 12-24). Step 18 refuses `V17 carry` (dated 12-23, RP §8.4) and
+      would refuse a V14 (b) row on the presign card (12-21, before `Judged`). Never re-date or relax. When signed: fetch the card and keys, verify with A's text, then in
+      `release/acceptances.md` write the `V14 (b)` row (scope as now, fingerprint at C2 `fa39555e2ba1b1e55bf823c81a11a305d741c8525cfdf69ebbda40c60c0bbf83`) and the new answer cell of
+      `V17 carry` (fingerprint 680bf0a9... unchanged), both with the signature's UTC date, old rows to History; `--lapses` must show seven `stands`; then `executed`.
+   3. **Running: REL070-H part A** (`docs/briefs/REL070-H.md`; opus-engineer from 12-24 04:20Z): ledger and notes with `PENDING(F1)`. Judge: control fails, 29 phrases once each,
+      F-2 to F-4 applied, no D2.4 path. If it is gone after a reset: `git log` on wp/REL070 shows how far it came.
+   4. **Part B** (fresh engineer, after 2 and 3): fill `PENDING(F1)`, H1 (manifest `tested`, alone), H2, step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3.
+   5. Merge to main, F0, push, main's push run green, dry run, verify the presign card, dispatch. PyPI is the user's. Both REAL attempts go in the release log (verdict F-7).
    6. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`). `rc-c2-070` and its runner's trees are gone; `rel070-cut2/` stays.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
-   **Card `ofs-line07-rel070-v17-carry` A VERIFIED** 12-23, **not yet applied**: at the RC, after step 8 passes at C, verify again (text `docs/briefs/REL070-v17-carry-card.md`), write the `V17 carry` row, then `executed`. The notes must say that no agent has used the operations 0.7 adds.
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
 0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
    In this worktree put `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH (ledger, commit hook).
