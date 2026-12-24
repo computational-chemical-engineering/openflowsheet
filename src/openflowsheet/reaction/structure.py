@@ -1,4 +1,4 @@
-"""Exact structure of a reacting point: conserved rows, the reachable species S+ (X13-spec 2.2, 2.3).
+"""Exact structure of a reacting point: conserved rows and reachable species S+ (X13-spec 2.2, 2.3).
 
 Everything here is rational arithmetic (`fractions.Fraction`) on integers, declared coefficients and
 the zero pattern of the feed; nothing depends on T or P.

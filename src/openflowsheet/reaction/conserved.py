@@ -44,11 +44,17 @@ def log_total(ln: Array) -> Array:
     return total
 
 
+def _descending(size: Array) -> tuple[int, ...]:
+    """The positions by decreasing `size`, ties by position."""
+    return tuple(int(i) for i in np.argsort(-size, kind="stable"))
+
+
 class ConservedAmounts:
     """(B, b) of a feed over S+, re-chosen as the amounts change, and Π.
 
     `inlets` is one row of amounts per inlet, summed as rationals (ST9: an excess of 1e-20 between
-    two inlets of 1 mol/s survives). `basis` is always the choice the last solve used."""
+    two inlets of 1 mol/s survives); no matter at all is a `ValueError`.
+    `basis` is always the choice the last solve used."""
 
     def __init__(
         self, system: ReactingSystem, inlets: Sequence[Sequence[float]], controls: Controls
@@ -58,13 +64,16 @@ class ConservedAmounts:
             sum((Fraction(x) for x in column), Fraction(0)) for column in zip(*inlets, strict=True)
         )
         support = frozenset(i for i, a in enumerate(self.feed) if a > 0)
+        if not support:
+            raise ValueError("reaction equilibrium: the inlets carry no matter")
         self.species = reachable(system.conserved, support, system.width)
         self._rows: Rows = tuple(tuple(r[i] for i in self.species) for r in system.conserved)
         self._fed: Row = tuple(self.feed[i] for i in self.species)
         self._weights: Array = np.array([system.weights[i] for i in self.species])
         self._known: dict[tuple[int, ...], Basis] = {}
-        self.basis = self._choose(np.array([float(a) for a in self._fed]))
-        self.bound = self._bounds()
+        size = np.array([float(a) for a in self._fed])
+        self.basis = self._choose(size)
+        self.bound = self._bounds(size)
 
     @property
     def rank(self) -> int:
@@ -81,7 +90,7 @@ class ConservedAmounts:
 
     def _choose(self, size: Array) -> Basis:
         """The basis of the largest `size` (the amounts or their logarithms), ties by order."""
-        order = tuple(np.argsort(-size, kind="stable").tolist())
+        order = _descending(size)
         if (known := self._known.get(order)) is None:
             rows, pivots = echelon(self._rows, order)
             matrix = np.array([[float(x) for x in row] for row in rows])
@@ -90,9 +99,9 @@ class ConservedAmounts:
             self._known[order] = known
         return known
 
-    def _bounds(self) -> Array:
+    def _bounds(self, size: Array) -> Array:
         """u_i: the least b_e/B_ei over the rows without negative entries, else all the feed."""
-        reduced, _ = echelon(self._rows, np.argsort(-self._size(), kind="stable").tolist())
+        reduced, _ = echelon(self._rows, _descending(size))
         bound = [float(sum(self._fed))] * len(self.species)
         for row in (*self._rows, *reduced):
             if min(row) < 0:
@@ -100,9 +109,6 @@ class ConservedAmounts:
             amount = self._amount(row)
             bound = [min(u, amount / float(x)) if x else u for u, x in zip(bound, row, strict=True)]
         return np.array(bound)
-
-    def _size(self) -> Array:
-        return np.array([float(a) for a in self._fed])
 
     def at(self, ln: Array) -> Basis:
         """The basis for the current ln Σ_p n_p: chosen again when some species outside it has
@@ -152,7 +158,8 @@ class ConservedAmounts:
         except np.linalg.LinAlgError:
             raise ReactionEquilibriumNotConvergedError("balance") from None
         t = v @ basis.matrix
-        return t / max(unit, float(t.max())), float(np.abs(t).max()), unit
+        step: Array = t / max(unit, float(t.max()))
+        return step, float(np.abs(t).max()), unit
 
     def start(self) -> Array:
         """Section 2.4 step 1: every species at its bound over the number of species, ln n."""

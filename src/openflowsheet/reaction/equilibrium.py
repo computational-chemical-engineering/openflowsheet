@@ -26,7 +26,6 @@ from typing import Final, Protocol
 
 import numpy as np
 
-from openflowsheet.methods.convention import P_STD
 from openflowsheet.methods.cubic_pr import R
 from openflowsheet.methods.phase_model import Array, PhaseModelEvaluator
 from openflowsheet.reaction.conserved import ConservedAmounts
@@ -126,8 +125,6 @@ def equilibrium(
     per slot, any finite values; several slots skip the ideal stage. No matter is a `ValueError`:
     zero flow is the unit's rule, not a state."""
     amounts = ConservedAmounts(system, inlets, controls)
-    if not amounts.species:
-        raise ValueError("reaction equilibrium: the inlets carry no matter")
     point = GibbsPoint(
         evaluator, temperature, pressure, standard, amounts.species, controls.resolution
     )

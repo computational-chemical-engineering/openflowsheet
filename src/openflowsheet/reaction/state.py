@@ -99,7 +99,9 @@ class GibbsPoint:
         root, point = gibbs.argmin(axis=0), np.arange(count)
         slope = values.ln_phi.d_n[root, point][:, self.species][:, :, self.species]
         return FluidValues(
-            ln_phi[root, point], (slope + slope.transpose(0, 2, 1)) / 2.0, values.v.value[root, point]
+            ln_phi[root, point],
+            (slope + slope.transpose(0, 2, 1)) / 2.0,
+            values.v.value[root, point],
         )
 
     def look(self, ln: Array) -> SlotState:
@@ -119,8 +121,14 @@ class GibbsPoint:
             first = at.stop
             out.append(
                 SlotState(
-                    ln[at], n[at], n[at].sum(axis=1), mu[at], fluid.slope[at], fluid.volume[at],
-                    float(parts[at].sum()), self._resolution * float(np.abs(parts[at]).sum()),
+                    ln[at],
+                    n[at],
+                    n[at].sum(axis=1),
+                    mu[at],
+                    fluid.slope[at],
+                    fluid.volume[at],
+                    float(parts[at].sum()),
+                    self._resolution * float(np.abs(parts[at]).sum()),
                 )  # fmt: skip
             )
         return out

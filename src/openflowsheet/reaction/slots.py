@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Final
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import Array
 from openflowsheet.phase.trials import k_values
@@ -41,7 +42,7 @@ class _Trials:
 
     ln_w: Array
     plane: Array
-    owner: Array
+    owner: NDArray[np.intp]
     fluid: FluidValues
 
     def gap(self) -> Array:
@@ -58,7 +59,7 @@ class Witness:
     tm: float
 
 
-def _opening_trials(point: GibbsPoint, state: SlotState) -> tuple[Array, Array]:
+def _opening_trials(point: GibbsPoint, state: SlotState) -> tuple[Array, NDArray[np.intp]]:
     """(ln W, owner slot) of F5's starts."""
     x = state.ln - np.log(state.total)[:, None]
     starts, owners = [], []
@@ -102,7 +103,7 @@ def _distance(ln_w: Array, fluid: FluidValues, plane: Array) -> Array:
     return out
 
 
-def _take(fluid: FluidValues, index: Array) -> FluidValues:
+def _take(fluid: FluidValues, index: NDArray[np.intp]) -> FluidValues:
     return FluidValues(fluid.ln_phi[index], fluid.slope[index], fluid.volume[index])
 
 
@@ -168,7 +169,8 @@ def merged(state: SlotState, controls: Controls) -> Array | None:
     and volume added into one; None when nothing changes."""
     keep = state.total > controls.tau_beta * state.total.sum()
     if not keep.all():
-        return state.ln[keep]
+        above: Array = state.ln[keep]
+        return above
     x = state.n / state.total[:, None]
     for j in range(1, state.slots):
         for i in range(j):

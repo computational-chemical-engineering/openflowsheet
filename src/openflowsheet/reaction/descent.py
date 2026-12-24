@@ -14,7 +14,6 @@ sequence that converges quadratically (set S7). A step that finds this share als
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
@@ -259,11 +258,11 @@ class Descent:
         """Π(n (n̄/n)^m), m = 2, 4, 8, ..., the last that lowers G by more than ε_G below the one
         before; four at a time, as one property call answers them all."""
         best, length, power = trial, 1.0, 2.0
-        along: Callable[[float], Array] = lambda m: self.amounts.project(state.ln + m * change)
         while power * size <= self.controls.stretch:
             powers = [power * 2.0**k for k in range(4)]
             powers = [m for m in powers if m * size <= self.controls.stretch]
-            for m, far in zip(powers, self.point.looks([along(m) for m in powers]), strict=True):
+            along = [self.amounts.project(state.ln + m * change) for m in powers]
+            for m, far in zip(powers, self.point.looks(along), strict=True):
                 if not far.gibbs < best.gibbs - state.floor:
                     return best, length
                 best, length = far, m

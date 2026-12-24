@@ -141,4 +141,6 @@ def solver(
 def largest_error(got: Sequence[float], want: Sequence[str | float]) -> float:
     """The largest relative error over the species with a non-zero registered amount."""
     pairs = [(g, float(w)) for g, w in zip(got, want, strict=True)]
-    return float(np.max([abs(g / w - 1.0) if w else (0.0 if g == 0.0 else np.inf) for g, w in pairs]))
+    return float(
+        np.max([abs(g / w - 1.0) if w else (0.0 if g == 0.0 else np.inf) for g, w in pairs])
+    )
