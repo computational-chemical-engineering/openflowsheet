@@ -77,7 +77,7 @@ workorders:
     source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
     closes: ['E-F7-7', 'E-F7-12']
     lane: Opus
-    status: briefed
+    status: running
     order: 40
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO1.md'

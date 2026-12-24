@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 32 (merged 0, judged-pass 3, running 2, briefed 1, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 32 (merged 0, judged-pass 3, running 3, briefed 0, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
@@ -22,8 +22,8 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** D08-X13-R3 (`specifier`, worktree d08x13, wp/D08-X13, `docs/briefs/LINE08-D08-X13-R3.md`) and INFRA-1 (`opus-engineer`,
-   worktree infra1, wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; its sweeps run in the background). Judge each on its brief, log, ledger row.
+1. **Running:** F7-WO1 (`opus-engineer`, worktree f7, wp/F7, `docs/briefs/LINE08-F7-WO1.md`) and INFRA-1 (`opus-engineer`, worktree infra1,
+   wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`). D08-X13-R3 has reported (bd7f03f3d on wp/D08-X13) and is being judged: reruns in `~/.cache/line07/d08x13own/`.
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
 3. X13: X13-WO1 (Sonnet) and X13-WO5 are not blocked; X13-WO2 (Opus) after R3 passes its sweeps, with no third check (LINE08-X13-R3-LAST).
 4. **F7 may start:** F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") takes the next free slot; brief `docs/briefs/LINE08-F7-WO1.md`.
