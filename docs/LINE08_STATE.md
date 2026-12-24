@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 30 (merged 0, judged-pass 0, running 2, briefed 2, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
+`WO-LEDGER 0.8: wo 31 (merged 0, judged-pass 1, running 2, briefed 2, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
 
 - **0.7.0 is not finished:** tag and build done, release run 51584300823 waits for the user's PyPI approval. Its tail is item 0 below;
   its details are in `docs/LINE07_STATE.md` (Next action 0).
@@ -25,9 +25,10 @@ together about 14 % per day; about 7 cores for this line.
 
 0. **0.7.0's tail:** a background shell polls run 51584300823 every 300 s (it dies with the session; after a reset, look once with
    `gh run view 51584300823`). When `pypi` is done: check `github-release` `success` and the PyPI page, log in LINE07_DECISIONS, one line to hub.
-1. **Running:** D08-X13-CHECK2 (-> `docs/reviews/X13-derivation-check-2.md` on wp/D08-X13) and D08-F7-CHECK
-   (-> `docs/reviews/F7-rulings-check.md` on wp/D08-F7-CHECK), both `derivation-checker`. Judge each on its brief, merge the review file, log, ledger row.
-2. F7 rulings: fix the must-fixes (`specifier`), then file ADR 0066's card via hub (`docs/briefs/F7-ADR-card.md`; add defaults of TX and X13 if ready).
+1. **Running:** D08-X13-CHECK2 (`derivation-checker`, -> `docs/reviews/X13-derivation-check-2.md` on wp/D08-X13) and D08-F7-FIX (`specifier`,
+   worktree d08f7c, wp/D08-F7-CHECK, `docs/briefs/LINE08-D08-F7-FIX.md`). Judge each on its brief, log, ledger row. The newest state, log and ledger are on
+   wp/D08-F7-CHECK until it is merged into main after the fix.
+2. After D08-F7-FIX passes: merge wp/D08-F7-CHECK into main, then file ADR 0066's card via hub (`docs/briefs/F7-ADR-card.md`).
 3. X13: fix the must-fixes (`specifier`); then X13-WO1 (Sonnet) and X13-WO2 (Opus) on `wp/X13`.
 4. INFRA-1 and F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") take the free slots; both briefs are written
    (`docs/briefs/LINE08-INFRA-1.md`, `LINE08-F7-WO1.md`).

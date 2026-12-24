@@ -25,10 +25,23 @@ workorders:
     source: 'docs/briefs/LINE07-D08-F7-CHECK.md:1'
     closes: ['derivation check of the F7 rulings; gates ADR 0066''s card']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 20
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE07-D08-F7-CHECK.md'
+    judgment: 'docs/LINE08_DECISIONS.md:7'
+    merge: null
+    note: ''
+  - id: 'D08-F7-FIX'
+    aliases: []
+    package: 'F7'
+    source: 'docs/briefs/LINE08-D08-F7-FIX.md:1'
+    closes: ['the F7 rulings corrected; gates ADR 0066''s card']
+    lane: specifier
+    status: running
+    order: 25
+    branch: 'wp/D08-F7-CHECK'
+    brief: 'docs/briefs/LINE08-D08-F7-FIX.md'
     judgment: null
     merge: null
     note: ''
@@ -488,7 +501,7 @@ line_items:
     text: 'ADR 0066 (F7) Accepted'
     status: open
     evidence: null
-    by: ['F7-WO9', 'D08-F7-CHECK']
+    by: ['F7-WO9', 'D08-F7-FIX']
     note: ''
   - id: L08-2
     text: 'a flash drum with a phase-change event and a PI level loop'
