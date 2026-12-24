@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 247 (merged 220, judged-pass 13, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 247 (merged 220, judged-pass 13, running 0, briefed 1, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -79,9 +79,8 @@ with F8), one per package at its widening end.
       would refuse a V14 (b) row on the presign card (12-21, before `Judged`). Never re-date or relax. When signed: fetch the card and keys, verify with A's text, then in
       `release/acceptances.md` write the `V14 (b)` row (scope as now, fingerprint at C2 `fa39555e2ba1b1e55bf823c81a11a305d741c8525cfdf69ebbda40c60c0bbf83`) and the new answer cell of
       `V17 carry` (fingerprint 680bf0a9... unchanged), both with the signature's UTC date, old rows to History; `--lapses` must show seven `stands`; then `executed`.
-   3. **Running: REL070-H part A** (`docs/briefs/REL070-H.md`; opus-engineer from 12-24 04:20Z): ledger and notes with `PENDING(F1)`. Judge: control fails, 29 phrases once each,
-      F-2 to F-4 applied, no D2.4 path. If it is gone after a reset: `git log` on wp/REL070 shows how far it came.
-   4. **Part B** (fresh engineer, after 2 and 3): fill `PENDING(F1)`, H1 (manifest `tested`, alone), H2, step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3.
+   3. DONE: REL070-H part A (ledger b5acae78c, notes 5029808ae, five `PENDING(F1)`). **No agent and no job runs.** hub filed the dates card 05:10 CET, pushes the user about 07:00 CET and rings when it is signed.
+   4. **Part B** (fresh engineer, after item 2; brief `docs/briefs/REL070-H.md`, its last section): fill `PENDING(F1)`, the released-codes sentence, H1 (manifest `tested`, alone), H2, step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3.
    5. Merge to main, F0, push, main's push run green, dry run, verify the presign card, dispatch. PyPI is the user's. Both REAL attempts go in the release log (verdict F-7).
    6. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`). `rc-c2-070` and its runner's trees are gone; `rel070-cut2/` stays.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
@@ -104,7 +103,7 @@ Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k)
 Owed at REL070: the notes name the F6 amendments' limits (card `ofs-line07-f6-adr`: second start not recorded, 1.254 against 1.3, F6-SATB-4 and -5, no transport in a `std.*` stream table, no legacy family closed); E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
 Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A), and that a run does not detect a property method whose own reference state is
 wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); F6's limits (E-F6-15's thin margin;
-S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); L12's agent numbers to `v17-c3`'s (audit D9); a trace-flow derived probe or T specification fails its check (F6-FIX M1); `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); L12's agent numbers to `v17-c3`'s (audit D9); a trace-flow derived probe or T specification fails its check (F6-FIX M1); `msg_catalogue.py freeze` **after the release on main**, on v0.7.0's catalogue (DECISION H-A-F1: missed at K3); X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
 anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6

@@ -74,3 +74,17 @@ Never read or touch `~/.config/procsim/`; never copy the V17 login token (R-116)
 
 Commit shas per step; ledger test counts and control; notes test counts, phrases counted, PENDING left (0); H1 summary line and
 SHA-256; H2; step 18's last line and log SHA-256; D2.4 check; any DECISION or stop.
+
+## Part B: the state it starts from (2026-12-24)
+
+Part A is done: ledger b5acae78c, notes 5029808ae, log d56f01d7b (read its entry in `docs/REL070_DECISIONS.md`). Start only when the
+orchestrator has committed the `V14 (b)` and `V17 carry` rows of card `ofs-line07-rel070-dates`.
+
+1. Notes: fill the five `PENDING(F1)` in `CHANGELOG.md` (`grep -n PENDING`) from `release/acceptances.md`; print the `--markdown`
+   table again and replace the table by it; quote the new card's answer for `V17 carry`, not the old label. 0 `PENDING` may remain.
+2. Notes, one added sentence under the message catalogue's digest row or beside it (ruling on H-A-F1, `docs/LINE07_DECISIONS.md`): the list of
+   released message codes (`released-codes.txt`) was not extended at 0.7.0, so the test that no released code is ever
+   removed covers the 365 codes listed since 0.4.0's line and not yet the codes new since; it is extended on `main` after the
+   release. Check the version named there against `git log` of that file before you write it. One commit with item 1.
+3. Items 3 to 6 above (H1 alone in its commit; H2; step 18; H3). X11's manifest already names the freeze as open: do not edit it.
+Test files may run side by side in independent groups, at most 6 processes; every test of the brief still runs.

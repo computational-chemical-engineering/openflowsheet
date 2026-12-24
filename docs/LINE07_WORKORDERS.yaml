@@ -3223,13 +3223,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 9.2 steps 3 to 7, 10, 11'
     closes: ['requirements ledger; release notes; H1; H2; step 18 at H2']
     lane: Opus
-    status: running
+    status: briefed
     order: 61
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-H.md'
     judgment: null
     merge: null
-    note: 'part A (ledger, notes) before the dates card; part B (rows, H1, H2, step 18) after it'
+    note: 'part A (ledger, notes) judged PASS 12-24; part B (PENDING(F1), H1, H2, step 18) waits for card ofs-line07-rel070-dates'
 
 exits:
   - id: E-F4-1
