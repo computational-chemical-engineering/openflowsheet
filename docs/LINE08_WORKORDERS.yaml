@@ -77,11 +77,11 @@ workorders:
     source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
     closes: ['E-F7-7', 'E-F7-12']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 40
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:16'
     merge: null
     note: 'ADR 0066 Accepted 2026-12-24'
   - id: 'X13-WO1'
@@ -110,19 +110,32 @@ workorders:
     judgment: null
     merge: null
     note: 'may start; adds set S7 (FINDING LINE08-X13-BUBBLE)'
-  - id: 'F7-WO2'
+  - id: 'F7-WO2a'
+    aliases: ['F7-WO2']
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-3']
+    lane: Opus
+    status: running
+    order: 70
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO2a.md'
+    judgment: null
+    merge: null
+    note: 'split of F7-WO2: the compiler mechanism'
+  - id: 'F7-WO2b'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
-    closes: ['E-F7-1', 'E-F7-2', 'E-F7-3']
+    closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
     status: open
-    order: 70
+    order: 75
     branch: 'wp/F7'
     brief: null
     judgment: null
     merge: null
-    note: ''
+    note: 'split of F7-WO2: the probe tank; after F7-WO2a'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
@@ -427,19 +440,19 @@ exits:
   - id: E-F7-1
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-2
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-3
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2a']
     moved_by: null
     note: ''
   - id: E-F7-4
