@@ -55,20 +55,23 @@ class Controls:
     balance_stop: float = 1e-8
     basis_slack: float = 10.0
     balance_limit: int | None = None
-    #: Section 2.5: the stop in T of the search and of the (h, P) system, the size below which that
-    #: system may stop where it no longer halves, its iterations, the largest ΔT/T, the iterates in
-    #: a row that may empty a slot, and the search's solves.
+    #: Section 2.5: the stop in T of the search and of the (h, P) system; the σ below which that
+    #: system may stop where it no longer halves, and the last M and |s_p| that allows; its
+    #: iterations, the largest ΔT/T, and the iterates in a row that may empty a slot.
     enthalpy_stop: float = 1e-12
     #: The largest |Ḣ − H| over RT n_tot at which the search stops on a T at rest.
     enthalpy_closure: float = 1e-9
     joint_floor: float = 1e-8
+    joint_reach: float = 1e-2
     joint_iterations: int = 40
     joint_warming: float = 0.02
     joint_emptying: int = 3
     #: How far, relative, that system may leave the bracket: an end misses a phase with tm* above
-    #: −1e-9, and T is then off by up to 1e-9 RT/Δh of itself (X13-WO3a-SLACK, beside 2.5).
-    bracket_slack: float = 1e-9
+    #: −1e-9, and T is then off by up to 1e-9 RT/Δh of itself; this covers Δh ≥ 1e-4 RT.
+    bracket_slack: float = 1e-5
+    #: The search's solves at (T, P), and how many of them may end typed.
     enthalpy_solves: int = 200
+    typed_solves: int = 6
     #: A slot of each end is one phase when ln v and every mole fraction differ by less than this.
     union_volume: float = 0.2
     union_fraction: float = 0.1

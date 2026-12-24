@@ -20,7 +20,7 @@ STARTS = (205.0, 480.0, 990.0)
 
 
 @pytest.mark.parametrize("start", STARTS)
-@pytest.mark.parametrize("name", ["N1", "N3", "J6"])
+@pytest.mark.parametrize("name", ["J1", "J2", "J3", "J4", "J6", "N1", "N2", "N3"])
 def test_the_enthalpy_flow_is_the_one_asked_for(name: str, start: float) -> None:
     """Section 2.5: |H_dot - H| <= 1e-9 RT n_tot, formed here from the returned amounts. The judge
     of the sweeps allows 1e-3 W, which a T that Newton no longer moves can miss."""

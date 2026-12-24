@@ -13,9 +13,10 @@ mixed by the lever rule, then start Newton in (ln n, T) with the energy row. The
 the start: a trace is far from its equilibrium there. That state is accepted when every slot is
 convex and no trial of the stability test is a witness; otherwise the bracket is halved.
 
-Around a kink of Ḣ(T), where a phase appears, Newton can jump from side to side of a bracket that
-hardly closes. A step longer than half the step before the last one is that jump: the bracket is
-halved instead. It changes the way to the state, not the state (X13-WO3a-CYCLE).
+**Three rules of the path** choose the next T or the next start and accept no state. Between two
+known ends a step longer than half the step before the last one is replaced by the midpoint: across
+a kink of Ḣ(T) Newton can jump from side to side. A T at rest whose Ḣ is not the wanted one starts
+the (h, P) system. A T at which the solve ends typed moves the search on, six times at most.
 
 Ḣ outside the range of `domain`, like a bracket closed without an accepted state, is the typed
 failure `enthalpy`.
@@ -113,6 +114,13 @@ class _Bracket:
         else:
             self.lo, self.below = end.temperature, end
 
+    def middle(self) -> float:
+        return (self.lo + self.hi) / 2.0
+
+    def away_from(self, t: float) -> float:
+        """Halfway from `t` to the farther end."""
+        return (t + (self.hi if self.hi - t > t - self.lo else self.lo)) / 2.0
+
     def jumps(self, step: float) -> bool:
         """Between two known ends, a step longer than half the step before the last one."""
         before_last, self._before_last, self._last = self._before_last, self._last, abs(step)
@@ -130,6 +138,28 @@ class _Mixture:
 
 
 @dataclass(slots=True)
+class _Rest:
+    """The stop of the (h, P) system. M = max(|Δ ln n|, |ΔT|/T); σ is M with a slot's own scale s_p
+    weighed by its share of all matter: rounding moves a slot of share 1e-10 by 1e-6 to 1e-3 of
+    itself for ever. Compositions count in full, traces of a small slot included."""
+
+    controls: Controls
+    _last: float = math.inf
+    _last_accuracy: float = math.inf
+
+    def reached(self, largest: float, accuracy: float, own: float) -> bool:
+        """M is at the stop; or neither M nor σ halves any longer, both small. `own`: max |s_p|."""
+        controls, last, before = self.controls, self._last, self._last_accuracy
+        self._last, self._last_accuracy = largest, accuracy
+        if largest <= controls.enthalpy_stop:
+            return True
+        if max(last, own) > controls.joint_reach or largest <= last / 2.0:
+            return False
+        at_rest = accuracy <= controls.enthalpy_stop or accuracy > before / 2.0
+        return at_rest and accuracy <= controls.joint_floor
+
+
+@dataclass(slots=True)
 class _Search:
     amounts: ConservedAmounts
     wanted: float
@@ -137,21 +167,24 @@ class _Search:
     datum: FormationDatum
     evaluator: PhaseModelEvaluator | None
     controls: Controls
+    _typed: int = 0
 
     def run(self, domain: tuple[float, float], t: float) -> EnthalpyState:
         """The bracketed search in T."""
         bracket, stop = _Bracket(*domain), self.controls.enthalpy_stop
         for solves in range(1, self.controls.enthalpy_solves + 1):
-            end = self._solve(t)
-            bracket.close(end)
-            step = self._step(end)
-            if abs(step) <= stop * t:
-                if self._closed(end):
-                    return EnthalpyState(end.state, solves, joint=False)
-                state = self._accepted(_slots_of(end), t, t)
-                if state is not None:
-                    return EnthalpyState(state, solves, joint=True)
-                step = math.inf
+            end = self._tried(t)
+            step = math.inf
+            if end is not None:
+                bracket.close(end)
+                step = self._step(end)
+                if abs(step) <= stop * t:
+                    if self._closed(end):
+                        return EnthalpyState(end.state, solves, joint=False)
+                    state = self._accepted(_slots_of(end), t, t)
+                    if state is not None:
+                        return EnthalpyState(state, solves, joint=True)
+                    step = math.inf
             jumps, inside = bracket.jumps(step), bracket.lo < t + step < bracket.hi
             if inside and not jumps:
                 t += step
@@ -161,8 +194,18 @@ class _Search:
                 return EnthalpyState(state, solves, joint=True)
             if bracket.hi - bracket.lo <= stop * t:
                 break
-            t = (bracket.lo + bracket.hi) / 2.0
+            t = bracket.middle() if end is not None else bracket.away_from(t)
         raise ReactionEquilibriumNotConvergedError("enthalpy")
+
+    def _tried(self, t: float) -> _End | None:
+        """The equilibrium at `t`; None where that solve is typed, `typed_solves` times at most."""
+        try:
+            return self._solve(t)
+        except ReactionEquilibriumNotConvergedError:
+            self._typed += 1
+            if self._typed > self.controls.typed_solves:
+                raise
+            return None
 
     def _point(self, t: float) -> GibbsPoint:
         return point_at(self.amounts, self.datum, self.evaluator, t, self.pressure, self.controls)
@@ -195,8 +238,12 @@ class _Search:
         """The equilibrium from the slots of both ends."""
         if above is None or below is None or not above.gap > 0.0 > below.gap:
             return None
-        start = _mixture(above, below, self.controls)
-        return self._accepted(start, below.temperature, above.temperature)
+        lo, hi = below.temperature, above.temperature
+        added, apart = (_mixture(above, below, self.controls, add) for add in (True, False))
+        state = self._accepted(added, lo, hi)
+        if state is None and len(added.ln) < len(apart.ln):
+            return self._accepted(apart, lo, hi)
+        return state
 
     def _accepted(self, start: _Mixture, lo: float, hi: float) -> EquilibriumState | None:
         """The state of the (h, P) system from `start`, T within [lo, hi], if it is the
@@ -217,7 +264,7 @@ class _Search:
         """Newton in (ln n, T) on system (2.5), every slot on its branch; None when it gives up."""
         controls, t, ln = self.controls, start.temperature, start.ln
         log: list[Entry] = []
-        last, emptying = math.inf, 0
+        rest, emptying = _Rest(controls), 0
         lo, hi = lo * (1.0 - controls.bracket_slack), hi * (1.0 + controls.bracket_slack)
         for _ in range(controls.joint_iterations):
             point = self._point(t)
@@ -233,11 +280,13 @@ class _Search:
             emptying = emptying + 1 if own.min() <= -1.0 else 0
             if emptying >= controls.joint_emptying or not lo <= t <= hi:
                 return None
-            size = max(float(np.abs(relative).max()), abs(warming) / t)
-            log.append(Entry("joint", state.gibbs, state.floor, size, 1.0))
-            if size <= controls.enthalpy_stop or last / 2.0 < size <= controls.joint_floor:
-                return point, Landing(state, accuracy=size), log
-            last = size
+            largest = max(float(np.abs(relative).max()), abs(warming) / t)
+            shares = np.abs(own) * state.total / state.total.sum()
+            composition = float(np.abs(relative - own[:, None]).max())
+            accuracy = max(abs(warming) / t, float(shares.max()), composition)
+            log.append(Entry("joint", state.gibbs, state.floor, largest, 1.0))
+            if rest.reached(largest, accuracy, float(np.abs(own).max())):
+                return point, Landing(state, accuracy=accuracy), log
             ln = state.ln + np.clip(relative, -1.0, 1.0)
             t += float(np.clip(warming, -controls.joint_warming * t, controls.joint_warming * t))
         return None
@@ -263,9 +312,10 @@ def _slots_of(end: _End) -> _Mixture:
     return _Mixture(end.heat.state.ln, end.heat.high, end.temperature)
 
 
-def _mixture(above: _End, below: _End, controls: Controls) -> _Mixture:
-    """The slots of w `above` + (1 − w) `below`, w the lever rule's share. A slot of each that is
-    the same phase at slightly different temperatures is added into one."""
+def _mixture(above: _End, below: _End, controls: Controls, add: bool) -> _Mixture:
+    """The slots of w `above` + (1 − w) `below`, w the lever rule's share. With `add` a slot of
+    each that is the same phase at slightly different temperatures is added into one; close to a
+    critical point two phases are as near as that."""
     w = -below.gap / (above.gap - below.gap)
     a, b = above.heat.state, below.heat.state
     ln_a, ln_b = a.ln + math.log(w), b.ln + math.log1p(-w)
@@ -274,7 +324,7 @@ def _mixture(above: _End, below: _End, controls: Controls) -> _Mixture:
     for i in range(a.slots):
         one = ln_a[i]
         for j in left:
-            near = abs(math.log(a.volume[i] / b.volume[j])) < controls.union_volume
+            near = add and abs(math.log(a.volume[i] / b.volume[j])) < controls.union_volume
             if near and np.abs(x_a[i] - x_b[j]).max() < controls.union_fraction:
                 left.remove(j)
                 one = log_total(np.array([ln_a[i], ln_b[j]]))
