@@ -26,6 +26,7 @@ import pytest
 from f1_schema_support import F1_OPERATIONS
 from f2_schema_support import without_f2
 from f3_schema_support import F3_OPERATIONS
+from f7_schema_support import without_f7
 from f8_route_schema_support import without_f8_route
 from f8_schema_support import without_f8
 from m04_schema_support import without_m04
@@ -318,7 +319,9 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
                             without_x06(
                                 without_f8(
                                     without_f8_route(
-                                        without_prisma(without_x17(r4.resolved_response(operation)))
+                                        without_prisma(
+                                            without_x17(without_f7(r4.resolved_response(operation)))
+                                        )
                                     )
                                 )
                             )

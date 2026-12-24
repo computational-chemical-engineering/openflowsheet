@@ -492,7 +492,12 @@ def test_the_row_sign_is_one_constant_applied_in_one_place() -> None:
         if "PTC_ROW_SIGN: Final" in path.read_text() or "PTC_ROW_SIGN =" in path.read_text()
     ]
     assert [path.name for path in definitions] == ["ptc.py"]
-    assert dict(PTC_ROW_SIGN) == {"holdup_balance": -1, "zero_holdup_balance": 1, "algebraic": 1}
+    assert dict(PTC_ROW_SIGN) == {
+        "holdup_balance": -1,
+        "zero_holdup_balance": 1,
+        "algebraic": 1,
+        "state_rate": 1,  # ADR 0066 D3 (F7-WO1)
+    }
 
 
 @pytest.mark.parametrize("name", ["PTC-S1", "PTC-S2", "PTC-S3", "PTC-S4", "PTC-S5"])

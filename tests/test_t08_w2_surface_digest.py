@@ -154,6 +154,12 @@ in `register_solve_policy`'s input schema and `get_solve_policy`'s output schema
 moves to `F6_CYCLE_SERVED_SHA256`. With it removed first (`without_f6_cycle`,
 `tests/f6_cycle_schema_support.py`) the list is X17's `724a4809…` exactly
 (`test_f6_satbs_surface_move_decomposes_onto_x17s`; c_21 onto c_20).
+
+**F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b) widens it once more, additively**: four quantity kinds
+and their sentence in `list_models`' output schema, and the registry kind `holdup_kind` in the
+schemas of `list_capabilities` and `get_job_result`; the served digest moves to `F7_SERVED_SHA256`.
+With them removed first (`without_f7`, `tests/f7_schema_support.py`) the list is F6-SATB's
+`01991c15…` exactly (`test_f7s_surface_move_decomposes_onto_f6_satbs`; c_22 onto c_21).
 """
 
 from __future__ import annotations
@@ -178,6 +184,7 @@ from f6_cycle_schema_support import (
     without_f6_cycle,
 )
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
+from f7_schema_support import F7_KIND_NOTE, F7_KINDS, F7_MOVED_TOOLS, without_f7
 from f8_route_schema_support import F8_ROUTE, F8_ROUTE_SENTENCE, PRE_F8_ROUTES, without_f8_route
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
 from m02_schema_support import without_m02
@@ -308,6 +315,10 @@ X17_SERVED_SHA256 = "724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c
 #: second value (`scripts/m07a_rc.py`'s `D_21`). Without it, it is `X17_SERVED_SHA256` (c_21 onto
 #: c_20). The other F6 packages move nothing that is served.
 F6_CYCLE_SERVED_SHA256 = "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4"
+#: F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): the served digest with the four dynamic quantity
+#: kinds, their sentence and the registry kind `holdup_kind` (`scripts/m07a_rc.py`'s `D_22`).
+#: Without them it is `F6_CYCLE_SERVED_SHA256` (c_22 onto c_21).
+F7_SERVED_SHA256 = "becc507773bb7c736656b1e3cebc62c6f5d7a1c6323a2435263e30cb8c57b9b6"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -343,9 +354,16 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f7(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
+    stripped = without_f7(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f6_cycle(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without `cycle_rule`'s second value (`without_f6_cycle`), X17's list."""
-    stripped = without_f6_cycle(_tools(mcp))
+    """`_before_f7` without `cycle_rule`'s second value (`without_f6_cycle`), X17's list."""
+    stripped = without_f6_cycle(_before_f7(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1071,11 +1089,11 @@ def test_x17s_surface_move_decomposes_onto_prismas(mcp: ModuleType) -> None:
 
 
 def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
-    """F6-SATB (ADR 0064 Amendment 11): the served list is `F6_CYCLE_SERVED_SHA256`; with
+    """F6-SATB (ADR 0064 Amendment 11): its list is `F6_CYCLE_SERVED_SHA256`; with
     `cycle_rule` the one constant again it is X17's (`X17_SERVED_SHA256`; c_21 onto c_20). No tool
     and no name or description text moved; two tools moved, `register_solve_policy` in its input
     schema and `get_solve_policy` in its output schema, each in `cycle_rule` alone."""
-    served = _tools(mcp)
+    served = _before_f7(mcp)  # F7's c_22 postdates F6-SATB
     stripped = without_f6_cycle(served)
     assert _digest(served) == F6_CYCLE_SERVED_SHA256
     assert _digest(stripped) == X17_SERVED_SHA256
@@ -1088,6 +1106,25 @@ def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
         assert policy["cycle_rule"] == F6_CYCLE_RULES
         policy["cycle_rule"] = F6_CYCLE_BEFORE
         assert tool == before
+
+
+def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
+    """F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): the served list is `F7_SERVED_SHA256`; without
+    the four quantity kinds, their sentence and `holdup_kind` it is F6-SATB's (c_22 onto c_21).
+    Three tools moved, in their schemas only."""
+    served = _tools(mcp)
+    stripped = _before_f7(mcp)
+    assert _digest(served) == F7_SERVED_SHA256
+    assert _digest(stripped) == F6_CYCLE_SERVED_SHA256
+    moved = {t["name"]: (t, u) for t, u in zip(served, stripped, strict=True) if t != u}
+    assert {
+        name: {key for key in tool if tool[key] != before[key]}
+        for name, (tool, before) in moved.items()
+    } == F7_MOVED_TOOLS
+    text = json.dumps(served)
+    assert text.count(json.dumps(list(F7_KINDS))[1:-1]) == 2  # the two quantity kind enums
+    assert text.count(json.dumps(F7_KIND_NOTE)[1:-1]) == 2
+    assert text.count('"message_entries", "holdup_kind"]') == 5
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

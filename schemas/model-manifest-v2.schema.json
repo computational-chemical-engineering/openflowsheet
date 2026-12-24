@@ -288,6 +288,19 @@
                     "minItems": 1
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "holdup"
+                ],
+                "properties": {
+                  "holdup": {
+                    "$ref": "#/$defs/name"
+                  }
+                },
+                "description": "ADR 0065 Amendment 13 (D2): the contents of a control volume, its `~N` columns in carried order; extensive outputs are contents (J, m3), not flows."
               }
             ]
           },

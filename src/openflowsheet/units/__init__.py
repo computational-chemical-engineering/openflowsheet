@@ -118,6 +118,11 @@ _KIND_DIMENSIONS: Final[dict[str, Dimension]] = {
     "thermal_conductivity": (1, 1, -3, -1, 0, 0, 0),
     "diffusivity": (2, 0, -1, 0, 0, 0, 0),
     "electric_dipole_moment": (1, 0, 1, 0, 0, 1, 0),
+    # ADR 0066 Amendment 1, A-3b (F7-WO1).
+    "volume": (3, 0, 0, 0, 0, 0, 0),
+    "time": (0, 0, 1, 0, 0, 0, 0),
+    "amount": (0, 0, 0, 0, 1, 0, 0),
+    "energy": (2, 1, -2, 0, 0, 0, 0),
 }
 
 _KIND_SI_UNITS: Final[dict[str, str]] = {
@@ -155,6 +160,10 @@ _KIND_SI_UNITS: Final[dict[str, str]] = {
     "thermal_conductivity": "W/(m K)",
     "diffusivity": "m2/s",
     "electric_dipole_moment": "C m",
+    "volume": "m3",
+    "time": "s",
+    "amount": "mol",
+    "energy": "J",
 }
 
 _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
@@ -192,6 +201,10 @@ _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
     "thermal_conductivity": 0.0,
     "diffusivity": 0.0,
     "electric_dipole_moment": None,
+    "volume": None,
+    "time": None,
+    "amount": None,
+    "energy": None,
 }
 
 KINDS: Final[Mapping[str, Dimension]] = MappingProxyType(_KIND_DIMENSIONS)

@@ -35,7 +35,8 @@ DESCRIPTOR_FORMAT: Final = "openflowsheet-extension-v1"
 PACKAGE_FORMAT: Final = "openflowsheet-extension-package-v1"
 SCHEMA_NAME: Final = "extension-descriptor.schema.json"
 
-#: D1's closed kind list (22 kinds) is the schema's `kind` enum, its one statement in the package.
+#: D1's closed kind list (its 22 kinds and ADR 0066 D3's `holdup_kind`) is the schema's `kind`
+#: enum, its one statement in the package.
 
 #: D2's evidence statuses, in increasing order.
 STATUSES: Final = ("declared", "implemented", "tested", "reviewed", "released")
@@ -47,7 +48,8 @@ CORE_KINDS: Final = frozenset({"record_type", "correlation_form", "data_source",
 #: D1: kinds whose legacy form is core and whose v2 form is `preview` until its ADR is Accepted.
 LEGACY_FORM_KINDS: Final = frozenset({"property_method", "unit_model", "connection_definition"})
 #: D1: built-in descriptors of this kind are core; extension descriptors are `preview` in 0.5.
-BUILTIN_CORE_KINDS: Final = frozenset({"functional_contributor"})
+#: `holdup_kind` is core by ADR 0066 D17, and has no extension descriptors.
+BUILTIN_CORE_KINDS: Final = frozenset({"functional_contributor", "holdup_kind"})
 
 #: The payload schema of a kind, by its `$defs` name in the descriptor schema. A kind not listed
 #: has no payload schema yet (its owner ADR adds it): its payload need only be an object.
@@ -71,6 +73,8 @@ PAYLOAD_DEFS: Final[Mapping[str, str]] = MappingProxyType(
         # `ModelManifest` v2, `units_v2.manifest`) is not listed: F6 decision WO1-3.
         "semantic_role": "payload_semantic_role",
         "equipment_class": "payload_equipment_class",
+        # ADR 0066 D3 (F7-WO1). Built-in only: `registry` refuses an extension's descriptor.
+        "holdup_kind": "payload_holdup_kind",
     }
 )
 #: ADR 0061 D1: built-in descriptors of a core kind whose payload is still `preview`, by (kind, id).

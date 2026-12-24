@@ -3,9 +3,9 @@
 A v2 unit is pure in `declare` (no state, no property call) and contributes rows against a
 `WiringV2` that hands it layout slots and variable ids, never an id to parse. v1's `UnitModel`,
 `Contribution` and `EquationSpec` are untouched; `RowSpecV2` is new and the v2 compiler (F6-S1)
-lowers it to an `EquationSpec`. Dynamic mode's members (`differential_pairs`, `discrete_states`,
-...) are ADR 0066's and F6 refuses dynamic mode (D18), so `ContributionV2` holds the steady
-members only.
+lowers it to an `EquationSpec`. Dynamic mode's members (ADR 0066 D2, D4, D8: `holdups`,
+`differential_pairs`, `transfers`) are `()` for a steady unit; `units_v2.holdups` lowers them. The
+discrete states and event functionals of ADR 0066 A-3 come with the scenario (F7-WO5).
 
 Three collaborators are not built yet and are typed `Any` here, each named where it is used:
 `MaterialModel` (ADR 0063, F4-WO4a), the opening view and the re-seed value (ADR 0064 and D8, the
@@ -24,6 +24,7 @@ from openflowsheet.units_v2.routing import Routing
 
 if TYPE_CHECKING:
     from openflowsheet.compile.spec import EquationSpec
+    from openflowsheet.compiled import DifferentialPair
     from openflowsheet.material.layout import ConnectionLayout, MaterialState
     from openflowsheet.thermo import PropertyStatus
 
@@ -33,6 +34,7 @@ __all__ = [
     "BoundReaction",
     "CausalUnitModelV2",
     "ContributionV2",
+    "HoldupDecl",
     "Mode",
     "OpeningView",
     "OwnedVariable",
@@ -43,6 +45,7 @@ __all__ = [
     "RowSpecV2",
     "SpecificationRow",
     "StatePointRequest",
+    "TransferDecl",
     "UnitBinding",
     "UnitDeclaration",
     "UnitEvaluationV2",
@@ -120,13 +123,14 @@ class UnitBinding:
 @dataclass(frozen=True)
 class StatePointRequest:
     """A state point the unit asks for (D2 `state_points`, D6): its id, side, amounts (`("port",
-    <port>)` or `("rows", (<row id>, ...))`), spec and outputs; candidates are the method's.
-    `inputs[i]` supplies `spec[i]`; `None` (the manifest omits `inputs`) is the amounts port
-    twice."""
+    <port>)`, `("rows", (<row id>, ...))` or, in dynamic mode, `("holdup", <control volume>)`: the
+    volume's contents, whose extensive outputs are J or m3, not flows), spec and outputs;
+    candidates are the method's. `inputs[i]` supplies `spec[i]`; `None` (the manifest omits
+    `inputs`) is the amounts port twice."""
 
     id: str
     side: str
-    amounts: tuple[Literal["port"], str] | tuple[Literal["rows"], tuple[str, ...]]
+    amounts: tuple[Literal["port", "holdup"], str] | tuple[Literal["rows"], tuple[str, ...]]
     spec: PointSpec
     outputs: tuple[str, ...]
     candidates: Literal["method"] = "method"
@@ -282,11 +286,39 @@ class SpecificationRow:
 
 
 @dataclass(frozen=True)
+class HoldupDecl:
+    """A control volume of the instance in dynamic mode (ADR 0066 D4, from the manifest's
+    `control_volumes`): its id, the side whose method set its contents use, their substream, its
+    `~N` variable ids in the carried order, and its zero-holdup form's id or `None`."""
+
+    cv: str
+    side: str
+    substream: str
+    amounts: tuple[str, ...]
+    zero_holdup_form: str | None = None
+
+
+@dataclass(frozen=True)
+class TransferDecl:
+    """A transfer between two rows of the instance (ADR 0066 D8): the term of `build` is added to
+    the row `into` and subtracted from the row `source`."""
+
+    id: str
+    into: str
+    source: str
+    build: Any
+
+
+@dataclass(frozen=True)
 class ContributionV2:
-    """D1: what one instance adds in steady mode. `parameters` are (parameter id, value) in
+    """D1: what one instance adds in its mode. `parameters` are (parameter id, value) in
     declaration order; `blocks` are opaque unit blocks (D14 only); `routing` the manifest's
     `phase_routing` entries (D9): the compiler adds each routed port's per-component amount rows,
-    so the unit's rows hold none (DECISION F6-W4b2b-3)."""
+    so the unit's rows hold none (DECISION F6-W4b2b-3).
+
+    The last three are dynamic mode's (ADR 0066 D4, D8), `()` in steady mode: the control volumes,
+    each differential row (its declared id) with the owned variable it gives the rate of, and the
+    transfers between rows."""
 
     rows: tuple[RowSpecV2, ...] = ()
     owned_variables: tuple[OwnedVariable, ...] = ()
@@ -295,6 +327,9 @@ class ContributionV2:
     forms: tuple[ZeroFlowFormInstance, ...] = ()
     blocks: tuple[Any, ...] = ()
     routing: tuple[Routing, ...] = ()
+    holdups: tuple[HoldupDecl, ...] = ()
+    differential_pairs: tuple[DifferentialPair, ...] = ()
+    transfers: tuple[TransferDecl, ...] = ()
 
 
 @dataclass(frozen=True)

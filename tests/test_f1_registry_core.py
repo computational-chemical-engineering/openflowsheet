@@ -152,8 +152,9 @@ def test_each_schema_is_a_draft_2020_12_schema_published_by_its_id(name: str) ->
     assert published_schemas()[SCHEMA_BASE + name] == document
 
 
-def test_d1_the_kind_enum_is_the_closed_list_of_22() -> None:
-    """D1's table, transcribed here; the package states it once, in the schema's enum."""
+def test_d1_the_kind_enum_is_the_closed_list_of_23() -> None:
+    """D1's table and ADR 0066 D3's `holdup_kind`, transcribed here; the package states it once,
+    in the schema's enum."""
     document = json.loads((REPO_ROOT / "schemas" / SCHEMAS[0]).read_text(encoding="utf-8"))
     assert document["properties"]["kind"]["enum"] == [
         "property_method",
@@ -178,6 +179,7 @@ def test_d1_the_kind_enum_is_the_closed_list_of_22() -> None:
         "semantic_role",
         "equipment_class",
         "message_entries",
+        "holdup_kind",
     ]
 
 

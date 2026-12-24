@@ -12,7 +12,9 @@ state, in the ADR's order:
   material ports only, and a port's own `side`, where given, is that side;
 - every `holdup_balance` row's `holdup.kind` is a registered holdup kind (ADR 0066 D3);
 - every state point's `side` is declared;
-- every state point's `inputs` (Amendment 6): a point with `amounts: {rows}` declares them; a
+- every state point's `amounts: {holdup}` (Amendment 13) names a control volume of its side;
+- every state point's `inputs` (Amendment 6): a point with `amounts: {rows}` or `{holdup}` declares
+  them; a
   `{port}` source names a material port of the point's side and its spec quantity is `T`, `P` or
   `h`; a `{variable}` source names an internal variable with `field: x` and no `index` whose
   `quantity_kind` is the spec entry's (`v` and `beta` take none);
@@ -23,6 +25,10 @@ state, in the ADR's order:
   point of the side; `heat_curve` names a `heat_ports` entry's port and side;
 - at most one `variant_of` level: the model a variant names is not itself a variant;
 - every `holdup_balance` row names a declared control volume;
+- every differential row has a column to give the rate of (ADR 0066 D2): a `holdup_balance` row an
+  internal variable of its holdup kind's field (`N` for `amount`, `A` for `attribute`, `U` for
+  `internal_energy`, else `K`), a `state_rate` row the `r` variable its `state.symbol` names, of
+  the state's quantity kind;
 - control-volume ids and state-point ids are disjoint;
 - `reactions` is declared iff an internal variable or a row has `index: reaction` (Amendment 9-1);
 - a `domain.values_from` parameter is structural, not manipulable, dimensionless, without
@@ -88,10 +94,14 @@ _INPUT_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
 )
 #: The spec quantities a `{port}` input reads: a connection's single-valued slots.
 _PORT_QUANTITIES: Final = frozenset({"T", "P", "h"})
-#: ADR 0066 D3's seeded holdup kinds: the default registered set until F7-WO1 registers the F1
-#: kind `holdup_kind` and the registry supplies it.
+#: ADR 0066 D3's seeded holdup kinds: the built-in descriptors of the F1 kind `holdup_kind`
+#: (`registry/builtin/units.json`), which the default context reads without building a registry.
 SEEDED_HOLDUP_KINDS: Final = frozenset(
     {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
+)
+#: ADR 0066 D2: the internal-variable field of a holdup kind's columns; `K` for any other kind.
+_HOLDUP_FIELDS: Final[Mapping[str, str]] = MappingProxyType(
+    {"amount": "N", "attribute": "A", "internal_energy": "U"}
 )
 #: D15's built-in `semantic_role` vocabulary: ADR 0054's fourteen values (the v1 enum of
 #: `process-revision.schema.json`, unchanged) in their order, then ADR 0062 D11's four.
@@ -234,6 +244,15 @@ def _point_sides_declared(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _point_volumes(manifest: Mapping[str, Any]) -> str | None:
+    volumes = {volume["id"]: volume["side"] for volume in manifest["control_volumes"]}
+    for index, point in enumerate(manifest["state_points"]):
+        named = point["amounts"].get("holdup")
+        if named is not None and volumes.get(named) != point["side"]:
+            return f"/state_points/{index}/amounts/holdup"
+    return None
+
+
 def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
     sides = material_sides(manifest)
     owned = {
@@ -244,7 +263,7 @@ def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
     for index, point in enumerate(manifest["state_points"]):
         where = f"/state_points/{index}"
         if "inputs" not in point:
-            if "rows" in point["amounts"]:
+            if "port" not in point["amounts"]:
                 return where
             continue
         for j, (source, (quantity, kind)) in enumerate(
@@ -340,6 +359,26 @@ def _volumes_declared(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _differential_columns(manifest: Mapping[str, Any]) -> str | None:
+    fields = {variable["field"] for variable in manifest["internal_variables"]}
+    states = {
+        variable["name"]: variable["quantity_kind"]
+        for variable in manifest["internal_variables"]
+        if variable["field"] == "r"
+    }
+    for index, row in enumerate(manifest["rows"]):
+        accumulation = row["accumulation"]
+        where = f"/rows/{index}/accumulation"
+        if accumulation["kind"] == "holdup_balance":
+            if _HOLDUP_FIELDS.get(accumulation["holdup"]["kind"], "K") not in fields:
+                return f"{where}/holdup/kind"
+        elif accumulation["kind"] == "state_rate":
+            state = accumulation["state"]
+            if states.get(state["symbol"]) != state["quantity_kind"]:
+                return f"{where}/state/symbol"
+    return None
+
+
 def _volume_point_ids_disjoint(manifest: Mapping[str, Any]) -> str | None:
     points = {point["id"] for point in manifest["state_points"]}
     for index, volume in enumerate(manifest["control_volumes"]):
@@ -409,6 +448,7 @@ def manifest_problem(
         _sides_partition(manifest),
         _holdup_kinds_registered(manifest, context),
         _point_sides_declared(manifest),
+        _point_volumes(manifest),
         _point_inputs(manifest),
         _reactivation_outlets(manifest),
         _routing_outlets(manifest),
@@ -416,6 +456,7 @@ def manifest_problem(
         _heat_curve(manifest),
         _one_variant_level(manifest, context),
         _volumes_declared(manifest),
+        _differential_columns(manifest),
         _volume_point_ids_disjoint(manifest),
         _reactions_declared(manifest),
         _values_from_form(manifest),

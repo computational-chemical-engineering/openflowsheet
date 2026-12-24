@@ -67,6 +67,11 @@ PRIOR_REGISTRY_PIN: Final = "817b5dd0459fe217f2c39d563bbe3784a2c8d87e4802ad0e47e
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
 WITH_STAB1_REGISTRY_PIN: Final = "a83364357cf9600fdeba600d5a0be10c6b98dcb32929728f60e4096cb01b295b"
+#: The kinds F7-WO1 registered after PERF-2 (ADR 0066 D3, `units.json`), left out as W3's units are.
+F7_HOLDUP_KINDS: Final = frozenset(
+    ("holdup_kind", name, "1.0.0")
+    for name in ("amount", "angular_momentum", "attribute", "internal_energy", "wall_energy")
+)
 #: The unit W3-WO2b registered after PERF-2 (ADR 0065 Amendment 9-7, `std.json`), left out with
 #: STAB1's trial set: the pins above stay the registries without it.
 W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
@@ -301,7 +306,8 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # `legacy-yaml` is (F6GAP rulings A3 §11.2 item 6). F6GAP GAP-1 added `flash:PBETA` to two
     # composed methods' `provides` (rulings §2.5): P0's lists are restored, named. X17-WO2 and
     # X17-WO3 registered the two transport sources after PERF-2: left out as W3's units are.
-    later = W3_UNITS | X17_SOURCES
+    # F7-WO1 registered the five holdup kinds after PERF-2 (ADR 0066 D3): left out likewise.
+    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *later}), "PRISMA-WO2"
     # F6-WO7d filled three P0 units' heat ports (ADR 0065 D11): P0's payloads restored, named.
     moved_by: dict[str, Any] = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
@@ -808,6 +814,31 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for F7-WO4 (`docs/F7_DECISIONS.md` "F7-WO4-PIN"): `model_version` follows
+#: `compiler_sha256` (e9f207f5 -> fdb84c4b), nothing else: with the base tree's source hashes and
+#: module set every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO4_MOVED: Final = {
+    "F1-cold-1": "3b3cee6cd0c95839a678d436e77a1759a586256af380a1798150f1a09e5989c4",
+    "F1-replay-1": "3b3cee6cd0c95839a678d436e77a1759a586256af380a1798150f1a09e5989c4",
+    "F5D-cold-1": "ad48145bd9a7eaa38a34433b774a247d907cb3f87ef970682b818620f29e8e7a",
+}
+#: Re-taken for F7-WO2a (`docs/F7_DECISIONS.md` "F7-WO2a-PIN"): `model_version` follows
+#: `compiler_sha256` (2a5ffb57 -> e9f207f5), nothing else: with the base tree's source hashes and
+#: module set every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO2A_MOVED: Final = {
+    "F1-cold-1": "0be2b7970248d5465b609ad5ca9292db6e6a1945fb88bc2a66493b69155da658",
+    "F1-replay-1": "0be2b7970248d5465b609ad5ca9292db6e6a1945fb88bc2a66493b69155da658",
+    "F5D-cold-1": "71371baef59a3758cacb45781cde28705221d7746b6f71dfe16dfa8a79803626",
+}
+#: Re-taken on wp/F7 (F7-WO1, `docs/F7_DECISIONS.md` "F7-WO1-PIN2"): `model_version` follows
+#: `compiler_sha256` (1d8b9be7 -> 2a5ffb57) and the `implementation_sha256` of the `composed.*`
+#: rows, whose sets hold `compiled.py` and `registry/descriptor.py`; nothing else: with the base
+#: tree's source hashes every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO1_MOVED: Final = {
+    "F1-cold-1": "50705c43018a2800f593b2c6490c22410990fe12dee63eddd118c21fdec48bf9",
+    "F1-replay-1": "50705c43018a2800f593b2c6490c22410990fe12dee63eddd118c21fdec48bf9",
+    "F5D-cold-1": "f618066eefd32b8508aa8b9941357d2668e3f000b0f7e7365bd5561178d9d8fa",
+}
 #: Re-taken once at the merged F6 head (F6-INTEG3, `docs/F6_DECISIONS.md` "F6-INTEG3-PIN"): F4, F5
 #: and X17 merged into wp/F6-INT. `model_version` follows `compiler_sha256` (a5192e85 -> 1d8b9be7)
 #: and the method rows' `implementation_sha256` (`composed.iapws95-v1` ba6fd3dd -> eac2a284,
@@ -886,6 +917,9 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F7_WO4_MOVED,
+    F7_WO2A_MOVED,
+    F7_WO1_MOVED,
     F6_INTEG3_MOVED,
     F6_SATB_MOVED,
     F6_WO9A_MOVED,
