@@ -103,24 +103,37 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A1 to A9, A26, A27, A31, A33 (S1 to S6), A34, A35, S7']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 60
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:22'
+    merge: null
+    note: 'may start; adds set S7 (FINDING LINE08-X13-BUBBLE)'
+  - id: 'X13-WO2c'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md (FINDING X13-WO2-VALUES)'
+    closes: ['cubic.pr-v1: a call for ln phi and its derivatives alone; X13 kernel time re-measured']
+    lane: Opus
+    status: open
+    order: 125
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'may start; adds set S7 (FINDING LINE08-X13-BUBBLE)'
+    note: 'after X13-WO4; DECISION LINE08-X13-LNPHI'
   - id: 'F7-WO2a'
     aliases: ['F7-WO2']
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-3']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 70
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO2a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:18'
     merge: null
     note: 'split of F7-WO2: the compiler mechanism'
   - id: 'F7-WO2b'
@@ -130,12 +143,12 @@ workorders:
     closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
     status: open
-    order: 75
+    order: 112
     branch: 'wp/F7'
     brief: null
     judgment: null
     merge: null
-    note: 'split of F7-WO2: the probe tank; after F7-WO2a'
+    note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
@@ -181,10 +194,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: open
+    status: running
     order: 110
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO4.md'
     judgment: null
     merge: null
     note: ''
@@ -450,11 +463,11 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-3
-    status: open
-    evidence: null
-    by: ['F7-WO2a']
+    status: partly
+    evidence: 'docs/LINE08_DECISIONS.md:18'
+    by: ['F7-WO2a', 'F7-WO6a']
     moved_by: null
-    note: ''
+    note: 'open: absent from the ledger (WO6a)'
   - id: E-F7-4
     status: open
     evidence: null
