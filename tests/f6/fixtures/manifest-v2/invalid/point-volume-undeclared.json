@@ -1,0 +1,11 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/state_points/0/amounts/holdup": "jacket"
+  },
+  "rule": "a point's holdup amounts name a volume of its side",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0/amounts/holdup"
+  }
+}

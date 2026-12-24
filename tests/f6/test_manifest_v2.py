@@ -67,6 +67,11 @@ RULES = {
     "values_from form: structural, not manipulable, dimensionless, no values/min/max",
     "a values_from parameter needs reactions of multiplicity 1",
     "carried form: not structural, not manipulable, a material port",
+    # Amendment 13 and ADR 0066 D2 (F7-WO2a).
+    "a point's holdup amounts name a volume of its side",
+    "a point with amounts holdup declares inputs",
+    "every holdup_balance row has a variable of its kind's field",
+    "every state_rate row names an r variable of its state's kind",
 }
 
 
@@ -111,6 +116,7 @@ def test_the_schemas_are_draft_2020_12_registered_and_closed(name: str) -> None:
 def test_one_valid_fixture_per_d2_shape() -> None:
     assert {path.stem for path in VALID} == {
         "sink-minimal",
+        "drum-contents-point",
         "heater-energy-forms",
         "flash-point-routing",
         "exchanger-two-sides",
