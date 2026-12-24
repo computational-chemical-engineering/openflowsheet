@@ -208,3 +208,26 @@
   predicted, and equal to the stopped C's but for the first line. `release/acceptances.md` was not edited.
 - Artifacts copied to `artifacts/rc/` here (git-ignored, `diff -rq` equal); then `rc-c2-070`, `nlp-wt` and `idaes-wt` were removed.
   `~/.cache/line07/rel070-cut2/` is kept.
+
+## 2026-12-24: REL070-H part A: ledger and notes (RP §9.2 step 3, §10; build lane, brief `docs/briefs/REL070-H.md`)
+
+- **Ledger** b5acae78c (RP.S17): 0.7.0 notes on V14, V17 and X31; no verdict moves against 0.6.0's released ledger.
+  `tests/test_rel070_ledger.py` (baseline v0.6.0 a663d951): 7 passed; control (V14 to PASS) 2 failed
+  (`test_the_claimed_verdicts_are_the_documents`, `test_the_ledger_moves_only_what_the_document_moves`). `tests/test_*ledger*.py`:
+  98 passed, 1 skipped. DECISION H-A-1: V17's evidence list keeps its manifests and the comment names the `v17-c3` verdict, since
+  `evidence/V17C3/` covers the build only. Alternative: add that manifest. Reversible by: one line in the ledger.
+- **Notes** 5029808ae: `## v0.7.0` (house heading). The 29 phrases stand once each. `tests/*.py` that name CHANGELOG: 351
+  passed, 2 skipped; none fails for `PENDING(F1)`. RP.S10's `V14 (b)` line cannot pass before part B.
+- **`PENDING(F1)`, five places:** the V14 row of the gate table (the gate prints it once the row stands; re-take the table
+  then), the V14 bullet, the RP.S10 line, and the acceptance rows `V14 (b)` and `V17 carry`.
+- **Measured at C2's `src/`:** served digest 01991c15… (step 8's record), registry 6dfe5bb2…, catalogue 15fe1cd2… (538 entries),
+  `compiler_sha256` 1d8b9be7…; matrix 168 = 61 + 56 + 28 + 18 + 5, of the 61 built 56 `VERIFIED` and 5 `std.pid`.
+- **Changed against the draft:** F-2's sentence replaces "unchanged" and "no released solution value moved"; F-3 and F-4 applied;
+  "frozen at the candidate" dropped (next item); "refused" for the matrix split by class; the 2.5 s cold start is given as a
+  separate benchmark, not taken again at C2; the stream table's reading of `std.*` runs shortened to what ADR 0068 states. The
+  Unreleased text said that the Zenodo extract is not made: it is (PRISMA-WO4).
+- **FINDING H-A-F1 (for the orchestrator).** `messages/catalogue/released-codes.txt` still has 365 lines, as at v0.6.0
+  and since MSG WO-2: `msg_catalogue.py freeze`, owed at the RC head by the state file and by X11's manifest, was not run at K3.
+  The file is under `src/`, so running it now would change a D2.4 path and need a new C. `msg_catalogue.py check` passes. Default taken: not run,
+  the notes claim no freeze. Alternative: a new candidate. Owed on `main` after the release.
+- D2.4: no such path in `git diff --name-only C2 HEAD`. `release/acceptances.md` and `README.md` untouched. Nothing pushed.
