@@ -1475,6 +1475,29 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#correlation_form_unknown
 ```
 
+<a id="dae_index_unsupported"></a>
+
+## `dae_index_unsupported`: The equations of a run in time do not fix all of its algebraic variables
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The run in time is not possible: with the amounts and energies held given, the equations &lt;rows&gt; have no variable left to determine.
+- **Why:** At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+- **Do:** Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
+- **Parameters:** `rows` (text)
+- **See also:** [`dae_index_near_singular`](notices.md#dae_index_near_singular), [`initial_state_undetermined`](#initial_state_undetermined)
+
+Example:
+
+```text
+The run in time is not possible: with the amounts and energies held given, the equations V1.volume_state have no variable left to determine.
+  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+  Do:      Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    dae_index_unsupported (openflowsheet explain dae_index_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#dae_index_unsupported
+```
+
 <a id="data_unavailable"></a>
 
 ## `data_unavailable`: A record is not available here
@@ -2345,6 +2368,40 @@ Row U1.energy reads an output of phase LIQUID directly, and that phase is not pr
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: initial state incomplete.
+
+<a id="initial_state_undetermined"></a>
+
+## `initial_state_undetermined`: The steady state asked for as the start is not determined
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The run cannot start at the steady state, because the steady equations do not determine it; free: &lt;columns&gt;.
+- **Why:** At a steady state every inflow equals its outflow, and that alone does not say how much a vessel holds. If nothing relates an outlet flow to the contents, for example a level that no controller holds, any amount held is a steady state. OpenFlowsheet does not choose one.
+- **Do:** Start from specified contents instead of the steady state, or add what fixes the variables named: a level or pressure controller, or an outlet flow that depends on the pressure or level in the vessel.
+- **Parameters:** `columns` (text, optional)
+- **See also:** [`dae_index_unsupported`](#dae_index_unsupported)
+
+Example:
+
+```text
+The run cannot start at the steady state, because the steady equations do not determine it; free: V1@main~N[H2O]#cv.
+  Why:     At a steady state every inflow equals its outflow, and that alone does not say how much a vessel holds. If nothing relates an outlet flow to the contents, for example a level that no controller holds, any amount held is a steady state. OpenFlowsheet does not choose one.
+  Do:      Start from specified contents instead of the steady state, or add what fixes the variables named: a level or pressure controller, or an outlet flow that depends on the pressure or level in the vessel.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initial_state_undetermined (openflowsheet explain initial_state_undetermined)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initial_state_undetermined
+```
+
+Example:
+
+```text
+The run cannot start at the steady state, because the steady equations do not determine it.
+  Why:     At a steady state every inflow equals its outflow, and that alone does not say how much a vessel holds. If nothing relates an outlet flow to the contents, for example a level that no controller holds, any amount held is a steady state. OpenFlowsheet does not choose one.
+  Do:      Start from specified contents instead of the steady state, or add what fixes the variables named: a level or pressure controller, or an outlet flow that depends on the pressure or level in the vessel.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initial_state_undetermined (openflowsheet explain initial_state_undetermined)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initial_state_undetermined
+```
 
 <a id="initialization_failed"></a>
 

@@ -25,7 +25,8 @@ from tank_support import POINT, VOLUME, TankCase  # type: ignore[import-not-foun
 
 from openflowsheet.phase import multiphase as mp  # noqa: E402
 
-CASES: Final = [("C3", 1), ("C3", 2), ("C1", 1), ("C1", 2)]
+#: `C5` has three components present, `C3` two (FINDING F7-WO3-1), `C1` one.
+CASES: Final = [(name, phases) for name in ("C5", "C3", "C1") for phases in (1, 2)]
 cases = pytest.mark.parametrize(("name", "phases"), CASES)
 #: The feed is colder than the contents by this much, J/kg; the duty makes it up.
 COLDER: Final = 1.0e4

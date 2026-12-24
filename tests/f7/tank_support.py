@@ -23,7 +23,7 @@ from edge_states import w3  # type: ignore[import-not-found]  # noqa: E402
 from probes import ProbeSteadyTank, ProbeTank  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import V2Problem, _Topology  # noqa: E402
-from openflowsheet.application.v2_controllers import RegimeRow  # noqa: E402
+from openflowsheet.dynamic.operators import held_operator, held_start  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
     ConnectionInput,
@@ -33,6 +33,7 @@ from openflowsheet.material.layout import (  # noqa: E402
 )
 from openflowsheet.numerics.newton import Trace  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.phase.compiled_problem import CompiledProblem  # noqa: E402
 from openflowsheet.phase.contract import ContractResult, solve  # noqa: E402
 from openflowsheet.std import stream  # noqa: E402
 from openflowsheet.units import dimension_of  # noqa: E402
@@ -155,6 +156,8 @@ class TankCase:
             {c.connection: c for c in layouts}, (compiled_unit,), (), {}, kinds, tuple(specs)
         )
         self.problem = V2Problem(self.compiled, self.model, topology, POLICY)
+        #: The held columns and their values (`hold`).
+        self.held: dict[str, float] = {}
 
     def vector(self, state: Mapping[str, float]) -> np.ndarray:
         return np.array([state[v] for v in self.problem.variable_ids], dtype=np.float64)
@@ -179,21 +182,18 @@ class TankCase:
         )
 
     def solve(self, state: Mapping[str, float]) -> ContractResult:
-        """The attempt contract from `state`."""
-        return solve(self.problem, self.vector(state), POLICY, trace=Trace())
+        """The attempt contract from `state`, on the held operator after `hold`."""
+        if not self.held:
+            return solve(self.problem, self.vector(state), POLICY, trace=Trace())
+        start = held_start(self.problem, self.vector(state), self.held)
+        return solve(self.held_problem(), start, POLICY, trace=Trace())
 
     def hold(self, state: Mapping[str, float]) -> None:
-        """The re-initialisation's system: each differential row replaced by `column - value`, the
-        holdups those of `state`, the rest to be solved."""
-        rows = {row: at for at, row in enumerate(self.compiled.spec.equation_ids)}
-        self.problem._regime_rows = {  # noqa: SLF001
-            rows[pair.row]: RegimeRow(
-                f"{pair.row}.held",
-                pair.row,
-                pair.column,
-                state[pair.column],
-                str(pair.holdup_kind).replace("internal_", ""),
-            )
-            for pair in self.compiled.spec.differential_map or ()
-        }
-        self.problem._apply_rows()  # noqa: SLF001
+        """From now on `solve` is the re-initialisation: the holdups those of `state`, the rest
+        solved."""
+        pairs = self.compiled.spec.differential_map or ()
+        self.held = {pair.column: state[pair.column] for pair in pairs}
+
+    def held_problem(self) -> CompiledProblem:
+        pairs = self.compiled.spec.differential_map or ()
+        return held_operator(self.problem, pairs, self.held)

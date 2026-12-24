@@ -137,6 +137,29 @@ Controller TC-101 ended at a limit of its output (saturated_high), so its measur
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#controller_saturated
 ```
 
+<a id="dae_index_near_singular"></a>
+
+## `dae_index_near_singular`: At some moment the algebraic variables were hardly determined
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At a start or restart of the run in time, the equations hardly determined the variables other than the held amounts and energies (reciprocal condition number &lt;rcond&gt;, limit 1e-8).
+- **Why:** With the amounts and energies held given, the other variables follow from the remaining equations. Below the limit a very small error in those equations gives a large error in the variables. An example is a rigid vessel full of a liquid that hardly expands or compresses: its pressure is then very sensitive to the amount held. The run goes on, but such variables and their sensitivities are less accurate.
+- **Do:** Check the pressures and temperatures of vessels that are completely full of liquid. A small vapour space, or a property method with a realistic compressibility, removes the cause.
+- **Parameters:** `rcond` (text)
+- **See also:** [`dae_index_unsupported`](refusals.md#dae_index_unsupported)
+
+Example:
+
+```text
+At a start or restart of the run in time, the equations hardly determined the variables other than the held amounts and energies (reciprocal condition number 3e-09, limit 1e-8).
+  Why:     With the amounts and energies held given, the other variables follow from the remaining equations. Below the limit a very small error in those equations gives a large error in the variables. An example is a rigid vessel full of a liquid that hardly expands or compresses: its pressure is then very sensitive to the amount held. The run goes on, but such variables and their sensitivities are less accurate.
+  Do:      Check the pressures and temperatures of vessels that are completely full of liquid. A small vapour space, or a property method with a realistic compressibility, removes the cause.
+  Kind:    Notice: not a failure.
+  Code:    dae_index_near_singular (openflowsheet explain dae_index_near_singular)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#dae_index_near_singular
+```
+
 <a id="display_out_of_range"></a>
 
 ## `display_out_of_range`: A value too large to show in the display unit asked for
