@@ -1468,6 +1468,8 @@ not_a_check:
     writes an evidence manifest by running other scripts' --check; has none of its own
   scripts/msg_identity_gate.py: >-
     --check FILE compares with a baseline recorded outside the repository; none is committed
+  scripts/prepush.py: >-
+    runs other scripts' --check before a push; has none of its own
   scripts/release_rc_local.py: >-
     a library of the release job's local steps, which run other scripts' --check; no command line
   scripts/s01_evidence_manifest.py: >-
