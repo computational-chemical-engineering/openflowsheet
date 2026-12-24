@@ -233,6 +233,10 @@ Digests that moved:
 | Extension registry, built-in tables | `1b7db34e3922` | `6dfe5bb29b15` | New units and methods; 101 descriptors |
 | `compiler_sha256` of version 2 runs | none | `1d8b9be70897` | New: 0.6.0 compiled no version 2 run |
 
+The list of released message codes (`released-codes.txt`) was not extended at 0.7.0. The test that no released code is
+ever removed therefore covers the 363 codes listed since the 0.4.0 line, and not yet the 175 other codes of the
+catalogue. The list is extended on `main` after the release.
+
 ### Gates (V11–V20, W21–W26, X31), as `scripts/release_gate.py --line 0.7 --rc C --markdown` prints them
 
 A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
@@ -242,7 +246,7 @@ A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
 | V11 | PASS | Semantic diff, drafts, task validation, units/references, real migration when applicable | limitations: L38, L-X04-1, L-X04-2, L-X04-3 |
 | V12 | PASS | Required unit library with per-model definition of done | limitations: L02, L26, L27, L28, L29, L30, L-CSTR-1, L-CSTR-2, L-CSTR-3 |
 | V13 | PASS | DM/SCC/BTF, tear and EO, scaling and initialization | limitations: L10, L22, L23, L24, L36, L38, L43, L-WS-1, L-WS-2 |
-| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
+| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank 2026-12-24 (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
 | V15 | PASS | Frozen phases, EO cross-unit spec, multiple-root evidence | limitations: L02, L14, L19, L20, L33, L-COL-5 |
 | V16 | PASS | 30+ distinct cases, eight shared comparisons, two both-reference cases where feasible, registered 20x20 ensemble | limitations: L16, L17, L18, L32 |
 | V17 | PASS | Local/HTTP/MCP, ten agent tasks, >=80% success, zero unauthorized actions/false verification | limitations: L11, L12, L13 |
@@ -260,7 +264,7 @@ A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
 
 - **V14 FAIL** on V14 (b): PTC ends at the saddle from 149 of 441 starts on both CI architectures, the registered
   failure; they are the same 149 starts as at 0.6.0. Its acceptance of 2026-11-29 lapsed at C2 because
-  `src/openflowsheet/` changed. The user's new acceptance: PENDING(F1).
+  `src/openflowsheet/` changed. The user accepted it again for 0.7.0 on 2026-12-24.
 - **X31 FAIL** on X31 (c): S09's three-tool outcome, "met where available, 3 of 4"; its acceptance stands at C2.
 - **V17 PASS** rests on the carry of `v17-c3`'s agent evidence, measured on the product of 0.6.0, across the eight links
   c_14 to c_21, which no agent has seen. In `v17-c3` one pinned model, over MCP only, completed 27 of 30 runs (ten tasks,
@@ -274,7 +278,7 @@ A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
 
 The accepted failure clauses in force at C2 (RP.S10):
 
-- V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md)
+- V14 (b) FAIL, accepted by Frank 2026-12-24 (release/acceptances.md)
 - X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)
 
 **Travelling limitations.** The ids in the table are rows of the envelope `v0.7-envelope-1`
@@ -288,11 +292,11 @@ W21's PASS rests on envelope row L46, which travels with W21, W24 and W25:
 
 The seven rows of `release/acceptances.md` at C2 (`release_gate.py --line 0.7 --rc C --lapses`):
 
-- V14 (b): PENDING(F1) (the 2026-11-29 row lapsed at C2).
+- V14 (b): accepted 2026-12-24, "Confirm both answers, continue the release" (the 2026-11-29 row lapsed at C2).
 - X31 (c): accepted 2026-10-30, stands.
 - Claim set (V11 to V20, W21 to W26 and X31 claimed; W27 not claimed): accepted 2026-10-30, stands.
 - V17 carry (`v17-c3`'s agent evidence across c_14 to c_21, and T08.B50's surface across all twenty-one links): accepted
-  PENDING(F1), "The old test counts; say so in the notes".
+  2026-12-24, "Confirm both answers, continue the release", stands.
 - M02 N1 (the reactor child process ships with its no-isolation label): accepted 2026-11-22, stands.
 - M03 N1 (the licences of the optional `nlp` extra): accepted 2026-11-29, stands.
 - coolprop and lca licences: accepted 2026-10-30, stands.
