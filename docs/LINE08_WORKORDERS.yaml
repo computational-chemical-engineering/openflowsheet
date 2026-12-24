@@ -91,10 +91,23 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (INFRA-2 judged)'
     closes: ['the one reviewer pass of INFRA-1 and INFRA-2; gates their merge']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 32
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:46'
+    merge: null
+    note: ''
+  - id: 'INFRA-3'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/reviews/LINE08-INFRA-review.md (wp/INFRA-1)'
+    closes: ['M1 to M3, S1 to S5, S7, N1 of the review; gates the merge of wp/INFRA-1']
+    lane: Sonnet
+    status: running
+    order: 33
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-3.md'
     judgment: null
     merge: null
     note: ''
