@@ -38,10 +38,10 @@ workorders:
     source: 'docs/LINE07_STATE.md (Open decisions, 0.8 workflow)'
     closes: ['check-command manifest and runner, full set under 30 min; path-portability test']
     lane: Opus
-    status: open
+    status: briefed
     order: 30
-    branch: null
-    brief: null
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-1.md'
     judgment: null
     merge: null
     note: 'agreed with the user 2026-12-21; with reviewer; replaces ~/.cache/line07/gensweep.sh'
@@ -51,10 +51,10 @@ workorders:
     source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
     closes: ['E-F7-7', 'E-F7-12']
     lane: Opus
-    status: open
+    status: briefed
     order: 40
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO1.md'
     judgment: null
     merge: null
     note: 'built on the Proposed ADR as F4 to F6 were; the merge needs ADR 0066''s card'

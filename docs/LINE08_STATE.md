@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 30 (merged 0, judged-pass 0, running 2, briefed 0, open 28, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
+`WO-LEDGER 0.8: wo 30 (merged 0, judged-pass 0, running 2, briefed 2, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
 
 - **0.7.0 is not finished:** tag and build done, release run 51584300823 waits for the user's PyPI approval. Its tail is item 0 below;
   its details are in `docs/LINE07_STATE.md` (Next action 0).
@@ -29,7 +29,8 @@ together about 14 % per day; about 7 cores for this line.
    (-> `docs/reviews/F7-rulings-check.md` on wp/D08-F7-CHECK), both `derivation-checker`. Judge each on its brief, merge the review file, log, ledger row.
 2. F7 rulings: fix the must-fixes (`specifier`), then file ADR 0066's card via hub (`docs/briefs/F7-ADR-card.md`; add defaults of TX and X13 if ready).
 3. X13: fix the must-fixes (`specifier`); then X13-WO1 (Sonnet) and X13-WO2 (Opus) on `wp/X13`.
-4. INFRA-1 and F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") take the free slots; briefs to be written.
+4. INFRA-1 and F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") take the free slots; both briefs are written
+   (`docs/briefs/LINE08-INFRA-1.md`, `LINE08-F7-WO1.md`).
 5. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
