@@ -203,7 +203,7 @@ def is_due(check: Check, common: Sequence[str], changed: Iterable[str]) -> bool:
 
 def checks_at(root: Path, base: str) -> dict[str, Check]:
     """The checks of the list as it is at `base`, by id; empty where `base` has none to read."""
-    command = ["git", "--no-optional-locks", "-C", str(root), "show", f"{base}:{LIST}"]
+    command = ["git", "--no-optional-locks", "-C", str(root), "show", f"{base}:{LIST}", "--"]
     shown = subprocess.run(command, capture_output=True)
     if shown.returncode:
         return {}
