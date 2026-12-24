@@ -78,13 +78,26 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
     closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 92
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:41'
     merge: null
     note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
+  - id: 'INFRA-REVIEW'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE08_DECISIONS.md (INFRA-2 judged)'
+    closes: ['the one reviewer pass of INFRA-1 and INFRA-2; gates their merge']
+    lane: reviewer
+    status: running
+    order: 32
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-REVIEW.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'D08-T07-GC19'
     aliases: []
     package: 'LINE08'
@@ -169,13 +182,26 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 112
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO2b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:42'
+    merge: null
+    note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
+  - id: 'D08-F7-ABSENT'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md (FINDING F7-WO2b-1)'
+    closes: ['ruling: derivatives in the column of an absent component; gates F7-WO6b']
+    lane: specifier
+    status: open
+    order: 114
     branch: 'wp/F7'
     brief: null
     judgment: null
     merge: null
-    note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
+    note: 'after X13-WO3a'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
@@ -202,30 +228,43 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:30'
     merge: null
     note: 'before X13-WO3'
-  - id: 'X13-WO3'
+  - id: 'X13-WO3a'
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A8, A10, A11, A13, A28, A32, A33 (H1, H2)']
+    closes: ['X13.A8, A10, A11, A13, A28, A32 (kernel part), A33 (H1, H2)']
+    lane: Opus
+    status: running
+    order: 100
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO3a.md'
+    judgment: null
+    merge: null
+    note: 'split of X13-WO3: (h, P), derivatives, X13-Q8; reaction/ only'
+  - id: 'X13-WO3b'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['E-X13-1, -2, -3, -4: ADR 0082 D1, D2']
     lane: Opus
     status: open
-    order: 100
+    order: 102
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-R3 and X13-ADR'
+    note: 'split of X13-WO3: phase service slot and compiler; after X13-WO3a'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 110
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:35'
     merge: null
     note: ''
   - id: 'X13-WO4'
@@ -478,14 +517,14 @@ workorders:
 
 exits:
   - id: E-F7-1
-    status: open
-    evidence: null
+    status: partly
+    evidence: 'docs/F7_DECISIONS.md (F7-WO2b): declarations and map; a solved tank on a group basis open'
     by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-2
-    status: open
-    evidence: null
+    status: met
+    evidence: 'tests/f7/test_probe_tank.py'
     by: ['F7-WO2b']
     moved_by: null
     note: ''
@@ -600,6 +639,7 @@ line_items:
     by: ['X07B']
     note: ''
 
-non_wo_briefs: []
+non_wo_briefs:
+  - docs/briefs/LINE08-X13-CARD.md
 
 non_wo_merges: []

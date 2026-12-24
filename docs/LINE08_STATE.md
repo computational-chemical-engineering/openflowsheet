@@ -10,10 +10,10 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 36 (merged 0, judged-pass 8, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 1); exits 14 (met 0, partly 1, open 13, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 39 (merged 0, judged-pass 11, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 1); exits 14 (met 1, partly 2, open 11, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
-- Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
+- Register next free: R-1148 (R-1144 to R-1147 are on wp/X13). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
   lands on main together with the first 0.8 package, one CI run for both; a new package branch merges it in first.
 - Worktrees: d08x13 (wp/D08-X13), d08f7c (wp/D08-F7-CHECK), rel070-after, scaleb (wp/SCALE-B), k0, k1p, codex-review-20261212.
 
@@ -22,19 +22,19 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** F7-WO4 (`opus-engineer`, worktree f7, wp/F7, `docs/briefs/LINE08-F7-WO4.md`) and INFRA-2 (`sonnet-implementer`, worktree infra1,
-   wp/INFRA-1, `docs/briefs/LINE08-INFRA-2.md`). **Card at hub:** ofs-08-x13-adr-0082 (request sent 12-24; verify, then apply as its action says).
+1. **Running:** X13-WO3a (`opus-engineer`, worktree x13, `docs/briefs/LINE08-X13-WO3a.md`); INFRA-REVIEW (`reviewer`, worktree infra1, `docs/briefs/LINE08-INFRA-REVIEW.md`).
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
-3. **X13-WO2 and X13-ADR pass** (wp/X13 1571d3edb; ADR 0082 Proposed). Next X13: WO3 (with X13-Q8, the band of typed `phases`), best after the card; X13-WO1 (Sonnet) has no brief yet; WO2c after WO4.
-4. F7-WO1 and F7-WO2a pass (wp/F7 e0a0c6fe1). After F7-WO4: WO2b and WO3; brief as FINDING LINE08-BRIEF-COST says.
-5. INFRA-1 is a miss on time, closed by INFRA-2. Two checks are red at `main` (FINDING LINE08-CHECKS-RED): x10g is in INFRA-2, T07 is D08-T07-GC19 (`specifier`, no brief yet).
+3. **ADR 0082 is Accepted** and applied (wp/X13, wp/F7 merged in at e45cadfd4). After X13-WO3a: X13-WO3b (phase service, compiler; merge wp/F7 again first), then WO4, WO2c; X13-WO1 (Sonnet) can start any time, no brief yet.
+4. F7-WO1, WO2a, WO4, WO2b pass (wp/F7 ea21fa119). **Next free slot: F7-WO3** (index, operators; every component present in its Jacobian test), then D08-F7-ABSENT (`specifier`, after X13-WO3a, before F7-WO6b).
+5. INFRA-2 passes and closes INFRA-1 (wp/INFRA-1 8c7496e42): after its review and must-fixes: push `python scripts/prepush.py` clean, CI, merge with wp/REL070-after.
+   One check stays red at `main`: T07, D08-T07-GC19 (`specifier`, no brief yet).
 6. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
 | Gate | Pass criterion |
 | --- | --- |
-| D (design) | F7: done; X13-R3: done, S1 to S4 with 0 failures; ADR 0066 Accepted 12-24 |
+| D (design) | F7: done; X13-R3: done, S1 to S4 with 0 failures; ADR 0066 Accepted 12-24; X13: ADR 0082 Accepted 12-24 |
 | INFRA-1 | full generator check under 30 min with the coverage of the old sweep; it finds F6GAP cand-1's known defect and passes on its fix |
 | F7 | E-F7-1 to -14 met, or moved to X26 as Amendment 1 says; the numbers in F7-refresh section 4; F0 PASS |
 | X13 | X13.A1 to A30 at their registered tolerances; F0 PASS |
