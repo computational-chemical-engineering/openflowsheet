@@ -97,6 +97,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/material/definitions.py",
     "openflowsheet/material/layout.py",
     "openflowsheet/material/model.py",
+    "openflowsheet/material/opening.py",
     "openflowsheet/material/phase_id.py",
     "openflowsheet/material/point_eval.py",
     "openflowsheet/material/point_solve.py",

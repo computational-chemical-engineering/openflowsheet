@@ -83,6 +83,15 @@ from numpy.typing import NDArray
 from openflowsheet.canonical import normalize_zero
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.material.opening import (
+    best_trial,
+    continued,
+    labelled,
+    restarted,
+    seeded,
+    set_change,
+    without,
+)
 from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
     EvaluatingMethod,
@@ -897,6 +906,151 @@ class MaterialModel:
             self._claimed[point_id] = (_bits(inputs), result)
         return result
 
+    # -- openings at an event in time (ADR 0066; `material.opening`); no steady path calls them --
+
+    def anchor(self, point_id: str, inputs: Sequence[float]) -> bool:
+        """Move an opened point's opening to its solution at `inputs`, an accepted state: its solved
+        slots and T are claimed there (ADR 0081 D2: no flash, no Newton step) and its tracked trial
+        phases kept. The next solves so start from the last accepted state, not from an opening the
+        state has drifted away from. `False`, and nothing moved, for a point that needs none (its
+        evaluation has no opening to start from: dormant, or without a face) and where the method
+        now renders the slots otherwise (their order changed)."""
+        self._no_edge(point_id)
+        if point_id in self._opened_dormant or _dormant(inputs, len(self._points[point_id].masses)):
+            return False
+        t, pressure, slots = self._solution(point_id, inputs)
+        if not slots:
+            return False
+        signature = self._signatures[point_id]
+        try:
+            self._claim(point_id, inputs, _claimed_state(signature, t, pressure, slots))
+        except ClaimNotRenderedError:
+            return False
+        return True
+
+    @_typed
+    def open_at(self, point_id: str, inputs: Sequence[float], signature: PhaseSet) -> PhaseSet:
+        """Open a point, solved in its present set at `inputs`, at the prescribed set `signature`
+        (`material.opening`'s module docstring): the same set (`anchor`'s claim), a set without
+        some slots, or one with a slot more, which opens at the fraction `SEED` and is meant for
+        solves at other inputs (its exact amount here is 0). No flash; the kernel is not asked
+        whether the set is right (`stability` answers that). A dormant point opens as `open`.
+        `discover` at these inputs still flashes. Raises `DomainError` where the present set has no
+        solution, no trial phase is known for the new slot, or the method refuses the claim."""
+        self._no_edge(point_id)
+        if point_id in self._opened_dormant or _dormant(inputs, len(self._points[point_id].masses)):
+            return self.open(point_id, inputs).signature
+        t, pressure, slots = self._solution(point_id, inputs)
+        held = tuple(label(rendering) for rendering in self._signatures[point_id])
+        changed, way = set_change(held, signature)
+        rendered = tuple(phase.render() for phase in signature)
+        if not slots:  # no face: the evaluation is the set's, from no opening
+            self._claim(point_id, inputs, ClaimedState(rendered, t, pressure, ()))
+        elif way == 0:
+            self._claim(point_id, inputs, _claimed_state(rendered, t, pressure, slots))
+        elif way < 0:
+            self._open_without(point_id, inputs, (t, pressure, slots), rendered, changed)
+        else:
+            self._open_seeded(point_id, inputs, (t, pressure, slots), rendered, next(iter(changed)))
+        return tuple(label(rendering) for rendering in self._signatures[point_id])
+
+    def _no_edge(self, point_id: str) -> None:
+        """`anchor` and `open_at` refuse a beta/P point: its set is its inputs' beta."""
+        if self._points[point_id].form == "PBETA":
+            raise ValueError(f"{point_id}: a beta/P point has no opening at an event")
+
+    def _solution(
+        self, point_id: str, inputs: Sequence[float]
+    ) -> tuple[float, float, tuple[Slot, ...]]:
+        """The opened point's T, P and solved slots at `inputs` (no slots without a face)."""
+        point = self._points[point_id]
+        found = self.evaluate(point_id, inputs)
+        pressure = inputs[len(point.masses) + _spec_index(point, "P")]
+        if point_id not in self._faces:
+            return found.temperature, pressure, ()
+        solved = self._solved.get(point_id)
+        if solved is None or solved[0] != _bits(inputs):  # an evaluation from the cache
+            self._cache.pop(point_id, None)
+            self.evaluate(point_id, inputs)
+            solved = self._solved[point_id]
+        return solved[2], pressure, solved[1]
+
+    def _claim(
+        self,
+        point_id: str,
+        inputs: Sequence[float],
+        claim: ClaimedState,
+        tracked: tuple[Incipient, ...] | None = None,
+    ) -> None:
+        """`open_claimed` with the point's trial phases kept, or `tracked` in their place; the claim
+        is not `discover`'s answer (it proves nothing about the set)."""
+        kept = self._tracked.get(point_id) if tracked is None else tracked
+        self.open_claimed(point_id, inputs, claim)
+        self._claimed.pop(point_id, None)
+        _put(self._tracked, point_id, kept)
+
+    def _open_without(
+        self,
+        point_id: str,
+        inputs: Sequence[float],
+        solved: tuple[float, float, tuple[Slot, ...]],
+        rendered: tuple[str, ...],
+        leaving: Counter[tuple[str, str | None]],
+    ) -> None:
+        """`open_at` where slots leave."""
+        provider = self._face_provider(self._points[point_id])
+        assert provider is not None
+        t, pressure, slots = solved
+        total = np.array(inputs[: len(self._points[point_id].masses)], dtype=float)
+        kept, gone = without(provider.face, slots, leaving, total)
+        kept = labelled(kept, rendered)
+        tracked = restarted(provider.face, gone, self._tracked.get(point_id, ()))
+        several = np.count_nonzero(total) > 1  # one component has no tracked trial phase (`open`)
+        self._claim(
+            point_id,
+            inputs,
+            _claimed_state(rendered, t, pressure, kept),
+            continued(provider.face, kept, tracked) if several else None,
+        )
+
+    def _open_seeded(
+        self,
+        point_id: str,
+        inputs: Sequence[float],
+        solved: tuple[float, float, tuple[Slot, ...]],
+        rendered: tuple[str, ...],
+        kind: tuple[str, str | None],
+    ) -> None:
+        """`open_at` where a slot of the family `kind` appears: from its tracked trial phase, else
+        from the stability test's (one component, `indicator_untracked`), at the place of its
+        chain that the method renders."""
+        provider = self._face_provider(self._points[point_id])
+        assert provider is not None
+        face = provider_face(provider)
+        t, pressure, slots = solved
+        total = np.array(inputs[: len(self._points[point_id].masses)], dtype=float)
+        tracked = self._tracked.get(point_id, ())
+        entry = best_trial(tracked, kind)
+        if entry is None:
+            report = test_set(face, slots, t, pressure)
+            entry = best_trial(open_tracking(face, slots, t, pressure, report), kind)
+        if entry is None:
+            raise DomainError(f"{point_id}: no trial phase is known for the new slot {kind[0]}")
+        bulk, new = seeded(face, slots, entry, (t, pressure, total))
+        others = tuple(e for e in tracked if e is not entry)
+        refused: ClaimNotRenderedError | None = None
+        for at in (k for k, name in enumerate(rendered) if label(name).family == kind[0]):
+            both = labelled((*bulk[:at], new, *bulk[at:]), rendered)
+            claim = _claimed_state(rendered, t, pressure, both)
+            several = np.count_nonzero(total) > 1
+            follow = continued(face, both, others) if several else None
+            try:
+                return self._claim(point_id, inputs, claim, follow)
+            except ClaimNotRenderedError as error:
+                refused = error
+        assert refused is not None
+        raise refused
+
     @_typed
     def _claim_tm_min(
         self, point: _Point, inputs: Sequence[float], claim: ClaimedState, face: FaceFlash | None
@@ -1604,6 +1758,15 @@ class MethodBlock:
             for i, line in enumerate(e.jacobian)
             for j, value in enumerate(line)
         ]
+
+
+def _claimed_state(
+    signature: tuple[str, ...], t: float, pressure: float, slots: Sequence[Slot]
+) -> ClaimedState:
+    """The claim (ADR 0081 D1) of solved `slots`, in the signature's order."""
+    return ClaimedState(
+        signature, t, pressure, tuple(ClaimedSlot(s.model, s.root, s.n) for s in slots)
+    )
 
 
 def _channel_members(channels: Mapping[str, _Channel]) -> dict[str, Any]:
