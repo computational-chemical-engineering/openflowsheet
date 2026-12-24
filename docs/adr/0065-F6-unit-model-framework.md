@@ -1223,3 +1223,14 @@ section 7). It changes no steady unit.
   `transfers` or `zero_holdup_forms` is refused `construct_unavailable(<construct>, X26)` until X26.
 - **D2.** `state_points[].amounts` gains `{holdup: <cv>}`: the volume's `~N` columns in carried order; extensive outputs of such a point are contents (J, m3).
 - **D7.** Zero-holdup forms are X26's, not TX's: F6's grammar stands, and a run in which a volume empties ends at its drain event.
+
+## Amendment 14 (Accepted, 2026-12-24, LINE08-X13): points with a conserved basis, and the index `node`
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z; ADR 0082, which has the full text, the rejected alternatives and the
+exit tests). It changes no result of an existing unit.
+
+- **D2, D6** (ADR 0082 D1). `state_points[]` gains the optional member `basis: "elements" | "references"`; omitted, nothing changes and no manifest changes a byte. Such a point
+  receives the connections of its inlet port one by one and sums them exactly.
+- **D2, D4, D6** (ADR 0082 D3). The manifest gains `nodes: {parameter, per}` and the index `node`, with ids `[<k>]` and `#<point>.<k>`; `state_points[].amounts` gains
+  `{reacted: {port, extent}}`, inlets plus stoichiometry times extents.
+- **D7** (ADR 0082 D4). `labels[].field` admits `xi` and `x`, with `variable` and the label `zero` only.

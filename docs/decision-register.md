@@ -21677,3 +21677,43 @@ digest and no acceptance fingerprint moves.
 **Rejected.** A steady revision with invented parameters; a square-root valve (infinite slope at zero pressure difference; X26 with the check valve).
 
 **What would reopen it.** X26's scope, or a case that needs reverse flow.
+
+## R-1144: a reactor's inlets reach its equilibrium point one by one and are summed exactly; no sum row (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 D1, D2; `docs/derivations/X13-spec.md`.
+
+**Why.** A sum in binary64 loses the small excess that decides which species can be present (cases ST9 and ST10 of the specification).
+
+**Rejected.** A sum row per component before the point, as a mixer writes it; a reaction service beside `phase.flash`, which would make two routes for signature, closure and evidence.
+
+**What would reopen it.** A point form that carries exact sums through a connection.
+
+## R-1145: a node index has a declared length, `per` times a structural integer parameter, ids `[<k>]` and `#<point>.<k>`; a node's amounts are inlets plus stoichiometry times extents, not owned variables (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 D3; `docs/derivations/X13-spec.md`.
+
+**Why.** The map is linear with constant coefficients, so value and derivative come from one function without extra rows.
+
+**Rejected.** Owned amounts at every node with tie rows (864 rows at 96 nodes and 9 components); the plug flow as one opaque block; a separator inside one index, which is not injective.
+
+**What would reopen it.** TX or X22 needing holdups per node in a form the index cannot carry.
+
+## R-1146: kinetics bodies are closed by a schema per registered kind; a unit that does not declare kinetics refuses a set that has them (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 D6; `docs/derivations/X13-spec.md`.
+
+**Why.** An open body enters the content hash with its misspellings, and ignored kinetics would be a silent change of the model.
+
+**Rejected.** Free bodies checked in code only.
+
+**What would reopen it.** Orders between 0 and 1, which need a rule for absent species first (X13-Q3), or `expression` bodies.
+
+## R-1147: the unresolved full Newton step of the equilibrium kernel passes by halving or by the share test (X13-spec 2.4, X13-WO2-SHRINK) (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 spec 2.4; `docs/derivations/X13-spec.md`.
+
+**Why.** Halving alone refuses a sequence that converges quadratically when a slot shrinks by more than a share of 0.644 on a phase boundary (set S7).
+
+**Rejected.** The typed failure; returning the state with fewer phases, which is unstable there (tm* = -2e-6).
+
+**What would reopen it.** A state where the test's constant 0.9 leads to a wrong or a failed result; the bound is (2.6) of the specification, and it does not hold near a critical point.

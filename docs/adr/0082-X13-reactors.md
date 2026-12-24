@@ -1,11 +1,12 @@
 # ADR 0082: Interface additions for equilibrium and kinetic reactors (X13)
 
-**Status:** **Proposed, 2026-12-24** (design lane, `specifier`, brief `docs/briefs/LINE08-X13-ADR.md`; decision request
-`docs/briefs/LINE08-X13-CARD.md`). X13-WO3 to WO6 build on it as Proposed; nothing of it merges into `main` before the signed card.
+**Status:** **Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z, with the defaults of X13-Q1 to Q3: `std.equilibrium_reactor` is in 0.8; heat capacities above
+1000 K are not in 0.8; orders between 0 and 1 and negative orders are refused). Proposed 2026-12-24 (design lane, `specifier`, brief `docs/briefs/LINE08-X13-ADR.md`; decision
+request `docs/briefs/LINE08-X13-CARD.md`). The work orders merge into `main` after their gates and review.
 **Specification:** `docs/derivations/X13-spec.md` ("the spec"): equations, algorithm, registered values, assertions X13.A1 to A36.
 This ADR fixes only the interfaces the spec's section 8 (F1 to F8) asks for. Where the two differ on an interface, this ADR holds.
-**Amends, once accepted** (no Accepted text is edited before that; the texts below are then appended there):
-ADR 0061 D12; ADR 0062 D1, D5, D13; ADR 0064 D1, D8; ADR 0065 D2, D4, D6, D7 as its **Amendment 14** (13 is F7's, `wp/F7`).
+**Amends** (amendments appended there on 2026-12-24; no earlier text is edited):
+ADR 0061 D12 (Amendment X13-A1); ADR 0062 D1, D5, D13 (Amendment X13-A1); ADR 0064 D1, D8 (Amendment 12); ADR 0065 D2, D4, D6, D7 (Amendment 14).
 **Scope:** steady units `std.gibbs_reactor`, `std.equilibrium_reactor`, `std.cstr`, `std.pfr` on `h_mass`. The spec's section 10 stays out.
 Line numbers are those of `wp/X13` at 04790711e.
 
@@ -150,7 +151,7 @@ F0 PASS is implied on each. Values, tolerances and their arguments are the spec'
 | E-X13-11 | D8 | A16 for every code; A34 on the served `accuracy`; `reaction_equilibrium` present on `basis` points and on no other |
 | E-X13-12 | all | A7, A12, A14, A22, A25, A36; the v2 cases equal under the base's source hashes |
 
-## Proposed register entries (written into the register only on acceptance)
+## Register entries (in the register since 2026-12-24)
 
 - **R-1144:** a reactor's inlets reach its equilibrium point one by one and are summed exactly; no sum row (D1, D2).
 - **R-1145:** a node index has a declared length `per` × a structural integer parameter, ids `[<k>]` and `#<point>.<k>`; a node's amounts are inlets plus stoichiometry times extents, not owned variables (D3).
@@ -161,7 +162,7 @@ F0 PASS is implied on each. Values, tolerances and their arguments are the spec'
 
 | Id | Question | Kind | Default |
 | --- | --- | --- | --- |
-| X13-Q1 to Q3 | the spec's section 11, on the card | the user's preference | in; not in 0.8; refused |
+| X13-Q1 to Q3 | the spec's section 11, on the card | **answered** 2026-12-24 | in; not in 0.8; refused |
 | X13-Q6 | Cost of 96 more points per iteration, and of 96 entries in the phase report | needs a fact: WO6's time per iteration at N = 32 | accept |
 | X13-Q8 | The band of typed failures `phases` at some phase boundaries (spec 2.4, last paragraph) | needs a fact: the rule proposed there, tried in WO3 on its registered state | build it in WO3 |
 
