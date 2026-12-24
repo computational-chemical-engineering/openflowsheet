@@ -28,7 +28,7 @@ from openflowsheet.reaction import EquilibriumState, ReactionEquilibriumNotConve
 from openflowsheet.reaction import equilibrium as solve_equilibrium
 from openflowsheet.reaction.conserved import ConservedAmounts
 from openflowsheet.reaction.controls import CONTROLS, Controls
-from openflowsheet.reaction.descent import Descent, Landing
+from openflowsheet.reaction.descent import Course, Descent, Landing
 from openflowsheet.reaction.equilibrium import _Search
 from openflowsheet.reaction.state import GibbsPoint
 from openflowsheet.reaction.steps import newton, stiffness
@@ -267,13 +267,17 @@ def test_a34_accuracy_and_the_floor_of_the_split() -> None:
         assert stage_of(case, never) == "newton"
 
 
-def test_a_slot_removed_and_restored_without_end_is_typed() -> None:
-    """At three phases of CO2, a CH4 trace and H2O the removal of 4 (b) and its restoration
-    alternate for ever, in the reference kernel too; the 400 steps hold for the whole solve."""
+def test_a_restored_slot_is_moved_by_cut_newton_steps() -> None:
+    """At three phases of CO2, a CH4 trace and H2O the slot that 4 (b) removes is rightly restored,
+    and then every Newton step has a reach above 100. Refused, they leave the substitution step,
+    which moves the slot by 5e-6 of itself: the 400 steps of the whole solve end it."""
     names = ("CO2", "CH4", "H2O")
     case = {"species": names, "feed": [1.0, 1.6773934713039192e-09, 0.31889], "face": "cubic"}
-    with pytest.raises(ReactionEquilibriumNotConvergedError, match="steps"):
-        solve({**case, "T": 275.30522528976996, "P": 3641987.3390095523})
+    case |= {"T": 275.30522528976996, "P": 3641987.3390095523}
+    state = solve(case)
+    assert len(state.phases) == 2
+    assert state.steps <= 60
+    assert stage_of(case, replace(CONTROLS, restored_reach=100.0)) == "steps"
 
 
 def test_no_matter_is_refused() -> None:
@@ -299,7 +303,9 @@ def test_a_descent_that_may_not_ask_gives_the_metastable_state() -> None:
     point = GibbsPoint(
         face(species), case["T"], case["P"], standard(species, case["T"]), amounts.species, 1e-14
     )
-    landing = Descent(point, amounts, CONTROLS, [], 1e-12).run(amounts.start())
+    landing = Descent(point, amounts, CONTROLS, Course(CONTROLS.refused_reach), 1e-12).run(
+        amounts.start()
+    )
     assert landing.ask == "none"
     want = [float(x) for x in case["n_metastable_one_phase"]]
     assert np.exp(landing.state.ln[0]) == pytest.approx(want, rel=1e-9)

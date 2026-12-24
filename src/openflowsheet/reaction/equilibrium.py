@@ -24,6 +24,7 @@ Nothing imports this package yet: units, services and schemas follow in later wo
 from __future__ import annotations
 
 from collections.abc import Sequence
+from copy import copy
 from dataclasses import dataclass
 from typing import Final, Protocol
 
@@ -37,7 +38,7 @@ from openflowsheet.reaction.controls import (
     Controls,
     ReactionEquilibriumNotConvergedError,
 )
-from openflowsheet.reaction.descent import Descent, Entry, Kind, Landing
+from openflowsheet.reaction.descent import Course, Descent, Entry, Kind, Landing, Newcomer
 from openflowsheet.reaction.slots import find_witness, opened, replaced
 from openflowsheet.reaction.state import GibbsPoint, SlotState
 from openflowsheet.reaction.structure import ReactingSystem
@@ -141,14 +142,16 @@ def solved(
     """`equilibrium` at `point` from ln n."""
     search = _Search(point, amounts, controls)
     landing = search.ideal(ln) if point.evaluator is None else search.run(ln)
-    return result(point, amounts, landing, search.log, search.near_threshold)
+    return result(point, amounts, landing, search.course.log, search.near_threshold)
 
 
 @dataclass(slots=True)
 class _Kept:
-    """The state before the first of several removals in a row, and whether it had stalled."""
+    """The state before the first of several removals in a row, the slot opened last in it, and
+    whether it had stalled."""
 
     state: SlotState
+    newcomer: Newcomer | None
     stalled: bool
 
 
@@ -156,7 +159,7 @@ class _Search:
     """Section 2.4's algorithm over the number of slots."""
 
     def __init__(self, point: GibbsPoint, amounts: ConservedAmounts, controls: Controls) -> None:
-        self.log: list[Entry] = []
+        self.course = Course(controls.refused_reach)
         self.near_threshold = False
         self._point, self._amounts, self._controls = point, amounts, controls
         self._kept: _Kept | None = None
@@ -174,7 +177,7 @@ class _Search:
         while True:
             landing = self._descend(self._point, ln, self._controls.newton_stop, hold)
             # removals and restorations can alternate without end (FINDING X13-WO3a-ENDLESS)
-            if sum(entry.is_step for entry in self.log) > self._controls.steps:
+            if sum(entry.is_step for entry in self.course.log) > self._controls.steps:
                 raise ReactionEquilibriumNotConvergedError("steps")
             if landing.ask in ("leave", "stalled"):
                 ln, hold = self._remove(landing), 0
@@ -185,10 +188,10 @@ class _Search:
             ln, hold = found
 
     def _descend(self, point: GibbsPoint, ln: Array, stop: float, hold: int | None) -> Landing:
-        return Descent(point, self._amounts, self._controls, self.log, stop, hold).run(ln)
+        return Descent(point, self._amounts, self._controls, self.course, stop, hold).run(ln)
 
     def _note(self, kind: Kind, state: SlotState) -> None:
-        self.log.append(Entry(kind, state.gibbs, state.floor))
+        self.course.log.append(Entry(kind, state.gibbs, state.floor))
 
     def _first(self, ln: Array) -> Array:
         """Steps 1 and 2: the ideal stage, and the stability of its composition."""
@@ -206,21 +209,26 @@ class _Search:
         self._openings += 1
         if self._openings > self._controls.openings:
             raise ReactionEquilibriumNotConvergedError("phases")
-        self._kept = None
+        self._kept, self.course.reach = None, self._controls.refused_reach
         if state.slots >= self._amounts.rank:
             self._note("slot replaced", state)
+            self.course.newcomer = Newcomer(place=0)
             return replaced(self._amounts, state, w)
         self._note("slot opened", state)
+        self.course.newcomer = Newcomer(place=1)
         return opened(self._point, state, w, self._controls)
 
     def _remove(self, landing: Landing) -> Array:
         """Step 4 (b), and the same trial for a slot whose steps no longer contract."""
         stalled = landing.ask == "stalled"
         if self._kept is None:
-            self._kept = _Kept(landing.state, stalled)
+            self._kept = _Kept(landing.state, copy(self.course.newcomer), stalled)
         self._kept.stalled |= stalled
         self._note("slot removed", landing.state)
-        kept: Array = np.delete(landing.state.ln, landing.slot, axis=0)
+        stay = [k for k in range(landing.state.slots) if k != landing.slot]
+        self.course.moved([*stay])
+        self.course.reach = self._controls.refused_reach
+        kept: Array = landing.state.ln[stay]
         return kept
 
     def _judge(self, landing: Landing) -> tuple[Array, int] | None:
@@ -246,6 +254,7 @@ class _Search:
             raise ReactionEquilibriumNotConvergedError("newton")
         self._note("slot restored", kept.state)
         self._kept = None
+        self.course.newcomer, self.course.reach = kept.newcomer, self._controls.restored_reach
         return kept.state.ln
 
 

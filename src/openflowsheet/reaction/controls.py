@@ -6,6 +6,7 @@ never tunes them, a test may tighten one to reach a typed exit (X13.A27, A34).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -35,6 +36,9 @@ class Controls:
     armijo: float = 1e-4
     #: Newton: refused from this reach on; cuts; misses allowed; steps in a row; barred iterates.
     refused_reach: float = 100.0
+    #: The same after a restoration, until the slots change: G has shown that the slot stays, so a
+    #: step cut to 1/m is safe, and the substitution step may move the slot by 1e-6 of itself.
+    restored_reach: float = math.inf
     cuts: int = 4
     misses: int = 3
     newton_run: int = 10
@@ -49,6 +53,8 @@ class Controls:
     stretch: float = 40.0
     #: Step 4 (a): τ_β, and the composition and volume tolerance of two slots of one phase.
     tau_beta: float = 1e-12
+    #: The steps after its opening in which a slot does not leave for being small.
+    spared_steps: int = 2
     same_slot: float = 1e-6
     halvings: int = 200
     #: The inner solve: its last step, the basis slack, and a cap on its iterations (tests only).

@@ -70,6 +70,39 @@ class Landing:
     accuracy: float = math.nan
 
 
+@dataclass(slots=True)
+class Newcomer:
+    """The slot opened last: where it is, and the steps since its opening. Its first amount is a
+    guess, so it does not leave for being small in the first ones."""
+
+    place: int
+    age: int = 0
+
+
+@dataclass(slots=True)
+class Course:
+    """What the descents of one solve share. `reach`: the m from which a Newton or damped step is
+    refused."""
+
+    reach: float
+    log: list[Entry] = field(default_factory=list)
+    newcomer: Newcomer | None = None
+
+    def spared(self, controls: Controls) -> int | None:
+        """The place of the slot that may be small."""
+        new = self.newcomer
+        return new.place if new is not None and new.age < controls.spared_steps else None
+
+    def moved(self, places: list[int | None]) -> None:
+        """The slots are now those that were at `places`."""
+        if self.newcomer is None:
+            return
+        if self.newcomer.place in places:
+            self.newcomer.place = places.index(self.newcomer.place)
+        else:
+            self.newcomer = None
+
+
 def contracted(size: float, last: float) -> bool:
     """Whether a full step of size M below ε_G contracts after one of size `last` (module text)."""
     if size <= last / 2.0:
@@ -85,7 +118,7 @@ class Descent:
     point: GibbsPoint
     amounts: ConservedAmounts
     controls: Controls
-    log: list[Entry]
+    course: Course
     stop: float
     hold: int | None = None
     _since: int = field(init=False, default=0)
@@ -104,6 +137,8 @@ class Descent:
             if isinstance(got, Landing):
                 return got
             state = got
+            if self.course.newcomer is not None:
+                self.course.newcomer.age += 1
         raise ReactionEquilibriumNotConvergedError("steps")
 
     def _iterate(self, state: SlotState, may_ask: bool) -> Landing | SlotState:
@@ -126,11 +161,23 @@ class Descent:
         return self._substitute(state, stretch=turn or not self._convex)
 
     def _merge(self, state: SlotState) -> SlotState:
-        while state.slots > 1 and (kept := merged(state, self.controls)) is not None:
-            self.log.append(Entry("slot merged", state.gibbs, state.floor))
-            state = self.point.look(self.amounts.project(kept))
-            self._since, self._last = self.controls.newton_run, None
+        """Step 4 (a). Nothing of an earlier iterate holds for the slots that stay: not the last M,
+        not whether every K_p has a Cholesky factor, not the reach of a restored state."""
+        course = self.course
+        while state.slots > 1:
+            kept = merged(state, self.controls, course.spared(self.controls))
+            if kept is None:
+                break
+            ln, places = kept
+            self._log(Entry("slot merged", state.gibbs, state.floor))
+            course.moved(places)
+            course.reach = self.controls.refused_reach
+            state = self.point.look(self.amounts.project(ln))
+            self._since, self._last, self._convex = self.controls.newton_run, None, True
         return state
+
+    def _log(self, entry: Entry) -> None:
+        self.course.log.append(entry)
 
     # -- Newton ------------------------------------------------------------------------------
 
@@ -143,7 +190,7 @@ class Descent:
             return None
         if may_ask and state.slots > 1 and step.own.min() <= -1.0:
             return Landing(state, "leave", int(np.argmin(step.own)))
-        if not step.reach < self.controls.refused_reach:
+        if not step.reach < self.course.reach:
             self._refused(state, step.largest)
             return None
         trial, length, good = self._cut(state, step)
@@ -160,11 +207,11 @@ class Descent:
         return None
 
     def _accepted(self, trial: SlotState, step: Direction, length: float) -> SlotState:
-        self.log.append(Entry("newton", trial.gibbs, trial.floor, step.largest, length))
+        self._log(Entry("newton", trial.gibbs, trial.floor, step.largest, length))
         return trial
 
     def _refused(self, state: SlotState, size: float) -> None:
-        self.log.append(Entry("newton refused", state.gibbs, state.floor, size))
+        self._log(Entry("newton refused", state.gibbs, state.floor, size))
 
     def _unresolved(
         self, state: SlotState, trial: SlotState, step: Direction
@@ -227,7 +274,7 @@ class Descent:
                 break
         else:
             return None
-        if step is None or not step.reach < self.controls.refused_reach:
+        if step is None or not step.reach < self.course.reach:
             return None
         length = 1.0 / max(1.0, step.reach)
         for _ in range(self.controls.cuts):
@@ -237,7 +284,7 @@ class Descent:
             trial = self._at(state, step, length)
             if trial.gibbs <= state.gibbs - self.controls.armijo * asked:
                 size = length * step.reach
-                self.log.append(Entry("damped", trial.gibbs, trial.floor, size, length))
+                self._log(Entry("damped", trial.gibbs, trial.floor, size, length))
                 return trial
             length /= 4.0
         return None
@@ -259,7 +306,7 @@ class Descent:
             trial = self.point.look(part)
         if length == 1.0 and stretch and 0.0 < size <= self.controls.stretch / 2.0:
             trial, length = self._stretch(state, trial, change, size)
-        self.log.append(Entry("substitution", trial.gibbs, trial.floor, size, length))
+        self._log(Entry("substitution", trial.gibbs, trial.floor, size, length))
         self._since = 0
         if not self._convex and size <= self.controls.barred_stop:
             return Landing(trial, stable=False, accuracy=size)

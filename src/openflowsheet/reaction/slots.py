@@ -164,20 +164,25 @@ def _least(
     return best
 
 
-def merged(state: SlotState, controls: Controls) -> Array | None:
+def merged(
+    state: SlotState, controls: Controls, spared: int | None = None
+) -> tuple[Array, list[int | None]] | None:
     """Step 4 (a): ln n without the slots below τ_β n_tot, or with two slots of one composition
-    and volume added into one; None when nothing changes."""
+    and volume added into one, and the former place of every slot, None for the sum; None when
+    nothing changes. The slot `spared` does not leave for being small."""
     keep = state.total > controls.tau_beta * state.total.sum()
+    if spared is not None:
+        keep[spared] = True
     if not keep.all():
-        above: Array = state.ln[keep]
-        return above
+        return state.ln[keep], [k for k in range(state.slots) if keep[k]]
     x = state.n / state.total[:, None]
     for j in range(1, state.slots):
         for i in range(j):
             near = np.abs(x[i] - x[j]).max() < controls.same_slot
             if near and abs(state.volume[i] / state.volume[j] - 1.0) < controls.same_slot:
-                rest = np.delete(state.ln, (i, j), axis=0)
-                return np.concatenate([log_total(state.ln[[i, j]])[None], rest])
+                rest = [k for k in range(state.slots) if k not in (i, j)]
+                one = log_total(state.ln[[i, j]])[None]
+                return np.concatenate([one, state.ln[rest]]), [None, *rest]
     return None
 
 
