@@ -64,3 +64,26 @@ cause. Proposed: re-take them, the certificate as
 checks equal in 17/17; structure documents: STOP A. F0 PASS on M1 to M9 (twice, the second time at the final
 `src/`). Wide runs: 7265 passed in the first (6 failures, 5 since fixed, 1 is STOP B), 2514 in the second (2 failures, 1
 fixed, 1 is STOP B). The full suite was not run. `codehealth diff`: debt 70.20 -> 70.20, PASS.
+
+**F7-WO1-PIN2** (orchestrator, 2026-12-24; closes STOP F7-WO1-B). Cause as in STOP A: `compiler_sha256` and the
+`implementation_sha256` of the `composed.*` rows.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| FB-04 `BASE_MODEL_VERSION` | 8923bbc0 | b3f97698 |
+| PERF-2 F1 cold and replay | 72d5b2da | 50705c43 |
+| PERF-2 F5D | f005da0e | f618066e |
+| PERF-2 F4 | de76bd51 | unmoved |
+
+F5D is not in STOP B: the test stops at its first mismatch, F1. Proof: with the base tree's source hashes both tests pass at the
+old pins, which covers the certificate and `x_sha256` of all four samples.
+
+**RULING on STOP F7-WO1-A** (orchestrator, 2026-12-24). The clause of A-1 "identical except its `compiler` source" is **not met as
+written** (17 of 17 cases differ besides it) and stays recorded so. Rerun on the stored dumps: of 5 roles only `compiler` (17 of 17),
+`data_lock` (17 of 17) and `unit` (76 of 76) move; `configuration` and `definition` do not; 17 of 17 are equal with the base source
+hashes. DECISION F7-WO1-A: WO2 and WO4 are judged on that second comparison, which is stricter about content than the clause: every
+member equal once the module source hashes are the base tree's. The Accepted text of A-1 is unchanged; the corrected wording goes to the
+package's `reviewer` pass and the next amendment card. Alternative: take `compiled.py` out of the methods' sets, which would hide a
+real dependency. Reversible by: this entry.
+
+Open for the `reviewer`: DECISION F7-WO1-3 (null `quantity_kind` of `attribute` and `angular_momentum`).
