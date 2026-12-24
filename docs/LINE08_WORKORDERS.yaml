@@ -12,10 +12,23 @@ workorders:
     source: 'docs/briefs/LINE07-D08-X13-CHECK2.md:1'
     closes: ['second derivation check; gates X13-WO2, X13-WO3']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 10
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE07-D08-X13-CHECK2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:10'
+    merge: null
+    note: ''
+  - id: 'D08-X13-R3'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-D08-X13-R3.md:1'
+    closes: ['specification corrected, sweeps S1 to S4; gates X13-WO2, X13-WO3']
+    lane: specifier
+    status: running
+    order: 15
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R3.md'
     judgment: null
     merge: null
     note: ''
@@ -96,7 +109,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-CHECK2'
+    note: 'after D08-X13-R3'
   - id: 'F7-WO2'
     aliases: []
     package: 'F7'
@@ -148,7 +161,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-CHECK2 and X13-ADR'
+    note: 'after D08-X13-R3 and X13-ADR'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'

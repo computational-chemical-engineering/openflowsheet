@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 31 (merged 0, judged-pass 2, running 2, briefed 1, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
+`WO-LEDGER 0.8: wo 32 (merged 0, judged-pass 3, running 2, briefed 1, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
 
 - **0.7.0 is not finished:** tag and build done, release run 51584300823 waits for the user's PyPI approval. Its tail is item 0 below;
   its details are in `docs/LINE07_STATE.md` (Next action 0).
@@ -25,11 +25,11 @@ together about 14 % per day; about 7 cores for this line.
 
 0. **0.7.0's tail:** a background shell polls run 51584300823 every 300 s (it dies with the session; after a reset, look once with
    `gh run view 51584300823`). When `pypi` is done: check `github-release` `success` and the PyPI page, log in LINE07_DECISIONS, one line to hub.
-1. **Running:** D08-X13-CHECK2 (`derivation-checker`, -> `docs/reviews/X13-derivation-check-2.md` on wp/D08-X13) and INFRA-1 (`opus-engineer`,
-   worktree infra1, wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`). Judge each on its brief, log, ledger row.
-2. **wp/D08-F7-CHECK is judged PASS and holds the newest state, log and ledger: merge it into main.** ADR 0066's card `ofs-08-f7-adr-0066` is requested from hub
+1. **Running:** D08-X13-R3 (`specifier`, worktree d08x13, wp/D08-X13, `docs/briefs/LINE08-D08-X13-R3.md`) and INFRA-1 (`opus-engineer`,
+   worktree infra1, wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; its sweeps run in the background). Judge each on its brief, log, ledger row.
+2. **wp/D08-F7-CHECK is judged PASS and holds the newest state, log and ledger: merge it into main.** ADR 0066's card `ofs-08-f7-adr-0066` is on the Desk, not signed
    (text `docs/briefs/F7-ADR-card.md`, pinned to 6f2ee18c9). When signed: verify, insert the amendment, apply F7-refresh section 7, write `executed`.
-3. X13: fix the must-fixes (`specifier`); then X13-WO1 (Sonnet) and X13-WO2 (Opus) on `wp/X13`.
+3. X13: X13-WO1 (Sonnet) and X13-WO5 are not blocked; X13-WO2 (Opus) after R3 passes its sweeps, with no third check (LINE08-X13-R3-LAST).
 4. F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") takes the next free slot; brief `docs/briefs/LINE08-F7-WO1.md`.
 5. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
@@ -37,7 +37,7 @@ together about 14 % per day; about 7 cores for this line.
 
 | Gate | Pass criterion |
 | --- | --- |
-| D (design) | both derivation checks with no open must-fix; ADR 0066's card VERIFIED before wp/F7 merges |
+| D (design) | F7: done; X13-R3: sweeps S1 to S4 with 0 failures; ADR 0066's card VERIFIED before wp/F7 merges |
 | INFRA-1 | full generator check under 30 min with the coverage of the old sweep; it finds F6GAP cand-1's known defect and passes on its fix |
 | F7 | E-F7-1 to -14 met, or moved to X26 as Amendment 1 says; the numbers in F7-refresh section 4; F0 PASS |
 | X13 | X13.A1 to A30 at their registered tolerances; F0 PASS |
