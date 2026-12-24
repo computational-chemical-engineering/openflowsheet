@@ -1,7 +1,7 @@
 # ADR 0066 (F7: dynamic problems, run kinds, job resume), acceptance card
 
 Proposed card id `ofs-08-f7-adr-0066`. Text: `docs/adr/0066-F7-problem-ir-run-kinds.md` with its Amendment 1, which is
-section 2 of `docs/design/F7-refresh.md` (on `main`, once `wp/D08-F7-CHECK` is merged). Independent review: `docs/reviews/F7-refresh-review.md`; its
+section 2 of `docs/design/F7-refresh.md` (commit 6f2ee18c9, branch `wp/D08-F7-CHECK`). Independent review: `docs/reviews/F7-refresh-review.md`; its
 five must-fixes are applied (note, section 8). The three design rulings it left open are made: `docs/derivations/F7-rulings.md`; their
 independent check is `docs/reviews/F7-rulings-check.md`, and every finding is closed (rulings, section 8). The signature is needed before `wp/F7` merges into `main`; it starts no billed run.
 
@@ -10,9 +10,9 @@ controller limits as events with an instant, a ledger that closes, results writt
 from a checkpoint with the same bytes. No steady result changes. The integrator users will run is the next package (TX);
 until then `transient` is listed and refused.
 
-**A (recommendation).** "Accept ADR 0066 with Amendment 1 as written in section 2 of `docs/design/F7-refresh.md` on
-`main`, with the defaults listed on this card. The orchestrator inserts the amendment, sets the status to Accepted,
-applies the note's section 7 to the other documents, and starts F7 when F6 is on `main`."
+**A (recommendation).** "Accept ADR 0066 with Amendment 1 as written in section 2 of `docs/design/F7-refresh.md` at commit 6f2ee18c9
+(branch `wp/D08-F7-CHECK`), with the defaults listed on this card. The orchestrator inserts the amendment, sets the status to Accepted,
+applies the note's section 7 to the other documents, and starts F7."
 
 **B.** "Not now. ADR 0066 stays Proposed; the orchestrator starts no F7 work and holds TX, and reports what else in 0.8 can go
 first (X13, X07b)."

@@ -38,11 +38,11 @@ workorders:
     source: 'docs/briefs/LINE08-D08-F7-FIX.md:1'
     closes: ['the F7 rulings corrected; gates ADR 0066''s card']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 25
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE08-D08-F7-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:8'
     merge: null
     note: ''
   - id: 'INFRA-1'
@@ -51,7 +51,7 @@ workorders:
     source: 'docs/LINE07_STATE.md (Open decisions, 0.8 workflow)'
     closes: ['check-command manifest and runner, full set under 30 min; path-portability test']
     lane: Opus
-    status: briefed
+    status: running
     order: 30
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-1.md'
@@ -501,7 +501,7 @@ line_items:
     text: 'ADR 0066 (F7) Accepted'
     status: open
     evidence: null
-    by: ['F7-WO9', 'D08-F7-FIX']
+    by: ['F7-WO9']
     note: ''
   - id: L08-2
     text: 'a flash drum with a phase-change event and a PI level loop'
