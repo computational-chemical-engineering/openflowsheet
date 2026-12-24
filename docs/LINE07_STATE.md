@@ -65,7 +65,9 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Limits:** at most 3 agents (hub, 12-23), 0.7's work only until the budget resets (Thu 12-24 13:00 CET); about 7 cores; wide runs only through
+**Limits (hub, 12-24, reported from the user's chat with pymrm-gallery):** Thu 12-24 13:00 to Thu 12-31 13:00 CET: up to 2
+agents, 3 for a short review round, about half of the weekly budget, spread evenly (all sessions together about 14 % per day).
+The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 CET: wait on CI only; about 7 cores; wide runs only through
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
 0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
