@@ -31,6 +31,9 @@ LAYERS = [
     # M02's external-model adapters and experiment records (blueprint §15): below `application`,
     # which runs them, and above `models`, whose boundary they evaluate.
     "adapters",
+    # F7's runs in time (ADR 0066): below `application`, which starts them, above `verify`, whose
+    # rank estimate they read.
+    "dynamic",
     "application",
     # E01's assessment functionals (ADR 0052): post-solve functionals of a verified state,
     # compiled beside (never into) a `CompiledProblem`; below `studies`, which reads them.

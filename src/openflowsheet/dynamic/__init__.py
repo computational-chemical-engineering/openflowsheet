@@ -1,1 +1,1 @@
-"""Runs in time of a compiled dynamic problem (package F7; ADR 0066)."""
+"""Runs in time of a compiled dynamic problem (ADR 0066); introduced by package F7."""
