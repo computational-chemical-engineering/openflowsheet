@@ -202,30 +202,43 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:30'
     merge: null
     note: 'before X13-WO3'
-  - id: 'X13-WO3'
+  - id: 'X13-WO3a'
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A8, A10, A11, A13, A28, A32, A33 (H1, H2)']
+    closes: ['X13.A8, A10, A11, A13, A28, A32 (kernel part), A33 (H1, H2)']
+    lane: Opus
+    status: running
+    order: 100
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO3a.md'
+    judgment: null
+    merge: null
+    note: 'split of X13-WO3: (h, P), derivatives, X13-Q8; reaction/ only'
+  - id: 'X13-WO3b'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['E-X13-1, -2, -3, -4: ADR 0082 D1, D2']
     lane: Opus
     status: open
-    order: 100
+    order: 102
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-R3 and X13-ADR'
+    note: 'split of X13-WO3: phase service slot and compiler; after X13-WO3a'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 110
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:35'
     merge: null
     note: ''
   - id: 'X13-WO4'
