@@ -64,13 +64,40 @@ workorders:
     source: 'docs/LINE07_STATE.md (Open decisions, 0.8 workflow)'
     closes: ['check-command manifest and runner, full set under 30 min; path-portability test']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 30
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:26'
+    closed_by: ['INFRA-2']
     merge: null
     note: 'agreed with the user 2026-12-21; with reviewer; replaces ~/.cache/line07/gensweep.sh'
+  - id: 'INFRA-2'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
+    closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
+    lane: Sonnet
+    status: running
+    order: 92
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-2.md'
+    judgment: null
+    merge: null
+    note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
+  - id: 'D08-T07-GC19'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE08_INFRA_DECISIONS.md (wp/INFRA-1)'
+    closes: ['T07 GC-19 and GC-20 judged again; the six JSON comparisons run']
+    lane: specifier
+    status: open
+    order: 94
+    branch: 'wp/INFRA-1'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'FINDING LINE08-CHECKS-RED'
   - id: 'F7-WO1'
     aliases: []
     package: 'F7'
@@ -142,10 +169,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
-    status: open
+    status: running
     order: 112
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO2b.md'
     judgment: null
     merge: null
     note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
@@ -168,37 +195,50 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 8'
     closes: ['ADR for the interface additions F1 to F8 and its card']
     lane: specifier
-    status: open
+    status: judged-pass
     order: 90
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-ADR.md'
+    judgment: 'docs/LINE08_DECISIONS.md:30'
     merge: null
     note: 'before X13-WO3'
-  - id: 'X13-WO3'
+  - id: 'X13-WO3a'
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A8, A10, A11, A13, A28, A32, A33 (H1, H2)']
+    closes: ['X13.A8, A10, A11, A13, A28, A32 (kernel part), A33 (H1, H2)']
+    lane: Opus
+    status: running
+    order: 100
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO3a.md'
+    judgment: null
+    merge: null
+    note: 'split of X13-WO3: (h, P), derivatives, X13-Q8; reaction/ only'
+  - id: 'X13-WO3b'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['E-X13-1, -2, -3, -4: ADR 0082 D1, D2']
     lane: Opus
     status: open
-    order: 100
+    order: 102
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-R3 and X13-ADR'
+    note: 'split of X13-WO3: phase service slot and compiler; after X13-WO3a'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 110
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:35'
     merge: null
     note: ''
   - id: 'X13-WO4'
@@ -573,6 +613,7 @@ line_items:
     by: ['X07B']
     note: ''
 
-non_wo_briefs: []
+non_wo_briefs:
+  - docs/briefs/LINE08-X13-CARD.md
 
 non_wo_merges: []
