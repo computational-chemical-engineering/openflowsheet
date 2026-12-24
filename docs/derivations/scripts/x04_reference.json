@@ -5,6 +5,19 @@
  "conversion_id": "display-conversion-v1",
  "note": "Rationals are 'p/q' strings, binary64 values repr strings. SI = a*u + b; a gauge row's b is the declared ambient pressure. Nothing here comes from openflowsheet.",
  "display_kinds": {
+  "amount": {
+   "si_unit": "mol",
+   "dimension": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
   "diffusivity": {
    "si_unit": "m2/s",
    "dimension": [
@@ -53,6 +66,19 @@
     0,
     0,
     1,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "energy": {
+   "si_unit": "J",
+   "dimension": [
+    2,
+    1,
+    -2,
+    0,
+    0,
+    0,
     0
    ],
    "source": "schemas/units.json"
@@ -441,6 +467,32 @@
     1,
     -3,
     -1,
+    0,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "time": {
+   "si_unit": "s",
+   "dimension": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "volume": {
+   "si_unit": "m3",
+   "dimension": [
+    3,
+    0,
+    0,
+    0,
     0,
     0,
     0
