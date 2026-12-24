@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 247 (merged 230, judged-pass 4, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 248 (merged 230, judged-pass 4, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -73,6 +73,7 @@ The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 
 0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
    **Tag v0.7.0 EXISTS** on 258705787 (12-24 12:24Z). main's CI 51550105295, Site 51550105210 and dry run 51583963910 `success`; presign card VERIFIED again, `executed` written; hub told.
    **NEXT ACTION:** release run **51584300823** (dry_run=false): `build`, then `pypi` waits for the user's approval in the GitHub `pypi` environment, then `github-release`. Meanwhile do item 3.
+   **Running agent:** `sonnet-implementer` on REL070-AFTER (item 3), worktree `.claude/worktrees/rel070-after`, brief `docs/briefs/LINE07-REL070-after.md`. Judge on its acceptance.
    3. After the release: log both REAL attempts (verdict F-7) in the release entry; `msg_catalogue.py freeze` on main; RP §7.4 (0.8.0.dev0, working envelope, G10 re-takes; precedent LINE07-REL060-after); `release_evidence_manifest.py` temp root; pushed only with the next CI-judged push.
    4. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070`, the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) and f6run (look first); `rel070-cut2/` stays.
    **Running:** release run 51584300823 (above); check with `gh run view 51584300823 --json status,conclusion,jobs`.

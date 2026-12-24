@@ -3230,6 +3230,19 @@ workorders:
     judgment: 'docs/LINE07_DECISIONS.md:6341'
     merge: '85a8b0cb'
     note: 'part A judged PASS 12-24, part B judged PASS 12-24; step 18 YES at H2'
+  - id: 'REL070-AFTER'
+    aliases: []
+    package: 'REL070'
+    source: 'docs/derivations/release-procedure.md section 7.4; DECISION H-A-F1; H-B-2'
+    closes: ['0.8.0.dev0 on main; the released-codes freeze; the five G10 re-takes; the manifest temp root']
+    lane: Sonnet
+    status: running
+    order: 62
+    branch: 'wp/REL070-after'
+    brief: 'docs/briefs/LINE07-REL070-after.md'
+    judgment: null
+    merge: null
+    note: ''
 
 exits:
   - id: E-F4-1
