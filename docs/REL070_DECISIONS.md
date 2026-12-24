@@ -170,3 +170,41 @@
   0.7.0.dev0 and 0.8.0.dev0. No D2.4 path changes, so K3 and J stand if `journey_carry(J, C)` holds.
 - A first hypothesis (another CPU on the arm runner) was wrong: both fail on x86-64 under four OpenBLAS kernels with one digest.
 - **Lesson for the procedure:** K3b ran `test_rel*.py` only. The full suite must run at K3, before J (about 1.7 h of CI found this).
+
+## REL070-RC2 (2026-12-24): the RC job at C2 `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d`: every step and item passes; the lapse report is as predicted
+
+- Part 1 (runs) by the orchestrator (`docs/LINE07_DECISIONS.md`, grep `REL070-RC2`), part 2 (records) by a fresh engineer. No stop.
+  Nothing was re-run; no value comes from the stopped C's records.
+- CI at C2: push run 51469245905 `success`, attempt 1 (four `check` legs, default-install, codehealth, identity); dispatch
+  51469244729 `success`, attempt 1. `ci/job-logs/identity.log` was missing from the fetched set, as in 0.6.0, and was fetched
+  by hand: `gh api --allow-escape-sequences .../actions/jobs/159158255129/logs` (28335 bytes; "G05: R0 structural identity
+  equal across 4 platforms"). It is a download of a finished job's log, not a run.
+- Local on SMM-TR09, kernel 6.12.86+deb13-amd64: A `2,6,7,8,9,11,13` 00:06-00:25Z, B `12,10` 00:44-01:55Z, C `14,15,16`
+  01:57-02:10Z, step 1 and `ci` 03:31-03:32Z, D `17` 03:32-03:42Z; every invocation exit 0. Non-zero command exits only by
+  design: `step14-nlp-collect-all` (2), `step16-dryrun` (1). `rc-c2-070` 0 lines with `--ignored` when added, 0 porcelain lines at
+  the end. W27 tarball SHA-256 `6d42c02f…4526`, re-hashed. Peak 1-min load 18.48 (02:18 CET, invocation B).
+- **Steps (pass/total), compared with 0.6.0's C' `139a20e7` by check id and result, every record, CI legs included:** all the same
+  except step 8. 1 4/4; 2 3/3; 3 8/8; 4 10/10 (x86-64) and 9/9 (aarch64), lock and X05 records 9, 7, 8, 7, 4, 6, 3 on each leg;
+  5 8/8 on each leg (`N_b` 52); 6 7/7 (worst 0.0968, 25 of 25 MATCH); 7 12/12; **8 26/26** (18 there; the 8 more are the new links);
+  9 "A30 PASS" (381 objects, 8 distributions, closure 150); 10 2/2 (**100** certificates, 77 there; 0 violations); 11 3/3
+  (`differing_members` []); 12 6/6 and `r375.audit` 1/1; 13 3/3 (11943 claims); 14 5/5 (215 passed, both inventory checks, 713
+  tests of which 2 skipped, REAL differences=0); 15 3/3 (carried, ACCEPT, bitwise); 16 4/4. Steps 14, 15: `host_platform` =
+  `record_platform`. The steps that ran at the stopped C have the counts of the REL070-RC entry.
+- **Step 8:** 23 chain rows as registered, `LINKS` 21 (c_1 to c_21), G16-b 55 of 55 clean, `first_failure` none; the two CI legs give
+  the same ids and results.
+- **Items, 18 of 18 pass, 1/1 each.** 0.6.0's eleven have the same result and count (F2-THREE-OS 5/5 inside, 56 and 1 on four legs;
+  E01-G6-nlp 27 passed, both inventory checks). The seven new ones have no 0.6.0 value: WHEEL-V2-TURBINE (slice 8/8),
+  WHEEL-V2-DECANTER (2/2), WHEEL-X17, L07-TURBINE (5/5; 18 cases, four legs), L07-LINE (5/5; 18 cases, two legs), L07-EQUIV
+  (EQ-1 to EQ-4; corpus 87, compared 9, pending 78, skipped 0, as registered), VS1-AUDIT (2 certificates, 20 rows, fail 0,
+  `unsupported` none; the preflight said the same).
+- `records` exit 0: 148 cited (0.6.0's 131 and the 17 of the new items), 6 gzip. `docs/REL070-rc-record.md` 78 rows: 65 PASS, 2
+  success, 11 without a result. The record tool's text for C was corrected: C2 is the second candidate, and it adds to J two test
+  files (R-1135) besides the journey record and `docs/`. SHA-256: `rc/records.json` abab6833…, RC record a65bee5a…,
+  `release/rc-trees/<C2>.json` 3196d588… (exit 0), `acceptance-lapses.txt` f3c4fc36… (exit 0, stderr empty), `tools/cited.txt`
+  d116b7e9…, `tools/make_record.py.txt` 9db93fa1….
+- Commits: 843ec95f1 (records, RC record), 0a7b7354a (tree record), 39b4cca4a (tools), d65937ae6 (lapse report). No D2.4 path after C2.
+- **Lapse report, taken after the records' commit: 5 stand** (X31 (c), Claim set, M02 N1, M03 N1, coolprop and lca licences), **2
+  lapsed** (V14 (b) on 205 `src/` paths; `V17 carry: lapsed (extract:links; extract:served_digest)`), **0 unsupported**: as
+  predicted, and equal to the stopped C's but for the first line. `release/acceptances.md` was not edited.
+- Artifacts copied to `artifacts/rc/` here (git-ignored, `diff -rq` equal); then `rc-c2-070`, `nlp-wt` and `idaes-wt` were removed.
+  `~/.cache/line07/rel070-cut2/` is kept.
