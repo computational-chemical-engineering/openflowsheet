@@ -1777,6 +1777,318 @@
    "why": "PF2 at V = 5 m3, 40 elements: the outlet is AD1's state",
    "extent_discrete": "8.93207516646601519e-1",
    "extent_equilibrium": "8.93207516646601535e-1"
+  },
+  "PF5": {
+   "why": "eps passes a wrong outlet: every grid ignites in its last element",
+   "feed": [
+    1.0,
+    3.0,
+    0.0,
+    0.0
+   ],
+   "T_in": 500.0,
+   "P": 100000.0,
+   "face": "ideal",
+   "law": [
+    0.13375,
+    300000.0,
+    500.0
+   ],
+   "V_m3": 1.0,
+   "extent_exact": "0.1384884",
+   "extent_discrete": {
+    "4": "0.932372497",
+    "8": "0.932372478",
+    "16": "0.932372442"
+   },
+   "estimate_three_grids": "7.31e-08",
+   "raw_order": "-0.970",
+   "check": "fails on the raw order"
+  }
+ },
+ "phase_changes": {
+  "VL4": {
+   "why": "a second slot opens and must leave",
+   "species": [
+    "N2",
+    "H2",
+    "NH3",
+    "H2O"
+   ],
+   "feed": [
+    1.0,
+    3.0,
+    0.0,
+    2.6
+   ],
+   "T": 334.0,
+   "P": 2100000.0,
+   "face": "cubic.pr-v1 (k_ij = 0)",
+   "phases": [
+    [
+     "1.613402016698282326991093564011183941159e-5",
+     "4.840206050094846980973280692033551823476e-5",
+     "1.999967731959666034353460178128719776321",
+     "2.600000000000000088817841970012523233891"
+    ]
+   ],
+   "n": [
+    "1.613402016698282326991093564011183941159e-5",
+    "4.840206050094846980973280692033551823476e-5",
+    "1.999967731959666034353460178128719776321",
+    "2.600000000000000088817841970012523233891"
+   ],
+   "G_over_RT": "-3.640444179940739013222083952084082492695e+2",
+   "least_tm": "9.15884e-4"
+  },
+  "TP3": {
+   "why": "two slots are stationary and have a witness: three phases",
+   "species": [
+    "CO",
+    "CH4",
+    "Ar",
+    "H2",
+    "CO2",
+    "H2O",
+    "NH3"
+   ],
+   "feed": [
+    0.01,
+    0.04,
+    0.34,
+    0.001,
+    0.06,
+    0.08,
+    0.47
+   ],
+   "T": 272.0,
+   "P": 9600000.0,
+   "face": "cubic.pr-v1 (k_ij = 0)",
+   "phases": [
+    [
+     "1.329118575425647015696074299203072878939e-12",
+     "3.955543703199471108531343630890418536809e-2",
+     "3.204060245230303305310777835368244978982e-1",
+     "6.351867458361657912844052733732265202146e-10",
+     "3.069319052010636845055672223435514651425e-2",
+     "6.949108342354626686745139164896334199948e-5",
+     "3.418297148716720807571430035266393779647e-2"
+    ],
+    [
+     "2.517130729583069873324738520599821718504e-14",
+     "3.19446085040021300906601718435313787732e-3",
+     "1.959166310035241975892588677794119976886e-2",
+     "7.001888065658341721025229053746542336156e-12",
+     "3.654791242957925455527593811699695572759e-2",
+     "6.334669069811425831996519860408181682449e-2",
+     "4.344441061639132784762219129226009256809e-1"
+    ],
+    [
+     "4.4781875137885859195702282490214173175e-19",
+     "1.019567192189823828788806550210993428565e-7",
+     "2.312376617274134902871438678191652838723e-6",
+     "5.070202388811100403642858705886490139728e-16",
+     "8.897209845942407252814517218815571872365e-6",
+     "1.2083817898044771689065426728164970835e-2",
+     "1.372922348919486802711195720978166355494e-3"
+    ]
+   ],
+   "n": [
+    "1.354290330540229093287913641431895998265e-12",
+    "4.274999983911414307676233237391234434475e-2",
+    "3.400000000000000244249065417534438893199e-1",
+    "6.421891409220630141154708667128436511998e-10",
+    "6.725000015953156541308547486857091781371e-2",
+    "7.54999996795825762758980767238957510015e-2",
+    "4.699999999999999733546474089962430298328e-1"
+   ],
+   "G_over_RT": "-5.060931054745178617338171350966955868088e+1"
+  },
+  "IS1": {
+   "why": "E = 1 with two local minima of one phase: the witness replaces the slot",
+   "species": [
+    "IsoA",
+    "IsoB"
+   ],
+   "feed": [
+    1.0,
+    0.0
+   ],
+   "T": 350.0,
+   "P": 609000.0,
+   "face": "cubic.pr-v1 (k_ij = 0)",
+   "phases": [
+    [
+     "2.080648274719590384499700745964883801443e-1",
+     "7.919351725280409615500299254035116198557e-1"
+    ]
+   ],
+   "n": [
+    "2.080648274719590384499700745964883801443e-1",
+    "7.919351725280409615500299254035116198557e-1"
+   ],
+   "G_over_RT": "-9.320448119047178595882630842425496016765e+1",
+   "other_minimum": {
+    "n": [
+     "1.306723165638683313740958699327491917373e-1",
+     "8.693276834361316686259041300672508082627e-1"
+    ],
+    "G_over_RT": "-9.320017619813398622198857057228236514674e+1",
+    "tm": "-4.31427e-3"
+   }
+  },
+  "OM1": {
+   "why": "a substitution step below 1",
+   "species": [
+    "N2",
+    "H2",
+    "NH3",
+    "H2O"
+   ],
+   "feed": [
+    1.0,
+    3.0,
+    0.0,
+    3.5
+   ],
+   "T": 387.0,
+   "P": 300000.0,
+   "face": "cubic.pr-v1, k(NH3, H2O) = -0.5",
+   "phases": [
+    [
+     "1.323177239797142222801673277591454429848e-1",
+     "3.969477921663378870912772355418468418863e-1",
+     "1.098593389200437222276981217800875873946",
+     "8.970329434632047423374431000171528687074e-1"
+    ],
+    [
+     "1.331818289520738573627530340789095096386e-6",
+     "9.375227673341964945630326611854353279628e-6",
+     "6.367684992035552916855368716201516618948e-1",
+     "2.602967056536795257662556899982847131293"
+    ]
+   ],
+   "n": [
+    "1.323190557980037430187409552894862320799e-1",
+    "3.969571673940112290562228658684586962396e-1",
+    "1.73536188840399251396251808942102753584",
+    "3.5"
+   ],
+   "G_over_RT": "-4.175379849593249839518157286275583310283e+2",
+   "omega": [
+    0.5
+   ]
+  }
+ },
+ "joint": {
+  "HJ2": {
+   "species": [
+    "IsoA",
+    "IsoB"
+   ],
+   "feed": [
+    1.0,
+    0.0
+   ],
+   "P": 630000.0,
+   "enthalpy_flow_W": -169930.91849991036,
+   "T": "3.518365479354406055791533759306594909917e+2",
+   "vapour_like": [
+    "5.403710318672949644027290010366396226342e-2",
+    "3.459628968132709059076361691544578022963e-1"
+   ],
+   "liquid_like": [
+    "1.278710214237830035325660434812197561787e-1",
+    "4.721289785762165941195248872606584792615e-1"
+   ],
+   "dT_dP_K_per_Pa": "7.485986974029676313e-5",
+   "why": "pi = E + 1 with a reaction: two compositions, one G"
+  },
+  "HJ3": {
+   "species": [
+    "NH3",
+    "Ar"
+   ],
+   "feed": [
+    1.0,
+    1e-12
+   ],
+   "P": 1000000.0,
+   "enthalpy_flow_W": -61986.10673129994,
+   "T": "2.981446889501620681029513696817313418985e+2",
+   "vapour_like": [
+    "2.500000000004847376279544790020561946512e-1",
+    "9.755653144031325660217953282386879003039e-13"
+   ],
+   "liquid_like": [
+    "7.499999999995152623720455209979438053488e-1",
+    "2.443468559686741386485230101692746694891e-14"
+   ],
+   "lever_rule_error_of_the_liquid_trace": "3.06941e+1",
+   "why": "pure ammonia in its jump with argon 1e-12: H_eq is continuous and steep"
+  },
+  "HJ4": {
+   "species": [
+    "NH3",
+    "Ar"
+   ],
+   "feed": [
+    1.0,
+    1e-06
+   ],
+   "P": 1000000.0,
+   "enthalpy_flow_W": -61986.10673129994,
+   "T": "2.981445500285615212751921157678790221504e+2",
+   "vapour_like": [
+    "2.500004846743507928004944375399710918195e-1",
+    "9.755654933384366127327571796071194241746e-7"
+   ],
+   "liquid_like": [
+    "7.499995153256492071995055624600289081805e-1",
+    "2.443450666156334201535464627913926143938e-8"
+   ],
+   "lever_rule_error_of_the_liquid_trace": "3.06943e+1",
+   "why": "pure ammonia in its jump with argon 1e-06: H_eq is continuous and steep"
+  }
+ },
+ "synthetic_records": {
+  "IsoA": {
+   "elements": {
+    "C": 5,
+    "H": 12
+   },
+   "molar_mass": 0.072,
+   "critical_temperature": 470.0,
+   "critical_pressure": 3400000.0,
+   "acentric_factor": 0.25,
+   "cp_b0_b4": [
+    1.5,
+    45.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "formation_ig_h": -147000.0,
+   "formation_ig_s": 350.0
+  },
+  "IsoB": {
+   "elements": {
+    "C": 5,
+    "H": 12
+   },
+   "molar_mass": 0.072,
+   "critical_temperature": 434.0,
+   "critical_pressure": 3200000.0,
+   "acentric_factor": 0.2,
+   "cp_b0_b4": [
+    1.5,
+    45.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "formation_ig_h": -168000.0,
+   "formation_ig_s": 306.0
   }
  },
  "claims": [
@@ -2072,6 +2384,96 @@
   "PF4: the three-grid estimate is 1 to 1.5 times the error",
   "PF4: the error at 8 elements is below 1e-7 all the same",
   "ignition: the two-grid estimate with 32/31 falls below the error in most cases",
-  "ignition: the three-grid estimate never does"
+  "ignition: the three-grid estimate never does",
+  "VL4: 1 phase(s)",
+  "VL4: equal fugacities at 1e-38",
+  "VL4: no witness from any slot",
+  "VL4: binary64 within 1e-10 relative",
+  "VL4: at most 60 steps",
+  "VL4, start cap: G never rises above its rounding",
+  "VL4, start uniform: G never rises above its rounding",
+  "VL4, start spread: G never rises above its rounding",
+  "VL4, start spread_reversed: G never rises above its rounding",
+  "VL4, start two_phases: G never rises above its rounding",
+  "VL4, start two_phases_reversed: G never rises above its rounding",
+  "VL4: binary64 from every start within 1e-12 relative",
+  "VL4: at most 60 steps from every start",
+  "VL4: a slot is removed on the way",
+  "VL4: tm* of its witness is below 1e-3",
+  "TP3: 3 phase(s)",
+  "TP3: equal fugacities at 1e-38",
+  "TP3: no witness from any slot",
+  "TP3: binary64 within 1e-10 relative",
+  "TP3: at most 60 steps",
+  "TP3, start cap: G never rises above its rounding",
+  "TP3, start uniform: G never rises above its rounding",
+  "TP3, start spread: G never rises above its rounding",
+  "TP3, start spread_reversed: G never rises above its rounding",
+  "TP3, start two_phases: G never rises above its rounding",
+  "TP3, start two_phases_reversed: G never rises above its rounding",
+  "TP3: binary64 from every start within 1e-12 relative",
+  "TP3: at most 60 steps from every start",
+  "TP3: a slot is opened twice",
+  "IS1: 1 phase(s)",
+  "IS1: equal fugacities at 1e-38",
+  "IS1: no witness from any slot",
+  "IS1: binary64 within 1e-10 relative",
+  "IS1: at most 60 steps",
+  "IS1, start cap: G never rises above its rounding",
+  "IS1, start uniform: G never rises above its rounding",
+  "IS1, start spread: G never rises above its rounding",
+  "IS1, start spread_reversed: G never rises above its rounding",
+  "IS1: binary64 from every start within 1e-12 relative",
+  "IS1: at most 60 steps from every start",
+  "IS1: the other branch is stationary, has a witness and a larger G",
+  "OM1: 2 phase(s)",
+  "OM1: equal fugacities at 1e-38",
+  "OM1: no witness from any slot",
+  "OM1: binary64 within 1e-10 relative",
+  "OM1: at most 60 steps",
+  "OM1: at least one substitution step is halved",
+  "HJ2: the two one-phase states have one G within 1e-38",
+  "HJ2: mu-bar = B' lambda in both slots at 1e-36",
+  "HJ2: energy closes at 1e-30 W",
+  "HJ2: a balance row closes at 1e-38 relative",
+  "HJ2, start 250.0 K: two slots from the (h, P) system",
+  "HJ2, start 352.0 K: two slots from the (h, P) system",
+  "HJ2, start 600.0 K: two slots from the (h, P) system",
+  "HJ2, start 950.0 K: two slots from the (h, P) system",
+  "HJ2: T within 2e-9 K, amounts within 1e-8",
+  "HJ2: T is the T of equal G",
+  "HJ2: the lever rule is exact where E = 1",
+  "HJ2: (2.4) equals the shift of T within 1e-15",
+  "HJ3: mu-bar = B' lambda in both slots at 1e-36",
+  "HJ3: energy closes at 1e-30 W",
+  "HJ3: a balance row closes at 1e-38 relative",
+  "HJ3: a balance row closes at 1e-38 relative",
+  "HJ3, start 250.0 K: two slots from the (h, P) system",
+  "HJ3, start 600.0 K: two slots from the (h, P) system",
+  "HJ3, start 950.0 K: two slots from the (h, P) system",
+  "HJ3: T within 2e-9 K, amounts within 1e-8",
+  "HJ3: argon is 39.9 times richer in the vapour",
+  "HJ4: mu-bar = B' lambda in both slots at 1e-36",
+  "HJ4: energy closes at 1e-30 W",
+  "HJ4: a balance row closes at 1e-38 relative",
+  "HJ4: a balance row closes at 1e-38 relative",
+  "HJ4, start 250.0 K: two slots from the (h, P) system",
+  "HJ4, start 600.0 K: two slots from the (h, P) system",
+  "HJ4, start 950.0 K: two slots from the (h, P) system",
+  "HJ4: T within 2e-9 K, amounts within 1e-8",
+  "HJ4: argon is 39.9 times richer in the vapour",
+  "IS1: without step 5 the default start ends in the other minimum",
+  "A34: EQ3 without stops (i) and (ii) exits as `newton`",
+  "A35: amounts all too large, converged within 20 steps",
+  "A35: argon at 1e-200 beside a spread of 700 e-folds",
+  "2.4: the slot removed wrongly is restored once",
+  "2.4: three phases near the critical point of CO2",
+  "2.4: in at most 40 steps",
+  "PF5 scan: eps alone passes at least 10 false outlets",
+  "PF5 scan: the check with the raw order passes none",
+  "PF5: eps alone passes",
+  "PF5: the raw order is below -0.9 and the check fails",
+  "PF5: quadrature and 400 elements agree within 1e-6",
+  "PF5: the error is above 0.79"
  ]
 }

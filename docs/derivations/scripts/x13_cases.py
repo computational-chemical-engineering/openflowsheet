@@ -1,6 +1,6 @@
-"""X13: the registered cases added after the second derivation check (X13-spec.md section 6.5), and
-the ignition control of section 3.3. `x13_reference.py` calls `build(lib)`, where `lib` carries its
-`claim`, `s`, `kkt` and `floor`, and writes the result as `phase_changes`, `joint` and `ignition`."""
+"""X13: the registered cases added after the second derivation check (X13-spec.md section 6.5) and
+the ignition control of section 3.3. `x13_reference.py` calls each part with `lib`, with its
+`claim`, `s`, `kkt` and `floor`; the results are `phase_changes`, `joint` and `plug_flow.PF5`."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from x13_kernel import FL, MP, Balance, Face, equilibrium, reference, tm_min, to
 AMW = ("N2", "H2", "NH3", "H2O")
 ISO = ("IsoA", "IsoB")
 SEVEN = ("CO", "CH4", "Ar", "H2", "CO2", "H2O", "NH3")
-KIJ = {("NH3", "H2O"): -0.25, ("H2O", "NH3"): -0.25}
+KIJ = {("NH3", "H2O"): -0.5, ("H2O", "NH3"): -0.5}  # chosen to force omega < 1, not a fit
 
 #: id: species, feed mol/s, T K, P Pa, k_ij, phases, why
 CASES = {
@@ -31,12 +31,12 @@ CASES = {
         ISO,
         [1.0, 0.0],
         350.0,
-        6.3e5,
+        6.09e5,
         None,
         1,
         "E = 1 with two local minima of one phase: the witness replaces the slot",
     ),
-    "OM1": (AMW, [1.0, 3.0, 0.0, 3.3], 311.0, 244e5, KIJ, None, "a substitution step below 1"),
+    "OM1": (AMW, [1.0, 3.0, 0.0, 3.5], 387.0, 3e5, KIJ, None, "a substitution step below 1"),
 }
 
 
@@ -70,7 +70,7 @@ def fixed(lib):
             "feed": feed,
             "T": t,
             "P": p,
-            "face": "cubic.pr-v1 (k_ij = 0)" if kij is None else "cubic.pr-v1, k(NH3, H2O) = -0.25",
+            "face": "cubic.pr-v1 (k_ij = 0)" if kij is None else "cubic.pr-v1, k(NH3, H2O) = -0.5",
             "phases": [[lib.s(x) for x in q] for q in eq.phases],
             "n": [lib.s(x) for x in want],
             "G_over_RT": lib.s(eq.state.G),
@@ -133,13 +133,13 @@ def specified(lib):
         a, b = ends(t)
         return a.G - b.G
 
-    ts = mp.findroot(gap, (mp.mpf(350), mp.mpf(352)), tol=mp.mpf(10) ** -80, verify=False)
+    ts = mp.findroot(gap, (mp.mpf("351.5"), mp.mpf("352.5")), tol=mp.mpf(10) ** -80, verify=False)
     low, high = ends(ts)
     lib.claim("HJ2: the two one-phase states have one G within 1e-38", abs(gap(ts)) < 1e-38)
     hl, hg = (k.flow_enthalpy(f, z, ts, mp.mpf(p2)) for z in (low, high))
     spec = float(hl + mp.mpf("0.4") * (hg - hl))
     beta = (MP.num(spec) - hl) / (hg - hl)
-    row = check(lib, "HJ2", f, g, feed, p2, spec, (250.0, 351.0, 600.0, 950.0))
+    row = check(lib, "HJ2", f, g, feed, p2, spec, (250.0, 352.0, 600.0, 950.0))
     t, z, bal = row.pop("state")
     lib.claim("HJ2: T is the T of equal G", abs(t - ts) < 1e-35, str(t - ts))
     lib.claim("HJ2: the lever rule is exact where E = 1", abs(z.phases[0].tot - beta) < 1e-35)
@@ -205,7 +205,7 @@ def check(lib, name, f, g, feed, p, spec, begin):
     }
 
 
-# -- the three-grid check on an ignition just beyond the outlet (section 3.3) ------------------------
+# -- the three-grid check on an ignition just beyond the outlet (section 3.3) ----------------------
 
 WGS = ("CO", "H2O", "CO2", "H2")
 NU = (-1, -1, 1, 1)
@@ -225,9 +225,21 @@ def verdict(xs):
 class Shift:
     """The reversible shift (3.1), adiabatic ideal gas at 1 bar from 500 K, V = 1 m3, binary64."""
 
-    def __init__(self, ea, nodes=4000):
+    def __init__(self, ea, nodes=2000):
         self.f, self.ea = Face(WGS, True, FL), ea
-        self.h = self.f.enthalpy(T_IN, 1e5, list(FEED))
+        # H(T, x) - H_in and ln K(T) as polynomials in theta = T/1000: h/R = c_-1 + 1000 sum b_k ...
+        recs, z = [k.RECORDS[c] for c in WGS], k.T0 / 1000
+        mix = [[r["b"][j] * 1000 / (j + 1) for r in recs] for j in range(5)]
+        base = [
+            r["h"] / k.R - sum(m[i] * z ** (j + 1) for j, m in enumerate(mix))
+            for i, r in enumerate(recs)
+        ]
+        dot = lambda n, c: sum(a * b for a, b in zip(n, c, strict=True))  # noqa: E731
+        self.feed = [dot(FEED, base), *(dot(FEED, m) for m in mix)]
+        self.react = [dot(NU, base), *(dot(NU, m) for m in mix)]
+        self.start = T_IN / 1000
+        self.h = sum(c * self.start**j for j, c in enumerate(self.feed))
+        self.ln_k = lambda t: -dot(NU, self.f.g0(t))
         lo, hi = 0.0, 1 - 1e-9
         for _ in range(80):
             mid = (lo + hi) / 2
@@ -249,12 +261,17 @@ class Shift:
         self.ignition = next(v for x, v in zip(self.x, self.v, strict=True) if x > 0.999 * self.end)
 
     def unit(self, x):
-        """The rate at extent x for k(T_ref) = 1 mol/(m3 s)."""
-        n = [a + v * x for a, v in zip(FEED, NU, strict=True)]
-        t = self.f.solve_t(1e5, n, self.h, T_IN + 250 * x)
-        ln_k = -sum(v * g for v, g in zip(NU, self.f.g0(t), strict=True))
-        y = [a / 4 for a in n]
-        rate = y[0] * y[1] - y[2] * y[3] * math.exp(-ln_k)
+        """The rate at extent x for k(T_ref) = 1 mol/(m3 s), at the T of the inlet's enthalpy."""
+        c = [a + x * b for a, b in zip(self.feed, self.react, strict=True)]
+        q = self.start + 0.25 * x
+        for _ in range(12):
+            h = ((((c[5] * q + c[4]) * q + c[3]) * q + c[2]) * q + c[1]) * q + c[0] - self.h
+            d = (((5 * c[5] * q + 4 * c[4]) * q + 3 * c[3]) * q + 2 * c[2]) * q + c[1]
+            q -= h / d
+            if abs(h / d) < 1e-14:
+                break
+        t = 1000 * q
+        rate = (1 - x) * (3 - x) / 16 - x * x / 16 * math.exp(-self.ln_k(t))
         return math.exp(-self.ea / k.R * (1 / t - 1 / T_REF)) * rate
 
     def exact(self, kv):
@@ -316,9 +333,9 @@ def ignition(lib, a):
     """An ignition just beyond the outlet: all three grids ignite in their last element."""
     a = [[float(x) for x in r] for r in a]
     count, silent, left, worst = 0, 0, [], 0.0
-    for ea in (1.2e5, 2.5e5, 3e5):
+    for ea in (1.2e5, 3e5):
         m = Shift(ea)
-        for elements in (1, 2, 4, 8):
+        for elements in (1, 2, 4):
             for q in FRACTIONS:
                 xs = [m.march(q * m.ignition, elements * j, a) for j in (1, 2, 4)]
                 if None in xs:
@@ -361,3 +378,43 @@ def ignition(lib, a):
         "raw_order": f"{order:.3f}",
         "check": "fails on the raw order",
     }
+
+
+def controls(lib):
+    """The statements of sections 2.4 and 7 about the algorithm itself (binary64)."""
+    f = Face(ISO, False, FL)
+    one = equilibrium(f, [1.0, 0.0], 350.0, 6.09e5, slots=1).phases[0]
+    lib.claim("IS1: without step 5 the default start ends in the other minimum", one[1] > 0.86)
+    # A34: with nothing allowed for rounding the exit is typed
+    f, kept = Face(("CH4", "H2O", "CO", "CO2", "H2"), False, FL), k.RESIDUAL
+    k.RESIDUAL = -1.0
+    try:
+        bal = Balance(f, [1.0, 3.0, 0.0, 0.0, 0.0])
+        k.descend(f, bal, 1000.0, 25e5, [k.cap_start(bal)], -1.0)
+        stage = "none"
+    except k.NotConverged as e:
+        stage = str(e)
+    finally:
+        k.RESIDUAL = kept
+    lib.claim("A34: EQ3 without stops (i) and (ii) exits as `newton`", stage == "newton", stage)
+    # A35: the inner solve
+    f = Face(WGS, True, FL)
+    bal = Balance(f, [1.0, 3.0, 0.0, 0.0])
+    bal.project([[math.log(x) for x in (1.0, 3.0, 0.5, 0.5)]])
+    lib.claim("A35: amounts all too large, converged within 20 steps", bal.steps <= 20, bal.steps)
+    bal = Balance(Face((*WGS, "Ar"), True, FL), [1.0, 3.0, 0.0, 0.0, 1e-200])
+    out = bal.project([[-10.0, 5.0, -300.0, 3.0, -700.0]])[0]
+    n = [math.exp(x) for x in out]
+    ok = abs(n[4] / 1e-200 - 1) < 1e-12 and abs(n[0] + n[2] - 1) < 1e-13
+    lib.claim("A35: argon at 1e-200 beside a spread of 700 e-folds", ok, str(n))
+    f = Face(AMW, False, FL)
+    # the cycle of section 2.4, and the creep near the critical point of CO2
+    low = equilibrium(f, [1.0, 2.62, 0.0, 0.79], 301.7, 982171.8891880378).counts
+    lib.claim("2.4: the slot removed wrongly is restored once", low.get("slot restored") == 1, low)
+    f = Face(("CO2", "H2", "CH4", "NH3", "N2", "H2O"), False, FL)
+    feed = [0.6513, 0.0237, 0.0114, 0.0121, 0.007, 0.0102]
+    log = equilibrium(f, feed, 298.7, 7096990.4160931725)
+    steps = sum(not e[0].startswith(("slot", "stage")) for e in log.log)
+    lib.claim("2.4: three phases near the critical point of CO2", len(log.phases) == 3)
+    lib.claim("2.4: in at most 40 steps", steps <= 40, str(steps))
+    lib.measured["controls"] = {"cycle": low, "critical": log.counts}

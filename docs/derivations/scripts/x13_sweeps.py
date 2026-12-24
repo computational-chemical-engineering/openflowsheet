@@ -12,6 +12,7 @@ types a failure. The judgment itself always uses this repository's reference ker
 from __future__ import annotations
 
 import importlib
+import itertools
 import json
 import math
 import sys
@@ -36,8 +37,19 @@ def kernel(species, feed, t, p, h):
     return t, phases, evals
 
 
+def branches(f, t, p, q):
+    """The enthalpies of a slot on every root whose G/RT per mole is within 1e-9 of the least: on
+    the saturation line of a nearly pure fluid rounding cannot tell the two roots apart."""
+    out = []
+    for root in ("low", "high"):
+        phi, dep, _ = f.phase(t, p, q, root)
+        out.append((sum(a * b for a, b in zip(q, phi, strict=True)) / sum(q), dep * sum(q)))
+    ideal = sum(a * b[0] for a, b in zip(q, f.pure(t), strict=True))
+    return [ideal + h for g, h in out if g <= min(out)[0] + 1e-9]
+
+
 def judge(species, feed, t, p, h, got):
-    """(reason or None, G/RT) of a returned state: conserved amounts, energy, phases, tangent plane."""
+    """(reason or None, G/RT) of a returned state: balances, energy, tangent plane."""
     f = k.Face(species, False, k.FL)
     t, phases, _ = got
     n = [sum(q) for q in zip(*phases, strict=True)]
@@ -45,8 +57,10 @@ def judge(species, feed, t, p, h, got):
         want = float(sum(Fraction(a) * c for a, c in zip(feed, r, strict=True)))
         if abs(sum(a * c for a, c in zip(n, r, strict=True)) - want) > 1e-10 * want:
             return "balance", None
-    if h is not None and abs(sum(f.enthalpy(t, p, q) for q in phases) - h) > 1e-3:
-        return "energy", None
+    if h is not None:
+        parts = [branches(f, t, p, q) for q in phases]
+        if min(abs(sum(c) - h) for c in itertools.product(*parts)) > 1e-3:
+            return "energy", None
     g, total = [a + math.log(p / k.P0) for a in f.g0(t)], 0.0
     for q in phases:
         s, phi = sum(q), f.phase(t, p, q)[0]
@@ -95,7 +109,9 @@ def main(argv):
             f"phases {dict(sorted(phases.items()))}; {time.monotonic() - t0:.0f} s"
         )
     if "--write" in argv:
-        DATA.write_text(json.dumps(doc, separators=(",", ":")).replace('{"species"', '\n{"species"') + "\n")
+        DATA.write_text(
+            json.dumps(doc, separators=(",", ":")).replace('{"species"', '\n{"species"') + "\n"
+        )
     print(f"x13_sweeps: {'OK' if good else 'FAILED'}")
     return 0 if good else 1
 

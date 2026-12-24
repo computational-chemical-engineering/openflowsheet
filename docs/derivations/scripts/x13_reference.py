@@ -1443,6 +1443,7 @@ def build():
     lib = SimpleNamespace(claim=claim, s=s, kkt=kkt, floor=floor, measured=MEASURED)
     doc["phase_changes"] = x13_cases.fixed(lib)
     doc["joint"] = x13_cases.specified(lib)
+    x13_cases.controls(lib)
     doc["plug_flow"]["PF5"] = x13_cases.ignition(lib, radau()[0])
     doc["synthetic_records"] = {
         c: dict(
