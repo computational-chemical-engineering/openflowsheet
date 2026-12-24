@@ -1,7 +1,7 @@
 # X13: equilibrium (Gibbs) and kinetic reactors as `std.*` units
 
 **Corrected after two derivation checks** (`docs/reviews/X13-derivation-check.md`, `X13-derivation-check-2.md`); section 13 lists every change. No third check follows: WO2 and WO3 are judged on
-the registered cases, on the sweeps of section 6.6 and by their `reviewer`.
+the registered cases, on the sweeps of section 6.6 and by their `reviewer`. Amended 2026-12-24 after WO2 (section 13.3): the share test and `near_threshold` in 2.4, open question X13-Q8.
 
 **Status:** specification, design lane (`specifier`), 2026-12-22, briefs `docs/briefs/LINE07-D08-X13.md` and `LINE07-D08-X13-R2.md`; revised 2026-12-24, brief `LINE08-D08-X13-R3.md`. Not reviewed.
 **Generator:** `docs/derivations/scripts/x13_reference.py` (model in `x13_kernel.py`, the cases of 6.5 in `x13_cases.py`), values in `x13_reference.json`,
@@ -220,14 +220,31 @@ It is needed where a phase is just inside its spinodal and the substitution step
 for resolution below never applies.
 
 **Resolution and stop.** G/RT is known to ε_G = 1e-14 Σ|n μ̄|, and every test above allows ε_G. While the predicted decrease is above ε_G, G decides. Below it, a cut step (w < 1) is accepted iff G does not rise by more than ε_G, and a full
-step iff M = max|Δn/n| is at most half the M of the last full unresolved one. The descent has **converged** in exactly three cases:
+step iff it **contracts**: with M = max|Δn/n| of this step and M₀ of the last full unresolved one, M ≤ M₀/2, or ½ < M₀ < 1 and 1 − M ≥ 0.9 (1 − M₀) e^M₀ (the *share test*, below). The descent has **converged** in exactly three cases:
 (i) a Newton step with M ≤ 1e-12 (the state after it is returned);
-(ii) *the floor of the split*: a full unresolved Newton step that no longer halves, with σ = max_p max(|s_p| N_p/n_tot, max_i |Δn_ip/n_ip − s_p|) ≤ 1e-5, every |s_p| ≤ 1e-2, the last M ≤ 1e-2, and |μ̄_ip − (Bᵀλ)_i| ≤ 1e-10 for every species in every slot (λ_e = μ̄_e of the basis species in the
+(ii) *the floor of the split*: a full unresolved Newton step that no longer contracts, with σ = max_p max(|s_p| N_p/n_tot, max_i |Δn_ip/n_ip − s_p|) ≤ 1e-5, every |s_p| ≤ 1e-2, the last M ≤ 1e-2, and |μ̄_ip − (Bᵀλ)_i| ≤ 1e-10 for every species in every slot (λ_e = μ̄_e of the basis species in the
 largest slot, not Newton's λ, which carries the condition of its matrix). The rounding of μ̄ (1e-13 to 1e-12) times the conditioning of the split is then all that is left. Newton's step estimates the distance to the solution, so the compositions, and the amount of each slot as a share of all matter, are within about σ; the state is returned with `accuracy` = σ. σ is 1e-13 to 1e-11 in
 the sweeps, up to 1e-8 near the critical point of a split, where two slots of nearly one composition exchange matter at almost no cost in G. A slot that has just appeared is known to σ of n_tot, not of itself;
 (iii) Newton barred at this iterate and a substitution step with max|ln(n̄/n)| ≤ 1e-9; step 5 then decides.
-A full unresolved step that does not halve and does not meet (ii) is a miss; the fourth miss is the typed failure `newton`. So a converged state is not typed as a failure for its rounding, and nothing passes whose
+A full unresolved step that does not contract and does not meet (ii) is a miss. The fourth miss is the typed failure `newton` with one slot; with several, 4 (d) decides. So a converged state is not typed as a failure for its rounding, and nothing passes whose
 conditions fail by 1e-10. Traces need no resolution in G: they affect neither N_p nor φ, and one full substitution step puts each at its equilibrium with the rest.
+
+**The share test** (rule X13-WO2-SHRINK; every number here is a claim of `x13_shrink.py --check`). *Why halving alone is wrong.* Let Newton want a slot to shrink to the share 1 − M₀ of itself, s_p = −M₀. The step moves it by e^{−M₀}, not by
+1 − M₀. If G is quadratic in the slot's amount, the next step finds the share (1 − M₀) e^{M₀}, so its M is 1 − (1 − M₀) e^{M₀} = M₀²/2 + M₀³/3 + ..., which is above M₀/2 for M₀ > 0.64380. The sequence converges quadratically and is refused. It happens on
+a phase boundary, where a slot of 1e-8 of the matter still has to shrink while G no longer resolves it (set S7 of `tests/x13/test_x13_bubble.py`; there M₀ = 0.656 is followed by 0.337, four times).
+*It cannot cycle or widen a result.* For ½ < M₀ < 1 a step that passes has 1 − M ≥ 0.9 e^{M₀} (1 − M₀) ≥ 1.483 (1 − M₀), so M < M₀, always: from 1 − M₀ = 1e-16 at most 42 such steps lead to M ≤ ½, from 1e-4 at most 11, and below ½ only halving
+passes. A state is still returned only by (i) to (iii). The test looks at M alone, whatever made it; for a slot that grows (moved by 1 + s_p) it admits up to 0.46 where halving admits 0.35 (at M₀ = 0.7), which the same bound makes harmless.
+*Where 0.9 fails.* Let r be the share found over (1 − M₀) e^{M₀}, β the slot's amount per mole of all matter, φ = dG/dβ with the other amounts equilibrated, κ = φ''/φ'. Newton at β finds β* + ½κ(β − β*)² to second order, and β' = β e^{−M₀}, so for κ ≤ 0 r ≥ 1, and for κ > 0
+r ≥ 1 − ½ κβ M₀²/(1 − M₀). A step is unresolved only if φ'(M₀β)² ≤ ε_G/n_tot. For two phases at fixed K and small β, with A = Σ z_i (K_i − 1)² and B = Σ z_i (K_i − 1)³, φ' = A and κ = 3A − 2B/A ≤ 3A + 2. Hence **r ≥ 0.9 whenever**
+
+    1 − M₀ ≥ 5 (3√A + 2/√A) √(ε_G/n_tot),    √(ε_G/n_tot) = 5.5e-7 at Σ|n μ̄| = 30 n_tot.    (2.6)
+
+So the test can fail only for a slot that must vanish almost entirely: a share below 1.4e-5 at A = 1 and 2.6e-3 at A = 1e5; and in a wider corner, 5.5e-3 at A = 1e-6, where two phases are nearly alike (critical point, azeotrope, reactive azeotrope). For K that depends on composition the form is
+the same with the true φ' and κ, which are not bounded here. A failure is a miss: it leads to 4 (d) or to a typed exit, never to a wrong state that passes step 5.
+*Measured* (`x13_shrink.py --scan`, the built kernel, states at 1e-10 to 3e-4 relative in P on both sides of a boundary): `--scan 1 72` and `--scan 7402 60 critical` (feeds rich in CO2 or NH3 near its critical
+point), 10 694 solves, 132 boundaries. The step after one with ½ < M₀ < 1 did not halve in 1063 cases; the share test passed 1058 (least r 0.913, median 1.0000) and refused 5. Four of these have 1 − M₀ ≤ 7.8e-5. **The fifth lies outside (2.6):** 1 − M₀ = 0.097, r = 0.80, at
+CO2 1, H2 0.0011, CH4 0.0032, NH3 0.0012, N2 0.0234, H2O 0.0015, 301.6 K, 7695181.418910026 Pa, next to the critical point of CO2, where K depends on the composition: there (2.6) is no bound. None of the five ended in a failure, and the reference kernel's judge accepts the state returned at the three feeds they belong to.
+After a refusal the slot has not moved by e^{−M₀}, so the next test finds r near e^{−M₀}: such repeats are not counted. The one failure of the two scans is the band below, not this test.
 
 **Why this and not the others.** *G with no balance control* (the first version): the update n exp(ωΔn/n) alone leaves the balances at order ω²,
 and G off the feasible set can lie below its minimum (EQ2: −0.085 after one step), so its line search is meaningless. *A penalty* on the
@@ -246,10 +263,11 @@ descent direction where Φ is indefinite, at the price of a factorisation per tr
    (b) **if Newton's solution has s_p ≤ −1 for some slot, the slot with the least s_p is dropped at once**, its matter goes to the others through Π, and 3 starts again. The state before the first
    of several removals in a row is **kept**, with its G_kept.
    (c) if some K_p was not positive definite at three iterates in a row, step 5's test is made now, at this iterate; a witness opens a slot when π < E, otherwise the descent goes on and (b) and (c) wait for ten steps.
+   (d) at the fourth miss with several slots, the slot of least amount is dropped as in (b). If step 5 then asks to restore the kept state, the exit is the typed `newton`: that state did not converge.
 5. *Stability* **at every state the descent returns, whatever its number of slots**: F5's trials from every slot (Wilson's K and 1/K on that slot's composition, and the near-pure starts once). A trial is a witness W if tm(W) < −1e-9; the W of least tm is used.
    For a trial that has not converged, 1 − ΣW is not tm: tm is formed from its definition at the last composition.
    - *After a removal by 4 (b) it was right* iff G ≤ G_kept + ε_G when there is no witness, or G < G_kept − ε_G when there is one. Otherwise the kept state is restored and 3 goes on from it; 4 (b) and (c) wait for ten steps.
-   - No witness: this is the result (if some K_p is not positive definite: `stability`).
+   - No witness: this is the result (if some K_p is not positive definite: `stability`). It carries **`near_threshold`** iff a slot was removed by 4 (b) or (d) since the last opening or restoration and G ≥ G_kept − ε_G.
    - A witness: step 6; the ninth opening is `phases`. The kept state is forgotten.
 6. *Open or replace.* With π < E slots: **open** eW, taken from the slot with the largest room min_i n_ip/W_i among those with Σ_i W_i(μ̄_i(W) − μ̄_ip) < 0; e is halved from half of that room until
    Σ_i W_i(μ̄_i(W) − μ̄_ip) ≤ 0 at n_p − eW and G ≤ G(before) + ε_G. (`split` after 200 halvings.) The derivative decides because near a phase boundary the fall of G, of order tm², is below ε_G.
@@ -264,6 +282,15 @@ G or meet the stop. The limits (400 steps, eight openings) type what is left. *C
 again at a G that is lower each time by less and less, eight times. *The replacement lowers G:* at a stationary state μ̄_p = Bᵀλ, and G is linear in the amounts of
 phases of fixed composition, so G falls by exactly e |tm(W)|; some c_p is negative because wᵀ(Σ c_p n_p + W) = 0 with w > 0.
 *Why 4 (b) and not the amounts alone:* at the one-phase solution the slot fades by 1 − tm* per substitution step, and Newton, which asks for s_p < −1, was refused by max|Δn/n| ≤ 1 each time: 27.6/tm* steps to τ_β, a band along every phase boundary (VL4: tm* = 9.2e-4, 3e4 steps).
+
+**What `near_threshold` says.** The last removal of slots (4 (b) or (d)) left G within ε_G of the kept state's, so G did not decide between the two phase sets; the stability test did: the returned state has no witness (tm ≥ −1e-9). *A reader may conclude* that the state with
+more slots differs from this one by less than G resolves, and that the reported number of phases rests on the tangent plane alone. *A reader may not conclude:* (a) from the mark, how far in P, T or feed the boundary is; (b) from its absence, that no boundary is near. Not marked are a resolved
+two-phase state, however small its second slot (its accuracy is σ of n_tot), a one-phase state that never opened a slot, and one whose slot left by 4 (a). The mark changes no value and fails no check. It is not the `near_threshold` of F5's stability report, which says that tm is close to
+its threshold (ADR 0064 D7); ADR 0082 D8 serves the two in different objects.
+
+**A band with no result (finding, open question X13-Q8).** 4 (a) drops a slot below τ_β n_tot = 1e-12 n_tot; step 5 opens one at tm* < −1e-9. Near a boundary the equilibrium share of the new slot is β* = |tm*|/φ', so for φ' > 1e-9/τ_β = 1000 (a phase rich in a trace of the feed with large K) there is a band where
+the slot is opened, falls below τ_β, is dropped and is opened again: the exit is the typed `phases`. State: N2 0.0012, H2 0, NH3 0.4023, H2O 3.6919, 379.4 K, 12141153.32889871 Pa: tm* = −1.396e-9, slot share 7.7e-13, φ' about 1.8e3. The band is about 1e-9 wide in relative P (5e-9 below: two phases, share 3.2e-12; 1e-9 above: one).
+The reference kernel and halving alone fail there too, so it is not a matter of the share test.
 
 **Measured** (generator, binary64). All 23 cases of section 6.3 from 4 starts each (default, uniform, two spreads over 40 e-folds), real-method
 cases with E > 1 from 2 more with two phases, VL1 to VL3 also from splits 0.05, 0.2, 0.5, VL3 also from the ascent point: all converge to the 50-digit
@@ -720,6 +747,7 @@ multiplicity search; c_p above 1000 K; Gibbs reactors on `composed.wilson-ig-v2`
 | X13-Q6 | Do several extra node points slow the flowsheet solve? | needs a fact | accept; WO6 reports time per iteration at N = 32 (96 points) |
 
 | X13-Q7 | The constants of 2.4: slack 10, spacer 10, 3 iterates before the early test, α 0.95/0.8/0.5, m < 100 | needs a fact | keep: every registered case, 120 random systems and 6.6 pass with them; WO2 reports time and steps before changing one, and A33 judges a change |
+| X13-Q8 | The band of 2.4 in which a slot is wanted (tm* < −1e-9) and is below τ_β | needs a fact: the default tried on that state and on `x13_shrink.py --scan` | built in WO3: if a slot opened for a witness leaves by 4 (a) and G has not fallen by more than ε_G since that opening, the state without it is the result and is marked `near_threshold` (ADR 0064 D1's removal rule says that slot is no phase). Until then: the typed `phases`. Control: −1e-8 in P must still give two phases |
 
 None of these blocks WO1 or WO2.
 
@@ -784,3 +812,12 @@ Every finding was reproduced, or its case solved, here. None is refuted.
 not solved for (2.2).
 
 No value registered before this revision moved: all 1150 entries of the earlier `x13_reference.json` (claims apart) are reproduced character by character, and all 293 earlier claims still hold.
+
+### 13.3 After WO2 (brief `LINE08-X13-ADR`)
+
+| Origin | Verdict | Change |
+| --- | --- | --- |
+| X13-WO2-SHRINK, the constant 0.9 | right, with a bound | 2.4: the share test, its termination, (2.6); `x13_shrink.py`. The reference kernel `x13_kernel.py` keeps halving alone: it is typed `newton` on S7 and reproduces every registered value, so none moves |
+| X13-WO2-FEWER, `near_threshold` | the rule is right; the term was undefined | 2.4: step 4 (d), step 5, "What `near_threshold` says" |
+| Found by the scan of the share test | open | 2.4 "A band with no result", X13-Q8 |
+| Section 8 | carried | by ADR 0082, which also decides two things the findings left open: how a node gets its amounts (D3), and a label for T_R of an isothermal `std.pfr` at zero flow (D4) |
