@@ -70,9 +70,9 @@ class Landing:
     accuracy: float = math.nan
 
 
-def contracted(size: float, last: float | None) -> bool:
+def contracted(size: float, last: float) -> bool:
     """Whether a full step of size M below ε_G contracts after one of size `last` (module text)."""
-    if last is None or size <= last / 2.0:
+    if size <= last / 2.0:
         return True
     return 0.5 < last < 1.0 and 1.0 - size >= _SHARE_FOUND * (1.0 - last) * math.exp(last)
 
@@ -92,39 +92,38 @@ class Descent:
     _last: float | None = field(init=False, default=None)
     _misses: int = field(init=False, default=0)
     _barred: int = field(init=False, default=0)
+    #: Every K_p had a Cholesky factor where that was last asked.
+    _convex: bool = field(init=False, default=True)
 
     def run(self, ln: Array) -> Landing:
         """Descend from the amounts exp(ln) (made feasible by Π)."""
         state = self.point.look(self.amounts.project(ln))
         self._since = self.controls.newton_run
-        convex = True
         for step in range(self.controls.steps):
-            state = self._merge(state)
-            self._since += 1
-            may_ask = self.hold is not None and step >= self.hold
-            turn = self._since <= self.controls.newton_run
-            tried = False
-            if turn:
-                k = stiffness(state)
-                convex = k is not None
-                if k is not None:
-                    tried = True
-                    got = self._newton(state, newton(self.amounts, state, k), may_ask)
-                    if isinstance(got, Landing):
-                        return got
-                    if got is not None:
-                        state = got
-                        continue
-            self._barred = 0 if convex else self._barred + 1
-            if may_ask and self._barred >= self.controls.barred_run:
-                return Landing(state, "test", stable=False)
-            if not convex and turn and (damped := self._damped(state)) is not None:
-                state = damped
-                continue
-            state, size = self._substitute(state, stretch=tried or not convex)
-            if not convex and size <= self.controls.barred_stop:
-                return Landing(state, stable=False, accuracy=size)
+            got = self._iterate(self._merge(state), self.hold is not None and step >= self.hold)
+            if isinstance(got, Landing):
+                return got
+            state = got
         raise ReactionEquilibriumNotConvergedError("steps")
+
+    def _iterate(self, state: SlotState, may_ask: bool) -> Landing | SlotState:
+        """One iterate: Newton, else the damped step where Newton is barred, else substitution.
+        `may_ask`: a change of slots may be asked for."""
+        self._since += 1
+        turn = self._since <= self.controls.newton_run
+        k = stiffness(state) if turn else None
+        if turn:
+            self._convex = k is not None
+        if k is not None:
+            got = self._newton(state, newton(self.amounts, state, k), may_ask)
+            if got is not None:
+                return got
+        self._barred = 0 if self._convex else self._barred + 1
+        if may_ask and self._barred >= self.controls.barred_run:
+            return Landing(state, "test", stable=False)
+        if turn and not self._convex and (damped := self._damped(state)) is not None:
+            return damped
+        return self._substitute(state, stretch=turn or not self._convex)
 
     def _merge(self, state: SlotState) -> SlotState:
         while state.slots > 1 and (kept := merged(state, self.controls)) is not None:
@@ -140,32 +139,48 @@ class Descent:
     ) -> Landing | SlotState | None:
         """The Newton step from `state`: a landing, the accepted iterate, or None (refused)."""
         if step is None:
-            self.log.append(Entry("newton refused", state.gibbs, state.floor, math.inf))
+            self._refused(state, math.inf)
             return None
         if may_ask and state.slots > 1 and step.own.min() <= -1.0:
             return Landing(state, "leave", int(np.argmin(step.own)))
         if not step.reach < self.controls.refused_reach:
-            self.log.append(Entry("newton refused", state.gibbs, state.floor, step.largest))
+            self._refused(state, step.largest)
             return None
         trial, length, good = self._cut(state, step)
-        self.log.append(Entry("newton", trial.gibbs, trial.floor, step.largest, length))
         if step.largest <= self.stop:
+            self._accepted(trial, step, length)
             return Landing(trial, accuracy=step.largest)
         if length < 1.0:
             self._last = None
         elif not step.fall > state.floor:
-            landing = self._unresolved(state, trial, step)
-            if landing is not None:
-                return landing
-            good = contracted(step.largest, self._last)
-            self._last = step.largest
-            self._misses += not good
-            if self._misses > self.controls.misses:
-                return self._stalled(state)
+            return self._unresolved(state, trial, step)
         if good:
-            return trial
-        self.log[-1] = Entry("newton refused", state.gibbs, state.floor, step.largest)
+            return self._accepted(trial, step, length)
+        self._refused(state, step.largest)
         return None
+
+    def _accepted(self, trial: SlotState, step: Direction, length: float) -> SlotState:
+        self.log.append(Entry("newton", trial.gibbs, trial.floor, step.largest, length))
+        return trial
+
+    def _refused(self, state: SlotState, size: float) -> None:
+        self.log.append(Entry("newton refused", state.gibbs, state.floor, size))
+
+    def _unresolved(
+        self, state: SlotState, trial: SlotState, step: Direction
+    ) -> Landing | SlotState | None:
+        """A full step below ε_G is judged by its size: it contracts, or the state is at the floor
+        of the split (stop (ii)), or it is a miss."""
+        last, self._last = self._last, step.largest
+        if last is None or contracted(step.largest, last):
+            return self._accepted(trial, step, 1.0)
+        accuracy = self._floor_of_split(state, step, last)
+        if accuracy is not None:
+            self._accepted(trial, step, 1.0)
+            return Landing(trial, accuracy=accuracy)
+        self._refused(state, step.largest)
+        self._misses += 1
+        return self._stalled(state) if self._misses > self.controls.misses else None
 
     def _cut(self, state: SlotState, step: Direction) -> tuple[SlotState, float, bool]:
         """(iterate, step length, whether G accepts it): cut to a reach of 1, then by 4."""
@@ -187,20 +202,16 @@ class Descent:
     def _at(self, state: SlotState, step: Direction, length: float) -> SlotState:
         return self.point.look(self.amounts.project(moved(state, step, length)))
 
-    def _unresolved(self, state: SlotState, trial: SlotState, step: Direction) -> Landing | None:
-        """Stop (ii), the floor of the split: the step no longer contracts, it is small where it
-        matters (a slot's own part counts by its share of the matter) and the conditions hold."""
-        last, controls = self._last, self.controls
-        if last is None or contracted(step.largest, last):
-            return None
+    def _floor_of_split(self, state: SlotState, step: Direction, last: float) -> float | None:
+        """Stop (ii): σ when the step is small where it matters (a slot's own part counts by its
+        share of the matter) and the conditions hold at `state`; else None."""
+        controls = self.controls
         share = np.abs(step.own) * state.total / state.total.sum()
         accuracy = max(float(share.max()), step.composition)
         small = accuracy <= controls.split_accuracy and last <= controls.split_reach
         if not small or np.abs(step.own).max() > controls.split_reach:
             return None
-        if affinity(self.amounts, state) > controls.affinity:
-            return None
-        return Landing(trial, accuracy=accuracy)
+        return accuracy if affinity(self.amounts, state) <= controls.affinity else None
 
     def _stalled(self, state: SlotState) -> Landing:
         if state.slots == 1 or self.hold is None:
@@ -233,9 +244,9 @@ class Descent:
 
     # -- substitution ------------------------------------------------------------------------
 
-    def _substitute(self, state: SlotState, stretch: bool) -> tuple[SlotState, float]:
-        """(iterate, max|ln n̄/n|): the substitution step, halved until G falls, stretched where
-        Newton did not serve."""
+    def _substitute(self, state: SlotState, stretch: bool) -> Landing | SlotState:
+        """The substitution step, halved until G falls, stretched where Newton did not serve; a
+        landing where Newton is barred and the step is at rest (stop (iii))."""
         ln, gain = substitution(self.amounts, state)
         change = ln - state.ln
         size, length = float(np.abs(change).max()), 1.0
@@ -250,7 +261,9 @@ class Descent:
             trial, length = self._stretch(state, trial, change, size)
         self.log.append(Entry("substitution", trial.gibbs, trial.floor, size, length))
         self._since = 0
-        return trial, size
+        if not self._convex and size <= self.controls.barred_stop:
+            return Landing(trial, stable=False, accuracy=size)
+        return trial
 
     def _stretch(
         self, state: SlotState, trial: SlotState, change: Array, size: float

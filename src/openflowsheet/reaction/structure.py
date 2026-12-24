@@ -26,6 +26,14 @@ def exact_rows(rows: Iterable[Iterable[float | Fraction]]) -> Rows:
     return tuple(tuple(Fraction(x) for x in row) for row in rows)
 
 
+def _cleared(row: list[Fraction], lead: list[Fraction], column: int) -> list[Fraction]:
+    """`row` less the multiple of `lead` (1 at `column`) that clears its entry there."""
+    factor = row[column]
+    if not factor:
+        return row
+    return [a - factor * b if b else a for a, b in zip(row, lead, strict=True)]
+
+
 def echelon(rows: Rows, order: Iterable[int]) -> tuple[Rows, tuple[int, ...]]:
     """(rows, pivots): the reduced row echelon form of `rows`, pivot columns taken in `order`."""
     left = [list(row) for row in rows]
@@ -35,11 +43,10 @@ def echelon(rows: Rows, order: Iterable[int]) -> tuple[Rows, tuple[int, ...]]:
         found = next((k for k, row in enumerate(left) if row[column]), None)
         if found is None:
             continue
-        lead = left.pop(found)
-        lead = [x / lead[column] for x in lead]
-        for row in (*left, *done):
-            if factor := row[column]:
-                row[:] = [a - factor * b if b else a for a, b in zip(row, lead, strict=True)]
+        first = left.pop(found)
+        lead = [x / first[column] for x in first]
+        left = [_cleared(row, lead, column) for row in left]
+        done = [_cleared(row, lead, column) for row in done]
         done.append(lead)
         pivots.append(column)
     return tuple(tuple(row) for row in done), tuple(pivots)
@@ -58,33 +65,41 @@ def null_space(rows: Rows, width: int) -> Rows:
     return tuple(basis)
 
 
-def _feasible(columns: list[list[Fraction]], target: list[Fraction]) -> bool:
-    """Whether some x ≥ 0 has Σ_j x_j columns_j = target (phase-one simplex, Bland's rule: the
-    artificial variables are the opening basis and never enter again)."""
-    height, count = len(target), len(columns)
-    table = [[column[i] for column in columns] + [target[i]] for i in range(height)]
-    table = [[-x for x in row] if row[-1] < 0 else row for row in table]
-    basis = [count + i for i in range(height)]
-    while True:
-        artificial = [row for row, b in zip(table, basis, strict=True) if b >= count]
-        cost = [sum((row[j] for row in artificial), Fraction(0)) for j in range(count + 1)]
-        if cost[-1] == 0:
-            return True
-        enter = next((j for j in range(count) if cost[j] > 0), None)
-        if enter is None:
-            return False
-        ratios = [
-            (row[-1] / row[enter], b, i)
-            for i, (row, b) in enumerate(zip(table, basis, strict=True))
+class _PhaseOne:
+    """The phase-one simplex on Σ_j x_j columns_j = target, x ≥ 0, under Bland's rule. The
+    artificial variables are the opening basis and never enter again."""
+
+    def __init__(self, columns: list[list[Fraction]], target: list[Fraction]) -> None:
+        self._count = len(columns)
+        table = [[column[i] for column in columns] + [b] for i, b in enumerate(target)]
+        self._table = [[-x for x in row] if row[-1] < 0 else row for row in table]
+        self._basis = [self._count + i for i in range(len(target))]
+
+    def _infeasibility(self) -> list[Fraction]:
+        """The sum of the rows whose basis variable is artificial: the gain of each column, and the
+        infeasibility itself last."""
+        rows = [r for r, b in zip(self._table, self._basis, strict=True) if b >= self._count]
+        return [sum((row[j] for row in rows), Fraction(0)) for j in range(self._count + 1)]
+
+    def _pivot(self, enter: int) -> None:
+        """Exchange `enter` for the basis variable that reaches zero first, ties by index."""
+        limits = [
+            (row[-1] / row[enter], self._basis[i], i)
+            for i, row in enumerate(self._table)
             if row[enter] > 0
         ]
-        leave = min(ratios)[2]
-        lead = [x / table[leave][enter] for x in table[leave]]
-        table = [
-            [a - row[enter] * b for a, b in zip(row, lead, strict=True)] if row[enter] else row
-            for row in table
-        ]
-        table[leave], basis[leave] = lead, enter
+        leave = min(limits)[2]
+        lead = [x / self._table[leave][enter] for x in self._table[leave]]
+        self._table = [_cleared(row, lead, enter) for row in self._table]
+        self._table[leave], self._basis[leave] = lead, enter
+
+    def feasible(self) -> bool:
+        while (gains := self._infeasibility())[-1]:
+            enter = next((j for j in range(self._count) if gains[j] > 0), None)
+            if enter is None:
+                return False
+            self._pivot(enter)
+        return True
 
 
 @lru_cache(maxsize=1024)
@@ -97,7 +112,7 @@ def reachable(conserved: Rows, support: frozenset[int], width: int) -> tuple[int
     made = [
         i
         for k, i in enumerate(absent)
-        if _feasible(columns[:k] + columns[k + 1 :], [-x for x in columns[k]])
+        if _PhaseOne(columns[:k] + columns[k + 1 :], [-x for x in columns[k]]).feasible()
     ]
     return tuple(sorted((*support, *made)))
 

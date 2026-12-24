@@ -37,11 +37,10 @@ class Basis:
 
 def log_total(ln: Array) -> Array:
     """ln Σ_p n_ip per species, from ln n of shape (slots, species), without underflow."""
+    top: Array = ln.max(axis=0)
     if len(ln) == 1:
-        return ln[0]
-    top = ln.max(axis=0)
-    total: Array = top + np.log(np.exp(ln - top).sum(axis=0))
-    return total
+        return top
+    return np.asarray(top + np.log(np.exp(ln - top).sum(axis=0)), dtype=np.float64)
 
 
 def _descending(size: Array) -> tuple[int, ...]:
@@ -158,7 +157,7 @@ class ConservedAmounts:
         except np.linalg.LinAlgError:
             raise ReactionEquilibriumNotConvergedError("balance") from None
         t = v @ basis.matrix
-        step: Array = t / max(unit, float(t.max()))
+        step = np.asarray(t / max(unit, float(t.max())), dtype=np.float64)
         return step, float(np.abs(t).max()), unit
 
     def start(self) -> Array:
