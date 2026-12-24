@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -18,6 +19,7 @@ from openflowsheet.reaction import (
     descent,
     equilibrium,
 )
+from openflowsheet.reaction.controls import CONTROLS, Controls
 
 STATES = {
     "a": (("N2", "H2", "NH3", "H2O"), (0.0018, 0.0157, 1.7637, 0.1977), 302.0, 6035325.200289829),
@@ -66,19 +68,21 @@ def test_s7_across_the_bubble_point(name: str) -> None:
     assert (found[0], found[-1]) == (2, 1)
 
 
-def kernel_at(offset: float) -> EquilibriumState:
+def kernel_at(offset: float, controls: Controls = CONTROLS) -> EquilibriumState:
     species, feed, t, base = STATES["a"]
     p = base * (1.0 + offset)
-    return equilibrium(gibbs_system(species), [feed], t, p, standard(species, t), face(species))
+    g0 = standard(species, t)
+    return equilibrium(gibbs_system(species), [feed], t, p, g0, face(species), controls=controls)
 
 
 def test_s7_control_halving_alone(monkeypatch: pytest.MonkeyPatch) -> None:
     """Without the shrinking slot's share in the contraction test, state (a) ends as the finding
     says: its one-phase state has a witness (tm* = -2.1e-6), so fewer phases are no answer there.
-    At the bubble point itself they are, and the result says that G did not decide."""
+    Only the second opening of 2.4 step 4 (d) then still finds the state, so it is off here. At the
+    bubble point itself fewer phases are the answer, and the result says that G did not decide."""
     monkeypatch.setattr(descent, "contracted", lambda size, last: size <= last / 2.0)
     with pytest.raises(ReactionEquilibriumNotConvergedError, match="newton"):
-        kernel_at(0.0)
+        kernel_at(0.0, replace(CONTROLS, reopenings=0))
     state = kernel_at(2.331e-6)
     assert len(state.phases) == 1
     assert state.near_threshold

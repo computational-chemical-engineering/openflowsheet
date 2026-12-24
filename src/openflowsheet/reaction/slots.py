@@ -7,6 +7,7 @@ every trial, the successive substitution and a Newton point of the tangent-plane
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -32,6 +33,8 @@ _ROUNDS: Final = 200
 _GRADIENT: Final = 1e-9
 #: A trial within this of its slot, in every mole fraction and in relative volume, is the slot.
 _TRIVIAL: Final = 1e-5
+#: A trial within this of a witness left unopened, in every mole fraction, is that witness.
+_SAME_WITNESS: Final = 1e-3
 #: The largest change of ln W of a Newton point.
 _TRIAL_REACH: Final = 1.0
 
@@ -123,9 +126,12 @@ def _advance(point: GibbsPoint, trials: _Trials, gap: Array, plain: bool) -> _Tr
     return _Trials(both[pick], trials.plane, trials.owner, _take(fluid, pick))
 
 
-def find_witness(point: GibbsPoint, state: SlotState) -> Witness | None:
+def find_witness(
+    point: GibbsPoint, state: SlotState, unopened: Sequence[Array] = ()
+) -> Witness | None:
     """The non-trivial W of least tm* over the trials when that is below −1e-9 (step 5). tm* is
-    taken from its definition at the last composition, converged or not."""
+    taken from its definition at the last composition, converged or not. A trial that ends at a
+    composition of `unopened` is no witness: that phase is below τ_β."""
     ln_w, owner = _opening_trials(point, state)
     # the plane of slot p: d_i = ln x_i + ln φ_i(x), μ̄_i less the pure part
     plane = (state.mu - point.pure)[owner]
@@ -136,7 +142,7 @@ def find_witness(point: GibbsPoint, state: SlotState) -> Witness | None:
         ended = (np.exp(trials.ln_w / 2.0) * np.abs(gap)).max(axis=1) <= _GRADIENT
         if rounds == _ROUNDS:
             ended[:] = True
-        best = _least(state, trials, gap, ended, best)
+        best = _least(state, trials, gap, ended, best, unopened)
         if ended.all():
             break
         going = np.flatnonzero(~ended)
@@ -148,7 +154,12 @@ def find_witness(point: GibbsPoint, state: SlotState) -> Witness | None:
 
 
 def _least(
-    state: SlotState, trials: _Trials, gap: Array, ended: Array, best: Witness | None
+    state: SlotState,
+    trials: _Trials,
+    gap: Array,
+    ended: Array,
+    best: Witness | None,
+    unopened: Sequence[Array],
 ) -> Witness | None:
     """`best` or the lower witness among the trials that `ended`."""
     for k in np.flatnonzero(ended):
@@ -159,7 +170,9 @@ def _least(
         slot = trials.owner[k]
         shift = np.abs(w - state.n[slot] / state.total[slot]).max()
         same = abs(trials.fluid.volume[k] / state.volume[slot] - 1.0) <= _TRIVIAL
-        if tm < (WITNESS_TM if best is None else best.tm) and not (same and shift <= _TRIVIAL):
+        if not tm < (WITNESS_TM if best is None else best.tm) or (same and shift <= _TRIVIAL):
+            continue
+        if not any(np.abs(w - other).max() < _SAME_WITNESS for other in unopened):
             best = Witness(w, tm)
     return best
 

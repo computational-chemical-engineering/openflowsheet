@@ -72,9 +72,11 @@ class Landing:
 
 @dataclass(slots=True)
 class Newcomer:
-    """The slot opened last: where it is, and the steps since its opening. Its first amount is a
-    guess, so it does not leave for being small in the first ones."""
+    """The slot opened last: the witness W and G/RT at its opening, where it is, and the steps
+    since. Its first amount is a guess, so it does not leave for being small in the first ones."""
 
+    composition: Array
+    gibbs: float
     place: int
     age: int = 0
 
@@ -82,25 +84,39 @@ class Newcomer:
 @dataclass(slots=True)
 class Course:
     """What the descents of one solve share. `reach`: the m from which a Newton or damped step is
-    refused."""
+    refused. `faded`: the newcomers that left below τ_β, a phase too small to be one."""
 
     reach: float
     log: list[Entry] = field(default_factory=list)
     newcomer: Newcomer | None = None
+    faded: tuple[Newcomer, ...] = ()
+
+    @property
+    def taken(self) -> int:
+        """The steps so far; a refused Newton step and the one taken in its place are one."""
+        return sum(entry.is_step and entry.kind != "newton refused" for entry in self.log)
+
+    def unopened(self, state: SlotState) -> list[Array]:
+        """The witnesses that stay unopened at `state`: G/RT is still that of their opening."""
+        near = (one for one in self.faded if abs(state.gibbs - one.gibbs) <= state.floor)
+        return [one.composition for one in near]
 
     def spared(self, controls: Controls) -> int | None:
         """The place of the slot that may be small."""
         new = self.newcomer
         return new.place if new is not None and new.age < controls.spared_steps else None
 
-    def moved(self, places: list[int | None]) -> None:
-        """The slots are now those that were at `places`."""
-        if self.newcomer is None:
+    def moved(self, places: list[int | None], small: bool) -> None:
+        """The slots are now those that were at `places`. `small`: what left was below τ_β."""
+        new = self.newcomer
+        if new is None:
             return
-        if self.newcomer.place in places:
-            self.newcomer.place = places.index(self.newcomer.place)
-        else:
-            self.newcomer = None
+        if new.place in places:
+            new.place = places.index(new.place)
+            return
+        self.newcomer = None
+        if small:
+            self.faded = (*self.faded, new)
 
 
 def contracted(size: float, last: float) -> bool:
@@ -132,7 +148,7 @@ class Descent:
         """Descend from the amounts exp(ln) (made feasible by Π)."""
         state = self.point.look(self.amounts.project(ln))
         self._since = self.controls.newton_run
-        for step in range(self.controls.steps):
+        for step in range(self.controls.steps - self.course.taken):
             got = self._iterate(self._merge(state), self.hold is not None and step >= self.hold)
             if isinstance(got, Landing):
                 return got
@@ -170,7 +186,7 @@ class Descent:
                 break
             ln, places = kept
             self._log(Entry("slot merged", state.gibbs, state.floor))
-            course.moved(places)
+            course.moved(places, small=None not in places)
             course.reach = self.controls.refused_reach
             state = self.point.look(self.amounts.project(ln))
             self._since, self._last, self._convex = self.controls.newton_run, None, True

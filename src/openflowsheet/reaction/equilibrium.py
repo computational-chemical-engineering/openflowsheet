@@ -8,15 +8,19 @@ feed can reach (X13-spec sections 2.2 to 2.4, 2.6, 2.7; package X13, work order 
 `face` is a registered method's phase-model face (its FLUID model, analytic derivatives); None is
 the ideal gas. Amounts are in mol/s in component order. The result satisfies the conserved amounts,
 has equal μ̄_i = (B'λ)_i in every slot, and no trial of the stability test lies below its tangent
-plane (tm* < −1e-9). Every exit without convergence is `ReactionEquilibriumNotConvergedError` with
-its stage and returns no state.
+plane (tm* < −1e-9), except of a phase that would hold less than τ_β = 1e-12 of all matter. Every
+exit without convergence is `ReactionEquilibriumNotConvergedError` with its stage and returns no
+state.
 
 **Near a phase boundary.** Where a slot was removed on the way and G/RT of the returned state equals
 that of the state with the slot within ε_G, the result says so (`near_threshold`): G does not
 resolve the number of phases there, the stability test decided it. A descent with several slots
 whose steps no longer contract gets the same trial: its least slot is removed, and the state with
-fewer phases is the result if G is no higher than that and no trial is a witness; otherwise the exit
-is `newton`.
+fewer phases is the result if G is no higher than that and no trial is a witness. With a witness,
+once per solve, that slot is opened again at its own size; otherwise the exit is `newton`.
+
+A slot that is below τ_β after two steps is no phase. It leaves, its witness is **left unopened**
+while G stays what it was, and the state without it is the result, marked `near_threshold`.
 
 Nothing imports this package yet: units, services and schemas follow in later work orders.
 """
@@ -147,11 +151,12 @@ def solved(
 
 @dataclass(slots=True)
 class _Kept:
-    """The state before the first of several removals in a row, the slot opened last in it, and
-    whether it had stalled."""
+    """The state before the first of several removals in a row, the slot opened last and those left
+    unopened there, and whether it had stalled."""
 
     state: SlotState
     newcomer: Newcomer | None
+    faded: tuple[Newcomer, ...]
     stalled: bool
 
 
@@ -163,7 +168,7 @@ class _Search:
         self.near_threshold = False
         self._point, self._amounts, self._controls = point, amounts, controls
         self._kept: _Kept | None = None
-        self._openings = 0
+        self._openings = self._reopened = 0
 
     def ideal(self, ln: Array) -> Landing:
         """The whole solve of the ideal gas method."""
@@ -176,9 +181,6 @@ class _Search:
         hold = 0
         while True:
             landing = self._descend(self._point, ln, self._controls.newton_stop, hold)
-            # removals and restorations can alternate without end (FINDING X13-WO3a-ENDLESS)
-            if sum(entry.is_step for entry in self.course.log) > self._controls.steps:
-                raise ReactionEquilibriumNotConvergedError("steps")
             if landing.ask in ("leave", "stalled"):
                 ln, hold = self._remove(landing), 0
                 continue
@@ -210,23 +212,24 @@ class _Search:
         if self._openings > self._controls.openings:
             raise ReactionEquilibriumNotConvergedError("phases")
         self._kept, self.course.reach = None, self._controls.refused_reach
-        if state.slots >= self._amounts.rank:
+        full = state.slots >= self._amounts.rank
+        self.course.newcomer = Newcomer(w, state.gibbs, place=0 if full else 1)
+        if full:
             self._note("slot replaced", state)
-            self.course.newcomer = Newcomer(place=0)
             return replaced(self._amounts, state, w)
         self._note("slot opened", state)
-        self.course.newcomer = Newcomer(place=1)
         return opened(self._point, state, w, self._controls)
 
     def _remove(self, landing: Landing) -> Array:
         """Step 4 (b), and the same trial for a slot whose steps no longer contract."""
         stalled = landing.ask == "stalled"
         if self._kept is None:
-            self._kept = _Kept(landing.state, copy(self.course.newcomer), stalled)
+            course = self.course
+            self._kept = _Kept(landing.state, copy(course.newcomer), course.faded, stalled)
         self._kept.stalled |= stalled
         self._note("slot removed", landing.state)
         stay = [k for k in range(landing.state.slots) if k != landing.slot]
-        self.course.moved([*stay])
+        self.course.moved([*stay], small=False)
         self.course.reach = self._controls.refused_reach
         kept: Array = landing.state.ln[stay]
         return kept
@@ -234,27 +237,32 @@ class _Search:
     def _judge(self, landing: Landing) -> tuple[Array, int] | None:
         """Step 5: None when the landing is the result, else (ln n, hold) of the next descent."""
         state, patience = landing.state, self._controls.patience
-        witness = find_witness(self._point, state)
+        unopened = self.course.unopened(state)
+        witness = find_witness(self._point, state, unopened)
         if landing.ask == "test" and (witness is None or state.slots >= self._amounts.rank):
             return state.ln, patience
         kept = self._kept
         margin = state.floor if witness is None else -state.floor
         if kept is not None and state.gibbs > kept.state.gibbs + margin:
-            return self._restore(kept), patience
+            if not kept.stalled:
+                return self._restore(kept), patience
+            if witness is None or self._reopened >= self._controls.reopenings:
+                raise ReactionEquilibriumNotConvergedError("newton")
+            self._reopened += 1  # no state to go back to: W is opened at its own size
         if witness is not None:
             return self._open(state, witness.composition), 0
         if not landing.stable:
             raise ReactionEquilibriumNotConvergedError("stability")
-        self.near_threshold = kept is not None and state.gibbs >= kept.state.gibbs - state.floor
+        unresolved = kept is not None and state.gibbs >= kept.state.gibbs - state.floor
+        self.near_threshold = unresolved or bool(unopened)
         return None
 
     def _restore(self, kept: _Kept) -> Array:
-        """The removal was wrong: back to the kept state, unless that one had stalled."""
-        if kept.stalled:
-            raise ReactionEquilibriumNotConvergedError("newton")
+        """The removal was wrong: back to the kept state."""
         self._note("slot restored", kept.state)
         self._kept = None
-        self.course.newcomer, self.course.reach = kept.newcomer, self._controls.restored_reach
+        self.course.newcomer, self.course.faded = kept.newcomer, kept.faded
+        self.course.reach = self._controls.restored_reach
         return kept.state.ln
 
 

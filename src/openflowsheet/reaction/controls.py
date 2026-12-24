@@ -46,8 +46,11 @@ class Controls:
     damped_shares: tuple[float, ...] = (0.95, 0.8, 0.5)
     #: The iterates before 4 (b) and (c) apply again after a restored state.
     patience: int = 10
+    #: The steps of all descents of one solve; its openings; of these, the ones in place of a
+    #: restoration when the kept state had not converged.
     steps: int = 400
     openings: int = 8
+    reopenings: int = 1
     #: Substitution: the least step length; the largest stretched |Δ ln n|.
     shortest: float = 1e-12
     stretch: float = 40.0
