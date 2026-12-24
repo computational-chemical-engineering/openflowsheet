@@ -92,12 +92,15 @@ def _delegate(method: Any) -> Any:
 def _facts(registry: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     from openflowsheet.units_v2.manifest import MANIFEST_FORMAT
 
-    units = []
+    units, no_material = [], set()
     for unit in registry.descriptors(("unit_model",)):
         payload = unit.payload
         if payload.get("manifest_format") != MANIFEST_FORMAT:
             continue
         if payload.get("execution", {}).get("class") != "native":
+            continue
+        if all(port["kind"] != "material" for port in payload["ports"]):
+            no_material.add(unit.id)  # no material port, so no feed state to cover
             continue
         clauses = [*unit.requires, *(c for s in payload.get("sides", ()) for c in s["requires"])]
         units.append(
@@ -109,6 +112,7 @@ def _facts(registry: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 "projected": False,
             }
         )
+    _claim(no_material == {"std.pid"}, f"units with no material port: {sorted(no_material)}")
     methods = []
     for method in registry.descriptors(("property_method",)):
         delegate = _delegate(method) if method.document.get("implementation") else None
