@@ -13,7 +13,10 @@ its stage and returns no state.
 
 **Near a phase boundary.** Where a slot was removed on the way and G/RT of the returned state equals
 that of the state with the slot within ε_G, the result says so (`near_threshold`): G does not
-resolve the number of phases there, the stability test decided it.
+resolve the number of phases there, the stability test decided it. A descent with several slots
+whose steps no longer contract gets the same trial: its least slot is removed, and the state with
+fewer phases is the result if G is no higher than that and no trial is a witness; otherwise the exit
+is `newton`.
 
 Nothing imports this package yet: units, services and schemas follow in later work orders.
 """

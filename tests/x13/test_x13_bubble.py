@@ -10,7 +10,14 @@ import json
 from typing import Any
 
 import pytest
-from x13_support import SCRIPTS, oracle, solver
+from x13_support import SCRIPTS, face, gibbs_system, oracle, solver, standard
+
+from openflowsheet.reaction import (
+    EquilibriumState,
+    ReactionEquilibriumNotConvergedError,
+    descent,
+    equilibrium,
+)
 
 STATES = {
     "a": (("N2", "H2", "NH3", "H2O"), (0.0018, 0.0157, 1.7637, 0.1977), 302.0, 6035325.200289829),
@@ -54,9 +61,32 @@ def test_s7(name: str, offset: float) -> None:
 
 @pytest.mark.parametrize("name", sorted(STATES))
 def test_s7_across_the_bubble_point(name: str) -> None:
-    assert [judged(name, d)[0] for d in AT_THE_BUBBLE[name]] == [2, 2, 2, 1] or [
-        judged(name, d)[0] for d in AT_THE_BUBBLE[name]
-    ] == [2, 2, 1, 1]
+    found = [judged(name, d)[0] for d in AT_THE_BUBBLE[name]]
+    assert found == sorted(found, reverse=True)
+    assert (found[0], found[-1]) == (2, 1)
+
+
+def kernel_at(offset: float) -> EquilibriumState:
+    species, feed, t, base = STATES["a"]
+    p = base * (1.0 + offset)
+    return equilibrium(gibbs_system(species), [feed], t, p, standard(species, t), face(species))
+
+
+def test_s7_control_halving_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the shrinking slot's share in the contraction test, state (a) ends as the finding
+    says: its one-phase state has a witness (tm* = -2.1e-6), so fewer phases are no answer there.
+    At the bubble point itself they are, and the result says that G did not decide."""
+    monkeypatch.setattr(descent, "contracted", lambda size, last: size <= last / 2.0)
+    with pytest.raises(ReactionEquilibriumNotConvergedError, match="newton"):
+        kernel_at(0.0)
+    state = kernel_at(2.331e-6)
+    assert len(state.phases) == 1
+    assert state.near_threshold
+
+
+def test_near_threshold_is_not_set_away_from_a_boundary() -> None:
+    assert not kernel_at(1e-3).near_threshold
+    assert not kernel_at(-1e-2).near_threshold
 
 
 @pytest.mark.parametrize("name", ["S1", "S2", "S3", "S4", "S5", "S6"])
