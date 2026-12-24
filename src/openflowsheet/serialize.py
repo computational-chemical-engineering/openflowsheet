@@ -239,13 +239,7 @@ def check_metadata_document(document: Mapping[str, Any]) -> None:
                     "non-positive one is a division by zero or a silent sign flip"
                 )
 
-    if "differential_map" in document:
-        reason = _differential_map_problem(document)
-        if reason is not None:
-            raise DocumentError(
-                f"differential_map_invalid({reason}): the map pairs differential rows with "
-                "their columns, each once, in equation_ids order (ADR 0066 D4)"
-            )
+    _check_differential_map(document)
 
 
 #: ADR 0066 D4: the accumulation of the row of a differential pair, by the pair's kind.
@@ -254,28 +248,30 @@ _PAIR_ACCUMULATION: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
-def _differential_map_problem(document: Mapping[str, Any]) -> str | None:
-    """The first reason the document's `differential_map` is invalid, or `None` when it is valid."""
+def _check_differential_map(document: Mapping[str, Any]) -> None:
+    """Refuse a `differential_map` with the first of its reasons that holds; no map is valid."""
+    if "differential_map" not in document:
+        return
     pairs: Sequence[Mapping[str, Any]] = document["differential_map"]
     position = {row: index for index, row in enumerate(document["equation_ids"])}
     rows = [pair["row"] for pair in pairs]
     columns = [pair["column"] for pair in pairs]
-    if not pairs:
-        return "empty"
-    if not position.keys() >= set(rows):
-        return "unknown_row"
-    if not set(document["variable_ids"]) >= set(columns):
-        return "unknown_column"
-    if len(set(rows)) != len(rows):
-        return "repeated_row"
-    if len(set(columns)) != len(columns):
-        return "repeated_column"
-    if rows != sorted(rows, key=position.__getitem__):
-        return "order"
-    accumulation = document["row_accumulation"]
-    if any(accumulation[pair["row"]] != _PAIR_ACCUMULATION[pair["kind"]] for pair in pairs):
-        return "accumulation"
-    return None
+    found = [document["row_accumulation"].get(row) for row in rows]
+    problems = {
+        "empty": not pairs,
+        "unknown_row": not position.keys() >= set(rows),
+        "unknown_column": not set(document["variable_ids"]) >= set(columns),
+        "repeated_row": len(set(rows)) != len(rows),
+        "repeated_column": len(set(columns)) != len(columns),
+        "order": rows != sorted(rows, key=lambda row: position.get(row, -1)),
+        "accumulation": found != [_PAIR_ACCUMULATION[pair["kind"]] for pair in pairs],
+    }
+    reason = next((name for name, holds in problems.items() if holds), None)
+    if reason is not None:
+        raise DocumentError(
+            f"differential_map_invalid({reason}): the map pairs differential rows with "
+            "their columns, each once, in equation_ids order (ADR 0066 D4)"
+        )
 
 
 def check_evaluation_document(document: Mapping[str, Any]) -> None:
