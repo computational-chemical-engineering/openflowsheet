@@ -373,6 +373,12 @@ class PointEvaluation:
     phase_enthalpy_rows: tuple[tuple[float, ...], ...] = field(
         default=(), repr=False, compare=False
     )
+    #: A point registered with `volumes` (one over a volume's contents): its active phases' molar
+    #: volumes v_p (m3/mol, the quantity `<label>.v` carries) in signature order, every slot; empty
+    #: at any other point. Out of the repr and the comparison.
+    phase_volumes: tuple[float, ...] = field(default=(), repr=False, compare=False)
+    #: d v_p / d(inputs): per slot, a row over the inputs (`phase_amount_rows`' layout).
+    phase_volume_rows: tuple[tuple[float, ...], ...] = field(default=(), repr=False, compare=False)
     #: An opened point's active slots' phase models in signature order (a face slot's model, a
     #: faceless point's family; ADR 0081 D1's claim reads them); empty where `phase_amounts` is.
     #: Out of the repr and the comparison.
@@ -407,6 +413,10 @@ class ClaimNotRenderedError(DomainError):
     order, Q4.R6's families) is not the claim's signature, slot for slot."""
 
 
+#: One channel's values and rows by slot, as an evaluation fills them.
+type _Channel = list[tuple[float, tuple[float, ...]]]
+
+
 @dataclass(frozen=True, slots=True)
 class _Point:
     point_id: str
@@ -423,6 +433,13 @@ class _Point:
     #: An X-form specification's XP point (sheet C3): the refusal its opening raises where its
     #: (X, P) does not fix the state (`specification_degenerate`, `_degenerate`); else `None`.
     degenerate: Coded | None = None
+    #: Whether its evaluations fill `phase_volumes` (F7: a point over a volume's contents).
+    volumes: bool = False
+
+    @property
+    def channels(self) -> tuple[str, ...]:
+        """The items read by slot beside the outputs (`phase_enthalpies`, `phase_volumes`)."""
+        return ("h", "v") if self.volumes else ("h",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -447,14 +464,14 @@ class _FaceRead:
 class _FaceAcc:
     """`_evaluate_face`'s outputs as its slots fill them: named outputs' values and rows, mixture
     sums, a family of k >= 2 slots' member partials (`<family>.<item>`, pooled after the slots),
-    each slot's amounts and amount rows and its channel h_p."""
+    each slot's amounts and amount rows and, by item, its channels (`_Point.channels`)."""
 
     values: dict[str, tuple[float, tuple[float, ...]]]
     sums: dict[str, list[float]]
     pooled: dict[str, dict[str, list[tuple[float, tuple[float, ...]]]]]
     phase_amounts: list[tuple[float, ...]]
     phase_rows: list[tuple[tuple[float, ...], ...]]
-    enthalpies: list[tuple[float, tuple[float, ...]]]
+    channels: dict[str, _Channel]
 
 
 @dataclass(frozen=True, slots=True)
@@ -470,7 +487,7 @@ class _TwoPhase:
     width: int
     values: dict[str, tuple[float, tuple[float, ...]]]
     sums: dict[str, list[float]]
-    enthalpies: list[tuple[float, tuple[float, ...]]]
+    channels: dict[str, _Channel]
 
 
 @dataclass(frozen=True, slots=True)
@@ -550,11 +567,13 @@ class MaterialModel:
         outputs: OutputRequest,
         formulation: Literal["procedural", "smooth"] = "procedural",
         degenerate: Coded | None = None,
+        volumes: bool = False,
     ) -> StatePointSymbols:
         """Register a point; its outputs' compiled ids. Raises `StatePointRefusedError`
         (`construct_unavailable`) for what SL-08 does not build, `ValueError` for a malformed
         request. `degenerate` (a `candidates: "method"` TP point only: an X-form specification's
-        XP point, sheet C3) is the refusal `open` raises where (T, P) does not fix the state."""
+        XP point, sheet C3) is the refusal `open` raises where (T, P) does not fix the state.
+        `volumes` (a `candidates: "method"` point only) fills `PointEvaluation.phase_volumes`."""
         if point_id in self._points:
             raise ValueError(f"state point {point_id!r} is registered twice")
         composition = self.composition(methods)
@@ -569,7 +588,10 @@ class MaterialModel:
         families = _point_families(point_id, composition, phases, discovered, phase_models)
         phase = "" if discovered else families[0]
         requested = _point_outputs(point_id, outputs, families)
-        self._outputs_admitted(composition, form, requested, families, components)
+        if volumes and not discovered:
+            raise ValueError(f'{point_id}: volumes by slot take a candidates "method" point')
+        read = (*requested, f"{families[0]}.v") if volumes else requested
+        self._outputs_admitted(composition, form, read, families, components)
         capabilities = provider.describe()
         identity = (
             composition.method,
@@ -590,6 +612,7 @@ class MaterialModel:
             (identity, spec, ("method", *families) if discovered else (phase,)),
             families if discovered else (),
             degenerate,
+            volumes,
         )
         if degenerate is not None and (form != "TP" or not discovered):
             raise ValueError(f'{point_id}: a degeneracy check takes a candidates "method" TP point')
@@ -1089,12 +1112,13 @@ class MaterialModel:
             raise DomainError(f"{point.point_id}: state_outside_domain({point.point_id})")
         inactive = tuple(f"{c}." for c in point.candidates if c != family)
         shown = tuple(o for o in point.outputs if not o.startswith(inactive))
-        # the channel's h_p (ruling 5): `<family>.h` evaluated beside the outputs when not one
+        # the channels (ruling 5): `<family>.h` evaluated beside the outputs when not one
         # (each output's value and row are its own, `_evaluate`)
-        enthalpy = f"{family}.h"
-        wanted = shown if enthalpy in shown else (*shown, enthalpy)
+        channels = {item: f"{family}.{item}" for item in point.channels}
+        wanted = (*shown, *(o for o in channels.values() if o not in shown))
         found = self._evaluate(replace(point, phase=family, outputs=wanted), inputs)
         by_name = dict(zip(wanted, zip(found.values, found.jacobian, strict=True), strict=True))
+        by_channel = {item: [by_name[o]] for item, o in channels.items()}
         values, rows = zip(
             *(by_name.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
@@ -1114,9 +1138,8 @@ class MaterialModel:
                     for c in range(len(point.masses))
                 ),
             ),
-            phase_enthalpies=(by_name[enthalpy][0],),
-            phase_enthalpy_rows=(by_name[enthalpy][1],),
             phase_models=(family,),
+            **_channel_members(by_channel),
         )
 
     @_typed
@@ -1146,14 +1169,16 @@ class MaterialModel:
         values: dict[str, tuple[float, tuple[float, ...]]] = {
             "T": (temperature, solution.temperature_row)
         }
-        enthalpies: list[tuple[float, tuple[float, ...]]] = []
-        case = _TwoPhase(provider, point, solution, index, is_p, width, values, sums, enthalpies)
+        channels: dict[str, _Channel] = {item: [] for item in point.channels}
+        case = _TwoPhase(provider, point, solution, index, is_p, width, values, sums, channels)
         for family, amount, amount_row in zip(
             signature, solution.amounts, solution.amount_rows, strict=True
         ):
             own = tuple(amount if c == index else 0.0 for c in range(count))
             empty = point.form == "PBETA" and amount == 0.0  # F6GAP rulings §2.2, E1 and E2
-            items = sorted({"h"} | _items(point.outputs, "") | _items(point.outputs, family))
+            items = sorted(
+                {*point.channels} | _items(point.outputs, "") | _items(point.outputs, family)
+            )
             found = evaluate_state(
                 provider, family, n if empty else own, temperature, pressure, tuple(items), context
             )
@@ -1184,9 +1209,8 @@ class MaterialModel:
                 tuple(tuple(r) if c == index else tuple(0.0 for _ in r) for c in range(count))
                 for r in solution.amount_rows
             ),
-            phase_enthalpies=tuple(h for h, _ in enthalpies),
-            phase_enthalpy_rows=tuple(row for _, row in enthalpies),
             phase_models=signature,
+            **_channel_members(channels),
         )
 
     @_typed
@@ -1212,7 +1236,7 @@ class MaterialModel:
         order = [*range(count), *(count if name != "P" else count + 1 for name in names)]
         is_p = count + names.index("P")
         d_t = [float(rows.temperature[j]) for j in order]
-        acc = _FaceAcc({"T": (t, tuple(d_t))}, {}, {}, [], [], [])
+        acc = _FaceAcc({"T": (t, tuple(d_t))}, {}, {}, [], [], {c: [] for c in point.channels})
         members = Counter(slot.phase.family for slot in slots)
         read = _FaceRead(provider, point, t, pressure, rows, order, d_t, is_p, width, members)
         for k, slot in enumerate(slots):
@@ -1243,9 +1267,8 @@ class MaterialModel:
             tuple(s.root for s in slots),
             tuple(acc.phase_amounts),
             tuple(acc.phase_rows),
-            tuple(h for h, _ in acc.enthalpies),
-            tuple(row for _, row in acc.enthalpies),
-            tuple(s.model for s in slots),
+            phase_models=tuple(s.model for s in slots),
+            **_channel_members(acc.channels),
         )
 
     def _scaled_residual(
@@ -1583,6 +1606,19 @@ class MethodBlock:
         ]
 
 
+def _channel_members(channels: Mapping[str, _Channel]) -> dict[str, Any]:
+    """`PointEvaluation`'s members of the slot channels: `phase_enthalpies` and its rows from `h`,
+    `phase_volumes` and its rows from `v` (absent, so empty, where the point reads none)."""
+    names = {"h": ("phase_enthalpies", "phase_enthalpy_rows")}
+    names["v"] = ("phase_volumes", "phase_volume_rows")
+    members: dict[str, Any] = {}
+    for item, read in channels.items():
+        value, row = names[item]
+        members[value] = tuple(y for y, _ in read)
+        members[row] = tuple(r for _, r in read)
+    return members
+
+
 def _claimed_face(
     point_id: str,
     point: _Point,
@@ -1905,7 +1941,7 @@ def _face_solved(
 
 def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
     """One slot of `_evaluate_face` (slot `k` of the solved set): its provider read at its root,
-    its amounts and amount rows, then each output it serves, the channel's h_p first, into `acc`."""
+    its amounts and amount rows, then each output it serves, the channels first, into `acc`."""
     provider, point, t, pressure = read.provider, read.point, read.t, read.pressure
     rows, order, d_t, is_p = read.rows, read.order, read.d_t, read.is_p
     count = len(point.masses)
@@ -1913,7 +1949,7 @@ def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
     head = slot.phase.ordinal == 1
     pool = read.members[family] > 1
     items = sorted(
-        {"h"}
+        {*point.channels}
         | _items(point.outputs, "")
         | (_items(point.outputs, family) if head or pool else set())
     )
@@ -1924,14 +1960,14 @@ def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
     held = carries(provider.face, slot.model)
     acc.phase_amounts.append(tuple(float(a) for a in slot.n))
     acc.phase_rows.append(tuple(tuple(r) for r in d_n))
-    # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
-    enthalpy = ((f"{family}.h", True),)
+    # the channels (ruling 5) first, every slot, by `<family>.h`'s own partials (and `.v`'s)
+    channels = tuple((f"{family}.{item}", acc.channels[item]) for item in point.channels)
     amount = f"{family}.n"
-    extra = ((amount, False),) if pool and amount not in point.outputs else ()
-    for output, channel in (*enthalpy, *((o, False) for o in point.outputs), *extra):
+    extra = ((amount, None),) if pool and amount not in point.outputs else ()
+    for output, channel in (*channels, *((o, None) for o in point.outputs), *extra):
         mixture = output in ("enthalpy_flow", "entropy_flow")
         named = (head or pool) and output.startswith(f"{family}.")
-        if not (channel or mixture or named):
+        if not (channel is not None or mixture or named):
             continue
         partials = output_partials(provider, output, family, result, slot.n, t)
         y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
@@ -1942,17 +1978,17 @@ def _add_output(
     acc: _FaceAcc,
     family: str,
     output: str,
-    channel: bool,
+    channel: _Channel | None,
     mixture: bool,
     pool: bool,
     y: float,
     row: list[float],
     width: int,
 ) -> None:
-    """One slot output of `_evaluate_face` into `acc`: the channel's h_p, a pooled family's
+    """One slot output of `_evaluate_face` into `acc`: a channel's value and row, a pooled family's
     member partials, a named output's value and row, or a mixture output's sum."""
-    if channel:
-        acc.enthalpies.append((y, tuple(row)))
+    if channel is not None:
+        channel.append((y, tuple(row)))
     elif not mixture and pool:
         acc.pooled.setdefault(family, {}).setdefault(output, []).append((y, tuple(row)))
     elif not mixture:
@@ -2019,7 +2055,7 @@ def _two_phase_outputs(
     amount_row: tuple[float, ...],
     whole: tuple[float, ...] | None = None,
 ) -> None:
-    """One family of `_evaluate_two_phase` (`found` its state at `own`): the channel's h_p first,
+    """One family of `_evaluate_two_phase` (`found` its state at `own`): the channels first,
     then each mixture output and each `<family>.` output, by its partials chained through the
     family's amount row and the T row, into `case`. `whole` (a βP point's empty family, F6GAP
     rulings §2.2): `found` is at the whole amount, which its molar outputs read (E1); its
@@ -2028,9 +2064,9 @@ def _two_phase_outputs(
     row has no amount term: F6GAP rulings A4 §12.2)."""
     provider, solution, index = case.provider, case.solution, case.index
     temperature = solution.temperature
-    # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
-    enthalpy = ((f"{family}.h", True),)
-    for output, channel in (*enthalpy, *((o, False) for o in case.point.outputs)):
+    # the channels (ruling 5) first, by `<family>.h`'s own partials and row (and `.v`'s)
+    channels = tuple((f"{family}.{c}", case.channels[c]) for c in case.point.channels)
+    for output, channel in (*channels, *((o, None) for o in case.point.outputs)):
         flow = output in ("enthalpy_flow", "entropy_flow")
         if flow or output.startswith(f"{family}."):
             at = own if whole is None or flow or output == f"{family}.n" else whole
@@ -2038,8 +2074,8 @@ def _two_phase_outputs(
             if whole is not None and flow:
                 y += 0.0  # E2: n_p o_p of an empty family is +0.0 (ADR 0001 D1.5)
             row = _chained_row(case, output, family, amount_row, (y_t, y_p, y_n[index]))
-            if channel:
-                case.enthalpies.append((y, tuple(row)))
+            if channel is not None:
+                channel.append((y, tuple(row)))
             elif "." in output:
                 case.values[output] = (y, tuple(row))
             else:
