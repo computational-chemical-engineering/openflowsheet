@@ -28,6 +28,10 @@ into the tank, the contents' state (`x[h]`, `x[p]`) and the outlet's total flow 
 Specifications close it on the duty and the flow. **`ProbeSteadyTank`** has the rows that hold
 without contents, under the same ids: `n_hold[<c>]`, `u_hold`, `outlet_h`, `outlet_p`; the duty and
 one pressure close it.
+
+**`ProbeCarried`** (E-F7-1) holds what its inlet carries, whatever the basis: `n_hold[<c>]` per
+carried amount (a group, a component, a class of a partition) with `~N`, `a_hold[<k>]` per attribute
+slot that is not a partition with `~A`, and `u_hold`. It has no closure and reads no property.
 """
 
 from __future__ import annotations
@@ -44,6 +48,7 @@ from probe_units import PH, SUBSTREAM, ids, owned  # type: ignore[import-not-fou
 
 from openflowsheet.compile.spec import EquationSpec  # noqa: E402
 from openflowsheet.compiled import DifferentialPair  # noqa: E402
+from openflowsheet.material.layout import ConnectionLayout, Slot  # noqa: E402
 from openflowsheet.material.vid import VariableId  # noqa: E402
 from openflowsheet.std import Stream, stream  # noqa: E402
 from openflowsheet.units import dimension_of  # noqa: E402
@@ -364,5 +369,119 @@ class ProbeTank(ProbeSteadyTank):
                     *pairs,
                     DifferentialPair("u_hold", energy, "holdup", "internal_energy"),
                 ),
+            )
+        )
+
+
+# -- the holdups of any carried substream ----------------------------------------------------------
+
+#: The kind of what is held of a carried or attribute flow, by the flow's dimension. A number of
+#: particles has no kind of its own.
+HELD_KIND: Final[Mapping[str, str]] = {
+    "molar_flow": "amount",
+    "segment_molar_flow": "amount",
+    "number_flow": "dimensionless",
+}
+
+
+class ProbeCarried:
+    model_id = "test.probe_carried"
+    version = "1.0.0"
+
+    def __init__(
+        self,
+        inlet: ConnectionLayout,
+        outlet: ConnectionLayout,
+        change: Callable[[ContributionV2], ContributionV2] = lambda c: c,
+    ) -> None:
+        self.inlet, self.outlet, self.change = inlet, outlet, change
+        self.carried = tuple(i for s in inlet.substreams for i in s.carried)
+        self.attributes = tuple(i for s in inlet.substreams for i in s.attributes)
+
+    def held(self, name: str, slot: Slot) -> str:
+        """The column that holds `slot`: its field and index at the volume."""
+        field = {"n": "N", "a": "A"}[slot.field]
+        index = tuple(str(part) for part in slot.index)
+        owner = tuple(name.split("/"))
+        return VariableId(owner, field, index, slot.substream, point="cv").render()
+
+    def _slots(self) -> tuple[tuple[str, int], ...]:
+        """(row, slot position) of every balance but the energy's."""
+        return tuple(
+            (f"{prefix}[{','.join(map(str, self.inlet.slots[i].index))}]", i)
+            for prefix, slots in (("n_hold", self.carried), ("a_hold", self.attributes))
+            for i in slots
+        )
+
+    def declare(self, binding: UnitBinding) -> UnitDeclaration:
+        name = binding.instance
+        energy = VariableId(tuple(name.split("/")), "U", (), point="cv").render()
+        columns = (self.held(name, self.inlet.slots[i]) for _, i in self._slots())
+        return UnitDeclaration(
+            instance=name,
+            model=(self.model_id, self.version, "e" * 64, "5" * 64),
+            mode=binding.mode,
+            ports=tuple(
+                (port, tuple(c.connection for c in found), found[0].definition_sha256)
+                for port, found in sorted(binding.ports.items())
+            ),
+            sides=tuple(sorted(binding.method_sets.items())),
+            structural_parameters={},
+            state_points=(),
+            control_volumes=("cv",),
+            rows=(*(row for row, _ in self._slots()), "u_hold"),
+            owned_variables=(*columns, energy),
+            parameters=(),
+            forms=(),
+            routing=(),
+        )
+
+    def contribute(
+        self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
+    ) -> ContributionV2:
+        *columns, energy = decl.owned_variables
+        ends = (self.inlet, self.outlet)
+
+        def balance(i: int) -> Any:
+            into, out = (end.variable_id(end.slots[i]) for end in ends)
+            return lambda x, o, p, a: x[into] - x[out]
+
+        def enthalpy(end: ConnectionLayout, x: Mapping[str, Any]) -> Any:
+            masses = [m for s in end.substreams for m in s.molar_masses]
+            flows = [x[end.variable_id(end.slots[i])] for i in self.carried]
+            total = masses[0] * flows[0]
+            for mass, flow in zip(masses[1:], flows[1:], strict=True):
+                total = total + mass * flow
+            (h,) = (end.variable_id(s) for s in end.slots if s.field == "h")
+            return total * x[h]
+
+        def u_hold(x: Mapping[str, Any], o: Any, p: Any, a: Any) -> Any:
+            return enthalpy(self.inlet, x) - enthalpy(self.outlet, x)
+
+        rows, owned_variables, pairs = [], [], []
+        for (row, i), column in zip(self._slots(), columns, strict=True):
+            flow = self.inlet.slots[i]
+            rows.append(_balance(row, balance(i), flow.quantity_kind))
+            owned_variables.append(OwnedVariable(column, HELD_KIND[flow.quantity_kind], "holdup"))
+            kind = "amount" if flow.field == "n" else "attribute"
+            pairs.append(DifferentialPair(row, column, "holdup", kind))
+        rows.append(_balance("u_hold", u_hold, "heat_rate"))
+        owned_variables.append(OwnedVariable(energy, "energy", "holdup"))
+        pairs.append(DifferentialPair("u_hold", energy, "holdup", "internal_energy"))
+        volumes = tuple(
+            HoldupDecl(
+                "cv",
+                "main",
+                s.substream,
+                tuple(self.held(decl.instance, self.inlet.slots[i]) for i in s.carried),
+            )
+            for s in self.inlet.substreams
+        )
+        return self.change(
+            ContributionV2(
+                rows=tuple(rows),
+                owned_variables=tuple(owned_variables),
+                holdups=volumes,
+                differential_pairs=tuple(pairs),
             )
         )
