@@ -1213,3 +1213,13 @@ E-F6-15 is met at slopes 0.564 (compile) and 1.261 (iteration) against 1.3 at c3
 
 "The attempt count holds for one loop. With several, a move of one controller clears the others' visited regimes, and a repeated joint regime
 ends the search `ACTIVE_SET_CYCLING`; each phase-set change also costs an attempt of the policy's budget (5)."
+
+## Amendment 13: the dynamic members, as ADR 0066 Amendment 1 has them (2026-12-24)
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z; ADR 0066 Amendment 1, A-3 and A-5; `docs/design/F7-refresh.md`
+section 7). It changes no steady unit.
+
+- **D1.** In dynamic mode a contribution has `differential_pairs`, `discrete_states`, `event_functionals` and `transfers`, all `()` by default. A non-empty
+  `transfers` or `zero_holdup_forms` is refused `construct_unavailable(<construct>, X26)` until X26.
+- **D2.** `state_points[].amounts` gains `{holdup: <cv>}`: the volume's `~N` columns in carried order; extensive outputs of such a point are contents (J, m3).
+- **D7.** Zero-holdup forms are X26's, not TX's: F6's grammar stands, and a run in which a volume empties ends at its drain event.

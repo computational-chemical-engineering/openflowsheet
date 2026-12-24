@@ -12,11 +12,24 @@ workorders:
     source: 'docs/briefs/LINE07-D08-X13-CHECK2.md:1'
     closes: ['second derivation check; gates X13-WO2, X13-WO3']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 10
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE07-D08-X13-CHECK2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:10'
+    merge: null
+    note: ''
+  - id: 'D08-X13-R3'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-D08-X13-R3.md:1'
+    closes: ['specification corrected, sweeps S1 to S4; gates X13-WO2, X13-WO3']
+    lane: specifier
+    status: judged-pass
+    order: 15
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:14'
     merge: null
     note: ''
   - id: 'D08-F7-CHECK'
@@ -25,11 +38,24 @@ workorders:
     source: 'docs/briefs/LINE07-D08-F7-CHECK.md:1'
     closes: ['derivation check of the F7 rulings; gates ADR 0066''s card']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 20
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE07-D08-F7-CHECK.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:7'
+    merge: null
+    note: ''
+  - id: 'D08-F7-FIX'
+    aliases: []
+    package: 'F7'
+    source: 'docs/briefs/LINE08-D08-F7-FIX.md:1'
+    closes: ['the F7 rulings corrected; gates ADR 0066''s card']
+    lane: specifier
+    status: judged-pass
+    order: 25
+    branch: 'wp/D08-F7-CHECK'
+    brief: 'docs/briefs/LINE08-D08-F7-FIX.md'
+    judgment: 'docs/LINE08_DECISIONS.md:8'
     merge: null
     note: ''
   - id: 'INFRA-1'
@@ -38,26 +64,53 @@ workorders:
     source: 'docs/LINE07_STATE.md (Open decisions, 0.8 workflow)'
     closes: ['check-command manifest and runner, full set under 30 min; path-portability test']
     lane: Opus
-    status: briefed
+    status: judged-miss
     order: 30
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:26'
+    closed_by: ['INFRA-2']
     merge: null
     note: 'agreed with the user 2026-12-21; with reviewer; replaces ~/.cache/line07/gensweep.sh'
+  - id: 'INFRA-2'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
+    closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
+    lane: Sonnet
+    status: running
+    order: 92
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-2.md'
+    judgment: null
+    merge: null
+    note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
+  - id: 'D08-T07-GC19'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE08_INFRA_DECISIONS.md (wp/INFRA-1)'
+    closes: ['T07 GC-19 and GC-20 judged again; the six JSON comparisons run']
+    lane: specifier
+    status: open
+    order: 94
+    branch: 'wp/INFRA-1'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'FINDING LINE08-CHECKS-RED'
   - id: 'F7-WO1'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
     closes: ['E-F7-7', 'E-F7-12']
     lane: Opus
-    status: briefed
+    status: judged-pass
     order: 40
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:16'
     merge: null
-    note: 'built on the Proposed ADR as F4 to F6 were; the merge needs ADR 0066''s card'
+    note: 'ADR 0066 Accepted 2026-12-24'
   - id: 'X13-WO1'
     aliases: []
     package: 'X13'
@@ -75,28 +128,54 @@ workorders:
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A1 to A9, A26, A27']
+    closes: ['X13.A1 to A9, A26, A27, A31, A33 (S1 to S6), A34, A35, S7']
+    lane: Opus
+    status: judged-pass
+    order: 60
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:22'
+    merge: null
+    note: 'may start; adds set S7 (FINDING LINE08-X13-BUBBLE)'
+  - id: 'X13-WO2c'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md (FINDING X13-WO2-VALUES)'
+    closes: ['cubic.pr-v1: a call for ln phi and its derivatives alone; X13 kernel time re-measured']
     lane: Opus
     status: open
-    order: 60
+    order: 125
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-CHECK2'
-  - id: 'F7-WO2'
+    note: 'after X13-WO4; DECISION LINE08-X13-LNPHI'
+  - id: 'F7-WO2a'
+    aliases: ['F7-WO2']
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-3']
+    lane: Opus
+    status: judged-pass
+    order: 70
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO2a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:18'
+    merge: null
+    note: 'split of F7-WO2: the compiler mechanism'
+  - id: 'F7-WO2b'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
-    closes: ['E-F7-1', 'E-F7-2', 'E-F7-3']
+    closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
     status: open
-    order: 70
+    order: 112
     branch: 'wp/F7'
     brief: null
     judgment: null
     merge: null
-    note: ''
+    note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
@@ -116,18 +195,18 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 8'
     closes: ['ADR for the interface additions F1 to F8 and its card']
     lane: specifier
-    status: open
+    status: judged-pass
     order: 90
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-ADR.md'
+    judgment: 'docs/LINE08_DECISIONS.md:30'
     merge: null
     note: 'before X13-WO3'
   - id: 'X13-WO3'
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A8, A10, A11, A13, A28']
+    closes: ['X13.A8, A10, A11, A13, A28, A32, A33 (H1, H2)']
     lane: Opus
     status: open
     order: 100
@@ -135,17 +214,17 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after D08-X13-CHECK2 and X13-ADR'
+    note: 'after D08-X13-R3 and X13-ADR'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: open
+    status: running
     order: 110
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO4.md'
     judgment: null
     merge: null
     note: ''
@@ -218,7 +297,7 @@ workorders:
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
-    closes: ['X13.A20 to A25, A29, A30']
+    closes: ['X13.A20 to A25, A29, A30, A36']
     lane: Opus
     status: open
     order: 170
@@ -401,21 +480,21 @@ exits:
   - id: E-F7-1
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-2
     status: open
     evidence: null
-    by: ['F7-WO2']
+    by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-3
-    status: open
-    evidence: null
-    by: ['F7-WO2']
+    status: partly
+    evidence: 'docs/LINE08_DECISIONS.md:18'
+    by: ['F7-WO2a', 'F7-WO6a']
     moved_by: null
-    note: ''
+    note: 'open: absent from the ledger (WO6a)'
   - id: E-F7-4
     status: open
     evidence: null
@@ -427,13 +506,13 @@ exits:
     evidence: null
     by: ['F7-WO6a']
     moved_by: null
-    note: '(b) up to the drain event; (a), (c) move to X26 if ADR 0066 Amendment 1 is Accepted'
+    note: '(b) up to the drain event; (a), (c) moved to X26 (ADR 0066 Amendment 1, A-5)'
   - id: E-F7-6
     status: open
     evidence: null
     by: ['F7-WO9']
     moved_by: null
-    note: 'moves to X26 if ADR 0066 Amendment 1 is Accepted'
+    note: 'moved to X26 (ADR 0066 Amendment 1, A-5)'
   - id: E-F7-7
     status: open
     evidence: null
@@ -486,9 +565,9 @@ exits:
 line_items:
   - id: L08-1
     text: 'ADR 0066 (F7) Accepted'
-    status: open
-    evidence: null
-    by: ['F7-WO9', 'D08-F7-CHECK']
+    status: met
+    evidence: 'docs/adr/0066-F7-problem-ir-run-kinds.md Amendment 1; card ofs-08-f7-adr-0066 A'
+    by: []
     note: ''
   - id: L08-2
     text: 'a flash drum with a phase-change event and a PI level loop'

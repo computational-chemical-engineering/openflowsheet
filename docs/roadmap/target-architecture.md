@@ -674,6 +674,9 @@ the NLP runs through ADR 0032. Accumulation declarations exist (ADR 0008 D3); ti
    Each differential state is differentiated in exactly one row with coefficient 1, so `M` stays a constant 0/1
    selection. *Discrete states* are constant between events and assigned only by event actions: a controller's regime
    and mode, a valve open or closed, a recipe segment. The integer-valued ones are attempt-signature coordinates (R0).
+   Two classes (ADR 0066 Amendment 1, A-4): *assigned* states, changed only by event actions, are the coordinate
+   `discrete_state`; *implied* coordinates (`phase_set`, `zero_flow_form`, `phase_routing`, `controller_regime`) are decided by
+   the attempt contract at an opening, and held and watched between openings by a generated event.
    Time inputs are parameter ids with trajectory references, applied through the parametric twin. Time inputs, scenario
    events and the horizon live in a dynamic scenario document beside the revision, not on `Specification` (ADR 0008 C7
    relocated; ADR 0066 D5). An *event* is a functional program, a direction and an action (discrete assignments),
@@ -999,6 +1002,8 @@ the seams for external, co-simulated and CAPE-OPEN units; the architecture test;
 **Scope.** `DynamicSpec` with conserved holdups, `state_rate` rows, discrete states, events with actions and
 `differential_map`; the structural index check and the rank check (N1); functional programs; the run-kind registry,
 `submit_run` and the `ValidationReport` tasks; progress events; a chunked trajectory artifact; per-kind checkpoints.
+ADR 0066 Amendment 1 (Accepted 2026-12-24) adds the step loop in `src` (`dynamic/stepper.py`, run at order 1 until TX) and job
+resume for `transient` and `optimization`; holdup dormancy and wall and rotor holdups (Q1.A11 (a), (c), Q1.A12) move to X26.
 
 **Exit.**
 - For a probe tank with holdup, the dynamic residual at ẋ = 0 equals the steady residual bitwise; Q1.A10.
@@ -1357,7 +1362,8 @@ lives, which foundation hooks it uses, what it refuses, and what broke. Every br
 - *Controllers:* units with signal ports. Measurements are probe endpoints on any target; a stream T is a derived
   quantity with its state point. Actuators drive manipulable parameters, such as a valve opening. Cascade, ratio,
   feedforward, split range and selectors are signal units. A PID has an integral and a filtered-derivative state
-  (`state_rate`). Output limits form a discrete regime with anti-windup (integration frozen while saturated). Auto and
+  (`state_rate`). Output limits form a discrete regime with anti-windup (back-calculation to the active limit, tracking time tau_t, default tau_i;
+  ADR 0066 Amendment 1). Auto and
   manual are a discrete mode with bumpless transfer by an event action. Transmitter lags are `state_rate` states.
 - *Co-simulation* (R-923): an external stateful unit exchanging values at communication points of the owned step loop,
   with a declared hold or extrapolation. The run is R3, with child snapshots where exportable.

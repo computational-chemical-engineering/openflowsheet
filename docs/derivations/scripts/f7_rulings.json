@@ -112,13 +112,24 @@
   }
  },
  "watch": {
+  "settings": {
+   "W1 to W8, random": {
+    "delta": 1e-14,
+    "tau_loc": 1e-12
+   },
+   "W9 to W21, families (W20: delta 1e-14)": {
+    "delta": 1e-08,
+    "tau_loc": 1e-12
+   },
+   "secant_trials": 12
+  },
   "registered": {
    "W1": {
     "G": "t (0.3 - t)",
     "step": 1,
     "event": 0.3,
     "touched": false,
-    "evaluations": 24
+    "evaluations": 53
    },
    "W2": {
     "G": "-t",
@@ -139,14 +150,14 @@
     "step": 1,
     "event": 0.3,
     "touched": false,
-    "evaluations": 14
+    "evaluations": 53
    },
    "W5": {
     "G": "t (0.3 - t) - 1e-17",
     "step": 1,
     "event": 0.3,
     "touched": false,
-    "evaluations": 24
+    "evaluations": 53
    },
    "W6": {
     "G": "(t - 0.5)^2",
@@ -168,6 +179,196 @@
     "event": 0.4,
     "touched": false,
     "evaluations": 11
+   },
+   "W9": {
+    "G": "t (1/16 - t)",
+    "finding": "W-a",
+    "step": 1.0,
+    "zero": 0.0625,
+    "exit": 0.06250016,
+    "evaluations": 49,
+    "first_text": 0.0
+   },
+   "W10": {
+    "G": "t^2 (1/2 - t)",
+    "finding": "W-a",
+    "step": 1.0,
+    "zero": 0.5,
+    "exit": 0.50000004,
+    "evaluations": 53,
+    "first_text": 0.0
+   },
+   "W11": {
+    "G": "10 t (t - 0.3) (t - 1 - 1e-8)",
+    "finding": "W-b",
+    "step": 1.0,
+    "zero": 0.3,
+    "exit": 0.3000000048,
+    "evaluations": 45,
+    "first_text": 0.0
+   },
+   "W12": {
+    "G": "0 to t = 0.7, then -(t - 0.7)^2",
+    "finding": "W-e",
+    "step": 1.0,
+    "zero": 0.7,
+    "exit": 0.7001,
+    "evaluations": 53,
+    "first_text": 0.0
+   },
+   "W13": {
+    "G": "1e-8 - t^2",
+    "finding": "W-e",
+    "step": 1.0,
+    "zero": 0.0001,
+    "exit": 0.0001414213562,
+    "evaluations": 53,
+    "first_text": 0.0
+   },
+   "W14": {
+    "G": "-t, refused below t = 1e-3",
+    "finding": "W-g",
+    "step": 1.0,
+    "zero": 0.0,
+    "exit": 0.001,
+    "evaluations": 42,
+    "first_text": null
+   },
+   "W15": {
+    "G": "t (t - 0.2) (t - 0.4) (0.7 - t)",
+    "finding": "outside the class",
+    "step": 1.0,
+    "exits": [
+     0.2000005,
+     0.7000000952
+    ],
+    "found": 1
+   }
+  },
+  "states": {
+   "W16a": {
+    "finding": "W-d",
+    "case": "-0.5 + 4 t (1 - t), born below, h = 1",
+    "expected": null,
+    "first_text": null
+   },
+   "W16b": {
+    "finding": "W-d",
+    "case": "the same, h = 0.25",
+    "expected": 0.853553391,
+    "first_text": 0.853553391
+   },
+   "W17a": {
+    "finding": "W-c",
+    "case": "G = 0 at the opening, a group moves it to -0.4: it fires",
+    "expected": true,
+    "first_text": false
+   },
+   "W17b": {
+    "finding": "W-c",
+    "case": "G = 0.5 - t fired in the step, then a group moves it to -0.4",
+    "expected": false,
+    "first_text": false
+   },
+   "W18a": {
+    "finding": "W-f",
+    "case": "-(t - 0.5)^2 - 5e-9, born below, h = 0.25",
+    "expected": null,
+    "first_text": 0.5
+   },
+   "W18b": {
+    "finding": "W-f",
+    "case": "below at -0.4, a group puts it at 1e-14, then G = 1e-14 - t",
+    "expected": null,
+    "first_text": 0.0
+   },
+   "W19": {
+    "finding": "T-1",
+    "case": "fired at G = -1e-14, then G = -1e-14 - t",
+    "expected": null,
+    "first_text": 0.0
+   },
+   "W20a": {
+    "finding": "W-h",
+    "case": "fired in a group at 5e-14, delta = 1e-14, then G = 5e-14 - t",
+    "expected": null,
+    "first_text": 2.5e-13
+   },
+   "W20b": {
+    "finding": "W-h",
+    "case": "the same, but the action raises it to 1, then G = 1 - 2 t",
+    "expected": 0.5,
+    "first_text": 0.5
+   },
+   "W21": {
+    "finding": "W-g",
+    "case": "a condition at -1.1 delta, its new set refused, then -1.1 delta - t",
+    "firings_in_5_steps": 5
+   }
+  },
+  "families": {
+   "parabola": {
+    "functions": 3187,
+    "wrong": 0,
+    "wrong_by_first_text": 7,
+    "evaluations": {
+     "mean": 52.2,
+     "most": 53
+    }
+   },
+   "parabola, root 2^-k": {
+    "functions": 3042,
+    "wrong": 0,
+    "wrong_by_first_text": 2166,
+    "evaluations": {
+     "mean": 52.2,
+     "most": 53
+    }
+   },
+   "flat start, root 2^-k": {
+    "functions": 3426,
+    "wrong": 0,
+    "wrong_by_first_text": 3426,
+    "evaluations": {
+     "mean": 53.0,
+     "most": 53
+    }
+   },
+   "ends within 320 delta of zero": {
+    "functions": 4000,
+    "wrong": 0,
+    "wrong_by_first_text": 2605,
+    "evaluations": {
+     "mean": 36.8,
+     "most": 51
+    }
+   },
+   "the same, root 2^-k": {
+    "functions": 4000,
+    "wrong": 0,
+    "wrong_by_first_text": 3661,
+    "evaluations": {
+     "mean": 40.3,
+     "most": 52
+    }
+   },
+   "idle in the band, then falls": {
+    "functions": 4000,
+    "wrong": 0,
+    "wrong_by_first_text": 3991,
+    "evaluations": {
+     "mean": 53.0,
+     "most": 53
+    }
+   },
+   "falls at once": {
+    "functions": 4000,
+    "wrong": 0,
+    "wrong_by_first_text": 0,
+    "evaluations": {
+     "mean": 7.34,
+     "most": 13
+    }
    }
   },
   "random": {
@@ -175,7 +376,7 @@
    "falls_at_once": 6720,
    "never": 6597
   },
-  "most_evaluations_in_a_step": 36,
+  "most_evaluations_in_a_step": 53,
   "literal_rule": {
    "missed_when_exactly_zero": 10084,
    "spurious_when_one_rounding_below_zero": 9961
@@ -265,7 +466,9 @@
    "liquid_in_vapour_drum": {
     "valve_void": 0.6596,
     "valve": -1.841,
-    "valve_closed": 0.6596
+    "valve_closed": 0.6596,
+    "valve_at_opening_0.2": 0.1594,
+    "opening_at_zero_growth": 0.264
    }
   }
  },
@@ -358,6 +561,10 @@
   "events": [],
   "gap_to_steady_120_at_20000_s": 2e-09
  },
+ "largest_u_at_level_0": {
+  "K = -1": 0.5,
+  "K = -2": 0.0
+ },
  "claims": [
   "A1: 200000 random states have exactly one regime each",
   "A2: at the limit both regimes give one du/dt (below 1e-11 relative)",
@@ -371,6 +578,7 @@
   "A7: TX-9B starts saturated: r = -62.5 (1 - exp(-t/500)) at 200 and 400 s",
   "A0 S1: u, regime, out and dr/dt equal the hand-computed values",
   "A0 S2: u, regime, out and dr/dt equal the hand-computed values",
+  "A0 S3: u in double precision is 8.3e-17 below 0.1",
   "A0 S3: u, regime, out and dr/dt equal the hand-computed values",
   "A0 S4: u, regime, out and dr/dt equal the hand-computed values",
   "A0 S5: u, regime, out and dr/dt equal the hand-computed values",
@@ -378,24 +586,83 @@
   "A0 S7: u, regime, out and dr/dt equal the hand-computed values",
   "A0 S8: u, regime, out and dr/dt equal the hand-computed values",
   "B W1: G = t (0.3 - t): event at 0.3",
+  "B W1: G = t (0.3 - t): event at 0.3 (first text)",
   "B W2: G = -t: event at 0.0",
+  "B W2: G = -t: event at 0.0 (first text)",
   "B W3: G = t: event at None",
+  "B W3: G = t: event at None (first text)",
   "B W4: G = t^2 (0.3 - t): event at 0.3",
+  "B W4: G = t^2 (0.3 - t): event at 0.3 (first text)",
   "B W5: G = t (0.3 - t) - 1e-17: event at 0.3",
+  "B W5: G = t (0.3 - t) - 1e-17: event at 0.3 (first text)",
   "B W6: G = (t - 0.5)^2: event at None",
+  "B W6: G = (t - 0.5)^2: event at None (first text)",
   "B W7: G = (t - 0.5)^2 - 0.01, h = 1: event at None",
+  "B W7: G = (t - 0.5)^2 - 0.01, h = 1: event at None (first text)",
   "B W8: G = the same, h = 0.25: event at 0.4",
-  "B: 16681 random cubics, zero at the start: event as exact",
+  "B W8: G = the same, h = 0.25: event at 0.4 (first text)",
+  "B W9 (W-a): G = t (1/16 - t)",
+  "B W9: the first text misses it",
+  "B W10 (W-a): G = t^2 (1/2 - t)",
+  "B W10: the first text misses it",
+  "B W11 (W-b): G = 10 t (t - 0.3) (t - 1 - 1e-8)",
+  "B W11: the first text misses it",
+  "B W12 (W-e): G = 0 to t = 0.7, then -(t - 0.7)^2",
+  "B W12: the first text misses it",
+  "B W13 (W-e): G = 1e-8 - t^2",
+  "B W13: the first text misses it",
+  "B W14 (W-g): G = -t, refused below t = 1e-3",
+  "B W14: the first text misses it",
+  "B: idle at the edge of its band: 200 secants do not end",
+  "B W15: outside the class the event is still at an exit from the band",
+  "B: 16681 random cubics, zero at the start: late by at most delta/|dG/dt| + 1e-11",
+  "B: one rounding below zero, Q1.R10 read literally fires on every cubic that does not fall",
+  "B W16a (W-d): -0.5 + 4 t (1 - t), born below, h = 1: None",
+  "B W16a: the first text gives None",
+  "B W16b (W-d): the same, h = 0.25: 0.853553391",
+  "B W16b: the first text gives 0.853553391",
+  "B W17a (W-c): G = 0 at the opening, a group moves it to -0.4: it fires: True",
+  "B W17a: the first text gives False",
+  "B W17b (W-c): G = 0.5 - t fired in the step, then a group moves it to -0.4: False",
+  "B W17b: the first text gives False",
+  "B W18a (W-f): -(t - 0.5)^2 - 5e-9, born below, h = 0.25: None",
+  "B W18a: the first text gives 0.5",
+  "B W18b (W-f): below at -0.4, a group puts it at 1e-14, then G = 1e-14 - t: None",
+  "B W18b: the first text gives 0.0",
+  "B W19 (T-1): fired at G = -1e-14, then G = -1e-14 - t: None",
+  "B W19: the first text gives 0.0",
+  "B W20a (W-h): fired in a group at 5e-14, delta = 1e-14, then G = 5e-14 - t: None",
+  "B W20a: the first text gives 2.5e-13",
+  "B W20b (W-h): the same, but the action raises it to 1, then G = 1 - 2 t: 0.5",
+  "B W20b: the first text gives 0.5",
+  "B W21 (W-g): it fires at every opening, so the slide guard ends the run",
+  "B: 3187 functions, parabola: each event at the exit from the band",
+  "B: parabola: at most 12 + 40 trials (tau = h/1e12)",
+  "B: 3042 functions, parabola, root 2^-k: each event at the exit from the band",
+  "B: parabola, root 2^-k: at most 12 + 40 trials (tau = h/1e12)",
+  "B: 3426 functions, flat start, root 2^-k: each event at the exit from the band",
+  "B: flat start, root 2^-k: at most 12 + 40 trials (tau = h/1e12)",
+  "B: 4000 functions, ends within 320 delta of zero: each event at the exit from the band",
+  "B: ends within 320 delta of zero: at most 12 + 40 trials (tau = h/1e12)",
+  "B: 4000 functions, the same, root 2^-k: each event at the exit from the band",
+  "B: the same, root 2^-k: at most 12 + 40 trials (tau = h/1e12)",
+  "B: 4000 functions, idle in the band, then falls: each event at the exit from the band",
+  "B: idle in the band, then falls: at most 12 + 40 trials (tau = h/1e12)",
+  "B: 4000 functions, falls at once: each event at the exit from the band",
+  "B: falls at once: at most 12 + 40 trials (tau = h/1e12)",
   "C1: the drum of R3 on TX-9's data has TX-9B's event sequence",
   "C1: E against TX-9B below 1e-7 in the held columns, 21 grid times",
   "C1: the four instants within 1 ms of TX-9B's",
   "C2: TX-9 with tau_i = 100 s (no solution under the frozen rule): TX-9B's four events",
   "C3: with `valve` on the vapour outlet the bubble of TX-9 vents and returns in a cycle",
+  "C3: liquid in a dry drum grows under an open valve that draws less than condenses",
   "C3: vapour in a flooded drum grows",
   "C3: liquid in a vapour-filled drum grows under valve_void or a closed valve and shrinks under an open valve: that run slides",
   "C4: the rows hold at the steady state found from the balances alone",
   "C5: no phase, regime or reversal event in the example",
   "C7: implicit Euler: the error of the level at 300 s halves with h = 4, 2, 1 s",
-  "C6: the run settles on the second steady state (20000 s)"
+  "C6: the run settles on the second steady state (20000 s)",
+  "C9: K = -1: u at level 0 is at most 0.5",
+  "C9: K = -2: u at level 0 is at most 0"
  ]
 }

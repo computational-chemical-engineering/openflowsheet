@@ -13,8 +13,8 @@ Last updated: 28 October 2026.
 
 ## Current position (2026-12-24)
 
-**Stale below this section** (last full update 28 October 2026, the 0.2 line). 0.7.0 is tagged and built; its PyPI step waits for
-the user's approval (`docs/LINE07_STATE.md`). The 0.8 line runs as campaign LINE08: read `docs/LINE08_STATE.md` (position, next
+**Stale below this section** (last full update 28 October 2026, the 0.2 line). 0.7.0 is released
+(2026-12-24, PyPI and GitHub). The 0.8 line runs as campaign LINE08: read `docs/LINE08_STATE.md` (position, next
 action, running jobs) and `docs/LINE08_RULES.md`, or invoke the `line08` skill. The gate rule is the one in `CLAUDE.md` ("One gate
 rule"); the "Gate" row below is
 superseded.
