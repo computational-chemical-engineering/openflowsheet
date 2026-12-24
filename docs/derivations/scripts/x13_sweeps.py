@@ -48,8 +48,39 @@ def branches(f, t, p, q):
     return [ideal + h for g, h in out if g <= min(out)[0] + 1e-9]
 
 
+def wanted(species, feed, t, p, phases, tol=1e-9):
+    """The share of all matter that a phase the state lacks would hold at equilibrium: its slots
+    and one of its witness, brought to rest at 40 digits, none dropped. None: no witness. 1: not
+    decided, which counts against the state."""
+    f = k.Face(species, False, k.FL)
+    found = [b for b in (k.tm_min(f, q, t, p, near_pure=True) for q in phases) if b]
+    tm, w = min(found, key=lambda b: b[0], default=(0.0, None))
+    if tm >= k.WITNESS:
+        return None
+    with k.mp.workdps(40):
+        face = k.Face(species, False, k.MP)
+        bal = k.Balance(face, feed)
+        act, num = bal.act, face.n
+        lns = [[num.log(num.num(q[i])) for i in act] for q in phases]
+        t, p = num.num(t), num.num(p)
+        z = k.look(face, bal, t, p, lns, k._g(face, bal, t, p), False)
+        try:
+            two = k.open_slot(face, bal, t, p, z, [num.num(a) for a in w])
+            y = k.descend(face, bal, t, p, two, num.num(tol), least=0)
+        except k.NotConverged:
+            return 1.0
+        x = [w[i] / sum(w) for i in act]
+
+        def far(ph):
+            return max(abs(a / ph.tot - b) for a, b in zip(ph.n, x, strict=True))
+
+        return float(min(y.phases, key=far).tot / sum(ph.tot for ph in y.phases))
+
+
 def judge(species, feed, t, p, h, got):
-    """(reason or None, G/RT) of a returned state: balances, energy, tangent plane."""
+    """(reason or None, G/RT) of a returned state: balances, energy, tangent plane. A state with a
+    witness passes iff the phase it asks for holds less than tau_beta of all matter (section 2.4
+    step 5: such a slot is no phase); that share is computed here at 40 digits."""
     f = k.Face(species, False, k.FL)
     t, phases, _ = got
     n = [sum(q) for q in zip(*phases, strict=True)]
@@ -65,8 +96,8 @@ def judge(species, feed, t, p, h, got):
     for q in phases:
         s, phi = sum(q), f.phase(t, p, q)[0]
         total += sum(a * (b + math.log(a / s) + c) for a, b, c in zip(q, g, phi, strict=True) if a)
-    tms = [b[0] for b in (k.tm_min(f, q, t, p) for q in phases) if b]
-    return ("witness" if min(tms, default=0.0) < k.WITNESS else None), total
+    share = wanted(species, feed, t, p, phases)
+    return (None if share is None or share < k.REMOVE else "witness"), total
 
 
 def main(argv):

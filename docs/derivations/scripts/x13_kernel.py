@@ -398,9 +398,18 @@ ARMIJO, REMOVE = 1e-4, 1e-12  # sufficient decrease; tau_beta of ADR 0064 D1
 STEPS, OPENINGS = 400, 8  # one descent; one solve
 WITNESS = -1e-9  # tm below which a trial is a witness
 SPLIT, RESIDUAL = 1e-5, 1e-10  # section 2.4, "Stop": the largest last step, the largest affinity
-JOINT = 1e-8  # section 2.5: the same for the (h, P) system
+JOINT = 1e-8  # section 2.5: the largest sigma at which the (h, P) system may stop
+OWN = 1e-2  # the largest |s_p|, and the largest last step, at which a stop above 1e-12 is judged
+SLACK = 1e-5  # section 2.5: how far, relative in T, the (h, P) system may leave the bracket
+CLOSED = 1e-9  # section 2.5: the largest |H - wanted| over RT n_tot at which the search stops
+TYPED = 6  # section 2.5: the solves at (T, P) without a state that one search survives
+SHARE = 0.9  # section 2.4, the share test
+SAME = 1e-3  # section 2.4 step 5: a witness this close to one left unopened is that one
 DAMPED = (0.95, 0.8, 0.5)  # the fractions of Phi tried where Newton is barred
 REACH = 100  # the largest max |dn/n| of a Newton step that is cut to 1 instead of refused
+RESTORED = math.inf  # the same after a removal was undone, until the slots change
+REOPENED = 1  # openings in place of a restoration, when the kept state had not converged
+SPARED = 2  # steps after its opening in which a slot does not leave for being small
 BARRED = 3  # steps in a row with an indefinite K_p after which the phase is tested at once
 
 
@@ -661,7 +670,13 @@ def settled(bal, z, y, us, away, last):
     )
 
 
-def damped(face, bal, t, p, z, g, ideal):
+def shares(last, top, num):
+    """The share test of section 2.4: a slot that Newton wants at the share 1 - `last` of itself is
+    moved by exp(-last), so the next step is not half of this one although the steps converge."""
+    return 1 < 2 * last < 2 and 1 - top >= num.num(SHARE) * (1 - last) * num.exp(last)
+
+
+def damped(face, bal, t, p, z, g, ideal, far=REACH):
     """The step where Newton is barred: (2.2) with alpha Phi for the first alpha of DAMPED at which
     every K_p has a Cholesky factor, cut to max |dn/n| = 1. (state, step) or None."""
     num = face.n
@@ -672,7 +687,7 @@ def damped(face, bal, t, p, z, g, ideal):
         return None
     lam, away, us = rand_step(bal, z, kers, num)
     top = reach(us, away)
-    if not top < REACH:
+    if not top < far:
         return None
     drop, w = -slope(z, us, bal.rows, lam), 1 / max(1, top)
     for _ in range(4):
@@ -700,11 +715,12 @@ def reach(us, away):
     return max(max(-a, *(abs(u - a) for u in q)) for q, a in zip(us, away, strict=True))
 
 
-def drop_slots(bal, z, log):
+def drop_slots(bal, z, log, least=REMOVE, spare=None):
     """The slots of z after rule (a) of section 2.4 step 4: a slot below tau_beta n_tot leaves, two
-    slots of one composition and volume become one. None when nothing changes."""
+    slots of one composition and volume become one. None when nothing changes. `spare`: the slot
+    opened last, in the first SPARED steps after its opening."""
     whole = sum(ph.tot for ph in z.phases)
-    keep = [ph for ph in z.phases if ph.tot > REMOVE * whole]
+    keep = [ph for ph in z.phases if ph.tot > least * whole or ph is spare]
     if len(keep) < len(z.phases):
         log.append(("slot removed", z.G, z.floor, 0, 0))
         return [ph.ln for ph in keep]
@@ -718,21 +734,34 @@ def drop_slots(bal, z, log):
     return None
 
 
-def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=None):
+def descend(
+    face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=None, opened=None,
+    far=REACH, limit=STEPS, least=REMOVE,
+):  # fmt: skip
     """Section 2.4's safeguarded iteration at a fixed number of slots, from any amounts > 0. Returns
     the state and its log: per step (kind, G/RT, floor of G, max |d ln n|, step length). `hold`:
     None never asks for a change of slots; a number asks after so many steps, by returning the
-    current state with `ask` = "leave" and `leave` the slot that Newton empties (s_p <= -1), or
-    `ask` = "test" when some K_p was indefinite at BARRED iterates in a row."""
+    current state with `ask` = "leave" and `leave` the slot that Newton empties (s_p <= -1), with
+    `ask` = "miss" and `leave` the least slot at the fourth miss, or
+    `ask` = "test" when some K_p was indefinite at BARRED iterates in a row. `opened`: the place of
+    the slot opened last; the log says "slot faded" when that slot leaves by step 4 (a). `far`: the
+    m from which a Newton step is refused (none after a restoration). `limit`: the steps left.
+    `least`: tau_beta, 0 for the judge."""
     num = face.n
     g = [face.g0(t)[i] + num.log(p / num.num(P0)) for i in bal.act]
     log = [] if log is None else log
     z = look(face, bal, t, p, bal.project(lns), g, ideal)
     since, last, strikes, kers, barred = SPACER, None, 0, True, 0
-    for step in range(STEPS):
-        if len(z.phases) > 1 and (kept := drop_slots(bal, z, log)):
+    for step in range(limit):
+        spare = z.phases[opened] if opened is not None and step < SPARED else None
+        if len(z.phases) > 1 and (kept := drop_slots(bal, z, log, least, spare)):
+            if opened is not None:  # where that slot is now, or that it is gone
+                own = z.phases[opened].ln
+                opened = next((q for q, ln in enumerate(kept) if ln is own), None)
+                if opened is None and log[-1][0] == "slot removed":
+                    log[-1] = ("slot faded", *log[-1][1:])
             z = look(face, bal, t, p, bal.project(kept), g, ideal)
-            since, last = SPACER, None
+            since, last, kers = SPACER, None, True  # K_p of the slots that stay is not known yet
         since, tried = since + 1, False
         if newton and since <= SPACER and (kers := kernels(face, bal, t, p, z, ideal)):
             tried = True
@@ -742,9 +771,9 @@ def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=
                 z.ask, z.leave, z.log, z.stable = "leave", away.index(min(away)), log, True
                 return z
             top = max(abs(u) for q in us for u in q)
-            far = reach(us, away)
-            if far < REACH:
-                w, fall = 1 if far <= 1 else 1 / far, -slope(z, us, rows, lam)
+            cut = reach(us, away)
+            if cut < far:
+                w, fall = 1 if cut <= 1 else 1 / cut, -slope(z, us, rows, lam)
                 for _ in range(4):  # cut to max |dn/n| = 1, then by 4 while G refuses
                     y = look(face, bal, t, p, bal.project(moved(z, us, away, w, num)), g, ideal)
                     if w * fall > z.floor:
@@ -761,12 +790,16 @@ def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=
                 if w < 1:
                     last = None
                 elif not fall > z.floor:  # the step itself must contract
-                    good = last is None or top <= last / 2
+                    good = last is None or top <= last / 2 or shares(last, top, num)
                     if not good and settled(bal, z, y, us, away, last):
                         y.lam, y.log, y.stable = lam, log, True
                         return y  # the floor of the split: the conditions hold, the steps are noise
                     last = top
                     strikes += not good
+                    if strikes > 3 and len(z.phases) > 1 and hold is not None:  # step 4 (d)
+                        z.ask, z.log, z.stable = "miss", log, True
+                        z.leave = min(range(len(z.phases)), key=lambda q: z.phases[q].tot)
+                        return z
                     if strikes > 3:
                         raise NotConverged("newton")
                 if good:
@@ -777,7 +810,7 @@ def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=
         if hold is not None and step >= hold and barred >= BARRED:
             z.ask, z.log, z.stable = "test", log, False
             return z
-        if not kers and since <= SPACER and (got := damped(face, bal, t, p, z, g, ideal)):
+        if not kers and since <= SPACER and (got := damped(face, bal, t, p, z, g, ideal, far)):
             z = got[0]
             log.append(("damped", z.G, z.floor, got[1], 1))
             continue
@@ -806,13 +839,13 @@ def descend(face, bal, t, p, lns, tol, ideal=False, newton=True, log=None, hold=
         if w == 1 and (tried or not kers):  # Newton refused or barred: stretch along ln n-bar/n
             m = 2
             while m * top <= 40:
-                far = bal.project(
+                long = bal.project(
                     [
                         [a + m * (b - a) for a, b in zip(ph.ln, q, strict=True)]
                         for ph, q in zip(z.phases, new, strict=True)
                     ]
                 )
-                x = look(face, bal, t, p, far, g, ideal)
+                x = look(face, bal, t, p, long, g, ideal)
                 if not x.G < y.G - z.floor:
                     break
                 y, w, m = x, m, 2 * m
@@ -840,6 +873,9 @@ def equilibrium(face, inlets, t, p, conserved=None, starts=None, reach=None, tol
     starts, log = starts or [cap_start(bal)], []
     tol, limit, g = tol or num.eps(), slots or len(bal.piv), _g(face, bal, t, p)
     saved, openings, z = None, 0, None  # saved: the state before the first removal in a row
+    # asked: (W, G/RT, place in the log) of the last opening, `place` that slot's; unopened: the
+    # (W, G/RT) whose slot is below tau_beta; far: the m from which a Newton step is refused
+    asked, place, unopened, far, missed, again = None, None, [], REACH, False, 0
     lns, hold = starts, None if slots == 1 or face.ideal else 0
     if len(starts) == 1:  # step 1
         z = descend(face, bal, t, p, starts, tol if face.ideal else num.num(1e-3), True, log=log)
@@ -848,24 +884,39 @@ def equilibrium(face, inlets, t, p, conserved=None, starts=None, reach=None, tol
             z = look(face, bal, t, p, lns, g, False)
             log.append(("stage", z.G, z.floor, 0, 0))
             if limit > 1 and (w := witness(face, z, t, p)):  # step 2
-                openings = 1
+                openings, asked, place = 1, (w, z.G, len(log)), 1
                 lns = open_slot(face, bal, t, p, z, w)
                 log.append(("slot opened", z.G, z.floor, 0, 0))
     while not (face.ideal and z):
-        z = descend(face, bal, t, p, lns, tol, face.ideal, log=log, hold=hold)
-        if z.ask == "leave":  # step 4 (b)
-            saved = saved or z
+        left = STEPS - sum(not e[0].startswith(("slot", "stage", "newton ref")) for e in log)
+        z = descend(
+            face, bal, t, p, lns, tol, face.ideal, log=log, hold=hold, opened=place, far=far,
+            limit=left,
+        )  # fmt: skip
+        place = None
+        if z.ask in ("leave", "miss"):  # step 4 (b), (d)
+            saved, far, missed = saved or z, REACH, missed or z.ask == "miss"
             log.append(("slot removed", z.G, z.floor, 0, 0))
             lns, hold = [ph.ln for q, ph in enumerate(z.phases) if q != z.leave], 0
             continue
-        w = None if slots == 1 or face.ideal else witness(face, z, t, p)  # step 5
+        if asked and any(e[0] == "slot faded" for e in log[asked[2] :]):  # the band of step 5
+            unopened, asked = [*unopened, asked[:2]], None
+        unopened = [(a, b) for a, b in unopened if z.G >= b - z.floor]
+        w = None  # step 5
+        if slots != 1 and not face.ideal:
+            w = witness(face, z, t, p, [a for a, _ in unopened])
         if z.ask == "test" and (w is None or len(z.phases) >= limit):
             lns, hold = [ph.ln for ph in z.phases], SPACER  # nothing to open: descend on
             continue
         if saved and z.G > saved.G + (z.floor if w is None else -z.floor):  # the removal was wrong
-            log.append(("slot restored", saved.G, saved.floor, 0, 0))
-            lns, hold, saved = [ph.ln for ph in saved.phases], SPACER, None
-            continue
+            if missed and (w is None or again >= REOPENED):
+                raise NotConverged("newton")
+            if not missed:
+                log.append(("slot restored", saved.G, saved.floor, 0, 0))
+                lns, hold, saved = [ph.ln for ph in saved.phases], SPACER, None
+                far = RESTORED  # the slots stay, so Newton is cut, however far it reaches
+                continue
+            again += 1  # the kept state did not converge: W is opened at its own size instead
         if w is None:
             if not z.stable and slots != 1:
                 raise NotConverged("stability")
@@ -874,9 +925,10 @@ def equilibrium(face, inlets, t, p, conserved=None, starts=None, reach=None, tol
         if openings > OPENINGS:
             raise NotConverged("phases")
         full = len(z.phases) >= limit
+        asked, place = (w, z.G, len(log)), 0 if full else 1
         log.append(("slot replaced" if full else "slot opened", z.G, z.floor, 0, 0))
-        saved, hold = None, 0
         lns = (replace_slot if full else open_slot)(face, bal, t, p, z, w)
+        saved, hold, far, missed = None, 0, REACH, False
     phases = sorted(z.phases, key=lambda ph: 0 if ph.v is None else -ph.v)
     counts = {}
     for e in log:
@@ -891,6 +943,7 @@ def equilibrium(face, inlets, t, p, conserved=None, starts=None, reach=None, tol
         lam=z.lam,
         counts=counts,
         log=log,
+        near_threshold=bool(unopened or (saved and z.G >= saved.G - z.floor)),
     )
 
 
@@ -918,11 +971,12 @@ def _g(face, bal, t, p):
     return [face.g0(t)[i] + face.n.log(p / face.n.num(P0)) for i in bal.act]
 
 
-def witness(face, z, t, p):
-    """The W of least tm over F5's starts from every slot of z if tm < -1e-9, else None."""
+def witness(face, z, t, p, unopened=()):
+    """The W of least tm over F5's starts from every slot of z if tm < -1e-9, else None. The W in
+    `unopened` do not count: their slot is below tau_beta (section 2.4 step 5)."""
     best = None
     for ph in z.phases:
-        b = tm_min(face, ph.full, t, p, near_pure=ph is z.phases[0])
+        b = tm_min(face, ph.full, t, p, near_pure=ph is z.phases[0], but=unopened)
         if b and (best is None or b[0] < best[0]):
             best = b
     return best[1] if best and best[0] < WITNESS else None
@@ -1056,15 +1110,17 @@ def _dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
-def union(num, a, b, w):
+def union(num, a, b, w, add=True):
     """(ln n, branch) of the slots of w a + (1 - w) b: a slot of a and one of b that are the same
-    phase at slightly different T (volumes within 20 %, mole fractions within 0.1) are added."""
+    phase at slightly different T (volumes within 20 %, mole fractions within 0.1) are added,
+    unless `add` is False: near a critical point two phases are as close as that."""
     out, left = [], list(b)
     for x in a:
         same = [
             y
             for y in left
-            if abs(num.log(x.v / y.v)) < 0.2
+            if add
+            and abs(num.log(x.v / y.v)) < 0.2
             and max(abs(u / x.tot - v / y.tot) for u, v in zip(x.n, y.n, strict=True)) < 0.1
         ]
         part = [num.log(w) + v for v in x.ln]
@@ -1075,15 +1131,18 @@ def union(num, a, b, w):
     return out + [([num.log(1 - w) + v for v in y.ln], y.root) for y in left]
 
 
-def joint(face, bal, t, p, h, slots, lo, hi, tol=None):
+def joint(face, bal, t, p, h, slots, lo, hi, tol=None, least=REMOVE):
     """The (h, P) system of section 2.5 by Newton in (ln n, T) at a fixed number of slots, each on
     its own branch, d ln n clipped to [-1, 1] and balanced by the inner solve. None when it does not
-    converge inside [lo, hi], a slot empties, or some K_p is not positive definite at the end."""
-    num, last, away = face.n, None, 0
+    converge inside [lo, hi], widened by SLACK, a slot empties, or some K_p is not positive definite
+    at the end. It stops when both measures of the step are at rest: M = max(|d ln n|, |dT|/T), and
+    sigma of section 2.4, where a slot's own scale s_p counts by its share of all matter."""
+    num, last, rest, away = face.n, None, None, 0
+    lo, hi = lo - num.num(SLACK) * lo, hi + num.num(SLACK) * hi
     tol, lns, roots = tol or num.eps(), [q for q, _ in slots], [r for _, r in slots]
     for it in range(1, 41):
         z = look(face, bal, t, p, bal.project(lns), _g(face, bal, t, p), False, roots)
-        if min(ph.tot for ph in z.phases) <= REMOVE * sum(ph.tot for ph in z.phases):
+        if min(ph.tot for ph in z.phases) <= least * sum(ph.tot for ph in z.phases):
             return None
         for ph, r in zip(z.phases, roots, strict=True):
             ph.root = r
@@ -1094,10 +1153,15 @@ def joint(face, bal, t, p, h, slots, lo, hi, tol=None):
         away = away + 1 if any(sum(q) <= -ph.tot for q, ph in zip(dn, z.phases)) else 0  # noqa: B905
         if away > 2 or not lo <= t <= hi:
             return None
-        if top <= tol or (last and last <= JOINT and last / 2 < top <= JOINT):
-            z.accuracy, z.steps = top, it
+        whole, size = sum(ph.tot for ph in z.phases), abs(dt) / t
+        own = [sum(q) / ph.tot for q, ph in zip(dn, z.phases)]  # noqa: B905
+        for q, ph, a in zip(us, z.phases, own, strict=True):
+            size = max(size, abs(a) * ph.tot / whole, *(abs(u - a) for u in q))
+        still = last and last <= OWN and last / 2 < top and max(abs(a) for a in own) <= OWN
+        if top <= tol or (still and size <= JOINT and (size <= tol or rest / 2 < size)):
+            z.accuracy, z.steps = size, it
             return (t, z) if kernels(face, bal, t, p, z, False) is not None else None
-        last = top
+        last, rest = top, size
         lns = [
             [a + max(-1, min(1, u)) for a, u in zip(ph.ln, q, strict=True)]
             for ph, q in zip(z.phases, us, strict=True)
@@ -1106,38 +1170,68 @@ def joint(face, bal, t, p, h, slots, lo, hi, tol=None):
     return None
 
 
+def accepted(face, bal, t, p, h, slots, lo, hi):
+    """(T, amounts per phase) of the (h, P) system from `slots`, if it is the state (step 3)."""
+    if len(slots) > len(bal.piv) + 1:
+        return None
+    try:
+        got = joint(face, bal, t, p, h, slots, lo, hi)
+    except ZeroDivisionError:  # singular: two slots of one composition
+        return None
+    if not got or witness(face, got[1], got[0], p):
+        return None
+    return got[0], [ph.full for ph in sorted(got[1].phases, key=lambda ph: -ph.v)]
+
+
 def at_enthalpy(face, inlets, h, p, start, conserved=None, bounds=(200.0, 1000.0)):
     """The state at (H, P): the root of the non-decreasing H(T) of the least-Gibbs states, by
     Newton inside a bracket. When Newton leaves a bracket whose two ends are known, the union of the
     slots at the ends, weighted by the lever rule, starts the (h, P) system (`joint`); its solution
     is the state if it is stable (section 2.5). Returns (T, phases, evaluations, joint used)."""
-    (lo, hi), t, ends = bounds, start, {}
+    (lo, hi), t, ends, typed, moves = bounds, start, {}, 0, [math.inf, math.inf]
     for it in range(1, 201):
-        eq = equilibrium(face, inlets, t, p, conserved)
-        gap = flow_enthalpy(face, eq.state, t, p) - h
-        lo, hi = (lo, t) if gap > 0 else (t, hi)
-        ends[gap > 0] = (gap, eq, t)
-        dt = -gap * tangent(face, eq.balance, eq.state, t, p)([0.0] * len(face.species), 1.0)[1]
-        if abs(dt) <= 1e-12 * t:
-            return t, eq.phases, it, False
-        if lo < t + dt < hi:
+        try:
+            eq = equilibrium(face, inlets, t, p, conserved)
+        except NotConverged:  # no state at this T: the (h, P) system from the ends, or another T
+            typed, eq, dt = typed + 1, None, math.inf
+            if typed > TYPED:
+                raise
+        if eq:
+            gap = flow_enthalpy(face, eq.state, t, p) - h
+            lo, hi = (lo, t) if gap > 0 else (t, hi)
+            ends[gap > 0] = (gap, eq, t)
+            try:
+                unit = tangent(face, eq.balance, eq.state, t, p)([0.0] * len(face.species), 1.0)
+                dt = -gap * unit[1]
+            except ZeroDivisionError:  # no slope here: the next T comes from the bracket
+                dt = math.inf
+            if abs(dt) <= 1e-12 * t:
+                if abs(gap) <= CLOSED * face.r * t * sum(ph.tot for ph in eq.state.phases):
+                    return t, eq.phases, it, False
+                # a rise so steep that T does not fix the split: the (h, P) system from this state
+                here = [(ph.ln, ph.root) for ph in eq.state.phases]
+                if got := accepted(face, eq.balance, t, p, h, here, t, t):
+                    return *got, it, True
+                dt = math.inf
+        inside = lo < t + dt < hi
+        moves = [moves[1], abs(dt), moves[0]]  # Newton may not jump to and fro across a kink
+        if inside and not (len(ends) == 2 and abs(dt) > moves[2] / 2):
             t = t + dt
             continue
-        if len(ends) == 2:
+        if len(ends) == 2 and not inside:
             (g1, a, t1), (g0, b, t0) = ends[True], ends[False]
             w = -g0 / (g1 - g0)
             if 0 < w < 1:
                 mix = union(face.n, a.state.phases, b.state.phases, w)
-                got = None
-                if len(mix) <= len(eq.basis) + 1:
+                apart = union(face.n, a.state.phases, b.state.phases, w, add=False)
+                for start in [mix, apart][: 1 + (len(mix) < len(apart))]:
                     mid = w * t1 + (1 - w) * t0
-                    got = joint(face, eq.balance, mid, p, h, mix, lo, hi)
-                if got and not witness(face, got[1], got[0], p):
-                    order = sorted(got[1].phases, key=lambda ph: -ph.v)
-                    return got[0], [ph.full for ph in order], it, True
+                    if got := accepted(face, a.balance, mid, p, h, start, lo, hi):
+                        return *got, it, True
             if hi - lo <= 1e-12 * t:
                 break
-        t = (lo + hi) / 2
+        # the middle; after a T without a state, the middle of the longer side of it
+        t = (lo + hi) / 2 if eq else (t + (hi if hi - t > t - lo else lo)) / 2
     raise NotConverged("enthalpy")
 
 
@@ -1174,9 +1268,10 @@ def affinities(face, n, t, p, reactions, root="min"):
     return [sum(num.num(v) * mu[i] for i, v in enumerate(r) if v) for r in reactions]
 
 
-def tm_min(face, n, t, p, root="min", near_pure=True):
+def tm_min(face, n, t, p, root="min", near_pure=True, but=()):
     """The least non-trivial tm* over the F5 starts (Wilson both ways, near-pure), by successive
-    substitution on the least-Gibbs root (binary64 is enough for a sign); None: all trivial."""
+    substitution on the least-Gibbs root (binary64 is enough for a sign); None: all trivial. A
+    trial that ends at a composition of `but` does not count."""
     act = [i for i, a in enumerate(n) if a > 0]
     s = sum(n)
     x = [a / s for a in n]
@@ -1220,6 +1315,7 @@ def tm_min(face, n, t, p, root="min", near_pure=True):
             or abs(face.phase(t, p, w)[2] / v0 - 1) > 1e-5
         )
         tm = 1 - sw
-        if far and (best is None or tm < best[0]):
+        known = any(max(abs(a / sw - b) for a, b in zip(w, o, strict=True)) < SAME for o in but)
+        if far and not known and (best is None or tm < best[0]):
             best = (tm, [a / sw for a in w])
     return best

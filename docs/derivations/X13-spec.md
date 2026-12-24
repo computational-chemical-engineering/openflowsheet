@@ -2,6 +2,7 @@
 
 **Corrected after two derivation checks** (`docs/reviews/X13-derivation-check.md`, `X13-derivation-check-2.md`); section 13 lists every change. No third check follows: WO2 and WO3 are judged on
 the registered cases, on the sweeps of section 6.6 and by their `reviewer`. Amended 2026-12-24 after WO2 (section 13.3): the share test and `near_threshold` in 2.4, open question X13-Q8.
+Amended 2026-12-25 after WO3a (section 13.4): states at a phase boundary in 2.4 and 2.5, set S8, X13-Q8 closed.
 
 **Status:** specification, design lane (`specifier`), 2026-12-22, briefs `docs/briefs/LINE07-D08-X13.md` and `LINE07-D08-X13-R2.md`; revised 2026-12-24, brief `LINE08-D08-X13-R3.md`. Not reviewed.
 **Generator:** `docs/derivations/scripts/x13_reference.py` (model in `x13_kernel.py`, the cases of 6.5 in `x13_cases.py`), values in `x13_reference.json`,
@@ -211,10 +212,10 @@ M̂_p⁻¹ = q K_p⁻¹ q with q = diag(√n_p), K_p = I + q Φ_p q, which is I 
 factor.** Then H_p ≥ 0 (Cauchy-Schwarz with M̂_p n_p = 1) and at a feasible point the slope of G/RT along Δn is
 −Σ_p Δn_pᵀH_pΔn_p < 0. A solution with some K_p not positive definite is a phase that splits, so nothing is lost. The step is
 **n⁺ = Π(n ρ(w s_p) exp(w(Δn/n − s_p)))**, ρ(x) = 1 + x for x > 0 and e^x otherwise: feasible, and equal to n + wΔn to second order. The slot's own part s_p acts as a factor, because the amount of a slot of fixed composition enters
-G linearly: a slot opened 1000 times too small reaches its size in one step. With m = max_p max(−s_p, max_i |Δn_ip/n_ip − s_p|): w = 1 if m ≤ 1, else 1/m; the step is refused if m ≥ 100. It is accepted iff G/RT falls by at
+G linearly: a slot opened 1000 times too small reaches its size in one step. With m = max_p max(−s_p, max_i |Δn_ip/n_ip − s_p|): w = 1 if m ≤ 1, else 1/m; the step is refused if m ≥ 100 (after a restoration it is not: step 5). It is accepted iff G/RT falls by at
 least 1e-4 w of the slope; if not, w is divided by 4, at most three times. Otherwise (and when (2.2) is singular: a zero pivot) the substitution step is taken from n. After ten Newton steps in a row a substitution step is taken.
 *Damped step.* Where Newton is barred, (2.2) is solved with αΦ_p for Φ_p, α the first of 0.95, 0.8, 0.5 at which every K_p = I + α q Φ_p q has a Cholesky factor. Gibbs-Duhem holds for αΦ_p, so M̂_p n_p = 1 and (2.2) stand, H_p(α) ≥ 0 by the same
-argument, and the direction is one of descent; α = 0 is the substitution step to first order. It is refused if m ≥ 100; w = 1/max(1, m), divided by 4 at most three times until G/RT falls by at least 1e-4 w of the slope (no allowance ε_G), and only while w times the slope is above ε_G. If no α serves, the substitution step is taken.
+argument, and the direction is one of descent; α = 0 is the substitution step to first order. It is refused if m ≥ 100 (with the same exception); w = 1/max(1, m), divided by 4 at most three times until G/RT falls by at least 1e-4 w of the slope (no allowance ε_G), and only while w times the slope is above ε_G. If no α serves, the substitution step is taken.
 It is needed where a phase is just inside its spinodal and the substitution step creeps (max|ln n̄/n| of 1e-4 to 1e-3 for hundreds of steps near the critical point of CO2: CO2 0.6513, H2 0.0237, CH4 0.0114, NH3 0.0121, N2 0.007, H2O 0.0102, 298.7 K, 70.97 bar).
 **The slope is formed as Σ_p Δn_pᵀ(μ̄_p − Bᵀλ)**: the same number as Σ_p Δn_pᵀμ̄_p, but the latter carries the rounding of BΔn = 0 times |μ̄|, 5e-10 where the slope is below 1e-20, and then the test
 for resolution below never applies.
@@ -257,17 +258,21 @@ descent direction where Φ is indefinite, at the price of a factorisation per tr
    negative entries on S+, or n_I,tot if none; or from any declared positive start. The first step is a substitution step.
    Stop at max|Δn/n| ≤ 1e-3 (ideal gas method: 1e-12, and this is the end). A start with several slots skips steps 1 and 2.
 2. If E > 1: *stability* of that composition n° on the real method (step 5's test). A witness opens a slot (step 6).
-3. *Descend* on the real method at the present number of slots: a substitution step, then Newton under the rules above, until the stop, at most 400 steps (`steps`).
+3. *Descend* on the real method at the present number of slots: a substitution step, then Newton under the rules above, until the stop, at most 400 steps in **all descents of the solve together** (`steps`; a refused Newton step
+   and the step taken in its place are one). When a slot has left, whether K_p is positive definite is unknown until it is formed for the slots that stay: stop (iii) and 4 (c) never use the answer of an earlier iterate.
 4. *A slot leaves*, during 3:
-   (a) below τ_β n_tot (1e-12) it is dropped; two slots of one composition and volume (1e-6) are added into one (ADR 0064 D1);
+   (a) below τ_β n_tot (1e-12) it is dropped, but the slot opened last not in the first two steps after its opening (its first amount is step 6's guess); two slots of one composition and volume (1e-6) are added into one (ADR 0064 D1);
    (b) **if Newton's solution has s_p ≤ −1 for some slot, the slot with the least s_p is dropped at once**, its matter goes to the others through Π, and 3 starts again. The state before the first
    of several removals in a row is **kept**, with its G_kept.
    (c) if some K_p was not positive definite at three iterates in a row, step 5's test is made now, at this iterate; a witness opens a slot when π < E, otherwise the descent goes on and (b) and (c) wait for ten steps.
-   (d) at the fourth miss with several slots, the slot of least amount is dropped as in (b). If step 5 then asks to restore the kept state, the exit is the typed `newton`: that state did not converge.
+   (d) at the fourth miss with several slots, the slot of least amount is dropped as in (b). If step 5 then asks to restore the kept state, which did not converge, then with a witness, once per solve, step 6 opens it
+   at the state without the slot, and otherwise the exit is the typed `newton`.
 5. *Stability* **at every state the descent returns, whatever its number of slots**: F5's trials from every slot (Wilson's K and 1/K on that slot's composition, and the near-pure starts once). A trial is a witness W if tm(W) < −1e-9; the W of least tm is used.
    For a trial that has not converged, 1 − ΣW is not tm: tm is formed from its definition at the last composition.
-   - *After a removal by 4 (b) it was right* iff G ≤ G_kept + ε_G when there is no witness, or G < G_kept − ε_G when there is one. Otherwise the kept state is restored and 3 goes on from it; 4 (b) and (c) wait for ten steps.
-   - No witness: this is the result (if some K_p is not positive definite: `stability`). It carries **`near_threshold`** iff a slot was removed by 4 (b) or (d) since the last opening or restoration and G ≥ G_kept − ε_G.
+   - *After a removal by 4 (b) it was right* iff G ≤ G_kept + ε_G when there is no witness, or G < G_kept − ε_G when there is one. Otherwise the kept state is restored and 3 goes on from it; 4 (b) and (c) wait for ten steps, and until the slots change
+     again no Newton or damped step is refused for m ≥ 100: it is cut to w = 1/m like any other.
+   - *A phase below τ_β* (rule X13-Q8): when the slot opened for W leaves by 4 (a), W is **left unopened**: as long as G stays within ε_G of its value at that opening, a trial that ends within 1e-3 of W in every mole fraction is no witness. Other witnesses count as before.
+   - No witness: this is the result (if some K_p is not positive definite: `stability`). It carries **`near_threshold`** iff a W is left unopened, or a slot was removed by 4 (b) or (d) since the last opening or restoration and G ≥ G_kept − ε_G.
    - A witness: step 6; the ninth opening is `phases`. The kept state is forgotten.
 6. *Open or replace.* With π < E slots: **open** eW, taken from the slot with the largest room min_i n_ip/W_i among those with Σ_i W_i(μ̄_i(W) − μ̄_ip) < 0; e is halved from half of that room until
    Σ_i W_i(μ̄_i(W) − μ̄_ip) ≤ 0 at n_p − eW and G ≤ G(before) + ε_G. (`split` after 200 halvings.) The derivative decides because near a phase boundary the fall of G, of order tm², is below ε_G.
@@ -275,22 +280,45 @@ descent direction where Φ is indefinite, at the price of a factorisation per tr
 Every exit without convergence is typed with its stage (`balance`, `newton`, `substitution`, `steps`, `split`, `phases`, `stability`,
 `enthalpy`) and returns no state.
 
-**Why a slot removed wrongly comes back, and why that cannot cycle.** *It comes back:* the kept state is feasible. If the state reached without the slot is the least one, G ≤ G_kept; if G is above G_kept, or a witness is found with G not below it, the
-removal gained nothing and the kept state is restored, slot included. *No cycle:* a removal can raise G, so "G never rises between openings" is false during a trial removal. But a trial ends either with the kept state, unchanged, or with a state whose G is below G_kept − ε_G, or with
-the result. Every other step lowers G. So **the G of the states that are kept or opened never rises, and it falls by more than ε_G at every removal after which a slot is opened again**: no state is opened twice. A restored descent makes ten steps before the next trial, and those lower
-G or meet the stop. The limits (400 steps, eight openings) type what is left. *Comparing with G at the last opening instead is not enough*: at N2 1, H2 2.62, H2O 0.79, 301.7 K, 9.82 bar a slot is opened at a state that is not yet stationary, removed, and opened
+**Why a slot removed wrongly comes back, and what ends the descent.** *It comes back:* the kept state is feasible. If the state reached without the slot is the least one, G ≤ G_kept; if G is above G_kept, or a witness is found with G not below it, the
+removal gained nothing and the kept state is restored, slot included. *What holds:* a trial removal ends with the kept state, unchanged, or with a state whose G is below G_kept − ε_G, or with the result; every other step lowers G. So the G of the states that are kept or
+opened never rises, and it falls by more than ε_G at every removal after which a slot is opened again: no state is opened twice.
+*What does not hold* (corrected 2026-12-25; this text said that it cannot cycle): the ten steps after a restoration may lead nowhere. S8's C1 has three slots, two of them CO2 that differ by a trace of 1.7e-9 of CH4, and only that trace curves G along the split between them.
+Newton asks for s_p ≤ −1; the state without that slot lies 2.4e-9 higher, so the refusal is right; then every Newton step has m ≥ 100 and was refused, and a substitution step moves the small slot by 4.9e-6 of itself. Ten steps later Newton asks the same. *Waiting longer does not help:*
+the descent at these three slots is still under way after 2000 steps. *The rule:* the bound on m is there against directions that empty a slot. Here G has just shown that the slot stays, and a step cut to 1/m, which shrinks no slot by more than a factor e, is accepted only if G falls. So
+the cut step is safe and makes the progress that the substitution step does not: C1 ends after 37 steps, C2 after 34, both with two phases (another slot had to leave). *What ends every solve* is the bound of 400 steps on the whole of it: with a state, or typed `steps`.
+*Comparing with G at the last opening instead is not enough*: at N2 1, H2 2.62, H2O 0.79, 301.7 K, 9.82 bar a slot is opened at a state that is not yet stationary, removed, and opened
 again at a G that is lower each time by less and less, eight times. *The replacement lowers G:* at a stationary state μ̄_p = Bᵀλ, and G is linear in the amounts of
 phases of fixed composition, so G falls by exactly e |tm(W)|; some c_p is negative because wᵀ(Σ c_p n_p + W) = 0 with w > 0.
 *Why 4 (b) and not the amounts alone:* at the one-phase solution the slot fades by 1 − tm* per substitution step, and Newton, which asks for s_p < −1, was refused by max|Δn/n| ≤ 1 each time: 27.6/tm* steps to τ_β, a band along every phase boundary (VL4: tm* = 9.2e-4, 3e4 steps).
 
-**What `near_threshold` says.** The last removal of slots (4 (b) or (d)) left G within ε_G of the kept state's, so G did not decide between the two phase sets; the stability test did: the returned state has no witness (tm ≥ −1e-9). *A reader may conclude* that the state with
+**What `near_threshold` says.** The last removal of slots (4 (b) or (d)) left G within ε_G of the kept state's, so G did not decide between the two phase sets; the stability test did: the returned state has no witness (tm ≥ −1e-9), or its only witnesses are phases left unopened, which hold less than τ_β of all matter. *A reader may conclude* that the state with
 more slots differs from this one by less than G resolves, and that the reported number of phases rests on the tangent plane alone. *A reader may not conclude:* (a) from the mark, how far in P, T or feed the boundary is; (b) from its absence, that no boundary is near. Not marked are a resolved
 two-phase state, however small its second slot (its accuracy is σ of n_tot), a one-phase state that never opened a slot, and one whose slot left by 4 (a). The mark changes no value and fails no check. It is not the `near_threshold` of F5's stability report, which says that tm is close to
 its threshold (ADR 0064 D7); ADR 0082 D8 serves the two in different objects.
 
-**A band with no result (finding, open question X13-Q8).** 4 (a) drops a slot below τ_β n_tot = 1e-12 n_tot; step 5 opens one at tm* < −1e-9. Near a boundary the equilibrium share of the new slot is β* = |tm*|/φ', so for φ' > 1e-9/τ_β = 1000 (a phase rich in a trace of the feed with large K) there is a band where
-the slot is opened, falls below τ_β, is dropped and is opened again: the exit is the typed `phases`. State: N2 0.0012, H2 0, NH3 0.4023, H2O 3.6919, 379.4 K, 12141153.32889871 Pa: tm* = −1.396e-9, slot share 7.7e-13, φ' about 1.8e3. The band is about 1e-9 wide in relative P (5e-9 below: two phases, share 3.2e-12; 1e-9 above: one).
-The reference kernel and halving alone fail there too, so it is not a matter of the share test.
+**A slot that must vanish almost entirely.** Where (2.6) fails, the slot sits at 1e4 times its size or more, G does not resolve it and Newton asks for s_p just above −1: four misses, 4 (d), and the witness is found again. Its size is not learnt by descending to it, but step 6 opens a witness within a factor two
+of it. Without that second opening CH4 1.2e-5 in H2O 2.45 (S8's M1, M2: 262 K, 2.42 MPa) is typed `newton` from −3e-8 to +1e-8 relative in T, in the reference kernel and in the build alike; with it the second phase is followed from 5.9e-11 of all matter to τ_β.
+
+**A phase that holds less than τ_β (X13-Q8, decided).** Step 5 asks for a slot at tm* < −1e-9; 4 (a) and ADR 0064 D1 say that a slot below τ_β n_tot is no phase. Near a boundary the share of the new slot is β* = |tm*|/φ' (φ' of the share test), so for φ' > 1000 both can hold,
+and the slot was opened and dropped until the typed `phases`. *The rule* decides by the share, not by tm*: the slot is opened, takes a substitution and a Newton step (one step of a growing slot multiplies it by 1 + s_p, so it reaches its size), and if it is then below τ_β the state without it is the result.
+*Its error* is less than 1e-12 of all matter in the wrong phase and ½|tm*|β* in G/RT per mole. *Why no bound on tm\*:* φ' grows with K without a limit that the method knows. At N2 1, H2O 3e-7, 203 K, 1.27 MPa (S8's D1) tm* = −7.2e-7 and the share is 2.2e-13, so a bound of −1e-8 would type a right state.
+*Why the two steps:* 1e-9 below the first state (Q8−1e-9) the share is 1.304e-12, a phase, but step 6 starts it below τ_β; dropped at once, it would be lost.
+
+| P relative to 12141153.32889871 Pa (N2 0.0012, H2 0, NH3 0.4023, H2O 3.6919, 379.4 K) | +1e-8, +5e-9, +1e-9 | 0 | −1e-9 | −5e-9 | −1e-8 |
+| --- | --- | --- | --- | --- | --- |
+| share of the second phase, 40 digits | none asked for | 8.30e-13 | 1.304e-12 | 3.20e-12 | 5.57e-12 |
+| result | one phase | one phase, marked | two phases | two phases | two phases |
+
+**A limit: the split of a nearly pure fluid at (T, P) (finding X13-WO3a-SATURATION).** Between two slots of a fluid with a trace z of another, φ' lies between z(K − 1)² at the liquid end and z(1 − 1/K)² at the vapour end, and a rounding r in the difference of two μ̄ moves the split by r/φ'.
+Where φ' < 1e5 r this exceeds the 1e-5 of stop (ii), and the exit is `newton`: T and P in binary64 do not say what the split is, so no rule can. *Measured* at 41 temperatures across the two-phase band of NH3 1 with Ar z at 315199.75820215076 Pa (265.354 K):
+
+| z | 2.27e-12 | 1e-11 | 1e-10, 1e-9, 1e-8, 1e-7 |
+| --- | --- | --- | --- |
+| width of the band, relative in T | 3.1e-12 | 3.5e-10 | 4.4e-9 to 4.5e-6 |
+| typed `newton` | 40 of 41 | 4 of 41, about 3.4e-11 of T | 0 |
+
+A caller that knows the enthalpy gets the state from 2.5 (HJ3, HJ4 have such traces).
 
 **Measured** (generator, binary64). All 23 cases of section 6.3 from 4 starts each (default, uniform, two spreads over 40 e-folds), real-method
 cases with E > 1 from 2 more with two phases, VL1 to VL3 also from splits 0.05, 0.2, 0.5, VL3 also from the ascent point: all converge to the 50-digit
@@ -315,22 +343,33 @@ So everything of 2.3, 2.4 and 2.6 applies at T*, unchanged, and only the search 
 
 **The search.** G_min/(RT) is an infimum of functions of β = 1/(RT) that are each concave (∂²(G/RT)/∂β² = −RT² C_p), so it is concave, and
 the enthalpy H_eq(T) of the least-G states **never decreases with T**, over a phase that appears included. Its root is bracketed by the method's temperature domain and found by
-Newton with the slope 1/(∂T/∂Ḣ) of (2.4), stopped at |ΔT| ≤ 1e-12 T. No enthalpy in the domain's range: the method's domain refusal.
+Newton with the slope 1/(∂T/∂Ḣ) of (2.4), stopped at |ΔT| ≤ 1e-12 T with |Ḣ − H| ≤ 1e-9 RT n_tot. No enthalpy in the domain's range: the method's domain refusal.
+*Three rules of the path* (they choose the next T or the next start, and none of them accepts a state). (i) Between two known ends a Newton step longer than half the step before the last one is replaced by the midpoint: across a kink of H_eq(T) Newton can jump to and fro between two temperatures
+while the bracket stays (H2's state N2 1, H2 3, H2O 1.92 at 149.61 bar: 409 and 543 K). (ii) If |ΔT| ≤ 1e-12 T but Ḣ is not within 1e-9 RT n_tot of H, Ḣ rises so steeply that T does not fix the split: the (h, P) system below is started from this state, and if that is not accepted the search goes on as when Newton leaves
+the bracket. (iii) A T at which 2.4 ends typed does not end the search: with both ends known the (h, P) system is tried from them, else the next T is halfway to the farther end of the bracket; the seventh such T passes its type on. An unresolved slope (2.4 singular) counts as a step that leaves the bracket.
 
 **The jump, and the steep rise.** At π = E + 1 (a pure fluid, an isomer pair) H_eq jumps at one T. With a trace of an inert it is continuous, but rises over a bracket too small for a search in T, and **a bracket closed at 1e-12 T is no
 proof of a jump**: the lever rule then mixes a liquid and a vapour that are not in equilibrium for the trace (NH3 with Ar 1e-12: 31 times too much argon in the liquid). One rule serves both. Whenever Newton leaves the bracket and the states a
 (H_a > H) and b (H_b < H) at its two ends are known:
 1. *Start.* w = (H − H_b)/(H_a − H_b), T = wT_a + (1 − w)T_b, and the slots of w a and (1 − w) b together, each on the branch (low or high root) it has there; a slot of a and one of b are added into one when their volumes
    differ by less than 0.2 in ln v and their mole fractions by less than 0.1. More than E + 1 slots: go to 4.
+   If slots were added and step 3 does not accept, steps 2 and 3 are repeated with none added: close to a critical point two phases are as near as that (S8's N2: ln v differs by 0.155).
 2. *Solve the (h, P) system* at this number of slots by Newton in (ln n, T): the matrix of (2.4) with the right-hand side
 
        [ b − Σ_p B n_p + Σ_p B M̂_p⁻¹ μ̄_p ;  n_pᵀ μ̄_p ;  Σ_p Ḣ_p − H − Σ_p h̄_pᵀ M̂_p⁻¹ μ̄_p ],   Δn_p = s_p n_p + M̂_p⁻¹(Bᵀλ − μ̄_p − h̄_p θ),  ΔT = −RT² θ.    (2.5)
 
-   It is (2.2) with one more linearised condition, Σ_p (h̄_pᵀΔn_p) + C_p ΔT = H − Σ_p Ḣ_p. Each Δ ln n is clipped to [−1, 1], the amounts go through Π, ΔT is clipped to T/50. It has converged when max(|Δ ln n|, |ΔT|/T) ≤ 1e-12, or when that is ≤ 1e-8 and no
-   longer halves. It gives up after 40 iterations, when T leaves the bracket, when s_p ≤ −1 three times in a row, or when a slot falls below τ_β.
+   It is (2.2) with one more linearised condition, Σ_p (h̄_pᵀΔn_p) + C_p ΔT = H − Σ_p Ḣ_p. Each Δ ln n is clipped to [−1, 1], the amounts go through Π, ΔT is clipped to T/50. **It has converged** when M = max(|Δ ln n|, |ΔT|/T) ≤ 1e-12, or when all of this holds: M no longer
+   halves, the last M and every |s_p| are ≤ 1e-2, σ ≤ 1e-8, and σ ≤ 1e-12 or no longer halves. σ is that of 2.4 with |ΔT|/T in the maximum: max(|ΔT|/T, max_p max(|s_p| N_p/n_tot, max_i |Δn_ip/n_ip − s_p|)). The state carries `accuracy` = σ.
+   It gives up after 40 iterations, when T leaves the bracket by more than 1e-5 T, when s_p ≤ −1 three times in a row, or when a slot falls below τ_β.
 3. *Accept* iff every K_p is positive definite and step 5 of 2.4 finds no witness from any slot at this T. By the theorem it is then the state, whatever the start was.
 4. Otherwise halve the bracket and go on. A bracket below 1e-12 T with no accepted state is the typed failure `enthalpy`.
 At π = E + 1 T is fixed by equilibrium, not free, and (2.5) is regular there (below), while (2.2) is not. HJ1 (no reaction), HJ2 (reactive) and HJ3, HJ4 (trace) register it.
+
+*Why σ and not M.* The amount of a slot is the difference of balances, so rounding moves it by 4e-16 to 1e-13 of n_tot: a slot of share 1e-10 has Δ ln n of 1e-6 to 1e-3 for ever, and a stop at 1e-8 is not reached although the state is right (S8's J1 to J4). σ counts the slot's own scale s_p by its share.
+It does **not** weigh the rest of Δ ln n: that is the slot's composition, and a share of 1e-10 times an error of 100 % would pass. Traces, in the large slot and in the small one, are therefore resolved relatively as before: against 40 digits the mole fractions of the small slots of J1 to J4 and J6 are right
+within 5.3e-12 relative, HJ3 and HJ4 within 5.4e-13. M must have stopped halving as well, so that nothing Newton can still improve is left.
+*Why T may leave the bracket, and why that is safe.* The lower end is a state of 2.4, which returns one phase as long as tm* ≥ −1e-9. That is true up to 1e-9 RT/Δh, relative in T, beyond the boundary (Δh: heat taken up per mole of the new phase formed), so an end can lie on the wrong side of the T sought: by 1.1e-10 T at the bubble point J6, and by 2.8e-7 T at N3, where two liquids are nearly alike and Δh is about 2e-3 RT.
+The slack of 1e-5 T covers Δh ≥ 1e-4 RT. It cannot return another state: the bracket serves the start and the giving up, while step 3 accepts by K_p, by the stability test at the T found and by Ḣ = H, and those are the conditions of the theorem.
 
 **Derivatives.** With θ = d(1/(RT)) = −dT/(RT²), h̄_p, v̄_p the partial molar enthalpies and volumes and m_p = h̄_p θ + v̄_p dP/(RT), the
 conditions differentiate to dn_p = ds_p n_p + M̂_p⁻¹(Bᵀdλ − m_p) and the bordered symmetric system
@@ -616,7 +655,7 @@ VL4, TP3 and IS1 run from every start of 6.3; HJ2 to HJ4 from 250, 600 and 950 K
 
 ### 6.6 Acceptance sweeps (`docs/derivations/scripts/x13_sweeps.py`, states in `x13_sweeps.json`)
 
-`python x13_sweeps.py --check` solves every state from the default start and judges the result with the reference kernel: element balances (1e-10), energy (1e-3 W, sets H1 and H2), **no witness from F5's starts at any slot (tm < −1e-9)**, G/RT not above the
+`python x13_sweeps.py --check` solves every state from the default start and judges the result with the reference kernel: element balances (1e-10), energy (1e-3 W, sets H1 and H2), **no witness from F5's starts at any slot (tm < −1e-9)**, except one whose phase holds less than τ_β, G/RT not above the
 recorded one by more than 1e-9 relative, at most 60 steps (every substitution, Newton, refused Newton and damped step of all stages and trial removals; for H1 and H2: solves at (T, P)). It exits 0 only with 0 failures. **`--solver module:function` puts WO2's or WO3's kernel under the same judgment** (interface in the file's docstring); `--sets` takes a part.
 
 | Set | States | Drawn |
@@ -629,22 +668,57 @@ recorded one by more than 1e-9 relative, at most 60 steps (every substitution, N
 | S6 | 120, the isomers within 3 % in P of their switch at 320, 350, 380 K | here |
 | H1 | 54 at (h, P): NH3 with Ar 1e-4 to 1e-14 at vapour 0.02, 0.25, 0.7, 0.98; the isomers through their jump | here |
 | H2 | 60 at (h, P): ammonia and water, syngas and water, 320 to 480 K, 2 to 316 bar | here |
+| S8 | 24 at a phase boundary, in `x13_boundary.json` (below) | here and by WO3a's hold-outs |
 
-Results of the reference kernel:
+**The judge and a state with a witness.** The judge does not read the mark. For a returned state with tm* < −1e-9 it brings the state's slots and one of the witness to rest at 40 digits, with no slot dropped, and reads the share of the phase asked for: below τ_β the state passes (2.4, X13-Q8), else it is `witness`; undecided counts as `witness`.
+
+Results of the reference kernel (steps as of 2026-12-25, with the rules of 13.4; phases and failures did not change):
 
 | Set | Failures | With a witness | Phases 1 / 2 / 3 | Most steps |
 | --- | --- | --- | --- | --- |
 | S1 (150) | 0 | 0 | 79 / 71 / 0 | 36 |
 | S2 (450) | 0 | 0 | 198 / 252 / 0 | 16 |
-| S3 (220) | 0 | 0 | 106 / 97 / 17 | 26 |
-| S4 (660) | 0 | 0 | 289 / 324 / 47 | 44 |
-| S5 (330) | 0 | 0 | 144 / 172 / 14 | 35 |
+| S3 (220) | 0 | 0 | 106 / 97 / 17 | 30 |
+| S4 (660) | 0 | 0 | 289 / 324 / 47 | 38 |
+| S5 (330) | 0 | 0 | 144 / 172 / 14 | 40 |
 | S6 (120) | 0 | 0 | 120 / 0 / 0 | 8 |
 | H1 (54) | 0 | 0 | 10 / 44 / 0 | 5 (solves at T, P) |
-| H2 (60) | 0 | 0 | 25 / 35 / 0 | 24 |
+| H2 (60) | 0 | 0 | 25 / 35 / 0 | 10 |
 
 S1 failed in 15 states before this revision, and 17 states of S3 were returned with a witness. The boundaries of S4 and S5 were found by scans in P, 25 976 more solves (seeds 20261224, 777 and 4242). The scans of the first two seeds met failures while the rules were being
 repaired (31, then 1; and 4, with 2 more among the drawn states); each was cured by a rule of 2.4, not by leaving a state out, and all of them converge now. The third seed was drawn after the last change of the descent: 8520 solves in its scan and the 330 states of S5, no failure.
+
+**S8, states at a phase boundary** (`x13_boundary.py`, about 40 s). `--check` recomputes `x13_boundary.json` byte for byte (T and the share of every slot at 40 digits, no slot dropped, from the (T, P) or (h, P) conditions alone) and solves every state; those at (h, P) from 205, 480 and 990 K. `--solver module:function` as in `x13_sweeps.py`.
+
+| Rows | Given | Why registered |
+| --- | --- | --- |
+| J1 to J4 | (h, P) | least share 1.4e-10 to 1.1e-9: the stop of (2.5) must not ask for M ≤ 1e-8; J2 has three slots, J3 and J4 a trace |
+| J5 | (h, P) | the phase asked for holds 8.8e-13: 2.4's rule for a phase below τ_β, met by the search in T |
+| J6 | (h, P) | a bubble point whose lower end lies 1.1e-10 T above the state: the slack |
+| N1, N2 | (h, P) | CO2 with CH4 1e-5 and 1e-9, 0.18 K below the critical point: \|ΔT\| ≤ 1e-12 T leaves 4e-4 W open; two phases with volumes within 20 % |
+| N3 | (h, P) | next to a liquid-liquid critical point of ammonia and water: the end of the bracket lies 2.8e-7 T from the state |
+| Q8, seven rows | (T, P) | 2.4's table: the count of phases changes between 0 and −1e-9 |
+| D1, D2 | (T, P) | a phase below τ_β at tm* = −7.2e-7, and one of 1.34e-12, just above τ_β |
+| C1, C2 | (T, P) | the restored slot that Newton could not move |
+| M1, M2 | (T, P) | the slot that must vanish almost entirely, with 2.9e-12 and 6.1e-13 left |
+| K1 | (T, P) | one phase left after a slot whose K_p was indefinite: typed `stability` if that answer is kept |
+| L1 | (T, P) | the limit of 2.4: `newton`, or a state that passes the judge; no other exit |
+
+Assertions, on every row and from every start: **B1** no typed exit (L1: `newton` only). **B2** the judge passes the state. **B3** the number of phases is the registered one. **B4** at (T, P) the sorted shares
+within 1e-14 (floor 5.6e-16; least share of a second phase 1.3e-12); at (h, P) T within 1e-8 K (floor 1.8e-10 K; at J6 the end of the bracket is 3.2e-8 K from the state) and the shares within 5e-12 (floor 8.8e-13; least share 1.4e-10); for N1 to N3, where two phases differ little, 1e-7 K and 2e-7 (floors 1.4e-8 K and 3.1e-8;
+without the closure of Ḣ N1 is off by 5e-7); to each the share left unopened is added.
+**B5** if the phase asked for is below τ_β, the state at (T, P) carries `near_threshold`. *Controls*, each run by `--check`: the stop at M ≤ 1e-12 only (J2 typed `enthalpy`), no slack (J6 typed), a slack of 1e-9 T (N3 typed), no closure of Ḣ (N1 fails B4), no spared steps (Q8−1e-9 fails B3), the bound m ≥ 100 kept after a restoration (C1 typed `steps`), no second opening after a miss (M1 typed `newton`), and tm* of D1 below −7.1e-7.
+
+**Hold-outs** (`x13_boundary.py --holdout h|t SEED SOLVES`; eight families, a trace of 1e-13 to 1e-4 in half of the feeds, 1 to 200 bar). A boundary in T is found by bisection. Kind t solves at (T, P) at a relative distance of 1e-10 to 1e-4 from it, on both sides in T and in P; kind h at an enthalpy between or beside those of two states so far
+apart, from three starts. The judge is that of the sweeps.
+
+| Seeds | Solves | Wrong states | Typed | In the search for the boundaries (to 1e-12 T for kind t) |
+| --- | --- | --- | --- | --- |
+| h 101, 201, 301, 401, 501, 601; t 102, 202, 302, 502, 602, while the rules were being repaired | 6852 and 6600 | 0 | 3 `enthalpy` (one feed: N3) | 8 `newton`, 2 `stability`; causes: halving alone, no 4 (d), K_p of a slot that had left, M1 |
+| h 701, t 702, after the last change | 1500 and 1500 | 0 | 0 | 36 830 solves, 1 `stability` |
+
+Left typed, both met only in the search: `stability` within about 1e-6 of T of the critical point of a mixture (CO 0.0101, CO2 0.0183, H2 4.3e-7, 267.5363 K, 13538735.5 Pa: K_p is not positive definite and tm* = 3.8e-10, above the threshold), and one `newton` (seed 602: N2 2.3e-10, NH3 0.003, H2O 0.0041, 322.2415 K, 9788249.1 Pa) at which the
+build's kernel, with an analytic Φ, returns two phases.
 
 ## 7. Numbered assertions
 
@@ -691,6 +765,7 @@ leaves a factor above 1000 to this floor.
 | X13.A34 | A returned state carries `accuracy` (σ of 2.4), ≤ 1e-5; with residual tolerance set to 0 and the 1e-12 of (i) set to 0, the exit is the typed `newton` | exact code |
 | X13.A35 | Inner solve: amounts (1, 3, 0.5, 0.5) for the shift with the feed (1, 3, 0, 0) (every t_i < 0): ω = 1, positive amounts, balances to 1e-13; the shift with argon 1e-200 mol/s: argon 1e-200 within 1e-12 relative, no non-finite number | exact ω; a double-precision ratio form has floor 1e-15 |
 | X13.A36 | PF5: `discretisation.<instance>` fails, and the evidence names the order (−0.970) | order ± 0.01; ε alone would pass (7.3e-8 against 9.3e-7) |
+| X13.A37 | `x13_boundary.py --check --solver <the implementation>`: S8 (WO3), assertions B1 to B5 of 6.6 | 6.6; the reference kernel runs the controls as well |
 
 ### 7.1 Cross-check already made
 
@@ -747,7 +822,7 @@ multiplicity search; c_p above 1000 K; Gibbs reactors on `composed.wilson-ig-v2`
 | X13-Q6 | Do several extra node points slow the flowsheet solve? | needs a fact | accept; WO6 reports time per iteration at N = 32 (96 points) |
 
 | X13-Q7 | The constants of 2.4: slack 10, spacer 10, 3 iterates before the early test, α 0.95/0.8/0.5, m < 100 | needs a fact | keep: every registered case, 120 random systems and 6.6 pass with them; WO2 reports time and steps before changing one, and A33 judges a change |
-| X13-Q8 | The band of 2.4 in which a slot is wanted (tm* < −1e-9) and is below τ_β | needs a fact: the default tried on that state and on `x13_shrink.py --scan` | built in WO3: if a slot opened for a witness leaves by 4 (a) and G has not fallen by more than ε_G since that opening, the state without it is the result and is marked `near_threshold` (ADR 0064 D1's removal rule says that slot is no phase). Until then: the typed `phases`. Control: −1e-8 in P must still give two phases |
+| X13-Q8 | The band of 2.4 in which a slot is wanted (tm* < −1e-9) and is below τ_β | **closed 2026-12-25** (2.4, "A phase that holds less than τ_β") | the state without the slot, marked; decided by the share, with no bound on tm* |
 
 None of these blocks WO1 or WO2.
 
@@ -759,6 +834,7 @@ None of these blocks WO1 or WO2.
 - That the binary64 kernel in `x13_kernel.py` is production code. It is the reference and the falsifier. Its Φ is a finite difference.
 - A rate of convergence near a critical point or a spinodal, or convergence to the *global* minimum of a non-ideal G: the theorem of 2.4 gives a
   stationary point below the start, for a fixed number of phases with none vanishing; that the changes of slots end is argued in 2.4, that they end in few steps is measured (6.6).
+- That every state next to a boundary has a result. S8 and the hold-outs of 6.6 are nine species at k_ij = 0, distances of 1e-10 to 1e-4 relative; the limit of 2.4 (a trace below 1e-10 on a saturation line at (T, P)) and the immediate neighbourhood of a mixture's critical point (`stability`) stay without one, and at a distance of 0.18 K from a critical point only CO2 with CH4 was tried.
 - That the sweeps cover every feed: they cover nine species of the shipped kind at k_ij = 0, two invented isomers, and no feed with four phases.
 - That the three-grid check is safe: 3.3 lists what it cannot see.
 - That ε bounds the discretisation error: it does if two doublings gain a factor 4 (3.3).
@@ -821,3 +897,19 @@ No value registered before this revision moved: all 1150 entries of the earlier 
 | X13-WO2-FEWER, `near_threshold` | the rule is right; the term was undefined | 2.4: step 4 (d), step 5, "What `near_threshold` says" |
 | Found by the scan of the share test | open | 2.4 "A band with no result", X13-Q8 |
 | Section 8 | carried | by ADR 0082, which also decides two things the findings left open: how a node gets its amounts (D3), and a label for T_R of an isothermal `std.pfr` at zero flow (D4) |
+
+### 13.4 After WO3a (brief `LINE08-D08-X13-R4`)
+
+| Origin | Verdict | Change |
+| --- | --- | --- |
+| The stop of the (h, P) system (orchestrator) | the stop was wrong; the proposal holds if only s_p is weighed by the share, not the whole of Δ ln n | 2.5 step 2, "Why σ and not M" |
+| X13-Q8, a bound of −1e-8 on tm* (WO3a) | refused: D1 has tm* = −7.2e-7 at a share of 2.2e-13; and the registered default loses a phase of 1.3e-12 (Q8−1e-9) | 2.4 steps 4 (a) and 5: decided by the share after two steps; the judge computes it |
+| X13-WO3a-ENDLESS, a longer wait (WO3a) | refused: 2000 steps at the restored slots do not end; "cannot cycle" was false | 2.4 step 5: after a restoration a Newton step is cut, not refused; 400 steps for the whole solve |
+| The same, the (h, P) system after a typed solve (WO3a) | adopted, with a bound of six | 2.5, rule (iii) of the path |
+| X13-WO3a-CYCLE | adopted as built | 2.5, rule (i) of the path |
+| X13-WO3a-SLACK | adopted, but 1e-9 T is too narrow: N3 needs 2.8e-7 T; 1e-5 T | 2.5 step 2, "Why T may leave the bracket" |
+| X13-WO3a-SATURATION | a limit, at most about 4e-11 relative in T | 2.4, "A limit" |
+| Found here: a slot that must vanish almost entirely | typed `newton` in a band 4e-8 wide in T, reference kernel and build | 2.4 step 4 (d): the witness is opened once more |
+| Found here: K_p of a slot that has left | defect of the reference kernel and of the build (`Descent._merge` leaves `_convex`): typed `stability` at K1 | 2.4 step 3 |
+| Found here, near the critical point of CO2 | typed `enthalpy`, or Ḣ 3e-3 W off | 2.5 step 1 (slots not added), rule (ii) of the path |
+| The reference kernel | had halving alone and no 4 (d), against 2.4; both added | `x13_kernel.py`; `x13_reference.json` and `x13_sweeps.json` do not change |
