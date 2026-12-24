@@ -1043,14 +1043,39 @@ class _Run:
         )
 
 
-def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray[np.float64]]:
+#: A prescribed opening (`solve`): a coordinate and its subject to the value it opens with.
+type Opening = Mapping[tuple[str, str], PhaseSet | str | Assignment]
+
+
+def _prescribed(run: _Run, slot: Slot, x: npt.NDArray[np.float64]) -> Slot:
+    """`slot`'s value as `solve`'s `opening` gives it: a point opens at that set with no flash
+    (`MaterialModel.open_at`); a routing, a form and a regime are read by `_open`'s own calls."""
+    coordinate, subject, value = slot.coordinate, slot.subject, slot.value
+    if coordinate == PHASE_SET:
+        inputs = run.problem.point_inputs(subject, x)
+        return replace(slot, value=run.model.open_at(subject, inputs, cast(PhaseSet, value)))
+    admitted = {ZERO_FLOW_FORM: ZERO_FLOW_VALUES, CONTROLLER_REGIME: controller.REGIMES}
+    if coordinate in admitted and value not in admitted[coordinate]:
+        raise ValueError(f"{coordinate} {subject}: {value!r}")
+    return slot
+
+
+def _open(
+    run: _Run, x: npt.NDArray[np.float64], opening: Opening | None = None
+) -> tuple[Signature, npt.NDArray[np.float64]]:
     """ADR 0064 D4 at the initializer's state: each point's unrestricted flash; D-S4's
     `zero_flow_form` per instance; then D8's re-seed (`reopen`, ruling R1) before routing.
-    Returns the signature and the opening state. Raises `ContractRefusedError`, `DomainError`."""
+    Returns the signature and the opening state. Raises `ContractRefusedError`, `DomainError`.
+    A coordinate in `opening` opens at the value given there (`solve`)."""
     problem = run.problem
+    if opening is not None and not opening.keys() <= set(problem.coordinates):
+        raise ValueError(f"opening: {sorted(opening)} are not all coordinates of the problem")
     slots: list[Slot] = []
     for coordinate, subject in problem.coordinates:
-        if coordinate == ZERO_FLOW_FORM:
+        if opening is not None and (coordinate, subject) in opening:
+            slot = Slot(coordinate, subject, opening[coordinate, subject])
+            slots.append(_prescribed(run, slot, x))
+        elif coordinate == ZERO_FLOW_FORM:
             value = problem.zero_flow_form(subject, x)
             if value not in ZERO_FLOW_VALUES:
                 raise ValueError(f"zero_flow_form {subject}: {value!r}")
@@ -1065,7 +1090,9 @@ def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray
         else:
             raise ValueError(f"no discrete coordinate {coordinate!r} in F5")
     x = _reseed(run, tuple(slots), x)
-    signature = _open_routing(run, tuple(slots), x, None)
+    # a prescribed routing is one that differs from the unrouted value: `_open_routing` keeps it
+    unrouted = None if opening is None else tuple(replace(s, value="") for s in slots)
+    signature = _open_routing(run, tuple(slots), x, unrouted)
     _open_forms(run, signature)
     _open_regimes(run, signature)
     return signature, x
@@ -1360,9 +1387,16 @@ def solve(
     policy: SolvePolicy,
     *,
     trace: Trace,
+    opening: Opening | None = None,
 ) -> ContractResult:
     """Run the attempt loop (module docstring) from the initializer's state `x0`. Raises
-    `ContractRefusedError` for a policy other than v3 (ADR 0064 D3)."""
+    `ContractRefusedError` for a policy other than v3 (ADR 0064 D3).
+
+    `opening` (ADR 0066: the re-initialisation at an event) prescribes the values the first
+    attempt opens with, by (coordinate, subject): a phase set at the point's last solved state
+    (`MaterialModel.open_at`: no flash), a routing's assignment, a form, a regime. A coordinate it
+    does not name opens as without it. Closure is unchanged, so an attempt whose prescribed value
+    does not close restarts as any other. `None` is the steady solve."""
     refusal = v2_compiled_refusal(policy)
     if refusal is not None:
         raise ContractRefusedError(refusal)
@@ -1370,7 +1404,7 @@ def solve(
     x = np.array([float(value) for value in x0], dtype=np.float64)
     counters = Counters()
     try:
-        run.frozen, x = _open(run, x)
+        run.frozen, x = _open(run, x, opening)
     except DomainError as error:
         return ContractResult("EVALUATION_ERROR", x, (), (), (), f"opening: {error}", counters)
     refused = run._check(x, run.remember(run.frozen), None)
