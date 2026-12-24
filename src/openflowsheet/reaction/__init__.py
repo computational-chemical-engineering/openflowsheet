@@ -3,7 +3,7 @@
 `structure` holds the exact reaction structure (S+, conserved rows), `conserved` the balances and
 the inner solve, `state` the property calls, `steps` the two step directions, `descent` the
 iteration at a fixed number of slots, `slots` the stability test and the opening and closing of
-slots, `equilibrium` the algorithm over them and the public entry.
+slots, `equilibrium` the algorithm over them and the entry at (T, P), `response` the derivatives.
 """
 
 from __future__ import annotations
@@ -15,14 +15,24 @@ from openflowsheet.reaction.equilibrium import (
     equilibrium,
     standard_potentials,
 )
+from openflowsheet.reaction.response import (
+    EquilibriumDerivatives,
+    EquilibriumDerivativeSingularError,
+    FormationDatum,
+    derivatives,
+)
 from openflowsheet.reaction.structure import ReactingSystem, conservative
 
 __all__ = [
+    "EquilibriumDerivativeSingularError",
+    "EquilibriumDerivatives",
     "EquilibriumState",
+    "FormationDatum",
     "PhaseAmounts",
     "ReactingSystem",
     "ReactionEquilibriumNotConvergedError",
     "conservative",
+    "derivatives",
     "equilibrium",
     "standard_potentials",
 ]

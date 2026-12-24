@@ -8,14 +8,43 @@ its analytic derivatives), so every evaluation here is one batched call.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openflowsheet.methods.convention import P_STD
 from openflowsheet.methods.cubic_pr import R
-from openflowsheet.methods.phase_model import Array, PhaseModelEvaluator
+from openflowsheet.methods.phase_model import (
+    Array,
+    PhaseModelEvaluator,
+    PhaseModelValues,
+    select_roots,
+)
+
+#: Chooses one root per point from the values of a call.
+type Pick = Callable[[PhaseModelValues], NDArray[np.intp]]
+
+
+def nearest(volume: Array) -> Pick:
+    """The root whose molar volume is nearest to `volume`: the root a returned slot is on."""
+
+    def pick(values: PhaseModelValues) -> NDArray[np.intp]:
+        off = np.where(values.present, np.abs(values.v.value / volume - 1.0), np.inf)
+        return np.asarray(off.argmin(axis=0))
+
+    return pick
+
+
+def branch(high: NDArray[np.bool_]) -> Pick:
+    """The largest present root where `high`, else the smallest."""
+
+    def pick(values: PhaseModelValues) -> NDArray[np.intp]:
+        last = len(values.present) - 1 - values.present[::-1].argmax(axis=0)
+        return np.where(high, last, values.present.argmax(axis=0))
+
+    return pick
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,18 +120,37 @@ class GibbsPoint:
         if self.evaluator is None:
             volume = np.full(count, R * self.temperature / self.pressure)
             return FluidValues(np.zeros((count, m)), np.zeros((count, m, m)), volume)
-        model = self.evaluator.phase_models[0]
-        at_t, at_p = np.full(count, self.temperature), np.full(count, self.pressure)
-        values = self.evaluator.evaluate(model, at_t, at_p, self.widened(n))
+        values = self._evaluate(self.evaluator, n)
         ln_phi = values.ln_phi.value[:, :, self.species]
         gibbs = np.where(values.present, (ln_phi * n).sum(axis=2), np.inf)
-        root, point = gibbs.argmin(axis=0), np.arange(count)
+        return self._on(values, gibbs.argmin(axis=0))
+
+    def _evaluate(self, evaluator: PhaseModelEvaluator, n: Array) -> PhaseModelValues:
+        at_t, at_p = np.full(len(n), self.temperature), np.full(len(n), self.pressure)
+        return evaluator.evaluate(evaluator.phase_models[0], at_t, at_p, self.widened(n))
+
+    def _on(self, values: PhaseModelValues, root: NDArray[np.intp]) -> FluidValues:
+        point = np.arange(len(root))
         slope = values.ln_phi.d_n[root, point][:, self.species][:, :, self.species]
         return FluidValues(
-            ln_phi[root, point],
+            values.ln_phi.value[root, point][:, self.species],
             (slope + slope.transpose(0, 2, 1)) / 2.0,
             values.v.value[root, point],
         )
+
+    def held(
+        self, ln: Array, pick: Pick
+    ) -> tuple[SlotState, PhaseModelValues | None, NDArray[np.bool_]]:
+        """The state at exp(ln) with each slot on the root that `pick` chooses, all properties of
+        that call on those roots (None: the ideal gas), and whether it is above the smallest."""
+        if self.evaluator is None:
+            return self.look(ln), None, np.zeros(len(ln), dtype=np.bool_)
+        n = np.exp(ln)
+        values = self._evaluate(self.evaluator, n)
+        root = pick(values)
+        state = self._states([ln], ln, n, self._on(values, root))[0]
+        on_root = select_roots(values, root.astype(np.float64))
+        return state, on_root, root != values.present.argmax(axis=0)
 
     def look(self, ln: Array) -> SlotState:
         """The state at the amounts exp(ln)."""
@@ -112,7 +160,11 @@ class GibbsPoint:
         """`look` at several iterates, in one call of the method."""
         ln = np.concatenate(each)
         n = np.exp(ln)
-        fluid = self.fluid(n)
+        return self._states(each, ln, n, self.fluid(n))
+
+    def _states(
+        self, each: Sequence[Array], ln: Array, n: Array, fluid: FluidValues
+    ) -> list[SlotState]:
         mu = self.pure + (ln - np.log(n.sum(axis=1))[:, None]) + fluid.ln_phi
         parts = n * mu
         out, first = [], 0

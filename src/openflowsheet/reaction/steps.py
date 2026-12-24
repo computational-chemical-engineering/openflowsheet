@@ -42,10 +42,16 @@ class Direction:
         return max(float(-self.own.min()), self.composition)
 
 
-def stiffness(state: SlotState, share: float = 1.0) -> Array | None:
-    """K_p = I + q αΦ_p q of every slot, q = √n; None when one has no Cholesky factor."""
+def curvature(state: SlotState, share: float = 1.0) -> Array:
+    """K_p = I + q αΦ_p q of every slot, q = √n, positive definite or not."""
     q = np.sqrt(state.n)
     k: Array = np.eye(q.shape[1]) + share * q[:, :, None] * state.slope * q[:, None, :]
+    return k
+
+
+def stiffness(state: SlotState, share: float = 1.0) -> Array | None:
+    """`curvature`; None when some K_p has no Cholesky factor."""
+    k = curvature(state, share)
     try:
         np.linalg.cholesky(k)
     except np.linalg.LinAlgError:
@@ -53,7 +59,7 @@ def stiffness(state: SlotState, share: float = 1.0) -> Array | None:
     return k
 
 
-def _weighted(state: SlotState, k: Array, share: float, r: Array) -> Array:
+def weighted(state: SlotState, k: Array, share: float, r: Array) -> Array:
     """(M̂_p⁻¹ r)_i/n_i = r_i − Σ_j αΦ_ij (M̂⁻¹ r)_j for the columns of `r` (slots, species, any)."""
     q = np.sqrt(state.n)[:, :, None]
     inner = q * np.linalg.solve(k, q * r)
@@ -69,7 +75,7 @@ def newton(
     b, rank, slots = basis.matrix, len(basis.pivots), state.slots
     gap = state.mu - state.mu[state.largest, basis.pivots] @ b  # μ̄ − B'λ₀
     known = np.concatenate([np.broadcast_to(b.T, (slots, *b.T.shape)), gap[:, :, None]], axis=2)
-    columns = _weighted(state, k, share, known)
+    columns = weighted(state, k, share, known)
     block = b @ (state.n[:, :, None] * columns)  # (slots, E, E + 1)
     border = state.n @ b.T  # (B n_p)', (slots, E)
     system = np.zeros((rank + slots, rank + slots))

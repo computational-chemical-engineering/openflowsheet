@@ -132,9 +132,16 @@ def equilibrium(
         evaluator, temperature, pressure, standard, amounts.species, controls.resolution
     )
     ln = amounts.start() if starts is None else np.array(starts, dtype=float)
+    return solved(point, amounts, controls, ln)
+
+
+def solved(
+    point: GibbsPoint, amounts: ConservedAmounts, controls: Controls, ln: Array
+) -> EquilibriumState:
+    """`equilibrium` at `point` from ln n."""
     search = _Search(point, amounts, controls)
-    landing = search.ideal(ln) if evaluator is None else search.run(ln)
-    return _result(point, amounts, landing, search)
+    landing = search.ideal(ln) if point.evaluator is None else search.run(ln)
+    return result(point, amounts, landing, search.log, search.near_threshold)
 
 
 @dataclass(slots=True)
@@ -239,9 +246,14 @@ class _Search:
         return kept.state.ln
 
 
-def _result(
-    point: GibbsPoint, amounts: ConservedAmounts, landing: Landing, search: _Search
+def result(
+    point: GibbsPoint,
+    amounts: ConservedAmounts,
+    landing: Landing,
+    log: Sequence[Entry],
+    near_threshold: bool = False,
 ) -> EquilibriumState:
+    """The public state of a landing."""
     state = landing.state
     n = state.n
     fed = np.array([float(a) for a in amounts.feed])[point.species]
@@ -270,6 +282,6 @@ def _result(
         gibbs=state.gibbs,
         resolution=state.floor,
         accuracy=landing.accuracy,
-        near_threshold=search.near_threshold,
-        log=tuple(search.log),
+        near_threshold=near_threshold,
+        log=tuple(log),
     )
