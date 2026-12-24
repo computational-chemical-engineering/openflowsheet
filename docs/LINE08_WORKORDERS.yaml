@@ -600,6 +600,7 @@ line_items:
     by: ['X07B']
     note: ''
 
-non_wo_briefs: []
+non_wo_briefs:
+  - docs/briefs/LINE08-X13-CARD.md
 
 non_wo_merges: []
