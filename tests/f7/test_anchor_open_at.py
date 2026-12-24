@@ -24,6 +24,7 @@ from edge_states import (  # type: ignore[import-not-found]  # noqa: E402
     edge,
     mass,
     model,
+    w3,
 )
 from material_support import TP  # type: ignore[import-not-found]  # noqa: E402
 from sheet_method import material as sheet_material  # type: ignore[import-not-found]  # noqa: E402
@@ -43,7 +44,8 @@ from openflowsheet.material.opening import SEED  # noqa: E402
 from openflowsheet.phase import flash as flash_module  # noqa: E402
 from openflowsheet.phase.indicators import track  # noqa: E402
 from openflowsheet.phase.labels import label  # noqa: E402
-from openflowsheet.phase.multiphase import flash_face  # noqa: E402
+from openflowsheet.phase.multiphase import Slot, flash_face  # noqa: E402
+from openflowsheet.phase.types import Incipient  # noqa: E402
 
 NAMES: Final = ["C3", "C1", "C5"]
 ONE: Final = (label("FLUID"),)
@@ -315,3 +317,22 @@ def test_a_pure_solid_leaves_and_appears() -> None:
     assert new.n == (0.0, pytest.approx(SEED * 2.0)) and new.phase == solid.phase
     assert np.array(bulk[0].n) + np.array(new.n) == pytest.approx(z, rel=1e-15)
     assert opening.continued(face, (*bulk, new), ()) == ()
+
+
+def test_a_seed_moves_at_most_half_of_a_component() -> None:
+    """A largest slot that holds 1e-10 of a component the seed asks 5e-10 of: half of it moves, the
+    new phase keeps its trial composition, no amount is negative and the totals stay exact."""
+    at = edge("C3")
+    face = w3.cubic().face
+    major, trace = np.flatnonzero(at.n)
+    total, w = np.zeros(len(at.n)), np.zeros(len(at.n))
+    total[major], total[trace] = 1.0, 1e-10
+    w[major], w[trace] = 0.5, 0.5
+    held = (Slot(TWO[0], "FLUID", at.root, tuple(total.tolist())),)
+    entry = Incipient(TWO[1], "FLUID", "trial", tuple(w.tolist()), at.born, 0.0)
+    (bulk,), new = opening.seeded(face, held, entry, (at.t, at.p, total))
+    print(f"\nseed asks {SEED * w[trace]:.1e} of {total[trace]:.1e}: moves {new.n[trace]:.3e}")
+    assert new.n[trace] == pytest.approx(0.5 * total[trace], rel=1e-15)
+    assert new.n[major] == pytest.approx(new.n[trace], rel=1e-15)
+    assert min(*bulk.n, *new.n) >= 0.0
+    assert np.array_equal(np.array(bulk.n) + np.array(new.n), total)

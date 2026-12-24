@@ -93,6 +93,35 @@ def test_a_slot_without_an_iota(name: str) -> None:
         assert watch.state == ("armed" if holds else "below")
 
 
+def test_an_untracked_slot_with_a_witness() -> None:
+    """Opened too far from the edge for a trial phase to exist, the point has an entry without an
+    iota: the watch is the stability test's answer, `below` where the test has a witness."""
+    at = edge("C3")
+    opened = model()
+    opened.open(POINT, at.at(-0.3))
+    for relative, holds in ((-1e-3, True), (1e-3, False)):
+        inputs = at.at(relative)
+        found = opened.indicators(POINT, inputs)
+        assert [slot.phase.render() for slot in found.untracked] == ["FLUID.2"]
+        (watch,) = phase_watches(opened, POINT, inputs, DELTA)
+        assert (watch.name, watch.location, watch.value) == ("+FLUID.2", "bisection", None)
+        assert (opened.stability(POINT, inputs).witness is None) is holds
+        assert watch.holds is holds and watch.state == ("armed" if holds else "below")
+
+
+def test_one_component_past_its_boundary() -> None:
+    """The same for one component, opened by the kernel, which keeps no trial phase of it."""
+    at = edge("C1")
+    opened = model()
+    opened.open(POINT, at.at(-1e-3))
+    for relative, holds in ((-1e-3, True), (1e-3, False)):
+        inputs = at.at(relative)
+        (watch,) = phase_watches(opened, POINT, inputs, DELTA)
+        assert (watch.name, watch.location, watch.value) == ("+", "bisection", None)
+        assert (opened.stability(POINT, inputs).witness is None) is holds
+        assert watch.holds is holds and watch.state == ("armed" if holds else "below")
+
+
 @pytest.mark.parametrize("name", ["C3", "C1", "C5"])
 def test_a_slot_that_may_leave(name: str) -> None:
     """Its amount against the lever rule on the enthalpy balance at the flash's own two phases; it
