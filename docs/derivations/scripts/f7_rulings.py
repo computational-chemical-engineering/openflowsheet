@@ -74,6 +74,9 @@ def registered_states() -> dict[str, dict[str, Any]]:
             name = "saturated_low"
         limit = {"tracking": u, "saturated_high": 0.9, "saturated_low": 0.1}[name]
         got = (u, name, limit, e + 40.0 / tau_t * (limit - u) / k)
+        # S3 lies one rounding below the limit, hence the 1e-15: a strict test gives `saturated_low`
+        if sid == "S3":
+            claim(8e-17 < 0.1 - u < 9e-17, "A0 S3: u in double precision is 8.3e-17 below 0.1")
         same = name == want[1] and all(abs(got[i] - want[i]) < 1e-15 for i in (0, 2, 3))
         claim(same, f"A0 {sid}: u, regime, out and dr/dt equal the hand-computed values")
         keys = ("unclamped", "regime", "out", "dr_dt")
@@ -197,12 +200,75 @@ def controller() -> dict[str, Any]:
 
 # B. a watch function at the start of a segment ----------------------------------------------------
 
+G = Callable[[float], float | None]  # None: the corrector refuses this step length
+SECANT = 12  # trials of the two-sided location before it goes on by bisection
+BAND, TAU = 1e-8, 1e-12  # W9 to W21 and the families
 
-def watch(
+
+def locate(
+    g: G, level: float, a: float, b: float, tau: float, secant: int = SECANT
+) -> tuple[float, int]:
+    """The length at which G + level turns negative, at the negative end of a bracket <= tau, and
+    the trials used. G + level counts as >= 0 at a and is < 0 at b."""
+    start, last = g(a), g(b)
+    assert start is not None and last is not None
+    ga: float | None = max(start + level, 0.0)
+    gb, side, n = last + level, 0, 0
+    while b - a > tau:
+        n, c = n + 1, (a + b) / 2
+        if n <= secant and ga is not None:
+            c = min(max(b - gb * (b - a) / (gb - ga), a + tau / 4), b - tau / 4)
+        value = g(c)
+        if value is None or value + level >= 0:  # a refused trial counts as not below
+            a, ga = c, None if value is None else value + level
+            gb, side = gb / 2 if side == 1 else gb, 1
+        else:
+            b, gb = c, value + level
+            ga, side = ga / 2 if side == -1 and ga is not None else ga, -1
+    return b, n
+
+
+class Watch:
+    """One function with its state (`armed`, `in_band`, `below`) and the three rules of R2."""
+
+    def __init__(self, value: float, band: float = BAND, tau: float = TAU) -> None:
+        self.band, self.tau, self.rearm = band, tau, band
+        self.state = "armed" if value > band else "in_band" if value >= -band else "below"
+
+    def group(self, value: float, fired_at: float | None = None) -> bool:
+        """Rule 1, a crossing after a group: its new value, and its value at t* if it fired there.
+        True: it fires as a further group."""
+        if fired_at is not None:
+            self.state, self.rearm = "below", self.band + max(0.0, fired_at)
+        if value > self.rearm:
+            self.state, self.rearm = "armed", self.band
+        elif self.state != "below":
+            self.state = "in_band"
+            return value < -self.band
+        return False
+
+    def step(self, g: G, h: float) -> tuple[float | None, int]:
+        """Rules 2 and 3, one step [0, h]: the event's instant or None, and the evaluations."""
+        last = g(h)
+        assert last is not None
+        if last > self.rearm:
+            self.state, self.rearm = "armed", self.band
+        elif self.state != "below" and last >= -self.band:
+            self.state = "in_band"
+        elif self.state != "below":
+            hit, trials = locate(g, 0.0 if self.state == "armed" else self.band, 0.0, h, self.tau)
+            at = g(hit)
+            assert at is not None
+            self.group(at, at)
+            return hit, trials + 1
+        return None, 1
+
+
+def first_watch(
     g: Callable[[float], float], h: float, band: float, tau: float, armed: bool
 ) -> tuple[float | None, str, int]:
-    """One step [0, h] of the ruling: (event instant or None, state after, evaluations). `g` is
-    oriented: positive is admissible. The instant 0.0 is the opening of the step."""
+    """Rules 2 and 3 as they stood on 2026-12-22, unchanged: the mutation control. (Event instant or
+    None, state after, evaluations); 0.0 is the opening of the step."""
     last, calls = g(h), 1
     if last > band:
         return None, "armed", calls
@@ -240,22 +306,46 @@ def watch(
     return b, "fired", calls
 
 
-def run_watch(
-    g: Callable[[float], float], h: float, end: float, armed: bool = False
-) -> tuple[float | None, bool, int]:
+class FirstText(Watch):
+    """The rules of 2026-12-22 (mutation control): every state is read by value."""
+
+    def group(self, value: float, fired_at: float | None = None) -> bool:
+        before = self.state
+        super().__init__(value, self.band, self.tau)
+        return before == "armed" and self.state == "below"
+
+    def step(self, g: Any, h: float) -> tuple[float | None, int]:
+        before = self.state
+        if before == "below":
+            super().__init__(g(h), self.band, self.tau)
+            return None, 1
+        hit, state, calls = first_watch(g, h, self.band, self.tau, before == "armed")
+        self.state = "below" if state == "fired" else state
+        return hit, calls
+
+
+def run_watch(w: Watch, g: G, h: float, end: float) -> tuple[float | None, bool, int]:
     """Steps of length h to `end`: (first event, touched, evaluations)."""
     t, touched, calls = 0.0, False, 0
     while t < end - 1e-12:
-        hit, state, used = watch(lambda c, t=t: g(t + c), h, 1e-14, 1e-12, armed)
+        before = w.state
+        hit, used = w.step(lambda c, t=t: g(t + c), h)
         calls += used
         if hit is not None:
             return t + hit, touched, calls
-        touched |= armed and state == "in_band"
-        armed, t = state == "armed", t + h
+        touched |= before == "armed" and w.state == "in_band"
+        t += h
     return None, touched, calls
 
 
-def watching() -> dict[str, Any]:
+def leaves(g: G, lo: float, hi: float, band: float = BAND) -> float:
+    """The exit from the band on (lo, hi), by a root finder that shares nothing with `locate`."""
+    return float(brentq(lambda t: g(t) + band, lo, hi, xtol=1e-16, rtol=1e-15))
+
+
+def one_step_cases() -> dict[str, Any]:
+    """W1 to W8 (band 1e-14) and W9 to W15 (band 1e-8). `zero`: the last zero before the exit, or
+    the opening; `exit`: where G passes -delta. The first text must miss W9 to W14."""
     cases: list[tuple[str, str, Callable[[float], float], float, float | None, bool]] = [
         ("W1", "t (0.3 - t)", lambda t: t * (0.3 - t), 1, 0.3, False),
         ("W2", "-t", lambda t: -t, 1, 0.0, False),
@@ -266,12 +356,213 @@ def watching() -> dict[str, Any]:
         ("W7", "(t - 0.5)^2 - 0.01, h = 1", lambda t: (t - 0.5) ** 2 - 0.01, 1, None, True),
         ("W8", "the same, h = 0.25", lambda t: (t - 0.5) ** 2 - 0.01, 0.25, 0.4, True),
     ]
-    out = {}
+    out: dict[str, Any] = {}
     for cid, text, g, h, want, armed in cases:
-        got, touched, calls = run_watch(g, h, 1.0, armed)
-        ok = got is None if want is None else got is not None and abs(got - want) <= 2e-12
-        claim(ok and touched == (cid == "W6"), f"B {cid}: G = {text}: event at {want}")
-        out[cid] = {"G": text, "step": h, "event": want, "touched": touched, "evaluations": calls}
+        for rules in (Watch, FirstText):
+            got, touched, calls = run_watch(rules(1.0 if armed else 0.0, 1e-14), g, h, 1.0)
+            ok = got is None if want is None else got is not None and abs(got - want) <= 2e-12
+            by = " (first text)" if rules is FirstText else ""
+            claim(ok and touched == (cid == "W6"), f"B {cid}: G = {text}: event at {want}{by}")
+            if rules is Watch:
+                out[cid] = {"G": text, "step": h, "event": want, "touched": touched}
+                out[cid]["evaluations"] = calls
+
+    d, slow = BAND, 1e-3
+    new: list[tuple[str, str, str, G, float, float]] = [
+        ("W9", "W-a", "t (1/16 - t)", lambda t: t * (1 / 16 - t), 1 / 16, 1.0),
+        ("W10", "W-a", "t^2 (1/2 - t)", lambda t: t * t * (0.5 - t), 0.5, 1.0),
+        ("W11", "W-b", "10 t (t - 0.3) (t - 1 - 1e-8)",
+         lambda t: 10 * t * (t - 0.3) * (t - 1 - d), 0.3, 0.6),
+        ("W12", "W-e", "0 to t = 0.7, then -(t - 0.7)^2",
+         lambda t: -(max(t - 0.7, 0.0) ** 2), 0.7, 1.0),
+        ("W13", "W-e", "1e-8 - t^2", lambda t: d - t * t, 1e-4, 1.0),
+        ("W14", "W-g", "-t, refused below t = 1e-3",
+         lambda t: None if 0 < t < slow else -t, 0.0, 1.0),
+    ]  # fmt: skip
+    for cid, finding, text, f, zero, hi in new:
+        start = f(0.0)
+        assert start is not None
+        edge = slow if cid == "W14" else leaves(f, zero, hi)
+        got, calls = Watch(start).step(f, 1.0)
+        claim(got is not None and -1e-15 <= got - edge <= TAU, f"B {cid} ({finding}): G = {text}")
+        try:
+            first = FirstText(start).step(f, 1.0)[0]
+        except TypeError:
+            first = None  # the first text has no branch for a refused trial
+        miss = first is None or not zero - TAU <= first <= edge + TAU
+        claim(miss, f"B {cid}: the first text misses it")
+        out[cid] = {"G": text, "finding": finding, "step": 1.0, "zero": zero, "exit": sig(edge, 10)}
+        out[cid] |= {"evaluations": calls, "first_text": first}
+
+    def edge_idle(t: float) -> float:
+        return -d - max(t - 0.5, 0.0)
+
+    ends = [locate(edge_idle, d, 0.0, 1.0, TAU, n)[1] for n in (SECANT, 200)]
+    claim(
+        ends[0] <= 52 and ends[1] > 200, "B: idle at the edge of its band: 200 secants do not end"
+    )
+
+    def twice(t: float) -> float:  # outside the class: it leaves its band at 0.2 and at 0.7
+        return t * (t - 0.2) * (t - 0.4) * (0.7 - t)
+
+    exits = [leaves(twice, 0.2, 0.3), leaves(twice, 0.7, 1.0)]
+    got = Watch(0.0).step(twice, 1.0)[0]
+    found = [i for i, e in enumerate(exits) if got is not None and 0 <= got - e <= TAU]
+    claim(len(found) == 1, "B W15: outside the class the event is still at an exit from the band")
+    out["W15"] = {
+        "G": "t (t - 0.2) (t - 0.4) (0.7 - t)",
+        "finding": "outside the class",
+        "step": 1.0,
+        "exits": [sig(e, 10) for e in exits],
+        "found": found[0],
+    }
+    return out
+
+
+def state_cases() -> dict[str, Any]:
+    """W16 to W21: what a state remembers. Each entry is (this ruling, the first text)."""
+    out: dict[str, Any] = {}
+
+    def record(cid: str, finding: str, text: str, run: Callable[[Any], Any], want: Any,
+               differs: bool = True) -> None:  # fmt: skip
+        got, first = run(Watch), run(FirstText)
+        claim(got == want, f"B {cid} ({finding}): {text}: {want}")
+        claim((first != want) == differs, f"B {cid}: the first text gives {first}")
+        out[cid] = {"finding": finding, "case": text, "expected": want, "first_text": first}
+
+    def peak(rules: Any, h: float) -> float | None:
+        def g(t: float) -> float:
+            return -0.5 + 4 * t * (1 - t)
+
+        got = run_watch(rules(g(0.0)), g, h, 1.0)[0]
+        return None if got is None else sig(got, 9)
+
+    record("W16a", "W-d", "-0.5 + 4 t (1 - t), born below, h = 1", lambda r: peak(r, 1.0),
+           None, False)  # fmt: skip
+    record("W16b", "W-d", "the same, h = 0.25", lambda r: peak(r, 0.25),
+           sig(0.5 + math.sqrt(0.125), 9), False)  # fmt: skip
+    record("W17a", "W-c", "G = 0 at the opening, a group moves it to -0.4: it fires",
+           lambda r: r(0.0).group(-0.4), True)  # fmt: skip
+
+    def fired_then_moved(rules: Any) -> bool:
+        w = rules(1.0)
+        w.step(lambda t: 0.5 - t, 1.0)
+        return w.group(-0.4)
+
+    record("W17b", "W-c", "G = 0.5 - t fired in the step, then a group moves it to -0.4",
+           fired_then_moved, False, False)  # fmt: skip
+
+    def hump(rules: Any) -> float | None:
+        def g(t: float) -> float:
+            return -((t - 0.5) ** 2) - BAND / 2
+
+        return run_watch(rules(g(0.0)), g, 0.25, 1.5)[0]
+
+    record("W18a", "W-f", "-(t - 0.5)^2 - 5e-9, born below, h = 0.25", hump, None)
+
+    def twin(rules: Any) -> float | None:
+        w = rules(-0.4)
+        w.group(1e-14)  # the action turns g round at t*: the falling twin of a `both` crossing
+        return w.step(lambda t: 1e-14 - t, 1.0)[0]
+
+    record("W18b", "W-f", "below at -0.4, a group puts it at 1e-14, then G = 1e-14 - t", twin, None)
+
+    def fired(rules: Any, value: float, after: float, slope: float, band: float) -> float | None:
+        w = rules(1.0, band)
+        w.group(value, value)  # it fires at t* with this value
+        w.group(after)
+        got = w.step(lambda t: after - slope * t, 1.0)[0]
+        return None if got is None else sig(got, 6)
+
+    record("W19", "T-1", "fired at G = -1e-14, then G = -1e-14 - t",
+           lambda r: fired(r, -1e-14, -1e-14, 1, BAND), None)  # fmt: skip
+    record("W20a", "W-h", "fired in a group at 5e-14, delta = 1e-14, then G = 5e-14 - t",
+           lambda r: fired(r, 5e-14, 5e-14, 1, 1e-14), None)  # fmt: skip
+    record("W20b", "W-h", "the same, but the action raises it to 1, then G = 1 - 2 t",
+           lambda r: fired(r, 5e-14, 1.0, 2, 1e-14), 0.5, False)  # fmt: skip
+
+    # a condition past its band whose new set could not be opened counts as in its band again
+    fires, w = 0, Watch(-1.1 * BAND)
+    for _ in range(5):
+        w.state = "in_band"
+        hit = w.step(lambda t: -1.1 * BAND - t, 1.0)[0]
+        fires += hit is not None and hit <= w.tau
+    claim(fires == 5, "B W21 (W-g): it fires at every opening, so the slide guard ends the run")
+    out["W21"] = {"finding": "W-g",
+                  "case": "a condition at -1.1 delta, its new set refused, then -1.1 delta - t",
+                  "firings_in_5_steps": fires}  # fmt: skip
+    return out
+
+
+def families() -> dict[str, Any]:
+    """Random functions that leave their band for good, 4000 draws each, band 1e-8, step 1. The
+    first four families are those of `docs/reviews/F7-rulings-check.md` (its seed and its measure
+    of a wrong instant); every root is known in closed form, every exit from `leaves`."""
+    rng = np.random.default_rng(8)
+
+    def parabola(dyadic: bool) -> tuple[G, float, float, float]:
+        r = 10 ** rng.uniform(-4, -0.35)
+        r = 2.0 ** -rng.integers(1, 14) if dyadic else r
+        return lambda t: t * (r - t), r, 1.0, r * r / 4
+
+    def flat() -> tuple[G, float, float, float]:
+        rng.uniform(-4, -0.35)
+        r = 2.0 ** -rng.integers(1, 8)
+        return lambda t: t * t * (r - t), r, 1.0, 4 * r**3 / 27
+
+    def returning(dyadic: bool) -> tuple[G, float, float, float]:
+        rng.uniform(-4, -0.35)
+        b = 1 + BAND * 10 ** rng.uniform(-0.5, 1.5)
+        r = rng.uniform(0.05, 0.45)
+        r = 2.0 ** -rng.integers(2, 11) if dyadic else r
+
+        def g(t: float) -> float:
+            return 10 * t * (t - r) * (t - b)
+
+        turn = math.sqrt((1 + r) ** 2 - 3 * r)
+        return g, r, (1 + r + turn) / 3, g((1 + r - turn) / 3)
+
+    def idle() -> tuple[G, float, float, float]:
+        s, p, r = 10 ** rng.uniform(-3, 3), rng.integers(1, 4), rng.uniform(0, 0.9)
+        return lambda t: -s * max(t - r, 0.0) ** p, r, 1.0, 1.0
+
+    def bent() -> tuple[G, float, float, float]:
+        s, k = 10 ** rng.uniform(-3, 3), 10 ** rng.uniform(-2, 2)
+        return lambda t: -s * (t + k * t * t), 0.0, 1.0, 1.0
+
+    kinds: dict[str, Callable[[], tuple[G, float, float, float]]] = {
+        "parabola": lambda: parabola(False),
+        "parabola, root 2^-k": lambda: parabola(True),
+        "flat start, root 2^-k": flat,
+        "ends within 320 delta of zero": lambda: returning(False),
+        "the same, root 2^-k": lambda: returning(True),
+        "idle in the band, then falls": idle,
+        "falls at once": bent,
+    }
+    out: dict[str, Any] = {}
+    for name, draw in kinds.items():
+        n, wrong, first, most, total = 0, 0, 0, 0, 0
+        for _ in range(4000):
+            g, zero, hi, rise = draw()
+            end = g(1.0)
+            assert end is not None
+            if rise < 10 * BAND or end >= -BAND:
+                continue
+            n, edge = n + 1, leaves(g, zero, hi)
+            got, calls = Watch(0.0).step(g, 1.0)
+            wrong += got is None or not -1e-14 <= got - edge <= 1.01 * TAU
+            old = FirstText(0.0).step(g, 1.0)[0]
+            first += old is None or abs(old - zero) > 1e-3 * zero + 1e-9 + (edge - zero)
+            most, total = max(most, calls), total + calls
+        claim(wrong == 0, f"B: {n} functions, {name}: each event at the exit from the band")
+        claim(most <= 1 + SECANT + 40, f"B: {name}: at most 12 + 40 trials (tau = h/1e12)")
+        out[name] = {"functions": n, "wrong": int(wrong), "wrong_by_first_text": int(first),
+                     "evaluations": {"mean": sig(total / n, 3), "most": most}}  # fmt: skip
+    return out
+
+
+def watching() -> dict[str, Any]:
+    out = one_step_cases()
     # random cubics k t (t - a)(t - b): zero at 0, one sign change at most on (0, 1)
     rng = np.random.default_rng(3)
     tally = {"rises_then_crosses": 0, "falls_at_once": 0, "never": 0}
@@ -290,20 +581,35 @@ def watching() -> dict[str, Any]:
         if not kind and start < 0:  # falls and returns inside the step: an unseen excursion
             continue
         want = a if not kind else 0.0 if start < 0 else None
-        got, _, calls = watch(g, 1.0, 1e-14, 1e-12, False)
+        got, calls = Watch(0.0, 1e-14).step(g, 1.0)
         name = "never" if want is None else "falls_at_once" if want == 0 else "rises_then_crosses"
         tally[name] += 1
         most = max(most, calls)
-        same = got is None if want is None else got is not None and abs(got - want) <= 1e-11
+        late = 0.0 if want is None else 1e-14 / abs(start if want == 0 else amp * a * (a - b))
+        same = got is None if want is None else got is not None and 0 <= got - want <= late + 1e-11
         claim(same, "B: the random cubics") if not same else None
         # Q1.R10 read literally: a zero start is masked, then a crossing needs a sign change
         literal_missed += want is not None and not g(0.0) > 0 > g(1.0)
         # the same with the start value one rounding error below zero: inadmissible at once
         literal_spurious += want != 0.0 and g(0.0) - 1e-17 < 0
     judged = sum(tally.values())  # the others return inside the step and are not claimed
-    claim(judged > 16_000, f"B: {judged} random cubics, zero at the start: event as exact")
+    claim(
+        judged > 16_000,
+        f"B: {judged} random cubics, zero at the start: late by at most delta/|dG/dt| + 1e-11",
+    )
+    claim(
+        literal_spurious == tally["rises_then_crosses"] + tally["never"],
+        "B: one rounding below zero, Q1.R10 read literally fires on every cubic that does not fall",
+    )
     return {
+        "settings": {
+            "W1 to W8, random": {"delta": 1e-14, "tau_loc": 1e-12},
+            "W9 to W21, families (W20: delta 1e-14)": {"delta": BAND, "tau_loc": TAU},
+            "secant_trials": SECANT,
+        },
         "registered": out,
+        "states": state_cases(),
+        "families": families(),
         "random": tally,
         "most_evaluations_in_a_step": most,
         "literal_rule": {
@@ -600,14 +906,49 @@ def new_phase(at: dict[str, str]) -> dict[str, dict[str, float]]:
         dn = -f_l * q["x"]
         du = -2e4 - f_l * q["h_l"]
         out["liquid_in_vapour_drum"][law] = rate(held, w, np.array([*dn, du]), True)
+    # the growth is linear in the draw: where does it change sign?
     first, second = out.values()
+    draw = 20 * (p - 1e5) / 1e5
+    share = second["valve_closed"] / (second["valve_closed"] - second["valve"])
+
+    def at_opening(opening: float) -> float:
+        dn = -opening * draw * q["x"]
+        return rate(held, w, np.array([*dn, -2e4 - opening * draw * q["h_l"]]), True)
+
+    claim(
+        at_opening(0.2) > 0 > at_opening(0.3) and abs(at_opening(share)) < 1e-3,
+        "C3: liquid in a dry drum grows under an open valve that draws less than condenses",
+    )
     claim(first["valve_void"] > 0 and first["valve"] > 0, "C3: vapour in a flooded drum grows")
     claim(
         second["valve"] < 0 < second["valve_void"] == second["valve_closed"],
         "C3: liquid in a vapour-filled drum grows under valve_void or a closed valve and shrinks "
         "under an open valve: that run slides",
     )
+    second |= {"valve_at_opening_0.2": at_opening(0.2), "opening_at_zero_growth": sig(share, 3)}
     return out
+
+
+def level_loop() -> dict[str, float]:
+    """The largest unclamped output u at level 0 of a level controller on the liquid valve (limits 0
+    and 1, bias 0.5, sp 0.5, tau_i 200 s). K r / tau_i <= out_max - out_bias holds for ever once it
+    holds (section 3.2), so u <= out_max + K sp there. 2000 random level histories; the first
+    2000 s are flooded, which reaches the bound. Euler steps of 1 s, with slack 0.0025 |K|."""
+    rng, top = np.random.default_rng(12), {}
+    for k in (-1.0, -2.0):
+        r, worst = np.zeros(2000), -math.inf
+        for block in range(150):
+            level = np.ones(2000) if block < 50 else rng.choice([0.0, 0.4, 0.6, 1.0], 2000)
+            for _ in range(40):
+                u = 0.5 + k * (0.5 - level + r / 200)
+                r += 0.5 - level + (np.clip(u, 0, 1) - u) / k
+                worst = max(worst, float(np.max(0.5 + k * (0.5 + r / 200))))
+        bound = 1 + 0.5 * k
+        claim(
+            abs(worst - bound) <= -0.0025 * k, f"C9: K = {k:g}: u at level 0 is at most {bound:g}"
+        )
+        top[f"K = {k:g}"] = bound
+    return top
 
 
 def example() -> dict[str, Any]:
@@ -692,6 +1033,7 @@ def main(argv: list[str]) -> int:
         "watch": watching(),
         "drum_tx9": drum_tx9(),
         "drum_example": example(),
+        "largest_u_at_level_0": level_loop(),
         "claims": CLAIMS,
     }
     data = (json.dumps(doc, indent=1) + "\n").encode()
