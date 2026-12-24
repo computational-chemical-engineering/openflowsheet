@@ -77,6 +77,11 @@ state has no witness" in 2.4 and the judge for marked states. That is a change o
 longer than half the step before the last is replaced by the midpoint (the usual safeguard of a bracketed Newton): 10 solves. The accepted state is the same by
 2.5's theorem. 2.5 should say it. Reversible by: `_Bracket.jumps`.
 
+**X13-WO3a-SLACK (one constant beside 2.5; own commit, for the reviewer).** 2.5 gives the (h, P) system up when T leaves the bracket. Just above a bubble point the (T, P) solve returns one phase while
+tm* > -1e-9, so the bracket's lower end can lie above the true T: NH3 1, Ar 6.804e-8, 669865.006927574 Pa, -68172.62062437722 W ends 3.2e-8 K above it (vapour share 1.4e-10), and every start is
+the typed `enthalpy`, in the oracle too. The same cause as X13-Q8: the width of the witness threshold. -> That system may leave the bracket by 1e-9 T (`Controls.bracket_slack`; the need is 1e-9 RT/dh). The
+acceptance rule is unchanged and is by itself the proof of the state (2.5's theorem). Without it 5 of 294 solves of the hold-out failed (seed 42, enthalpies within 1e-7 to 1e-1 of an end of a jump). Reversible by: that constant set to 0.
+
 **X13-WO3a-SCALE.** (2.4) and (2.5) are solved with h/(RT) less its part B'eta (eta: the basis species in the largest slot) and theta' = -dT/T. The same system in exact arithmetic; formation
 enthalpies cancel before rounding. Against the 50-digit columns of AD1 and VL1: at most 1.4e-12 relative.
 
@@ -89,5 +94,19 @@ An enthalpy flow outside the domain's range is the typed `enthalpy`, as a bracke
 **A11, the floor.** Central differences at 1e-5 and 2e-5 with Richardson, largest relative error over all entries: EQ3 3.0e-9, AD1 3.0e-7 (its P column: 1 bar moves T by 1.8e-6 K/Pa, near the
 stop in T), VL1 1.0e-7. With 1e-4: 1.2e-10, 5.2e-8, 7.7e-9, so the differences are the floor, not the derivative.
 
+**FINDING X13-WO3a-ENDLESS (open; for the design lane).** 2.4 says that removal and restoration cannot cycle. They can: CO2 1, CH4 1.6773934713039192e-9, H2O 0.31889 at 275.30522528976996 K, 3641987.3390095523 Pa
+(and CH4 1.0933045102969797e-9, H2O 0.30578, 250.88814959826016 K, 1809798.6101185922 Pa), three phases within about 1e-6 of T. The third slot is removed by 4 (b), the state without it lies 2.4e-9 higher in G/RT and
+is refused, ten steps later the slot is asked to leave again, and so on: over 4000 steps, no end; the oracle neither. The search at (h, P) lands there because Ḣ rises steeply over that width. *Done here:* the 400 steps of 2.4 hold for the
+whole solve, so the exit is the typed `steps` (own commit; S1 to S6 bit-identical). *Not done, a miss:* these states have no result at (T, P) nor at (h, P). *Proposed:* at (h, P), a (T, P) solve that is typed between two known ends leads to
+the (h, P) system from those ends, whose acceptance rule is its own proof; at (T, P), a longer wait after each restoration.
+
 **FINDING X13-WO3a-SATURATION.** At (T, P), NH3 1 with Ar 2.27e-12 at 315199.75820215076 Pa ends in `newton` at 265.3542938822193 K, in a band about 1e-13 wide in relative T (the oracle fails over
 about 1e-12). Found by bisecting T to its last digits. The search at (h, P) did not meet it; if it did, the typed `newton` would pass through.
+
+### Measured (TR09, one core, 2026-12-24)
+
+- H1 and H2 (`x13_sweeps.py --check`): 114 states, 0 failures, 0 witnesses; most solves 5 and 10. S1 to S6: 1930 states bit-identical to WO2.
+- Time per state, kernel (oracle): H1 median 119 ms (14), largest 148 (22); H2 median 404 ms (85), largest 1229 (540). The cause is X13-WO2-VALUES.
+- Own hold-outs at (h, P), starts 200, 600 and 1000 K, judged by the reference: seed 31 (180 solves) 0 failures; seeds 42, 43 (inside a jump, traces 1e-14 to 1e-3; 294 and 291 solves) 0 failures,
+  0 witnesses, T equal over the starts within 3.7e-10 K. Seed 32, run in part (76 of 100 feeds; from the 44th on not judged): 3 solves of two feeds end in `steps` (X13-WO3a-ENDLESS), a miss. The (T, P) solves that built these feeds typed `phases` 4 times and `newton` once,
+  at saturation temperatures bisected to their last digits.
