@@ -1,0 +1,509 @@
+{
+ "cases": [
+  "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1",
+  "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1",
+  "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1",
+  "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1",
+  "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1",
+  "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1",
+  "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1",
+  "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1",
+  "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1",
+  "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2",
+  "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1",
+  "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1",
+  "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1",
+  "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1",
+  "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1",
+  "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1",
+  "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1",
+  "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1"
+ ],
+ "checks": [
+  {
+   "id": "legs.push_run",
+   "result": "pass",
+   "run_id": 51469245905,
+   "status": "completed",
+   "step1_run_id": 51469245905
+  },
+  {
+   "absent": [],
+   "compared_with_step1": [
+    "x86_64",
+    "aarch64"
+   ],
+   "differs_from_step1": [],
+   "files": {
+    "Windows-X64": {
+     "node.xml": "f6c031f2cc1e5ebe1b588e633a6d57c8351d71c875c788f90df85c7e16aebaaf",
+     "pytest.xml": "4fb23de05831af942654766f666dcd6b6dfdf27cb03d6987cb91094d96d75042"
+    },
+    "aarch64": {
+     "node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+     "pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2"
+    },
+    "macOS-ARM64": {
+     "node.xml": "f527a2dfde1c63343392a77bc9b2db9d439319b49fb7d6eccb616ede0e2f1140",
+     "pytest.xml": "b02116f56ad053964fa2aa4388afc072fa0d05a321b29609b6740c02d3d17e08"
+    },
+    "x86_64": {
+     "node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+     "pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+    }
+   },
+   "id": "legs.junit",
+   "result": "pass"
+  },
+  {
+   "count_mismatch": [],
+   "counts": {
+    "Windows-X64": {
+     "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": 2,
+     "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": 1,
+     "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": 1,
+     "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": 1
+    },
+    "aarch64": {
+     "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": 2,
+     "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": 1,
+     "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": 1,
+     "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": 1
+    },
+    "macOS-ARM64": {
+     "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": 2,
+     "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": 1,
+     "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": 1,
+     "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": 1
+    },
+    "x86_64": {
+     "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": 2,
+     "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": 1,
+     "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": 1,
+     "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": 1,
+     "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": 1,
+     "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": 1,
+     "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": 1
+    }
+   },
+   "id": "legs.cases",
+   "result": "pass",
+   "unmatched": []
+  },
+  {
+   "failing": {},
+   "id": "legs.passed",
+   "result": "pass"
+  },
+  {
+   "id": "legs.same_set",
+   "names_sha256": {
+    "Windows-X64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645",
+    "aarch64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645",
+    "macOS-ARM64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645",
+    "x86_64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645"
+   },
+   "result": "pass"
+  }
+ ],
+ "files_sha256": {
+  "Windows-X64": {
+   "node.xml": "f6c031f2cc1e5ebe1b588e633a6d57c8351d71c875c788f90df85c7e16aebaaf",
+   "pytest.xml": "4fb23de05831af942654766f666dcd6b6dfdf27cb03d6987cb91094d96d75042"
+  },
+  "aarch64": {
+   "node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+   "pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2"
+  },
+  "macOS-ARM64": {
+   "node.xml": "f527a2dfde1c63343392a77bc9b2db9d439319b49fb7d6eccb616ede0e2f1140",
+   "pytest.xml": "b02116f56ad053964fa2aa4388afc072fa0d05a321b29609b6740c02d3d17e08"
+  },
+  "x86_64": {
+   "node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+   "pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+  }
+ },
+ "format": "t08-rc-v1",
+ "id": "L07-TURBINE",
+ "legs": [
+  "x86_64",
+  "aarch64",
+  "Windows-X64",
+  "macOS-ARM64"
+ ],
+ "matched": {
+  "Windows-X64": {
+   "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": {
+    "count": 2,
+    "names_sha256": "c7015ac251f62582aea8977ba865cdcce3e61eb8c57782101a6eae6e5606fa62"
+   },
+   "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": {
+    "count": 1,
+    "names_sha256": "ffa4fe265a5aef5baa54d99bdc411bca001ee21b2a2b369ee42dddaeb56fbe3c"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": {
+    "count": 1,
+    "names_sha256": "709d377abacc000990e87fca90e36668447ff6c20f2ce5f4f57e8ae370edf037"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": {
+    "count": 1,
+    "names_sha256": "519ef019ef5442893a3690ef08382b0cbf3256a33df102b5d93079db6a513683"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": {
+    "count": 1,
+    "names_sha256": "4ca844fa9786599c9b156745c3f64c5b663a862ac79bf881014e20383e7d5fd5"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": {
+    "count": 1,
+    "names_sha256": "84bba1d506fd3b4f3ca04f7cb2bb11555c0023ccd691343d0dec4ef5dfeb9260"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": {
+    "count": 1,
+    "names_sha256": "d9420bb3b98568df645424b5215bd101b671cba237eabf263a7df08c967de4d8"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": {
+    "count": 1,
+    "names_sha256": "1c69688ce60b003d702dfd363fbc0b7f5912d1c76572a560e8bd5982a4b05113"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": {
+    "count": 1,
+    "names_sha256": "2cc31e8e8e7e3ce2ef06df5a754657f9fb658c33e83387541267112ab38eed1e"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": {
+    "count": 1,
+    "names_sha256": "927890efc0b4cd4052156998238679574ccfd4ad7fe8c967d05618885d487b23"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": {
+    "count": 1,
+    "names_sha256": "f3367d505a96f7dc874faaae1ea151f869495f36e9f2518db7cb4b41f4f1818a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": {
+    "count": 1,
+    "names_sha256": "e9f56b7bbb685af4df21b0c5bcb03fd6d330be4279e7b91e5db13541135e898a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": {
+    "count": 1,
+    "names_sha256": "f356bf15de21cd80add55b04e96faecf196d1a3046e1d4a0dd8a3fc2c0c11bcf"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": {
+    "count": 1,
+    "names_sha256": "b29a34509f3f93bf987a81946b3533b7960aa121838c70c02194f03c6489e154"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": {
+    "count": 1,
+    "names_sha256": "b0b865c9dc7c33703260a780ae44d005ad29578999040f91c79ff6b06bfdc4c6"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": {
+    "count": 1,
+    "names_sha256": "a107001b4381d48bd9bec41218dab9b4d6f2feb26a840cfc5bc80adf02fd8e5e"
+   },
+   "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": {
+    "count": 1,
+    "names_sha256": "e8a47ca0b8b47623657bcc13f1d2199603f7b1aa1647d06500c4f31813ac31e2"
+   },
+   "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": {
+    "count": 1,
+    "names_sha256": "4dbac5fd30431550e144da8b4063a978c558e7925a1b49aa472297c09827189d"
+   }
+  },
+  "aarch64": {
+   "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": {
+    "count": 2,
+    "names_sha256": "c7015ac251f62582aea8977ba865cdcce3e61eb8c57782101a6eae6e5606fa62"
+   },
+   "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": {
+    "count": 1,
+    "names_sha256": "ffa4fe265a5aef5baa54d99bdc411bca001ee21b2a2b369ee42dddaeb56fbe3c"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": {
+    "count": 1,
+    "names_sha256": "709d377abacc000990e87fca90e36668447ff6c20f2ce5f4f57e8ae370edf037"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": {
+    "count": 1,
+    "names_sha256": "519ef019ef5442893a3690ef08382b0cbf3256a33df102b5d93079db6a513683"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": {
+    "count": 1,
+    "names_sha256": "4ca844fa9786599c9b156745c3f64c5b663a862ac79bf881014e20383e7d5fd5"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": {
+    "count": 1,
+    "names_sha256": "84bba1d506fd3b4f3ca04f7cb2bb11555c0023ccd691343d0dec4ef5dfeb9260"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": {
+    "count": 1,
+    "names_sha256": "d9420bb3b98568df645424b5215bd101b671cba237eabf263a7df08c967de4d8"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": {
+    "count": 1,
+    "names_sha256": "1c69688ce60b003d702dfd363fbc0b7f5912d1c76572a560e8bd5982a4b05113"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": {
+    "count": 1,
+    "names_sha256": "2cc31e8e8e7e3ce2ef06df5a754657f9fb658c33e83387541267112ab38eed1e"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": {
+    "count": 1,
+    "names_sha256": "927890efc0b4cd4052156998238679574ccfd4ad7fe8c967d05618885d487b23"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": {
+    "count": 1,
+    "names_sha256": "f3367d505a96f7dc874faaae1ea151f869495f36e9f2518db7cb4b41f4f1818a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": {
+    "count": 1,
+    "names_sha256": "e9f56b7bbb685af4df21b0c5bcb03fd6d330be4279e7b91e5db13541135e898a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": {
+    "count": 1,
+    "names_sha256": "f356bf15de21cd80add55b04e96faecf196d1a3046e1d4a0dd8a3fc2c0c11bcf"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": {
+    "count": 1,
+    "names_sha256": "b29a34509f3f93bf987a81946b3533b7960aa121838c70c02194f03c6489e154"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": {
+    "count": 1,
+    "names_sha256": "b0b865c9dc7c33703260a780ae44d005ad29578999040f91c79ff6b06bfdc4c6"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": {
+    "count": 1,
+    "names_sha256": "a107001b4381d48bd9bec41218dab9b4d6f2feb26a840cfc5bc80adf02fd8e5e"
+   },
+   "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": {
+    "count": 1,
+    "names_sha256": "e8a47ca0b8b47623657bcc13f1d2199603f7b1aa1647d06500c4f31813ac31e2"
+   },
+   "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": {
+    "count": 1,
+    "names_sha256": "4dbac5fd30431550e144da8b4063a978c558e7925a1b49aa472297c09827189d"
+   }
+  },
+  "macOS-ARM64": {
+   "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": {
+    "count": 2,
+    "names_sha256": "c7015ac251f62582aea8977ba865cdcce3e61eb8c57782101a6eae6e5606fa62"
+   },
+   "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": {
+    "count": 1,
+    "names_sha256": "ffa4fe265a5aef5baa54d99bdc411bca001ee21b2a2b369ee42dddaeb56fbe3c"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": {
+    "count": 1,
+    "names_sha256": "709d377abacc000990e87fca90e36668447ff6c20f2ce5f4f57e8ae370edf037"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": {
+    "count": 1,
+    "names_sha256": "519ef019ef5442893a3690ef08382b0cbf3256a33df102b5d93079db6a513683"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": {
+    "count": 1,
+    "names_sha256": "4ca844fa9786599c9b156745c3f64c5b663a862ac79bf881014e20383e7d5fd5"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": {
+    "count": 1,
+    "names_sha256": "84bba1d506fd3b4f3ca04f7cb2bb11555c0023ccd691343d0dec4ef5dfeb9260"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": {
+    "count": 1,
+    "names_sha256": "d9420bb3b98568df645424b5215bd101b671cba237eabf263a7df08c967de4d8"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": {
+    "count": 1,
+    "names_sha256": "1c69688ce60b003d702dfd363fbc0b7f5912d1c76572a560e8bd5982a4b05113"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": {
+    "count": 1,
+    "names_sha256": "2cc31e8e8e7e3ce2ef06df5a754657f9fb658c33e83387541267112ab38eed1e"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": {
+    "count": 1,
+    "names_sha256": "927890efc0b4cd4052156998238679574ccfd4ad7fe8c967d05618885d487b23"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": {
+    "count": 1,
+    "names_sha256": "f3367d505a96f7dc874faaae1ea151f869495f36e9f2518db7cb4b41f4f1818a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": {
+    "count": 1,
+    "names_sha256": "e9f56b7bbb685af4df21b0c5bcb03fd6d330be4279e7b91e5db13541135e898a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": {
+    "count": 1,
+    "names_sha256": "f356bf15de21cd80add55b04e96faecf196d1a3046e1d4a0dd8a3fc2c0c11bcf"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": {
+    "count": 1,
+    "names_sha256": "b29a34509f3f93bf987a81946b3533b7960aa121838c70c02194f03c6489e154"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": {
+    "count": 1,
+    "names_sha256": "b0b865c9dc7c33703260a780ae44d005ad29578999040f91c79ff6b06bfdc4c6"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": {
+    "count": 1,
+    "names_sha256": "a107001b4381d48bd9bec41218dab9b4d6f2feb26a840cfc5bc80adf02fd8e5e"
+   },
+   "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": {
+    "count": 1,
+    "names_sha256": "e8a47ca0b8b47623657bcc13f1d2199603f7b1aa1647d06500c4f31813ac31e2"
+   },
+   "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": {
+    "count": 1,
+    "names_sha256": "4dbac5fd30431550e144da8b4063a978c558e7925a1b49aa472297c09827189d"
+   }
+  },
+  "x86_64": {
+   "tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2": {
+    "count": 2,
+    "names_sha256": "c7015ac251f62582aea8977ba865cdcce3e61eb8c57782101a6eae6e5606fa62"
+   },
+   "tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1": {
+    "count": 1,
+    "names_sha256": "ffa4fe265a5aef5baa54d99bdc411bca001ee21b2a2b369ee42dddaeb56fbe3c"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1": {
+    "count": 1,
+    "names_sha256": "709d377abacc000990e87fca90e36668447ff6c20f2ce5f4f57e8ae370edf037"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1": {
+    "count": 1,
+    "names_sha256": "519ef019ef5442893a3690ef08382b0cbf3256a33df102b5d93079db6a513683"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1": {
+    "count": 1,
+    "names_sha256": "4ca844fa9786599c9b156745c3f64c5b663a862ac79bf881014e20383e7d5fd5"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1": {
+    "count": 1,
+    "names_sha256": "84bba1d506fd3b4f3ca04f7cb2bb11555c0023ccd691343d0dec4ef5dfeb9260"
+   },
+   "tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1": {
+    "count": 1,
+    "names_sha256": "d9420bb3b98568df645424b5215bd101b671cba237eabf263a7df08c967de4d8"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1": {
+    "count": 1,
+    "names_sha256": "1c69688ce60b003d702dfd363fbc0b7f5912d1c76572a560e8bd5982a4b05113"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1": {
+    "count": 1,
+    "names_sha256": "2cc31e8e8e7e3ce2ef06df5a754657f9fb658c33e83387541267112ab38eed1e"
+   },
+   "tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1": {
+    "count": 1,
+    "names_sha256": "927890efc0b4cd4052156998238679574ccfd4ad7fe8c967d05618885d487b23"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1": {
+    "count": 1,
+    "names_sha256": "f3367d505a96f7dc874faaae1ea151f869495f36e9f2518db7cb4b41f4f1818a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1": {
+    "count": 1,
+    "names_sha256": "e9f56b7bbb685af4df21b0c5bcb03fd6d330be4279e7b91e5db13541135e898a"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1": {
+    "count": 1,
+    "names_sha256": "f356bf15de21cd80add55b04e96faecf196d1a3046e1d4a0dd8a3fc2c0c11bcf"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1": {
+    "count": 1,
+    "names_sha256": "b29a34509f3f93bf987a81946b3533b7960aa121838c70c02194f03c6489e154"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1": {
+    "count": 1,
+    "names_sha256": "b0b865c9dc7c33703260a780ae44d005ad29578999040f91c79ff6b06bfdc4c6"
+   },
+   "tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1": {
+    "count": 1,
+    "names_sha256": "a107001b4381d48bd9bec41218dab9b4d6f2feb26a840cfc5bc80adf02fd8e5e"
+   },
+   "tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1": {
+    "count": 1,
+    "names_sha256": "e8a47ca0b8b47623657bcc13f1d2199603f7b1aa1647d06500c4f31813ac31e2"
+   },
+   "tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1": {
+    "count": 1,
+    "names_sha256": "4dbac5fd30431550e144da8b4063a978c558e7925a1b49aa472297c09827189d"
+   }
+  }
+ },
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "run_id": 51469245905,
+ "set_sha256": {
+  "Windows-X64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645",
+  "aarch64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645",
+  "macOS-ARM64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645",
+  "x86_64": "b37f6c3ab97cbe71648e31fa7fde1fba91e38178adc6367cae57b87b1e964645"
+ },
+ "step": "junit cases (L07-TURBINE)"
+}

@@ -1,0 +1,58 @@
+{
+ "assertion": "the 0.6 line clause (ADR 0057 Amendment 3, R-1070) at C: in the push run step 1 judged, the check job's junit on the Linux x86-64 and aarch64, Windows x86-64 and macOS arm64 legs holds the same non-empty set of E-F2-3 run-half cases and the run-set count case of tests/test_f2_amendment9.py, every one passed, none skipped, exactly 56 run cases and 1 count case on each leg (ADR 0062 D8, E-F2-3; TO-1 to TO-6 of docs/briefs/REL060-line-0.6.md)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel070-cut2/rc/rcvenv/bin/python",
+    "scripts/release_rc.py",
+    "junit-cases",
+    "--commit",
+    "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+    "--rc",
+    "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/artifacts/rc",
+    "--id",
+    "F2-THREE-OS",
+    "--legs",
+    "x86_64,aarch64,Windows-X64,macOS-ARM64",
+    "--case",
+    "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56",
+    "--case",
+    "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "F2-THREE-OS",
+   "output": "step17/F2-THREE-OS.log",
+   "output_sha256": "19841be2bc00f454d29e4accdcfdf8896c432ef390c905f06d85aaa49ed85f0f",
+   "records": {
+    "step17/F2-THREE-OS/junit-Windows-X64/node.xml": "f6c031f2cc1e5ebe1b588e633a6d57c8351d71c875c788f90df85c7e16aebaaf",
+    "step17/F2-THREE-OS/junit-Windows-X64/pytest.xml": "4fb23de05831af942654766f666dcd6b6dfdf27cb03d6987cb91094d96d75042",
+    "step17/F2-THREE-OS/junit-aarch64/node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+    "step17/F2-THREE-OS/junit-aarch64/pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2",
+    "step17/F2-THREE-OS/junit-cases.json": "3e5c582604ced7928f40020d3d92c9fb8e365f9fc9d78a2616df03d2ce0f6b47",
+    "step17/F2-THREE-OS/junit-macOS-ARM64/node.xml": "f527a2dfde1c63343392a77bc9b2db9d439319b49fb7d6eccb616ede0e2f1140",
+    "step17/F2-THREE-OS/junit-macOS-ARM64/pytest.xml": "b02116f56ad053964fa2aa4388afc072fa0d05a321b29609b6740c02d3d17e08",
+    "step17/F2-THREE-OS/junit-x86_64/node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+    "step17/F2-THREE-OS/junit-x86_64/pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+   },
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "F2-THREE-OS"
+}

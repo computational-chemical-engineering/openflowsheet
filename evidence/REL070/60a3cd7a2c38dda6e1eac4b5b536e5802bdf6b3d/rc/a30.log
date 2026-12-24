@@ -1,0 +1,3 @@
+wrote /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/artifacts/rc/a30/a30-inventory-x86_64.json (321046 bytes) and /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/artifacts/rc/a30/t08-a30-x86_64.json
+x86_64: 381 objects in 8 compiled distributions (casadi, cffi, cryptography, numpy, pydantic-core, pyyaml, rpds-py, scipy); required closure 150
+A30 PASS: {'undispositioned_in_required_closure': [], 'metis_reached_from_project_paths': [], 'pass': True}

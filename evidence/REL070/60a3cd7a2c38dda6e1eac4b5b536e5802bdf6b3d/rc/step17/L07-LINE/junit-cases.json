@@ -1,0 +1,299 @@
+{
+ "cases": [
+  "tests/w3/test_seider_vcm.py::test_the_case_runs_on_the_public_route=1",
+  "tests/w3/test_seider_vcm.py::test_vcm_a13_table_2_7=1",
+  "tests/w3/test_seider_vcm.py::test_vcm_a17_negative_control_is_failed_with_a1=1",
+  "tests/x08/test_decanter.py::test_x08_a22_the_committed_files_are_the_case=1",
+  "tests/x08/test_decanter.py::test_x08_a22_case_on_the_public_route=1",
+  "tests/x08/test_decanter.py::test_x08_a23_energy_and_not_alone=1",
+  "tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry=1",
+  "tests/f6/test_coverage_ci.py::test_e_f6_4_a_deleted_bases_entry_fails_the_check=1",
+  "tests/f6/test_coverage_ci.py::test_e_f6_9_gen_on_the_builtin_registry=1",
+  "tests/f6/test_preview_slots.py::test_fr_property_methods=3",
+  "tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5",
+  "tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6",
+  "tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1",
+  "tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4",
+  "tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2",
+  "tests/f6/test_preview_slots.py::test_fr2_a_derived_quantitys_preview_member_is_refused_at_registration=2",
+  "tests/f6/test_preview_slots.py::test_fr2_a_built_in_derived_quantity_with_listed_candidates_fails_the_build=1",
+  "tests/f6/test_preview_slots.py::test_fr2_row_12_no_equipment_is_registered=1"
+ ],
+ "checks": [
+  {
+   "id": "legs.push_run",
+   "result": "pass",
+   "run_id": 51469245905,
+   "status": "completed",
+   "step1_run_id": 51469245905
+  },
+  {
+   "absent": [],
+   "compared_with_step1": [
+    "x86_64",
+    "aarch64"
+   ],
+   "differs_from_step1": [],
+   "files": {
+    "aarch64": {
+     "node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+     "pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2"
+    },
+    "x86_64": {
+     "node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+     "pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+    }
+   },
+   "id": "legs.junit",
+   "result": "pass"
+  },
+  {
+   "count_mismatch": [],
+   "counts": {
+    "aarch64": {
+     "tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry=1": 1,
+     "tests/f6/test_coverage_ci.py::test_e_f6_4_a_deleted_bases_entry_fails_the_check=1": 1,
+     "tests/f6/test_coverage_ci.py::test_e_f6_9_gen_on_the_builtin_registry=1": 1,
+     "tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5": 5,
+     "tests/f6/test_preview_slots.py::test_fr2_a_built_in_derived_quantity_with_listed_candidates_fails_the_build=1": 1,
+     "tests/f6/test_preview_slots.py::test_fr2_a_derived_quantitys_preview_member_is_refused_at_registration=2": 2,
+     "tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2": 2,
+     "tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4": 4,
+     "tests/f6/test_preview_slots.py::test_fr2_row_12_no_equipment_is_registered=1": 1,
+     "tests/f6/test_preview_slots.py::test_fr_property_methods=3": 3,
+     "tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1": 1,
+     "tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6": 6,
+     "tests/w3/test_seider_vcm.py::test_the_case_runs_on_the_public_route=1": 1,
+     "tests/w3/test_seider_vcm.py::test_vcm_a13_table_2_7=1": 1,
+     "tests/w3/test_seider_vcm.py::test_vcm_a17_negative_control_is_failed_with_a1=1": 1,
+     "tests/x08/test_decanter.py::test_x08_a22_case_on_the_public_route=1": 1,
+     "tests/x08/test_decanter.py::test_x08_a22_the_committed_files_are_the_case=1": 1,
+     "tests/x08/test_decanter.py::test_x08_a23_energy_and_not_alone=1": 1
+    },
+    "x86_64": {
+     "tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry=1": 1,
+     "tests/f6/test_coverage_ci.py::test_e_f6_4_a_deleted_bases_entry_fails_the_check=1": 1,
+     "tests/f6/test_coverage_ci.py::test_e_f6_9_gen_on_the_builtin_registry=1": 1,
+     "tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5": 5,
+     "tests/f6/test_preview_slots.py::test_fr2_a_built_in_derived_quantity_with_listed_candidates_fails_the_build=1": 1,
+     "tests/f6/test_preview_slots.py::test_fr2_a_derived_quantitys_preview_member_is_refused_at_registration=2": 2,
+     "tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2": 2,
+     "tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4": 4,
+     "tests/f6/test_preview_slots.py::test_fr2_row_12_no_equipment_is_registered=1": 1,
+     "tests/f6/test_preview_slots.py::test_fr_property_methods=3": 3,
+     "tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1": 1,
+     "tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6": 6,
+     "tests/w3/test_seider_vcm.py::test_the_case_runs_on_the_public_route=1": 1,
+     "tests/w3/test_seider_vcm.py::test_vcm_a13_table_2_7=1": 1,
+     "tests/w3/test_seider_vcm.py::test_vcm_a17_negative_control_is_failed_with_a1=1": 1,
+     "tests/x08/test_decanter.py::test_x08_a22_case_on_the_public_route=1": 1,
+     "tests/x08/test_decanter.py::test_x08_a22_the_committed_files_are_the_case=1": 1,
+     "tests/x08/test_decanter.py::test_x08_a23_energy_and_not_alone=1": 1
+    }
+   },
+   "id": "legs.cases",
+   "result": "pass",
+   "unmatched": []
+  },
+  {
+   "failing": {},
+   "id": "legs.passed",
+   "result": "pass"
+  },
+  {
+   "id": "legs.same_set",
+   "names_sha256": {
+    "aarch64": "33490a0a18bdb9e4c5b3970a703593151c9c94023bab621f7f0898d245309780",
+    "x86_64": "33490a0a18bdb9e4c5b3970a703593151c9c94023bab621f7f0898d245309780"
+   },
+   "result": "pass"
+  }
+ ],
+ "files_sha256": {
+  "aarch64": {
+   "node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+   "pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2"
+  },
+  "x86_64": {
+   "node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+   "pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+  }
+ },
+ "format": "t08-rc-v1",
+ "id": "L07-LINE",
+ "legs": [
+  "x86_64",
+  "aarch64"
+ ],
+ "matched": {
+  "aarch64": {
+   "tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry=1": {
+    "count": 1,
+    "names_sha256": "5d51e6828f27249fc835a7b113856d140332c4413fa6804cadd0a97b01fc9203"
+   },
+   "tests/f6/test_coverage_ci.py::test_e_f6_4_a_deleted_bases_entry_fails_the_check=1": {
+    "count": 1,
+    "names_sha256": "e9fa3bb3a0a92c3e7d7e9b3f1ba747118e352f84cc077577cff8444701d09d35"
+   },
+   "tests/f6/test_coverage_ci.py::test_e_f6_9_gen_on_the_builtin_registry=1": {
+    "count": 1,
+    "names_sha256": "df5ca530a98d88ff82889adf59aab105dd13b2222a812eee1f55219f969a31bc"
+   },
+   "tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5": {
+    "count": 5,
+    "names_sha256": "37b6232e24420fec8a16b684e39a824ff42f44d365d47f119e64ca810779da6d"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_built_in_derived_quantity_with_listed_candidates_fails_the_build=1": {
+    "count": 1,
+    "names_sha256": "b050da7c56fe070b65a7ab544407f4f360a24961cdcf3ef0be66c20f27762276"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_derived_quantitys_preview_member_is_refused_at_registration=2": {
+    "count": 2,
+    "names_sha256": "fc78d811ed9d514196dd68b187897e0b021786f921305b8b5d09bc1ee45e0b7e"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2": {
+    "count": 2,
+    "names_sha256": "5fa6846fc4674bdb382a2bc247191957870401204256c9c8888b6a55cb330076"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4": {
+    "count": 4,
+    "names_sha256": "e5560ba43887bc99c8455f61ff9911d5ca18e8dbe867d1311dd551da3fd44bb3"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_row_12_no_equipment_is_registered=1": {
+    "count": 1,
+    "names_sha256": "5a063ab4f96e21b6c3dc4b6f8757c53f30d3de7632db9f1ec6f0573c215517bd"
+   },
+   "tests/f6/test_preview_slots.py::test_fr_property_methods=3": {
+    "count": 3,
+    "names_sha256": "ce0a09b934878f6e214c64131540647d77dbc8eb5f3ec3606b4fa1230538c678"
+   },
+   "tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1": {
+    "count": 1,
+    "names_sha256": "ea5d196c736661394caf629e0a6e9229979b552017ffb40fd3f6b26a43183e68"
+   },
+   "tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6": {
+    "count": 6,
+    "names_sha256": "d6d4f3e4b511bf7273ee5306cbd195ebac5b95d1409b7c35b2494485fdffd35c"
+   },
+   "tests/w3/test_seider_vcm.py::test_the_case_runs_on_the_public_route=1": {
+    "count": 1,
+    "names_sha256": "ae60e1f140fec7201bc8d2ae1c4b95d27286c10b9984a73648e4844896864ccb"
+   },
+   "tests/w3/test_seider_vcm.py::test_vcm_a13_table_2_7=1": {
+    "count": 1,
+    "names_sha256": "102fff382bcd48aa9746b21efe5a251af5167370b7965a4fe2c2b7fae0124124"
+   },
+   "tests/w3/test_seider_vcm.py::test_vcm_a17_negative_control_is_failed_with_a1=1": {
+    "count": 1,
+    "names_sha256": "721fc01d4529c52f897e544d84347faa02d2bbb3fb19213d4dc57e38c96fa895"
+   },
+   "tests/x08/test_decanter.py::test_x08_a22_case_on_the_public_route=1": {
+    "count": 1,
+    "names_sha256": "b7730562b18c68d1910628e8551abd56bb6b7118d21aaf93730e32852644b300"
+   },
+   "tests/x08/test_decanter.py::test_x08_a22_the_committed_files_are_the_case=1": {
+    "count": 1,
+    "names_sha256": "201bd9496110a31c288a40edb4c78db1e361ae608af8ffa90ecb1f38414f2ec7"
+   },
+   "tests/x08/test_decanter.py::test_x08_a23_energy_and_not_alone=1": {
+    "count": 1,
+    "names_sha256": "7d9834b033f8a1aaaf89b767953807e7111023f15bf11a2ad021f64a8a66fe60"
+   }
+  },
+  "x86_64": {
+   "tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry=1": {
+    "count": 1,
+    "names_sha256": "5d51e6828f27249fc835a7b113856d140332c4413fa6804cadd0a97b01fc9203"
+   },
+   "tests/f6/test_coverage_ci.py::test_e_f6_4_a_deleted_bases_entry_fails_the_check=1": {
+    "count": 1,
+    "names_sha256": "e9fa3bb3a0a92c3e7d7e9b3f1ba747118e352f84cc077577cff8444701d09d35"
+   },
+   "tests/f6/test_coverage_ci.py::test_e_f6_9_gen_on_the_builtin_registry=1": {
+    "count": 1,
+    "names_sha256": "df5ca530a98d88ff82889adf59aab105dd13b2222a812eee1f55219f969a31bc"
+   },
+   "tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5": {
+    "count": 5,
+    "names_sha256": "37b6232e24420fec8a16b684e39a824ff42f44d365d47f119e64ca810779da6d"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_built_in_derived_quantity_with_listed_candidates_fails_the_build=1": {
+    "count": 1,
+    "names_sha256": "b050da7c56fe070b65a7ab544407f4f360a24961cdcf3ef0be66c20f27762276"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_derived_quantitys_preview_member_is_refused_at_registration=2": {
+    "count": 2,
+    "names_sha256": "fc78d811ed9d514196dd68b187897e0b021786f921305b8b5d09bc1ee45e0b7e"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2": {
+    "count": 2,
+    "names_sha256": "5fa6846fc4674bdb382a2bc247191957870401204256c9c8888b6a55cb330076"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4": {
+    "count": 4,
+    "names_sha256": "e5560ba43887bc99c8455f61ff9911d5ca18e8dbe867d1311dd551da3fd44bb3"
+   },
+   "tests/f6/test_preview_slots.py::test_fr2_row_12_no_equipment_is_registered=1": {
+    "count": 1,
+    "names_sha256": "5a063ab4f96e21b6c3dc4b6f8757c53f30d3de7632db9f1ec6f0573c215517bd"
+   },
+   "tests/f6/test_preview_slots.py::test_fr_property_methods=3": {
+    "count": 3,
+    "names_sha256": "ce0a09b934878f6e214c64131540647d77dbc8eb5f3ec3606b4fa1230538c678"
+   },
+   "tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1": {
+    "count": 1,
+    "names_sha256": "ea5d196c736661394caf629e0a6e9229979b552017ffb40fd3f6b26a43183e68"
+   },
+   "tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6": {
+    "count": 6,
+    "names_sha256": "d6d4f3e4b511bf7273ee5306cbd195ebac5b95d1409b7c35b2494485fdffd35c"
+   },
+   "tests/w3/test_seider_vcm.py::test_the_case_runs_on_the_public_route=1": {
+    "count": 1,
+    "names_sha256": "ae60e1f140fec7201bc8d2ae1c4b95d27286c10b9984a73648e4844896864ccb"
+   },
+   "tests/w3/test_seider_vcm.py::test_vcm_a13_table_2_7=1": {
+    "count": 1,
+    "names_sha256": "102fff382bcd48aa9746b21efe5a251af5167370b7965a4fe2c2b7fae0124124"
+   },
+   "tests/w3/test_seider_vcm.py::test_vcm_a17_negative_control_is_failed_with_a1=1": {
+    "count": 1,
+    "names_sha256": "721fc01d4529c52f897e544d84347faa02d2bbb3fb19213d4dc57e38c96fa895"
+   },
+   "tests/x08/test_decanter.py::test_x08_a22_case_on_the_public_route=1": {
+    "count": 1,
+    "names_sha256": "b7730562b18c68d1910628e8551abd56bb6b7118d21aaf93730e32852644b300"
+   },
+   "tests/x08/test_decanter.py::test_x08_a22_the_committed_files_are_the_case=1": {
+    "count": 1,
+    "names_sha256": "201bd9496110a31c288a40edb4c78db1e361ae608af8ffa90ecb1f38414f2ec7"
+   },
+   "tests/x08/test_decanter.py::test_x08_a23_energy_and_not_alone=1": {
+    "count": 1,
+    "names_sha256": "7d9834b033f8a1aaaf89b767953807e7111023f15bf11a2ad021f64a8a66fe60"
+   }
+  }
+ },
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "run_id": 51469245905,
+ "set_sha256": {
+  "aarch64": "33490a0a18bdb9e4c5b3970a703593151c9c94023bab621f7f0898d245309780",
+  "x86_64": "33490a0a18bdb9e4c5b3970a703593151c9c94023bab621f7f0898d245309780"
+ },
+ "step": "junit cases (L07-LINE)"
+}

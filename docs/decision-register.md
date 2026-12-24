@@ -21556,3 +21556,54 @@ consumer needing transport outside a finished job.
 (Same source, sections 5-6.) **Chosen.** (a) 1e-10 relative (S-KG) and 1e-9 (S-CP) over measured floors 4e-16 and 0;
 (b) against CoolProp, reported as `mismatch`, not gated. **Rejected.** Printed textbook examples as the gate (not
 available verbatim to this pass). **What would reopen it.** A confirmed transcription difference (Q1).
+
+## R-1134: the V17 record of a line is the campaign its line file names; 0.7 carries `v17-c3`, never `v17-c2` (RP amendment A-15) (2026-12-23)
+
+(2026-12-23; REL070; status **applied 2026-12-23 by the design lane's text; the `V17 carry` row itself waits for the user's
+card `ofs-line07-rel070-v17-carry`**. Text: `docs/derivations/release-procedure.md` §4.4 and §17.8;
+`docs/briefs/REL070-line-0.7.md` section 4.)
+
+**Chosen.** The record is the run directory `gates.V17.documents` names, with base b the link whose registered digest every
+judged run recorded (b = 13 for `v17-c3`; b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, which the chain's last row reaches from D_0: R-133, R-137). It carries to C if and only if its verdict says G17 MET, step 8
+passes at C with `LINKS` unchanged, and every judged run recorded D_b.
+
+**Rejected.** Reading §4.4 literally, which would judge `v17-c2` at 0.7.0 against the user's 2026-11-29 words
+(`docs/LINE07_RULES.md`).
+
+**What would reopen it.** A finding that c_14 on change what an agent does; then a new campaign at C (billed; the user's).
+
+## R-1135: the package version is build provenance in two pinned digests, PERF-2b's P0 registry snapshot and X17's TH-C1 table (RP §7.3; the rule of R-902) (2026-12-23)
+
+(2026-12-23; REL070; decided by the orchestrator on the RC job's stop at C `ce884f411`, on R-902's precedent. Evidence:
+`docs/REL070_DECISIONS.md`, REL070-RC and REL070-C2.)
+
+**Measured.** At `ce884f411` both tests fail on x86-64 with the digests CI's aarch64 leg gave. A leaf-by-leaf comparison of the
+two documents at `0.7.0` and at `0.7.0.dev0` finds 94 differences in the snapshot, all `extensions/<i>/distribution_version`,
+and one in the table, `evaluator/package_version`. No other member differs.
+
+**Chosen.** Each test first asserts that the member equals the live `openflowsheet.__version__`, then holds that member alone at
+the version its pin was taken at (`0.7.0.dev0`) and compares the digest with the pin. Both pins are unchanged, and every
+other member stays compared exactly.
+
+**Rejected.** *Edit the two pins to their 0.7.0 values*: RP §7.3 forbids it, and it fails again at the next version.
+*Set `__version__` for the whole test*: other members could then move with it unseen.
+
+**What would reopen it.** A version that enters either document at another member; the test then fails, as it should.
+
+## R-1136: surface link c_19, label `PRISMA-A2`, is ADR 0062 Amendment PRISMA-A2's three isotherm quantity kinds (RP §4.4) (2026-12-24)
+
+(2026-12-24; REL070; written by the orchestrator on finding F-5 of `docs/reviews/REL070-verdicts.md`. It records a decision
+already Accepted and decides nothing new.)
+
+**Why this entry.** RP §4.4 says that every link of the surface chain has a register entry. c_19 was named by its ADR
+amendment only; the isotherm content is in R-1114.
+
+**Recorded.** c_19 adds the kinds `specific_amount`, `reciprocal_pressure` and `mass_density` and one sentence to the kind enum
+of `quantity.schema.json`, which `list_models`' `outputSchema` embeds. Decision: ADR 0062 Amendment PRISMA-A2, addition of
+2026-12-18 (card `ofs-line07-prisma-r1` A). Served digest `D_19` = `9724cb2a…`; strip function `strip_prisma`
+(`scripts/m07a_rc.py`). It adds no tool and changes no description text. The label in `LINKS` stays `PRISMA-A2`, so no
+digest and no acceptance fingerprint moves.
+
+**Rejected.** Renaming the label to this number: `extract:links` hashes the labels, so the `V17 carry` row would lapse.
+
+**What would reopen it.** A change to the three kinds, which would be a new link.

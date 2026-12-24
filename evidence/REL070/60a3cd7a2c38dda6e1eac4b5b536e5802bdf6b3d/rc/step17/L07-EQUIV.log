@@ -1,0 +1,94 @@
+C1-FLASH-F1-M02-v1: equivalence_pending(c1): basis pr-c1 is not one of D17 step 1's bases
+C1-HEATER-M02-v1: equivalence_pending(c1): basis pr-c1 is not one of D17 step 1's bases
+C1-LOOP-M02-v1: equivalence_pending(c1): outside the seed: c1.reactor
+C1-LOOP-M02-v1: equivalence_pending(c1): outside the seed: c1.reactor_standin
+C1-MIXER-M02-v1: equivalence_pending(c1): basis pr-c1 is not one of D17 step 1's bases
+C1-REACTOR-M02-v1: equivalence_pending(c1): outside the seed: c1.reactor
+C1-SURROGATE-M04-v1: equivalence_pending(c1): outside the seed: c1.reactor_surrogate
+OPT-A1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+OPT-A2: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+OPT-A2b: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+OPT-A3v: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+S11-COL-C-EW: equivalence_pending(syn001): outside the seed: syn001.column
+S11-COL-C-MW-stripper: equivalence_pending(syn001): outside the seed: syn001.column
+S11-COL-C-MW: equivalence_pending(syn001): outside the seed: syn001.column
+S11-COL-J1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J2: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J3: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J4: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J5: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J6: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J7: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-J8: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-M1-recycle: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-M1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-M2: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-M3: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+S11-COL-M4: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.column
+SYN-001-T08-PTC-R1-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.kinetic_cstr
+SYN-001-A02-340-two-phase-guess-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-352-vapor-guess-410-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-355-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-355-dew-guess-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-355-dew-guess-377-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-355-liquid-guess-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-360-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-360-liquid-guess-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-360-no-guess-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-360-vapor-guess-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-A02-365-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-NET02-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-NET03-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-NET06-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger
+SYN-001-T06-NET09-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-NET10-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-NET11-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-PC2-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF01-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF02-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF03-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF04-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF05-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF06-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-REF07-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-STA02-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger
+SYN-001-T06-STA03-degC-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-STA03-kgs-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-STA04-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-STR02-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-STR06-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-THM01-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-THM02-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-T06-THM10-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-UL-C1-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-UL-C2-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-UL-C3-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger
+SYN-001-UL-C3X-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger
+SYN-001-all-liquid-310K-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-all-vapor-420K-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-conflicting-heater-spec-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-high-recycle-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-nominal-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+SYN-001-once-through-r1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+T05b-DZ-3: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+T05b-DZ-7: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a); outside the seed: syn001.heat_exchanger
+T05b-NP-1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+T05b-SC-1: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+T05b-SC-2: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+T05b-SC-3: equivalence_pending(syn001): basis SYN-001: no delegating composition (A4-a)
+S11-GP-C1: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 9.68e-05, 'heat_rate': 2.88e-06, 'molar_flow': 6.66e-07, 'pressure': 0.0, 'temperature': 5.12e-07}; step2 not_equivalent ['anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)']
+S11-GP-C2: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 0.0113, 'heat_rate': 5.54e-05, 'molar_flow': 5.4e-06, 'pressure': 0.0, 'temperature': 4.55e-06}; step2 not_equivalent ['anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)']
+S11-GP-C3: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 0.000126, 'heat_rate': 3.05e-06, 'molar_flow': 9.85e-07, 'pressure': 0.0, 'temperature': 1.59e-06}; step2 not_equivalent ['anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)']
+S11-GP-M1: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 0.0, 'heat_rate': 5.76e-08, 'molar_flow': 0.0, 'pressure': 0.0, 'temperature': 7.39e-07}; step2 not_equivalent ['anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)']
+S11-GP-M2: step1 not_equivalent ['VERIFIED', 'INITIALIZATION_FAILED'] ['initializer_failed(M): isentropic_state_two_phase(M)']; step2 not_equivalent ['anchor_unavailable(composed.wilson-ig-v2, CH3OH, ig, out_of_domain)']
+S11-TH-C1: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 3.69e-07, 'heat_rate': 4.86e-07, 'molar_flow': 1.07e-08, 'pressure': 0.0, 'temperature': 5.46e-06}; step2 equivalent 
+S11-TH-C2: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 0.0, 'heat_rate': 3.6e-09, 'molar_flow': 0.0, 'pressure': 0.0, 'temperature': 0.0}; step2 equivalent 
+S11-TH-R1: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 1.38e-06, 'heat_rate': 1.27e-06, 'molar_flow': 3.58e-08, 'pressure': 0.0, 'temperature': 1.05e-05}; step2 equivalent 
+S11-TH-V1: step1 equivalent ['VERIFIED', 'VERIFIED'] {'dimensionless': 0.0, 'heat_rate': 5.76e-08, 'molar_flow': 0.0, 'pressure': 0.0, 'temperature': 1.71e-07}; step2 equivalent 
+controls {'Wilson': {'case': 'S11-GP-C1', 'fails': True}, 'IAPWS-95': {'case': 'S11-TH-C1', 'fails': True}, 'CoolProp': {'case': 'S11-TH-C2', 'fails': True}}
+SUMMARY counts {'corpus': 87, 'compared': 9, 'skipped': 0, 'pending': 78, 'step1_equivalent': 8, 'step2_equivalent': 4}
+EQ-1 PASS
+EQ-2 PASS
+EQ-3 PASS
+EQ-4 PASS
+equivalence check: PASS

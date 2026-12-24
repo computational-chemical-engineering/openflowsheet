@@ -16,6 +16,7 @@
 # the 0.5 line, R-1069); returned to the working form by the first D2.4 change after the tag (release procedure §7.4).
 # Pinned at 0.6.0's cut commit K3 as `v0.6-envelope-1`, release 0.6.0 (release procedure §7.1, R-1070); returned to the
 # working form by the first D2.4 change after the tag (release procedure §7.4, R-460).
+# Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1`, release 0.7.0 (release procedure §7.1).
 #
 # Machine-readable source of `docs/support-matrix.md`, which `scripts/t08_support_matrix.py --emit`
 # renders and `--check` holds to this file byte for byte (T08.A23). `--check` also compares the
@@ -33,8 +34,8 @@
 #   starts across runs" is no longer true; the GUESS-role half stands.
 # - L18 onward are rows the harvest (W2.2) needed that §5.5's seed does not carry.
 
-envelope_id: v0.2-envelope-dev
-release: 0.2.0.dev0
+envelope_id: v0.7-envelope-1
+release: 0.7.0
 
 axes:
   - id: property_model
@@ -668,9 +669,12 @@ limitations:
       - doc:docs/T07_DECISIONS.md
   - id: L12
     text: >-
-      Agent evidence: one pinned model and configuration, MCP only, not out of sample (CP lower
-      bound 0.681); T09 0/6, T10 1/3; INJ-4 never exposed.
+      Agent evidence: campaign v17-c3 on the 0.6.0 product, one pinned model and configuration,
+      MCP only, not out of sample: 27 of 30 (lower 95 % bound 0.761); T09 1/3, T10 2/3; no agent
+      has used the operations 0.7 adds. Earlier campaigns: v17-c1 19/30 (failed), v17-c2 25/30
+      (met).
     evidence:
+      - doc:docs/reviews/V17C3-G17-verdict.md
       - doc:docs/reviews/T07-verdicts.md
   - id: L13
     text: "`worker.log` is readable through `get_artifact`."
@@ -12360,3 +12364,21 @@ harvest:
   class: P
   to: []
   note: "process note: scope limit of F4 at its close (docs/reviews/F4-review.md ruling 7)"
+- manifest: evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/manifest.json
+  item: limitations[0]
+  sha256: b18417241ee5486ed354645f133e3e6e1b113b52c7b61a2d00a2ca78ac11fbd3
+  class: P
+  to: []
+  note: 'provenance note: REL060''s evidence class (verification at C; self-generated records are regression evidence, not validation)'
+- manifest: evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/manifest.json
+  item: limitations[1]
+  sha256: 8c82fd508cfc48878e61341f1cff125f41c954ef7036b554e6600ea58679aaf6
+  class: P
+  to: []
+  note: 'process note: REL060''s manifest was not harvested into v0.6-envelope-1 (RP §5.2); this harvest, at 0.7.0''s envelope, takes it'
+- manifest: evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/manifest.json
+  item: limitations[2]
+  sha256: d1cbc79fc0929ddf961bac81a794576469005509f146724a584e0d1e5b97c1b0
+  class: P
+  to: []
+  note: 'release-candidate item: step 18 (release_gate.py --line 0.6 --rc C) is judged from its output in the build log (R-914, RP §6.8)'

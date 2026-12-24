@@ -150,5 +150,8 @@
   metrics from the start (critical path, unique blocked minutes, handovers, total tokens including orchestration and
   review). Per-work-order rules stay the default meanwhile. `executed` on the card at the start.
 - **Host runs (FINDINGS LINE07-JOBWATCH-CORES, LINE07-TMP-INODES, 2026-12-20).** Every `run.sh` launch sets
-  `LINE07_CORES` to its worker count (run.sh refuses without it); run.sh points `TMPDIR` at `~/.cache/line07/tmp/<name>`.
+  `LINE07_CORES` to its worker count (run.sh refuses without it); it is a hard CPU quota: M05's REAL study and the M07 journey run 7 children and need 8 (REL070-J stopped at 2); run.sh points `TMPDIR` at `~/.cache/line07/tmp/<name>`.
   A pytest run outside run.sh passes `--basetemp` under `~/.cache/line07/pt/`. Timestamps come from `date -u`.
+- **Slow runs are split (2026-12-23).** A test list runs one process per file, several at a time: `run.sh <tag> bash
+  .claude/skills/line07/parfiles.sh <tag> <workers> <files...>`, in the background, `LINE07_CORES` = workers, within the core agreement.
+  Same tests, same checks. No commit in a worktree while its tests run.

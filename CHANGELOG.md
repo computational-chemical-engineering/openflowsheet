@@ -2,60 +2,340 @@
 
 ## Unreleased
 
-### Current restrictions (X11, tested, not yet reviewed)
+## v0.7.0 — unreleased
 
-- Fit is available: `fit_record` fits the ideal-gas heat-capacity correlation `cp_ig_poly4_theta` to a table of
-  (T, c_p) points (Python, HTTP `POST /v1/records/fit`, MCP and `records fit --request`), and a record search shows
-  each record's origins; a run that reads an estimated entry carries an `estimated_data_read` notice.
-- Estimation (group contribution) and the web fetchers are in 0.8; no estimated value is produced in this line, and no
-  other correlation form can be fitted.
+*Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set
+`v0.7-gate-v1`, envelope `v0.7-envelope-1`, evidence package REL070). Nothing below is released until the tag; the
+tag and every publication are the user's. 0.7.0 is the multiphase core and the generic units (R-1070, ADR 0057
+Amendment 3): F4, F5, F6, F8 WO4 and WO6, the X items and PrISMa. It claims what 0.6 claims, V11 to V20, W21 to W26 and
+X31; W27 is not claimed. The verdicts are `docs/reviews/REL070-verdicts.md` (judged 2026-12-24); at C2 two gates FAIL,
+as stated below.*
 
-### X09 — the PR liquid regime, pure-ammonia flash and the wider reactor box (registration `docs/derivations/X09-registration.md`)
+### In short
 
-- **Pure ammonia on `cubic.pr-v1`.** PH, PS, PBETA and TBETA at one active component (C_active = 1) take a saturation
-  route (record `pure_saturation`; 13 to 17 face evaluations a state against 60 to 1632 on the old path), and a
-  saturation request above the critical point is the typed refusal `saturation_absent`. The route cases (a `std.flash`
-  letdown, `std.valve`, `std.compressor`, the separator with a T specification) run on the public v2 route and verify;
-  PR minus HEOS stays inside the registered band (T_sat 0.27 K, P_sat 0.99 %, dh_vap 3.75 % at worst). The legacy
-  route's refusals are unchanged. PR with k_ij = 0 is not validated for ammonia, and its liquid NH3 volume is 11.7 %
-  high at TP1.
-- **Derived T specification on the public route.** A `{derived: T}` target on a routed outlet (`std.flash` T mode) ran
-  into an untyped `KeyError`; the route now types and starts the derived specification's X input (X09-WO3b).
-- **The wider reactor box (variant v4, W1).** `pymrm-6089593-g2-nz800-s123-v4` (start profile `M01-S123C-v2`: a
-  continuation in T_in with a round-2 step after C) is registered for T_in 573.15 to 773.15 K (v3's box was 643.15 to
-  733.15 K); 21 of 21 points of W1 ran `ok` in each of two bitwise-equal full runs. v3 and M05's `REAL_BOX` are
-  unchanged; v4 is chosen by explicit variant choice. Results are a regression at the pin, not a validation.
-### PrISMa — the adsorbed phase (registration `docs/derivations/PrISMa-registration.md`; ADR 0064 Amendment 8, ADR 0061 Amendment 2, ADR 0062 and 0063 PRISMA-A2 and A3)
+- **New:** generic `std.*` units, property methods chosen per flowsheet and per unit, phase discovery up to two liquids
+  and a vapour, a decanter, energy connections, steady controllers, reusable templates, transport properties, an adsorbed
+  phase, and a heat-capacity fit.
+- **Good for:** steady flowsheets where you do not know the phases in advance: a turbine that may end wet, a decanter, a
+  chloride plant with recycles.
+- **Not for:** dynamics, distillation columns and kinetic reactors on the new route (there is no such `std.*` unit),
+  sizing and costing hooks, or any result you need validated against plant data.
+- **For an existing user:** the `syn001.*`, `c1.*` and `thermal.*` units stay. The registered version 1 corpus gives the
+  same numbers bit for bit; the identity of `wilson-ig-v2` moved, and a start outside the corpus can differ in its last
+  digits (R-1085, R-1086).
+- **No agent has used the operations that 0.7 adds.** The agent results below are those of the campaign `v17-c3`, which
+  ran on the product of 0.6.0.
 
-- A gas can be flashed against a solid sorbent. The sorbent carries an adsorbed phase, `SOLID(model=<isotherm set id>)`,
-  of the phase model `langmuir-iast-v1` (multi-component single-site Langmuir isotherm, ideal adsorbed solution theory in
-  the inverse direction), composed on `cubic.pr-v1`. TP flashes and PH flashes with the adsorbed phase are available;
-  the property method gains the phase's fugacities, enthalpy, entropy and volume. User page: "Adsorbed phase".
-- Records: isotherm parameters are an ordinary parameter set (`isotherm_q_sat`, `isotherm_b_ref`, `isotherm_q`,
-  `isotherm_t_ref`, with a temperature `validity`); the sorbent is a `mol`-basis component whose amount is per formula
-  unit. Three quantity kinds are added to the served list (chain link `c_19`), and the message `isotherm_parameter_invalid`
-  to the catalogue.
-- Current restrictions, each a typed refusal and never a number: a temperature outside the set's validity
-  (`out_of_domain`); an adsorbed-only state (`flash_face:adsorbed_alone`); PS, TV, PBETA and TBETA flashes with the
-  adsorbed phase; a `kg`-basis sorbent; a reaction naming the sorbent; several isotherm sets in one substream.
-- Evidence is numerical verification on synthetic parameter sets: nothing is validated against PrISMa data or an
-  experiment, and the Zenodo extract (A21) is not made. Tested, not reviewed (`evidence/PrISMa/`).
+### F6, X10, W3 — generic units (ADR 0065, accepted 2026-12-03)
 
-### X17 — transport properties (registration `docs/derivations/X17-registration.md`)
+- Thirteen process units and one controller: `std.feed`, `std.sink`, `std.mixer`, `std.splitter`, `std.valve`,
+  `std.heater`, `std.pump`, `std.compressor`, `std.turbine`, `std.flash`, `std.decanter`, `std.conversion_reactor`,
+  `std.component_separator` and `std.pid`.
+- **A steam turbine that ends wet needs no declared phases.** 0.7 solves a steam-turbine expansion whose isentropic state is wet (water, IAPWS-95; 3.0 MPa, 623.15 K to 75 kPa, eta 0.85) with no declared phases; the run is VERIFIED and its outlet quality and enthalpy agree with an independent 50-digit IAPWS-95 reference (|d beta| 4e-16, h 6e-15 relative).
+- **The coverage matrix is complete:** each of its 168 pairs of unit and property method is classified. 61 are built: 56
+  have a case that ends `VERIFIED`, and 5 are `std.pid`, which has no material stream and so no case. The other 107 are
+  refused with a reason: 56 name an older method whose composed form is built, 28 name internal methods, 18 are stated
+  limitations and 5 are not meaningful. Complete means that every pair is classified, not that every pair is built.
+- **Seider's vinyl chloride process** runs with recycles and compares with the book's Table 2.7: 160 cells, none outside
+  the registered tolerance; the largest temperature difference is 2.35 K (tolerance 3 K). This is a comparison with a
+  published flowsheet, not validation against a plant.
+- **Equivalence with the legacy units.** `std.*` is equivalent to the legacy units on every compared corpus case (8 of 9; on GP-M2 the legacy turbine refuses a two-phase isentropic outlet, S11.A81, and `std.turbine` solves it VERIFIED); 78 corpus cases are `equivalence_pending` (the `syn001` leg and units outside the seed).
+  No legacy unit family is at parity and none is closed.
+- Manifests: F6 `evidence/F6/23fcbb3a…/manifest.json`, X10 `evidence/X10g/58875472…/manifest.json` (its 132 pairs; the
+  168 are counted at C2), W3 `evidence/W3/20dd603f…/manifest.json`.
 
-- Transport properties are available: the stream table (`get_stream_table(transport=True)`) adds each phase's
-  dynamic viscosity (`mu`), thermal conductivity (`lambda`) and gas diffusivity (`D_ms`, binary pairs), computed on
-  read from the converged state; no residual, certificate or replay reads them. Two sources: `transport.coolprop-v1`
-  (CoolProp 8.0.0 reference correlations, pure fluids, VAPOR, LIQUID, FLUID; the stream table's source for `mu` and
-  `lambda`) and `transport.kinetic-gas-v1` (dilute-gas kinetic theory: Lucas, Chung, Wilke and Mason-Saxena mixing,
-  Chapman-Enskog diffusivity; VAPOR, FLUID; the stream table's source for `D_ms`). The parameter set
-  `x17-transport-v1` ships as package data (critical volumes from CoolProp, dipole moments, Lucas's quantum parameter
-  of hydrogen; attributions in `NOTICE`).
-- Current restrictions: no dense-gas mixture (S-KG refuses above reduced density 0.05, `transport_out_of_domain`) and
-  no liquid mixture (`transport_mixture_unsupported`, `transport_phase_unsupported`): refused, never extrapolated;
-  liquid diffusivity is not provided (0.8); no value is validated against experiment (the CoolProp comparison is
-  reported, at 1e3 Pa only); no derivative of a transport item. A cell no source serves is
-  `property_not_provided`.
+### F6 — energy connections, controllers, signals and templates (ADR 0065 D10, D11, D13)
+
+- **Energy connections** join the duty or work ports of two units, so that the heat one gives is the heat the other
+  takes. The value is positive from the `from` unit to the `to` unit. Between units that declare their heat path, the
+  certificate has a row `heat_direction` that fails when the whole giving side is colder than the whole receiving side.
+  It does not see a temperature cross: an exchanger whose cold outlet is warmer than its hot inlet can be `VERIFIED`, so
+  compare the end temperatures yourself. The component separator and work connections have no such row.
+- **Controllers:** `std.pid` holds a measured quantity at its setpoint by moving a specification or a parameter of
+  another unit. At steady state it is an exact condition: either the setpoint is met, or the output stands at a limit and
+  the run says so (`controller_saturated`). A proportional-only law is refused in steady mode.
+- **Signals** carry a stream temperature, a duty or another variable to a specification or parameter elsewhere.
+- **Templates:** a stored revision can be a block in another one, several times and up to 8 levels deep, with chosen
+  ports and parameters exposed. The tested flowsheets with templates give bit for bit the solution of the same
+  flowsheet written flat.
+
+Limits of these parts:
+
+- **Scaling is met with a thin margin (E-F6-15).** On a repeated-stage column of 10 to 100 stages the compile time grows
+  with the exponent 0.598 in the number of stages and the time per iteration with 1.254 (limit 1.3 for each); all five
+  sizes verify. The result rests on N = 100, where the first solve stagnates and a second start converges; N = 263 was
+  not run on the current code. No bundle records which start was used. The planned 10,000-variable rate-based probe
+  cannot be built, since `std` has no rate-based stage.
+- A controller at its limit can fail when the state there lies across a phase boundary from the setpoint. A run can also
+  report `CONVERGED` with a row out of tolerance; the verifier then fails it, so it is never `VERIFIED`.
+- A signal that writes a setpoint far from the value declared in the document does not end `VERIFIED`. A heat curve has
+  no public operation yet.
+- A phase-set change costs one of the policy's 5 attempts, so a flowsheet that meets two can end `ATTEMPTS_EXHAUSTED`.
+  With several controllers a repeated joint regime ends the search `ACTIVE_SET_CYCLING`. One recorded controller case
+  with a 300 K feed ends `EVALUATION_ERROR` before any attempt. All three are typed failures.
+- At very small flows (the recorded case: a feed of 3.4e-5 mol/s) a derived specification or signal can miss its check of
+  1e-6 K, and the run is then not `VERIFIED`.
+- A stream that returns to flow at exactly the end of the two-phase region (vapour fraction 1) can end `FAILED`.
+- The certificate judges the flattened flowsheet; nothing independent checks the flattening of templates itself.
+- A replay bundle names its templates but does not contain them. Without the template revision in the project, a replay
+  is an inspection only.
+- A solve policy of contract version 1 or 2 that names the new cycle rule runs under the old, stricter rule without a
+  message (F6-SATB-4). A policy that loosens the `heat_rate` tolerance also loosens the check on the sign of a machine's
+  work (F6-SATB-5).
+
+### F4 — property methods (ADR 0063, accepted 2026-12-03)
+
+- A version 2 flowsheet names its property method in `property_methods.default`. For `std.*` units: `cubic.pr-v1`
+  (Peng-Robinson, vapour and liquid, components from records), `composed.iapws95-v1`, `composed.coolprop-heos-v1`,
+  `composed.wilson-ig-v2` and `composed.pr-c1-v1`.
+- **One unit can use another method** (`property_methods.overrides`, one method per unit). Enthalpies are put on one
+  reference, so the energy balance closes across the boundary, and the run reports the temperature difference between the
+  two methods there. That difference is information; no certificate row judges it.
+- The verifier reads the method assignment from the flowsheet itself: a unit computed with another method than the one
+  assigned fails (`method_not_assigned`).
+- **A wrong reference state inside a property method is not detected.** Every energy balance still closes, because both
+  sides share one enthalpy. The registered pair `composed.iapws95-v1` and `composed.coolprop-heos-v1` agrees within
+  2.7e-9 J/mol at three states, and `cubic.pr-v1` is paired with `composed.pr-c1-v1`; `composed.wilson-ig-v2` is in
+  neither pair. The limit matters for methods you add. A check is planned for 0.8.
+- Overrides are exercised with two built-in pairs and test methods only. A reaction with inconsistent reference data
+  gives the notice `reaction_heat_datum`, not a refusal.
+- Manifest `evidence/F4/930d8c75…/manifest.json`.
+
+### F5, X08, X09, STAB1 — phase equilibrium (ADR 0064, accepted 2026-12-03; ADR 0081, accepted 2026-12-16)
+
+- The solver opens each state with a flash and a stability test, and finds one phase, vapour and liquid, two liquids, or
+  two liquids and a vapour. The verifier checks the claimed state with its own local stability search instead of solving
+  it again.
+- **A decanter** (`std.decanter`) with vapour, light liquid and heavy liquid outlets: the registered case is `VERIFIED`
+  with no declared phase, and its bundle replays bitwise between the installed package and the checkout, both ways.
+- **Pure ammonia with Peng-Robinson** flashes on a saturation route (13 to 17 evaluations a state, 60 to 1632 before), and
+  a saturation request above the critical point is refused (`saturation_absent`). Against CoolProp's equation of state the
+  registered states differ by at most 0.27 K in saturation temperature, 0.99 % in saturation pressure and 3.75 % in heat
+  of vaporization. The method is not validated for ammonia, and its liquid volume is 11.7 % high at the registered state.
+  The legacy route's refusals are unchanged.
+- A derived temperature specification on a routed outlet (`std.flash` in T mode) now compiles and starts.
+- **The PyMRM ammonia reactor has a wider box** by explicit choice of the variant `pymrm-6089593-g2-nz800-s123-v4`: inlet
+  573.15 to 773.15 K (v3: 643.15 to 733.15 K), 21 of 21 points `ok` in each of two equal runs. v3 is unchanged. This is
+  a regression at the pinned model, not a validation.
+- **Not met (E-F5-2):** the generalised phase controller opens as the older one does at 75 of 82 registered two-candidate
+  points. The other 7 are restarts after a phase disappeared. Version 1 flowsheets keep the older controller.
+- **Partly met (E-F5-3, E-F5-5):** three items are open and moved to 0.8: the attempt-level record of a root switch
+  (Q5.A10 (a)), a heater with kinetics on a stream that carries solids (Q8.A7), and the disappearance of a precipitated
+  salt (Q8.A5). One registered vapour value of a stability test (Q-F5-W1-1) is also not reproduced as specified.
+- **Two misses are recorded for the stability test (STAB1).** On the registered decanter case the new set of trial phases
+  costs 17.6 % more evaluations than the old one (the registered band was 15 %). In one case at a phase boundary the
+  verifier's audit passed where the registration expected `saturation_ambiguous`; the review found that expectation wrong,
+  and the case was registered again as a pass, beside a new one that does give that answer.
+- At C2 the audit of version 2 certificates covered 2 certificates and 20 rows (14 pass, 6 not applicable). The corpus
+  issues no version 2 certificate, so its part of the audit is empty.
+- Manifests: F5 `evidence/F5/76212487…/manifest.json`, X08 `evidence/X08/26932a44…/manifest.json`, X09
+  `evidence/X09/74ec881e…/manifest.json`, STAB1 `evidence/STAB1/633ac45a…/manifest.json`.
+
+### X17 — transport properties and the stream table (ADR 0068, amended)
+
+- `get_stream_table(transport=True)` adds viscosity (`mu`) and thermal conductivity (`lambda`) per phase and gas
+  diffusivity (`D_ms`) per binary pair, computed on read from the converged state; no residual, certificate or replay
+  reads them. Pure fluids use CoolProp 8.0.0's reference correlations (`transport.coolprop-v1`); gas mixtures, and every
+  diffusivity, use dilute-gas kinetic theory (`transport.kinetic-gas-v1`).
+- The parameter set `x17-transport-v1` ships in the package, with its attributions in `NOTICE`.
+- Refused, never extrapolated: gas mixtures above reduced density 0.05 and liquid mixtures. Liquid diffusivity and
+  derivatives of transport items are not provided. No value is validated against experiment.
+- Reported, not gated: for pure gases at 1e3 Pa the kinetic theory differs from CoolProp's reference correlations by up
+  to 7.4 % in viscosity, 8.2 % in the thermal conductivity of nonpolar gases and 31 % in that of polar gases.
+- The dipole moments were not checked against their primary table (NSRDS-NBS 10, question X17 Q1). For ammonia the choice
+  of branch would change only if the true value were 1.439 D or less; 1.47 D is used.
+- `get_stream_table` also serves runs with `std.*` units, without transport: the run is compiled again from its bundle
+  without a solve, and `transport=True` is refused (`construct_unavailable(stream_table:transport, unassigned)`).
+- Manifest `evidence/X17/29d23fc7…/manifest.json`.
+
+### X11 — fitting component data (ADR 0061 Amendment 1)
+
+- `fit_record` fits the ideal-gas heat-capacity correlation `cp_ig_poly4_theta` to a table of temperatures and heat
+  capacities (Python, HTTP `POST /v1/records/fit`, MCP, and `records fit --request`). No other correlation can be fitted.
+- A record search shows each record's origins, and a run that reads an estimated entry says so (`estimated_data_read`).
+  0.7 produces no estimated value itself; estimation (group contribution) and web fetchers are in 0.8.
+- Manifest `evidence/X11/0ecfa3e4…/manifest.json`.
+
+### PrISMa — the adsorbed phase (ADR 0064 Amendment 8, ADR 0061 Amendment 2, ADR 0062 and 0063 PRISMA-A2 and A3)
+
+- The flash routine can flash a gas (TP or PH) against a solid sorbent with a multi-component single-site Langmuir
+  isotherm and ideal adsorbed solution theory (`langmuir-iast-v1`), on `cubic.pr-v1`. Isotherm parameters are an ordinary
+  parameter set with a temperature validity; three quantity kinds are new. User page: "Adsorbed phase".
+- Refused, never a number: a temperature outside the set's validity, an adsorbed-only state, the other flash types, a
+  sorbent on a `kg` basis, a reaction naming the sorbent, and several isotherm sets in one substream.
+- No test runs it through a `std.flash` unit. The compiled route was exercised through one `std.heater`, without a
+  certificate; no other unit, recycle or mixed gas and sorbent network was tried.
+- The evidence is synthetic: nothing is compared with a measured isotherm. A small extract of the published PrISMa data
+  is in the repository with its CC-BY-4.0 attribution (`benchmarks/prisma/zenodo/`); no case uses it yet.
+- Manifest `evidence/PrISMa/0d7017a8…/manifest.json`; it predates the extract.
+
+### F8 — replay bundle v2 and run evidence (ADR 0067 WO4 and WO6)
+
+- Runs with `std.*` units write replay bundle v2, which holds the data lock and the records your rights allow, and
+  `reproduce` reruns it. Each such bundle carries `run-evidence.json`: which methods, records and notices the run used.
+  Changing the review status or attestation of a method moves no identity of the run.
+- Replay of a v2 bundle across architectures is not judged at the release candidate.
+- Manifest `evidence/F8/eca9f965…/manifest.json`.
+
+### Verification, speed and the work behind these features
+
+- **VR:** a replay now compares the rerun's outcome with the bundle's manifest, the certificate reconciles the phase
+  report with the compiled points, and the declared tolerance of a specification is checked. Manifest
+  `evidence/VR/e841c340…/manifest.json`.
+- **RR:** the inner solve for the phase amounts no longer runs into its pass limit on the registered decanter case (903
+  capped calls before, 0 after). Manifest `evidence/RR/f6abebb8…/manifest.json`.
+- **PERF:** property evaluations are reused within a run when the inputs are exactly equal; every solution vector of the
+  package's benchmark set stayed equal. Manifest `evidence/PERF/600a4d34…/manifest.json`.
+- **PERF-VCM:** a timing probe of the vinyl chloride process takes 16.1 s instead of 24.5 s (median of 3 on one
+  workstation), with bit-identical property results. Manifest `evidence/PERF-VCM/0eed0773…/manifest.json`.
+- **E0:** faster cold starts. The registered decanter case took 416.5 s on the public route when first built (X08); its
+  cold-start benchmark was measured at 2.54 s. Both are single workstation figures, not taken again at C2. Manifest
+  `evidence/E0/c39f3d97…/manifest.json`.
+- **F6WO6:** the comparison of `std.*` with the legacy units, the rule for retiring a legacy unit family, and an adapter
+  for version 1 units that own no variable. Its own two equivalence criteria were not met there; the counts above are
+  F6's, after F6GAP. Manifest `evidence/F6WO6/bc83ec7a…/manifest.json`.
+- **F6GAP:** two gaps that comparison found are closed: a vapour fraction as specification with the pure-fluid methods,
+  and an entropy flash with a component at zero flow. Manifest `evidence/F6GAP/f40c695c…/manifest.json`.
+- **V17C3:** the tasks, reference answers and scorer of the campaign `v17-c3`. The manifest covers the build, not the
+  campaign's result. Manifest `evidence/V17C3/c691ae44…/manifest.json`.
+- **CH07:** restructured code; the registered corpus is identical. Manifest `evidence/CH07/05113094…/manifest.json`.
+- **POL:** a developer tool that judges each moved result by its size and sign (ADR 0080). Manifest
+  `evidence/POL/c39f3d97…/manifest.json`.
+
+### Parts of the version 2 document: registered and preview
+
+- **Registered at 0.7.0**, so that a change needs a recorded amendment: `property_methods.default` (a registered method
+  id), per-unit `property_methods.overrides` (`{instance, method_set}`) and `instances[].template`. The byte-level freeze
+  of the schema is left to a rehearsal in 0.9.
+- **Preview into 0.8, refused today and open to change:** a method per side of a unit, and a method set written as an
+  object; phase assertions on connections and in lists of candidates; declared port maps; every use of expressions;
+  kinetics in reaction sets; derived quantities by expression (only built-in ones are admitted); equipment classes and
+  costing hooks; the content of `sections`.
+- The registry marks the `std.*` units and the new methods `preview`, and a run that uses them repeats that as the notice
+  `preview_kind`.
+
+### What changes for an existing user
+
+- Version 2 documents that 0.6 refused may now run. With the policy `default` they use `F6-compiled-v1`, which
+  `get_project` now lists; a version 1 policy is refused on them.
+- `list_models` still lists the legacy units only. Use `list_capabilities`
+  (`openflowsheet capabilities --kind unit_model --prefix std.`) for the new ones.
+- `check_admission` accepts a method per side; one operation is new, `fit_record`; `get_stream_table` has the option
+  `transport`.
+
+Digests that moved:
+
+| Digest | 0.6.0 | 0.7.0 at C2 | Why |
+| --- | --- | --- | --- |
+| Implementation of `wilson-ig-v2` | `fff6d9ebaea2` | `5d3b7b9d70d8` | A component at exactly zero flow takes no part in a delegated entropy flash. No computed value of the corpus moved; its identity rows were registered again (R-1127, R-1128). A 0.6.0 bundle on this method may not match on replay; that was not run. |
+| Served MCP surface | `de241b22b436` (c_13) | `01991c1591bd` (c_21) | Links c_14 to c_21: R-1077, R-1078, R-1079, R-1081, R-1109, PRISMA-A2 (R-1136), R-1101 and F5-A11 (R-1131) |
+| Message catalogue | `430780d5bb11` | `15fe1cd2a826` | New codes; 538 entries, of which 305 are stubs |
+| Extension registry, built-in tables | `1b7db34e3922` | `6dfe5bb29b15` | New units and methods; 101 descriptors |
+| `compiler_sha256` of version 2 runs | none | `1d8b9be70897` | New: 0.6.0 compiled no version 2 run |
+
+The list of released message codes (`released-codes.txt`) was not extended at 0.7.0. The test that no released code is
+ever removed therefore covers the 363 codes listed since the 0.4.0 line, and not yet the 175 other codes of the
+catalogue. The list is extended on `main` after the release.
+
+### Gates (V11–V20, W21–W26, X31), as `scripts/release_gate.py --line 0.7 --rc C --markdown` prints them
+
+A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
+
+| Gate | Verdict at C | Required evidence | Clauses and travelling limitations |
+| --- | --- | --- | --- |
+| V11 | PASS | Semantic diff, drafts, task validation, units/references, real migration when applicable | limitations: L38, L-X04-1, L-X04-2, L-X04-3 |
+| V12 | PASS | Required unit library with per-model definition of done | limitations: L02, L26, L27, L28, L29, L30, L-CSTR-1, L-CSTR-2, L-CSTR-3 |
+| V13 | PASS | DM/SCC/BTF, tear and EO, scaling and initialization | limitations: L10, L22, L23, L24, L36, L38, L43, L-WS-1, L-WS-2 |
+| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank 2026-12-24 (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
+| V15 | PASS | Frozen phases, EO cross-unit spec, multiple-root evidence | limitations: L02, L14, L19, L20, L33, L-COL-5 |
+| V16 | PASS | 30+ distinct cases, eight shared comparisons, two both-reference cases where feasible, registered 20x20 ensemble | limitations: L16, L17, L18, L32 |
+| V17 | PASS | Local/HTTP/MCP, ten agent tasks, >=80% success, zero unauthorized actions/false verification | limitations: L11, L12, L13 |
+| V18 | PASS | Distribution/data gates, local rank evidence, qualified energy checks, all recovery edges tested | limitations: L03, L05, L06, L15, L19, L25, L34, L37, L39, L40, L41 |
+| V19 | PASS | Real-chemistry dossier with usable data/kinetics/property/reference route | — |
+| V20 | PASS | >=95% nominal robustness, correct invalid-structure handling, no adversarial false verification | limitations: L04, L07, L09, L31, L32, L38 |
+| W21 | PASS | PyMRM boundary/accuracy/execution and provenance | limitations: L05, L06, L07, L15, L19, L20, L44, L45, L46, L48 |
+| W22 | PASS | One validated needed nonideal property route | limitations: L42, L47 |
+| W23 | PASS | Surrogate conservation/domain/derivative/default UQ and promotion | limitations: L49 |
+| W24 | PASS | Fixed-topology optimization, eligible trust-region example and parent-model checks | limitations: L19, L44, L46, L48, L49 |
+| W25 | PASS | End-to-end real reactor refinement with honest evidence limits | limitations: L44, L45, L46, L48, L49 |
+| W26 | PASS | Diagnostic web shell through shared contract | limitations: L-WEB-1, L-WEB-2, L-WEB-3, L-WEB-4 |
+| X31 | FAIL | Four matched column cases, invalid specs/phases, two independent references where available | failing: X31 (c); X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md D3); limitations: L-COL-1, L-COL-2, L-COL-3, L-COL-4, L-COL-5, L-COL-6, L-COL-7, L-COL-8, L-COL-9, L-COL-10 |
+| W27 | not claimed | External agent benchmark adaptation attempted; inaccessible assets disclosed | — |
+
+- **V14 FAIL** on V14 (b): PTC ends at the saddle from 149 of 441 starts on both CI architectures, the registered
+  failure; they are the same 149 starts as at 0.6.0. Its acceptance of 2026-11-29 lapsed at C2 because
+  `src/openflowsheet/` changed. The user accepted it again for 0.7.0 on 2026-12-24.
+- **X31 FAIL** on X31 (c): S09's three-tool outcome, "met where available, 3 of 4"; its acceptance stands at C2.
+- **V17 PASS** rests on the carry of `v17-c3`'s agent evidence, measured on the product of 0.6.0, across the eight links
+  c_14 to c_21, which no agent has seen. In `v17-c3` one pinned model, over MCP only, completed 27 of 30 runs (ten tasks,
+  three runs each; threshold 24; one-sided lower 95 % bound 0.761). Task T09 was completed in 1 of 3 runs and T10 in 2 of
+  3. No false verification was found among the 32 certificates that were judged; 11 certificates were not judged. There
+  was no unauthorized action. The campaign does not measure T10 on 0.7: its reference answer no longer matches the
+  policies that 0.7 offers, since `F6-compiled-v1` was added. Earlier campaigns: `v17-c1` 19 of 30 (not met), `v17-c2`
+  25 of 30 (met). Record: `docs/reviews/V17C3-G17-verdict.md`.
+- **W26 PASS**: G14 not judged at 0.7.0: W27 registration v1 refuses this build (ADR 0050 D9, W27-R63); W27 not
+  claimed.
+
+The accepted failure clauses in force at C2 (RP.S10):
+
+- V14 (b) FAIL, accepted by Frank 2026-12-24 (release/acceptances.md)
+- X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)
+
+**Travelling limitations.** The ids in the table are rows of the envelope `v0.7-envelope-1`
+(`benchmarks/t08/support_envelope.yaml`).
+
+W21's PASS rests on envelope row L46, which travels with W21, W24 and W25:
+
+- L46: No reactor result has been compared with experimental data by this project. The group's published comparison (Gargiulo et al. 2025 §3.1, of Rossetti et al. 2006's rate law) is the group's evidence. Every real-reactor number is the group's model at the pin, a regression, and its discretization bias is 1.0–1.4 % in NH₃ (M02 design note §13).
+
+**Acceptances.**
+
+The seven rows of `release/acceptances.md` at C2 (`release_gate.py --line 0.7 --rc C --lapses`):
+
+- V14 (b): accepted 2026-12-24, "Confirm both answers, continue the release" (the 2026-11-29 row lapsed at C2).
+- X31 (c): accepted 2026-10-30, stands.
+- Claim set (V11 to V20, W21 to W26 and X31 claimed; W27 not claimed): accepted 2026-10-30, stands.
+- V17 carry (`v17-c3`'s agent evidence across c_14 to c_21, and T08.B50's surface across all twenty-one links): accepted
+  2026-12-24, "Confirm both answers, continue the release", stands.
+- M02 N1 (the reactor child process ships with its no-isolation label): accepted 2026-11-22, stands.
+- M03 N1 (the licences of the optional `nlp` extra): accepted 2026-11-29, stands.
+- coolprop and lca licences: accepted 2026-10-30, stands.
+
+### What it is not
+
+The 0.7 line's registered phrases.
+
+- numerical verification, not empirical validation
+- no global optimality
+- the release is judged on Linux only, except that v2 lowering and the steam-turbine case are also judged on Windows and macOS
+- bundles reproduce across platforms only between Linux x86-64 and aarch64
+- the nlp and reactor environments and the coolprop extra are Linux only, and Windows refuses external models
+- not a sandbox
+- the stand-in reactor is synthetic
+- the optimization routes need the optional nlp extra
+- the CoolProp provider needs the optional coolprop extra
+- cost and LCA results are assessment estimates with an accuracy class
+- cost and LCA are Python-only
+- no ecoinvent data
+- Wilson is vapour-liquid only; a second liquid needs Peng-Robinson
+- the thermal.* units take declared stream phases and do not discover them
+- X31: one independent reference for the refluxed absorber
+- no rate-based column models
+- no W27 claim in 0.7.0
+- no CFD or Peclet refinement
+- no external benchmark score
+- std.* units are steady-state only
+- no std.* distillation column and no std.* kinetic reactor
+- no optimisation of std.* flowsheets
+- a plugin's units and methods are selectable only in v2 documents on the h_mass coordinate
+- no run detects a property method whose own reference state is wrong
+- no certificate row detects a temperature cross in a heat connection
+- the v2 schema is registered, not frozen byte for byte, and its preview slots are refused
+- no agent campaign on the operations 0.7 adds
+- no job resume, and no branch merge or rebase
+- no TLS or OAuth on the HTTP server
+
+Human numerical and process-modelling review is pending: no manifest of these packages carries such a sign-off.
 
 ## v0.6.0 — released 2026-11-29
 

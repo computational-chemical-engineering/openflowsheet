@@ -74,9 +74,9 @@ UNITS: Final = ("std.feed", "std.turbine", "std.sink")
 TOLERANCES: Final = {"beta": 1e-10, "h": 1e-5, "T": 3e-9, "W_rel": 1e-9}
 #: The slice's defaults (§5 S-2), reported beside the registered ones.
 SLICE_DEFAULTS: Final = {"beta": 1e-9, "h_rel": 1e-9, "T": 3e-9, "W_rel": 1e-9}
-STREAM_TABLE_MESSAGE: Final = (
-    "construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)"
-)
+#: ADR 0068 A5: the refusal of `get_stream_table(transport=True)` on a v2 run, and FB-04's rows.
+TRANSPORT_MESSAGE: Final = "construct_unavailable(stream_table:transport, unassigned)"
+STREAM_ROWS: Final = ("S1", "S2")
 S6_SOURCE: Final = "user.s05"
 #: `--case`: a registered case on the public route, S-1 and S-5 only (X08 registration §4,
 #: "VERIFIED route"; O3: a selection in this script, not a second script).
@@ -944,6 +944,61 @@ def check_s7(work: Path) -> Outcome:
     )
 
 
+def stream_rows(answer: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The stream rows of a `get_stream_table` answer; none for an error document."""
+    value = answer.get("value")
+    rows = value.get("streams") if isinstance(value, Mapping) else None
+    return list(rows) if isinstance(rows, list) else []
+
+
+def stream_table_problems(
+    served: tuple[int, Mapping[str, Any]],
+    source: tuple[int, Mapping[str, Any]],
+    refused: tuple[int, Mapping[str, Any]],
+) -> list[str]:
+    """ADR 0068 (amendment of 2026-12-23) on one v2 job, each argument an exit code and an answer:
+    the wheel's table is served whole under `st-phase-rule-v2` for a `VERIFIED` run, its rows are
+    `STREAM_ROWS`, each with a T and phases, and equal the ones the source checkout serves of the
+    same job (JSON numbers compared exactly), and the two documents' `sha256` are equal;
+    `transport=True` is refused `TRANSPORT_MESSAGE` with no table (A5)."""
+    code, table = served
+    rows = stream_rows(table)
+    if code != 0 or not rows:
+        return [f"get_stream_table: exit {code} {table.get('code')} {table.get('message')!r}"]
+    problems = []
+    value = table["value"]
+    head = (value.get("evaluator", {}).get("phase_rule"), value.get("verification_status"))
+    if head != ("st-phase-rule-v2", "VERIFIED") or table.get("truncated") is not False:
+        problems.append(f"get_stream_table: {head}, truncated {table.get('truncated')}")
+    if tuple(row.get("id") for row in rows) != STREAM_ROWS:
+        problems.append(f"get_stream_table: rows {[row.get('id') for row in rows]}")
+    empty = [
+        row.get("id")
+        for row in rows
+        if not isinstance(row.get("T"), float)
+        or not any(sub.get("phases") for sub in row.get("substreams", []))
+    ]
+    if empty:
+        problems.append(f"get_stream_table: no T or no phases on {empty}")
+    if source[0] != 0 or stream_rows(source[1]) != rows:
+        problems.append("get_stream_table: the rows are not the ones the checkout serves")
+    elif not table.get("sha256") or table["sha256"] != source[1].get("sha256"):
+        problems.append("get_stream_table: the document is not the one the checkout serves")
+    code, answer = refused
+    detail = answer.get("detail") or {}
+    if (
+        code == 0
+        or (answer.get("code"), answer.get("message")) != ("unsupported", TRANSPORT_MESSAGE)
+        or "value" in answer
+        or detail.get("bundle_format") != "openflowsheet-bundle-v2"
+    ):
+        problems.append(
+            f"get_stream_table transport=True: exit {code} {answer.get('code')} "
+            f"{answer.get('message')!r} bundle_format {detail.get('bundle_format')}"
+        )
+    return problems
+
+
 def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
     rows = {}
     problems = []
@@ -1033,16 +1088,18 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
         dormant["wrong"] = wrong
     if dormant["wrong"]:
         problems.append(f"dormant turbine inlet: {dormant['wrong']}")
-    # §12.4: the stream table of S-2's job; no operation on a v2-compiled job ends internal_error.
+    # §12.4 as ADR 0068's amendment of 2026-12-23 (A1 to A5) moved it: the stream table of S-2's
+    # job is served, `transport=True` is refused; no operation on a v2-compiled job ends
+    # internal_error.
     job_id = s2["run"]["job_id"]
     wheel_project = s2["project"]
     table_code, table = s2["tree"].cli(wheel_project, "get_stream_table", {"job_id": job_id})
-    detail = table.get("detail", {})
-    table_ok = (
-        table.get("code") == "unsupported"
-        and table.get("message") == STREAM_TABLE_MESSAGE
-        and detail.get("foundation") == "unassigned"
-        and detail.get("bundle_format") == "openflowsheet-bundle-v2"
+    source_code, source = checkout.cli(wheel_project, "get_stream_table", {"job_id": job_id})
+    refused_code, refused = s2["tree"].cli(
+        wheel_project, "get_stream_table", {"job_id": job_id, "transport": True}
+    )
+    table_problems = stream_table_problems(
+        (table_code, table), (source_code, source), (refused_code, refused)
     )
     others = {}
     for operation, request in (
@@ -1055,10 +1112,7 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
     internal = [op for op, (_, code) in others.items() if code == "internal_error"]
     if s2["bundle"] is None:
         problems.append("S-2's job did not complete (no v2 bundle for its stream table)")
-    if not table_ok:
-        problems.append(
-            f"get_stream_table: exit {table_code} {table.get('code')} {table.get('message')!r}"
-        )
+    problems += table_problems
     if internal:
         problems.append(f"internal_error from {internal}")
     text = (
@@ -1073,8 +1127,8 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
             if not dormant["wrong"]
             else "; dormant turbine inlet WRONG"
         )
-        + f"; get_stream_table {table.get('code')} {table.get('message')!r} foundation "
-        f"{detail.get('foundation')} bundle_format {detail.get('bundle_format')}; "
+        + f"; get_stream_table served {len(stream_rows(table))} rows, the checkout's "
+        f"{not table_problems}; transport=True {refused.get('code')} {refused.get('message')!r}; "
         f"get_job/get_job_result/list_job_events no internal_error {not internal}"
     )
     return Outcome(
@@ -1085,11 +1139,13 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
             "rows": rows,
             "dormant_completion": dormant,
             "stream_table": table,
+            "stream_table_checkout": source,
+            "stream_table_transport": refused,
             "other_operations": others,
         },
         [
             "public: checkout CLI api commit_change, solve, list_jobs; wheel CLI api "
-            "get_stream_table, "
+            "get_stream_table (also transport=True; the checkout CLI's of the same job), "
             "get_job, get_job_result, list_job_events; bundle presence read from the project "
             "directory",
         ],
