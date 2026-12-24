@@ -134,3 +134,69 @@ PERF-2): 4381 passed, 36 skipped, 1 xfailed, 0 failed; F0 PASS on M1 to M9. `reg
 `internal_energy` columns are checked by quantity kind and dimension only. **For WO5 and TX.** A hand-written dynamic `ProblemSpec`
 needs `structure_sources`, or it is refused `not_v2_compiled`; the binder must check the manifest's `modes` and carry its
 `zero_holdup_form` into the `HoldupDecl`.
+
+## F7-WO4 (openings at an event, anchors, phase volumes, watch functions), 2026-12-24, base 378c857f3
+
+- **DECISION F7-WO4-1.** v_p by slot is filled only at a point that asks: `OutputRequest.volumes`, set by the compiler for a point over a
+  volume's contents (`amounts: ("holdup", cv)`). A steady point reads no `v`, so its property calls and refusals do not move; a method
+  without `v` is refused at registration (`property:v:<method>`). Alternative: fill it at every opened point. Reversible by: that one flag.
+- **DECISION F7-WO4-2.** The set algebra is in the new `material/opening.py` (in `COMPILER_MODULES`); `anchor` and `open_at` claim its
+  result. A claim made by either is not `discover`'s answer afterwards, as ADR 0081's is: the kernel is asked anew.
+- **DECISION F7-WO4-3.** `anchor` returns whether it moved: `False` for a dormant point, one without a face, and where the method now renders
+  the slots in another order (the old opening stays). `open_at` opens a dormant point by `open`, and refuses (`DomainError`) a change that
+  both adds and removes slots or adds two.
+- **DECISION F7-WO4-4.** *Appears:* the trial phase of least iota; without one (one component on a face, `indicator_untracked`) the stability
+  test's. The seed comes from the largest slot that carries its components, and at most half of any component of that slot moves. *After either
+  change* a tested model left without a trial phase gets an untracked entry, so that the closure's test answers for a third phase. An empty
+  tracking would have hidden it.
+- **DECISION F7-WO4-5.** `contract.solve(opening=...)`: a coordinate it does not name opens as without it; an unknown one is a `ValueError`.
+  `contract.py` stood at its size limit (1000 lines), so `CompiledProblem` moved to `phase/compiled_problem.py` (imported back) and the
+  branches of `_open` are `_slot`'s, in the same order.
+- **DECISION F7-WO4-6.** With `Reading.unclamped` the regime test is at tau_out, as the steady test of out (DECISION F6-WO7b-1). At S3 (u one
+  rounding below out_min) `tracking` and `saturated_low` both close, as R1 says.
+- **DECISION F7-WO4-7.** `watch.py` takes iota's floor as an argument and registers none: the policy document `F7-dynamic-v1` is WO5's.
+
+**Boundary table (note 3.2), measured before any change of behaviour.** At C = 3, 5 and 1 on `cubic.pr-v1` every row holds but one cell.
+
+- **FINDING F7-WO4-1.** C = 1 on `cubic.pr-v1`: row 2's "iota is defined and changes sign" does not hold. No trial phase is tracked at one
+  component, so iota exists on the far side only (the witness's, -2.63e-5 at 1e-5 |h|) and is empty on the near side. The watch function there is
+  the test's yes or no, located by bisection.
+- **FINDING F7-WO4-2.** `composed.iapws95-v1` (C = 1, no face, not in the table) answers stable states only. The one-phase set past the
+  appearance does not evaluate ("not converged in 100 iterations"), and iota is unanswered. The two-phase set far past the disappearance raises
+  a plain `DomainError` (a negative flow), so no slot is named. Both events fall to the note's bisection on "the step can be solved".
+- **FINDING F7-WO4-3 (for WO6a; design lane).** A removal in a vessel full of liquid. The stop at a fraction of 1e-10 of the *amount* is not small
+  in *volume*: 9.1e-12 of the amount was 2.4e-10 of the volume (C = 3 bubble point). With a volume row at 1e-10 the re-initialisation must then
+  iterate; the contract's screen flags iota < 0 without R2's band, the kernel is asked at each trial, and the solve restarts in the old
+  two-phase set (2 attempts, 45 to 85 s). At the C = 5 dew point (vapour bulk) the same solve ends in 0 iterations at one phase. Not changed here.
+  Options: the one-sided stop reads the volume fraction too; or the re-initialisation's screen uses the band. Proposed: the first.
+- **FINDING F7-WO4-4.** iota's floor. The closure's witness is at tm < -1e-8 (`TAU_TM`). A band wider than that lets a step end `in_band` with a
+  witness, which makes a further group at t*. So 10 phi <= 1e-8, that is phi <= 1e-9, unless the design lane rules otherwise.
+- **FINDING F7-WO4-5 (existing).** A one-component flash at a trial P < 0 ends in an untyped `ValueError` (`phase/pure_saturation.py`, a logarithm).
+  A dynamic problem whose P is an owned variable needs a lower bound on it (WO2b).
+- Cost: a two-phase point with an untracked third phase runs the full trial search at every `indicators` call.
+
+**F7-WO4-PIN.** In one commit after the code. Cause: `compiler_sha256` alone.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | e9f207f5 | fdb84c4b |
+| PERF-2 F1 cold and replay | 0be2b797 | 3b3cee6c |
+| PERF-2 F5D | 71371bae | ad48145b |
+| PERF-2 F4, FB-04 `BASE_MODEL_VERSION`, built-in `registry_sha256` | | unmoved |
+
+Proof, 17 v2 cases: 17 of 17 equal in every member with the source hashes and module set of the start commit; as built only the `compiler`
+source moves. The four PERF-2 samples keep their old certificates under those hashes, `x_sha256` equal on all four. v1 documents 76, 0
+differing. The `tests/f5` and `tests/f6` files that use the contract (358 tests), start commit against this one, per test: 0 differ in Newton
+solves (352), iterations (502), residual calls (6578), Jacobian calls (1005), flashes (4017), indicator calls (6989), stability calls (465).
+
+**F7-WO4 acceptance.** (1) Volume rows against central differences, relative to the row's largest input-scaled entry: worst 9.6e-11 on the
+face (C = 1, 3, 5), 5.3e-10 without one; total volume to 0.0 relative. (2) `tests/f7/test_point_boundary.py`, 21 tests; the cell of FINDING
+F7-WO4-1 is pinned as measured. (3) Seed 1e-9, closed rigid vessel, steps of 1e-3, 1e-2, 0.1 and 1 s: 2 or 3 iterations at C = 1, 3, 5.
+Tracking after a removal: present at C = 3 and 5, **not at C = 1 on a face** (F7-WO4-1). (4) Anchoring changes a value by 0.0 at the anchored
+state and at most 3.2e-13 beside it. (6) iota against successive substitution on the fugacity coefficients: within 1e-7 relative on both
+sides (C = 3, 5); the other functions against hand values. (7) Wide run at 91b582043 (`wide.sh f7wo4-wide`: `tests/f5`, `f6`, `f7`, `w3`, the
+surface suites, K01, ADR 0002, F1, FR2, PERF-2): 5702 passed, 37 skipped, 22 xfailed, 0 failed; F0 PASS on M1 to M9. `codehealth diff`
+against 378c857f3: debt 146.10 -> 146.10, PASS. The full suite was not run.
+
+Beyond the brief: the prototype with `anchor`, `open_at` and `phase_volumes` in place of its own claims gives the note's rows again, order 1 at
+2 s (11.35218 s in 6 solves, 62.15253 s in 9) and order 2 at 1 s (11.09910 s in 6, 62.27744 s in 7), closures 1.9e-16 and 6.9e-16.
