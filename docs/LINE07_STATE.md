@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 247 (merged 220, judged-pass 13, running 0, briefed 1, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 247 (merged 220, judged-pass 13, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -75,12 +75,9 @@ with F8), one per package at its widening end.
    **REL070-RC2: PASS, judged** (log `REL070-RC2-JUDGED`): all steps, both CI runs (51469245905, 51469244729) and 18 of 18 items at C2; records and lapse report committed (d65937ae6): only `V17 carry` and `V14 (b)` lapse.
    **NEXT ACTION (RP §9.2; presign card `docs/briefs/REL070-presign-card.md`):**
    1. DONE 12-24: `V17 carry` row (9e95085ff; card executed). DONE: verdict da78c0f02 `docs/reviews/REL070-verdicts.md`: 15 PASS, V14 (b) and X31 (c) FAIL as at 0.6.0, no new C.
-   2. **Waiting: card `ofs-line07-rel070-dates`** (text `docs/briefs/REL070-dates-card.md`, sent to hub 12-24). Step 18 refuses `V17 carry` (dated 12-23, RP §8.4) and
-      would refuse a V14 (b) row on the presign card (12-21, before `Judged`). Never re-date or relax. When signed: fetch the card and keys, verify with A's text, then in
-      `release/acceptances.md` write the `V14 (b)` row (scope as now, fingerprint at C2 `fa39555e2ba1b1e55bf823c81a11a305d741c8525cfdf69ebbda40c60c0bbf83`) and the new answer cell of
-      `V17 carry` (fingerprint 680bf0a9... unchanged), both with the signature's UTC date, old rows to History; `--lapses` must show seven `stands`; then `executed`.
-   3. DONE: REL070-H part A (ledger b5acae78c, notes 5029808ae, five `PENDING(F1)`). **No agent and no job runs.** hub filed the dates card 05:10 CET, pushes the user about 07:00 CET and rings when it is signed.
-   4. **Part B** (fresh engineer, after item 2; brief `docs/briefs/REL070-H.md`, its last section): fill `PENDING(F1)`, the released-codes sentence, H1 (manifest `tested`, alone), H2, step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3.
+   2. DONE 12-24: card `ofs-line07-rel070-dates` A VERIFIED and `executed`; both rows in ec0b49965; `--lapses` shows seven `stands`; step 18 lacks only the manifest.
+   3. DONE: REL070-H part A (ledger b5acae78c, notes 5029808ae, five `PENDING(F1)`). Part B (item 4) runs since 12-24 morning; one agent at most until 13:00 CET.
+   4. **Part B, RUNNING** (`opus-engineer`; brief `docs/briefs/REL070-H.md`, its last section): fill `PENDING(F1)`, the released-codes sentence, H1 (manifest `tested`, alone), H2, step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3.
    5. Merge to main, F0, push, main's push run green, dry run, verify the presign card, dispatch. PyPI is the user's. Both REAL attempts go in the release log (verdict F-7).
    6. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`). `rc-c2-070` and its runner's trees are gone; `rel070-cut2/` stays.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
