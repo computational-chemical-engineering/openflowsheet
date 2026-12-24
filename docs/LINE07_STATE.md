@@ -75,8 +75,8 @@ The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 
    **NEXT ACTION:** release run **51584300823**: gate, tag, build `success`; `pypi` **waits for the user's approval** (GitHub environment `pypi`; the user notified and hub told 12-24). After it: check `github-release` `success` and the PyPI page, log, tell hub. A background shell of this session polls the run every 300 s and gives one notice at its end.
    3. **REL070-AFTER is judged PASS** (`wp/REL070-after` 91c450c4e: 0.8.0.dev0, freeze, G10 re-takes, manifest temp root). It goes to main with the first 0.8 package, one CI run for both.
    4. The old release worktrees are removed; `rel070-cut2/` stays.
-   5. **Now (0.8, budget above):** launch the two parked checks of item 0d, one fresh `derivation-checker` each: D08-X13-CHECK2 (`docs/briefs/LINE07-D08-X13-CHECK2.md`) and `docs/derivations/F7-rulings.md` (write its brief first). Then ADR 0066's card via hub, X13's WO2 and WO3, and a 0.8 state file, ledger and skill.
-   **Running (12-24 12:50Z):** release run 51584300823; two derivation-checkers, D08-X13-CHECK2 (worktree d08x13 -> `docs/reviews/X13-derivation-check-2.md`) and D08-F7-CHECK (worktree d08f7c, wp/D08-F7-CHECK -> `docs/reviews/F7-rulings-check.md`). After each: judge on its brief, merge the review file, log.
+   5. **0.8 is opened:** `docs/LINE08_STATE.md` and the `line08` skill hold everything that is not 0.7.0's tail, the two running checks included.
+      This file stays for that tail and as the source of the open 0.8 points below.
    **Owed to hub:** one line when 0.7.0 is on PyPI.
    At the cut: the notes show each new package's manifest visibly (RP §10).
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.

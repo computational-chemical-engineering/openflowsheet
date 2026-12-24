@@ -1,0 +1,526 @@
+# LINE08_WORKORDERS.yaml: the 0.8 line's work-order ledger. Checked by `python3 scripts/wo_ledger.py --check`
+# (`--next`: open WOs in order; `--ready`: whether the line is done). Same format and rules as the 0.7 ledger.
+# Scope: roadmap "### 0.8"; order: docs/LINE08_STATE.md.
+
+format: wo-ledger-v1
+line: '0.8'
+
+workorders:
+  - id: 'D08-X13-CHECK2'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE07-D08-X13-CHECK2.md:1'
+    closes: ['second derivation check; gates X13-WO2, X13-WO3']
+    lane: derivation-checker
+    status: running
+    order: 10
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE07-D08-X13-CHECK2.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'D08-F7-CHECK'
+    aliases: []
+    package: 'F7'
+    source: 'docs/briefs/LINE07-D08-F7-CHECK.md:1'
+    closes: ['derivation check of the F7 rulings; gates ADR 0066''s card']
+    lane: derivation-checker
+    status: running
+    order: 20
+    branch: 'wp/D08-F7-CHECK'
+    brief: 'docs/briefs/LINE07-D08-F7-CHECK.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'INFRA-1'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE07_STATE.md (Open decisions, 0.8 workflow)'
+    closes: ['check-command manifest and runner, full set under 30 min; path-portability test']
+    lane: Opus
+    status: briefed
+    order: 30
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-1.md'
+    judgment: null
+    merge: null
+    note: 'agreed with the user 2026-12-21; with reviewer; replaces ~/.cache/line07/gensweep.sh'
+  - id: 'F7-WO1'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
+    closes: ['E-F7-7', 'E-F7-12']
+    lane: Opus
+    status: briefed
+    order: 40
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO1.md'
+    judgment: null
+    merge: null
+    note: 'built on the Proposed ADR as F4 to F6 were; the merge needs ADR 0066''s card'
+  - id: 'X13-WO1'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['X13 records']
+    lane: Sonnet
+    status: open
+    order: 50
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'can start at once (X13-spec 9)'
+  - id: 'X13-WO2'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['X13.A1 to A9, A26, A27']
+    lane: Opus
+    status: open
+    order: 60
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after D08-X13-CHECK2'
+  - id: 'F7-WO2'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-1', 'E-F7-2', 'E-F7-3']
+    lane: Opus
+    status: open
+    order: 70
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO3'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-4']
+    lane: Opus
+    status: open
+    order: 80
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X13-ADR'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 8'
+    closes: ['ADR for the interface additions F1 to F8 and its card']
+    lane: specifier
+    status: open
+    order: 90
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'before X13-WO3'
+  - id: 'X13-WO3'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['X13.A8, A10, A11, A13, A28']
+    lane: Opus
+    status: open
+    order: 100
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after D08-X13-CHECK2 and X13-ADR'
+  - id: 'F7-WO4'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['openings, anchors, watch functions']
+    lane: Opus
+    status: open
+    order: 110
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X13-WO4'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['X13.A7, A12 to A16, A24, A25']
+    lane: Opus
+    status: open
+    order: 120
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'with reviewer'
+  - id: 'F7-WO5'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-11', 'E-F7-13']
+    lane: Opus
+    status: open
+    order: 130
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X13-WO5'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['X13.A16 to A19, A24, A29']
+    lane: Opus
+    status: open
+    order: 140
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO6a'
+    aliases: ['F7-WO6']
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-14', 'E-F7-5 (b)']
+    lane: Opus
+    status: open
+    order: 150
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO6b'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['the separating drum and the level loop']
+    lane: Opus
+    status: open
+    order: 160
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X13-WO6'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
+    closes: ['X13.A20 to A25, A29, A30']
+    lane: Opus
+    status: open
+    order: 170
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'with reviewer'
+  - id: 'F7-WO7a'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['run-kind and route registries']
+    lane: Sonnet
+    status: open
+    order: 180
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO7b'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-8']
+    lane: Opus
+    status: open
+    order: 190
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO8'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['E-F7-9', 'E-F7-10']
+    lane: Opus
+    status: open
+    order: 200
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO9'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['close-out; E-F7-5 (a), (c) and E-F7-6 to X26']
+    lane: Sonnet
+    status: open
+    order: 210
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'TX'
+    aliases: []
+    package: 'TX'
+    source: 'docs/derivations/TX-registration.md'
+    closes: ['TX-A1 onward; transient run kind']
+    lane: Opus
+    status: open
+    order: 220
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'to be split into WOs after F7-WO5; TX-registration is not reviewed yet'
+  - id: 'X07B'
+    aliases: ['X07b']
+    package: 'X07b'
+    source: 'docs/roadmap/roadmap.md (0.8)'
+    closes: ['optimisation and reactor environments on three OSes']
+    lane: Opus
+    status: open
+    order: 230
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs a specification of the environments first'
+  - id: 'SCALE-B'
+    aliases: []
+    package: 'F6'
+    source: 'docs/design/D08-scale.md WO-B'
+    closes: ['lockstep trials, gates B1 to B5']
+    lane: Opus
+    status: open
+    order: 240
+    branch: 'wp/SCALE-B'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'coded at 5d01581e, not judged (LINE07_DECISIONS 2026-12-22 21:35Z)'
+  - id: 'SCALE-C'
+    aliases: ['K0e', 'K1', 'K1P']
+    package: 'K0'
+    source: 'docs/design/D08-scale.md WO-C'
+    closes: ['compiled PR kernel, gates C1 to C5']
+    lane: Opus
+    status: open
+    order: 250
+    branch: 'wp/K0'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'blocked on ADR 0079''s card; follows SCALE-B'
+  - id: 'F4R-4'
+    aliases: []
+    package: 'F4'
+    source: 'docs/reviews/F4-review.md S-1 (b)'
+    closes: ['check of a method''s reference state against its enthalpy']
+    lane: Opus
+    status: open
+    order: 260
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F5-TAIL'
+    aliases: ['F5-W2a4-1', 'F5-W2d2-F2', 'F5-W2d-F1']
+    package: 'F5'
+    source: 'docs/roadmap/roadmap.md (0.8, moved from 0.7)'
+    closes: ['Q5.A10 (a) attempt-level record; Q8.A7 kinetic heater; Q8.A5 salt disappearance']
+    lane: Opus
+    status: open
+    order: 270
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X11-EST'
+    aliases: []
+    package: 'X11'
+    source: 'docs/derivations/X11-registration.md:435'
+    closes: ['Joback estimator']
+    lane: Sonnet
+    status: open
+    order: 280
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'moved by card ofs-line07-x11-adr A; place in 0.8 or later to be fixed with the 0.8 scope card'
+  - id: 'CH08'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE07_STATE.md (Open decisions, Code health for 0.8)'
+    closes: ['repository health above 9.0, not gamed']
+    lane: Opus
+    status: open
+    order: 290
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'the user 2026-12-21; bit-identical paydown on the CH07 procedure'
+  - id: 'REL080'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['0.8.0']
+    lane: Opus
+    status: open
+    order: 300
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+
+exits:
+  - id: E-F7-1
+    status: open
+    evidence: null
+    by: ['F7-WO2']
+    moved_by: null
+    note: ''
+  - id: E-F7-2
+    status: open
+    evidence: null
+    by: ['F7-WO2']
+    moved_by: null
+    note: ''
+  - id: E-F7-3
+    status: open
+    evidence: null
+    by: ['F7-WO2']
+    moved_by: null
+    note: ''
+  - id: E-F7-4
+    status: open
+    evidence: null
+    by: ['F7-WO3']
+    moved_by: null
+    note: ''
+  - id: E-F7-5
+    status: open
+    evidence: null
+    by: ['F7-WO6a']
+    moved_by: null
+    note: '(b) up to the drain event; (a), (c) move to X26 if ADR 0066 Amendment 1 is Accepted'
+  - id: E-F7-6
+    status: open
+    evidence: null
+    by: ['F7-WO9']
+    moved_by: null
+    note: 'moves to X26 if ADR 0066 Amendment 1 is Accepted'
+  - id: E-F7-7
+    status: open
+    evidence: null
+    by: ['F7-WO1']
+    moved_by: null
+    note: ''
+  - id: E-F7-8
+    status: open
+    evidence: null
+    by: ['F7-WO7b']
+    moved_by: null
+    note: ''
+  - id: E-F7-9
+    status: open
+    evidence: null
+    by: ['F7-WO8']
+    moved_by: null
+    note: ''
+  - id: E-F7-10
+    status: open
+    evidence: null
+    by: ['F7-WO8']
+    moved_by: null
+    note: ''
+  - id: E-F7-11
+    status: open
+    evidence: null
+    by: ['F7-WO5']
+    moved_by: null
+    note: ''
+  - id: E-F7-12
+    status: open
+    evidence: null
+    by: ['F7-WO1']
+    moved_by: null
+    note: ''
+  - id: E-F7-13
+    status: open
+    evidence: null
+    by: ['F7-WO5']
+    moved_by: null
+    note: ''
+  - id: E-F7-14
+    status: open
+    evidence: null
+    by: ['F7-WO6a']
+    moved_by: null
+    note: ''
+
+line_items:
+  - id: L08-1
+    text: 'ADR 0066 (F7) Accepted'
+    status: open
+    evidence: null
+    by: ['F7-WO9', 'D08-F7-CHECK']
+    note: ''
+  - id: L08-2
+    text: 'a flash drum with a phase-change event and a PI level loop'
+    status: open
+    evidence: null
+    by: ['F7-WO6b', 'TX']
+    note: ''
+  - id: L08-3
+    text: 'a co-simulated unit'
+    status: open
+    evidence: null
+    by: ['TX']
+    note: ''
+  - id: L08-4
+    text: 'a Gibbs reactor'
+    status: open
+    evidence: null
+    by: ['X13-WO4']
+    note: ''
+  - id: L08-5
+    text: 'the integrator agrees with IDAS on the registered set'
+    status: open
+    evidence: null
+    by: ['TX']
+    note: ''
+  - id: L08-6
+    text: 'X07b: optimisation and reactor environments on three OSes'
+    status: open
+    evidence: null
+    by: ['X07B']
+    note: ''
+
+non_wo_briefs: []
+
+non_wo_merges: []
