@@ -85,6 +85,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:41'
     merge: null
     note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
+  - id: 'INFRA-REVIEW'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/LINE08_DECISIONS.md (INFRA-2 judged)'
+    closes: ['the one reviewer pass of INFRA-1 and INFRA-2; gates their merge']
+    lane: reviewer
+    status: running
+    order: 32
+    branch: 'wp/INFRA-1'
+    brief: 'docs/briefs/LINE08-INFRA-REVIEW.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'D08-T07-GC19'
     aliases: []
     package: 'LINE08'
@@ -169,13 +182,26 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 112
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO2b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:42'
     merge: null
     note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
+  - id: 'D08-F7-ABSENT'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md (FINDING F7-WO2b-1)'
+    closes: ['ruling: derivatives in the column of an absent component; gates F7-WO6b']
+    lane: specifier
+    status: open
+    order: 114
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-WO3a'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
@@ -491,14 +517,14 @@ workorders:
 
 exits:
   - id: E-F7-1
-    status: open
-    evidence: null
+    status: partly
+    evidence: 'docs/F7_DECISIONS.md (F7-WO2b): declarations and map; a solved tank on a group basis open'
     by: ['F7-WO2b']
     moved_by: null
     note: ''
   - id: E-F7-2
-    status: open
-    evidence: null
+    status: met
+    evidence: 'tests/f7/test_probe_tank.py'
     by: ['F7-WO2b']
     moved_by: null
     note: ''
