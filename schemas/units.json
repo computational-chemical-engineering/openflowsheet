@@ -216,6 +216,30 @@
       "si_unit": "C m",
       "lower_bound_exclusive": null,
       "notes": "Molecular dipole moment of a component record (X17 registration decision 2a); zero by molecular symmetry is admitted."
+    },
+    "volume": {
+      "dimension": [3, 0, 0, 0, 0, 0, 0],
+      "si_unit": "m3",
+      "lower_bound_exclusive": null,
+      "notes": "V: a vessel's or a holdup's volume (ADR 0066 Amendment 1, A-3b; F7-WO1)."
+    },
+    "time": {
+      "dimension": [0, 0, 1, 0, 0, 0, 0],
+      "si_unit": "s",
+      "lower_bound_exclusive": null,
+      "notes": "A duration or a time constant (ADR 0066 Amendment 1, A-3b; F7-WO1)."
+    },
+    "amount": {
+      "dimension": [0, 0, 0, 0, 1, 0, 0],
+      "si_unit": "mol",
+      "lower_bound_exclusive": null,
+      "notes": "A component amount held in a control volume; the bound of a holdup is declared per quantity (ADR 0066 Amendment 1, A-3b; F7-WO1)."
+    },
+    "energy": {
+      "dimension": [2, 1, -2, 0, 0, 0, 0],
+      "si_unit": "J",
+      "lower_bound_exclusive": null,
+      "notes": "An internal energy held in a control volume, on the datum of its reference convention (ADR 0066 Amendment 1, A-3b; F7-WO1)."
     }
   }
 }

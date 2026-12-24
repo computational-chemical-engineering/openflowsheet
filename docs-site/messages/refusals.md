@@ -1554,6 +1554,28 @@ The extension lca needs the optional dependencies of the extra lca, which are no
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#dependency_missing
 ```
 
+<a id="differential_map_invalid"></a>
+
+## `differential_map_invalid`: The differential map of a compiled problem is inconsistent
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The compiled problem's differential map is not valid (&lt;reason&gt;).
+- **Why:** In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one.
+- **Do:** Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it.
+- **Parameters:** `reason` (text)
+
+Example:
+
+```text
+The compiled problem's differential map is not valid (repeated_column).
+  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one.
+  Do:      Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
+```
+
 <a id="directory_not_empty"></a>
 
 ## `directory_not_empty`: The directory holds files that are not a project
@@ -2176,6 +2198,28 @@ The amount of group TOTAL_C of substream liquid on connection C1 is negative.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    group_amount_negative (openflowsheet explain group_amount_negative)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#group_amount_negative
+```
+
+<a id="holdup_kind_builtin_only"></a>
+
+## `holdup_kind_builtin_only`: An extension declares a holdup kind
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Extension descriptor &lt;id&gt; declares a holdup kind, so its package is not loaded.
+- **Why:** A holdup kind says which conserved quantity a control volume stores. The conservation ledger, the scales and the restart after an event all depend on it, so the kinds are the ones built into OpenFlowsheet: component amounts, attributes, internal energy, wall energy and angular momentum.
+- **Do:** Remove the descriptor and use one of the built-in holdup kinds. To store another conserved quantity, propose the new kind to the project.
+- **Parameters:** `id` (text)
+
+Example:
+
+```text
+Extension descriptor acme.surface-charge declares a holdup kind, so its package is not loaded.
+  Why:     A holdup kind says which conserved quantity a control volume stores. The conservation ledger, the scales and the restart after an event all depend on it, so the kinds are the ones built into OpenFlowsheet: component amounts, attributes, internal energy, wall energy and angular momentum.
+  Do:      Remove the descriptor and use one of the built-in holdup kinds. To store another conserved quantity, propose the new kind to the project.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    holdup_kind_builtin_only (openflowsheet explain holdup_kind_builtin_only)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#holdup_kind_builtin_only
 ```
 
 <a id="homotopy_stalled"></a>

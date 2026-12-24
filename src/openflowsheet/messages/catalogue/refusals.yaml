@@ -3066,3 +3066,17 @@ entries:
     action: "Add {id!raw} for {component!raw} in a parameter set matched to its record, or use a source that does not need it."
     examples:
       - params: {source: transport.kinetic-gas-v1, component: NH3, id: x17.dipole_moment}
+
+  # ADR 0066 D4 (F7-WO1): `serialize.check_metadata_document` and `CompiledProblemMetadata`.
+  - code: differential_map_invalid
+    family: refusal
+    kind: bug
+    complete: true
+    title: The differential map of a compiled problem is inconsistent
+    args: [reason]
+    params: {reason: {type: text, label: reason}}
+    summary: "The compiled problem's differential map is not valid ({reason!raw})."
+    why: "In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one."
+    action: "Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it."
+    examples:
+      - params: {reason: repeated_column}

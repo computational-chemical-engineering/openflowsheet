@@ -22,12 +22,14 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Final
 
 from openflowsheet.canonical import split_model_version, structure_sha256
 from openflowsheet.compiled import (
     Capabilities,
     CompiledProblemMetadata,
+    DifferentialPair,
     EvaluationResult,
     JacobianResult,
 )
@@ -41,7 +43,7 @@ class DocumentError(ValueError):
 
 
 def metadata_to_document(metadata: CompiledProblemMetadata) -> dict[str, Any]:
-    return {
+    document: dict[str, Any] = {
         "model_version": metadata.model_version,
         "backend": metadata.backend,
         "backend_version": metadata.backend_version,
@@ -59,6 +61,18 @@ def metadata_to_document(metadata: CompiledProblemMetadata) -> dict[str, Any]:
         },
         "constants_sha256": metadata.constants_sha256,
     }
+    # ADR 0066 D4: written only for a dynamic problem, so a steady document keeps its bytes.
+    if metadata.differential_map is not None:
+        document["differential_map"] = [
+            {
+                "row": pair.row,
+                "column": pair.column,
+                "kind": pair.kind,
+                "holdup_kind": pair.holdup_kind,
+            }
+            for pair in metadata.differential_map
+        ]
+    return document
 
 
 def evaluation_result_to_document(result: EvaluationResult) -> dict[str, Any]:
@@ -105,6 +119,7 @@ def jacobian_result_to_document(result: JacobianResult) -> dict[str, Any]:
 
 def metadata_from_document(document: Mapping[str, Any]) -> CompiledProblemMetadata:
     capabilities = document["capabilities"]
+    pairs = document.get("differential_map")
     return CompiledProblemMetadata(
         model_version=document["model_version"],
         backend=document["backend"],
@@ -122,6 +137,12 @@ def metadata_from_document(document: Mapping[str, Any]) -> CompiledProblemMetada
             hessian=capabilities["hessian"],
         ),
         constants_sha256=document["constants_sha256"],
+        differential_map=None
+        if pairs is None
+        else tuple(
+            DifferentialPair(pair["row"], pair["column"], pair["kind"], pair["holdup_kind"])
+            for pair in pairs
+        ),
     )
 
 
@@ -217,6 +238,44 @@ def check_metadata_document(document: Mapping[str, Any]) -> None:
                     f"{key}[{name!r}] is {value}; a scale divides, so a non-finite or "
                     "non-positive one is a division by zero or a silent sign flip"
                 )
+
+    if "differential_map" in document:
+        reason = _differential_map_problem(document)
+        if reason is not None:
+            raise DocumentError(
+                f"differential_map_invalid({reason}): the map pairs differential rows with "
+                "their columns, each once, in equation_ids order (ADR 0066 D4)"
+            )
+
+
+#: ADR 0066 D4: the accumulation of the row of a differential pair, by the pair's kind.
+_PAIR_ACCUMULATION: Final[Mapping[str, str]] = MappingProxyType(
+    {"holdup": "holdup_balance", "rate_state": "state_rate"}
+)
+
+
+def _differential_map_problem(document: Mapping[str, Any]) -> str | None:
+    """The first reason the document's `differential_map` is invalid, or `None` when it is valid."""
+    pairs: Sequence[Mapping[str, Any]] = document["differential_map"]
+    position = {row: index for index, row in enumerate(document["equation_ids"])}
+    rows = [pair["row"] for pair in pairs]
+    columns = [pair["column"] for pair in pairs]
+    if not pairs:
+        return "empty"
+    if not position.keys() >= set(rows):
+        return "unknown_row"
+    if not set(document["variable_ids"]) >= set(columns):
+        return "unknown_column"
+    if len(set(rows)) != len(rows):
+        return "repeated_row"
+    if len(set(columns)) != len(columns):
+        return "repeated_column"
+    if rows != sorted(rows, key=position.__getitem__):
+        return "order"
+    accumulation = document["row_accumulation"]
+    if any(accumulation[pair["row"]] != _PAIR_ACCUMULATION[pair["kind"]] for pair in pairs):
+        return "accumulation"
+    return None
 
 
 def check_evaluation_document(document: Mapping[str, Any]) -> None:

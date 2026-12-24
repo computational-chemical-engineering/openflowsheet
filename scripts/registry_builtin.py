@@ -74,7 +74,8 @@ modules empty as `phase_set`'s (DECISION F5-W1-6), status `implemented`.
 `units.json` holds ADR 0065 D15's 18 built-in `semantic_role` descriptors (ADR 0054's fourteen
 values, then `utility`, `controller`, `shaft`, `relief_device`), read from
 `openflowsheet.units_v2.manifest`'s `SEMANTIC_ROLES` and `SEMANTIC_ROLE_DESCRIPTIONS`; payload
-`{description}`, no modules, no tokens, status `implemented` until F6's close-out.
+`{description}`, no modules, no tokens, status `implemented` until F6's close-out. It also holds
+ADR 0066 D3's five `holdup_kind` descriptors (F7-WO1), from `HOLDUP_KINDS` below.
 
 `std.json` holds the `std.*` seed's `unit_model` descriptors (ADR 0065 D16; LINE07 slice SL-18a, F6
 decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
@@ -1158,9 +1159,57 @@ def unit_coordinates() -> list[dict[str, Any]]:
     ]
 
 
+#: ADR 0066 D3's seeds: id -> (title, material, quantity kind, dimension, datum). An `attribute`
+#: holdup has the quantity kind and dimension of the attribute it holds, so both are null; angular
+#: momentum (kg m2 s-1) has no registered quantity kind (DECISION F7-WO1-3).
+HOLDUP_KINDS: Final[Mapping[str, tuple[str, bool, str | None, list[int] | None, str]]] = {
+    "amount": ("component amounts", True, "amount", [0, 0, 0, 0, 1, 0, 0], "convention"),
+    "attribute": ("an extensive attribute", True, None, None, "convention"),
+    "internal_energy": (
+        "internal energy of the contents",
+        True,
+        "energy",
+        [2, 1, -2, 0, 0, 0, 0],
+        "convention",
+    ),
+    "wall_energy": ("energy of a wall", False, "energy", [2, 1, -2, 0, 0, 0, 0], "unit_local"),
+    "angular_momentum": (
+        "angular momentum of a rotor",
+        False,
+        None,
+        [2, 1, -1, 0, 0, 0, 0],
+        "convention",
+    ),
+}
+
+
+def holdup_kinds() -> list[dict[str, Any]]:
+    """ADR 0066 D3's built-in `holdup_kind` descriptors (F7-WO1). A kind has no modules and
+    provides no token: the descriptor is its whole content."""
+    return [
+        _descriptor(
+            "holdup_kind",
+            identifier,
+            f"Holdup kind {identifier} ({meaning})",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={
+                "material": material,
+                "quantity_kind": quantity_kind,
+                "dimension": dimension,
+                "datum": datum,
+            },
+            status=UNITS_STATUS,
+        )
+        for identifier, (meaning, material, quantity_kind, dimension, datum) in HOLDUP_KINDS.items()
+    ]
+
+
 def units_table() -> list[dict[str, Any]]:
     """The units table (`units.json`), sorted by (kind, id)."""
-    return _sorted([*unit_vocabulary(), *unit_coordinates()])
+    return _sorted([*unit_vocabulary(), *unit_coordinates(), *holdup_kinds()])
 
 
 def std_table() -> list[dict[str, Any]]:

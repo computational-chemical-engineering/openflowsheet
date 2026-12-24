@@ -88,8 +88,8 @@ _INPUT_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
 )
 #: The spec quantities a `{port}` input reads: a connection's single-valued slots.
 _PORT_QUANTITIES: Final = frozenset({"T", "P", "h"})
-#: ADR 0066 D3's seeded holdup kinds: the default registered set until F7-WO1 registers the F1
-#: kind `holdup_kind` and the registry supplies it.
+#: ADR 0066 D3's seeded holdup kinds: the built-in descriptors of the F1 kind `holdup_kind`
+#: (`registry/builtin/units.json`), which the default context reads without building a registry.
 SEEDED_HOLDUP_KINDS: Final = frozenset(
     {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
 )

@@ -23,7 +23,8 @@ if TYPE_CHECKING:
     from openflowsheet.application.job_records import Job, JobEvent
 
 #: J3's closed discriminator (§5.3). A later operation is an added value and an added `oneOf`
-#: branch in `job.schema.json#/$defs/job_request`; resume would arrive as `solve_resume`.
+#: branch in `job.schema.json#/$defs/job_request`. Resume is not an operation: it is a new job
+#: whose request has the member `resume_from` (ADR 0066 D14 and A-9; not built yet).
 #: `experiment` is ADR 0033 D9's (ADR 0019 Amendment 4, part 1; M02 design note §3.5);
 #: `surrogate_study` is ADR 0037 D6's (ADR 0019 Amendment 5; M04 spec §10.3); `optimize` is
 #: ADR 0071's (ADR 0019 Amendment 16; OPT design §4.10).
