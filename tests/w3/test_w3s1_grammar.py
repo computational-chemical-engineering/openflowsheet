@@ -189,7 +189,8 @@ def _missing(parameter: str) -> Coded:
 def test_every_std_manifest_and_both_probes_are_valid(registry: Registry) -> None:
     units = unit_binding.v2_units(registry)
     std = [entry for (ident, _), entry in units.items() if ident.startswith("std.")]
-    assert len(std) == 13  # W3-WO2b: `std.conversion_reactor`; W3-WO3b: the separator
+    # W3-WO2b: `std.conversion_reactor`; W3-WO3b: the separator; F6-WO7b1: `std.pid`
+    assert len(std) == 14
     for entry in [*std, units[(MODEL, "1.0.0")], units[(MANY, "1.0.0")]]:
         assert manifest_problem(entry.document["payload"]) is None, entry.id
 

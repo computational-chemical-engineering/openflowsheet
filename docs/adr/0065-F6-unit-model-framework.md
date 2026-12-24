@@ -1117,3 +1117,109 @@ GP-M2 stays `not_equivalent` and E-F6-5 holds on 4 of 9. The status applies to t
 deferring E-F6-5, -6, -21 to 0.8 (am10 C: drops a 0.7 line item); GP-M2 blocking thermal parity until the legacy
 turbine handles a two-phase outlet (gap4 B: the weaker leg would hold the retirement of the stronger).
 *Affected:* R-929 (M2), E-F6-5, -6, -21, D17's parity. *Migration:* no released byte, no F0 measure.
+
+## Amendment 11 (Accepted, 2026-12-23, LINE07-F6-SATB): D17's matrix triples, the map's tears, E-F6-10 (a)
+
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712; proposed
+2026-12-22). Register R-1129. Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` section 8
+(ruling 2); the tear sentence is ruling 2.1's (`docs/F6_DECISIONS.md`, section F6-WO9a). Built on `wp/F6-INT`.
+
+*D17, retirement*, gains: "Its matrix triples are the pairs of a unit of the family and a legacy provider it binds on,
+read on the coverage row of its `std.*` counterpart and that provider's composed counterpart; a pair passes when a
+compared corpus case holding the unit on it is equivalent. A family at parity may be closed; closing is a release
+decision with its own card, taken with E-F6-6 met." This replaces "A family at parity is closed" and "Expected in 0.6:
+`thermal` reaches parity". A pair whose only compared cases are `legacy_refused` neither counts nor blocks (Amendment 10
+(7)).
+
+*Amendment 10 (1), the equivalence map*, gains: "The map also declares a tear where the legacy route tears: an
+`initialization_hint` on that connection, seeded by the legacy route's own tear-start rule (a dormant stream at the
+`(T, P)` of the torn unit's first computed inlet) from document data, never from the legacy run's solution."
+
+*E-F6-10 (a)*, reading: "route bitwise as legacy" means that each phase leaves by the same connection on both legs; the
+amounts may differ in the last digits, since the legs solve in h and in T (TH-R1: 5 ulp).
+
+*Consequence, measured* (`benchmarks/f6/parity.json`): `thermal` has 16 triples, 10 `equivalent`, 1 `legacy_refused`
+(turbine on Wilson, GP-M2) and 5 without a compared case: the compressor on `iapws95-v1`; the flash, mixer, pump and
+turbine on `coolprop-heos-v1`. It is not at parity; no family is, and `CLOSED_MODELS` stays empty: nothing closes in 0.7.
+
+*Alternatives rejected:* a `VERIFIED` coverage row counts as a pass (it compares `std.*` with nothing); closing at
+parity without a decision (closing refuses v2 revisions a working unit). *Affected:* E-F6-20, R-929. *Migration:* no
+released byte, no F0 measure. *Acceptance evidence:* PAR.A1 to A3 (`tests/f6/test_parity.py`).
+
+## Amendment 12 (Accepted, 2026-12-23, LINE07-F6-WO9): the build's rulings of F6's second half
+
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712). Register
+R-1130. Sources: `docs/reviews/F6-review.md` "ADR text owed", `docs/F6_DECISIONS.md` (F6-WO7e,
+F6-FIX, SCALE-A). Built on `wp/F6-INT`. Text already Accepted (card
+`ofs-line07-spec1` A: L07-SPEC1 sections 1.9, 3.5 and 6.4) is not repeated here.
+
+### 1. D2, D10, D11, D12, D13, codes and check ids
+
+- **D2, parameters and signal ports:** "`quantity_kind` may be `from_port` on a signal port, a parameter or a row of a unit without a
+  material port: the kind and dimension are the connection's, bound at compile."
+- **D2, `coverage`:** "`feed` is required of a unit with a material port and absent otherwise; such a unit is crossed with `mat-v1` only and
+  its admitted triples carry `no_material_case` (D16)."
+- **D2, validation:** "`out_min > out_max` is `parameter_quantity_invalid(<instance>, out_min)`. A second connection on a port of multiplicity
+  1 is `port_multiplicity_unsupported(<c>, <port>)`." This holds for every port whose manifest says multiplicity 1, of any kind.
+- **D10, probes:** "The verifier reads each probe itself: for every signal connection whose source is a probe, a required row
+  `signal.<c>` (category `specification`) compares x[`<c>~s`] with the target as the revision writes it, a derived target by the
+  verifier's own flash of the stream at `x` (less the X-form row's remainder at first order, when that remainder is at most 1e-6 K
+  (1e-6 for a vapour fraction); a larger one fails the row), at the policy's residual tolerance of the signal's quantity kind; a
+  probe it cannot read, a derived quantity of a dormant stream included, is `unsupported`." A `{derived}` specification is compared
+  with the verifier's own value of the stream in the same way.
+- **D10, sinks:** "For a parameter sink, a required row `sink.<c>` compares the unit's rows with those of a compile that pins the parameter at
+  x[`<c>~s`]."
+- **D10, controller:** "Integral action is the structural choice `law: pi`; `law: p` is `mode_unsupported(steady, proportional_only)`. Q5.R9's
+  inequalities are read at the certificate tolerance of the signal each bounds. The verifier's row
+  `phase_admissibility.<pid>.controller_regime` judges the claimed regime's equation and inequality from `x`. A `pv` on a derived quantity of a
+  dormant stream is `inactive_phase_read`. Q5.R9's attempt count holds for one loop." A move of one controller clears the others' visited
+  regimes; a repeated joint regime ends the search.
+- **D11:** "`port` names an energy port. A connection with an end that declares no interval, and a `work-v1` connection, have no row.
+  `zero_flow` is read before |Q| <= tau_Q. Curves exist for a `VERIFIED` run only."
+- **D12 and the catalogue:** "names are bound by the use".
+- **D13:** "`model.id` of a template instance is `template`. A template's convention, component set, thermal coordinate, phase-order keys and
+  default method equal the outer revision's; its definitions and reaction sets are a subset, by id and body; else
+  `construct_unavailable(template_<member>:<instance>)`. Depth above 8 is `construct_unavailable(template_depth:<instance>)`; a parameter not
+  exposed is `parameter_unsupported`. `sources` holds one row per template instance. A flattened revision never lowers to v1. The
+  certificate judges the flattened revision. A bundle embeds no template: a replay without it is `inspected`."
+- **New codes and ids:** `expression_kind_mismatch`, `controller_regime_changed`, `controller_regime_open`, `controller_regime_unknown`,
+  `controller_tolerance_missing`; check ids `signal`, `sink`, `controller_regime`.
+
+### 2. D10, dormant probes (F6-FIX S4)
+
+"A derived probe that reads a dormant stream is refused `inactive_phase_read`, whether it serves a `pv` or a parameter."
+
+### 3. D10, sinks (F6-FIX-4)
+
+"The rows compared for a connection are those of the unit it sinks into and of the units without a parameter sink."
+
+### 4. The second start (SCALE-A)
+
+"When the first solve of a v2-compiled run ends `STAGNATION`, `LINE_SEARCH_FAILED`, `BOUND_BLOCKED` or `BUDGET_EXHAUSTED` and its start
+discarded an outlet state for a declared tear, the route makes one more pass of the same propagation, each tear at that discarded state, on a
+fresh compile, and solves once with its own attempt budget. The second result is used only when it converged; otherwise, also when the pass
+moves nothing or is refused, the run reports the first, unchanged. A run whose first solve converges is never touched. Phase decisions
+(`ACTIVE_SET_CYCLING`, `ATTEMPTS_EXHAUSTED`) and refused evaluations get no second start. Limit in 0.7: no bundle, certificate or state member
+says which start was used."
+
+### 5. E-F6-15
+
+E-F6-15 is met at slopes 0.564 (compile) and 1.261 (iteration) against 1.3 at c3f87cdc4, and 0.598 and 1.254 at the merged head
+(a44509379); the margin is thin and rests on N = 100.
+
+### The note beside Q5.R9
+
+"The attempt count holds for one loop. With several, a move of one controller clears the others' visited regimes, and a repeated joint regime
+ends the search `ACTIVE_SET_CYCLING`; each phase-set change also costs an attempt of the policy's budget (5)."
+
+## Amendment 13: the dynamic members, as ADR 0066 Amendment 1 has them (2026-12-24)
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z; ADR 0066 Amendment 1, A-3 and A-5; `docs/design/F7-refresh.md`
+section 7). It changes no steady unit.
+
+- **D1.** In dynamic mode a contribution has `differential_pairs`, `discrete_states`, `event_functionals` and `transfers`, all `()` by default. A non-empty
+  `transfers` or `zero_holdup_forms` is refused `construct_unavailable(<construct>, X26)` until X26.
+- **D2.** `state_points[].amounts` gains `{holdup: <cv>}`: the volume's `~N` columns in carried order; extensive outputs of such a point are contents (J, m3).
+- **D7.** Zero-holdup forms are X26's, not TX's: F6's grammar stands, and a run in which a volume empties ends at its drain event.

@@ -1,0 +1,1 @@
+{"body":{"args":[{"args":[{"p":"eta"},{"v":"W[work]"}],"op":"mul"},{"args":[{"args":[{"v":"P[outlet]"},{"v":"P[inlet]"}],"op":"sub"},{"args":[{"at":"in","phase":"LIQUID","q":"v","weighted":true},{"at":"in","phase":"VAPOR","q":"v","weighted":true}],"op":"add"}],"op":"mul"}],"op":"sub"},"expression_format":"openflowsheet-expression-v1","quantity_kind":"power"}

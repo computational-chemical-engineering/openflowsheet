@@ -115,6 +115,28 @@ The stability test did not consider an unconfined phase rich in water: the metho
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#confined_exclusion
 ```
 
+<a id="controller_saturated"></a>
+
+## `controller_saturated`: A controller ended at one of its limits
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Controller &lt;instance&gt; ended at a limit of its output (&lt;regime&gt;), so its measured value does not equal its setpoint.
+- **Why:** A controller with integral action holds its measured value at the setpoint only while its output lies between out_min and out_max. Here the setpoint needs an output beyond a limit, so the steady state has the output at that limit (`saturated_high`: out_max, `saturated_low`: out_min) and a remaining control error. The solution is checked as such a state.
+- **Do:** Nothing is needed if the limit is real. To reach the setpoint, widen the limit of &lt;instance&gt;, change the setpoint, or change the process the output acts on; if the output is at the wrong limit, check `action`.
+- **Parameters:** `instance` (text), `regime` (text)
+
+Example:
+
+```text
+Controller TC-101 ended at a limit of its output (saturated_high), so its measured value does not equal its setpoint.
+  Why:     A controller with integral action holds its measured value at the setpoint only while its output lies between out_min and out_max. Here the setpoint needs an output beyond a limit, so the steady state has the output at that limit (`saturated_high`: out_max, `saturated_low`: out_min) and a remaining control error. The solution is checked as such a state.
+  Do:      Nothing is needed if the limit is real. To reach the setpoint, widen the limit of TC-101, change the setpoint, or change the process the output acts on; if the output is at the wrong limit, check `action`.
+  Kind:    Notice: not a failure.
+  Code:    controller_saturated (openflowsheet explain controller_saturated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#controller_saturated
+```
+
 <a id="display_out_of_range"></a>
 
 ## `display_out_of_range`: A value too large to show in the display unit asked for
@@ -267,6 +289,61 @@ At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the
   Kind:    Notice: not a failure.
   Code:    indicator_untracked (openflowsheet explain indicator_untracked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#indicator_untracked
+```
+
+<a id="method_boundary"></a>
+
+## `method_boundary`: A stream is produced under one property method and read under another
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Stream &lt;connection&gt; is produced under &lt;producer&gt; and read under &lt;consumer&gt;; at the stream's specific enthalpy the consumer's temperature minus the producer's is &lt;temperature_jump&gt; K.
+- **Why:** Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes.
+- **Do:** Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream.
+- **Parameters:** `connection` (text), `producer` (text), `consumer` (text), `temperature_jump` (text)
+
+Example:
+
+```text
+Stream S2 is produced under cubic.pr-v1 and read under composed.wilson-ig-v2; at the stream's specific enthalpy the consumer's temperature minus the producer's is -12.5 K.
+  Why:     Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes.
+  Do:      Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary (openflowsheet explain method_boundary)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary
+```
+
+<a id="method_boundary_unevaluated"></a>
+
+## `method_boundary_unevaluated`: A method boundary's temperature difference could not be evaluated
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Stream &lt;connection&gt; crosses from &lt;producer&gt; to &lt;consumer&gt;; the temperature difference was not evaluated (&lt;reason&gt;).
+- **Why:** The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it.
+- **Do:** Nothing is needed. A converged run with flow in the stream reports the difference.
+- **Parameters:** `connection` (text), `producer` (text), `consumer` (text), `reason` (text)
+
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.wilson-ig-v2; the temperature difference was not evaluated (zero_flow).
+  Why:     The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it.
+  Do:      Nothing is needed. A converged run with flow in the stream reports the difference.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
+```
+
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.pr-c1-v1; the temperature difference was not evaluated (refused).
+  Why:     One of the two methods has no state at the stream's amounts, enthalpy and pressure: the stream lies outside that method's range, or the two methods' reference states disagree. The energy balances do not show this, because both sides share one enthalpy flow.
+  Do:      Check which method is assigned to the unit on each side of the stream: assign one that covers the stream's composition, temperature and pressure, or use one method on both sides. If both cover it, check the methods' reference states.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
 ```
 
 <a id="molar_mass_inconsistent"></a>

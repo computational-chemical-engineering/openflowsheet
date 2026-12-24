@@ -78,6 +78,9 @@ the registered start, budget or policy.
 whose `initialization_hint` is a non-empty object is a declared tear: its start state comes from the hint, set before
 propagation, and its source unit's propagated outlet never overwrites it. `null` and `{}` are no hint. The route finds
 no tear; a cycle with no declared tear is refused as today (W4-D5). Seider declares one hint, on stream 16.
+*Note 2026-12-22 (D08-SCALE §5.1, WO-A):* a hint sets the **first** start only. When the solve from it ends in
+`STAGNATION`, `LINE_SEARCH_FAILED`, `BOUND_BLOCKED` or `BUDGET_EXHAUSTED`, the propagation is repeated once with each
+tear at the outlet state the first pass discarded, and solved again; that result is used only if it converged.
 *Rejected:*
 - *A tear found by the route* (feedback-edge rule over the unit graph, ties by id). The route cannot derive the seed's
   values (the registration fixes 1.5 x converged, case knowledge), so the case would have to declare them anyway; a

@@ -21434,6 +21434,71 @@ unexplainable and ADR 0080 D2.11 and D3.3 could never apply); a substring or pre
 **What would reopen it.** An M3 row whose substituted projection does not reproduce the registered digest, or an ADR
 0080 amendment that words D2.7 otherwise.
 
+## R-1129: a legacy unit family at parity may be closed, by a release decision with its own card; matrix triples and tears of the equivalence map; E-F6-10 (a) reads the route, not the amount (ADR 0065 Amendment 11, Accepted) (2026-12-23)
+
+(2026-12-23; design lane `specifier`, `docs/derivations/F6-SAT-rulings.md` section 8; status **Accepted 2026-12-23**,
+card `ofs-line07-f6-adr` A.)
+
+**Chosen.** Parity is counted on pairs of a unit and a legacy provider it binds on, and a pair passes only by an
+equivalent compared case. Closing a family is a separate decision. The map may declare a tear seeded from document data.
+"Route bitwise as legacy" means each phase leaves by the same connection; amounts may differ in the last digits (5 ulp on
+TH-R1). Nothing closes in 0.7: `thermal` has 10 of 16 triples.
+
+**Rejected.** A `VERIFIED` coverage row as a pass (it compares `std.*` with nothing); closing at parity automatically.
+
+**What would reopen it.** A family at parity whose closing is proposed.
+
+## R-1130: the build's rulings of F6's second half: probes and sinks read by the verifier, controller regimes, heat direction, templates, the second start (ADR 0065 Amendment 12, Accepted) (2026-12-23)
+
+(2026-12-23; `docs/reviews/F6-review.md` "ADR text owed", `docs/F6_DECISIONS.md`; status **Accepted 2026-12-23**,
+card `ofs-line07-f6-adr` A.)
+
+**Chosen.** The text of Amendment 12, items 1 on. The limits it states go into the 0.7 release notes: a result does not say
+which start was used, and E-F6-15 is met narrowly (1.254 against 1.3).
+
+**Rejected.** `BOUND_BLOCKED` never retried (N = 100 then does not converge). The other alternatives are in the DECISIONs
+that `docs/F6_DECISIONS.md` records for F6-WO7e, F6-FIX and SCALE-A.
+
+**What would reopen it.** A second start that hides a defect of the first, or a slope above 1.3.
+
+## R-1131: a slot below tau_beta is not a slot at one component; a phase signature may recur after a tenfold decrease; the sign of a machine's work is judged at the work row's tolerance (ADR 0064 Amendment 11, Accepted; surface link c_21, label `F5-A11`) (2026-12-23)
+
+(2026-12-23; design lane `specifier`, `docs/derivations/F6-SAT-rulings.md` sections 1 to 7 and 9; status **Accepted
+2026-12-23**, card `ofs-line07-f6-adr` A.)
+
+**Chosen.** The removal rule holds at C = 1 at PH and PS points; contract v3 uses `no_repeated_signature_without_progress`
+(factor 0.1); `bounds_and_domain.<unit>.work` is judged at 1e-6 W under `F6-compiled-v1`. `SolvePolicy.cycle_rule` gains a
+second value, which moves the served surface 724a4809 -> 01991c15: link c_21, whose label `F5-A11` (DECISION F6-INTEG3-1) is
+this entry. Contracts v1 and v2 ignore the new value without a message (F6-SATB-4); a looser heat-rate tolerance also
+loosens the sign check (F6-SATB-5).
+
+**Rejected.** Either rule alone; a tolerance on `P.inlet`; inheriting the outlet's phase set; a stated limit.
+
+**What would reopen it.** A pump case with a real work below 1 W, or a recurrence that ends in a wrong set.
+
+## R-1132: the stream table serves v2-compiled runs by the rule `st-phase-rule-v2` (ADR 0068 Amendment of 2026-12-22, Accepted) (2026-12-23)
+
+(2026-12-23; ST-V2 and F6-INTEG; status **Accepted 2026-12-23**, card `ofs-line07-f6-adr` A.)
+
+**Chosen.** The run is compiled again from its bundle without a solve, and each state point is opened at the recorded
+state. Transport properties on such a run are refused, `construct_unavailable(stream_table:transport, unassigned)`; each
+stream is evaluated by its producer's property method.
+
+**Rejected.** Keeping the refusal of D2's line note (a user could not see a stream's temperature or phases).
+
+**What would reopen it.** Transport properties for v2 runs, or a bundle that stores temperatures.
+
+## R-1133: `h_mass` admits installed plugin units whose payload is a v2 manifest that solves in `h_mass` (ADR 0062 Amendment F6-A1, Accepted) (2026-12-23)
+
+(2026-12-23; F6-PUB; status **Accepted 2026-12-23**, card `ofs-line07-f6-adr` A.)
+
+**Chosen.** Plugin units run on the new framework in 0.7. The interfaces they are written against are not frozen before 1.0
+(`docs-site/guide/plugins.md`).
+
+**Rejected.** Plugin property methods only, with the unit route reverted (card choice B).
+
+**What would reopen it.** A plugin unit the verifier cannot judge.
+
 ## R-1100: X17 serves μ, λ of gas and liquid phases and gas Đ_ij from two property sources (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X17; text: `docs/derivations/X17-registration.md` section 1.1; generator
@@ -21491,3 +21556,124 @@ consumer needing transport outside a finished job.
 (Same source, sections 5-6.) **Chosen.** (a) 1e-10 relative (S-KG) and 1e-9 (S-CP) over measured floors 4e-16 and 0;
 (b) against CoolProp, reported as `mismatch`, not gated. **Rejected.** Printed textbook examples as the gate (not
 available verbatim to this pass). **What would reopen it.** A confirmed transcription difference (Q1).
+
+## R-1134: the V17 record of a line is the campaign its line file names; 0.7 carries `v17-c3`, never `v17-c2` (RP amendment A-15) (2026-12-23)
+
+(2026-12-23; REL070; status **applied 2026-12-23 by the design lane's text; the `V17 carry` row itself waits for the user's
+card `ofs-line07-rel070-v17-carry`**. Text: `docs/derivations/release-procedure.md` §4.4 and §17.8;
+`docs/briefs/REL070-line-0.7.md` section 4.)
+
+**Chosen.** The record is the run directory `gates.V17.documents` names, with base b the link whose registered digest every
+judged run recorded (b = 13 for `v17-c3`; b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, which the chain's last row reaches from D_0: R-133, R-137). It carries to C if and only if its verdict says G17 MET, step 8
+passes at C with `LINKS` unchanged, and every judged run recorded D_b.
+
+**Rejected.** Reading §4.4 literally, which would judge `v17-c2` at 0.7.0 against the user's 2026-11-29 words
+(`docs/LINE07_RULES.md`).
+
+**What would reopen it.** A finding that c_14 on change what an agent does; then a new campaign at C (billed; the user's).
+
+## R-1135: the package version is build provenance in two pinned digests, PERF-2b's P0 registry snapshot and X17's TH-C1 table (RP §7.3; the rule of R-902) (2026-12-23)
+
+(2026-12-23; REL070; decided by the orchestrator on the RC job's stop at C `ce884f411`, on R-902's precedent. Evidence:
+`docs/REL070_DECISIONS.md`, REL070-RC and REL070-C2.)
+
+**Measured.** At `ce884f411` both tests fail on x86-64 with the digests CI's aarch64 leg gave. A leaf-by-leaf comparison of the
+two documents at `0.7.0` and at `0.7.0.dev0` finds 94 differences in the snapshot, all `extensions/<i>/distribution_version`,
+and one in the table, `evaluator/package_version`. No other member differs.
+
+**Chosen.** Each test first asserts that the member equals the live `openflowsheet.__version__`, then holds that member alone at
+the version its pin was taken at (`0.7.0.dev0`) and compares the digest with the pin. Both pins are unchanged, and every
+other member stays compared exactly.
+
+**Rejected.** *Edit the two pins to their 0.7.0 values*: RP §7.3 forbids it, and it fails again at the next version.
+*Set `__version__` for the whole test*: other members could then move with it unseen.
+
+**What would reopen it.** A version that enters either document at another member; the test then fails, as it should.
+
+## R-1136: surface link c_19, label `PRISMA-A2`, is ADR 0062 Amendment PRISMA-A2's three isotherm quantity kinds (RP §4.4) (2026-12-24)
+
+(2026-12-24; REL070; written by the orchestrator on finding F-5 of `docs/reviews/REL070-verdicts.md`. It records a decision
+already Accepted and decides nothing new.)
+
+**Why this entry.** RP §4.4 says that every link of the surface chain has a register entry. c_19 was named by its ADR
+amendment only; the isotherm content is in R-1114.
+
+**Recorded.** c_19 adds the kinds `specific_amount`, `reciprocal_pressure` and `mass_density` and one sentence to the kind enum
+of `quantity.schema.json`, which `list_models`' `outputSchema` embeds. Decision: ADR 0062 Amendment PRISMA-A2, addition of
+2026-12-18 (card `ofs-line07-prisma-r1` A). Served digest `D_19` = `9724cb2a…`; strip function `strip_prisma`
+(`scripts/m07a_rc.py`). It adds no tool and changes no description text. The label in `LINKS` stays `PRISMA-A2`, so no
+digest and no acceptance fingerprint moves.
+
+**Rejected.** Renaming the label to this number: `extract:links` hashes the labels, so the `V17 carry` row would lapse.
+
+**What would reopen it.** A change to the three kinds, which would be a new link.
+
+## R-1137: a holdup is an owned variable of a separate dynamic unit in the one compiled problem (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.1.
+
+**Why.** Conservation is exact and the mass matrix stays 0/1.
+
+**Rejected.** Holdups on the integrator's side over stream variables (conserves only to truncation error); holdup columns added to every balance row of a steady unit (the compiler does not know which state the contents have).
+
+**What would reopen it.** A holdup that no unit can own as a variable.
+
+## R-1138: one attempt signature per time step; a phase or regime change is a located event; an event that starts inside its band is placed where its function leaves the band (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.2.
+
+**Why.** R0 order of events, smooth steps. The rule for a function that is zero at an opening is `docs/derivations/F7-rulings.md` R2, corrected after `docs/reviews/F7-rulings-check.md`; it changes two clauses of Q1.R10 and Q1.A13 (e).
+
+**Rejected.** The attempt contract inside a step; smoothed switching; "exactly zero is masked" (loses the event); a trial near the opening to decide whether the function fell at once (wrong for 2166 of 3042 parabolas with a root at h/2^k).
+
+**What would reopen it.** A declared event lost although its function was past its band at the end of a step it entered `armed` or `in_band`.
+
+## R-1139: a saturated controller's integral tracks the limit by back-calculation, tracking time equal to the integral time by default (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.3.
+
+**Why.** The regime exists at every state and the rest points are Q5.R9's (`F7-rulings.md` R1).
+
+**Rejected.** The frozen and the conditionally frozen integral: no admissible regime at 24966 of 200000 random states at the limit, and 14, 116 and 1128 switches on TX-7S at steps of 0.1, 0.01 and 0.001 s, against 2.
+
+**What would reopen it.** The user asks for another anti-windup law; it is then another unit.
+
+## R-1140: a checkpoint holds canonical inputs only, and the running job re-opens at each checkpoint (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.4.
+
+**Why.** A resumed run and an uninterrupted one agree bitwise.
+
+**Rejected.** Serialised solver state (private objects, tied to the build); agreement to a tolerance only.
+
+**What would reopen it.** A re-opening that is not a function of its inputs (F7-WO8's byte comparison).
+
+## R-1141: the scales of holdup columns live in a separate policy document, `F7-dynamic-v1` (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.5.
+
+**Why.** `F6_COMPILED_V1`'s hash is in steady runs and must not move.
+
+**Rejected.** Scales from the initial state; new kinds in `F6_COMPILED_V1`.
+
+**What would reopen it.** F7-WO6b's measured conditioning at theta = 1, 100 and 1e4 s.
+
+## R-1142: one step loop, written for order 1 to 5 in `src/openflowsheet/dynamic/stepper.py` and run at order 1 until TX (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.6.
+
+**Why.** Events, ledger and checkpoints do not depend on the order, so they are written and verified once.
+
+**Rejected.** ADR 0066 D16's test-only integrator with TX writing the real one; order 1 as the 0.8 integrator (5000 steps against 78 on the drum with boiling onset).
+
+**What would reopen it.** TX finds a schema or a module of F7 that its order 1 to 5 must change.
+
+## R-1143: a level loop is written as a flowsheet of dynamic units, with linear valves or a pump as a drum's outlets and no reverse flow (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.7.
+
+**Why.** A loop that exists only in time has no steady revision; the linear laws need no regularisation at zero flow (`F7-rulings.md` R3).
+
+**Rejected.** A steady revision with invented parameters; a square-root valve (infinite slope at zero pressure difference; X26 with the check valve).
+
+**What would reopen it.** X26's scope, or a case that needs reverse flow.

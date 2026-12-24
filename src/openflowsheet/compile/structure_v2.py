@@ -138,10 +138,12 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/thermo/__init__.py",
     "openflowsheet/units/__init__.py",
     "openflowsheet/units_v2/compile.py",
+    "openflowsheet/units_v2/energy.py",
     "openflowsheet/units_v2/forms.py",
     "openflowsheet/units_v2/manifest.py",
     "openflowsheet/units_v2/points.py",
     "openflowsheet/units_v2/routing.py",
+    "openflowsheet/units_v2/signals.py",
     "openflowsheet/units_v2/types.py",
 )
 

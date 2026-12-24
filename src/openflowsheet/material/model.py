@@ -121,6 +121,7 @@ from openflowsheet.phase.indicators import (
 )
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import (
+    TAU_BETA,
     FaceFlash,
     Slot,
     carries,
@@ -297,14 +298,26 @@ class EntryRead:
     validity: Mapping[str, tuple[float, float]]
 
 
+def composition_key(substream: str, method_set: str | None) -> str:
+    """A composition's key in its model (F4-BND D3): `<substream>@<method-set digest>`, or the
+    bare substream id for a composition built without a digest."""
+    return substream if method_set is None else f"{substream}@{method_set}"
+
+
 @dataclass(frozen=True, slots=True)
 class Composition:
-    """One substream's composed method (the method set's key is the substream id)."""
+    """One substream's composed method under one method set; `method_set` the set's digest
+    (`implementation_sha256` of its method, DECISION S3-5), `None` for a model of one set."""
 
     substream: str
     method: str
     version: str
     provider: ComposedProvider | NativeProvider
+    method_set: str | None = None
+
+    @property
+    def key(self) -> str:
+        return composition_key(self.substream, self.method_set)
 
 
 @dataclass(frozen=True, slots=True)
@@ -495,7 +508,11 @@ class MaterialModel:
         self, lock: DataLock, compositions: Sequence[Composition], scales: EnergyScales
     ) -> None:
         self._lock = lock
-        self._compositions = {c.substream: c for c in compositions}
+        self._compositions: dict[str, Composition] = {}
+        for composition in compositions:
+            if composition.key in self._compositions:
+                raise ValueError(f"composition {composition.key!r} is given twice")
+            self._compositions[composition.key] = composition
         self._scales = scales
         self._points: dict[str, _Point] = {}
         self._cache: dict[str, tuple[tuple[Any, ...], PointEvaluation]] = {}
@@ -511,7 +528,7 @@ class MaterialModel:
         self._tracked: dict[str, tuple[Incipient, ...]] = {}
         #: D8's label inputs by point: the input positions holding a label (`mark_label_inputs`).
         self._label_inputs: dict[str, frozenset[int]] = {}
-        #: A delegating composition's delegated face by substream (`_face_provider`), `None`
+        #: A delegating composition's delegated face by composition key (`_face_provider`), `None`
         #: where the method has none.
         self._delegated: dict[str, DelegatedProvider | None] = {}
         #: PERF P1-1: a native point's last successful flash, kept by the point object and the
@@ -540,7 +557,7 @@ class MaterialModel:
         XP point, sheet C3) is the refusal `open` raises where (T, P) does not fix the state."""
         if point_id in self._points:
             raise ValueError(f"state point {point_id!r} is registered twice")
-        composition = self._compositions[methods]
+        composition = self.composition(methods)
         provider = composition.provider
         components = provider.describe().components
         form, names = _point_form(point_id, inputs, components, spec, formulation)
@@ -579,6 +596,26 @@ class MaterialModel:
         self._points[point_id] = point
         block = self._block_id(composition)
         return StatePointSymbols(block, {name: f"{block}.{point_id}.{name}" for name in requested})
+
+    def composition(self, methods: str) -> Composition:
+        """The composition `methods` names (F4-BND §4.3): the one keyed `methods`, else the only
+        composition on the substream `methods` (or its part before `@`) names. Raises
+        `ValueError` where that substream has none or several (a stale bare key in a run of two
+        method sets)."""
+        found = self._compositions.get(methods)
+        if found is not None:
+            return found
+        substream = methods.partition("@")[0]
+        on = [c for c in self._compositions.values() if c.substream == substream]
+        if len(on) != 1:
+            raise ValueError(
+                f"no single composition for {methods!r}: {len(on)} on substream {substream!r}"
+            )
+        return on[0]
+
+    def point_composition(self, point_id: str) -> Composition:
+        """The composition the registered point `point_id` is evaluated by."""
+        return self._points[point_id].composition
 
     def detached(self) -> MaterialModel:
         """A model over this one's lock, compositions and scales, with no point: where the
@@ -623,7 +660,7 @@ class MaterialModel:
         return tuple(masses)
 
     def _block_id(self, composition: Composition) -> str:
-        return f"statepoints{list(self._compositions).index(composition.substream)}"
+        return f"statepoints{list(self._compositions).index(composition.key)}"
 
     # -- blocks ---------------------------------------------------------------------------------
 
@@ -631,9 +668,7 @@ class MaterialModel:
         """One block per composed method with at least one point, in composition order."""
         found = []
         for composition in self._compositions.values():
-            points = tuple(
-                p for p in self._points.values() if p.composition.substream == composition.substream
-            )
+            points = tuple(p for p in self._points.values() if p.composition is composition)
             if points:
                 found.append(MethodBlock(self, self._block_id(composition), points))
         return tuple(found)
@@ -1102,6 +1137,8 @@ class MaterialModel:
             solution = solve_fixed_set(provider, active, inputs, point.spec, point.masses, context)
         except FlashError as error:
             raise DomainError(f"{point.point_id}: {error}") from error
+        if point.form != "PBETA":  # a βP point keeps its pair (ADR 0064 Amendment 9)
+            _refuse_vanished(point, signature, solution.amounts, n[index])
         temperature = solution.temperature
         is_p = tuple(False for _ in n) + tuple(name == "P" for name, _ in point.spec)
         width = len(inputs)
@@ -1275,14 +1312,14 @@ class MaterialModel:
         provider = point.composition.provider
         if isinstance(provider, NativeProvider):
             return provider
-        substream = point.composition.substream
-        if substream not in self._delegated:
+        key = point.composition.key
+        if key not in self._delegated:
             face = delegated_face(provider)
             context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
-            self._delegated[substream] = (
+            self._delegated[key] = (
                 None if face is None else DelegatedProvider(DelegatedFace(provider, context))
             )
-        return self._delegated[substream]
+        return self._delegated[key]
 
     @_typed
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
@@ -1788,6 +1825,21 @@ def _face_solve(
         )
     by_phase = {s.phase: s for s in solved}
     return tuple(by_phase[s.phase] for s in found.slots), t, ln_f, iterations, None
+
+
+def _refuse_vanished(
+    point: _Point, signature: tuple[str, ...], amounts: Sequence[float], total: float
+) -> None:
+    """ADR 0064 D1's removal rule at C = 1 (F6-SAT ruling 1, item 2): a slot of the frozen pair
+    below τ_β n_tot is not a slot, so the frozen set does not hold there (`SetChangedError`)."""
+    removals = tuple(
+        (label(family).render(), amount / total)
+        for family, amount in zip(signature, amounts, strict=True)
+        if amount < TAU_BETA * total
+    )
+    if removals:
+        text = "; ".join(f"removed {name}: amount fraction {value!r}" for name, value in removals)
+        raise SetChangedError(f"{point.point_id}: {text} (the set changed)", removals)
 
 
 def _edge_solve(

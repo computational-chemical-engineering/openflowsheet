@@ -59,9 +59,9 @@ def _fb04() -> dict[str, Any]:
 
 def _rendered(document: dict[str, Any]) -> list[str]:
     return [
-        f"{coded.code}({coded.params['construct']}, {coded.params['foundation']})"
+        f"{coded.code}({', '.join(coded.params.values())})"
         for coded in admit(parse(document))
-        if coded.code == "construct_unavailable"
+        if coded.code in ("construct_unavailable", "template_unavailable")
     ]
 
 
@@ -178,34 +178,7 @@ def _reaction_set(document: dict[str, Any]) -> None:
 
 def _template(document: dict[str, Any]) -> None:
     (turbine,) = (i for i in document["instances"] if i["id"] == "turbine")
-    turbine["template"] = {}
-
-
-def _work(document: dict[str, Any]) -> None:
-    document["connections"].append(
-        {
-            "id": "W1",
-            "kind": "energy",
-            "from": {"instance": "sink", "port": "work"},
-            "to": {"instance": "turbine", "port": "work"},
-            "definition": "work-v1",
-        }
-    )
-
-
-def _signal(document: dict[str, Any]) -> None:
-    """A probe on the turbine's work to its efficiency: probes and parameter endpoints exist only
-    on signal connections (the schema, ADR 0062 D9)."""
-    document["connections"].append(
-        {
-            "id": "C1",
-            "kind": "signal",
-            "from": {"probe": {"variable": "turbine~W[work]"}},
-            "to": {"instance": "turbine", "parameter": "eta"},
-            "definition": "signal-v1",
-            "quantity_kind": "dimensionless",
-        }
-    )
+    turbine["template"] = {"revision": "0" * 64, "ports": {}, "parameters": {}}
 
 
 def _derived(document: dict[str, Any]) -> None:
@@ -217,19 +190,21 @@ def _derived(document: dict[str, Any]) -> None:
     }
 
 
-#: Each kind `admit` refuses: the FB-04 variant that carries it and the construct string.
+#: Each kind `admit` refuses: the FB-04 variant that carries it and the refusal. A template
+#: instance is one only where no store served its revision (ADR 0065 D13, F6-WO8).
 REFUSED: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str]]] = {
     **F2_CONSTRUCTS,
     "reaction_set": (_reaction_set, "construct_unavailable(reaction_set:rs, F6)"),
-    "template": (_template, "construct_unavailable(template:turbine, F6-WO8)"),
-    "energy": (_work, "construct_unavailable(energy:W1, F6-WO7)"),
-    "signal": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
-    "probe": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
-    "parameter": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
+    "template": (_template, f"template_unavailable({'0' * 64})"),
     "derived": (_derived, "construct_unavailable(derived:s_mass, F6-WO5)"),
 }
 #: The kinds the v2-compiled route reads, and where.
 HONOURED: Final = {
+    "energy": "one variable both units read (units_v2.energy, F6-WO7c;"
+    " tests/f6/test_energy_connections.py)",
+    "signal": "a variable of the problem (units_v2.signals, F6-WO7s; tests/w3/test_w3_signals.py)",
+    "probe": "the row <c>#probe (units_v2.signals, F6-WO7s)",
+    "parameter": "a manipulable parameter a signal sinks into (units_v2.signals, F6-WO7s)",
     "thermal_coordinate": "F2's validate checks it against each definition's, which"
     " material/layout.py reads (thermal_coordinate_mismatch)",
     "semantic_role": "descriptive; checked by units_v2.admission.role_refusal (ADR 0065 D15, A31)",

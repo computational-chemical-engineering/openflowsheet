@@ -1,0 +1,694 @@
+{
+ "format": "openflowsheet-f6-heat-capacity-v1",
+ "runs": {
+  "E-F6-4 std.component_separator composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "O1": 793.194
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.component_separator composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "O1": 2078.45
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.component_separator cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "O1": 1686.29,
+    "O2": 2347.99
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 408000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.compressor composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "O1": 885.74
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 1900000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.compressor composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "O1": 1996.53
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 113000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.compressor composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "O1": 1723.7
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 15600000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.compressor cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "O1": 2045.58
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 66500000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.conversion_reactor composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "F2": 1461.22,
+    "O1": 1462.12
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.conversion_reactor composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "F2": 1647.51,
+    "O1": 1675.98
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 4380000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.conversion_reactor cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 1029.43,
+    "F2": 1029.43,
+    "O1": 1030.05
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.decanter composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 1359.79,
+    "O1": 976.125,
+    "O2": 1389.41
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 268000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.decanter composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 4194.47,
+    "O1": 2078.45,
+    "O2": 4215.22
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 16700000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.decanter composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 2721.16,
+    "O1": 1582.77,
+    "O2": 2746.87
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.decanter cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2276.0,
+    "O1": 1655.76,
+    "O2": 2280.62
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 51700000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.feed composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "O1": 853.792
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.feed composed.iapws95-v1": {
+   "cp_eff": {
+    "O1": 1975.2
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.feed composed.pr-c1-v1": {
+   "cp_eff": {
+    "O1": 1461.22
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.feed composed.wilson-ig-v2": {
+   "cp_eff": {
+    "O1": 1647.51
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.feed cubic.pr-v1": {
+   "cp_eff": {
+    "O1": 2043.99
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.flash composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 1359.79,
+    "O1": 976.125,
+    "O2": 1389.41
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 268000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.flash composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 4194.47,
+    "O1": 2078.45,
+    "O2": 4215.22
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 16700000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.flash composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 2721.16,
+    "O1": 1582.77,
+    "O2": 2746.87
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.flash cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2276.0,
+    "O1": 1655.76,
+    "O2": 2280.62
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 51700000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.heater composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "O1": 871.193
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 3770000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.heater composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "O1": 1976.12
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.heater composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "O1": 1484.76
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 28200000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.heater composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "O1": 1693.29
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.heater cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "O1": 2043.95
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.mixer composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "F2": 853.792,
+    "O1": 853.792
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.mixer composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "F2": 1975.2,
+    "O1": 1975.2
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.mixer composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "F2": 1461.22,
+    "O1": 1461.22
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.mixer composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "F2": 1647.51,
+    "O1": 1647.51
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.mixer cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "F2": 2043.99,
+    "O1": 2043.99
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pump composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 1359.79,
+    "O1": 1358.61
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 172000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pump composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 4194.47,
+    "O1": 4194.37
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 370000000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pump composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 2721.16,
+    "O1": 2721.16
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pump cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2276.0,
+    "O1": 2275.91
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 667000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.sink composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.sink composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.sink composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.sink composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.sink cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.splitter composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "O1": 853.792,
+    "O2": 853.792
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.splitter composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "O1": 1975.2,
+    "O2": 1975.2
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 180000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.splitter composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "O1": 1461.22,
+    "O2": 1461.22
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 102000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.splitter composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "O1": 1647.51,
+    "O2": 1647.51
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 6070000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.splitter cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "O1": 2043.99,
+    "O2": 2043.99
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 174000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.turbine composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "O1": 816.171
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 1900000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.turbine composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "O1": 1957.15
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 89900000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.turbine composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 9950000.0,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.turbine cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "O1": 2042.32
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 294000000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.valve composed.coolprop-heos-v1": {
+   "cp_eff": {
+    "F1": 853.792,
+    "O1": 843.282
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.valve composed.iapws95-v1": {
+   "cp_eff": {
+    "F1": 1975.2,
+    "O1": 1950.37
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.valve composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "O1": 1459.22
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.valve composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "O1": 1647.51
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.valve cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 2043.99,
+    "O1": 2042.25
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-C1 elemental": {
+   "cp_eff": {
+    "S1": 4180.36,
+    "S2": 4173.4,
+    "S3": 2280.15,
+    "S5": 4180.52
+   },
+   "energy_check": "energy_balance.P",
+   "energy_margin": 17000000.0,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-C1 native": {
+   "cp_eff": {
+    "S1": 4180.36,
+    "S2": 4173.4,
+    "S3": 2280.15,
+    "S5": 4180.52
+   },
+   "energy_check": "energy_balance.T",
+   "energy_margin": 22100000.0,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-C2 elemental": {
+   "cp_eff": {
+    "S1": 850.436,
+    "S2": 1048.85,
+    "S3": 1494.85,
+    "S5": 854.041
+   },
+   "energy_check": "energy_balance.C",
+   "energy_margin": 179000000.0,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-C2 native": {
+   "cp_eff": {
+    "S1": 850.436,
+    "S2": 1048.85,
+    "S3": 1494.85,
+    "S5": 854.041
+   },
+   "energy_check": "energy_balance.E",
+   "energy_margin": 153000000.0,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-R1 elemental": {
+   "cp_eff": {
+    "S1": 4179.51,
+    "S2": 4184.09,
+    "S5": 2178.16,
+    "S6": 4243.86,
+    "S7": 4243.17,
+    "S8": 4243.17,
+    "S9": 4243.17
+   },
+   "energy_check": "energy_balance.P",
+   "energy_margin": 20000000.0,
+   "not_one_phase": 2,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-R1 native": {
+   "cp_eff": {
+    "S1": 4179.51,
+    "S2": 4184.09,
+    "S5": 2178.16,
+    "S6": 4243.86,
+    "S7": 4243.17,
+    "S8": 4243.17,
+    "S9": 4243.17
+   },
+   "energy_check": "energy_balance.P",
+   "energy_margin": 85500000.0,
+   "not_one_phase": 2,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-V1 elemental": {
+   "cp_eff": {
+    "S1": 4392.43,
+    "S3": 2178.16,
+    "S4": 4243.86
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  },
+  "E-F6-6 S11-TH-V1 native": {
+   "cp_eff": {
+    "S1": 4392.43,
+    "S3": 2178.16,
+    "S4": 4243.86
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 1,
+   "status": "VERIFIED"
+  }
+ },
+ "summary": {
+  "cp_eff_J_per_kg_K": {
+   "max": 4392.43,
+   "max_at": "E-F6-6 S11-TH-V1 elemental S1",
+   "median": 1975.2,
+   "min": 793.194,
+   "min_at": "E-F6-4 std.component_separator composed.coolprop-heos-v1 O1"
+  },
+  "energy_margin": {
+   "exact_runs": 33,
+   "min": 4380000.0,
+   "min_at": "E-F6-4 std.conversion_reactor composed.wilson-ig-v2"
+  },
+  "not_verified": [],
+  "points": 159,
+  "points_not_one_phase": 11,
+  "runs": 64
+ }
+}

@@ -1,0 +1,299 @@
+"""The re-propagated start (D08-SCALE §5.1 and gates A1, A2; `application/v2_repropagation.py`).
+
+E-F6-15's column (`scripts/f6_scaling.py`) at six stages with 6 mol/s of EDC in the liquid feed:
+the hinted start needs three Newton iterations, the re-propagated one two. An iteration limit of 2
+therefore fails the first solve and not the second (A1); a limit of 1 fails both (A2)."""
+
+from __future__ import annotations
+
+import json
+import sys
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, Final
+
+import numpy as np
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "scripts")]
+
+import f6_scaling as scaling  # noqa: E402
+
+from openflowsheet.application import v2_compiled_run as route  # noqa: E402
+from openflowsheet.application.revision_replay import reproduce_bundle  # noqa: E402
+from openflowsheet.application.revision_run import run_v2_compiled_session  # noqa: E402
+from openflowsheet.application.v2_repropagation import (  # noqa: E402
+    REPROPAGATED,
+    RETRY,
+    merged,
+    repropagated,
+    start_source,
+)
+from openflowsheet.compile.spec import DomainError  # noqa: E402
+from openflowsheet.numerics.solve_record import Counters  # noqa: E402
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.phase.contract import (  # noqa: E402
+    AttemptRecord,
+    ContractResult,
+    NearestResult,
+)
+from openflowsheet.records.stack import StoreStack  # noqa: E402
+from openflowsheet.verify.verdict import CheckPolicy  # noqa: E402
+
+STAGES: Final = 6
+EDC: Final = 6.0
+
+
+def _policy(iterations: int) -> Any:
+    return replace(F6_COMPILED_V1, max_iterations_per_attempt=iterations)
+
+
+def _case(patch: pytest.MonkeyPatch) -> tuple[dict[str, Any], StoreStack]:
+    """The column and the store that holds its stage template."""
+    patch.setitem(scaling.FEEDS, "EDC", ("w3", 2.0, EDC))
+    document, library = scaling.column(STAGES)
+    return document, scaling.stack(library)
+
+
+@dataclass
+class _Solves:
+    """Every contract solve of a run: its problem, start and result."""
+
+    problems: list[Any]
+    results: list[ContractResult]
+
+
+def _recorded(patch: pytest.MonkeyPatch) -> _Solves:
+    found, solve = _Solves([], []), vars(route)["solve"]
+
+    def recorded(problem: Any, *args: Any, **kwargs: Any) -> ContractResult:
+        result: ContractResult = solve(problem, *args, **kwargs)
+        found.problems.append(problem)
+        found.results.append(result)
+        return result
+
+    patch.setattr(route, "solve", recorded)
+    return found
+
+
+@dataclass
+class _Session:
+    directory: Path
+    store: StoreStack
+    run: Any
+    solves: _Solves
+
+
+@pytest.fixture(scope="module")
+def rescued(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_Session]:
+    """A1's run through the public session, its bundle written."""
+    directory = tmp_path_factory.mktemp("repropagated") / "bundle"
+    runs: list[Any] = []
+    with pytest.MonkeyPatch.context() as patch:
+        document, store = _case(patch)
+        solves = _recorded(patch)
+        run_v2_compiled_session(
+            document,
+            directory,
+            run_id="repropagated",
+            store=store,
+            policy=_policy(2),
+            check_policy=CheckPolicy(),
+            policy_requested=F6_COMPILED_V1.policy_id,
+            on_run=runs.append,
+        )
+        yield _Session(directory, store, runs[0], solves)
+
+
+def test_a1_the_second_start_converges_and_says_so(rescued: _Session) -> None:
+    run, (first, second) = rescued.run, rescued.solves.results
+    assert (first.outcome, second.outcome) == ("BUDGET_EXHAUSTED", "CONVERGED")
+    assert run.result.outcome == "CONVERGED"
+    assert run.certificate.verification_status == "VERIFIED"
+    assert run.start_source == REPROPAGATED
+    attempts = run.result.attempts
+    assert [a.core_outcome for a in attempts] == ["BUDGET_EXHAUSTED", "CONVERGED"]
+    assert [a.attempt for a in attempts] == [0, 1]
+    assert [a.opening_source for a in attempts] == ["initializer", REPROPAGATED]
+    assert [a.iterations for a in attempts] == [2, 2]
+    assert run.result.x.tobytes() == second.x.tobytes()
+    assert run.result.nearest.attempt == 1
+
+
+def test_a1_every_later_read_is_the_second_problems(rescued: _Session) -> None:
+    run, (failed, used) = rescued.run, rescued.solves.problems
+    assert run.problem is used
+    assert run.problem is not failed
+    assert run.evidence.solver_model is used.model
+    assert used.model is not failed.model
+    assert run.evidence.row_tolerance == used.declared_tolerance
+
+
+def test_the_tears_start_at_what_the_first_pass_discarded(rescued: _Session) -> None:
+    failed, used = rescued.solves.problems
+    tears = {f"v{k}" for k in range(2, STAGES + 1)}
+    assert set(failed.discarded) == set(used.topology.seeds) == tears
+    start = dict(zip(used.variable_ids, route._start(used, failed.discarded), strict=True))  # noqa: SLF001
+    for tear in sorted(tears):
+        layout = used.topology.layouts[tear]
+        held = tuple(float(start[layout.variable_id(slot)]) for slot in layout.slots)
+        assert held == failed.discarded[tear]
+
+
+def test_a_run_that_used_the_second_start_replays(rescued: _Session, tmp_path: Path) -> None:
+    reproduced = reproduce_bundle(
+        rescued.directory,
+        rerun=True,
+        rerun_directory=tmp_path / "rerun",
+        run_id="repropagated-again",
+        store=rescued.store,
+    )
+    report = reproduced.report
+    assert (report.mode, report.verdict) == ("exact_replay", "MATCH"), report
+
+
+def _certified(run: Any) -> str:
+    return json.dumps([run.artifacts, [n.code for n in run.notices]], sort_keys=True, default=str)
+
+
+def test_a2_two_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    document, store = _case(monkeypatch)
+
+    def run() -> Any:
+        return route.run_v2_compiled(document, store, _policy(1))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(route, "repropagated", lambda *_: None)
+        today = run()
+    solves = _recorded(monkeypatch)
+    ours = run()
+    assert [r.outcome for r in solves.results] == ["BUDGET_EXHAUSTED"] * 2
+    assert ours.result is solves.results[0]
+    assert ours.problem is solves.problems[0]
+    assert ours.start_source == "initializer"
+    assert ours.result.x.tobytes() == today.result.x.tobytes()
+    assert ours.result.render() == today.result.render()
+    assert (ours.result.outcome, ours.result.message) == (
+        today.result.outcome,
+        today.result.message,
+    )
+    assert ours.result.counters == today.result.counters
+    assert _certified(ours) == _certified(today)
+
+
+# -- the trigger, without a solve --
+
+X: Final = np.array([1.0, 2.0])
+
+
+def _record(attempt: int, outcome: Any, source: str = "initializer") -> AttemptRecord:
+    return AttemptRecord(attempt, (), source, None, "0" * 64, outcome, 3, "terminal", "", "", {})
+
+
+def _result(outcome: Any, *sources: str, counters: Counters, flags: Any) -> ContractResult:
+    records = tuple(_record(k, outcome, s) for k, s in enumerate(sources))
+    nearest = NearestResult(len(records) - 1, "accepted_step", X, (), 0.0)
+    return ContractResult(
+        outcome, X, (), records, (), str(outcome), counters, flags, nearest=nearest
+    )
+
+
+FIRST: Final = _result(
+    "STAGNATION",
+    "initializer",
+    "phase_rejected_trial",
+    counters=Counters(1, 2, 3, 4, 5, 6),
+    flags={"refused": 1, "amount": 2},
+)
+SECOND: Final = _result(
+    "CONVERGED",
+    "initializer",
+    "closure_projection",
+    counters=Counters(10, 20, 30, 40, 50, 60),
+    flags={"refused": 4},
+)
+
+
+def test_merged_renumbers_and_sums() -> None:
+    found = merged(FIRST, SECOND)
+    assert (found.outcome, found.message) == ("CONVERGED", "CONVERGED")
+    assert [a.attempt for a in found.attempts] == [0, 1, 2, 3]
+    assert [a.opening_source for a in found.attempts] == [
+        "initializer",
+        "phase_rejected_trial",
+        REPROPAGATED,
+        "closure_projection",
+    ]
+    assert found.attempts[:2] == FIRST.attempts
+    assert found.counters == Counters(11, 22, 33, 44, 55, 66)
+    assert found.flags == {"refused": 5, "amount": 2}
+    assert found.nearest is not None and found.nearest.attempt == 3
+    assert start_source(found) == REPROPAGATED
+    assert start_source(FIRST) == start_source(SECOND) == "initializer"
+
+
+TEAR: Final = {"v": (1.0, 2.0, 3.0)}
+
+
+def _again(
+    outcome: str = "STAGNATION",
+    discarded: dict[str, tuple[float, ...]] = TEAR,
+    start: Callable[..., Any] = lambda *_: X + 1.0,
+    second: Callable[..., Any] = lambda *_: SECOND,
+) -> tuple[Any, int]:
+    """`repropagated` on stand-ins, and how many fresh compositions it made."""
+    made: list[int] = []
+
+    def composed() -> tuple[None, None]:
+        made.append(1)
+        return None, None
+
+    first: Any = (X, replace(FIRST, outcome=outcome), discarded)  # type: ignore[arg-type]
+    return repropagated(first, composed, start, second), len(made)
+
+
+@pytest.mark.parametrize("outcome", sorted(RETRY))
+def test_each_named_failure_gets_one_second_start(outcome: str) -> None:
+    found, made = _again(outcome)
+    assert found is not None and found[2].converged
+    assert made == 1
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        "CONVERGED",
+        "ACTIVE_SET_CYCLING",
+        "ATTEMPTS_EXHAUSTED",
+        "EVALUATION_ERROR",
+        "CHECKPOINT_INCOMPATIBLE",
+        "SPECIFICATION_CONFLICT",
+    ],
+)
+def test_no_other_outcome_gets_one(outcome: str) -> None:
+    assert _again(outcome) == (None, 0)
+
+
+def test_a_run_without_a_tear_gets_none() -> None:
+    assert _again(discarded={}) == (None, 0)
+
+
+def _raising(error: Exception) -> Callable[..., Any]:
+    def raises(*_: Any) -> Any:
+        raise error
+
+    return raises
+
+
+@pytest.mark.parametrize("error", [DomainError("x"), OverflowError("x")])
+def test_a_second_start_that_fails_reports_the_first(error: Exception) -> None:
+    assert _again(start=_raising(error))[0] is None
+    assert _again(second=_raising(error))[0] is None
+    assert _again(second=lambda *_: FIRST)[0] is None
+
+
+def test_a_pass_that_moves_nothing_is_not_solved() -> None:
+    unreached = _raising(AssertionError("solved"))
+    assert _again(start=lambda *_: X.copy(), second=unreached)[0] is None

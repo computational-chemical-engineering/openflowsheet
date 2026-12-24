@@ -5,7 +5,8 @@ generator) for a superheated and two wet states, and S05's 25-digit `L_ambient` 
 (`docs/derivations/scripts/s05_reference.json`) for a subcooled one. Neither is produced by the
 product. Tolerances: T 3e-9 K (class P), β 1e-10 (FB04 §4); IFT derivatives against central
 differences of the same fixed-set solve within 1e-6 relative (FB04.A8, the slice note's risk 3).
-Also here: risk 2's 20-pressure table (|ln f_V − ln f_L| at T_σ(P) ≤ O-2's 1e-10), dT/dh = +0.0 at
+Also here: Q1.A1 at its registered states (1e-9 K),
+risk 2's 20-pressure table (|ln f_V − ln f_L| at T_σ(P) ≤ O-2's 1e-10), dT/dh = +0.0 at
 π = 2, one float path for π = 1 (a discovered point equals the declared one bitwise), and C > 1
 refused `construct_unavailable(flash:multicomponent, F5-WO2)`.
 """
@@ -31,7 +32,7 @@ from material_support import PH, PS, TP, model_of, point  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
 from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs  # noqa: E402
 from openflowsheet.material.phase_id import PhaseId  # noqa: E402
-from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
+from openflowsheet.material.point_eval import evaluate_state, extensive  # noqa: E402
 from openflowsheet.methods.compose import ComposedProvider, compose  # noqa: E402
 from openflowsheet.methods.delegated_face import delegated_face  # noqa: E402
 from openflowsheet.phase import (  # noqa: E402
@@ -151,6 +152,40 @@ def test_ph_at_the_wet_points(elemental: ComposedProvider, where: str) -> None:
     assert result.signature == (VAPOR, LIQUID)
     _assert_t(result.temperature, _ref(where, "T"))
     _assert_beta(result, _ref(where, "beta_VAPOR"))
+
+
+@pytest.mark.parametrize("convention", ["elemental", "native"])
+def test_q1_a1_pure_fluid_degeneracy(convention: str, request: pytest.FixtureRequest) -> None:
+    """Q1.A1 as registered: 1 mol/s of water at 101 325 Pa, h at beta 0.25, 0.5 and 0.75 of the
+    saturation interval. T is the method's T_sat within 1e-9 K, beta the lever rule's within
+    1e-10; between the off-centre points beta differs by 0.5 and T by at most 2e-9 K. T_sat and
+    the two saturation enthalpies come from the method's one-phase evaluations, not a flash."""
+    provider: ComposedProvider = request.getfixturevalue(convention)
+    context = EvaluationContext(WATER, provider.describe().data_sha256)
+    pressure = 101325.0
+
+    def at(phase: str, temperature: float, output: str) -> Any:
+        return evaluate_state(provider, phase, (1.0,), temperature, pressure, (output,), context)
+
+    t_sat = at("VAPOR", 300.0, "Tsat").values["Tsat"]
+    h_vapor, h_liquid = (
+        extensive(provider, "h", at(phase, t_sat, "h"), (1.0,))[0] / M
+        for phase in ("VAPOR", "LIQUID")
+    )
+    assert 2.2e6 < h_vapor - h_liquid < 2.3e6
+    found = {}
+    for beta in (0.25, 0.5, 0.75):
+        result = _flash(provider, (1.0, h_liquid + beta * (h_vapor - h_liquid), pressure), PH)
+        found[beta] = (result.temperature, result.fraction(VAPOR))
+        print(
+            f"Q1.A1 {convention} beta {beta}: T - T_sat {result.temperature - t_sat:.3e} K, "
+            f"beta error {result.fraction(VAPOR) - beta:.3e}"
+        )
+        assert result.signature == (VAPOR, LIQUID)
+        assert abs(result.temperature - t_sat) <= 1e-9
+        assert abs(result.fraction(VAPOR) - beta) <= 1e-10
+    assert abs(found[0.75][1] - found[0.25][1] - 0.5) <= 1e-10
+    assert abs(found[0.75][0] - found[0.25][0]) <= 2e-9
 
 
 @pytest.mark.parametrize("spec", ["PH", "PS"])

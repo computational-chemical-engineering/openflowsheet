@@ -295,6 +295,30 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-4").
 #: -> 4884c0fb (wp/F6GAP: `material/model.py` forms a βP point's o_p rows from §2.2's table,
 #: F6GAP-rulings A4 §12.2; old 12bbc29b; `docs/F6GAP_DECISIONS.md` "F6GAP-PIN-5").
+#: -> 02afedcf (wp/F6-WO7 F6-WO7s: ADR 0065 D10's signal constructs, `units_v2/signals.py` added
+#: to `COMPILER_MODULES`, `units_v2/compile.py`; old 4884c0fb; `docs/F6_DECISIONS.md`
+#: "F6-WO7s-PIN").
+#: -> b417e4ec (wp/F6-WO7 F6-WO7b1: port-ended signals for `std.pid`, `units_v2/signals.py`,
+#: `units_v2/compile.py`, `units_v2/types.py` (`WiringV2.kinds`); old 02afedcf;
+#: `docs/F6_DECISIONS.md` "F6-WO7b1-PIN").
+#: -> 973c1959 (wp/F6-WO7 F6-WO7b2: `units_v2/compile.py`'s `_lowered_probes`, DECISION
+#: F6-WO7b-7's paydown, no behaviour change; old b417e4ec; `docs/F6_DECISIONS.md` "F6-WO7b2-PIN").
+#: -> 53a88e26 (wp/F6-WO7 F6-WO7c: `units_v2/energy.py` joins `COMPILER_MODULES`, energy
+#: connections in `units_v2/compile.py`; old 973c1959;
+#: `docs/F6_DECISIONS.md` "F6-WO7c-PIN").
+#: -> cd38a253 (wp/F6-WO7 F6-WO7d: `units_v2/manifest.py` admits `heat_ports` and `heat_curve`,
+#: ADR 0065 D11; old 53a88e26; `docs/F6_DECISIONS.md` "F6-WO7d-PIN").
+#: -> f530ce11 (wp/F6-WO8: owner paths in `material/layout.py` and `units_v2/compile.py`, whose
+#: `compile_units` takes the `template` sources, ADR 0065 D13; old 973c1959;
+#: `docs/F6_DECISIONS.md` "F6-WO8-1").
+#: -> d9db315e (LINE07-F6-MM, wp/F6-WO8 merged into wp/F6-WO7: both causes above, no other edit;
+#: old cd38a253 and f530ce11; `docs/F6_DECISIONS.md` "F6-MM-PIN").
+#: -> e6f21188 (F6-WO9a: `registry/__init__.py` refuses a derived quantity's listed candidates at
+#: registration, L07-SPEC1 O-FR-2; old d9db315e; `docs/F6_DECISIONS.md` "F6-WO9a-PIN").
+#: -> a5192e85 (wp/F6-INT, one re-pin for F6-FIX, F6-WO9a and F6-SATB merged: F6-FIX's
+#: `phase/stability.py` and `phase/trials.py`, WO9a's above, F6-SAT ruling 1's `phase/flash.py`,
+#: `phase/stability.py` and `material/model.py`; old e6f21188; `docs/F6_DECISIONS.md`
+#: "F6-SATB-PIN").
 #: wp/X17's own history continues above (c088e230 -> 17feda87 -> 20810088, from b85bace6).
 #: Both -> 76f2c644 (merge of main 2d019182 into wp/X17, X17-MM: main's modules as at 4884c0fb
 #: with X17's `methods/compose.py`, `methods/vocabulary.py`, `resources.py`, `units/__init__.py`
@@ -308,7 +332,21 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: Both -> c8dca8b1 (merge of main c7d43871 into wp/F5-W3, F5-MM: main's modules as at
 #: 76f2c644 with F5's `phase/` changes; old 86e9df42 (F5) and 76f2c644 (main);
 #: `docs/F5_DECISIONS.md` "F5-MM").
-COMPILER_SHA256_PIN = "c8dca8b1690e212877273bb32bf0290ec505c9ddc85c7aec21aa081f52b39b98"
+#: -> ca840fff (F4-BND: model.py, compile.py; F4-WO4c's registered code-hash move, F4-BND design
+#: §5: composition keys `<substream>@<digest>` and per-unit dispatch; old 4884c0fb;
+#: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
+#: -> 32e29090 (F4-WO6a: `phase/stability.py` ends an unanswered scalar test as a refused job;
+#: old ca840fff; `docs/F4_DECISIONS.md` "F4-WO6a-PIN").
+#: -> a061bd49 (F4-FIX S-1 (a): `methods/convention.py` always computes the shifts on ELEMENTAL;
+#: old 32e29090; `docs/F4_DECISIONS.md` "F4-FIX-PIN").
+#: Both -> 30962450 (merge of F5's head c6ea558f, main c7d43871 included, into wp/F4-WO4b, F4-WO6:
+#: F4's `material/model.py`, `units_v2/compile.py`, `phase/stability.py` and `methods/convention.py`
+#: over F5's `phase/` changes and X17's modules; old a061bd49 (F4) and c8dca8b1 (F5/main);
+#: `docs/F4_DECISIONS.md` "F4-WO6").
+#: Both -> 1d8b9be7 (merge of F4's head c31ebd9f, main and F5 included, into wp/F6-INT, F6-INTEG3:
+#: F6's modules as at a5192e85 with F4's, F5's and X17's; old a5192e85 (F6) and 30962450 (F4);
+#: `docs/F6_DECISIONS.md` "F6-INTEG3-PIN").
+COMPILER_SHA256_PIN = "1d8b9be708975d0d29becad7765e305618842e8b9aae5e63ab2a4156fa8fb828"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

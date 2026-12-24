@@ -82,3 +82,8 @@ The plan §3.3 preimplementation tolerances are adopted for the SYN-001 nominal 
 - This ADR is exercised, not merely stated, by: the P01 oracle tests (zero-flow recycle at r = 0; zero-flow vapor at 310 K; zero-flow liquid/recycle/purge at 420 K; negative heater duty at r = 0.95; two-phase heater outlet at r = 0, 310 K, and 420 K), and by the STA-01–04 and THM-05 cases registered for K02/K04.
 - Numerical verification: `docs/derivations/SYN-001.md` and `evidence/P01/<commit>/manifest.json`.
 - Process-modeling review: pending (human sign-off recorded separately; not claimable by an agent).
+
+## Note (2026-12-24): D1.3, kinds added by ADR 0066 Amendment 1
+
+**Accepted** (the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z; A-3b). D1.3's kinds gain four quantity kinds, `volume` (m3), `time` (s), `amount` (mol) and `energy` (J), without a lower bound. They enter `schemas/units.json` and
+`schemas/quantity.schema.json` with work order F7-WO1. No existing kind, unit or value changes.

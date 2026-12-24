@@ -30,13 +30,13 @@
     ],
     "server": {
       "git_commit": null,
-      "package_version": "0.7.0.dev0",
+      "package_version": "0.7.0",
       "store_schema": "t07-store-v1"
     },
     "solve_policies": [
       {
         "policy_id": "F6-compiled-v1",
-        "policy_sha256": "21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18"
+        "policy_sha256": "1cbd22c101e8ac035427bf82a626034e4afa257d6c3dc28bf21e6f49abe6bb3b"
       },
       {
         "policy_id": "RRC-revision-v1",

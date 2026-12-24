@@ -1,0 +1,97 @@
+{
+ "criterion": "E-F6-15",
+ "rank_check": "matching",
+ "provenance": {
+  "commit": "e2731a5620478759ca3a8a844ac55f931255a6de",
+  "machine": "x86_64",
+  "cores": 16,
+  "platform": "Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "versions": {
+   "numpy": "2.2.4",
+   "scipy": "1.15.3",
+   "casadi": "3.8.0"
+  },
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  }
+ },
+ "samples": [
+  {
+   "repeat": 0,
+   "stages": 263,
+   "variables": 10020,
+   "equations": 10020,
+   "nonzeros": 85416,
+   "outcome": "BOUND_BLOCKED",
+   "message": "a component sits on its lower bound and the Newton direction points out of the feasible set; no trial can be taken along it",
+   "certificate": "FAILED",
+   "attempts": 2,
+   "iterations": 2,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 13,
+    "jacobian": 3,
+    "linear": 3,
+    "newton": 2,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 12.24755859375,
+   "cpu_s": {
+    "compile": 6.249487132999999,
+    "iteration": 239.84432397999996,
+    "residual": 237.5099203564999,
+    "jacobian": 0.7907675724999876,
+    "linear": 1.4060111155000072,
+    "other": 0.13762493550007093,
+    "flatten": 0.29209989199999953,
+    "start": 691.194898558,
+    "solve": 1057.8701874930002,
+    "certify": 660.9135729089999,
+    "newton": 479.6886479599999
+   },
+   "wall_s": {
+    "compile": 6.249938428401947,
+    "iteration": 240.20196633040905,
+    "residual": 237.8567828219384,
+    "jacobian": 0.7909089960157871,
+    "linear": 1.4162863064557314,
+    "other": 0.13798820599913597,
+    "flatten": 0.29210493341088295,
+    "start": 691.6432080492377,
+    "solve": 1058.8795792348683,
+    "certify": 662.8647365532815,
+    "newton": 480.4039326608181
+   }
+  }
+ ],
+ "median_cpu_s": {
+  "263": {
+   "compile": 6.249487132999999,
+   "iteration": 239.84432397999996,
+   "flatten": 0.29209989199999953,
+   "residual": 237.5099203564999,
+   "jacobian": 0.7907675724999876,
+   "linear": 1.4060111155000072,
+   "other": 0.13762493550007093,
+   "start": 691.194898558,
+   "solve": 1057.8701874930002,
+   "certify": 660.9135729089999
+  }
+ },
+ "slopes": {
+  "compile": null,
+  "iteration": null,
+  "flatten": null,
+  "residual": null,
+  "jacobian": null,
+  "linear": null,
+  "other": null,
+  "start": null,
+  "solve": null,
+  "certify": null
+ }
+}

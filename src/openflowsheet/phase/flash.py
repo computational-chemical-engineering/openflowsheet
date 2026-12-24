@@ -35,10 +35,11 @@ increasing along the isobar (∂F/∂T > 0 at one phase, a jump up where the set
   puts the root in the low end's phase, r_high ≤ 0 in the high end's, and otherwise the residual
   changes sign across the change, so the set is the union of both sides (D1) and the fixed-set
   solve's C = 1 reduction finishes the point. The union is admitted only if both lever-rule
-  amounts (`phase.fixed_set.lever_rule`, as the fixed-set solve computes them) are nonzero: a
-  lever amount of exactly 0.0 (the target within rounding of one phase's saturated flow) leaves
-  that phase out, and the point is the other phase alone (the tie rule of r = 0 stated in the
-  amounts; LINE07-X08 round 2, ruling 3). At a fixed set a zero amount stays refused;
+  amounts (`phase.fixed_set.lever_rule`, as the fixed-set solve computes them) reach τ_β n_tot: a
+  slot below it is not a slot (ADR 0064 D1's removal rule; F6-SAT ruling 1, item 1), and the
+  point is the other phase alone. A lever amount of exactly 0.0 (the target within rounding of
+  one phase's saturated flow; LINE07-X08 round 2, ruling 3) is its limit. At a fixed set a zero
+  amount stays refused;
 - ends with two labels and no `Tsat` at P (no coexistence on the isobar, e.g. above p_c): the
   label change is bisected to adjacent doubles over the TP flash and the root's side decided by
   r at the two sides as above; a sign change across a change without coexistence is refused.
@@ -77,6 +78,7 @@ from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.fixed_set import lever_rule, solve_fixed_set
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import (
+    TAU_BETA,
     FaceFlash,
     Form,
     Opening,
@@ -680,11 +682,21 @@ def discover(
         raise FlashError("the spec row changes sign across a label change without coexistence")
     active = canonical((below, above))
     lever = lever_rule(method, active, n, name, target, pressure, context)
-    for phase, other, amount in zip(active, reversed(active), lever.amounts, strict=True):
-        if amount == 0.0:
-            records.append(f"lever amount of {phase.render()} is 0.0: {other.render()} alone")
-            return _admitted((other,), candidates), tuple(records)
-    return _admitted(active, candidates), tuple(records)
+    active, vanished = _held(active, lever.amounts, sum(n))
+    return _admitted(active, candidates), (*records, *vanished)
+
+
+def _held(
+    active: PhaseSet, amounts: Sequence[float], total: float
+) -> tuple[PhaseSet, tuple[str, ...]]:
+    """The pair less a slot below τ_β n_tot, with its record (F6-SAT ruling 1, item 1)."""
+    for phase, other, amount in zip(active, reversed(active), amounts, strict=True):
+        if amount < TAU_BETA * total:
+            size = "0.0" if amount == 0.0 else "below tau_beta"
+            return (other,), (
+                f"lever amount of {phase.render()} is {size}: {other.render()} alone",
+            )
+    return active, ()
 
 
 def _admitted(active: PhaseSet, candidates: PhaseSet) -> PhaseSet:

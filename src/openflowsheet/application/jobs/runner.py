@@ -78,6 +78,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Any, Final, Self
 
@@ -139,6 +140,7 @@ from openflowsheet.application.revision_run import (
 )
 from openflowsheet.application.store import JOBS_DIR, ProjectStore
 from openflowsheet.application.store_records import ArtifactRow, ArtifactTableSink
+from openflowsheet.application.v2_templates import stored_revision
 from openflowsheet.canonical import canonical_json, file_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.models.lifted import AdmissibilityRefusal
@@ -212,12 +214,13 @@ OPTIMIZATION_KIND_OF_FILE: Final[Mapping[str, str]] = {
 }
 
 
-def record_stack(directory: Path | None) -> StoreStack:
+def record_stack(directory: Path | None, store: ProjectStore | None = None) -> StoreStack:
     """D8's stack of a project: its `<directory>/records/` store, opened at its first operation
     (never at project open), or an in-memory store for an in-memory project; then the legacy
-    store."""
+    store. With the project's `store`, also its v2 revisions, read as templates (ADR 0065 D13)."""
     project = RecordStore.in_memory() if directory is None else RecordStore.at(directory)
-    return StoreStack(project, INSTALLATION_LEGACY)
+    revisions = None if store is None else partial(stored_revision, store)
+    return StoreStack(project, INSTALLATION_LEGACY, revisions)
 
 
 @dataclass(frozen=True)
@@ -238,7 +241,9 @@ class RunContext:
         """The project's record stack, read by a v2-compiled solve and by a reproduce's rerun
         alike (LINE07 SL-18-R §6): one accessor, so the write and the rerun read through the
         same base."""
-        return self.records if self.records is not None else record_stack(self.store.directory)
+        if self.records is not None:
+            return self.records
+        return record_stack(self.store.directory, self.store)
 
 
 @dataclass(frozen=True)

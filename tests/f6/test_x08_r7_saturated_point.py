@@ -19,6 +19,10 @@ whose lever amount (`phase.fixed_set.lever_rule`, the fixed-set solve's arithmet
 regression fixture): only O1 at 0, −1 and −4 ulp moved, from refused to VAPOR. Water's case
 (iapws95, where r_V is exactly 0.0 and the sign test's tie decides) is pinned the same way and
 did not move.
+
+F6-SAT ruling 1, item 1 (ADR 0064 Amendment 11; move M2): a lever amount below τ_β n_tot leaves its
+phase out as an amount of 0.0 does. 16 ulp of ĥ is about 1e-15 in β, so the eleven rows that held
+the pair (`BELOW`) are one phase: VAPOR at O1, LIQUID at O2, T moved by at most 29 ulp.
 """
 
 from __future__ import annotations
@@ -53,6 +57,15 @@ OFFSETS: Final = (0, 1, -1, 4, -4, 16, -16)
 #: `LIQUID at saturation: dormant_state: composition undefined` before X08-R12).
 RULED: Final = (0, -1, -4)
 RECORD: Final = "lever amount of LIQUID is 0.0: VAPOR alone"
+#: Ruling 1's record, by connection, and the offsets it is written at, by method.
+BELOW_RECORD: Final = {
+    "O1": "lever amount of LIQUID is below tau_beta: VAPOR alone",
+    "O2": "lever amount of VAPOR is below tau_beta: LIQUID alone",
+}
+BELOW: Final = {
+    METHOD: {"O1": (-16,), "O2": (1, 4, 16)},
+    WATER: {"O1": (-1, -4, -16), "O2": (0, 1, 4, 16)},
+}
 PAIR: Final = (PhaseId("VAPOR", None, 1), PhaseId("LIQUID", None, 1))
 #: Per method, (connection, k) -> (phase set, T as hex).
 TABLE: Final = {
@@ -63,29 +76,29 @@ TABLE: Final = {
         ("O1", 4): (("VAPOR",), "0x1.20e277baa2e01p+8"),
         ("O1", -4): (("VAPOR",), "0x1.20e277baa2e01p+8"),
         ("O1", 16): (("VAPOR",), "0x1.20e277baa2e02p+8"),
-        ("O1", -16): (("VAPOR", "LIQUID"), "0x1.20e277baa2e01p+8"),
+        ("O1", -16): (("VAPOR",), "0x1.20e277baa2dffp+8"),
         ("O2", 0): (("LIQUID",), "0x1.20e277baa2e02p+8"),
-        ("O2", 1): (("VAPOR", "LIQUID"), "0x1.20e277baa2e01p+8"),
+        ("O2", 1): (("LIQUID",), "0x1.20e277baa2e02p+8"),
         ("O2", -1): (("LIQUID",), "0x1.20e277baa2e01p+8"),
-        ("O2", 4): (("VAPOR", "LIQUID"), "0x1.20e277baa2e01p+8"),
+        ("O2", 4): (("LIQUID",), "0x1.20e277baa2e04p+8"),
         ("O2", -4): (("LIQUID",), "0x1.20e277baa2e00p+8"),
-        ("O2", 16): (("VAPOR", "LIQUID"), "0x1.20e277baa2e01p+8"),
+        ("O2", 16): (("LIQUID",), "0x1.20e277baa2e08p+8"),
         ("O2", -16): (("LIQUID",), "0x1.20e277baa2dfcp+8"),
     },
     WATER: {
         ("O1", 0): (("VAPOR",), "0x1.74c1848e633d8p+8"),
         ("O1", 1): (("VAPOR",), "0x1.74c1848e633d8p+8"),
-        ("O1", -1): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
+        ("O1", -1): (("VAPOR",), "0x1.74c1848e633d8p+8"),
         ("O1", 4): (("VAPOR",), "0x1.74c1848e633d7p+8"),
-        ("O1", -4): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
+        ("O1", -4): (("VAPOR",), "0x1.74c1848e633d8p+8"),
         ("O1", 16): (("VAPOR",), "0x1.74c1848e633dbp+8"),
-        ("O1", -16): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
-        ("O2", 0): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
-        ("O2", 1): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
+        ("O1", -16): (("VAPOR",), "0x1.74c1848e633d2p+8"),
+        ("O2", 0): (("LIQUID",), "0x1.74c1848e633d6p+8"),
+        ("O2", 1): (("LIQUID",), "0x1.74c1848e633d8p+8"),
         ("O2", -1): (("LIQUID",), "0x1.74c1848e633d5p+8"),
-        ("O2", 4): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
+        ("O2", 4): (("LIQUID",), "0x1.74c1848e633dep+8"),
         ("O2", -4): (("LIQUID",), "0x1.74c1848e633c0p+8"),
-        ("O2", 16): (("VAPOR", "LIQUID"), "0x1.74c1848e633d8p+8"),
+        ("O2", 16): (("LIQUID",), "0x1.74c1848e633f5p+8"),
         ("O2", -16): (("LIQUID",), "0x1.74c1848e633bcp+8"),
     },
 }
@@ -166,8 +179,9 @@ def _table(case: dict[str, Any], method: str) -> None:
         assert found[0] == phases, (connection, k, found[:2])
         assert same_or_within_policy(found[1], float.fromhex(temperature)), (connection, k, found)
         ruled = method == METHOD and connection == "O1" and k in RULED
+        below = k in BELOW[method][connection]
         assert [r for r in found[2] if r.startswith("lever amount")] == (
-            [RECORD] if ruled else []
+            [RECORD] if ruled else [BELOW_RECORD[connection]] if below else []
         ), (connection, k, found[2])
 
 
@@ -191,12 +205,13 @@ def test_case_verified(case: dict[str, Any]) -> None:
 
 def test_table_phase_sets_and_temperatures(case: dict[str, Any]) -> None:
     """Every point of both outlets at ĥ and ĥ ± k ulp: its phase set and T to the bit; ruling 3's
-    record at O1's three ruled offsets only."""
+    record at O1's three ruled offsets only, F6-SAT ruling 1's at `BELOW`."""
     _table(case, METHOD)
 
 
-def test_iapws95_table_unchanged(water: dict[str, Any]) -> None:
-    """Water's case: VERIFIED, its 14 points as before X08-R12, the rule never fires."""
+def test_iapws95_table(water: dict[str, Any]) -> None:
+    """Water's case: VERIFIED, its 14 points; X08-R12's amount of exactly 0.0 never occurs, F6-SAT
+    ruling 1's record at `BELOW`."""
     assert water["outcome"]["status"] == "VERIFIED"
     _table(water, WATER)
 

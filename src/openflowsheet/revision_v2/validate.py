@@ -5,9 +5,10 @@
 fault it names no code for, the existing catalogue's: `id_duplicate(id)`, `component_unknown
 (component)`, `instance_missing(instance)`, `model_unsupported(instance, model)`,
 `port_unsupported(instance, port)`, `connection_kind_unsupported(connection, port)`,
-`port_direction_conflict(connection, port)`, `specification_target_unknown(specification)`, and
-`schema_invalid(pointer)` for a rule of D3 or D11 the catalogue has no code for (a reference that
-resolves to nothing, a reduced coefficient, one `mixed` substream, increasing grid edges; F2
+`port_direction_conflict(connection, port)` (a material or signal connection's; an energy port's
+direction is its sign convention, L07-SPEC1 S1-R3), `specification_target_unknown(specification)`,
+and `schema_invalid(pointer)` for a rule of D3 or D11 the catalogue has no code for (a reference
+that resolves to nothing, a reduced coefficient, one `mixed` substream, increasing grid edges; F2
 decision WO4-4). A port is named `<instance>.<port>`.
 
 `context` holds what the document refers to and does not contain: each component's facts (from
@@ -68,8 +69,15 @@ CONVENTION_ELEMENTAL: Final = "ELEMENTAL-ref-v1"
 ELECTRONEUTRALITY_TOLERANCE: Final = 1e-12
 #: Amount kinds a `kg`-basis component refuses (Q7.R5: a molar input, `amount_basis_mismatch`).
 _MOLAR_KINDS: Final = frozenset({"molar_flow", "segment_molar_flow"})
+#: The kinds whose port direction is a sign convention, not a rule (L07-SPEC1 S1-R3).
+_UNDIRECTED: Final = frozenset({"energy"})
 _ENERGY_KINDS: Final = {"heat-v1": "heat_rate", "work-v1": "power"}
 _SOLID_KINDS: Final = frozenset({"solid", "nonconventional"})
+
+
+#: The manifest kind of a signal port or parameter that takes its connection's kind (`std.pid`):
+#: nothing to compare here; the compiler's admission checks the loop's kinds against each other.
+FROM_PORT: Final = "from_port"
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,12 +95,14 @@ class PortFacts:
 @dataclass(frozen=True, slots=True)
 class ModelFacts:
     """What the validator reads of a model's manifest: its ports, its manipulable parameters
-    (name -> quantity kind, D9) and whether it is a generic transport unit taking one definition
-    on all its material ports (D11)."""
+    (name -> quantity kind, D9), whether it is a generic transport unit taking one definition
+    on all its material ports (D11), and whether it runs on `h_mass` (a v2 manifest's unit does,
+    whatever its namespace; DECISION X01-SEL-1)."""
 
     ports: Mapping[str, PortFacts]
     manipulable: Mapping[str, str] = field(default_factory=dict)
     one_definition: bool = False
+    h_mass: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +145,35 @@ def _duplicates(ids: Sequence[str]) -> Iterator[Coded]:
     for ident, count in Counter(ids).items():
         if count > 1:
             yield _coded("id_duplicate", id=ident)
+
+
+def method_overrides(document: Mapping[str, Any]) -> tuple[dict[str, str], tuple[Coded, ...]]:
+    """`property_methods.overrides` of a v2 document (F4-BND §4.1, ADR 0063 D5 per instance):
+    the admitted `{instance: method id}` and the refusals, in document order, each entry's first
+    that applies: a `side` (still preview) `construct_unavailable(property_methods:side, F4)`, a
+    `method_set` that is not a method id (the MethodSet object form)
+    `construct_unavailable(property_methods, F4)`, an instance the document does not hold
+    `instance_missing(<instance>)`; then `id_duplicate(<instance>)` per instance overridden twice.
+    Whether the id is a registered method is the caller's (`_Checker.methods`, `admit`)."""
+    overrides = document["property_methods"]["overrides"]
+    instances = {i["id"] for i in document["instances"]}
+    admitted: dict[str, str] = {}
+    refusals: list[Coded] = []
+    for entry in overrides:
+        if "side" in entry:
+            refusals.append(
+                _coded("construct_unavailable", construct="property_methods:side", foundation="F4")
+            )
+        elif not isinstance(entry["method_set"], str):
+            refusals.append(
+                _coded("construct_unavailable", construct="property_methods", foundation="F4")
+            )
+        elif entry["instance"] not in instances:
+            refusals.append(_coded("instance_missing", instance=entry["instance"]))
+        else:
+            admitted[entry["instance"]] = entry["method_set"]
+    refusals += _duplicates([entry["instance"] for entry in overrides])
+    return admitted, tuple(refusals)
 
 
 def _port_name(endpoint: Mapping[str, Any]) -> str:
@@ -193,10 +232,11 @@ class _Checker:
                     "construct_unavailable", construct=f"convention:{convention}", foundation="F4"
                 )
             )
-        methods = self.document["property_methods"]
-        default = methods["default"]
-        if methods["overrides"] or not (
-            isinstance(default, str) and default in self.context.providers
+        default = self.document["property_methods"]["default"]
+        admitted, refused = method_overrides(self.document)
+        self.errors += refused
+        if not (isinstance(default, str) and default in self.context.providers) or any(
+            method not in self.context.providers for method in admitted.values()
         ):
             self.errors.append(
                 _coded("construct_unavailable", construct="property_methods", foundation="F4")
@@ -407,7 +447,8 @@ class _Checker:
                 _coded("connection_kind_unsupported", connection=connection["id"], port=name)
             )
             return None
-        if port.direction != ("outlet" if end == "from" else "inlet"):
+        directed = connection["kind"] not in _UNDIRECTED
+        if directed and port.direction != ("outlet" if end == "from" else "inlet"):
             self.errors.append(
                 _coded("port_direction_conflict", connection=connection["id"], port=name)
             )
@@ -436,21 +477,24 @@ class _Checker:
                 cid = connection["id"]
                 if template not in port.definitions:
                     self.errors.append(_coded("definition_incompatible", connection=cid, port=name))
-                if (
-                    connection["kind"] == "signal"
-                    and port.quantity_kind != connection["quantity_kind"]
+                if connection["kind"] == "signal" and port.quantity_kind not in (
+                    connection["quantity_kind"],
+                    FROM_PORT,
                 ):
                     self.errors.append(_coded("signal_kind_mismatch", connection=cid))
         self.one_definition_rules()
 
     def coordinate_rules(self) -> None:
         """D11, revision-wide (F2 review ruling 2): in an `h_mass` revision every instance is a
-        standard (`std.*`) unit, whatever it connects to, and no material connection is
-        `nTP-v1`, whose coordinate is `T` (D3)."""
+        standard (`std.*`) unit or another unit of the v2 framework (`ModelFacts.h_mass`: an
+        installed plugin's; DECISION X01-SEL-1), whatever it connects to, and no material
+        connection is `nTP-v1`, whose coordinate is `T` (D3)."""
         if self.document["materials"]["thermal_coordinate"] != "h_mass":
             return
         for instance in self.document["instances"]:
-            if not str(instance["model"]["id"]).startswith("std."):
+            identifier = str(instance["model"]["id"])
+            facts = self.context.models.get(identifier)
+            if not identifier.startswith("std.") and not (facts is not None and facts.h_mass):
                 self.errors.append(
                     _coded(
                         "unit_coordinate_unsupported", instance=instance["id"], coordinate="h_mass"
@@ -615,7 +659,7 @@ class _Checker:
                             parameter=sink["parameter"],
                         )
                     )
-                elif manipulable != kind:
+                elif manipulable not in (kind, FROM_PORT):
                     self.errors.append(_coded("signal_kind_mismatch", connection=cid))
             if "specification" in sink:
                 spec = self.specifications.get(sink["specification"])

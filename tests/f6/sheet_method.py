@@ -49,10 +49,12 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     _declared_spec,
     _label_scales,
     _phase_report,
-    _routed_enthalpy,
+    _signal_kinds,
     _Topology,
     carried_index,
 )
+from openflowsheet.application.v2_controllers import saturated_rows, signal_ports  # noqa: E402
+from openflowsheet.application.v2_fresh_compile import routed_enthalpy  # noqa: E402
 from openflowsheet.compile.casadi_backend import compile_problem  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
@@ -73,7 +75,8 @@ from openflowsheet.numerics.solve_record import Trace  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.phase.contract import ContractResult, solve  # noqa: E402
 from openflowsheet.std import dimension  # noqa: E402
-from openflowsheet.units import KIND_SI_UNITS  # noqa: E402
+from openflowsheet.std.pid import Pid  # noqa: E402
+from openflowsheet.units import KIND_SI_UNITS, KINDS  # noqa: E402
 from openflowsheet.units_v2 import reactivation  # noqa: E402
 from openflowsheet.units_v2.compile import (  # noqa: E402
     CompiledUnitsV2,
@@ -82,6 +85,7 @@ from openflowsheet.units_v2.compile import (  # noqa: E402
     compile_units,
     material_spec,
 )
+from openflowsheet.units_v2.signals import SignalRow  # noqa: E402
 from openflowsheet.units_v2.types import (  # noqa: E402
     BoundConnection,
     SpecificationRow,
@@ -306,6 +310,14 @@ def pins(layout: ConnectionLayout, n: Sequence[float]) -> list[SpecificationRow]
     return [pin(v, "molar_flow", a) for v, a in zip(ids(layout)["n"], n, strict=True)]
 
 
+def _signal(name: str, source: Any, sink: Any, kind: str) -> dict[str, Any]:
+    """A signal connection as a revision writes it."""
+    ends = {"from": source, "to": sink}
+    return {
+        "id": name, "kind": "signal", **ends, "definition": "signal-v1", "quantity_kind": kind,
+    }  # fmt: skip
+
+
 @dataclasses.dataclass
 class Sheet:
     """A flowsheet: its units (with their `UnitTerms`), connections and specifications."""
@@ -313,6 +325,9 @@ class Sheet:
     units: list[tuple[UnitToCompile, UnitTerms]] = dataclasses.field(default_factory=list)
     connections: dict[str, ConnectionLayout] = dataclasses.field(default_factory=dict)
     specifications: list[SpecificationRow] = dataclasses.field(default_factory=list)
+    #: ADR 0065 D10's signal connections (`loop`): as a revision writes them, and lowered.
+    signal_documents: list[dict[str, Any]] = dataclasses.field(default_factory=list)
+    signals: list[SignalRow] = dataclasses.field(default_factory=list)
 
     def connection(self, name: str) -> ConnectionLayout:
         return self.connections.setdefault(name, connection(name))
@@ -355,6 +370,41 @@ class Sheet:
         )
         self.units.append((UnitToCompile(model, binding, wiring, inlets, outlets), terms))
 
+    def loop(self, instance: str, stream: str, sink: SpecificationRow, **limits: Any) -> None:
+        """A `std.pid` `instance` (gain 1, law `pi`; `limits` its `sp`, `out_min`, `out_max` and
+        `action`): `pv` the signal `<instance>_pv` from a probe of `stream`'s derived T, `out` the
+        signal `<instance>_out` into the specification `sink`, added here. The bindings are the
+        route's (`signal_ports`); the lowered rows are `units_v2.binding.signal_rows`'."""
+        pv, out = f"{instance}_pv", f"{instance}_out"
+        probe = {"derived": "T", "version": "1.0.0", "stream": stream}
+        documents = [
+            _signal(pv, {"probe": probe}, {"instance": instance, "port": "pv"}, "temperature"),
+            _signal(
+                out, {"instance": instance, "port": "out"}, {"specification": sink.id}, sink.kind
+            ),
+        ]
+        k = tuple(KINDS["temperature"])
+        probed = SpecificationRow(pv, f"{pv}~x[T]", "temperature", 0.0, k, ("T", stream))
+        self.signals += [
+            SignalRow(pv, "temperature", k, probed, None),
+            SignalRow(out, sink.kind, tuple(KINDS[sink.kind]), None, f"{sink.id}~p"),
+        ]
+        self.specifications.append(sink)
+        self.signal_documents += documents
+        ports = signal_ports({"connections": documents}, instance)
+        model = Pid(law="pi", gain=1.0, **limits)
+        binding = UnitBinding(instance, {}, ports.bound, {"main": "m" * 64}, "steady")
+        terms = UnitTerms(
+            instance,
+            model.model_id,
+            (),
+            (),
+            parameters={"gain": 1.0, **{n: v for n, v in limits.items() if n != "action"}},
+            choices={"action": limits["action"], "law": "pi"},
+        )
+        wiring = WiringV2({}, ports.variables, ports.kinds)
+        self.units.append((UnitToCompile(model, binding, wiring, (), ()), terms))
+
     def compile(self, fresh_pair: tuple[MaterialModel, NativeProvider]) -> CompiledUnitsV2:
         """Every point an `equilibrium` point on the method's phase models (the route's)."""
         model, provider = fresh_pair
@@ -373,6 +423,7 @@ class Sheet:
             configuration_sha256=CONFIGURATION,
             data_lock_sha256=DATA_LOCK,
             specifications=self.specifications,
+            signals=self.signals,
         )
 
     def problem(self) -> V2Problem:
@@ -389,6 +440,7 @@ class Sheet:
             forms.update(((found.binding.instance, f.id), f) for f in contribution.forms)
         # a derived specification's X input `<S>~x[X]` (sheet C3, `units_v2.compile`)
         kinds.update((s.target, s.kind) for s in self.specifications if s.derived is not None)
+        kinds.update(_signal_kinds(self.signals))
         topology = _Topology(
             dict(self.connections),
             tuple(u for u, _ in self.units),
@@ -396,6 +448,7 @@ class Sheet:
             forms,
             kinds,
             tuple(self.specifications),
+            signals=tuple(self.signals),
         )
         return V2Problem(self.compile(pair), pair[0], topology, RUN_POLICY)
 
@@ -449,7 +502,7 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
     """The verifier's evidence of `result` (the route's, `run_v2_compiled`)."""
     compiled, model = problem.compiled, problem.model
     triggers = {key: f.trigger for key, f in problem.topology.forms.items()}
-    enthalpy = _routed_enthalpy(problem.topology)
+    enthalpy = routed_enthalpy(problem.topology.units)
 
     def fresh_compile(pair: tuple[MaterialModel, NativeProvider]) -> FreshCompile:
         again = sheet.compile(pair)
@@ -474,7 +527,10 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
         )
         for pid, bound in compiled.points.items()
     }
-    label_tolerance, label_nominal = _label_scales(compiled, RUN_POLICY)
+    label_tolerance, label_nominal = _label_scales(
+        compiled, RUN_POLICY, saturated_rows([u for u, _ in sheet.units])
+    )
+    producers = {c: terms.instance for _, terms in sheet.units for c in terms.outlets}
     return V2Evidence(
         variable_ids=problem.variable_ids,
         x=tuple(float(v) for v in result.x),
@@ -493,11 +549,21 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
         constants_sha256=problem.backend.metadata.constants_sha256,
         policy_id=RUN_POLICY.policy_id,
         outcome=result.outcome,
-        method_id="test.syn001-elemental",
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
         specifications=declarations(sheet),
+        signals=tuple(sheet.signal_documents),
+        # a sheet is no revision: its one method is the one its model is composed under
+        property_methods={"default": model.composition(SUBSTREAM).method, "overrides": []},
+        connections=[
+            {
+                "id": c,
+                "kind": "material",
+                "from": {"instance": producers.get(c, "a feed outside the sheet")},
+            }
+            for c in sheet.connections
+        ],
     )
 
 

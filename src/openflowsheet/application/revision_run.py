@@ -40,7 +40,7 @@ import json
 import re
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
@@ -903,16 +903,20 @@ def _v2_references(
     document: Mapping[str, Any], lock: Mapping[str, Any], store: StoreStack
 ) -> list[tuple[str, str, str | None]]:
     """ADR 0060 D8's references of a v2-compiled run, derived from its documents (LINE07
-    SL-18-R §5.3 F-2): each instance's `unit_model` at its version, each data-lock method row's
+    SL-18-R §5.3 F-2): each instance's `unit_model` at its version (a template's instances
+    included: the document is flattened, ADR 0065 D13), each data-lock method row's
     `property_method` at its version, each distinct `materials.definitions[*].template` as a
     `connection_definition` (the highest registered version, as the run resolves it), and each
     distinct locked record's `record_type` at its `type_version` (D8's "record types it
     reads"). The route uses no contributor."""
+    from openflowsheet.application.v2_templates import flattened
+    from openflowsheet.revision_v2 import parse
     from openflowsheet.run.bundle_v2 import locked_records
 
+    flat, _ = flattened(parse(document), store)
     references: list[tuple[str, str, str | None]] = [
         ("unit_model", instance["model"]["id"], instance["model"]["version"])
-        for instance in document["instances"]
+        for instance in flat.document["instances"]
     ]
     references.extend(("property_method", row["method"], row["version"]) for row in lock["methods"])
     references.extend(
@@ -1009,8 +1013,8 @@ def run_v2_compiled_session(
             artifacts={},
             outcome=run.result.outcome,
             verification_status=run.certificate.verification_status,
-            # Computed as `run_session` computes it: R3 iff the run's method is external.
-            reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
+            # Computed as `run_session` computes it: R3 iff a method of the run is external
+            reproducibility_class=_reproducibility_class(run.data_lock, EXTERNAL_PROVIDERS),
             started_at=started,
             elapsed_seconds=time.monotonic() - clock,
             data_lock_sha256=run.data_lock_sha256,
@@ -1291,3 +1295,9 @@ def _diagnosis(result: RouteRun) -> dict[str, Any] | None:
     if last.diagnostic is None or last.outcome != result.failure.outcome:
         return None
     return last.diagnostic.as_document()
+
+
+def _reproducibility_class(lock: Mapping[str, Any], external: Collection[str]) -> str:
+    """R3 iff a method of the run is external: the data lock's `methods` rows (the default's and
+    each override's, F4-BND §4.2), else R1."""
+    return "R3" if any(row["method"] in external for row in lock["methods"]) else "R1"

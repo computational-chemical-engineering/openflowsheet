@@ -524,7 +524,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Agent evidence: one pinned model and configuration, MCP only, not out of sample (CP lower bound 0.681); T09 0/6, T10 1/3; INJ-4 never exposed.
+- **Summary:** Agent evidence: campaign v17-c3 on the 0.6.0 product, one pinned model and configuration, MCP only, not out of sample: 27 of 30 (lower 95 % bound 0.761); T09 1/3, T10 2/3; no agent has used the operations 0.7 adds. Earlier campaigns: v17-c1 19/30 (failed), v17-c2 25/30 (met).
 
 <a id="L13"></a>
 
@@ -554,7 +554,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Linux x86-64 and aarch64 only; Python 3.13; the one lock. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44).
+- **Summary:** Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44).
 
 <a id="L16"></a>
 

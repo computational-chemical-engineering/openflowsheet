@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Final
+from typing import Any, Final
 
 import pytest
 
@@ -149,6 +149,68 @@ def test_the_s8_table_is_the_public_suites() -> None:
     theirs = [(path, strings) for _, path, strings in public.S8_PATHS.values()]
     assert ours == theirs
     assert len(ours) == 4
+
+
+def _table_answers() -> dict[str, tuple[int, dict[str, Any]]]:
+    """S-8's three stream-table answers of a run that passes (the CLI's shapes, cut down)."""
+
+    def table() -> dict[str, Any]:
+        rows = [
+            {"id": ident, "T": t, "substreams": [{"phases": [{"x": [1]}]}]}
+            for ident, t in (("S1", 623.15), ("S2", 364.9079988854087))
+        ]
+        value = {
+            "evaluator": {"phase_rule": "st-phase-rule-v2"},
+            "verification_status": "VERIFIED",
+            "streams": rows,
+        }
+        return {"sha256": "a" * 64, "truncated": False, "value": value}
+
+    detail = {"bundle_format": "openflowsheet-bundle-v2"}
+    message = "construct_unavailable(stream_table:transport, unassigned)"
+    refused = {"code": "unsupported", "message": message, "detail": detail}
+    return {"served": (0, table()), "source": (0, table()), "refused": (5, refused)}
+
+
+def test_s8_the_table_of_a_v2_run_is_served_as_the_checkout_serves_it() -> None:
+    """ADR 0068's amendment of 2026-12-23: the answers that pass."""
+    assert slice_e2e.stream_table_problems(**_table_answers()) == []
+
+
+@pytest.mark.parametrize(
+    ("side", "path", "value", "said"),
+    [
+        ("served", ("value", "streams", 1, "T"), 364.90799888540876, "not the ones the checkout"),
+        ("source", ("value", "streams", 0, "T"), 623.0, "not the ones the checkout"),
+        ("source", ("sha256",), "b" * 64, "document is not the one"),
+        ("served", ("value", "streams", 0, "substreams", 0, "phases"), [], "no phases on ['S1']"),
+        ("served", ("value", "streams", 1, "T"), None, "no phases on ['S2']"),
+        ("served", ("value", "streams", 1, "id"), "S9", "rows ['S1', 'S9']"),
+        ("served", ("value", "streams"), [], "get_stream_table: exit 0"),
+        ("served", ("value", "verification_status"), "NOT_VERIFIED", "NOT_VERIFIED"),
+        ("served", ("truncated",), True, "truncated True"),
+        ("refused", ("message",), "construct_unavailable(stream_table:x, y)", "transport=True"),
+        ("refused", ("code",), "internal_error", "transport=True"),
+        ("refused", ("detail", "bundle_format"), "openflowsheet-bundle-v1", "transport=True"),
+    ],
+)
+def test_s8_each_wrong_stream_table_answer_fails(
+    side: str, path: tuple[Any, ...], value: Any, said: str
+) -> None:
+    answers = _table_answers()
+    target: Any = answers[side][1]
+    for step in path[:-1]:
+        target = target[step]
+    target[path[-1]] = value
+    assert said in "; ".join(slice_e2e.stream_table_problems(**answers))
+
+
+def test_s8_a_refused_table_and_a_served_transport_table_fail() -> None:
+    answers = _table_answers()
+    old = {"code": "unsupported", "message": "construct_unavailable(stream_table:v2, unassigned)"}
+    assert slice_e2e.stream_table_problems(**{**answers, "served": (5, old)}) != []
+    assert slice_e2e.stream_table_problems(**{**answers, "source": (5, old)}) != []
+    assert slice_e2e.stream_table_problems(**{**answers, "refused": answers["served"]}) != []
 
 
 def test_the_registered_tolerances_are_fb04_registration_section_4() -> None:

@@ -1,4 +1,4 @@
-"""scripts/wo_ledger.py: the 0.7 work-order ledger check (brief docs/briefs/LINE07-LEDGER.md).
+"""scripts/wo_ledger.py: the work-order ledger check (brief docs/briefs/LINE07-LEDGER.md).
 
 Each problem class runs against a small fixture tree in ``tmp_path``: four ADR stubs, one brief,
 a decisions file and a git repository with a ``v0.6.0`` tag, a ``wp/`` merge into main and a
@@ -189,7 +189,7 @@ def test_exit_missing_twice_and_unknown(tree, clean, tmp_path):
     probs = _problems(tree, led, tmp_path)
     assert "exit E-F8-2: in an ADR exit section, missing from exits" in probs
     assert "exit E-F4-1: listed 2 times" in probs
-    assert "exit E-F8-9: named in none of the four ADRs" in probs
+    assert "exit E-F8-9: named in none of the line's ADRs" in probs
 
 
 def test_open_exit_needs_live_owner(tree, clean, tmp_path):
@@ -278,6 +278,33 @@ def test_ready(tree, clean, tmp_path):
     assert out[1:] == ["F4-WO1 (judged-pass, wp/A not merged)"]
 
 
+def test_ready_counts_a_miss_until_it_is_closed(tree, clean, tmp_path):
+    led = copy.deepcopy(clean)
+    led["workorders"][1].update(status="judged-miss", closed_by=["F5-WO2"])
+    led["exits"][1]["status"] = "met"
+    led["workorders"].append(_wo("F5-WO2", "judged-miss", closed_by=["F5-WO3"]))
+    led["workorders"].append(_wo("F5-WO3", "running", order=2, brief="docs/briefs/LINE07-A.md"))
+    _, out = _run(tree[0], led, tmp_path, "--ready")
+    assert out[1:] == ["F5-WO1", "F5-WO2", "F5-WO3"]
+    led["workorders"][-1]["status"] = "judged-pass"
+    assert _run(tree[0], led, tmp_path, "--ready")[0] == 0
+    assert "judged-miss 2" in _run(tree[0], led, tmp_path, "--check")[1][0]
+    led["workorders"][-2]["closed_by"] = ["F5-WO1"]  # a cycle closes nothing
+    _, out = _run(tree[0], led, tmp_path, "--ready")
+    assert out[1:] == ["F5-WO1", "F5-WO2"]
+    del led["workorders"][-2]["closed_by"]
+    _, out = _run(tree[0], led, tmp_path, "--ready")
+    assert out[1:] == ["F5-WO1", "F5-WO2"]
+
+
+def test_closed_by_names_known_wos_of_a_miss(tree, clean, tmp_path):
+    led = copy.deepcopy(clean)
+    led["workorders"][0]["closed_by"] = ["F9-WO1"]
+    probs = _problems(tree, led, tmp_path)
+    assert "wo F4-WO1: closed_by on status merged" in probs
+    assert "wo F4-WO1: closed_by names unknown WO F9-WO1" in probs
+
+
 def test_state_file_quotes_summary(tree, clean, tmp_path):
     state = tmp_path / "STATE.md"
     state.write_text("stale: WO-LEDGER 0.7: wo 1\n", encoding="utf-8")
@@ -299,11 +326,30 @@ def test_next_lists_open_in_order(tree, clean, tmp_path):
     assert out == ["0 F5-WO0 Opus running -", "1 F5-WO1 Opus open E-F5-1"]
 
 
-@pytest.mark.skipif(
-    not (REPO / "docs/LINE07_WORKORDERS.yaml").is_file(), reason="no live ledger in this tree"
-)
-def test_live_ledger_passes():
-    for ref in ("v0.6.0", "main"):
+def test_unknown_line_is_one_problem(tree, clean, tmp_path):
+    led = {**clean, "line": "0.1"}
+    code, out = _run(tree[0], led, tmp_path, "--check")
+    assert code == 1
+    assert out[1:] == ["ledger: line '0.1' is not one of 0.7, 0.8"]
+
+
+def test_merges_after_the_end_tag_belong_to_the_next_line(tree, clean, tmp_path):
+    led = {**clean, "non_wo_merges": []}
+    missing = f"merge without ledger row: {tree[1]['B'][:8]} Merge wp/B: the B work"
+    assert missing in _problems(tree, led, tmp_path)
+    _git(tree[0], "tag", "v0.7.0", tree[1]["A"])
+    try:
+        assert _problems(tree, led, tmp_path) == []
+    finally:
+        _git(tree[0], "tag", "-d", "v0.7.0")
+
+
+@pytest.mark.parametrize("line", sorted(wo_ledger.LINES))
+def test_live_ledger_passes(line):
+    cfg = wo_ledger.LINES[line]
+    if not (REPO / cfg.ledger).is_file():
+        pytest.skip(f"no live {line} ledger in this tree")
+    for ref in (cfg.base_tag, "main"):
         probe = ["git", "-C", str(REPO), "rev-parse", "--verify", "-q", ref]
         if subprocess.run(probe, capture_output=True, check=False).returncode != 0:
             pytest.skip(f"{ref} absent in this clone")
@@ -313,5 +359,5 @@ def test_live_ledger_passes():
         == "true"
     ):
         pytest.skip("shallow clone")
-    ledger = yaml.safe_load((REPO / "docs/LINE07_WORKORDERS.yaml").read_text(encoding="utf-8"))
+    ledger = yaml.safe_load((REPO / cfg.ledger).read_text(encoding="utf-8"))
     assert wo_ledger.check(REPO, ledger) == []

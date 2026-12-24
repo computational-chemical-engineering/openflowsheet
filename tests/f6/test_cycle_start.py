@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
+from openflowsheet.application.v2_tear_seeds import TearSeed, hint_seeds  # noqa: E402
 from openflowsheet.compile.structure_v2 import configuration_sha256  # noqa: E402
 from openflowsheet.material.model import MaterialModel  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
@@ -255,8 +256,9 @@ def test_c12_a_hint_the_start_cannot_read_is_refused_typed(name: str) -> None:
 
 
 def test_c12_a_hint_on_an_energy_connection_is_unassigned() -> None:
-    """Admission refuses every energy connection first (`energy:<c>`, F6-WO7), so the reader's own
-    refusal is asserted on the reader: a hint off a material connection is unassigned."""
+    """A hint off a material connection is unassigned. The connection joins one port to itself,
+    which admission refuses first (`port_multiplicity_unsupported`, F6-WO7c), so the reader's own
+    refusal is asserted on the reader."""
     document = _case("std.heater")
     document["connections"].append(
         {
@@ -268,9 +270,11 @@ def test_c12_a_hint_on_an_energy_connection_is_unassigned() -> None:
             "initialization_hint": {"E1~Q": _quantity("heat_rate", "W", 1.0)},
         }
     )
-    energy = Coded("construct_unavailable", {"construct": "energy:E1", "foundation": "F6-WO7"})
-    assert _refusals(document) == (energy,)
-    seeds, refusals = route._hint_seeds(document, {})  # noqa: SLF001
+    twice = Coded("port_multiplicity_unsupported", {"connection": "E1", "port": "unit.duty"})
+    # the connected port has no variable for the case's own `q_unit` to specify (S1-R6)
+    unowned = Coded("specification_target_unknown", {"specification": "q_unit"})
+    assert _refusals(document) == (twice, unowned)
+    seeds, refusals = hint_seeds(document, {})
     assert seeds == {}
     assert refusals == [
         Coded(
@@ -514,7 +518,7 @@ def test_c11_a_hint_on_an_acyclic_outlet_starts_there_and_the_case_verifies(
     seeding = route._TearSeeding(converged.problem)  # noqa: SLF001
 
     def above(t: float) -> bool:
-        return seeding.state("O1", route.TearSeed(amounts, t, p))[-2] > h_out
+        return seeding.state("O1", TearSeed(amounts, t, p))[-2] > h_out
 
     lo, hi = 300.0, 400.0  # the method's domain; ĥ rises with T at fixed P (vapour)
     for _ in range(50):

@@ -64,8 +64,11 @@ LAYERS = [
     "phase",
     # F6's unit-model framework v2 (ADR 0065 D1, D2): the protocol, manifest, admission and binding.
     "units_v2",
-    # F6's `std.*` seed (ADR 0065 D16): imports only `units_v2`, `material` and the standard
-    # library (E-F6-1).
+    # F6's expression documents (ADR 0065 D12): grammar, canonical form, dimensions, the row
+    # compiler and the verifier's evaluator, which imports no compiler (E-F6-12).
+    "expressions",
+    # F6's `std.*` seed (ADR 0065 D16): imports only `units_v2`, `material`, `expressions` and the
+    # standard library (E-F6-1).
     "std",
 ]
 

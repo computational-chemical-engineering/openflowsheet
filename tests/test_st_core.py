@@ -40,7 +40,7 @@ from st_support import (
     with_state,
 )
 
-from openflowsheet.application import stream_table
+from openflowsheet.application import stream_table, stream_table_records
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.messages import audit
@@ -896,9 +896,9 @@ def test_g15_an_emitted_code_reaches_the_runtime_audit(monkeypatch: pytest.Monke
     monkeypatch.setattr(audit, "auditor", recorder)
     stream_table.absent("zero_flow", stream="S1")
     assert recorder.misses == {}
-    monkeypatch.setattr(stream_table, "CODES", stream_table.CODES | {"st_probe_code"})
+    monkeypatch.setattr(stream_table_records, "CODES", stream_table.CODES | {"st_probe_code"})
     stream_table.absent("st_probe_code")
-    assert recorder.misses == {"st_probe_code": "openflowsheet.application.stream_table"}
+    assert recorder.misses == {"st_probe_code": "openflowsheet.application.stream_table_records"}
 
 
 def test_g6_consistency_over_every_corpus_document() -> None:

@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/heat_ports/0/to": "inlet"
+  },
+  "rule": "heat_ports runs from the side's inlet or point to its outlet or point",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/heat_ports/0/to"
+  }
+}

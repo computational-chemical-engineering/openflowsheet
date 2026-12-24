@@ -28,7 +28,9 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    identical inputs (E-F4-8); the value is the number of differing floats (a dormant point: its
    evaluation's values, as before). A faceless claim (opened at its signature, re-solved by the
    method) also counts each of its T and slot amounts that the fresh evaluation does not hold
-   bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2);
+   bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2). A point
+   composed under another method than the revision assigns (`verify/method_assignment.py`; review
+   F4 M-2) fails `method_not_assigned(...)` whatever its values;
 3. `material_balance.<unit>.<component>`: per balanced unit (one with material inlets and
    outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance; for a unit with
    reactions (ADR 0065 Amendment 9-5) `math.fsum` also takes −ν_c,r·ξ_r of each reaction r in
@@ -46,13 +48,15 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    compiled points (ADR 0064 Amendment VR, D7): an entry for a point not compiled or dormant in
    `x` is unaccounted for, the value is their count at tolerance 0 (a compiled active point with
    no entry stays `unsupported("no phase_report entry")`; without closure no row is written);
-6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
+6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection; one
+   composed under another method than its producer's in the revision fails as in (2);
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
-   `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
-   judged exactly as v1's (review F6F8-slice F-3), `phase_admissibility.<unit>.inlet` closed
-   `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID); then per
-   unit with reactions `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min)
-   over its outlets' carried amounts, within K04's flow tolerance;
+   `bounds_and_domain.<unit>.work` W <= 0 within its work row's tolerance (F6-SAT-F2),
+   `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1 judged exactly as v1's (review F6F8-slice
+   F-3), `phase_admissibility.<unit>.inlet` closed `inadmissible_phase(inlet, LIQUID)` when the
+   verifier's `<unit>#in` holds LIQUID); then per unit with reactions
+   `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min) over its outlets'
+   carried amounts, within K04's flow tolerance;
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
 
@@ -92,6 +96,23 @@ dormant point; `unsupported(routing_undetermined)` when R3 cannot route). Limita
 verifier reuses `units_v2.routing.route`, D9's rule itself, as the run does; E-F6-10's registered
 vectors check that function independently.
 
+Controllers (ADR 0065 D10, Q5.R9; `verify/v2_controller.py`). The claimed `controller_regime` of a
+`std.pid` chooses its row: the declared `<pid>.pid`, or a saturated claim's `<pid>.<regime>` in its
+place in check (1) and in check (8)'s matrix, at the run's `label_tolerance` and `label_nominal`.
+After the routing checks, `phase_admissibility.<pid>.controller_regime` judges the claim at `x`.
+
+Heat connections (ADR 0065 D11, Q5.R10; `verify/v2_heat.py`). After check (6), one
+`heat_direction.<connection>` per `heat-v1` connection between two heat ports: the source side is
+not wholly colder than the sink side, the direction from the sign of the connection's Q.
+
+Probes (ADR 0065 D10; `verify/v2_signal.py`). After check (1)'s `specification.<S>` rows, one row
+`signal.<c>` per signal connection from a probe: x[`<c>~s`] against the verifier's own reading of
+the probed quantity, the connections as written. A run without a probe has none.
+
+Parameter sinks (ADR 0065 D10; `verify/v2_sink.py`). Then one row `sink.<c>` per signal connection
+into a unit's parameter: the unit's rows against those of a second fresh compile that holds the
+parameter at x[`<c>~s`]. A run without such a connection has neither.
+
 The audit (ADR 0081 D6; `certify(..., audit=True)` only: on request, in two CI tests and at each
 release candidate's preflight, never in a default run). After the default checks, on a third
 fresh composition: per non-dormant point `audit.rediscovery.<point>` (the point opened by the
@@ -103,10 +124,11 @@ apart). The default rows are not touched; the audit adds ids only.
 
 from __future__ import annotations
 
+import functools
 import math
 import struct
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple, cast
 
@@ -128,6 +150,7 @@ from openflowsheet.methods.phase_model import PhaseModelEvaluator, held_root
 from openflowsheet.phase.labels import candidates_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.routing import Phase, route
+from openflowsheet.units_v2.signals import signal_variable_id
 from openflowsheet.verify import (
     STATEMENTS,
     CheckResult,
@@ -138,19 +161,31 @@ from openflowsheet.verify import (
 from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
+from openflowsheet.verify.method_assignment import MethodAssignment, mismatch
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
-from openflowsheet.verify.specification_check import specification_checks
+from openflowsheet.verify.specification_check import (
+    Jacobian,
+    corrected_value,
+    own_value_checks,
+    specification_checks,
+)
 from openflowsheet.verify.stream_point import (
     SourceSlot,
     StreamPoint,
     StreamPointInput,
     StreamSource,
+    rediscovered,
     reflash,
     stream_point_checks,
 )
+from openflowsheet.verify.v2_controller import Controllers, RegimeRow
+from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
+from openflowsheet.verify.v2_heat import HeatInterval, HeatReads, heat_direction_checks
+from openflowsheet.verify.v2_signal import Solved, signal_checks
+from openflowsheet.verify.v2_sink import Pin, pins, sink_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -167,6 +202,10 @@ _ROUTING: Final = "phase_routing"
 #: claim (ADR 0081 D1, D1.1).
 _PHASE_ROWS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
 
+#: A row the verifier evaluates in a declared row's place: a form's label row or a saturated
+#: controller's (`v2_controller.Controllers.rows`).
+type _Swap = zero_flow.LabelRow | RegimeRow
+
 #: ADR 0081 D1's claim-override seam (tests only): handed the captured claims by point (a
 #: `ClaimedState`, or a capture's refusal as its message; dormant points absent) after the
 #: capture and before any check, it returns the claims the verifier judges.
@@ -176,7 +215,7 @@ type ClaimOverride = Callable[[Mapping[str, ClaimedState | str]], Mapping[str, C
 @dataclass(frozen=True)
 class StreamSlots:
     """One material connection's variables: carried amounts (component order), ĥ and P, its
-    components' molar masses (kg/mol) and its producer side's substream."""
+    components' molar masses (kg/mol) and its producer side's `state_point` key (F4-BND D3)."""
 
     connection: str
     components: tuple[str, ...]
@@ -190,7 +229,8 @@ class StreamSlots:
 @dataclass(frozen=True)
 class UnitTerms:
     """One instance as the balances read it: inlet and outlet connections, the owned variables
-    that are work and heat into the fluid, its numeric parameters (SI) by name."""
+    that are work and heat into the fluid (its unconnected energy ports'; `V2Evidence.energies`
+    holds the connected ones), its numeric parameters (SI) by name."""
 
     instance: str
     model_id: str
@@ -202,10 +242,21 @@ class UnitTerms:
     #: ADR 0065 Amendment 9-5: per reaction its extent's variable id and ν by component (the
     #: doubles p / q of the revision's reaction set, non-zero only); `()` without reactions.
     reactions: tuple[tuple[str, Mapping[str, float]], ...] = ()
+    #: ADR 0065 D10: each parameter a signal sinks into -> the signal's variable `<c>~s`.
+    sunk: Mapping[str, str] = field(default_factory=dict)
+    #: Its choice parameters' strings by name (`std.pid`'s `action`, read by `v2_controller`).
+    choices: Mapping[str, str] = field(default_factory=dict)
+    #: ADR 0065 D11: each heat port's temperature interval, by port (its manifest's `heat_ports`).
+    heat_ports: Mapping[str, HeatInterval] = field(default_factory=dict)
 
     @property
     def balanced(self) -> bool:
         return bool(self.inlets) and bool(self.outlets)
+
+    def parameter(self, name: str, x: Mapping[str, float]) -> float:
+        """The parameter `name` at `x`: its signal's value where one sinks into it (D10)."""
+        signal = self.sunk.get(name)
+        return (self.parameters or {})[name] if signal is None else x[signal]
 
 
 @dataclass(frozen=True)
@@ -243,18 +294,34 @@ class V2Evidence:
     constants_sha256: str
     policy_id: str
     outcome: str
-    #: The composed method's id (the evaluation context of the phase check's calls).
-    method_id: str
-    #: The run's last-attempt `zero_flow_form` and `phase_routing` signature entries
-    #: `(coordinate, subject, rendering)`; `()` for a state no contract solved (R7).
+    #: The run's last-attempt `zero_flow_form`, `phase_routing` and `controller_regime` signature
+    #: entries `(coordinate, subject, rendering)`; `()` for a state no contract solved (R7).
     claimed: tuple[tuple[str, str, str], ...]
-    #: Each label row's residual tolerance and nominal, by label row id, for the kinds the policy
-    #: carries (R5; a missing kind is left out).
+    #: Each label row's and each saturated controller row's residual tolerance and nominal, by row
+    #: id, for the kinds the policy carries (R5; a missing kind is left out).
     label_tolerance: Mapping[str, float]
     label_nominal: Mapping[str, float]
     #: The revision document's `specifications` list as written (VR-3, ADR 0065 Amendment VR):
     #: check (1)'s `specification.<S>` rows read the declared targets and tolerances from it.
     specifications: Sequence[Mapping[str, Any]]
+    #: The revision document's `property_methods` and `connections` as written (review F4 M-2):
+    #: which method each point and stream is to be evaluated by (`MethodAssignment`).
+    property_methods: Mapping[str, Any]
+    connections: Sequence[Mapping[str, Any]]
+    #: The revision document's signal connections as written (ADR 0065 D10): a specification sink
+    #: makes the specification's target its signal's `<c>~s`.
+    signals: Sequence[Mapping[str, Any]] = ()
+    #: The revision's energy connections as written (D10; `verify.v2_energy`).
+    energies: Sequence[Mapping[str, Any]] = ()
+    #: A fresh compile with each parameter sink's parameter a constant (`v2_sink.pins`, by
+    #: connection) and none sunk; read only for a revision with one.
+    pinned_compile: (
+        Callable[
+            [tuple[MaterialModel, ComposedProvider | NativeProvider], Mapping[str, Pin]],
+            FreshCompile,
+        ]
+        | None
+    ) = None
 
 
 def _bits(value: float) -> bytes:
@@ -320,7 +387,7 @@ def _dormant(values: Sequence[float]) -> bool:
     return bool(values) and all(value == 0.0 for value in values)
 
 
-def _label_entries(swaps: Mapping[int, zero_flow.LabelRow]) -> list[tuple[int, str, float]]:
+def _label_entries(swaps: Mapping[int, _Swap]) -> list[tuple[int, str, float]]:
     """R6: the label rows' Jacobian entries `(row index, variable, value)`, in row order."""
     entries = []
     for at, label in sorted(swaps.items()):
@@ -374,7 +441,7 @@ class _Sourcing:
 
 def _opened(
     matrix: sp.csc_matrix,
-    swaps: Mapping[int, zero_flow.LabelRow],
+    swaps: Mapping[int, _Swap],
     columns: Sequence[str],
     routed: Sequence[tuple[int, str, float]] = (),
     replaced: frozenset[int] = frozenset(),
@@ -402,6 +469,25 @@ def _swapped_check(label: zero_flow.LabelRow, declared: CheckResult) -> CheckRes
     return declared
 
 
+def _replaced_checks(label: _Swap, declared: CheckResult) -> list[CheckResult]:
+    """The replaced row's own checks: a form's `_swapped_check`; none for a controller's, whose
+    claim replaces the declared row outright (DECISION F6-WO7b-11)."""
+    return [] if isinstance(label, RegimeRow) else [_swapped_check(label, declared)]
+
+
+def _entries(jac: Any, matrix: sp.csc_matrix) -> Jacobian:
+    """The entries of `matrix` by `jac`'s row and column ids."""
+    rows = {row: at for at, row in enumerate(jac.row_ids)}
+    cols = {col: at for at, col in enumerate(jac.col_ids)}
+
+    def entry(row: str, col: str) -> float | None:
+        if row not in rows or col not in cols:
+            return None
+        return float(matrix[rows[row], cols[col]])
+
+    return entry
+
+
 class _Verifier:
     def __init__(self, evidence: V2Evidence) -> None:
         self.e = evidence
@@ -414,8 +500,9 @@ class _Verifier:
         self.recomposed_floats = 0
         self.stream_points: tuple[StreamPoint, ...] = ()
         self.state_sha256 = ""
-        #: Whether the method is on the saturated-β route (`_saturated_pair`), read lazily.
-        self.saturated_beta: bool | None = None
+        #: Per composition key, whether its method is on the saturated-β route
+        #: (`_saturated_pair`), read lazily.
+        self.saturated_beta: dict[str, bool] = {}
         #: R2's selection per (instance, form); the opened system at `x` (CF-7).
         self.selection: dict[tuple[str, str], str | None] = {}
         #: R3/R10's routing per routed instance, in the fresh compile's order.
@@ -440,6 +527,14 @@ class _Verifier:
         #: each sourced connection's source.
         self.phase_points: dict[str, PhasePoint] = {}
         self.sources: dict[str, StreamSource] = {}
+        #: Each derived specification's x[X] - r/J, by id (`own_specifications`).
+        self.corrected: dict[str, float] = {}
+
+    @functools.cached_property
+    def assigned(self) -> MethodAssignment:
+        return MethodAssignment.read(
+            self.e.property_methods, self.e.connections, self.e.specifications
+        )
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -473,7 +568,7 @@ class _Verifier:
                     found.phase_models, roots, found.phase_amounts, strict=True
                 )
             )
-            rendered, slots = self._claimed_slots(spec, tuple(signature), slots)
+            rendered, slots = self._claimed_slots(point, spec, tuple(signature), slots)
             claims[point] = ClaimedState(
                 rendered,
                 found.temperature,
@@ -483,7 +578,11 @@ class _Verifier:
         return claims
 
     def _claimed_slots(
-        self, spec: Sequence[tuple[str, str]], rendered: tuple[str, ...], slots: tuple[Any, ...]
+        self,
+        point: str,
+        spec: Sequence[tuple[str, str]],
+        rendered: tuple[str, ...],
+        slots: tuple[Any, ...],
     ) -> tuple[tuple[str, ...], tuple[Any, ...]]:
         """The capture's signature and slots (F6GAP rulings §2.4 item 1, A4 §12.4): on the
         saturated-β route a βP edge's empty slot (amount +0.0) is never written into a claim (the
@@ -491,12 +590,13 @@ class _Verifier:
         kept = [k for k, slot in enumerate(slots) if _total(slot.n) != 0.0]
         if len(kept) == len(slots) or "beta" not in (name for name, _ in spec):
             return rendered, slots
-        if self.saturated_beta is None:  # read once per verifier, only at such a slot
-            provider = self.e.fresh_material()[1]
+        key = self.e.solver_model.point_composition(point).key
+        if key not in self.saturated_beta:  # read once per composition, only at such a slot
+            provider = self.e.fresh_material()[0].composition(key).provider
             components = provider.describe().components
             face = getattr(provider, "face", None)
-            self.saturated_beta = _saturated_pair(provider, face, components)
-        if not self.saturated_beta:
+            self.saturated_beta[key] = _saturated_pair(provider, face, components)
+        if not self.saturated_beta[key]:
             return rendered, slots
         return tuple(rendered[k] for k in kept), tuple(slots[k] for k in kept)
 
@@ -622,9 +722,9 @@ class _Verifier:
 
     def compiled_checks(self) -> tuple[list[CheckResult], list[CheckResult], RegularityEvidence]:
         built = self.e.fresh_material()
-        model, provider = built
+        model = built[0]
         fresh = self.e.fresh_compile(built)
-        points, refused, evaluations, floats = self._point_rows(model, provider, fresh)
+        points, refused, evaluations, floats = self._point_rows(model, fresh)
         self.recomposed_floats = floats
         self.evaluations = evaluations
         self.state_results = {c.subject: c.result for c in points}
@@ -637,7 +737,14 @@ class _Verifier:
         self.routing = {
             name: self.route(fresh, model, name, evaluations) for name in fresh.compiled.routed
         }
-        points.extend(self.form_checks(fresh))
+        controllers = Controllers(
+            self.e.units,
+            self.e.signals,
+            self.e.claimed,
+            self.at,
+            {**self.e.row_tolerance, **self.e.label_tolerance},
+        )
+        points.extend([*self.form_checks(fresh), *controllers.checks()])
         x = np.array(self.e.x, dtype=np.float64)
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
@@ -653,14 +760,7 @@ class _Verifier:
                 points,
                 _unscreened("fresh_residual_unavailable"),
             )
-        # R1, R4, R5: each selected form's swapped rows by index, replaced by their label rows
-        index = {row: at for at, row in enumerate(residual.equation_ids)}
-        swaps = {
-            index[label.swapped]: label
-            for key, labels in fresh.compiled.labels.items()
-            if self.selection.get(key) == zero_flow.PRESENT
-            for label in labels
-        }
+        swaps = self._swaps(fresh, residual.equation_ids, controllers)
         # R3, R10: the routed rows (replaced in place) and the routed enthalpy rows (added to)
         routes = {
             row: (name, part)
@@ -674,8 +774,23 @@ class _Verifier:
         regularity = self._regularity(fresh, residual, jac, swaps, opened)
         return opened.rows, points, regularity
 
+    def _swaps(
+        self, fresh: FreshCompile, rows: Sequence[str], controllers: Controllers
+    ) -> dict[int, _Swap]:
+        """R1, R4, R5: each selected form's swapped rows by index, replaced by their label rows;
+        then each saturated controller's declared row, by its claimed regime's."""
+        index = {row: at for at, row in enumerate(rows)}
+        swaps: dict[int, _Swap] = {
+            index[label.swapped]: label
+            for key, labels in fresh.compiled.labels.items()
+            if self.selection.get(key) == zero_flow.PRESENT
+            for label in labels
+        }
+        swaps.update((index[row], found) for row, found in controllers.rows().items())
+        return swaps
+
     def _point_rows(
-        self, model: MaterialModel, provider: Any, fresh: FreshCompile
+        self, model: MaterialModel, fresh: FreshCompile
     ) -> tuple[list[CheckResult], set[str], dict[str, PointEvaluation], int]:
         """Check (2) at each fresh point in the compile's order: the rows, the refused points,
         the fresh evaluations and the count of floats compared bitwise."""
@@ -685,7 +800,9 @@ class _Verifier:
         evaluations: dict[str, PointEvaluation] = {}
         floats = 0
         for point in fresh.compiled.points:
-            compared = self._point_row(point, model, provider, evaluations, points)
+            compared = self._point_row(point, model, evaluations, points)
+            composed = [m.point_composition(point).method for m in (model, self.e.solver_model)]
+            points[-1] = _under(points[-1], composed, self.assigned.of_point(point))
             if compared is None:
                 refused.add(point)
             else:
@@ -696,7 +813,6 @@ class _Verifier:
         self,
         point: str,
         model: MaterialModel,
-        provider: Any,
         evaluations: dict[str, PointEvaluation],
         points: list[CheckResult],
     ) -> int | None:
@@ -709,6 +825,7 @@ class _Verifier:
             points.append(_failed(subject, "residual", point, f"claim_absent({claim})"))
             self.unbound[point] = "claim_absent"
             return None
+        provider = model.point_composition(point).provider  # the point's own (F4-BND §4.7)
         cause = None if claim is None else self.bind(point, claim, model, provider)
         faceless = False
         try:
@@ -763,7 +880,7 @@ class _Verifier:
     def _opened_rows(
         self,
         residual: Any,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
         routes: Mapping[str, tuple[str, Mapping[str, Any]]],
     ) -> _OpenedRows:
         """Check (1)'s residual rows at `x` in the compile's order, each routed row replaced
@@ -803,7 +920,7 @@ class _Verifier:
                 opened.append(float(value))
                 nominal.append(self.e.row_nominal[row])
                 continue
-            rows.append(_swapped_check(label, check))
+            rows.extend(_replaced_checks(label, check))
             labelled = label.value(self.at)
             tolerance = self.e.label_tolerance.get(label.row)
             reference = self.e.label_nominal.get(label.row)
@@ -838,15 +955,15 @@ class _Verifier:
         fresh: FreshCompile,
         residual: Any,
         jac: Any,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
         opened_rows: _OpenedRows,
     ) -> RegularityEvidence:
-        """Check (1)'s specification rows appended to `opened_rows.rows`; the verifier's opened
+        """Check (1)'s declared rows appended to `opened_rows.rows`; the verifier's opened
         system at `x` kept; check (8)'s screen of it, scaled, or why it is not screened."""
         rows, opened, nominal, routed, energy, unscaled = opened_rows
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
-        rows.extend(self.specification_rows(fresh, residual, jac, matrix, swaps))
+        rows.extend(self.declared_rows(fresh, residual, _entries(jac, matrix), swaps))
         matrix = self._opened_matrix(matrix, swaps, jac.col_ids, routed, energy)
         #: The verifier's opened system at `x` (CF-7, CR-7): residual values and Jacobian.
         self.opened = (tuple(opened), matrix)
@@ -878,7 +995,7 @@ class _Verifier:
     def _opened_matrix(
         self,
         matrix: sp.csc_matrix,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        swaps: Mapping[int, _Swap],
         columns: Sequence[str],
         routed: Mapping[int, tuple[tuple[str, float], ...]],
         energy: Mapping[int, tuple[tuple[str, float], ...]],
@@ -897,40 +1014,123 @@ class _Verifier:
             matrix = _opened(matrix, swaps, columns)
         return matrix
 
+    def declared_rows(
+        self, fresh: FreshCompile, residual: Any, entry: Jacobian, swaps: Mapping[int, _Swap]
+    ) -> list[CheckResult]:
+        """Check (1)'s rows on what the revision declares: its specifications, then its probes."""
+        values = {
+            row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
+        }
+        found = self.specification_rows(fresh, values, entry, swaps)
+        found += self.signal_rows(values, entry)
+        pinned = pins(self.e.signals, self.at)
+        if pinned:
+            found += sink_checks(
+                self.e.signals, values, self.pinned_residual(pinned), self.e.row_tolerance
+            )
+        return found
+
+    def pinned_residual(self, pinned: Mapping[str, Pin]) -> dict[str, float] | None:
+        """The declared rows' residuals at `x` of the compile with `pinned` held constant
+        (`verify/v2_sink.py`), its points opened as check (2)'s; `None` when there is none."""
+        if self.e.pinned_compile is None:
+            return None
+        built = self.e.fresh_material()
+        fresh = self.e.pinned_compile(built, pinned)
+        self._point_rows(built[0], fresh)
+        meta = fresh.backend.metadata
+        context = EvaluationContext(meta.model_version, meta.constants_sha256)
+        found = fresh.backend.residual(np.array(self.e.x, dtype=np.float64), context)
+        if found.status != "ok" or found.values is None:
+            return None
+        return {row: float(v) for row, v in zip(found.equation_ids, found.values, strict=True)}
+
     def specification_rows(
         self,
         fresh: FreshCompile,
-        residual: Any,
-        jac: Any,
-        matrix: sp.csc_matrix,
-        swaps: Mapping[int, zero_flow.LabelRow],
+        residual: Mapping[str, float],
+        entry: Jacobian,
+        swaps: Mapping[int, _Swap],
     ) -> list[CheckResult]:
         """Check (1)'s `specification.<S>` rows (`verify/specification_check.py`): the declared
         specifications at their declared tolerances, on the fresh compile's residual and (unopened)
         Jacobian at `x`, the verifier's own swaps and the fresh points dormant in `x`."""
-        rows = {row: at for at, row in enumerate(jac.row_ids)}
-        cols = {col: at for at, col in enumerate(jac.col_ids)}
-
-        def entry(row: str, col: str) -> float | None:
-            if row not in rows or col not in cols:
-                return None
-            return float(matrix[rows[row], cols[col]])
-
         asleep = frozenset(
             point
             for point, bound in fresh.compiled.points.items()
             if _dormant([self.at[v] for v in bound.amounts])
         )
+        for declaration in self.e.specifications:
+            value = corrected_value(declaration, self.at, residual, entry)
+            if value is not None:
+                self.corrected[str(declaration["id"])] = value
         return specification_checks(
             self.e.specifications,
             self.at,
-            compiled=residual.equation_ids,
+            compiled=tuple(residual),
             swapped=frozenset(label.swapped for label in swaps.values()),
             asleep=asleep,
-            residual={
-                row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
-            },
+            residual=residual,
             jacobian=entry,
+            sinks={
+                c["to"]["specification"]: signal_variable_id(c["id"])
+                for c in self.e.signals
+                if "specification" in c["to"]
+            },
+        )
+
+    def own_specifications(self, rows: Sequence[CheckResult]) -> list[CheckResult]:
+        """`rows` with each derived specification held to the verifier's own X of the stream the
+        revision names (F6 review M1); run after `point_checks`, whose stream states it reads."""
+        temperatures = {p.connection: p.temperature for p in self.stream_points}
+
+        def own(derived: str, stream: str) -> float | None:
+            if stream not in self.streams:
+                return None
+            if derived == "T" and stream in temperatures:
+                return temperatures[stream]
+            try:
+                found = rediscovered(self.e.fresh_material()[0], self._derived_input(stream))
+            except (DomainError, StatePointRefusedError):
+                return None
+            return found[0] if derived == "T" else found[1]
+
+        return own_value_checks(rows, self.e.specifications, self.corrected, own)
+
+    def _derived_input(self, stream: str) -> StreamPointInput:
+        """What a derived X of the connection `stream` is of: the connection, or for a routed
+        outlet its (ĥ, P) point's inputs (sheet C3)."""
+        slots = self.streams[stream]
+        port = self.ports.get(tuple(slots.amounts))
+        if port is None:
+            return self.stream_input(slots)
+        *n, h, pressure = self.inputs(port[1])
+        return StreamPointInput(stream, tuple(n), h, pressure, slots.substream)
+
+    def signal_rows(self, residual: Mapping[str, float], entry: Jacobian) -> list[CheckResult]:
+        """Check (1)'s `signal.<c>` rows (`verify/v2_signal.py`): each probe as the revision
+        writes it, read by the verifier at `x`."""
+        return signal_checks(
+            self.e.signals,
+            Solved(
+                self.at,
+                {s.connection: self.stream_input(s) for s in self.e.streams},
+                self.e.energies,
+                self.e.row_tolerance,
+                residual,
+                entry,
+                lambda: self.e.fresh_material()[0],
+            ),
+        )
+
+    def stream_input(self, stream: StreamSlots) -> StreamPointInput:
+        """The connection `stream` as `x` gives it."""
+        return StreamPointInput(
+            stream.connection,
+            tuple(self.at[a] for a in stream.amounts),
+            self.at[stream.h],
+            self.at[stream.pressure],
+            stream.substream,
         )
 
     # -- R2, R7: the zero-flow forms --
@@ -1266,6 +1466,16 @@ class _Verifier:
             )
         return found
 
+    def heats(self, unit: UnitTerms) -> tuple[float, ...]:
+        """The heat into `unit` (ADR 0001 D4.1) per energy port, the unconnected ones first."""
+        owned = tuple(self.at[v] for v in unit.duties)
+        return owned + connected_inputs(self.e.energies, self.at, unit.instance, HEAT)
+
+    def works(self, unit: UnitTerms) -> tuple[float, ...]:
+        """The work into `unit`, as `heats`."""
+        owned = tuple(self.at[v] for v in unit.works)
+        return owned + connected_inputs(self.e.energies, self.at, unit.instance, WORK)
+
     def energy_units(self) -> list[UnitEnergy]:
         if self._energy_units is None:
             self._energy_units = self._build_energy_units()
@@ -1282,8 +1492,8 @@ class _Verifier:
                 u.instance,
                 tuple(energy(c) for c in u.inlets),
                 tuple(energy(c) for c in u.outlets),
-                tuple(self.at[v] for v in u.duties),
-                tuple(self.at[v] for v in u.works),
+                self.heats(u),
+                self.works(u),
             )
             for u in self.e.units
             if u.balanced
@@ -1320,14 +1530,27 @@ class _Verifier:
             [s.mass_flow for s in (*unit.inlets, *unit.outlets)],
         )
 
+    def heat_directions(self) -> list[CheckResult]:
+        """ADR 0065 D11's `heat_direction` rows (`verify/v2_heat.py`), on check (6)'s derived
+        stream temperatures and the bound claims' point temperatures."""
+        bound = {k: c for k, c in self.claims.items() if k not in self.unbound}
+        points = {k: c.temperature for k, c in bound.items() if isinstance(c, ClaimedState)}
+        reads = HeatReads(
+            {c: tuple(self.at[a] for a in s.amounts) for c, s in self.streams.items()},
+            {p.connection: p.temperature for p in self.stream_points},
+            {point: self.inputs(point)[:-2] for point in self.e.points},
+            points,
+        )
+        intervals = {u.instance: u.heat_ports for u in self.e.units}
+        return heat_direction_checks(self.e.energies, self.at, intervals, reads.temperatures)
+
     # -- (5), (6): the verifier's own points --
 
     def point_checks(self) -> tuple[list[CheckResult], list[CheckResult]]:
-        model, provider = self.e.fresh_material()
+        model = self.e.fresh_material()[0]
         entries = {
             p.point_id: p for p in (self.e.phase_report.points if self.e.phase_report else ())
         }
-        context = EvaluationContext(self.e.method_id, provider.describe().data_sha256)
         found: list[CheckResult] = []
         asleep: set[str] = set()
         for point, (spec, variables) in self.e.points.items():
@@ -1376,12 +1599,32 @@ class _Verifier:
                 )
                 continue
             state = self._phase_point(point, spec, variables, values, claim)
+            # the point's own composition, by the solver's key: no point is compiled on `model`
+            composition = model.composition(self.e.solver_model.point_composition(point).key)
+            provider = composition.provider
+            context = EvaluationContext(composition.method, provider.describe().data_sha256)
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
             found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
-        streams, sources = self._stream_sources(found, provider)
-        checks, self.stream_points = stream_point_checks(model, streams, sources)
-        return found, list(checks)
+        return found, self._stream_rows(found, model)
+
+    def _stream_rows(self, phase: list[CheckResult], model: MaterialModel) -> list[CheckResult]:
+        """Check (6)'s row per connection, from check (5)'s rows `phase` (ADR 0081 D5), each
+        under its producer's method in the revision; the derived states of those that passed are
+        `stream_points`."""
+        streams, sources = self._stream_sources(phase, model)
+        checks, derived = stream_point_checks(model, streams, sources)
+        rows = [
+            _under(
+                check,
+                [model.composition(stream.substream).method],
+                self.assigned.of_stream(stream.connection),
+            )
+            for stream, check in zip(streams, checks, strict=True)
+        ]
+        passed = {check.subject for check in rows if check.result == "pass"}
+        self.stream_points = tuple(s for s in derived if s.connection in passed)
+        return rows
 
     def _phase_point(
         self,
@@ -1433,26 +1676,17 @@ class _Verifier:
         return state
 
     def _stream_sources(
-        self, found: Sequence[CheckResult], provider: Any
+        self, found: Sequence[CheckResult], model: MaterialModel
     ) -> tuple[list[StreamPointInput], dict[str, StreamSource]]:
         """Check (6)'s inputs per connection from `x`, and each flowing connection's source
         (ADR 0081 D5; kept with its kind in `stream_sources` and `sources`)."""
-        streams = [
-            StreamPointInput(
-                s.connection,
-                tuple(self.at[a] for a in s.amounts),
-                self.at[s.h],
-                self.at[s.pressure],
-                s.substream,
-            )
-            for s in self.e.streams
-        ]
+        streams = [self.stream_input(s) for s in self.e.streams]
         sources: dict[str, StreamSource] = {}
         kinds: list[tuple[str, str]] = []
         for stream, inputs in zip(self.e.streams, streams, strict=True):
             if _dormant(inputs.n):
                 continue
-            source = self.source(stream, found, provider)
+            source = self.source(stream, found, model.composition(stream.substream).provider)
             kinds.append((stream.connection, "rediscovered" if source is None else source.kind))
             if source is not None:
                 sources[stream.connection] = source
@@ -1571,8 +1805,8 @@ class _Verifier:
             return None
         return energy_tolerance(
             self.e.energy,
-            [self.at[v] for v in unit.duties],
-            [self.at[v] for v in unit.works],
+            self.heats(unit),
+            self.works(unit),
             [self.mass_flow(self.streams[c]) for c in (*unit.inlets, *unit.outlets)],
         )
 
@@ -1594,7 +1828,7 @@ class _Verifier:
         point `audit.rediscovery`, `audit.stability` and `audit.scan`, per sourced connection
         `audit.stream_point`. `override` is the tests' seam on the rediscovered states."""
         built = self.e.fresh_material()
-        model, provider = built
+        model = built[0]
         # the fresh compile registers the points on the audit's model
         self.e.fresh_compile(built)
         found: dict[str, ClaimedState | str] = {}
@@ -1604,7 +1838,7 @@ class _Verifier:
             found = dict(override(found))
         checks: list[CheckResult] = []
         for point, claim in self.claims.items():
-            checks += self._audited(model, provider, point, claim, found)
+            checks += self._audited(model, point, claim, found)
         for connection, source in self.sources.items():
             checks.append(self._stream_audit(model, connection, source))
         return checks
@@ -1626,7 +1860,6 @@ class _Verifier:
     def _audited(
         self,
         model: MaterialModel,
-        provider: Any,
         point: str,
         claim: ClaimedState | str,
         found: Mapping[str, ClaimedState | str],
@@ -1649,7 +1882,7 @@ class _Verifier:
             ]
         face = model.phase_face(point)
         checks = [rediscovery_check(point, *_on_branches(face, claim, found[point]))]
-        checks += audit_checks(provider, state)
+        checks += audit_checks(model.point_composition(point).provider, state)
         return checks
 
     def _stream_audit(
@@ -1665,13 +1898,7 @@ class _Verifier:
             return unsupported(
                 id=check_id, category="bounds_and_domain", subject=connection, reason=reason
             )
-        inputs = StreamPointInput(
-            connection,
-            tuple(self.at[a] for a in stream.amounts),
-            self.at[stream.h],
-            self.at[stream.pressure],
-            stream.substream,
-        )
+        inputs = self.stream_input(stream)
         try:
             _, evaluation, signature = reflash(model, inputs)
             state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)
@@ -1690,6 +1917,35 @@ class _Verifier:
 
     # -- (7): the units' one-sided checks --
 
+    def work_sign(self, unit: UnitTerms, sign: float) -> CheckResult:
+        """`bounds_and_domain.<unit>.work`: W has the sign `sign`, judged at the tolerance of the
+        unit's own work row (F6-SAT-F2; ADR 0064 Amendment 11): a sign below the accuracy of W
+        carries no information (a method whose liquid enthalpy ignores P makes a pump's W round-off
+        about 0). An excess inside the tolerance is flagged; without the row it is 0."""
+        excess = max(0.0, *(-sign * w for w in self.works(unit)))
+        tolerance = self.e.row_tolerance.get(f"{unit.instance}.mch_work", 0.0)
+        found = evaluated(
+            id=f"bounds_and_domain.{unit.instance}.work",
+            category="bounds_and_domain",
+            subject=unit.instance,
+            value=excess,
+            tolerance=tolerance,
+        )
+        return replace(found, near_threshold=True) if 0.0 < excess <= tolerance else found
+
+    def _single(self, instance: str) -> bool:
+        """Whether `instance`'s method is `single` fluid: the fresh composition of its first
+        point in `points` order (the default's for a unit without one), on one fresh model."""
+        point = next((p for p in self.e.points if p.startswith(f"{instance}#")), None)
+        model, provider = self._fresh_single
+        if point is not None:
+            provider = model.composition(self.e.solver_model.point_composition(point).key).provider
+        return bool(provider.describe_method().fluid_model == "single")
+
+    @functools.cached_property
+    def _fresh_single(self) -> tuple[MaterialModel, Any]:
+        return self.e.fresh_material()
+
     def unit_checks(self) -> list[CheckResult]:
         # Sheet §4.8 per machine: the sign s of the pressure rise and work (P_spec - P_I and W
         # have sign s, else the excess fails) and the inlet phase that is inadmissible; the
@@ -1697,18 +1953,16 @@ class _Verifier:
         machines = {_TURBINE: (-1.0, "LIQUID"), "std.compressor": (1.0, "LIQUID")}
         machines["std.pump"] = (1.0, "VAPOR")
         found: list[CheckResult] = []
-        single: bool | None = None
         for unit in self.e.units:
             if unit.model_id not in machines:
                 continue
-            if single is None:
-                # Sheet §4.8, batch ruling 12 (review X08 F-1): under `single` no character
-                # test; the method's own `description.fluid_model` decides
-                single = self.e.fresh_material()[1].describe_method().fluid_model == "single"
+            # Sheet §4.8, batch ruling 12 (review X08 F-1): under `single` no character test;
+            # the unit's method's own `description.fluid_model` decides (F4-BND §4.7)
+            single = self._single(unit.instance)
             sign, inadmissible = machines[unit.model_id]
             name = unit.instance
             inlet = self.streams[unit.inlets[0]]
-            p_spec = (unit.parameters or {})["p_spec"]
+            p_spec = unit.parameter("p_spec", self.at)
             found.append(
                 evaluated(
                     id=f"bounds_and_domain.{name}.p_out",
@@ -1718,18 +1972,10 @@ class _Verifier:
                     tolerance=0.0,
                 )
             )
-            found.append(
-                evaluated(
-                    id=f"bounds_and_domain.{name}.work",
-                    category="bounds_and_domain",
-                    subject=name,
-                    value=max(0.0, *(-sign * self.at[w] for w in unit.works)),
-                    tolerance=0.0,
-                )
-            )
+            found.append(self.work_sign(unit, sign))
             # `0 < eta <= 1`, judged exactly (a parameter): v1's `outside`
             # (`verify/thermal.py` `_machine_bounds`; review F6F8-slice F-3).
-            eta = (unit.parameters or {})["eta"]
+            eta = unit.parameter("eta", self.at)
             found.append(
                 evaluated(
                     id=f"bounds_and_domain.{name}.efficiency",
@@ -1830,6 +2076,13 @@ def _failed(check_id: str, category: Any, subject: str, reason: str) -> CheckRes
     )
 
 
+def _under(check: CheckResult, composed: Iterable[str], assigned: str | None) -> CheckResult:
+    """The row `check` of a point or stream, failed when a method id in `composed` is not the
+    one the revision assigns (review F4 M-2)."""
+    reason = mismatch(composed, assigned)
+    return check if reason is None else _failed(check.id, check.category, check.subject, reason)
+
+
 @dataclass(frozen=True)
 class Certified:
     """The certificate and the verifier's measured side numbers (for reports and tests): the
@@ -1841,6 +2094,12 @@ class Certified:
     #: ADR 0081 D5: each flowing connection's source, `point`, `routed` or `rediscovered` (a
     #: side number outside the certificate).
     stream_sources: tuple[tuple[str, str], ...] = ()
+    #: Side numbers the stream table reads (DECISION ST-V2-4): each `point` or `routed`
+    #: connection's source with its members, the claims they index, and each balanced unit's
+    #: energy terms as check (4) sums them.
+    sources: Mapping[str, StreamSource] = field(default_factory=dict)
+    claims: Mapping[str, ClaimedState | str] = field(default_factory=dict)
+    energy_units: tuple[UnitEnergy, ...] = ()
 
 
 def certify(
@@ -1862,6 +2121,7 @@ def certify(
     verifier.claims = dict(claims if claim_override is None else claim_override(claims))
     rows, points, regularity = verifier.compiled_checks()
     phase, streams = verifier.point_checks()
+    rows = verifier.own_specifications(rows)
     checks = [
         *rows,
         *points,
@@ -1869,6 +2129,7 @@ def certify(
         *verifier.energy_checks(),
         *phase,
         *streams,
+        *verifier.heat_directions(),
         *verifier.unit_checks(),
         *verifier.outlet_checks(),
     ]
@@ -1902,7 +2163,13 @@ def certify(
         phase_report=evidence.phase_report,
     )
     return Certified(
-        certificate, verifier.recomposed_floats, verifier.stream_points, verifier.stream_sources
+        certificate,
+        verifier.recomposed_floats,
+        verifier.stream_points,
+        verifier.stream_sources,
+        verifier.sources,
+        verifier.claims,
+        tuple(verifier.energy_units()),
     )
 
 

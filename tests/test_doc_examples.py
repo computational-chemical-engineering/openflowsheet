@@ -37,6 +37,14 @@ STATED: dict[str, list[tuple[str, str]]] = {
         ("f\"{state['S4.sat.V']:.4f}\"", "0.9017"),
         ("certificate['verification_status']", "VERIFIED"),
     ],
+    "heat-recovery.ipynb": [
+        ("f'{duty:.1f} W'", "2258.8 W"),
+        ("f'{gained:.1f} J/kg'", "125383.9 J/kg"),
+        ("f'{lost:.1f} J/kg'", "125383.9 J/kg"),
+        ("run.verification_status", "VERIFIED"),
+        ("','.join(verdicts.values())", "FAILED,VERIFIED"),
+        ("replay.verdict", "MATCH"),
+    ],
     "refrigeration-cycle.ipynb": [
         ("f'{cop:.3f}'", "2.959"),
         ("f'{w_compressor:.1f} W'", "4728.6 W"),

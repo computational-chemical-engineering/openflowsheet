@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 from conftest import REPO_ROOT
 
-from openflowsheet import resources
+from openflowsheet import __version__, resources
 from openflowsheet.application import stream_table, stream_table_format, stream_transport
 from openflowsheet.application.cli import main
 from openflowsheet.canonical import document_sha256
@@ -36,6 +36,8 @@ pytest.importorskip("CoolProp")
 #: TH-C1's `transport=False` document as `main` gives it (d434c311, measured with this commit's
 #: tree too): E2's byte identity.
 TH_C1_TABLE_SHA256 = "c8a8bfac94debbade97b91721e9283943afffa951d2dbdf7765e3ef23417aa4f"
+#: The package version the pin above was taken at: build provenance, held equal (R-1135, RP 7.3).
+TH_C1_TABLE_VERSION: Final = "0.7.0.dev0"
 #: Two record files an installed package does not carry (review M1).
 SYN: Final = "benchmarks/syn001/components.yaml"
 S07: Final = "benchmarks/s07/components.yaml"
@@ -199,14 +201,19 @@ def test_e1_a_multicomponent_vapour_is_the_cores_evaluation_bitwise(
     assert served == [(kinetic_gas.SOURCE_ID, "VAPOR")] * 4 + [(coolprop.SOURCE_ID, "LIQUID")] * 2
 
 
+def _at_pin_version(table: dict[str, Any]) -> dict[str, Any]:
+    """The table with its one version member, checked to be the live one, at the pin's (R-1135)."""
+    assert table["evaluator"]["package_version"] == __version__
+    return {**table, "evaluator": {**table["evaluator"], "package_version": TH_C1_TABLE_VERSION}}
+
+
 def test_e2_without_transport_the_document_is_mains_byte_for_byte(bundle: Path) -> None:
     """E2: `transport=False` (the default) gives main's document; `True` adds exactly the phase
     `transport` members and nothing else."""
     plain = stream_table.from_bundle(bundle)
-    assert document_sha256(plain) == TH_C1_TABLE_SHA256
-    assert document_sha256(stream_table.from_bundle(bundle, transport=False)) == (
-        TH_C1_TABLE_SHA256
-    )
+    assert document_sha256(_at_pin_version(plain)) == TH_C1_TABLE_SHA256
+    untransported = stream_table.from_bundle(bundle, transport=False)
+    assert document_sha256(_at_pin_version(untransported)) == TH_C1_TABLE_SHA256
     assert "transport" not in json.dumps(plain)
     with_cells = stream_table.from_bundle(bundle, transport=True)
     assert _without_transport(with_cells) == plain

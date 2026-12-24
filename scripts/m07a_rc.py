@@ -161,6 +161,12 @@ function, a registered digest and Frank's carry extended to name it):
   into `wp/X17` (`0b168aaa…` before, as c_18 onto SL-18d's c_17; `e5c04710…` before X17-WO4).
   X11 and PrISMa merge first, so c_20 decomposes onto PrISMa's c_19 (`D_19` = `9724cb2a…`). X17
   adds no tool and changes no description text, so item 4 is unchanged by it.
+- c_21, F5-A11 (ADR 0064 Amendment 11; F6-SATB, registered at F6-INTEG3): the second value of
+  `solve-policy.schema.json`'s `cycle_rule`, served in `register_solve_policy`'s `inputSchema` and
+  `get_solve_policy`'s `outputSchema`, stripped by `tests/f6_cycle_schema_support.py`'s
+  `without_f6_cycle`; `D_21` = `01991c15…` (`tests/test_t08_w2_surface_digest.py`'s
+  `F6_CYCLE_SERVED_SHA256`), onto X17's c_20 (`D_20` = `724a4809…`). It adds no tool and changes no
+  description text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -505,6 +511,17 @@ def strip_x17(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f6_cycle(tools: Tools) -> Tools:
+    """s_21 (F5-A11): `tools` with `cycle_rule` the one constant again
+    (`f6_cycle_schema_support.without_f6_cycle`)."""
+    t08_rc._tests_on_path()
+    from f6_cycle_schema_support import without_f6_cycle  # noqa: PLC0415
+
+    stripped = without_f6_cycle(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -637,6 +654,12 @@ LINKS: Final = (
         strip_x17,
         "724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c37e36",
     ),
+    Link(
+        "c_21",
+        "F5-A11",
+        strip_f6_cycle,
+        "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4",
+    ),
 )
 
 
@@ -729,7 +752,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16, F8's c_17, PRISMA's c_19 and X17's c_20 changed no file and added none)."""
+    c_16, F8's c_17, PRISMA's c_19, X17's c_20 and F6-SATB's c_21 changed no file and added
+    none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415

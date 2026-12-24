@@ -116,6 +116,16 @@ def material_port(name: str, direction: str) -> dict[str, Any]:
     }
 
 
+def heat_port(to: str = "outlet") -> dict[str, str]:
+    """ADR 0065 D11's `heat_ports` entry of a unit whose `duty` heats its one side, from the inlet
+    to `to`: the outlet, or the drum point of a unit with routed outlets."""
+    return {"port": "duty", "side": "main", "from": "inlet", "to": to}
+
+
+#: D11's `heat_curve` of a unit whose `duty` heats one stream of constant composition.
+HEAT_CURVE: Final = {"port": "duty", "side": "main", "points": 21}
+
+
 def common_manifest(**members: Any) -> dict[str, Any]:
     """A D2 manifest: the seed's common members, then `members`."""
     manifest: dict[str, Any] = {

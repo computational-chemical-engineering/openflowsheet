@@ -219,12 +219,14 @@ def test_r4_forms_not_lowered_yet_are_refused_at_admission() -> None:
         assert _refused({**base, "target": qualified, "kind": "dimensionless", "unit": "1"}) == [
             "construct_unavailable(derived:vapor_fraction, F6-WO5)"
         ]
-    assert _refused({**base, "target": {"energy": "E1"}}) == [
-        "construct_unavailable(energy:E1, F6-WO7)"
-    ]
-    assert _refused({**base, "target": {"signal": "C1"}}) == [
-        "construct_unavailable(signal:C1, F6-WO7)"
-    ]
+    # ADR 0065 D10 (F6-WO7c): an `{energy}` target lowers to the connection's own variable
+    assert _refused({**base, "target": {"energy": "E1"}}) == []
+    # ADR 0065 D10 (F6-WO7s): a `{signal}` target lowers to the signal's `<c>~s`
+    assert _refused({**base, "target": {"signal": "C1"}}) == []
+    (row,) = specification_rows(
+        parse({**_revision(), "specifications": [{**base, "target": {"signal": "C1"}}]})
+    )[0]
+    assert row.target == "C1~s"
     legacy = {"object_type": "connection", "object_id": "S2", "path": "P"}
     assert _refused({**base, "target": legacy}) == [
         "construct_unavailable(specification_target:legacy, design-lane)"

@@ -2,10 +2,11 @@
 
     PYTHONPATH=src:. python scripts/w3/start_digests.py <out.json>
 
-For every admitted case of `scripts/coverage_matrix.py`'s generator (its verdict rows, its
-`case_revision`), runs `run_v2_compiled` under `F6-compiled-v1` with `v2_compiled_run._start`
-wrapped to capture x0, and writes `{case: [sha256(x0 float64 bytes), sha256(result.x float64
-bytes), status, refusal tuple or null]}` to `<out.json>` (sorted keys). A case is
+For every admitted case of `scripts/coverage_matrix.py`'s generator (its `admitted_cases`, its
+`case_revision`; a unit without a material port has none), runs `run_v2_compiled` under
+`F6-compiled-v1` with `v2_compiled_run._start` wrapped to capture x0, and writes
+`{case: [sha256(x0 float64 bytes), sha256(result.x float64 bytes), status, refusal tuple or
+null]}` to `<out.json>` (sorted keys). A case is
 `<unit>@<unit_version>|<method>@<method_version>|<definition>`. `status` is the certificate's
 `verification_status`, `refused` (a `V2RunRefusedError`: the refusal tuple is its refusals as
 documents), or `error:<type>` (the refusal tuple is then `[str(error)]`); a digest the run never
@@ -74,14 +75,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     registry = cm._builtin_registry()  # noqa: SLF001
     bases = cm.load_bases()
-    units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
-    methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
     digests: dict[str, list[Any]] = {}
-    for row in cm.verdict_rows(registry):
-        if not row["admitted"]:
-            continue
-        unit = units[(row["unit"], row["unit_version"])]
-        method = methods[(row["method"], row["method_version"])]
+    for row, unit, method in cm.admitted_cases(registry):
         case = (
             f"{row['unit']}@{row['unit_version']}|{row['method']}@{row['method_version']}"
             f"|{row['definition']}"

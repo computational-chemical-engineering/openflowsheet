@@ -61,7 +61,7 @@ from __future__ import annotations
 import math
 import weakref
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol
 
 import numpy as np
@@ -79,8 +79,9 @@ from openflowsheet.material.model import (
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import forms as zero_flow
-from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile
+from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile, unit_methods
 from openflowsheet.units_v2.compile import point_id as v2_point
+from openflowsheet.units_v2.energy import connection_values, port_reads, port_values
 from openflowsheet.units_v2.types import OpeningView, ReseedValue
 
 __all__ = [
@@ -218,13 +219,14 @@ class _Opening:
         pid: str,
         amounts: Sequence[str],
         spec: tuple[str, str],
-        substream: str,
+        methods: str,
         inputs: Sequence[float],
         output: str,
     ) -> float:
         """Q1.R6 (2): the mixture `output` of the point `pid` (`spec` T/P or h/P, the method's
-        candidates, `equilibrium`) at `inputs` (amounts, then the two spec values), registered
-        and opened on the detached model (module docstring)."""
+        candidates, `equilibrium`, the `state_point` key `methods`: the unit's side, F4-BND
+        §4.4) at `inputs` (amounts, then the two spec values), registered and opened on the
+        detached model (module docstring)."""
         if self._detached is None:
             self._detached = self.problem.model.detached()
         model = self._detached
@@ -235,7 +237,7 @@ class _Opening:
                 pid,
                 StateInputs(tuple(amounts), (f"{pid}:{spec[0]}", f"{pid}:{spec[1]}")),
                 ((spec[0], kinds[spec[0]]), (spec[1], kinds[spec[1]])),
-                substream,
+                methods,
                 PhasePolicy("method", "equilibrium"),
                 OutputRequest(mixture=(output,)),
             )
@@ -359,14 +361,19 @@ def _seed(
             return None  # no routed phase mass at the opening: Q1.R6 (2)
         return kind, ReseedValue(slot_enthalpy_flow(found, slots) / _mass(layout, routed))
     if kind == "unit_code":
+        compiled = opening.problem.compiled
+        values = {v: float(opening.x[i]) for v, i in opening.index.items()}
+        # ADR 0065 D10: the unit's code reads and writes its connected energy ports' variables
+        reads = port_reads(compiled.energies, instance)
         view = OpeningView(
             instance,
-            {v: float(opening.x[i]) for v, i in opening.index.items()},
+            {**values, **port_values(reads, values)},
             lambda local, over: opening.point(instance, local, over),
             unit.wiring.material,
         )
-        decl = opening.problem.compiled.declarations[_unit_index(opening.problem, unit)]
-        return kind, unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
+        decl = compiled.contributed[_unit_index(opening.problem, unit)]
+        seed: ReseedValue = unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
+        return kind, replace(seed, owned=connection_values(reads, seed.owned))
     raise ValueError(f"{instance}: reactivation kind {kind!r} is not one of D8's")
 
 
@@ -388,7 +395,7 @@ def _fallback(
         f"{unit.binding.instance}#t_seed:{layout.connection}",
         carried,
         ("T", "P"),
-        layout.substreams[0].substream,
+        unit_methods(unit, layout.substreams[0].substream),
         (*amounts, t_seed, opening.value(pressure)),
         "enthalpy_flow",
     )
@@ -417,7 +424,7 @@ def _t_seed(opening: _Opening, unit: UnitToCompile, labelled: frozenset[str]) ->
             f"{instance}#t_seed_from:{connection}",
             carried,
             ("h", "P"),
-            layout.substreams[0].substream,
+            unit_methods(unit, layout.substreams[0].substream),
             (*(opening.value(v) for v in carried), opening.value(h), opening.value(pressure)),
             "T",
         )

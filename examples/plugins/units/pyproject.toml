@@ -1,0 +1,17 @@
+# An OpenFlowsheet plugin with a unit model and a property method that a v2 revision selects
+# (X01-SEL; ADR 0060 D7, ADR 0065 D2). The guide that explains it is docs-site/guide/plugins.md;
+# tests/test_x01_plugin_selection.py runs it.
+[build-system]
+requires = ["setuptools>=78.1.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openflowsheet-demo-units"
+version = "0.1.0"
+description = "Example OpenFlowsheet extension: one unit model and one property method"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = ["openflowsheet"]
+
+[project.entry-points."openflowsheet.extensions"]
+demo_units = "openflowsheet_demo_units:package"

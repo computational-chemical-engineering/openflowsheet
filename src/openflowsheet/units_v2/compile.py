@@ -43,6 +43,13 @@ F6-WO5)`), an X without an XP point (`construct_unavailable(state_point_spec:<X>
 X = `vapor_fraction` is a βP point (`("beta", "dimensionless")`, W3 rulings §17.4; finding
 F6-W5b2b-F1 closed): served where the material model serves it, else its typed refusals.
 
+**Signals** (ADR 0065 D10, `units_v2.signals`). After the derived X inputs, each signal's
+`<c>~s`, then each derived probe target's X input `<c>~x[X]` (its XP point `<c>#xp`); after the
+specifications' rows, each `<c>#probe`, then each derived probe's `<c>#xform`. Every row reads a
+sunk parameter id as its signal's symbol, and the sunk ids leave the parameters. A probe target
+that is not a variable of the problem is `specification_target_unknown(<c>)`, one of another kind
+`signal_kind_mismatch(<c>)`.
+
 A binding whose mode is not `steady` is refused `mode_unsupported(<mode>)` (ADR 0065 D18,
 E-F6-13; `CompileRefusedError`).
 
@@ -97,11 +104,18 @@ from openflowsheet.material.model import (
     PhasePolicy,
     StateInputs,
     StatePointRefusedError,
+    composition_key,
 )
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import dimension_of
 from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2.energy import (
+    EnergyConnection,
+    connected,
+    connected_binding,
+    port_reads,
+)
 from openflowsheet.units_v2.points import (
     BoundPoint,
     PointOutputs,
@@ -110,6 +124,7 @@ from openflowsheet.units_v2.points import (
     record_raw_reads,
 )
 from openflowsheet.units_v2.routing import Routing
+from openflowsheet.units_v2.signals import SignalRow, probe_row_id, sunk
 from openflowsheet.units_v2.types import (
     ContributionV2,
     PointInput,
@@ -135,6 +150,8 @@ __all__ = [
     "row_id",
     "specification_row_id",
     "specification_value_id",
+    "stream_methods",
+    "unit_methods",
     "xform_row_id",
 ]
 
@@ -172,6 +189,26 @@ class UnitToCompile:
     wiring: WiringV2
     inlets: tuple[str, ...] = ()
     outlets: tuple[str, ...] = ()
+
+
+def unit_methods(unit: UnitToCompile, substream: str) -> str:
+    """The `MaterialModel.state_point` key of `substream` under `unit`'s method set (F4-BND D3):
+    its binding's one side's digest. A binding with more sides raises `ValueError` (per-side
+    overrides are not built)."""
+    (method_set,) = unit.binding.method_sets.values()
+    return composition_key(substream, method_set)
+
+
+def stream_methods(units: Sequence[UnitToCompile]) -> dict[str, str]:
+    """By connection, the `state_point` key of its producer side (F4-BND §4.4): each unit's
+    outlet's first substream under the unit's method set (`unit_methods`)."""
+    found: dict[str, str] = {}
+    for unit in units:
+        layouts = {c.connection: c for port in unit.wiring.material.values() for c in port}
+        for connection in unit.outlets:
+            substream = layouts[connection].substreams[0].substream
+            found[connection] = unit_methods(unit, substream)
+    return found
 
 
 @dataclass(frozen=True)
@@ -225,6 +262,11 @@ class CompiledUnitsV2:
     #: Each derived specification's XP point (module docstring): compiled point id -> its D2
     #: spec as a declaration records it (`material_spec` reads it), as `state_points` do.
     derived: Mapping[str, tuple[tuple[str, str], tuple[str, str]]] = MappingProxyType({})
+    #: Per unit the declaration its own code reads (`reseed`, `initialize`), its energy ports
+    #: unconnected (`units_v2.energy`); `declarations`' where it has no energy connection.
+    contributed: tuple[UnitDeclaration, ...] = ()
+    #: The energy connections the rows read (ADR 0065 D10).
+    energies: tuple[EnergyConnection, ...] = ()
 
     @property
     def row_ids(self) -> tuple[str, ...]:
@@ -333,14 +375,15 @@ def _material_spec(request: StatePointRequest) -> tuple[tuple[str, str], tuple[s
 
 
 def _bind_point(
-    instance: str,
+    unit: UnitToCompile,
     request: StatePointRequest,
-    wiring: WiringV2,
     owned: Mapping[str, str],
     material: MaterialModel,
     opening: PointOpening,
 ) -> BoundPoint:
-    inputs, substream = _point_inputs(instance, request, wiring, owned)
+    """`unit`'s `request` registered on `material` under its side's method set (F4-BND §4.4)."""
+    instance = unit.binding.instance
+    inputs, substream = _point_inputs(instance, request, unit.wiring, owned)
     active = tuple(slot for slot in opening.candidates if slot in opening.active)
     mixture = tuple(o for o in request.outputs if o in _MIXTURE)
     per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)
@@ -356,7 +399,7 @@ def _bind_point(
             point_id(instance, request.id),
             inputs,
             _material_spec(request),
-            substream,
+            composition_key(substream, unit.binding.method_sets[request.side]),
             policy,
             OutputRequest(per_phase=per_phase, mixture=mixture),
         )
@@ -460,7 +503,7 @@ def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
 
 def specification_value_id(specification: str) -> str:
     """D4 (Amendment 6): a specification's value, `<S>~p` (`p` without an index)."""
-    return VariableId((specification,), "p").render()
+    return VariableId(tuple(specification.split("/")), "p").render()
 
 
 def specification_row_id(specification: str) -> str:
@@ -554,9 +597,11 @@ def _derived(
     layouts: Mapping[str, ConnectionLayout],
     material: MaterialModel,
     routed: Mapping[str, _DerivedInputs | None],
+    producers: Mapping[str, str],
 ) -> _Derived | list[Coded]:
-    """`row`'s XP point registered on `material` and its X-form row, or its refusals. On a
-    routed outlet (`routed`, by connection) the row is written on its point's inputs."""
+    """`row`'s XP point registered on `material` (under the stream's producer key, `producers`
+    by connection, F4-BND §4.4) and its X-form row, or its refusals. On a routed outlet
+    (`routed`, by connection) the row is written on its point's inputs."""
     assert row.derived is not None
     quantity, name = row.derived
     layout = layouts.get(name)
@@ -584,7 +629,8 @@ def _derived(
             point,
             StateInputs(amounts, (row.target, pressure)),
             material_spec(spec),
-            substream.substream,
+            # a stream no compiled unit produces keeps the bare key (one composition only)
+            producers.get(name, substream.substream),
             PhasePolicy("method", "equilibrium"),
             OutputRequest(per_phase=("h", "n"), mixture=()),
             # (T, P) may not fix the state (sheet C3); (β, P) is refused typed where it would not
@@ -624,6 +670,145 @@ def _derived(
     return _Derived(row, h, found, bound, spec)
 
 
+def _xform(
+    found: _Derived,
+    variable_ids: Sequence[str],
+    outputs: Sequence[str],
+    parameter_ids: Sequence[str],
+) -> tuple[RowSpecV2, EquationSpec]:
+    """A derived lowering's X-form row with its raw reads, and its equation over its XP point."""
+    local = {_XP_POINT: found.point}
+    build = found.row.equation.build
+    reads = record_raw_reads(build, local, variable_ids, outputs, parameter_ids)
+    return replace(found.row, raw_reads=reads), replace(
+        found.row.equation, build=_lowered(build, local)
+    )
+
+
+def _specification_rows(
+    specifications: Sequence[SpecificationRow],
+    derived: Sequence[_Derived],
+    variable_ids: Sequence[str],
+    outputs: Sequence[str],
+    parameter_ids: Sequence[str],
+) -> list[tuple[RowSpecV2, EquationSpec]]:
+    """Each `<S>#spec`, a derived one's `<S>#xform` after it (`_xform`; the raw reads are point
+    reads only, so the parameter ids read are immaterial)."""
+    xforms = {d.specification.id: d for d in derived}
+    found: list[tuple[RowSpecV2, EquationSpec]] = []
+    for specification in specifications:
+        row = _specification_row(specification)
+        found.append((row, row.equation))
+        if specification.id in xforms:
+            found.append(_xform(xforms[specification.id], variable_ids, outputs, parameter_ids))
+    return found
+
+
+def _probe_row(signal: SignalRow) -> RowSpecV2:
+    """The row `<c>#probe`: `x[<c>~s] - x[t]` (`units_v2.signals`)."""
+    variable, target = signal.variable, signal.probed.target
+
+    def probe(x, o, p, a):  # type: ignore[no-untyped-def]
+        return x[variable] - x[target]
+
+    equation = EquationSpec(probe_row_id(signal.id), probe, "algebraic", origin="signal#probe")
+    return RowSpecV2(equation, signal.kind, signal.dimension)
+
+
+def _signal_rows(
+    signals: Sequence[SignalRow],
+    probes: Sequence[_Derived],
+    variable_ids: Sequence[str],
+    outputs: Sequence[str],
+    parameter_ids: Sequence[str],
+) -> list[tuple[RowSpecV2, EquationSpec]]:
+    """Each `<c>#probe`, then each derived probe's `<c>#xform` (`_xform`)."""
+    found = [(row, row.equation) for row in map(_probe_row, signals)]
+    found.extend(_xform(p, variable_ids, outputs, parameter_ids) for p in probes)
+    return found
+
+
+def _sunk(
+    signals: Sequence[SignalRow],
+    equations: list[EquationSpec],
+    parameter_ids: list[str],
+    parameters: dict[str, float],
+) -> tuple[list[EquationSpec], list[str], dict[str, float]]:
+    """D10's sinks: every equation reading each sunk id as its signal's symbol, the sunk ids out
+    of the parameters; the inputs themselves when nothing is sunk."""
+    sinks = {s.sink: s.variable for s in signals if s.sink is not None}
+    if not sinks:
+        return equations, parameter_ids, parameters
+    if any(sink not in parameters for sink in sinks):
+        raise ValueError(f"a signal sink is not a parameter of the problem: {sorted(sinks)}")
+    return (
+        [replace(e, build=sunk(e.build, sinks)) for e in equations],
+        [p for p in parameter_ids if p not in sinks],
+        {p: v for p, v in parameters.items() if p not in sinks},
+    )
+
+
+def _derived_rows(
+    rows: Sequence[SpecificationRow],
+    kinds: Mapping[str, str],
+    layouts: Mapping[str, ConnectionLayout],
+    material: MaterialModel,
+    routed: Mapping[str, _DerivedInputs | None],
+    producers: Mapping[str, str],
+    refusals: list[Coded],
+) -> list[_Derived]:
+    """Each derived row of `rows` (a specification's, or a probe's under its connection id,
+    `units_v2.signals`) lowered by `_derived`, in order; its refusals appended to `refusals`.
+    An X input that is already a variable (`kinds`) is `derived_input`."""
+    found: list[_Derived] = []
+    for row in rows:
+        if row.derived is None:
+            continue
+        if row.target in kinds:  # a unit's own `x[X]` under the specification's id
+            refusals.append(_unavailable(f"derived_input:{row.target}"))
+            continue
+        lowered = _derived(row, layouts, material, routed, producers)
+        if isinstance(lowered, list):
+            refusals.extend(lowered)
+        else:
+            found.append(lowered)
+    return found
+
+
+def _lowered_probes(
+    signals: Sequence[SignalRow],
+    lowering: tuple[
+        Mapping[str, str],
+        Mapping[str, ConnectionLayout],
+        MaterialModel,
+        Mapping[str, _DerivedInputs | None],
+        Mapping[str, str],
+        list[Coded],
+    ],
+) -> tuple[list[SignalRow], list[_Derived]]:
+    """The signals from a probe and their probe targets lowered (`_derived_rows`); a signal from
+    a unit port (`std.pid`'s `out`) has none, its `<c>~s` is that unit's owned variable."""
+    probed = [s for s in signals if s.probe is not None]
+    return probed, _derived_rows([s.probed for s in probed], *lowering)
+
+
+def _signal_refusals(
+    signals: Sequence[SignalRow], kinds: Mapping[str, str], lowered: frozenset[str]
+) -> list[Coded]:
+    """A probe target that is not a variable of the problem, or not of the signal's kind; a
+    derived target not `lowered` was refused by `_probes`."""
+    found: list[Coded] = []
+    for signal in signals:
+        target = signal.probed.target
+        if signal.probed.derived is not None and signal.id not in lowered:
+            continue
+        if target not in kinds:
+            found.append(Coded("specification_target_unknown", {"specification": signal.id}))
+        elif kinds[target] != signal.kind:
+            found.append(Coded("signal_kind_mismatch", {"connection": signal.id}))
+    return found
+
+
 def _specification_refusals(
     specifications: Sequence[SpecificationRow], kinds: Mapping[str, str]
 ) -> list[Coded]:
@@ -657,6 +842,45 @@ def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[s
         raise ValueError(f"{decl.instance}: owned variables differ from the declaration")
 
 
+def _port_amounts(unit: UnitToCompile, state: Mapping[str, float]) -> dict[str, list[float]]:
+    """Each material port's carried amounts at the opening's `state`, NaN where it has none."""
+    return {
+        port: [
+            state.get(c.variable_id(c.slots[i]), float("nan"))
+            for c in layouts
+            for sub in c.substreams
+            for i in sub.carried
+        ]
+        for port, layouts in unit.wiring.material.items()
+    }
+
+
+def _contributed(
+    unit: UnitToCompile, material: MaterialModel, energies: Sequence[EnergyConnection]
+) -> tuple[UnitDeclaration, UnitDeclaration, ContributionV2]:
+    """The unit's declaration with its energy ports unconnected (its own code's), its D3
+    declaration, and its contribution reading its energy connections (`units_v2.energy`)."""
+    given = unit.model.declare(unit.binding)
+    contribution = unit.model.contribute(given, unit.wiring, material, "steady")
+    _checked(given, contribution.rows, [v.vid for v in contribution.owned_variables])
+    reads = port_reads(energies, unit.binding.instance)
+    if not reads:
+        return given, given, contribution
+    decl = unit.model.declare(connected_binding(unit.binding, energies))
+    return given, decl, connected(contribution, reads)
+
+
+def _own_sources(
+    connections: Sequence[ConnectionLayout], declarations: Sequence[UnitDeclaration]
+) -> list[tuple[str, str, str]]:
+    """The structure sources the compiler reads itself (ADR 0065 D3)."""
+    return [
+        ("compiler", COMPILER_ID, compiler_sha256()),
+        *{("definition", c.definition, c.definition_sha256) for c in connections},
+        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+    ]
+
+
 def compile_units(
     units: Sequence[UnitToCompile],
     connections: Sequence[ConnectionLayout],
@@ -667,15 +891,23 @@ def compile_units(
     data_lock_sha256: str,
     state: Mapping[str, float] | None = None,
     specifications: Sequence[SpecificationRow] = (),
+    signals: Sequence[SignalRow] = (),
+    energies: Sequence[EnergyConnection] = (),
+    templates: Sequence[tuple[str, str]] = (),
 ) -> CompiledUnitsV2:
     """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
     docstring). `connections` are the problem's material connections in variable order; `state`
     (by variable id) is the opening's state, read only by port-triggered zero-flow forms;
     `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
-    lowered after every unit's rows and parameters."""
+    lowered after every unit's rows and parameters; `signals` (`units_v2.binding.signal_rows`,
+    `units_v2.signals`) after the specifications. Each energy connection (`units_v2.energy`) is
+    one variable after the units' own; the units it joins read it in place of their port's.
+    `templates` (`units_v2.templates.flatten`: each flattened instance path and its template's
+    `content_hash`) are the `template` sources (D13)."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
     kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
     declarations: list[UnitDeclaration] = []
+    contributed: list[UnitDeclaration] = []
     equations: list[EquationSpec] = []
     rows: dict[str, RowSpecV2] = {}
     points: dict[str, BoundPoint] = {}
@@ -690,33 +922,23 @@ def compile_units(
         instance = unit.binding.instance
         if unit.binding.mode != "steady":
             raise CompileRefusedError([Coded("mode_unsupported", {"mode": unit.binding.mode})])
-        decl = unit.model.declare(unit.binding)
-        contribution = unit.model.contribute(decl, unit.wiring, material, "steady")
-        _checked(decl, contribution.rows, [v.vid for v in contribution.owned_variables])
+        given, decl, contribution = _contributed(unit, material, energies)
+        contributed.append(given)
         local: dict[str, BoundPoint] = {}
         owned = {v.vid: v.quantity_kind for v in contribution.owned_variables}
         for request in contribution.state_points:
             compiled = point_id(instance, request.id)
             if compiled not in opening:
                 raise ValueError(f"the opening holds no phase set for point {compiled!r}")
-            local[request.id] = _bind_point(
-                instance, request, unit.wiring, owned, material, opening[compiled]
-            )
+            local[request.id] = _bind_point(unit, request, owned, material, opening[compiled])
             points[compiled] = local[request.id]
-        port_amounts = {
-            port: [
-                (state or {}).get(c.variable_id(c.slots[i]), float("nan"))
-                for c in layouts
-                for sub in c.substreams
-                for i in sub.carried
-            ]
-            for port, layouts in unit.wiring.material.items()
-        }
         inactive = frozenset(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         values.update(
-            zero_flow.coordinate_values(instance, contribution.forms, port_amounts, inactive)
+            zero_flow.coordinate_values(
+                instance, contribution.forms, _port_amounts(unit, state or {}), inactive
+            )
         )
         variable_ids.extend(v.vid for v in contribution.owned_variables)
         kinds.update((v.vid, v.quantity_kind) for v in contribution.owned_variables)
@@ -728,21 +950,16 @@ def compile_units(
 
     layouts = {c.connection: c for c in connections}
     routed_inputs = _routed_inputs(staged)
-    derived: list[_Derived] = []
-    for specification in specifications:
-        if specification.derived is None:
-            continue
-        if specification.target in kinds:  # a unit's own `x[X]` under the specification's id
-            refusals.append(_unavailable(f"derived_input:{specification.target}"))
-            continue
-        lowered_derived = _derived(specification, layouts, material, routed_inputs)
-        if isinstance(lowered_derived, list):
-            refusals.extend(lowered_derived)
-            continue
-        derived.append(lowered_derived)
-        points[point_id(specification.id, _XP_POINT)] = lowered_derived.point
-        variable_ids.append(specification.target)
-        kinds[specification.target] = specification.kind
+    lowering = (kinds, layouts, material, routed_inputs, stream_methods(units), refusals)
+    derived = _derived_rows(specifications, *lowering)
+    probed, probes = _lowered_probes(signals, lowering)
+    added = [(e.variable, e.kind) for e in energies]
+    added += [(d.specification.target, d.specification.kind) for d in derived]
+    added += [(s.variable, s.kind) for s in probed]
+    added += [(p.specification.target, p.specification.kind) for p in probes]
+    variable_ids.extend(vid for vid, _ in added)
+    kinds.update(added)
+    points.update((point_id(d.specification.id, _XP_POINT), d.point) for d in (*derived, *probes))
     outputs = [name for block in material.blocks() for name in _outputs_of(block)]
     pins = {s.target: specification_row_id(s.id) for s in specifications}
     # C5: a derived specification's X-form row reads the point S's `h` leaves dormant at
@@ -794,23 +1011,21 @@ def compile_units(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         refusals.extend(opening_refusals(recorded, inactive))
-    xforms = {d.specification.id: d for d in derived}
-    checked = [s for s in specifications if s.derived is None or s.id in xforms]
+    lowered = {d.specification.id for d in derived}
+    checked = [s for s in specifications if s.derived is None or s.id in lowered]
     refusals.extend(_specification_refusals(checked, kinds))
+    refusals.extend(_signal_refusals(probed, kinds, frozenset(p.specification.id for p in probes)))
+    reading = (variable_ids, outputs, parameter_ids)
+    for row, equation in [
+        *_specification_rows(specifications, derived, *reading),
+        *_signal_rows(probed, probes, *reading),
+    ]:
+        rows[row.equation.equation_id] = row
+        equations.append(equation)
     for specification in specifications:
-        lowered = _specification_row(specification)
-        rows[lowered.equation.equation_id] = lowered
-        equations.append(lowered.equation)
         parameter_ids.append(specification_value_id(specification.id))
         parameters[specification_value_id(specification.id)] = specification.value
-        found_derived = xforms.get(specification.id)
-        if found_derived is not None:
-            local_xp = {_XP_POINT: found_derived.point}
-            xform = found_derived.row
-            build = xform.equation.build
-            reads = record_raw_reads(build, local_xp, variable_ids, outputs, parameter_ids)
-            rows[xform.equation.equation_id] = replace(xform, raw_reads=reads)
-            equations.append(replace(xform.equation, build=_lowered(build, local_xp)))
+    equations, parameter_ids, parameters = _sunk(signals, equations, parameter_ids, parameters)
     if refusals:
         raise CompileRefusedError(refusals)
 
@@ -824,11 +1039,10 @@ def compile_units(
         block_inputs=material.block_inputs(),
     )
     sources = [
-        ("compiler", COMPILER_ID, compiler_sha256()),
         ("configuration", "", configuration_sha256),
         ("data_lock", "", data_lock_sha256),
-        *{("definition", c.definition, c.definition_sha256) for c in connections},
-        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+        *(("template", path, template) for path, template in templates),
+        *_own_sources(connections, declarations),
     ]
     structure = structure_document_v2(
         spec.variable_ids,
@@ -854,7 +1068,11 @@ def compile_units(
         version,
         MappingProxyType(labels),
         MappingProxyType(routed),
-        MappingProxyType({point_id(d.specification.id, _XP_POINT): d.spec for d in derived}),
+        MappingProxyType(
+            {point_id(d.specification.id, _XP_POINT): d.spec for d in (*derived, *probes)}
+        ),
+        tuple(contributed),
+        tuple(energies),
     )
 
 

@@ -127,10 +127,11 @@ def bundle_format(directory: Path) -> str | None:
 
 class ServedStack(StoreStack):
     """D5 step 7's resolution order: the bundle's embedded records, then the local stack (its
-    project store, then its legacy store). Writes go to the local project store."""
+    project store, then its legacy store). Templates (`revisions`) are the local stack's: a bundle
+    embeds none. Writes go to the local project store."""
 
     def __init__(self, bundle: RecordStore, local: StoreStack) -> None:
-        super().__init__(local.project, local.legacy)
+        super().__init__(local.project, local.legacy, local.revisions)
         self.bundle = bundle
 
     def layers(self) -> tuple[RecordStore, ...]:

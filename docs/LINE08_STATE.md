@@ -1,0 +1,50 @@
+# LINE08 state: the 0.8 line (dynamics: F7, TX, X13, X07b, and the items moved from 0.7)
+
+Rewritten in place, about one screen. History: `docs/LINE08_DECISIONS.md` (append-only). Rules: `docs/LINE08_RULES.md`.
+Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.yaml`. Host SMM-TR09, session OpenFlowsheet-TR09.
+
+## Objective
+
+0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
+and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
+
+## Position (2026-12-24; clock `date -u`)
+
+`WO-LEDGER 0.8: wo 33 (merged 0, judged-pass 6, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 1, open 13, moved 0); line items 6 (met 1, open 5); problems 0`
+
+- **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
+- Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
+  lands on main together with the first 0.8 package, one CI run for both; a new package branch merges it in first.
+- Worktrees: d08x13 (wp/D08-X13), d08f7c (wp/D08-F7-CHECK), rel070-after, scaleb (wp/SCALE-B), k0, k1p, codex-review-20261212.
+
+## Next action
+
+**Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
+together about 14 % per day; about 7 cores for this line.
+
+1. **Running:** X13-WO2 (`opus-engineer`, worktree x13, wp/X13, `docs/briefs/LINE08-X13-WO2.md`) and INFRA-1 (`opus-engineer`, worktree infra1,
+   wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; waits on its serial run, log `~/.cache/line07/infra1-w1.log`; its 4-worker run took 2898 s against 1800 s).
+2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
+3. **X13: the specification passes** (bd7f03f3d); WO2 runs. Judge it with new seeds of `~/.cache/line07/d08x13own/hold.py` too. X13-WO1 (Sonnet) has no brief yet; X13-ADR (`specifier`) before WO3.
+4. F7-WO1 and F7-WO2a pass (wp/F7 e0a0c6fe1). Next F7 order: **F7-WO4**, then WO2b and WO3 (DECISION LINE08-F7-ORDER); brief as FINDING LINE08-BRIEF-COST says.
+5. Pre-push command (promised to the user 12-24): lint, pins, harvest counts, ledger and `generator_checks.py --affected`; a work order after INFRA-1.
+6. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
+
+## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
+
+| Gate | Pass criterion |
+| --- | --- |
+| D (design) | F7: done; X13-R3: done, S1 to S4 with 0 failures; ADR 0066 Accepted 12-24 |
+| INFRA-1 | full generator check under 30 min with the coverage of the old sweep; it finds F6GAP cand-1's known defect and passes on its fix |
+| F7 | E-F7-1 to -14 met, or moved to X26 as Amendment 1 says; the numbers in F7-refresh section 4; F0 PASS |
+| X13 | X13.A1 to A30 at their registered tolerances; F0 PASS |
+| TX | TX-registration section 8; IDAS agreement on the registered set |
+| CH08 | repository health above 9.0 at the release (v0.6.0 9.04, 0.7 about 8.8); no file worse without a logged reason |
+| Per package | reviewer with no open must-fix; ADR card; CI green on four legs at the head; F0 on main |
+| REL080 | the release procedure; step 18 YES; PyPI approved by the user |
+
+## Open decisions (defaults stand until the user says otherwise)
+
+- Order: INFRA-1, F7 and X13 side by side in two slots, TX after F7-WO5, X07b when a specification exists. Default: as the ledger's `order`.
+- Outcome briefs instead of per-work-order briefs as the 0.8 default: needs a Desk card. Until then per-work-order briefs.
+- The 0.7 state file's "Open decisions" on 0.8 infrastructure and code health are the source for INFRA-1 and CH08.

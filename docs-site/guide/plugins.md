@@ -11,16 +11,17 @@ plugin author.
 
 **What a plugin can do in this release.** An installed plugin is discovered, validated and
 listed. Its message entries become part of the message catalogue: `explain` resolves them and a
-descriptor's `limitations` may name them. Its other descriptors are listed and take part in
-`check_admission`, with the stability `core` for the kinds that have a payload schema and
-`preview` for the rest (see [Kinds](#kinds-in-this-release)). A plugin **cannot** add a unit model or a property
-method that a revision binds on or a solve uses: the binder reads its own table of models and
-bases, not the registry (see [Selectability](#selectability) below). A plugin's
+descriptor's `limitations` may name them. A version 2 revision on the thermal coordinate `h_mass`
+can **select its unit models and its property methods**: they are validated, solved, verified and
+replayed like the built-in ones (see [Selectability](#selectability) below for the conditions).
+Its other descriptors are listed, with the stability `core` for the kinds that have a payload
+schema and `preview` for the rest (see [Kinds](#kinds-in-this-release)). A plugin's
 `functional_contributor` is listed but never passed to the cost and LCA assessment.
 
-## The example plugin
+## The example plugins
 
-The repository ships a minimal plugin in
+The repository ships two plugins. The one with a unit model and a property method is described
+under [Selectability](#selectability). The minimal one is in
 [`examples/plugins/demo/`](https://github.com/computational-chemical-engineering/openflowsheet/tree/main/examples/plugins/demo).
 It registers one descriptor, a message catalogue with one code, `demo.feed_too_wet`, and
 `tests/test_x01_example_plugin.py` discovers it through the same entry-point discovery an
@@ -179,8 +180,8 @@ $ openflowsheet explain demo.feed_too_wet
 Eleven kinds have a payload schema for plugins in this release: `message_entries`, `record_type`,
 `correlation_form`, `data_source`, `attribute_kind`, `derived_quantity`, `kinetics_kind`,
 `phase_family`, `revision_section`, `semantic_role` and `equipment_class` (ADR 0061 installs
-`record_type`, `correlation_form` and `data_source`; ADR 0062, still Proposed, the next five; ADR
-0065, also Proposed, the last two). A plugin descriptor of one of the first
+`record_type`, `correlation_form` and `data_source`; ADR 0062 the next five; ADR
+0065 the last two). A plugin descriptor of one of the first
 four is registered as `core`, with one exception: a `record_type` whose payload has
 `payload_schema: null` is `preview`; a `record_type` naming a `payload_schema` (`{package, path,
 sha256}`) is `core`, and a `sha256` that is wrong, or names a file that cannot be read, quarantines
@@ -188,12 +189,16 @@ the package with [`extension_invalid`](../messages/refusals.md#extension_invalid
 `/payload/payload_schema/sha256`. Registered `record_type` and `correlation_form` descriptors are
 read by record validation. A plugin descriptor of one of the last seven must satisfy its payload
 schema (a payload it refuses quarantines the package with
-[`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` until
-its ADR (0062 or 0065) is Accepted. Every other kind is accepted with a payload checked only to be an
-object, registered with the stability `preview`, and flagged
+[`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` in
+this release. One exception: a `derived_quantity` whose auxiliary point lists its phase
+candidates, instead of `"method"`, is refused and quarantines the package with
+[`construct_unavailable`](../messages/refusals.md#construct_unavailable). Every other kind has no
+payload schema: its payload need only be an object, except that a `unit_model` payload must be a
+valid version 2 unit manifest and a `property_method` payload's `max_components`, if given, must be
+an integer of at least 1; otherwise the package is quarantined. These kinds are registered with the stability `preview`, and flagged
 [`preview_kind`](../messages/notices.md#preview_kind) wherever it is used. That includes
-`unit_model`, `property_method` and `connection_definition` (their plugin form is the v2 form,
-not yet specified) and `functional_contributor` (listed, never passed to the assessment).
+`unit_model`, `property_method`, `connection_definition` (the plugin form of these three is the v2
+form) and `functional_contributor` (listed, never passed to the assessment).
 
 ## Discovery, namespaces and quarantine
 
@@ -243,9 +248,10 @@ the *results* is a matter of evidence, and it is flagged rather than enforced:
   and `evidence_class` `unreviewed`.
 - Every `unreviewed` descriptor that a result uses carries the notice
   [`extension_unreviewed`](../messages/notices.md#extension_unreviewed), and every `preview` one
-  [`preview_kind`](../messages/notices.md#preview_kind). In this release only `check_admission`
-  reports carry the notices; `list_capabilities` items carry the same facts as the fields
-  `evidence_class` and `stability`.
+  [`preview_kind`](../messages/notices.md#preview_kind). `check_admission` reports carry these
+  notices, and so does the run evidence report (`artifacts/run-evidence.json`) of a version 2
+  replay bundle; `list_capabilities` items carry the same facts as the fields `evidence_class` and
+  `stability`.
 - Evidence never moves an identity: `status` and the flags enter no hash.
 
 ## Listing installed plugins
@@ -270,12 +276,56 @@ code that link does not resolve (tracked under MSG).
 
 ## Selectability
 
-Registering is not selecting. In this release a revision binds a unit model only on the property
-bases the binder's own table lists for it, and only the built-in selectable bases can be chosen.
-Two built-in descriptors show the limit: the property method `pr-lib-v1` and the unit model
-`syn001.cascade` are registered and listed, but neither can be selected
-([`factory_unavailable`](../messages/refusals.md#factory_unavailable) from the registry,
-[`model_unsupported`](../messages/refusals.md#model_unsupported) from the binder). A plugin's unit
-models and property methods are in the same position. They become usable through the v2 property
-method and unit model forms, which are not yet specified; until then a plugin contributes message
-codes and declarations, not new numerics.
+A version 2 revision whose `materials.thermal_coordinate` is `h_mass` selects a plugin's unit
+model by an instance's `model`, `{"id": "demo_units.pressure_drop", "version": "0.1.0"}`, and its
+property method by `property_methods.default`. Version 1 revisions, and version 2 revisions on
+the coordinate `T`, take built-in units and methods only.
+
+The repository's second example,
+[`examples/plugins/units/`](https://github.com/computational-chemical-engineering/openflowsheet/tree/main/examples/plugins/units),
+registers one of each, and `tests/test_x01_plugin_selection.py` solves a flowsheet with them
+between the standard (`std.*`) units:
+
+- **`demo_units.pressure_drop`**, a unit model with an inlet, an outlet and a parameter `dp`. Its
+  descriptor's payload is the unit manifest (ports, parameters, rows, reactivation rules), and its
+  factory takes the instance's parameters in SI units and returns the unit: an object with
+  `declare` and `contribute`, the two methods the compiler calls.
+- **`demo_units.water`**, a property method. Its factory is a `Delegate`: the component record it
+  admits, the function that builds the property provider, and the ideal-gas anchor.
+
+From its unit:
+
+<!-- snippet: file examples/plugins/units/src/openflowsheet_demo_units/pressure_drop.py -->
+```python
+def build(parameters: Mapping[str, float]) -> PressureDrop:
+    """The descriptor's factory: the unit from the instance's parameters in SI."""
+    return PressureDrop(parameters["dp"])
+```
+
+**Identity and replay.** A run records each selected extension with its version, `descriptor_sha256`
+and `self_sha256`. A replay without the plugin is refused with
+[`extension_unavailable`](../messages/refusals.md#extension_unavailable), and with other code or
+another descriptor with [`extension_changed`](../messages/refusals.md#extension_changed). Two
+conditions protect this record, and an extension that breaks one is refused with
+[`factory_unavailable`](../messages/refusals.md#factory_unavailable): the factory's module is
+listed in `modules`, and the digests a unit declares are those of its registered descriptor. **List
+every other file the implementation imports from your package yourself**: only the factory's module
+is checked, and a change to an unlisted helper leaves the identity unchanged.
+
+**What is not covered.** The interfaces a unit or method is written against
+(`openflowsheet.std`, `openflowsheet.units_v2`, `openflowsheet.methods`) are not frozen before
+1.0; test a plugin against each release. The verifier recomputes the rows a unit declares and
+the balances around it, not whether the rows are the right physics. The example runs one component
+with no phase routing, reactions or energy ports; other features of the unit manifest are tested
+with the built-in units only.
+
+**A revision never loads code.** It names ids in the registry, and the registry holds only what
+installed distributions declare through the entry point. There is no separate switch: installing
+a distribution that declares the entry point enables it, uninstalling it disables it. A package
+that is importable but declares no entry point, or that is quarantined, is not in the registry, and
+a revision that names a unit of it is refused with
+[`model_unsupported`](../messages/refusals.md#model_unsupported).
+
+Two built-in descriptors are listed and cannot be selected: the property method `pr-lib-v1`
+([`factory_unavailable`](../messages/refusals.md#factory_unavailable)) and the unit model
+`syn001.cascade` ([`model_unsupported`](../messages/refusals.md#model_unsupported)).

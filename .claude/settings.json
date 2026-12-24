@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -f scripts/wo_ledger.py ] && { echo \"LINE07 ledger (SessionStart hook):\"; python3 scripts/wo_ledger.py --check --state docs/LINE07_STATE.md; python3 scripts/wo_ledger.py --next | head -15; } || true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -f scripts/wo_ledger.py ] && { echo \"LINE08 ledger (SessionStart hook):\"; python3 scripts/wo_ledger.py --check --state docs/LINE08_STATE.md; python3 scripts/wo_ledger.py --next | head -15; } || true",
             "timeout": 30
           }
         ]

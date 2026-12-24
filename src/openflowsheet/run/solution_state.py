@@ -193,6 +193,7 @@ def layout_variable_ids(material_layout: Sequence[Mapping[str, Any]]) -> list[st
             None,
             slots,
             (),
+            tuple(entry["connection"].split("/")),
         )
         rendered += [connection.variable_id(slot) for slot in slots]
     return rendered

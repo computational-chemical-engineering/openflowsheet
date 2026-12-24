@@ -385,6 +385,134 @@
     "cold_restart_over_rtol": 15.389
    }
   },
+  "TX-7B": {
+   "0.0001": {
+    "E_over_rtol": 3.756,
+    "steps": 117,
+    "event_error_s": [
+     -0.0162,
+     0.0079
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.585,
+     0.718
+    ],
+    "cold_restart_over_rtol": 2.428
+   },
+   "1e-06": {
+    "E_over_rtol": 1.961,
+    "steps": 207,
+    "event_error_s": [
+     3.95e-05,
+     -3.2e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.142,
+     0.029
+    ],
+    "cold_restart_over_rtol": 1.858
+   },
+   "1e-08": {
+    "E_over_rtol": 6.956,
+    "steps": 382,
+    "event_error_s": [
+     1.96e-06,
+     -1.11e-06
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.705,
+     1.008
+    ],
+    "cold_restart_over_rtol": 8.616
+   },
+   "1e-10": {
+    "E_over_rtol": 9.214,
+    "steps": 844,
+    "event_error_s": [
+     3.2e-08,
+     -8.65e-09
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.153,
+     0.786
+    ],
+    "cold_restart_over_rtol": 19.036
+   }
+  },
+  "TX-9B": {
+   "0.0001": {
+    "E_over_rtol": 3.021,
+    "steps": 179,
+    "event_error_s": [
+     -0.0733,
+     0.0244,
+     0.0326,
+     0.0577
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.353,
+     0.259,
+     0.202,
+     0.531
+    ],
+    "ledger_closure": 5.05e-16,
+    "cold_restart_over_rtol": 1.653
+   },
+   "1e-06": {
+    "E_over_rtol": 7.495,
+    "steps": 418,
+    "event_error_s": [
+     0.000274,
+     0.00167,
+     -0.000254,
+     1.84e-05
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.132,
+     1.77,
+     0.157,
+     0.017
+    ],
+    "ledger_closure": 1.64e-16,
+    "cold_restart_over_rtol": 4.568
+   },
+   "1e-08": {
+    "E_over_rtol": 11.585,
+    "steps": 854,
+    "event_error_s": [
+     -1.37e-05,
+     -2.66e-05,
+     -2.87e-05,
+     2.1e-05
+    ],
+    "event_error_over_tau_e_rtol": [
+     0.662,
+     2.816,
+     1.772,
+     1.928
+    ],
+    "ledger_closure": 1.13e-15,
+    "cold_restart_over_rtol": 8.823
+   },
+   "1e-10": {
+    "E_over_rtol": 14.068,
+    "steps": 1534,
+    "event_error_s": [
+     2.33e-07,
+     6.27e-08,
+     1.07e-07,
+     -1.95e-07
+    ],
+    "event_error_over_tau_e_rtol": [
+     1.122,
+     0.664,
+     0.664,
+     1.791
+    ],
+    "ledger_closure": 9.14e-16,
+    "cold_restart_over_rtol": 8.148
+   }
+  },
   "TX-8": {
    "0.0001": {
     "E_over_rtol": 0.004,

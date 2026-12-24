@@ -20,7 +20,12 @@
     "C1-LOOP-M02-v1: equivalence_pending(c1)",
     "C1-MIXER-M02-v1: equivalence_pending(c1)",
     "C1-REACTOR-M02-v1: equivalence_pending(c1)",
-    "C1-SURROGATE-M04-v1: equivalence_pending(c1)"
+    "C1-SURROGATE-M04-v1: equivalence_pending(c1)",
+    "triple(c1.adiabatic_mixer, pr-c1-v1): no_case",
+    "triple(c1.feed_source, pr-c1-v1): no_case",
+    "triple(c1.product_sink, pr-c1-v1): no_case",
+    "triple(c1.stream_splitter, pr-c1-v1): no_case",
+    "triple(c1.tp_heater, pr-c1-v1): no_case"
    ],
    "cases": {
     "C1-FLASH-F1-M02-v1": "equivalence_pending(c1)",
@@ -42,7 +47,33 @@
     "c1.tp_heater": 0
    },
    "legacy_refused": {},
-   "matrix_triples": "not read: an earlier leg blocks",
+   "matrix_triples": [
+    {
+     "provider": "pr-c1-v1",
+     "status": "no_case",
+     "unit": "c1.adiabatic_mixer"
+    },
+    {
+     "provider": "pr-c1-v1",
+     "status": "no_case",
+     "unit": "c1.feed_source"
+    },
+    {
+     "provider": "pr-c1-v1",
+     "status": "no_case",
+     "unit": "c1.product_sink"
+    },
+    {
+     "provider": "pr-c1-v1",
+     "status": "no_case",
+     "unit": "c1.stream_splitter"
+    },
+    {
+     "provider": "pr-c1-v1",
+     "status": "no_case",
+     "unit": "c1.tp_heater"
+    }
+   ],
    "parity": false,
    "std": {
     "c1.adiabatic_mixer": "std.mixer",
@@ -100,7 +131,6 @@
     "S11-COL-M2: equivalence_pending(syn001)",
     "S11-COL-M3: equivalence_pending(syn001)",
     "S11-COL-M4: equivalence_pending(syn001)",
-    "S11-TH-R1: not_equivalent",
     "SYN-001-T08-PTC-R1-r1: equivalence_pending(syn001)",
     "SYN-001-A02-340-two-phase-guess-r1: equivalence_pending(syn001)",
     "SYN-001-A02-352-vapor-guess-410-r1: equivalence_pending(syn001)",
@@ -151,7 +181,9 @@
     "T05b-NP-1: equivalence_pending(syn001)",
     "T05b-SC-1: equivalence_pending(syn001)",
     "T05b-SC-2: equivalence_pending(syn001)",
-    "T05b-SC-3: equivalence_pending(syn001)"
+    "T05b-SC-3: equivalence_pending(syn001)",
+    "triple(syn001.stream_splitter, coolprop-heos-v1): no_case",
+    "triple(syn001.stream_splitter, wilson-ig-v2): no_case"
    ],
    "cases": {
     "OPT-A1": "equivalence_pending(syn001)",
@@ -181,7 +213,7 @@
     "S11-GP-M2": "legacy_refused",
     "S11-TH-C1": "equivalent",
     "S11-TH-C2": "equivalent",
-    "S11-TH-R1": "not_equivalent",
+    "S11-TH-R1": "equivalent",
     "S11-TH-V1": "equivalent",
     "SYN-001-A02-340-two-phase-guess-r1": "equivalence_pending(syn001)",
     "SYN-001-A02-352-vapor-guess-410-r1": "equivalence_pending(syn001)",
@@ -263,7 +295,78 @@
      ]
     }
    },
-   "matrix_triples": "not read: an earlier leg blocks",
+   "matrix_triples": [
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.adiabatic_mixer"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "equivalent",
+     "unit": "syn001.feed_source"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "syn001.feed_source"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.feed_source"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.ph_flash"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "equivalent",
+     "unit": "syn001.product_sink"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "syn001.product_sink"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.product_sink"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "no_case",
+     "unit": "syn001.stream_splitter"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "syn001.stream_splitter"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "no_case",
+     "unit": "syn001.stream_splitter"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.tp_flash"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.tp_heater"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "syn001.valve"
+    }
+   ],
    "parity": false,
    "std": {
     "syn001.adiabatic_mixer": "std.mixer",
@@ -302,14 +405,18 @@
   },
   "thermal": {
    "blocking": [
-    "S11-TH-R1: not_equivalent"
+    "triple(thermal.compressor, iapws95-v1): no_case",
+    "triple(thermal.flash, coolprop-heos-v1): no_case",
+    "triple(thermal.mixer, coolprop-heos-v1): no_case",
+    "triple(thermal.pump, coolprop-heos-v1): no_case",
+    "triple(thermal.turbine, coolprop-heos-v1): no_case"
    ],
    "cases": {
     "S11-GP-M1": "equivalent",
     "S11-GP-M2": "legacy_refused",
     "S11-TH-C1": "equivalent",
     "S11-TH-C2": "equivalent",
-    "S11-TH-R1": "not_equivalent",
+    "S11-TH-R1": "equivalent",
     "S11-TH-V1": "equivalent"
    },
    "compared_cases": {
@@ -333,7 +440,88 @@
      ]
     }
    },
-   "matrix_triples": "not read: an earlier leg blocks",
+   "matrix_triples": [
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "equivalent",
+     "unit": "thermal.compressor"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "no_case",
+     "unit": "thermal.compressor"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "equivalent",
+     "unit": "thermal.compressor"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "no_case",
+     "unit": "thermal.flash"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "thermal.flash"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "equivalent",
+     "unit": "thermal.heater"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "thermal.heater"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "no_case",
+     "unit": "thermal.mixer"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "thermal.mixer"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "no_case",
+     "unit": "thermal.pump"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "thermal.pump"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "no_case",
+     "unit": "thermal.turbine"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "thermal.turbine"
+    },
+    {
+     "provider": "wilson-ig-v2",
+     "status": "legacy_refused",
+     "unit": "thermal.turbine"
+    },
+    {
+     "provider": "coolprop-heos-v1",
+     "status": "equivalent",
+     "unit": "thermal.valve"
+    },
+    {
+     "provider": "iapws95-v1",
+     "status": "equivalent",
+     "unit": "thermal.valve"
+    }
+   ],
    "parity": false,
    "std": {
     "thermal.compressor": "std.compressor",
@@ -360,6 +548,8 @@
  "inputs": [
   "benchmarks/f6/equivalence-map.yaml",
   "docs/derivations/scripts/f6wo6_corpus.json",
-  "benchmarks/f6/equivalence.json"
+  "benchmarks/f6/equivalence.json",
+  "src/openflowsheet/application/model_signatures.py",
+  "benchmarks/f6/coverage-matrix.json"
  ]
 }

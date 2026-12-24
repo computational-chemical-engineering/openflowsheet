@@ -12,7 +12,7 @@ dx_i/dt = F_i and the other rows are 0 = F_i. `rows(o, t, v, reg)` returns F for
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -228,8 +228,8 @@ PI9_DATA = {
 
 
 def pi_rate(c: Any, err: Any, unsat: Any, limit: Any, rule: int) -> Any:
-    """dr/dt while the output is held at `limit`. 0: frozen (the registered rule, note 9.6);
-    1: no anti-windup (a mutation); 2: back-calculation with tracking time tau_i (TXR-F1)."""
+    """dr/dt while the output is held at `limit`. 2: back-calculation with tracking time tau_i (the
+    law, `F7-rulings.md` R1); 0: frozen (the counterexample); 1: no anti-windup (a mutation)."""
     if rule == 0:
         return err * 0
     if rule == 1:
@@ -571,7 +571,7 @@ def fluxes(cid: str, o: Ops, t: Any, v: list[Any], reg: dict[str, int]) -> list[
             (1, -v[2] * d.c * (v[3] - d.T_ref)),
             (1, d.Q),
         ]
-    if cid in ("TX-4", "TX-9"):
+    if cid in ("TX-4", "TX-9", "TX-9B"):
         q = drum_parts(o, v, reg)
         d = q["d"]
         _, p, _, _, u = drum_split(v)
@@ -595,4 +595,12 @@ def fluxes(cid: str, o: Ops, t: Any, v: list[Any], reg: dict[str, int]) -> list[
     return []
 
 
-CASES = {c.id: c for c in (TX1, TX2, TX3, TX4, TX5, TX6, TX7, TX9)}
+def back_calculated(case: Case, cid: str, title: str) -> Case:
+    """`case` under the law of `F7-rulings.md` R1 (rule 2 of `pi_rate`)."""
+    return replace(case, id=cid, title=title, reg0=case.reg0 | {"rule": 2})
+
+
+TX7B = back_calculated(TX7, "TX-7B", "TX-7 (back-calculation)")
+TX9B = back_calculated(TX9, "TX-9B", TX9.title + " (back-calculation)")
+
+CASES = {c.id: c for c in (TX1, TX2, TX3, TX4, TX5, TX6, TX7, TX9, TX7B, TX9B)}

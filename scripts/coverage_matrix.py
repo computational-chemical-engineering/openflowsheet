@@ -26,10 +26,11 @@ feed(s) at the state of the method's entry in `benchmarks/f6/coverage-bases.yaml
 specifications) -> sink(s), through `run_v2_compiled` under FB-04's policy `F6-compiled-v1`. A
 row's `case` holds the outcome's stable members: `status` (the certificate's
 `verification_status`, or `refused` with the typed refusal, `error` with the exception, `missing`
-with the reason: no `coverage` block, no bases entry, no such state), the solve `outcome`, the
-number of `attempts` and the `failing` check ids. The log adds per case the worst residual check
-against its tolerance and the energy check's value and tolerance (E-F6-19); `null` for a refused
-triple.
+with the reason: no `coverage` block, no bases entry, no such state; `no_material_case` for a
+unit without a material port, whose `coverage` names no feed, DECISION F6-WO7b-6), the solve
+`outcome`, the number of `attempts` and the `failing` check ids. The log adds per case the worst
+residual check against its tolerance and the energy check's value and tolerance (E-F6-19); `null`
+for a refused triple.
 
 **Classes** (X10G-registration section 2.2; ADR 0065 Amendment 8 (3), proposed): each row is in
 one of `CLASSES`, decided by `predict` from declared descriptor facts alone by the first failing
@@ -69,7 +70,7 @@ import argparse
 import json
 import sys
 import tempfile
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Final
@@ -123,6 +124,9 @@ REACTION: Final = "r"
 FEED: Final = "std.feed"
 SINK: Final = "std.sink"
 VERIFIED: Final = "VERIFIED"
+#: The case status of a unit without a material port (std.pid; `no_material_case`): its admitted
+#: triples carry no material case, and are no miss (DECISION F6-WO7b-6; `is_miss`).
+NO_MATERIAL_CASE: Final = "no_material_case"
 #: D16's definition axis: the legacy definition and the material template.
 DEFINITIONS: Final = ("nTP-v1", "mat-v1")
 NATIVE: Final = "native"
@@ -138,9 +142,19 @@ def _v2_native(unit: Any) -> bool:
     )
 
 
+def no_material_case(unit: Any) -> bool:
+    """Whether the unit has no material port, so no feed and no coverage case (std.pid). Judged on
+    the ports, not on `coverage.feed`: a unit with a material port that names no feed is a miss
+    (DECISION F6-WO7b-10)."""
+    return not any(port.get("kind") == "material" for port in unit.payload.get("ports", ()))
+
+
 def accepted_definitions(unit: Any) -> tuple[str, ...]:
     """The definitions of `DEFINITIONS` a `conn:` token of the unit's `requires` (unit-level or a
-    side's) names; all of them when it names none."""
+    side's) names; all of them when it names none; the material template alone for a unit without
+    a material port (std.pid: no connection definition applies, DECISION F6-WO7b-6)."""
+    if no_material_case(unit):
+        return ("mat-v1",)
     clauses = [
         *unit.requires,
         *(c for side in unit.payload.get("sides", ()) for c in side["requires"]),
@@ -183,6 +197,23 @@ def verdict_rows(registry: Any) -> list[dict[str, Any]]:
                     }
                 )
     return rows
+
+
+def admitted_cases(registry: Any) -> Iterator[tuple[dict[str, Any], Any, Any]]:
+    """The admitted verdict rows that have a coverage case, each with its unit and method: every
+    admitted row but those of a unit without a material port (`no_material_case`)."""
+    units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
+    methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
+    for row in verdict_rows(registry):
+        unit = units[(row["unit"], row["unit_version"])]
+        if row["admitted"] and not no_material_case(unit):
+            yield row, unit, methods[(row["method"], row["method_version"])]
+
+
+def is_miss(row: Mapping[str, Any]) -> bool:
+    """`--check`'s miss rule on a table row: admitted, and its case neither VERIFIED nor
+    `NO_MATERIAL_CASE`."""
+    return row["admitted"] and row["case"]["status"] not in (VERIFIED, NO_MATERIAL_CASE)
 
 
 # -- the classes (X10G-registration sections 2.2, 6, 7) --
@@ -655,6 +686,10 @@ def run_case(unit: Any, method: Any, bases: Mapping[str, Any]) -> tuple[dict[str
     coverage = unit.payload.get("coverage")
     if coverage is None:
         return {"status": "missing", "reason": "no coverage block"}, ""
+    if no_material_case(unit):
+        return {"status": NO_MATERIAL_CASE, "reason": "no material port, no feed"}, ""
+    if "feed" not in coverage:
+        return {"status": "missing", "reason": "coverage names no feed"}, ""
     if entry is None:
         return {"status": "missing", "reason": "no bases entry"}, ""
     if coverage["feed"] not in unit_entry(entry, unit.id)["states"]:
@@ -696,7 +731,7 @@ def _detail(checks: Sequence[Mapping[str, Any]]) -> str:
         _, worst = max(ratios, key=lambda item: item[0])
         parts.append(f"residual {worst['id']} {worst['value']!r} tolerance {worst['tolerance']!r}")
     for check in checks:
-        if check["category"] == "energy_check" and check["value"] is not None:
+        if check["category"] == "energy_balance" and check["value"] is not None:
             parts.append(
                 f"energy {check['id']} {check['value']!r} tolerance {check['tolerance']!r}"
             )
@@ -961,8 +996,8 @@ def domain_problems(
         method = methods[(row["method"], row["method_version"])]
         entry = bases.get(method.id)
         coverage = unit.payload.get("coverage")
-        if coverage is None or entry is None:
-            continue
+        if coverage is None or entry is None or "feed" not in coverage:
+            continue  # no case, or `run_case` reports it `missing`
         ratios = {
             name: given
             for name, given in bases_parameters(unit, entry)[0].items()
@@ -1017,8 +1052,8 @@ def run(
             row["case"], details[(row["unit"], row["method"], row["definition"])] = run_case(
                 unit, method, bases
             )
-            if row["case"]["status"] != VERIFIED:
-                misses.append(f"{row['unit']}@{row['method']}")
+        if is_miss(row):
+            misses.append(f"{row['unit']}@{row['method']}")
     text = render(table_document(rows))
     problems = [*classified, *(f"untyped refusal {item}" for item in untyped(rows, CATALOGUE))]
     problems.extend(f"no coverage block at implemented: {item}" for item in uncovered(registry))
