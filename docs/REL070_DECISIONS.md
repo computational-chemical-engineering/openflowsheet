@@ -231,3 +231,28 @@
   The file is under `src/`, so running it now would change a D2.4 path and need a new C. `msg_catalogue.py check` passes. Default taken: not run,
   the notes claim no freeze. Alternative: a new candidate. Owed on `main` after the release.
 - D2.4: no such path in `git diff --name-only C2 HEAD`. `release/acceptances.md` and `README.md` untouched. Nothing pushed.
+
+## 2026-12-24: REL070-H part B: notes finished, H1, H2, step 18 at H2 (RP §9.2 steps 4-7; build lane, brief `docs/briefs/REL070-H.md`)
+
+- **Notes** 94deb1ed7: the five `PENDING(F1)` filled from `release/acceptances.md` (card `ofs-line07-rel070-dates` A, 2026-12-24); 0 left.
+  The `--markdown` table was printed again: one row differed, V14's date. `tests/*.py` that name CHANGELOG (10 files): 351 passed,
+  2 skipped; `tests/test_rel070_ledger.py` 7 passed.
+- **DECISION H-B-1:** the sentence on `released-codes.txt` says 363 codes, not the 365 of the brief and of finding H-A-F1: two of the
+  file's 365 lines are comments. The file was written on 2026-11-05 (238cc4412), v0.4.0 is the first release that has it, and it is
+  unchanged since. The catalogue has 538 codes, so 175 are not listed. The freeze stays owed on `main` after the release. Alternative: the brief's
+  number, which is wrong. Reversible by: the paragraph in the notes.
+- **H1 = 7a77a69d6** at G = 94deb1ed7 (clean): `release_evidence_manifest.py --line 0.7 --commit C2 --k3 0aa42e02 --ci-run 51469245905
+  --ci-run 51469244729 --tmp ~/.cache/line07/pt/rel070-h1` (PYTHONPATH=src:.), exit 0: `REL070 tested 60a3cd7a: 40 checks, 40 pass, 0 fail, 0
+  unsupported; not pass: none`. Manifest SHA-256 cc4897a58828cdc70c8268b2b08bfd37dd0225ae71d1b198987cb608f015c167.
+- **DECISION H-B-2: `--tmp` outside `evidence/`, on the second run.** The first run, at the same G without `--tmp`, exited 1: `REL070 implemented
+  60a3cd7a: 40 checks, 38 pass, 2 fail, 0 unsupported; not pass: RP.S18 RP.S22`. The generator's default pytest temp root is
+  `evidence/REL070/<C2>/artifacts/tmp`; RP.S03's fixture `test_a07_main_exits_2_on_a_w27_row` left a scratch repository with manifests there, and
+  RP.S22 reads every `manifest.json` under `evidence/REL070/`. RP.S18 failed only because RP.S22 did. That temp tree and the first
+  manifest were moved out of `evidence/`; no check, tool or record changed. 0.5.0's H1 used `--tmp` too. Owed on `main`: a default
+  temp root outside `evidence/`.
+- **H2: nothing to mark** (RP.S16: 44 required ADRs, `problems` [], `manifest_adrs` []). H2 = H1.
+- **Step 18 at H2** (HEAD 7a77a69d6, clean): `release_gate.py --line 0.7 --rc C2`, exit 0, last line **`v0.7.0 tag may be proposed: YES`**;
+  log `evidence/REL070/<C2>/artifacts/step18-H2.log` (git-ignored, 50 lines), SHA-256
+  0f298e9654608a9102d8c27f1bcdf826027576ca13e366457bfe9e2b322d4b51. All seven standing acceptances: scope unchanged.
+- After H1: harvest 5, support envelope 39, standing acceptances 58, release gate 62, evidence manifest 24, REL070 ledger 7 passed.
+- D2.4: no such path in `git diff --name-only C2 HEAD`, checked before the commits. Nothing pushed.
