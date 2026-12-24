@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 248 (merged 230, judged-pass 4, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 248 (merged 230, judged-pass 5, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -23,7 +23,7 @@ Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it 
 - **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
 - **F6: MERGED** (52cd90cdc; CI 51290307404 green at 27f273dd9, F0 PASS on main); E-F6-1 to -22 met.
 - `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
-- Worktrees: f6run (= wp/REL070; rel070a and rel070b are merged and removed), k0, k1p, scaleb, d08x13 (0.8), codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
+- Worktrees: rel070-after (`wp/REL070-after` 91c450c4e, judged PASS, not pushed), k0, k1p, scaleb, d08x13 (0.8), codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -72,18 +72,19 @@ The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 
 
 0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
    **Tag v0.7.0 EXISTS** on 258705787 (12-24 12:24Z). main's CI 51550105295, Site 51550105210 and dry run 51583963910 `success`; presign card VERIFIED again, `executed` written; hub told.
-   **NEXT ACTION:** release run **51584300823**: gate, tag, build `success`; `pypi` **waits for the user's approval** (GitHub environment `pypi`; the user notified and hub told 12-24). After it: check `github-release` `success` and the PyPI page, log, tell hub. Meanwhile judge REL070-AFTER.
-   **Running agent:** `sonnet-implementer` on REL070-AFTER (item 3), worktree `.claude/worktrees/rel070-after`, brief `docs/briefs/LINE07-REL070-after.md`. Judge on its acceptance.
-   3. After the release: log both REAL attempts (verdict F-7) in the release entry; `msg_catalogue.py freeze` on main; RP §7.4 (0.8.0.dev0, working envelope, G10 re-takes; precedent LINE07-REL060-after); `release_evidence_manifest.py` temp root; pushed only with the next CI-judged push.
-   4. `rel070-gate` and `rel070-gate2` removed. The ignored evidence of `rc-c-070` and f6run is copied into the main checkout (`evidence/`, not in git). When REL070-AFTER's agent has ended, remove `rc-c-070`, f6run and `rel070-cut/rc/{idaes,nlp}-wt`; `rel070-cut2/` stays.
-   **Running:** release run 51584300823 (above); check with `gh run view 51584300823 --json status,conclusion,jobs`.
+   **NEXT ACTION:** release run **51584300823**: gate, tag, build `success`; `pypi` **waits for the user's approval** (GitHub environment `pypi`; the user notified and hub told 12-24). After it: check `github-release` `success` and the PyPI page, log, tell hub. A background shell of this session polls the run every 300 s and gives one notice at its end.
+   3. **REL070-AFTER is judged PASS** (`wp/REL070-after` 91c450c4e: 0.8.0.dev0, freeze, G10 re-takes, manifest temp root). It goes to main with the first 0.8 package, one CI run for both.
+   4. The old release worktrees are removed; `rel070-cut2/` stays.
+   5. **Now (0.8, budget above):** launch the two parked checks of item 0d, one fresh `derivation-checker` each: D08-X13-CHECK2 (`docs/briefs/LINE07-D08-X13-CHECK2.md`) and `docs/derivations/F7-rulings.md` (write its brief first). Then ADR 0066's card via hub, X13's WO2 and WO3, and a 0.8 state file, ledger and skill.
+   **Running:** release run 51584300823 only.
+   **Owed to hub:** one line when 0.7.0 is on PyPI.
    At the cut: the notes show each new package's manifest visibly (RP §10).
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
 0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
    In this worktree put `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH (ledger, commit hook).
    Harvest tests fail in the main checkout only (LINE07-HARVEST-LOCAL): run them in a clean worktree.
 0c. **Presign card** `ofs-line07-rel070-presign`: **A VERIFIED** 12-23 (log). Valid until **2026-12-28 23:35 CET**; all its conditions must hold, any miss is a stop and a card. Verify again before the merge to main and before the dispatch. PyPI stays the user's. Tell hub when the tag exists or the release stops.
-0d. **Parked until the brake lifts:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
+0d. **The brake lifted 12-24 13:00 CET; was parked:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
 0e. **Done:** the trust wording (card `ofs-line07-review-wording-2` A) is on main, 23d31d379, and goes out with F6's push. LINE07-DOCFIX 2e72e014a is in wp/F6-INT; c0b35104d is dropped, so remove the docfix worktree with the others.
 1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
    merged head. Log, ledger row, commit. Next: items 0, 0f.
