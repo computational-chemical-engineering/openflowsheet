@@ -9,7 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final, Literal
 
-Stage = Literal["balance", "newton", "substitution", "steps", "split", "phases", "stability"]
+Stage = Literal[
+    "balance", "newton", "substitution", "steps", "split", "phases", "stability", "enthalpy"
+]
 
 #: A trial is a witness below this tangent-plane distance.
 WITNESS_TM: Final = -1e-9
@@ -53,6 +55,18 @@ class Controls:
     balance_stop: float = 1e-8
     basis_slack: float = 10.0
     balance_limit: int | None = None
+    #: Section 2.5: the stop in T of the search and of the (h, P) system, the size below which that
+    #: system may stop where it no longer halves, its iterations, the largest ΔT/T, the iterates in
+    #: a row that may empty a slot, and the search's solves.
+    enthalpy_stop: float = 1e-12
+    joint_floor: float = 1e-8
+    joint_iterations: int = 40
+    joint_warming: float = 0.02
+    joint_emptying: int = 3
+    enthalpy_solves: int = 200
+    #: A slot of each end is one phase when ln v and every mole fraction differ by less than this.
+    union_volume: float = 0.2
+    union_fraction: float = 0.1
 
 
 CONTROLS: Final = Controls()

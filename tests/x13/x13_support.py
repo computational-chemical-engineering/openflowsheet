@@ -15,7 +15,14 @@ from typing import Any
 import numpy as np
 
 from openflowsheet.methods.cubic_pr import CubicParameters, CubicPR
-from openflowsheet.reaction import EquilibriumState, ReactingSystem, equilibrium
+from openflowsheet.reaction import (
+    EnthalpyState,
+    EquilibriumState,
+    FormationDatum,
+    ReactingSystem,
+    equilibrium,
+    equilibrium_at_enthalpy,
+)
 from openflowsheet.reaction import standard_potentials as potentials
 from openflowsheet.reaction.controls import CONTROLS, Controls
 
@@ -71,6 +78,23 @@ def standard(species: tuple[str, ...], t: float, drop: str = "") -> tuple[float,
         for key in ("h", "s")
     ]
     return potentials(face(species), t, *data)
+
+
+@lru_cache(maxsize=256)
+def datum(species: tuple[str, ...]) -> FormationDatum:
+    """The registered formation enthalpies and standard entropies."""
+    h, s = (tuple(float(RECORDS[c][f"formation_ig_{q}"]) for c in species) for q in "hs")
+    return FormationDatum(face(species), h, s)
+
+
+def at_enthalpy(
+    species: tuple[str, ...], feed: Sequence[float], h: float, p: float, start: float
+) -> EnthalpyState:
+    """The kernel at (h, P) on the reference's temperature domain."""
+    return equilibrium_at_enthalpy(
+        gibbs_system(species), [feed], h, p, datum(species), face(species),
+        domain=(200.0, 1000.0), start=start,
+    )  # fmt: skip
 
 
 def solve(
@@ -130,10 +154,14 @@ def two_phase_starts(case: Mapping[str, Any], count: int) -> dict[str, Any]:
 def solver(
     species: Sequence[str], feed: Sequence[float], t: float | None, p: float, h: float | None
 ) -> tuple[float, list[tuple[float, ...]], int]:
-    """The interface of `x13_sweeps.py --solver`, at (T, P)."""
-    if t is None:
-        raise NotImplementedError("X13-WO3: the (h, P) kernel")
+    """The interface of `x13_sweeps.py --solver`, at (T, P) and, from 600 K, at (h, P); `steps` of
+    the latter are its solves at (T, P)."""
     names = tuple(species)
+    if t is None:
+        assert h is not None
+        found = at_enthalpy(names, feed, h, p, 600.0)
+        phases = [phase.amounts for phase in found.state.phases]
+        return found.state.temperature, phases, found.solves
     state = equilibrium(gibbs_system(names), [feed], t, p, standard(names, t), face(names))
     return t, [phase.amounts for phase in state.phases], state.steps
 

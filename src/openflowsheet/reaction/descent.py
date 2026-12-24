@@ -35,7 +35,7 @@ from openflowsheet.reaction.steps import (
 
 type Kind = Literal[
     "substitution", "newton", "newton refused", "damped", "stage", "slot opened", "slot replaced",
-    "slot removed", "slot merged", "slot restored",
+    "slot removed", "slot merged", "slot restored", "joint",
 ]  # fmt: skip
 
 #: How much of a shrinking slot's expected share a step must find: the compositions move with it.

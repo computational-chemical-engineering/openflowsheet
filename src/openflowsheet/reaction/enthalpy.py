@@ -1,0 +1,241 @@
+"""The reactive equilibrium at (h, P) (X13-spec section 2.5).
+
+    found = equilibrium_at_enthalpy(system, [feed], enthalpy_flow, P, datum, face, domain=(lo, hi))
+
+It is the state of largest entropy with the enthalpy flow Ḣ, not the state of least G among those
+with that enthalpy. A state of least G at its own temperature with that enthalpy is that state, so
+every solve is one of `equilibrium`'s and only T is searched.
+
+**The search.** Ḣ of the least-G states never falls with T. A bracket in T closes on it by Newton
+with ∂T/∂Ḣ of the bordered system. Where phases appear within a bracket that no search in T
+resolves (a pure fluid, or one with a trace), Newton leaves the bracket: the slots of both ends,
+mixed by the lever rule, then start Newton in (ln n, T) with the energy row. The lever rule is only
+the start: a trace is far from its equilibrium there. That state is accepted when every slot is
+convex and no trial of the stability test is a witness; otherwise the bracket is halved.
+
+Ḣ outside the range of `domain`, like a bracket closed without an accepted state, is the typed
+failure `enthalpy`.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+from openflowsheet.methods.cubic_pr import R
+from openflowsheet.methods.phase_model import Array, PhaseModelEvaluator
+from openflowsheet.reaction.conserved import ConservedAmounts, log_total
+from openflowsheet.reaction.controls import (
+    CONTROLS,
+    Controls,
+    ReactionEquilibriumNotConvergedError,
+)
+from openflowsheet.reaction.descent import Entry, Landing
+from openflowsheet.reaction.equilibrium import EquilibriumState, result, solved
+from openflowsheet.reaction.response import (
+    Bordered,
+    EquilibriumDerivativeSingularError,
+    FormationDatum,
+    HeatState,
+    evaluated,
+    heat_state,
+    point_at,
+    respond,
+)
+from openflowsheet.reaction.slots import find_witness
+from openflowsheet.reaction.state import GibbsPoint, branch
+from openflowsheet.reaction.steps import stiffness
+from openflowsheet.reaction.structure import ReactingSystem
+
+
+@dataclass(frozen=True, slots=True)
+class EnthalpyState:
+    """The equilibrium at (h, P). `solves`: equilibria at (T, P) on the way. `joint`: the state is
+    the solution of the (h, P) system from the slots of a bracket's two ends."""
+
+    state: EquilibriumState
+    solves: int
+    joint: bool
+
+
+def equilibrium_at_enthalpy(
+    system: ReactingSystem,
+    inlets: Sequence[Sequence[float]],
+    enthalpy_flow: float,
+    pressure: float,
+    datum: FormationDatum,
+    evaluator: PhaseModelEvaluator | None = None,
+    *,
+    domain: tuple[float, float],
+    start: float | None = None,
+    controls: Controls = CONTROLS,
+) -> EnthalpyState:
+    """The equilibrium of `inlets` with the enthalpy flow `enthalpy_flow` (W, on `datum`) at
+    `pressure`, its temperature inside `domain` (K). `start`: the first temperature, K; it does not
+    change the state."""
+    amounts = ConservedAmounts(system, inlets, controls)
+    search = _Search(amounts, enthalpy_flow, pressure, datum, evaluator, controls)
+    return search.run(domain, math.sqrt(domain[0] * domain[1]) if start is None else start)
+
+
+@dataclass(frozen=True, slots=True)
+class _End:
+    """The equilibrium at one temperature: `gap` is its Ḣ less the wanted one, W."""
+
+    temperature: float
+    state: EquilibriumState
+    heat: HeatState
+    gap: float
+
+
+@dataclass(frozen=True, slots=True)
+class _Mixture:
+    """The start of the (h, P) system: the slots' ln n, their branches and T."""
+
+    ln: Array
+    high: NDArray[np.bool_]
+    temperature: float
+
+
+@dataclass(slots=True)
+class _Search:
+    amounts: ConservedAmounts
+    wanted: float
+    pressure: float
+    datum: FormationDatum
+    evaluator: PhaseModelEvaluator | None
+    controls: Controls
+
+    def run(self, domain: tuple[float, float], t: float) -> EnthalpyState:
+        """The bracketed search in T."""
+        lo, hi = domain
+        above: _End | None = None
+        below: _End | None = None
+        for solves in range(1, self.controls.enthalpy_solves + 1):
+            end = self._solve(t)
+            if end.gap > 0:
+                hi, above = t, end
+            else:
+                lo, below = t, end
+            step = self._step(end)
+            if abs(step) <= self.controls.enthalpy_stop * t:
+                return EnthalpyState(end.state, solves, joint=False)
+            if lo < t + step < hi:
+                t += step
+                continue
+            if above is not None and below is not None:
+                if (state := self._between(above, below)) is not None:
+                    return EnthalpyState(state, solves, joint=True)
+            if hi - lo <= self.controls.enthalpy_stop * t:
+                break
+            t = (lo + hi) / 2.0
+        raise ReactionEquilibriumNotConvergedError("enthalpy")
+
+    def _point(self, t: float) -> GibbsPoint:
+        return point_at(self.amounts, self.datum, self.evaluator, t, self.pressure, self.controls)
+
+    def _solve(self, t: float) -> _End:
+        point = self._point(t)
+        state = solved(point, self.amounts, self.controls, self.amounts.start())
+        heat = evaluated(point, self.datum, state)
+        return _End(t, state, heat, R * t * heat.flow - self.wanted)
+
+    def _step(self, end: _End) -> float:
+        """Newton's step in T; ∞, which leaves every bracket, where the state has no derivative."""
+        if end.gap == 0.0:
+            return 0.0
+        try:
+            slope = respond(self.amounts, self._point(end.temperature), end.heat, "enthalpy")
+        except EquilibriumDerivativeSingularError:
+            return math.inf
+        return -end.gap * slope.temperature_level
+
+    # -- between two ends --------------------------------------------------------------------
+
+    def _between(self, above: _End, below: _End) -> EquilibriumState | None:
+        """The state of the (h, P) system from the slots of both ends, if it is the equilibrium."""
+        if not above.gap > 0.0 > below.gap:
+            return None
+        start = _mixture(above, below, self.controls)
+        if len(start.ln) > self.amounts.rank + 1:
+            return None
+        found = self._joint(start, below.temperature, above.temperature)
+        if found is None:
+            return None
+        point, landing, log = found
+        if stiffness(landing.state) is None or find_witness(point, landing.state) is not None:
+            return None
+        return result(point, self.amounts, landing, log)
+
+    def _joint(
+        self, start: _Mixture, lo: float, hi: float
+    ) -> tuple[GibbsPoint, Landing, list[Entry]] | None:
+        """Newton in (ln n, T) on system (2.5), every slot on its branch; None when it gives up."""
+        controls, t, ln = self.controls, start.temperature, start.ln
+        log: list[Entry] = []
+        last, emptying = math.inf, 0
+        for _ in range(controls.joint_iterations):
+            point = self._point(t)
+            heat = heat_state(point, self.datum, self.amounts.project(ln), branch(start.high))
+            state = heat.state
+            if state.total.min() <= controls.tau_beta * state.total.sum():
+                return None
+            step = self._joint_step(heat, t)
+            if step is None:
+                return None
+            relative, warming = step
+            own = (state.n * relative).sum(axis=1) / state.total
+            emptying = emptying + 1 if own.min() <= -1.0 else 0
+            if emptying >= controls.joint_emptying or not lo <= t <= hi:
+                return None
+            size = max(float(np.abs(relative).max()), abs(warming) / t)
+            log.append(Entry("joint", state.gibbs, state.floor, size, 1.0))
+            if size <= controls.enthalpy_stop or last / 2.0 < size <= controls.joint_floor:
+                return point, Landing(state, accuracy=size), log
+            last = size
+            ln = state.ln + np.clip(relative, -1.0, 1.0)
+            t += float(np.clip(warming, -controls.joint_warming * t, controls.joint_warming * t))
+        return None
+
+    def _joint_step(self, heat: HeatState, t: float) -> tuple[Array, float] | None:
+        """(Δ ln n, ΔT) of (2.5); None where the system is singular."""
+        system, state = Bordered(self.amounts, heat, "enthalpy"), heat.state
+        b, basis = system.basis.matrix, system.basis
+        balance = basis.amounts - (state.n @ b.T).sum(axis=0)
+        gap = state.mu - state.mu[state.largest, basis.pivots] @ b
+        missing = self.wanted / (R * t) - heat.flow
+        try:
+            relative, theta = system.solve(balance[:, None], gap[:, :, None], np.array([missing]))
+        except np.linalg.LinAlgError:
+            return None
+        if not (np.isfinite(relative).all() and np.isfinite(theta).all()):
+            return None
+        return relative[:, :, 0], -t * float(theta[0])
+
+
+def _mixture(above: _End, below: _End, controls: Controls) -> _Mixture:
+    """The slots of w `above` + (1 − w) `below`, w the lever rule's share. A slot of each that is
+    the same phase at slightly different temperatures is added into one."""
+    w = -below.gap / (above.gap - below.gap)
+    a, b = above.heat.state, below.heat.state
+    ln_a, ln_b = a.ln + math.log(w), b.ln + math.log1p(-w)
+    x_a, x_b = a.n / a.total[:, None], b.n / b.total[:, None]
+    left, ln, high = list(range(b.slots)), [], []
+    for i in range(a.slots):
+        one = ln_a[i]
+        for j in left:
+            near = abs(math.log(a.volume[i] / b.volume[j])) < controls.union_volume
+            if near and np.abs(x_a[i] - x_b[j]).max() < controls.union_fraction:
+                left.remove(j)
+                one = log_total(np.array([ln_a[i], ln_b[j]]))
+                break
+        ln.append(one)
+        high.append(above.heat.high[i])
+    ln += [ln_b[j] for j in left]
+    high += [below.heat.high[j] for j in left]
+    t = w * above.temperature + (1.0 - w) * below.temperature
+    return _Mixture(np.array(ln), np.array(high, dtype=np.bool_), t)
