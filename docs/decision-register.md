@@ -21589,3 +21589,21 @@ other member stays compared exactly.
 *Set `__version__` for the whole test*: other members could then move with it unseen.
 
 **What would reopen it.** A version that enters either document at another member; the test then fails, as it should.
+
+## R-1136: surface link c_19, label `PRISMA-A2`, is ADR 0062 Amendment PRISMA-A2's three isotherm quantity kinds (RP §4.4) (2026-12-24)
+
+(2026-12-24; REL070; written by the orchestrator on finding F-5 of `docs/reviews/REL070-verdicts.md`. It records a decision
+already Accepted and decides nothing new.)
+
+**Why this entry.** RP §4.4 says that every link of the surface chain has a register entry. c_19 was named by its ADR
+amendment only; the isotherm content is in R-1114.
+
+**Recorded.** c_19 adds the kinds `specific_amount`, `reciprocal_pressure` and `mass_density` and one sentence to the kind enum
+of `quantity.schema.json`, which `list_models`' `outputSchema` embeds. Decision: ADR 0062 Amendment PRISMA-A2, addition of
+2026-12-18 (card `ofs-line07-prisma-r1` A). Served digest `D_19` = `9724cb2a…`; strip function `strip_prisma`
+(`scripts/m07a_rc.py`). It adds no tool and changes no description text. The label in `LINKS` stays `PRISMA-A2`, so no
+digest and no acceptance fingerprint moves.
+
+**Rejected.** Renaming the label to this number: `extract:links` hashes the labels, so the `V17 carry` row would lapse.
+
+**What would reopen it.** A change to the three kinds, which would be a new link.

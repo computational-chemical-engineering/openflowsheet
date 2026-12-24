@@ -3210,13 +3210,26 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 4, 9.2 step 3'
     closes: ['docs/reviews/REL070-verdicts.md: the 17 gates at C2, the seven new items, the line acceptance']
     lane: verdict
-    status: running
+    status: judged-pass
     order: 60
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-verdict.md'
+    judgment: 'docs/LINE07_DECISIONS.md:6336'
+    merge: null
+    note: '15 PASS, V14 (b) and X31 (c) FAIL as at 0.6.0; F-1 needs a newly dated answer'
+  - id: 'REL070-H'
+    aliases: []
+    package: 'REL070'
+    source: 'docs/derivations/release-procedure.md sections 9.2 steps 3 to 7, 10, 11'
+    closes: ['requirements ledger; release notes; H1; H2; step 18 at H2']
+    lane: Opus
+    status: running
+    order: 61
+    branch: 'wp/REL070'
+    brief: 'docs/briefs/REL070-H.md'
     judgment: null
     merge: null
-    note: ''
+    note: 'part A (ledger, notes) before the dates card; part B (rows, H1, H2, step 18) after it'
 
 exits:
   - id: E-F4-1

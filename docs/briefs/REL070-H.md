@@ -32,6 +32,15 @@ before every commit.
 - Notes text: `docs/briefs/REL070-notes-draft.md` ("The entry"); what must stand in it: `docs/briefs/REL070-line-0.7.md`
   section 5 and phrases D-7; the state file's "Owed at REL070" paragraph (`docs/LINE07_STATE.md`).
 
+## Two parts (2026-12-24)
+
+The verdict's F-1: the `V17 carry` and `V14 (b)` answers must be dated on or after 2026-12-24; card `ofs-line07-rel070-dates` asks
+the user. **Part A, now:** items 1 and 2, with `PENDING(F1)` in the notes only where the text quotes the date or the row of `V14 (b)` or
+`V17 carry`; tests that need those rows may fail, name them; then stop and report. Do not edit `release/acceptances.md`.
+**Part B, after the rows are in:** a separate engineer fills `PENDING(F1)` and does items 3 to 6.
+Findings F-2, F-3 and F-4 of the verdict document bind the notes, with F-2's replacement sentence. F-7: both REAL attempts
+go in the release log, not in the notes. F-5 is closed by R-1136.
+
 ## Do
 
 1. **Ledger** (RP §9.2 step 3, RP.S17): `docs/requirements.yaml` from the verdicts at C2, with
