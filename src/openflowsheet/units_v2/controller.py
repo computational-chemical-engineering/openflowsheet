@@ -25,6 +25,13 @@ out - out_max = 0.
   min(out - out_min, out_max - out) <= 10 tau_out (ADR 0007 D2.4); a saturated regime at closure
   carries the notice `controller_saturated` (`notice`).
 
+**With an integral state** (F7: a re-initialisation of the dynamic variant,
+`docs/derivations/F7-rulings.md` R1) r is held and the reading carries the unclamped output u
+(`unclamped_output`, `Reading.unclamped`). Each inequality is then one on u, at tau_out: `tracking`
+iff out_min <= u <= out_max, `saturated_high` iff u >= out_max, `saturated_low` iff u <= out_min;
+the flag of a saturated regime is |u - its limit| <= 10 tau_out. The transitions are the steady
+ones. A reading without u is the steady solve's.
+
 The module imports nothing of the compiler (it is not in `COMPILER_MODULES`).
 """
 
@@ -50,6 +57,7 @@ __all__ = [
     "notice",
     "step",
     "transition",
+    "unclamped_output",
 ]
 
 #: The unit whose coordinate this is.
@@ -72,7 +80,8 @@ _BAND: Final = 10.0
 @dataclass(frozen=True)
 class Reading:
     """A controller at a state: sigma, e = sp - pv, out, its limits and the certificate
-    tolerances of the two signals' kinds."""
+    tolerances of the two signals' kinds; `unclamped`, u of a controller whose integral state is
+    held (module docstring), `None` at a steady solve."""
 
     sigma: int
     error: float
@@ -81,11 +90,25 @@ class Reading:
     out_max: float
     tau_pv: float
     tau_out: float
+    unclamped: float | None = None
 
     @property
     def signed(self) -> float:
         """sigma e."""
         return self.sigma * self.error
+
+    @property
+    def limited(self) -> float:
+        """The output the limits are tested on while tracking: u, or out at a steady solve."""
+        return self.out if self.unclamped is None else self.unclamped
+
+
+def unclamped_output(
+    signed_gain: float, out_bias: float, error: float, integral: float = 0.0, tau_i: float = 1.0
+) -> float:
+    """R1's u = out_bias + K (e + r / tau_i): K = sigma gain (out_max - out_min) / pv_span, e = sp -
+    pv, r the integral state (pv x s). Without one (`law: p`) u = out_bias + K e."""
+    return out_bias + signed_gain * (error + integral / tau_i)
 
 
 def step(a: str, b: str) -> int:
@@ -99,11 +122,13 @@ def closes(regime: str, reading: Reading) -> bool:
     """Q5.R9's closure of `regime` at `reading` (module docstring)."""
     r = reading
     if regime == TRACKING:
-        return r.out_min - r.tau_out <= r.out <= r.out_max + r.tau_out
+        return r.out_min - r.tau_out <= r.limited <= r.out_max + r.tau_out
     if regime == SATURATED_HIGH:
-        return r.signed >= -r.tau_pv
+        return (
+            r.signed >= -r.tau_pv if r.unclamped is None else r.unclamped >= r.out_max - r.tau_out
+        )
     if regime == SATURATED_LOW:
-        return r.signed <= r.tau_pv
+        return r.signed <= r.tau_pv if r.unclamped is None else r.unclamped <= r.out_min + r.tau_out
     raise ValueError(f"{COORDINATE}: {regime!r} is not one of {REGIMES}")
 
 
@@ -112,7 +137,7 @@ def transition(regime: str, reading: Reading, visited: Collection[str]) -> str |
     if closes(regime, reading):
         return None
     if regime == TRACKING:
-        return SATURATED_HIGH if reading.out > reading.out_max else SATURATED_LOW
+        return SATURATED_HIGH if reading.limited > reading.out_max else SATURATED_LOW
     if TRACKING not in visited:
         return TRACKING
     return SATURATED_LOW if regime == SATURATED_HIGH else SATURATED_HIGH
@@ -128,7 +153,10 @@ def near_threshold(regime: str, reading: Reading) -> bool:
     """ADR 0007 D2.4's flag of a closed `regime` (module docstring)."""
     r = reading
     if regime == TRACKING:
-        return min(r.out - r.out_min, r.out_max - r.out) <= _BAND * r.tau_out
+        return min(r.limited - r.out_min, r.out_max - r.limited) <= _BAND * r.tau_out
+    if r.unclamped is not None:
+        limit = r.out_max if regime == SATURATED_HIGH else r.out_min
+        return abs(r.unclamped - limit) <= _BAND * r.tau_out
     return abs(r.error) <= _BAND * r.tau_pv
 
 
