@@ -91,8 +91,8 @@
 - **A merge into main is pushed only with its ledger rows** (2026-12-22: main's CI went red on `test_live_ledger_passes`): merge, F0, rows and decisions committed on top, `tests/test_wo_ledger.py` on main, then one push.
 - **Agents:** at most 2 at a time (lifted by the user 2026-12-22, chat: "You can use more agents if needed.": more for
   independent work on separate worktrees; every wide test run then goes through `~/.cache/line07/wide.sh`);
-  small work orders (about 150k context each; at the cap commit, write where it
-  stopped, end); never resume a large-context agent; a fresh agent per follow-up; no agent spawns agents. Reports of
+  work orders of 300k context planned and 350k hard stop for an Opus engineer, 250k for design and review agents, 200k for Sonnet agents
+  (the user, card `ofs-08-workflow-limit` A, 2026-12-25; at the stop commit, write where it stopped, end); never resume a large-context agent; a fresh agent per follow-up; no agent spawns agents. Reports of
   200 to 300 words; numbers go into the decisions file.
 - **The user:** decisions go to the Decision Desk through hub (DECISION-REQUEST: "the user", never a first name;
   action text for every option). Act on a card only after `python3 ~/.claude/tools/decision_desk_verify.py` prints
