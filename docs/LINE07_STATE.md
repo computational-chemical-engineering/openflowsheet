@@ -72,10 +72,10 @@ The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 
 
 0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
    **Tag v0.7.0 EXISTS** on 258705787 (12-24 12:24Z). main's CI 51550105295, Site 51550105210 and dry run 51583963910 `success`; presign card VERIFIED again, `executed` written; hub told.
-   **NEXT ACTION:** release run **51584300823** (dry_run=false): `build`, then `pypi` waits for the user's approval in the GitHub `pypi` environment, then `github-release`. Meanwhile do item 3.
+   **NEXT ACTION:** release run **51584300823**: gate, tag, build `success`; `pypi` **waits for the user's approval** (GitHub environment `pypi`; the user notified and hub told 12-24). After it: check `github-release` `success` and the PyPI page, log, tell hub. Meanwhile judge REL070-AFTER.
    **Running agent:** `sonnet-implementer` on REL070-AFTER (item 3), worktree `.claude/worktrees/rel070-after`, brief `docs/briefs/LINE07-REL070-after.md`. Judge on its acceptance.
    3. After the release: log both REAL attempts (verdict F-7) in the release entry; `msg_catalogue.py freeze` on main; RP §7.4 (0.8.0.dev0, working envelope, G10 re-takes; precedent LINE07-REL060-after); `release_evidence_manifest.py` temp root; pushed only with the next CI-judged push.
-   4. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070`, the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) and f6run (look first); `rel070-cut2/` stays.
+   4. `rel070-gate` and `rel070-gate2` removed. The ignored evidence of `rc-c-070` and f6run is copied into the main checkout (`evidence/`, not in git). When REL070-AFTER's agent has ended, remove `rc-c-070`, f6run and `rel070-cut/rc/{idaes,nlp}-wt`; `rel070-cut2/` stays.
    **Running:** release run 51584300823 (above); check with `gh run view 51584300823 --json status,conclusion,jobs`.
    At the cut: the notes show each new package's manifest visibly (RP §10).
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
