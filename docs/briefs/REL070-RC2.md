@@ -26,3 +26,19 @@ LINE06-RC.md "Do" 3 to 5 as REL070-RC.md changes them: `records`, the RC record 
 `tools/make_record.py.txt`, cited list `tools/cited.txt`), the tree record, the lapse report, the log entry
 `## REL070-RC2`. **Take the lapse report after the records' commit**: before it the V17 row reads `unsupported`. Commit only
 under `evidence/REL070/`, `release/rc-trees/`, `docs/` on `wp/REL070`. Do not edit `release/acceptances.md`. No push.
+
+**Facts for part 2** (part 1 passed 2026-12-24; log `docs/LINE07_DECISIONS.md`, grep `REL070-RC2`). **Do not spawn
+sub-agents yourself.** Rules: `docs/LINE07_RULES.md`. You run no step, item or test again; a record that is missing or
+does not agree is a stop: report it.
+- Push run 51469245905 and dispatch 51469244729: `success`, attempt 1. Step 17: 18 of 18 `pass`, 03:32-03:42Z.
+- Times and exits: `logs/rc-driver.txt`, `logs/rc-items-driver.txt`, `rc/summary.txt`; load `logs/uptime-rc-*.log`.
+- Non-zero by design: `step14-nlp-collect-all` (2), `step16-dryrun` (1), as at the stopped C and in 0.6.0.
+- The orchestrator compared the checks of steps 7 and 10 to 16 with the stopped C: 38 of 38 `pass`, same ids. **Still to
+  compare by you:** steps 1 to 6, 8, 9 (step 8: chain result, `LINKS` 21, G16-b 55 of 55) and every item, against the
+  REL070-RC entry and 0.6.0's (`docs/REL060_DECISIONS.md:192`).
+- Stopped C's records are on `wp/REL070-c1` (d80d9f2f8, a5e6ed01d), for the form only: no value may come from there.
+- Commit in worktree `f6run`, branch `wp/REL070`, where the orchestrator also commits (state, log, ledger).
+  Before each commit: `git diff --name-only <C> HEAD` holds no D2.4 path. Trailers as in REL070-RC.md.
+- Remove `rc-c2-070` and the runner's worktrees only after the records are copied and compared; keep `rel070-cut2/`.
+- Budget about 130k context. Report at most 20 lines: per step and item the result and check count, the commit shas,
+  each lapsed or unsupported line verbatim (expected: `V17 carry` and `V14 (b)` lapse, 5 stand, 0 unsupported), any stop.
