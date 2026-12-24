@@ -12,8 +12,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 `WO-LEDGER 0.8: wo 32 (merged 0, judged-pass 3, running 2, briefed 1, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 1, open 5); problems 0`
 
-- **0.7.0 is not finished:** tag and build done, release run 51584300823 waits for the user's PyPI approval. Its tail is item 0 below;
-  its details are in `docs/LINE07_STATE.md` (Next action 0).
+- **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
   lands on main together with the first 0.8 package, one CI run for both; a new package branch merges it in first.
 - Worktrees: d08x13 (wp/D08-X13), d08f7c (wp/D08-F7-CHECK), rel070-after, scaleb (wp/SCALE-B), k0, k1p, codex-review-20261212.
@@ -23,8 +22,6 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-0. **0.7.0's tail:** a background shell polls run 51584300823 every 300 s (it dies with the session; after a reset, look once with
-   `gh run view 51584300823`). When `pypi` is done: check `github-release` `success` and the PyPI page, log in LINE07_DECISIONS, one line to hub.
 1. **Running:** D08-X13-R3 (`specifier`, worktree d08x13, wp/D08-X13, `docs/briefs/LINE08-D08-X13-R3.md`) and INFRA-1 (`opus-engineer`,
    worktree infra1, wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; its sweeps run in the background). Judge each on its brief, log, ledger row.
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.

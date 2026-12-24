@@ -1,5 +1,7 @@
 # LINE07 state: the 0.7 line (v17-c3, F4, F5, F6, F8 WO4/WO6, X items, then the 0.7.0 release)
 
+**CLOSED 2026-12-24: 0.7.0 is on PyPI and GitHub. Everything below is history; the current line is `docs/LINE08_STATE.md`.**
+
 Rewritten in place. History: `docs/LINE07_DECISIONS.md` (append-only, grep it). Rules: `docs/LINE07_RULES.md`.
 Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orchestrator session OpenFlowsheet-TR09.
 
