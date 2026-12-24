@@ -104,11 +104,11 @@ workorders:
     source: 'docs/reviews/LINE08-INFRA-review.md (wp/INFRA-1)'
     closes: ['M1 to M3, S1 to S5, S7, N1 of the review; gates the merge of wp/INFRA-1']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 33
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:55'
     merge: null
     note: ''
   - id: 'D08-T07-GC19'
