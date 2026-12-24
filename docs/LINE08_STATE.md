@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 36 (merged 0, judged-pass 7, running 2, briefed 0, open 26, moved 0, dropped 0, judged-miss 1); exits 14 (met 0, partly 1, open 13, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 36 (merged 0, judged-pass 8, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 1); exits 14 (met 0, partly 1, open 13, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
@@ -22,12 +22,12 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** F7-WO4 (`opus-engineer`, worktree f7, wp/F7, `docs/briefs/LINE08-F7-WO4.md`) and X13-ADR (`specifier`, worktree x13, wp/X13,
-   `docs/briefs/LINE08-X13-ADR.md`; then its card through hub).
+1. **Running:** F7-WO4 (`opus-engineer`, worktree f7, wp/F7, `docs/briefs/LINE08-F7-WO4.md`) and INFRA-2 (`sonnet-implementer`, worktree infra1,
+   wp/INFRA-1, `docs/briefs/LINE08-INFRA-2.md`). **Card at hub:** ofs-08-x13-adr-0082 (request sent 12-24; verify, then apply as its action says).
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
-3. **X13-WO2 passes** (wp/X13 18b8f705a). WO3 after X13-ADR (built on as Proposed); X13-WO1 (Sonnet) has no brief yet; WO2c (ln phi alone) after WO4.
+3. **X13-WO2 and X13-ADR pass** (wp/X13 1571d3edb; ADR 0082 Proposed). Next X13: WO3 (with X13-Q8, the band of typed `phases`), best after the card; X13-WO1 (Sonnet) has no brief yet; WO2c after WO4.
 4. F7-WO1 and F7-WO2a pass (wp/F7 e0a0c6fe1). After F7-WO4: WO2b and WO3; brief as FINDING LINE08-BRIEF-COST says.
-5. INFRA-1 is a miss on time (2898 s against 1800 s), closed by **INFRA-2** (Sonnet; pre-push command promised to the user 12-24, x10g, 7 workers): write its brief. Two checks are red at `main` (FINDING LINE08-CHECKS-RED); T07 is D08-T07-GC19.
+5. INFRA-1 is a miss on time, closed by INFRA-2. Two checks are red at `main` (FINDING LINE08-CHECKS-RED): x10g is in INFRA-2, T07 is D08-T07-GC19 (`specifier`, no brief yet).
 6. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)

@@ -78,10 +78,10 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
     closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
     lane: Sonnet
-    status: open
+    status: running
     order: 92
     branch: 'wp/INFRA-1'
-    brief: null
+    brief: 'docs/briefs/LINE08-INFRA-2.md'
     judgment: null
     merge: null
     note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
@@ -195,11 +195,11 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 8'
     closes: ['ADR for the interface additions F1 to F8 and its card']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 90
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-ADR.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:30'
     merge: null
     note: 'before X13-WO3'
   - id: 'X13-WO3'
