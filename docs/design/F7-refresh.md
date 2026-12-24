@@ -151,12 +151,14 @@ S = the ADR stands. E = edit (§2). D = a new decision (§3).
 > **A-10. The step loop (D13, D16).** The test-only integrator is replaced by `src/openflowsheet/dynamic/stepper.py`: events,
 > ledger, checkpoints and records written for order 1 to 5, run at order 1 (integrator id `bdf.fixed1`), not reachable from
 > any public route. It is a harness, not the 0.8 integrator. Event location: an event ends a step, and the step that ends at
-> it is solved again at the trial length (note §3.2); D16's "linear interpolant" is withdrawn. A trajectory row has the
+> it is solved again at the trial length (note §3.2); D16's "linear interpolant" is withdrawn. A function that is zero, within
+> its band, at an opening: `docs/derivations/F7-rulings.md` R2; its event is where it leaves the band. Two clauses of Q1.R10 and
+> Q1.A13 (e) are amended with the texts of that document's section 4. A trajectory row has the
 > fields `t, order, x` (`xdot` optional); `order` is 0 for an initial or re-initialised state.
 >
 > **A-11. PI controllers (D2 (b)).** `docs/derivations/F7-rulings.md` R1. §9.6 of the target architecture ("integration
-> frozen while saturated") is replaced by back-calculation with tracking time tau_t, default tau_i; Q5.R9's last sentence and
-> one clause of Q1.R10 are amended with the texts of its section 4.
+> frozen while saturated") is replaced by back-calculation with tracking time tau_t, default tau_i; Q5.R9 is
+> amended with the texts of its section 4.
 >
 > **A-12. New codes:** `quasi_steady_unit`, `variant_parameter_unused` (notices), `parameter_unknown`, `time_input_at_start`,
 > `fill_undetermined`, `initial_state_undetermined`, `event_location_failed`, `outlet_flow_reversal`,
@@ -229,7 +231,8 @@ one function. A resumed run is unaffected: a checkpoint re-opens every point.
 
 **Inside a step** the corrector evaluates the step operator at the held opening. The contract's screen is off.
 
-**After the corrector converges**, evaluate the watch functions at the new state. A violation means the step holds an event.
+**After the corrector converges**, evaluate the watch functions at the new state. One that is past its band (`F7-rulings.md` R2: g < -delta)
+and did not begin the step so means that the step holds an event.
 
 | Coordinate | Function g (admissible: g >= 0) | Location |
 | --- | --- | --- |
@@ -249,12 +252,14 @@ algebraic solve, costs the same per trial and cannot reach a one-sided event, wh
 - *Tolerance:* tau_loc = c_loc (|t| + |h|); c_loc = 1e-14 for a function that reads only t and differential columns (Q1.R10,
   Q1.A13), 1e-10 for every other one. tau_ev = 10 times the larger tau_loc of the two events compared.
 - *Two-sided:* Illinois between (0, g(0)) and (h, g(h)), a trial kept at least tau_loc/4 from either end; stop when the bracket is
-  <= tau_loc; the event is at the *inadmissible* end, so the crossing has happened.
+  <= tau_loc; the event is at the *inadmissible* end, so the crossing has happened. For a function that was in its band at the
+  opening, the same on g + delta: the event is where it leaves the band. After 12 trials bisection takes over, so a location
+  ends within 12 + 34 trials (12 + 47 at c_loc = 1e-14). A refused trial counts as admissible, and the next one is the middle of the bracket.
 - *One-sided:* halve from h until a trial is valid. With the two longest valid trials c1 < c0 (the accepted state counts as
   c = 0), hs = c0 - g0 (c0 - c1)/(g0 - g1). If hs > h, there is no event: the trial c0 is an accepted step. Otherwise try
   hs - 0.01 (hs - c0); an invalid trial is replaced by its midpoint with c0. Stop when g0 is at most 1e-10 of the point's (or the
   volume's) total; the event is at c0.
-- *Which one runs:* a sign change at h, the two-sided one. A corrector refused at h, the one-sided one, for the slot that
+- *Which one runs:* a function past its band at h, the two-sided one. A corrector refused at h, the one-sided one, for the slot that
   `SetChangedError.removed` names. Refused with no slot named (`DomainError`): bisection on "the step can be solved"; its event
   asks the kernel for the set at the last valid state.
 - *Bisection* between the last admissible and the first inadmissible length, to tau_loc (at most 34 solves).
@@ -275,7 +280,7 @@ algebraic solve, costs the same per trial and cannot reach a one-sided event, wh
 4. *Slot appears:* the new set opens as the start of the next step, by a claim with the new phase at a fraction of 1e-9 of the
    total, the indicator's trial composition and root, and the bulk less that amount. If the step is refused because that slot
    is below 1e-12 at its end, the step is made 10 times longer, up to the normal step; if it is still refused there, the
-   old set is kept, the function is masked (Q1.R10), and the firing counts for the slide guard.
+   old set is kept, the function counts as in its band (R2, rule 1), so it fires again in the next step, and each firing counts for the slide guard.
 5. Whether the prescribed set is right is decided by the closure's stability test at the end of the first step in the new
    set, never by a claim being accepted: a claim of one phase inside the envelope is accepted. A witness makes the kernel's
    set a further group at t*; a second one ends the run `event_chattering(<event>)`.
@@ -284,14 +289,16 @@ algebraic solve, costs the same per trial and cannot reach a one-sided event, wh
 
 **Slide guard.** Q1.R10's chattering rule sees two firings at one t* only. A mode that slides fires at t*, at t* plus a tiny
 step, and so on. Five firings in a row of one (coordinate, subject), each within 3 accepted steps of the one before, end the
-run `event_chattering(<event>)`, trajectory kept. An event placed at an opening (below) counts as well.
+run `event_chattering(<event>)`, trajectory kept. A further group at an opening counts as well.
 
 **A new-born watch function.** After a group, functions appear that had no value before it (iota of the slot that left).
 Q1.R10 defines only "exactly zero is masked" and "crossed relative to its pre-group value". *Ruled
-(SQ-F7-3, `docs/derivations/F7-rulings.md` R2):* a function within its band of zero neither fires nor is masked. If a step ends
-with it on the inadmissible side, one short trial decides: it fell at once, and the event is at the opening of that step; or it
-rose first, and it is located in the step. Outside the band and inadmissible at t*, a state condition makes a further group at t*; a
-declared crossing without an earlier value waits. R2 also has grazing contacts and two events in one step.
+(SQ-F7-3, `docs/derivations/F7-rulings.md` R2):* a function within its band of zero (|g| <= delta) neither fires nor is masked. If a step
+ends with it past the band, the event is where it left the band: never early, and late by the time g needs from 0 to -delta. This is
+right for a function that stays past its band once it is past it, to the end of the step; one that comes back and leaves again may be
+found at a later exit. Past the band at t*, a state condition makes a further group at t*, and so does a declared crossing that was not
+past it before the group; a crossing that has fired, or that began past its band, waits until it has been above the band again.
+That memory is part of a checkpoint. R2 also has the band's width, grazing contacts and two events in one step.
 
 **Prototype** (`~/.cache/line07/d08f7b/proto.py`, `study.py`; outside `src/`). An open rigid vessel, `cubic.pr-v1`, 5
 components, 100 mol at 450 K and 26 bar; feed 2 mol/s, vapour outlet through a linear valve; duty -14 kW to t = 40 s, then
@@ -344,7 +351,7 @@ direct). The dynamic variant (built by TX, tested as a probe in F7) keeps every 
 
 **Why back-calculation and not a frozen integral.** The saturated rate is `e + (u_lim - u)/K` with u inserted.
 
-1. At `u = u_lim` both regimes give `r' = e`, so u' is continuous and a crossing persists. With a frozen integral u' jumps
+1. At `u = u_lim` both regimes give `r' = e`, so u' is continuous and a crossing persists while u' is not zero. With a frozen integral u' jumps
    by -K e / tau_i at the limit, and for `0 < -e' < e/tau_i` both vector fields point at the limit: the run slides and
    events pile up. Measured on the scalar probe (tau_i = 10 s, 5 s of run, dt 1e-3): frozen 2107, 4246 and 116 regime
    switches for e' = -0.02, -0.05, -0.09 against 1, 1 and 2.
@@ -393,7 +400,7 @@ phase event the state is on the boundary, so that second checkpoint normally lan
 | `integrator` | `{id, version, order, h_next, ints: {<name>: int}, floats: {<name>: float}}`; the names are registered by the integrator id. `bdf.fixed1` has none; TX's has its step and order counters, its error history and its corrector rate |
 | `history` | 1 to 7 rows, newest first: `{t, x, q}`. `x` is every column in the problem's variable order (TX may predict or test algebraic columns too); `q` the two ledger quadratures per holdup column. One row after a restart; order k needs at most k + 2 rows |
 | `signature`, `assigned` | the full rendered signature (implied coordinates) and the assigned states |
-| `events` | masked event ids, the slide counters of §3.2, the group counter |
+| `events` | the state of every watch function (`armed`, `in_band`, `below`) with its re-arm level (`F7-rulings.md` R2), the slide counters of §3.2, the group counter |
 | `inputs` | the segment index of each time input |
 | `ledger` | initial contents and removals per holdup column (the running integrals are `history[0].q`) |
 | `counters` | accepted steps, corrector solves |
@@ -495,13 +502,14 @@ opening; `n_p,i`, `h_p`, `v_p` are the point's phase amounts, molar enthalpies a
   unit has C - 1 (the review's point). The compositions are ratios of one slot's own amounts, which the kernel solves in
   ln n, so they stay accurate down to the leaving fraction. `F_q / (phase amount)` would be the wrong column: it is only
   known to about 1e-16 divided by the phase fraction, and the corrector's test on it would never pass.
-- **An absent phase.** Its port carries exactly `+0.0` and its enthalpy is a label. No divide, no read of an absent slot, no
+- **An absent phase.** Its port carries exactly `+0.0`, assigned after the corrector as for a closed valve (`F7-rulings.md` 3.1), and its enthalpy is a label. No divide, no read of an absent slot, no
   extra coordinate: `phase_routing` and `zero_flow_form` of the steady unit already carry it. The level is then exactly 0
   (or the liquid fraction of a full drum).
 - **`valve_void`** makes an outlet flow go to zero with its phase, so nothing jumps when the phase appears or leaves. With `valve`
   a phase that forms more slowly than its open valve drains it slides along the boundary; the guard of §3.2 ends that run.
-  Measured (`F7-rulings.md` 3.2): liquid in a dry drum does so (-1.84 mol/s); vapour in a flooded drum does not, but the drum then
-  cycles slowly. A level loop avoids the slide because at rest its valve is closed at every level below the setpoint.
+  Measured (`F7-rulings.md` 3.2): liquid in a dry drum does so when the valve draws more than condenses (-1.84 mol/s fully open); vapour in a flooded drum does not, but the drum then
+  cycles slowly. A level loop avoids the slide because at rest its valve is closed at every level below the setpoint; off rest it needs
+  gain x sp >= pv_span (same place), which the example below just meets.
 - **Reverse flow** (`F_q < 0`; a closed valve below its back pressure is no reversal): an implied one-way test ends the run
   `outlet_flow_reversal(<unit>, <port>)`, trajectory kept. A check valve is X26's.
 - **`std.pid.dynamic`** (`variant_of: std.pid`): §3.3's parameters, columns and regimes. `out` sinks into
@@ -642,7 +650,7 @@ WO7b the served surface.
 | 3 | **Operators, index, rank** | new `dynamic/{operators,index}.py` | E-F7-4 (Q5.A13 (a) to (f)); held solve leaves every differential column bit-equal; step Jacobian against central differences <= 1e-6 relative at order 1 and 3; the example of §3.7 without its controller gives `initial_state_undetermined` naming `drum#cv~N[H2O]` | Opus, 110k |
 | 4 | **Openings at an event, anchors, watch functions** | `phase/contract.py` (`opening`), `material/model.py` (`open_at`, `anchor`, phase volumes by slot), `units_v2/controller.py` (`unclamped`), new `dynamic/watch.py` | first, the table of §3.2 "What a point does at a boundary" as tests at C = 1 and C = 3; a seeded opening at 1e-9 solves the next step from 1e-3 s on; tracking present after a removal; the change of a value at fixed inputs by anchoring logged, at most 1e-10 relative; steady suites with equal Newton and flash counts | Opus, 140k; needs S0 |
 | 5 | **Scenario, events, inputs, programs** | new `dynamic/{spec,events,inputs,functional}.py`; `dynamic-scenario`, `functional-program` schemas; policy `F7-dynamic-v1`; binder: dynamic units named directly, `variant_parameters`, `fills` | the example of §3.7 binds; one fixture per refusal of §3.7; E-F7-11, E-F7-13; twin residual at t0 bit-equal to the pinned backend's; recompiles 0 over 5 segments; missing floor gives `event_floor_unregistered` | Opus, 140k; needs S0 |
-| 6a | **Step loop, locator, ledger; closed forms** | new `dynamic/{stepper,ledger}.py`; ledger schema; probes: linear tank, the drained vessel, Q1.A13 | E-F7-14; drain event at t_d = 100 s to 1e-9 relative and the run ended typed; ledger closure <= 1e-12 of the throughput at order 1, 2 and 3 and at corrector tolerance 1e-6; mutation: `h F` booking at order 2 gives >= 1e-5; two-sided events <= 12 solves, one-sided <= 12; global error falls by 1.8 to 2.2 per halving at order 1 | Opus, 130k |
+| 6a | **Step loop, locator, ledger; closed forms** | new `dynamic/{stepper,ledger}.py`; ledger schema; probes: linear tank, the drained vessel, Q1.A13 | E-F7-14; drain event at t_d = 100 s to 1e-9 relative and the run ended typed; ledger closure <= 1e-12 of the throughput at order 1, 2 and 3 and at corrector tolerance 1e-6; mutation: `h F` booking at order 2 gives >= 1e-5; two-sided events <= 12 solves from `armed`, one-sided <= 12; FR-7 of `F7-rulings.md`; global error falls by 1.8 to 2.2 per halving at order 1 | Opus, 130k |
 | 6b | **The separating drum and the level loop** | `tests/f7/probes.py`: `std.flash.dynamic`, `std.pid.dynamic` with §3.7's manifests | liquid appears and leaves on the drum of §3.2's prototype, cubic method: 2 events, no `event_chattering`, |g| at each event within its band, closure as 6a; the example of §3.7 for 1 800 s: level back at 0.5 within 1e-3, controller saturations entered and left once each; event instants against IDAS (§5) falling at first order over 3 halvings of h; the slide guard fires on a phase drained faster than it forms | Opus, 150k |
 | 7a | **Run-kind and route registries, schemas** | registry payloads and seeds, `job`, `validation-report` schemas, catalogue | 8 kinds listed; each declared kind refused typed | Sonnet, 90k |
 | 7b | **`submit_run`, operation `run`, resume member** | new `runs/{registry,submit}.py`, `application/{operations,job_requests}.py`, `jobs/{model,runner}.py`, Amendment 11 of ADR 0019 | E-F7-8 (10/10 revisions equal `r0_sha256`, `state_sha256`, certificate bytes); stored `optimize` requests keep their SHA | Opus, 130k |
@@ -723,12 +731,12 @@ surface suites pass. The compiler self-hash moves with `compiled.py` (it is in `
 | Q-5 | What certifies a trajectory (`certificate_class: trajectory` is named, never defined) | `specifier`, before TX | TX: the algebraic block at t0, after each event and at t_end; ledger closure; corrector residuals per step. After an appearance, the old set at t* and the new set at the first accepted step. It states what it does not claim: a bound on the global time error. F7 emits no certificate |
 | Q-6 | Cost of the full stability test per accepted step on untracked slots (163 ms against 8 ms per evaluation, review) | fact, WO6b logs calls per step | test every accepted step; tracking after a removal (§3.2) removes the commonest case |
 | Q-7 | Checkpoint cadence 100 | fact, WO8 logs the time share | 100; raise if above 5 % of run time |
-| Q-8 | The numbers of §3.2's locator (c_loc 1e-10, leaving fraction 1e-10, seed 1e-9, guard 5 in 3) | fact, WO6b on the drum | as written; they sit in `F7-dynamic-v1`, not in code |
+| Q-8 | The numbers of §3.2's locator (c_loc 1e-10, leaving fraction 1e-10, seed 1e-9, guard 5 in 3, 12 trials before bisection) | fact, WO6b on the drum | as written; they sit in `F7-dynamic-v1`, not in code |
 
 **Largest risks.** (1) WO4 edits the material model that every compiled steady solve uses; the steady path is one new argument
 with today's default, and equal flash and Newton counts are its test. (2) §3.7's rows have been solved by a script of the design lane, not by the compiler.
 (3) `v2_compiled_run.py` has 2760 lines; TX should start by moving `V2Problem` to its own module, a pure move. (4) R2 finds an
-event only if its function stays past zero to the end of a step; `F7-rulings.md` Q-S0-1 leaves a search inside steps to TX.
+event only if its function is past its band at the end of a step that it began above or in its band; `F7-rulings.md` Q-S0-1 leaves a search inside steps to TX.
 
 A defect of the built F6, for its own ticket: an instance parameter its manifest does not declare is accepted and ignored on a
 steady run, while `model_version` moves (`_admitted`, `application/v2_compiled_run.py:443`). Default: refuse it
@@ -738,7 +746,7 @@ steady run, while `model_version` moves (`_admitted`, `application/v2_compiled_r
 
 `target-architecture.md`: 2.5 item 2 (two classes of discrete coordinate), §9.6 (anti-windup), §3 F7 (step loop in `src`,
 job resume). ADR 0065: D1 (dynamic members), D2 (`{holdup: cv}`), D7 (zero-holdup forms are X26's). ADR 0001 D1.3 and
-`docs/interfaces-frozen.md` §3 (four quantity kinds). `foundation-rulings.md`: Q5.R9's last sentence and a clause of Q1.R10 (texts: `F7-rulings.md` section 4), O-17 (two
+`docs/interfaces-frozen.md` §3 (four quantity kinds). `foundation-rulings.md`: Q5.R9 (a phrase and its last sentence), two clauses of Q1.R10, Q1.A13 (e) (texts: `F7-rulings.md` section 4), O-17 (two
 values of c_loc). ADR 0067's build-order table: 0.8. The roadmap: X26 gains dormancy, wall and rotor holdups. The comment at
 `application/jobs/model.py:26`. `decision-register.md`: one entry per subsection of §3.
 
@@ -760,3 +768,7 @@ values of c_loc). ADR 0067's build-order table: 0.8. The roadmap: X26 gains dorm
 | S6 ledger and corrector tolerance | A-8: the holdup from its own row |
 | Work orders | WO6 split; WO4 starts from the boundary table; S0 has SQ-F7-6; SQ-F7-5 left with dormancy |
 | Questions 1 and 2 of the review | U-1 and U-2, both recommendations taken as defaults |
+
+**After the check of the rulings (2026-12-24, LINE08-D08-F7-FIX;** `docs/reviews/F7-rulings-check.md`, closed finding by finding in `F7-rulings.md` section 8**).** Changed here: A-10 and A-11 (where Q1.R10
+is amended, and Q1.A13 (e)); §3.2 (an event from the band is where the function leaves it, the bound on a location, refused trials, a refused new set, the slide guard, the memory of a crossing); §3.3 point 1; §3.4 (`events`); §3.7 (assigned
+zeros, the conditions of the slide and of the level loop); WO6a; Q-8 and risk 4 in §6; §7. The outlet laws, the controller law, the order-1 step loop and every other clause of Amendment 1 are unchanged.
