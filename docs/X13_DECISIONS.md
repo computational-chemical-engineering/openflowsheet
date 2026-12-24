@@ -51,5 +51,43 @@ value-and-∂/∂n path in the method is the way to a faster kernel; it is an ed
 
 ### Left for later work orders
 
-(h, P), derivatives of `rx`, A10 to A25, A28 to A30, A32, A36; the notices and refusals of section 5 (`underflowed` and `conservative` are ready for them).
+(at the end of WO2) (h, P), derivatives of `rx`, A10 to A25, A28 to A30, A32, A36; the notices and refusals of section 5 (`underflowed` and `conservative` are ready for them).
 IS1 from two slots (not a registered start at E = 1) takes 119 steps; the oracle ends in `steps`.
+
+## WO3a: derivatives and the state at (h, P) (`reaction/response.py`, `reaction/enthalpy.py`)
+
+**X13-WO3a-Q8 (STOP, open; for the design lane).** X13-Q8's registered rule was built and tried, and **not adopted**: it returns a state with a witness
+beyond the registered -1e-9. At its state (N2 0.0012, NH3 0.4023, H2O 3.6919, 379.4 K, 12141153.32889871 Pa) `x13_sweeps.judge` says:
+
+| offset in P | without the rule | with it |
+| --- | --- | --- |
+| 0 | typed `phases` | one phase, marked, tm* = -1.396e-9: **witness** |
+| -1e-9 | typed `phases` | one phase, marked, tm* = -2.194e-9: **witness** |
+| +1e-9, +5e-9, +1e-8 | one phase, tm* -5.98e-10, 2.60e-9, 6.59e-9 | the same |
+| -2e-9, -3e-9, -4e-9, -5e-9, -1e-8 | two phases, share 1.78e-12 to 5.57e-12 | the same |
+
+That is the rule itself, not its code: inside the band no state passes both tests, as the slot asked for holds less than tau_beta. The scans of `x13_shrink.py`
+(1 72; 7402 60 critical; 11 60) on the patched kernel used it in 9, 0 and 7 solves, all in two bands (that state, and one at 220.2 K, 1.8276 MPa), least tm* -2.61e-9. In exact terms
+|tm*| < phi' tau_beta, so the bound grows with phi'. The control holds (two phases at -1e-8). The branch keeps the typed `phases`; the rule is one commit on the
+local branch `wp/X13-Q8`. *Proposed:* adopt it with a bound of its own on tm* (-1e-8, F5's witness threshold, covers all that was seen; below it, `phases` stays), and amend "the returned
+state has no witness" in 2.4 and the judge for marked states. That is a change of a registered tolerance, so it is not made here.
+
+**X13-WO3a-CYCLE (numerics of the path, not of the state; own commit).** 2.5's search has no guard against Newton jumping across a kink of H_eq(T). At H2's state 35 (N2 1, H2 3, H2O 1.92,
+149.61 bar) it goes from 409 to 543 K and back; the bracket closes on that pair without shrinking: 35 solves (oracle 24). -> Between two known ends, a step
+longer than half the step before the last is replaced by the midpoint (the usual safeguard of a bracketed Newton): 10 solves. The accepted state is the same by
+2.5's theorem. 2.5 should say it. Reversible by: `_Bracket.jumps`.
+
+**X13-WO3a-SCALE.** (2.4) and (2.5) are solved with h/(RT) less its part B'eta (eta: the basis species in the largest slot) and theta' = -dT/T. The same system in exact arithmetic; formation
+enthalpies cancel before rounding. Against the 50-digit columns of AD1 and VL1: at most 1.4e-12 relative.
+
+**X13-WO3a-ENTHALPY.** `held="enthalpy"` holds the enthalpy flow in W. Matter that enters with its own h_j adds h_j times the column of the flow (AD1's CO2 at 600 K: 0.95113366, -82.168694 K s/mol).
+An enthalpy flow outside the domain's range is the typed `enthalpy`, as a bracket without a state is; WO3b must tell the two apart if the refusal has to name the domain.
+
+**X13-WO3a-SINGULAR.** No derivative (a slot at its spinodal, or the scaled matrix without full rank in binary64: at (T, P) more phases than rows, a reactive azeotrope) is
+`EquilibriumDerivativeSingularError`. In the search such a slope only means that the next T comes from the bracket.
+
+**A11, the floor.** Central differences at 1e-5 and 2e-5 with Richardson, largest relative error over all entries: EQ3 3.0e-9, AD1 3.0e-7 (its P column: 1 bar moves T by 1.8e-6 K/Pa, near the
+stop in T), VL1 1.0e-7. With 1e-4: 1.2e-10, 5.2e-8, 7.7e-9, so the differences are the floor, not the derivative.
+
+**FINDING X13-WO3a-SATURATION.** At (T, P), NH3 1 with Ar 2.27e-12 at 315199.75820215076 Pa ends in `newton` at 265.3542938822193 K, in a band about 1e-13 wide in relative T (the oracle fails over
+about 1e-12). Found by bisecting T to its last digits. The search at (h, P) did not meet it; if it did, the typed `newton` would pass through.
