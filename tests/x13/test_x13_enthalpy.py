@@ -344,6 +344,15 @@ def test_a33_a_part_of_each_sweep(name: str) -> None:
         assert got[2] <= 60
 
 
+def test_newton_that_jumps_across_a_kink_is_stopped() -> None:
+    """A state of H2 where the second phase appears between 409 and 543 K: Newton alone goes from
+    side to side 32 times (35 solves)."""
+    row = json.loads((SCRIPTS / "x13_sweeps.json").read_text())["sets"]["H2"][35]
+    found = at_enthalpy(tuple(row["species"]), row["feed"], row["H"], row["P"], 600.0)
+    assert abs(found.state.temperature - row["T_found"]) <= 1e-6
+    assert found.solves <= 12
+
+
 def test_the_datum_is_the_one_of_the_potentials() -> None:
     names = tuple(EQ3["species"])
     assert isinstance(datum(names), FormationDatum)

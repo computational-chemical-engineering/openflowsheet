@@ -13,6 +13,10 @@ mixed by the lever rule, then start Newton in (ln n, T) with the energy row. The
 the start: a trace is far from its equilibrium there. That state is accepted when every slot is
 convex and no trial of the stability test is a witness; otherwise the bracket is halved.
 
+Around a kink of Ḣ(T), where a phase appears, Newton can jump from side to side of a bracket that
+hardly closes. A step longer than half the step before the last one is that jump: the bracket is
+halved instead. It changes the way to the state, not the state (X13-WO3a-CYCLE).
+
 Ḣ outside the range of `domain`, like a bracket closed without an accepted state, is the typed
 failure `enthalpy`.
 """
@@ -115,6 +119,7 @@ class _Search:
         lo, hi = domain
         above: _End | None = None
         below: _End | None = None
+        last = before_last = math.inf
         for solves in range(1, self.controls.enthalpy_solves + 1):
             end = self._solve(t)
             if end.gap > 0:
@@ -124,10 +129,14 @@ class _Search:
             step = self._step(end)
             if abs(step) <= self.controls.enthalpy_stop * t:
                 return EnthalpyState(end.state, solves, joint=False)
-            if lo < t + step < hi:
+            inside = lo < t + step < hi
+            both = above is not None and below is not None
+            jumps = both and abs(step) > before_last / 2.0
+            before_last, last = last, abs(step)
+            if inside and not jumps:
                 t += step
                 continue
-            if above is not None and below is not None:
+            if above is not None and below is not None and not inside:
                 if (state := self._between(above, below)) is not None:
                     return EnthalpyState(state, solves, joint=True)
             if hi - lo <= self.controls.enthalpy_stop * t:
