@@ -124,3 +124,13 @@ the compiler module set of the base; and, stronger than WO1, 17 of 17 equal **as
 model version, so A-1's clause holds as written here. PERF-2: the four samples keep their old certificates under the base hashes,
 `x_sha256` equal on all four. v1 metadata documents 76, 0 differing. `std.pid` and `std.flash` declaration documents (2 and 2, sheet
 methods) byte-equal as built; the 76 unit sources of the 17 cases, `std.flash` among them, unmoved.
+
+**F7-WO2a acceptance.** Wide run at 2d29b946c (`wide.sh f7wo2a-wide`: `tests/f6`, `tests/f7`, the surface suites, K01, ADR 0002, F1, FR2,
+PERF-2): 4381 passed, 36 skipped, 1 xfailed, 0 failed; F0 PASS on M1 to M9. `registry_builtin --check` clean. `codehealth diff` against
+6c335c90e: debt 148.00 -> 147.50, PASS. The full suite was not run.
+
+**For WO2b.** `tests/f7/probes.py` has `ProbeVessel` to copy. A point over contents takes `("holdup", <cv>)`, a `HoldupDecl` with the
+`~N` ids in carried order, and explicit `inputs`. The molar volume by slot (`volume_state`, `energy_state`) is WO4's. The `~A` and
+`internal_energy` columns are checked by quantity kind and dimension only. **For WO5 and TX.** A hand-written dynamic `ProblemSpec`
+needs `structure_sources`, or it is refused `not_v2_compiled`; the binder must check the manifest's `modes` and carry its
+`zero_holdup_form` into the `HoldupDecl`.
