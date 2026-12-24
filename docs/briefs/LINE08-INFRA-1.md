@@ -10,7 +10,7 @@ reviewed list of check commands and a runner, so that all generated files are ch
 127 scripts, 3555 s, 37 non-zero. Of the 37 about 27 are invalid invocations (a manifest writer or a script with subcommands that has no plain `--check`), the rest
 lack something in the environment (archive M06/W27, `.venv-nlp`, `iapws`, Cantera, another PYTHONPATH). Longest: `s07_reference.py` 753 s, `t04` 371, `s05` 314, `s02` 215,
 `k04f9` 210. Longest-first on 4 workers would take about 890 s at those timings (an estimate, not measured).
-A real defect hid in that noise: `docs/derivations/scripts/x10g_reference.py` failed at the parent of e23a708b and passes at e23a708b.
+A real defect hid in that noise: `docs/derivations/scripts/x10g_reference.py` fails at 31f1cadfa and passes at its child 088519610 (re-run 2026-12-24).
 
 **Deliver.**
 1. `scripts/generator_checks.yaml`: one entry per check: `id`, `argv` (repository-relative), `env` beyond the default, `requires` (named prerequisites, from a closed
@@ -31,6 +31,6 @@ reported, listed as failing in your report, and not hidden (`t07_reference.py` h
 
 **Acceptance.**
 - `--all --workers 4` in the worktree through `.claude/skills/line07/run.sh` (`LINE07_CORES=4`, background): wall time under 1800 s; per-check results equal to a run with `--workers 1` (one such run, may be long).
-- At the parent of e23a708b (detached worktree, your list and runner copied in) the runner reports `x10g_reference` FAIL; at e23a708b PASS.
+- At 31f1cadfa (detached worktree, your list and runner copied in) the runner reports `x10g_reference` FAIL; at 088519610 PASS.
 - The new tests pass; whole-tree `ruff check .` and `ruff format --check .`; `mypy` where it covers the files; `codehealth diff` summary.
 Decisions go into `docs/LINE08_INFRA_DECISIONS.md`. **Report (200 to 300 words):** counts (PASS, FAIL, UNMET, not_a_check), both wall times, failures at `main`, absolute-path hits, what is left.
