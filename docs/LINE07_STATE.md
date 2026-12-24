@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-23, afternoon; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 244 (merged 220, judged-pass 11, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 245 (merged 220, judged-pass 11, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -71,11 +71,11 @@ with F8), one per package at its widening end.
 0. **REL070 is open** on branch `wp/REL070`, worktree `.claude/worktrees/f6run` (the old test-run worktree, reused). **This copy of the state file is newer than main's** until `wp/REL070` merges; main is 4935f8ece = origin/main.
    **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
    **K3 = 0aa42e0229e06759ad13f6439724f7432b43ccdf, J = b5a778006de99ef00f1497a143574b3a4ef2355a, C = ce884f411a2f2347145b9b77e6a29fda9c25ecf2** (K3b, J2 judged PASS; the first J's stop is closed by card `ofs-line07-rel070-real-rerun` A, executed; the presign card stays in force).
-   **C ce884f411 STOPPED** (CI 51419310039 red on arm: two pinned digests contain the version). Its records: branch `wp/REL070-c1`. **Proposed C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135), same K3 and J; not pushed.
-   **Card `ofs-line07-rel070-c2`** filed through hub 12-23 (text `docs/briefs/REL070-c2-card.md`). Push nothing before it is VERIFIED.
-   **At C2 the whole suite passes** (26184 passed, 116 skipped, 0 failed; log), as do mypy and the 105 web tests. Step 17 at the stopped C: 15 of 18; L07-LINE and L07-TURBINE need a green push run and are untested.
-   CI at the stopped C is complete: every leg fails only the known two tests; `identity` is red as a consequence (no leg uploaded its file). No job runs now; hub rings when the card is signed.
-   **NEXT ACTION on A or B VERIFIED:** push C2 alone as `rc/60a3cd7`, dispatch `release_rc`, start the watcher, launch REL070-RC2 (brief REL070-RC.md with C2; ledger row first; tools and the 148-path list in `~/.cache/line07/rel070-cut/tools/`). Then RP §9.2: records, V17 carry row, verdict, ledger, H1, H2, step 18, merge to main, dry run, dispatch. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the runner's when read.
+   **C ce884f411 STOPPED** (two pinned digests contain the version); its records: branch `wp/REL070-c1`. **The candidate is now C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135; same K3 and J), card `ofs-line07-rel070-c2` A VERIFIED 12-24. The whole suite passes at C2 locally.
+   **REL070-RC2 runs since 12-24 00:04Z** (`docs/briefs/REL070-RC2.md`), all under `~/.cache/line07/rel070-cut2/`, checkout `rc-c2-070`:
+   (a) `bin/chain.sh`: preflight, A, B, C; result `logs/chain.txt`, about 2 h; it stops at the first failure. When it ends, tell hub "8-core parts over".
+   (b) `bin/ci_wait.sh`: push run **51469245905**, `release_rc` dispatch **51469244729**; log `logs/rc-ci-wait.txt`; about 4.5 h (Windows).
+   **NEXT ACTION:** both green -> `LINE07_CORES=3 run.sh rel070-rc2-items bash <cut2>/bin/rc_items.sh` from `rc-c2-070`; 18 of 18 -> part 2 of the brief (engineer: records, lapse report). Any failure is a stop and a new card. Then RP §9.2: V17 carry row, verdict, ledger, H1, H2, step 18, merge to main, dry run, dispatch. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) when read.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
    **Card `ofs-line07-rel070-v17-carry` A VERIFIED** 12-23, **not yet applied**: at the RC, after step 8 passes at C, verify again (text `docs/briefs/REL070-v17-carry-card.md`), write the `V17 carry` row, then `executed`. The notes must say that no agent has used the operations 0.7 adds.
