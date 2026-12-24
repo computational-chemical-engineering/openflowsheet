@@ -256,10 +256,17 @@ def build() -> dict[str, Any]:
     # X10G.C4 at the base: the rule agrees with the committed admission table on every row.
     table = json.loads(TABLE.read_text(encoding="utf-8"))["rows"]
     committed = {(r["unit"], r["method"], r["definition"]): r for r in table}
+    # `std.pid` has no material port (`_facts`): it is not in the projection, and its committed rows
+    # are one per method, with no case where the method is admitted.
+    portless = {("std.pid", m["id"], "mat-v1") for m in methods}
     _claim(
-        {(r["unit"], r["method"], r["definition"]) for r in rows} == set(committed),
-        "the committed triples are exactly the 156 of the 0.7.0 set",
+        set(committed) == {(r["unit"], r["method"], r["definition"]) for r in rows} | portless,
+        "the committed triples are exactly the 156 of the 0.7.0 set and std.pid's, one per method",
     )
+    for triple in sorted(portless):
+        got = committed[triple]
+        status = (got["case"] or {}).get("status")
+        _claim(status == ("no_material_case" if got["admitted"] else None), f"no case at {triple}")
     for r in base:
         got = committed[(r["unit"], r["method"], r["definition"])]
         refusal = got["refusal"] or {}

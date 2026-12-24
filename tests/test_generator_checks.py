@@ -11,6 +11,7 @@ import copy
 import importlib.util
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -252,6 +253,35 @@ def test_the_order(
     rows = [_row("good", cost_s=1), _row("waits", cost_s=9)]
     assert repo.run(capsys, rows, "--all", "--workers", workers)[0] == 0
     assert started[0] == first
+
+
+def test_a_checks_own_processes_count_as_workers(listing: Any) -> None:
+    """`s07_reference` starts 4: at 7 workers 3 others run beside it, not 6; at 2 none does."""
+    several = {c.id: gc.processes(c) for c in listing.checks if gc.processes(c) > 1}
+    assert several == {"s07_reference": 4}
+    for count, beside in ((7, 3), (2, 0)):
+        cores, most, lock, held = gc.Cores(count), [0, 0], threading.Lock(), threading.Event()
+
+        def one(
+            cores: Any = cores, most: list[int] = most, lock: Any = lock, held: Any = held
+        ) -> None:
+            with cores.taken(1):
+                with lock:
+                    most[0] += 1
+                    most[1] = max(most[0], most[1])
+                held.wait(0.05)
+                with lock:
+                    most[0] -= 1
+
+        threads = [threading.Thread(target=one) for _ in range(12)]
+        with cores.taken(4):
+            for thread in threads:
+                thread.start()
+            held.wait(0.3)
+            assert most[1] == beside
+        for thread in threads:
+            thread.join()
+        assert most[0] == 0
 
 
 @pytest.mark.parametrize(

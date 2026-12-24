@@ -22,6 +22,7 @@ none does, all of them fail, because the change is real and nothing clears any o
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import glob
 import importlib.util
@@ -32,7 +33,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -317,6 +318,34 @@ def execute(check: Check, root: Path, logs: Path) -> Result:
     return Result(check, "FAIL", seconds, f"{note}: {lines[-1][:160] if lines else 'no output'}")
 
 
+def processes(check: Check) -> int:
+    """The processes a check starts itself: the number after `--jobs` in its command, else 1."""
+    argv = check.argv
+    return int(argv[argv.index("--jobs") + 1]) if "--jobs" in argv else 1
+
+
+class Cores:
+    """The workers of a run as cores: a check that starts several processes takes as many."""
+
+    def __init__(self, count: int) -> None:
+        self._count = self._free = count
+        self._changed = threading.Condition()
+
+    @contextlib.contextmanager
+    def taken(self, wanted: int) -> Iterator[None]:
+        """Hold `wanted` cores, at most all of them."""
+        wanted = min(wanted, self._count)
+        with self._changed:
+            self._changed.wait_for(lambda: self._free >= wanted)
+            self._free -= wanted
+        try:
+            yield
+        finally:
+            with self._changed:
+                self._free += wanted
+                self._changed.notify_all()
+
+
 def run_checks(
     due: Sequence[Check],
     root: Path,
@@ -324,15 +353,17 @@ def run_checks(
     workers: int,
     report: Callable[[Result], None] = lambda _: None,
 ) -> list[Result]:
-    """Run `due`, cheapest first with one worker and longest first with more."""
-    watch = TreeWatch(root)
+    """Run `due`, cheapest first with one worker and longest first with more; at most `workers`
+    processes at a time, a check's own (`processes`) counted."""
+    watch, cores = TreeWatch(root), Cores(workers)
 
     def one(check: Check) -> Result:
-        watch.begin(check.id)
-        try:
-            result = execute(check, root, logs)
-        finally:
-            watch.end(check.id)
+        with cores.taken(processes(check)):
+            watch.begin(check.id)
+            try:
+                result = execute(check, root, logs)
+            finally:
+                watch.end(check.id)
         report(result)
         return result
 

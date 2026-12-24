@@ -76,3 +76,10 @@ archive, `.venv-nlp`) pass in a temporary worktree linked to the main checkout's
 - **Full set, missed.** 1942 s at 7 workers (limit 1800 s), load average 3.2 before and 1.8 after; 105 PASS, 2 FAIL
   (`t07`, `x10g`), 8 UNMET. `s07_reference` alone took the whole 1942 s (1412 s in the 2-worker pre-push run).
 - **Pre-push time.** 164 s without the generator step. With it, 2811 s against `main`, where all 115 checks are due.
+- **RULING on the open x10g point (orchestrator, 2026-12-24).** `std.pid`'s 12 rows are not filtered out. The claim now
+  says the table holds exactly the 156 rows and one row per method for `std.pid`, each without a case
+  (`no_material_case` where the method is admitted). Controls: a dropped row and a row with a case both fail. The
+  emitted bytes are unchanged.
+- **DECISION INFRA-9 (orchestrator).** `s07_reference` starts 4 processes and counted as one worker, so 7 workers put 10
+  processes on 7 cores. A check now takes as many workers as its `--jobs` says (`Cores`), at most all of them.
+  Alternative: `--jobs 1`, which takes 5595 s. Reversible by: `processes` returning 1.
