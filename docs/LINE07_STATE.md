@@ -71,13 +71,11 @@ The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 
 `~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
 0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
-   **NEXT ACTION:** main's push run of the release merge (id and watcher under "Running" below) must be `success` on all four legs, default-install, codehealth, identity, and `Site` too. Any red: stop, card via hub (presign card A).
-   1. Green: dry run `gh workflow run release.yml --ref main -f version=0.7.0 -f rc=60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d -f dry_run=true`; origin/main must still be the pushed commit.
-   2. Dry run `success`: fetch and verify card `ofs-line07-rel070-presign` again (valid until 12-28 23:35 CET), then the same with `dry_run=false`. It creates tag v0.7.0. Write `executed` on the card, tell hub in one line. PyPI is the user's approval.
+   **Tag v0.7.0 EXISTS** on 258705787 (12-24 12:24Z). main's CI 51550105295, Site 51550105210 and dry run 51583963910 `success`; presign card VERIFIED again, `executed` written; hub told.
+   **NEXT ACTION:** release run **51584300823** (dry_run=false): `build`, then `pypi` waits for the user's approval in the GitHub `pypi` environment, then `github-release`. Meanwhile do item 3.
    3. After the release: log both REAL attempts (verdict F-7) in the release entry; `msg_catalogue.py freeze` on main; RP §7.4 (0.8.0.dev0, working envelope, G10 re-takes; precedent LINE07-REL060-after); `release_evidence_manifest.py` temp root; pushed only with the next CI-judged push.
    4. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070`, the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) and f6run (look first); `rel070-cut2/` stays.
-   **Running:** main's push run at 258705787 (the merge plus its ledger rows; this is the commit the tag goes on): `ci` **51550105295**, `Site` 51550105210, both from 08:55Z 12-24, about 3.5 h. A background shell of this session runs `~/.cache/line07/watch_run.sh` on both and gives one notice at the end; if it is gone: `gh run view 51550105295 --json status,conclusion`. Do not push main again before the tag exists: local commits stay local.
-   **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
+   **Running:** release run 51584300823 (above); check with `gh run view 51584300823 --json status,conclusion,jobs`.
    At the cut: the notes show each new package's manifest visibly (RP §10).
 0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
 0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
