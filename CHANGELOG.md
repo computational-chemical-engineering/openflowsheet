@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v0.7.0 — unreleased
+## v0.7.0 — released 2026-12-24
 
 *Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set
 `v0.7-gate-v1`, envelope `v0.7-envelope-1`, evidence package REL070). Nothing below is released until the tag; the
