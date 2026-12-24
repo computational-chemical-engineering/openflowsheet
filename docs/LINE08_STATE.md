@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 33 (merged 0, judged-pass 6, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 1, open 13, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 34 (merged 0, judged-pass 7, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 1, open 13, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register next free: R-1144. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
@@ -22,11 +22,11 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** X13-WO2 (`opus-engineer`, worktree x13, wp/X13, `docs/briefs/LINE08-X13-WO2.md`) and INFRA-1 (`opus-engineer`, worktree infra1,
+1. **Running:** F7-WO4 (`opus-engineer`, worktree f7, wp/F7, `docs/briefs/LINE08-F7-WO4.md`) and INFRA-1 (`opus-engineer`, worktree infra1,
    wp/INFRA-1, `docs/briefs/LINE08-INFRA-1.md`; waits on its serial run, log `~/.cache/line07/infra1-w1.log`; its 4-worker run took 2898 s against 1800 s).
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
-3. **X13: the specification passes** (bd7f03f3d); WO2 runs. Judge it with new seeds of `~/.cache/line07/d08x13own/hold.py` too. X13-WO1 (Sonnet) has no brief yet; X13-ADR (`specifier`) before WO3.
-4. F7-WO1 and F7-WO2a pass (wp/F7 e0a0c6fe1). Next F7 order: **F7-WO4**, then WO2b and WO3 (DECISION LINE08-F7-ORDER); brief as FINDING LINE08-BRIEF-COST says.
+3. **X13-WO2 passes** (wp/X13 18b8f705a). Next: X13-ADR (`specifier`; also puts X13-WO2-SHRINK into section 2.4), then WO3; X13-WO1 (Sonnet) has no brief yet; WO2c (ln phi alone) after WO4.
+4. F7-WO1 and F7-WO2a pass (wp/F7 e0a0c6fe1). After F7-WO4: WO2b and WO3; brief as FINDING LINE08-BRIEF-COST says.
 5. Pre-push command (promised to the user 12-24): lint, pins, harvest counts, ledger and `generator_checks.py --affected`; a work order after INFRA-1.
 6. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 

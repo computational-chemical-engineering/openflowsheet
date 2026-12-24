@@ -103,13 +103,26 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A1 to A9, A26, A27, A31, A33 (S1 to S6), A34, A35, S7']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 60
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:22'
     merge: null
     note: 'may start; adds set S7 (FINDING LINE08-X13-BUBBLE)'
+  - id: 'X13-WO2c'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md (FINDING X13-WO2-VALUES)'
+    closes: ['cubic.pr-v1: a call for ln phi and its derivatives alone; X13 kernel time re-measured']
+    lane: Opus
+    status: open
+    order: 125
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-WO4; DECISION LINE08-X13-LNPHI'
   - id: 'F7-WO2a'
     aliases: ['F7-WO2']
     package: 'F7'
@@ -181,10 +194,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: open
+    status: running
     order: 110
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO4.md'
     judgment: null
     merge: null
     note: ''
