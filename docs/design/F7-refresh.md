@@ -744,6 +744,8 @@ steady run, while `model_version` moves (`_admitted`, `application/v2_compiled_r
 
 ## 7. Edits other documents need (the orchestrator applies them at acceptance)
 
+*Applied 2026-12-24 (card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z), except the comment in `application/jobs/model.py`, which goes with F7-WO1 or later code.*
+
 `target-architecture.md`: 2.5 item 2 (two classes of discrete coordinate), §9.6 (anti-windup), §3 F7 (step loop in `src`,
 job resume). ADR 0065: D1 (dynamic members), D2 (`{holdup: cv}`), D7 (zero-holdup forms are X26's). ADR 0001 D1.3 and
 `docs/interfaces-frozen.md` §3 (four quantity kinds). `foundation-rulings.md`: Q5.R9 (a phrase and its last sentence), two clauses of Q1.R10, Q1.A13 (e) (texts: `F7-rulings.md` section 4), O-17 (two

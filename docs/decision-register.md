@@ -21607,3 +21607,73 @@ digest and no acceptance fingerprint moves.
 **Rejected.** Renaming the label to this number: `extract:links` hashes the labels, so the `V17 carry` row would lapse.
 
 **What would reopen it.** A change to the three kinds, which would be a new link.
+
+## R-1137: a holdup is an owned variable of a separate dynamic unit in the one compiled problem (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.1.
+
+**Why.** Conservation is exact and the mass matrix stays 0/1.
+
+**Rejected.** Holdups on the integrator's side over stream variables (conserves only to truncation error); holdup columns added to every balance row of a steady unit (the compiler does not know which state the contents have).
+
+**What would reopen it.** A holdup that no unit can own as a variable.
+
+## R-1138: one attempt signature per time step; a phase or regime change is a located event; an event that starts inside its band is placed where its function leaves the band (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.2.
+
+**Why.** R0 order of events, smooth steps. The rule for a function that is zero at an opening is `docs/derivations/F7-rulings.md` R2, corrected after `docs/reviews/F7-rulings-check.md`; it changes two clauses of Q1.R10 and Q1.A13 (e).
+
+**Rejected.** The attempt contract inside a step; smoothed switching; "exactly zero is masked" (loses the event); a trial near the opening to decide whether the function fell at once (wrong for 2166 of 3042 parabolas with a root at h/2^k).
+
+**What would reopen it.** A declared event lost although its function was past its band at the end of a step it entered `armed` or `in_band`.
+
+## R-1139: a saturated controller's integral tracks the limit by back-calculation, tracking time equal to the integral time by default (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.3.
+
+**Why.** The regime exists at every state and the rest points are Q5.R9's (`F7-rulings.md` R1).
+
+**Rejected.** The frozen and the conditionally frozen integral: no admissible regime at 24966 of 200000 random states at the limit, and 14, 116 and 1128 switches on TX-7S at steps of 0.1, 0.01 and 0.001 s, against 2.
+
+**What would reopen it.** The user asks for another anti-windup law; it is then another unit.
+
+## R-1140: a checkpoint holds canonical inputs only, and the running job re-opens at each checkpoint (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.4.
+
+**Why.** A resumed run and an uninterrupted one agree bitwise.
+
+**Rejected.** Serialised solver state (private objects, tied to the build); agreement to a tolerance only.
+
+**What would reopen it.** A re-opening that is not a function of its inputs (F7-WO8's byte comparison).
+
+## R-1141: the scales of holdup columns live in a separate policy document, `F7-dynamic-v1` (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.5.
+
+**Why.** `F6_COMPILED_V1`'s hash is in steady runs and must not move.
+
+**Rejected.** Scales from the initial state; new kinds in `F6_COMPILED_V1`.
+
+**What would reopen it.** F7-WO6b's measured conditioning at theta = 1, 100 and 1e4 s.
+
+## R-1142: one step loop, written for order 1 to 5 in `src/openflowsheet/dynamic/stepper.py` and run at order 1 until TX (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.6.
+
+**Why.** Events, ledger and checkpoints do not depend on the order, so they are written and verified once.
+
+**Rejected.** ADR 0066 D16's test-only integrator with TX writing the real one; order 1 as the 0.8 integrator (5000 steps against 78 on the drum with boiling onset).
+
+**What would reopen it.** TX finds a schema or a module of F7 that its order 1 to 5 must change.
+
+## R-1143: a level loop is written as a flowsheet of dynamic units, with linear valves or a pump as a drum's outlets and no reverse flow (ADR 0066 Amendment 1, Accepted) (2026-12-24)
+
+(2026-12-24; F7; the user, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.) Authority: ADR 0066 Amendment 1; reasoning and numbers: `docs/design/F7-refresh.md` 3.7.
+
+**Why.** A loop that exists only in time has no steady revision; the linear laws need no regularisation at zero flow (`F7-rulings.md` R3).
+
+**Rejected.** A steady revision with invented parameters; a square-root valve (infinite slope at zero pressure difference; X26 with the check valve).
+
+**What would reopen it.** X26's scope, or a case that needs reverse flow.

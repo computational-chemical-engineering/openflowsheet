@@ -83,7 +83,7 @@ workorders:
     brief: 'docs/briefs/LINE08-F7-WO1.md'
     judgment: null
     merge: null
-    note: 'built on the Proposed ADR as F4 to F6 were; the merge needs ADR 0066''s card'
+    note: 'ADR 0066 Accepted 2026-12-24'
   - id: 'X13-WO1'
     aliases: []
     package: 'X13'
@@ -453,13 +453,13 @@ exits:
     evidence: null
     by: ['F7-WO6a']
     moved_by: null
-    note: '(b) up to the drain event; (a), (c) move to X26 if ADR 0066 Amendment 1 is Accepted'
+    note: '(b) up to the drain event; (a), (c) moved to X26 (ADR 0066 Amendment 1, A-5)'
   - id: E-F7-6
     status: open
     evidence: null
     by: ['F7-WO9']
     moved_by: null
-    note: 'moves to X26 if ADR 0066 Amendment 1 is Accepted'
+    note: 'moved to X26 (ADR 0066 Amendment 1, A-5)'
   - id: E-F7-7
     status: open
     evidence: null
@@ -512,9 +512,9 @@ exits:
 line_items:
   - id: L08-1
     text: 'ADR 0066 (F7) Accepted'
-    status: open
-    evidence: null
-    by: ['F7-WO9']
+    status: met
+    evidence: 'docs/adr/0066-F7-problem-ir-run-kinds.md Amendment 1; card ofs-08-f7-adr-0066 A'
+    by: []
     note: ''
   - id: L08-2
     text: 'a flash drum with a phase-change event and a PI level loop'

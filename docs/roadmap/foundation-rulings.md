@@ -82,18 +82,23 @@ Notation: ε = 2.220446e-16. "Exactly" = bitwise in IEEE double after signed-zer
   two rows it couples. They enter the conservation ledger and never go dormant with the material; a `state_rate` state
   (R-930) is not conserved and stays out of the ledger.
 - **Q1.R10** *Simultaneous events* (F7; Amendment 4, SQ-F7-2). The integrator registers a location tolerance τ_loc =
-  c_loc (|t| + |h|), h the step in which the root is located (reference integrator, ADR 0066 D16: c_loc = 1e-14); τ_ev =
-  10 τ_loc. In an accepted step, t* is the earliest located root; the **group** is every event located in that step at
+  c_loc (|t| + |h|), h the step in which the root is located (ADR 0066 D16 and Amendment 1: c_loc = 1e-14 for a function that reads only t and differential
+  columns, 1e-10 for one that reads algebraic columns); τ_ev = 10 τ_loc. In an accepted step, t* is the earliest located root; the **group** is every event located in that step at
   t ≤ t* + τ_ev, applied to the state at t*. Every action value is evaluated on that pre-group state; the actions then
   apply in ascending (priority, id) order (integer priority, ids by code point). Two actions of one group writing one
   target (a discrete state, a parameter, a holdup by `empty`) with different values end the run
   `simultaneous_event_conflict(<target>, <event>, <event>)`, keeping its trajectory; equal values are one write. One
   consistent re-initialisation (ADR 0066 D6) follows the group. Then every event function is re-evaluated at (t*, x⁺):
-  one that is exactly zero is masked until it is non-zero; one that crossed in its direction relative to its pre-group
-  value fires as a further group at t*; an event fires at most once per t*, and a second firing ends the run
+  each is then `armed` (before its zero and outside its band), `in_band`, or `below` (past its band; a declared event's
+  function that fired, the one that fired at t* included, or that was past its band at its first value, stays `below`
+  until it has come back above its re-arm level; SQ-F7-3, `docs/derivations/F7-rulings.md` R2). A declared event whose
+  function the group moved from `armed` or `in_band` to past its band fires as a further group at t*, and so does an
+  implied coordinate whose condition is past its band there. One `in_band` neither fires nor is masked: if a later step
+  ends with it past its band, its event is where it left the band. One `below` does not fire; an event fires at most once per t*, and a second firing ends the run
   `event_chattering(<event>)`, keeping its trajectory. Grouping is a thresholded decision: an event located at
   |t − t*| ∈ [τ_ev/10, 10 τ_ev] flags its group `near_threshold` (ADR 0007 D2.4). The groups in order, each with its
-  (event id, assignments) in application order and one `reinit`, are R0.
+  (event id, assignments) in application order and one `reinit`, are R0. *(Two clauses and the two values of c_loc amended
+  2026-12-24, ADR 0066 Amendment 1, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.)*
 - **Q1.R11** *A dormant stream in a report* (Amendment 5, SQ-ST-2; ADR 0068 R0; v1 states). A report derived from a
   solved state treats a stream as dormant iff `StreamState.is_dormant` (Σn == 0.0 after signed-zero normalisation, ADR
   0001 D3.1): decided on the amounts, never on ṁ or Ḣ, so a stream whose only amount is 5e-324 flows even when its mass
@@ -216,7 +221,8 @@ Notation: ε = 2.220446e-16. "Exactly" = bitwise in IEEE double after signed-zer
   1.075e-13 s. (a) δ = 0, equal priorities: one group at t* (|t* − 0.95| ≤ τ_loc), sequence (a, b), one `reinit`; the
   scenario with its event list reversed gives the identical R0 sequence. (b) δ = 0, priority 0 for b and 1 for a:
   (b, a). (c) δ = 5e-15 s: one group, not flagged. (d) δ = 5e-14 s: one group, `near_threshold`. (e) δ = 5e-13 s: two
-  groups, two `reinit`, `near_threshold`. (f) δ = 1e-6 s: two groups, not flagged. (g) δ = 0 with b assigning
+  groups, two `reinit`, `near_threshold`; at a's group b may be in its band (δ_b ≥ 5e-13); its located time then has the
+  tolerance τ_loc + δ_b (δ_b the band of `F7-rulings.md` R2; ADR 0066 Amendment 1, 2026-12-24). (f) δ = 1e-6 s: two groups, not flagged. (g) δ = 0 with b assigning
   d_a := 2: `simultaneous_event_conflict(d_a, a, b)` at t*; with d_a := 1 it is one write. (h) a's action also sets a
   parameter p := 1, and event c (g = p − 0.5, rising) fires in a second group at t*; if c sets p := 0 and event c′
   (g = 0.5 − p, rising) sets p := 1, c's second firing ends the run `event_chattering(c)`. Expectations are orders,
@@ -882,7 +888,7 @@ with flags (Q4.R3, R5). §6 Q4: density removed; water the default key. Amendmen
 - **Q5.R9** *Steady controller closure* (Amendment 4, SQ-F6-3; ADR 0065 D10). A steady `std.pid` with integral
   action, limits out_min ≤ out_max (out_min > out_max is refused at binding by ADR 0065 D2's parameter validation) and
   σ = +1 for `reverse`, −1 for `direct` has as its steady states exactly the solutions of σ·e ∈ N(out), e = sp − pv,
-  N the normal cone of [out_min, out_max] at out: the rest points of the integrator with clamping anti-windup. So
+  N the normal cone of [out_min, out_max] at out: the rest points of a clamped integrator (state = out). So
   `tracking` closes iff out_min ≤ out ≤ out_max, `saturated_high` iff σe ≥ 0, `saturated_low` iff σe ≤ 0 (ADR 0065
   D10's condition, confirmed). A failed closure opens: from `tracking` above out_max, `saturated_high`; below out_min,
   `saturated_low`; from a saturated regime with the wrong sign, `tracking` if this solve has not visited it, else the
@@ -891,8 +897,10 @@ with flags (Q4.R3, R5). §6 Q4: density removed; water the default key. Amendmen
   out_max the two saturated rows coincide and one of them closes. A closure is near threshold, flagged `near_threshold`
   (ADR 0007 D2.4), when a saturated regime has |e| ≤ 10 τ_pv or `tracking` has min(out − out_min, out_max − out) ≤
   10 τ_out (τ the certificate tolerances of the two signals' kinds); a saturated regime at closure carries the notice
-  `controller_saturated`. TX's dynamic `std.pid` must have these rest points (a clamped integrator); a law with another
-  anti-windup is another unit.
+  `controller_saturated`. TX's dynamic `std.pid` must have these rest points, and at its limits its integral tracks the
+  limit by back-calculation with tracking time τ_t > 0, default τ_i (SQ-F7-4, `docs/derivations/F7-rulings.md` R1); a law
+  with another anti-windup, a frozen integral included, is another unit. *(Two passages amended 2026-12-24, ADR 0066
+  Amendment 1, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z.)*
 - **Q5.R10** *`heat_direction`* (Amendment 4, SQ-F6-4; ADR 0065 D11). For a heat connection with Q its variable,
   positive from endpoint A into B (ADR 0001 D4.1), and the temperature intervals I_A, I_B of D11: if Q > τ_Q the value
   is min I_B − max I_A; if Q < −τ_Q it is min I_A − max I_B. The check passes iff value ≤ τ_hd and is near threshold iff
@@ -1314,7 +1322,7 @@ of F2's `species_basis` field; both are inside F2's scope.
 | O-14 | τ_char = τ_ρ = 1e-6 (Q4.R9; Amendment 4) | fact | cross-platform agreement of the identification parameter q and of ln ρ at F5's and F6's registered FLUID states on the X07a legs | 1e-6; amend if a margin falls below 10× |
 | O-15 | τ_hd = the `temperature` tolerance against the derived-T floor (Q5.R10; Amendment 4) | fact | E-F6-18's achieved max \|r_E\|/(ṁ ĉ_p) per side at its probes | τ_T; add that term to τ_hd if it exceeds τ_T/10 |
 | O-16 | τ_idx = 1e-8 (Q5.R11; Amendment 4) | fact | rcond₁ of Ĝ at TX's and X25's registered dynamic cases | 1e-8; re-argue with the first supported case below 1e-7 |
-| O-17 | c_loc = 1e-14, τ_ev = 10 τ_loc (Q1.R10; Amendment 4) | fact | the achieved location error on Q1.A13 with the reference integrator and with TX's BDF | as stated; amend if a located time errs by more than τ_loc/10 |
+| O-17 | c_loc = 1e-14 (functions of t and differential columns) and 1e-10 (functions that read algebraic columns; ADR 0066 Amendment 1), τ_ev = 10 τ_loc (Q1.R10; Amendment 4) | fact | the achieved location error on Q1.A13 with the reference integrator and with TX's BDF | as stated; amend if a located time errs by more than τ_loc/10 |
 | O-18 | τ_g = 10 × the kind's floor (Q9.R8; Amendment 4) | fact | max \|Δg\| at recorded step ends between the CI's two platforms on TX's registered transients under `forced_replay` | as stated; amend if a measured \|Δg\| exceeds τ_g/10 |
 | O-19 | τ_β = 1e-8 (Q4.R12 (b)), Q4.A15 (a)'s 64 ε, and the rounding tolerances 4(C + 1) ε·vf (Q4.A13 (d)) and 8 ε·x_c (§17 N9) (Amendment 5) | fact | Q4.A15 (e)'s recorded maxima of c·ε_adm (SYN-001) and τ_dew/x^L_NH3 (PR-C1) over the ST corpus and its flagged count; Q4.A15 (a)'s achieved \|ΔH − closed form\|/tolerance; the corpus maxima of \|vf_mass − vf_molar\|/(ε·vf_molar) and \|w_c − x_c\|/(ε·x_c) | as stated; amend τ_β if a maximum exceeds τ_β/10 or a registered stream outside every verifier band is flagged; amend a rounding tolerance if its achieved ratio exceeds a quarter (64 ε) or a half (the others) of it |
 | O-20 | A listed SOLID phase in the vapour fraction's denominator (Q4.R10 (e); v2; Amendment 5) | Frank's preference (F4 applies it) | — | counted: the vapour fraction is the vapour share of the substream; a fluid-only share can be added later as an additive member |
