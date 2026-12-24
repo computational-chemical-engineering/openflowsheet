@@ -10,10 +10,10 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-23, afternoon; clock `date -u`)
+## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 245 (merged 220, judged-pass 11, running 1, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
+`WO-LEDGER 0.7: wo 245 (merged 220, judged-pass 12, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
 - **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
 - **Pace:** the budget brake under Next action.
@@ -72,10 +72,14 @@ with F8), one per package at its widening end.
    **Done on wp/REL070:** L1 (line file, note `docs/briefs/REL070-line-0.7.md`), WA, WA2, WB, WC, the review and its fix round, K3a (version 0.7.0, harvest). All judged and merged.
    **K3 = 0aa42e0229e06759ad13f6439724f7432b43ccdf, J = b5a778006de99ef00f1497a143574b3a4ef2355a, C = ce884f411a2f2347145b9b77e6a29fda9c25ecf2** (K3b, J2 judged PASS; the first J's stop is closed by card `ofs-line07-rel070-real-rerun` A, executed; the presign card stays in force).
    **C ce884f411 STOPPED** (two pinned digests contain the version); its records: branch `wp/REL070-c1`. **The candidate is now C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d** (tests only, R-1135; same K3 and J), card `ofs-line07-rel070-c2` A VERIFIED 12-24. The whole suite passes at C2 locally.
-   **REL070-RC2, part 1 PASS (12-24 00:04Z to 03:42Z)** (`docs/briefs/REL070-RC2.md`), all under `~/.cache/line07/rel070-cut2/`, checkout `rc-c2-070`:
-   (a) **The local part is PASS** (preflight, A, B, C; ended 12-24 02:10Z; `logs/chain.txt`, `logs/chain_bc.txt`). Hub told "8-core parts over". Only (b)'s push run is still open.
-   (b) **CI is green**: push run **51469245905** and `release_rc` dispatch **51469244729**, `success`, attempt 1. **Step 17: 18 of 18 items pass** (03:42Z).
-   **NEXT ACTION:** part 2 of the brief runs (one `opus-engineer`, from 12-24 03:50Z: records, RC record, tree record, lapse report); judge it on its report and the lapse report (only `V17 carry` and `V14 (b)` may lapse). Any failure is a stop and a new card. Then RP §9.2: V17 carry row, verdict, ledger, H1, H2, step 18, merge to main, dry run, dispatch. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`) when read.
+   **REL070-RC2: PASS, judged** (log `REL070-RC2-JUDGED`): all steps, both CI runs (51469245905, 51469244729) and 18 of 18 items at C2; records and lapse report committed (d65937ae6): only `V17 carry` and `V14 (b)` lapse. Nothing runs now: no agent, no job.
+   **NEXT ACTION (RP §9.2 from step 2; presign card `docs/briefs/REL070-presign-card.md`):**
+   1. `V17 carry`: fetch and verify card `ofs-line07-rel070-v17-carry` again (its condition, step 8 passes with 21 links, is met), write the replacement row in `release/acceptances.md` (at C2; form as line 32 and note section 4), then `executed` on the card.
+   2. Verdict: a brief for one `verdict` agent at C2 (precedent `docs/briefs/LINE06-verdict.md`; facts `docs/briefs/REL070-line-0.7.md`). Any failure beyond standing rows is a stop and a card.
+   3. `V14 (b)`: re-accept under the presign card only if its numbers are identical to 0.6.0's; verify that card again first.
+   4. Ledger from the verdict, H1 (manifest `tested`, alone), H2 (ADRs), step 18 at H2 must print `v0.7.0 tag may be proposed: YES`, H3 (build log).
+   5. Notes check (Owed at REL070, below), merge to main, F0, push, main's push run green, dry run, verify the presign card, dispatch. PyPI is the user's.
+   6. Remove trees `rel070-gate`, `rel070-gate2`, `rc-c-070` and the old runner's (`rel070-cut/rc/{idaes,nlp}-wt`). `rc-c2-070` and its runner's trees are gone; `rel070-cut2/` stays.
    **Owed to hub:** one line when tag v0.7.0 exists or the release stops.
    At the cut: the notes show each new package's manifest visibly (RP §10).
    **Card `ofs-line07-rel070-v17-carry` A VERIFIED** 12-23, **not yet applied**: at the RC, after step 8 passes at C, verify again (text `docs/briefs/REL070-v17-carry-card.md`), write the `V17 carry` row, then `executed`. The notes must say that no agent has used the operations 0.7 adds.

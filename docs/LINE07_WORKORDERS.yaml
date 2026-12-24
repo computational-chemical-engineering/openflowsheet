@@ -3197,11 +3197,11 @@ workorders:
     source: 'docs/derivations/release-procedure.md sections 6, 8.5, 9.2; card ofs-line07-rel070-c2 A'
     closes: ['the RC preflight; RC steps 1 to 17 and the 18 items at C2; the RC records; the lapse report']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 59
     branch: 'wp/REL070'
     brief: 'docs/briefs/REL070-RC2.md'
-    judgment: null
+    judgment: 'docs/LINE07_DECISIONS.md:6334'
     merge: null
     note: 'C 60a3cd7a2; part 1 (runs) by the orchestrator, part 2 (records) by an engineer'
 
