@@ -247,13 +247,40 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A8, A10, A11, A13, A28, A32 (kernel part), A33 (H1, H2)']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 100
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO3a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:49'
+    closed_by: ['X13-WO3c']
     merge: null
     note: 'split of X13-WO3: (h, P), derivatives, X13-Q8; reaction/ only'
+  - id: 'D08-X13-R4'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md (WO3a)'
+    closes: ['rulings on states at a phase boundary; gates X13-WO3c']
+    lane: specifier
+    status: running
+    order: 100
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R4.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X13-WO3c'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md (WO3a)'
+    closes: ['the rulings of D08-X13-R4 in the kernel; set S8; X13-Q8']
+    lane: Opus
+    status: open
+    order: 101
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after D08-X13-R4, before X13-WO3b'
   - id: 'X13-WO3b'
     aliases: []
     package: 'X13'
