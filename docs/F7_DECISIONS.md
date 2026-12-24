@@ -250,3 +250,55 @@ against Richardson differences: worst 2.9e-9 for the components present, and for
 2.2e-16 relative. (5) MEA, CO2, H2O: three group holdups and one energy, no species; the four classes of C, not C; moments 0 and 2 of P.
 (6) `tests/f7` 179 passed; `tests/f6/test_structure_v2.py` 7 passed; F0 PASS on M1 to M9; ruff, ruff format and mypy clean on the whole tree;
 `codehealth diff` against 4661a0125: PASS, debt 0.00 -> 0.00, 0 touched files (it does not count tests). The full suite was not run.
+
+## F7-WO3 (the operators, the index, the near-singular test), 2026-12-25, base 05f2b4ffa
+
+New: `dynamic/operators.py` (`held_operator`, `held_start`, `step_operator`), `dynamic/index.py` (`IndexGuard`, `BlockCondition`,
+`IndexRefusedError`), three message codes, `tests/f7/test_operators.py`, `tests/f7/test_index.py`. `TankCase.hold` uses the held operator.
+
+- **FINDING F7-WO3-1 (test data).** `edge_states.STREAMS["C3"]` has **two** components present (EDC, VC), not three; `C5` has three. So
+  WO2b's results "at C = 3" are results at C = 2, and WO4's "C = 3, 5" are C = 2, 3. Closed for the tank: `test_probe_tank.CASES` now has `C5`
+  as well, and all of E-F7-2 passes there (0 bits, re-initialisation back within 1.4e-12, Jacobian 8.2e-10, V 2.2e-16, U 1.3e-15). The names are
+  kept, since records quote them.
+- **FINDING F7-WO3-2 (design lane; a fact of the brief and the wording of A-6).** "The flow fixed" is the undetermined case, not the accepted one.
+  With a constant outlet flow the steady balances hold for any contents: rcond1 is 0 (one component) and at most 7e-18 (EDC, VC), and the matching is perfect. Accepted are a flow
+  that follows the pressure (a valve; rcond1 1.6e-4 to 1.6e-3) and a given pressure with the flow free. The tests are built so.
+- **FINDING F7-WO3-3.** The tank with its pressure given and its flow free has a determined steady state, but is refused `dae_index_unsupported`
+  (`energy_state`, `volume_state` and the pressure's specification): V, N and U give the pressure already. So a run needs both checks; A-6 alone accepts it.
+- **FINDING F7-WO3-4 (red at the base, not touched).** `test_package_imports.py::test_no_unexpected_layers` (the package `dynamic`, since F7-WO4, is not in
+  `LAYERS`) and `test_x01_example_plugin.py::test_the_guide_names_every_kind_with_a_payload_schema` (`holdup_kind_builtin_only`, since F7-WO1).
+- **DECISION F7-WO3-1: which rows and columns a matching names.** Rows: Dulmage-Mendelsohn's over-determined part; columns: its under-determined
+  part. They do not depend on the matching found. A row that is matched in one maximum matching and not in another is therefore named.
+  Alternative: the rows one canonical matching leaves out (shorter, but arbitrary among equals). Reversible by: `check_structure`, `check_steady_start`.
+- **DECISION F7-WO3-2: which columns are named at rcond1 < tau_idx with a perfect matching.** Those that move by more than tau_idx of the largest
+  movement along the free directions: the right singular vectors of the scaled F' of the smallest singular value and of all others at or below tau_idx
+  of the largest. Of these the differential ones, or all when none is differential. No new tolerance; independent of row order and of the basis.
+  For the tank: N of each component present and U. Above K04's cap of 2000 columns for a dense SVD no column is named, and the message says
+  only that the state is not determined. Alternative: name T, P and outlet columns too. Reversible by: `_free_columns`, `_undetermined`.
+- **DECISION F7-WO3-3: scales.** A step row keeps F_r's nominal and tolerance. A held row has its column's nominal, and the row's tolerance
+  relative to its nominal; `CompiledProblem` does not carry a column's own tolerance. It decides nothing from `held_start`, where the held rows
+  are exactly 0. Reversible by: `_Held.scaling`, `_Held.row_tolerance`.
+- **DECISION F7-WO3-4: held bits.** `held_start` writes the values, and the held columns are in `exact_columns` (K03 section 5.3 (e)). In these tests
+  the bits also hold without the second: a mutant without it passed the solves, so only an assertion on the set covers it.
+- **DECISION F7-WO3-5: `dae_index_near_singular` is in the family `notice`.** `limitations.yaml` is generated from the support matrix, whose ids
+  are not message codes. No pin outside the catalogue's own pages moved.
+- **DECISION F7-WO3-6: a signature is the caller's.** `CompiledProblem` cannot say in which signature it is open, so `IndexGuard` takes it as an
+  argument, and the problem must be open in it. `ContractResult.signature` serves.
+- **DECISION F7-WO3-7: codehealth's layer order gets `openflowsheet.dynamic`,** under `application` and above `verify` (own commit). The package had
+  no place, so each import of a placed one counted as a violation; the brief requires K04's estimate from `verify`. For the reviewer to confirm.
+
+**Acceptance.** (1) E-F7-4: (a) 4.4999999514e-5, 0 off; (b) 1.3e-13, (c) 7.2e-13, (d) 2.4e-14, (e) 1.6e-10 relative; limitation and flag as registered;
+(f) refused naming `volume_row`; the tank accepted, rcond1 6.3e-6 to 1.1e-2. (2) 0 bits, 1, 2 and 3 components present, one and two phases. (3) The differences'
+own floor 6.7e-9 to 4.7e-8; worst 3.3e-9 to 2.6e-8 at orders 1 and 3, every component present; `a` dropped 1.0, psi in the Jacobian >= 1.7e6. (4) At
+rest: off by at most 7.3e-13 (Newton of note 3.6, not the contract). Duty + 1 %: N within 8.5e-17, U within 1.2e-15 of the throughput. (5) FINDING 2. (6) One
+matching per signature, refusals included; F's own is kept beside it. (7) Wide run at 5e05f2bd6 (`f7wo3-wide`: `tests/f7`, `tests/f6` with `test_structure_v2.py`, the message, document,
+registry and surface suites): 2756 passed, 1 skipped, 4 xfailed, **2 failed, both also red at the base** (FINDING F7-WO3-4). F0 PASS on M1 to M9;
+ruff and mypy clean on the whole tree. **`codehealth diff` against 05f2b4ffa: FAIL**, 3 layer violations, debt 0.00 -> 0.00; it judges by the base's
+layer order, which has no place for `dynamic`. With DECISION F7-WO3-7's order `codehealth arch` lists none of `dynamic`. The new files are at 10.0.
+The full suite was not run.
+
+**Stopped / left.** The drum of note 3.7 without its level controller (A-6 there) is WO6b's. The Jacobian's column of an absent component (F7-WO2b-1) is untouched:
+steps and held solves here either have it at 0 with a zero step, or all components present. **For WO5:** check both `check_structure` and
+`check_steady_start`; the second needs a state, so call it at the steady solution, and at the last state when that solve fails as singular.
+**For WO6a:** start a held solve at `held_start`; a step row's rounding floor is about 1e-16 a |x_c|, which passes the row's 1e-9 mol/s at h below about 1 ms
+for 1e4 mol.
