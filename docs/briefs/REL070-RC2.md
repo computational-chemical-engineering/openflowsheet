@@ -15,6 +15,7 @@ used only for part 2. Alternative: one engineer for all of it (212k tokens at th
 ## Part 1, the orchestrator (no agent)
 
 `bin/chain.sh`: preflight; A `2,6,7,8,9,11,13` (3 cores); B `12,10` (8); C `14,15,16` (8). It stops at the first failure.
+From 01:41 CET `bin/chain_bc.sh` runs B and C instead: same drivers, submitted straight to the jobrun queue (see the log).
 `bin/ci_wait.sh`: both CI runs. Then, with both green, `bin/rc_items.sh` (step1, ci, step 17 with the 18 items) through
 `run.sh`, 3 cores. A failure anywhere is a stop and a new card; nothing is re-run to pass.
 Expected check counts: those of the REL070-RC entry in `docs/REL070_DECISIONS.md`; step 17 18 of 18.
