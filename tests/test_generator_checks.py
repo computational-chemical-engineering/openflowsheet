@@ -12,6 +12,7 @@ import importlib.util
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -313,6 +314,80 @@ def test_affected(
     assert gc.main(["--affected", "HEAD", "--list", "--root", str(repo.root)]) == 0
     listed = {line.split("\t")[0] for line in capsys.readouterr().out.splitlines()}
     assert listed == due
+
+
+def _selected(repo: Repo, capsys: pytest.CaptureFixture[str], base: str = "HEAD") -> set[str]:
+    assert gc.main(["--affected", base, "--list", "--root", str(repo.root)]) == 0
+    return {line.split("\t")[0] for line in capsys.readouterr().out.splitlines()}
+
+
+def test_a_row_that_is_new_or_differs_from_the_base_is_due(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    good = ["python", "scripts/good.py"]
+    repo.run(capsys, [_row("same", argv=good), _row("misspelt", argv=good)], "--list")
+    assert _selected(repo, capsys) == set()
+    rows = [
+        _row("same", argv=good),
+        _row("misspelt", argv=[*good, "--rael"]),
+        _row("new", argv=good),
+    ]
+    document = yaml.safe_load((repo.root / gc.LIST).read_text(encoding="utf-8"))
+    document["checks"] = rows
+    (repo.root / gc.LIST).write_text(yaml.safe_dump(document), encoding="utf-8")
+    assert _selected(repo, capsys) == {"misspelt", "new"}
+
+
+def test_every_row_is_due_where_the_base_has_no_list(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _git(repo.root, "add", "-A")
+    _git(repo.root, "commit", "-q", "-m", "before the list")
+    _git(repo.root, "branch", "before")
+    repo.run(capsys, [_row("one"), _row("two")], "--list")
+    assert _selected(repo, capsys, "before") == {"one", "two"}
+
+
+SPAWNS = """import subprocess, sys, time
+later = "import sys, time; time.sleep(2); open(sys.argv[1], 'w')"
+subprocess.Popen([sys.executable, "-c", later, sys.argv[1]])
+time.sleep(30)
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="process groups are POSIX")
+def test_a_timeout_ends_the_whole_group(
+    repo: Repo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(gc, "TIMEOUT_FLOOR_S", 1)
+    monkeypatch.setattr(gc, "TIMEOUT_FACTOR", 1)
+    (repo.root / "scripts" / "spawns.py").write_text(SPAWNS, encoding="utf-8")
+    left = repo.root.parent / "left-behind"
+    rows = [_row("spawns", argv=["python", "scripts/spawns.py", str(left)])]
+    code, status, out = repo.run(capsys, rows, "--all")
+    assert (code, status) == (1, {"spawns": "FAIL"}) and "stopped after 1 s" in out
+    time.sleep(2.5)
+    assert not left.exists()
+
+
+@pytest.mark.parametrize(
+    ("row", "path"),
+    [
+        ("corpus_identity", "tests/fixtures/f0/x.json"),
+        ("corpus_identity", "schemas/x.schema.json"),
+        ("t08_support_matrix", "tests/test_x.py"),
+        ("t08_support_matrix", "schemas/x.schema.json"),
+        ("e01_d04_inventory", "assessment/lca/x.json"),
+        ("e01_d04_inventory", "src/openflowsheet/_data/assessment/lca/x.json"),
+        ("s07_reference", "benchmarks/s07/published_checks.yaml"),
+        ("x10g_reference", "benchmarks/m01/components.yaml"),
+        ("x10g_reference", "benchmarks/x08/components.yaml"),
+        ("x10g_reference", "benchmarks/s10/records.yaml"),
+    ],
+)
+def test_a_file_that_a_check_reads_makes_it_due(listing: Any, row: str, path: str) -> None:
+    check = next(check for check in listing.checks if check.id == row)
+    assert gc.is_due(check, listing.common_inputs, [path])
 
 
 def test_an_unknown_id_is_an_error(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:

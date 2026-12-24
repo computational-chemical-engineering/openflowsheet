@@ -414,6 +414,7 @@ checks:
       - src/openflowsheet/thermo/_coolprop_heos_fluids_b5.py
       - src/openflowsheet/thermo/_coolprop_heos_fluids_b6.py
     inputs:
+      - benchmarks/s07/published_checks.yaml
       - docs/derivations/scripts/s05_reference.json
       - src/openflowsheet/thermo/_coolprop_heos_fluids*.py
     cost_s: 5595
@@ -875,6 +876,9 @@ checks:
     inputs:
       - benchmarks/f6/coverage-limitations.yaml
       - benchmarks/f6/coverage-matrix.json
+      - benchmarks/m01/components.yaml
+      - benchmarks/s10/records.yaml
+      - benchmarks/x08/components.yaml
       - schemas/*
       - src/openflowsheet/**
     cost_s: 0.9
@@ -934,8 +938,10 @@ checks:
       - benchmarks/**
       - pyproject.toml
       - requirements.lock
+      - schemas/*
       - scripts/t08_rc.py
       - src/openflowsheet/**
+      - tests/**
     cost_s: 43
     expect: 0
   - id: coverage_matrix
@@ -978,6 +984,7 @@ checks:
     requires: []
     outputs: [docs/e01-lca-licences.json, docs/e01-data-licences.json]
     inputs:
+      - assessment/**
       - assessment/cost/chains.json
       - assessment/cost/sslw-idaes-v1.json
       - assessment/index/bls-ppi-wpu11-annual-v1.json
@@ -987,6 +994,7 @@ checks:
       - assessment/lca/test-background-v1.json
       - benchmarks/e01/brightway/lca-pip.lock
       - pyproject.toml
+      - src/openflowsheet/_data/assessment/**
     cost_s: 0.1
     expect: 0
   - id: e01_lca_data
@@ -1384,10 +1392,12 @@ checks:
       - evidence/**
       - pyproject.toml
       - requirements.lock
+      - schemas/*
       - scripts/m06_web_fixtures.py
       - scripts/t08_dist.py
       - scripts/t08_rc.py
       - src/openflowsheet/**
+      - tests/**
     cost_s: 14
     expect: 0
   - id: vr_reference

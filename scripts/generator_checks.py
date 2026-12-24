@@ -11,7 +11,11 @@ or the command line is wrong, otherwise 0; read the UNMET count too, it is not a
 what each field means.
 
 Every check runs in the repository root with one thread per process, `PYTHONPATH` = `src`, the root
-and `scripts`, and a `TMPDIR` of its own; its output goes to `<log directory>/<id>.log`.
+and `scripts`, and a `TMPDIR` of its own; its output goes to `<log directory>/<id>.log`. It runs in
+a process group of its own, and a timeout or an interrupted run ends the whole group.
+
+`--affected BASE` selects the checks a changed file matches, and the checks whose row is new or
+differs from the list at BASE; where BASE has no list, all of them.
 
 A check only reads the tree. One that leaves `git status --porcelain` changed is a FAIL, so do not
 edit the tree during a run. With several workers a change can belong to any check that was running
@@ -28,6 +32,7 @@ import glob
 import importlib.util
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -139,23 +144,24 @@ def problems(document: Mapping[str, Any]) -> list[str]:
     return found
 
 
+def _check(row: Mapping[str, Any]) -> Check:
+    return Check(
+        id=row["id"],
+        argv=tuple(row["argv"]),
+        env=row["env"],
+        requires=tuple(row["requires"]),
+        outputs=tuple(row["outputs"]),
+        inputs=None if row["inputs"] is None else tuple(row["inputs"]),
+        cost_s=float(row["cost_s"]),
+    )
+
+
 def load(path: Path) -> Listing:
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     found = problems(document)
     if found:
         raise ListError("; ".join(found))
-    checks = tuple(
-        Check(
-            id=row["id"],
-            argv=tuple(row["argv"]),
-            env=row["env"],
-            requires=tuple(row["requires"]),
-            outputs=tuple(row["outputs"]),
-            inputs=None if row["inputs"] is None else tuple(row["inputs"]),
-            cost_s=float(row["cost_s"]),
-        )
-        for row in document["checks"]
-    )
+    checks = tuple(_check(row) for row in document["checks"])
     return Listing(
         tuple(document["common_inputs"]), document["requires"], checks, document["not_a_check"]
     )
@@ -195,6 +201,18 @@ def is_due(check: Check, common: Sequence[str], changed: Iterable[str]) -> bool:
     return any(matches(path, name) for path in changed for name in globs)
 
 
+def checks_at(root: Path, base: str) -> dict[str, Check]:
+    """The checks of the list as it is at `base`, by id; empty where `base` has none to read."""
+    command = ["git", "--no-optional-locks", "-C", str(root), "show", f"{base}:{LIST}"]
+    shown = subprocess.run(command, capture_output=True)
+    if shown.returncode:
+        return {}
+    try:
+        return {row["id"]: _check(row) for row in yaml.safe_load(shown.stdout)["checks"]}
+    except (yaml.YAMLError, KeyError, TypeError, ValueError):
+        return {}
+
+
 def select(listing: Listing, root: Path, affected: str | None, ids: Sequence[str]) -> list[Check]:
     unknown = set(ids) - {check.id for check in listing.checks}
     if unknown:
@@ -204,7 +222,12 @@ def select(listing: Listing, root: Path, affected: str | None, ids: Sequence[str
     if affected is None:
         return list(listing.checks)
     changed = changed_paths(root, affected)
-    return [check for check in listing.checks if is_due(check, listing.common_inputs, changed)]
+    before = checks_at(root, affected)
+    return [
+        check
+        for check in listing.checks
+        if before.get(check.id) != check or is_due(check, listing.common_inputs, changed)
+    ]
 
 
 def unmet(check: Check, listing: Listing, root: Path) -> list[str]:
@@ -292,6 +315,30 @@ def environment(root: Path, check: Check, tmp: Path) -> dict[str, str]:
     return {**os.environ, **pins, "PYTHONPATH": path, "TMPDIR": str(tmp), **check.env}
 
 
+#: The process groups of the checks that are running, each started here.
+_groups: set[int] = set()
+
+
+def _end_group(group: int) -> None:
+    if sys.platform != "win32":
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(group, signal.SIGKILL)
+
+
+def _run_grouped(command: list[str], limit: float, **options: Any) -> int:
+    """The exit code of `command`, run in a process group of its own, which ends as a whole when
+    it runs past `limit` seconds or the wait is interrupted."""
+    with subprocess.Popen(command, process_group=0, **options) as child:
+        _groups.add(child.pid)
+        try:
+            return child.wait(timeout=limit)
+        finally:
+            if child.returncode is None:
+                _end_group(child.pid)
+                child.kill()  # Windows has no process group to end
+            _groups.discard(child.pid)
+
+
 def execute(check: Check, root: Path, logs: Path) -> Result:
     """Run the check's command; PASS on exit code 0, FAIL on anything else."""
     log = logs / f"{check.id}.log"
@@ -299,15 +346,15 @@ def execute(check: Check, root: Path, logs: Path) -> Result:
     started = time.monotonic()
     with tempfile.TemporaryDirectory(dir=logs, prefix=f"{check.id}-") as tmp, log.open("wb") as out:
         try:
-            code = subprocess.run(
+            code = _run_grouped(
                 [sys.executable, *check.argv[1:]],
+                limit,
                 cwd=root,
                 env=environment(root, check, Path(tmp)),
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=subprocess.STDOUT,
-                timeout=limit,
-            ).returncode
+            )
             note = f"exit {code}"
         except subprocess.TimeoutExpired:
             code, note = -1, f"stopped after {limit:.0f} s"
@@ -356,9 +403,12 @@ def run_checks(
     """Run `due`, cheapest first with one worker and longest first with more; at most `workers`
     processes at a time, a check's own (`processes`) counted."""
     watch, cores = TreeWatch(root), Cores(workers)
+    interrupted = threading.Event()
 
     def one(check: Check) -> Result:
         with cores.taken(processes(check)):
+            if interrupted.is_set():
+                return Result(check, "FAIL", note="interrupted")
             watch.begin(check.id)
             try:
                 result = execute(check, root, logs)
@@ -374,7 +424,14 @@ def run_checks(
 
     order = sorted(due, key=lambda check: check.cost_s, reverse=workers > 1)
     with ThreadPoolExecutor(workers) as pool:
-        results = list(pool.map(one, order))
+        try:
+            results = list(pool.map(one, order))
+        except BaseException:
+            # A group of its own gets no signal from the terminal: end each one here.
+            interrupted.set()
+            for group in tuple(_groups):
+                _end_group(group)
+            raise
     charged = watch.charges(rerun)
     for i, result in enumerate(results):
         if paths := charged.get(result.check.id):
@@ -444,4 +501,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # A signal to this program must reach the groups it started: take it as an interrupt.
+    for _name in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, _name):
+            signal.signal(getattr(signal, _name), signal.default_int_handler)
     sys.exit(main())
