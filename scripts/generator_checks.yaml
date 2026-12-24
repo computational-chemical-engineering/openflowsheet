@@ -57,7 +57,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/adr0002_a1_reference.json]
     inputs: [docs/derivations/scripts/adr0002_a1_reference.py]
-    cost_s: 0.6
+    cost_s: 0.5
     expect: 0
   - id: c2_openidaes450_facts_v2
     argv: [python, docs/derivations/scripts/c2_openidaes450_facts_v2.py, "--check"]
@@ -75,7 +75,7 @@ checks:
     inputs:
       - benchmarks/m06/openidaes450/*
       - benchmarks/m06/openidaes450/runs/w27-m07-83f825d/sample.json
-    cost_s: 0.4
+    cost_s: 0.2
     expect: 0
   - id: f2_basis_reference
     argv: [python, docs/derivations/scripts/f2_basis_reference.py, "--check"]
@@ -83,7 +83,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/f2_basis_reference.json]
     inputs: [docs/derivations/scripts/f2_basis_reference.py]
-    cost_s: 0.2
+    cost_s: 0.1
     expect: 0
   - id: f4_convention_reference
     argv: [python, docs/derivations/scripts/f4_convention_reference.py, "--check"]
@@ -93,7 +93,7 @@ checks:
     inputs:
       - docs/derivations/scripts/s05_iapws95_coefficients.json
       - docs/derivations/scripts/s05_reference.py
-    cost_s: 3.2
+    cost_s: 2.8
     expect: 0
   - id: f6_sat_probe
     argv: [python, docs/derivations/scripts/f6_sat_probe.py, "--check", "--no-patch"]
@@ -108,7 +108,7 @@ checks:
       - scripts/f6_equivalence.py
       - scripts/f6_parity.py
       - src/openflowsheet/**
-    cost_s: 210
+    cost_s: 202
     expect: 0
   - id: f6_std_seed_reference
     argv: [python, docs/derivations/scripts/f6_std_seed_reference.py, "--check"]
@@ -118,7 +118,7 @@ checks:
     inputs:
       - docs/derivations/scripts/s05_iapws95_coefficients.json
       - docs/derivations/scripts/s05_reference.py
-    cost_s: 4.3
+    cost_s: 3.9
     expect: 0
   - id: f6gap_reference
     argv: [python, docs/derivations/scripts/f6gap_reference.py, "--check"]
@@ -130,7 +130,7 @@ checks:
       - docs/derivations/scripts/f6wo6_corpus.json
       - docs/derivations/scripts/s05_reference.json
       - docs/derivations/scripts/s07_reference.json
-    cost_s: 0.2
+    cost_s: 0.1
     expect: 0
   - id: f6wo6_corpus
     argv: [python, docs/derivations/scripts/f6wo6_corpus.py, "--check"]
@@ -138,7 +138,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/f6wo6_corpus.json]
     inputs: [benchmarks/**, schemas/*, src/openflowsheet/**, tests/*]
-    cost_s: 5.6
+    cost_s: 3.8
     expect: 0
   - id: f7_rulings
     argv: [python, docs/derivations/scripts/f7_rulings.py, "--check"]
@@ -146,7 +146,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/f7_rulings.json]
     inputs: [docs/derivations/scripts/tx_reference.json]
-    cost_s: 29
+    cost_s: 28
     expect: 0
   - id: fl1_reference
     argv: [python, docs/derivations/scripts/fl1_reference.py, "--check"]
@@ -154,7 +154,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/fl1_reference.json]
     inputs: [benchmarks/x08/reference.json, docs/derivations/scripts/x08_reference.py]
-    cost_s: 83
+    cost_s: 80
     expect: 0
   - id: hostmove_host_leaves
     argv: [python, docs/derivations/scripts/hostmove_host_leaves.py, "--check"]
@@ -162,7 +162,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/hostmove_host_leaves.json]
     inputs: [docs/derivations/scripts/hostmove_host_leaves.py]
-    cost_s: 0.8
+    cost_s: 0.7
     expect: 0
   - id: k03_reference
     argv: [python, docs/derivations/scripts/k03_reference.py, "--check"]
@@ -170,7 +170,7 @@ checks:
     requires: []
     outputs: []
     inputs: [docs/derivations/scripts/k03_reference.py]
-    cost_s: 1.1
+    cost_s: 0.7
     expect: 0
   - id: k04_reference
     argv: [python, docs/derivations/scripts/k04_reference.py, "--check"]
@@ -178,7 +178,7 @@ checks:
     requires: []
     outputs: []
     inputs: [benchmarks/syn001/reference_values.yaml]
-    cost_s: 0.6
+    cost_s: 0.3
     expect: 0
   - id: k04f9_reference
     argv: [python, docs/derivations/scripts/k04f9_reference.py, "--check"]
@@ -194,7 +194,7 @@ checks:
       - docs/derivations/scripts/t04_reference.py
       - docs/derivations/scripts/t05_reference.py
       - docs/derivations/scripts/t05b_reference.py
-    cost_s: 266
+    cost_s: 215
     expect: 0
   - id: l01_projection
     argv: [python, docs/derivations/scripts/l01_projection.py, "--check"]
@@ -207,7 +207,7 @@ checks:
       - benchmarks/m06/*
       - benchmarks/m06/openidaes450/*
       - benchmarks/m06/w27/*
-    cost_s: 0.4
+    cost_s: 0.2
     expect: 0
   - id: l01_reference
     argv: [python, docs/derivations/scripts/l01_reference.py, "--check"]
@@ -215,7 +215,7 @@ checks:
     requires: []
     outputs: [benchmarks/l01/reference_values.yaml]
     inputs: [benchmarks/l01/components.yaml]
-    cost_s: 26
+    cost_s: 25
     expect: 0
   - id: l07_spec1_reference
     argv: [python, docs/derivations/scripts/l07_spec1_reference.py, "--check"]
@@ -223,7 +223,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/l07_spec1_reference.json]
     inputs: [docs/derivations/scripts/f6_std_seed_reference.py]
-    cost_s: 0.4
+    cost_s: 0.1
     expect: 0
   - id: m01_reference
     argv: [python, docs/derivations/scripts/m01_reference.py, "--check"]
@@ -239,7 +239,7 @@ checks:
     requires: []
     outputs: [benchmarks/m03/reference_values.json]
     inputs: [docs/derivations/scripts/m03_reference.py]
-    cost_s: 50
+    cost_s: 48
     expect: 0
   - id: m04_reference
     argv: [python, docs/derivations/scripts/m04_reference.py, "--check"]
@@ -258,7 +258,7 @@ checks:
       - benchmarks/m02/g12-real-loop-v3.json
       - benchmarks/m04/*
       - src/openflowsheet/adapters/variants/pymrm-6089593-g2-nz800-s123-v3.json
-    cost_s: 90
+    cost_s: 86
     expect: 0
   - id: m06_w27_facts
     argv: [python, docs/derivations/scripts/m06_w27_registration.py, facts, "--check"]
@@ -271,7 +271,7 @@ checks:
       - src/openflowsheet/*
       - src/openflowsheet/material/*
       - src/openflowsheet/thermo/*
-    cost_s: 6.2
+    cost_s: 0.9
     expect: 0
   - id: m06_w27_registration
     argv: [python, docs/derivations/scripts/m06_w27_registration.py, "--check"]
@@ -286,7 +286,7 @@ checks:
       - src/openflowsheet/*
       - src/openflowsheet/material/*
       - src/openflowsheet/thermo/*
-    cost_s: 6.2
+    cost_s: 5.5
     expect: 0
   - id: m07_g11_d78_extract
     argv: [python, docs/derivations/scripts/m07_g11_d78_extract.py, "--check"]
@@ -301,7 +301,7 @@ checks:
       - evidence/M07a/cc73219a77f6a54579c8acb151ed6fae228c8a4c/rc/step12/g11-coverage-v3.runs.json
       - evidence/M07a/e0e198e4632224612671db5b07445639d272d6da/rc/step12/g11-coverage-v3.json
       - evidence/M07a/e0e198e4632224612671db5b07445639d272d6da/rc/step12/g11-coverage-v3.runs.json
-    cost_s: 0.3
+    cost_s: 0.1
     expect: 0
   - id: m07_reference
     argv: [python, docs/derivations/scripts/m07_reference.py, "--check"]
@@ -318,7 +318,7 @@ checks:
       - tests/support/m04_synthetic_parents.py
       - tests/support/m05_replay.py
       - tests/support/m05_synthetic.py
-    cost_s: 0.3
+    cost_s: 0.2
     expect: 0
   - id: p02_reference
     argv: [python, docs/derivations/scripts/p02_reference.py, "--check"]
@@ -326,7 +326,7 @@ checks:
     requires: []
     outputs: []
     inputs: [docs/derivations/scripts/p02_reference.py]
-    cost_s: 1.3
+    cost_s: 0.4
     expect: 0
   - id: prisma_reference
     argv: [python, docs/derivations/scripts/prisma_reference.py, "--check"]
@@ -350,7 +350,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/s02_reference.json]
     inputs: [docs/derivations/scripts/s02_reference.py]
-    cost_s: 222
+    cost_s: 223
     expect: 0
   - id: s03_reference
     argv: [python, docs/derivations/scripts/s03_reference.py, "--check"]
@@ -358,7 +358,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/s03_reference.json, docs/derivations/scripts/s03_cases.json]
     inputs: [docs/derivations/scripts/s02_reference.py, docs/derivations/scripts/s06_reference.py]
-    cost_s: 326
+    cost_s: 925
     expect: 0
   - id: s05_crosscheck
     argv: [python, docs/derivations/scripts/s05_crosscheck.py, "--check"]
@@ -389,7 +389,7 @@ checks:
       - docs/derivations/scripts/s05_crosscheck.json
       - docs/derivations/scripts/s05_iapws95_coefficients.json
       - docs/derivations/scripts/s05_reference.json
-    cost_s: 325
+    cost_s: 400
     expect: 0
   - id: s06_reference
     argv: [python, docs/derivations/scripts/s06_reference.py, "--check"]
@@ -397,7 +397,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/s06_reference.json]
     inputs: [docs/derivations/scripts/s02_reference.json, docs/derivations/scripts/s02_reference.py]
-    cost_s: 318
+    cost_s: 566
     expect: 0
   - id: s07_reference
     argv: [python, docs/derivations/scripts/s07_reference.py, "--check", "--jobs", "4"]
@@ -416,7 +416,7 @@ checks:
     inputs:
       - docs/derivations/scripts/s05_reference.json
       - src/openflowsheet/thermo/_coolprop_heos_fluids*.py
-    cost_s: 5000
+    cost_s: 5595
     expect: 0
   - id: s08_reference
     argv: [python, docs/derivations/scripts/s08_reference.py, "--check"]
@@ -439,7 +439,7 @@ checks:
       - docs/derivations/scripts/s03_cases.json
       - docs/derivations/scripts/s03_reference.json
       - spikes/references/t06_fixtures.py
-    cost_s: 0.4
+    cost_s: 0.1
     expect: 0
   - id: s10_records
     argv: [python, docs/derivations/scripts/s10_records.py, "--check"]
@@ -447,7 +447,7 @@ checks:
     requires: []
     outputs: [benchmarks/s10/records.yaml, benchmarks/s10/fit-report.json]
     inputs: [benchmarks/s10/*, benchmarks/s10/vle/kurihara1993_binaries.csv]
-    cost_s: 30
+    cost_s: 41
     expect: 0
   - id: s10_records_vetting
     argv: [python, docs/derivations/scripts/s10_records_vetting.py, "--check"]
@@ -463,7 +463,7 @@ checks:
     requires: []
     outputs: [benchmarks/s10/reference_values.yaml]
     inputs: [benchmarks/s10/verification-records.yaml]
-    cost_s: 20
+    cost_s: 19
     expect: 0
   - id: s10_reference_real
     argv: [python, docs/derivations/scripts/s10_reference.py, "--real", "--check"]
@@ -471,7 +471,7 @@ checks:
     requires: []
     outputs: [benchmarks/s10/reference_values_real.yaml]
     inputs: [benchmarks/s10/records.yaml]
-    cost_s: 46
+    cost_s: 45
     expect: 0
   - id: s10_saturation_points
     argv: [python, docs/derivations/scripts/s10_saturation_points.py, "--check"]
@@ -483,7 +483,7 @@ checks:
       - src/openflowsheet/*
       - src/openflowsheet/material/*
       - src/openflowsheet/thermo/*
-    cost_s: 2.9
+    cost_s: 2.5
     expect: 0
   - id: s10c_reference
     argv: [python, docs/derivations/scripts/s10c_reference.py, "--check"]
@@ -495,7 +495,7 @@ checks:
       - benchmarks/s10/verification-records.yaml
       - docs/derivations/scripts/s10_reference.py
       - tests/test_s10_flash.py
-    cost_s: 335
+    cost_s: 112
     expect: 0
   - id: s11_coolprop_records
     argv: [python, docs/derivations/scripts/s11_coolprop_records.py, "--check"]
@@ -503,7 +503,7 @@ checks:
     requires: [coolprop]
     outputs: [benchmarks/s07/components.yaml]
     inputs: [src/openflowsheet/**]
-    cost_s: 0.5
+    cost_s: 0.1
     expect: 0
   - id: s11_thermal_reference
     argv: [python, docs/derivations/scripts/s11_thermal_reference.py, "--check"]
@@ -511,7 +511,7 @@ checks:
     requires: [coolprop]
     outputs: [benchmarks/s11/thermal_reference.yaml]
     inputs: [docs/derivations/scripts/s11_thermal_reference.py]
-    cost_s: 2.8
+    cost_s: 2.6
     expect: 0
   - id: s11_wilson_entropy_reference
     argv: [python, docs/derivations/scripts/s11_wilson_entropy_reference.py, "--check"]
@@ -519,7 +519,7 @@ checks:
     requires: []
     outputs: [benchmarks/s11/wilson_entropy_reference.yaml]
     inputs: [benchmarks/s10/records.yaml, benchmarks/s10/verification-records.yaml]
-    cost_s: 2.5
+    cost_s: 2.1
     expect: 0
   - id: stab1_reference
     argv: [python, docs/derivations/scripts/stab1_reference.py, "--check"]
@@ -527,7 +527,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/stab1_reference.json]
     inputs: [benchmarks/x08/reference.json, docs/derivations/scripts/x08_reference.py]
-    cost_s: 172
+    cost_s: 88
     expect: 0
   - id: syn001_reference
     argv: [python, docs/derivations/scripts/syn001_reference.py, "--check"]
@@ -535,7 +535,7 @@ checks:
     requires: []
     outputs: []
     inputs: [docs/derivations/scripts/syn001_reference.py]
-    cost_s: 0.6
+    cost_s: 0.2
     expect: 0
   - id: t01_reference
     argv: [python, docs/derivations/scripts/t01_reference.py, "--check"]
@@ -543,7 +543,7 @@ checks:
     requires: []
     outputs: []
     inputs: [docs/derivations/scripts/t01_reference.py]
-    cost_s: 0.7
+    cost_s: 0.5
     expect: 0
   - id: t02_reference
     argv: [python, docs/derivations/scripts/t02_reference.py, "--check"]
@@ -553,7 +553,7 @@ checks:
     inputs:
       - docs/derivations/scripts/k03_reference.py
       - docs/derivations/scripts/syn001_reference.py
-    cost_s: 1.2
+    cost_s: 0.8
     expect: 0
   - id: t03_reference
     argv: [python, docs/derivations/scripts/t03_reference.py, "--check"]
@@ -576,7 +576,7 @@ checks:
       - docs/derivations/scripts/syn001_reference.py
       - docs/derivations/scripts/t02_reference.py
       - docs/derivations/scripts/t03_reference.py
-    cost_s: 378
+    cost_s: 372
     expect: 0
   - id: t05_reference
     argv: [python, docs/derivations/scripts/t05_reference.py, "--check"]
@@ -595,7 +595,7 @@ checks:
       - benchmarks/t05/reference_values.yaml
       - docs/derivations/scripts/syn001_reference.py
       - docs/derivations/scripts/t05_reference.py
-    cost_s: 242
+    cost_s: 162
     expect: 0
   - id: t06_reference
     argv: [python, docs/derivations/scripts/t06_reference.py, "--check"]
@@ -605,7 +605,7 @@ checks:
     inputs:
       - docs/derivations/scripts/syn001_reference.py
       - docs/derivations/scripts/t05_reference.py
-    cost_s: 41
+    cost_s: 40
     expect: 0
   - id: t07_c2_t03_variants
     argv:
@@ -627,7 +627,7 @@ checks:
       - docs/derivations/scripts/t05_reference.py
       - docs/derivations/scripts/t06_reference.py
       - docs/derivations/scripts/t07_reference.py
-    cost_s: 103
+    cost_s: 12
     expect: 0
   - id: t07_reference
     argv: [python, docs/derivations/scripts/t07_reference.py, "--check"]
@@ -652,7 +652,7 @@ checks:
       - docs/derivations/scripts/t08_*
       - src/openflowsheet/application/**
       - src/openflowsheet/orchestrator/policies.py
-    cost_s: 340
+    cost_s: 135
     expect: 0
   - id: t08_build_first_reference
     argv: [python, docs/derivations/scripts/t08_build_first_reference.py, "--check"]
@@ -663,7 +663,7 @@ checks:
       - benchmarks/syn001/components.yaml
       - benchmarks/t04/reference_values.yaml
       - docs/derivations/T08-build-first-spec.md
-    cost_s: 8.1
+    cost_s: 6.5
     expect: 0
   - id: t08_reference
     argv: [python, docs/derivations/scripts/t08_reference.py, "--check"]
@@ -690,7 +690,7 @@ checks:
       - tests/test_t07_identity.py
       - tests/test_t08_w1_identity_substitution.py
       - tests/test_t08_w2_surface_digest.py
-    cost_s: 0.9
+    cost_s: 0.5
     expect: 0
   - id: tx_idas_probe
     argv: [python, docs/derivations/scripts/tx_idas_probe.py, "--check"]
@@ -698,7 +698,7 @@ checks:
     requires: [casadi]
     outputs: []
     inputs: [docs/derivations/scripts/tx_cases.py, docs/derivations/scripts/tx_reference.json]
-    cost_s: 6.9
+    cost_s: 6.3
     expect: 0
   - id: tx_reference
     argv: [python, docs/derivations/scripts/tx_reference.py, "--check"]
@@ -706,7 +706,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/tx_reference.json]
     inputs: [docs/derivations/scripts/tx_cases.py, docs/derivations/scripts/tx_radau.py]
-    cost_s: 70
+    cost_s: 68
     expect: 0
   - id: v02a_reference
     argv: [python, docs/derivations/scripts/v02a_reference.py, "--check"]
@@ -732,7 +732,7 @@ checks:
       - scripts/v0_1_gate.py
       - tests/test_t08_w2_surface_digest.py
       - tests/test_t08_w4_v0_1_gate.py
-    cost_s: 0.4
+    cost_s: 0.2
     expect: 0
   - id: vs1_reference
     argv: [python, docs/derivations/scripts/vs1_reference.py, "--check"]
@@ -744,7 +744,7 @@ checks:
       - docs/derivations/scripts/fl1_reference.json
       - docs/derivations/scripts/stab1_reference.json
       - docs/derivations/scripts/x08_reference.py
-    cost_s: 77
+    cost_s: 75
     expect: 0
   - id: w27_registration_v2
     argv: [python, docs/derivations/scripts/w27_registration_v2.py, "--check"]
@@ -762,7 +762,7 @@ checks:
       - benchmarks/m06/w27/*
       - docs/derivations/M06-W27-registration.md
       - docs/derivations/scripts/m06_w27_registration.py
-    cost_s: 0.5
+    cost_s: 0.3
     expect: 0
   - id: w27_registration_v3
     argv: [python, docs/derivations/scripts/w27_registration_v3.py, "--check"]
@@ -785,7 +785,7 @@ checks:
       - docs/derivations/W27-registration-v2.md
       - docs/derivations/scripts/m06_w27_registration.py
       - docs/derivations/scripts/w27_registration_v2.py
-    cost_s: 1.3
+    cost_s: 1.0
     expect: 0
   - id: w3_panel_reference
     argv: [python, docs/derivations/scripts/w3_panel_reference.py, "--check"]
@@ -804,7 +804,7 @@ checks:
       - benchmarks/w3/components.yaml
       - benchmarks/w3/reference.json
       - docs/derivations/scripts/w3_vcm_reference.py
-    cost_s: 3.1
+    cost_s: 2.6
     expect: 0
   - id: w3_s1_zero_flow
     argv: [python, docs/derivations/scripts/w3_s1_zero_flow.py, "--check"]
@@ -812,7 +812,7 @@ checks:
     requires: []
     outputs: [benchmarks/w3/zero_flow_forms.json]
     inputs: [docs/derivations/scripts/w3_s1_zero_flow.py]
-    cost_s: 0.2
+    cost_s: 0.1
     expect: 0
   - id: w3_vcm_reference
     argv: [python, docs/derivations/scripts/w3_vcm_reference.py, "--check"]
@@ -820,7 +820,7 @@ checks:
     requires: []
     outputs: [benchmarks/w3/reference.json]
     inputs: [docs/derivations/scripts/w3_vcm_reference.py]
-    cost_s: 10
+    cost_s: 9.4
     expect: 0
   - id: wit_reference
     argv: [python, docs/derivations/scripts/wit_reference.py, "--check"]
@@ -828,7 +828,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/wit_reference.json]
     inputs: [benchmarks/s10/records.yaml, benchmarks/s11/gp/GP-C3.json]
-    cost_s: 0.5
+    cost_s: 0.1
     expect: 0
   - id: x04_reference
     argv: [python, docs/derivations/scripts/x04_reference.py, "--check"]
@@ -836,7 +836,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/x04_reference.json]
     inputs: [benchmarks/t06/reference_values.yaml, schemas/units.json]
-    cost_s: 10
+    cost_s: 9.5
     expect: 0
   - id: x05_reference
     argv: [python, docs/derivations/scripts/x05_reference.py, "--check"]
@@ -849,7 +849,7 @@ checks:
       - pyproject.toml
       - requirements.lock
       - tests/fixtures/f0/**
-    cost_s: 0.5
+    cost_s: 0.1
     expect: 0
   - id: x08_reference
     argv: [python, docs/derivations/scripts/x08_reference.py, "--check"]
@@ -857,7 +857,7 @@ checks:
     requires: []
     outputs: [benchmarks/x08/reference.json]
     inputs: [docs/derivations/scripts/x08_reference.py]
-    cost_s: 56
+    cost_s: 54
     expect: 0
   - id: x09_reference
     argv: [python, docs/derivations/scripts/x09_reference.py, "--check"]
@@ -865,7 +865,7 @@ checks:
     requires: []
     outputs: [benchmarks/x09/reference.json]
     inputs: [benchmarks/m01/components.yaml]
-    cost_s: 5.8
+    cost_s: 5.4
     expect: 0
   - id: x10g_reference
     argv: [python, docs/derivations/scripts/x10g_reference.py, "--check"]
@@ -877,7 +877,7 @@ checks:
       - benchmarks/f6/coverage-matrix.json
       - schemas/*
       - src/openflowsheet/**
-    cost_s: 1.0
+    cost_s: 0.9
     expect: 0
   - id: x11_reference
     argv: [python, docs/derivations/scripts/x11_reference.py, "--check"]
@@ -893,7 +893,7 @@ checks:
       - benchmarks/x11/tables/seider-HCl.json
       - benchmarks/x11/tables/seider-VC.json
     inputs: [benchmarks/x11/tables/*, src/openflowsheet/*]
-    cost_s: 3.3
+    cost_s: 2.7
     expect: 0
   - id: x13_reference
     argv: [python, docs/derivations/scripts/x13_reference.py, "--check"]
@@ -901,7 +901,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/x13_reference.json]
     inputs: [docs/derivations/scripts/x13_kernel.py]
-    cost_s: 123
+    cost_s: 118
     expect: 0
   - id: x17_oracle
     argv: [python, docs/derivations/scripts/x17_oracle.py, "--check"]
@@ -920,7 +920,7 @@ checks:
       - benchmarks/l01/components.yaml
       - benchmarks/m01/components.yaml
       - benchmarks/x17/oracle-chemicals.json
-    cost_s: 3.1
+    cost_s: 2.6
     expect: 0
   - id: corpus_identity
     argv: [python, scripts/corpus_identity.py, "--check"]
@@ -936,7 +936,7 @@ checks:
       - requirements.lock
       - scripts/t08_rc.py
       - src/openflowsheet/**
-    cost_s: 47
+    cost_s: 43
     expect: 0
   - id: coverage_matrix
     argv: [python, scripts/coverage_matrix.py, "--check"]
@@ -944,7 +944,7 @@ checks:
     requires: []
     outputs: [benchmarks/f6/coverage-matrix.json]
     inputs: [benchmarks/**, schemas/*, src/openflowsheet/**]
-    cost_s: 140
+    cost_s: 89
     expect: 0
   - id: doc_pages
     argv: [python, scripts/doc_pages.py, "--check"]
@@ -970,7 +970,7 @@ checks:
       - schemas/extension-descriptor.schema.json
       - schemas/record-v2.schema.json
       - src/openflowsheet/**
-    cost_s: 2.6
+    cost_s: 1.0
     expect: 0
   - id: e01_d04_inventory
     argv: [python, scripts/e01_d04_inventory.py, "--check"]
@@ -987,7 +987,7 @@ checks:
       - assessment/lca/test-background-v1.json
       - benchmarks/e01/brightway/lca-pip.lock
       - pyproject.toml
-    cost_s: 0.2
+    cost_s: 0.1
     expect: 0
   - id: e01_lca_data
     argv: [python, scripts/e01_lca_data.py, "--check"]
@@ -995,7 +995,7 @@ checks:
     requires: []
     outputs: [assessment/lca/gwp100-ipcc-ar6-v1.json, assessment/lca/test-background-v1.json]
     inputs: [src/openflowsheet/**]
-    cost_s: 0.7
+    cost_s: 0.2
     expect: 0
   - id: f0_anchors
     argv: [python, scripts/f0_anchors.py, "--check"]
@@ -1010,7 +1010,7 @@ checks:
       - scripts/t08_rc.py
       - src/openflowsheet/**
       - tests/*
-    cost_s: 9.6
+    cost_s: 6.9
     expect: 0
   - id: f6_equivalence
     argv: [python, scripts/f6_equivalence.py, "--check"]
@@ -1025,7 +1025,7 @@ checks:
       - scripts/coverage_matrix.py
       - scripts/f6_parity.py
       - src/openflowsheet/**
-    cost_s: 48
+    cost_s: 46
     expect: 0
   - id: f6_legacy_adaptable
     argv: [python, scripts/f6_legacy_adaptable.py, "--check"]
@@ -1033,7 +1033,7 @@ checks:
     requires: []
     outputs: [benchmarks/f6/legacy_adaptable.json]
     inputs: [src/openflowsheet/**]
-    cost_s: 1.8
+    cost_s: 0.5
     expect: 0
   - id: f6_parity
     argv: [python, scripts/f6_parity.py, "--check"]
@@ -1046,7 +1046,7 @@ checks:
       - schemas/*
       - scripts/coverage_matrix.py
       - src/openflowsheet/**
-    cost_s: 2.2
+    cost_s: 0.8
     expect: 0
   - id: f8_v1_replay_reports
     argv: [python, scripts/f8_v1_replay_reports.py, "--check"]
@@ -1059,7 +1059,7 @@ checks:
       - schemas/solution-state.schema.json
       - src/openflowsheet/**
       - tests/fixtures/f0/**
-    cost_s: 3.0
+    cost_s: 1.9
     expect: 0
   - id: m03_ipopt_inventory
     argv: [python, scripts/m03_ipopt_inventory.py, "--env", .venv-nlp, "--check"]
@@ -1067,7 +1067,7 @@ checks:
     requires: [nlp_env]
     outputs: [benchmarks/m03/ipopt-inventory-x86_64.json]
     inputs: [scripts/p03_binary_inventory.py]
-    cost_s: 0.3
+    cost_s: 24
     expect: 0
   - id: m05_trsp_inventory
     argv:
@@ -1082,7 +1082,7 @@ checks:
     requires: [nlp_env]
     outputs: [benchmarks/m05/trsp-inventory-x86_64.json]
     inputs: [scripts/p03_binary_inventory.py]
-    cost_s: 0.3
+    cost_s: 10
     expect: 0
   - id: m06_w27_acquire
     argv: [python, scripts/m06_w27_acquire.py, "--check"]
@@ -1092,7 +1092,7 @@ checks:
       - benchmarks/m06/openidaes450/provenance.json
       - benchmarks/m06/openidaes450/access_report.json
     inputs: [scripts/m06_w27_acquire.py]
-    cost_s: 0.3
+    cost_s: 2.7
     expect: 0
   - id: m06_web_expander_fixture
     argv: [python, scripts/m06_web_expander_fixture.py, "--check"]
@@ -1100,7 +1100,7 @@ checks:
     requires: []
     outputs: [tests/web/fixtures/expander.json]
     inputs: [src/openflowsheet/**]
-    cost_s: 1.0
+    cost_s: 0.5
     expect: 0
   - id: m06_web_routes
     argv: [python, scripts/m06_web_routes.py, "--check"]
@@ -1108,7 +1108,7 @@ checks:
     requires: []
     outputs: [apps/web/js/routes.js]
     inputs: [schemas/*, src/openflowsheet/**]
-    cost_s: 0.8
+    cost_s: 0.2
     expect: 0
   - id: msg_catalogue
     argv: [python, scripts/msg_catalogue.py, check]
@@ -1122,7 +1122,7 @@ checks:
       - schemas/solve-event.schema.json
       - scripts/t08_support_matrix.py
       - src/openflowsheet/**
-    cost_s: 5.5
+    cost_s: 4.6
     expect: 0
   - id: msg_limitations
     argv: [python, scripts/msg_catalogue.py, sync-limitations, "--check"]
@@ -1130,7 +1130,7 @@ checks:
     requires: []
     outputs: [src/openflowsheet/messages/catalogue/limitations.yaml]
     inputs: [benchmarks/t08/support_envelope.yaml, scripts/t08_support_matrix.py]
-    cost_s: 1.1
+    cost_s: 0.9
     expect: 0
   - id: prisma_extract
     argv: [python, scripts/prisma_extract.py, "--check"]
@@ -1146,7 +1146,7 @@ checks:
       - benchmarks/prisma/zenodo/KPIs_Simulated/*
       - benchmarks/prisma/zenodo/Material_Properties/*
       - src/openflowsheet/**
-    cost_s: 0.8
+    cost_s: 0.2
     expect: 0
   - id: records_legacy_index
     argv: [python, scripts/records_legacy_index.py, "--check"]
@@ -1169,7 +1169,7 @@ checks:
       - src/openflowsheet/**
       - tests/fixtures/msg/corpus.yaml
       - tests/fixtures/schemas/**
-    cost_s: 2.0
+    cost_s: 1.3
     expect: 0
   - id: registry_builtin
     argv: [python, scripts/registry_builtin.py, "--check"]
@@ -1199,7 +1199,7 @@ checks:
       - scripts/corpus_identity.py
       - src/openflowsheet/**
       - tests/*
-    cost_s: 5.8
+    cost_s: 3.7
     expect: 0
   - id: s03_reference_comparison
     argv: [python, scripts/s03_reference_comparison.py, "--check"]
@@ -1212,7 +1212,7 @@ checks:
       - docs/derivations/scripts/s03_cases.json
       - docs/derivations/scripts/s03_reference.json
       - spikes/references/*
-    cost_s: 0.3
+    cost_s: 0.2
     expect: 0
   - id: s07_platform_digest
     argv: [python, scripts/s07_platform_digest.py, "--check"]
@@ -1220,7 +1220,7 @@ checks:
     requires: [coolprop]
     outputs: [benchmarks/s07/platform_digest.json]
     inputs: [docs/derivations/scripts/s07_reference.json, src/openflowsheet/**]
-    cost_s: 4.9
+    cost_s: 4.3
     expect: 0
   - id: s09_reference_comparison
     argv: [python, scripts/s09_reference_comparison.py, "--check"]
@@ -1238,7 +1238,7 @@ checks:
       - docs/reference-environments.md
       - scripts/s03_reference_comparison.py
       - spikes/references/*
-    cost_s: 0.5
+    cost_s: 0.3
     expect: 0
   - id: s10_dwsim_comparison
     argv: [python, scripts/s10_dwsim_comparison.py, "--check"]
@@ -1250,7 +1250,7 @@ checks:
       - benchmarks/s10/records.yaml
       - benchmarks/s10/reference_values_real.yaml
       - docs/derivations/scripts/s10_reference.py
-    cost_s: 0.8
+    cost_s: 0.4
     expect: 0
   - id: s10_idaes_comparison
     argv: [python, scripts/s10_idaes_comparison.py, "--check"]
@@ -1262,7 +1262,7 @@ checks:
       - benchmarks/s10/records.yaml
       - benchmarks/s10/reference_values_real.yaml
       - docs/derivations/scripts/s10_reference.py
-    cost_s: 0.8
+    cost_s: 0.4
     expect: 0
   - id: s10_validation
     argv: [python, scripts/s10_validation.py, "--check"]
@@ -1277,7 +1277,7 @@ checks:
       - src/openflowsheet/*
       - src/openflowsheet/material/*
       - src/openflowsheet/thermo/*
-    cost_s: 0.6
+    cost_s: 0.3
     expect: 0
   - id: s11_w27_s4
     argv: [python, scripts/s11_w27_s4.py, "--check"]
@@ -1301,7 +1301,7 @@ checks:
       - benchmarks/t08/numerical_policy_v2.yaml
       - schemas/*
       - src/openflowsheet/**
-    cost_s: 24
+    cost_s: 22
     expect: 0
   - id: t05b_ph_baseline
     argv: [python, scripts/t05b_ph_baseline.py, "--check"]
@@ -1319,7 +1319,7 @@ checks:
       - src/openflowsheet/**
       - tests/*
       - tests/fixtures/schemas/**
-    cost_s: 3.2
+    cost_s: 1.6
     expect: 0
   - id: t06_reference_comparison
     argv: [python, scripts/t06_reference_comparison.py, "--check"]
@@ -1330,7 +1330,7 @@ checks:
       - benchmarks/t06/reference_values.yaml
       - benchmarks/t06/references/results/*
       - spikes/references/*
-    cost_s: 0.4
+    cost_s: 0.3
     expect: 0
   - id: t08_numerical_policy
     argv: [python, scripts/t08_numerical_policy.py, "--check"]
@@ -1353,7 +1353,7 @@ checks:
       - benchmarks/x06/numerical_policy_external.yaml
       - schemas/*
       - src/openflowsheet/**
-    cost_s: 0.9
+    cost_s: 0.5
     expect: 0
   - id: t08_support_matrix
     argv: [python, scripts/t08_support_matrix.py, "--check"]
@@ -1388,7 +1388,7 @@ checks:
       - scripts/t08_dist.py
       - scripts/t08_rc.py
       - src/openflowsheet/**
-    cost_s: 22
+    cost_s: 14
     expect: 0
   - id: vr_reference
     argv: [python, scripts/vr_reference.py, "--check"]
@@ -1396,7 +1396,7 @@ checks:
     requires: []
     outputs: [benchmarks/vr/reference.json]
     inputs: [scripts/vr_reference.py]
-    cost_s: 0.2
+    cost_s: 0.1
     expect: 0
   - id: vcm_case
     argv: [python, scripts/w3/vcm_case.py, "--check"]
@@ -1409,7 +1409,7 @@ checks:
       - schemas/record-v2.schema.json
       - scripts/w3/*
       - src/openflowsheet/**
-    cost_s: 0.9
+    cost_s: 0.3
     expect: 0
   - id: wo_ledger
     argv: [python, scripts/wo_ledger.py, "--check"]
@@ -1417,7 +1417,7 @@ checks:
     requires: []
     outputs: []
     inputs: null
-    cost_s: 0.3
+    cost_s: 0.2
     expect: 0
   - id: x10_inventory
     argv: [python, scripts/x10_inventory.py, "--check"]
@@ -1430,7 +1430,7 @@ checks:
       - src/openflowsheet/**
       - tests/*
       - tests/fixtures/schemas/surrogate_manifest/valid/a19_smooth_prefix.json
-    cost_s: 48
+    cost_s: 44
     expect: 0
   - id: zero_flow_coverage
     argv: [python, scripts/zero_flow_coverage.py, "--check"]
@@ -1456,7 +1456,7 @@ checks:
       - src/openflowsheet/**
       - tests/f4/*
       - tests/f6/*
-    cost_s: 36
+    cost_s: 35
     expect: 0
 
 not_a_check:
