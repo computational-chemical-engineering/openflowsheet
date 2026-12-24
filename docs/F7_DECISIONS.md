@@ -87,3 +87,40 @@ package's `reviewer` pass and the next amendment card. Alternative: take `compil
 real dependency. Reversible by: this entry.
 
 Open for the `reviewer`: DECISION F7-WO1-3 (null `quantity_kind` of `attribute` and `angular_momentum`).
+
+## F7-WO2a (the compiler carries dynamic contributions), 2026-12-24, base 6c335c90e
+
+- **DECISION F7-WO2a-1.** `ContributionV2` gains `holdups` (`HoldupDecl`: volume, side, substream, `~N` ids, zero-holdup form),
+  `differential_pairs` and `transfers`. A-3 lists no `holdups`; a point over a volume's contents and the refusal of a
+  `zero_holdup_form` need it, and ids are never parsed. `discrete_states` and `event_functionals` are left to WO5, which defines
+  their types. A pair is WO1's `DifferentialPair` with the unit's own row id; the compiler lowers it.
+- **DECISION F7-WO2a-2.** The rules and the document form of the map are in `serialize.py`, not in `compiled.py`: a first version
+  edited `compiled.py`, which moved the `composed.*` methods and the registry digest (a62e0140 -> fa1fa30b). As built, neither
+  moves. `serialize.py` joins `COMPILER_MODULES` (an edit of it moves `compiler_sha256`), as does `units_v2/holdups.py`.
+- **DECISION F7-WO2a-3.** Reasons added to `differential_map_invalid`: `steady_unit`, `unpaired_row`, `holdup_kind`, `dimension`
+  (compiler) and `not_v2_compiled` (spec). A steady unit's `holdup_balance` row stays algebraic (A-3).
+- **DECISION F7-WO2a-4 (FINDING F7-WO1-8, closed).** Reproduced at the base: the metadata of a compiled `ProbeHeater` is refused.
+  `check_metadata_document` now accepts a version labelled `FSR2-<12 hex>` without recomputing its digest: the document does not
+  hold the structure sources. It refuses the v1 digest of the same lists under a v2 label, and a map under a v1 version. The v1
+  check is unchanged. **Limit:** a wrong digest under a well-formed v2 label is not found from the document alone; the spec's
+  own path (`spec_model_version`) computes it. Alternative: write the sources into the metadata, which moves steady documents.
+- **DECISION F7-WO2a-5.** A dynamic binding in a problem without a differential row is refused `mode_unsupported(dynamic)`. The
+  compiler does not know a manifest's `modes`; the binder (WO5) checks them.
+- **DECISION F7-WO2a-6.** Non-material kinds in a pair are refused `holdup_kind:<kind>` with X26 (A-5).
+- **DECISION F7-WO2a-7.** Manifest: `amounts: {holdup}` (ADR 0065 Amendment 13) and two rules, one for a point's volume, one for the
+  column of each differential row. `transfers` has no manifest member; it is refused from the contribution.
+
+**F7-WO2a-PIN.** In one commit after the code. Cause: `compiler_sha256` alone.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | 2a5ffb57 | e9f207f5 |
+| PERF-2 F1 cold and replay | 50705c43 | 0be2b797 |
+| PERF-2 F5D | f618066e | 71371bae |
+| PERF-2 F4, FB-04 `BASE_MODEL_VERSION`, built-in `registry_sha256` | | unmoved |
+
+Proof, 17 v2 cases: 17 of 17 equal in every member (structure, model version, states, verification, checks) with the source hashes and
+the compiler module set of the base; and, stronger than WO1, 17 of 17 equal **as built** but for the `compiler` source and the
+model version, so A-1's clause holds as written here. PERF-2: the four samples keep their old certificates under the base hashes,
+`x_sha256` equal on all four. v1 metadata documents 76, 0 differing. `std.pid` and `std.flash` declaration documents (2 and 2, sheet
+methods) byte-equal as built; the 76 unit sources of the 17 cases, `std.flash` among them, unmoved.

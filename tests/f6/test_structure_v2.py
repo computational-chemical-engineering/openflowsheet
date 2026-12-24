@@ -350,7 +350,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `units/__init__.py` four quantity kinds, `registry/__init__.py` and `registry/descriptor.py` the
 #: kind `holdup_kind`, `units_v2/manifest.py` a comment; no computed bit moves; old 1d8b9be7;
 #: `docs/F7_DECISIONS.md` "F7-WO1-PIN").
-COMPILER_SHA256_PIN = "2a5ffb5781a459ec7cca63d1dc2f6ed0d784aadce3572e7a6a1b8584cff29ad1"
+#: -> e9f207f5 (F7-WO2a: `serialize.py` and the new `units_v2/holdups.py` join the set; the
+#: differential map in `compile/spec.py`, `compile/structure_v2.py`, `units_v2/{compile,types,
+#: manifest}.py`; no computed bit moves; old 2a5ffb57; `docs/F7_DECISIONS.md` "F7-WO2a-PIN").
+COMPILER_SHA256_PIN = "e9f207f510405d1ebbcf9a88f12791e778895ccbb7f98958e787ce864fff5c1b"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
