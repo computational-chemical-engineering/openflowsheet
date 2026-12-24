@@ -88,12 +88,17 @@ def datum(species: tuple[str, ...]) -> FormationDatum:
 
 
 def at_enthalpy(
-    species: tuple[str, ...], feed: Sequence[float], h: float, p: float, start: float
+    species: tuple[str, ...],
+    feed: Sequence[float],
+    h: float,
+    p: float,
+    start: float,
+    controls: Controls = CONTROLS,
 ) -> EnthalpyState:
     """The kernel at (h, P) on the reference's temperature domain."""
     return equilibrium_at_enthalpy(
         gibbs_system(species), [feed], h, p, datum(species), face(species),
-        domain=(200.0, 1000.0), start=start,
+        domain=(200.0, 1000.0), start=start, controls=controls,
     )  # fmt: skip
 
 
@@ -151,19 +156,39 @@ def two_phase_starts(case: Mapping[str, Any], count: int) -> dict[str, Any]:
     return {"two": [a, b], "two_reversed": [b, a]}
 
 
-def solver(
-    species: Sequence[str], feed: Sequence[float], t: float | None, p: float, h: float | None
-) -> tuple[float, list[tuple[float, ...]], int]:
-    """The interface of `x13_sweeps.py --solver`, at (T, P) and, from 600 K, at (h, P); `steps` of
-    the latter are its solves at (T, P)."""
+type Found = tuple[float, list[tuple[float, ...]], int, bool]
+
+
+def boundary_solver(
+    species: Sequence[str],
+    feed: Sequence[float],
+    t: float | None,
+    p: float,
+    h: float | None,
+    start: float = 600.0,
+    controls: Controls = CONTROLS,
+) -> Found:
+    """The interface of `x13_boundary.py --solver`: (T, phases, steps, near_threshold) at (T, P)
+    and, from `start`, at (h, P); `steps` of the latter are its solves at (T, P)."""
     names = tuple(species)
     if t is None:
         assert h is not None
-        found = at_enthalpy(names, feed, h, p, 600.0)
-        phases = [phase.amounts for phase in found.state.phases]
-        return found.state.temperature, phases, found.solves
-    state = equilibrium(gibbs_system(names), [feed], t, p, standard(names, t), face(names))
-    return t, [phase.amounts for phase in state.phases], state.steps
+        found = at_enthalpy(names, feed, h, p, start, controls)
+        state, steps = found.state, found.solves
+    else:
+        state = equilibrium(
+            gibbs_system(names), [feed], t, p, standard(names, t), face(names), controls=controls
+        )
+        steps = state.steps
+    phases = [phase.amounts for phase in state.phases]
+    return state.temperature, phases, steps, state.near_threshold
+
+
+def solver(
+    species: Sequence[str], feed: Sequence[float], t: float | None, p: float, h: float | None
+) -> tuple[float, list[tuple[float, ...]], int]:
+    """The interface of `x13_sweeps.py --solver`: `boundary_solver` without the mark."""
+    return boundary_solver(species, feed, t, p, h)[:3]
 
 
 def largest_error(got: Sequence[float], want: Sequence[str | float]) -> float:

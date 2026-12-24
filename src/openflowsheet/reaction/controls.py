@@ -59,6 +59,8 @@ class Controls:
     #: system may stop where it no longer halves, its iterations, the largest ΔT/T, the iterates in
     #: a row that may empty a slot, and the search's solves.
     enthalpy_stop: float = 1e-12
+    #: The largest |Ḣ − H| over RT n_tot at which the search stops on a T at rest.
+    enthalpy_closure: float = 1e-9
     joint_floor: float = 1e-8
     joint_iterations: int = 40
     joint_warming: float = 0.02

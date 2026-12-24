@@ -146,7 +146,12 @@ class _Search:
             bracket.close(end)
             step = self._step(end)
             if abs(step) <= stop * t:
-                return EnthalpyState(end.state, solves, joint=False)
+                if self._closed(end):
+                    return EnthalpyState(end.state, solves, joint=False)
+                state = self._accepted(_slots_of(end), t, t)
+                if state is not None:
+                    return EnthalpyState(state, solves, joint=True)
+                step = math.inf
             jumps, inside = bracket.jumps(step), bracket.lo < t + step < bracket.hi
             if inside and not jumps:
                 t += step
@@ -168,6 +173,12 @@ class _Search:
         heat = evaluated(point, self.datum, state)
         return _End(t, state, heat, R * t * heat.flow - self.wanted)
 
+    def _closed(self, end: _End) -> bool:
+        """Ḣ is the wanted one, not only T at rest: where Ḣ rises so steeply that T does not fix
+        the split, |ΔT| ≤ 1e-12 T leaves up to 1e-6 RT per mole open."""
+        matter = float(end.heat.state.total.sum())
+        return abs(end.gap) <= self.controls.enthalpy_closure * R * end.temperature * matter
+
     def _step(self, end: _End) -> float:
         """Newton's step in T; ∞, which leaves every bracket, where the state has no derivative."""
         if end.gap == 0.0:
@@ -181,13 +192,18 @@ class _Search:
     # -- between two ends --------------------------------------------------------------------
 
     def _between(self, above: _End | None, below: _End | None) -> EquilibriumState | None:
-        """The state of the (h, P) system from the slots of both ends, if it is the equilibrium."""
+        """The equilibrium from the slots of both ends."""
         if above is None or below is None or not above.gap > 0.0 > below.gap:
             return None
         start = _mixture(above, below, self.controls)
+        return self._accepted(start, below.temperature, above.temperature)
+
+    def _accepted(self, start: _Mixture, lo: float, hi: float) -> EquilibriumState | None:
+        """The state of the (h, P) system from `start`, T within [lo, hi], if it is the
+        equilibrium: every slot convex and no trial a witness (2.5, step 3)."""
         if len(start.ln) > self.amounts.rank + 1:
             return None
-        found = self._joint(start, below.temperature, above.temperature)
+        found = self._joint(start, lo, hi)
         if found is None:
             return None
         point, landing, log = found
@@ -240,6 +256,11 @@ class _Search:
         if not (np.isfinite(relative).all() and np.isfinite(theta).all()):
             return None
         return relative[:, :, 0], -t * float(theta[0])
+
+
+def _slots_of(end: _End) -> _Mixture:
+    """The slots of one end as they are."""
+    return _Mixture(end.heat.state.ln, end.heat.high, end.temperature)
 
 
 def _mixture(above: _End, below: _End, controls: Controls) -> _Mixture:
