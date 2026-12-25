@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Final
 
 import numpy as np
@@ -126,23 +127,52 @@ def _advance(point: GibbsPoint, trials: _Trials, gap: Array, plain: bool) -> _Tr
     return _Trials(both[pick], trials.plane, trials.owner, _take(fluid, pick))
 
 
+@dataclass(slots=True)
+class _Lowest:
+    """The lowest witness so far among the trials against `state`. A trial at a composition of
+    `unopened` is none: that phase is below τ_β."""
+
+    state: SlotState
+    unopened: Sequence[Array]
+    best: Witness | None = None
+
+    def take(self, trials: _Trials, gap: Array, ended: Array) -> None:
+        """The trials that `ended`."""
+        for k in np.flatnonzero(ended):
+            w = np.exp(trials.ln_w[k])
+            w = w / w.sum()
+            ln_scale = np.log(np.exp(trials.ln_w[k]).sum())
+            tm = -float(np.expm1(-(w * (gap[k] - ln_scale)).sum()))
+            lower = tm < (WITNESS_TM if self.best is None else self.best.tm)
+            if lower and not self._known(w, trials.owner[k], trials.fluid.volume[k]):
+                self.best = Witness(w, tm)
+
+    def _known(self, w: Array, slot: int, volume: float) -> bool:
+        """The trial is its own slot, or a phase left unopened."""
+        state = self.state
+        shift = np.abs(w - state.n[slot] / state.total[slot]).max()
+        if abs(volume / state.volume[slot] - 1.0) <= _TRIVIAL and shift <= _TRIVIAL:
+            return True
+        return any(np.abs(w - other).max() < _SAME_WITNESS for other in self.unopened)
+
+
 def find_witness(
     point: GibbsPoint, state: SlotState, unopened: Sequence[Array] = ()
 ) -> Witness | None:
     """The non-trivial W of least tm* over the trials when that is below −1e-9 (step 5). tm* is
-    taken from its definition at the last composition, converged or not. A trial that ends at a
-    composition of `unopened` is no witness: that phase is below τ_β."""
+    taken from its definition at the last composition, converged or not. `unopened`: the witnesses
+    that do not count (`_Lowest`)."""
     ln_w, owner = _opening_trials(point, state)
     # the plane of slot p: d_i = ln x_i + ln φ_i(x), μ̄_i less the pure part
     plane = (state.mu - point.pure)[owner]
     trials = _Trials(ln_w, plane, owner, point.fluid(np.exp(ln_w)))
-    best: Witness | None = None
+    lowest = _Lowest(state, unopened)
     for rounds in range(_ROUNDS + 1):
         gap = trials.gap()
         ended = (np.exp(trials.ln_w / 2.0) * np.abs(gap)).max(axis=1) <= _GRADIENT
         if rounds == _ROUNDS:
             ended[:] = True
-        best = _least(state, trials, gap, ended, best, unopened)
+        lowest.take(trials, gap, ended)
         if ended.all():
             break
         going = np.flatnonzero(~ended)
@@ -150,31 +180,7 @@ def find_witness(
             trials.ln_w[going], trials.plane[going], trials.owner[going], _take(trials.fluid, going)
         )
         trials = _advance(point, trials, gap[going], rounds < _PLAIN)
-    return best
-
-
-def _least(
-    state: SlotState,
-    trials: _Trials,
-    gap: Array,
-    ended: Array,
-    best: Witness | None,
-    unopened: Sequence[Array],
-) -> Witness | None:
-    """`best` or the lower witness among the trials that `ended`."""
-    for k in np.flatnonzero(ended):
-        w = np.exp(trials.ln_w[k])
-        w = w / w.sum()
-        ln_scale = np.log(np.exp(trials.ln_w[k]).sum())
-        tm = -float(np.expm1(-(w * (gap[k] - ln_scale)).sum()))
-        slot = trials.owner[k]
-        shift = np.abs(w - state.n[slot] / state.total[slot]).max()
-        same = abs(trials.fluid.volume[k] / state.volume[slot] - 1.0) <= _TRIVIAL
-        if not tm < (WITNESS_TM if best is None else best.tm) or (same and shift <= _TRIVIAL):
-            continue
-        if not any(np.abs(w - other).max() < _SAME_WITNESS for other in unopened):
-            best = Witness(w, tm)
-    return best
+    return lowest.best
 
 
 def merged(
@@ -189,13 +195,12 @@ def merged(
     if not keep.all():
         return state.ln[keep], [k for k in range(state.slots) if keep[k]]
     x = state.n / state.total[:, None]
-    for j in range(1, state.slots):
-        for i in range(j):
-            near = np.abs(x[i] - x[j]).max() < controls.same_slot
-            if near and abs(state.volume[i] / state.volume[j] - 1.0) < controls.same_slot:
-                rest = [k for k in range(state.slots) if k not in (i, j)]
-                one = log_total(state.ln[[i, j]])[None]
-                return np.concatenate([one, state.ln[rest]]), [None, *rest]
+    for i, j in combinations(range(state.slots), 2):
+        near = np.abs(x[i] - x[j]).max() < controls.same_slot
+        if near and abs(state.volume[i] / state.volume[j] - 1.0) < controls.same_slot:
+            rest = [k for k in range(state.slots) if k not in (i, j)]
+            one = log_total(state.ln[[i, j]])[None]
+            return np.concatenate([one, state.ln[rest]]), [None, *rest]
     return None
 
 
