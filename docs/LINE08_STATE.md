@@ -26,8 +26,8 @@ together about 14 % per day; about 7 cores for this line.
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
 3. **ADR 0082 is Accepted** and applied (wp/X13, wp/F7 merged in at e45cadfd4). X13-WO3a: a miss on X13-Q8 (wp/X13 33762be15); D08-X13-R4 PASS and merged into wp/X13. FINDING LINE08-X13-N1 (energy residual 1e-6 RT n near a critical point) is WO3c's first item. Then X13-WO3b (phase service, compiler; merge wp/F7 again first), then WO4, WO2c; X13-WO1 (Sonnet) can start any time, no brief yet.
 4. F7-WO1, WO2a, WO4, WO2b, WO3 pass (wp/F7 e5aa1bc53). After D08-F7-ABSENT: F7-WO5 (calls `check_structure` and `check_steady_start`; scales of attribute holdups, F7-WO2b-2 to -4; iota floor), WO6a (starts at `held_start`).
-5. INFRA-1 to -3 pass (wp/INFRA-1), with wp/REL070-after and the line's records merged in: `prepush.py --base origin/main` on it (`~/.cache/line07/infra-push/`), push, CI on four legs,
-   merge into main, F0 on main, push main. That merge also brings item 2.
+5. **wp/INFRA-1 57ebf1aac is pushed, CI run 51690375448** (INFRA-1 to -3, wp/REL070-after, records; pre-push: only `t07_reference` red). Green on four legs: merge into main, merge
+   wp/D08-F7-CHECK, F0 on main, ledger rows, one push of main; that also does item 2. Red: read the failing leg, repair on wp/INFRA-1.
    One check stays red at `main`: T07, D08-T07-GC19 (`specifier`, no brief yet).
 6. Cards `ofs-08-workflow-limit` A (applied) and `ofs-08-workflow-briefs` A: **X13-WO4, WO5, WO6 as one outcome brief after X13-WO3b**, signature valid to 12-31 23:22Z, `executed` at the start. Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
