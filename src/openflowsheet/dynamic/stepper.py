@@ -47,9 +47,6 @@ __all__ = ["RunProblem", "RunResult", "StepSettings", "Underflow", "run"]
 
 #: A step that would leave less than this part of itself before a stop goes to the stop.
 _JOIN: Final = 1e-9
-#: A flow held on its bound against its row by more than this, scaled, has turned round. At the
-#: event that closes a valve it is what tau_loc leaves.
-_REVERSED: Final = 1e-6
 
 
 @dataclass(frozen=True)
@@ -128,7 +125,6 @@ class _Loop:
     ) -> None:
         problem, spec, start = given.problem, given.spec, opening.x
         self._settings, self._horizon, self._on_row = settings, spec.horizon, on_row
-        self._outlets = given.outlets
         self._stops = breakpoints(spec.time_inputs)
         t0 = spec.horizon.t0
         tolerance = settings.corrector.tolerance
@@ -136,7 +132,8 @@ class _Loop:
         rows = [pair.row for pair in spec.differential_map]
         ledger = Ledger(given.balances, problem.variable_ids, rows)
         first = HistoryRow(t0, 0, start, ledger.zero())
-        self.state = RunState(problem, spec, reader, first, opening.record.signature)
+        entries = opening.record.signature
+        self.state = RunState(problem, spec, reader, first, entries, given.outlets)
         self.result = RunResult([first], [], ledger)
         on_row(first)
         self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
@@ -158,6 +155,8 @@ class _Loop:
             self.regroup.reopened(found.reopen)
             return
         self._accept(found.trial, found)
+        if found.turned is not None:
+            raise self.state.reversal(found.turned)
         at_break = found.trial.t in self._stops
         if found.hits or at_break:
             self.regroup.at(found.hits, at_break, found.near_threshold)
@@ -182,13 +181,13 @@ class _Loop:
 
     def _check_direction(self, solved: Solved) -> None:
         """A flow kept at 0 against its law has a row that does not hold: such a step is not
-        accepted and the run ends at the state before it."""
-        back = [name for name, size in solved.held_back if size > _REVERSED]
+        accepted and the run ends at the state before it. An outlet's comes here only with an event
+        in the same step; else `StepSearch` has gone to the instant of its reversal."""
+        back = solved.reversed
         if not back:
             return
-        if back[0] in self._outlets:
-            unit, port = self._outlets[back[0]]
-            raise RunEndError(Coded("outlet_flow_reversal", {"unit": unit, "port": port}))
+        if back[0] in self.state.outlets:
+            raise self.state.reversal(back[0])
         params = {"reason": "below_bound", "time": f"{self.state.t:.9g}"}
         raise RunEndError(Coded("time_step_refused", params))
 

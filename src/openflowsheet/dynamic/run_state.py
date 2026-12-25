@@ -14,6 +14,7 @@ from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.inputs import input_values, segments_at
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.phase.labels import label
+from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
     import numpy as np
@@ -23,7 +24,6 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.reader import Key, WatchReader
     from openflowsheet.dynamic.spec import DynamicSpec
     from openflowsheet.dynamic.watch import Watch
-    from openflowsheet.registry.tokens import Coded
 
 __all__ = ["RunEndError", "RunState"]
 
@@ -44,8 +44,11 @@ class RunState:
         reader: WatchReader,
         first: HistoryRow,
         entries: Sequence[tuple[str, str, str]],
+        outlets: Mapping[str, tuple[str, str]],
     ) -> None:
         self.problem, self.spec, self.reader = problem, spec, reader
+        #: The (unit, port) that each outlet amount leaves by.
+        self.outlets = outlets
         self.history = [first]
         states = spec.discrete_states
         self.assigned = Assigned(
@@ -86,6 +89,11 @@ class RunState:
         values = input_values(self.spec.time_inputs, self.segments, t)
         if values:
             self.problem.set_values(values)
+
+    def reversal(self, column: str) -> RunEndError:
+        """The end of the run where the flow of the outlet amount `column` turns round."""
+        unit, port = self.outlets[column]
+        return RunEndError(Coded("outlet_flow_reversal", {"unit": unit, "port": port}))
 
     def signature(
         self, x: npt.NDArray[np.float64], entries: Sequence[tuple[str, str, str]]

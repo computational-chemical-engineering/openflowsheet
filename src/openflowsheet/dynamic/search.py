@@ -14,6 +14,9 @@ and what is at most tau_ev later belongs to the same group. A refused step is on
 - a component that enters phases that do not hold it: the point is opened again first (Q-AB-4);
 - else a step that is too long, and the longest halving that is valid stands. Below the smallest
   length the run ends `time_step_refused`.
+
+A solved step without an event whose end holds an outlet's flow on 0 against its law is taken to
+where that flow turns round (R-1264); the run ends there.
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from openflowsheet.compile.spec import DomainError
-from openflowsheet.dynamic.corrector import Corrector, StepRefusedError
+from openflowsheet.dynamic.corrector import Corrector, Solved, StepRefusedError
 from openflowsheet.dynamic.location import (
     LocationFailedError,
     Memory,
@@ -91,6 +94,8 @@ class Found:
     recorded: tuple[Hit, ...] = ()
     near_threshold: bool = False
     reopen: Reopen | None = None
+    #: The outlet amount whose flow turns round at the end of `trial`.
+    turned: str | None = None
 
 
 class StepSearch:
@@ -123,7 +128,42 @@ class StepSearch:
                     continue
                 found = self._refused(trials, h, refused, normal * smallest)
                 break
-        return replace(self._proven(found), solves=solves + trials.solves)
+        found = self._turned(trials, self._proven(found))
+        return replace(found, solves=solves + trials.solves)
+
+    def _turned(self, trials: Trials, found: Found) -> Found:
+        """`found`, or the step to the first reversal of an outlet's flow in it. The corrector gives
+        that flow with its sign: the amount less what its row still asks for on the bound."""
+        trial, name = found.trial, None
+        if trial is None or found.hits:
+            return found
+        for column in self._state.outlets:  # each location leaves only what turns round earlier
+            if column in trial.solved.reversed:
+                trial, name = self._reversal(trials, trial, column), column
+        if name is None:
+            return found
+        recorded = tuple(hit for hit in found.recorded if hit.length <= trial.h)
+        return replace(found, trial=trial, recorded=recorded, turned=name)
+
+    def _reversal(self, trials: Trials, trial: Trial, name: str) -> Trial:
+        """The step to the instant at which the flow of the outlet amount `name` is 0."""
+        problem, t = self._state.problem, self._state.t
+        at, scale = problem.variable_ids.index(name), problem.scaling.column[name]
+
+        def signed(solved: Solved) -> float:
+            return float(solved.x[at] / scale - dict(solved.held_back).get(name, 0.0))
+
+        def g(c: float) -> float | None:
+            tried = trials.tried(c)
+            return None if tried is None else signed(tried.solved)
+
+        tau = self._numbers.c_loc_algebraic * (abs(t) + trial.h)
+        ends = (float(self._state.x[at]) / scale, signed(trial.solved))
+        try:
+            length, _ = two_sided(g, ends, trial.h, tau, self._numbers)
+        except LocationFailedError:
+            raise _failed(("outlet_flow_reversal", *self._state.outlets[name])) from None
+        return trials.solve(length)
 
     def _trials(self, order: int) -> Trials:
         state = self._state

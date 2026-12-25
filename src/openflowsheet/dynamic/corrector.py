@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from openflowsheet.compiled import DifferentialPair
     from openflowsheet.phase.compiled_problem import CompiledProblem
 
-__all__ = ["Corrector", "CorrectorSettings", "Solved", "StepRefusedError"]
+__all__ = ["Corrector", "CorrectorSettings", "Solved", "StepRefusedError", "newton_step"]
 
 type Refusal = Literal["domain", "below_bound", "not_converged", "singular"]
 
@@ -48,6 +48,9 @@ SMALLEST: Final = sys.float_info.min
 _LOST: Final = 1e3
 #: A flow below this part of `SMALLEST` is a remainder of rounding.
 _NO_FLOW: Final = 1e-12
+#: A flow held on its bound against its row by more than this, scaled, has turned round. At the
+#: event that closes a valve it is what tau_loc leaves.
+_REVERSED: Final = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +81,11 @@ class Solved:
     iterations: int
     underflow: tuple[str, ...]
     held_back: tuple[tuple[str, float], ...] = ()
+
+    @property
+    def reversed(self) -> tuple[str, ...]:
+        """The columns of `held_back` whose flow has turned round."""
+        return tuple(name for name, size in self.held_back if size > _REVERSED)
 
 
 class Corrector:
@@ -148,7 +156,7 @@ class Corrector:
         x, last = self._flushed(np.maximum(guess, self._lower)), np.inf
         for iteration in range(1, self.settings.iterations + 1):
             self._reached = x
-            residual, step = _update(operator, x, rows, columns)
+            residual, step = newton_step(operator, x, rows, columns)
             x, blocked, whole = self._moved(x, step * columns)
             if np.any(x[self._pressures] <= 0.0):  # an owned pressure has no bound (F7-WO5-C)
                 raise StepRefusedError("domain", "a pressure is not positive")
@@ -243,7 +251,7 @@ class Corrector:
         return Solved(found, rates, iterations, names)
 
 
-def _update(
+def newton_step(
     operator: CompiledProblem,
     x: npt.NDArray[np.float64],
     rows: npt.NDArray[np.float64],

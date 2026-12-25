@@ -31,6 +31,7 @@ import numpy as np
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
+from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
@@ -38,6 +39,7 @@ from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
 from openflowsheet.material.phase_id import PhaseId, phase_set, render_phase_set
+from openflowsheet.numerics.linear import LinearSolveFailedError
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import ZERO_FLOW_FORM, solve
 from openflowsheet.phase.labels import label
@@ -50,6 +52,7 @@ if TYPE_CHECKING:
 
     from openflowsheet.dynamic.reader import Key
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
+    from openflowsheet.phase.compiled_problem import CompiledProblem
 
 __all__ = ["GroupRecord", "Regroup"]
 
@@ -233,7 +236,10 @@ class Regroup:
             start = _off_bounds(problem, start, set(held))
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
-            raise _not_opened(state.t, result.outcome)
+            turned = (
+                self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
+            )
+            raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
         state.held = state.signature(result.x, result.signature)
         self._restarted(result.x)
         self._readings = state.reader.readings(result.x)
@@ -247,6 +253,21 @@ class Regroup:
         for point in state.past.keys() - {hit.key[1] for hit in hits}:  # a further group
             self._opened(point, state.past[point])
         return len(result.attempts)
+
+    def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
+        """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:
+        after a jump of a back pressure the flow would be negative at once (R-1264)."""
+        problem, scaling = self._state.problem, operator.scaling
+        rows = np.array([scaling.row[r] for r in operator.row_ids])
+        columns = np.array([scaling.column[v] for v in problem.variable_ids])
+        try:
+            _, step = newton_step(operator, x, rows, columns)
+        except (DomainError, FlashError, LinearSolveFailedError, StepRefusedError):
+            return None
+        for k, name in enumerate(problem.variable_ids):
+            if name in self._state.outlets and x[k] <= problem.lower_bounds[name] and step[k] < 0.0:
+                return str(name)
+        return None
 
     def _kept(self, hits: Sequence[Hit]) -> Sequence[Hit]:
         """The group of `hits` that are all phases that appear: the state is that of the step's end,

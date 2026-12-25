@@ -3,6 +3,8 @@ step that saturates the controller, a drum that floods, and the convergence to I
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pytest
 from drum_reference import Loop, Reference
@@ -13,7 +15,7 @@ from test_drum_phases import long_run
 from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.reader import WatchReader
-from openflowsheet.dynamic.stepper import StepSettings
+from openflowsheet.dynamic.stepper import RunResult, StepSettings
 
 COLUMNS = ("drum~x[p]", "drum~x[level]", "LV~s", "V@mixed~n[H2O]", "L@mixed~n[H2O]")
 #: `docs/derivations/F7-rulings.md` 3.3: P in bar, level, valve, vapour and liquid in mol/s.
@@ -170,19 +172,49 @@ def test_the_convergence_over_three_halvings(order: int, low: float, high: float
     assert np.all(np.abs(found[-1][:3]) < (0.3 if order == 1 else 1e-3))
 
 
-def test_a_flow_that_turns_round_ends_the_run() -> None:
-    """The duty becomes a cooling of 1 MW: P falls through the 5 bar behind the open valves. The
-    last state is before that, with every flow outward and equal to what its port carries."""
-    cooling = {
-        "target": {"specification": "q_drum"},
-        "trajectory": {"kind": "piecewise_constant", "times": [5.0], "values": [DUTY, -1.0e6]},
-    }
-    problem, result = drum_run(drum(0.2, [cooling], 60.0), StepSettings(1.0))
+def _step(name: str, *values: float) -> dict[str, object]:
+    """The specification `name` with a step at 5 s."""
+    trajectory = {"kind": "piecewise_constant", "times": [5.0], "values": list(values)}
+    return {"target": {"specification": name}, "trajectory": trajectory}
+
+
+def _cooled(h: float, volume: float = 0.5, duty: float = -2.0e6) -> tuple[Any, RunResult]:
+    """A cooled drum: P falls through the 5 bar behind the open valves."""
+    found: tuple[Any, RunResult] = drum_run(
+        drum(volume, [_step("q_drum", DUTY, duty)], 60.0), StepSettings(h)
+    )
+    return found
+
+
+@pytest.mark.parametrize(("h", "volume", "duty"), [(4.0, 0.5, -2.0e6), (1.0, 0.2, -1.0e6)])
+def test_a_flow_that_turns_round_ends_the_run(h: float, volume: float, duty: float) -> None:
+    """R-1264: the run ends where the flow is 0, at the end of an accepted step, with every flow
+    outward and equal to what its port carries."""
+    problem, result = _cooled(h, volume, duty)
     assert result.end is not None and result.end.code == "outlet_flow_reversal"
-    assert result.end.params["unit"] == "drum" and result.end.params["port"] in ("vapor", "liquid")
-    at = problem.variable_ids.index
+    assert dict(result.end.params) == {"unit": "drum", "port": "vapor"}
+    at, last = problem.variable_ids.index, result.rows[-1].x
+    assert last[at("V@mixed~n[H2O]")] <= 1e-6 * problem.scaling.column["V@mixed~n[H2O]"]
+    assert last[at("drum~x[p]")] == pytest.approx(5.0e5, rel=1e-9)
     for row in result.rows:
         x = row.x
-        assert x[at("drum~x[p]")] >= 5.0e5
         for flow, port in (("flow_vapor", "V"), ("flow_liquid", "L")):
-            assert x[at(f"drum~x[{flow}]")] == pytest.approx(x[at(f"{port}@mixed~n[H2O]")])
+            carried = x[at(f"{port}@mixed~n[H2O]")]
+            assert x[at(f"drum~x[{flow}]")] == pytest.approx(carried, abs=1e-6)
+    for entry in result.ledger_document()["balances"]:
+        assert abs(entry["closure"]) <= 1e-13 * entry["throughput"]
+
+
+def test_the_instant_of_a_reversal_converges_at_first_order() -> None:
+    a, b, c = (_cooled(h)[1].rows[-1].t for h in (2.0, 1.0, 0.5))
+    assert 1.7 <= (a - b) / (b - c) <= 2.4
+
+
+@pytest.mark.parametrize("h", [4.0, 1.0])
+def test_a_jump_of_the_back_pressure_ends_the_run_at_the_jump(h: float) -> None:
+    """From 5 to 20 bar behind a drum at 10 bar: no state with an outward flow at that instant."""
+    problem, result = drum_run(drum(0.5, [_step("p_vap", 5.0e5, 2.0e6)], 20.0), StepSettings(h))
+    assert result.end is not None and result.end.code == "outlet_flow_reversal"
+    assert dict(result.end.params) == {"unit": "drum", "port": "vapor"}
+    assert result.rows[-1].t == 5.0
+    assert result.rows[-1].x[problem.variable_ids.index("V@mixed~n[H2O]")] == pytest.approx(40.0)
