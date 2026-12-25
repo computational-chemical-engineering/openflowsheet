@@ -367,23 +367,24 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: line file, version, RP A-16, K3']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 101
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-K3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:115'
     merge: null
     note: ''
+    closed_by: ['REL071-J']
   - id: 'REL071-J'
     aliases: []
     package: 'REL071'
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: re-takes, journey, C']
-    lane: Sonnet
-    status: open
+    lane: Opus
+    status: running
     order: 102
     branch: 'wp/REL071'
-    brief: null
+    brief: 'docs/briefs/LINE08-REL071-J.md'
     judgment: null
     merge: null
     note: ''
