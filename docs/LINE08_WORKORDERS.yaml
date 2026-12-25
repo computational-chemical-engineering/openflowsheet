@@ -381,11 +381,11 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: re-takes, journey, C']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 102
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-J.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:126'
     merge: null
     note: ''
   - id: 'REL071-RC'
@@ -394,10 +394,10 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: RC job, records, lapse report']
     lane: Sonnet
-    status: open
+    status: running
     order: 103
     branch: 'wp/REL071'
-    brief: null
+    brief: 'docs/briefs/LINE08-REL071-RC.md'
     judgment: null
     merge: null
     note: ''
@@ -525,13 +525,94 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['the separating drum and the level loop']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 160
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:135'
+    merge: null
+    note: ''
+    closed_by: ['D08-F7-R3']
+  - id: 'D08-F7-R3'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, findings of WO5b to WO6b'
+    closes: ['rulings: ramps to zero flow, outlet rows for C > 1, event limits, reversal, cycling, IAPWS-95 band; rows of WO7a and WO7b']
+    lane: architect
+    status: running
+    order: 165
+    branch: 'wp/D08-F7R'
+    brief: 'docs/briefs/LINE08-D08-F7-R3.md'
     judgment: null
     merge: null
     note: ''
+  - id: 'D08-X13-R5'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_UNITS_CHECKPOINT.md, open questions'
+    closes: ['six rulings the reactor units raised: A16 code, A18 at 1e6 m3, composed.pr-c1-v1, void label, E-F6-9 patterns, X10G']
+    lane: specifier
+    status: judged-pass
+    order: 171
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R5.md'
+    judgment: 'docs/LINE08_DECISIONS.md:123'
+    merge: null
+    note: ''
+  - id: 'X13-WO7'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md 9'
+    closes: ['W1 to W3: the second start of the kinetic reactors, V6 and V2 on the claimed root; X13.A42 to A47']
+    lane: Opus
+    status: judged-miss
+    order: 172
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO7.md'
+    judgment: 'docs/LINE08_DECISIONS.md:129'
+    merge: null
+    note: 'part of the trial X13-UNITS'
+    closed_by: ['X13-WO9']
+  - id: 'X13-WO8'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md 9'
+    closes: ['W4 to W6: two zero-flow forms of std.pfr, the notice rate_beyond_resolution, the phase report at zero feed']
+    lane: Sonnet
+    status: judged-miss
+    order: 173
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO8.md'
+    judgment: 'docs/LINE08_DECISIONS.md:133'
+    merge: null
+    note: 'part of the trial X13-UNITS'
+    closed_by: ['X13-WO9']
+  - id: 'D08-X13-R6'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md X13-WO7, Open'
+    closes: ['two rulings: what PF5 reports, the ignited tank with recycle']
+    lane: specifier
+    status: judged-pass
+    order: 174
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R6.md'
+    judgment: 'docs/LINE08_DECISIONS.md:132'
+    merge: null
+    note: ''
+  - id: 'X13-WO9'
+    aliases: []
+    package: 'X13'
+    source: 'D08-X13-R6 (W7, W8); U9 of the outcome brief X13-UNITS'
+    closes: ['the work of D08-X13-R6; pins, generator checks, prepush, the wide run']
+    lane: Opus
+    status: running
+    order: 176
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO9.md'
+    judgment: null
+    merge: null
+    note: 'after X13-WO8 and D08-X13-R6; part of the trial X13-UNITS'
   - id: 'X13-WO6'
     aliases: []
     package: 'X13'
@@ -854,4 +935,8 @@ non_wo_merges:
   - merge: 'ee1cfda5'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: '92b7cace'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'e5e24069'
+    reason: 'the orchestrator repair of INFRA-1 after its merge (wp/INFRA-1b): the package id in the manifest schema, the pre-push scan; no work order'
+  - merge: 'd657e5c8'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
