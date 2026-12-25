@@ -100,7 +100,10 @@ def test_a_dormant_heater_wakes_when_the_liquid_appears() -> None:
     problem, result = _run(0.0, 6.0, 1.0)
     assert result.end is None and result.rows[-1].t == 6.0
     born, woken = [r for r in result.groups if r.changes]
-    assert born.changes == (("phase_set", "drum#contents", "VAPOR", "VAPOR+LIQUID"),)
+    assert born.changes == (
+        ("phase_set", "drum#contents", "VAPOR", "VAPOR+LIQUID"),
+        ("phase_routing", "drum", "vapor=VAPOR;liquid=-", "vapor=VAPOR;liquid=LIQUID"),
+    )
     assert born.attempts == 0
     assert woken.changes == (("zero_flow_form", "heater:heater_dormant", "present", "absent"),)
     assert 0.0 < woken.t - born.t <= 2e-10 * (born.t + 1.0)

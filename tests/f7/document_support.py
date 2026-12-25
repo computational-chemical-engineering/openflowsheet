@@ -43,6 +43,14 @@ def changed(document: Any, changes: Any) -> Any:
     return found
 
 
+def open_points(problem: Any, x: Any) -> None:
+    """Every point opened by its flash at `x`, and every unit's phases assigned to its outlets."""
+    for point in problem.compiled.points:
+        problem.model.open(point, problem.point_inputs(point, x))
+    for unit in problem.compiled.routed:
+        problem.open_routing(unit, problem.phase_routing(unit, x).assignment)
+
+
 def bound(revision: Any = REVISION, scenario: Any = SCENARIO, **given: Any) -> DynamicBinding:
     """The documents bound; the scenario names the revision unless it was changed to another."""
     if scenario["revision"] == SCENARIO["revision"]:

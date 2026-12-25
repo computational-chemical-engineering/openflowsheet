@@ -23,6 +23,7 @@ from document_support import (  # type: ignore[import-not-found]  # noqa: E402
     bound,
     changed,
     loaded,
+    open_points,
     stack,
 )
 
@@ -270,8 +271,7 @@ def test_the_twin_is_the_pinned_problem_and_compiles_once(monkeypatch: pytest.Mo
             for vid in problem.variable_ids
         ]
     )
-    for point in problem.compiled.points:
-        problem.model.open(point, problem.point_inputs(point, x))
+    open_points(problem, x)
 
     pinned = problem.backend.residual(x, problem.context)
     assert pinned.values is not None

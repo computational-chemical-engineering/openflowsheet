@@ -79,7 +79,10 @@ def test_a_drum_that_floods_keeps_its_liquid() -> None:
     assert over_limit(result, 10.0) == []
     full, flooded = [r for r in result.groups if r.changes]
     assert full.changes[0][2:] == ("tracking", "saturated_high")
-    assert flooded.changes == (("phase_set", "drum#contents", "VAPOR+LIQUID", "LIQUID"),)
+    assert flooded.changes == (
+        ("phase_set", "drum#contents", "VAPOR+LIQUID", "LIQUID"),
+        ("phase_routing", "drum", "vapor=VAPOR;liquid=LIQUID", "vapor=-;liquid=LIQUID"),
+    )
     last = result.rows[-1].x
     at = problem.variable_ids.index
     assert last[at("drum~x[level]")] == pytest.approx(1.0, abs=1e-12)
@@ -146,9 +149,8 @@ def _errors(h: float, order: int, reference: Reference) -> np.ndarray:
     x = result.rows[-1].x[
         [problem.variable_ids.index(v) for v in ("drum~x[p]", "drum~x[level]", INTEGRAL)]
     ]
-    # the closed valve; exactly 0 is the note's, and what is left is rounding (FINDING F7-WO6b-D)
-    leak = abs(result.rows[-1].x[problem.variable_ids.index("L@mixed~n[H2O]")])
-    assert leak <= np.finfo(float).eps * FEEDS[-1]
+    for name in ("drum~x[flow_liquid]", "L@mixed~n[H2O]"):  # the closed valve: +0.0
+        assert float(result.rows[-1].x[problem.variable_ids.index(name)]).hex() == "0x0.0p+0"
     pressure, level, output, integral = reference.end
     assert output == 0.0
     ends = [x[0] / pressure - 1.0, x[1] - level, x[2] - integral]

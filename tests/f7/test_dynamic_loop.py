@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from document_support import REVISION, SCENARIO, bound, changed
+from document_support import REVISION, SCENARIO, bound, changed, open_points
 from drum_runs import INTEGRAL, at_rest, drum, drum_run, feed
 
 from openflowsheet.application.v2_controllers import Loops, controller_refusals, loop_refusals
@@ -116,7 +116,7 @@ def test_the_rows_of_a_saturated_regime(regime: str) -> None:
     assert ("controller_regime", "lic") in problem.coordinates
     state = at_rest(found) | {INTEGRAL: 7.0, "LT~s": 0.3}
     x = np.array([state[v] for v in problem.variable_ids])
-    problem.model.open("drum#contents", problem.point_inputs("drum#contents", x))
+    open_points(problem, x)
     before, entries = problem.residual(x), problem.pattern()
     problem.open_regime("lic", regime)
     row = problem.row_ids.index("lic.integral")

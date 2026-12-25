@@ -12,7 +12,6 @@ import pytest
 from cubic_drum import (
     COMPONENTS,
     DRUM,
-    P0,
     P_OUT,
     RATE,
     SHARES,
@@ -25,8 +24,6 @@ from cubic_drum import (
     prototype,
     resting,
 )
-from drum_problem import separated
-from drum_runs import at_rest, drum, feed
 from loop_support import bdf, over_limit
 
 from openflowsheet.dynamic.opening import OpeningRefusedError, open_run
@@ -63,8 +60,15 @@ def test_liquid_appears_and_leaves(order: int, h: float, appears: Any, leaves: A
     assert result.end is None and result.rows[-1].t == 80.0
     assert over_limit(result, h) == []
     born, gone = _changes(result)
-    assert born.changes == (("phase_set", POINT, "FLUID", "FLUID+FLUID.2"),)
-    assert gone.changes == (("phase_set", POINT, "FLUID+FLUID.2", "FLUID"),)
+    one, two = "vapor=FLUID;liquid=-", "vapor=FLUID;liquid=FLUID.2"
+    assert born.changes == (
+        ("phase_set", POINT, "FLUID", "FLUID+FLUID.2"),
+        ("phase_routing", "drum", one, two),
+    )
+    assert gone.changes == (
+        ("phase_set", POINT, "FLUID+FLUID.2", "FLUID"),
+        ("phase_routing", "drum", two, one),
+    )
     for event, (t, solves), attempts in ((born, appears, 0), (gone, leaves, 1)):
         assert event.t == pytest.approx(t, abs=6e-6)
         assert dict(event.solves)[POINT] == solves
@@ -95,53 +99,6 @@ def test_each_function_is_within_its_band_at_its_event() -> None:
     assert -1e-8 <= iota <= 1e-8
     row = next(r for r in result.rows if r.t == gone.t)
     assert 0.0 < row.x[problem.variable_ids.index("drum~x[level]")] <= 1e-10
-
-
-def test_the_outlet_rows_are_those_of_the_unit_for_one_component() -> None:
-    """`DrumProblem` against the compiled rows, on water with both phases and a controller."""
-    compiled = drum(0.2, [feed([5.0], [100.0, 150.0])], 60.0)
-    state = at_rest(compiled)
-    a, b = compiled.problem, separated(compiled).problem
-    x = np.array([state[v] for v in a.variable_ids])
-    x *= 1.0 + 1e-3 * np.sin(np.arange(len(x)))
-    for problem in (a, b):
-        problem.model.open(POINT, problem.point_inputs(POINT, x))
-    assert b.residual(x) == a.residual(x)
-    full, own = a.jacobian(x).toarray(), b.jacobian(x).toarray()
-    assert np.all(np.abs(own - full) <= 1e-13 * np.abs(full).max(axis=1, keepdims=True))
-    entries = set(b.pattern())
-    cells = zip(*np.nonzero(own), strict=True)
-    assert {(b.row_ids[i], b.variable_ids[j]) for i, j in cells} <= entries
-
-
-def test_the_outlet_rows_derivatives_with_every_law() -> None:
-    """Five components, two phases: the Jacobian of the drum's rows against central
-    differences, with `valve_void` above and `valve` below."""
-    laws = [(f"{DRUM}/vapor_outlet", "valve_void"), (f"{DRUM}/liquid_opening/value", 0.4)]
-    volume = (f"{DRUM}/volume/value", 100.0 * molar_volume())
-    found = filled(outlet_pressures(documents([*laws, volume]), P_OUT), [], 1.0)
-    problem: Any = found.problem
-    held = dict(found.spec.initial_condition.values) | dict(found.guess)
-    start = {v: 0.3 for v in problem.variable_ids} | held
-    start |= {"V~P": P_OUT, "L~P": P_OUT, "drum~x[flow_liquid]": 1.3, "drum~x[flow_vapor]": 0.7}
-    start |= {f"I@mixed~n[{c}]": RATE * s for c, s in zip(COMPONENTS, SHARES, strict=True)}
-    start |= {"I~h": start["drum~x[h]"], "I~P": P0}
-    start["drum~x[h]"] -= 5e4  # into the two-phase region
-    x = np.array([start[v] for v in problem.variable_ids])
-    for point in ("feed#feed", POINT):
-        problem.model.open(point, problem.point_inputs(point, x))
-    assert len(problem.model.signature(POINT)) == 2
-    jacobian = problem.jacobian(x).toarray()
-    rows = [k for k, row in enumerate(problem.row_ids) if row.startswith("drum.")]
-    for name in ("drum~x[h]", "drum~x[p]", "drum@mixed#cv~N[EDC]", "drum~x[flow_liquid]", "V~P"):
-        j = problem.variable_ids.index(name)
-        step = 1e-5 * abs(x[j])
-        up, down = x.copy(), x.copy()
-        up[j], down[j] = x[j] + step, x[j] - step
-        slope = (np.array(problem.residual(up)) - problem.residual(down)) / (2.0 * step)
-        for k in rows:
-            largest = np.abs(jacobian[k] * x).max() / abs(x[j])
-            assert jacobian[k, j] == pytest.approx(slope[k], abs=1e-6 * largest)
 
 
 def _vessel(changes: Any, inputs: Any) -> RunResult:

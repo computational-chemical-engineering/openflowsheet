@@ -1,18 +1,14 @@
 """The two units of design note F7-refresh 3.7 with its manifests, `std.flash.dynamic` and
 `std.pid.dynamic`, in a registry of the tests' own. Neither has an initializer.
 
-**The drum.** A unit's rows read a phase by its slot, and only its total amount. So the outlet rows
-are the unit's own for one component on a method with the slots `VAPOR` and `LIQUID`; for more
-components, or where one family holds both phases, they are written per opening by
-`drum_problem.DrumProblem`, and the unit declares their columns only (FINDING F7-WO6b-A).
+**The drum.** A unit's rows read a phase by its slot, and which phase has the slot is known at an
+opening only. So the drum declares the level's row and its outlets' (`separated_contents` of its
+manifest) as the column alone, and the route writes them (`application.v2_separation`).
 `inlet_pressure` is `upstream`.
 
-An absent phase needs no other row here: with S its amount, `_part` (S/(S + 1e-150)) is exactly 0
-without it and exactly 1 from 1e-134 mol on, so its flow and its port's enthalpy are 0.
-
-**The controller** is R1's (`docs/derivations/F7-rulings.md`) at tau_t = tau_i: every parameter of a
-manifest is required, so an optional `tau_t` cannot be declared. Its rows are the ones of
-`tracking`; the route writes those of a saturated regime (`application.v2_controllers.Loops`).
+**The controller** is R1's (`docs/derivations/F7-rulings.md`); `tau_t` is tau_i where the document
+leaves it out. Its rows are the ones of `tracking`; the route writes those of a saturated regime
+(`application.v2_controllers.Loops`).
 """
 
 from __future__ import annotations
@@ -28,10 +24,12 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.registry import Registry, discovery
 from openflowsheet.std import common_manifest, declaration, descriptor, stream
 from openflowsheet.std.flash import MANIFEST as FLASH
+from openflowsheet.std.flash import ROUTING
 from openflowsheet.std.pid import MANIFEST as PID
 from openflowsheet.units import dimension_of
 from openflowsheet.units_v2.controller import ACTIONS
 from openflowsheet.units_v2.points import handle
+from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.types import (
     ContributionV2,
     HoldupDecl,
@@ -47,9 +45,7 @@ DRUM, CONTROLLER = "std.flash.dynamic", "std.pid.dynamic"
 SPEC: Final = (("h", "specific"), ("P", "specific"))
 #: The volume is `cv`. A manifest's volume and point ids are disjoint, so the point is not.
 POINT: Final = "contents"
-OUTLETS: Final = {"vapor": "VAPOR", "liquid": "LIQUID"}
-#: Beside an amount this is nothing, and without the amount it is what is divided by.
-_NOTHING: Final = 1e-150
+OUTLETS: Final = ("vapor", "liquid")
 
 
 def _parameter(name: str, kind: str, manipulable: bool = False, **domain: Any) -> dict[str, Any]:
@@ -59,6 +55,18 @@ def _parameter(name: str, kind: str, manipulable: bool = False, **domain: Any) -
         "structural": "values" in domain,
         "domain": {**domain, "integer": False},
         "manipulable": manipulable,
+    }
+
+
+def _outlet_names(port: str) -> dict[str, str]:
+    """An outlet of `separated_contents`."""
+    return {
+        "law": f"{port}_outlet",
+        "capacity": f"{port}_capacity",
+        "opening": f"{port}_opening",
+        "flow": f"x[flow_{port}]",
+        "flow_row": f"flow_{port}",
+        "enthalpy_row": f"h_{port}",
     }
 
 
@@ -128,14 +136,26 @@ DRUM_MANIFEST: Final = common_manifest(
     rows=_rows(
         ("level_state", "dimensionless", "algebraic"),
         ("flow_vapor", "molar_flow", "algebraic"),
+        ("h_vapor", "specific_enthalpy", "algebraic"),
         ("flow_liquid", "molar_flow", "algebraic"),
+        ("h_liquid", "specific_enthalpy", "algebraic"),
     ),
+    phase_routing=[{**ROUTING, "point": POINT}],
+    separated_contents={
+        "point": POINT,
+        "volume": "volume",
+        "dp_nominal": "dp_nominal",
+        "pressure": "x[p]",
+        "level": {"column": "x[level]", "row": "level_state"},
+        "outlets": {port: _outlet_names(port) for port in OUTLETS},
+    },
     t_seed="first_flowing_inlet",
     initialization={"strategy": "upstream_propagation", "notes": "none: a test manifest"},
     causal_evaluation=False,
     semantic_roles=["flash"],
     coverage={"parameters": {}, "specifications": []},
 )
+DRUM_ROUTING: Final = Routing.from_manifest(DRUM_MANIFEST["phase_routing"][0])
 CONTROLLER_MANIFEST: Final = common_manifest(
     modes=["dynamic"],
     variant_of="std.pid",
@@ -148,6 +168,7 @@ CONTROLLER_MANIFEST: Final = common_manifest(
         _parameter("law", "dimensionless", values=["p", "pi"]),
         _parameter("gain", "dimensionless"),
         _parameter("tau_i", "time", min=0),
+        {**_parameter("tau_t", "time", min=0), "default_from": "tau_i"},
         _parameter("pv_span", "dimensionless", min=0),
         _parameter("out_bias", "dimensionless"),
     ],
@@ -172,10 +193,6 @@ def _row(name: str, build: Any, kind: str, accumulation: Any = "algebraic") -> R
 
 def _alone(column: str) -> Any:
     return lambda x, o, p, a: x[column]
-
-
-def _part(amount: Any) -> Any:
-    return amount / (amount + _NOTHING)
 
 
 class _Unit:
@@ -220,11 +237,7 @@ class Drum(_Unit):
             "energy_state",
             "volume_state",
             "level_state",
-            *(
-                row
-                for port in OUTLETS
-                for row in (f"flow_{port}", *self._of(f"route_{port}"), f"h_{port}")
-            ),
+            *(row for port in OUTLETS for row in (f"flow_{port}", f"h_{port}")),
         )
 
     def _held(self, instance: str) -> tuple[str, ...]:
@@ -240,7 +253,12 @@ class Drum(_Unit):
         self.carried = tuple(map(str, binding.ports["inlet"][0].carried))
         found = super().declare(binding)
         owned = (*found.owned_variables, *self._held(binding.instance))
-        return replace(found, owned_variables=owned, control_volumes=("cv",))
+        return replace(
+            found,
+            owned_variables=owned,
+            control_volumes=("cv",),
+            routing=((POINT, DRUM_ROUTING.ports),),
+        )
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
@@ -287,7 +305,7 @@ class Drum(_Unit):
                 "volume_state", lambda x, o, p, a: p[volume] - held(o, "v"), "volume"
             ),
         }
-        rows |= self._separation(outs, flow, name, pressure, level)
+        rows |= self._separation(outs, flow, level)
         point = StatePointRequest(
             POINT,
             "main",
@@ -307,6 +325,7 @@ class Drum(_Unit):
             ),
             parameters=values,
             state_points=(point,),
+            routing=(DRUM_ROUTING,),
             holdups=(HoldupDecl("cv", "main", "mixed", tuple(amounts), volume=volume),),
             differential_pairs=(
                 *(
@@ -321,58 +340,14 @@ class Drum(_Unit):
         self,
         outs: Mapping[str, Any],
         flow: Mapping[str, str],
-        name: Mapping[str, str],
-        pressure: str,
         level: str,
     ) -> dict[str, RowSpecV2]:
-        """The level and the outlets' rows (module docstring)."""
-        if len(self.carried) > 1:
-            columns = {"level_state": (level, "dimensionless")}
-            for port, out in outs.items():
-                columns[f"flow_{port}"] = (flow[port], "molar_flow")
-                for row, amount in zip(self._of(f"route_{port}"), out.amounts, strict=True):
-                    columns[row] = (amount, "molar_flow")
-                columns[f"h_{port}"] = (out.h, "specific_enthalpy")
-            return {row: _row(row, _alone(vid), kind) for row, (vid, kind) in columns.items()}
-
-        def liquid(x: Any, o: Any, p: Any, a: Any) -> Any:
-            volume = handle(o, POINT).amount_weighted("v", OUTLETS["liquid"])
-            return x[level] - volume / p[name["volume"]]
-
-        rows = {"level_state": _row("level_state", liquid, "dimensionless")}
+        """The level's and the outlets' rows as declared: the route writes them per opening."""
+        columns = {"level_state": (level, "dimensionless")}
         for port, out in outs.items():
-            rows |= self._outlet(port, out, flow[port], name, pressure)
-        return rows
-
-    def _outlet(
-        self, port: str, out: Any, flow: str, name: Mapping[str, str], pressure: str
-    ) -> dict[str, RowSpecV2]:
-        opening, capacity = name[f"{port}_opening"], name[f"{port}_capacity"]
-        slot, law = OUTLETS[port], self.parameters[f"{port}_outlet"]
-        (mass,) = out.molar_masses
-
-        def outflow(x: Any, o: Any, p: Any, a: Any) -> Any:
-            point = handle(o, POINT)
-            factor = _part(point.amount(slot))
-            if law == "valve_void":
-                factor = point.amount_weighted("v", slot) / p[name["volume"]]
-            if law != "pump":
-                factor = factor * ((x[pressure] - x[out.pressure]) / p[name["dp_nominal"]])
-            return x[flow] - p[opening] * p[capacity] * factor
-
-        def enthalpy(x: Any, o: Any, p: Any, a: Any) -> Any:
-            point = handle(o, POINT)
-            held = (point.amount(slot) + _NOTHING) * mass
-            return x[out.h] - point.amount_weighted("h", slot) / held
-
-        built = {
-            "flow": _row(f"flow_{port}", outflow, "molar_flow"),
-            "route": _row(
-                f"route_{port}", lambda x, o, p, a: x[out.amounts[0]] - x[flow], "molar_flow"
-            ),
-            "h": _row(f"h_{port}", enthalpy, "specific_enthalpy"),
-        }
-        return {f"{row}_{port}": found for row, found in built.items()}
+            columns[f"flow_{port}"] = (flow[port], "molar_flow")
+            columns[f"h_{port}"] = (out.h, "specific_enthalpy")
+        return {row: _row(row, _alone(vid), kind) for row, (vid, kind) in columns.items()}
 
 
 class Controller(_Unit):
@@ -385,7 +360,7 @@ class Controller(_Unit):
         self.sp, self.gain, self.law = (parameters[k] for k in ("sp", "gain", "law"))
         self.out_min, self.out_max = parameters["out_min"], parameters["out_max"]
         self.out_bias, self.pv_span = parameters["out_bias"], parameters["pv_span"]
-        self.tau_i = self.tau_t = parameters["tau_i"]
+        self.tau_i, self.tau_t = parameters["tau_i"], parameters["tau_t"]
 
     @property
     def rows(self) -> tuple[str, ...]:
@@ -402,7 +377,7 @@ class Controller(_Unit):
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
     ) -> ContributionV2:
         (pv,), (out,) = wiring.variables["pv"], wiring.variables["out"]
-        sp, low, high, gain, tau, span, bias = decl.parameters
+        sp, low, high, gain, tau, _, span, bias = decl.parameters
         sigma = float(self.sigma)
         integrals = decl.owned_variables[:-1]
 

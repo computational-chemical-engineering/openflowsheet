@@ -23,7 +23,6 @@ from document_support import (  # type: ignore[import-not-found]  # noqa: E402
     bound,
     changed,
 )
-from drum_problem import separated  # type: ignore[import-not-found]  # noqa: E402
 from edge_states import POINT, model, w3  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.application.v2_dynamic import DynamicBinding  # noqa: E402
@@ -105,7 +104,7 @@ def filled(
     state: tuple[float, float] = (T0, P0),
     shares: Sequence[float] = SHARES,
 ) -> DynamicBinding:
-    """Bound from a fill of the volume at `state`, with the outlets' rows of `DrumProblem`."""
+    """Bound from a fill of the volume at `state`."""
     fill = {
         "instance": "drum", "cv": "cv", "T": state[0], "P": state[1],
         "composition": dict(zip(COMPONENTS, shares, strict=True)),
@@ -118,7 +117,7 @@ def filled(
             ("/initial_condition", {"kind": "specified", "fills": [fill]}),
         ],
     )
-    return separated(bound(revision, scenario))  # type: ignore[no-any-return]
+    return bound(revision, scenario)  # type: ignore[no-any-return]
 
 
 def opened(found: DynamicBinding) -> tuple[RunProblem, Opening]:
@@ -175,7 +174,7 @@ def resting(shares: Sequence[float], q: float = -4.0e4, p: float = 1.8e6) -> Any
         for c, amount in zip(COMPONENTS, n, strict=True):
             if specification["id"] == f"n_{c}":
                 specification["value"] = float(amount)
-    found = separated(bound(revision, changed(SCENARIO, [("/inputs", [])])))
+    found = bound(revision, changed(SCENARIO, [("/inputs", [])]))
     total = sum(held.values())
     energy = sum(float(held[k].sum()) * enthalpy[k] for k in out)
     state = {
