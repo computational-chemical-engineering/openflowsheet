@@ -22004,7 +22004,7 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 (2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 5.
 
-**Why.** At that instant the old set fails the stability floor and the new phase can be below the least fraction 1e-12, so the contract cycled. The step's end already solves every row in the old set.
+**Why.** At that instant the old set fails the stability floor and the new phase can be below the least fraction 1e-12, so the contract cycled. The step's end already solves every row in the old set. With the trial the failing case runs to its end.
 
 **Rejected.** A wider floor or a smaller least fraction (shared with every steady solve); a narrower band.
 
@@ -22018,7 +22018,7 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 **Rejected.** A documented band; an edit of `material/point_solve.py` (shared, and right).
 
-**What would reopen it.** More than three times the property evaluations in WO6d: then 4 halvings.
+**What would reopen it.** More than three times the property evaluations in WO6d: then 4 halvings (the trial's wall time was 6 to 8 times higher on two small runs).
 
 ## R-1267: `tau_t` defaults to `tau_i` through a manifest member `default_from`; an event's value must have its target's kind (2026-12-25)
 

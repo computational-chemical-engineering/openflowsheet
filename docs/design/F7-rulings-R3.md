@@ -1,8 +1,7 @@
 # F7 rulings, round 3 (LINE08-D08-F7-R3): what the step loop and the drum need before WO7a, WO7b and TX
 
 Design lane, 2026-12-25, at 43116f197. Stands beside `docs/design/F7-refresh.md` ("the note") and changes it where section 8 says so.
-Register: R-1260 to R-1267. Scope: `src/openflowsheet/dynamic/`, `application/v2_dynamic*.py`, the drum's rows. Out of scope: the
-integrator of order 1 to 5 (TX), dormant volumes and check valves (X26), every steady route. **Unchanged by all of it:** no steady
+Register: R-1260 to R-1267. Scope: `src/openflowsheet/dynamic/`, `application/v2_dynamic*.py`, the drum's rows. Out of scope: the integrator of order 1 to 5 (TX), dormant volumes and check valves (X26), every steady route. **Unchanged by all of it:** no steady
 document, `model_version`, digest or solve moves; `phase/contract.py` and `material/` are not edited.
 
 "Measured" below means: run by this order in a scratch copy, one core. "Trial" is a trial change there, never in `src/`.
@@ -17,7 +16,6 @@ document, `model_version`, digest or solve moves; `phase/contract.py` and `mater
 | 6 | The cause is not in `point_solve.py` but in the corrector: a Newton iterate passes the boundary. Halve the update | WO6d |
 
 ## 1. A flow that ramps to or from exactly 0 (R-1260)
-
 **Facts.** At a flow of exactly 0 the feed's row `M n (h - h_spec)` fixes nothing. The label row that replaces it belongs to the form
 `present`, and the step to the breakpoint is solved in the form of its start. From 0 it is the reverse, and the feed's point is open at the
 set of a point without material. The brief's "a valve that closes gradually does not run" does **not** hold for the drum's own valve: a linear
@@ -27,9 +25,7 @@ the drum's outlet enthalpy is not multiplied by the flow. What fails is a flow i
 **Decision.** In `TimeInput.value`, on a `piecewise_linear` segment of which exactly one end value is 0, with v the other end's value and s in
 [0, 1] the distance from the zero end over the segment's length, the value is `v * max(s, 1e-10)`. Constant pieces (before the first and after
 the last breakpoint, and a segment with 0 at both ends) stay exactly 0. The number is `c_loc_algebraic` of `F7-dynamic-v1`.
-
-**Why.** The flow passes through 0 at an instant, and every instant that the loop finds is known to tau_loc = 1e-10 (|t| + h) only. The rule moves this one by
-1e-10 of the segment's length, which is of the same size or smaller. So no result can depend on it beyond what each located event already allows. The
+**Why.** The flow passes through 0 at an instant, and the loop knows an instant it finds to a relative 1e-10 only. The rule moves this one by 1e-10 of the segment's length, and changes the input by at most 1e-10 of its range at any time. The
 step to the breakpoint then has a regular row. At the breakpoint the flow jumps from 1e-10 v to 0 (or the reverse), and jumps to and from 0 work. The value depends on
 the document alone, not on h, so a resumed run is bit-equal. `steady_at_t0` is not touched: every breakpoint lies after t0, so the first piece is constant.
 
@@ -41,7 +37,6 @@ the document alone, not on h, so a resumed run is bit-equal. `steady_at_t0` is n
 | 0 to 50 over 1 to 5 s, liquid | `time_step_refused(domain)` | t = 12 s, 12 steps, 12 solves; the form changes at 1 s |
 | the same, steam at 500 K | runs, the form found by bisection | t = 8 s, 8 steps, 8 solves |
 | 100 to 0 at 5 s, to 60 at 7 s | not run | t = 12 s, 12 steps, 12 solves; no form change |
-
 **Rejected.** (a) Solve the step with the forms and sets of its end (the engineer's proposal): right, but a trial inside that step, for an event,
 needs the forms of its start, so each trial would choose its forms; much more code for the same result. (b) Give a null row and a null column a zero step in the corrector: a
 point at zero material may refuse, and a downstream amount reaches 0 only to rounding. (c) A table of kinds for which the rule holds: a duty of 1e-10 of its other end changes nothing.
@@ -49,7 +44,6 @@ point at zero material may refuse, and a downstream amount reaches 0 only to rou
 **Not covered, and why it can wait.** A flow that starts from 0 through the *state*: a liquid that appears in a `valve_void` drum whose liquid outlet feeds
 a unit with a point (a heater). Its form is bisected, and its point is open at the first candidate's set. No case of TX's registration has a unit behind the
 drum. Default: WO6d writes this case as a test (drum, heater, sink) and records what it does; if it ends typed, it is TX's to repair. It was not run here.
-
 **Also.** A point without material changes its "set" in the event record (`phase_set:LIQUID>VAPOR` of `feed#feed` at 10 s, first case). That is no fact of the run. `GroupRecord.changes` leaves out a
 `phase_set` change of a point that is `opened_dormant` after the group.
 
@@ -84,10 +78,8 @@ flow is +0.0. This closes F7-WO6b-D; the test that allows rounding goes back to 
 
 **Which phase leaves where.** The assignment is part of the signature: it is taken from `problem.phase_routing(<drum>, x)` at each (re-)initialisation and at each new opening of the point, held in between, and
 watched by the existing `phase_routing` function. The constant 3e-4 m3/mol of the test goes. One phase alone is sent by the same rule (family, character, density) as in the steady flash.
-
 **Where.** New `application/v2_separation.py`, one class with `rows(x) -> {row index: (value, entries)}` and `pattern()`; `TimedProblem.residual`, `jacobian` and `pattern` take its rows in the
 place of the declared ones. `v2_compiled_run.py` (2757 lines) is not edited. One evaluation of the point per call serves all rows.
-
 **Rejected.** Per-phase component amounts as outputs a unit may read: on a one-family method the unit still cannot tell the phases apart, and an absent slot has no value. A rule in the compiler: which rows are there would depend on the opening.
 
 ## 3. Event location (R-1262, R-1263)
@@ -98,7 +90,6 @@ place of the declared ones. `v2_compiled_run.py` (2757 lines) is not edited. One
 **Ruled:** for *every* function a location takes at most `12 + ceil(log2(h / tau_loc))` solves, the full step counted (h = 10 s at t = 300 s: 41). `max_solves` = 60 stays the stop. Every count reported so far is within it: 13 under
 `valve_void`, 10 to 19 and 27 to 28 in 1 to 2 m3 of water, 31 for C = 1, 40 of 46. **WO6a's miss against 12 stays recorded as a miss.** The new limit judges later work orders. Counts stay in
 `GroupRecord.solves`. If locations take more than 20 % of a TX case's solves, their number is looked at again, as a matter of speed.
-
 **R-1221 stands, with another reason.** The register gives F7-WO6c-B as the reason. That finding falls (section 6): the kernel answers one phase to within 1e-9 of the latent heat on both sides of saturation, at ten pressures from 4 to 25 bar
 (measured). What is left is that 1e-3 of a step can be less than the extrapolation's own error in a large volume. The search costs at most four flashes per phase that leaves. WO6d tries it with the first distance alone after the repair of section 6; if both flooding cases of WO6b pass, the search is taken out.
 
@@ -115,8 +106,8 @@ existing `two_sided` finds its zero; no new kind of watch function, band or memo
 
 **Why locate.** Today the run ends up to one step early. At h = 10 s that is a small loss, but TX's steps grow to minutes. **Why one code:** the cause and the remedy (a check valve, X26) are the same for the user.
 **Rejected.** Refuse such a trial and halve: 30 accepted steps instead of about 10 solves.
-
-**Trial:** written, not yet run.
+**Measured with the trial.** Drum of 0.5 m3, duty from its steady value to -2 MW at 5 s: ends at 16.6217 s (h = 4 s, 9 solves) and 15.8075 s (h = 1 s, 7 solves) with P equal to the back pressure of 5 bar within 1e-8 Pa and the flow 0. Back pressure from 5 to 20 bar at 5 s: the
+direction at the returned state names `V@mixed~n[H2O]`, an outlet amount, and no other column.
 
 ## 5. `ACTIVE_SET_CYCLING` when vapour comes back in a flooded water drum (R-1265)
 
@@ -131,14 +122,12 @@ So at this instant no set passes both tests. Whether a run meets this depends on
 
 **Decision.** A group that holds only phases that appear changes nothing at the instant itself: the step's end state solves every row in the old set, and the note already says that only that set can be solved there. So such a group runs **no**
 held solve. In `Regroup._group`: if no declared event and no breakpoint is in the group, and every hit is a located `phase_set` hit whose name does not start with `-`, then the state is kept (one row of order 0, `attempts = 0`), the
-controllers' readings are taken, the points are marked `unproven`, and the new set opens as today: `_opened_past` for a kernel's set, `_seeded` for a tracked slot. The first step in the new set is the judge, as before: a slot that it does not bear is taken back.
+controllers' readings are taken, the points are marked `unproven`, the functions that fired are not read as firing again (from the band they are still past it: without this the first trial cycled as before), and the new set opens as today: `_opened_past` for a kernel's set, `_seeded` for a tracked slot. The first step in the new set is the judge, as before: a slot that it does not bear is taken back.
 A function that fires at an opening (`_again`, length 0) and every mixed group keep the held solve.
-
 **Consequence for R-1213.** An event from the band is then seeded like any other; no held solve finds the set first, so no third phase arises. The check "held differs from before" stays for the mixed groups.
 **Rejected.** A wider stability floor in the contract, or a smaller least phase fraction: both are shared with every steady solve. A narrower band of iota: it only moves the gap.
 **Not covered.** A breakpoint or a declared event at the very instant of such an appearance still runs the contract and can still end so, typed.
-
-**Trial of the repair:** written, not yet run.
+**Measured with the trial.** The shortest case runs to its end at 400 s; vapour comes back at 218.829, 296.966 and 375.117 s and leaves at 268.401 and 346.550 s, 26 to 30 solves each. `tests/f7/test_vessel_events.py` then fails where it asserts `attempts == 1` (now 0); WO6d changes that number. Its later assertions were not reached.
 
 ## 6. The phase that appears early on `composed.iapws95-v1` (R-1266)
 
@@ -147,19 +136,21 @@ and an opened point both answer one phase at 1e-9 of the latent heat before satu
 
 **Cause.** The corrector takes full Newton updates. Near saturation an *iterate* of the step passes the boundary although the step's solution does not. A method that answers stable states only refuses the iterate, the trial counts as refused, and the bisection
 on "the step can be solved" ends too early, 5.09e-6 of the latent heat in the steam case.
-
 **Decision.** In `Corrector._solve`: when the evaluation at an iterate raises `DomainError` or `FlashError`, and not `SetChangedError`, the iterate becomes the middle between itself and the last iterate that evaluated, at most 8 times in one solve; a halving
 does not count as an iteration. Only a whole update can converge, as now, so what is accepted does not change. The refusal's reason stays `domain`.
 
-**Measured with the trial.** Steam that condenses: the liquid appears at 0.0852158 s in place of 0.0851388 s, 4.5e-10 of the latent heat from saturation in place of 5.1e-6, 36 solves in place of 38; the drying event is unchanged (9 solves, 3.5e-11). The price is time: the run took 65 s in place of 8.5 s,
-under load from other jobs, since a refused trial near the boundary now makes up to 8 more evaluations, each with a solve that gives up after 100 iterations. The second vessel (boiling) then met item 5's failure at once, at 0.0311344 s: exact location
-puts the event where no set passes both tests. **So sections 5 and 6 go in together, section 5 first.**
+**Measured with the trial, sections 5 and 6 together.**
 
-**The price.** WO6d first counts property evaluations, not seconds. If the count of the steam run rises more than threefold, the limit of 8 becomes 4, and the event may be early by at most 1e-7 of the latent heat (then the documented band). `MAX_ITERATIONS` of the shared temperature solve is not touched: it would
-move steady refusals.
+| Run | Appears at, distance from saturation over the latent heat | Solves of it | Whole run |
+| --- | --- | --- | --- |
+| steam condenses | 0.0851388 s, 5.1e-6, now 0.0852158 s, 4.5e-10 | 38, now 36 | 8.5 s, now 66 s |
+| water boils | 0.0311323 s, 7.2e-7, now 0.0311344 s, 7.8e-10 | 40, now 36 | 7.4 s, now 48 s |
+| section 5's case | 218.8286 s, now 218.8393 s | 28, now 30 | 112 s and 492 solves, now 195 s and 291 |
 
-**Sections 5 and 6 together:** not yet run.
+With section 6 alone the second run ends `ACTIVE_SET_CYCLING`: the exact place is where no set passes both tests. **So section 5 goes in first.** The events that leave are as before.
 
+**The price** is a refused trial near the boundary: up to 8 more evaluations, each a temperature solve that gives up after 100 iterations, and twice, since a second guess is tried. WO6d therefore (a) tries no second guess after a solve that used all its halvings, and (b) counts property
+evaluations. If the steam run still needs more than three times today's, the limit becomes 4, provided both events stay within 1e-7. `MAX_ITERATIONS` of the shared solve is not touched: it could move steady refusals.
 **Rejected.** A documented band of 5e-6: it hides an error of the loop, and it differs per run. A start of each trial from the nearest valid trial alone: it helps near the boundary only.
 
 ## 7. The short ones (R-1267)
@@ -173,8 +164,7 @@ move steady refusals.
 
 ## 8. Edits of the note made with this file
 
-`F7-refresh.md`: 3.2 (C = 1 rows of the boundary table; refused iterates; the one-sided retry; the limit on solves; a group of appearances only; the located reversal), 3.7 (point `contents`; who writes the rows; reverse flow), 4 (WO6d, WO6e,
-WO7a, WO7b, TX), 6 (Q-8 closed).
+`F7-refresh.md`: 3.2 (boundary table at C = 1, refused iterates, the one-sided retry, the limit, appearances, reversal), 3.7 (point `contents`, who writes the rows, reverse flow), 4 (6d, 6e, 7a, 7b), 6 (Q-8 closed).
 
 ## 9. Proposed Amendment 2 of ADR 0066 (needs a card)
 
@@ -189,7 +179,7 @@ WO7a, WO7b, TX), 6 (Q-8 closed).
 > **B-3 (A-3; ADR 0065 D9). Routed contents.** The route writes the rows of a dynamic unit that separates the phases of a volume (outlet flows, amounts, enthalpies, level) at each opening, by the unit's `phase_routing`, as it writes the
 > steady flash's routed rows. The manifest gains the optional member `separated_contents`, and a manifest parameter the optional member `default_from`. A manifest without them keeps its bytes.
 
-Not decisions of the ADR, so notes only: sections 3, 4, 6 and the rest of 7 (`outlet_flow_reversal` is in A-12 already). By the campaign's rule work goes on with the amendment as Proposed, and nothing of it merges into `main` before the signed card.
+Sections 3, 4, 6 and the rest of 7 are notes, no decisions of the ADR. By the campaign's rule work goes on with the amendment as Proposed; nothing of it merges into `main` before the signed card.
 **If a clause is refused:** B-1: section 1 (a). B-2: the cycling stays a typed end. B-3: no drum with more than one component.
 
 ## 10. The plan
@@ -200,7 +190,7 @@ Not decisions of the ADR, so notes only: sections 3, 4, 6 and the rest of 7 (`ou
 | --- | --- | --- | --- |
 | **WO6d**, Opus | (1) `dynamic/inputs.py`: section 1; the record of a point without material | the four feeds of section 1 with 12, 12, 8, 12 solves (no bisection); `test_a_ramp_to_or_from_no_flow_ends_typed` replaced; the value at s = 0, 1e-11, 0.5, 1 | 15 lines |
 | | (2) `dynamic/regroup.py`: section 5 | the shortest case passes 218.83 s; with the three long ones (160, 170, 200 mol/s) no `ACTIVE_SET_CYCLING`; the cubic drum's two instants unchanged to 1e-9 s; mutation: held solve back, the shortest case fails | 35 lines |
-| | (3) `dynamic/corrector.py`: section 6 | both events that appear in `test_composed_events.py` within 1e-8 of the latent heat (1e-5 today); evaluations counted before and after; the AB rules' tests unchanged | 20 lines |
+| | (3) `dynamic/corrector.py`: section 6 | both events that appear in `test_composed_events.py` within 1e-8 of the latent heat (1e-5 today); evaluations at most three times today's, or the rule of section 6; the AB rules' tests unchanged | 20 lines |
 | | (4) `search.py`, `stepper.py`, `regroup.py`: section 4 | cooled drum: last state has the outlet flow within 1e-6 of a scale of 0, and its instant changes at first order in h; jump of the back pressure: the same code, at the jump's instant | 50 lines |
 | | (5) R-1221 with one distance; the case drum, heater, sink of section 1 as a test of what it does | both flooding cases of WO6b; the counts of all events against 12 + ceil(log2(h/tau_loc)) | tests |
 | | | F0; no pin moves; health at 9.0 | **200k** |
@@ -209,8 +199,7 @@ Not decisions of the ADR, so notes only: sections 3, 4, 6 and the rest of 7 (`ou
 | **WO7b**, Opus | `runs/{registry,submit}.py`, operation `run`, the resume member, Amendment 11 of ADR 0019 | E-F7-8 on 10 revisions, stored `optimize` requests keep their SHA | 180k |
 
 **What E-F7-8 still needs:** WO7a and WO7b, nothing of the dynamics. It compares `submit_run(simulation)` with `solve` and refuses declared kinds.
-WO7a and WO7b decide no scientific point; neither exposes a dynamic unit or a scenario. WO8 (trajectory, checkpoint) needs WO6d first: it stores the memory and the inputs' segments that WO6d touches.
-
+Neither exposes a dynamic unit or a scenario. WO8 (trajectory, checkpoint) needs WO6d first: it stores the memory and the inputs' segments that WO6d touches.
 **What TX receives.** The loop with sections 1 to 6; the unit `std.flash.dynamic` with its rows from the route, to move from `tests/f7/drum_units.py` to `std/`; `std.pid.dynamic` with its default; the case "a dormant unit downstream" with its recorded behaviour; the
 speed of refused trials (cubic vessel cooled without feed; more than 7 minutes without a step); the limit of section 3 as a logged number per case.
 
@@ -225,4 +214,5 @@ speed of refused trials (cubic vessel cooled without feed; more than 7 minutes w
 
 ## 12. Not verified
 
-The trials of sections 4 and 5 and of 5 with 6 (queued behind other jobs on the shared cores).
+The routed rows of section 2 (design only, from `drum_problem.py` and `_routed`); a ramp for C > 1; the long flooding runs at 160, 170 and 200 mol/s; order 2 with any of the trials; R-1221 with one distance; the rest of the F7 tests with the trials; whether section 4's instant falls at first order.
+Trial code: `~/.cache/line07/d08f7r3.UPSU` (1, 5, 6) and `.UPSU.r4` (4), scratch, not to be merged.
