@@ -354,13 +354,26 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['vetting of the X13 records, T08.A32']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 112
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-A32.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:100'
     merge: null
     note: ''
+  - id: 'W3-VCKEY'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md 13.5 (R-1179)'
+    closes: ['the InChIKey of W3 record VC; the W3 record digests re-taken']
+    lane: Sonnet
+    status: open
+    order: 175
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-WO6, on wp/X13'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
