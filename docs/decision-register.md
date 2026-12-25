@@ -21842,3 +21842,11 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** ADR 0065's `one_sided` and the rule that every refusal that applies is given hold for every unit.
 
 **Rejected.** An exception for one unit without a design-lane decision.
+
+## R-1166: the kind `volumetric_reaction_rate` is a row of the input and display tables beside ADR 0016's, and link c_23 of the served surface (X13-UNITS-KIND) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; ADR 0082 D5.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-KIND; `units.LATER_CONVERSION_ROWS`.
+
+**Why.** ADR 0016's table is registered in `benchmarks/t06` and in the 0.1 support envelope, whose axis is the pins of `list_models`; no pin has the new kind, so both stay as registered and the later row is named. Served digest e55970a0…; without the kind and its sentence it is F7's becc5077….
+
+**Rejected.** Adding the row to the registered table of ADR 0016; a conversion outside `CONVERSION_ROWS`.

@@ -160,6 +160,11 @@ and their sentence in `list_models`' output schema, and the registry kind `holdu
 schemas of `list_capabilities` and `get_job_result`; the served digest moves to `F7_SERVED_SHA256`.
 With them removed first (`without_f7`, `tests/f7_schema_support.py`) the list is F6-SATB's
 `01991c15…` exactly (`test_f7s_surface_move_decomposes_onto_f6_satbs`; c_22 onto c_21).
+
+**X13 (ADR 0082 D5, R-1166) widens it once more, additively**: the quantity kind
+`volumetric_reaction_rate` and its sentence in `list_models`' output schema; the served digest moves
+to `X13_SERVED_SHA256`. With them removed first (`without_x13`, `tests/x13_schema_support.py`) the
+list is F7's `becc5077…` exactly (`test_x13s_surface_move_decomposes_onto_f7s`; c_23 onto c_22).
 """
 
 from __future__ import annotations
@@ -197,6 +202,7 @@ from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
 from x06_schema_support import X06_DESCRIPTIONS, X06_OPERATIONS, pre_x06_text, without_x06
 from x11_schema_support import X11_OPERATIONS, without_x11
+from x13_schema_support import X13_KIND, X13_KIND_NOTE, without_x13
 from x17_schema_support import X17_KIND_NOTE, X17_KINDS, X17_VOCAB_ITEMS, without_x17
 
 from openflowsheet.application.operations import OPERATIONS
@@ -319,6 +325,9 @@ F6_CYCLE_SERVED_SHA256 = "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a
 #: kinds, their sentence and the registry kind `holdup_kind` (`scripts/m07a_rc.py`'s `D_22`).
 #: Without them it is `F6_CYCLE_SERVED_SHA256` (c_22 onto c_21).
 F7_SERVED_SHA256 = "becc507773bb7c736656b1e3cebc62c6f5d7a1c6323a2435263e30cb8c57b9b6"
+#: X13 (ADR 0082 D5, R-1166): the served digest with the kind of a reaction rate and its sentence
+#: (`scripts/m07a_rc.py`'s `D_23`). Without them it is `F7_SERVED_SHA256` (c_23 onto c_22).
+X13_SERVED_SHA256 = "e55970a09674ba09fe369c301d1f99871a91a2afb7bfe2078eded16a3139f5c3"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -354,9 +363,16 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_x13(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without X13's kind (`without_x13`), F7's list."""
+    stripped = without_x13(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f7(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
-    stripped = without_f7(_tools(mcp))
+    """`_before_x13` without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
+    stripped = without_f7(_before_x13(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1109,10 +1125,10 @@ def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
 
 
 def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
-    """F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): the served list is `F7_SERVED_SHA256`; without
+    """F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): its list is `F7_SERVED_SHA256`; without
     the four quantity kinds, their sentence and `holdup_kind` it is F6-SATB's (c_22 onto c_21).
     Three tools moved, in their schemas only."""
-    served = _tools(mcp)
+    served = _before_x13(mcp)  # X13's c_23 postdates F7
     stripped = _before_f7(mcp)
     assert _digest(served) == F7_SERVED_SHA256
     assert _digest(stripped) == F6_CYCLE_SERVED_SHA256
@@ -1125,6 +1141,24 @@ def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
     assert text.count(json.dumps(list(F7_KINDS))[1:-1]) == 2  # the two quantity kind enums
     assert text.count(json.dumps(F7_KIND_NOTE)[1:-1]) == 2
     assert text.count('"message_entries", "holdup_kind"]') == 5
+
+
+def test_x13s_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
+    """X13 (ADR 0082 D5, R-1166): the served list is `X13_SERVED_SHA256`; without the kind and its
+    sentence it is F7's (c_23 onto c_22). One tool moved, in its output schema only."""
+    served = _tools(mcp)
+    stripped = _before_x13(mcp)
+    assert _digest(served) == X13_SERVED_SHA256
+    assert _digest(stripped) == F7_SERVED_SHA256
+    moved = {
+        t["name"]: {key for key in t if t[key] != u[key]}
+        for t, u in zip(served, stripped, strict=True)
+        if t != u
+    }
+    assert moved == {"list_models": {"outputSchema"}}
+    text = json.dumps(served)
+    assert text.count(f'"{X13_KIND}"') == 2  # the two quantity kind enums
+    assert text.count(json.dumps(X13_KIND_NOTE)[1:-1]) == 2
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

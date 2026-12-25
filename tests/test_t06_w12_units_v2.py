@@ -53,6 +53,7 @@ from openflowsheet.units import (
     CONVERSION_ROWS,
     FRACTION_PARAMETERS,
     KIND_SI_UNITS,
+    LATER_CONVERSION_ROWS,
     UNIT_CONVERSION_ID,
     UnitConversion,
     UnitConversionError,
@@ -192,7 +193,9 @@ def test_a67_the_table_is_the_registered_one() -> None:
     assert {
         key: (row.rule, row.a, row.b, row.declared_kinds, row.target_class)
         for key, row in CONVERSION_ROWS.items()
+        if key not in LATER_CONVERSION_ROWS
     } == registered
+    assert LATER_CONVERSION_ROWS == {("volumetric_reaction_rate", "kmol/(m3 h)")}  # ADR 0082 D5
     assert set(UNITS["fraction_parameters"]) == FRACTION_PARAMETERS
     assert CONVERSION_ROWS[("pressure", "psi")].a == Fraction(UNITS["psi_Pa_exact"])
     assert UNIT_CONVERSION_ID == UNITS["id"] == "unit-conversion-v2"

@@ -65,6 +65,7 @@ REGISTER = REPO_ROOT / "docs" / "decision-register.md"
     L19,
     L20,
     L21,
+    L22,
 ) = m07a_rc.LINKS
 
 
@@ -82,7 +83,8 @@ def assert_the_unmodified_list_passes(served: list[dict[str, Any]]) -> None:
 def test_m07a_a37_the_chain_holds_on_the_served_list(served: list[dict[str, Any]]) -> None:
     rows = m07a_rc.chain(served)
     assert [(r["item"], r["link"]) for r in rows] == [
-        (1, "c_22"),
+        (1, "c_23"),
+        (2, "c_23"),
         (2, "c_22"),
         (2, "c_21"),
         (2, "c_20"),
@@ -130,7 +132,7 @@ def test_m07a_a37_control_i_a_member_added_to_another_tools_output_schema(
     (tool,) = [t for t in served if t["name"] == "get_project"]
     tool["outputSchema"]["properties"]["probe"] = {"type": "string"}
     rows = m07a_rc.chain(served)
-    assert m07a_rc.first_failure(rows) == "c_22 (F7-A1)"
+    assert m07a_rc.first_failure(rows) == "c_23 (R-1166)"
     assert [r["pass"] for r in rows[:19]] == [False] * 19
 
 
@@ -174,6 +176,7 @@ def test_m07a_a37_control_ii_s_m_strips_one_member_too_many(
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:18])
@@ -208,6 +211,7 @@ def test_m07a_a37_control_ii_prime_an_inner_link_strips_one_member_too_many(
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:19])
@@ -248,6 +252,7 @@ def test_m07a_a37_control_iv_elements_left_in_place(served: list[dict[str, Any]]
             L19,
             L20,
             L21,
+            L22,
         ),
     )
     rows = m07a_rc.chain(served, links)
@@ -355,7 +360,7 @@ def test_msg_g10_control_c_4_left_in_place(served: list[dict[str, Any]]) -> None
     links = (
         *(L0, L1, L2),
         m07a_rc.Link("c_4", "R-934", lambda tools: tools, L3.digest),
-        *(L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21),
+        *(L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22),
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:17])
@@ -384,7 +389,7 @@ def test_x02_control_c_5_left_in_place(served: list[dict[str, Any]]) -> None:
     links = (
         *(L0, L1, L2, L3),
         m07a_rc.Link("c_5", "R-950", lambda tools: tools, L4.digest),
-        *(L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21),
+        *(L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22),
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:16])
@@ -414,7 +419,7 @@ def test_opt_control_c_6_left_in_place(served: list[dict[str, Any]]) -> None:
     links = (
         *(L0, L1, L2, L3, L4),
         m07a_rc.Link("c_6", "R-960", lambda tools: tools, L5.digest),
-        *(L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21),
+        *(L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22),
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:3])
@@ -456,6 +461,7 @@ def test_opt_control_c_6_restores_the_texts_only_with_the_strip(
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:3])
@@ -490,7 +496,9 @@ def test_st_g12_link_c_7_is_sts_strip_and_digest(served: list[dict[str, Any]]) -
                                 m07a_rc.strip_x11(
                                     m07a_rc.strip_prisma(
                                         m07a_rc.strip_x17(
-                                            m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))
+                                            m07a_rc.strip_f6_cycle(
+                                                m07a_rc.strip_f7(m07a_rc.strip_x13(served))
+                                            )
                                         )
                                     )
                                 )
@@ -545,6 +553,7 @@ def test_st_g12_control_c_7_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"] and rows[1]["pass"]
@@ -565,7 +574,9 @@ def test_x04_link_c_8_is_x04s_strip_and_digest(served: list[dict[str, Any]]) -> 
                 m07a_rc.strip_f8_route(
                     m07a_rc.strip_x11(
                         m07a_rc.strip_prisma(
-                            m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+                            m07a_rc.strip_x17(
+                                m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served)))
+                            )
                         )
                     )
                 )
@@ -626,6 +637,7 @@ def test_x04_control_c_8_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -661,6 +673,7 @@ def test_x04_control_c_8_restores_the_texts_only_with_the_strip(
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -694,7 +707,9 @@ def test_f1_link_c_9_is_f1s_strip_and_digest(served: list[dict[str, Any]]) -> No
                                     m07a_rc.strip_x11(
                                         m07a_rc.strip_prisma(
                                             m07a_rc.strip_x17(
-                                                m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))
+                                                m07a_rc.strip_f6_cycle(
+                                                    m07a_rc.strip_f7(m07a_rc.strip_x13(served))
+                                                )
                                             )
                                         )
                                     )
@@ -754,6 +769,7 @@ def test_f1_control_c_9_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -778,7 +794,9 @@ def test_f3_link_c_10_is_f3s_strip_and_digest(served: list[dict[str, Any]]) -> N
                                 m07a_rc.strip_x11(
                                     m07a_rc.strip_prisma(
                                         m07a_rc.strip_x17(
-                                            m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))
+                                            m07a_rc.strip_f6_cycle(
+                                                m07a_rc.strip_f7(m07a_rc.strip_x13(served))
+                                            )
                                         )
                                     )
                                 )
@@ -830,6 +848,7 @@ def test_f3_control_c_10_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -853,7 +872,9 @@ def test_f2_link_c_11_is_f2s_strip_and_digest(served: list[dict[str, Any]]) -> N
                             m07a_rc.strip_x11(
                                 m07a_rc.strip_prisma(
                                     m07a_rc.strip_x17(
-                                        m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))
+                                        m07a_rc.strip_f6_cycle(
+                                            m07a_rc.strip_f7(m07a_rc.strip_x13(served))
+                                        )
                                     )
                                 )
                             )
@@ -890,6 +911,7 @@ def test_f2_control_c_11_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -935,6 +957,7 @@ def test_f2_control_c_11_restores_the_text_only_with_the_strip(
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -964,7 +987,11 @@ def test_x06_link_c_12_is_x06s_strip_and_digest(served: list[dict[str, Any]]) ->
                     m07a_rc.strip_f8_route(
                         m07a_rc.strip_x11(
                             m07a_rc.strip_prisma(
-                                m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+                                m07a_rc.strip_x17(
+                                    m07a_rc.strip_f6_cycle(
+                                        m07a_rc.strip_f7(m07a_rc.strip_x13(served))
+                                    )
+                                )
                             )
                         )
                     )
@@ -1013,6 +1040,7 @@ def test_x06_control_c_12_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1034,7 +1062,9 @@ def test_f8_link_c_13_is_f8s_strip_and_digest(served: list[dict[str, Any]]) -> N
                 m07a_rc.strip_f8_route(
                     m07a_rc.strip_x11(
                         m07a_rc.strip_prisma(
-                            m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+                            m07a_rc.strip_x17(
+                                m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served)))
+                            )
                         )
                     )
                 )
@@ -1067,6 +1097,7 @@ def test_f8_control_c_13_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1085,7 +1116,9 @@ def test_f5_link_c_14_is_f5s_strip_and_digest(served: list[dict[str, Any]]) -> N
             m07a_rc.strip_f8_route(
                 m07a_rc.strip_x11(
                     m07a_rc.strip_prisma(
-                        m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+                        m07a_rc.strip_x17(
+                            m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served)))
+                        )
                     )
                 )
             )
@@ -1116,6 +1149,7 @@ def test_f5_control_c_14_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1133,7 +1167,9 @@ def test_f4_link_c_15_is_f4s_strip_and_digest(served: list[dict[str, Any]]) -> N
         m07a_rc.strip_f8_route(
             m07a_rc.strip_x11(
                 m07a_rc.strip_prisma(
-                    m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+                    m07a_rc.strip_x17(
+                        m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served)))
+                    )
                 )
             )
         )
@@ -1162,6 +1198,7 @@ def test_f4_control_c_15_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1179,7 +1216,9 @@ def test_f6_link_c_16_is_f6s_strip_and_digest(served: list[dict[str, Any]]) -> N
     before_f8_route = m07a_rc.strip_f8_route(
         m07a_rc.strip_x11(
             m07a_rc.strip_prisma(
-                m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+                m07a_rc.strip_x17(
+                    m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served)))
+                )
             )
         )
     )  # SL-18d's c_17 postdates F6
@@ -1207,6 +1246,7 @@ def test_f6_control_c_16_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1222,7 +1262,9 @@ def test_f8_route_link_c_17_is_sl18ds_strip_and_digest(served: list[dict[str, An
     from f8_route_schema_support import without_f8_route
 
     before_x11 = m07a_rc.strip_x11(
-        m07a_rc.strip_prisma(m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))))
+        m07a_rc.strip_prisma(
+            m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served))))
+        )
     )
     assert (L15.name, L16.name, L16.register) == ("c_16", "c_17", "R-1081")
     assert m07a_rc.strip_f8_route(before_x11) == without_f8_route(copy.deepcopy(before_x11))
@@ -1247,6 +1289,7 @@ def test_f8_route_control_c_17_left_in_place(served: list[dict[str, Any]]) -> No
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1262,7 +1305,7 @@ def test_x11_link_c_18_is_x11s_strip_and_digest(served: list[dict[str, Any]]) ->
 
     assert (L16.name, L17.name, L17.register) == ("c_17", "c_18", "R-1109")
     before_prisma = m07a_rc.strip_prisma(
-        m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served)))
+        m07a_rc.strip_x17(m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served))))
     )  # PRISMA's c_19 postdates X11
     assert m07a_rc.strip_x11(before_prisma) == without_x11(copy.deepcopy(before_prisma))
     assert L17.digest == surface.X11_SERVED_SHA256 == m07a_rc.digest(before_prisma)
@@ -1300,6 +1343,7 @@ def test_x11_control_c_18_left_in_place(served: list[dict[str, Any]]) -> None:
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_18 (R-1109)"
@@ -1316,7 +1360,7 @@ def test_prisma_link_c_19_is_the_isotherm_kinds_strip_and_digest(
 
     assert (L17.name, L18.name, L18.register) == ("c_18", "c_19", "PRISMA-A2")
     before_x17 = m07a_rc.strip_x17(
-        m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))
+        m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(m07a_rc.strip_x13(served)))
     )  # X17's c_20 postdates PRISMA
     assert m07a_rc.strip_prisma(before_x17) == without_prisma(copy.deepcopy(before_x17))
     assert L18.digest == surface.PRISMA_SERVED_SHA256 == m07a_rc.digest(before_x17)
@@ -1335,6 +1379,7 @@ def test_prisma_control_c_19_left_in_place(served: list[dict[str, Any]]) -> None
         L19,
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1350,7 +1395,9 @@ def test_x17_link_c_20_is_x17s_strip_and_digest(served: list[dict[str, Any]]) ->
     from x17_schema_support import without_x17
 
     assert (L18.name, L19.name, L19.register) == ("c_19", "c_20", "R-1101")
-    before_f6 = m07a_rc.strip_f6_cycle(m07a_rc.strip_f7(served))  # F6-SATB's c_21 postdates X17
+    before_f6 = m07a_rc.strip_f6_cycle(
+        m07a_rc.strip_f7(m07a_rc.strip_x13(served))
+    )  # F6-SATB's c_21 postdates X17
     assert m07a_rc.strip_x17(before_f6) == without_x17(copy.deepcopy(before_f6))
     assert L19.digest == surface.X17_SERVED_SHA256 == m07a_rc.digest(before_f6)
     assert (
@@ -1371,6 +1418,7 @@ def test_x17_control_c_20_left_in_place(served: list[dict[str, Any]]) -> None:
         m07a_rc.Link("c_20", "R-1101", lambda tools: tools, L19.digest),
         L20,
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_20 (R-1101)"
@@ -1386,7 +1434,7 @@ def test_f6_cycle_link_c_21_is_the_cycle_rules_strip_and_digest(
     from f6_cycle_schema_support import without_f6_cycle
 
     assert (L19.name, L20.name, L20.register) == ("c_20", "c_21", "F5-A11")
-    after = m07a_rc.strip_f7(served)  # F7's c_22 postdates F6-SATB
+    after = m07a_rc.strip_f7(m07a_rc.strip_x13(served))  # F7's c_22 postdates F6-SATB
     before = m07a_rc.strip_f6_cycle(after)
     assert before == without_f6_cycle(copy.deepcopy(after))
     assert L20.digest == surface.F6_CYCLE_SERVED_SHA256 == m07a_rc.digest(after)
@@ -1400,6 +1448,7 @@ def test_f6_cycle_control_c_21_left_in_place(served: list[dict[str, Any]]) -> No
         *m07a_rc.LINKS[:20],
         m07a_rc.Link("c_21", "F5-A11", lambda tools: tools, L20.digest),
         L21,
+        L22,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_21 (F5-A11)"
@@ -1412,15 +1461,41 @@ def test_f7_link_c_22_is_f7s_strip_and_digest(served: list[dict[str, Any]]) -> N
     from f7_schema_support import without_f7
 
     assert (L20.name, L21.name, L21.register) == ("c_21", "c_22", "F7-A1")
-    before = m07a_rc.strip_f7(served)
-    assert before == without_f7(copy.deepcopy(served))
-    assert L21.digest == surface.F7_SERVED_SHA256 == m07a_rc.digest(served)
+    after = m07a_rc.strip_x13(served)  # X13's c_23 postdates F7
+    before = m07a_rc.strip_f7(after)
+    assert before == without_f7(copy.deepcopy(after))
+    assert L21.digest == surface.F7_SERVED_SHA256 == m07a_rc.digest(after)
     assert m07a_rc.digest(before) == L20.digest == surface.F6_CYCLE_SERVED_SHA256
 
 
 def test_f7_control_c_22_left_in_place(served: list[dict[str, Any]]) -> None:
     """A c_22 whose strip takes nothing out fails at c_22: F7's kinds reach F6-SATB's digest."""
     assert_the_unmodified_list_passes(served)
-    links = (*m07a_rc.LINKS[:21], m07a_rc.Link("c_22", "F7-A1", lambda tools: tools, L21.digest))
+    links = (
+        *m07a_rc.LINKS[:21],
+        m07a_rc.Link("c_22", "F7-A1", lambda tools: tools, L21.digest),
+        L22,
+    )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_22 (F7-A1)"
+
+
+def test_x13_link_c_23_is_x13s_strip_and_digest(served: list[dict[str, Any]]) -> None:
+    """c_23 (ADR 0082 D5, R-1166): `without_x13` is the strip, `D_23` the served digest the
+    surface-digest test registers, `D_22` (F7's) is what the strip leaves."""
+    import test_t08_w2_surface_digest as surface
+    from x13_schema_support import without_x13
+
+    assert (L21.name, L22.name, L22.register) == ("c_22", "c_23", "R-1166")
+    before = m07a_rc.strip_x13(served)
+    assert before == without_x13(copy.deepcopy(served))
+    assert L22.digest == surface.X13_SERVED_SHA256 == m07a_rc.digest(served)
+    assert m07a_rc.digest(before) == L21.digest == surface.F7_SERVED_SHA256
+
+
+def test_x13_control_c_23_left_in_place(served: list[dict[str, Any]]) -> None:
+    """A c_23 whose strip takes nothing out fails at c_23: the kind reaches F7's digest."""
+    assert_the_unmodified_list_passes(served)
+    links = (*m07a_rc.LINKS[:22], m07a_rc.Link("c_23", "R-1166", lambda tools: tools, L22.digest))
+    rows = m07a_rc.chain(served, links)
+    assert m07a_rc.first_failure(rows) == "c_23 (R-1166)"

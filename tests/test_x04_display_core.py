@@ -94,7 +94,7 @@ def test_a2_one_registry_for_both_directions() -> None:
     for key, row in input_rows.items():
         assert key in DISPLAY_ROWS, key
         assert (DISPLAY_ROWS[key].a, DISPLAY_ROWS[key].b) == (row.a, row.b), key
-    adr0016_kinds = {kind for kind, _unit in CONVERSION_ROWS}
+    adr0016_kinds = {kind for kind, _unit in CONVERSION_ROWS}  # and ADR 0082 D5's one
     missing = {
         key for key in DISPLAY_ROWS if key[0] in adr0016_kinds and key not in CONVERSION_ROWS
     }
