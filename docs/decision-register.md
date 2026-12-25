@@ -22114,3 +22114,27 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** `std.pfr` has two forms (R-1234), so `iso`, freed by a specified T_R, and the label on ĥ_O stand in different forms. With T_R specified, `iso` is H(T_R) = ĥ_O: if the label replaced `rx_energy`, ĥ_O would have two rows and Q none. The rule is resolved over all forms at compile, not per selection: the specification is there in every pattern.
 
 **Rejected.** A case for `std.pfr` alone: the rule is the form's, not the unit's. Passing the row only when the freeing form is selected: at an outlet-only pattern the block would be singular.
+
+## R-1256: one reader of the reverse flow for `std.cstr` and `std.pfr`; a node's amounts are the inlets' plus N ξ (X13-WO9-FLOWS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO9.) Text: `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** The two units share the constant (R-1250). The outlet's amounts equal the last node's only where the mole rows hold, and the notice is for failed runs too.
+
+**Rejected.** A second function beside the tank's: two readers of one term. The verifier's march as reader: the two stay independent.
+
+## R-1257: the third start runs after any second start without a converged result, refused ones included (X13-WO9-THIRD) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO9.) Text: `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** X13-rulings 12, rule 1: "gave no converged result". The ruling did not run the refused case; stand-in tests hold it.
+
+**Rejected.** A third start only after a second solve: the empty pass does not depend on what refused the second.
+
+## R-1258: an empty tear that is the tank's whole outlet gives no extents (X13-WO9-EMPTY) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO9.) Text: `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** `start_extents` reads the outlet's hint as a composition. An empty one would mean that all feed has reacted, and the march would start there, possibly beyond the first root.
+
+**Rejected.** The same rule in the first and the second start: it would move runs with a zero hint that converge now (X13-rulings 5, table).

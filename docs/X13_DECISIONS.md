@@ -378,3 +378,29 @@ tests/x13 and three neighbours: 536 passed, 1 skipped, 2 xfailed. `x13_ignition.
 ### Open (design lane)
 
 1. **X13-WO8-PFR-FORMS.** The two forms of ADR 0082 Amendment 1-2 do not give ruling 4 when T_R is specified. A freed swap row passes only to a later label of the same form (`units_v2/forms.label_rows`), and `iso` and the label on ĥ_O are now in two forms. Built as written, `std.pfr` isothermal, set `T_R`, fails at (outlet dormant) and (both dormant) with `zero_flow_form_missing(R, iso)`, and `test_a24_zero_flow[isothermal-T_R]` gives UNVERIFIED. Measured with `reactor_dormant` swapping `iso` instead of `rx_energy` in that set: all four patterns of the set pass. The missing piece is how a form learns that the other form freed `iso`: a change of `forms.py`/`compile.py`, or other forms. Row W4's `std.pfr` part is not built; the patch as tried is `~/.cache/line07/x13wo8/w4-two-forms.patch` (not in the repository).
+
+## X13-WO9: W4's rest, W7, W8 and the closing work (2026-12-25; base e1a5d3f87)
+
+- **X13-WO8-PFR-FORMS** is closed by DECISION LINE08-X13-FREED-ROW (orchestrator, for the reviewer; R-1255). `units_v2/forms.without_void` resolves the void labels of all forms of a unit once, at compile; `label_rows` then knows nothing of them. A form without a void label, and one that takes no freed row, is returned as it is. The generator finds 0 failures for `std.pfr` in its five specification sets at all four patterns, without an exception.
+- **X13-WO9-FLOWS** (R-1256). `v2_run_report.reverse_flows` gives S of a tank and of `std.pfr` with one reader, one constant 2e13. The amounts of a node are the inlets' plus N ξ, as the point's own, so the reader is right on a failed run too. A law without a reverse term is no longer evaluated for the notice. The text of `rate_beyond_resolution` says what to do for each unit.
+- **X13-WO9-THIRD** (R-1257). The third start is a second `tried` of the same class in `v2_repropagation`: another fresh problem, the pass `_refilled`, the same exceptions. It runs also after a second start that was refused or never opened (`merged` then has no record to rename). `steady_state_not_found` tells how the tank's last march ended; a tank without feed in the third start keeps the second's.
+- **X13-WO9-EMPTY** (R-1258). Where the empty tear is the whole outlet of the tank, its amounts say nothing of the extents: the march starts at ξ = 0. Else the least-squares ξ of "all feed is gone" would be the start (0.6125 for KC6 at 560 K in place of 0).
+- **X13-WO9-PIN.** Cause: the source hashes of `units_v2/{compile,forms}.py` in `compiler_sha256` (0c438136 -> d44d603b); the module set is the same. With the source hashes and the module set of 170e08a4a all four PERF-2 samples give the certificates of 170e08a4a (f491d608, F5D 7a4eb1f9) and the same `x_sha256`; 17 of 17 v2 cases and 14 of 14 older `std.*` units are equal (U1). The registry digest moved for the two forms of `std.pfr` alone (f7965f91 -> ed27ac2e).
+- **The guide** says where to give the hint. Its list "What is not available" still named kinetic reactors and kinetics in reaction sets; corrected.
+- `_evidence_points` and `_declared_spec` moved from `v2_compiled_run.py` to `v2_run_report.py` unchanged: the first had passed 2000 lines of code (2010).
+
+### Measured (TR09, one core)
+
+| What | Number |
+| --- | --- |
+| Label rows of every unit in the coverage gate and in E-X13-7 but `std.pfr`, against e1a5d3f87 | equal: 14 and 10 forms with their specification sets |
+| Control: a freed row lost at the end of its form | 4 tests fail, `test_a24_zero_flow[isothermal-T_R]` among them |
+| A48 (PF5, N = 4) | not converged, notice given, S = 6.96e6 mol/s to 1 % |
+| A49 (PF7) | converged, only `discretisation.R` fails, S = 7.05e3 mol/s to 1 %, no notice |
+| Controls of A49 | V r_b of the reactor: the notice appears; order rule off: no check fails |
+| A50 (560 K, 0.2 and 0.5; 600 K, 0.5); 640 K, 0.2 | VERIFIED after three solves; VERIFIED after two, one more composition |
+| A50, tear on the mixed inlet, 560 K, 0.2 | not converged, `steady_state_not_found(R, flowsheet)` |
+| A51 (RC1) | VERIFIED at the registered state |
+| Control of A50: tears as discarded | 560 K, 0.2 fails |
+| 35 cases without `std.pfr` against e1a5d3f87 under its source hashes, 12 of them converged at the second start | state, attempts, counters and certificate equal, bitwise |
+| 10 cases of `std.pfr` | state, counters and checks equal, bitwise; the attempts name the new form |
