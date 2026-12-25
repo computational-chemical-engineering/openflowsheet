@@ -525,10 +525,24 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['the separating drum and the level loop']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 160
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:135'
+    merge: null
+    note: ''
+    closed_by: ['D08-F7-R3']
+  - id: 'D08-F7-R3'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, findings of WO5b to WO6b'
+    closes: ['rulings: ramps to zero flow, outlet rows for C > 1, event limits, reversal, cycling, IAPWS-95 band; rows of WO7a and WO7b']
+    lane: architect
+    status: running
+    order: 165
+    branch: 'wp/D08-F7R'
+    brief: 'docs/briefs/LINE08-D08-F7-R3.md'
     judgment: null
     merge: null
     note: ''
