@@ -202,6 +202,32 @@ def test_the_march_ends_at_the_first_root() -> None:
         assert end.reason == STEADY and end.extents[0] == pytest.approx(root, abs=1e-9)
 
 
+def test_a_step_is_never_longer_than_half_the_growth_time() -> None:
+    """S2 of the review: a tank whose rate, 0.02 at the feed, reaches 750 as it heats itself.
+    Without the cap the step outgrows the ignition, is refused and restarted, and the march ends in
+    `steps` at 0.077."""
+
+    def f(x: float) -> float:
+        heat = math.exp(9.61799636546251 * (x - 1.0) / (0.7 + 0.3 * x))
+        held = 2284.200997631059 * math.exp(-5.770797819277506 * (x - 1.0))
+        return 20165.615512737604 * heat * (1.0 - x - x**2 / held) - x
+
+    def slope(x: float) -> float:
+        h = 1e-7 if x < 0.5 else -1e-7
+        return (f(x + h) - f(x)) / h
+
+    def rates(xi: Any) -> tuple[Any, Any]:
+        if not 0.0 <= xi[0] <= 1.0:
+            raise ExhaustedError("beyond")
+        return _line(f, slope)(xi)
+
+    end = settled(rates, [0.0], 2.0)
+    assert end.reason == STEADY
+    root = float(end.extents[0])
+    assert f(root - 1e-6) > 0.0 > f(root + 1e-6)
+    assert all(f(x) > 0.0 for x in np.linspace(0.0, root - 1e-6, 2001))
+
+
 def test_a_line_of_rest_states_is_an_end() -> None:
     """f = (1 - ξ1 - ξ2) (a, b): the march ends on ξ1 + ξ2 = 1, where the slope is singular."""
     for a, b in ((1.0, 1.0), (0.3, 0.7), (1e3, 1e-2)):
