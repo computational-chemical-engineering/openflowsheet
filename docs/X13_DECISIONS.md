@@ -238,7 +238,7 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 - **X13-WO1-RIGHTS.** Every record states `permitted with conditions: cite NASA TM-4513`, as S10-RC-01 rules for the file `benchmarks/s10/nasa7-low.json` comes from; the critical constants are read as the l01/m01 seed rows read theirs. R-1160.
 - **X13-WO1-FILE.** `benchmarks/x13/components.yaml` states no `reference_convention` (its datum is the NASA-7 polynomial's, not ATcT) and is a checkout file, not package data. CO has `cas` (from `benchmarks/s07`) and `formula` only: the repository holds no InChI or InChIKey for it. R-1161.
 
-### Open (design lane): T08.A32 fails on the new file
+### Closed by D08-X13-A32 (below): T08.A32 fails on the new file
 
 `tests/test_t08_w2_inventory.py`, three tests, since `benchmarks/x13/components.yaml` is tracked. The other failures of the branch's test files are those of 9e3cc576e's tree.
 
@@ -271,3 +271,31 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 ### Open (design lane)
 
 X13-UNITS-CODES (a): is A16's example to read "two-sided and not conservative", or is `one_sided` to give way for `std.equilibrium_reactor`? As built: the first; `tests/x13/test_x13_unit_refusals.py` holds both answers.
+
+## D08-X13-A32: the vetting of the X13 records (2026-12-25, design lane; X13-spec 13.5)
+
+- **X13-A32-REGISTRY.** `benchmarks/x13/components.yaml` is in `VETTED_RECORD_FILES`, vetted by `benchmarks/x13/records-vetting.json` (`x13_records_vetting.py`, 14 equalities, 14 controls).
+  The file states no reference convention; (v') compares it with M01, L01 and S10. R-1175.
+- **X13-A32-BK.** `x13_kernel.record` forms b_k exactly and rounds once; 10 of 45 moved by one ulp. No registered value moves by more than 4.7e-15 relative (duty 6.2e-11 W); `x13_sweeps.json` does not
+  change. X13-WO1's open item 2 named five substances; CO is the sixth. R-1176.
+- **X13-A32-CO.** InChI and InChIKey of CO from the NIST Chemistry WebBook, equal to PubChem and CoolProp; the key is recomputed from the InChI. Supersedes that part of X13-WO1-FILE. R-1177.
+- **X13-A32-RIGHTS.** The line `permitted with conditions: cite NASA TM-4513` stays; S10-RC-01 supports it for b_k, h and s only. `rights.notes` says what the rest rests on. R-1178, X13-Q9 (shipping: no, by default).
+- **X13-A32-W3KEY (finding, not changed).** W3's `VC` record carries an InChIKey that is not its InChI's. R-1179. Measured on CoolProp 8.0.0's fluid files: of 126 fluids with a standard InChI, 121 keys equal the
+  computed one; R1123, n-Perfluorobutane, R1233zd(E), n-Perfluoropentane and VinylChloride do not. Only VinylChloride is a record here (`git grep` of the five keys: `benchmarks/w3/components.yaml` alone).
+
+### Digests that moved
+
+| File | What | Why |
+| --- | --- | --- |
+| `benchmarks/x13/components.yaml` | bytes | b_k, CO's identifiers, notes, header |
+| `src/openflowsheet/records/legacy_index.json` | the `x13` entry: `file_sha256` and the nine record digests | the source entry of each record holds the file's digest |
+| `src/openflowsheet/records/rights-register.json` | `source_sha256` of `legacy.x13` | the same |
+| `benchmarks/f6/coverage-bases.yaml` | the 8 `x13` record digests | records |
+| `examples/gibbs-reactor.changeset.json`, `examples/equilibrium-reactor.changeset.json` | the record digests | records |
+| `tests/fixtures/schemas/application_results/record_page/` (two files) | the X13 water record in the resolution of `water` | `t07_schema_fixtures.py --write` |
+| `tests/test_f3_operations.py` | the digest of the resolution of `water`, aa45cd58 to c8a689eb | the same record; without it the digest is fe78ba0c, as before X13-WO1 |
+
+No digest of a case, a manifest or another profile moved: the index changes in its `x13` entry only. No Python source of `src/` changed, so `compiler_sha256` stays.
+
+**For the engineer on `wp/X13`.** At a merge take these files from here and run `x13_records.py --check`, `x13_records_vetting.py --check`, `records_legacy_index.py --check` and `t07_schema_fixtures.py`. A digest of an X13
+record that was written after 9c39ca4d3 is to be renewed.

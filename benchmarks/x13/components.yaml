@@ -9,8 +9,8 @@
 # and Reno, NASA TM-4513 (1993), as printed in Cantera 3.2.0's nasa_gas.yaml. The formation enthalpy
 # (2 decimals; elements 0) and the standard entropy (4 decimals) are the polynomials' values at
 # 298.15 K and 1 bar, so h, s and c_p have one source. They are not the ATcT data of
-# benchmarks/m01 and l01, so the file states no reference convention of theirs. k_ij = 0 for every
-# pair: the file holds no parameter set.
+# benchmarks/m01 and l01, so the file states no reference convention (X13-spec 13.5). k_ij = 0 for
+# every pair: the file holds no parameter set. Vetted by benchmarks/x13/records-vetting.json.
 
 schema_version: 1
 record_schema: schemas/component-record.schema.json
@@ -83,7 +83,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b1:
-        value: 7.980520749999999
+        value: 7.98052075
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -91,7 +91,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b2:
-        value: -19.478150999999997
+        value: -19.478151
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -107,7 +107,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b4:
-        value: -7.3761176100000005
+        value: -7.37611761
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -133,7 +133,7 @@ components:
     rights:
       source: "Critical constants and acentric factor: Leachman et al. reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "N2"
     name: "nitrogen"
     synthetic: false
@@ -210,7 +210,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b2:
-        value: -0.5029994369999999
+        value: -0.502999437
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -252,7 +252,7 @@ components:
     rights:
       source: "Critical constants and acentric factor: Span et al. reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "NH3"
     name: "ammonia"
     synthetic: false
@@ -371,12 +371,14 @@ components:
     rights:
       source: "Critical constants and acentric factor: Gao et al. reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "CO"
     name: "carbon monoxide"
     synthetic: false
     identifiers:
       cas: "630-08-0"
+      inchi: "InChI=1S/CO/c1-2"
+      inchikey: "UGFAIRIUMAVXCW-UHFFFAOYSA-N"
       formula: "CO"
     molecular_weight:
       value: 0.0280101
@@ -454,7 +456,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b3:
-        value: 0.9070058839999999
+        value: 0.907005884
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -486,9 +488,9 @@ components:
         role: "fixed"
         provenance: "NASA TM-4513 (1993), low-range upper bound"
     rights:
-      source: "Critical constants and acentric factor: Lemmon and Span, J. Chem. Eng. Data 51 (2006) 785 (X13-spec 6.1); c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers: benchmarks/s07; molar mass: Lemmon and Span, J. Chem. Eng. Data 51 (2006) 785 (X13-spec 6.1)"
+      source: "Critical constants and acentric factor: Lemmon and Span, J. Chem. Eng. Data 51 (2006) 785 (X13-spec 6.1); c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; CAS RN: benchmarks/s07; InChI and InChIKey: NIST Chemistry WebBook, https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080; molar mass: Lemmon and Span, J. Chem. Eng. Data 51 (2006) 785 (X13-spec 6.1)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "CO2"
     name: "carbon dioxide"
     synthetic: false
@@ -557,7 +559,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b1:
-        value: 8.984596770000001
+        value: 8.98459677
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -581,7 +583,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b4:
-        value: -0.14369954799999998
+        value: -0.143699548
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -607,7 +609,7 @@ components:
     rights:
       source: "Critical constants and acentric factor: Span and Wagner reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "H2O"
     name: "water"
     synthetic: false
@@ -692,7 +694,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b3:
-        value: -5.4879706200000005
+        value: -5.48797062
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -726,7 +728,7 @@ components:
     rights:
       source: "Critical constants and acentric factor: Wagner and Pruss (IAPWS-95) reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "CH4"
     name: "methane"
     synthetic: false
@@ -803,7 +805,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b2:
-        value: 49.180059899999996
+        value: 49.1800599
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -819,7 +821,7 @@ components:
         role: "fixed"
         provenance: "McBride, Gordon and Reno, Coefficients for Calculating Thermodynamic and Transport Properties of Individual Species, NASA TM-4513 (1993), low range 200-1000 K; retrieved from Cantera 3.2.0 data/nasa_gas.yaml"
       ideal_gas_cp_b4:
-        value: 16.669395599999998
+        value: 16.6693956
         unit: "1"
         dimension: [0, 0, 0, 0, 0, 0, 0]
         kind: "dimensionless"
@@ -845,7 +847,7 @@ components:
     rights:
       source: "Critical constants and acentric factor: Setzmann and Wagner et al. reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "O2"
     name: "oxygen"
     synthetic: false
@@ -964,7 +966,7 @@ components:
     rights:
       source: "Critical constants and acentric factor: Schmidt and Wagner reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."
   - id: "Ar"
     name: "argon"
     synthetic: false
@@ -1083,4 +1085,4 @@ components:
     rights:
       source: "Critical constants and acentric factor: Tegeler et al. reference EOS; c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
       redistribution: "permitted with conditions: cite NASA TM-4513"
-      notes: "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants quoted with their citations (a handful per component, not an extraction of any database)."
+      notes: "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and identifiers are not covered by that row: they are published constants quoted with their citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved (X13-spec 13.5)."

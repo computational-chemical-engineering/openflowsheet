@@ -93,7 +93,7 @@
     },
     {
       "source_id": "legacy.x13",
-      "source_sha256": "b567bc476d4e292b808d5ec5e2e79f6e0c8fe3ebb36a71c4bc194963249aa9b1",
+      "source_sha256": "e102c8b4f6b2e0d4004b76c535071e954301b4d5b26dfd14110cbe381e9a1baa",
       "record_sha256": null,
       "assessment": "permitted",
       "conditions": "cite NASA TM-4513",

@@ -4,7 +4,8 @@ Every number of a parameter is read, never typed: M, T_c, P_c, omega, b0..b4, th
 enthalpy and the standard entropy from `records` of `x13_reference.json`; the fit bounds of c_p,
 and the names, identifiers and provenance texts of the eight substances X13-spec 6.1 takes from
 M01 and L01, from those two files (M01's where both state a substance), with M, T_c, P_c and omega
-held equal to the reference's; CO's CAS RN from its record of `benchmarks/s07`.
+held equal to the reference's; CO's CAS RN from its record of `benchmarks/s07`, its InChI and
+InChIKey from the NIST Chemistry WebBook (X13-spec 13.5). `x13_records_vetting.py` vets the file.
 
     python docs/derivations/scripts/x13_records.py --check
     python docs/derivations/scripts/x13_records.py --emit
@@ -41,8 +42,8 @@ HEADER = """\
 # and Reno, NASA TM-4513 (1993), as printed in Cantera 3.2.0's nasa_gas.yaml. The formation enthalpy
 # (2 decimals; elements 0) and the standard entropy (4 decimals) are the polynomials' values at
 # 298.15 K and 1 bar, so h, s and c_p have one source. They are not the ATcT data of
-# benchmarks/m01 and l01, so the file states no reference convention of theirs. k_ij = 0 for every
-# pair: the file holds no parameter set.
+# benchmarks/m01 and l01, so the file states no reference convention (X13-spec 13.5). k_ij = 0 for
+# every pair: the file holds no parameter set. Vetted by benchmarks/x13/records-vetting.json.
 """
 
 TM4513 = (
@@ -53,13 +54,21 @@ TM4513 = (
 CRITICAL = "Critical constants and acentric factor"
 CO_PAPER = "Lemmon and Span, J. Chem. Eng. Data 51 (2006) 785 (X13-spec 6.1)"
 #: One text for the nine records (D11 seeds one rights row per legacy file): TM-4513's row follows
-#: S10-RC-01 (docs/s10-rights-check.md), as for benchmarks/s10/nasa7-low.json.
+#: S10-RC-01 (docs/s10-rights-check.md), as for benchmarks/s10/nasa7-low.json; the condition is
+#: TM-4513's, and the notes say what the other values rest on (X13-spec 13.5, item 4).
 REDISTRIBUTION = "permitted with conditions: cite NASA TM-4513"
 NOTES = (
-    "NASA TM-4513: work of the US Government, public use permitted, cite TM-4513 "
-    "(docs/s10-rights-check.md S10-RC-01). The other values are published numerical constants "
-    "quoted with their citations (a handful per component, not an extraction of any database)."
+    "NASA TM-4513 (b_0 to b_4, formation enthalpy, standard entropy): work of the US Government, "
+    "public use permitted, cite TM-4513 (docs/s10-rights-check.md S10-RC-01; "
+    "docs/l01-rights-check.md RC-03). The critical constants, acentric factor, molar mass and "
+    "identifiers are not covered by that row: they are published constants quoted with their "
+    "citations, assessed as the same values of benchmarks/m01 and benchmarks/l01 are; "
+    "docs/l01-rights-check.md RC-01, RC-02, RC-07 and RC-08 leave their terms unresolved "
+    "(X13-spec 13.5)."
 )
+#: CO's InChI and InChIKey (X13-spec 13.5, item 3), read 2026-12-25.
+CO_INCHI = {"inchi": "InChI=1S/CO/c1-2", "inchikey": "UGFAIRIUMAVXCW-UHFFFAOYSA-N"}
+CO_INCHI_SOURCE = "NIST Chemistry WebBook, https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080"
 DIMENSIONS = {
     "1": [0, 0, 0, 0, 0, 0, 0],
     "temperature": [0, 0, 0, 1, 0, 0, 0],
@@ -108,12 +117,16 @@ def _carbon_monoxide() -> dict[str, Any]:
     (s07,) = [r for r in _components(S07) if r["id"] == "CarbonMonoxide"]
     return {
         "name": "carbon monoxide",
-        "identifiers": {"cas": s07["identifiers"]["cas"], "formula": "CO"},
+        "identifiers": {"cas": s07["identifiers"]["cas"], **CO_INCHI, "formula": "CO"},
         "molar_mass_provenance": CO_PAPER,
         "provenance": dict.fromkeys(
             ("critical_temperature", "critical_pressure", "acentric_factor"), CO_PAPER
         ),
-        "source": _source(CO_PAPER, f"identifiers: benchmarks/s07; molar mass: {CO_PAPER}"),
+        "source": _source(
+            CO_PAPER,
+            f"CAS RN: benchmarks/s07; InChI and InChIKey: {CO_INCHI_SOURCE}; "
+            f"molar mass: {CO_PAPER}",
+        ),
     }
 
 

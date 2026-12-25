@@ -139,19 +139,19 @@ methods:
       # ADR 0082 (X13): the water-gas shift on the records with a standard entropy; k_ij = 0
       std.gibbs_reactor:
         components:
-          - {id: CO, record: 6565b5c2a67ac88566d3ba86530617ccabf59f7981dd928ebb93fe434552c91d, source: benchmarks/x13/components.yaml}
-          - {id: H2O, record: f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909, source: benchmarks/x13/components.yaml}
-          - {id: CO2, record: dc435e88628d3a33784ab35789f0e54826cfe97d689254fb65e92841b2cc0f43, source: benchmarks/x13/components.yaml}
-          - {id: H2, record: 6ebb0d99a17a4ddea07dd659d4afcb426593af8fc0323113241c73a4da5ac529, source: benchmarks/x13/components.yaml}
+          - {id: CO, record: a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: 5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: 51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485, source: benchmarks/x13/components.yaml}
         parameter_sets: []
         states:
           vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
       std.equilibrium_reactor:
         components:
-          - {id: CO, record: 6565b5c2a67ac88566d3ba86530617ccabf59f7981dd928ebb93fe434552c91d, source: benchmarks/x13/components.yaml}
-          - {id: H2O, record: f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909, source: benchmarks/x13/components.yaml}
-          - {id: CO2, record: dc435e88628d3a33784ab35789f0e54826cfe97d689254fb65e92841b2cc0f43, source: benchmarks/x13/components.yaml}
-          - {id: H2, record: 6ebb0d99a17a4ddea07dd659d4afcb426593af8fc0323113241c73a4da5ac529, source: benchmarks/x13/components.yaml}
+          - {id: CO, record: a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: 5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: 51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485, source: benchmarks/x13/components.yaml}
         parameter_sets: []
         states:
           vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}

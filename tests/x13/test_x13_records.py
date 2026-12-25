@@ -1,15 +1,20 @@
 """X13-WO1: the records of profile `x13` (`benchmarks/x13/components.yaml`; ADR 0082 D7, X13-spec
-6.1 and 6.2). Expected values are `records` and `published` of
+6.1 and 6.2) and its vetting (section 13.5). Expected values are `records` and `published` of
 `docs/derivations/scripts/x13_reference.json`; the file is read and imported as the product does."""
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import math
+import subprocess
+import sys
 from functools import cache, lru_cache
 from typing import Any, Final
 
 import numpy as np
 import pytest
+import yaml
 from test_x13_kernel import EQ, ONE, starts_of
 from x13_support import REFERENCE, SCRIPTS, datum, gibbs_system, largest_error
 
@@ -144,3 +149,68 @@ def test_standard_entropy_is_refused_outside_x13() -> None:
     edited = text.replace(head, added + head, 1)
     with pytest.raises(legacy.LegacyImportError, match="standard_entropy"):
         legacy.import_file(profile, edited.encode())
+
+
+def vetting_script() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "x13_records_vetting", SCRIPTS / "x13_records_vetting.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_a39_the_vetting_reproduces() -> None:
+    """X13.A39: T08.A32's vetting of the record file, from the committed bytes; without Cantera's
+    file its literals are not read again, which is exit 2, never 0."""
+    pytest.importorskip("CoolProp")
+    script = vetting_script()
+    run = subprocess.run(
+        [sys.executable, str(SCRIPTS / "x13_records_vetting.py"), "--check"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    path = script.nasa_path(None)
+    read = path is not None and not isinstance(script.nasa_literals(path), str)
+    assert run.returncode == (0 if read else 2), run.stdout + run.stderr
+    assert run.stdout.startswith("14 controls hold" if read else "PARTIAL: records-vetting.json m")
+
+
+def test_a40_the_equalities_and_their_controls() -> None:
+    """X13.A40: every equality holds on every record; each control turns its own equality only; and
+    the literals read from Cantera's file are those typed in the reference generator."""
+    pytest.importorskip("CoolProp")
+    script = vetting_script()
+    records = yaml.safe_load((ROOT / script.RECORDS).read_text(encoding="utf-8"))["components"]
+    vetting = json.loads(script.OUT.read_text(encoding="utf-8"))
+    nasa, held = vetting["nasa7_retrieval"]["species"], script.sources()
+    assert [record["id"] for record in records] == list(SPECIES) == list(nasa)
+    for record in records:
+        flags = script.vet_one(record, nasa[record["id"]], held[record["id"]])
+        assert tuple(flags) == script.FLAGS and all(flags.values()), record["id"]
+    assert len(script.FLAGS) == 14
+    assert script.control_problems(records, nasa, held) == []
+    for component, want in REFERENCE["records"].items():
+        assert nasa[component]["low_range_a1_a7"] == want["nasa7_low_a1_a7"]
+        assert nasa[component]["composition"] == want["elements"]
+
+
+@pytest.mark.parametrize("name", ["m01", "l01", "s10"])
+def test_a41_b_k_are_bitwise_those_of_the_other_record_files(name: str) -> None:
+    """X13.A41: one source, one binary64 number. The products of two rounded numbers, as the
+    reference had them, differ in the last place for six of the nine substances."""
+    path = {"s10": "benchmarks/s10/records.yaml"}.get(name, f"benchmarks/{name}/components.yaml")
+    others = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))["components"]
+    shared = [r for r in others if r["id"] in REFERENCE["records"]]
+    assert len(shared) == {"m01": 5, "l01": 7, "s10": 1}[name]
+    for record in shared:
+        held = [record["parameters"][f"ideal_gas_cp_b{k}"]["value"] for k in range(5)]
+        assert held == REFERENCE["records"][record["id"]]["cp_b0_b4"], record["id"]
+    products = {
+        c: [float(a) * 1000.0**k for k, a in enumerate(r["nasa7_low_a1_a7"][:5])]
+        for c, r in REFERENCE["records"].items()
+    }
+    off = {c for c, r in REFERENCE["records"].items() if products[c] != r["cp_b0_b4"]}
+    assert off == {"H2", "N2", "CO", "CO2", "H2O", "CH4"}

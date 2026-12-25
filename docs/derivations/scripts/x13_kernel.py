@@ -151,13 +151,14 @@ SYNTHETIC = {
 
 def record(c):
     """The registered record of c: b_k (cp_ig_poly4_theta), h (J/mol, 2 decimals; elements 0) and s
-    (J/(mol K), 4 decimals) at (T0, P0), evaluated from a1..a7."""
+    (J/(mol K), 4 decimals) at (T0, P0), evaluated from a1..a7. b_k is the exact decimal
+    a_(k+1) 1000^k, rounded once to binary64, as in M01, L01 and S10 (X13-spec 13.5)."""
     a = [mp.mpf(x) for x in DATA[c][5].split()]
     t = mp.mpf("298.15")
     r = mp.mpf("8.31446261815324")
     h = r * (sum(a[k] * t ** (k + 1) / (k + 1) for k in range(5)) + a[5])
     s = r * (a[0] * mp.log(t) + sum(a[k] * t**k / k for k in range(1, 5)) + a[6])
-    b = [float(mp.nstr(a[k] * mp.mpf(1000) ** k, 17)) for k in range(5)]
+    b = [float(Fraction(x) * 1000**k) for k, x in enumerate(DATA[c][5].split()[:5])]
     return {
         "b": b,
         "h": 0.0 if c in ELEMENTAL else float(mp.nstr(mp.nint(h * 100) / 100, 17)),
