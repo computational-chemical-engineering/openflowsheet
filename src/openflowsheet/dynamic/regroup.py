@@ -114,6 +114,7 @@ class Regroup:
     def reopened(self, change: Reopen) -> None:
         """A further group at the present instant: the step's first set was not right."""
         state, changes = self._state, []
+        before = dict(state.held)
         if change.why == "rejected":
             for point in change.points:
                 name, held = state.newborn.pop(point), state.held["phase_set", point]
@@ -123,6 +124,7 @@ class Regroup:
                 band = watch.band(self._policy.stability_floor)
                 state.memory[key] = Memory("in_band", band, band)
                 state.unproven.discard(point)
+            changes += self._rerouted(before)
             self._records.append(GroupRecord(state.t, (), tuple(changes)))
             return
         for point, inputs in change.points.items():
@@ -133,6 +135,7 @@ class Regroup:
             state.newborn.pop(point, None)
             if change.beyond is not None:
                 state.past[point], state.beyond = inputs, np.array(change.beyond)
+        changes += self._rerouted(before)
         self._records.append(GroupRecord(state.t, (), tuple(changes)))
 
     # -- one group ---------------------------------------------------------------------------------
@@ -179,6 +182,10 @@ class Regroup:
             for subject, value in before.items()
             if self._state.held[subject] != value and not self._without_material(*subject)
         )
+
+    def _rerouted(self, before: Mapping[tuple[str, str], Any]) -> list[tuple[str, str, str, str]]:
+        """The assignments that a point's opening changed."""
+        return [change for change in self._changes(before) if change[0] == "phase_routing"]
 
     def _empty(self, volume: str) -> RunEndError:
         units = {v.id: v.unit for v in self._state.reader.volumes}
@@ -230,8 +237,11 @@ class Regroup:
         opening: dict[tuple[str, str], Any] = dict(before)
         for hit in hits:
             value = self._prescribed(hit)
+            if hit.key[0] == "phase_set":  # another set has another assignment
+                for unit in self._units_at(hit.key[1]):
+                    opening.pop(("phase_routing", unit))
             if value is None:
-                opening.pop(hit.key[:2])
+                opening.pop(hit.key[:2], None)
             else:
                 opening[hit.key[:2]] = value
         result = self._held_solve(opening)
@@ -349,7 +359,7 @@ class Regroup:
             self._state.problem.model.open(point, inputs)
         except (DomainError, FlashError) as error:
             raise _not_opened(self._state.t, _REFUSED) from error
-        self._now(point)
+        self._now(point, inputs)
 
     def _prescribed(self, hit: Hit) -> Any:
         """The value a hit's coordinate opens at, `None` where its own test or the kernel says."""
@@ -425,12 +435,36 @@ class Regroup:
             state.problem.model.open_at(point, inputs, phases)
         except (DomainError, FlashError) as error:
             raise _not_opened(state.t, _REFUSED) from error
-        self._now(point)
+        self._now(point, inputs)
 
-    def _now(self, point: str) -> None:
-        """The held set of `point` is the one it is open at."""
-        rendered = self._state.problem.model.signature(point) or ()
-        self._state.held["phase_set", point] = tuple(label(name) for name in rendered)
+    def _now(self, point: str, inputs: tuple[float, ...]) -> None:
+        """The held set of `point` is the one it is open at, since `inputs`, and the outlets that
+        its phases leave by are assigned again."""
+        state, problem = self._state, self._state.problem
+        rendered = problem.model.signature(point) or ()
+        state.held["phase_set", point] = tuple(label(name) for name in rendered)
+        units = self._units_at(point)
+        if not units:
+            return
+        bound, x = problem.compiled.points[point], state.x.copy()
+        columns = [problem.variable_ids.index(v) for v in (*bound.amounts, *bound.spec_inputs)]
+        x[columns] = inputs
+        for unit in units:
+            try:
+                found = problem.phase_routing(unit, x).assignment
+            except (DomainError, FlashError) as error:
+                raise _not_opened(state.t, _REFUSED) from error
+            problem.open_routing(unit, found)
+            state.held["phase_routing", unit] = found
+
+    def _units_at(self, point: str) -> list[str]:
+        """The units whose outlets the phases of `point` are assigned to."""
+        routed = self._state.problem.compiled.routed
+        return [
+            subject
+            for coordinate, subject in self._state.held
+            if coordinate == "phase_routing" and routed[subject].point == point
+        ]
 
     def _change(self, coordinate: str, subject: str, before: Any) -> tuple[str, str, str, str]:
         after = self._state.held[coordinate, subject]

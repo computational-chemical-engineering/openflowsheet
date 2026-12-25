@@ -47,13 +47,20 @@ def with_manifest_forms(
 
 class DynamicUnit:
     """`unit` bound in dynamic mode by its registered `manifest`: its contribution's volumes carry
-    the manifest's zero-holdup forms. Everything else is the unit's own."""
+    the manifest's zero-holdup forms. Everything else is the unit's own, but for
+    `separated_contents`."""
 
     def __init__(self, unit: Any, manifest: Mapping[str, Any]) -> None:
         self._unit, self._manifest = unit, manifest
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._unit, name)
+
+    @property
+    def separated_contents(self) -> Mapping[str, Any] | None:
+        """The manifest's member, which `application.v2_separation` reads."""
+        found: Mapping[str, Any] | None = self._manifest.get("separated_contents")
+        return found
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: Mode

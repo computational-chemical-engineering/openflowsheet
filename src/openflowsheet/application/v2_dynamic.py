@@ -15,7 +15,8 @@ instances bound in dynamic mode. Beside that it binds:
 
 `TimedProblem` is `V2Problem` with the parameters that change in time as arguments: the parametric
 twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing. It also writes
-the rate row of a saturated controller's integral (`v2_controllers.RateRow`).
+the rate row of a saturated controller's integral (`v2_controllers.RateRow`) and the outlets'
+rows of a volume whose phases leave apart (`v2_separation.Separation`).
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from openflowsheet.application.v2_scenario import (
     target_name,
     trajectories,
 )
+from openflowsheet.application.v2_separation import separations
 from openflowsheet.application.v2_templates import flattened
 from openflowsheet.application.validation import compiled_errors
 from openflowsheet.canonical import document_sha256
@@ -82,6 +84,7 @@ if TYPE_CHECKING:
     from openflowsheet.records.stack import StoreStack
     from openflowsheet.registry import Registry
     from openflowsheet.revision_v2 import RevisionV2
+    from openflowsheet.units_v2.routing import Assignment, Routed
     from openflowsheet.units_v2.types import ContributionV2, HoldupDecl
 
 __all__ = ["DynamicBinding", "TimedProblem", "bind_dynamic"]
@@ -102,6 +105,11 @@ class TimedProblem(route.V2Problem):
         self.values = {name: spec.parameters[name] for name in self.timed}
         self._twin = compile_parametric_twin(spec, self.timed) if self.timed else None
         self._integrals = {pair.row: pair.column for pair in spec.differential_map or ()}
+        self._separations = separations(self)
+        #: The steady flash's routed rows only: those of a separation are its own.
+        self._route_rows = {
+            at: row for at, row in self._route_rows.items() if row[0] not in self._separations
+        }
 
     def set_values(self, values: Mapping[str, float]) -> None:
         """New values of some of the timed parameters; the points' openings stay."""
@@ -115,6 +123,18 @@ class TimedProblem(route.V2Problem):
         """The full parameter vector now."""
         return {**self.compiled.spec.parameters, **self.values}
 
+    def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
+        own = self._separations.get(instance)
+        return super().phase_routing(instance, x) if own is None else own.routed(x)
+
+    def assignment(self, instance: str) -> Assignment | None:
+        """The assignment opened for `instance` (`open_routing`)."""
+        return self._assignments.get(instance)
+
+    def held_at_zero(self, signal: str) -> bool:
+        """Whether a saturated regime holds the variable `signal` at a limit of 0."""
+        return any(row.target == signal and row.limit == 0.0 for row in self._regime_rows.values())
+
     def _rates(self) -> list[tuple[int, int, RateRow]]:
         """The saturated controllers' rate rows: (row index, the integral's column index, row)."""
         return [
@@ -124,31 +144,50 @@ class TimedProblem(route.V2Problem):
 
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         found = super().residual(x)
-        rates = {at: rate.value(found[at], float(x[j])) for at, j, rate in self._rates()}
-        return tuple(rates.get(at, v) for at, v in enumerate(found)) if rates else found
+        own = {at: rate.value(found[at], float(x[j])) for at, j, rate in self._rates()}
+        for separation in self._separations.values():
+            own |= {at: value for at, (value, _) in separation.rows(x).items()}
+        return tuple(own.get(at, v) for at, v in enumerate(found)) if own else found
 
     def jacobian(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
         found, rates = super().jacobian(x), self._rates()
-        if not rates:
+        separated = [s.rows(x) for s in self._separations.values()]
+        if not rates and not separated:
             return found
         kept = np.ones(found.shape[0])
         kept[[at for at, _, _ in rates]] = [rate.kept for _, _, rate in rates]
+        kept[[at for rows in separated for at in rows]] = 0.0
+        cells = [(at, j, -1.0 / rate.tau_t) for at, j, rate in rates]
+        cells += [
+            (at, j, value)
+            for rows in separated
+            for at, (_, entries) in rows.items()
+            for j, value in entries.items()
+        ]
         scaled = found.tocoo()
         held = kept[scaled.row] != 0.0
-        rows = np.concatenate([scaled.row[held], [at for at, _, _ in rates]]).astype(np.int64)
-        cols = np.concatenate([scaled.col[held], [j for _, j, _ in rates]]).astype(np.int64)
-        own = [-1.0 / rate.tau_t for _, _, rate in rates]
+        at_row = np.concatenate([scaled.row[held], [at for at, _, _ in cells]]).astype(np.int64)
+        cols = np.concatenate([scaled.col[held], [j for _, j, _ in cells]]).astype(np.int64)
+        own = [value for _, _, value in cells]
         data = np.concatenate([(scaled.data * kept[scaled.row])[held], own])
-        return sp.csc_matrix((data, (rows, cols)), shape=found.shape)
+        return sp.csc_matrix((data, (at_row, cols)), shape=found.shape)
 
     def pattern(self) -> tuple[tuple[str, str], ...]:
-        rates = {rate.row: rate for _, _, rate in self._rates()}
+        rates = [rate for _, _, rate in self._rates()]
+        separated = [s.pattern() for s in self._separations.values()]
         entries = super().pattern()
-        if not rates:
+        if not rates and not separated:
             return entries
-        gone = {row for row, rate in rates.items() if rate.kept == 0.0}
-        own = tuple((row, self._integrals[row]) for row in rates)
-        return tuple(entry for entry in entries if entry[0] not in gone) + own
+        gone = {rate.row for rate in rates if rate.kept == 0.0}
+        gone |= {self.row_ids[at] for rows in separated for at in rows}
+        own = [(rate.row, self._integrals[rate.row]) for rate in rates]
+        own += [
+            (self.row_ids[at], self.variable_ids[j])
+            for rows in separated
+            for at, columns in rows.items()
+            for j in columns
+        ]
+        return tuple(entry for entry in entries if entry[0] not in gone) + tuple(own)
 
     def _declared_residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         if self._twin is None:

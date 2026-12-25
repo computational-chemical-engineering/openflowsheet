@@ -119,7 +119,7 @@ class WatchReader:
             try:
                 found += self._implied(coordinate, subject, value, x, readings.get(subject))
             except (DomainError, FlashError):
-                if coordinate != "phase_set" or subject not in past:
+                if self._point_of(coordinate, subject) not in past:
                     raise
         for volume in self.volumes:
             amounts = [float(x[self._at[name]]) for name in volume.amounts]
@@ -130,6 +130,12 @@ class WatchReader:
             delta = self._event_bands[event.id]
             found += watch.event_watches(event.id, values[event.function], direction, delta)
         return {(w.coordinate, w.subject, w.name): w for w in found}
+
+    def _point_of(self, coordinate: str, subject: str) -> str | None:
+        """The point that a coordinate's functions read, `None` for one that reads none."""
+        if coordinate == "phase_routing":
+            return str(self._problem.compiled.routed[subject].point)
+        return subject if coordinate == "phase_set" else None
 
     def mass(self, volume: Volume, x: npt.NDArray[np.float64]) -> float:
         amounts = (float(x[self._at[name]]) for name in volume.amounts)
