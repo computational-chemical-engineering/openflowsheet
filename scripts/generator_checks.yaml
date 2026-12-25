@@ -140,6 +140,14 @@ checks:
     inputs: [benchmarks/**, schemas/*, src/openflowsheet/**, tests/*]
     cost_s: 3.8
     expect: 0
+  - id: f7_absent
+    argv: [python, docs/derivations/scripts/f7_absent.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [docs/derivations/scripts/f7_absent.json]
+    inputs: []
+    cost_s: 33
+    expect: 0
   - id: f7_rulings
     argv: [python, docs/derivations/scripts/f7_rulings.py, "--check"]
     env: {}
