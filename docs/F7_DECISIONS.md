@@ -495,3 +495,5 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 - **Not covered:** a declared event or breakpoint that turns the trajectory back at the very instant of an R-1211 event: the new set is then refused and the run ends typed, where a seeded slot would be taken back.
 - **Item 4.** Debt of the six files 33 -> 4: `two_sided` 2 (Illinois) and its six arguments 1, `WatchReader.__init__`'s six arguments 1.
 - **For WO6b:** `tests/f7/drum_runs.py` runs the level loop from a steady state at 10 bar. Its `_Regimes` is what `Loops` lacks for `std.pid.dynamic` (FINDING F7-WO5-B): the reading with `unclamped = out - row`, and the coordinate.
+- **Final gate** at 3a5d95773, clean tree: `wide.sh f7wo6c` 4865 passed, 28 skipped, 25 xfailed, 0 failed; F0 PASS; no pin moved. Whole-tree ruff and mypy pass. `codehealth diff --base 2836a3270` FAILs on debt 0 -> 4 (item 4). `scripts/prepush.py` found
+  `f7_absent.py --check` missing from `scripts/generator_checks.yaml`; added.
