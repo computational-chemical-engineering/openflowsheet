@@ -826,6 +826,14 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for X13-WO10 (`docs/X13_DECISIONS.md` "X13-WO10-PIN"): `model_version` follows
+#: `compiler_sha256` (d44d603b -> 0584013d), nothing else: with the source hashes of 170e08a4a and
+#: its module set every sample keeps `X13_WO3E_MOVED`, x_sha256 equal on all four. F4 unmoved.
+X13_WO10_MOVED: Final = {
+    "F1-cold-1": "18f3bdbe936689f31abe76da4293120b629d767b1e7a78e7100a0572599c7057",
+    "F1-replay-1": "18f3bdbe936689f31abe76da4293120b629d767b1e7a78e7100a0572599c7057",
+    "F5D-cold-1": "a684656c628dd6cd66f1339747a2a764c17f795e521dd47ec894d6cd843b621c",
+}
 #: Re-taken for X13-WO9 (`docs/X13_DECISIONS.md` "X13-WO9-PIN"): `model_version` follows
 #: `compiler_sha256` (0c438136 -> d44d603b), nothing else: with the source hashes of 170e08a4a and
 #: its module set every sample keeps `X13_WO3E_MOVED`, x_sha256 equal on all four. F4 unmoved.
@@ -977,6 +985,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    X13_WO10_MOVED,
     X13_WO9_MOVED,
     X13_UNITS3_MOVED,
     X13_UNITS2_MOVED,

@@ -22138,3 +22138,11 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** `start_extents` reads the outlet's hint as a composition. An empty one would mean that all feed has reacted, and the march would start there, possibly beyond the first root.
 
 **Rejected.** The same rule in the first and the second start: it would move runs with a zero hint that converge now (X13-rulings 5, table).
+
+## R-1259: the node number of an `x` or `xi` id is checked for its form, not its bound (X13-WO10-VID) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO10.) Text: `docs/X13_DECISIONS.md` "X13-WO10".
+
+**Why.** ADR 0082 D3: k is a decimal from 1 to K without leading zeros. `vid.py` checked the number of indices only, so `U1~x[a][b]` rendered, against ADR 0065 D4's test.
+
+**Rejected.** Loosening the test. Checking k <= K in `vid.py`: K is not known there.

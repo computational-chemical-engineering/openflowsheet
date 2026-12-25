@@ -408,3 +408,11 @@ tests/x13 and three neighbours: 536 passed, 1 skipped, 2 xfailed. `x13_ignition.
 ### Open (design lane)
 
 1. **X13-WO9-VID.** `U1~x[a][b]` parses since e9b7f174e, and a test of ADR 0065 D4 says it must not. ADR 0082 D3 allows the second index of `x` and `xi` as a decimal without leading zeros only; `material/vid.py` does not check that. Proposal: check it; the test stands. Not built: it moves the compiler pin, and U9 asks for one wide run after the last change of `src/`.
+
+## X13-WO10: the node number of an id, and the closing run (2026-12-25; base d3feecd1e)
+
+- **X13-WO10-VID** (R-1259). `material/vid.py` refuses an `x` or an `xi` whose second index is not `[1-9][0-9]*` (ADR 0082 D3). The upper bound K is not known there and is not checked. Every caller renders a node number from `str(k)`, k from 1, or `node_ids`; no rendered id changes.
+- **X13-WO10-PIN.** Cause: the source hash of `material/vid.py` in `compiler_sha256` (d44d603b -> 0584013d). With the source hashes and the module set of 170e08a4a all four PERF-2 samples give the certificates of 170e08a4a (f491d608, F5D 7a4eb1f9) and the same `x_sha256`; 17 of 17 v2 cases and 14 of 14 older `std.*` units are equal (U1). `registry_builtin.py --check` is clean; the registry digest stays ed27ac2e.
+
+
+**The nine generator checks that ended UNMET in X13-WO9** (`--affected 170e08a4a`; nothing was installed). Eight are not checks of this package: `c2_openidaes450_facts_v2`, `m06_w27_facts` (no `w27_archive`), `m06_w27_acquire` (no `w27_archive_file`), `m03_ipopt_inventory`, `m05_trsp_inventory` (no `nlp_env`), `s05_crosscheck` (no `iapws`), `s10_records_vetting` (no `cantera`), `x17_oracle` (no `chemicals`). The ninth, `x13_records_vetting` (no `cantera`), **is** a check of this package (X13.A38 to A40) and was not run here; `benchmarks/x13/{components.yaml,records-vetting.json}`, its two other record files and its script are unchanged since 7014f4f86, the commit that wrote its output.
