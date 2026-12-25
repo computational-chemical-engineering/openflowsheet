@@ -302,7 +302,7 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 | PERF-2 F1 cold and replay | 2b99d15c | 05ebe7f3 |
 | PERF-2 F5D | 353f6768 | 0fafa7cc |
 | PERF-2 F4 | | unmoved |
-| `registry_sha256` | f20b9f89 | c678a691 |
+| `registry_sha256` | 57667545 | c678a691 |
 
 ### Open (design lane)
 

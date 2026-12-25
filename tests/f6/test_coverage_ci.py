@@ -309,8 +309,8 @@ SEPARATOR_COUNTS: Final = {
 }
 
 
-#: X13-UNITS: `std.cstr`'s 12 rows, and `std.pfr`'s: built on the three mixture methods; not_meaningful on the two
-#: one-component methods; limitation on syn001; built_as 4, internal 2.
+#: X13-UNITS: `std.cstr`'s 12 rows, and `std.pfr`'s: built on the three mixture methods;
+#: not_meaningful on the two one-component methods; limitation on syn001; built_as 4, internal 2.
 CSTR_COUNTS: Final = {
     "built": 3,
     "not_meaningful": 2,
