@@ -1079,6 +1079,30 @@ The capability flash:PH is not known, so the extension that declares it is not l
 
 - **Summary:** Refused: checkpoint incompatible.
 
+<a id="checkpoint_unsupported"></a>
+
+## `checkpoint_unsupported`: This run kind cannot continue from a checkpoint
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The run kind "&lt;kind&gt;" cannot resume from a checkpoint.
+- **Why:** resume_from continues a run from a checkpoint that an earlier run wrote. This run kind writes no checkpoints in this version, so there is no state it could continue from.
+- **Do:** Submit the run without resume_from: it starts from the beginning.
+- **Parameters:** `kind` (text)
+- **Not supported:** missing capability: resuming this run kind
+- **See also:** [`run_kind_unavailable`](#run_kind_unavailable), [`checkpoint_incompatible`](#checkpoint_incompatible)
+
+Example:
+
+```text
+The run kind "simulation" cannot resume from a checkpoint.
+  Why:     resume_from continues a run from a checkpoint that an earlier run wrote. This run kind writes no checkpoints in this version, so there is no state it could continue from.
+  Do:      Submit the run without resume_from: it starts from the beginning.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    checkpoint_unsupported (openflowsheet explain checkpoint_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#checkpoint_unsupported
+```
+
 <a id="claim_absent"></a>
 
 ## `claim_absent`: The solver's claimed state at a point could not be captured

@@ -115,6 +115,28 @@ def test_a_request_outside_the_schema_or_the_registry_is_refused() -> None:
     assert _refused(unlisted).code == "not_found"
 
 
+CHECKPOINT: dict[str, Any] = {
+    "kind": "record",
+    "artifact_id": "job-000001:run/checkpoint.json",
+    "sha256": "0" * 64,
+    "size_bytes": 1,
+    "name": "checkpoint.json",
+}
+
+
+def test_a_kind_without_checkpoints_refuses_resume_from() -> None:
+    for kind in ("simulation", "optimization"):
+        error = _refused(_request(kind, resume_from=CHECKPOINT))
+        detail = {"code": "checkpoint_unsupported", "kind": kind, "pointer": "/resume_from"}
+        assert (error.code, error.detail) == ("unsupported", detail)
+        assert error.message == f"checkpoint_unsupported({kind})"
+        assert "cannot resume from a checkpoint" in str(ApplicationError(error))
+    # A declared kind is refused as unavailable first; null is no resume.
+    error = _refused(_request("transient", resume_from=CHECKPOINT))
+    assert error.detail["code"] == "run_kind_unavailable"
+    assert job_request(_request("simulation", resume_from=None))["operation"] == "solve"
+
+
 def test_the_kinds_use_is_recorded_once_and_only_when_it_is_accepted() -> None:
     version = default_registry().descriptors(("run_kind",))[0].version
     with usage() as used:

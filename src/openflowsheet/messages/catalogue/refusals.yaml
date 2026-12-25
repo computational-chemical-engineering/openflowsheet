@@ -3392,6 +3392,23 @@ entries:
     examples:
       - params: {kind: transient, package: TX}
 
+  # ADR 0066 Amendment 1 A-9 (F7-WO7b): `runs/submit.py`.
+  - code: checkpoint_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: This run kind cannot continue from a checkpoint
+    args: [kind]
+    params:
+      kind: {type: text, label: run kind id}
+    summary: "The run kind \"{kind!raw}\" cannot resume from a checkpoint."
+    why: "resume_from continues a run from a checkpoint that an earlier run wrote. This run kind writes no checkpoints in this version, so there is no state it could continue from."
+    action: "Submit the run without resume_from: it starts from the beginning."
+    gap: {limitation: null, capability: "resuming this run kind"}
+    see_also: [run_kind_unavailable, checkpoint_incompatible]
+    examples:
+      - params: {kind: simulation}
+
   # ADR 0066 D10 (F7-WO7a): `runs/registry.py`.
   - code: solver_route_unavailable
     family: refusal

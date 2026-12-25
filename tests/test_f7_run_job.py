@@ -194,6 +194,24 @@ def test_a_kind_whose_route_is_not_built_is_refused(
         assert refused.value.error.detail["code"] == code
 
 
+def test_resume_from_reaches_the_route_of_a_kind_with_checkpoints(
+    app: LocalApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, _, _ = _run(app, ["output", *probe.RESULT])
+    reference = first.outputs[0].as_document()
+    again = {"resume_from": reference, "idempotency_key": "p-2"}
+    with pytest.raises(ApplicationError) as refused:
+        dispatch(app, "submit_run", _request(**again))
+    assert refused.value.error.detail["code"] == "checkpoint_unsupported"
+    schema = "https://github.com/frankp/process-runtime/schemas/run-result.schema.json"  # any $id
+    registry = probe.probe_registry(checkpoint_schema=schema)
+    monkeypatch.setattr(openflowsheet.registry, "_process_registry", registry)
+    seen: list[Any] = []
+    probe.CALLS["see"] = lambda host: seen.append(host.request["resume_from"])
+    job, _, _ = _run(app, ["call", "see"], **again)
+    assert job.status == "completed" and seen == [reference]
+
+
 def test_j5_an_old_client_ignores_the_kinds_and_events_it_does_not_know(
     app: LocalApplication,
 ) -> None:

@@ -58,8 +58,9 @@ def job_request(request: Mapping[str, Any], *, registry: Registry | None = None)
 
 def run_kind_of(body: Mapping[str, Any], *, registry: Registry | None = None) -> Registered:
     """The run kind a `run_body` document names, its `documents` judged against the kind's
-    `inputs`. Raises `DocumentSchemaError`, `not_found` or `run_kind_unavailable`
-    (`runs.registry.run_kind`), or `invalid_request` at the document's pointer."""
+    `inputs` and its `resume_from` against the kind's `checkpoint_schema`. Raises
+    `DocumentSchemaError`, `not_found` or `run_kind_unavailable` (`runs.registry.run_kind`),
+    `invalid_request` at the document's pointer, or `checkpoint_unsupported` (Amendment 1 A-9)."""
     validate_document(RUN_BODY_SCHEMA, body)
     named = body["run_kind"]
     entry = run_kind(named["id"], named.get("version"), registry=registry)
@@ -72,6 +73,11 @@ def run_kind_of(body: Mapping[str, Any], *, registry: Registry | None = None) ->
     for role, required in roles.items():
         if required and role not in body["documents"]:
             raise _invalid("/documents", f"the run kind {entry.id} needs the document {role!r}")
+    if body.get("resume_from") is not None and entry.payload["checkpoint_schema"] is None:
+        code = "checkpoint_unsupported"
+        raise api_error(
+            "unsupported", f"{code}({entry.id})", code=code, kind=entry.id, pointer="/resume_from"
+        )
     return entry
 
 
