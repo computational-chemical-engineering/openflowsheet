@@ -76,19 +76,19 @@ passes the row to the next label in declaration order. With the pairs of `reacto
 label and the generator judges it with T_R fixed. Notes: 14-1 is M3. The exception of 14-2 meets its three conditions: (a) the unit's mole rows conserve mass, so a flowing inlet excludes an empty outlet; (b) with the inlet as trigger h_O would be left
 undetermined, with the outlet the point reads a labelled h_O; (c) `test_note_14_2_a_run_presented_with_the_pattern_is_not_verified` (4 cases).
 
-**Q4. Texts.** Of about 34 statements (Amendment 1-1 to 1-8 about 23, the notes about 11) I checked 30 against code, rulings and register. Wrong: two, both in 14-1 (M3). Reason insufficient: one (S3). Imprecise: one (N6). The fifteen codes of 1-3 are all in the catalogue. Not decided: that the exit tests of
-1-6 and 1-8 passed (taken from the closing run), and "no result that converges now changes" (taken from the 17 and 14 unchanged cases and from the code path of Q2).
+**Q4. Texts.** Of about 34 statements (Amendment 1-1 to 1-8 about 23, the notes about 11) I checked about 27 against code and rulings; the register's rows were not opened. Wrong: two, both in 14-1 (M3). Reason insufficient: one (S3). Imprecise: one (N6). The fifteen codes of 1-3 are all in the catalogue. Not decided: that the exit tests of
+1-6 and 1-8 passed (taken from the closing run), 1-7's measure (read in the decisions log, not in the code), and "no result that converges now changes" (taken from the 17 and 14 unchanged cases and from the code path of Q2).
 
 **Q5. Leave it off.** No code of it exists (searched `src/` for the name and for `rate_row`), so there is nothing to switch. It is certificate policy, its fact is missing (is a tank at a fold still flagged?), and the price of waiting is N5, which is a cautious status on a right state.
 
 **Q6. Accept all three.** SHRINK: 1 - M >= 0.9 e^M0 (1 - M0) gives 1.4837 at M0 = 1/2 and rises, so M falls at every such step; the code (`descent.contracted`) is that formula, and no state is returned by it. SLACK: 1e-5 T serves the giving-up alone (`enthalpy.py:332`); acceptance is by K_p, the
-stability test and the enthalpy at the T found, and V4 and V5 judge it again. The two controls: strict `xfail` with a reason is honest; the record already says that no test holds the width above 1e-9 T. Accept also WO3b-FIXED, UNOPENED, LAYER and WO3e-UNFORMED (F7's switch must keep refusing that column).
+stability test and the enthalpy at the T found, and V4 and V5 judge it again. The two controls: strict `xfail` with a reason is honest; the record already says that no test holds the width above 1e-9 T. Accept also, from their entries alone, WO3b-FIXED, UNOPENED, LAYER and WO3e-UNFORMED (F7's switch must keep refusing that column).
 
 **Q7. Do the tests test?** Seven breaks, one at a time:
 
 | Broken | Test | Result |
 | --- | --- | --- |
-| V7 without the order rule | A36, A49 | fails |
+| V7 without the order rule | A36 (A49 was not run) | fails |
 | epsilon without 4/3 | A22 | fails |
 | freed row not passed to the next form | A24 | fails |
 | V6 indexes by the claimed root number | A47 | fails |
@@ -96,7 +96,7 @@ stability test and the enthalpy at the T found, and V4 and V5 judge it again. Th
 | step cap of the march | `test_x13_second_start.py` | **passes** (S2) |
 | V3 without the missing species | `test_x13_verifier.py`, `test_x13_units.py` | **passes** (S1) |
 
-**Q8.** N1 to N4. The layers are right: the kernel knows nothing of units, the verifier imports no solver module.
+**Q8.** N1 to N4. The layers are right: the kernel knows nothing of units; the four reactor checks import nothing of `reaction/`, `std/`, `units_v2/` or `application/`, only the material layer's evaluation and `held_root`.
 
 ## Not examined
 
