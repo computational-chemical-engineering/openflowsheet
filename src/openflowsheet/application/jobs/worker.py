@@ -232,12 +232,8 @@ def _run(
 ) -> None:
     # Imported here, after the redirection: what these imports print belongs in the log.
     from openflowsheet.application.jobs.interrupt import interruptible
-    from openflowsheet.application.jobs.runner import (
-        RunContext,
-        WorkerResult,
-        defect_result,
-        execute,
-    )
+    from openflowsheet.application.jobs.runner import RunContext, execute
+    from openflowsheet.application.jobs.worker_result import WorkerResult, defect_result
     from openflowsheet.application.store import ProjectStore
 
     store = ProjectStore.open(directory)

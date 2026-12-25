@@ -35,8 +35,8 @@ from openflowsheet.application.job_records import Job, JobEnding
 from openflowsheet.application.job_service import _unproduced
 from openflowsheet.application.jobs import runner
 from openflowsheet.application.jobs.executor import ProcessExecutor
-from openflowsheet.application.jobs.runner import defect_result
 from openflowsheet.application.jobs.worker import PAUSE_AT_STAGE_VARIABLE
+from openflowsheet.application.jobs.worker_result import defect_result
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.policy_types import Limits, ReplayPolicy
 from openflowsheet.schema_check import schema_errors
