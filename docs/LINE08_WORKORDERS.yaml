@@ -38,12 +38,12 @@ workorders:
     source: 'docs/briefs/LINE07-D08-F7-CHECK.md:1'
     closes: ['derivation check of the F7 rulings; gates ADR 0066''s card']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 20
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE07-D08-F7-CHECK.md'
     judgment: 'docs/LINE08_DECISIONS.md:7'
-    merge: null
+    merge: '442427ba1'
     note: ''
   - id: 'D08-F7-FIX'
     aliases: []
@@ -51,12 +51,12 @@ workorders:
     source: 'docs/briefs/LINE08-D08-F7-FIX.md:1'
     closes: ['the F7 rulings corrected; gates ADR 0066''s card']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 25
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE08-D08-F7-FIX.md'
     judgment: 'docs/LINE08_DECISIONS.md:8'
-    merge: null
+    merge: '442427ba1'
     note: ''
   - id: 'INFRA-1'
     aliases: []
@@ -70,7 +70,7 @@ workorders:
     brief: 'docs/briefs/LINE08-INFRA-1.md'
     judgment: 'docs/LINE08_DECISIONS.md:26'
     closed_by: ['INFRA-2']
-    merge: null
+    merge: '3ce6594f2'
     note: 'agreed with the user 2026-12-21; with reviewer; replaces ~/.cache/line07/gensweep.sh'
   - id: 'INFRA-2'
     aliases: []
@@ -78,12 +78,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
     closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 92
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-2.md'
     judgment: 'docs/LINE08_DECISIONS.md:41'
-    merge: null
+    merge: '3ce6594f2'
     note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
   - id: 'INFRA-REVIEW'
     aliases: []
@@ -91,12 +91,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (INFRA-2 judged)'
     closes: ['the one reviewer pass of INFRA-1 and INFRA-2; gates their merge']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 32
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-REVIEW.md'
     judgment: 'docs/LINE08_DECISIONS.md:46'
-    merge: null
+    merge: '3ce6594f2'
     note: ''
   - id: 'INFRA-3'
     aliases: []
@@ -104,12 +104,12 @@ workorders:
     source: 'docs/reviews/LINE08-INFRA-review.md (wp/INFRA-1)'
     closes: ['M1 to M3, S1 to S5, S7, N1 of the review; gates the merge of wp/INFRA-1']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 33
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-3.md'
     judgment: 'docs/LINE08_DECISIONS.md:55'
-    merge: null
+    merge: '3ce6594f2'
     note: ''
   - id: 'D08-T07-GC19'
     aliases: []
@@ -354,7 +354,7 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['vetting of the X13 records, T08.A32']
     lane: specifier
-    status: briefed
+    status: running
     order: 112
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-A32.md'
@@ -432,10 +432,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-14', 'E-F7-5 (b)']
     lane: Opus
-    status: open
+    status: running
     order: 150
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO6a.md'
     judgment: null
     merge: null
     note: ''
@@ -703,8 +703,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-12
-    status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    status: open
+    evidence: null
     by: ['F7-WO1']
     moved_by: null
     note: ''
@@ -715,8 +715,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    status: open
+    evidence: null
     by: ['F7-WO6a']
     moved_by: null
     note: ''
@@ -763,4 +763,14 @@ non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
 
-non_wo_merges: []
+non_wo_merges:
+  - merge: '57ebf1aa'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '0b950699'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'b29eab58'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'ee1cfda5'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '92b7cace'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'

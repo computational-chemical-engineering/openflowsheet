@@ -12382,3 +12382,40 @@ harvest:
   class: P
   to: []
   note: 'release-candidate item: step 18 (release_gate.py --line 0.6 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
+- manifest: evidence/INFRA-1/57ebf1aac3232adf1db408113f114dc2bccf0c5c/manifest.json
+  item: limitations[0]
+  sha256: ffee1b4704ab2857f82c110290a89bace7ce1553c317ab63984106298b62699d
+  class: P
+  to: []
+  note: "provenance note: INFRA-1 to -3 tested by CI 51690375448 on four legs at 57ebf1aa"
+- manifest: evidence/INFRA-1/57ebf1aac3232adf1db408113f114dc2bccf0c5c/manifest.json
+  item: limitations[1]
+  sha256: 136596f62b82a8b55c9d854c46f9b9e3ea051766d7b32b4258337d28a55d7d10
+  class: P
+  to: []
+  note: "process note: check row t07_reference red at main, D08-T07-GC19"
+- manifest: evidence/INFRA-1/57ebf1aac3232adf1db408113f114dc2bccf0c5c/manifest.json
+  item: limitations[2]
+  sha256: 984240fd1dcd900750da15f2f7433034b4c025ca7a3377a54a0bedb9f34dcd3d
+  class: P
+  to: []
+  note: "process note: eight check rows need environments the workstation lacks"
+- manifest: evidence/INFRA-1/57ebf1aac3232adf1db408113f114dc2bccf0c5c/manifest.json
+  item: limitations[3]
+  sha256: bbb80739d85e5000b29bbaa5734c06859049591144c6b3e997af7244417363c1
+  class: P
+  to: []
+  note: "process note: scope limit of the pre-push command, CI runs the full suite"
+- manifest: evidence/INFRA-1/57ebf1aac3232adf1db408113f114dc2bccf0c5c/manifest.json
+  item: limitations[4]
+  sha256: b3fc209916ee51b7787fee1f80031eb6a887132f98b036cbc0d6a2c1dc7dd356
+  class: P
+  to: []
+  note: "provenance note: INFRA-1 one reviewer pass, fixes in INFRA-3, no human sign-off"
+- manifest: evidence/INFRA-1/57ebf1aac3232adf1db408113f114dc2bccf0c5c/manifest.json
+  item: checks[3]
+  check_id: INFRA-1.FULL
+  sha256: 92395f89c5ad24569983132a0fa6d25b7e2af774dbc5c73c696192d488fb833e
+  class: P
+  to: []
+  note: "process note: INFRA-1.FULL not met: t07_reference red at main, D08-T07-GC19"
