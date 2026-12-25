@@ -262,7 +262,7 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     # `std.valve`; F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3:
     # `std.pump`, `std.compressor`; X08-WO2: `std.decanter`; W3-WO2b: `std.conversion_reactor`;
     # W3-WO3b: `std.component_separator`; F6-WO7b1: `std.pid`;
-    # X13-UNITS: the two equilibrium reactors and `std.cstr`).
+    # X13-UNITS: the four reactors).
     assert units == {
         "probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine", "std.valve",
         "std.splitter", "std.mixer", "std.heater", "std.pump", "std.compressor",
@@ -276,7 +276,7 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     # The `std.*` units name `conn:mat-v1` only; `std.pid`, without a material port, is crossed
     # with `mat-v1` alone (DECISION F6-WO7b-6).
     std = [row for row in rows if row["unit"].startswith("std.")]
-    assert len(std) == 17 * methods and {row["definition"] for row in std} == {"mat-v1"}
+    assert len(std) == 18 * methods and {row["definition"] for row in std} == {"mat-v1"}
     assert len(rows) == len(probes) + len(std)
     assert coverage_matrix.untyped(rows, CATALOGUE) == []
     by_key = {(r["unit"], r["method"], r["definition"]): r for r in rows}

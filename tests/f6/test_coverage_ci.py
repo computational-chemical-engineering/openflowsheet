@@ -124,10 +124,10 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     # material port, so no feed and no generated case (DECISION F6-WO7b-5). X13-UNITS: the two
     # equilibrium reactors' rows joined; `min_components` 2, their zero flow is X13.A24
     # (`tests/x13/test_x13_units.py`).
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 17 std units, ")
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 18 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 11 of 11 rows matched; registration rows 6 of 6 matched; "
+        "sheet §4.10 11 of 11 rows matched; registration rows 7 of 7 matched; "
     ) in line
     assert "not generated (min_components above the probe material's components): " in line
     assert line.split("components): ", 1)[1].startswith(
@@ -309,7 +309,7 @@ SEPARATOR_COUNTS: Final = {
 }
 
 
-#: X13-UNITS: `std.cstr`'s 12 rows: built on the three mixture methods; not_meaningful on the two
+#: X13-UNITS: `std.cstr`'s 12 rows, and `std.pfr`'s: built on the three mixture methods; not_meaningful on the two
 #: one-component methods; limitation on syn001; built_as 4, internal 2.
 CSTR_COUNTS: Final = {
     "built": 3,
@@ -351,18 +351,19 @@ def test_x10g_c13_class_counts_are_pinned() -> None:
         EQUILIBRIUM_COUNTS,
         EQUILIBRIUM_COUNTS,
         CSTR_COUNTS,
+        CSTR_COUNTS,
     )
     counts = {k: sum(part[k] for part in parts) for k in BASE_COUNTS}
     assert counts == {
-        "built": 61, "not_meaningful": 11, "limitation": 24, "built_as": 64, "internal": 32,
+        "built": 64, "not_meaningful": 13, "limitation": 25, "built_as": 68, "internal": 34,
     }  # fmt: skip
     pid = [row for row in TABLE["rows"] if row["unit"] == "std.pid"]
     others = [row for row in TABLE["rows"] if row["unit"] != "std.pid"]
     assert cm.class_counts(pid) == PID_COUNTS
     assert cm.class_counts(others) == counts  # the rows before F6-WO7b1: unchanged
-    assert (len(others), len(pid)) == (192, 12)
+    assert (len(others), len(pid)) == (204, 12)
     assert cm.class_counts(TABLE["rows"]) == {
-        "built": 66, "not_meaningful": 11, "limitation": 25, "built_as": 68, "internal": 34,
+        "built": 69, "not_meaningful": 13, "limitation": 26, "built_as": 72, "internal": 36,
     }  # fmt: skip
 
 
@@ -459,8 +460,8 @@ def test_x10g_m3_admit_without_step_0a_fails_the_check(
     assert "C4 disagreement(std.conversion_reactor, composed.iapws95-v1, mat-v1)" in summary
     # The mutation's own five miss; the separator's four delegating rows left the admitted set
     # (`limitation` on `flash:PBETA`, W3 rulings §21): 5.
-    # X13-UNITS: `std.cstr` on the two one-component methods: 7.
-    assert "7 admitted cases not VERIFIED" in summary
+    # X13-UNITS: `std.cstr` and `std.pfr` on the two one-component methods: 9.
+    assert "9 admitted cases not VERIFIED" in summary
 
 
 def _patched_registry(monkeypatch: pytest.MonkeyPatch, kind: str, ident: str, edit: Any) -> None:

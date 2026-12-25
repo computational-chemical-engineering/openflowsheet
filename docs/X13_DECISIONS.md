@@ -265,6 +265,16 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 - **X13-UNITS-V6** (`verify/rate_check.py`). The spec's sign test is a row of its own, `rate_direction.<unit>.<r>`, on the claimed extent, not on the verifier's rate (which has the right sign by construction). Its value is |ln(K/Q)| where the signs oppose, its limit V2's 1e-8; an extent within the flow tolerance has no sign. `rate_at_rest` compares the notice with the verifier's own products. On a method without a face (PR-C1) V6 judges rates driven by partial pressures; other rates are `unsupported`, so that result is UNVERIFIED.
 - **X13-UNITS-KC2-LIMIT** (a finding). At V = 1e6 m³ the extent of KC2 is met (the test's limit is 3.1e-8 mol/s) and V6 passes, but the certificate is not VERIFIED: the regularity check gives `ILL_CONDITIONED`, and the row `rate[r1]` (limit 1e-9 mol/s) is not resolved: one unit in the last place of ĥ_O moves it by 1.5e-9, and it read 3.6e-9 before and 1.0e-10 after a change of rounding. The tolerance is not changed. Question to the design lane: whether A18 needs VERIFIED at that volume.
 
+- **X13-UNITS-VOID-LABEL** (ADR 0082 D4 is silent). A specification that fixes T_R of an isothermal `std.pfr` at zero flow makes the label on T_R void: the specification stays, and the row `iso`, which the label would have replaced, leaves for the next label, that of ĥ (`units_v2.forms.label_rows`). ADR 0065's C5 alone would swap the specification out and leave Q undetermined. R-1180.
+- **X13-UNITS-NODE-POINTS.** The manifest of `std.pfr` declares two indexed points, `node` (h `extensive`, P) for `uniform_flux` and `node_t` (T, P) for `isothermal`; an instance has the one of its `thermal`. The grammar has one spec per point, and `thermal` is structural, so the choice is made at the declaration. R-1181.
+- **X13-UNITS-NODE-NAMES** (a defect of e9b7f174e, repaired). The registered manifest of `std.pfr` failed the manifest schema: `H` and `T_R` are outside `^[a-z][a-z0-9_]*$`. The variables are `h_node` and `t_reactor`, with the ids `<unit>~x[h_node][<k>]` and `<unit>~x[t_reactor]`; the schema did not change. The test that reads every built-in manifest (`w3/test_w3s1_grammar.py`) had not been run at that commit. R-1181.
+- **X13-UNITS-SCALE.** The kind `enthalpy_flow` of a node's H takes the nominal of `heat_rate` (`v2_run_report._SCALED_AS`): the policy document has no such kind, both are W, and a new kind in the policy would move its digest and every certificate. R-1182.
+- **X13-UNITS-PATH-CHECKS.** For a plug flow the verifier gives `discretisation.<unit>` (V7) and `rate_at_rest.<unit>.<r>` at the outlet; V6's rows `rate` and `rate_direction` do not exist for it, because no ξ_r = V r_r holds: V7's own march integrates the verifier's rate. R-1183.
+- **X13-UNITS-AMBIGUOUS.** `reaction_phase_ambiguous(<instance>, <signature>)` is given once per instance and signature over all points of the unit, not once per node: 3N equal refusals say nothing more. R-1184.
+- **X13-UNITS-PROVIDES.** What a rate needs of its method is asked through `material.model.Composition.lacks`, beside `_delegate`, which asks the registry already. `units_v2/rates.py` no longer imports the registry, and `methods/compose.py`, which is in the identity of the shipped composed methods, does not change.
+- **X13-UNITS-PATTERNS** (a finding, for the design lane). E-F6-9's generator judges every dormancy pattern, also those that no mole balance allows. `scripts/zero_flow_coverage.py` leaves the reactors out (its probe material has one component), so `tests/x13/test_x13_nodes.py` runs it on the four units and both values of `thermal`. The two patterns a balance allows (feed and outlet both flowing, both dormant) have no failure on any set of specifications, labels bitwise; without the label on T_R the isothermal block is singular (the control of E-X13-7). Of the two others: with the outlet alone dormant, the points of the equilibrium units and the nodes of `std.pfr` are evaluated with a label among their inputs (3 or 6 evaluations; 18 for two elements), because these points take the feed's amounts and the form follows the outlet; with the feed alone dormant, `iso` does not read T_R and the isothermal block is singular when the duty or the outlet's T is given. `std.cstr` has no failure. The test holds these failures as they are. Question: is E-F6-9 to be read on the patterns a balance allows, or are the forms to follow the feed as well? Default: the first.
+- **X13-UNITS-Q6** (answers X13-Q6). PF2 on `cubic.pr-v1`, TR09, one core, medians of 7: one iteration (residual and Jacobian at a new state) takes 0.035 s at N = 1, 0.21 s at N = 8 and 0.85 s at N = 32 (96 points, 206 variables), of which the residual is 0.75 s: 8 to 9 ms per node, linear in N. The start is the solution of the same equations, so PF2 needs no iteration at N = 1, 8 and 32. The whole run at N = 32 takes 80 s: in a profile at N = 8 (29 s with the profiler) the opening is 14 s, 0.55 s per node (the flash at (h, P) with its stability search), the verifier 9 s and the start 3 s. No computation is repeated between nodes, so nothing was changed.
+
 **X13-UNITS-PIN.** Cause: the source hashes in `compiler_sha256`, and the two new descriptors. With the source hashes of 170e08a4a all four PERF-2 samples give the old certificates and `x_sha256`, and 17 of 17 v2 cases and 14 of 14 older `std.*` units are equal (E-X13-2, E-X13-12). `registry_sha256` moved in e6b7eff92, with the table it is the digest of.
 
 | Pin | Old | New |
@@ -283,6 +293,16 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 | PERF-2 F1 cold and replay | 00171f33 | 2b99d15c |
 | PERF-2 F5D | 97fd1e37 | 353f6768 |
 | PERF-2 F4 | | unmoved |
+
+**X13-UNITS-PIN3.** Cause: the source hashes in `compiler_sha256`, `units_v2/nodes.py` and `material/reacted.py` in its module set, and the descriptor of `std.pfr`. With the source hashes and the module set of 170e08a4a all four PERF-2 samples give the certificates of 170e08a4a (f491d608, F5D 7a4eb1f9) and the same `x_sha256`; 17 of 17 v2 cases and 14 of 14 older `std.*` units are equal (E-X13-2, E-X13-12).
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | 004d78b0 | 0c438136 |
+| PERF-2 F1 cold and replay | 2b99d15c | 05ebe7f3 |
+| PERF-2 F5D | 353f6768 | 0fafa7cc |
+| PERF-2 F4 | | unmoved |
+| `registry_sha256` | f20b9f89 | c678a691 |
 
 ### Open (design lane)
 

@@ -21914,3 +21914,43 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The key does not follow from the record's InChI and differs from the NIST Chemistry WebBook's. The correction moves W3's record digests, which is outside this order.
 
 **Rejected.** Changing it here.
+
+## R-1180: a zero-flow label on a variable that a specification fixes is void, and the next label takes its row (X13-UNITS-VOID-LABEL) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-VOID-LABEL; `units_v2/forms.py::label_rows`.
+
+**Why.** With T_R of a dormant isothermal `std.pfr` specified, the specification determines T_R, `iso` reads 0 = 0, and `rx_energy` must stay for Q.
+
+**Rejected.** The rule for labels on an outlet's field (the specification leaves, the declared row stays): Q would be undetermined.
+
+## R-1181: `std.pfr` declares one indexed point per value of `thermal`, and its variables are `h_node` and `t_reactor` (X13-UNITS-NODE-POINTS, X13-UNITS-NODE-NAMES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-NODE-POINTS and X13-UNITS-NODE-NAMES; `std/pfr.py`.
+
+**Why.** A point has one spec, and the two values of `thermal` need two. The first names, `H` and `T_R`, failed the manifest schema's name pattern.
+
+**Rejected.** Two units; a wider name pattern in the frozen schema for two names.
+
+## R-1182: a node's enthalpy flow is scaled with the policy's nominal of `heat_rate` (X13-UNITS-SCALE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-SCALE; `application/v2_run_report.py`, `_SCALED_AS`.
+
+**Why.** Both are W, and the policy document has no nominal for `enthalpy_flow`.
+
+**Rejected.** A new kind in the policy: it moves the policy's digest and with it every certificate.
+
+## R-1183: a plug-flow reactor is judged by V7 and `rate_at_rest`, without rows of V6 (X13-UNITS-PATH-CHECKS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-PATH-CHECKS; `verify/plug_flow_check.py`.
+
+**Why.** ξ_r = V r_r holds for a stirred tank only. V7 integrates the verifier's own rate, so an error in the solver's rate appears there.
+
+**Rejected.** A V6 row per node: it would repeat the solver's collocation equations with the solver's grid.
+
+## R-1184: `reaction_phase_ambiguous` is given once per instance and signature (X13-UNITS-AMBIGUOUS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-AMBIGUOUS; `units_v2/rates.py::single_phase_refusals`.
+
+**Why.** A plug flow with N elements has 3N points, and the code's parameters name no point.
+
+**Rejected.** One refusal per point: up to 768 equal ones.

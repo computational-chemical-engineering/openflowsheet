@@ -70,8 +70,8 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
     # `std.pid` on `mat-v1` only, admitted on the five `built` methods, each without a material
     # case (DECISION F6-WO7b-6): + 5. X13-UNITS: `std.gibbs_reactor` and
     # `std.equilibrium_reactor` on `cubic.pr-v1`, the one method with `s_ig` (ADR 0082 D2): + 2;
-    # `std.cstr` on the three mixture methods: + 3.
-    assert len(ADMITTED) == 66
+    # `std.cstr` and `std.pfr` on the three mixture methods: + 3 each.
+    assert len(ADMITTED) == 69
     assert sum(row["case"]["status"] == cm.NO_MATERIAL_CASE for row in ADMITTED) == 5
     if MISSES:
         expected = f"; 1 problems: {len(MISSES)} admitted cases not VERIFIED: {', '.join(MISSES)}; "
