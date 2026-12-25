@@ -1234,3 +1234,14 @@ exit tests). It changes no result of an existing unit.
 - **D2, D4, D6** (ADR 0082 D3). The manifest gains `nodes: {parameter, per}` and the index `node`, with ids `[<k>]` and `#<point>.<k>`; `state_points[].amounts` gains
   `{reacted: {port, extent}}`, inlets plus stoichiometry times extents.
 - **D7** (ADR 0082 D4). `labels[].field` admits `xi` and `x`, with `variable` and the label `zero` only.
+
+### Notes to Amendment 14 (2026-12-25, D08-X13-R5; `docs/derivations/X13-rulings.md`)
+
+**Status: Proposed** by the design lane; the user's acceptance of Amendment 14 does not cover these notes.
+
+- **14-1** (D7; R-1233). A label determines a variable that dormancy leaves undetermined. A variable that a specification fixes is determined, so its label is void in that specification set,
+  and the row that the label would have replaced serves the next label of the form whose own row is still needed. This holds for the label `zero` on `x` as for a label on `h` or `T`.
+- **14-2** (E-F6-9; R-1234). Every pattern stays judged (7-2). A failure may stand only as a **registered exception**: named by unit, pattern, specification set and failing clause in the coverage test,
+  which asserts exactly that failure; admitted only if (a) the unit's mole rows exclude the pattern at every solution, (b) the failing evaluation follows from 7-1 itself, so that no choice of
+  trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`
+  and `std.equilibrium_reactor`, clause "evaluations with a label input": the point's amounts are the inlets', and it reads the outlet's ĥ, which 7-1 labels.

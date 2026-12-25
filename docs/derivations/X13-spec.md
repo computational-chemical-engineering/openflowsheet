@@ -467,6 +467,24 @@ Ports, `p_spec` and `Q` as 2.1; parameter `volume` (m³); `reactions: many`, own
 ξ from there reaches the least converted state of KC3, and from 0.97 the most converted (generator claims). Another state is reached by a declared start (`initialization_hint`, ADR 0065 D8). A result never
 claims uniqueness or stability; the evidence carries `steady_state_not_unique_checked(<instance>)`.
 
+**Second start, after a failed solve only** (D08-X13-R5, ruling 7). From ξ = 0 Newton fails on a tank that heats itself faster than its flow
+cools it: with f(ξ) = V r(ξ) − ξ and f'(0) > 0 the first step goes to a negative extent. Such a tank has a steady state (KC6), and the way there is
+its own start-up: dξ/ds = f(ξ) from the start's extents, with the outlet's other variables from the inlets, ξ and the duty (or T, when it is
+specified). For one reaction it ends at the first root above ξ = 0, the least converted steady state; for several it is the same march on the vector ξ.
+When the first solve ends in an outcome of `v2_repropagation.RETRY`, each `std.cstr` is started once more at the end of this march
+(`settle` of `x13_ignition.py`, the reference for its result), in the propagation order; the second solve is used only if it converges. So a run that
+converges at the first solve is unchanged to the bit.
+- Step σ: δ = (I/σ − ∂f/∂ξ)⁻¹ f(ξ). First σ = 1e-2 n_tot/max|f|. σ is at most half the growth time 1/μ, μ the largest real part of the eigenvalues
+  of ∂f/∂ξ, while μ > 0: a longer step can jump over a root.
+- Error e = (σ/2) max|f(ξ + δ) − f(ξ)|/n_tot. For e > 1e-2: repeat with σ·max(0.1, 0.9 √(1e-2/e)); else accept, and σ·min(10, 0.9 √(1e-2/e)).
+- A trial with a negative amount or T outside the method: σ/4. When the move is then below 1e-6 n_tot: stop, `exhausted` or `domain`.
+- End: μ < 0 and max|(∂f/∂ξ)⁻¹ f| ≤ 1e-10 n_tot. After 400 accepted steps: stop, `steps`. The registered cases take 17 and 18 steps.
+
+A stop, or a second solve that fails, gives the notice `steady_state_not_found(<instance>, <reason>)` on the failed run: `exhausted` (a component is used
+up while its declared rate stays positive: on this path the law has no steady state, KC8), `domain`, `steps`, or `flowsheet` (the tank has a state,
+the flowsheet did not converge from it). Its text names `initialization_hint`. Not promised: that a state which only a recycle or a feed-effluent
+exchange sustains is found, or that two roots closer than one step are told apart.
+
 ### 3.3 `std.pfr`
 
 Steady plug flow, isobaric at `p_spec`, one phase. Unknown functions of z ∈ [0, 1] (volume fraction): ξ_r(z), and
@@ -490,6 +508,9 @@ c = ((4 − s)/10, (4 + s)/10, 1), and the matrix a:
 
 All 3N node points are rows and points of the flowsheet system, so the property calls are one batch per iteration, and
 residual and Jacobian are one function. The start is a march, element by element, of the same equations (`initialize`).
+Where Newton in an element fails from the state at its start (a reaction that ignites inside the element), it is tried once more from the end of
+the march of 3.2 with f = V r(ξ), from the same state: the equilibrium, or the spent feed, far downstream. Only when that fails too is the element
+unresolved (item 1 below). The verifier judges the result as any other (item 2; PF6; D08-X13-R5, ruling 7).
 Why not finite volumes: order 1 or 2 needs far more points for the same error. Why not an adaptive integrator inside a block:
 its step choice makes the residual discontinuous in the inlet.
 
@@ -527,6 +548,8 @@ and ν and element matrices read from the revision and records, never from the u
   otherwise `reaction_heat_datum` (kinetic units) or refusal (equilibrium units).
 - **V6 Rates:** `rate.<unit>.<r>`: |ξ_r − V r_r| within the flow tolerance; for a reversible reaction also r_r ln(K/Q) ≥ 0,
   where the product counts as 0 if r_r is exactly 0; if both terms of r_r are exactly 0, the notice `reaction_at_rest` must be present.
+  ln φ and v are read on the branch that holds the claimed root, by the reader of the phase check (`audit.on_branches`), and on a method without a
+  phase face from the fresh provider's own evaluation at the claimed phase (D08-X13-R5, rulings 3 and 8). An unreadable root is no pass.
 - **V7 Discretisation** (`std.pfr`): section 3.3, the unclipped order included.
 - **V8 Outlet amounts** ≥ 0: check (7), as it is.
 
@@ -552,6 +575,11 @@ Existing codes keep their meaning: `capability_missing(<unit>, <method>, <clause
 | notice `trace_underflow(<instance>, <c>)` | 2.7 | evidence |
 | notice `reaction_at_rest(<instance>, <r>)` | 3.1 | evidence |
 | notice `steady_state_not_unique_checked(<instance>)` | every kinetic unit | evidence |
+| notice `steady_state_not_found(<instance>, <reason>)` | `std.cstr`, 3.2: the solve failed from both starts; `reason` is `exhausted`, `domain`, `steps` or `flowsheet` | evidence of a failed run |
+| notice `rate_beyond_resolution(<instance>, <r>)` | `std.cstr`: V times the reverse term of r_r at the run's last state is at least 2e13 times the tolerance of the row `rate[<r>]` (2e4 mol/s at 1e-9): rounding of ĥ alone moves the row by a fifth of its tolerance or more (KC2) | evidence, converged or not |
+
+`references_invalid(<instance>, one_sided)` (ADR 0065 Amendment 9-1) is given for a reaction with only products or only reactants, on every unit and
+before `reactions_not_conservative`, which then answers two-sided sets.
 
 A state with T outside the records' range is refused by the method's domain, unchanged.
 
@@ -636,7 +664,12 @@ The liquid of VL1's feed appears at 460.298362563 K at 25 bar. Mutations of EQ3,
 
 | PF5 | PFR, adiabatic from 500 K, 1 bar, CO 1, H2O 3, ideal gas, reversible (3.1), k_ref 0.13375 at 500 K, E_a 300 kJ/mol, V 1 m³ | exact 0.13851; N = 4, 8, 16: 0.93237250, 0.93237248, 0.93237244; ε = 7.3e-8 | **the check must fail**: ε alone passes with an error of 0.79; raw order −0.970 |
 | PF4 | PFR, isothermal 700 K, 1 bar, CO 1, H2O 1, CO2 0.5, V 1 m³, the shift with ν = (−1.5, −1.5, 1.5, 1.5), orders 1.5, 1.5, k 8, E_a 0 | ξ exact 0.24685423616038; N = 8: 0.24685424201137 | reverse order 1.5 in H2, absent at the inlet: order 2.5 |
+| KC6 | CSTR, adiabatic, 640 K, 1 bar, CO 1, H2O 1.7, CO2 0.05, H2 0.2, reversible (3.1), orders CO 1, H2O 1, k_ref 4.2 at 680 K, E_a 70 kJ/mol, V 0.9 m³ | ξ 0.672657271106887, T 871.095744125502 K; k_ref 0.42: 0.0441380173776392, 656.589525753921; 3: 0.652785969537113, 864.868035802975 | one steady state, ignited: Newton from ξ = 0 fails for k_ref above 1.997 |
+| KC7 | KC6 with a second reaction CO + 3 H2 = CH4 + H2O, orders CO 1, H2 3, k_ref 0.2 at 680 K, E_a 100 kJ/mol, reversible | ξ 0.670175974327201, 0.0119821952711753; T 893.499808095308 K | the start is a march on a vector |
+| KC8 | CSTR, isothermal 700 K, 2 bar, CO 2, H2O 1, KC1's law, V 1.5 m³ | none: the root 4/3 is above the water fed; `steady_state_not_found(…, exhausted)` | the law has no steady state with positive amounts |
+| PF6 | PFR, adiabatic from 540 K, 1 bar, CO 1, H2O 3, reversible (3.1), k_ref 4 at 640 K, E_a 120 kJ/mol, V 20 m³, N = 8 | ξ 0.917492967214901, T 778.947747402355 K (equilibrium, reached within 1e-9 at z = 0.415; ξ = 0.5 at z = 0.382) | an ignition inside one element |
 
+KC6 to KC8 and PF6: `docs/derivations/scripts/x13_ignition.json`, 50 digits, from a march and a root search (KC) and a quadrature of dz = dξ/f (PF6), not from the service.
 E_a of KC1 and PF1 is 80 kJ/mol, of KC2 60 kJ/mol, with T_ref 700 K. R₃(−y) = (1 − 2y/5 + y²/20)/(1 + 3y/5 + 3y²/20 + y³/60).
 PF2 errors at N = 4, 8, 16, 32, 64: 1.15e-4, 4.18e-6, 1.34e-7, 4.28e-9, 1.35e-10; ratios 27.6, 31.1, 31.4, 31.6 (order 5 gives 32).
 PF4 errors at N = 4 to 128: 1.15e-7, 5.85e-9, 5.56e-10, 8.45e-11, 1.47e-11, 2.6e-12; ratios 19.6, 10.5, 6.58, 5.77, 5.65 (order 2.5 gives 5.66).
@@ -747,15 +780,15 @@ leaves a factor above 1000 to this floor.
 | X13.A13 | Unit solve, adiabatic: AD1, AD2: VERIFIED; the kernel's (h, P) search from 250, 600 and 950 K, and VL1 at its own enthalpy gives 440 K and two phases | T within 1e-4 K (kernel: 1e-8 K, floor 3e-10 K): the flow tolerance times the reaction heat over the heat capacity is 1e-5 K (AD1) and 3e-5 K (AD2); amounts 1e-7 mol/s; each mutation of A5 moves T by kelvins |
 | X13.A14 | Unit solve at VL1: outlet connection's phase set equals that of `rx` | signature; vapour amount 3.1e-8 mol/s |
 | X13.A15 | Published values: section 6.2 recomputed through the tool's method | JANAF 0.03 in log10 K; Haber 5 % to 100 atm, 10 % at 200 atm |
-| X13.A16 | Refusals of section 5: one test per code; PR-C1: `capability_missing`; `l01` records on `cubic.pr-v1`: `component_not_reaction_consistent` naming the first reacting component in component order; an Ar record without s° as an inert: admitted; a declared set with ν = (1, 1, 1): `reactions_not_conservative`; a reacting component anchored on `s:graphite`: `condensed_phase_unsupported` | exact code and parameters |
+| X13.A16 | Refusals of section 5: one test per code; PR-C1: `capability_missing`; `l01` records on `cubic.pr-v1`: `component_not_reaction_consistent` once for each reacting component without the datum, in component order; an Ar record without s° as an inert: admitted; a declared reaction with ν = (1, 1, 1): `references_invalid(<instance>, one_sided)` (section 5); the two-sided set {CO = CO2, CO2 = 2 CO}: `reactions_not_conservative`; a reacting component anchored on `s:graphite`: `condensed_phase_unsupported` | exact code and parameters |
 | X13.A17 | KC1 on `cubic.pr-v1`; KC4 on `composed.pr-c1-v1` (`m01` records) and `cubic.pr-v1` | ξ within 3.1e-8 mol/s |
-| X13.A18 | KC2 at three volumes; \|ξ(1e6) − ξ_eq\| = 2.03331551e-7 | 3.1e-8 mol/s; control: a solver K 1 % off fails V6 at V = 1e6 (by the sign test if too high, by the row if too low) |
+| X13.A18 | KC2 at three volumes; \|ξ(1e6) − ξ_eq\| = 2.03331551e-7. V = 0.1 and 10: VERIFIED. V = 1e6: V6 passes, regularity `ILL_CONDITIONED` with reason `relative`, certificate not VERIFIED, notice `rate_beyond_resolution`; the row `residual.R.rate[r1]` is not asserted, one ulp of ĥ moves it by 3.1e-9 | 3.1e-8 mol/s; control: a solver K 1 % off fails V6 at V = 1e6 (by the sign test if too high, by the row if too low) |
 | X13.A19 | KC3: default start gives T₁; a start at T₃'s state gives T₃; neither run claims uniqueness | T within 1e-4 K (A13's argument); notice present |
 | X13.A20 | PF1: discrete outlet at N = 1, 2, 4, 8, 16 equals the closed form of the scheme | 3.1e-8 mol/s; N = 1, 2, 4, 8 differ from the exact outlet by 4.6e-3 to 1.5e-7, so another scheme fails |
 | X13.A21 | PF2: N = 16 equals the registered discrete value | 3.1e-8 mol/s; the exact value differs by 1.34e-7, so the test tells scheme from solution |
 | X13.A22 | PF2: ε (three grids) at N = 16 between 1 and 1.5 times 1.34e-7; the check passes at 16 and fails at 4; p̂ at 16 above 4.8 | threshold 7.85e-7: ε 1.79e-7 and 1.54e-4 |
 | X13.A23 | PF3 equals AD1's extent | 3.1e-8 mol/s |
-| X13.A24 | Zero flow of each unit: VERIFIED, all outlet amounts and extents +0.0, ĥ_O the first inlet's | bitwise |
+| X13.A24 | Zero flow of each unit: VERIFIED, all outlet amounts and extents +0.0, ĥ_O the first inlet's; T_R null, or its specified value when it is specified | bitwise |
 | X13.A25 | Verifier independence: one solver-side defect each in ln φ, s°, K and a_ij is caught by V2, V2, V6 and V7 | the named check fails |
 | X13.A26 | Kernel, ideal face: ST1 to ST10, TR1, TR2 from the four one-phase starts. Control: the basis taken from the feed and kept fails ST1 to ST10 and TR1 | 1e-10 relative: floor 6.3e-14; the control errs by more than 1e-10 or does not converge |
 | X13.A27 | On every kernel run of A1, A4, A7, A8, A26: G/RT rises on no accepted step by more than ε_G; at most 20 steps; every exit without convergence is typed (test: `balance` limited to 1 iteration, steps limited to 2) | the generator claims the same of the prototype; a full step without Π puts EQ2 0.085 below the minimum of G/RT |
@@ -774,6 +807,12 @@ leaves a factor above 1000 to this floor.
 | X13.A39 | `x13_records_vetting.py --check`: 0 with Cantera 3.2.0's `nasa_gas.yaml`, 2 without it, never 0 without it | byte for byte |
 | X13.A40 | The 14 equalities of 13.5 hold on the 9 records, and each of the 14 controls turns exactly its own equality on each record. The literals read from Cantera's file equal those typed in `x13_kernel.py` | exact: every expectation is one correctly rounded binary64 number, the same on every machine, and the smallest error worth catching is the ulp this section removes. No h or s lies within 5e-4 J/mol or 5e-6 J/(mol K) of a rounding boundary, 40 decades above the 50-digit evaluation |
 | X13.A41 | b_0 to b_4 equal bitwise those of `m01` (5 records), `l01` (7) and `s10` (1). Control: the product of the rounded a_(k+1) and 1000^k differs for H2, N2, CO, CO2, H2O, CH4 | exact |
+| X13.A42 | KC6 at k_ref 0.42, 3 and 4.2, default start: VERIFIED at the state of 6.4. At 0.42 the first solve converges and `start_source` is the initializer's; at 3 and 4.2 it is `initializer_repropagated` | 3.1e-8 mol/s and 1e-4 K; control: without the second start, 3 and 4.2 end BOUND_BLOCKED |
+| X13.A43 | KC7, default start: VERIFIED, both extents | 3.1e-8 mol/s, 1e-4 K; control: ξ_2 = 0.012 is 4e5 tolerances |
+| X13.A44 | KC8: failed outcome, notice `steady_state_not_found(R, exhausted)`; no steady-state result is served. KC6 at 4.2 converged: notice absent | exact |
+| X13.A45 | Every kinetic case that converged at the first solve before the second start existed (KC1 to KC5, A19's two starts): state vector and attempts | bitwise |
+| X13.A46 | PF6: VERIFIED with N = 8 at the extent and T of 6.4 | 3.1e-8 mol/s, 1e-4 K; control: without the element's second start `discretisation_unresolved(R, 8)` |
+| X13.A47 | V6 and V2 read the claimed root on its branch: `std.cstr`, adiabatic, CO 1, H2O 3, 1 bar, V 1 m³, reversible, orders CO 1, H2O 1, k_ref 1 at 640 K, E_a 70 kJ/mol, feed at 489.6 and 495 K: VERIFIED; KC4 on `composed.pr-c1-v1`: `rate.R.r1` passes | 3.1e-8 mol/s; control: the claimed ξ raised by 1e-6 fails `rate.R.r1` on both methods |
 
 ### 7.1 Cross-check already made
 
@@ -1004,3 +1043,9 @@ no rights question.
 **Found on the way, not changed (R-1179).** The InChIKey of `VC` in `benchmarks/w3/components.yaml`, `BLYOHBPLFYXHQX-UHFFFAOYSA-N`, is not the key of its InChI. That is `BZHJMEDXRYGGRV-UHFFFAOYSA-N`, as the function
 above and the NIST Chemistry WebBook (https://webbook.nist.gov/cgi/cbook.cgi?ID=C75014) give. CoolProp 8.0.0's fluid file carries the wrong key, and W3's vetting compares with that file. The correction moves W3's
 record digests, so it is a work order of its own; its vetting should take `inchikey_of_inchi`.
+
+### 13.6 Rulings D08-X13-R5 (`docs/derivations/X13-rulings.md`; R-1230 to R-1236)
+
+3.2: the second start and its reports. 3.3: the second start of an element. Section 4 V6: how ln φ and v are read. Section 5: two notices, and which code
+answers a one-sided reaction. 6.4: KC6, KC7, KC8, PF6. A16, A18, A24 corrected; A42 to A47 added. No tolerance changed. A18 no longer asks for a VERIFIED certificate at 1e6 m³:
+the document asked for a residual below its own rounding.

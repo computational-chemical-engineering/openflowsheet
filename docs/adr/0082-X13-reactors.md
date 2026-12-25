@@ -169,3 +169,19 @@ F0 PASS is implied on each. Values, tolerances and their arguments are the spec'
 ## What this ADR does not establish
 
 That the members suffice for X22 or TX: neither was designed against them. That a flowsheet with a recycle converges. Any number: those are the spec's, and the tests above are not run. That readers of `phase_report` outside this repository accept a new member.
+
+## Amendment 1 (2026-12-25, D08-X13-R5): start of a kinetic unit, two notices, the void label
+
+**Status: Proposed** by the design lane; the user's acceptance of this ADR (card `ofs-08-x13-adr-0082`) does not cover it.
+
+Reasons, measurements and the engineer's work: `docs/derivations/X13-rulings.md`. The decisions above are not rewritten; no result that converges now changes.
+
+- **1-1** (D4, last bullet; R-1233). "T_R is then reported null with `zero_flow`" holds when T_R is not specified. When a specification fixes T_R, its label is void
+  (ADR 0065 Amendment 14 note 14-1): T_R is reported at the specified value, `iso` serves the label of ĥ_O, and `rx_energy` gives Q = 0.
+- **1-2** (D4; R-1234). `std.pfr` has two forms, by ADR 0065 Amendment 7-1: `reactor_at_rest`, trigger the inlet, swaps `colloc` for the labels on ξ and, `isothermal`, `iso` for the
+  label on T_R; `reactor_dormant`, trigger the outlet, swaps `rx_energy` for the label on ĥ_O. `std.cstr` and the equilibrium units keep one form.
+- **1-3** (D8; R-1231, R-1236). Two more codes, both notices: `rate_beyond_resolution(<instance>, <r>)` and `steady_state_not_found(<instance>, <reason>)`, the reason one of `exhausted`, `domain`,
+  `steps`, `flowsheet`. Fifteen new codes in all.
+- **1-4** (D3, D6; R-1236). `std.cstr` has a second start after a failed solve, and an element of `std.pfr` a second start of its Newton iteration (spec 3.2, 3.3). `start_source` keeps its two values.
+- **1-5** (exit test E-X13-7; R-1234). Read "E-F6-9's generator over all dormancy patterns" with ADR 0065 note 14-2: the one registered exception is the outlet-only pattern of the equilibrium units.
+- **1-6** (exit tests; R-1236). **E-X13-13:** X13.A42 to A47.

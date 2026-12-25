@@ -21954,3 +21954,59 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** A plug flow with N elements has 3N points, and the code's parameters name no point.
 
 **Rejected.** One refusal per point: up to 768 equal ones.
+
+## R-1230: a one-sided reaction is `references_invalid(<instance>, one_sided)` on every unit (X13-UNITS-A16) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 1; X13-spec section 5, A16.
+
+**Why.** ADR 0065 Amendment 9-1 gives this answer for every unit, before binding, and it names the fault: ν = (1, 1, 1) has no reactant. `reactions_not_conservative` stays for two-sided sets such as {CO = CO2, CO2 = 2 CO}.
+
+**Rejected.** `reactions_not_conservative` for both: two answers for one fault, by unit; the message would speak of a mass balance where a reactant is missing.
+
+## R-1231: KC2 at 1e6 m³ need not be VERIFIED; `rate_beyond_resolution` says why (X13-UNITS-A18) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 2; X13-spec 5, A18; ADR 0082 Amendment 1-3.
+
+**Why.** One ulp of ĥ moves the row by 3.1e-9 mol/s there, its tolerance is 1e-9, and the screen's relative number falls as 1/V. The extent is right to 3.1e-8. The certificate reports that the row cannot be judged, which is the truth.
+
+**Rejected.** A wider tolerance: it would pass wrong states of small tanks. The row divided by 1 + V r_b/ṅ: it changes Newton's path of runs that converge. A tolerance that follows the state: shared solver code, no case needs it yet.
+
+## R-1232: V6 and V7 on a method without a phase face read the fresh provider's own ln φ and v (X13-UNITS-PRC1) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 3; X13-spec section 4 V6, A47.
+
+**Why.** The verifier can evaluate `composed.pr-c1-v1` at the claimed phase, as V7 does for ĥ; a prototype passes `rate.R.r1` for fugacity and concentration. Such runs stay UNVERIFIED for the method's own reasons, on every unit.
+
+**Rejected.** Refusing the pair at binding: KC4 is a registered case and right to 3e-13. Leaving `unsupported`: a check that could be made is not.
+
+## R-1233: a zero-flow label on a variable that a specification fixes is void (X13-UNITS-VOID; affirms R-1180) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 4; ADR 0082 Amendment 1-1; ADR 0065 note 14-1; X13-spec A24.
+
+**Why.** A label exists to determine what dormancy leaves undetermined. With both, the block has two rows for T_R and none for ĥ_O.
+
+**Rejected.** Refusing a specified T_R at zero flow: a flowsheet would lose its result when a feed is closed. The label over the specification: the user's value would be replaced by 0 K.
+
+## R-1234: E-F6-9 judges every dormancy pattern; `std.pfr` gets two forms; one registered exception (X13-UNITS-PATTERNS) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 5; ADR 0082 Amendment 1-2, 1-5; ADR 0065 note 14-2.
+
+**Why.** Amendment 7-2 decided it, and an `initialization_hint` on the outlet presents the unbalanced patterns to a solve today. Labels on ξ and T_R belong to the port whose amounts the nodes have, the inlet (7-1). The equilibrium units' failure follows from 7-1 itself and ends in a failed certificate.
+
+**Rejected.** Only the patterns a balance allows: it withdraws 7-2. An owned enthalpy for the equilibrium point: a new variable for a state that no solution has.
+
+## R-1235: the four reactors stay outside X10G's projection (X13-UNITS-X10G) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 6; `docs/derivations/scripts/x10g_reference.py`, `LATER_UNITS`.
+
+**Why.** The registration is a dated statement about 0.7.0 with pinned counts (156 rows). Its rule is applied to later units and held by the check, 48 of 48 rows, with controls.
+
+**Rejected.** Rows added to the registration: a record of 0.7.0 would change with every later unit.
+
+## R-1236: second start of `std.cstr` along the tank's own start-up, only after a failed solve (X13-IGNITED-START) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` rulings 7 and 8; X13-spec 3.2, 3.3, 6.4, A42 to A47; `docs/derivations/scripts/x13_ignition.py`.
+
+**Why.** Of 110 random adiabatic tanks 51 failed from ξ = 0, each with exactly one steady state; from the end of the march all 51 converged. It holds for several reactions, ends at the least converted state for one, and leaves each run that converges now unchanged.
+
+**Rejected.** Continuation in V: folds, and a flowsheet solve per step. A bracketed search: one reaction only. The equilibrium state as second start: it can end at the most converted of several states. The march as first start: it would change results that converge now.

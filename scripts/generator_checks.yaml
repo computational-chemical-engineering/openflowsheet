@@ -907,6 +907,14 @@ checks:
     inputs: [benchmarks/x11/tables/*, src/openflowsheet/*]
     cost_s: 2.7
     expect: 0
+  - id: x13_ignition
+    argv: [python, docs/derivations/scripts/x13_ignition.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [docs/derivations/scripts/x13_ignition.json]
+    inputs: [docs/derivations/scripts/x13_kernel.py]
+    cost_s: 24
+    expect: 0
   - id: x13_records
     argv: [python, docs/derivations/scripts/x13_records.py, "--check"]
     env: {}
