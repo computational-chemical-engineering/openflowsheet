@@ -743,7 +743,7 @@ def test_c5_without_a_key_every_record_is_listed_by_sha_and_resolution_is_none(
             break
         request = {"limit": 50, "cursor": pages[-1]["next_cursor"]}
     listed = [item["record_sha256"] for page in pages for item in page["items"]]
-    assert (len(pages), len(listed)) == (4, 158)  # F4-WO5c: X08's 4; W3-WO5: W3's 5
+    assert (len(pages), len(listed)) == (4, 167)  # X08's 4, W3's 5, X13's 9
     assert listed == sorted(every)
     assert {canonical_json(page["resolution"]) for page in pages} == {
         canonical_json({"status": "none", "classes": []})
@@ -751,10 +751,11 @@ def test_c5_without_a_key_every_record_is_listed_by_sha_and_resolution_is_none(
     # A cursor of other text is the caller's error, at its member.
     refused = _refusal(app, "search_records", {"cursor": "not-a-cursor"})
     assert (refused["code"], refused["detail"]["pointer"]) == ("invalid_request", "/cursor")
-    # With a key the resolution is the one before the change (taken at 04a119e3).
+    # With a key the resolution is the one before the change (taken at 04a119e3), with X13-WO1's
+    # water record (`legacy.x13`) added to its class: without it the old digest, fe78ba0c, is met.
     water = dispatch(app, "search_records", {"key": "water"})["resolution"]
     assert hashlib.sha256(canonical_json(water)).hexdigest() == (
-        "fe78ba0ce4ff0fddfd709ddc1c295605259030fada8cbab4371a5ac73b582219"
+        "aa45cd586cf8df435be1cf7dbefa4c6817be2be315a908ef6da86ceab3bbd84b"
     )
     assert water["status"] == "ambiguous_identity"
 

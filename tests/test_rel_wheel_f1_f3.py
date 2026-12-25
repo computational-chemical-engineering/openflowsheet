@@ -112,7 +112,8 @@ def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any]
 
 
 def test_the_index_and_its_package_data_at_c() -> None:
-    assert N == 158  # 9 + 5 + 1 + 123 + 4 + 4 + 3, measured at d29f1a50 (D-5, WF-4), + 4 + 5
+    assert N == 167  # 9 + 5 + 1 + 123 + 4 + 4 + 3, measured at d29f1a50 (D-5, WF-4), + 4 + 5 + 9
+    # X13-WO1: `benchmarks/x13/components.yaml` (nine records), a checkout file, not package data.
     # W3-WO5 step 1 (67f6775f): `benchmarks/w3/components.yaml` (profile `w3`, five component
     # records), a checkout file like X08's, not package data (W3-CI1 B in docs/W3_DECISIONS.md).
     # X08 (F4-WO5c, 196cf280): `benchmarks/x08/components.yaml` (W, H, HO, X08-pr-synthetic-v1),

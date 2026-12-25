@@ -21786,3 +21786,27 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** `phase.reactive` and `units_v2.reacting` each added an import that `repo-layers` forbids. `phase.flash` forms the point and `units_v2.compile` raises the codes; both had these imports before.
 
 **Rejected.** An exception in `.codehealth/config.toml`.
+
+## R-1159: `standard_entropy` is read by one import mapping, and formation h and s carry no pinned input (X13-WO1-MAP, X13-WO1-PROV) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO1.) Text: `docs/X13_DECISIONS.md`, X13-WO1.
+
+**Why.** ADR 0082 D7 reads the parameter for profile `x13` only. h and s are generated from coefficients held in `x13_reference.json`, which other work rewrites.
+
+**Rejected.** A branch on the profile's name; a SHA-256 pin of the reference JSON as the input.
+
+## R-1160: the rights row of `legacy.x13` is permitted with the condition to cite NASA TM-4513 (X13-WO1-RIGHTS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO1.) Text: `docs/X13_DECISIONS.md`, X13-WO1-RIGHTS.
+
+**Why.** S10-RC-01 rules TM-4513 that way, and the work order follows that row.
+
+**Rejected.** The m01/l01 text without a condition.
+
+## R-1161: the x13 record file states no reference convention, is not package data, and gives CO no InChI (X13-WO1-FILE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO1.) Text: `docs/X13_DECISIONS.md`, X13-WO1-FILE.
+
+**Why.** The composition on `ELEMENTAL-ref-v1` does not read the convention; packaging was not ordered; no number or identifier was looked up.
+
+**Rejected.** `PR-C1-ref-v1` (the ATcT datum); an InChIKey from outside the repository.

@@ -230,3 +230,20 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 | PERF-2 F4 | | unmoved |
 
 **For WO4 to WO6.** Use `flash.reactive_point`, not `reactive.reactive_point`. A dynamic reactor with an absent inert has a column that is no derivative, named in `no_derivative`.
+
+## X13-WO1: the records of profile `x13` (2026-12-25)
+
+- **X13-WO1-MAP.** The importer reads `standard_entropy` in the mapping `critical_entropy` (`critical`, with the value as formation `ig`'s `s`), which only profile `x13` names. Every other mapping refuses the parameter, as before. R-1159.
+- **X13-WO1-PROV.** `formation` (h and s) is classified as `s10`'s H(298.15 K): origin computed and measured, derivation generated. No input file is pinned (the coefficients are inside `x13_reference.json`, which other work rewrites), so each record holds `fit_inputs_unhashed` for h, s and M. R-1159.
+- **X13-WO1-RIGHTS.** Every record states `permitted with conditions: cite NASA TM-4513`, as S10-RC-01 rules for the file `benchmarks/s10/nasa7-low.json` comes from; the critical constants are read as the l01/m01 seed rows read theirs. R-1160.
+- **X13-WO1-FILE.** `benchmarks/x13/components.yaml` states no `reference_convention` (its datum is the NASA-7 polynomial's, not ATcT) and is a checkout file, not package data. CO has `cas` (from `benchmarks/s07`) and `formula` only: the repository holds no InChI or InChIKey for it. R-1161.
+
+### Open (design lane): T08.A32 fails on the new file
+
+`tests/test_t08_w2_inventory.py`, three tests, since `benchmarks/x13/components.yaml` is tracked. The other failures of the branch's test files are those of 9e3cc576e's tree.
+
+1. A32 (i): the file is in neither registry. "Adding a file takes a design-lane amendment that names its vetting"; ADR 0082 names none.
+2. A32 (v'): `b_k` of `x13_reference.json` is one ulp off the exact decimals of `benchmarks/m01`, `l01` and `s10` for H2, N2, CH4, H2O and CO2 (e.g. H2 `b2` -19.478150999999997 against -19.478151), so the files disagree outside the conventions' data. The work order asks the JSON's digits; the reference generator would have to give the exact decimals.
+3. A32 (ii): CO needs `inchi` and `inchikey`, which are not in the repository.
+
+(2) and (3) were found by registering the file in a scratch run of `_a32_problems`; they are the only other problems it gives.

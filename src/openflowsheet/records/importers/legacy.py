@@ -1,8 +1,9 @@
 """The legacy importer (ADR 0061 D12; the `data_source` `legacy-yaml` 1.0.0), F3-WO3.
 
-One profile per v1 record file (`records/legacy_profiles.yaml`): the nine files give 155
+One profile per v1 record file (`records/legacy_profiles.yaml`): the ten files give 164
 component records and 3 parameter sets (X08's `pr` file, F4-WO5c, the eighth; W3's `pr` file
-without a `pr_kij` set, W3-WO5, the ninth). D12's mapping
+without a `pr_kij` set, W3-WO5, the ninth; X13's `critical_entropy` file, X13-WO1, the tenth).
+D12's mapping
 is a closed table, so a v1 key it neither maps nor drops, in any file, is a
 `LegacyImportError`, and every record passes D2 (`identify`) or the import fails. The files are
 read, never edited; their loaders (`pr_c1`, `pr_lib`, `wilson_ig`) are untouched, and
@@ -100,6 +101,8 @@ PSAT_COEFFICIENTS: Final = {name: f"vapour_pressure_{name}" for name in "abcd"}
 CP_BOUNDS: Final = ("ideal_gas_cp_lower_temperature", "ideal_gas_cp_upper_temperature")
 CRITICAL: Final = ("critical_temperature", "critical_pressure", "acentric_factor")
 FORMATION: Final = "standard_formation_enthalpy"
+#: ADR 0082 D7: read by the `critical_entropy` mapping only (profile `x13`).
+ENTROPY: Final = "standard_entropy"
 
 
 class LegacyImportError(ValueError):
@@ -424,6 +427,21 @@ def _critical(
     return {"entries": entries, "formation": formation(context, parameters, where)}
 
 
+def _critical_entropy(
+    context: _File, parameters: Mapping[str, Any], where: str
+) -> dict[str, list[dict[str, Any]]]:
+    """D12 `x13` (ADR 0082 D7): `_critical`'s, with `standard_entropy` as formation `ig`'s `s`."""
+    _exactly(
+        parameters, {*CRITICAL, *CP_COEFFICIENTS.values(), *CP_BOUNDS, FORMATION, ENTROPY}, where
+    )
+    rest = {name: parameter for name, parameter in parameters.items() if name != ENTROPY}
+    built = _critical(context, rest, where)
+    built["formation"][0]["s"] = constant(
+        context, "formation", parameters[ENTROPY], f"{where}.{ENTROPY}"
+    )
+    return built
+
+
 def _pr(
     context: _File, parameters: Mapping[str, Any], where: str
 ) -> dict[str, list[dict[str, Any]]]:
@@ -549,6 +567,7 @@ _MAPPINGS: Final[
 ] = {
     "namespaced": _namespaced,
     "critical": _critical,
+    "critical_entropy": _critical_entropy,
     "wilson": _wilson,
     "pr": _pr,
     "none": _none,
