@@ -1,4 +1,5 @@
-"""Chemical equilibrium of a reacting point (ADR 0082; introduced by package X13): the kernel at (T, P) and at (h, P).
+"""Chemical equilibrium of a reacting point: the kernel at (T, P) and at (h, P) (ADR 0082);
+introduced by package X13.
 
 `structure` holds the exact reaction structure (S+, conserved rows), `conserved` the balances and
 the inner solve, `state` the property calls, `steps` the two step directions, `descent` the
