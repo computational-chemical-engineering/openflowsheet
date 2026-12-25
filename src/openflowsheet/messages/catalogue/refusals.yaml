@@ -3128,6 +3128,22 @@ entries:
     examples:
       - params: {quantity_kind: diffusivity}
 
+  # LINE08-F7-WO5b: `application/v2_dynamic.py`.
+  - code: event_target_duplicate
+    family: refusal
+    kind: input
+    complete: true
+    title: One event sets one quantity twice
+    args: [event, target]
+    params:
+      event: {type: text, label: event}
+      target: {type: text, label: target}
+    summary: "The event {event!raw} has two actions on {target!raw}."
+    why: "The actions of one event happen together. With two actions on one quantity it is not defined which value holds afterwards. OpenFlowsheet does not choose one, even when both values are equal."
+    action: "Keep one of the two actions on {target!raw}. To change it twice, use two events, ordered by their priority."
+    examples:
+      - params: {event: trip, target: "specification:q_drum"}
+
   # ADR 0066 D5, D9 (F7-WO5): `dynamic/{events,functional}.py`.
   - code: simultaneous_event_conflict
     family: refusal

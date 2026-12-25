@@ -383,10 +383,25 @@ class _Events:
                 self._action((at, k), action, known, f"{pointer}/actions/{k}")
                 for k, action in enumerate(event["actions"])
             ]
+            self._once(event, actions, pointer)
             made = tuple(a for a in actions if a is not None)
             self.events.append(
                 Event(event["id"], function or "", event["direction"], event["priority"], made)
             )
+
+    def _once(
+        self, event: Mapping[str, Any], actions: Sequence[EventAction | None], pointer: str
+    ) -> None:
+        """One event gives one target one value: a second action on it is refused."""
+        seen: set[str] = set()
+        for k, (action, made) in enumerate(zip(event["actions"], actions, strict=True)):
+            if made is None:
+                continue
+            if made.target in seen:
+                target = target_name(action["set"]) if "set" in action else made.target
+                params = {"event": event["id"], "target": target}
+                self._refuse("event_target_duplicate", params, f"{pointer}/actions/{k}")
+            seen.add(made.target)
 
     def units(self, contributed: Mapping[str, ContributionV2]) -> None:
         """The units' own events, each id prefixed by its instance."""

@@ -1834,6 +1834,28 @@ An event cannot be located on a quantity of kind diffusivity: no smallest meanin
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_floor_unregistered
 ```
 
+<a id="event_target_duplicate"></a>
+
+## `event_target_duplicate`: One event sets one quantity twice
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The event &lt;event&gt; has two actions on &lt;target&gt;.
+- **Why:** The actions of one event happen together. With two actions on one quantity it is not defined which value holds afterwards. OpenFlowsheet does not choose one, even when both values are equal.
+- **Do:** Keep one of the two actions on &lt;target&gt;. To change it twice, use two events, ordered by their priority.
+- **Parameters:** `event` (text), `target` (text)
+
+Example:
+
+```text
+The event trip has two actions on specification:q_drum.
+  Why:     The actions of one event happen together. With two actions on one quantity it is not defined which value holds afterwards. OpenFlowsheet does not choose one, even when both values are equal.
+  Do:      Keep one of the two actions on specification:q_drum. To change it twice, use two events, ordered by their priority.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    event_target_duplicate (openflowsheet explain event_target_duplicate)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_target_duplicate
+```
+
 <a id="exchanger_specification"></a>
 
 ## `exchanger_specification`: Exchanger specification

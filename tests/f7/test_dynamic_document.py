@@ -317,6 +317,34 @@ def test_an_event_is_bound_and_leaves_the_problem_alone() -> None:
     assert after.constants_sha256 == before.constants_sha256
 
 
+@pytest.mark.parametrize(
+    ("target", "name"),
+    [
+        ({"specification": "q_drum"}, "specification:q_drum"),
+        ({"instance": "drum", "parameter": "vapor_opening"}, "drum.vapor_opening"),
+    ],
+    ids=["specification", "parameter"],
+)
+def test_one_event_sets_one_target_once(target: dict[str, str], name: str) -> None:
+    actions = [{"set": target, "value": 0.0}, {"set": target, "value": 5.0}]
+    scenario = {**SCENARIO, "events": [{**EVENT, "actions": actions}]}
+    with pytest.raises(DynamicRefusedError) as refused:
+        bound(scenario=scenario, programs=[REFUSALS["program"]])
+    (found,) = refused.value.refusals
+    assert (found.coded.code, dict(found.coded.params)) == (
+        "event_target_duplicate",
+        {"event": "trip", "target": name},
+    )
+    assert found.pointer == "/events/0/actions/1"
+
+
+def test_two_events_may_set_one_target() -> None:
+    """They stay ordered by (priority, id)."""
+    events = [EVENT, {**EVENT, "id": "again", "priority": 2}]
+    found = bound(scenario={**SCENARIO, "events": events}, programs=[REFUSALS["program"]])
+    assert [e.id for e in found.spec.events] == ["trip", "again"]
+
+
 def test_an_event_of_a_kind_without_a_floor() -> None:
     policy = replace(F7_DYNAMIC_V1, event_floors={})
     with pytest.raises(DynamicRefusedError) as refused:
