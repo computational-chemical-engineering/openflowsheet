@@ -154,6 +154,7 @@ from openflowsheet.phase.types import (
     FlashError,
     FlashRefusedError,
     Incipient,
+    ReactionRecord,
     StabilityReport,
 )
 from openflowsheet.reaction.structure import ReactingSystem
@@ -1301,6 +1302,17 @@ class MaterialModel:
         except FlashError as error:
             raise DomainError(f"{point_id}: {error}") from error
 
+    @_typed
+    def reaction_record(self, point_id: str, inputs: Sequence[float]) -> ReactionRecord | None:
+        """The evidence of an opened point with a conserved basis at `inputs` (ADR 0082); `None`
+        for any other point and a dormant one."""
+        point = self._points[point_id]
+        if point.reacting is None or _dormant(inputs, point.count):
+            return None
+        provider, (opened, face) = self._face_provider(point), self._faces[point_id]
+        assert provider is not None
+        return _reactive_solved(point, provider, (face, opened), tuple(inputs))[2]
+
     def mark_label_inputs(self, positions: Mapping[str, frozenset[int]]) -> None:
         """D8: the input positions (amounts first, then the two spec values) that hold a label
         at the current opening, by point; replaces the previous marking (`LabelInputCounter`)."""
@@ -1453,7 +1465,7 @@ class MaterialModel:
         form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
         aim: _Aim = (0.0, None, None)
         if point.reacting is not None:
-            n, solved = _reactive_solved(point, provider, (found, opened), inputs)
+            n, solved, _ = _reactive_solved(point, provider, (found, opened), inputs)
         else:
             aim = _face_target(provider, point, by_name, n)
             z = np.asarray(n, dtype=float)
@@ -2215,9 +2227,10 @@ def _reactive_solved(
     provider: NativeProvider | DelegatedProvider,
     opening: tuple[FaceFlash, bytes],
     inputs: tuple[float, ...],
-) -> tuple[tuple[float, ...], _Solved]:
-    """The sum of the inlets and `_face_solved` of a point with a conserved basis: the opening's
-    answer at its inputs, else the equilibrium with the opening's phases (`reactive.solve_at`)."""
+) -> tuple[tuple[float, ...], _Solved, ReactionRecord]:
+    """The sum of the inlets, `_face_solved` of a point with a conserved basis and its record: the
+    opening's answer at its inputs, else the equilibrium with the opening's phases
+    (`reactive.solve_at`)."""
     found, opened = opening
     assert isinstance(found, ReactiveFace)
     try:
@@ -2225,14 +2238,15 @@ def _reactive_solved(
         held = found if _bits(inputs) == opened else solve_at(at, found)
         if held is None:
             raise SetChangedError(f"{point.point_id}: another number of phases (the set changed)")
-        rows, _ = implicit_rows_at(at, held)
+        rows, record = implicit_rows_at(at, held)
     except FlashError as error:
         raise DomainError(f"{point.point_id}: {error}") from error
     except FlashRefusedError as error:
         named = ", ".join(str(value) for value in error.coded.params.values())
         raise DomainError(f"{point.point_id}: {error.coded.code}({named})") from error
     n = tuple(float(a) for a in at.amounts.feed)
-    return n, (held.slots, held.temperature, held.residual, held.iterations, None, rows)
+    solved = (held.slots, held.temperature, held.residual, held.iterations, None, rows)
+    return n, solved, record
 
 
 def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:

@@ -16,6 +16,7 @@ from openflowsheet.verify.phase_report import (
     PhaseReport,
     PhaseStabilityEntry,
     PointPhaseReport,
+    ReactionEquilibriumEntry,
     StabilityWitness,
 )
 
@@ -40,6 +41,17 @@ def _label_scales(
     return tolerance, {
         r: _nominal(policy, kind) for r, kind in kinds.items() if kind in policy.scales
     }
+
+
+def _reaction_entry(
+    problem: V2Problem, point_id: str, result: ContractResult
+) -> ReactionEquilibriumEntry | None:
+    """The evidence of a point with a `basis` (ADR 0082) at the solution."""
+    inputs = problem.point_inputs(point_id, result.x)
+    found = problem.model.reaction_record(point_id, inputs)
+    if found is None:
+        return None
+    return ReactionEquilibriumEntry(found.basis_species, found.accuracy, found.near_threshold)
 
 
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
@@ -78,6 +90,7 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
                     report.near_threshold,
                     report.tm_min,
                 ),
+                _reaction_entry(problem, point_id, result),
             )
         )
     return PhaseReport(tuple(entries))

@@ -4,21 +4,27 @@ at registration, its refusals at binding, and an unregistered reactor over it.""
 from __future__ import annotations
 
 import copy
+import json
 from collections.abc import Callable, Mapping, Sequence
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
+import jsonschema
 import numpy as np
 import pytest
 from flash_support import masses
 from reactor_support import POINT, Reactor, owned
 from x13_support import RECORDS, REFERENCE, elements, largest_error
 
+from openflowsheet.application.v2_run_report import _phase_report
 from openflowsheet.methods.cubic_pr import R
 from openflowsheet.std.flash import MANIFEST
 from openflowsheet.units_v2.compile import CompileRefusedError
 from openflowsheet.units_v2.manifest import manifest_problem
+from openflowsheet.verify.phase_report import PhaseReport
 
+SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
 VL1: dict[str, Any] = REFERENCE["two_phase"]["VL1"]
 AD1: dict[str, Any] = REFERENCE["adiabatic"]["AD1"]
 SHIFT = {"wgs": {"CO": Fraction(-1), "H2O": Fraction(-1), "CO2": Fraction(1), "H2": Fraction(1)}}
@@ -224,3 +230,18 @@ def test_the_adiabatic_shift_reaches_the_registered_temperature() -> None:
     assert end.outcome == "CONVERGED", end.message
     found = reactor.model.evaluate(POINT, reactor.problem.point_inputs(POINT, end.x))
     assert abs(found.temperature - float(AD1["T"])) <= 1e-4
+
+
+def test_the_evidence_member_of_the_point() -> None:
+    """`phase_report.points[]` has `reaction_equilibrium` at a point with a basis (ADR 0082)."""
+    reactor = Reactor(VL1["species"], [VL1["feed"]], "TP", 440.0, VL1["P"])
+    report = _phase_report(reactor.problem, reactor.solve())
+    assert report is not None
+    (entry,) = report.as_document()["points"]
+    found = entry["reaction_equilibrium"]
+    assert found["basis_species"] == ["H2O", "CO2", "H2"]
+    assert 0.0 <= found["accuracy"] <= 1e-9 and found["near_threshold"] is False
+    schema = json.loads((SCHEMAS / "solution-certificate.schema.json").read_text())
+    shape = schema["properties"]["phase_report"]["properties"]["points"]["items"]["properties"]
+    jsonschema.validate(found, shape["reaction_equilibrium"])
+    assert PhaseReport.from_document(report.as_document()) == report

@@ -84,7 +84,7 @@ type Array = NDArray[np.float64]
 #: The capability a method, or a spec, lacks at a point with a conserved basis.
 CONSERVED_BASIS: Final = "conserved_basis"
 #: The reason of a stability report whose only witness holds less than τ_β of all matter.
-UNOPENED: Final = "unopened_below_tau_beta"
+UNOPENED: Final = "within_tau_beta"
 
 
 @dataclass(frozen=True, slots=True)
