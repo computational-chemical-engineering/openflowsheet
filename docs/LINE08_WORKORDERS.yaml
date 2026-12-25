@@ -525,11 +525,25 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['the separating drum and the level loop']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 160
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:135'
+    merge: null
+    note: ''
+    closed_by: ['D08-F7-R3']
+  - id: 'D08-F7-R3'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, findings of WO5b to WO6b'
+    closes: ['rulings: ramps to zero flow, outlet rows for C > 1, event limits, reversal, cycling, IAPWS-95 band; rows of WO7a and WO7b']
+    lane: architect
+    status: judged-pass
+    order: 165
+    branch: 'wp/D08-F7R'
+    brief: 'docs/briefs/LINE08-D08-F7-R3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:138'
     merge: null
     note: ''
   - id: 'D08-X13-R5'
@@ -592,13 +606,27 @@ workorders:
     source: 'D08-X13-R6 (W7, W8); U9 of the outcome brief X13-UNITS'
     closes: ['the work of D08-X13-R6; pins, generator checks, prepush, the wide run']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 176
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:141'
     merge: null
     note: 'after X13-WO8 and D08-X13-R6; part of the trial X13-UNITS'
+    closed_by: ['X13-WO10']
+  - id: 'X13-WO10'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md, X13-WO9-VID'
+    closes: ['the node index of a variable id; the closing run U9']
+    lane: Sonnet
+    status: running
+    order: 177
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO10.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'X13-WO6'
     aliases: []
     package: 'X13'
@@ -612,16 +640,42 @@ workorders:
     judgment: null
     merge: null
     note: 'with reviewer'
+  - id: 'F7-WO6d'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-rulings-R3.md 10'
+    closes: ['ramps to no flow, appearances without a held solve, halved iterate, located reversal']
+    lane: Opus
+    status: running
+    order: 166
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO6d.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO6e'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-rulings-R3.md 10'
+    closes: ['the route writes the drum rows; optional tau_t; the kind of an event value']
+    lane: Opus
+    status: open
+    order: 167
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
   - id: 'F7-WO7a'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['run-kind and route registries']
     lane: Sonnet
-    status: open
+    status: running
     order: 180
-    branch: 'wp/F7'
-    brief: null
+    branch: 'wp/F7-WO7a'
+    brief: 'docs/briefs/LINE08-F7-WO7a.md'
     judgment: null
     merge: null
     note: ''
