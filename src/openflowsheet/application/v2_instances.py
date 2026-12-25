@@ -192,7 +192,7 @@ def _of_kind(quantity: Mapping[str, Any], declared: str) -> bool:
     dimension. A `from_port` parameter's kind is its port's (`controller_refusals`' caller), so
     only its dimension is judged here."""
     kind = quantity.get("kind")
-    if declared not in (FROM_PORT, kind) or kind not in KINDS:
+    if not isinstance(kind, str) or declared not in (FROM_PORT, kind) or kind not in KINDS:
         return False
     return quantity.get("dimension") == list(KINDS[kind])
 
@@ -226,12 +226,10 @@ def parameter_refusals(
     parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
     map's members against the unit's carried index are `carried_refusals`'."""
     declared = {p["name"]: p for p in manifest.get("parameters") or ()}
-    refusals = []
+    refusals: list[Coded] = []
     for name, entry in instance["parameters"].items():
         found = declared.get(name)
-        wrong = (
-            _mistyped(found, name, entry) if _admitted(found, entry, reactions) else (name,)
-        )
+        wrong = _mistyped(found, name, entry) if _admitted(found, entry, reactions) else (name,)
         refusals.extend(
             Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": at})
             for at in wrong
