@@ -15,10 +15,12 @@ import numpy as np
 import pytest
 from flash_support import masses
 from reactor_support import POINT, Reactor, owned
-from x13_support import RECORDS, REFERENCE, elements, largest_error
+from x13_support import REFERENCE, elements, largest_error
 
 from openflowsheet.application.v2_run_report import _phase_report
+from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.methods.cubic_pr import R
+from openflowsheet.phase.labels import label
 from openflowsheet.std.flash import MANIFEST
 from openflowsheet.units_v2.compile import CompileRefusedError
 from openflowsheet.units_v2.manifest import manifest_problem
@@ -213,12 +215,22 @@ def test_the_jacobian_against_differences(form: str) -> None:
     assert worst(best, wrong) > 1e-3
 
 
-def test_a_claim_is_refused() -> None:
+def test_a_claim_opens_the_reacting_point_as_it_is() -> None:
+    """ADR 0081 D2 at a point with a basis: the anchor's claim reads back T and the slots bitwise,
+    without a solve; a changed phase set is not built (package TX)."""
     reactor, x = solved("TP")
-    assert RECORDS["CO"]["elements"] == {"C": 1, "O": 1}
-    assert reactor.model.opened_dormant(POINT) is False
-    with pytest.raises(Exception, match="construct_unavailable"):
-        reactor.model.anchor(POINT, reactor.problem.point_inputs(POINT, x))
+    inputs = reactor.problem.point_inputs(POINT, x)
+    before = reactor.model.evaluate(POINT, inputs)
+    signature = reactor.model.signature(POINT)
+    assert signature is not None and len(signature) == 2
+    reactor.model.anchor(POINT, inputs)
+    after = reactor.model.evaluate(POINT, inputs)
+    assert (after.temperature, after.phase_amounts) == (before.temperature, before.phase_amounts)
+    assert after.values == before.values
+    with pytest.raises(StatePointRefusedError) as raised:
+        reactor.model.open_at(POINT, inputs, (label(signature[0]),))
+    assert raised.value.code == "construct_unavailable"
+    assert raised.value.params["construct"] == "open_at:conserved_basis"
 
 
 def test_the_adiabatic_shift_reaches_the_registered_temperature() -> None:

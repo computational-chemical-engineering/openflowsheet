@@ -1710,7 +1710,12 @@ class _Verifier:
         quantity, kind = spec[0]
         flow, tolerance = None, None
         if quantity in ("h", "s"):
-            masses = self._masses(variables[:count])
+            width = len(claim.slots[0].n)  # below `count` where a reactor has several inlets
+            masses = [
+                mass
+                for k in range(0, count, width)
+                for mass in self._masses(variables[k : min(k + width, count)])
+            ]
             factor = {
                 "specific": math.fsum(m * n for m, n in zip(masses, values[:count], strict=True)),
                 "molar": math.fsum(values[:count]),

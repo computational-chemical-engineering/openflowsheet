@@ -311,8 +311,8 @@ entries:
     examples:
       - params: {rcond: 3.000e-09}
 
-  # ADR 0082 D8 (X13; X13-spec section 5): the limitations of a reactor's result. Emitter:
-  # `units_v2/reactor_notices.py`.
+  # ADR 0082 D8 (X13; X13-spec section 5): the limitations of a reactor's result. Emitter of
+  # `trace_underflow`: `application/v2_run_report.py`.
   - code: trace_underflow
     family: notice
     kind: notice

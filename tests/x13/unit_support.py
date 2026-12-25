@@ -10,6 +10,9 @@ from typing import Any, Final
 
 from openflowsheet.application.v2_compiled_run import V2CompiledRun, run_v2_compiled
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+from openflowsheet.records.importers.legacy import available_records
+from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.store import RecordStore
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 UNIT: Final = "R"
@@ -179,9 +182,11 @@ def document(
 
 
 def run(revision: Mapping[str, Any]) -> V2CompiledRun:
-    from compose_support import stack  # type: ignore[import-not-found]
-
-    return run_v2_compiled(revision, stack(), F6_COMPILED_V1)
+    return run_v2_compiled(
+        revision,
+        StoreStack(RecordStore.in_memory(), LegacyStore(available_records)),
+        F6_COMPILED_V1,
+    )
 
 
 def failing(found: V2CompiledRun) -> list[tuple[str, str | None]]:

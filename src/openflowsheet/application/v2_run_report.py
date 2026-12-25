@@ -10,6 +10,7 @@ from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.phase.labels import label
+from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2.compile import CompiledUnitsV2
 from openflowsheet.verify.phase_report import (
     UNSUPPORTED_REASONS,
@@ -52,6 +53,20 @@ def _reaction_entry(
     if found is None:
         return None
     return ReactionEquilibriumEntry(found.basis_species, found.accuracy, found.near_threshold)
+
+
+def trace_notices(problem: V2Problem, result: ContractResult) -> tuple[Coded, ...]:
+    """`trace_underflow(<instance>, <c>)` (X13-spec sections 2.7 and 5) of each component whose
+    equilibrium amount at a converged run's point is below the least normal double."""
+    found = []
+    for point_id, _ in result.closure if result.converged else ():
+        if problem.model.opened_dormant(point_id):
+            continue
+        record = problem.model.reaction_record(point_id, problem.point_inputs(point_id, result.x))
+        instance = point_id.partition("#")[0]
+        for component in record.underflowed if record is not None else ():
+            found.append(Coded("trace_underflow", {"instance": instance, "component": component}))
+    return tuple(found)
 
 
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
