@@ -109,13 +109,14 @@ def two_sided(
 
 @dataclass(frozen=True, slots=True)
 class Gone:
-    """`length` is the longest valid trial; `event` whether the quantity counts as gone there;
-    `limit` that no longer step has a solution, however much is left."""
+    """`length` is the longest valid trial; `event` whether the quantity counts as gone there. If
+    not, `ahead` is how much further a straight line takes it to nothing, when the location stopped
+    because trials short of that are refused; `None` when the step holds no event."""
 
     length: float
     event: bool
     trials: int
-    limit: bool = False
+    ahead: float | None = None
 
 
 def zero_ahead(before: tuple[float, float], last: tuple[float, float]) -> float | None:
@@ -134,26 +135,23 @@ def one_sided(
 ) -> Gone:
     """The fraction `g`, `opening` at 0 and valid at `first`, the longest valid (length, value) so
     far, brought to at most `leaving_fraction`. Not an event when it does not reach zero by `h`.
-    Where the valid and the refused lengths meet first, `limit` is set and the caller judges.
-    Raises `LocationFailedError`."""
-    before, last, refused, trials = (0.0, opening), first, h, 0
+    A refused trial is replaced once by its midpoint with the last valid one. If that is refused
+    too, the point's opening is too far from here for its solve, and the longest valid step is worth
+    accepting: the opening moves there (`Gone.ahead`). Raises `LocationFailedError`."""
+    before, last, trials = (0.0, opening), first, 0
     while last[1] > numbers.leaving_fraction:
         ahead = zero_ahead(before, last)
         if ahead is None or ahead > h * (1.0 + numbers.c_loc_algebraic):
             return Gone(last[0], False, trials)
-        c = ahead - numbers.one_sided_margin * (ahead - last[0])
-        value = None
-        while value is None:
-            if c >= refused:
-                c = 0.5 * (last[0] + refused)
-            if refused - last[0] <= numbers.c_loc_algebraic * h:
-                return Gone(last[0], False, trials, limit=True)
+        far = ahead - numbers.one_sided_margin * (ahead - last[0])
+        for c in (far, 0.5 * (last[0] + far)):
             if trials + 1 >= numbers.max_solves:
                 raise LocationFailedError
             trials += 1
             value = g(c)
-            if value is None:
-                refused = c
-                c = 0.5 * (last[0] + c)
-        before, last = last, (c, value)
+            if value is not None:
+                before, last = last, (c, value)
+                break
+        else:
+            return Gone(last[0], False, trials, ahead - last[0])
     return Gone(last[0], True, trials)

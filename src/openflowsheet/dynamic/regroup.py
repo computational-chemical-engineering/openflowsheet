@@ -31,7 +31,7 @@ from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
-from openflowsheet.material.phase_id import phase_set, render_phase_set
+from openflowsheet.material.phase_id import PhaseId, phase_set, render_phase_set
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import solve
 from openflowsheet.phase.labels import label
@@ -99,8 +99,7 @@ class Regroup:
         if change.why == "rejected":
             for point in change.points:
                 name = state.newborn.pop(point)
-                before = tuple(p for p in state.held["phase_set", point] if p != label(name))
-                self._open(point, before)
+                self._open(point, _without(state.held["phase_set", point], name))
                 key = ("phase_set", point, f"+{name}")
                 band = watch.band(self._policy.stability_floor)
                 state.memory[key] = Memory("in_band", band, band)
@@ -226,8 +225,7 @@ class Regroup:
         if coordinate == "phase_set":
             if hit.past is not None:
                 return None
-            gone = label(name[1:])
-            return tuple(p for p in held if p != gone) if name.startswith("-") else held
+            return _without(held, name[1:]) if name.startswith("-") else held
         if coordinate == controller.COORDINATE:
             if held != controller.TRACKING:
                 return controller.TRACKING
@@ -312,6 +310,14 @@ def _rendered(coordinate: str, value: Any) -> str:
     if coordinate == "phase_set":
         return render_phase_set(value) if value else ""
     return str(value.render()) if coordinate == "phase_routing" else str(value)
+
+
+def _without(held: tuple[PhaseId, ...], gone: str) -> tuple[PhaseId, ...]:
+    """The set `held` less one slot. The slots of a family are numbered by position, so the last
+    name of the family of `gone` goes; `open_at` finds the slot that has nothing left."""
+    family = label(gone).family
+    last = max(k for k, phase in enumerate(held) if phase.family == family)
+    return held[:last] + held[last + 1 :]
 
 
 def _not_opened(t: float, why: str) -> RunEndError:

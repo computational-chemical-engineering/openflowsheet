@@ -48,3 +48,36 @@ def test_the_instants_converge_at_first_order() -> None:
     coarse, fine = ([r.t for r in phase_changes(cooled_then_heated(h))] for h in (0.1, 0.05))
     for a, b, exact in zip(coarse, fine, reference, strict=True):
         assert 1.5 <= (a - exact) / (b - exact) <= 3.0
+
+
+def test_a_vapour_leaves_a_vessel_full_of_liquid() -> None:
+    """FINDING F7-WO4-3: the bubble of a C = 3 vessel that fills up. With the amount fraction alone
+    it goes at 2.4e-10 of the volume and the re-initialisation goes back to two phases."""
+    vessel = VesselRun("C3", 2, flow=True)
+    vessel.constant *= 0.5
+    case, result = vessel.run(((), (vessel.duty,)), 50.0, StepSettings(2.0))
+    assert result.end is None
+    (gone,) = phase_changes(result)
+    assert gone.changes == (("phase_set", "V1#cv", "FLUID+FLUID.2", "FLUID"),)
+    assert gone.attempts == 1
+    assert result.rows[-1].x[case.problem.variable_ids.index(case.p)] > 5e6  # liquid is stiff
+
+
+def test_one_component_is_located_by_bisection_on_the_stability_test() -> None:
+    """C = 1 on `cubic.pr-v1` keeps no trial phase (FINDING F7-WO4-1)."""
+    vessel = VesselRun("C1", 1)
+    result = vessel.run(((), (2.0 * vessel.duty,)), 30.0, StepSettings(2.0))[1]
+    assert result.end is None
+    (born,) = phase_changes(result)
+    assert born.changes == (("phase_set", "V1#cv", "FLUID", "FLUID+FLUID.2"),)
+    assert born.solves[0][1] <= 12 + 34
+
+
+def test_a_pressure_below_zero_ends_typed() -> None:
+    """FINDING F7-WO5-C: a one-component flash at P < 0 ended in an untyped `ValueError`. Contents
+    held at a constant outlet flow with no feed worth the name are drawn down to nothing."""
+    vessel = VesselRun("C1", 1, flow=True)
+    vessel.constant *= 100.0
+    result = vessel.run(((), (vessel.duty,)), 20.0, StepSettings(0.5))[1]
+    assert result.end is not None
+    assert result.end.code in {"time_step_refused", "holdup_dormancy_unsupported"}

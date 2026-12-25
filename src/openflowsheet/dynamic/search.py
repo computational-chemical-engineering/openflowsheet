@@ -88,10 +88,18 @@ class StepSearch:
     ) -> None:
         self._state, self._corrector = state, corrector
         self._integrator, self._numbers = integrator, numbers
+        #: After a one-sided location that stopped short: the length of the next trial, and the
+        #: solves the location has taken.
+        self._next: tuple[float, int] | None = None
+        self._before = 0
 
     def step(self, h: float, end: float | None, normal: float, smallest: float) -> Found:
         """The step of length at most `h`; one of exactly `h` ends at `end` when that is given."""
         order, solves = self._integrator.order, 0
+        ahead, self._next = self._next, None
+        if ahead is not None and ahead[0] < h:
+            h, end = ahead[0], None
+        self._before = ahead[1] if ahead is not None else 0
         while True:
             trials = self._trials(order)
             try:
@@ -204,15 +212,20 @@ class StepSearch:
                 raise RunEndError(Coded("time_step_refused", params))
             at = trials.tried(c)
         gone = self._gone(trials, h, at, refused)
-        if gone is None and refused.reason == "domain":
+        if isinstance(gone, Trial):
+            return self._with_events(trials, gone, ())
+        if gone is None and refused.reason == "domain" and not refused.removed:
             gone = self._edge(trials, at, 2.0 * c)
         if gone is None:
             return self._with_events(trials, at, ())
         return self._with_events(trials, trials.solve(gone.length), (gone,))
 
-    def _gone(self, trials: Trials, h: float, at: Trial, refused: StepRefusedError) -> Hit | None:
+    def _gone(
+        self, trials: Trials, h: float, at: Trial, refused: StepRefusedError
+    ) -> Hit | Trial | None:
         """The one-sided event that a refused step holds: of the quantities a straight line through
-        the opening and the valid step `at` takes to nothing by `h`, the first."""
+        the opening and the valid step `at` takes to nothing by `h`, the first. A
+        trial: no event, but the step to accept on the way to it (`Gone.ahead`)."""
         opening = self._state.watches
         ahead: list[tuple[float, Key]] = []
         for key, w in at.watches.items():
@@ -238,10 +251,14 @@ class StepSearch:
         end = trials.solve(gone.length)
         w = end.watches[key]
         little = w.value is not None and w.value <= self._numbers.leaving_fraction * (w.total or 0)
-        if not (gone.event or (gone.limit and little)):
-            return None
+        solves = self._before + trials.solves
+        if not gone.event and not little:
+            if gone.ahead is None:
+                return None
+            self._next = (2.0 * gone.ahead, solves)
+            return end
         tau = self._state.reader.location_tolerance(key, self._state.t, h)
-        return Hit(key, gone.length, end.t, tau, trials.solves)
+        return Hit(key, gone.length, end.t, tau, solves)
 
     def _edge(self, trials: Trials, at: Trial, refused: float) -> Hit | None:
         """Bisection on "the step can be solved"; the event is the kernel's set just past the last

@@ -28,8 +28,8 @@ from openflowsheet.units_v2.types import HoldupDecl  # noqa: E402
 
 
 class VesselRun:
-    """`flow`: the outlet's, constant, in place of the valve. `change` edits the state the run is
-    opened from (by name: `n<k>`, `feed<k>`)."""
+    """`flow`: the outlet's, constant, in place of the valve. `feed` and `state` may be changed
+    before `given` or `run`."""
 
     def __init__(
         self, name: str, phases: int, *, flow: bool = False, entering: bool = True
@@ -80,4 +80,5 @@ class VesselRun:
 
     def run(self, duty: Any, t_end: float, settings: StepSettings) -> tuple[TankCase, RunResult]:
         case, given, opening = self.given(duty, t_end)
+        self.opening = opening
         return case, run(given, opening, settings)

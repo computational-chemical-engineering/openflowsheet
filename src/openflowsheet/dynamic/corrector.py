@@ -46,6 +46,8 @@ type Refusal = Literal["domain", "below_bound", "not_converged", "singular"]
 SMALLEST: Final = sys.float_info.min
 #: Q-AB-3: the largest amount that may be lost to `amount_underflow`, over `SMALLEST`.
 _LOST: Final = 1e3
+#: A flow below this part of `SMALLEST` is a remainder of rounding.
+_NO_FLOW: Final = 1e-12
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +91,12 @@ class Corrector:
         bounds: Mapping[str, float] = problem.lower_bounds
         self._lower = np.array([bounds.get(name, -np.inf) for name in names], dtype=np.float64)
         self._amounts = self._lower == 0.0
+        self._floor = np.full(len(names), _NO_FLOW * SMALLEST)
+        self._floor[self.columns] = SMALLEST
+        kinds = getattr(getattr(problem, "topology", None), "kinds", {})
+        self._pressures = np.array([kinds.get(name) == "pressure" for name in names], dtype=bool)
+        #: The last iterate evaluated (`_removed`).
+        self._reached = self._lower
 
     def solve(
         self,
@@ -99,15 +107,28 @@ class Corrector:
     ) -> Solved:
         """The step's state from `guess`; `old` is the last accepted one. Raises
         `StepRefusedError`."""
+        self._reached = guess
         try:
             return self._solve(a, psi, guess, old)
-        except SetChangedError as error:
-            removed = [name for name, _ in error.removed]
-            raise StepRefusedError("domain", str(error), removed) from error
         except (DomainError, FlashError) as error:
-            raise StepRefusedError("domain", str(error)) from error
+            raise StepRefusedError("domain", str(error), self._removed()) from error
         except LinearSolveFailedError as error:
             raise StepRefusedError("singular", str(error)) from error
+
+    def _removed(self) -> tuple[str, ...]:
+        """The slots that are gone where the evaluation refused: the backend gives a refusal as
+        text only, so the points are asked again."""
+        problem = self.problem
+        for coordinate, subject in problem.coordinates:
+            if coordinate != "phase_set":
+                continue
+            try:
+                problem.model.evaluate(subject, problem.point_inputs(subject, self._reached))
+            except SetChangedError as error:
+                return tuple(name for name, _ in error.removed)
+            except (DomainError, FlashError):
+                return ()
+        return ()
 
     def _solve(
         self,
@@ -123,17 +144,23 @@ class Corrector:
         rows = np.array([scaling.row[r] for r in self.problem.row_ids])
         x, last = self._flushed(np.maximum(guess, self._lower)), np.inf
         for iteration in range(1, self.settings.iterations + 1):
+            self._reached = x
             residual = np.array(operator.residual(x)) / rows
-            matrix = sp.diags(1.0 / rows) @ sp.csc_matrix(operator.jacobian(x)) @ sp.diags(columns)
-            step, _ = solve_linear(sp.csc_matrix(matrix), -residual)
+            jacobian = sp.csc_matrix(operator.jacobian(x))
+            matrix = sp.csc_matrix(sp.diags(1.0 / rows) @ jacobian @ sp.diags(columns))
+            step, _ = solve_linear(matrix, -residual)
             if not np.all(np.isfinite(step)):
                 raise StepRefusedError("not_converged", "the update is not finite")
+            step = np.where(_fixed(matrix, residual), 0.0, step)
             x, blocked, whole = self._moved(x, step * columns)
+            if np.any(x[self._pressures] <= 0.0):  # an owned pressure has no bound (F7-WO5-C)
+                raise StepRefusedError("domain", "a pressure is not positive")
             size = float(np.max(np.abs(np.where(blocked, 0.0, step))))
             small = size <= self.settings.tolerance * (1.0 + float(np.max(np.abs(x / columns))))
             floor = float(np.max(np.abs(residual))) <= self.settings.residual and size >= last
             last = size
             if whole and (small or floor):
+                self._reached = x
                 rates = self._rates(x)
                 if self._closed(x, rates - psi, blocked, old):
                     return self._accepted(
@@ -146,8 +173,10 @@ class Corrector:
         return np.array([found[pair.row] for pair in self.pairs], dtype=np.float64)
 
     def _flushed(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        """`x` with every bounded amount below the smallest normal double at +0.0."""
-        return np.where(self._amounts & (np.abs(x) < SMALLEST), 0.0, x)
+        """`x` with every held amount below the smallest normal double at +0.0, and every flow that
+        is only what rounding leaves of one. A flow is not judged as an amount: that of a trace is
+        smaller than what is held by the residence time, and at +0.0 the trace would stay."""
+        return np.where(self._amounts & (np.abs(x) < self._floor), 0.0, x)
 
     def _moved(
         self, x: npt.NDArray[np.float64], step: npt.NDArray[np.float64]
@@ -208,3 +237,17 @@ class Corrector:
             raise StepRefusedError("not_converged", "an amount below the smallest normal double")
         names = tuple(self.pairs[k].column for k in np.flatnonzero(lost))
         return Solved(found, rates, iterations, names)
+
+
+def _fixed(matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.bool_]:
+    """The columns whose exact step is 0: a row that holds exactly and has one entry fixes its
+    column (K03 section 5.3 (e)). The factorization's rounding there is not small for a trace: a
+    feed amount given as 0 would carry 1e-31 mol/s, more than what is left of a washed-out
+    component."""
+    entries = matrix.tocoo()
+    present = entries.data != 0.0
+    row, column = entries.row[present], entries.col[present]
+    closed = (np.bincount(row, minlength=matrix.shape[0]) == 1) & (residual == 0.0)
+    fixed = np.zeros(matrix.shape[1], dtype=np.bool_)
+    fixed[column[closed[row]]] = True
+    return fixed
