@@ -1364,6 +1364,69 @@ limitations:
       - tests/test_x04_messages.py::test_a18_no_kind_no_conversion
       - tests/test_x04_stream_table.py::test_a23_the_jobs_exercise_arrays_absences_and_every_object
       - doc:docs/adr/0075-X04-units-at-the-boundary.md §D4
+  - id: L-X13-1
+    text: >-
+      `std.gibbs_reactor` and `std.equilibrium_reactor` (and reversible kinetics) need, for every
+      reacting component, h with a formation enthalpy, s with an absolute entropy and ln φ from
+      one method: the cubic `cubic.pr-v1`, on records that state s°. No shipped record states an
+      absolute entropy, and the X13 records (`benchmarks/x13/components.yaml`) are a checkout
+      file, not package data. The shipped records' ideal-gas heat capacities hold over
+      200–1000 K; heat capacities above 1000 K are not provided, so a state outside is refused by
+      the method's domain (industrial reforming at 1100–1200 K included). No condensed solid and
+      no equilibrium with ions: a reacting component anchored on a solid form is refused
+      (`condensed_phase_unsupported`), a charged one too (`charged_reaction_unsupported`), and a
+      Gibbs result for CH4 or CO without C(s) in the list can be metastable against carbon. No
+      approach temperatures and no dynamics. No accuracy against plant or laboratory data is
+      claimed; Peng–Robinson with k_ij = 0 is off by 4 % at 100 atm and 8 % at 200 atm for
+      ammonia.
+    evidence:
+      - tests/x13/test_x13_reactor_point.py::test_the_refusals_at_binding
+      - tests/x13/test_x13_unit_refusals.py::test_the_route_refuses
+      - tests/x13/test_x13_flash.py::test_a_temperature_outside_the_domain_names_it
+      - doc:docs/derivations/X13-spec.md §1
+      - doc:docs/derivations/X13-spec.md §10
+      - doc:docs/derivations/X13-spec.md §12
+      - doc:docs/adr/0082-X13-reactors.md §D2
+  - id: L-X13-2
+    text: >-
+      `std.equilibrium_reactor` takes declared, two-sided, independent reactions that conserve a
+      positively weighted amount: dependent ones are refused (`reactions_dependent`), ones with no
+      positive weights `reactions_not_conservative`, one with only products or only reactants
+      `references_invalid(<instance>, one_sided)`. Its domain and phases are those of L-X13-1.
+    evidence:
+      - tests/x13/test_x13_unit_refusals.py::test_the_route_refuses
+      - doc:docs/derivations/X13-spec.md §5
+  - id: L-X13-3
+    text: >-
+      `std.cstr` has one rate law, `power_law` 1.0.0, per reactor volume, in one phase (a point with
+      two phases is refused `reaction_phase_ambiguous`). Every order, and for a reversible reaction
+      every reverse order, is 0 or at least 1: orders between 0 and 1 and negative orders are
+      refused (`rate_order_unsupported`). `reversible` requires `driving: fugacity` and so the data
+      of L-X13-1; an irreversible partial-pressure rate needs only h. No Langmuir–Hinshelwood or
+      `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched
+      and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large
+      volume gives `rate_beyond_resolution`.
+    evidence:
+      - tests/x13/test_x13_cstr.py::test_a16_kinetic_codes
+      - tests/x13/test_x13_cstr.py::test_a19_kc3_default_start
+      - tests/x13/test_x13_cstr.py::test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too
+      - doc:docs/derivations/X13-spec.md §3.1
+      - doc:docs/derivations/X13-spec.md §5
+      - doc:docs/derivations/X13-spec.md §10
+      - doc:docs/adr/0082-X13-reactors.md §D6
+  - id: L-X13-4
+    text: >-
+      `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no
+      pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its
+      scheme is judged on three grids; a profile the elements do not resolve is refused or fails
+      `discretisation_unresolved`, and that check does not bound the error unless two doublings
+      gain a factor of 4.
+    evidence:
+      - tests/x13/test_x13_pfr.py::test_a22_pf2_at_4_elements_fails_the_check_with_its_estimate
+      - tests/x13/test_x13_pfr.py::test_a16_a_negative_stage_is_discretisation_unresolved
+      - doc:docs/derivations/X13-spec.md §3.3
+      - doc:docs/derivations/X13-spec.md §10
+      - doc:docs/derivations/X13-spec.md §12
 
 harvest:
 - manifest: evidence/K01/b44dea0e96eb61f42f34249eee69a20d1ddb6a8a/manifest.json
