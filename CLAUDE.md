@@ -46,7 +46,9 @@ Token usage is a constraint. These rules cut it without dropping a review, a gat
   logs it in the package's build-decisions file, and carries on. One ruling round happens at a natural break, preferably
   folded into the package's single `reviewer` pass. Stop early only when a choice would change numerics, identity, or a
   frozen interface.
-- **Small work orders, about 150k context per engineer.** An engineer that reaches the cap commits what is complete,
+- **Size of a work order (the user, 2026-12-25, card `ofs-08-workflow-limit` A; replaces "about 150k").** Context per
+  agent: Opus engineer 300k planned, 350k hard stop; design and review agents 250k; Sonnet agents 200k. An engineer that
+  reaches the hard stop commits what is complete,
   writes where it stopped, and ends. A fresh agent continues from the commit log.
 - **Sonnet for bounded items**: manifests, docs, fixture re-takes, generator-check tests, mechanical edits. Opus for
   numerics and design-adjacent code.
