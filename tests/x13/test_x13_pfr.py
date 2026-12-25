@@ -1,5 +1,6 @@
 """`std.pfr` through the v2 route: X13-spec section 7, A20 (PF1), A21 and A22 (PF2), A23 (PF3), A24
-and A29, A30 (PF4), A36 (PF5), and the refusal `discretisation_unresolved`."""
+and A29, A30 (PF4), A36 (PF5), A48 (PF5 through the service), A49 (PF7), and the refusal
+`discretisation_unresolved`."""
 
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from unit_support import (
 )
 from x13_support import REFERENCE
 
+from openflowsheet.application import v2_compiled_run, v2_run_report
 from openflowsheet.application import v2_plug_flow_start as start
 from openflowsheet.material import model as model_module
 from openflowsheet.std import pfr as unit
@@ -175,6 +177,55 @@ def test_a36_pf5_agrees_on_three_grids_and_fails_on_the_order() -> None:
     assert row.result == "fail"
     order = float(row.reason.split("observed order ")[1].split(",")[0])
     assert order == pytest.approx(-0.970, abs=0.01)
+
+
+UNRESOLVED = ("rate_beyond_resolution", {"instance": UNIT, "reaction": "r1"})
+
+
+def false_ignition(size: float, k_ref: float) -> Any:
+    """The run of PF5 on `cubic.pr-v1` with its feed and its volume times `size`."""
+    law = rate(k_ref, 500.0, 300e3, FORWARD, True)
+    return run(pfr(4, size, 1e5, (size, 3.0 * size, 0.0, 0.0), 500.0, law))
+
+
+def reverse_flow(found: Any) -> float:
+    (one,) = (u for u in found.problem.units if u.binding.instance == UNIT)
+    ((flow, _),) = v2_run_report.reverse_flows(found.problem, one, found.result.x).values()
+    return float(flow)
+
+
+def notices(found: Any) -> list[tuple[str, dict[str, Any]]]:
+    return [(n.code, dict(n.params)) for n in found.notices]
+
+
+def test_a48_pf5_through_the_service_fails_and_says_why() -> None:
+    found = false_ignition(1.0, 0.13375)
+    assert not found.result.converged
+    assert found.certificate.verification_status == "FAILED"
+    assert v2_compiled_run.converged_states(found) == {}
+    assert UNRESOLVED in notices(found)
+    assert reverse_flow(found) == pytest.approx(6.96e6, rel=0.01)
+
+
+def test_a49_the_order_rule_through_the_service() -> None:
+    """PF7: rounding does not stop the solve, and only the order of V7 sees the false outlet."""
+    found, size = false_ignition(0.001, 0.13543), 0.001
+    assert found.result.outcome == "CONVERGED"
+    assert outlet(found)["CO2"] == pytest.approx(9.32541181960211e-4, rel=0, abs=1e-9)
+    row = check(found)
+    assert failing(found) == [(row.id, row.reason)] and row.result == "fail"
+    assert row.value == pytest.approx(7.4e-11, rel=0.05)
+    assert row.value < row.tolerance == pytest.approx(9.3e-7 * size, rel=0.01)
+    order = float(row.reason.split("observed order ")[1].split(",")[0])
+    assert -1.05 <= order <= -0.90
+    assert found.certificate.verification_status == "FAILED"
+    assert UNRESOLVED not in notices(found)
+    assert reverse_flow(found) == pytest.approx(7.05e3, rel=0.01)
+
+
+def test_a48_a_resolved_reactor_has_no_notice() -> None:
+    """PF2 at N = 16; PF6 is in `test_x13_second_start.py`."""
+    assert UNRESOLVED not in notices(run(pf2(16)))
 
 
 HALF = {c: 1.5 * nu for c, nu in SHIFT.items()}

@@ -2648,8 +2648,7 @@ def run_v2_compiled(
     )
     notices = _notices(parsed, material, compilation.provider, boundaries)
     notices += regime_notices(result.outcome, evidence.claimed)
-    tanks = [terms.instance for terms in topology.terms if terms.model_id == CSTR]
-    notices += solve_notices(problem, result, evidence.resting, settling, tanks)
+    notices += solve_notices(problem, result, evidence.resting, settling)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, boundaries
     )

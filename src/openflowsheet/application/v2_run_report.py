@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
-from typing import TYPE_CHECKING, Final
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 import numpy.typing as npt
@@ -19,10 +19,13 @@ from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.std.pfr import RADAU_A, STAGES
 from openflowsheet.std.rate_law import P_STANDARD, at_rest
 from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile
 from openflowsheet.units_v2.compile import point_id as compiled_point_id
+from openflowsheet.units_v2.nodes import point_node
 from openflowsheet.units_v2.rates import is_kinetic
+from openflowsheet.units_v2.types import BoundReaction
 from openflowsheet.verify.phase_report import (
     UNSUPPORTED_REASONS,
     PhaseReport,
@@ -102,58 +105,105 @@ def resting_reactions(problem: V2Problem, x: Sequence[float]) -> frozenset[tuple
     return frozenset(found)
 
 
-#: `rate_beyond_resolution` (X13-spec section 5): V times the reverse term over the tolerance of the
-#: rate's row from which rounding of ĥ alone moves the row by a fifth of its tolerance or more.
+#: `rate_beyond_resolution` (X13-spec section 5): the reverse flow of a rate's row over the row's
+#: tolerance from which rounding alone moves the row by a fifth of its tolerance or more.
 _UNRESOLVED: Final = 2e13
 
 
-def resolution_notices(
-    problem: V2Problem, tanks: Sequence[str], result: ContractResult
-) -> tuple[Coded, ...]:
-    """`rate_beyond_resolution(<instance>, <r>)` of each reaction of each of the `std.cstr`
-    instances `tanks` whose rate row rounding decides at the run's last state, converged or
-    not."""
-    units = {u.binding.instance: u for u in problem.units}
+def resolution_notices(problem: V2Problem, result: ContractResult) -> tuple[Coded, ...]:
+    """`rate_beyond_resolution(<instance>, <r>)` of each reaction of each `std.cstr` and `std.pfr`
+    whose rate rows rounding decides at the run's last state, converged or not."""
     return tuple(
-        Coded("rate_beyond_resolution", {"instance": name, "reaction": r})
-        for name in tanks
-        for r in _unresolved(problem, units[name], result.x)
+        Coded("rate_beyond_resolution", {"instance": unit.binding.instance, "reaction": r})
+        for unit in problem.units
+        for r, (flow, row) in reverse_flows(problem, unit, result.x).items()
+        if flow >= _UNRESOLVED * problem.declared_tolerance[row]
     )
 
 
-def _unresolved(problem: V2Problem, unit: UnitToCompile, x: npt.NDArray[np.float64]) -> list[str]:
-    """The reversible reactions of the tank `unit` whose reverse term times V is at least
-    `_UNRESOLVED` tolerances of their row at `x`; none where its outlet is dormant or has no
-    state."""
-    name, (outlet,) = unit.binding.instance, unit.wiring.material["outlet"]
+def reverse_flows(
+    problem: V2Problem, unit: UnitToCompile, x: npt.NDArray[np.float64]
+) -> dict[str, tuple[float, str]]:
+    """Of each reversible reaction of the kinetic `unit` the reverse flow at `x`, mol/s, with a row
+    that it sets: V times the reverse term of a tank, or its largest share in a row of one element
+    of `std.pfr` (X13-rulings 11). None where the outlet is dormant or a point has no state."""
+    read = {"std.cstr": _tank_flows, "std.pfr": _element_flows}.get(unit.model.model_id)
+    reactions = tuple(
+        r for r in unit.binding.reactions if r.kinetics is not None and r.kinetics.reversible
+    )
+    if read is None or not reactions:
+        return {}
+    (outlet,) = unit.wiring.material["outlet"]
     *amounts, _, pressure = (problem.at(outlet.variable_id(slot), x) for slot in outlet.slots)
-    held = np.array(amounts)
-    if not held.any():
-        return []
-    pid = compiled_point_id(name, "rx")
+    if not any(amounts):
+        return {}
     try:
-        values = np.array(problem.model.evaluate(pid, problem.point_inputs(pid, x)).values)
-        bound = problem.compiled.points[pid]
-        volume: float = unit.model.volume  # type: ignore[attr-defined]
-        found = []
-        for reaction in unit.binding.reactions:
-            law = reaction.kinetics
-            if law is None or not law.reversible:
-                continue
-            # the reverse term: the rate without it, less the rate
-            forward = replace(reaction, kinetics=replace(law, reversible=False))
-            both = (forward, reaction)
-            names = unit.binding.ports["outlet"][0].carried
-            read = PointRates(
-                both, names, coefficients(both, names), tuple(bound.symbols), bound.slots, pressure
-            )
-            without, net = read.at(values, held)
-            tolerance = problem.declared_tolerance[f"{name}.rate[{reaction.id}]"]
-            if volume * (without - net) >= _UNRESOLVED * tolerance:
-                found.append(reaction.id)
+        return read(_Reverse(problem, unit, reactions, x, np.array(amounts), pressure))
     except (DomainError, StatePointRefusedError, OverflowError):
-        return []
-    return found
+        return {}
+
+
+@dataclass(frozen=True)
+class _Reverse:
+    """The reverse terms of the `reactions` of `unit` at the state `x`, where the outlet has
+    `amounts` and `pressure`."""
+
+    problem: V2Problem
+    unit: Any
+    reactions: tuple[BoundReaction, ...]
+    x: npt.NDArray[np.float64]
+    amounts: npt.NDArray[np.float64]
+    pressure: float
+
+    def at(self, point: str, amounts: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """r_b, mol/(m3 s), of each reaction at `point` with these `amounts`: the rate without its
+        reverse term, less the rate."""
+        pid = compiled_point_id(self.unit.binding.instance, point)
+        problem, names = self.problem, self.unit.binding.ports["outlet"][0].carried
+        values = np.array(problem.model.evaluate(pid, problem.point_inputs(pid, self.x)).values)
+        bound = problem.compiled.points[pid]
+        forward = (
+            replace(r, kinetics=replace(r.kinetics, reversible=False))  # type: ignore[type-var]
+            for r in self.reactions
+        )
+        both = (*forward, *self.reactions)
+        nu, outputs = coefficients(both, names), tuple(bound.symbols)
+        read = PointRates(both, names, nu, outputs, bound.slots, self.pressure)
+        without, net = np.split(np.array(read.at(values, amounts)), 2)
+        found: npt.NDArray[np.float64] = without - net
+        return found
+
+
+def _tank_flows(reverse: _Reverse) -> dict[str, tuple[float, str]]:
+    unit = reverse.unit
+    flows = unit.model.volume * reverse.at("rx", reverse.amounts)
+    name = unit.binding.instance
+    return {
+        r.id: (float(flow), f"{name}.rate[{r.id}]")
+        for r, flow in zip(reverse.reactions, flows, strict=True)
+    }
+
+
+def _element_flows(reverse: _Reverse) -> dict[str, tuple[float, str]]:
+    """max over the elements e and rows i of (V/N) Σ_j |a_ij| r_b(e, j)."""
+    problem, unit, model = reverse.problem, reverse.unit, reverse.unit.model
+    name, reactions = unit.binding.instance, unit.binding.reactions
+    (owned,) = (d.owned_variables for d in problem.compiled.declarations if d.instance == name)
+    extents = np.array(
+        [[problem.at(v, reverse.x) for v in nodes] for nodes in model.unpacked(owned)[0]]
+    )
+    inlets = unit.wiring.material["inlet"]
+    fed = [[problem.at(c.variable_id(slot), reverse.x) for slot in c.slots[:-2]] for c in inlets]
+    nu = coefficients(reactions, unit.binding.ports["outlet"][0].carried)
+    held = np.sum(fed, axis=0)[:, None] + nu @ extents
+    rates = np.array(
+        [reverse.at(point_node(model.point, k + 1), held[:, k]) for k in range(model.nodes)]
+    ).reshape(model.elements, STAGES, len(reverse.reactions))
+    shares = model.volume / model.elements * np.abs(RADAU_A) @ rates
+    return {
+        r.id: (float(flow), f"{name}.colloc[{r.id}][1]")
+        for r, flow in zip(reverse.reactions, shares.max(axis=(0, 1)), strict=True)
+    }
 
 
 def kinetic_notices(
@@ -188,14 +238,13 @@ def solve_notices(
     result: ContractResult,
     resting: frozenset[tuple[str, str]],
     settling: Mapping[str, str],
-    tanks: Sequence[str],
 ) -> tuple[Coded, ...]:
     """The notices of a solve: `trace_notices`, `kinetic_notices` (the `settling` of a converged
-    run is not told) and `resolution_notices` of the `std.cstr` instances `tanks`."""
+    run is not told) and `resolution_notices`."""
     return (
         *trace_notices(problem, result),
         *kinetic_notices(problem, resting, {} if result.converged else settling),
-        *resolution_notices(problem, tanks, result),
+        *resolution_notices(problem, result),
     )
 
 
