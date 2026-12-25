@@ -561,3 +561,25 @@ covered by the long convergence run only.
 - **`scripts/prepush.py --base 3aa2e6e24` exits 1**, run at efb345264 and not again as a whole. Besides those fixtures (since repaired) it fails on two things that are not this branch's: `wo_ledger` (the merges d657e5c8 and e5e24069 have their rows in `main`'s ledger only) and `t07_reference`
   (GC-19 `fit_record`, LINE08-CHECKS-RED). 29 of the 31 generator checks due pass.
 - **Long tests** (`OPENFLOWSHEET_F7_LONG=1`): the 4 pass: slide and settling at 054769613, the two convergence runs at a2eb4bd8f. The new default tests take about 2 min 15 s on one core.
+
+## F7-WO7a (run-kind and solver-route registries, schemas), 2026-12-25, base 35499b0a3
+
+Choices: R-1280 to R-1284. `optimize` runs on this branch (`jobs/runner.py`, `_Body.optimize`), so `optimization` is
+seeded `implemented` with `job_operation: optimize` (A-7). `submit_job` with operation `run` passes the schema and is
+refused `invalid_request` ("not executable by this build") until WO7b.
+
+**Open questions (design lane), each seeded null:**
+
+- **F7-WO7a-A.** `result_schema` of the six declared kinds (D16 reserves them; no schema exists for TX's either).
+- **F7-WO7a-B.** `reproducibility_class` of every kind but `acquisition` (R3); `partial_artifacts` of every kind;
+  `document_kind` of every input.
+- **F7-WO7a-C.** `certificate_class` of `loa` and `pinch`; `decision_records` of every route.
+- **F7-WO7a-D.** `package` of `simulation` and its four routes (implemented, so no refusal names it).
+- **F7-WO7a-E.** D10 says a route's code is its descriptor's factory; every route has `factory: null` and no modules,
+  because no callable is a route yet. WO7b's dispatch names them.
+- **F7-WO7a-F.** `checkpoint_schema` is null everywhere (no checkpoint schema file exists); `optimization` gets one
+  with its resume (A-9).
+
+**For WO7b.** `JobResult` (`application/job_records.py`) does not yet hold `run_kind`, `result`,
+`verification_status`: the schema does. `runs.registry` looks up without recording a use (D8); `submit_run` records
+the kind it runs.

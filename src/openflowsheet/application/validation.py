@@ -109,7 +109,14 @@ def validate(
     `records` is the project's record stack: with it, a v2 revision on D-S5's compiled branch
     also knows each component the v1 bases lack from its component record there (`v2_admission`;
     R-1084). Without it a record-defined component stays `component_unknown`.
+
+    The tasks of ADR 0066 D11 that no built run kind checks raise `unsupported`
+    (`runs.registry.check_task`).
     """
+    if task != "simulation":
+        from openflowsheet.runs.registry import check_task  # noqa: PLC0415
+
+        check_task(task)  # ADR 0066 D11: an unbuilt task raises before any report
     if task == "optimization":
         return _validate_optimization(
             document, optimization, now, surrogates, solver_probe, records

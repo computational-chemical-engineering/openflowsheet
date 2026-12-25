@@ -4471,6 +4471,30 @@ The grant to revoke holds a right this credential does not hold.
 
 - **Summary:** Refused: routing order changed.
 
+<a id="run_kind_unavailable"></a>
+
+## `run_kind_unavailable`: This version lists the run kind but does not run it
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The run kind "&lt;kind&gt;" is not available in this version.
+- **Why:** OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package &lt;package&gt;.
+- **Do:** Choose a built run kind: the list_capabilities operation gives each one's status.
+- **Parameters:** `kind` (text), `package` (text)
+- **Not supported:** missing capability: this run kind
+- **See also:** [`model_unsupported`](#model_unsupported)
+
+Example:
+
+```text
+The run kind "transient" is not available in this version.
+  Why:     OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package TX.
+  Do:      Choose a built run kind: the list_capabilities operation gives each one's status.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    run_kind_unavailable (openflowsheet explain run_kind_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#run_kind_unavailable
+```
+
 <a id="saturation_absent"></a>
 
 ## `saturation_absent`: The pure component has no saturation at the given pressure or temperature
@@ -4788,6 +4812,30 @@ This project has registered no solve policy.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    solve_policy_not_found, in not_found (openflowsheet explain solve_policy_not_found)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#solve_policy_not_found
+```
+
+<a id="solver_route_unavailable"></a>
+
+## `solver_route_unavailable`: This version lists the solver route but does not run it
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The solver route "&lt;route&gt;" is not available in this version.
+- **Why:** OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package &lt;package&gt;.
+- **Do:** Choose a built solver route: the list_capabilities operation gives each one's status.
+- **Parameters:** `route` (text), `package` (text)
+- **Not supported:** missing capability: this solver route
+- **See also:** [`model_unsupported`](#model_unsupported)
+
+Example:
+
+```text
+The solver route "transient" is not available in this version.
+  Why:     OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package TX.
+  Do:      Choose a built solver route: the list_capabilities operation gives each one's status.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    solver_route_unavailable (openflowsheet explain solver_route_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#solver_route_unavailable
 ```
 
 <a id="source_conflict"></a>

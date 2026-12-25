@@ -185,7 +185,8 @@
         "reproduce",
         "experiment",
         "surrogate_study",
-        "optimize"
+        "optimize",
+        "run"
       ],
       "description": "J3's closed discriminator. A later operation is an added value here and an added branch in `job_request.oneOf`."
     },
@@ -296,6 +297,16 @@
               "$ref": "https://github.com/frankp/process-runtime/schemas/optimization-request.schema.json#/$defs/optimize_body"
             }
           }
+        },
+        {
+          "properties": {
+            "operation": {
+              "const": "run"
+            },
+            "body": {
+              "$ref": "#/$defs/run_body"
+            }
+          }
         }
       ]
     },
@@ -381,6 +392,96 @@
         "rerun": {
           "type": "boolean",
           "default": true
+        }
+      }
+    },
+    "run_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ADR 0066 D11 (ADR 0019 Amendment 11; F7-WO7a): the `run` job's body, `submit_run`'s request less `idempotency_key`, which is the job request's. The run kind's `inputs` judge `documents`. No build runs this operation yet.",
+      "required": [
+        "run_kind",
+        "documents"
+      ],
+      "properties": {
+        "run_kind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            }
+          }
+        },
+        "documents": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision_id"
+                ],
+                "properties": {
+                  "revision_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "artifact_id"
+                ],
+                "properties": {
+                  "artifact_id": {
+                    "$ref": "#/$defs/artifact_id"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "policy_id": {
+          "type": "string",
+          "default": "default"
+        },
+        "options": {
+          "type": "object",
+          "default": {}
+        },
+        "resume_from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/artifact_ref"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       }
     },
@@ -655,6 +756,37 @@
           ],
           "description": "OPT design §4.10 (ADR 0071, ADR 0019 Amendment 16): an `optimize` job's answer, the optimization report, present iff the operation is `optimize`; null when the job ended without a report (cancelled, timed out, failed)."
         },
+        "run_kind": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "description": "ADR 0066 D11: `[id, version]` of a `run` job's kind, present iff the operation is `run`."
+        },
+        "result": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/artifact_ref"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "ADR 0066 D11: a `run` job's result artifact, present iff the operation is `run`; null when the job ended without one."
+        },
+        "verification_status": {
+          "description": "ADR 0066 D11: a `run` job's verdict, present iff the operation is `run`.",
+          "enum": ["VERIFIED", "RELAXED", "UNVERIFIED", "FAILED", null]
+        },
         "display_units": {
           "description": "ADR 0075 D7.4–D7.5 (ADR 0019 Amendment 17): the request's display preference as resolved, present iff the request carried `display_units` (`si` included) — the map kind → display unit and the project's ambient pressure, which is non-null iff a gauge unit is in the map. Every explanation the result holds is rendered under it; nothing else changes.",
           "type": "object",
@@ -745,6 +877,24 @@
           "properties": {
             "operation": {
               "const": "surrogate_study"
+            },
+            "run_result": {
+              "type": "null"
+            },
+            "replay_report": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "required": [
+            "run_kind",
+            "result",
+            "verification_status"
+          ],
+          "properties": {
+            "operation": {
+              "const": "run"
             },
             "run_result": {
               "type": "null"
