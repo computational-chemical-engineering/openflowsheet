@@ -143,13 +143,14 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13 records']
     lane: Sonnet
-    status: running
+    status: judged-miss
     order: 50
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:88'
     merge: null
     note: 'can start at once (X13-spec 9)'
+    closed_by: ['D08-X13-A32']
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
@@ -347,6 +348,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:85'
     merge: null
     note: ''
+  - id: 'D08-X13-A32'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-X13-WO3b.md'
+    closes: ['vetting of the X13 records, T08.A32']
+    lane: specifier
+    status: briefed
+    order: 112
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-A32.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
@@ -366,10 +380,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A7, A12 to A16, A24, A25']
     lane: Opus
-    status: open
+    status: running
     order: 120
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-UNITS.md'
     judgment: null
     merge: null
     note: 'with reviewer'
@@ -386,16 +400,29 @@ workorders:
     judgment: null
     merge: null
     note: ''
+  - id: 'F7-WO5b'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
+    lane: Sonnet
+    status: briefed
+    order: 131
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO5b.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'X13-WO5'
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A16 to A19, A24, A29']
     lane: Opus
-    status: open
+    status: running
     order: 140
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-UNITS.md'
     judgment: null
     merge: null
     note: ''
@@ -431,10 +458,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A20 to A25, A29, A30, A36']
     lane: Opus
-    status: open
+    status: running
     order: 170
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-UNITS.md'
     judgment: null
     merge: null
     note: 'with reviewer'
@@ -735,6 +762,5 @@ line_items:
 non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
-  - docs/briefs/LINE08-X13-UNITS.md
 
 non_wo_merges: []

@@ -22,7 +22,7 @@ Suggested order: equilibrium units with V1 to V5 (WO4), `power_law` and `std.cst
 | U6 | E-X13-11 | evidence members and notices present where the ADR says and nowhere else; `trace_underflow` is emitted |
 | U7 | Verifier | no import of the solver's reaction or rate code by the verifier, by a test on imports; each defect of A25 is caught by the named check, and by a changed solver, not a changed verifier |
 | U8 | Example documents | one runnable document per unit, solved to VERIFIED by the CLI in a clean process |
-| U9 | Whole | F0; wide run of `tests/x13 tests/f4 tests/f5 tests/f6 tests/f7 tests/w3`, message, schema, registry, catalogue and surface suites with 0 failures at the final commit; ruff, mypy; all generator `--check`s; `codehealth diff --base <start>` (`.venv-codehealth/bin/codehealth` of the main checkout) without an unexplained rise; no new file over 2000 lines |
+| U9 | Whole | F0; wide run of `tests/x13 tests/f4 tests/f5 tests/f6 tests/f7 tests/w3`, message, schema, registry, catalogue and surface suites with 0 failures at the final commit; ruff, mypy; all generator `--check`s; `codehealth diff --base <start>` (`.venv-codehealth/bin/codehealth` of the main checkout) without an unexplained rise; no new file over 2000 lines; and `tests/test_msg_coverage.py`, `test_f1_operations.py`, `test_f3_operations.py`, `test_t07_global_state.py`, `test_t07_w5e_application_results.py` |
 
 A tolerance is never widened and no case dropped. A miss is recorded as a miss.
 
@@ -37,6 +37,8 @@ A tolerance is never widened and no case dropped. A miss is recorded as a miss.
 
 - The point works: `flash.reactive_point`; a state point with `basis` through `compile_units`; derivatives and set S8, H1 and H2 passed. `docs/X13_DECISIONS.md`: the paragraphs "For WO4" and "For WO4 to WO6". `open_claimed`, `anchor` and `open_at` refuse such a point until this work gives the verifier's claims (X13-WO3b-CLAIM).
 - `std.point_requests` does not pass `basis` on; `record_component_facts` is not touched.
+- **Do first:** five test files fail on the branch since WO3, one test each (the last line of U9): the codes of the reaction kernel have no catalogue entry (`g_i`, `reaction_equilibrium_not_converged`, `reaction_rows`, `reaction_slot_limit`), an `lru_cache` in `reaction/structure.py` is not in the list of T07.G20, and fixtures hold the old catalogue hash. No wide run named these files.
+- X13-WO1 gave the records with s° (`benchmarks/x13`): compose with `compose_method(..., "ELEMENTAL-ref-v1")`; T domain 200 to 1000 K; an installed wheel does not carry them. `tests/test_t08_w2_inventory.py` fails three tests until D08-X13-A32 names their vetting: not yours, and U9 does not count them.
 - wp/F7 is merged up to d35d9593a. F7-WO5 has since added `discrete_states` and `event_functionals` to `ContributionV2`; merge wp/F7 only when the orchestrator says so.
 - When an interface changes, search every caller in `src/`, `scripts/`, `docs/derivations/scripts/` and `tests/` before the commit: X13-WO3b missed four scripts.
 - A new package, registry kind, code or message also has document and layer tests: `tests/test_package_imports.py`, `tests/test_x01_example_plugin.py`, `scripts/doc_pages.py --check`.
