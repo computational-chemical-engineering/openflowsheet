@@ -7,11 +7,13 @@ phase service (`phase/fixed_set.py`) evaluates a phase and solves π = 1 by the 
 partials), `spec_target` (the spec row's target) and `one_phase_temperature`, the π = 1 solve:
 `material.point_solve` seeded and bracketed by the phase and the method's declared box only
 (the seed is the box's upper end for VAPOR, its lower end for LIQUID, else its midpoint).
+`entering_partials` and `chained` take an opened point's slot output to its row over the inputs.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import math
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Protocol
 
 from openflowsheet.compiled import EvaluationContext
@@ -21,6 +23,9 @@ from openflowsheet.methods.convention import shift_derivatives, shift_flow
 from openflowsheet.thermo import PropertyRequest
 
 if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
+
     from openflowsheet.methods.description import MethodDescription
     from openflowsheet.thermo import PropertyCapabilities, PropertyResult
 
@@ -28,6 +33,8 @@ __all__ = [
     "DescribedMethod",
     "EvaluatingMethod",
     "Partials",
+    "chained",
+    "entering_partials",
     "evaluate_state",
     "extensive",
     "one_phase_sensitivities",
@@ -203,3 +210,42 @@ def one_phase_sensitivities(
         d_value / f_t,
         -f_p / f_t,
     )
+
+
+def chained(
+    partials: Partials,
+    held: Sequence[bool] | NDArray[np.bool_],
+    d_n: Sequence[Sequence[float]],
+    d_t: Sequence[float],
+    is_p: int,
+) -> list[float]:
+    """An opened point's output row over its inputs: the slot output's (T, P, n) partials chained
+    through the slot's amount rows `d_n` and the temperature row `d_t` (P enters at `is_p`)."""
+    _, y_t, y_p, y_n = partials
+    terms = _held_terms(held, y_n)
+    return [
+        sum(y_n[c] * d_n[c][j] for c in terms) + y_t * d_t[j] + (y_p if j == is_p else 0.0)
+        for j in range(len(d_t))
+    ]
+
+
+def _held_terms(held: Sequence[bool] | NDArray[np.bool_], y_n: Sequence[float]) -> list[int]:
+    """The components whose partial enters a slot's output row: every one except a component
+    outside the slot's support whose partial is NaN (an adsorbed method's fluid fields over its
+    sorbent, `isotherm._widen`); the slot holds none of it, so its amount row is zero and the term
+    is absent, as `multiphase.carries` drops it in the flash (DECISION PRISMA-FIX2-2)."""
+    return [c for c, d in enumerate(y_n) if held[c] or not math.isnan(d)]
+
+
+def entering_partials(
+    partials: Partials, output: str, absent: Sequence[int], d_n: Sequence[Sequence[float]]
+) -> Partials:
+    """A slot output's partials with +0.0 for each component of `absent` whose term does not enter
+    the row: every one of an entropy (its partial is not finite), else one the slot takes nothing
+    of (its partial may be NaN). `partials` itself with none absent."""
+    if not absent:
+        return partials
+    entropy = output == "entropy_flow" or output.endswith(".s")
+    dropped = {c for c in absent if entropy or d_n[c][c] == 0.0}
+    y, y_t, y_p, y_n = partials
+    return y, y_t, y_p, tuple(0.0 if c in dropped else d for c, d in enumerate(y_n))

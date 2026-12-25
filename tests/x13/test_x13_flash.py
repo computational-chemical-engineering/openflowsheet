@@ -36,7 +36,7 @@ from x13_support import (
 
 from openflowsheet.methods.phase_model import Array
 from openflowsheet.phase import reactive
-from openflowsheet.phase.flash import flash, reactive_flash
+from openflowsheet.phase.flash import flash, reactive_flash, reactive_point
 from openflowsheet.phase.types import (
     EquilibriumResult,
     FlashBasis,
@@ -175,9 +175,9 @@ def test_a_fixed_set_above_the_limit_is_refused() -> None:
     level = (float(HJ1["feed"][0]), float(HJ1["enthalpy_flow_W"]), HJ1["P"])
     _, opened = reactive_flash(level, spec_h, "method", on, basis)
     assert len(opened.slots) == 2
-    again = reactive.solve_at(reactive.reactive_point(on, level, spec_h, basis), opened)
+    again = reactive.solve_at(reactive_point(on, level, spec_h, basis), opened)
     assert again is not None and len(again.slots) == 2
-    at = reactive.reactive_point(on, (level[0], opened.temperature, level[2]), TP, basis)
+    at = reactive_point(on, (level[0], opened.temperature, level[2]), TP, basis)
     with pytest.raises(FlashError, match=r"reaction_slot_limit\(2 > 1\)"):
         reactive.solve_at(at, opened)
     assert issubclass(SlotLimitError, ValueError)
@@ -367,7 +367,7 @@ def test_the_fixed_set_gives_the_flash_beside_the_opening(name: str) -> None:
     _, opened = reactive_flash([*feed, level, case["P"]], spec, "method", provider(names), kept)
     moved = [*(a * (1.0 + 1e-3 * k) for k, a in enumerate(feed)), level * 1.0005, case["P"] * 1.001]
     _, want = reactive_flash(moved, spec, "method", provider(names), kept)
-    got = reactive.solve_at(reactive.reactive_point(provider(names), moved, spec, kept), opened)
+    got = reactive.solve_at(reactive_point(provider(names), moved, spec, kept), opened)
     assert got is not None
     assert got.signature == want.signature == opened.signature
     assert got.temperature == pytest.approx(want.temperature, rel=1e-11)
@@ -381,7 +381,7 @@ def test_the_set_that_changes_says_so() -> None:
     feed = [float(a) for a in VL1["feed"]]
     for t, other in ((440.0, 470.0), (470.0, 440.0)):
         _, opened = reactive_flash([*feed, t, VL1["P"]], TP, "method", provider(names), basis)
-        at = reactive.reactive_point(provider(names), [*feed, other, VL1["P"]], TP, basis)
+        at = reactive_point(provider(names), [*feed, other, VL1["P"]], TP, basis)
         got = reactive.solve_at(at, opened)
         # two phases become one: the set changed; one phase stays its own set, untested
         assert got is None if t < other else (got is not None and len(got.slots) == 1)

@@ -30,17 +30,18 @@ from openflowsheet.reaction.structure import (
     exact_rows,
     null_space,
 )
-from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2.types import UnitBinding
 
-__all__ = ["reacting_system"]
+__all__ = ["ReactingSystem", "Records", "Refusal", "reacting_system"]
 
 type Records = Sequence[tuple[str, Mapping[str, Any]]]
+#: A refusal at binding: a catalogued code and its params (`compile` raises it as a `Coded`).
+type Refusal = tuple[str, Mapping[str, str]]
 
 
 def reacting_system(
     basis: Literal["elements", "references"], binding: UnitBinding, records: Records
-) -> ReactingSystem | tuple[Coded, ...]:
+) -> ReactingSystem | tuple[Refusal, ...]:
     """The system of `binding`'s point over `records` (the side's components in the method's
     order), or every refusal that applies."""
     instance = binding.instance
@@ -66,10 +67,10 @@ def reacting_system(
         system = ReactingSystem.of_elements(elements)
     else:
         if len(echelon(exact_rows(declared), range(len(records)))[1]) < len(declared):
-            return (Coded("reactions_dependent", {"instance": instance}),)
+            return (("reactions_dependent", {"instance": instance}),)
         system = ReactingSystem.of_reactions(declared, elements)
         if not conservative(system.conserved, len(records)):
-            return (Coded("reactions_not_conservative", {"instance": instance}),)
+            return (("reactions_not_conservative", {"instance": instance}),)
         # an inert is alone in its conserved row: any weight serves
         system = replace(system, weights=tuple(w or 1.0 for w in system.weights))
     changed = _touched(null_space(system.conserved, len(records)), len(records))
@@ -77,8 +78,8 @@ def reacting_system(
     return tuple(refused) if refused else system
 
 
-def _of(instance: str, code: str, component: str) -> Coded:
-    return Coded(code, {"instance": instance, "component": component})
+def _of(instance: str, code: str, component: str) -> Refusal:
+    return code, {"instance": instance, "component": component}
 
 
 def _reactions(binding: UnitBinding, components: Sequence[str]) -> list[list[Fraction]]:
@@ -100,7 +101,7 @@ def _element_rows(records: Records) -> list[list[int]]:
     return [[int(e.get(name, 0)) for e in held] for name in sorted({n for e in held for n in e})]
 
 
-def _records_refused(instance: str, records: Records, changed: Sequence[bool]) -> Iterator[Coded]:
+def _records_refused(instance: str, records: Records, changed: Sequence[bool]) -> Iterator[Refusal]:
     by_id = dict(records)
     for (component, record), reacts in zip(records, changed, strict=True):
         if not reacts:
@@ -111,4 +112,4 @@ def _records_refused(instance: str, records: Records, changed: Sequence[bool]) -
         try:
             check_reaction(by_id, {component: 1.0}, "g")
         except ConventionRefusedError as error:
-            yield error.coded
+            yield error.coded.code, error.coded.params

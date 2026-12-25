@@ -96,6 +96,8 @@ from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
     EvaluatingMethod,
     Partials,
+    chained,
+    entering_partials,
     evaluate_state,
     extensive,
     one_phase_sensitivities,
@@ -119,6 +121,7 @@ from openflowsheet.phase.flash import (
     native_report,
     native_target,
     reactive_flash,
+    reactive_point,
     saturated_beta,
     saturated_pair,
 )
@@ -143,12 +146,12 @@ from openflowsheet.phase.reactive import (
     ReactiveFace,
     conserved_basis_refusal,
     implicit_rows_at,
-    reactive_point,
     solve_at,
 )
 from openflowsheet.phase.reuse import EXACT_REUSE, freeze, provider_face
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
+    SPECS,
     EquilibriumResult,
     FlashBasis,
     FlashError,
@@ -192,15 +195,6 @@ SPEC_KINDS: Final[Mapping[str, frozenset[str]]] = {
     "h": frozenset({"specific_enthalpy", "molar_enthalpy", "enthalpy_flow"}),
     "s": frozenset({"specific_entropy", "molar_entropy", "entropy_flow"}),
     "beta": frozenset({"dimensionless"}),
-}
-#: The pairs this work order solves: TP (no solve), PH and PS (T solved, π = 1); PBETA (β, P),
-#: the molar vapour fraction, at a native method's `candidates: "method"` point (W3 rulings
-#: §17.4).
-SPECS: Final[Mapping[frozenset[str], str]] = {
-    frozenset({"T", "P"}): "TP",
-    frozenset({"h", "P"}): "PH",
-    frozenset({"s", "P"}): "PS",
-    frozenset({"beta", "P"}): "PBETA",
 }
 #: The foundation of the βP point's refusals (W3 rulings §17.4 item 2).
 BETA_FOUNDATION: Final = "design-lane"
@@ -466,7 +460,7 @@ class _Point:
     composition: Composition
     inputs: StateInputs
     spec: tuple[tuple[str, str], tuple[str, str]]
-    form: str
+    form: Form
     phase: str
     outputs: tuple[str, ...]
     masses: tuple[float, ...]
@@ -1493,29 +1487,11 @@ class MaterialModel:
         """A native method's opened point at `inputs` (module docstring)."""
         provider = self._face_provider(point)
         assert provider is not None
-        reading = provider_face(provider)  # DECISION PERF-VCM-3
-        opened, found = self._faces[point.point_id]
         width, count = len(point.masses), point.count
-        n = inputs[:width]
         names = [name for name, _ in point.spec]
         by_name = dict(zip(names, inputs[count:], strict=True))
         pressure = by_name["P"]
-        form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
-        absent = tuple(c for c in range(width) if self.entering and not n[c] > 0.0)
-        aim: _Aim = (0.0, None, None)
-        reader = provider
-        if point.reacting is not None:  # its rows have the absent components' columns
-            absent = ()
-            n, solved, _ = _reactive_solved(point, provider, (found, opened), inputs)
-        else:
-            aim = _face_target(provider, point, by_name, n)
-            if absent and isinstance(provider, DelegatedProvider):
-                reader = provider.entering
-            entering = reading if reader is provider else provider_face(reader)
-            solved = _face_solved(
-                point, reading, (found, opened), inputs, form, by_name, aim,
-                entering=entering if absent else None,
-            )  # fmt: skip
+        n, absent, reader, solved = self._face_answer(point, provider, inputs, by_name)
         slots, t, ln_f, iterations, incipient, rows = solved
         z = np.asarray(n, dtype=float)
         self._solved[point.point_id] = (_bits(inputs), slots, t, ln_f)
@@ -1536,20 +1512,19 @@ class MaterialModel:
             values.update(_pooled(f"{family}.n", by_output, width))
         if incipient is not None:
             column = count + names.index("beta")
-            state = (t, pressure, z, aim[0])
+            state = (t, pressure, z, by_name["beta"])
             _incipient_rows(read, values, slots, incipient, state, column)
         found_values, found_rows = zip(
             *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
         )
-        residual = rows.residual
-        scaled = self._scaled_residual(point, residual, incipient, z, n)
+        scaled = self._scaled_residual(point, rows.residual, incipient, z, n)
         return PointEvaluation(
             tuple(found_values),
             tuple(found_rows),
             t,
             iterations,
-            residual,
+            rows.residual,
             scaled,
             tuple(_sum(s.n) for s in slots),
             tuple(s.root for s in slots),
@@ -1559,6 +1534,31 @@ class MaterialModel:
             no_derivative=self._without_derivative(point, absent, rows, order[:count]),
             **_channel_members(acc.channels),
         )
+
+    def _face_answer(
+        self,
+        point: _Point,
+        provider: NativeProvider | DelegatedProvider,
+        inputs: tuple[float, ...],
+        by_name: Mapping[str, float],
+    ) -> tuple[tuple[float, ...], tuple[int, ...], NativeProvider | DelegatedProvider, _Solved]:
+        """`_evaluate_face`'s solve: the summed amounts; with `entering` the components at zero
+        amount, but none at a conserved basis, whose rows have their columns; the provider the
+        outputs are read on; and the solved state."""
+        opened, found = self._faces[point.point_id]
+        n = inputs[: len(point.masses)]
+        if point.reacting is not None:
+            n, solved, _ = _reactive_solved(point, provider, (found, opened), inputs)
+            return n, (), provider, solved
+        absent = tuple(c for c, amount in enumerate(n) if self.entering and not amount > 0.0)
+        aim = _face_target(provider, point, by_name, n)
+        reading = provider_face(provider)  # DECISION PERF-VCM-3
+        reader = provider
+        if absent and isinstance(provider, DelegatedProvider):
+            reader = provider.entering
+        entering = provider_face(reader) if absent else None
+        solved = _face_solved(point, reading, (found, opened), inputs, by_name, aim, entering)
+        return n, absent, reader, solved
 
     def _without_derivative(
         self, point: _Point, absent: tuple[int, ...], rows: FaceRows, columns: Sequence[int]
@@ -2022,31 +2022,6 @@ def _put[V](store: dict[str, V], key: str, value: V | None) -> None:
         store[key] = value
 
 
-def _chained(
-    partials: Partials,
-    held: Sequence[bool] | NDArray[np.bool_],
-    d_n: Sequence[Sequence[float]],
-    d_t: Sequence[float],
-    is_p: int,
-) -> list[float]:
-    """An opened point's output row over its inputs: the slot output's (T, P, n) partials chained
-    through the slot's amount rows `d_n` and the temperature row `d_t` (P enters at `is_p`)."""
-    _, y_t, y_p, y_n = partials
-    terms = _held_terms(held, y_n)
-    return [
-        sum(y_n[c] * d_n[c][j] for c in terms) + y_t * d_t[j] + (y_p if j == is_p else 0.0)
-        for j in range(len(d_t))
-    ]
-
-
-def _held_terms(held: Sequence[bool] | NDArray[np.bool_], y_n: Sequence[float]) -> list[int]:
-    """The components whose partial enters a slot's output row: every one except a component
-    outside the slot's support whose partial is NaN (an adsorbed method's fluid fields over its
-    sorbent, `isotherm._widen`); the slot holds none of it, so its amount row is zero and the term
-    is absent, as `multiphase.carries` drops it in the flash (DECISION PRISMA-FIX2-2)."""
-    return [c for c, d in enumerate(y_n) if held[c] or not math.isnan(d)]
-
-
 def _present(point: _Point, inputs: Sequence[float]) -> int:
     """The components with an amount in some inlet."""
     width = len(point.masses)
@@ -2074,20 +2049,6 @@ def _entropic(point: _Point) -> bool:
     return point.form == "PS" or any(
         output == "entropy_flow" or output.endswith(".s") for output in point.outputs
     )
-
-
-def _entering_partials(
-    partials: Partials, output: str, absent: Sequence[int], d_n: Sequence[Sequence[float]]
-) -> Partials:
-    """A slot output's partials with +0.0 for each component of `absent` whose term does not enter
-    the row: every one of an entropy (its partial is not finite), else one the slot takes nothing
-    of (its partial may be NaN). `partials` itself with none absent."""
-    if not absent:
-        return partials
-    entropy = output == "entropy_flow" or output.endswith(".s")
-    dropped = {c for c in absent if entropy or d_n[c][c] == 0.0}
-    y, y_t, y_p, y_n = partials
-    return y, y_t, y_p, tuple(0.0 if c in dropped else d for c, d in enumerate(y_n))
 
 
 def _without_columns(found: PointEvaluation, columns: Sequence[int]) -> PointEvaluation:
@@ -2230,9 +2191,8 @@ def _face_solve(
     if found.incipient is not None:  # a βP edge (W3 rulings §17.4 items 3, 4)
         return _edge_solve(point, face, found, opened, z, pressure, target)
     removals: list[tuple[str, float]] = []
-    form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
     solved, t, ln_f, iterations, removed = solve_set(
-        face, found.slots, z, pressure, t0, form, target, model=phase, removals=removals
+        face, found.slots, z, pressure, t0, point.form, target, model=phase, removals=removals
     )
     if removed:
         raise SetChangedError(
@@ -2289,7 +2249,6 @@ def _face_solved(
     face: PhaseModelEvaluator,
     opening: tuple[FaceFlash, bytes],
     inputs: tuple[float, ...],
-    form: Form,
     by_name: Mapping[str, float],
     aim: _Aim,
     entering: PhaseModelEvaluator | None = None,
@@ -2309,11 +2268,11 @@ def _face_solved(
             slots, t = found.slots, found.temperature
             ln_f, iterations = found.residual, found.iterations
         else:
-            t0 = by_name["T"] if form == "TP" else found.temperature
+            t0 = by_name["T"] if point.form == "TP" else found.temperature
             slots, t, ln_f, iterations, incipient = _face_solve(
                 point, face, opening, z, (pressure, t0), target, phase
             )
-        rows = implicit_rows(entering or face, slots, z, pressure, t, form, target, d_target,
+        rows = implicit_rows(entering or face, slots, z, pressure, t, point.form, target, d_target,
                              phase=phase, incipient=incipient,
                              entering=entering is not None)  # fmt: skip
     except FlashError as error:
@@ -2377,8 +2336,8 @@ def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
         if not (channel is not None or mixture or named):
             continue
         partials = output_partials(provider, output, family, result, slot.n, t)
-        partials = _entering_partials(partials, output, read.absent, d_n)
-        y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
+        partials = entering_partials(partials, output, read.absent, d_n)
+        y, row = partials[0], chained(partials, held, d_n, d_t, is_p)
         _add_output(acc, family, output, channel, mixture, pool, y, row, read.width)
 
 
@@ -2618,7 +2577,7 @@ def _point_form(
     spec: tuple[tuple[str, str], tuple[str, str]],
     formulation: str,
     reacting: bool,
-) -> tuple[str, list[str]]:
+) -> tuple[Form, list[str]]:
     """`state_point`'s specification checks, in order: one amount per component, each spec
     quantity's kind, a pair SL-08 builds, the procedural formulation. The form and the
     spec's quantities."""

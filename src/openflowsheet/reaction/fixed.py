@@ -1,7 +1,7 @@
 """The equilibrium at a fixed number of slots, from a state nearby: how a point that was opened is
 evaluated at other inputs (ADR 0082 D2; package X13).
 
-    found = at_slots(amounts, near, 700.0, None, 1e5, datum, face, domain=(lo, hi))
+    found = at_slots(amounts, near, 700.0, None, Conditions(1e5, datum, face, (lo, hi)))
 
 Section 2.4's descent at (T, P) and the system (2.5) at (h, P), both from the slots of `near`, with
 no search for others: the set of phases is the caller's. `None` says that the set does not hold
@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.reaction.conserved import ConservedAmounts
 from openflowsheet.reaction.controls import (
     CONTROLS,
@@ -23,7 +22,7 @@ from openflowsheet.reaction.controls import (
 from openflowsheet.reaction.descent import Course, Descent
 from openflowsheet.reaction.enthalpy import from_slots
 from openflowsheet.reaction.equilibrium import EquilibriumState, result
-from openflowsheet.reaction.response import FormationDatum, point_at
+from openflowsheet.reaction.response import Conditions, point_at
 
 __all__ = ["SlotLimitError", "at_slots"]
 
@@ -41,11 +40,7 @@ def at_slots(
     near: EquilibriumState,
     temperature: float | None,
     enthalpy_flow: float | None,
-    pressure: float,
-    datum: FormationDatum,
-    evaluator: PhaseModelEvaluator | None,
-    *,
-    domain: tuple[float, float],
+    held: Conditions,
     controls: Controls = CONTROLS,
 ) -> EquilibriumState | None:
     """The state at `temperature`, or at `enthalpy_flow` where that is None, with the slots of
@@ -56,10 +51,8 @@ def at_slots(
     if temperature is None:
         if enthalpy_flow is None:
             raise ValueError("a point holds its temperature or its enthalpy flow")
-        return from_slots(
-            amounts, near, enthalpy_flow, pressure, datum, evaluator, domain, controls
-        )
-    point = point_at(amounts, datum, evaluator, temperature, pressure, controls)
+        return from_slots(amounts, near, enthalpy_flow, held, controls)
+    point = point_at(amounts, held.datum, held.evaluator, temperature, held.pressure, controls)
     course = Course(controls.refused_reach)
     descent = Descent(point, amounts, controls, course, controls.newton_stop, controls.patience)
     try:

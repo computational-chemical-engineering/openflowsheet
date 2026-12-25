@@ -1,6 +1,6 @@
 """The phase service at a point with a conserved basis (ADR 0082 D2; X13-spec 2.2 to 2.6).
 
-    point = reactive_point(method, inputs, spec, basis, "R1#rx")
+    point = flash.reactive_point(method, inputs, spec, basis, "R1#rx")
     face = solve(point)                 # the unrestricted answer
     rows = implicit_rows_at(point, face)     # (2.4), in the layout of `multiphase.FaceRows`
     near = solve_at(moved, face)        # the same set of phases at other inputs, or None
@@ -25,7 +25,6 @@ the domain, as is a state without derivatives.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from itertools import permutations
 from typing import TYPE_CHECKING, Final
@@ -33,14 +32,11 @@ from typing import TYPE_CHECKING, Final
 import numpy as np
 from numpy.typing import NDArray
 
-from openflowsheet.material.phase_id import PhaseId
-from openflowsheet.material.point_eval import spec_target
 from openflowsheet.methods.cubic_pr import R
 from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.labels import label
 from openflowsheet.phase.multiphase import FaceFlash, FaceRows, Slot, claimed_face, test_set
 from openflowsheet.phase.types import (
-    FlashBasis,
     FlashError,
     FlashRefusedError,
     ReactionRecord,
@@ -48,6 +44,7 @@ from openflowsheet.phase.types import (
     spec_form,
 )
 from openflowsheet.reaction import (
+    Conditions,
     EnthalpyOutsideDomainError,
     EquilibriumDerivativeSingularError,
     EquilibriumState,
@@ -65,6 +62,7 @@ from openflowsheet.reaction.response import Held, evaluated, point_at, respond
 from openflowsheet.reaction.state import nearest
 
 if TYPE_CHECKING:
+    from openflowsheet.material.phase_id import PhaseId
     from openflowsheet.phase.flash import FaceProvider
 
 __all__ = [
@@ -74,7 +72,6 @@ __all__ = [
     "conserved_basis_refusal",
     "implicit_rows_at",
     "reaction_record",
-    "reactive_point",
     "solve",
     "solve_at",
 ]
@@ -118,6 +115,10 @@ class ReactivePoint:
     def evaluator(self) -> PhaseModelEvaluator:
         return self.provider.face
 
+    @property
+    def conditions(self) -> Conditions:
+        return Conditions(self.pressure, self.datum, self.evaluator, self.domain)
+
 
 def _instance(name: str) -> str:
     """The instance of a compiled point `<instance>#<point>`."""
@@ -151,64 +152,6 @@ def _missing(provider: object) -> str | None:
     if any(c not in description.entropy_shifts for c in components):
         return "vocab:s_ig:1"
     return None
-
-
-def reactive_point(
-    provider: FaceProvider,
-    inputs: Sequence[float],
-    spec: Spec,
-    basis: FlashBasis,
-    name: str = "point",
-) -> ReactivePoint:
-    """The point at `inputs` (module docstring). Raises `FlashRefusedError` or `FlashError`."""
-    capabilities = provider.describe()
-    refusal = conserved_basis_refusal(provider, spec, capabilities.provider_id, name)
-    if refusal is not None:
-        raise refusal
-    if basis.reacting is None:
-        raise ValueError(f"{name}: no conserved basis")
-    values, components = tuple(float(x) for x in inputs), capabilities.components
-    count = len(components)
-    if len(values) < count + 2 or (len(values) - 2) % count or len(basis.molar_masses) != count:
-        raise ValueError(f"{len(values)} inputs for inlets of {components} and two spec values")
-    flows, by_name = values[:-2], dict(zip((q for q, _ in spec), values[-2:], strict=True))
-    if not all(np.isfinite(flows)) or min(flows) < 0.0:
-        raise FlashError(f"amounts {flows} are not finite and non-negative")
-    if not any(flows):
-        raise FlashRefusedError.of(
-            "construct_unavailable", construct="flash:zero_flow", foundation="F6-WO4"
-        )
-    pressure, temperature = by_name["P"], by_name.get("T")
-    if not (np.isfinite(pressure) and pressure > 0.0):
-        raise FlashError(f"P = {pressure!r} Pa is not positive")
-    (low, high) = capabilities.domain["T"]
-    if temperature is not None and not low <= temperature <= high:
-        raise FlashError(f"T = {temperature!r} K outside the method's domain [{low!r}, {high!r}] K")
-    inlets = [flows[k : k + count] for k in range(0, len(flows), count)]
-    amounts = ConservedAmounts(basis.reacting, inlets, CONTROLS)
-    flow = d_flow = None
-    if temperature is None:
-        flow, d_flow = _enthalpy(amounts, dict(spec)["h"], by_name["h"], basis.molar_masses)
-    description = provider.describe_method()
-    datum = FormationDatum(
-        provider.face,  # type: ignore[arg-type]  # `_missing` asked for its ideal gases
-        tuple(description.shifts[c] for c in components),
-        tuple(description.entropy_shifts[c] for c in components),
-    )
-    return ReactivePoint(
-        name, provider, basis.molar_masses, amounts, datum, pressure, temperature, flow, d_flow
-    )
-
-
-def _enthalpy(
-    amounts: ConservedAmounts, kind: str, value: float, masses: tuple[float, ...]
-) -> tuple[float, tuple[Array, float]]:
-    """Ḣ of the spec value and its partials in the summed amounts and in the value."""
-    n = tuple(float(a) for a in amounts.feed)
-    mass = sum(m * a for m, a in zip(masses, n, strict=True))
-    flow, d_n = spec_target(kind, value, n, masses, mass)
-    d_value = mass if kind == "specific_enthalpy" else sum(n) if kind == "molar_enthalpy" else 1.0
-    return flow, (np.array(d_n, dtype=float), d_value)
 
 
 # -- the two solves -------------------------------------------------------------------------------
@@ -245,9 +188,8 @@ def solve_at(point: ReactivePoint, opened: ReactiveFace) -> ReactiveFace | None:
     if point.amounts.species == near.reachable:
         try:
             state = at_slots(
-                point.amounts, near, point.temperature, point.enthalpy_flow, point.pressure,
-                point.datum, point.evaluator, domain=point.domain,
-            )  # fmt: skip
+                point.amounts, near, point.temperature, point.enthalpy_flow, point.conditions
+            )
         except SlotLimitError as error:
             raise FlashError(f"{error}: a fixed set above the rank of the basis") from None
     if state is None:
@@ -282,10 +224,7 @@ def _unrestricted(point: ReactivePoint, start: float | None) -> tuple[Equilibriu
             state = solved(at, point.amounts, CONTROLS, point.amounts.start())
             return state, state.steps
         assert point.enthalpy_flow is not None
-        found = search_enthalpy(
-            point.amounts, point.enthalpy_flow, point.pressure, point.datum, point.evaluator,
-            domain=point.domain, start=start,
-        )  # fmt: skip
+        found = search_enthalpy(point.amounts, point.enthalpy_flow, point.conditions, start)
         return found.state, found.solves
     except EnthalpyOutsideDomainError as error:
         low, high = error.domain

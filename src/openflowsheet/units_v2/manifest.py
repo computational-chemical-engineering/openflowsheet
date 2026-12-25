@@ -296,21 +296,29 @@ def _point_basis(manifest: Mapping[str, Any]) -> str | None:
         if port["kind"] == "material" and port["direction"] == "inlet"
     }
     for index, point in enumerate(manifest["state_points"]):
-        if "basis" not in point:
-            continue
-        where, spec = f"/state_points/{index}", point["spec"]
-        if "port" not in point["amounts"]:
-            return f"{where}/amounts"
-        if inlets.get(point["amounts"]["port"]) != point["side"]:
-            return f"{where}/amounts/port"
-        if "inputs" not in point:
-            return f"{where}/inputs"
-        quantities = tuple(quantity for quantity, _ in spec)
-        if quantities not in _BASIS_SPECS or (quantities[0] == "h" and spec[0][1] != "specific"):
-            return f"{where}/spec"
-        if point["basis"] == "references" and "reactions" not in manifest:
-            return f"{where}/basis"
+        member = _basis_member(point, inlets, "reactions" in manifest)
+        if member is not None:
+            return f"/state_points/{index}/{member}"
     return None
+
+
+def _basis_member(
+    point: Mapping[str, Any], inlets: Mapping[str, str | None], reactions: bool
+) -> str | None:
+    """The first member of `point` that breaks a rule of a point with a `basis`; None without."""
+    if "basis" not in point:
+        return None
+    amounts, spec = point["amounts"], point["spec"]
+    quantities = tuple(quantity for quantity, _ in spec)
+    specific = quantities[0] != "h" or spec[0][1] == "specific"
+    rules = (
+        ("amounts", "port" in amounts),
+        ("amounts/port", inlets.get(amounts.get("port")) == point["side"]),
+        ("inputs", "inputs" in point),
+        ("spec", quantities in _BASIS_SPECS and specific),
+        ("basis", point["basis"] != "references" or reactions),
+    )
+    return next((member for member, holds in rules if not holds), None)
 
 
 def _outlets(manifest: Mapping[str, Any]) -> dict[str, str]:

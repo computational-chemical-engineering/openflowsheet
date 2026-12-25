@@ -127,7 +127,7 @@ from openflowsheet.units_v2.points import (
     opening_refusals,
     record_raw_reads,
 )
-from openflowsheet.units_v2.reacting import reacting_system
+from openflowsheet.units_v2.reacting import ReactingSystem, Records, reacting_system
 from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.signals import SignalRow, probe_row_id, sunk
 from openflowsheet.units_v2.types import (
@@ -402,6 +402,18 @@ def _material_spec(request: StatePointRequest) -> tuple[tuple[str, str], tuple[s
     return material_spec(request.spec)
 
 
+def _reacting(
+    binding: UnitBinding, request: StatePointRequest, records: Records
+) -> ReactingSystem | None:
+    """The system whose rows a point with a `basis` conserves (`reacting_system`); None without."""
+    if request.basis is None:
+        return None
+    found = reacting_system(request.basis, binding, records)
+    if isinstance(found, tuple):
+        raise CompileRefusedError([Coded(code, params) for code, params in found])
+    return found
+
+
 def _bind_point(
     unit: UnitToCompile,
     request: StatePointRequest,
@@ -424,12 +436,6 @@ def _bind_point(
     else:
         policy = PhasePolicy(active)
     methods = composition_key(substream, unit.binding.method_sets[request.side])
-    reacting = None
-    if request.basis is not None:
-        found_basis = reacting_system(request.basis, unit.binding, material.components(methods))
-        if isinstance(found_basis, tuple):
-            raise CompileRefusedError(found_basis)
-        reacting = found_basis
     try:
         symbols = material.state_point(
             point_id(instance, request.id),
@@ -442,7 +448,7 @@ def _bind_point(
                 mixture=mixture,
                 volumes=discovered and request.amounts[0] == "holdup",  # F7: v_p by slot
             ),
-            reacting=reacting,
+            reacting=_reacting(unit.binding, request, material.components(methods)),
         )
     except StatePointRefusedError as refused:
         raise CompileRefusedError([refused.coded]) from None

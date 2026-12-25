@@ -46,6 +46,7 @@ from openflowsheet.reaction.descent import Entry, Landing
 from openflowsheet.reaction.equilibrium import EquilibriumState, result, solved
 from openflowsheet.reaction.response import (
     Bordered,
+    Conditions,
     EquilibriumDerivativeSingularError,
     FormationDatum,
     HeatState,
@@ -86,26 +87,21 @@ def equilibrium_at_enthalpy(
     `pressure`, its temperature inside `domain` (K). `start`: the first temperature, K; it does not
     change the state."""
     amounts = ConservedAmounts(system, inlets, controls)
-    return search_enthalpy(
-        amounts, enthalpy_flow, pressure, datum, evaluator,
-        domain=domain, start=start, controls=controls,
-    )  # fmt: skip
+    held = Conditions(pressure, datum, evaluator, domain)
+    return search_enthalpy(amounts, enthalpy_flow, held, start, controls)
 
 
 def search_enthalpy(
     amounts: ConservedAmounts,
     enthalpy_flow: float,
-    pressure: float,
-    datum: FormationDatum,
-    evaluator: PhaseModelEvaluator | None,
-    *,
-    domain: tuple[float, float],
+    held: Conditions,
     start: float | None = None,
     controls: Controls = CONTROLS,
 ) -> EnthalpyState:
     """`equilibrium_at_enthalpy` of amounts that are already summed."""
-    search = _Search(amounts, enthalpy_flow, pressure, datum, evaluator, controls)
-    return search.run(domain, math.sqrt(domain[0] * domain[1]) if start is None else start)
+    lo, hi = held.domain
+    search = _Search(amounts, enthalpy_flow, held, controls)
+    return search.run(math.sqrt(lo * hi) if start is None else start)
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,16 +205,15 @@ type Landed = tuple[GibbsPoint, Landing, list[Entry]]
 class _Search:
     amounts: ConservedAmounts
     wanted: float
-    pressure: float
-    datum: FormationDatum
-    evaluator: PhaseModelEvaluator | None
+    held: Conditions
     controls: Controls
     #: Solves at (T, P), and those of them that ended typed.
     _solves: int = 0
     _typed: int = 0
 
-    def run(self, domain: tuple[float, float], t: float) -> EnthalpyState:
+    def run(self, t: float) -> EnthalpyState:
         """The bracketed search in T."""
+        domain = self.held.domain
         bracket, stop = _Bracket(*domain), self.controls.enthalpy_stop
         for _ in range(self.controls.enthalpy_solves):
             found, step = self._newton(bracket, t)
@@ -263,12 +258,13 @@ class _Search:
             return None
 
     def _point(self, t: float) -> GibbsPoint:
-        return point_at(self.amounts, self.datum, self.evaluator, t, self.pressure, self.controls)
+        held = self.held
+        return point_at(self.amounts, held.datum, held.evaluator, t, held.pressure, self.controls)
 
     def _solve(self, t: float) -> _End:
         point = self._point(t)
         state = solved(point, self.amounts, self.controls, self.amounts.start())
-        heat = evaluated(point, self.datum, state)
+        heat = evaluated(point, self.held.datum, state)
         return _End(t, state, heat, R * t * heat.flow - self.wanted)
 
     def _at_rest(self, end: _End) -> EnthalpyState | None:
@@ -290,13 +286,13 @@ class _Search:
             return math.inf
         return -end.gap * slope.temperature_level
 
-    def from_slots(self, near: EquilibriumState, domain: tuple[float, float]) -> Landed | None:
+    def from_slots(self, near: EquilibriumState) -> Landed | None:
         """The (h, P) system from the slots of `near`; None when it gives up or ends at a slot
         that is not convex. No stability test: the set is given."""
         point = self._point(near.temperature)
-        high = evaluated(point, self.datum, near).high
+        high = evaluated(point, self.held.datum, near).high
         ln = np.array([phase.ln_amounts for phase in near.phases])
-        found = self._joint(_Mixture(ln, high, near.temperature), *domain)
+        found = self._joint(_Mixture(ln, high, near.temperature), *self.held.domain)
         if found is None or stiffness(found[1].state) is None:
             return None
         return found
@@ -336,7 +332,7 @@ class _Search:
         lo, hi = lo * (1.0 - controls.bracket_slack), hi * (1.0 + controls.bracket_slack)
         for _ in range(controls.joint_iterations):
             point = self._point(t)
-            heat = heat_state(point, self.datum, self.amounts.project(ln), branch(start.high))
+            heat = heat_state(point, self.held.datum, self.amounts.project(ln), branch(start.high))
             state = heat.state
             if state.total.min() <= controls.tau_beta * state.total.sum():
                 return None
@@ -375,16 +371,12 @@ def from_slots(
     amounts: ConservedAmounts,
     near: EquilibriumState,
     enthalpy_flow: float,
-    pressure: float,
-    datum: FormationDatum,
-    evaluator: PhaseModelEvaluator | None,
-    domain: tuple[float, float],
+    held: Conditions,
     controls: Controls = CONTROLS,
 ) -> EquilibriumState | None:
     """The state with the enthalpy flow `enthalpy_flow` at the slots of `near`, a state over the
     same S+; None where the (h, P) system gives none at that number of slots."""
-    search = _Search(amounts, enthalpy_flow, pressure, datum, evaluator, controls)
-    found = search.from_slots(near, domain)
+    found = _Search(amounts, enthalpy_flow, held, controls).from_slots(near)
     if found is None:
         return None
     point, landing, log = found

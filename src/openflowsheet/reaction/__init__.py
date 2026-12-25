@@ -23,6 +23,7 @@ from openflowsheet.reaction.equilibrium import (
 )
 from openflowsheet.reaction.fixed import SlotLimitError, at_slots
 from openflowsheet.reaction.response import (
+    Conditions,
     EquilibriumDerivatives,
     EquilibriumDerivativeSingularError,
     FormationDatum,
@@ -31,6 +32,7 @@ from openflowsheet.reaction.response import (
 from openflowsheet.reaction.structure import ReactingSystem, conservative
 
 __all__ = [
+    "Conditions",
     "EnthalpyOutsideDomainError",
     "EnthalpyState",
     "EquilibriumDerivativeSingularError",

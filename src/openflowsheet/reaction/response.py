@@ -80,6 +80,17 @@ class HeatState:
         return float((self.state.n * self.enthalpy).sum())
 
 
+@dataclass(frozen=True, slots=True)
+class Conditions:
+    """What a solve holds beside the amounts and T or Ḣ: P, the datum, the phase model (None: ideal
+    gas) and the method's domain in T."""
+
+    pressure: float
+    datum: FormationDatum
+    evaluator: PhaseModelEvaluator | None
+    domain: tuple[float, float]
+
+
 def heat_state(point: GibbsPoint, datum: FormationDatum, ln: Array, pick: Pick) -> HeatState:
     """The slots at exp(ln), each on the root that `pick` chooses."""
     state, values, high = point.held(ln, pick)
