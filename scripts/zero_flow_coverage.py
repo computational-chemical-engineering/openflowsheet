@@ -29,6 +29,10 @@ swap rows carry no ṁ, and a pattern whose mole rows fail is counted `infeasibl
    at the probe state by the case), no point is evaluated with a label input: the label targets
    of the selected forms are marked (`mark_label_inputs`) and `LABEL_INPUTS.count` stays 0.
 
+A failure may stand only as a registered exception (ADR 0065 note 14-2,
+`REGISTERED_EXCEPTIONS`): the pair it names must fail exactly its clause and nothing else, and is
+then counted `excepted`; any other outcome of that pair is a failure.
+
 `check_sheet` compares each unit manifest's forms, reactivation kinds and `t_seed` with sheet
 §4.10's rows (`SHEET_4_10`, the sheet's words; `sheet_row` renders a manifest in them).
 
@@ -205,6 +209,37 @@ class Case:
     build: Callable[[frozenset[str], str], Built]
 
 
+@dataclass(frozen=True)
+class Registered:
+    """An exception of ADR 0065 note 14-2: the model ids, the form whose trigger port is dormant
+    while another port flows, the specification sets, and the clause the pair fails."""
+
+    units: tuple[str, ...]
+    form: str
+    sets: tuple[str, ...]
+    clause: str
+
+    def names(self, model_id: str, built: Built, case: Case, pattern: frozenset[str],
+              spec_set: str) -> bool:  # fmt: skip
+        if model_id not in self.units or spec_set not in self.sets:
+            return False
+        port = built.triggers[self.form]
+        own = frozenset((port,) if isinstance(port, str) else port)
+        return pattern >= own and not pattern >= frozenset(case.ports) - own
+
+
+#: ADR 0065 note 14-2. The equilibrium units' points are at the inlets' amounts and at the
+#: outlet's ĥ, which the outlet's form labels (X13-rulings 5).
+REGISTERED_EXCEPTIONS: tuple[Registered, ...] = (
+    Registered(
+        ("std.gibbs_reactor", "std.equilibrium_reactor"),
+        "reactor_dormant",
+        ("Q", "T"),
+        "evaluations with a label input",
+    ),
+)
+
+
 @dataclass
 class Report:
     judged: int = 0
@@ -213,6 +248,8 @@ class Report:
     #: judged patterns whose mole rows fail (check 3 skipped)
     unbalanced: int = 0
     failures: list[str] = field(default_factory=list)
+    #: the failures a registered exception names (note 14-2)
+    excepted: list[str] = field(default_factory=list)
 
 
 #: The probe units (`tests/f6/probe_units.py`): exempt by name from ruling 1's rule set.
@@ -344,6 +381,30 @@ def _missing(built: Built, block: np.ndarray, rows: Sequence[str], entries: Mapp
 
 def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) -> None:
     built = case.build(pattern, spec_set)
+    (model_id,) = {d.model[0] for d in built.compiled.declarations if d.instance == built.instance}
+    before = len(report.failures)
+    _judge(case, pattern, spec_set, report, built, model_id)
+    for entry in REGISTERED_EXCEPTIONS:
+        if not entry.names(model_id, built, case, pattern, spec_set):
+            continue
+        found = report.failures[before:]
+        if len(found) == 1 and entry.clause in found[0]:
+            report.excepted.append(report.failures.pop())
+        else:
+            report.failures.append(
+                f"{case.name} {sorted(pattern)} {spec_set}: registered exception "
+                f"{entry.clause!r} not reproduced, found {found}"
+            )
+
+
+def _judge(
+    case: Case,
+    pattern: frozenset[str],
+    spec_set: str,
+    report: Report,
+    built: Built,
+    model_id: str,
+) -> None:
     if built.model is not None:
         _mark(built)
         LABEL_INPUTS.count = 0
@@ -354,7 +415,6 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
     balanced = not any(
         residual.get(r, 0.0) != 0.0 for r in unit_rows if kinds[r].quantity_kind == "molar_flow"
     )
-    (model_id,) = {d.model[0] for d in built.compiled.declarations if d.instance == built.instance}
     probe = model_id.startswith(PROBE_PREFIX)
     if not balanced and probe:
         report.infeasible += 1
