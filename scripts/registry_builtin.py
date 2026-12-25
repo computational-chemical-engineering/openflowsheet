@@ -857,6 +857,8 @@ STD_UNITS: Final = (
     ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
     ("openflowsheet.std.component_separator", "DESCRIPTOR"),
     ("openflowsheet.std.pid", "DESCRIPTOR"),
+    ("openflowsheet.std.equilibrium_units", "GIBBS_DESCRIPTOR"),
+    ("openflowsheet.std.equilibrium_units", "EQUILIBRIUM_DESCRIPTOR"),
 )
 
 

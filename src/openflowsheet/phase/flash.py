@@ -96,6 +96,7 @@ from openflowsheet.phase.order import TAU_COMP, canonical
 from openflowsheet.phase.reactive import (
     ReactiveFace,
     ReactivePoint,
+    claimed,
     conserved_basis_refusal,
     implicit_rows_at,
     solve,
@@ -375,10 +376,17 @@ def reactive_flash(
     if candidates != "method" and canonical(candidates) != candidates_of(method):
         raise _refusal("flash_candidates:subset", "design-lane")
     found = solve(at)
+    return _reactive_result(at, found, len(inputs), spec, basis), found
+
+
+def _reactive_result(
+    at: ReactivePoint, found: ReactiveFace, width: int, spec: Spec, basis: FlashBasis
+) -> EquilibriumResult:
+    """The service's answer at a point with a conserved basis of `width` inputs, from `found`."""
     rows, record = implicit_rows_at(at, found)
     count = len(basis.molar_masses)
     order = [
-        *(j % count for j in range(len(inputs) - 2)),
+        *(j % count for j in range(width - 2)),
         *(count if name != "P" else count + 1 for name, _ in spec),
     ]
     route: Literal["tp_flash", "one_phase", "fixed_set"] = (
@@ -388,7 +396,7 @@ def reactive_flash(
         if len(found.slots) == 1
         else "fixed_set"
     )
-    return replace(_result(found, rows, order, basis, route), reaction=record), found
+    return replace(_result(found, rows, order, basis, route), reaction=record)
 
 
 def reactive_point(
@@ -564,10 +572,15 @@ def claimed_flash(
     claim with the incipient slot (`_claimed_incipient`, W3 rulings §20.2); no claimed float
     moves. Raises `FlashError` where a claimed root is absent, the completion refuses
     (`claimed_incipient(<point>: unsolved | trivial)`) or the rows are singular
-    (`claimed_rows(<point>: singular)`, at any form; §20.3)."""
+    (`claimed_rows(<point>: singular)`, at any form; §20.3). At a point with a conserved basis the
+    claimed slots are the state (`reactive.claimed`), with the rows of (2.4) there."""
     form = spec_form(spec)
     if form is None:
         raise _refusal(f"flash_spec:{'/'.join(name for name, _ in spec)}", "F5-WO1")
+    if basis.reacting is not None:
+        at = reactive_point(method, inputs, spec, basis, point)
+        state = claimed(at, slots, temperature)
+        return _reactive_result(at, state, len(inputs), spec, basis), state
     count = len(method.describe().components)
     values = tuple(float(x) for x in inputs)
     n = values[:count]

@@ -1368,6 +1368,298 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.equilibrium_reactor",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.equilibrium_reactor",
+        "module": "openflowsheet.std.equilibrium_units"
+      },
+      "modules": [
+        "openflowsheet/std/equilibrium_units.py",
+        "openflowsheet/std/reactor_rows.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "min_components": 2,
+        "parameters": {
+          "p_spec": {
+            "of": "feed.P",
+            "unit": "1",
+            "value": 1.0
+          }
+        },
+        "specifications": [
+          {
+            "id": "q_unit",
+            "kind": "heat_rate",
+            "provenance": "ADR 0065 D16 coverage case (X13)",
+            "role": "fixed",
+            "target": {
+              "variable": "unit~Q[duty]"
+            },
+            "tolerance": {
+              "absolute": 1e-09
+            },
+            "unit": "W",
+            "value": 0.0
+          }
+        ]
+      },
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [
+        {
+          "from": "inlet",
+          "port": "duty",
+          "side": "main",
+          "to": "outlet"
+        }
+      ],
+      "initialization": {
+        "notes": "The equilibrium of the inlets at the specified T or duty.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [
+        {
+          "field": "xi",
+          "index": "reaction",
+          "name": "extent",
+          "quantity_kind": "molar_flow"
+        }
+      ],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "p_spec",
+          "quantity_kind": "pressure",
+          "structural": false
+        }
+      ],
+      "phase_routing": [
+        {
+          "light_to_heavy": [
+            "outlet"
+          ],
+          "point": "rx",
+          "solids": null,
+          "vapor": null
+        }
+      ],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": "many",
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "outlet",
+          "subset_fill": false
+        },
+        {
+          "direction": "inlet",
+          "kind": "energy",
+          "multiplicity": 1,
+          "name": "duty",
+          "subset_fill": false
+        }
+      ],
+      "reactions": {
+        "multiplicity": "many"
+      },
+      "reactivation": {
+        "outlet": {
+          "kind": "unit_code"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "rx_extent",
+          "index": "reaction",
+          "quantity_kind": "molar_flow",
+          "statement": "xi - L (n_out - n_in) = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "rx_p",
+          "quantity_kind": "pressure",
+          "statement": "P_out - p_spec = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "rx_energy",
+          "quantity_kind": "heat_rate",
+          "statement": "Q + mdot_in h_in - mdot_out h_out = 0"
+        }
+      ],
+      "semantic_roles": [
+        "reactor"
+      ],
+      "state_points": [
+        {
+          "amounts": {
+            "port": "inlet"
+          },
+          "basis": "references",
+          "candidates": "method",
+          "formulation": "procedural",
+          "id": "rx",
+          "inputs": [
+            {
+              "port": "outlet"
+            },
+            {
+              "port": "outlet"
+            }
+          ],
+          "outputs": [
+            "T",
+            "enthalpy_flow",
+            "h"
+          ],
+          "side": "main",
+          "spec": [
+            [
+              "h",
+              "specific"
+            ],
+            [
+              "P",
+              "specific"
+            ]
+          ]
+        }
+      ],
+      "stateful": false,
+      "t_seed": {
+        "specification": true
+      },
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [
+        {
+          "id": "reactor_dormant",
+          "labels": [
+            {
+              "field": "h",
+              "label": "first_inlet",
+              "row": "h_label"
+            }
+          ],
+          "swap": [
+            "rx_energy"
+          ],
+          "trigger": {
+            "port": "outlet"
+          }
+        }
+      ],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ],
+      [
+        "vocab:lnphi:1"
+      ],
+      [
+        "vocab:s_ig:1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard equilibrium reactor",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.feed",
     "implementation": {
       "factory": {
@@ -1956,6 +2248,270 @@
     ],
     "status": "implemented",
     "title": "Standard flash drum",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.gibbs_reactor",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.gibbs_reactor",
+        "module": "openflowsheet.std.equilibrium_units"
+      },
+      "modules": [
+        "openflowsheet/std/equilibrium_units.py",
+        "openflowsheet/std/reactor_rows.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "min_components": 2,
+        "parameters": {
+          "p_spec": {
+            "of": "feed.P",
+            "unit": "1",
+            "value": 1.0
+          }
+        },
+        "specifications": [
+          {
+            "id": "q_unit",
+            "kind": "heat_rate",
+            "provenance": "ADR 0065 D16 coverage case (X13)",
+            "role": "fixed",
+            "target": {
+              "variable": "unit~Q[duty]"
+            },
+            "tolerance": {
+              "absolute": 1e-09
+            },
+            "unit": "W",
+            "value": 0.0
+          }
+        ]
+      },
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [
+        {
+          "from": "inlet",
+          "port": "duty",
+          "side": "main",
+          "to": "outlet"
+        }
+      ],
+      "initialization": {
+        "notes": "The equilibrium of the inlets at the specified T or duty.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "p_spec",
+          "quantity_kind": "pressure",
+          "structural": false
+        }
+      ],
+      "phase_routing": [
+        {
+          "light_to_heavy": [
+            "outlet"
+          ],
+          "point": "rx",
+          "solids": null,
+          "vapor": null
+        }
+      ],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": "many",
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "outlet",
+          "subset_fill": false
+        },
+        {
+          "direction": "inlet",
+          "kind": "energy",
+          "multiplicity": 1,
+          "name": "duty",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {
+        "outlet": {
+          "kind": "unit_code"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "rx_p",
+          "quantity_kind": "pressure",
+          "statement": "P_out - p_spec = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "rx_energy",
+          "quantity_kind": "heat_rate",
+          "statement": "Q + mdot_in h_in - mdot_out h_out = 0"
+        }
+      ],
+      "semantic_roles": [
+        "reactor"
+      ],
+      "state_points": [
+        {
+          "amounts": {
+            "port": "inlet"
+          },
+          "basis": "elements",
+          "candidates": "method",
+          "formulation": "procedural",
+          "id": "rx",
+          "inputs": [
+            {
+              "port": "outlet"
+            },
+            {
+              "port": "outlet"
+            }
+          ],
+          "outputs": [
+            "T",
+            "enthalpy_flow",
+            "h"
+          ],
+          "side": "main",
+          "spec": [
+            [
+              "h",
+              "specific"
+            ],
+            [
+              "P",
+              "specific"
+            ]
+          ]
+        }
+      ],
+      "stateful": false,
+      "t_seed": {
+        "specification": true
+      },
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [
+        {
+          "id": "reactor_dormant",
+          "labels": [
+            {
+              "field": "h",
+              "label": "first_inlet",
+              "row": "h_label"
+            }
+          ],
+          "swap": [
+            "rx_energy"
+          ],
+          "trigger": {
+            "port": "outlet"
+          }
+        }
+      ],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ],
+      [
+        "vocab:lnphi:1"
+      ],
+      [
+        "vocab:s_ig:1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard Gibbs reactor",
     "version": "1.0.0"
   },
   {

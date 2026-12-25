@@ -34,7 +34,8 @@ DECISION F6-W5b6b-1), a heater in the T mode at the specification's X* instead (
 `std.component_separator`'s two outlets from its split rows and its reactivation rule
 (`_separator_start`, DECISION W3-WO3b-1); `std.conversion_reactor`'s outlet from its rows at
 ξ = X·n_I,key/(−ν_key), P = p_spec and ĥ its T mode's target (`_reactor_start`; W3-cycle-start
-W4-F3, DECISION W3-WO6b-2); any other unit's outlets are unseeded,
+W4-F3, DECISION W3-WO6b-2); the units at chemical equilibrium from their own point
+(`v2_reactor_start`); any other unit's outlets are unseeded,
 so a unit downstream of one never starts (`initializer:cycle`). Owned variables are the units'
 `initialize` seeds, any other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens
 its point dormant (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and
@@ -154,6 +155,7 @@ from openflowsheet.application.v2_method_sets import (
     lock_rows,
     resolve_overrides,
 )
+from openflowsheet.application.v2_reactor_start import equilibrium_start
 from openflowsheet.application.v2_repropagation import StartSource, repropagated, start_source
 from openflowsheet.application.v2_run_report import (
     _label_scales,
@@ -1631,10 +1633,10 @@ def _outlet_states(
         (inlet,), (outlet,) = terms.inlets, terms.outlets
         state = states[inlet]
         new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
-    elif terms.instance in problem.compiled.routed:  # a routed drum (std.flash, std.decanter)
-        new = _flash_start(problem, unit, terms, decl, states, fixed, values)
     elif terms.model_id in _STARTS:  # W4-F3's own start rules
         new = _own_start(problem, unit, terms, decl, states, fixed, values)
+    elif terms.instance in problem.compiled.routed:  # a routed drum (std.flash, std.decanter)
+        new = _flash_start(problem, unit, terms, decl, states, fixed, values)
     elif copies := _copies(unit, terms):
         new = _copied_states(unit, copies, states)
     else:
@@ -2192,6 +2194,8 @@ _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     SEPARATOR: _separator_start,
     "std.conversion_reactor": _reactor_start,
     "std.heater": _heater_start,
+    "std.gibbs_reactor": equilibrium_start,
+    "std.equilibrium_reactor": equilibrium_start,
 }
 
 

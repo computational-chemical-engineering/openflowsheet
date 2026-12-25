@@ -227,8 +227,8 @@ LABEL_INPUTS: Final = LabelInputCounter()
 #: The work order that builds what this one refuses.
 DISCOVERY_FOUNDATION: Final = "F5-WO1"
 FACE_FOUNDATION: Final = "F4-WO4"
-#: The work order that opens a point with a conserved basis at a claim.
-CONSERVED_FOUNDATION: Final = "X13-WO4"
+#: The package that opens a point with a conserved basis with another set of phases (`open_at`).
+CONSERVED_FOUNDATION: Final = "TX"
 
 
 class StatePointRefusedError(Exception):
@@ -972,18 +972,18 @@ class MaterialModel:
         slots differs from the claim's signature, `DomainError` where a claimed root is
         absent, and `open`'s `StatePointRefusedError` (sheet C3, `_degenerate`; nothing opened)
         at an XP point of one component whose claim the flash's scalar test finds exactly as
-        stable as an inactive candidate (STAB1 review should-fix 3). A point with a conserved
-        basis is refused: a claim holds no reaction state."""
+        stable as an inactive candidate (STAB1 review should-fix 3). At a point with a conserved
+        basis the claimed slots are the state (`phase.reactive.claimed`)."""
         point = self._points[point_id]
         if not point.candidates:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
-        if point.reacting is not None:
-            raise _refusal("claimed_state:conserved_basis", CONSERVED_FOUNDATION)
         self._count_label_input(point_id)
         count = len(point.masses)
         provider = self._face_provider(point)
         faced = provider is not None and (
-            isinstance(provider, NativeProvider) or sum(1 for a in inputs[:count] if a > 0.0) > 1
+            isinstance(provider, NativeProvider)
+            or point.reacting is not None
+            or sum(1 for a in inputs[:count] if a > 0.0) > 1
         )
         face: FaceFlash | None = None
         result: EquilibriumResult | None = None
@@ -1046,6 +1046,8 @@ class MaterialModel:
         t, pressure, slots = self._solution(point_id, inputs)
         held = tuple(label(rendering) for rendering in self._signatures[point_id])
         changed, way = set_change(held, signature)
+        if way != 0 and self._points[point_id].reacting is not None:
+            raise _refusal("open_at:conserved_basis", CONSERVED_FOUNDATION)
         rendered = tuple(phase.render() for phase in signature)
         if not slots:  # no face: the evaluation is the set's, from no opening
             self._claim(point_id, inputs, ClaimedState(rendered, t, pressure, ()))
@@ -1950,7 +1952,7 @@ def _claimed_face(
             tuple(inputs),
             point.spec,
             provider,
-            FlashBasis(point.masses),
+            point.basis,
             slots,
             claim.temperature,
             point=point_id,

@@ -25,6 +25,8 @@ the domain, as is a state without derivatives.
 
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from itertools import permutations
 from typing import TYPE_CHECKING, Final
@@ -54,7 +56,7 @@ from openflowsheet.reaction import (
     SlotLimitError,
     at_slots,
 )
-from openflowsheet.reaction.conserved import ConservedAmounts
+from openflowsheet.reaction.conserved import ConservedAmounts, log_total
 from openflowsheet.reaction.controls import CONTROLS
 from openflowsheet.reaction.enthalpy import search_enthalpy
 from openflowsheet.reaction.equilibrium import solved
@@ -69,6 +71,7 @@ __all__ = [
     "CONSERVED_BASIS",
     "ReactiveFace",
     "ReactivePoint",
+    "claimed",
     "conserved_basis_refusal",
     "implicit_rows_at",
     "reaction_record",
@@ -82,6 +85,8 @@ type Array = NDArray[np.float64]
 CONSERVED_BASIS: Final = "conserved_basis"
 #: The reason of a stability report whose only witness holds less than τ_β of all matter.
 UNOPENED: Final = "within_tau_beta"
+#: ln n of a species of S+ whose claimed amount is +0.0: that of the least double.
+LEAST_LN: Final = -745.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +216,37 @@ def solve_at(point: ReactivePoint, opened: ReactiveFace) -> ReactiveFace | None:
         iterations=state.steps + solves,
         state=state,
     )
+
+
+def claimed(point: ReactivePoint, slots: Sequence[Slot], temperature: float) -> ReactiveFace:
+    """The claimed `slots` at `temperature` as the state of `point` (ADR 0081 D2): no solve and no
+    test, so nothing here says that they are at equilibrium. The state carries no accuracy."""
+    found = claimed_face(
+        point.evaluator, slots, temperature, point.pressure, point.provider.keys, point.masses,
+        point.name,
+    )  # fmt: skip
+    species = point.amounts.species
+    phases = tuple(
+        PhaseAmounts(
+            slot.n,
+            tuple(math.log(slot.n[i]) if slot.n[i] > 0.0 else LEAST_LN for i in species),
+            volume,
+        )
+        for slot, volume in zip(found.slots, found.v, strict=True)
+    )
+    point.amounts.at(log_total(np.array([phase.ln_amounts for phase in phases])))
+    state = EquilibriumState(
+        temperature, point.pressure,
+        tuple(math.fsum(column) for column in zip(*(slot.n for slot in slots), strict=True)),
+        phases, species,
+        tuple(i for i in species if not any(slot.n[i] > 0.0 for slot in slots)),
+        math.nan, math.nan, math.nan, False, (),
+    )  # fmt: skip
+    return ReactiveFace(
+        found.slots, found.signature, found.temperature, found.pressure, found.stability,
+        found.order, found.characters, found.pi, found.v, found.rho, found.records,
+        found.residual, 0, state=state,
+    )  # fmt: skip
 
 
 def _unrestricted(point: ReactivePoint, start: float | None) -> tuple[EquilibriumState, int]:

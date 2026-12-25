@@ -618,19 +618,20 @@ def _routed_inputs(
     ],
 ) -> dict[str, _DerivedInputs | None]:
     """By connection name, each routed outlet's point inputs (sheet C3: a derived target on a
-    routed outlet means its point's X); `None` where the point is not PH on one port's amounts
-    or has a conserved basis."""
+    routed outlet means its point's X); `None` where the point is not PH on one port's
+    amounts. An outlet of a point with a conserved basis carries all its phases: it is not here."""
     found: dict[str, _DerivedInputs | None] = {}
     for unit, _, contribution, local in staged:
         requests = {r.id: r for r in contribution.state_points}
         for routing in contribution.routing:
             bound, request = local.get(routing.point), requests.get(routing.point)
+            if request is not None and request.basis is not None:
+                continue  # its amounts are the inlets': the outlet's own slots (ADR 0082 D1)
             inputs = None
             if (
                 bound is not None
                 and request is not None
                 and request.amounts[0] == "port"
-                and request.basis is None  # its amounts are not the outlet's
                 and _material_spec(request) == _ROUTED_SPEC
             ):
                 (substream, *rest) = _one_connection(unit.wiring, request.amounts[1]).substreams
