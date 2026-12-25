@@ -477,18 +477,15 @@ _OUTLET_KINDS: Final = {
 
 def _named_kinds(manifest: Mapping[str, Any]) -> dict[tuple[str, str], str | None]:
     """The kind of everything that `separated_contents` may name, by (what it is, name)."""
-    found: dict[tuple[str, str], str | None] = {}
-    for parameter in manifest["parameters"]:
-        found["parameter", parameter["name"]] = _quantity(parameter)
-        if SEPARATION_LAWS.issuperset(parameter["domain"].get("values", ("",))):
-            found["law", parameter["name"]] = parameter["quantity_kind"]
-    for variable in manifest["internal_variables"]:
-        if variable["field"] == "x" and "index" not in variable:
-            found["column", f"x[{variable['name']}]"] = variable["quantity_kind"]
-    for row in manifest["rows"]:
-        if "index" not in row:
-            found["row", row["id"]] = row["quantity_kind"]
-    return found
+    parameters = manifest["parameters"]
+    columns = [v for v in manifest["internal_variables"] if v["field"] == "x" and "index" not in v]
+    laws = [p for p in parameters if SEPARATION_LAWS.issuperset(p["domain"].get("values", ("",)))]
+    return {
+        **{("parameter", p["name"]): _quantity(p) for p in parameters},
+        **{("law", p["name"]): p["quantity_kind"] for p in laws},
+        **{("column", f"x[{v['name']}]"): v["quantity_kind"] for v in columns},
+        **{("row", r["id"]): r["quantity_kind"] for r in manifest["rows"] if "index" not in r},
+    }
 
 
 def _misnamed(
