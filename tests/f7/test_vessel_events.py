@@ -79,6 +79,8 @@ def test_a_vapour_leaves_a_vessel_full_of_liquid() -> None:
     (gone,) = phase_changes(result)
     assert gone.changes == (("phase_set", "V1#cv", "FLUID+FLUID.2", "FLUID"),)
     assert gone.attempts == 1
+    # 20 over the three steps that bring the point's opening to the boundary, 8 at most in one
+    assert gone.solves[0][1] <= 24
     assert result.rows[-1].x[case.problem.variable_ids.index(case.p)] > 5e6  # liquid is stiff
 
 

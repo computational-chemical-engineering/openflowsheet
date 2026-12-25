@@ -274,7 +274,7 @@ class StepSearch:
         if not gone.event and not little:
             if gone.ahead is None:
                 return None
-            self._next = (2.0 * gone.ahead, solves)
+            self._next = (1.5 * gone.ahead, solves)
             return end
         tau = self._state.reader.location_tolerance(key, self._state.t, h)
         beyond = tuple(map(float, self._beyond(trials, end))) if key[0] == "phase_set" else None

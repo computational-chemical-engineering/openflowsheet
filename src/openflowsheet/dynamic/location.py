@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 if TYPE_CHECKING:
     from openflowsheet.orchestrator.dynamic_policy import Locator
@@ -119,6 +119,10 @@ class Gone:
     ahead: float | None = None
 
 
+#: After a refused one-sided trial: this many times its margin.
+_RETRY: Final = 10.0
+
+
 def zero_ahead(before: tuple[float, float], last: tuple[float, float]) -> float | None:
     """The length at which the line through two (length, value) reaches zero; `None` when it does
     not fall."""
@@ -135,8 +139,8 @@ def one_sided(
 ) -> Gone:
     """The fraction `g`, `opening` at 0 and valid at `first`, the longest valid (length, value) so
     far, brought to at most `leaving_fraction`. Not an event when it does not reach zero by `h`.
-    A refused trial is replaced once by its midpoint with the last valid one. If that is refused
-    too, the point's opening is too far from here for its solve, and the longest valid step is worth
+    A refused trial is replaced once by one with `_RETRY` times the margin, so that each pair of
+    solves still leaves a tenth (a midpoint leaves half). If that is refused too, the point's opening is too far from here for its solve, and the longest valid step is worth
     accepting: the opening moves there (`Gone.ahead`). Raises `LocationFailedError`."""
     before, last, trials = (0.0, opening), first, 0
     while last[1] > numbers.leaving_fraction:
@@ -144,7 +148,7 @@ def one_sided(
         if ahead is None or ahead > h * (1.0 + numbers.c_loc_algebraic):
             return Gone(last[0], False, trials)
         far = ahead - numbers.one_sided_margin * (ahead - last[0])
-        for c in (far, 0.5 * (last[0] + far)):
+        for c in (far, ahead - _RETRY * numbers.one_sided_margin * (ahead - last[0])):
             if trials + 1 >= numbers.max_solves:
                 raise LocationFailedError
             trials += 1
