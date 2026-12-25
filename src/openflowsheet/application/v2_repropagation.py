@@ -9,19 +9,22 @@ own attempt budget. The second result is used only when it converged; otherwise 
 the first, unchanged. A run whose first solve converges never comes here.
 
 A problem with a `std.cstr` gets the second pass without a tear too: each tank starts there at the
-end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2).
+end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2). With both a tank and a
+tear it gets a third start where the second gave no converged result: one propagation with the
+tears empty, so that each tank marches on what the feeds bring, after which each tear takes the
+state that its source gave in this same propagation (X13-rulings 12).
 
 Which start a run used is `start_source(result)`: `initializer_repropagated` when the result is
-`merged`'s, whose attempts are the first solve's, then the second's, the second's first record
-opened by that source; `initializer` otherwise. The value is a v2-compiled `AttemptRecord`'s
-only: no certificate, state or bundle member carries it.
+`merged`'s, whose attempts are the first solve's, then the second's (and the third's), the first
+record of each later solve opened by that source; `initializer` otherwise. The value is a
+v2-compiled `AttemptRecord`'s only: no certificate, state or bundle member carries it.
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, field, replace
 from typing import Final, Literal
 
 import numpy as np
@@ -31,12 +34,20 @@ from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.numerics.solve_record import SolveOutcome
 from openflowsheet.phase.contract import ContractResult
 
-__all__ = ["REPROPAGATED", "RETRY", "StartSource", "merged", "repropagated", "start_source"]
+__all__ = [
+    "REPROPAGATED",
+    "RETRY",
+    "StartSource",
+    "emptied",
+    "merged",
+    "repropagated",
+    "start_source",
+]
 
 #: Where the accepted solve of a run started.
 type StartSource = Literal["initializer", "initializer_repropagated"]
 
-#: The opening source of a second solve's first attempt.
+#: The opening source of the first attempt of a second or a third solve.
 REPROPAGATED: Final = "initializer_repropagated"
 
 #: The outcomes of a first solve that a better start can cure. The phase decisions'
@@ -50,41 +61,75 @@ RETRY: Final[frozenset[SolveOutcome]] = frozenset(
 type TearStates = Mapping[str, tuple[float, ...]]
 
 
+#: A propagation of a fresh problem from the states of its tears.
+type Start[Problem] = Callable[[Problem, TearStates], npt.NDArray[np.float64]]
+
+
 def repropagated[Made, Problem](
     first: tuple[npt.NDArray[np.float64], ContractResult, TearStates],
     composed: Callable[[], tuple[Made, Problem]],
-    start: Callable[[Problem, TearStates], npt.NDArray[np.float64]],
+    start: Start[Problem],
     solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult],
-    tanks: bool = False,
+    refilled: Start[Problem] | None = None,
 ) -> tuple[Made, Problem, ContractResult] | None:
-    """The second start of a run whose `first` solve (its start, its result, the states that
+    """The later starts of a run whose `first` solve (its start, its result, the states that
     start discarded) failed: one more `start` pass from those states on a freshly `composed`
-    problem, and one solve (`solved`). `None`, the first result to be reported, without a failure
-    of `RETRY`, without a discarded state or a unit that settles (`tanks`), when the pass moves
-    nothing, and when the start or the solve is refused, fails numerically or does not
-    converge."""
+    problem, and one solve (`solved`). `refilled`, given for a problem with a unit that settles,
+    is the pass from empty tears: the third start, on another fresh problem, where there are tears
+    and the second start gave no converged result. `None`, the first result to be reported, without
+    a failure of `RETRY`, without a discarded state or a unit that settles, and when no start gave a
+    converged result: a pass moves nothing, or it or its solve is refused or fails."""
     x0, result, discarded = first
-    if result.outcome not in RETRY or not (discarded or tanks):
+    if result.outcome not in RETRY or not (discarded or refilled):
         return None
-    made, problem = composed()
-    try:
-        x = start(problem, discarded)
-        if x.tobytes() == x0.tobytes():
+    later = _Later(composed, solved, result, {x0.tobytes()})
+    found = later.tried(start, discarded)
+    if found is None and refilled is not None and discarded:
+        found = later.tried(refilled, emptied(discarded))
+    return found
+
+
+@dataclass
+class _Later[Made, Problem]:
+    """The starts after the first: `result` holds the attempts of every solve so far, `starts`
+    their states."""
+
+    composed: Callable[[], tuple[Made, Problem]]
+    solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult]
+    result: ContractResult
+    starts: set[bytes] = field(default_factory=set)
+
+    def tried(
+        self, start: Start[Problem], tears: TearStates
+    ) -> tuple[Made, Problem, ContractResult] | None:
+        """The converged solve of a fresh problem from `start` at `tears`, else `None`."""
+        made, problem = self.composed()
+        try:
+            x = start(problem, tears)
+            if x.tobytes() in self.starts:
+                return None
+            self.starts.add(x.tobytes())
+            found = self.solved(problem, x)
+        except (StatePointRefusedError, ValueError, ArithmeticError):
+            # `ValueError`: `DomainError`, `V2RunRefusedError`, `PolicyScalesError`
             return None
-        second = solved(problem, x)
-    except (StatePointRefusedError, ValueError, ArithmeticError):
-        # `ValueError`: `DomainError`, `V2RunRefusedError`, `PolicyScalesError`
-        return None
-    return (made, problem, merged(result, second)) if second.converged else None
+        self.result = merged(self.result, found)
+        return (made, problem, self.result) if found.converged else None
+
+
+def emptied(tears: TearStates) -> dict[str, tuple[float, ...]]:
+    """`tears` without flow: amounts 0, h and P as they are."""
+    return {c: (*(0.0 for _ in state[:-2]), *state[-2:]) for c, state in tears.items()}
 
 
 def merged(first: ContractResult, second: ContractResult) -> ContractResult:
-    """`second`, the converged solve from the re-propagated start, with `first`'s attempts before
+    """`second`, the solve from a re-propagated start, with `first`'s attempts before
     its own (renumbered on, its first opened by `REPROPAGATED`), its `nearest` renumbered alike,
     and the counters and flags of both summed."""
     shift = len(first.attempts)
     attempts = [replace(record, attempt=record.attempt + shift) for record in second.attempts]
-    attempts[0] = replace(attempts[0], opening_source=REPROPAGATED)
+    if attempts:  # none where the first opening of the solve failed
+        attempts[0] = replace(attempts[0], opening_source=REPROPAGATED)
     nearest = second.nearest
     return replace(
         second,

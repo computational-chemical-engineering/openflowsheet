@@ -1,5 +1,6 @@
 """The second start of the kinetic reactors after a failed solve (X13-spec 3.2 and 3.3; D08-X13-R5,
-ruling 7): X13.A42 (KC6), A43 (KC7), A44 (KC8) and A46 (PF6), tanks in series and in a recycle.
+ruling 7): X13.A42 (KC6), A43 (KC7), A44 (KC8) and A46 (PF6), tanks in series and in a recycle
+(the third start: `test_x13_recycle.py`).
 A45, that no converged run changes, holds by A19 and the cases of `test_x13_cstr.py` with the count
 of `test_a_converged_run_has_no_second_start`."""
 
@@ -289,17 +290,6 @@ def test_an_ignited_tank_with_a_preheated_feed_in_a_recycle() -> None:
     assert found.start_source == "initializer_repropagated"
 
 
-def test_a_flowsheet_that_fails_from_the_steady_tank_says_so() -> None:
-    """KC6 fed at 600 K with half its outlet returned and a cold recycle at the start: the tank has
-    a state, the flowsheet does not converge from it. A finding, not a promise (X13-spec 3.2)."""
-    cold = kc6(4.2)
-    feed = next(i for i in cold["instances"] if i["id"] == "f1")["parameters"]
-    feed["t_spec"] = quantity("temperature", "K", 600.0)
-    found = run(with_a_recycle(cold, 0.5, 600.0))
-    assert not found.result.converged
-    assert told(found) == [(UNIT, "flowsheet")]
-
-
 # -- an element of the plug-flow reactor -----------------------------------------------------------
 
 
@@ -323,6 +313,7 @@ def test_a46_pf6_ignites_inside_an_element() -> None:
     found = verified(pf6(case["elements"]))
     assert outlet(found)["CO2"] == pytest.approx(float(case["extent"]), rel=0, abs=FLOW)
     assert temperature(found) == pytest.approx(float(case["temperature_K"]), rel=0, abs=KELVIN)
+    assert "rate_beyond_resolution" not in {n.code for n in found.notices}  # A48
 
 
 def test_a46_control_without_the_element_s_second_start(monkeypatch: Any) -> None:

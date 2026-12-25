@@ -1,0 +1,176 @@
+"""The third start of a `std.cstr` in a recycle, from empty tears (X13-spec 3.2; X13-rulings 12):
+X13.A50 (KC6 with a part of its outlet returned) and A51 (RC1, a recycle of another composition)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from test_x13_second_start import (
+    CASES,
+    FLOW,
+    KELVIN,
+    kc6,
+    temperature,
+    told,
+    verified,
+    with_a_recycle,
+)
+from unit_support import SHIFT, UNIT, instance, quantity, run, specification
+
+from openflowsheet.application import v2_compiled_run, v2_reactor_start, v2_repropagation
+from openflowsheet.application.v2_repropagation import REPROPAGATED
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+from openflowsheet.records.importers.legacy import available_records
+from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.store import RecordStore
+
+LOOPS = CASES["recycles"]
+
+
+def fed_at(t_in: float) -> dict[str, Any]:
+    """KC6 with its feed at `t_in`."""
+    revision = kc6(4.2)
+    feed = next(i for i in revision["instances"] if i["id"] == "f1")["parameters"]
+    feed["t_spec"] = quantity("temperature", "K", t_in)
+    return revision
+
+
+def later_solves(found: Any) -> int:
+    """How many solves of the run started after the first."""
+    return sum(a.opening_source == REPROPAGATED for a in found.result.attempts)
+
+
+def at_the_state_of(found: Any, case: dict[str, Any]) -> None:
+    extent = found.state()[f"{UNIT}~xi[r1]"]
+    assert extent == pytest.approx(float(case["extents"][0]), rel=0, abs=FLOW)
+    assert temperature(found) == pytest.approx(float(case["temperature_K"]), rel=0, abs=KELVIN)
+
+
+@pytest.mark.parametrize(("t_in", "part"), [(560, 0.2), (560, 0.5), (600, 0.5)])
+def test_a50_the_recycle_fills_from_empty(t_in: int, part: float) -> None:
+    found = verified(with_a_recycle(fed_at(t_in), part, t_in))
+    at_the_state_of(found, LOOPS[f"KC6_fed_at_{t_in}_K"])
+    assert (found.start_source, later_solves(found)) == (REPROPAGATED, 2)
+    assert told(found) == []
+
+
+def test_a50_the_tear_may_be_the_whole_outlet_of_the_tank(monkeypatch: Any) -> None:
+    """The second start converges here. In a third one the empty outlet says nothing of the
+    extents: the tank marches from 0 on its feed, and the tear takes the end of that march."""
+    revision = with_a_recycle(fed_at(560), 0.2, 560.0)
+    recycle, whole = (
+        next(c for c in revision["connections"] if c["id"] == name) for name in ("S4", "S")
+    )
+    hint = recycle.pop("initialization_hint")
+    whole["initialization_hint"] = {k.replace("S4", "S", 1): v for k, v in hint.items()}
+    found, case = verified(revision), LOOPS["KC6_fed_at_560_K"]
+    at_the_state_of(found, case)
+    assert later_solves(found) == 1
+
+    march, begun = v2_reactor_start.settled, []
+
+    def recorded(rates: Any, extents: Any, total: float) -> Any:
+        begun.append(list(extents))
+        return march(rates, extents, total)
+
+    monkeypatch.setattr(v2_reactor_start, "settled", recorded)
+    settling: dict[str, str] = {}
+    store = StoreStack(RecordStore.in_memory(), LegacyStore(available_records))
+    compilation = v2_compiled_run.compile_v2(revision, store, F6_COMPILED_V1)
+    _, problem = compilation.again(settling)
+    empty = v2_repropagation.emptied({"S": (1.0, 1.0, 1.0, 1.0, 0.0, 1e5)})
+    x = dict(zip(problem.variable_ids, v2_compiled_run._refilled(problem, empty), strict=True))
+    assert (settling, begun) == ({UNIT: "steady"}, [[0.0]])
+    extent = float(case["extents"][0])
+    assert x[f"{UNIT}~xi[r1]"] == pytest.approx(extent, rel=0, abs=FLOW)
+    assert x["S@fluid~n[CO]"] == pytest.approx(1.0 - extent, rel=0, abs=FLOW)
+
+
+def test_a50_control_the_tears_as_discarded(monkeypatch: Any) -> None:
+    monkeypatch.setattr(v2_repropagation, "emptied", dict)
+    found = run(with_a_recycle(fed_at(560), 0.2, 560.0))
+    assert not found.result.converged and told(found) == [(UNIT, "flowsheet")]
+
+
+def test_a50_a_run_that_converges_at_the_second_start_has_no_third(monkeypatch: Any) -> None:
+    again, made = v2_compiled_run.V2Compilation.again, []
+
+    def counted(self: Any, settling: dict[str, str]) -> Any:
+        made.append(1)
+        assert len(made) == 1, "a third composition"
+        return again(self, settling)
+
+    monkeypatch.setattr(v2_compiled_run.V2Compilation, "again", counted)
+    found = verified(with_a_recycle(fed_at(640), 0.2, 640.0))
+    at_the_state_of(found, CASES["KC6"])
+    assert (later_solves(found), made) == (1, [1])
+
+
+def with_a_mixed_inlet(revision: dict[str, Any], part: float, t_in: float) -> dict[str, Any]:
+    """`revision` with a recycle of `part` whose tear is not the recycle but the stream F0 from a
+    mixer to the tank, with the feed at `t_in` as its hint."""
+    with_a_recycle(revision, part, t_in)
+    by_name = {c["id"]: c for c in revision["connections"]}
+    recycle, feed = by_name["S4"], by_name["F1"]
+    hint = recycle.pop("initialization_hint")
+    amounts = {s["id"].removeprefix("n_1_"): s["value"] for s in revision["specifications"][:4]}
+    hint = {k.replace("S4", "F0", 1): v for k, v in hint.items()}
+    hint |= {f"F0@fluid~n[{c}]": quantity("molar_flow", "mol/s", n) for c, n in amounts.items()}
+    revision["instances"].append(instance("mx", "std.mixer", "mixer", {}))
+    recycle["to"] = feed["to"] = {"instance": "mx", "port": "inlet"}
+    revision["connections"].append(
+        {
+            **feed,
+            "id": "F0",
+            "from": {"instance": "mx", "port": "outlet"},
+            "to": {"instance": UNIT, "port": "inlet"},
+            "initialization_hint": hint,
+        }
+    )
+    return revision
+
+
+def test_a50_a_tear_on_the_mixed_inlet_is_not_covered() -> None:
+    """Empty, it leaves the tank without a feed: the flowsheet fails as before and says so."""
+    found = run(with_a_mixed_inlet(fed_at(560), 0.2, 560.0))
+    assert not found.result.converged
+    assert found.start_source == "initializer"
+    assert told(found) == [(UNIT, "flowsheet")]
+
+
+def rc1() -> dict[str, Any]:
+    """KC6's tank and a separator that returns the parts `split` of its outlet at `back` K."""
+    case = LOOPS["RC1"]
+    revision = fed_at(case["T_in"])
+    feed = {s["id"].removeprefix("n_1_"): s["value"] for s in revision["specifications"][:4]}
+    pressure = next(i for i in revision["instances"] if i["id"] == UNIT)["parameters"]["p_spec"]
+    split = {c: quantity("dimensionless", "1", case["split"][c]) for c in SHIFT}
+    given = {"split_top": split, "p_top": pressure, "p_bottom": pressure}
+    revision["instances"].append(instance("sep", "std.component_separator", "separator", given))
+    stream = next(c for c in revision["connections"] if c["id"] == "S")
+    stream["to"] = {"instance": "sep", "port": "inlet"}
+    hint = {
+        f"S4@fluid~n[{c}]": quantity("molar_flow", "mol/s", case["split"][c] * n)
+        for c, n in feed.items()
+    }
+    hint |= {"S4~T": quantity("temperature", "K", case["back"]), "S4~P": pressure}
+    top, bottom = ({"instance": "sep", "port": port} for port in ("top", "bottom"))
+    back, product = ({"instance": name, "port": "inlet"} for name in (UNIT, "product"))
+    revision["connections"] += [
+        {**stream, "id": "S4", "from": top, "to": back, "initialization_hint": hint},
+        {**stream, "id": "S5", "from": bottom, "to": product},
+    ]
+    for name in ("S4", "S5"):
+        target = {"derived": "T", "version": "1.0.0", "stream": name}
+        revision["specifications"].append(
+            specification(f"t_{name}", target, "temperature", "K", case["back"])
+        )
+    return revision
+
+
+def test_a51_a_recycle_of_another_composition() -> None:
+    found = verified(rc1())
+    at_the_state_of(found, LOOPS["RC1"])
+    alone = LOOPS["RC1"]["alone"]
+    assert abs(found.state()[f"{UNIT}~xi[r1]"] - alone) == pytest.approx(0.0177, abs=1e-4)

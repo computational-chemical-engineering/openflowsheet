@@ -1516,10 +1516,13 @@ def _families(signature: tuple[str, ...] | None, slots: tuple[str, ...]) -> froz
 
 
 def _start(
-    problem: V2Problem, given: Mapping[str, tuple[float, ...]] | None = None
+    problem: V2Problem,
+    given: Mapping[str, tuple[float, ...]] | None = None,
+    refill: bool = False,
 ) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring). A tear in `given` starts at its state there, as
-    it stands (no point), any other at its hint."""
+    it stands (no point), any other at its hint; with `refill` each tear ends at the state that its
+    source gave in this propagation."""
     topology, compiled = problem.topology, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
     # D10: a `{signal: c}` specification fixes the target c probes as well
@@ -1543,7 +1546,16 @@ def _start(
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
         at = found
         _start_unit(problem, pending.pop(at), states, fixed, values, tears)
+    if refill:
+        states.update(problem.discarded)
     return _signal_start(problem, seeding, _filled(problem, states, values))
+
+
+def _refilled(
+    problem: V2Problem, tears: Mapping[str, tuple[float, ...]]
+) -> npt.NDArray[np.float64]:
+    """The third start's propagation, `tears` being empty (`v2_repropagation`)."""
+    return _start(problem, tears, refill=True)
 
 
 #: A PH point's D2 spec (`_signal_start`'s derived probe target).
@@ -2049,9 +2061,13 @@ def _reactor_start(
             totals[c] = totals.get(c, 0.0) + n
         enthalpy_in = enthalpy_in + _mass(layouts[connection], amounts) * h
     carried = carried_index(layouts[outlet])
-    extents = start_extents(unit, terms, totals, states.get(outlet))
+    settles = problem.settling is not None and terms.model_id == CSTR
+    hinted = states.get(outlet)
+    if settles and hinted is not None and zero_flow.port_dormant(hinted[:-2]):
+        hinted = None  # a third start's empty tear says nothing of the extents
+    extents = start_extents(unit, terms, totals, hinted)
     p, q = terms.parameters["p_spec"], fixed.get(duty, values.get(duty, 0.0))  # type: ignore[index]
-    if problem.settling is not None and terms.model_id == CSTR:
+    if settles:
         inlet = TankInlet(totals, p, enthalpy_in + q, duty in fixed)
         extents = settled_extents(problem, unit, inlet, extents)
     left = dict(totals)
@@ -2475,8 +2491,8 @@ class V2Compilation:
     boundaries: tuple[BoundaryReport, ...]
 
     def again(self, settling: dict[str, str]) -> tuple[V2Compilation, V2Problem]:
-        """This compilation on another fresh composition with its problem: the second start's
-        (`repropagated`), which tells `settling` how each tank's start-up ends."""
+        """This compilation on another fresh composition with its problem: a second or a third
+        start's (`repropagated`), which tells `settling` how each tank's start-up ends."""
         made = self.material.fresh()
         lock_sha = self.data_lock_sha256
         compiled = _compile(self.parsed, self.topology, made, lock_sha, self.templates)
@@ -2594,7 +2610,7 @@ def run_v2_compiled(
     `PolicyScalesError` for a policy without a constant the run needs. Template instances are
     flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
     compilation = compile_v2(revision, store, policy)
-    settling: dict[str, str] = {}  # a second start's, by tank (`V2Problem.settling`)
+    settling: dict[str, str] = {}  # the last later start's, by tank (`V2Problem.settling`)
     parsed, material = compilation.parsed, compilation.material
     problem, topology = compilation.problem, compilation.topology
     try:
@@ -2615,7 +2631,7 @@ def run_v2_compiled(
             lambda: compilation.again(settling),
             _start,
             _solved_from,
-            any(terms.model_id == CSTR for terms in topology.terms),
+            _refilled if any(terms.model_id == CSTR for terms in topology.terms) else None,
         )
         if again is not None:
             compilation, problem, result = again
