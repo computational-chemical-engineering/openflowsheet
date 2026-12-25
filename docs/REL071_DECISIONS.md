@@ -126,3 +126,25 @@ Patch release 0.7.1. Card `ofs-08-patch-071` A (verified 2026-12-25). Brief: `do
   edited.
 - Artifacts copied to `artifacts/rc/` in `rel071` (git-ignored, `diff -rq` equal). `rc-c-071` is left standing for the
   orchestrator to remove; `~/.cache/line07/rel071-rc/` is kept.
+
+## REL071-H part B (2026-12-25): notes finished, H1, H2, step 18 at H2 (RP §9.2 steps 4-7; brief `docs/briefs/LINE08-REL071-H.md`, on `wp/D08-F7-CHECK`)
+
+- **Notes** 57a62e93e: the two `PENDING(F1)` filled with 2026-12-25 (row `V14 (b)`, card `ofs-08-071-release` A); 0 `PENDING`
+  left. The `--markdown` table was printed again: one row differed, V14, by the date only. Lapse report at C before it: seven
+  `stands`. Tests that name CHANGELOG, README, the line file or the ledger: 1500 passed, 5 skipped, 3 xfailed.
+- **DECISION H-B-1:** the heading is "## v0.7.1 — released 2026-12-25", as the brief's part B asks. The tagged commits of
+  v0.3.0 to v0.7.0 read "unreleased" and got the date after the tag. The preamble still says nothing is released until the
+  tag. Alternative: "unreleased" at the tag. Reversible by: one line, before the tag.
+- **H1 = 65d41da70** at G = 57a62e93e (clean): `release_evidence_manifest.py --line 0.7 --commit C --k3 ea2eab989 --ci-run
+  51787632555 --ci-run 51787649989 --tmp <mktemp folder under ~/.cache/line07>`, exit 0: `REL071 tested 2944a87e: 40 checks,
+  40 pass, 0 fail, 0 unsupported; not pass: none`. Manifest SHA-256
+  e5bb88a313268868997d463655b0c9cdb5de70d1cb9b8690f2af510db6189188.
+- **H2: nothing to mark** (RP.S16: 44 required ADRs, `problems` [], `manifest_adrs` []). H2 = H1.
+- **Step 18 at H2** (HEAD 65d41da70, clean): `release_gate.py --line 0.7 --rc C`, exit 0, last line **`v0.7.1 tag may be
+  proposed: YES`**; log `evidence/REL071/<C>/artifacts/step18-H2.log` (git-ignored, 50 lines), SHA-256
+  b236f54170ac968255419fa186dab72e9dc7595f3fdabf869dad64cc1d91d4da.
+- After H1: the tests above with the evidence-manifest, harvest, support-envelope and standing-acceptance files (45 files):
+  2528 passed, 24 skipped, 3 xfailed.
+- `scripts/prepush.py` was not run: this branch has neither it nor three files main's copy names
+  (`scripts/generator_checks.py`, `tests/test_generated_paths.py`, `tests/test_generator_checks.py`).
+- D2.4: no such path in `git diff --name-only C HEAD`. Nothing pushed.
