@@ -564,10 +564,10 @@ workorders:
     source: 'docs/derivations/X13-rulings.md 9'
     closes: ['W4 to W6: two zero-flow forms of std.pfr, the notice rate_beyond_resolution, the phase report at zero feed']
     lane: Sonnet
-    status: open
+    status: briefed
     order: 173
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-WO8.md'
     judgment: null
     merge: null
     note: 'after X13-WO7; then U9'
