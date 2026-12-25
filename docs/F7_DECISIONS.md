@@ -599,3 +599,10 @@ FB-04 `BASE_MODEL_VERSION` b3f97698 -> d1346d5b; PERF-2 F1 cold and replay 2459a
 5c606778, F4 de76bd51 unmoved. Proof: with 35499b0a3's hash of `registry/descriptor.py` (the only changed file of
 `COMPILER_MODULES`) forced into `selfhash.file_sha` for the run and its sample processes, the compiler digest is
 9c4954a2 again, FB-04 and the PERF-2 certificate test pass at the old pins (certificates and `x_sha256`, four samples).
+
+**Layer and health (F7-WO7a2).** `repo-layers`: `openflowsheet.runs` below `application`, above the module entries
+`application.errors` and `application.validation_report` that it imports; the five violations of `runs.registry` are
+gone and none is new. `codehealth diff` judges with the base config, so against 35499b0a3 it still prints them.
+**Not brought back:** the debt of `application/validation.py`, 5.5 -> 5.7. It is the two statements (lazy import,
+`check_task(task)`) in `validate()`, already over the length limit; the D11 check must precede both the optimization
+branch and the schema stage, so shedding them means a second call site or unrelated edits to `validate()`.
