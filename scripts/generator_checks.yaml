@@ -651,6 +651,7 @@ checks:
       - docs/derivations/scripts/t07_reference_f8.json
     inputs:
       - benchmarks/t07/**
+      - docs/decision-register.md
       - docs/derivations/*.md
       - docs/derivations/T07-v17-tasks-spec.md
       - docs/derivations/V17-c3-registration.md

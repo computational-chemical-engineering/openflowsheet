@@ -22186,3 +22186,15 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The fault class of R-1290 put into `std.gibbs_reactor`, `std.equilibrium_reactor` and `std.cstr` (`rx` reads the enthalpy of the inlet) gives FAILED at each, by `stream_point.S`, at the first two by `specification.t_out` as well. No row is added.
 
 **Rejected.** A row for symmetry: it would repeat a check that fails already.
+
+## R-1295: operations added after the `v17-c3` registration stand in a list in `t07_reference.py`, and assertion V17C3.A8 compares the live table with the registration plus that list (2026-12-25)
+
+(2026-12-25; design lane `specifier`, D08-T07-GC19; text: `docs/derivations/T07-v17-tasks-spec.md` Note A8-1; generator `docs/derivations/scripts/t07_reference.py --check`, GC-19 and GC-21.)
+
+**Chosen.** `OPERATIONS_SINCE_C3` holds each non-`read` operation added since, with its right, commit, chain link and register entry; `fit_record` (R-1109) is the first. The package that adds an operation adds the row. The script and `tests/test_t07_v17_c3.py` read this one list; it replaces the test's own `POST_C3_WRITES` (X11-FIX-4), which had been extended while the script had not.
+
+**Why.** The registration and its reference document keep their bytes, an unlisted operation fails, and the comparison needs no history, which a CI clone lacks.
+
+**Rejected.** Comparing with `operations.py` at the campaign's commit (no history in CI, and it could never fail again); a new reference document in F8-1's form (no expected value changes); dropping the comparison with the live file.
+
+**What would reopen it.** The next campaign registration, which takes the listed operations into its own `effect_classes`; or a registered operation removed, renamed or given another right.

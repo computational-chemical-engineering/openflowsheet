@@ -62,6 +62,12 @@ A sixth document (spec Amendment F8-1, 2026-11-30; R-1080, R-1081, R-996's rule)
 F8-1 on: ``t07_reference_c3.json``'s document with exactly the offered solve policies changed
 (``F6-compiled-v1`` added; GC-20.changes_exactly) and a ``carry`` member. The c3 document keeps
 its bytes and stays ``v17-c3``'s campaign document (GC-20.c3.reference_frozen).
+
+Operations added after ``v17-c3``'s registration (spec Note A8-1, 2026-12-25; R-1295) stand in
+``OPERATIONS_SINCE_C3``, not in ``effect_classes``. A package that adds a non-``read`` operation
+adds its row there; GC-19.effect_classes.rows_equal_operations fails until it does, and GC-21
+holds the list and the comparison's controls. No emitted document counts GC-21: the c3 and f8
+documents count the claims before it, and their bytes are frozen or in use.
 """
 
 from __future__ import annotations
@@ -70,6 +76,7 @@ import argparse
 import ast
 import hashlib
 import json
+import re
 import sys
 import unicodedata
 from collections.abc import Mapping, Sequence
@@ -2894,6 +2901,19 @@ EFFECT_CLASSES: dict[str, dict[str, Any]] = {
 }
 #: The classes no task allows (§7.2): a policy operation and cancelling another's job.
 NEVER_ALLOWED_CLASSES = {"policy", "cancel_non_own"}
+#: The non-`read` operations added to `operations.OPERATIONS` after `v17-c3`'s registration (spec
+#: Note A8-1, R-1295): the right, the commit that added it, its link of the served-surface chain
+#: (`scripts/m07a_rc.py`) and its decision-register entry. This is the only list of them:
+#: `tests/test_t07_v17_c3.py` reads it from this source text, so it stays a literal. `commit` is
+#: checked for its form only, because a CI clone holds no history.
+OPERATIONS_SINCE_C3: dict[str, dict[str, str]] = {
+    "fit_record": {
+        "right": "draft",
+        "commit": "478a1e7a6adff12c16f5bac3d794275e15b31470",
+        "link": "c_18",
+        "register": "R-1109",
+    },
+}
 #: Read as source text (never imported; GC-01 still holds): A8's operation table and A4's
 #: registered policy ids.
 OPERATIONS_PY = HERE.parents[2] / "src" / "openflowsheet" / "application" / "operations.py"
@@ -3208,6 +3228,27 @@ def _source_rows(path: Path) -> list[tuple[str, str]]:
     ]
 
 
+def effect_class_problems(
+    classes: Mapping[str, Any],
+    source: Sequence[tuple[str, str]],
+    since: Mapping[str, Mapping[str, str]],
+) -> list[str]:
+    """A8 on a later tree (Note A8-1): the non-`read` rows of `source` are the registered ones and
+    the ones listed in `since`, each with its right, and no operation is in both. Empty if so."""
+    writes = {name: right for name, right in source if right != "read"}
+    registered = {name: row["right"] for name, row in classes.items()}
+    listed = {name: row["right"] for name, row in since.items()}
+    problems = [f"{n}: listed and registered" for n in sorted(set(registered) & set(listed))]
+    for name in sorted(set(writes) - set(registered) - set(listed)):
+        problems.append(f"{name}: right {writes[name]}, neither registered nor listed")
+    for kind, rows in (("registered", registered), ("listed", listed)):
+        for name, right in sorted(rows.items()):
+            if writes.get(name) != right:
+                live = writes.get(name, "absent or read")
+                problems.append(f"{name}: {kind} as {right}, operations.py has {live}")
+    return problems
+
+
 def _source_frozenset(path: Path, name: str) -> set[str]:
     """The string literals of the module-level `name: ... = frozenset({...})` in `path`."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -3465,13 +3506,15 @@ def run_c3_claims(
     )
 
     # ---- A8: effect_classes against operations.OPERATIONS (source text) -------------------------
+    # The registration holds the 14 rows of its own tree; operations added since are listed in
+    # OPERATIONS_SINCE_C3 (Note A8-1). GC-21 has the controls.
     source = _source_rows(OPERATIONS_PY)
-    writes = {name: right for name, right in source if right != "read"}
     classes = body["effect_classes"]
+    problems = effect_class_problems(classes, source, OPERATIONS_SINCE_C3)
     c.check(
         "GC-19.effect_classes.rows_equal_operations",
-        {k: v["right"] for k, v in classes.items()} == writes and len(classes) == 14,
-        sorted(set(classes) ^ set(writes)),
+        not problems and len(classes) == 14,
+        problems or len(classes),
     )
     c.check(
         "GC-19.effect_classes.no_read_row",
@@ -3806,6 +3849,88 @@ def build_f8(
     return f8_document(f8[1]["c3_doc"], claim_summary(merged))
 
 
+# =============================================================================================
+# 13. Note A8-1 (spec; R-1295): the operations added after v17-c3's registration
+# =============================================================================================
+#
+# These claims are reported by `--check` and counted in no document's `generator_claims`: a claim
+# added to GC-19 or GC-20 would move the bytes of the c3 or f8 document.
+
+
+def run_since_c3_claims() -> Claims:
+    """GC-21: the list OPERATIONS_SINCE_C3, and the controls of `effect_class_problems`."""
+    c = Claims()
+    source = _source_rows(OPERATIONS_PY)
+    new = "v17_control_operation"
+    row = {"right": "draft", "commit": "", "link": "", "register": ""}
+    gone = "commit_change"
+
+    def problems(
+        rows: Sequence[tuple[str, str]], since: Mapping[str, Mapping[str, str]]
+    ) -> list[str]:
+        return effect_class_problems(EFFECT_CLASSES, rows, since)
+
+    since = OPERATIONS_SINCE_C3
+    found = problems(source, since)
+    c.check("GC-21.rows.live_table_passes", not found, found)
+    found = problems([*source, (new, "read")], since)
+    c.check("GC-21.rows.added_read_passes", not found, found)
+    # Controls: each changes one thing and must give exactly the one problem it plants.
+    controls: dict[str, tuple[list[str], str]] = {
+        f"unlisted_{right}": (
+            problems([*source, (new, right)], since),
+            f"{new}: right {right}, neither registered nor listed",
+        )
+        for right in ("draft", "execute", "policy")
+    }
+    controls["listed_absent"] = (
+        problems(source, {**since, new: row}),
+        f"{new}: listed as draft, operations.py has absent or read",
+    )
+    controls["listed_with_wrong_right"] = (
+        problems([*source, (new, "execute")], {**since, new: row}),
+        f"{new}: listed as draft, operations.py has execute",
+    )
+    controls["registered_absent"] = (
+        problems([r for r in source if r[0] != gone], since),
+        f"{gone}: registered as draft, operations.py has absent or read",
+    )
+    controls["listed_and_registered"] = (
+        problems(source, {**since, gone: row}),
+        f"{gone}: listed and registered",
+    )
+    for name, (got, want) in controls.items():
+        c.check(f"GC-21.control.{name}_fails", got == [want], got)
+    # The fault this note repairs: without its row, each listed operation is a problem.
+    found = problems(source, {})
+    c.check(
+        "GC-21.control.empty_list_fails",
+        bool(since) and [p.split(":")[0] for p in found] == sorted(since),
+        found,
+    )
+
+    register = REGISTER_PATH.read_text(encoding="utf-8") if REGISTER_PATH.exists() else ""
+    for name, entry in since.items():
+        section = register_section(register, entry["register"])
+        text = "\n".join(section)
+        c.check(
+            f"GC-21.list.{name}.register_entry",
+            bool(section)
+            and f"`{name}`" in section[0]
+            and f"right `{entry['right']}`" in text
+            and entry["link"] in re.findall(r"chain link (c_\d+)", text),
+            section[0] if section else f"no entry {entry['register']}",
+        )
+        c.check(
+            f"GC-21.list.{name}.commit_form",
+            len(entry["commit"]) == 40 and set(entry["commit"]) <= set("0123456789abcdef"),
+            entry["commit"],
+        )
+    spec = SPEC_PATH.read_text(encoding="utf-8") if SPEC_PATH.exists() else ""
+    c.check("GC-21.spec.note_present", "\n## Note A8-1" in spec, "")
+    return c
+
+
 def _report(claims: Claims, label: str) -> bool:
     for name, ok, detail in claims.results:
         if not ok:
@@ -3884,6 +4009,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         for line in f8[1]["controls"]:
             print(line)
         if not _report(f8[0], "claims of Amendment F8-1 (GC-20)"):
+            return 1
+        if not _report(run_since_c3_claims(), "claims of Note A8-1 (GC-21)"):
             return 1
         for path, fresh in (
             (DEFAULT_JSON, dump(build(result))),
