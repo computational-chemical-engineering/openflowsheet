@@ -446,11 +446,11 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A7, A12 to A16, A24, A25']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 120
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-UNITS.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:151'
     merge: null
     note: 'with reviewer'
   - id: 'F7-WO5'
@@ -485,11 +485,11 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A16 to A19, A24, A29']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 140
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-UNITS.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:151'
     merge: null
     note: ''
   - id: 'F7-WO6a'
@@ -620,10 +620,23 @@ workorders:
     source: 'docs/X13_DECISIONS.md, X13-WO9-VID'
     closes: ['the node index of a variable id; the closing run U9']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 177
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO10.md'
+    judgment: 'docs/LINE08_DECISIONS.md:150'
+    merge: null
+    note: ''
+  - id: 'X13-REVIEW'
+    aliases: []
+    package: 'X13'
+    source: 'LINE08_RULES: one reviewer pass per package'
+    closes: ['the independent review of X13 before its merge']
+    lane: reviewer
+    status: running
+    order: 178
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-REVIEW.md'
     judgment: null
     merge: null
     note: ''
@@ -633,11 +646,11 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A20 to A25, A29, A30, A36']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 170
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-UNITS.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:151'
     merge: null
     note: 'with reviewer'
   - id: 'F7-WO6d'
