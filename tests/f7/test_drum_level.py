@@ -6,10 +6,13 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from drum_reference import Loop, Reference
-from drum_runs import DUTY, INTEGRAL, PRESSURE, drum, drum_run, example, feed
+from drum_runs import DUTY, INTEGRAL, PRESSURE, at_rest, drum, drum_run, example, feed
 from loop_support import bdf
 from test_drum_phases import long_run
 
+from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.reader import WatchReader
 from openflowsheet.dynamic.stepper import StepSettings
 
 COLUMNS = ("drum~x[p]", "drum~x[level]", "LV~s", "V@mixed~n[H2O]", "L@mixed~n[H2O]")
@@ -78,6 +81,27 @@ def test_a_drum_that_floods_keeps_its_liquid() -> None:
     at = problem.variable_ids.index
     assert last[at("drum~x[level]")] == pytest.approx(1.0, abs=1e-12)
     assert [last[at(v)] for v in ("V@mixed~n[H2O]", "drum~x[flow_vapor]")] == [0.0, 0.0]
+
+
+def test_a_controller_is_read_without_the_point_that_opened_past_the_event() -> None:
+    """After a group the water may be open at a set that refuses the event's own state. The point's
+    functions then have no value; the controller's is the one from before (R-1222)."""
+    found = drum(0.2, [], 10.0)
+    given, state = run_problem(found), at_rest(found)
+    problem = given.problem
+    x = np.array([state[v] for v in problem.variable_ids])
+    for point in ("feed#feed", "drum#contents"):
+        problem.model.open(point, problem.point_inputs(point, x))
+    reader = WatchReader(problem, given.spec, given.policy, given.volumes, 1e-13, (x, 0.0))
+    before = reader.readings(x)
+    amount, h, p = problem.point_inputs("drum#contents", x)
+    problem.model.open("drum#contents", (amount, h - 1.0e5, p))  # J/kg: liquid alone
+    held = {("phase_set", "drum#contents"): None, ("controller_regime", "lic"): "tracking"}
+    past = ("drum#contents",)
+    with pytest.raises(DomainError):
+        reader.read(x, 0.0, held, past)
+    watches = reader.read(x, 0.0, held, past, before)
+    assert sorted(key[0] for key in watches) == ["controller_regime"] * 2 + ["empty"]
 
 
 # -- against IDAS ----------------------------------------------------------------------------------
