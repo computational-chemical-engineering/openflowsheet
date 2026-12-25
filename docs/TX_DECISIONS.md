@@ -41,3 +41,23 @@ note"). Each `DECISION` is revertible on its own.
 - **DECISION TX-WO1a-10.** `weights.py`: the norm of 2.2 over one block, which is a problem without units. The blocks are WO1b's.
 - **DECISION TX-WO1a-11.** Rule 4 (underflow clears every row) is in the loop and so holds for `bdf.fixed1` too. At order 1
   only the newest row is read, and it was 0 already.
+- **MEASURED TX-WO1a-12 (exit).** Through the product's loop with `ImposedControl` (`tests/tx`):
+
+| Exit | Band | Measured |
+| --- | --- | --- |
+| TX-A4, 15 entries | 1e-12 | worst 4.6e-14 (order 5, alternating) |
+| the same with t_r = 6e5 s | same bits | same bits, 15 of 15 |
+| variable leading coefficient, order 2 (3, 4, 5) | fails | 7.64e-5 (1.58e-5, 3.20e-6, 5.72e-7) |
+| one row less, orders 2 to 5: at the start only; at every step | fails | at least 6.8e-9; at least 2.5e-7 |
+| TX-A8, TX-3 from (1, 1) | 1e-10 | 0 in all three columns |
+| TX-6, 277 steps to 1.7e11 s, Jacobian exact or 3 % off, rtol 1e-4, 1e-6, 1e-8: worst closure of any step | 1e-10 | 1.0e-11; X - x(0) - q at most 2.8e-14 |
+| the same, B: smallest X_B/x_B | no refusal | -1433 (rtol 1e-4), x_B > 0 on its quasi-steady value |
+| the same without the row test | fails | 1.2e-2, 6.9e-6, 9.1e-8 |
+| the same with X replaced by x | fails | X - x(0) - q 1.8e-11, 700 times its rounding, but inside 1e-10; without the row test as well 6.9e-6 |
+| balance row with noise 1e-9 | refused by name | `balance_row_not_closed(mass)`; without the row test accepted, closure 2.3e-10 |
+| trace washed out at order 2 | X = x, then +0.0 | 2.5e-308 mol last, X/x - 1 at most 2.2e-16, +0.0 in all rows after |
+
+- **FINDING TX-WO1a-13 (for WO1b).** (a) `Ledger.throughput` adds the sources of a row as one net number. For B of TX-6 that is
+  far below what passes, and the closure over it is 1.7e-6 where it is 8e-12 over the registration's gross. WO1b's check at
+  every step needs the fluxes one by one for TX-6 (the note 8.3 says so for reactors). (b) Rounding under doubling is as the note
+  has it: four doublings at order 5 gave a closure of 2.3e-9, the starting phase to order 5 with one at most 1e-11.
