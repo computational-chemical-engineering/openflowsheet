@@ -23,6 +23,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from openflowsheet.dynamic.control import FixedControl, StepControl
 from openflowsheet.dynamic.corrector import Corrector, CorrectorSettings, Solved
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
@@ -70,7 +71,8 @@ class RunProblem:
 
 @dataclass(frozen=True, slots=True)
 class StepSettings:
-    """`h` is the normal length, s. A refused step is halved down to `smallest` of it."""
+    """`h` is the normal length, s, of a run without a control of its own. A refused step is halved
+    down to `smallest` of it."""
 
     h: float
     smallest: float = 2.0**-30
@@ -107,10 +109,13 @@ def run(
     opening: Opening,
     settings: StepSettings,
     on_row: Callable[[TrajectoryRow], None] | None = None,
+    control: StepControl | None = None,
 ) -> RunResult:
     """The run from `opening` (`opening.open_run`) to the horizon or its typed
-    end. `on_row` sees each row when it is accepted."""
-    loop = _Loop(given, opening, settings, on_row or (lambda row: None))
+    end. `on_row` sees each row when it is accepted. `control` chooses the steps; without one each
+    has the length `settings.h` and the integrator's order."""
+    control = control or FixedControl(settings.h, settings.integrator.order, settings.smallest)
+    loop = _Loop(given, opening, settings, on_row or (lambda row: None), control)
     try:
         loop.regroup.at_start()
         while loop.state.t < given.spec.horizon.t_end:
@@ -127,9 +132,10 @@ class _Loop:
         opening: Opening,
         settings: StepSettings,
         on_row: Callable[[TrajectoryRow], None],
+        control: StepControl,
     ) -> None:
         problem, spec, start = given.problem, given.spec, opening.x
-        self._settings, self._on_row = settings, on_row
+        self._control, self._on_row = control, on_row
         t0 = spec.horizon.t0
         tolerance = settings.corrector.tolerance
         reader = WatchReader(problem, spec, given.policy, given.volumes, tolerance, (start, t0))
@@ -149,10 +155,11 @@ class _Loop:
         """One accepted step and what happens at its end."""
         stop = self.state.s_stop
         left = stop - self.state.history[0].s
-        h, end = self._settings.h, None
+        ahead = self._control.ahead()
+        h, end = ahead.h, None
         if left <= h * (1.0 + _JOIN):
             h, end = left, stop
-        found = self.search.step(h, end, self._settings.h, self._settings.smallest)
+        found = self.search.step(h, end, ahead.order, ahead.smallest)
         self.result.solves += found.solves
         if found.trial is None:  # the opening at t was not the step's: a further group there
             assert found.reopen is not None
@@ -173,6 +180,7 @@ class _Loop:
         ledger.passed(trial.formula.h, solved.x, solved.rates)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
         state.history = [row, *state.history][:ROWS_KEPT]
+        self._control.accepted(trial)
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         self._recorded(row)

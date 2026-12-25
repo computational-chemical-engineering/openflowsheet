@@ -109,10 +109,10 @@ class StepSearch:
         self._next: tuple[float, int] | None = None
         self._before = 0
 
-    def step(self, h: float, end: float | None, normal: float, smallest: float) -> Found:
-        """The step of length at most `h`; one of exactly `h` ends at `end`, an s, when that is
-        given."""
-        order, solves = self._integrator.order, 0
+    def step(self, h: float, end: float | None, order: int, smallest: float) -> Found:
+        """The step of length at most `h` at `order`; one of exactly `h` ends at `end`, an s, when
+        that is given. A refused one is not halved below `smallest`."""
+        solves = 0
         ahead, self._next = self._next, None
         if ahead is not None and ahead[0] < h:
             h, end = ahead[0], None
@@ -124,10 +124,10 @@ class StepSearch:
                 found = self._with_events(trials, full, ())
                 break
             except StepRefusedError as refused:
-                if refused.reason == "below_bound" and min(order, len(self._state.history)) > 1:
+                if refused.reason == "below_bound" and trials.order_made > 1:
                     order, solves = 1, solves + trials.solves
                     continue
-                found = self._refused(trials, h, refused, normal * smallest)
+                found = self._refused(trials, h, refused, smallest)
                 break
         found = self._turned(trials, self._proven(found))
         return replace(found, solves=solves + trials.solves)

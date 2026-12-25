@@ -22,3 +22,9 @@ note"). Each `DECISION` is revertible on its own.
 - **DECISION TX-WO1a-4.** `RunState.time(s)` gives the stop's own time at the stop's s, and for any earlier s whose rounded
   t is not below the stop. A step ends at a breakpoint only when that is the *next* stop: after a restart t may still
   round to the breakpoint that is past, and the loop would else restart there again (found by `tests/tx/test_restart_time.py`).
+- **DECISION TX-WO1a-5.** The note's member `rows` of `Integrator` (1 and 7) is `extra_rows` (0 and 1): the rows a formula
+  reads beyond its order. `formula(h, ages)` has no order argument, so the number of ages must tell it: k for
+  `bdf.fixed1` and F7's test integrators, k + 1 for `bdf.variable`. With 7 rows given it could not know k. The 7 are
+  `ROWS_KEPT`, what the loop keeps for every integrator. Alternative: an argument `order`, which edits `tests/f7`.
+- **DECISION TX-WO1a-6.** The control is an argument of `run`, since it has a state of its own; `StepSettings.h` stays for the
+  default `FixedControl`. `ImposedControl` does not shorten a refused step: the run ends `time_step_refused`.

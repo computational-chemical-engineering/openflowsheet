@@ -2,12 +2,19 @@
 
 At the end of a step of length h, `x' = a x + sum_j w_j x_j`, x_j the history's row j, newest first,
 and `a + sum w_j = 0`. The coefficients come from h and the ages of the rows, so a trial at another
-length is another formula over the same rows. Nothing here or in the loop assumes the order; F7
-registers one integrator, `bdf.fixed1`, of order 1 at a fixed step length.
+length is another formula over the same rows. Nothing here or in the loop assumes the order.
+
+- `bdf.fixed1` is F7's harness: order 1 at a fixed step length.
+- `bdf.variable` is the BDF of order 1 to 5 with fixed leading coefficient (Brenan, Campbell and
+  Petzold 1996, chapter 5; `docs/design/TX-design.md` 2.1). With l_j the Lagrange polynomials over
+  the newest k + 1 rows, the predictor is `x^P = sum_j l_j(s_new) x_j`, `a = (sum_{j=1..k} 1/j)/h`
+  and `w_j = l_j'(s_new) - a l_j(s_new)`. Everything is computed from the rows at each step and no
+  table is carried, so the rows are the whole memory.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -16,10 +23,29 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
-__all__ = ["BDF_FIXED1", "ROWS_KEPT", "HistoryRow", "Integrator", "StepFormula", "TrajectoryRow"]
+__all__ = [
+    "BDF_FIXED1",
+    "BDF_VARIABLE",
+    "ROWS_KEPT",
+    "HistoryRow",
+    "Integrator",
+    "StepFormula",
+    "TrajectoryRow",
+    "combined",
+]
 
 #: The rows that the loop keeps: order 5 and the test for order 6 read k + 2 = 7.
 ROWS_KEPT: Final = 7
+
+
+def combined(
+    weights: Sequence[float], rows: Sequence[npt.NDArray[np.float64]]
+) -> npt.NDArray[np.float64]:
+    """The sum of the newest rows times `weights`, one row per weight."""
+    found = weights[0] * rows[0]
+    for weight, row in zip(weights[1:], rows[1:], strict=False):
+        found = found + weight * row
+    return found
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,10 +59,7 @@ class StepFormula:
 
     def past(self, rows: Sequence[npt.NDArray[np.float64]]) -> npt.NDArray[np.float64]:
         """psi = sum_j w_j rows_j."""
-        found = self.w[0] * rows[0]
-        for weight, row in zip(self.w[1:], rows[1:], strict=False):
-            found = found + weight * row
-        return found
+        return combined(self.w, rows)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,14 +96,53 @@ class TrajectoryRow:
 @dataclass(frozen=True, slots=True)
 class Integrator:
     """`formula(h, ages)`: the formula of a step of length h over rows of those ages (the newest is
-    of age 0); it is given at most `order` rows, fewer after a restart."""
+    of age 0). A step of order k reads `k + extra_rows` rows, or what there is after a restart; the
+    number of ages gives the formula its order. `predictor(h, ages)`: one weight per row; without
+    one the iteration starts on the line through the last two rows."""
 
     id: str
     version: str
     order: int
     formula: Callable[[float, Sequence[float]], StepFormula]
+    extra_rows: int = 0
+    predictor: Callable[[float, Sequence[float]], tuple[float, ...]] | None = None
+
+    def rows_at(self, order: int, held: int) -> int:
+        """The rows that a step of `order` reads of `held`."""
+        return min(order + self.extra_rows, held)
+
+    def order_over(self, order: int, held: int) -> int:
+        """The order that a step of `order` has over `held` rows."""
+        return max(1, min(order, held - self.extra_rows))
 
 
 BDF_FIXED1: Final = Integrator(
     "bdf.fixed1", "1", 1, lambda h, ages: StepFormula(1, h, 1.0 / h, (-1.0 / h,))
+)
+
+
+def _predictor(h: float, ages: Sequence[float]) -> tuple[float, ...]:
+    """l_j(s_new): the row of age b_j is h + b_j before the new state."""
+    back = [h + age for age in ages]
+    return tuple(
+        math.prod(b / (b - own) for i, b in enumerate(back) if i != j) for j, own in enumerate(back)
+    )
+
+
+def _fixed_leading(h: float, ages: Sequence[float]) -> StepFormula:
+    """Order k over k + 1 rows. At order 1 the second row drops out: the implicit Euler step."""
+    order = max(1, len(ages) - 1)
+    a = sum(1.0 / j for j in range(1, order + 1)) / h
+    if order == 1:
+        return StepFormula(1, h, a, (-a,))
+    inverse = [1.0 / (h + age) for age in ages]
+    weights = tuple(
+        value * (sum(d for i, d in enumerate(inverse) if i != j) - a)
+        for j, value in enumerate(_predictor(h, ages))
+    )
+    return StepFormula(order, h, a, weights)
+
+
+BDF_VARIABLE: Final = Integrator(
+    "bdf.variable", "1", 5, _fixed_leading, extra_rows=1, predictor=_predictor
 )

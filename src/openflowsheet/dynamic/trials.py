@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.corrector import Corrector, Solved, StepRefusedError
+from openflowsheet.dynamic.formula import combined
 from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
@@ -29,7 +30,8 @@ __all__ = ["Trial", "Trials"]
 @dataclass(frozen=True)
 class Trial:
     """The step of length `h` from the last accepted state to `s` after the restart, the global
-    time `t`. `formula.h` is the length between the two rows as they are stored."""
+    time `t`. `formula.h` is the length between the two rows as they are stored. `predicted`: x^P,
+    where the integrator has a predictor."""
 
     h: float
     s: float
@@ -37,6 +39,7 @@ class Trial:
     formula: StepFormula
     solved: Solved
     watches: Mapping[Key, Watch]
+    predicted: npt.NDArray[np.float64] | None = None
 
 
 @dataclass
@@ -83,23 +86,30 @@ class Trials:
         shorter = [h for h in self._found if h <= last.h - apart]
         return self._found[max(shorter)] if shorter else None
 
+    @property
+    def order_made(self) -> int:
+        """The order of the steps, which the rows may limit."""
+        return self.integrator.order_over(self.order, len(self.history))
+
     def _solved(self, asked: float, s: float) -> Trial:
         self.solves += 1
-        rows = self.history[: min(self.order, len(self.history))]
+        rows = self.history[: self.integrator.rows_at(self.order, len(self.history))]
         newest = rows[0]
         h, t = s - newest.s, self.time(s)
-        formula = self.integrator.formula(h, [newest.s - row.s for row in rows])
+        ages = [newest.s - row.s for row in rows]
+        formula = self.integrator.formula(h, ages)
         psi = formula.past([row.own for row in rows])
         self.inputs(t)
-        guesses = [newest.x]
-        if len(self.history) > 1:
+        predicted, start = None, self.beyond
+        if self.integrator.predictor is not None:
+            predicted = combined(self.integrator.predictor(h, ages), [row.x for row in rows])
+            start = predicted if start is None else start
+        elif len(self.history) > 1:
             other = self.history[1]
-            slope = (newest.x - other.x) / (newest.s - other.s)
-            guesses.insert(0, newest.x + h * slope)
-        elif self.beyond is not None:
-            guesses.insert(0, self.beyond)
+            start = newest.x + h * ((newest.x - other.x) / (newest.s - other.s))
+        guesses = [newest.x] if start is None else [start, newest.x]
         solved = self._corrected(formula.a, psi, guesses)
-        return Trial(asked, s, t, formula, solved, self._watched(solved.x, t))
+        return Trial(asked, s, t, formula, solved, self._watched(solved.x, t), predicted)
 
     def _watched(self, x: npt.NDArray[np.float64], t: float) -> Mapping[Key, Watch]:
         try:
@@ -110,7 +120,7 @@ class Trials:
     def _corrected(
         self, a: float, psi: npt.NDArray[np.float64], guesses: Sequence[npt.NDArray[np.float64]]
     ) -> Solved:
-        """From the extrapolated state or `beyond`, then once more from the last one."""
+        """From the predicted state or `beyond`, then once more from the last one."""
         old = self.history[0].x
         for guess in guesses[:-1]:
             try:
