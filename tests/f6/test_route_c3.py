@@ -255,8 +255,8 @@ def sheet_route(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     units: dict[str, Any] = {}
     builder = route._builder
 
-    def build(registry: Any, model_id: str, version: str) -> Any:
-        return units.get(model_id) or builder(registry, model_id, version)
+    def build(registry: Any, model_id: str, version: str, mode: Any = "steady") -> Any:
+        return units.get(model_id) or builder(registry, model_id, version, mode)
 
     monkeypatch.setattr(route, "_material", lambda r, s, scales: _SheetMaterial(scales))
     monkeypatch.setattr(route, "_facts", lambda r, lock: FACTS)
