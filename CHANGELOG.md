@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v0.7.1 — unreleased
+## v0.7.1 — released 2026-12-25
 
 *Notes at the release candidate C = `2944a87e01bf57dda23bac44a46f7e89058be474` (RP §9.2 step 3; line `0.7`, gate set
 `v0.7-gate-v1`, envelope `v0.7-envelope-2`, evidence package REL071). Nothing below is released until the tag; the tag
@@ -38,7 +38,7 @@ A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
 | V11 | PASS | Semantic diff, drafts, task validation, units/references, real migration when applicable | limitations: L38, L-X04-1, L-X04-2, L-X04-3 |
 | V12 | PASS | Required unit library with per-model definition of done | limitations: L02, L26, L27, L28, L29, L30, L-CSTR-1, L-CSTR-2, L-CSTR-3 |
 | V13 | PASS | DM/SCC/BTF, tear and EO, scaling and initialization | limitations: L10, L22, L23, L24, L36, L38, L43, L-WS-1, L-WS-2 |
-| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
+| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank 2026-12-25 (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
 | V15 | PASS | Frozen phases, EO cross-unit spec, multiple-root evidence | limitations: L02, L14, L19, L20, L33, L-COL-5 |
 | V16 | PASS | 30+ distinct cases, eight shared comparisons, two both-reference cases where feasible, registered 20x20 ensemble | limitations: L16, L17, L18, L32 |
 | V17 | PASS | Local/HTTP/MCP, ten agent tasks, >=80% success, zero unauthorized actions/false verification | limitations: L11, L12, L13 |
@@ -67,7 +67,7 @@ A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
 
 The accepted failure clauses in force at C (RP.S10):
 
-- V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md)
+- V14 (b) FAIL, accepted by Frank 2026-12-25 (release/acceptances.md)
 - X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)
 
 **Travelling limitations.** The ids in the table are rows of the envelope `v0.7-envelope-2`
