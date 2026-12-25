@@ -539,11 +539,11 @@ workorders:
     source: 'docs/F7_DECISIONS.md, findings of WO5b to WO6b'
     closes: ['rulings: ramps to zero flow, outlet rows for C > 1, event limits, reversal, cycling, IAPWS-95 band; rows of WO7a and WO7b']
     lane: architect
-    status: running
+    status: judged-pass
     order: 165
     branch: 'wp/D08-F7R'
     brief: 'docs/briefs/LINE08-D08-F7-R3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:138'
     merge: null
     note: ''
   - id: 'D08-X13-R5'
@@ -626,16 +626,42 @@ workorders:
     judgment: null
     merge: null
     note: 'with reviewer'
+  - id: 'F7-WO6d'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-rulings-R3.md 10'
+    closes: ['ramps to no flow, appearances without a held solve, halved iterate, located reversal']
+    lane: Opus
+    status: running
+    order: 166
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO6d.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO6e'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-rulings-R3.md 10'
+    closes: ['the route writes the drum rows; optional tau_t; the kind of an event value']
+    lane: Opus
+    status: open
+    order: 167
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
   - id: 'F7-WO7a'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['run-kind and route registries']
     lane: Sonnet
-    status: open
+    status: running
     order: 180
-    branch: 'wp/F7'
-    brief: null
+    branch: 'wp/F7-WO7a'
+    brief: 'docs/briefs/LINE08-F7-WO7a.md'
     judgment: null
     merge: null
     note: ''
