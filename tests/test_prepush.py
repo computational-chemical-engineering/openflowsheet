@@ -39,7 +39,7 @@ def write(root: Path, name: str, text: str = "") -> None:
 
 
 def test_every_listed_file_exists():
-    listed = (*prepush.PIN_TESTS, *prepush.COUNT_TESTS, *prepush.SURFACE_TESTS)
+    listed = (*prepush.PIN_TESTS, *prepush.COUNT_TESTS, *prepush.SURFACE_TESTS, *prepush.SLOW_SCANS)
     assert [f for f in listed if not (REPO / f).is_file()] == []
 
 
@@ -238,6 +238,33 @@ def test_changed_tests_are_the_ones_no_other_step_runs(tmp_path):
         "tests/f6/test_new.py",
         "tests/test_old.py",
     ]
+
+
+def test_the_tests_that_scan_the_repository_are_found(tmp_path):
+    """Both files failed in CI or a wide run only (2026-12-25): a manifest whose id the schema did
+    not admit, and a test file that an inventory did not list."""
+    found = prepush.scanning_tests(REPO)
+    assert {"tests/test_evidence_manifests.py", "tests/test_t05b_literal.py"} <= set(found)
+    listed = {*prepush.PIN_TESTS, *prepush.COUNT_TESTS, *prepush.SURFACE_TESTS}
+    assert not {*listed, *prepush.SLOW_SCANS} & set(found)
+    assert all(prepush.SCAN.search((REPO / f).read_text("utf-8")) for f in prepush.SLOW_SCANS)
+    steps = {s.name: s for s in prepush.plan(REPO, "HEAD", 2, tmp_path)}
+    assert list(steps["scanning-tests"].argv[-len(found) :]) == found
+    assert "tests/test_m04_study.py" in steps["scanning-tests"].note()
+
+
+@pytest.mark.parametrize(
+    ("line", "scans"),
+    [
+        ('for p in (ROOT / "src").rglob("*.py"):', True),
+        ('files = git("ls-files", "docs")', True),
+        ('for p in (tmp_path / "src").rglob("*.py"):', False),
+        ('path = ROOT / "src"', False),
+    ],
+)
+def test_what_a_scan_is(tmp_path, line, scans):
+    write(tmp_path, "tests/f6/test_new.py", line + "\n")
+    assert prepush.scanning_tests(tmp_path) == (["tests/f6/test_new.py"] if scans else [])
 
 
 def test_the_plan(tmp_path, monkeypatch):

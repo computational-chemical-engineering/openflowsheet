@@ -65,6 +65,34 @@ SURFACE_TESTS: Final = (
     "tests/test_rel_wheel_x17.py",
     "tests/x17/test_x17_exposure.py",
 )
+#: A line that lists files of the repository (one of a test's own temporary folder aside).
+SCAN: Final = re.compile(
+    r"^(?!.*tmp)(?=.*(?:\.r?glob\(|ls-files|os\.walk\(|\.iterdir\())"
+    r".*(?:root|evidence|docs|src|schema|tests|benchmarks|mess)",
+    re.IGNORECASE | re.MULTILINE,
+)
+#: Scanning tests of 15 s and more (2026-12-25, 19 files, 13 min): named in the output, left to CI.
+SLOW_SCANS: Final = (
+    "tests/test_adr_0002_a1_integers.py",
+    "tests/test_f0_corpus_identity.py",
+    "tests/test_f8_replay_v2.py",
+    "tests/test_m04_prewarm.py",
+    "tests/test_m04_study.py",
+    "tests/test_rrc_candidates.py",
+    "tests/test_s05_envelope.py",
+    "tests/test_s10_provider.py",
+    "tests/test_s16_test_impact.py",
+    "tests/test_t03_contract.py",
+    "tests/test_t04_homotopy.py",
+    "tests/test_t07_interrupt.py",
+    "tests/test_t07_s3_validation.py",
+    "tests/test_t07_v17_c3_harness.py",
+    "tests/test_t07_w2d_noncanonical.py",
+    "tests/test_v03_semantic_roles.py",
+    "tests/test_x06_branches.py",
+    "tests/w3/test_w3_signals.py",
+    "tests/w3/test_w3s1_beta_rows.py",
+)
 LEDGER_LINES: Final = ("0.7", "0.8")
 
 
@@ -144,9 +172,21 @@ def skipped_tests(text: str) -> int | None:
     return None
 
 
+def scanning_tests(root: Path) -> list[str]:
+    """The pytest files that list files of the repository (`SCAN`) and are in no list above: a new
+    document, record or test can fail them although none of its own tests does."""
+    listed = {*PIN_TESTS, *COUNT_TESTS, *SURFACE_TESTS, *SLOW_SCANS}
+    files = {p.relative_to(root).as_posix(): p for p in (root / "tests").rglob("test_*.py")}
+    return sorted(
+        name
+        for name, path in files.items()
+        if name not in listed and SCAN.search(path.read_text(encoding="utf-8"))
+    )
+
+
 def changed_tests(root: Path, base: str) -> list[str]:
     """The pytest files changed since `base` that no other step runs."""
-    listed = {*PIN_TESTS, *COUNT_TESTS, *SURFACE_TESTS}
+    listed = {*PIN_TESTS, *COUNT_TESTS, *SURFACE_TESTS, *scanning_tests(root)}
     return sorted(
         path
         for path in generator_checks.changed_paths(root, base)
@@ -161,10 +201,10 @@ def changed_tests(root: Path, base: str) -> list[str]:
 def plan(root: Path, base: str, workers: int, logs: Path) -> list[Step]:
     python = sys.executable
 
-    def pytest(name: str, args: Sequence[str]) -> Step:
+    def pytest(name: str, args: Sequence[str], note: Callable[[], str] | None = None) -> Step:
         temp = f"--basetemp={logs / f'tmp-{name}'}"
         argv = (python, "-m", "pytest", "-q", "-rsfE", temp, *args)
-        return Step(name, argv, pytest=True)
+        return Step(name, argv, pytest=True, note=note)
 
     def clean(name: str) -> Step:
         return Step(name, (python, str(Path(__file__).resolve()), "--clean-tree"), echo=True)
@@ -181,6 +221,11 @@ def plan(root: Path, base: str, workers: int, logs: Path) -> list[Step]:
         pytest("pin-tests", PIN_TESTS),
         pytest("count-tests", COUNT_TESTS),
         pytest("surface-tests", SURFACE_TESTS),
+        pytest(
+            "scanning-tests",
+            scanning_tests(root),
+            lambda: f"not run, 15 s and more each: {', '.join(SLOW_SCANS)}",
+        ),
         *(
             Step(f"wo-ledger-{line}", (python, "scripts/wo_ledger.py", "--check", "--line", line))
             for line in LEDGER_LINES
