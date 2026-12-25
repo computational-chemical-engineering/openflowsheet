@@ -646,7 +646,8 @@ def test_sc20_the_coverage_matrix_and_f0_hold() -> None:
     `composed.coolprop-heos-v1` (F6GAP rulings §2.5, G1.11)."""
     table = json.loads(cm.TABLE.read_text("utf-8"))
     statuses = [(row.get("case") or {}).get("status") for row in table["rows"]]
-    assert statuses.count("VERIFIED") == 56
+    # X13-UNITS: the two equilibrium reactors on `cubic.pr-v1`: 58
+    assert statuses.count("VERIFIED") == 58
 
 
 def test_sc21_fb04_r0_moves_only_by_the_new_rows(tmp_path: Path) -> None:

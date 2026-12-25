@@ -19,6 +19,7 @@ from openflowsheet.reaction import response
 from openflowsheet.reaction.state import GibbsPoint
 from openflowsheet.verify import reaction_check
 from openflowsheet.verify.reaction_check import ConservedLaw, conserved_law, formable
+from openflowsheet.verify.v2_certificate import certify
 
 SHIFT_SET = ["CO", "H2O", "CO2", "H2"]
 #: What the solver computes reactions with: the kernel, its use by the flash and the binding.
@@ -137,3 +138,58 @@ def test_the_solver_modules_are_loaded_apart() -> None:
             if getattr(v, "__module__", "").startswith("openflowsheet.reaction")
         }  # fmt: skip
         assert not held & own, name
+
+
+# -- a claim that is not the solver's --------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def shifted() -> Any:
+    feed = {"CO": 1.0, "H2O": 3.0, "CO2": 1e-3}
+    return run(
+        document(
+            "std.gibbs_reactor", [*SHIFT_SET, "Ar"], [(feed, 700.0)], 25e5, temperature=700.0
+        )
+    )  # fmt: skip
+
+
+def _judged_at(found: Any, change: dict[str, float]) -> set[str]:
+    """The failing checks when the one claimed slot holds `change` more of each component."""
+    species = [*SHIFT_SET, "Ar"]
+
+    def tampered(claims: Any) -> Any:
+        claim = claims[f"{UNIT}#rx"]
+        (slot,) = claim.slots
+        n = tuple(a + change.get(c, 0.0) for c, a in zip(species, slot.n, strict=True))
+        moved = dataclasses.replace(claim, slots=(dataclasses.replace(slot, n=n),))
+        return {**claims, f"{UNIT}#rx": moved}
+
+    certified = certify(found.evidence, claim_override=tampered)
+    return {c.id for c in certified.certificate.checks if c.result in ("fail", "unsupported")}
+
+
+def test_the_solvers_own_claim_passes(shifted: Any) -> None:
+    assert _judged_at(shifted, {}) == set()
+
+
+@pytest.mark.parametrize(
+    ("change", "caught", "kept"),
+    [
+        # along the reaction: every element is conserved, the state is not at equilibrium
+        ({c: 1e-6 * a for c, a in SHIFT.items()}, f"reaction_equilibrium.{UNIT}.1",
+         f"conserved_balance.{UNIT}.C"),
+        # 1e-9 mol/s of carbon too much: below the flow tolerance, above V1's
+        ({"CO2": 1e-9}, f"conserved_balance.{UNIT}.C", f"conserved_balance.{UNIT}.H"),
+    ],
+)  # fmt: skip
+def test_a_wrong_claim_is_caught(
+    shifted: Any, change: dict[str, float], caught: str, kept: str
+) -> None:
+    failed = _judged_at(shifted, change)
+    assert caught in failed and kept not in failed
+
+
+def test_a_component_nothing_can_form_is_unbound(shifted: Any) -> None:
+    """Argon is in no inlet: D1.1's cause `support`, so nothing of the claim is judged."""
+    failed = _judged_at(shifted, {"Ar": 1e-9})
+    assert f"state_point.{UNIT}#rx" in failed
