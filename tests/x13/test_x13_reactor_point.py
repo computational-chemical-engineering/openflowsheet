@@ -229,8 +229,8 @@ def test_a_claim_opens_the_reacting_point_as_it_is() -> None:
     assert after.values == before.values
     with pytest.raises(StatePointRefusedError) as raised:
         reactor.model.open_at(POINT, inputs, (label(signature[0]),))
-    assert raised.value.code == "construct_unavailable"
-    assert raised.value.params["construct"] == "open_at:conserved_basis"
+    assert raised.value.coded.code == "construct_unavailable"
+    assert raised.value.coded.params["construct"] == "open_at:conserved_basis"
 
 
 def test_the_adiabatic_shift_reaches_the_registered_temperature() -> None:

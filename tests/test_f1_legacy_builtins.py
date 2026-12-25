@@ -513,8 +513,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # `std.component_separator` there; 99 once F6-WO7b1 registered `std.pid` and the coordinate
     # `controller_regime` (ADR 0065 D8); 100 and 101 with X17-WO2's and X17-WO3's property sources
     # `transport.kinetic-gas-v1` and `transport.coolprop-v1` in `methods.json` (ADR 0063 Amendment
-    # X17-A2); 106 once F7-WO1 registered the five holdup kinds in `units.json` (ADR 0066 D3).
-    assert line.startswith("registry_builtin --check: clean, 106 descriptors in 8 tables")
+    # X17-A2); 106 once F7-WO1 registered the five holdup kinds in `units.json` (ADR 0066 D3);
+    # 108 once X13 registered `std.gibbs_reactor` and `std.equilibrium_reactor` (ADR 0082).
+    assert line.startswith("registry_builtin --check: clean, 108 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -603,6 +604,7 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
         "std.feed", "std.sink", "std.turbine", "std.valve", "std.splitter", "std.mixer",
         "std.heater", "std.pump", "std.compressor", "std.flash", "std.decanter",
         "std.conversion_reactor", "std.component_separator", "std.pid",
+        "std.gibbs_reactor", "std.equilibrium_reactor",
     }  # fmt: skip
     # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
     native = {entry.id for entry in held if entry.id.startswith("cubic.")}

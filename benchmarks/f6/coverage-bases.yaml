@@ -136,3 +136,23 @@ methods:
           vapour: {T: 500.0, P: 100000.0, z: [0.2, 0.2, 0.2, 0.2, 0.2], phase_set: [FLUID]}
         reaction: {C2H4: [-1, 1], Cl2: [-1, 1], EDC: [1, 1]}
         parameters: {key: C2H4}
+      # ADR 0082 (X13): the water-gas shift on the records with a standard entropy; k_ij = 0
+      std.gibbs_reactor:
+        components:
+          - {id: CO, record: 6565b5c2a67ac88566d3ba86530617ccabf59f7981dd928ebb93fe434552c91d, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: dc435e88628d3a33784ab35789f0e54826cfe97d689254fb65e92841b2cc0f43, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 6ebb0d99a17a4ddea07dd659d4afcb426593af8fc0323113241c73a4da5ac529, source: benchmarks/x13/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
+      std.equilibrium_reactor:
+        components:
+          - {id: CO, record: 6565b5c2a67ac88566d3ba86530617ccabf59f7981dd928ebb93fe434552c91d, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: dc435e88628d3a33784ab35789f0e54826cfe97d689254fb65e92841b2cc0f43, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 6ebb0d99a17a4ddea07dd659d4afcb426593af8fc0323113241c73a4da5ac529, source: benchmarks/x13/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
+        reaction: {CO: [-1, 1], H2O: [-1, 1], CO2: [1, 1], H2: [1, 1]}

@@ -8,11 +8,16 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final
 
-from openflowsheet.application.v2_compiled_run import V2CompiledRun, run_v2_compiled
+from openflowsheet.application.v2_compiled_run import (
+    V2CompiledRun,
+    V2RunRefusedError,
+    run_v2_compiled,
+)
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.records.importers.legacy import available_records
 from openflowsheet.records.stack import LegacyStore, StoreStack
 from openflowsheet.records.store import RecordStore
+from openflowsheet.units_v2.compile import CompileRefusedError
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 UNIT: Final = "R"
@@ -187,6 +192,15 @@ def run(revision: Mapping[str, Any]) -> V2CompiledRun:
         StoreStack(RecordStore.in_memory(), LegacyStore(available_records)),
         F6_COMPILED_V1,
     )
+
+
+def refusals(revision: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """The typed refusals the service answers, as (code, parameters)."""
+    try:
+        run(revision)
+    except (CompileRefusedError, V2RunRefusedError) as refused:
+        return [(coded.code, dict(coded.params)) for coded in refused.refusals]
+    raise AssertionError("not refused")
 
 
 def failing(found: V2CompiledRun) -> list[tuple[str, str | None]]:
