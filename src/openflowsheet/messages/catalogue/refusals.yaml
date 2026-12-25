@@ -2716,7 +2716,7 @@ entries:
       instance: {type: text, label: unit}
       reason:   {type: text, label: reason}
     summary: "The reactions referenced by unit {instance!raw} cannot be used ({reason!raw})."
-    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided)."
+    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics)."
     action: "Correct the references of {instance!raw}, or the reaction sets they name, so that reason {reason!raw} no longer holds."
     examples:
       - params: {instance: R1, reason: count}

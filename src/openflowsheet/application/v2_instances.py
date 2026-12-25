@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from fractions import Fraction
+from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.material.vid import VariableId
@@ -34,8 +35,9 @@ from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units import convert_input_value
+from openflowsheet.units_v2.kinetics import bound_rate, rate_refusals
 from openflowsheet.units_v2.manifest import material_sides
-from openflowsheet.units_v2.types import BoundReaction, ParameterValue
+from openflowsheet.units_v2.types import BoundRate, BoundReaction, ParameterValue
 from openflowsheet.verify.reaction_check import Conserved
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
 
@@ -53,10 +55,12 @@ __all__ = [
     "reaction_terms",
     "referenced_reactions",
     "references_refusals",
+    "referenced_rates",
 ]
 
-#: `references_invalid`'s reasons in 9-1's order.
-REASONS: Final = ("unknown", "count", "duplicate", "not_carried", "one_sided")
+#: `references_invalid`'s reasons in 9-1's order, then ADR 0082 D6's: a unit that computes rates
+#: and a set without them.
+REASONS: Final = ("unknown", "count", "duplicate", "not_carried", "one_sided", "kinetics")
 
 
 def _sign(coefficient: Sequence[int]) -> int:
@@ -112,11 +116,31 @@ def references_refusals(
         ),
         "one_sided": any(not ({-1, 1} <= {sign for _, sign in terms}) for terms in involved),
     }
+    used = [sets[name] for name in instance.get("references", ()) if name in sets]
+    refused: list[Coded] = []
+    if declared.get("kinetics") == "required":
+        broken["kinetics"] = any("kinetics" not in found for found in used)
+        broken["not_carried"] |= any(c not in i for c in _ordered(used) for i in carried)
+        refused = [coded for found in used for coded in rate_refusals(found)]
     return [
-        Coded("references_invalid", {"instance": instance["id"], "reason": reason})
-        for reason in REASONS
-        if broken[reason]
+        *(
+            Coded("references_invalid", {"instance": instance["id"], "reason": reason})
+            for reason in REASONS
+            if broken.get(reason)
+        ),
+        *refused,
     ]
+
+
+def _ordered(sets: Sequence[Mapping[str, Any]]) -> set[str]:
+    """The components with a non-zero order in a rate of `sets`."""
+    return {
+        c
+        for found in sets
+        for rate in found.get("kinetics", {}).get("rates", {}).values()
+        for c, order in rate["orders"].items()
+        if order
+    }
 
 
 def key_admitted(value: Any, reactions: Sequence[Mapping[str, Any]]) -> bool:
@@ -251,8 +275,23 @@ def carried_refusals(
     return found
 
 
+def referenced_rates(
+    document: Mapping[str, Any], instance: Mapping[str, Any], order: Sequence[str]
+) -> dict[str, BoundRate | None]:
+    """The rate of each reaction of the instance's sets (ADR 0082 D6); `None` without kinetics."""
+    sets = _sets(document)
+    return {
+        reaction["id"]: bound_rate(sets[name].get("kinetics"), reaction["id"], order)
+        for name in instance.get("references", ())
+        if name in sets
+        for reaction in sets[name]["reactions"]
+    }
+
+
 def bound_reactions(
-    reactions: Sequence[Mapping[str, Any]], order: Sequence[str]
+    reactions: Sequence[Mapping[str, Any]],
+    order: Sequence[str],
+    rates: Mapping[str, BoundRate | None] = MappingProxyType({}),
 ) -> tuple[BoundReaction, ...]:
     """9-1's `UnitBinding.reactions`: (component, p, q) of each coefficient (none is zero) in
     `order` (a component outside `order` is left out: `references_invalid(not_carried)` refuses
@@ -263,6 +302,7 @@ def bound_reactions(
             tuple(
                 (c, *reaction["stoichiometry"][c]) for c in order if c in reaction["stoichiometry"]
             ),
+            rates.get(reaction["id"]),
         )
         for reaction in reactions
     )

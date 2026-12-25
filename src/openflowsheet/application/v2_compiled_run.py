@@ -145,6 +145,7 @@ from openflowsheet.application.v2_instances import (
     parameter_value,
     reaction_heat_notices,
     reaction_terms,
+    referenced_rates,
     referenced_reactions,
     references_refusals,
 )
@@ -754,7 +755,7 @@ def _unit_binding(
         },
         {"main": material.method_set_sha256_of(instance["id"])},
         "steady",
-        bound_reactions(reactions, order),
+        bound_reactions(reactions, order, referenced_rates(building.document, instance, order)),
     )
 
 

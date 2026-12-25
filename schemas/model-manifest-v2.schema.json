@@ -194,6 +194,10 @@
               "const": "many"
             }
           ]
+        },
+        "kinetics": {
+          "const": "required",
+          "description": "ADR 0082 D6: the unit computes the rates of its reactions, so each set it references states kinetics of a registered kind. Omitted = a set with kinetics is refused."
         }
       },
       "description": "ADR 0065 Amendment 9-1: the unit takes its reactions from the reaction sets its instance's `references` name; declared iff an internal variable or a row has `index: reaction` (a validation rule)."

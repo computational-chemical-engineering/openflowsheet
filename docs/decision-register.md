@@ -21850,3 +21850,11 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** ADR 0016's table is registered in `benchmarks/t06` and in the 0.1 support envelope, whose axis is the pins of `list_models`; no pin has the new kind, so both stay as registered and the later row is named. Served digest e55970a0…; without the kind and its sentence it is F7's becc5077….
 
 **Rejected.** Adding the row to the registered table of ADR 0016; a conversion outside `CONVERSION_ROWS`.
+
+## R-1167: the body of `power_law` is refused by pointer at validation and at admission; `references_invalid` gains the reason `kinetics` (X13-UNITS-POWER-LAW) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; ADR 0082 D6.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-POWER-LAW; `src/openflowsheet/revision_v2/kinetics.py`, `units_v2/kinetics.py`.
+
+**Why.** A misspelled member must not enter `content_hash`, and the compiled route does not run `validate` first, so both read one rule.
+
+**Rejected.** A reference from the revision schema (ADR 0082 does not name that schema as moving); a new code for a missing `kinetics`.

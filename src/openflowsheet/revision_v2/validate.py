@@ -50,6 +50,7 @@ from openflowsheet.material.layout import (
 )
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2.confined import confined_reaction_errors, sorbent_basis_errors
+from openflowsheet.revision_v2.kinetics import body_refusals
 from openflowsheet.revision_v2.parse import RevisionV2
 
 __all__ = [
@@ -254,6 +255,7 @@ class _Checker:
         }
 
     def reactions(self) -> None:
+        self.errors += body_refusals(self.document)
         for i, reaction_set in enumerate(self.document["reaction_sets"]):
             for j, reaction in enumerate(reaction_set["reactions"]):
                 at = f"/reaction_sets/{i}/reactions/{j}"

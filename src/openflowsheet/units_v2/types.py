@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 __all__ = [
     "DECLARATION_FORMAT",
     "BoundConnection",
+    "BoundRate",
     "BoundReaction",
     "CausalUnitModelV2",
     "ContributionV2",
@@ -92,13 +93,29 @@ type ParameterValue = float | str | Mapping[str, float]
 
 
 @dataclass(frozen=True)
+class BoundRate:
+    """The `power_law` rate of one reaction (ADR 0082 D6), in SI: r = k a^orders, or reversible k
+    (a^orders - a^(orders + ν)/K), k = k_ref exp(-(E_a/R)(1/T - 1/T_ref)), per reactor volume;
+    `orders` holds the non-zero ones in the binding's carried order."""
+
+    driving: Literal["partial_pressure", "fugacity", "concentration"]
+    k_ref: float
+    t_ref: float
+    e_a: float
+    orders: tuple[tuple[str, float], ...]
+    reversible: bool
+
+
+@dataclass(frozen=True)
 class BoundReaction:
     """One of an instance's reactions (Amendment 9-1): its id and, for each non-zero coefficient
     in the binding's carried order, (component, p, q): the coefficient is the rational p / q (ADR
-    0062 D11), used in a row or a check as the double nearest it (`p / q` on Python ints)."""
+    0062 D11), used in a row or a check as the double nearest it (`p / q` on Python ints).
+    `kinetics` is its rate, for a unit whose manifest requires one."""
 
     id: str
     stoichiometry: tuple[tuple[str, int, int], ...]
+    kinetics: BoundRate | None = None
 
 
 @dataclass(frozen=True)

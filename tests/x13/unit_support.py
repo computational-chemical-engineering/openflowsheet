@@ -38,6 +38,8 @@ _DIMENSIONS: Final = {
     "pressure": [-1, 1, -2, 0, 0, 0, 0],
     "volume": [3, 0, 0, 0, 0, 0, 0],
     "dimensionless": [0] * 7,
+    "volumetric_reaction_rate": [-3, 0, -1, 0, 1, 0, 0],
+    "molar_enthalpy": [2, 1, -2, 0, -1, 0, 0],
 }
 
 
@@ -184,6 +186,31 @@ def document(
             "timestamp": "2026-12-25T00:00:00Z",
         },
     }
+
+
+def rate(
+    k_ref: float,
+    t_ref: float,
+    e_a: float,
+    orders: Mapping[str, float],
+    reversible: bool = False,
+) -> dict[str, Any]:
+    """One reaction's member of a `power_law` body, in SI."""
+    return {
+        "k_ref": quantity("volumetric_reaction_rate", "mol/(m3 s)", k_ref),
+        "T_ref": quantity("temperature", "K", t_ref),
+        "E_a": quantity("molar_enthalpy", "J/mol", e_a),
+        "orders": dict(orders),
+        "reversible": reversible,
+    }
+
+
+def power_law(
+    rates: Mapping[str, Mapping[str, Any]], driving: str = "partial_pressure"
+) -> dict[str, Any]:
+    """The `kinetics` object of a set with these `rates`."""
+    listed = {r: dict(found) for r, found in rates.items()}
+    return {"kind": "power_law", "version": "1.0.0", "driving": driving, "rates": listed}
 
 
 def run(revision: Mapping[str, Any]) -> V2CompiledRun:

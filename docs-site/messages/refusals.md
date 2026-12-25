@@ -4256,7 +4256,7 @@ The property method composed.pr-c1-v1 cannot be composed on substream mixed: its
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The reactions referenced by unit &lt;instance&gt; cannot be used (&lt;reason&gt;).
-- **Why:** A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+- **Why:** A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics).
 - **Do:** Correct the references of &lt;instance&gt;, or the reaction sets they name, so that reason &lt;reason&gt; no longer holds.
 - **Parameters:** `instance` (text), `reason` (text)
 
@@ -4264,7 +4264,7 @@ Example:
 
 ```text
 The reactions referenced by unit R1 cannot be used (count).
-  Why:     A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+  Why:     A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics).
   Do:      Correct the references of R1, or the reaction sets they name, so that reason count no longer holds.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    references_invalid (openflowsheet explain references_invalid)
