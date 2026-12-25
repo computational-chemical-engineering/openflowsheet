@@ -738,10 +738,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-8']
     lane: Opus
-    status: open
+    status: briefed
     order: 190
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO7b.md'
     judgment: null
     merge: null
     note: ''
@@ -790,10 +790,23 @@ workorders:
     source: 'ADR 0083 D3; docs/design/TX-design.md section 3'
     closes: ['independent check of the changed ledger rule; gates TX-WO1']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 216
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK.md'
+    judgment: 'docs/LINE08_DECISIONS.md:175'
+    merge: null
+    note: ''
+  - id: 'D08-TX-R2'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-D08-TX-check.md'
+    closes: ['the ledger rule, second version (two histories); gates TX-WO1']
+    lane: architect
+    status: running
+    order: 217
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-D08-TX-R2.md'
     judgment: null
     merge: null
     note: ''
