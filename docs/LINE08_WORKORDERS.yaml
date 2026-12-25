@@ -143,10 +143,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13 records']
     lane: Sonnet
-    status: open
+    status: running
     order: 50
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-WO1.md'
     judgment: null
     merge: null
     note: 'can start at once (X13-spec 9)'
@@ -340,11 +340,11 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['X13-WO3b: merge of F7-WO2c, code health, wide run, pins']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 104
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO3e.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:85'
     merge: null
     note: ''
   - id: 'F7-WO4'
@@ -379,10 +379,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: open
+    status: running
     order: 130
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO5.md'
     judgment: null
     merge: null
     note: ''
