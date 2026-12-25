@@ -698,7 +698,7 @@ exits:
     note: ''
   - id: E-F7-11
     status: met
-    evidence: 'docs/LINE08_DECISIONS.md:18'
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
@@ -710,7 +710,7 @@ exits:
     note: ''
   - id: E-F7-13
     status: met
-    evidence: 'docs/LINE08_DECISIONS.md:18'
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
