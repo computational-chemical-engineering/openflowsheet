@@ -344,7 +344,7 @@ def test_x10g_c13_class_counts_are_pinned() -> None:
     assert cm.class_counts(others) == counts  # the rows before F6-WO7b1: unchanged
     assert (len(others), len(pid)) == (180, 12)
     assert cm.class_counts(TABLE["rows"]) == {
-        "built": 61, "not_meaningful": 5, "limitation": 18, "built_as": 56, "internal": 28,
+        "built": 63, "not_meaningful": 9, "limitation": 24, "built_as": 64, "internal": 32,
     }  # fmt: skip
 
 

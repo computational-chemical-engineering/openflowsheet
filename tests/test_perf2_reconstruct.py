@@ -83,6 +83,10 @@ F6_WO7B_REGISTERED: Final = frozenset(
     {("unit_model", "std.pid", "1.0.0"), ("discrete_coordinate", "controller_regime", "1.0.0")}
 )
 W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR}) | F6_WO7B_REGISTERED
+#: The equilibrium reactors X13-UNITS registered after PERF-2 (ADR 0082), left out likewise.
+X13_UNITS: Final = frozenset(
+    ("unit_model", f"std.{name}_reactor", "1.0.0") for name in ("gibbs", "equilibrium")
+)
 #: The `property_source`s X17-WO2 and X17-WO3 registered after PERF-2 (S-KG, S-CP; left out
 #: with STAB1's trial set and W3's units, so the pins above do not move for them).
 X17_SOURCES: Final = frozenset(
@@ -307,7 +311,8 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # composed methods' `provides` (rulings §2.5): P0's lists are restored, named. X17-WO2 and
     # X17-WO3 registered the two transport sources after PERF-2: left out as W3's units are.
     # F7-WO1 registered the five holdup kinds after PERF-2 (ADR 0066 D3): left out likewise.
-    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS
+    # X13-UNITS registered the two equilibrium reactors after PERF-2 (ADR 0082): left out too.
+    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS | X13_UNITS
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *later}), "PRISMA-WO2"
     # F6-WO7d filled three P0 units' heat ports (ADR 0065 D11): P0's payloads restored, named.
     moved_by: dict[str, Any] = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
