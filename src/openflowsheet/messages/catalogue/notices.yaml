@@ -310,3 +310,49 @@ entries:
     see_also: [dae_index_unsupported]
     examples:
       - params: {rcond: 3.000e-09}
+
+  # ADR 0082 D8 (X13; X13-spec section 5): the limitations of a reactor's result. Emitter:
+  # `units_v2/reactor_notices.py`.
+  - code: trace_underflow
+    family: notice
+    kind: notice
+    complete: true
+    title: An amount too small to represent is reported as zero
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "In unit {instance!raw} the equilibrium amount of {component!raw} is below the smallest normal number (about 2e-308 mol/s) and is reported as zero."
+    why: "At equilibrium every component that the reactions can form is present, some in amounts far below anything measurable. Below the smallest number that keeps full precision, the amount is set to zero."
+    action: "Nothing is needed. Read the amount as extremely small, not as an absence for chemical reasons."
+    examples:
+      - params: {instance: "R-101", component: "O2"}
+
+  - code: reaction_at_rest
+    family: notice
+    kind: notice
+    complete: true
+    title: A reversible reaction does not run although it is not at equilibrium
+    args: [instance, reaction]
+    params:
+      instance: {type: text, label: unit}
+      reaction: {type: text, label: reaction}
+    summary: "In unit {instance!raw} both the forward and the reverse rate of reaction {reaction!raw} are exactly zero."
+    why: "The rate law multiplies powers of the amounts of components. Where a component with a positive order is absent on both sides, both rates are zero and the reaction never starts, however large the reactor. The rate law says so; it does not mean that the mixture is at equilibrium."
+    action: "If the reaction should run, feed a small amount of the missing component or use a rate law with other orders."
+    examples:
+      - params: {instance: "R-101", reaction: "r1"}
+
+  - code: steady_state_not_unique_checked
+    family: notice
+    kind: notice
+    complete: true
+    title: Other steady states of the reactor were not searched for
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "Unit {instance!raw} has reaction rates; the result is one steady state, and it was not checked whether others exist."
+    why: "A reactor with a rate that rises strongly with temperature can have several steady states for the same feed and heat duty, for example one cold with little conversion and one hot with high conversion. Which one is found depends on the starting values. Whether the state is stable in time is not tested either."
+    action: "For an exothermic reaction, solve again from a start with high conversion and compare. An initial estimate for the unit selects the start."
+    examples:
+      - params: {instance: "R-101"}

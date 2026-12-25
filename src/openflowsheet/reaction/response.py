@@ -56,7 +56,7 @@ class FormationDatum:
     entropy: tuple[float, ...]
 
     def potentials(self, temperature: float) -> tuple[float, ...]:
-        """g_i(T, P°)/RT."""
+        """g°/RT at T and P°."""
         return standard_potentials(self.face, temperature, self.enthalpy, self.entropy)
 
 

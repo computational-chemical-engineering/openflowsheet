@@ -1069,6 +1069,29 @@ The capability flash:PH is not known, so the extension that declares it is not l
 
 - **Summary:** Refused: certificate unmapped.
 
+<a id="charged_reaction_unsupported"></a>
+
+## `charged_reaction_unsupported`: A reactor with a charged component is not supported
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit &lt;instance&gt; cannot be set up: component &lt;component&gt; carries an electric charge.
+- **Why:** With ions present, the reaction equilibrium also needs a charge balance and activities of ions in solution. This version has neither, so it does not compute such a reactor.
+- **Do:** Describe the system with neutral components, or remove &lt;component&gt; from the reactor.
+- **Parameters:** `instance` (text), `component` (text)
+- **Not supported:** missing capability: reactors with charged components
+
+Example:
+
+```text
+Unit R-101 cannot be set up: component Na+ carries an electric charge.
+  Why:     With ions present, the reaction equilibrium also needs a charge balance and activities of ions in solution. This version has neither, so it does not compute such a reactor.
+  Do:      Describe the system with neutral components, or remove Na+ from the reactor.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    charged_reaction_unsupported (openflowsheet explain charged_reaction_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#charged_reaction_unsupported
+```
+
 <a id="checkpoint_incompatible"></a>
 
 ## `checkpoint_incompatible`: Checkpoint incompatible
@@ -1272,6 +1295,29 @@ Component H2O cannot take part in this reaction: its record gives no formation d
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: components unsupported.
+
+<a id="condensed_phase_unsupported"></a>
+
+## `condensed_phase_unsupported`: A reacting component is a pure solid
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit &lt;instance&gt; cannot be set up: the reacting component &lt;component&gt; is described as a solid.
+- **Why:** The equilibrium calculation lets every reacting component dissolve in each fluid phase. A pure solid is either there or not there, by a separate condition that this version does not solve. The result could hold a solid that does not form.
+- **Do:** Leave &lt;component&gt; out of the reactor and judge the formation of the solid separately, or use a record of the component as a gas or liquid.
+- **Parameters:** `instance` (text), `component` (text)
+- **Not supported:** missing capability: reaction equilibrium with the pure solid {component!raw}
+
+Example:
+
+```text
+Unit R-101 cannot be set up: the reacting component C is described as a solid.
+  Why:     The equilibrium calculation lets every reacting component dissolve in each fluid phase. A pure solid is either there or not there, by a separate condition that this version does not solve. The result could hold a solid that does not form.
+  Do:      Leave C out of the reactor and judge the formation of the solid separately, or use a record of the component as a gas or liquid.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    condensed_phase_unsupported (openflowsheet explain condensed_phase_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#condensed_phase_unsupported
+```
 
 <a id="connection_kind_unsupported"></a>
 
@@ -1621,6 +1667,28 @@ Directory 'notes' is not empty and does not hold a project; a project needs a ne
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#directory_not_empty
 ```
 
+<a id="discretisation_unresolved"></a>
+
+## `discretisation_unresolved`: The tubular reactor needs more elements
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** Unit &lt;instance&gt; is not resolved with &lt;elements&gt; elements along its length.
+- **Why:** The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets.
+- **Do:** Increase the number of elements of the unit, for example by a factor of two to four, and solve again.
+- **Parameters:** `instance` (text), `elements` (text)
+
+Example:
+
+```text
+Unit R-101 is not resolved with 8 elements along its length.
+  Why:     The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets.
+  Do:      Increase the number of elements of the unit, for example by a factor of two to four, and solve again.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    discretisation_unresolved (openflowsheet explain discretisation_unresolved)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#discretisation_unresolved
+```
+
 <a id="display_unit_unsupported"></a>
 
 ## `display_unit_unsupported`: A display unit this version does not offer for the kind
@@ -1721,6 +1789,29 @@ The display units preference was not read: item 1.000 (eng) is not a preset or a
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: efficiency outside interval.
+
+<a id="elements_unknown"></a>
+
+## `elements_unknown`: A reactor needs the elemental composition of a component that has none
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Unit &lt;instance&gt; cannot be set up: the record of component &lt;component&gt; does not state its elements.
+- **Why:** An equilibrium reactor conserves the atoms of every element, or measures its reactions per atom. Without the elemental composition of a component this balance cannot be written, and treating the component as inert would be a guess.
+- **Do:** Use a record of the component that states its elements, or take the component out of the reactor.
+- **Parameters:** `instance` (text), `component` (text)
+- **See also:** [`component_not_reaction_consistent`](#component_not_reaction_consistent)
+
+Example:
+
+```text
+Unit R-101 cannot be set up: the record of component X1 does not state its elements.
+  Why:     An equilibrium reactor conserves the atoms of every element, or measures its reactions per atom. Without the elemental composition of a component this balance cannot be written, and treating the component as inert would be a guess.
+  Do:      Use a record of the component that states its elements, or take the component out of the reactor.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    elements_unknown (openflowsheet explain elements_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#elements_unknown
+```
 
 <a id="endpoint_missing"></a>
 
@@ -3760,6 +3851,29 @@ The kind of specification SP1 does not match the quantity kind of its target.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#quantity_kind_mismatch
 ```
 
+<a id="rate_equilibrium_inconsistent"></a>
+
+## `rate_equilibrium_inconsistent`: A reversible rate must be driven by fugacities
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Reaction &lt;reaction&gt; of set &lt;set&gt; is reversible, but its rate is not written in fugacities.
+- **Why:** The equilibrium constant follows from the property method, whose equilibrium is a condition on fugacities. A reversible rate in partial pressures or concentrations becomes zero at another composition, so a very long reactor would not reach the equilibrium of the method.
+- **Do:** Set the driving force of the reaction set to fugacity, or make the reaction irreversible.
+- **Parameters:** `set` (text), `reaction` (text)
+- **See also:** [`rate_order_unsupported`](#rate_order_unsupported)
+
+Example:
+
+```text
+Reaction r1 of set rx is reversible, but its rate is not written in fugacities.
+  Why:     The equilibrium constant follows from the property method, whose equilibrium is a condition on fugacities. A reversible rate in partial pressures or concentrations becomes zero at another composition, so a very long reactor would not reach the equilibrium of the method.
+  Do:      Set the driving force of the reaction set to fugacity, or make the reaction irreversible.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    rate_equilibrium_inconsistent (openflowsheet explain rate_equilibrium_inconsistent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#rate_equilibrium_inconsistent
+```
+
 <a id="rate_not_finite"></a>
 
 ## `rate_not_finite`: Rate not finite
@@ -3769,6 +3883,30 @@ The kind of specification SP1 does not match the quantity kind of its target.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: rate not finite.
+
+<a id="rate_order_unsupported"></a>
+
+## `rate_order_unsupported`: A reaction order between zero and one, or below zero, is not supported
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Reaction &lt;reaction&gt; of set &lt;set&gt; has an unsupported order in component &lt;component&gt;: an order, and for a reversible reaction also the order of the reverse rate, must be 0 or at least 1.
+- **Why:** With an order between 0 and 1 the rate changes infinitely fast where the component is absent, and with a negative order the rate itself is infinite there. The equations then have no usable derivative at a feed without that component. For a reversible reaction the reverse order is the forward order plus the stoichiometric coefficient.
+- **Do:** Use orders of 0 or of 1 and above. For a reversible reaction, also check that each order plus the coefficient of that component meets the rule.
+- **Parameters:** `set` (text), `reaction` (text), `component` (text)
+- **Not supported:** missing capability: reaction orders below zero or between zero and one
+- **See also:** [`rate_equilibrium_inconsistent`](#rate_equilibrium_inconsistent)
+
+Example:
+
+```text
+Reaction r1 of set rx has an unsupported order in component CO: an order, and for a reversible reaction also the order of the reverse rate, must be 0 or at least 1.
+  Why:     With an order between 0 and 1 the rate changes infinitely fast where the component is absent, and with a negative order the rate itself is infinite there. The equations then have no usable derivative at a feed without that component. For a reversible reaction the reverse order is the forward order plus the stoichiometric coefficient.
+  Do:      Use orders of 0 or of 1 and above. For a reversible reaction, also check that each order plus the coefficient of that component meets the rule.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    rate_order_unsupported (openflowsheet explain rate_order_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#rate_order_unsupported
+```
 
 <a id="reactant_exhausted"></a>
 
@@ -3822,6 +3960,143 @@ Reaction ammonia_synthesis does not conserve H: its stoichiometric coefficients 
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    reaction_element_imbalance (openflowsheet explain reaction_element_imbalance)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_element_imbalance
+```
+
+<a id="reaction_equilibrium_not_converged"></a>
+
+## `reaction_equilibrium_not_converged`: The reaction equilibrium of a reactor was not found
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The reaction equilibrium in unit &lt;instance&gt; was not found (the calculation stopped in stage &lt;stage&gt;).
+- **Why:** The composition, the phases and, for a given heat duty, the temperature are found by steps that lower the Gibbs energy. The steps ended without a state that meets the tolerances. No unfinished state is returned.
+- **Do:** Change the temperature, the pressure or the feed slightly. A state extremely close to a phase boundary or to a critical point can cause this.
+- **Parameters:** `instance` (text), `stage` (text)
+
+Example:
+
+```text
+The reaction equilibrium in unit R-101 was not found (the calculation stopped in stage steps).
+  Why:     The composition, the phases and, for a given heat duty, the temperature are found by steps that lower the Gibbs energy. The steps ended without a state that meets the tolerances. No unfinished state is returned.
+  Do:      Change the temperature, the pressure or the feed slightly. A state extremely close to a phase boundary or to a critical point can cause this.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reaction_equilibrium_not_converged (openflowsheet explain reaction_equilibrium_not_converged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_equilibrium_not_converged
+```
+
+<a id="reaction_phase_ambiguous"></a>
+
+## `reaction_phase_ambiguous`: Two phases in a reactor with reaction rates
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The contents of unit &lt;instance&gt; split into more than one phase (&lt;signature&gt;), and the model does not say in which phase the reactions run.
+- **Why:** A reaction rate is given per volume of reacting fluid. With a vapour and a liquid present, the result depends on which phase reacts and on the volume it fills. Neither is part of this model.
+- **Do:** Change the temperature, the pressure or the feed so that one phase remains, or separate the phases before the reactor.
+- **Parameters:** `instance` (text), `signature` (text)
+- **Not supported:** missing capability: reaction rates in a reactor with more than one phase
+
+Example:
+
+```text
+The contents of unit R-101 split into more than one phase (liquid_like+vapour_like), and the model does not say in which phase the reactions run.
+  Why:     A reaction rate is given per volume of reacting fluid. With a vapour and a liquid present, the result depends on which phase reacts and on the volume it fills. Neither is part of this model.
+  Do:      Change the temperature, the pressure or the feed so that one phase remains, or separate the phases before the reactor.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    reaction_phase_ambiguous (openflowsheet explain reaction_phase_ambiguous)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_phase_ambiguous
+```
+
+<a id="reaction_rows"></a>
+
+## `reaction_rows`: The derivatives of a reaction equilibrium do not exist
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the reaction equilibrium has no derivatives.
+- **Why:** The solution of the flowsheet needs to know how the equilibrium changes with its inputs. At this state the equations of the equilibrium are singular, as at the limit of stability of a phase or where a mixture reacts and boils at constant composition.
+- **Do:** Move the pressure or the temperature of the reactor slightly, or give its heat duty instead of its temperature.
+- **Parameters:** `point` (text)
+- **See also:** [`reaction_equilibrium_not_converged`](#reaction_equilibrium_not_converged)
+
+Example:
+
+```text
+At R-101#rx the reaction equilibrium has no derivatives.
+  Why:     The solution of the flowsheet needs to know how the equilibrium changes with its inputs. At this state the equations of the equilibrium are singular, as at the limit of stability of a phase or where a mixture reacts and boils at constant composition.
+  Do:      Move the pressure or the temperature of the reactor slightly, or give its heat duty instead of its temperature.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reaction_rows (openflowsheet explain reaction_rows)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_rows
+```
+
+<a id="reaction_slot_limit"></a>
+
+## `reaction_slot_limit`: More phases than a reaction equilibrium can have
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** A reaction equilibrium was asked for with more phases than it can have (&lt;count&gt;).
+- **Why:** By the phase rule, each independent reaction lowers the number of phases that can exist together at a given temperature and pressure. A state with more phases than that is not an equilibrium state.
+- **Do:** Solve again from the start. If the message returns, report the case.
+- **Parameters:** `count` (text)
+- **See also:** [`reaction_equilibrium_not_converged`](#reaction_equilibrium_not_converged)
+
+Example:
+
+```text
+A reaction equilibrium was asked for with more phases than it can have (3 > 2).
+  Why:     By the phase rule, each independent reaction lowers the number of phases that can exist together at a given temperature and pressure. A state with more phases than that is not an equilibrium state.
+  Do:      Solve again from the start. If the message returns, report the case.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reaction_slot_limit (openflowsheet explain reaction_slot_limit)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_slot_limit
+```
+
+<a id="reactions_dependent"></a>
+
+## `reactions_dependent`: The reactions of an equilibrium reactor are not independent
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The reactions of unit &lt;instance&gt; are not independent: at least one is a combination of the others.
+- **Why:** At equilibrium only the outlet composition is determined. When one reaction is a sum of others, the same composition follows from many sets of extents, so no single extent per reaction exists.
+- **Do:** Remove a reaction that is a combination of the others. The outlet composition does not change.
+- **Parameters:** `instance` (text)
+- **See also:** [`reactions_not_conservative`](#reactions_not_conservative)
+
+Example:
+
+```text
+The reactions of unit R-101 are not independent: at least one is a combination of the others.
+  Why:     At equilibrium only the outlet composition is determined. When one reaction is a sum of others, the same composition follows from many sets of extents, so no single extent per reaction exists.
+  Do:      Remove a reaction that is a combination of the others. The outlet composition does not change.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    reactions_dependent (openflowsheet explain reactions_dependent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reactions_dependent
+```
+
+<a id="reactions_not_conservative"></a>
+
+## `reactions_not_conservative`: The reactions of an equilibrium reactor do not conserve matter
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The reactions of unit &lt;instance&gt; do not conserve matter: together they can make matter out of nothing or let it vanish.
+- **Why:** Every real reaction conserves mass, so some positive weight per component stays constant in all reactions. No such weights exist for these coefficients. The amounts could then grow without limit, and an equilibrium need not exist.
+- **Do:** Check the signs and values of the stoichiometric coefficients: reactants are negative and products positive.
+- **Parameters:** `instance` (text)
+- **See also:** [`reactions_dependent`](#reactions_dependent)
+
+Example:
+
+```text
+The reactions of unit R-101 do not conserve matter: together they can make matter out of nothing or let it vanish.
+  Why:     Every real reaction conserves mass, so some positive weight per component stays constant in all reactions. No such weights exist for these coefficients. The amounts could then grow without limit, and an equilibrium need not exist.
+  Do:      Check the signs and values of the stoichiometric coefficients: reactants are negative and products positive.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    reactions_not_conservative (openflowsheet explain reactions_not_conservative)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reactions_not_conservative
 ```
 
 <a id="reactivation_seed_unavailable"></a>

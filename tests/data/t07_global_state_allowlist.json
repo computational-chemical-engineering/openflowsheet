@@ -322,6 +322,13 @@
       "patterns": ["cache"],
       "occurrences": 3,
       "justification": "F2-WO6a, F2-WO6c (ADR 0062 D12): three readers of the committed legacy index (package data, immutable for the process's life): `legacy_records` (record SHA-256 to file and id), `file_components` (a file's ids in position order) and `file_parameter_sets` (a file's parameter-set record SHA-256s in index order). Read only; no job, request, project or store state."
+    },
+    {
+      "file": "reaction/structure.py",
+      "line": "@lru_cache(maxsize=1024)",
+      "patterns": ["cache"],
+      "occurrences": 1,
+      "justification": "X13-WO3 (X13-spec 2.3): `reachable`, the species that can be present, a pure function of the exact rational conserved rows, the support and the width (immutable arguments, tuple result); it depends on the zero pattern of the feed only, never on a float; bounded at 1024 entries. No job, request or store state."
     }
   ]
 }

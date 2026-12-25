@@ -83,6 +83,13 @@
             "source_ids": [
               "legacy.s07"
             ]
+          },
+          {
+            "name": "water",
+            "sha": "f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909",
+            "source_ids": [
+              "legacy.x13"
+            ]
           }
         ]
       },

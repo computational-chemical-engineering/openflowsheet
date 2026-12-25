@@ -71,7 +71,7 @@ def standard_potentials(
     formation_enthalpy: Sequence[float],
     standard_entropy: Sequence[float],
 ) -> tuple[float, ...]:
-    """g_i(T, P°)/RT of the ideal gases on a reaction-consistent datum: `formation_enthalpy`
+    """g°/RT of each ideal gas at T and P°, on a reaction-consistent datum: `formation_enthalpy`
     (J/mol) and `standard_entropy` (J/(mol K)) at T°, P°."""
     h, _, s = face.ideal_gas(np.array([temperature]))
     enthalpy = np.asarray(formation_enthalpy) + h[0]
