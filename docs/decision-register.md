@@ -21741,3 +21741,30 @@ An accepted +0.0 means absent with nothing coming in; an amount below the smalle
 quantised state on an exact path, diverges at fixed entropy); no change (Newton converges, but the rank tests judge wrongly); a threshold below which a component counts as absent; clipping a negative amount to 0.
 
 **What would reopen it.** The derivation check of section 1, a steady problem in which an absent component enters, or a dynamic case that needs the column at a point `no_derivative` lists.
+
+## R-1150: an opened reactive point at other inputs is solved at its number of phases from the opening's state; a record that S+ changed is not built (X13-WO3b-FIXED) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3b, open for the `reviewer`.) Text: `docs/X13_DECISIONS.md`, X13-WO3b-FIXED. Code: `reaction/fixed.py`, `phase/reactive.py` `solve_at`.
+
+**Decision.** Where the fixed solve (2.4's descent or system 2.5, untested) gives no state, or S+ is another, the unrestricted solve answers if it has as many phases, else `SetChangedError`. A new S+ at closure: `settle` replaces the opening by the flash there.
+"Reopening recorded" (spec 2.5) is **not** built: no record says that S+ changed.
+
+**Rejected.** The full kernel at every evaluation (about 0.1 s each).
+
+**What would reopen it.** A reader that needs to know that S+ changed. Reversible by: `reactive.solve_at`.
+
+## R-1151: a witness of F5's test at a state the kernel marks `near_threshold` is no witness (X13-WO3b-UNOPENED) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3b.) Text: `docs/X13_DECISIONS.md`, X13-WO3b-UNOPENED; reason `within_tau_beta`. Follows R-1148.
+
+**Why.** Without it the closure would refuse S8's states with an unopened phase.
+
+**What would reopen it.** A change of R-1148, or a returned state whose missing phase holds 1e-12 or more of all matter.
+
+## R-1152: the Wilson K lives in `methods/wilson_k.py`, read by the reaction slots and the phase trials (X13-WO3b-WILSON) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3b.) Text: `docs/X13_DECISIONS.md`, X13-WO3b-WILSON.
+
+**Why.** `reaction/slots.py` imported `phase.trials` and `phase` imports `reaction`: a cycle. The expression is the same.
+
+**Rejected.** Leaving it in `phase/trials.py` (the cycle). A second copy was not made.

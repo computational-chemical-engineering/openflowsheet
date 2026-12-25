@@ -163,6 +163,7 @@ Tests: `tests/x13/test_x13_flash.py` (E-X13-3, E-X13-4), `tests/x13/test_x13_rea
 - **FINDING X13-WO3b-ULP.** ST9 and ST10 are met by the compiled point at the inlets' own doubles (error below 1e-10; control above 1e-6). They are **not** met at the end of a flowsheet
   solve: Newton's linear solve moves the specified 2.0 mol/s to 1.9999999999999998, 2e4 times the excess of 1e-20, and the outlet is then off by 0.11 and 0.20 relative in the traces. The
   point answers its inputs correctly. To meet it there, a satisfied specification would have to keep its value to the bit (the numerics layer, not X13's); for the design lane.
+  Closed, see `docs/LINE08_DECISIONS.md` (2026-12-25).
 
 ### Measured
 
@@ -180,5 +181,17 @@ Not done, in this order:
 3. The wide run `x13wo3b` (summary in `/home/eajfpeters/.cache/line07/x13wo3b.BEmE/wide.out`): judge it; expected failures are the pins of 4 and the message page.
 4. The page `docs-site/messages/refusals.md` by its generator, if its test asks for the new codes; then the pins of `compiler_sha256` (PERF-2 F1 cold and replay, F5D certificates) in one commit of their own.
 5. H1 and H2 whole through `flash` (`x13_sweeps.py --solver flash_support:sweep_solver`; a part of each is in the tests), F0, `codehealth diff`.
+
+Outcomes (X13-WO3d, 2026-12-25):
+1. `reacting=None`: the orchestrator's comparison, not run here.
+2. Done. 17 of 17 v2 cases equal in every member (structure, model version, states, verification, checks, 34 metadata documents) under the base's source hashes and module set;
+   as built they differ in `metadata`, `model_version`, `structure`. `std.*`: 14 of 14 manifests, descriptor documents and descriptor SHAs equal, as built.
+3. The orchestrator's wide run at 1dde9a355: 16 failures, F0 PASS. Fixed here: `StateInputs.inlets` in four scripts, `EquilibriumResult.reaction` out of `repr`.
+   Again: only the two `compiler_sha256` tests fail (perf2 certificate digest, the digest pin); `tests/x13` 245 passed, 2 xfailed; equivalence 29, coverage CI 17, coverage cases 7.
+4. `scripts/doc_pages.py --check`: up to date, nothing regenerated. The pins of `compiler_sha256` are **not** re-taken: item 5's stop, and a fix of it moves the hash again.
+5. H1 (54 states) and H2 (60) through the service: 0 failures, 0 witnesses. `codehealth diff` 6f8c59985..bd5f7d748: **FAIL**, debt over touched files 413.90 -> 440.10 (a stop):
+   new brain function `phase/flash.py:210 flash` (cognitive 41, nloc 76); `repo-layers` violations `phase.reactive -> material.phase_id` (:36), `-> material.point_eval` (:37),
+   `units_v2.reacting -> registry.tokens` (:33). Debt rose in `material/model.py` 2.0, `phase/flash.py` 2.2, `phase/reactive.py` 2.0, `reaction/enthalpy.py` 6.0,
+   `reaction/fixed.py` 4.0, `units_v2/compile.py` 4.0, `units_v2/manifest.py` 6.0.
 
 **For WO4.** `std.point_requests` does not pass `basis` on; `record_component_facts` is not touched. The verifier's own points (`material_spec`) know no basis. Underflowed species are in `ReactionRecord.underflowed` for `trace_underflow`; nothing emits the notice yet.
