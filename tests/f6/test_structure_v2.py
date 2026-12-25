@@ -370,7 +370,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 004d78b0 (X13-UNITS part 2: `units_v2/rates.py` joins the set; `units_v2/compile.py`,
 #: `material/{model,point_eval}.py`, `methods/native.py` and others for the units with rates; no
 #: computed bit moves without one; old a8be83c1; `docs/X13_DECISIONS.md` "X13-UNITS-PIN2").
-COMPILER_SHA256_PIN = "004d78b09dcf6d1f3629216f819a50987f525c49f085ff60a42cf7641076ef31"
+#: -> 0c438136 (X13-UNITS part 3: `units_v2/nodes.py` and `material/reacted.py` join the set;
+#: `material/{model,point_eval,vid}.py`, `units_v2/{compile,forms,manifest,types}.py` and others for
+#: the index `node`, and functions split without a computed bit; old 004d78b0;
+#: `docs/X13_DECISIONS.md` "X13-UNITS-PIN3").
+COMPILER_SHA256_PIN = "0c438136ea63795493d91a4a5cec0eb397febafe00461248d9da24990f516ad2"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
