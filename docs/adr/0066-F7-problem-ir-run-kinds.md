@@ -1,6 +1,8 @@
 # ADR 0066 — F7: problem IR v2 (`DynamicSpec`, holdups, events), run kinds and `submit_run`
 
-**Status:** **Proposed, 2026-11-05.** Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
+**Status:** **Accepted, 2026-12-24** (the user, Decision Desk `ofs-08-f7-adr-0066`, choice A, signed
+2026-12-24T14:27:40Z, key 032ee0a5ae620a90) **with Amendment 1** (at the end; it governs where the two differ). Proposed
+2026-11-05. Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
 P3 reviewer pass over ADRs 0065–0067; built in 0.7 on `wp/F7`, before TX, which builds on it. The core (D17) freezes at
 the end of W1. **Author:** design lane (`architect`). **Brief:** `docs/roadmap/brief-architect-W1-P3.md`. **Refines:**
 `target-architecture.md` §2.5, §2.6 C6, §3 F7, §8 (accumulation kinds, `ValidationReport`, `CompiledProblemMetadata`,
@@ -391,3 +393,123 @@ Status stays Proposed.
 
 Not applied: none of the edits for this ADR. Q1.A13 enters as a new exit E-F7-14 (F7-WO4), Q5.A13 through E-F7-4
 (F7-WO3).
+
+## Amendment 1: ADR 0066 on F4, F5, F6 and F8 as built (2026-12-24)
+
+**Status: Accepted, 2026-12-24** (the user, Decision Desk `ofs-08-f7-adr-0066`, choice A, signed 2026-12-24T14:27:40Z, key
+032ee0a5ae620a90; proposed 2026-12-22). Design lane (`architect`, `specifier`). The text is section 2 of `docs/design/F7-refresh.md` at commit
+6f2ee18c9, unchanged. "Note" is that document. Rulings: `docs/derivations/F7-rulings.md`; its check: `docs/reviews/F7-rulings-check.md`. Register R-1137 to R-1143.
+
+Read "0.7" as "0.8" throughout. Design
+note: `docs/design/F7-refresh.md`; its review: `docs/reviews/F7-refresh-review.md`.
+
+**A-1. Identity (header, D4, Migration proof, D17, E-F7-12).** v1 problems: every metadata document, structure document
+v1 and `model_version` is byte-identical, `differential_map` absent. v2-compiled steady problems: the structure document
+v2 is identical except its `compiler` source, whose self-hash covers modules F7 edits, with every state, certificate
+verdict and discrete result equal. A commit that moves a pinned digest (the compiler self-hash, the registry snapshot, the
+served surface) re-takes that pin in the same commit (ADR 0080 D7.12). "Frozen" reads as ADR 0080 has it until the 0.9
+rehearsal.
+
+**A-2. The function an integrator uses (D1, D4, D6).** For a v2-compiled problem, F at an opening is the residual of
+`phase.contract.CompiledProblem` (declared rows with the opening's label, regime and routed rows in place), and the
+Jacobian and pattern are its. Three square operators over that one object, with the same rows, columns and column scales:
+*steady*, the object itself; *held*, each differential row r replaced by `x_c - x*_c`; *step*, each differential row
+replaced by `F_r(x) - (a x_c + psi_r)`. Here `x'_c = a x_c + psi_r` is the integrator's difference formula: `a > 0` is a
+scalar of the step and `psi_r` a fixed linear combination of values of column c that the integrator keeps. This is every
+BDF of order 1 to 5 and every stage of a diagonally implicit one-step method. The steady solve and every
+(re-)initialisation run the attempt contract; the step corrector does not.
+
+**A-3. Holdups in the compiler (D2, D4, ADR 0065 D1, D2).** A dynamic unit is a separate manifest (`variant_of`, `modes:
+["dynamic"]`) whose holdups are owned variables `~N[..]`, `~A[..]`, `~U`, `~K[..]`, `~r[..]`. Mode is per instance.
+`state_points[].amounts` gains `{holdup: <cv>}`: the volume's `~N` columns in carried order; extensive outputs of such a
+point are contents (J, m3), not flows. `ContributionV2` gains `differential_pairs`, `discrete_states`, `event_functionals`,
+`transfers`, all default `()`. D4's `holdup_column_missing` rule is replaced: the binder takes the dynamic variant of every
+instance that has one, unless the scenario names it in `quasi_steady`; every instance with a material inlet and a material
+outlet that stays steady, named or without a variant, is reported (`quasi_steady_unit(<instance>)`, notice).
+
+**A-3b. Dynamic documents (D5).** A revision is closed under the models it names: every parameter and every signal end in
+it is declared by the named model. A revision may name a dynamic unit directly; the binder then takes it as it is, and a
+steady run of that revision is refused `mode_unsupported(steady, <instance>)` before anything is compiled. A control loop
+that exists only in time (a level loop) is written so. To run a *steady* revision in time, the scenario's `variants` names
+or selects the variant and its new member `variant_parameters: {<instance>: {<name>: <parameter value>}}` gives the
+parameters the variant has and the steady model has not (same value forms as an instance parameter). A missing one is
+`parameter_missing`, an undeclared one or one the steady model already has is `parameter_unknown(<instance>, <name>)`; a
+steady parameter the variant lacks is reported `variant_parameter_unused(<instance>, <name>)` (notice). Quantity kinds
+added: `volume` (m3), `time` (s), `amount` (mol), `energy` (J). The kind of a rate state is rendered `integral(<kind>)`; it
+is not a quantity kind. Note §3.7 has the units, the rows and a complete example.
+
+**A-4. Discrete coordinates, events, time inputs, start (D5, D9).** Two classes of coordinate. *Assigned* states (a mode, a
+valve, a recipe segment) are integers changed only by event actions; they are the F1 coordinate `discrete_state`, adjacency
+declared by the owner. *Implied* coordinates are F5's and F6's (`phase_set`, `zero_flow_form`, `phase_routing`,
+`controller_regime`): the contract decides them at an opening, and between openings each is held and watched by a
+*generated event* `implied:<coordinate>:<subject>`, assignment `{from, to}` in the coordinate's rendering. Both classes
+are R0. An event with an empty action list is *record-only*: it is located and recorded, and neither ends the step nor
+restarts the integrator. An event function is an expression document or a built-in program. A dynamic problem is evaluated
+by the parametric twin; a time input writes the twin's parameter vector. A `piecewise_constant` trajectory has one value
+more than it has times; the first value holds from t0. Every breakpoint lies strictly inside (t0, t_end)
+(`time_input_at_start(<target>)` otherwise), so `steady_at_t0` is the steady state at the first values. The initial
+condition `specified` gains `fills: [{instance, cv, T, P, composition}]`: the contents are the unrestricted flash of that
+composition at (T, P), scaled to fill the volume (at one component a two-phase (T, P) is refused `fill_undetermined`).
+
+**A-5. Dormancy (D6; ADR 0065 D7): moved to X26, its first user** *(the user's to change at the card)*. F7 generates the
+drain event and ends the run at it, `holdup_dormancy_unsupported(<unit>)`, keeping the trajectory. The `empty` action,
+zero-holdup forms, leaving dormancy, wall and rotor holdups (`~K`) and `transfers` are declared in the types and refused
+`construct_unavailable(<construct>, X26)`. E-F7-5 keeps Q1.A11 (b) up to the drain event; Q1.A11 (a), (c) and E-F7-6 are X26's.
+
+**A-6. Index and start (D5, D7).** The matching uses the opening's pattern. `steady_at_t0` whose F has no perfect matching,
+or rcond1 below tau_idx, is refused `initial_state_undetermined(<columns>)` (a level nobody controls), never regularised.
+
+**A-7. Run kinds (D10, D11).** `job_operation: "solve" | "optimize" | "run"`. `simulation` routes: `steady-eo`,
+`steady-legacy`, `steady-coupled`, `steady-compiled` (solve path `v2_compiled`). `optimization`: implemented,
+`job_operation: optimize`; `submit_run(optimization)` creates the job `submit_job` creates. `transient` is `declared`, and
+refused, until TX's integrator of order 1 to 5 passes TX's registration.
+
+**A-8. Ledger (D15).** The booked integral of a row obeys the same recurrence as its column. Per holdup column the
+integrator carries two quadratures, `net_inflow` (the signed sum of the volume's connection amounts, for the energy holdup
+of `m h`) and `sources` (the rest of the row). For each, with f its part of the row, `q_new = (f(x_new) - psi^q) / a`,
+where `psi^q` combines the past values of q with the column's own weights. The accepted holdup is taken from its own row,
+`x_c := (F_r(x_new) - psi_r) / a`. The two integrals then add up to the change of the column to roundoff, at every order
+and at every corrector tolerance. At order 1 the booking is `h F_r(x_new)`; at higher order that expression is wrong.
+
+**A-9. Checkpoints and resume (D14; ADR 0078 Q1).** Note §3.4: a checkpoint holds canonical inputs, never caches; the
+running job re-opens at each checkpoint, so a resumed run and an uninterrupted one agree bitwise. A checkpoint closes its
+trajectory chunk. F7 builds resume for `transient` (internal until TX) and `optimization`. `resume_from` on `simulation`
+is refused `checkpoint_unsupported(simulation)`.
+
+**A-10. The step loop (D13, D16).** The test-only integrator is replaced by `src/openflowsheet/dynamic/stepper.py`: events,
+ledger, checkpoints and records written for order 1 to 5, run at order 1 (integrator id `bdf.fixed1`), not reachable from
+any public route. It is a harness, not the 0.8 integrator. Event location: an event ends a step, and the step that ends at
+it is solved again at the trial length (note §3.2); D16's "linear interpolant" is withdrawn. A function that is zero, within
+its band, at an opening: `docs/derivations/F7-rulings.md` R2; its event is where it leaves the band. Two clauses of Q1.R10 and
+Q1.A13 (e) are amended with the texts of that document's section 4. A trajectory row has the
+fields `t, order, x` (`xdot` optional); `order` is 0 for an initial or re-initialised state.
+
+**A-11. PI controllers (D2 (b)).** `docs/derivations/F7-rulings.md` R1. §9.6 of the target architecture ("integration
+frozen while saturated") is replaced by back-calculation with tracking time tau_t, default tau_i; Q5.R9 is
+amended with the texts of its section 4.
+
+**A-12. New codes:** `quasi_steady_unit`, `variant_parameter_unused` (notices), `parameter_unknown`, `time_input_at_start`,
+`fill_undetermined`, `initial_state_undetermined`, `event_location_failed`, `outlet_flow_reversal`,
+`checkpoint_unsupported`, `holdup_kind_builtin_only`. Withdrawn: `holdup_column_missing`.
+
+**A-13. Work orders** are those of note §4.
+
+### Defaults accepted with the card
+
+1. Emptied vessels that stay in a run, refilling, and wall and rotor heat or momentum move to X26; in 0.8 a run ends, with its
+   results kept, at the moment a vessel is empty.
+2. Resume of `optimization` jobs stays in F7 (as the signed card on ADR 0078 has it).
+3. A plain `simulation` job does not resume in the middle of a solve in 0.8; the request is refused.
+4. The dynamic units are named `std.flash.dynamic` and `std.pid.dynamic`.
+5. A vented tank stays refused until X25's scope is decided; the run kind `study` stays listed and refused.
+6. A level loop is written as a flowsheet of dynamic units; that flowsheet is refused as a steady simulation.
+7. A saturated controller tracks its limit (back-calculation, tracking time equal to the integral time unless given) instead of
+   freezing its integral. With a frozen integral some ordinary tunings have no solution when the output comes back from its limit.
+   This changes one sentence in the target architecture (9.6) and two passages of one foundation ruling (Q5.R9).
+8. F7's own step loop is first order and internal; order 1 to 5 with error control comes with TX.
+9. A drum's outlets are linear valves or a pump, without reverse flow: a run in which an outlet would flow backwards ends there, with
+   its results kept. Square-root and check valves come with X26.
+10. An event whose function is zero, to rounding, when a time step begins is placed where the function then leaves that rounding
+   band: never early, and late by no more than the time it needs to cross the band. As the foundation rulings stand, such an event is
+   lost. This changes two clauses of Q1.R10 and one tolerance in its test (Q1.A13 (e)). An event that comes and goes inside one
+   time step is not seen; the scenario's step limit is the remedy.

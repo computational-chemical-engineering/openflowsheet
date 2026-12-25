@@ -6,8 +6,8 @@ Build lane, `opus-engineer`. Rules: `docs/LINE08_RULES.md` (and through it `docs
 **Task.** `docs/design/F7-refresh.md`, the section "F7-WO1, ready to run": its items 1 to 8, its "Not in WO1" and its *Acceptance* are the specification, word for word. Read also ADR 0066 D3, D4 and Amendment 1's
 clauses A-1 onward in the note's section 2 as far as items 1 to 8 use them.
 
-**Facts.** ADR 0066 is Proposed; the branch merges only after the user signs it. The derivation check that runs now (`wp/D08-F7-CHECK`) concerns the controller law, the event rules and the drum outlets, none of
-which is in WO1. The note was written on 2026-12-22 against `main` before 0.7.0: check each `file:line` before you rely on it, and log a moved anchor. The pins that move (the registry digest and what depends on it) are re-taken in their own
+**Facts.** ADR 0066 is Accepted with Amendment 1 (2026-12-24, card `ofs-08-f7-adr-0066` A); start the branch from a commit that has it. Also correct the comment above `JobOperation` in
+`application/jobs/model.py` (it announces `solve_resume`; ADR 0066 D14 as amended replaces it), if that moves no digest. The note was written on 2026-12-22 against `main` before 0.7.0: check each `file:line` before you rely on it, and log a moved anchor. The pins that move (the registry digest and what depends on it) are re-taken in their own
 commit with the cause named; any other moved pin is a stop.
 
 **What not to do.** No compiler change, no `dynamic/` package, no unit. No default that makes an existing metadata document change: E-F7-12 is exact.

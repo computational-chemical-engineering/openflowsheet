@@ -10,11 +10,10 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 30 (merged 0, judged-pass 0, running 2, briefed 2, open 26, moved 0, dropped 0, judged-miss 0); exits 14 (met 0, partly 0, open 14, moved 0); line items 6 (met 0, open 6); problems 0`
+`WO-LEDGER 0.8: wo 42 (merged 0, judged-pass 13, running 2, briefed 0, open 25, moved 0, dropped 0, judged-miss 2); exits 14 (met 1, partly 2, open 11, moved 0); line items 6 (met 1, open 5); problems 0`
 
-- **0.7.0 is not finished:** tag and build done, release run 51584300823 waits for the user's PyPI approval. Its tail is item 0 below;
-  its details are in `docs/LINE07_STATE.md` (Next action 0).
-- Register next free: R-1137. Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
+- **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
+- Register next free: R-1148 (R-1144 to R-1147 are on wp/X13). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
   lands on main together with the first 0.8 package, one CI run for both; a new package branch merges it in first.
 - Worktrees: d08x13 (wp/D08-X13), d08f7c (wp/D08-F7-CHECK), rel070-after, scaleb (wp/SCALE-B), k0, k1p, codex-review-20261212.
 
@@ -23,21 +22,20 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-0. **0.7.0's tail:** a background shell polls run 51584300823 every 300 s (it dies with the session; after a reset, look once with
-   `gh run view 51584300823`). When `pypi` is done: check `github-release` `success` and the PyPI page, log in LINE07_DECISIONS, one line to hub.
-1. **Running:** D08-X13-CHECK2 (-> `docs/reviews/X13-derivation-check-2.md` on wp/D08-X13) and D08-F7-CHECK
-   (-> `docs/reviews/F7-rulings-check.md` on wp/D08-F7-CHECK), both `derivation-checker`. Judge each on its brief, merge the review file, log, ledger row.
-2. F7 rulings: fix the must-fixes (`specifier`), then file ADR 0066's card via hub (`docs/briefs/F7-ADR-card.md`; add defaults of TX and X13 if ready).
-3. X13: fix the must-fixes (`specifier`); then X13-WO1 (Sonnet) and X13-WO2 (Opus) on `wp/X13`.
-4. INFRA-1 and F7-WO1 (its text is complete in `docs/design/F7-refresh.md` "F7-WO1, ready to run") take the free slots; both briefs are written
-   (`docs/briefs/LINE08-INFRA-1.md`, `LINE08-F7-WO1.md`).
-5. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
+1. **Running:** D08-X13-R4 (`specifier`, worktree d08x13, wp/D08-X13, `docs/briefs/LINE08-D08-X13-R4.md`); F7-WO3 (`opus-engineer`, worktree f7, `docs/briefs/LINE08-F7-WO3.md`).
+2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
+3. **ADR 0082 is Accepted** and applied (wp/X13, wp/F7 merged in at e45cadfd4). X13-WO3a: a miss on X13-Q8 only (wp/X13 33762be15). After D08-X13-R4: merge wp/D08-X13 into wp/X13, X13-WO3c (its rulings), X13-WO3b (phase service, compiler; merge wp/F7 again first), then WO4, WO2c; X13-WO1 (Sonnet) can start any time, no brief yet.
+4. F7-WO1, WO2a, WO4, WO2b pass (wp/F7 ea21fa119). After WO3: D08-F7-ABSENT (`specifier`, before F7-WO6b).
+5. INFRA-1 to -3 pass (wp/INFRA-1), with wp/REL070-after and the line's records merged in: `prepush.py --base origin/main` on it (`~/.cache/line07/infra-push/`), push, CI on four legs,
+   merge into main, F0 on main, push main. That merge also brings item 2.
+   One check stays red at `main`: T07, D08-T07-GC19 (`specifier`, no brief yet).
+6. Cards to prepare: the 0.8 workflow (outcome briefs as default), ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
 | Gate | Pass criterion |
 | --- | --- |
-| D (design) | both derivation checks with no open must-fix; ADR 0066's card VERIFIED before wp/F7 merges |
+| D (design) | F7: done; X13-R3: done, S1 to S4 with 0 failures; ADR 0066 Accepted 12-24; X13: ADR 0082 Accepted 12-24 |
 | INFRA-1 | full generator check under 30 min with the coverage of the old sweep; it finds F6GAP cand-1's known defect and passes on its fix |
 | F7 | E-F7-1 to -14 met, or moved to X26 as Amendment 1 says; the numbers in F7-refresh section 4; F0 PASS |
 | X13 | X13.A1 to A30 at their registered tolerances; F0 PASS |

@@ -111,7 +111,7 @@ is unchanged.)*
 - **TX**: transient simulation with controllers and co-simulation · F7, F8 · architect and specifier.
 - **X13**: Gibbs and kinetic reactors · F6 · specifier.
 - **X07b**: optimisation and reactor environments on three OSes · X07a, F8 · none.
-- *Line acceptance:* ADR 0066 (F7) Accepted (card `ofs-line06-adr-clause`, choice A); a flash drum with a phase-change event and a PI level loop; a co-simulated unit; a Gibbs reactor;
+- *Line acceptance:* ADR 0066 (F7) Accepted (card `ofs-line06-adr-clause`, choice A; **Accepted 2026-12-24**, card `ofs-08-f7-adr-0066` A); a flash drum with a phase-change event and a PI level loop; a co-simulated unit; a Gibbs reactor;
   the integrator agrees with IDAS on the registered set.
 
 *(Moved here from 0.7 by ADR 0064 Amendment 10-2, card `ofs-line07-f5-adr-am10` A, 2026-12-22: three phase-equilibrium
@@ -136,7 +136,8 @@ S-1 (b)).)*
 ### 0.10: batch, relief, synthesis, electrolytes
 
 - **X25**: batch recipes · TX · architect.
-- **X26**: relief, blowdown, relief sizing · TX · specifier.
+- **X26**: relief, blowdown, relief sizing; holdup dormancy (emptied vessels that stay in a run, refilling), wall and rotor holdups
+  (from F7, ADR 0066 Amendment 1, A-5) · TX · specifier.
 - **X24**: superstructure (MINLP) synthesis, then HEN synthesis for X14 · OPT, F7, F8, X06 · architect.
 - **X18**: electrolytes · X13 · specifier.
 - *Line acceptance:* a batch recipe; a relief scenario with blowdown; a small synthesis whose answer matches full
