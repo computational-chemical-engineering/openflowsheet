@@ -420,11 +420,11 @@ workorders:
     source: 'RP 9.2'
     closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 105
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-H.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:172'
     merge: null
     note: 'tag, dispatch and V14 (b) on a card after the verdict'
   - id: 'W3-VCKEY'
