@@ -3113,6 +3113,24 @@ entries:
       - params: {columns: "V1@main~N[H2O]#cv"}
       - params: {}
 
+  # LINE08-F7-WO5b (FINDING F7-WO5-D): `dynamic/opening.py`.
+  - code: initial_solve_not_converged
+    family: refusal
+    kind: input
+    complete: true
+    title: The solve for the steady start did not converge
+    args: [outcome, columns]
+    params:
+      outcome: {type: code, label: solve outcome}
+      columns: {type: text, optional: true, label: variables}
+    summary: "The steady state asked for as the start was not found: the solve ended {outcome!raw}[; possibly not determined: {columns!raw}]."
+    why: "The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this."
+    action: "Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller."
+    see_also: [initial_state_undetermined]
+    examples:
+      - params: {outcome: LINEAR_SOLVE_FAILED, columns: "V1@main~N[H2O]#cv"}
+      - params: {outcome: MAX_ITERATIONS}
+
   # ADR 0066 D5 (F7-WO5): `orchestrator/dynamic_policy.py`.
   - code: event_floor_unregistered
     family: refusal

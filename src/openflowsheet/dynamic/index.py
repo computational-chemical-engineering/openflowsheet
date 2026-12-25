@@ -50,11 +50,12 @@ _NEAR: Final = 10.0
 
 
 class IndexRefusedError(Exception):
-    """`dae_index_unsupported` or `initial_state_undetermined`."""
+    """`dae_index_unsupported` or `initial_state_undetermined`. `from_rank`: the finding is of the
+    Jacobian's values at one state, not of the pattern."""
 
-    def __init__(self, coded: Coded) -> None:
+    def __init__(self, coded: Coded, *, from_rank: bool = False) -> None:
         super().__init__(f"{coded.code}({', '.join(coded.params.values())})")
-        self.coded = coded
+        self.coded, self.from_rank = coded, from_rank
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,14 +146,18 @@ class IndexGuard:
         condition = _condition(matrix)
         if condition.near_singular:
             names = self._problem.variable_ids
-            raise self._undetermined([names[at] for at in _free_columns(matrix)])
+            found = [names[at] for at in _free_columns(matrix)]
+            raise self._undetermined(found, from_rank=True)
         return condition
 
-    def _undetermined(self, columns: Iterable[str]) -> IndexRefusedError:
+    def _undetermined(
+        self, columns: Iterable[str], *, from_rank: bool = False
+    ) -> IndexRefusedError:
         found = list(columns)
         held = [column for column in found if column in self._differential_columns]
         params = {"columns": ", ".join(held or found)} if found else {}
-        return IndexRefusedError(Coded("initial_state_undetermined", params))
+        coded = Coded("initial_state_undetermined", params)
+        return IndexRefusedError(coded, from_rank=from_rank)
 
 
 def _condition(block: sp.csc_matrix) -> BlockCondition:

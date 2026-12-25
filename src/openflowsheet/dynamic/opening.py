@@ -6,7 +6,9 @@ held columns keep their values and the rest follows. At the state where the solv
 not, `IndexGuard.check_structure` and, for a steady start, `check_steady_start` decide first: a
 problem that has no such state is refused by its cause, not by a solve that failed. The structural
 check holds for the signature at any state. The rank of F is that of one state: after a failed solve
-it can also be low because the solve ended at a bad state, so the refusal then says how it ended.
+it can also be low because the solve ended at a bad state, so it then decides nothing: the refusal
+is `initial_solve_not_converged`, with the solve's outcome and the rank test's columns as a possible
+cause (FINDING F7-WO5-D).
 
 The `OpeningRecord` has the solve's outcome and signature, the condition numbers, and
 `no_derivative`: each (point, component) whose Jacobian column at this state is not the derivative
@@ -24,6 +26,7 @@ from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefused
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import solve
+from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
     import numpy as np
@@ -33,7 +36,6 @@ if TYPE_CHECKING:
     from openflowsheet.material.model import MaterialModel
     from openflowsheet.numerics.solve_record import SolvePolicy
     from openflowsheet.phase.compiled_problem import CompiledProblem
-    from openflowsheet.registry.tokens import Coded
 
 __all__ = [
     "Opening",
@@ -74,7 +76,8 @@ class Opening:
 
 
 class OpeningRefusedError(Exception):
-    """`dae_index_unsupported` or `initial_state_undetermined`, with the opening's record."""
+    """`dae_index_unsupported`, `initial_state_undetermined` or `initial_solve_not_converged`, with
+    the opening's record."""
 
     def __init__(self, coded: Coded, record: OpeningRecord) -> None:
         listed = "".join(f"; no derivative: {p} {c}" for p, c in record.no_derivative)
@@ -135,8 +138,12 @@ def open_run(
         if held is None:
             steady = guard.check_steady_start(signature, x)
     except IndexRefusedError as error:
-        record = OpeningRecord(kind, result.outcome, signature, absent, refusal=error.coded)
-        raise OpeningRefusedError(error.coded, record) from error
+        coded = error.coded
+        if error.from_rank and not result.converged:
+            params = {"outcome": result.outcome, **coded.params}
+            coded = Coded("initial_solve_not_converged", params)
+        record = OpeningRecord(kind, result.outcome, signature, absent, refusal=coded)
+        raise OpeningRefusedError(coded, record) from error
     algebraic = guard.algebraic_condition(x)
     record = OpeningRecord(kind, result.outcome, signature, absent, algebraic, steady)
     if not result.converged:

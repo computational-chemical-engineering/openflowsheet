@@ -148,12 +148,17 @@ def test_a_point_at_a_given_entropy_lists_its_absent_components() -> None:
 
 
 def test_a_rank_at_a_bad_state_says_how_the_solve_ended() -> None:
-    """FINDING F7-WO5-D: this tank has a steady state, but its solve ends at a singular one."""
+    """FINDING F7-WO5-D: this tank has a steady state, but its solve ends at a singular one; the
+    rank there is not the cause of a refusal, only a possible one."""
     case, start, _ = _case(_valve(), "duty")
     start[case.problem.variable_ids.index(case.p)] = -1.0
     with pytest.raises(OpeningRefusedError, match="the solve ended LINEAR_SOLVE_FAILED") as refused:
         open_run(case.problem, _pairs(case), POLICY, start)
-    assert refused.value.coded.code == "initial_state_undetermined"
+    coded = refused.value.coded
+    assert coded.code == "initial_solve_not_converged"
+    assert coded.params["outcome"] == "LINEAR_SOLVE_FAILED"
+    assert set(coded.params["columns"].split(", ")) <= set(case.problem.variable_ids)
+    assert refused.value.record.refusal == coded
 
 
 def test_a_refusal_shows_the_list() -> None:

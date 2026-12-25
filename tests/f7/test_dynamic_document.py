@@ -439,6 +439,8 @@ def test_a_level_nobody_controls_has_no_steady_start() -> None:
     start = np.array([state.get(v, 420.0) for v in problem.variable_ids])
     with pytest.raises(OpeningRefusedError) as refused:
         open_run(problem, found.spec.differential_map, found.policy.solve, start)
-    assert refused.value.coded.code == "initial_state_undetermined"
+    # the solve on the singular set fails, so the rank there names a possible cause only
+    assert refused.value.coded.code == "initial_solve_not_converged"
+    assert refused.value.coded.params["outcome"] == "LINE_SEARCH_FAILED"
     assert HELD[0] in refused.value.coded.params["columns"].split(", ")
     assert refused.value.record.no_derivative == ()

@@ -2493,6 +2493,40 @@ Row U1.energy reads an output of phase LIQUID directly, and that phase is not pr
 
 - **Summary:** Refused: a column specification asks for more than the column can deliver at these conditions (for example more product than the feed holds).
 
+<a id="initial_solve_not_converged"></a>
+
+## `initial_solve_not_converged`: The solve for the steady start did not converge
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The steady state asked for as the start was not found: the solve ended &lt;outcome&gt;; possibly not determined: &lt;columns&gt;.
+- **Why:** The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this.
+- **Do:** Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller.
+- **Parameters:** `outcome` (code), `columns` (text, optional)
+- **See also:** [`initial_state_undetermined`](#initial_state_undetermined)
+
+Example:
+
+```text
+The steady state asked for as the start was not found: the solve ended LINEAR_SOLVE_FAILED; possibly not determined: V1@main~N[H2O]#cv.
+  Why:     The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this.
+  Do:      Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initial_solve_not_converged (openflowsheet explain initial_solve_not_converged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initial_solve_not_converged
+```
+
+Example:
+
+```text
+The steady state asked for as the start was not found: the solve ended MAX_ITERATIONS.
+  Why:     The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this.
+  Do:      Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initial_solve_not_converged (openflowsheet explain initial_solve_not_converged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initial_solve_not_converged
+```
+
 <a id="initial_state_incomplete"></a>
 
 ## `initial_state_incomplete`: Initial state incomplete
