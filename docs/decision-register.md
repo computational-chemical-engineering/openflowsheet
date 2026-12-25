@@ -21949,3 +21949,83 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** Refusing the trial: the location of a closing valve's event needs it.
 
 **What would reopen it.** A located reversal as a watch function (note 3.2), or a check valve (X26).
+
+## R-1260: a linear input is never nearer to 0 than 1e-10 of its other end, except on constant pieces (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 1.
+
+**Why.** At a flow of exactly 0 a feed's enthalpy row fixes nothing, and a ramp to or from 0 ended the run. The instant of the zero moves by no more than any located event's.
+
+**Rejected.** The forms and sets of the step's end (each trial would choose its own); a zero step for a null row and column.
+
+**What would reopen it.** A flow whose size at 1e-10 of a ramp matters.
+
+## R-1261: the route writes the outlet rows and the level of a unit that separates a volume's contents (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 2.
+
+**Why.** Which phase has a slot is known at an opening only; the steady flash's routed rows have the same reason. Phases go by the unit's `phase_routing`.
+
+**Rejected.** Per-phase amounts as outputs a unit reads; rows in the compiler.
+
+**What would reopen it.** A property method that names its phases by role.
+
+## R-1262: a location takes at most 12 + ceil(log2(h / tau_loc)) solves, for every watch function (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 3.
+
+**Why.** It is the method's own bound: 12 secant trials, then bisection. The 12 of WO6a came from one cubic vessel; its miss stays recorded.
+
+**Rejected.** 12 for one-sided functions; no limit but the cap of 60.
+
+**What would reopen it.** Locations that take more than 20 % of a TX case's solves.
+
+## R-1263: the search for a set without the slot that left stays, for another reason than R-1221 gives (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 3.
+
+**Why.** F7-WO6c-B falls (R-1266). What is left is that 1e-3 of a step can be less than the extrapolation's error in a large volume.
+
+**Rejected.** Taking it out unseen.
+
+**What would reopen it.** WO6d (5): both flooding cases pass with the first distance alone.
+
+## R-1264: `outlet_flow_reversal` is located, and a jump of the back pressure has the same code (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 4.
+
+**Why.** The corrector gives a signed flow on both sides of 0, so the existing two-sided location finds the instant. Cause and remedy are the same for the user.
+
+**Rejected.** The end at the last step before it (R-1225's second half); refusing the trial and halving.
+
+**What would reopen it.** A check valve (X26).
+
+## R-1265: a group that holds only phases that appear runs no held solve (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 5.
+
+**Why.** At that instant the old set fails the stability floor and the new phase can be below the least fraction 1e-12, so the contract cycled. The step's end already solves every row in the old set.
+
+**Rejected.** A wider floor or a smaller least fraction (shared with every steady solve); a narrower band.
+
+**What would reopen it.** A rate or input that changes at the same instant and ends so in practice.
+
+## R-1266: the corrector halves an iterate that a method refuses, at most 8 times; F7-WO6c-B is withdrawn (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 6.
+
+**Why.** None of 84 one-phase solves that gave up was on the stable side. An iterate passed saturation, not the solution, so a phase appeared early by 5.1e-6 of the latent heat.
+
+**Rejected.** A documented band; an edit of `material/point_solve.py` (shared, and right).
+
+**What would reopen it.** More than three times the property evaluations in WO6d: then 4 halvings.
+
+## R-1267: `tau_t` defaults to `tau_i` through a manifest member `default_from`; an event's value must have its target's kind (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-R3.) Authority: `docs/design/F7-rulings-R3.md` section 7.
+
+**Why.** A-11 gives the default; every parameter is required today. An output of kind `time` could set a heat rate.
+
+**Rejected.** `tau_t` required; a conversion between kinds.
+
+**What would reopen it.** A default that is not another parameter's value.
