@@ -199,16 +199,20 @@ def solve_notices(
     )
 
 
+def _dormant(problem: V2Problem, point_id: str, reason: str) -> bool:
+    """Opened dormant, or opened flowing and closed dormant (X13-rulings 8b)."""
+    return problem.model.opened_dormant(point_id) or reason == "zero_flow"
+
+
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
     if not result.converged:
         return None
     entries = []
     for point_id, report in result.closure:
-        if problem.model.opened_dormant(point_id) or report.reason == "zero_flow":
+        if _dormant(problem, point_id, report.reason):
             # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
             # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
-            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3). A point opened flowing can close dormant
-            # (X13-rulings 8b)
+            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3)
             continue
         families = problem.model.signature(point_id) or ()
         labels = tuple(label(f).render() for f in families)
