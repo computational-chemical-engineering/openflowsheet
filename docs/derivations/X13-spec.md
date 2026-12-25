@@ -3,6 +3,8 @@
 **Corrected after two derivation checks** (`docs/reviews/X13-derivation-check.md`, `X13-derivation-check-2.md`); section 13 lists every change. No third check follows: WO2 and WO3 are judged on
 the registered cases, on the sweeps of section 6.6 and by their `reviewer`. Amended 2026-12-24 after WO2 (section 13.3): the share test and `near_threshold` in 2.4, open question X13-Q8.
 Amended 2026-12-25 after WO3a (section 13.4): states at a phase boundary in 2.4 and 2.5, set S8, X13-Q8 closed.
+Amended 2026-12-25 after WO1 (section 13.5): T08.A32 admits the record file and names its vetting; b_k are the exact decimals of their source, so
+that the last of 15 printed digits moved in five registered numbers.
 
 **Status:** specification, design lane (`specifier`), 2026-12-22, briefs `docs/briefs/LINE07-D08-X13.md` and `LINE07-D08-X13-R2.md`; revised 2026-12-24, brief `LINE08-D08-X13-R3.md`. Not reviewed.
 **Generator:** `docs/derivations/scripts/x13_reference.py` (model in `x13_kernel.py`, the cases of 6.5 in `x13_cases.py`), values in `x13_reference.json`,
@@ -322,7 +324,7 @@ A caller that knows the enthalpy gets the state from 2.5 (HJ3, HJ4 have such tra
 
 **Measured** (generator, binary64). All 23 cases of section 6.3 from 4 starts each (default, uniform, two spreads over 40 e-folds), real-method
 cases with E > 1 from 2 more with two phases, VL1 to VL3 also from splits 0.05, 0.2, 0.5, VL3 also from the ascent point: all converge to the 50-digit
-state within 5.1e-14 relative, traces included, in 2 to 12 steps, and G never rises above ε_G within a descent. 120 random systems (3 to 7 species, feeds down to
+state within 6.3e-14 relative, traces included, in 2 to 12 steps, and G never rises above ε_G within a descent. 120 random systems (3 to 7 species, feeds down to
 1e-25, 300 to 1000 K, 1 to 200 bar): 624 solves, all starts agree within 1e-11. At VL3's ascent point Newton has slope +14.947 and
 K_p is indefinite; the rule takes a substitution step, a damped step and 5 or 6 Newton steps to VL3's state. Section 6.6 has the sweeps.
 
@@ -559,8 +561,10 @@ A state with T outside the records' range is refused by the method's domain, unc
 
 `records` in the JSON: M, T_c, P_c, ω of `benchmarks/l01` and `m01`; CO from Lemmon and Span (2006). b0..b4 are the
 low-range NASA-7 coefficients (McBride, Gordon and Reno, NASA TM-4513, 1993) from Cantera 3.2.0 `nasa_gas.yaml`, whose SHA-256
-equals the one `benchmarks/s10/nasa7-low.json` records. Δf h° (2 decimals, elements 0) and s° (4 decimals) are the
-polynomials' values at T°, so h, s and c_p have one source. k_ij = 0 for every pair.
+equals the one `benchmarks/s10/nasa7-low.json` records: b_k = a_(k+1)·1000^k, exact in decimal and rounded once to binary64, the
+form M01, L01 and S10 use (13.5). Δf h° (2 decimals, elements 0) and s° (4 decimals) are the
+polynomials' values at T°, so h, s and c_p have one source. k_ij = 0 for every pair. The record file `benchmarks/x13/components.yaml`
+is generated from `records` and vetted by `benchmarks/x13/records-vetting.json` (13.5).
 
 ### 6.2 Against published values
 
@@ -583,14 +587,14 @@ k_ij = 0 against data of that time; it is a plausibility check of signs, stoichi
 | Id | Species, feed | T, P | Face | Result | Why registered |
 | --- | --- | --- | --- | --- | --- |
 | EQ1 | CO 1, H2O 1, CO2, H2 | 700 K, 1 bar | ideal | CO2 0.754205885065860 | closed form √K/(1 + √K) |
-| EQ2 | CH4 1, H2O 3, CO, CO2, H2 | 1000 K, 25 bar | ideal | CH4 0.495313272625890 | two reactions, mole change |
-| EQ3 | as EQ2 | as EQ2 | PR | CH4 0.498008066103983, CO 0.185524868651537, H2 1.82244286693253 | ln φ enters; mutations below |
+| EQ2 | CH4 1, H2O 3, CO, CO2, H2 | 1000 K, 25 bar | ideal | CH4 0.495313272625891 | two reactions, mole change |
+| EQ3 | as EQ2 | as EQ2 | PR | CH4 0.498008066103983, CO 0.185524868651536, H2 1.82244286693253 | ln φ enters; mutations below |
 | EQ4 | N2 1, H2 3, NH3, Ar 0.1 | 700 K, 150 atm | PR | NH3 0.843730478350077 | strong non-ideality, an inert |
 | EQ5 | CH4 1, H2O 3, N2 1e-20 and CO, CO2, H2, O2, NH3, Ar | 800 K, 1 bar | ideal | O2 1.42247873124357e-26, N2 1.42519501590731e-34, NH3 1.99999999999997e-20, Ar 0 | trace element, trace product, absent element |
 | EQ6 | CO 1, CO2 1e-20, O2 | 1000 K, 1 bar | ideal | O2 3.70691703012307e-61 | the trace that element amounts lose |
 | EQ7 | CO 1, CO2, O2 | 1000 K, 1 bar | ideal | the feed, bitwise | forced zero, no absent element |
 | EQ8 | CH4 0.5, H2O 2, CO 1, CO2 0.1, H2 0.3; R = shift | 700 K, 25 bar | PR | ξ 0.88606152509807; CH4 0.5 exactly | declared reactions; unrestricted, CH4 would be 0.798447786292644 |
-| AD1 | CO 1, H2O 3; from 600 K, Q = 0 | 1 bar | PR | T 825.950660728180 K, ξ 0.893207516646602 | exothermic |
+| AD1 | CO 1, H2O 3; from 600 K, Q = 0 | 1 bar | PR | T 825.950660728180 K, ξ 0.893207516646601 | exothermic |
 | AD2 | CH4 1, H2O 3, H2 0.2; from 1000 K, Q = 0 | 25 bar | PR | T 837.241952684277 K, CH4 0.830740742078498 | endothermic, two reactions |
 | VL1 | CO 1, H2O 3 | 440 K, 25 bar | PR | CO 0.00230695459035449, liquid 1.08162 | condensation doubles the unconverted CO (one phase: 0.00108947360843135) |
 | VL2 | N2 1, H2 4, Ar 0.5 | 340 K, 100 bar | PR | N2 3.85365362530512e-08, liquid 0.907481 | condensing product, trace reactant |
@@ -603,9 +607,9 @@ optimality conditions at 50 digits. ST9 and ST10 need two inlets: 1 + 1e-20 is n
 | Id | Feed | T | Result |
 | --- | --- | --- | --- |
 | ST1 | H2 2, O2 1; H2O | 500 K | H2 1.40022168603468e-15, O2 7.00110843017340e-16 |
-| ST2, ST3 | CO 2, O2 1; CO2 | 500, 700 K | CO 5.26601453653045e-17, 2.31895738955143e-11 |
+| ST2, ST3 | CO 2, O2 1; CO2 | 500, 700 K | CO 5.26601453653045e-17, 2.31895738955144e-11 |
 | ST4 | CH4 1, O2 2; CO2, H2O, CO, H2 | 600 K | O2 5.55165325698577e-13, CH4 2.67698086346776e-45 |
-| ST5, ST7, ST9 | ST1 and a second inlet with O2 1e-6, 1e-12, 1e-20 | 500 K | H2 3.70493258572566e-20, 3.70489734399191e-17, 1.40021501939976e-15 |
+| ST5, ST7, ST9 | ST1 and a second inlet with O2 1e-6, 1e-12, 1e-20 | 500 K | H2 3.70493258572566e-20, 3.70489734399191e-17, 1.40021501939975e-15 |
 | ST6, ST8, ST10 | ST1 and a second inlet with H2 1e-6, 1e-12, 1e-20 | 500 K | O2 1.37265254647721e-33, 1.37265185261527e-21, 7.00107509687975e-16 |
 | TR1 | H2 2e-15, O2 1e-15, Ar 1; H2O | 500 K | H2 1.11135668865890e-25: both reacting elements are traces, and stoichiometric |
 | TR2 | H2O 1, H2 1, CO2 1e-18, N2 1e-20; all nine | 700 K | CH4 9.88691186419947e-19, CO 1.08578243302178e-21: C and N are traces |
@@ -723,7 +727,7 @@ build's kernel, with an analytic Φ, returns two phases.
 ## 7. Numbered assertions
 
 **Floors, measured** by running the specified algorithm in binary64 (generator, lines `measured` on stderr) against 50 digits, over every registered
-start: largest relative error of any amount 5.1e-14 for the cases of 6.3 (traces included; 8.4e-14 before this revision, which the table quotes), 7.6e-13 for those of 6.5. An implementation with analytic Φ should do no worse. A tolerance of 1e-10
+start: largest relative error of any amount 6.3e-14 for the cases of 6.3 (traces included; 5.1e-14 before section 13.5 and 8.4e-14 before 13.2, which the table quotes), 7.6e-13 for those of 6.5. An implementation with analytic Φ should do no worse. A tolerance of 1e-10
 leaves a factor above 1000 to this floor.
 
 | Id | Assertion | Tolerance and argument |
@@ -753,7 +757,7 @@ leaves a factor above 1000 to this floor.
 | X13.A23 | PF3 equals AD1's extent | 3.1e-8 mol/s |
 | X13.A24 | Zero flow of each unit: VERIFIED, all outlet amounts and extents +0.0, ĥ_O the first inlet's | bitwise |
 | X13.A25 | Verifier independence: one solver-side defect each in ln φ, s°, K and a_ij is caught by V2, V2, V6 and V7 | the named check fails |
-| X13.A26 | Kernel, ideal face: ST1 to ST10, TR1, TR2 from the four one-phase starts. Control: the basis taken from the feed and kept fails ST1 to ST10 and TR1 | 1e-10 relative: floor 5.1e-14; the control errs by more than 1e-10 or does not converge |
+| X13.A26 | Kernel, ideal face: ST1 to ST10, TR1, TR2 from the four one-phase starts. Control: the basis taken from the feed and kept fails ST1 to ST10 and TR1 | 1e-10 relative: floor 6.3e-14; the control errs by more than 1e-10 or does not converge |
 | X13.A27 | On every kernel run of A1, A4, A7, A8, A26: G/RT rises on no accepted step by more than ε_G; at most 20 steps; every exit without convergence is typed (test: `balance` limited to 1 iteration, steps limited to 2) | the generator claims the same of the prototype; a full step without Π puts EQ2 0.085 below the minimum of G/RT |
 | X13.A28 | (h, P): at AD1 the entropy of the solution exceeds that at ξ ± 0.01 and at 0.999999, while G at 0.999999 is lower than at the solution. HJ1 from 250, 600 and 950 K: two phases, T and the vapour amount; dT/dP by (2.4) | S within 1e-6 J/(s K): the least gap is 0.00553 J/(s K); T 1e-8 K, amount 1e-8 mol/s; dT/dP = 3.22934669671e-5 K/Pa within 1e-6 relative |
 | X13.A29 | KC5, CSTR and PFR: extent bitwise 0, notice present, certificate passes; KC2 and PF2: notice absent | exact |
@@ -766,11 +770,15 @@ leaves a factor above 1000 to this floor.
 | X13.A35 | Inner solve: amounts (1, 3, 0.5, 0.5) for the shift with the feed (1, 3, 0, 0) (every t_i < 0): ω = 1, positive amounts, balances to 1e-13; the shift with argon 1e-200 mol/s: argon 1e-200 within 1e-12 relative, no non-finite number | exact ω; a double-precision ratio form has floor 1e-15 |
 | X13.A36 | PF5: `discretisation.<instance>` fails, and the evidence names the order (−0.970) | order ± 0.01; ε alone would pass (7.3e-8 against 9.3e-7) |
 | X13.A37 | `x13_boundary.py --check --solver <the implementation>`: S8 (WO3), assertions B1 to B5 of 6.6 | 6.6; the reference kernel runs the controls as well |
+| X13.A38 | T08.A32 with `benchmarks/x13/components.yaml` in `VETTED_RECORD_FILES` finds no problem. Controls on X13's records, each failing its clause alone: an unregistered id (i); CO without `inchikey` (ii); an empty provenance (iii); H2's b_2 one ulp off (v′). Stating `PR-C1-ref-v1` for the file: (v) | exact |
+| X13.A39 | `x13_records_vetting.py --check`: 0 with Cantera 3.2.0's `nasa_gas.yaml`, 2 without it, never 0 without it | byte for byte |
+| X13.A40 | The 14 equalities of 13.5 hold on the 9 records, and each of the 14 controls turns exactly its own equality on each record. The literals read from Cantera's file equal those typed in `x13_kernel.py` | exact: every expectation is one correctly rounded binary64 number, the same on every machine, and the smallest error worth catching is the ulp this section removes. No h or s lies within 5e-4 J/mol or 5e-6 J/(mol K) of a rounding boundary, 40 decades above the 50-digit evaluation |
+| X13.A41 | b_0 to b_4 equal bitwise those of `m01` (5 records), `l01` (7) and `s10` (1). Control: the product of the rounded a_(k+1) and 1000^k differs for H2, N2, CO, CO2, H2O, CH4 | exact |
 
 ### 7.1 Cross-check already made
 
 `docs/derivations/scripts/x13_crosscheck.py` evaluates the shipped `cubic.pr-v1` with ADR 0063 D4's shifts at EQ3 and EQ4: h, v and
-ln φ agree with the reference model within 2.2e-16 relative (ln φ 5e-17 absolute), and with s° in the records (H − TS)/(RT) equals
+ln φ agree with the reference model within 7.8e-16 relative (ln φ 6.2e-17 absolute), and with s° in the records (H − TS)/(RT) equals
 Σ n μ̄ within 1.5e-16 relative. So the method carries a Gibbs reactor as it stands; only data are missing. With `s: null` every one
 of the nine components is refused `component_not_reaction_consistent`. The reference stays the expectation; this is not one.
 
@@ -823,6 +831,7 @@ multiplicity search; c_p above 1000 K; Gibbs reactors on `composed.wilson-ig-v2`
 
 | X13-Q7 | The constants of 2.4: slack 10, spacer 10, 3 iterates before the early test, α 0.95/0.8/0.5, m < 100 | needs a fact | keep: every registered case, 120 random systems and 6.6 pass with them; WO2 reports time and steps before changing one, and A33 judges a change |
 | X13-Q8 | The band of 2.4 in which a slot is wanted (tm* < −1e-9) and is below τ_β | **closed 2026-12-25** (2.4, "A phase that holds less than τ_β") | the state without the slot, marked; decided by the share, with no bound on tm* |
+| X13-Q9 | May `benchmarks/x13/components.yaml` ship in a wheel or an sdist? | the user's preference | no: a checkout file, not package data, as `l01`'s records (`docs/C12_DECISIONS.md`, 2026-10-23, "Keep unshipped for now"). 13.5 item 4 says which terms are unresolved |
 
 None of these blocks WO1 or WO2.
 
@@ -913,3 +922,85 @@ No value registered before this revision moved: all 1150 entries of the earlier 
 | Found here: K_p of a slot that has left | defect of the reference kernel and of the build (`Descent._merge` leaves `_convex`): typed `stability` at K1 | 2.4 step 3 |
 | Found here, near the critical point of CO2 | typed `enthalpy`, or Ḣ 3e-3 W off | 2.5 step 1 (slots not added), rule (ii) of the path |
 | The reference kernel | had halving alone and no 4 (d), against 2.4; both added | `x13_kernel.py`; `x13_reference.json` and `x13_sweeps.json` do not change |
+
+### 13.5 T08.A32 admits `benchmarks/x13/components.yaml` (brief `LINE08-D08-X13-A32`; R-1175 to R-1179)
+
+T08.A32 lets a real record (`synthetic: false`) into the repository only in a file that a design-lane amendment registers with its vetting (M01 spec 3.5,
+R-158; L01 spec 12.4, R-529; S10 spec 18 A5-1, R-722; W3 panel 7 (a)). ADR 0082 D7 orders this file and names no vetting; this section does. A32's
+clauses (i) to (vi) do not change. No clause is relaxed.
+
+**1. Registry and convention (R-1175).** The file enters `VETTED_RECORD_FILES`, with the ids H2, N2, NH3, CO, CO2, H2O, CH4, O2, Ar, the vetting
+`benchmarks/x13/records-vetting.json` and the predicate `_x13_vetted`. It is not a provider-identity file (clause (vi)), because its records hold data.
+It states **no** `reference_convention`, and must not:
+- `PR-C1-ref-v1` is M01's and L01's datum: Δf h° from ATcT. Here Δf h° is the value of the NASA-7 polynomial at 298.15 K (for CH4 −74599.57 J/mol).
+- `ELEMENTAL-ref-v1` is the convention the method is composed on. It takes its constants from the records and is never taken as native (`methods/convention.py`).
+- A new name would be an entry of `docs/interfaces-frozen.md` section 3 for a file that no provider reads natively.
+
+A file that states none is compared with M01, L01 and S10 by (v′): name, composition and every shared parameter but Δf h°, which is convention data.
+`benchmarks/w3/components.yaml` states none either; the two files share no id, and if they ever did, (v) would compare whole records, the stricter rule.
+`standard_entropy` is **not** added to the convention data: s° is on one scale (third law, 1 bar) in every file, so a second file that states it is compared.
+
+**2. b_k are the exact decimals (R-1176).** `x13_kernel.record` rounded a_(k+1) to 53 bits, multiplied by 1000^k and rounded again, so 10 of
+the 45 b_k were one ulp off a_(k+1)·1000^k, in six substances (CO too, which no other file holds). The generator now forms the product exactly and
+rounds once. Rejected: a tolerance of one ulp in (v′), because a second arithmetic for one source is what (v′) exists to find; and correcting the record file alone,
+because the reference and the records must hold one number. Effect on the registered values, old file against new, every number of each:
+
+| File | Numbers that moved | Largest change | Against its tolerance |
+| --- | --- | --- | --- |
+| `x13_reference.json` | 347 of 1346 entries | 4.7e-15 relative (log10 K of methane reforming at 900 K, a difference of large terms); amounts 1.1e-15; T 6.6e-14 K; duty 6.2e-11 W | 0.03; 1e-10; 1e-8 K; 1e-2 W |
+| `x13_boundary.json` | 10 of 378 | 1.3e-17 of all matter in a share | 1e-14 |
+| `x13_sweeps.json` | 0 of 25771 | 0 | |
+
+The two evaluations in binary64 of the generator take the same number of steps from every start. The five values `extent_form_best_relative_error` of EQ1 to EQ4 and EQ6 are
+roundoff themselves and moved by up to a factor 5, at 1e-16. Five numbers quoted to 15 digits in 6.3 moved in the last one and are corrected there; the measured floor
+of 6.3 is 6.3e-14 (ST4) where it was 5.1e-14. h and s did not move. The generator claims both statements about its records (exact product; roundings of h and s at 50 digits).
+
+**3. CO's identifiers (R-1177).** CAS RN 630-08-0, `InChI=1S/CO/c1-2`, `UGFAIRIUMAVXCW-UHFFFAOYSA-N`: NIST Chemistry WebBook,
+https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080, read 2026-12-25. PubChem (CID 281, https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/281/property/InChI,InChIKey/JSON) and
+CoolProp 8.0.0's fluid file state the same InChI and key. The InChIKey is a function of the InChI (SHA-256 of its layers in the InChI software's base-26 letters), so the vetting computes it. That
+function gives the keys of the other eight records too, which came from `chemicals` 1.5.2 by way of M01 and L01.
+
+**4. The rights line (R-1178).** `permitted with conditions: cite NASA TM-4513` stands as the file's one line, and it covers less than the file:
+
+| Values | Rests on |
+| --- | --- |
+| b_0 to b_4, Δf h°, s° of the nine | S10-RC-01, and L01's RC-03: NTRS determines the *report* a US Government work, public use permitted, without third-party material. The rows were written for S10's and L01's species, which do not include NH3 and CO; both are in the same report |
+| T_c, P_c, ω, M, identifiers of the eight | not S10-RC-01. The same values as in `benchmarks/m01` and `l01`, whose register rows are `permitted` as published constants quoted with their citations (ADR 0061 D11). `docs/l01-rights-check.md` RC-01, RC-02, RC-07 and RC-08 leave their terms **unresolved** |
+| T_c, P_c, ω, M of CO; its identifiers | the same reading, by analogy: one paper of J. Chem. Eng. Data (ACS), like L01's C3H8 in RC-01. The identifiers as in RC-07 |
+
+So the assessment `permitted` in the rights register is the project's reading and no finding on the second and third rows. The records' `rights.notes` now say this; before, they named
+S10-RC-01 without saying what it does not cover. Whether the file ships stays open (X13-Q9).
+
+**The vetting.** `docs/derivations/scripts/x13_records_vetting.py` writes and checks the JSON. It reads neither `x13_records.py`, `x13_kernel.py` nor `x13_reference.json`, and imports
+nothing of `openflowsheet`. Its sources are Cantera 3.2.0's `nasa_gas.yaml` (SHA-256 `4de6199d…67e4db`, read as text), the M01 and L01 records, and CoolProp 8.0.0's fluid file for CO's
+T_c, P_c, ω, M and CAS RN (EOS `Lemmon-JCED-2006`; the paper itself was not opened). It refuses to write when the file states a convention, when the ids are not the nine in their order,
+when a control does not turn exactly its own equality, or when a statement below about h and s is false.
+
+| Equality | What it compares, exactly | Control |
+| --- | --- | --- |
+| `name` | the registered name | upper case |
+| `elemental_composition` | the registered composition = the counts in `identifiers.formula`, in the InChI's formula layer and in Cantera's file | H set to 9 |
+| `identifiers_source` | the four identifiers = those of the M01 and L01 records; CO: item 3 and CoolProp's CAS RN | last character of the CAS RN |
+| `inchikey_of_inchi` | the key = the one computed from the InChI | first letter, in the source too |
+| `parameter_keys_units` | exactly the 12 parameters, each with its unit and kind | a thirteenth |
+| `critical_constants_source` | T_c, P_c, ω: value, unit, dimension, kind and the text of the provenance as in M01 and L01; CO: CoolProp's values, "Lemmon and Span, J. Chem. Eng. Data 51 (2006) 785" | P_c one ulp up |
+| `molar_mass_source` | the same for M | M one ulp up |
+| `molar_mass_iupac_interval` | M within Σ n_e [A_e,min, A_e,max] (CIAAW table of 2024: H 1.00784 to 1.00811, C 12.0096 to 12.0116, N 14.00643 to 14.00728, O 15.99903 to 15.99977, Ar 39.792 to 39.963 g/mol), what `elemental_verification: VERIFIED` means (W3 panel 7 (b)) | one H more, in the source too |
+| `nasa7_low_range_decimal` | b_k = a_(k+1)·1000^k, exact, rounded once | b_0 one ulp up |
+| `nasa7_range_200_1000` | bounds 200 and 1000 K; the fit starts at 200 K and its first range ends at 1000 K or above (Ar has one range, 200 to 6000 K) | the first range ending at 900 K |
+| `nasa7_source_quoted` | the provenance of b_k, Δf h° and s° names TM-4513, the low range and Cantera's file | "low range" altered |
+| `formation_enthalpy_h298` | Δf h° = R(a₁T° + … + a₅T°⁵/5 + a₆), 50 digits, rounded to 2 decimals. For H2, N2, O2 and Ar this gives 0: the polynomials' own values are at most 1.95e-5 J/mol | plus 0.01 |
+| `standard_entropy_s298` | s° = R(a₁ ln T° + a₂T° + … + a₅T°⁴/4 + a₇), 50 digits, rounded to 4 decimals | plus 0.0001 |
+| `rights_statement` | the line of item 4, the notes, and `rights.source` naming TM-4513 | the line without its condition |
+
+`_x13_vetted` holds when an id has exactly these 14 equalities, all true, `retrieval_all_equal` is true and `retrieval_failures` empty, the literals come from the file with the SHA-256 above,
+`records_sha256` is that of the committed bytes, `inputs_sha256` names exactly the M01 and L01 files with their digests now, and `generator` is the script. A change of any of the three files therefore
+needs a new `--emit --nasa-yaml PATH`.
+
+**What the vetting does not establish.** That any value is right: it shows that the file holds what its sources state. The comparison of s° and log10 K with NIST-JANAF is X13.A15 and the
+generator's claims (s° within 0.13 J/(mol K) for five species). It does not show that TM-4513 prints what Cantera's file holds, or that Lemmon and Span print what CoolProp's holds; neither document was opened. It decides
+no rights question.
+
+**Found on the way, not changed (R-1179).** The InChIKey of `VC` in `benchmarks/w3/components.yaml`, `BLYOHBPLFYXHQX-UHFFFAOYSA-N`, is not the key of its InChI. That is `BZHJMEDXRYGGRV-UHFFFAOYSA-N`, as the function
+above and the NIST Chemistry WebBook (https://webbook.nist.gov/cgi/cbook.cgi?ID=C75014) give. CoolProp 8.0.0's fluid file carries the wrong key, and W3's vetting compares with that file. The correction moves W3's
+record digests, so it is a work order of its own; its vetting should take `inchikey_of_inchi`.

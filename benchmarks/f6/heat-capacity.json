@@ -188,8 +188,8 @@
     "F2": 1604.05,
     "O1": 1684.46
    },
-   "energy_check": null,
-   "energy_margin": null,
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 1670000.0,
    "not_one_phase": 0,
    "status": "VERIFIED"
   },
@@ -288,8 +288,8 @@
     "F2": 1604.05,
     "O1": 1684.46
    },
-   "energy_check": null,
-   "energy_margin": null,
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 1670000.0,
    "not_one_phase": 0,
    "status": "VERIFIED"
   },
@@ -737,9 +737,9 @@
    "min_at": "E-F6-4 std.component_separator composed.coolprop-heos-v1 O1"
   },
   "energy_margin": {
-   "exact_runs": 37,
-   "min": 4380000.0,
-   "min_at": "E-F6-4 std.conversion_reactor composed.wilson-ig-v2"
+   "exact_runs": 35,
+   "min": 1670000.0,
+   "min_at": "E-F6-4 std.equilibrium_reactor cubic.pr-v1"
   },
   "not_verified": [],
   "points": 174,

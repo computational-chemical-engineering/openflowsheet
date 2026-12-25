@@ -21874,3 +21874,43 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The default start has extents 0, so the products are absent there. With their columns 0, Newton's first direction for KC1 and KC2 made a product negative and the solve ended `BOUND_BLOCKED`.
 
 **Rejected.** The switch for every steady problem: it would change the numerics of existing cases. A start with a small extent: the result would depend on an invented number.
+
+## R-1175: T08.A32 admits `benchmarks/x13/components.yaml`, vetted by its own script, without a reference convention (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32.) Text: `docs/derivations/X13-spec.md` 13.5, item 1 and "The vetting"; assertions X13.A38 to A40; `docs/derivations/scripts/x13_records_vetting.py`.
+
+**Why.** ADR 0082 D7 orders the file and names no vetting. Its datum is the NASA-7 polynomial's, not ATcT's, and no provider reads the file natively, so it states no convention and (v') compares it.
+
+**Rejected.** `PR-C1-ref-v1` (a false datum); `ELEMENTAL-ref-v1` (never a file's own); a new convention name (a frozen-interface entry nothing reads); the provider-identity registry (its records hold no data).
+
+## R-1176: b_k of the X13 reference are the exact decimals of their source, rounded once (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32.) Text: `docs/derivations/X13-spec.md` 13.5, item 2; assertion X13.A41.
+
+**Why.** M01, L01 and S10 hold that form, and T08.A32 (v') asks one number for one source. Every registered value stays within its tolerance (largest change 4.7e-15 relative; the sweeps' file does not change).
+
+**Rejected.** A tolerance of one ulp in (v'); correcting the record file and not the reference.
+
+## R-1177: CO's InChI and InChIKey come from the NIST Chemistry WebBook, and the key is computed (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32. Supersedes R-1161's part on CO.) Text: `docs/derivations/X13-spec.md` 13.5, item 3.
+
+**Why.** T08.A32 (ii) requires them; the WebBook page of CO, PubChem CID 281 and CoolProp 8.0.0 agree, and the key follows from the InChI.
+
+**Rejected.** An `identity-without-identifiers` entry (S10's (ii')): that rule exists because S10 carries no CAS RN, and the other eight records carry all three.
+
+## R-1178: the rights line of the X13 records covers the TM-4513 values only; the rest is the reading of `legacy.m01` and `legacy.l01` (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32. Narrows R-1160.) Text: `docs/derivations/X13-spec.md` 13.5, item 4; X13-Q9.
+
+**Why.** S10-RC-01 rules a report that holds no critical constants. L01's RC-01, RC-02, RC-07 and RC-08 leave the terms of the others unresolved, and the records' notes must say so.
+
+**Rejected.** `unresolved: ...` for the file: the same constants are `permitted` in `legacy.m01` and `legacy.l01`, and one constant cannot have two assessments; a line per record (the importer takes one per file).
+
+## R-1179: the InChIKey of W3's `VC` record is wrong; reported, not changed here (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; W3; design lane, D08-X13-A32.) Text: `docs/derivations/X13-spec.md` 13.5, last paragraph; `docs/X13_DECISIONS.md`, X13-A32-W3KEY.
+
+**Why.** The key does not follow from the record's InChI and differs from the NIST Chemistry WebBook's. The correction moves W3's record digests, which is outside this order.
+
+**Rejected.** Changing it here.

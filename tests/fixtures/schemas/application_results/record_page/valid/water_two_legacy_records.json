@@ -78,17 +78,17 @@
             ]
           },
           {
+            "name": "water",
+            "sha": "5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce",
+            "source_ids": [
+              "legacy.x13"
+            ]
+          },
+          {
             "name": "Water",
             "sha": "6d5d26e6c0fbd4a90a3db42f60fc881ccafc80693126d15b505e9b90415a8638",
             "source_ids": [
               "legacy.s07"
-            ]
-          },
-          {
-            "name": "water",
-            "sha": "f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909",
-            "source_ids": [
-              "legacy.x13"
             ]
           }
         ]

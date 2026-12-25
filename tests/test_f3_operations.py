@@ -755,7 +755,7 @@ def test_c5_without_a_key_every_record_is_listed_by_sha_and_resolution_is_none(
     # water record (`legacy.x13`) added to its class: without it the old digest, fe78ba0c, is met.
     water = dispatch(app, "search_records", {"key": "water"})["resolution"]
     assert hashlib.sha256(canonical_json(water)).hexdigest() == (
-        "aa45cd586cf8df435be1cf7dbefa4c6817be2be315a908ef6da86ceab3bbd84b"
+        "c8a689eb4054af0d3fb377049bb957a936cd040f02140ae9a5daa6f7efd571e6"
     )
     assert water["status"] == "ambiguous_identity"
 
