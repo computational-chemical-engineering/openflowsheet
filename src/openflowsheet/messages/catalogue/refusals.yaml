@@ -3171,6 +3171,7 @@ entries:
     summary: "The unit {unit!raw} became empty, and this version cannot continue a run with an empty vessel."
     why: "The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept."
     action: "End the run before this moment, or change the feed or the outlet so that something stays in the vessel."
+    gap: {limitation: null, capability: "a run that goes on with an empty vessel"}
     examples:
       - params: {unit: V1}
 

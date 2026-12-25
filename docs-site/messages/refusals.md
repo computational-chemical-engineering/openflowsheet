@@ -2411,6 +2411,7 @@ The amount of group TOTAL_C of substream liquid on connection C1 is negative.
 - **Why:** The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept.
 - **Do:** End the run before this moment, or change the feed or the outlet so that something stays in the vessel.
 - **Parameters:** `unit` (text)
+- **Not supported:** missing capability: a run that goes on with an empty vessel
 
 Example:
 
