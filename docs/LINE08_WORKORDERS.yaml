@@ -354,13 +354,78 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['vetting of the X13 records, T08.A32']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 112
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-A32.md'
+    judgment: 'docs/LINE08_DECISIONS.md:100'
+    merge: null
+    note: ''
+  - id: 'REL071-K3'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: line file, version, RP A-16, K3']
+    lane: Opus
+    status: running
+    order: 101
+    branch: 'wp/REL071'
+    brief: 'docs/briefs/LINE08-REL071-K3.md'
     judgment: null
     merge: null
     note: ''
+  - id: 'REL071-J'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: re-takes, journey, C']
+    lane: Sonnet
+    status: open
+    order: 102
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-RC'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: RC job, records, lapse report']
+    lane: Sonnet
+    status: open
+    order: 103
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-H'
+    aliases: []
+    package: 'REL071'
+    source: 'RP 9.2'
+    closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
+    lane: Sonnet
+    status: open
+    order: 104
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'tag, dispatch and V14 (b) on a card after the verdict'
+  - id: 'W3-VCKEY'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md 13.5 (R-1179)'
+    closes: ['the InChIKey of W3 record VC; the W3 record digests re-taken']
+    lane: Sonnet
+    status: open
+    order: 175
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-WO6, on wp/X13'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
@@ -406,11 +471,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 131
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:103'
     merge: null
     note: ''
   - id: 'X13-WO5'
@@ -432,10 +497,24 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-14', 'E-F7-5 (b)']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 150
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:109'
+    merge: null
+    note: ''
+    closed_by: ['F7-WO6c']
+  - id: 'F7-WO6c'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['misses of F7-WO6a: tests that notice a fault, paths never run, solve counts, code health']
+    lane: Opus
+    status: running
+    order: 155
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO6c.md'
     judgment: null
     merge: null
     note: ''
@@ -715,8 +794,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:109'
     by: ['F7-WO6a']
     moved_by: null
     note: ''
@@ -762,6 +841,7 @@ line_items:
 non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
+  - docs/briefs/LINE08-071-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
