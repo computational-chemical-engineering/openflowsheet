@@ -43,6 +43,25 @@ def test_a_phase_appears_and_leaves(h: float, order: int, tolerance: float) -> N
         assert abs(entry["closure"]) <= 1e-12 * max(entry["throughput"], 1e-300)
 
 
+@pytest.mark.parametrize("order", [1, 2, 3])
+def test_the_connections_are_all_that_changes_the_amounts(order: int) -> None:
+    """The closure is an identity: `sources` is the rest of the row. Without a reaction nothing is
+    left of an amount's, and of the energy's only the duty, at every order."""
+    result = cooled_then_heated(0.1, order)
+    duty = VesselRun("C5", 1).duty
+    *amounts, energy = result.ledger_document()["balances"]
+    assert [entry["holdup_kind"] for entry in amounts] == ["amount"] * 5
+    assert sum(entry["throughput"] > 0.0 for entry in amounts) >= 2
+    assert energy["holdup_kind"] == "internal_energy"
+    for entry in amounts:
+        assert (entry["net_inflow"] != 0.0) == (entry["throughput"] != 0.0)
+        assert abs(entry["sources"]) <= 1e-14 * entry["throughput"]
+    step = abs(duty)
+    added = 2.0 * (duty - step) + 2.0 * (duty + step)
+    assert energy["sources"] == pytest.approx(added, abs=1e-13 * energy["throughput"])
+    assert abs(energy["net_inflow"]) >= 1e-3 * energy["throughput"]
+
+
 def test_the_instants_converge_at_first_order() -> None:
     reference = [r.t for r in phase_changes(cooled_then_heated(0.05, 2))]
     coarse, fine = ([r.t for r in phase_changes(cooled_then_heated(h))] for h in (0.1, 0.05))
