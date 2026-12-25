@@ -30,10 +30,16 @@ from openflowsheet.application.job_records import (
     JobEvent,
     JobResult,
     RunFailure,
+    RunOutcome,
     RunResult,
     _replay_report_build,
 )
-from openflowsheet.application.job_requests import JobRequest, ReproduceBody, SolveBody
+from openflowsheet.application.job_requests import (
+    JobRequest,
+    ReproduceBody,
+    RunBody,
+    SolveBody,
+)
 from openflowsheet.application.jobs.artifact_rows import bundle_rows, record_rows
 from openflowsheet.application.jobs.model import JOB_STATUSES, TERMINAL_STATUSES, JobStatus
 from openflowsheet.application.policy_types import CapabilityReference, ReplayPolicy
@@ -374,6 +380,8 @@ class JobService:
                 error=job.error,
                 optimization=optimization,
             )
+        if isinstance(job.request.body, RunBody):
+            return self._run_answer(job, job.request.body)
         report = None
         for output in job.outputs:
             if output.kind == "replay_report":
@@ -382,6 +390,20 @@ class JobService:
                 )
         return JobResult(
             operation="reproduce", run_result=None, replay_report=report, error=job.error
+        )
+
+    def _run_answer(self, job: Job, body: RunBody) -> JobResult:
+        """ADR 0066 D11: the kind as admitted, and the answer its route gave, if it gave one."""
+        assert body.version is not None  # admission's
+        worker = self._core.store.worker_result(job.job_id)
+        answer = worker.get("answer") if isinstance(worker, Mapping) else None
+        members = {"result": None, "verification_status": None, **(answer or {})}
+        return JobResult(
+            operation="run",
+            run_result=None,
+            replay_report=None,
+            error=job.error,
+            run=RunOutcome._build({"run_kind": (body.kind, body.version), **members}),
         )
 
     def _experiment_answer(self, job: Job) -> dict[str, Any] | None:

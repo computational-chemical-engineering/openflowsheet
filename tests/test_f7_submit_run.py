@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+import sys
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +14,22 @@ from conftest import REPO_ROOT
 from f7_submit_support import as_run
 from t07_corpus import CORPUS
 from t07_jobs_support import commit
+from t07_transport_support import (
+    CliClient,
+    Client,
+    HttpClient,
+    McpClient,
+    PythonInline,
+    ThreadStream,
+)
+from test_t07_conformance import differences, stable
 
+from openflowsheet.application.authz import grant
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_requests import JobRequest
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
+from openflowsheet.application.policy_types import CapabilityReference, Limits, Right
 from openflowsheet.registry import default_registry, usage
 from openflowsheet.runs.submit import job_request, request_pointer
 from openflowsheet.schema_check import DocumentSchemaError
@@ -227,3 +239,52 @@ def test_a_refusal_points_into_the_run_request(
     if pointer is not None:
         assert error.detail["pointer"].startswith(pointer)
     assert app.list_jobs().items == ()
+
+
+def test_one_request_gives_the_same_job_document_on_the_four_transports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python and the CLI (inline executor), HTTP and MCP (worker process): the ended job, less
+    clock readings, and one refusal."""
+    pytest.importorskip("mcp")
+    pytest.importorskip("httpx")
+    out, err = ThreadStream(sys.__stdout__), ThreadStream(sys.__stderr__)
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    limits = Limits(default_wall_time_s=600.0, max_wall_time_s=600.0, max_active_jobs=2)
+    clients: dict[str, Callable[[Path, CapabilityReference, str], Client]] = {
+        "python": lambda p, c, t: PythonInline(p),
+        "cli": lambda p, c, t: CliClient(p, tmp_path / "raw.bin", out, err),
+        "http": lambda p, c, t: HttpClient(p, t),
+        "mcp": lambda p, c, t: McpClient(p, c),
+    }
+    jobs: dict[str, Any] = {}
+    refusals: dict[str, Any] = {}
+    for name, client_of in clients.items():
+        project = tmp_path / name
+        with LocalApplication.create(project, project_id="f7-wo7b") as app:
+            commit(app, CORPUS["SYN-001-nominal"](), "r-1")
+        rights: tuple[Right, ...] = ("execute", "read")
+        capability, token = grant(project, principal_id="agent", rights=rights, limits=limits)
+        client = client_of(project, capability, token)
+        try:
+            error, made = client.call("submit_run", _request("simulation"))
+            assert not error, made
+            assert (made["operation"], made["request"]["idempotency_key"]) == ("solve", "k-1")
+            waited: dict[str, Any] = {"ended": False}
+            while not waited["ended"]:
+                error, waited = client.call("wait_job", {"job_id": made["job_id"], "timeout_s": 30})
+                assert not error, waited
+            jobs[name] = stable(client.call("get_job", {"job_id": made["job_id"]})[1])
+            refusals[name] = client.call("submit_run", _request("transient"))
+        finally:
+            client.close()
+    assert jobs["python"]["status"] == "completed"
+    # The grant's jobs differ from the local owner's in who and under which limits, only.
+    who = ("principal_id", "capability_id", "policy_sha256", "effective_budgets")
+    for name in ("cli", "http", "mcp"):
+        for member in who if name != "cli" else ("policy_sha256",):
+            jobs[name][member] = jobs["python"][member]
+        assert differences(jobs[name], jobs["python"]) == []
+        assert refusals[name] == refusals["python"]
+    assert refusals["python"][1]["detail"]["code"] == "run_kind_unavailable"

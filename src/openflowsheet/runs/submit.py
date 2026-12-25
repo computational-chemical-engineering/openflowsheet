@@ -9,7 +9,7 @@ other kind gives the operation `run`, whose body is the request less `idempotenc
 kind's version filled in: the stored job then names the version that was admitted, whatever is
 registered later.
 
-`run_kind_of(body)` is the same judgement on a `run` body, which `submit_job` reaches too.
+`admit_run_body(body)` is the same judgement on a `run` body, which `submit_job` reaches too.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from openflowsheet.application.errors import ApplicationError, api_error
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.descriptor import Registered
 from openflowsheet.runs.registry import run_kind
+from openflowsheet.runs.route import default_route
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 
 RUN_BODY_SCHEMA: Final[str] = "job.schema.json#/$defs/run_body"
@@ -71,6 +72,24 @@ def run_kind_of(body: Mapping[str, Any], *, registry: Registry | None = None) ->
     for role, required in roles.items():
         if required and role not in body["documents"]:
             raise _invalid("/documents", f"the run kind {entry.id} needs the document {role!r}")
+    return entry
+
+
+def admit_run_body(body: Mapping[str, Any], *, registry: Registry | None = None) -> Registered:
+    """`run_kind_of` for the body of a `run` job, whoever submitted it: the kind is one whose
+    `job_operation` is `run`, its version is stated and its default route is built."""
+    entry = run_kind_of(body, registry=registry)
+    operation = entry.payload["job_operation"]
+    if operation != "run":
+        raise _invalid(
+            "/run_kind/id",
+            f"the run kind {entry.id} is the operation {operation!r}; submit it with submit_run",
+        )
+    if "version" not in body["run_kind"]:
+        raise _invalid(
+            "/run_kind/version", "a run job states its kind's version; submit_run fills it in"
+        )
+    default_route(entry, registry=registry)
     return entry
 
 

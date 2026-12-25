@@ -280,7 +280,41 @@ class OptimizeBody:
         )
 
 
-JobBody = SolveBody | ReproduceBody | ExperimentBody | SurrogateStudyBody | OptimizeBody
+@dataclass(frozen=True)
+class RunBody:
+    """`$defs/run_body` (ADR 0066 D11, ADR 0019 Amendment 11): `submit_run`'s request less its
+    key. `version` is `None` only in a request not yet admitted: `submit_run` fills it in."""
+
+    kind: str
+    version: str | None
+    documents: Mapping[str, Mapping[str, str]]
+    policy_id: str = DEFAULT_SOLVE_POLICY_ID
+    options: Mapping[str, Any] = field(default_factory=dict)
+    resume_from: Mapping[str, Any] | None = None
+
+    def as_document(self) -> dict[str, Any]:
+        version = {} if self.version is None else {"version": self.version}
+        return {
+            "run_kind": {"id": self.kind, **version},
+            "documents": {role: dict(named) for role, named in self.documents.items()},
+            "policy_id": self.policy_id,
+            "options": copy.deepcopy(dict(self.options)),
+            "resume_from": None if self.resume_from is None else dict(self.resume_from),
+        }
+
+    @classmethod
+    def _build(cls, document: Mapping[str, Any]) -> Self:
+        return cls(
+            kind=document["run_kind"]["id"],
+            version=document["run_kind"].get("version"),
+            documents=copy.deepcopy(dict(document["documents"])),
+            policy_id=document.get("policy_id", DEFAULT_SOLVE_POLICY_ID),
+            options=copy.deepcopy(dict(document.get("options", {}))),
+            resume_from=copy.deepcopy(document.get("resume_from")),
+        )
+
+
+JobBody = SolveBody | ReproduceBody | ExperimentBody | SurrogateStudyBody | OptimizeBody | RunBody
 
 #: J3: one body type per operation, as one `oneOf` branch per enum value in the schema.
 _BODY_TYPES: Final[
@@ -290,7 +324,8 @@ _BODY_TYPES: Final[
         | type[ReproduceBody]
         | type[ExperimentBody]
         | type[SurrogateStudyBody]
-        | type[OptimizeBody],
+        | type[OptimizeBody]
+        | type[RunBody],
     ]
 ] = {
     "solve": SolveBody,
@@ -298,6 +333,7 @@ _BODY_TYPES: Final[
     "experiment": ExperimentBody,
     "surrogate_study": SurrogateStudyBody,
     "optimize": OptimizeBody,
+    "run": RunBody,
 }
 
 
@@ -343,10 +379,6 @@ class JobRequest:
     @classmethod
     def _build(cls, document: Mapping[str, Any]) -> Self:
         operation = document["operation"]
-        if operation not in _BODY_TYPES:
-            # A schema-valid operation this build cannot run: refused here, typed, never routed
-            # to another operation's body.
-            raise ValueError(f"operation {operation!r} is not executable by this build")
         return cls(
             operation=operation,
             idempotency_key=document["idempotency_key"],

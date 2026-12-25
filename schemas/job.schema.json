@@ -398,7 +398,7 @@
     "run_body": {
       "type": "object",
       "additionalProperties": false,
-      "description": "ADR 0066 D11 (ADR 0019 Amendment 11; F7-WO7a): the `run` job's body, `submit_run`'s request less `idempotency_key`, which is the job request's. The run kind's `inputs` judge `documents`. No build runs this operation yet.",
+      "description": "ADR 0066 D11 (ADR 0019 Amendment 11; F7-WO7a): the `run` job's body, `submit_run`'s request less `idempotency_key`, which is the job request's. The run kind's `inputs` judge `documents`.",
       "required": [
         "run_kind",
         "documents"
@@ -672,6 +672,27 @@
             "null"
           ],
           "maxLength": 64
+        },
+        "time_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "ADR 0066 D12: the simulated time a run in time has reached; absent otherwise."
+        },
+        "time_end_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "ADR 0066 D12: the simulated time at which that run ends."
+        },
+        "segment": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "ADR 0066 D12: the index of that run's segment between events."
         }
       },
       "description": "J6: operation-neutral counts (§6.4). Solver quantities stay in the solve events."

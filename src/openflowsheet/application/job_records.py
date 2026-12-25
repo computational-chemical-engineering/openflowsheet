@@ -85,19 +85,32 @@ class ArtifactRef:
 
 @dataclass(frozen=True)
 class Progress:
-    """§5.5 and §6.4 (J6): operation-neutral stage counts."""
+    """§5.5 and §6.4 (J6): operation-neutral stage counts. A run in time adds its time, end time
+    and segment (ADR 0066 D12), each a member only when it is set."""
 
     completed: int
     total: int | None
     stage: str | None
+    time_s: float | None = None
+    time_end_s: float | None = None
+    segment: int | None = None
 
     def as_document(self) -> dict[str, Any]:
-        return {"completed": self.completed, "total": self.total, "stage": self.stage}
+        document = {"completed": self.completed, "total": self.total, "stage": self.stage}
+        for name in ("time_s", "time_end_s", "segment"):
+            if getattr(self, name) is not None:
+                document[name] = getattr(self, name)
+        return document
 
     @classmethod
     def _build(cls, document: Mapping[str, Any]) -> Self:
         return cls(
-            completed=document["completed"], total=document["total"], stage=document["stage"]
+            completed=document["completed"],
+            total=document["total"],
+            stage=document["stage"],
+            time_s=document.get("time_s"),
+            time_end_s=document.get("time_end_s"),
+            segment=document.get("segment"),
         )
 
 
@@ -519,6 +532,33 @@ def _replay_report_build(document: Mapping[str, Any]) -> ReplayReport:
 
 
 @dataclass(frozen=True)
+class RunOutcome:
+    """A `run` job's members of `job_result` (ADR 0066 D11): the kind's id and version, its result
+    artifact and its verdict, both `None` when the job ended without them."""
+
+    kind: tuple[str, str]
+    result: ArtifactRef | None = None
+    verification_status: VerificationStatus | None = None
+
+    def as_document(self) -> dict[str, Any]:
+        return {
+            "run_kind": list(self.kind),
+            "result": None if self.result is None else self.result.as_document(),
+            "verification_status": self.verification_status,
+        }
+
+    @classmethod
+    def _build(cls, document: Mapping[str, Any]) -> Self:
+        identifier, version = document["run_kind"]
+        result = document["result"]
+        return cls(
+            kind=(identifier, version),
+            result=None if result is None else ArtifactRef._build(result),
+            verification_status=document["verification_status"],
+        )
+
+
+@dataclass(frozen=True)
 class JobResult:
     """§4.2 as amended by ruling round 1 R4 (`job.schema.json#/$defs/job_result`).
 
@@ -529,7 +569,8 @@ class JobResult:
     any attempt was recorded (cancelled while queued). `surrogate_study` (ADR 0037 D6) is a
     `surrogate_study` job's answer and only its, `None` when the job ended before its study did.
     `optimization` (ADR 0071, OPT design §4.10) is an `optimize` job's report and only its,
-    `None` when the job ended without one. `display_units` (ADR 0075 D7.4–D7.5) is the request's
+    `None` when the job ended without one. `run` (ADR 0066 D11) is a `run` job's kind, result
+    artifact and verdict, and only its. `display_units` (ADR 0075 D7.4–D7.5) is the request's
     resolved display preference, echoed iff the request carried one; the result's explanations
     were rendered under it.
     """
@@ -542,6 +583,7 @@ class JobResult:
     surrogate_study: Mapping[str, Any] | None = None
     optimization: Mapping[str, Any] | None = None
     display_units: DisplayUnits | None = None
+    run: RunOutcome | None = None
 
     def __post_init__(self) -> None:
         if (self.run_result is not None) != (self.operation == "solve"):
@@ -554,6 +596,8 @@ class JobResult:
             raise ValueError("only a 'surrogate_study' job result carries a study answer")
         if self.optimization is not None and self.operation != "optimize":
             raise ValueError("only an 'optimize' job result carries an optimization report")
+        if (self.run is not None) != (self.operation == "run"):
+            raise ValueError("a job result carries a run outcome iff its operation is 'run'")
 
     def as_document(self) -> dict[str, Any]:
         document: dict[str, Any] = {
@@ -578,6 +622,8 @@ class JobResult:
             document["optimization"] = (
                 copy.deepcopy(dict(self.optimization)) if self.optimization is not None else None
             )
+        if self.run is not None:
+            document.update(self.run.as_document())
         if self.display_units is not None:
             document["display_units"] = self.display_units.as_document()
         return document
@@ -605,6 +651,7 @@ class JobResult:
                 surrogate_study=d.get("surrogate_study"),
                 optimization=d.get("optimization"),
                 display_units=_display_units_build(d.get("display_units")),
+                run=RunOutcome._build(d) if d["operation"] == "run" else None,
             ),
             document,
         )
