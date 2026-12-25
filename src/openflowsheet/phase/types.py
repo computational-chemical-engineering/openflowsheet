@@ -172,7 +172,7 @@ class EquilibriumResult:
     iterations: int
     route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"]
     #: At a point with a conserved basis; `None` at any other.
-    reaction: ReactionRecord | None = None
+    reaction: ReactionRecord | None = field(default=None, repr=False)
 
     def fraction(self, phase: PhaseId) -> float:
         """n_p/n of `phase` (+0.0 when it is not active)."""
