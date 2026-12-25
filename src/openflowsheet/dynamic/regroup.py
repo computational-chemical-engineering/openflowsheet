@@ -19,7 +19,7 @@ many: `event_chattering(<event>)`.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -53,6 +53,10 @@ __all__ = ["GroupRecord", "Regroup"]
 _AT_ONE_INSTANT: Final = 2
 #: `reinitialisation_failed`'s outcome where a point does not open: the solve's own for a refusal.
 _REFUSED: Final = "EVALUATION_ERROR"
+#: Off a bound, in column scales.
+_OFF: Final = 1e-9
+#: How far past a boundary the kernel is asked, in the distance of `Hit.beyond` (1e-3 of the step).
+_DISTANCES: Final = (1.0, 10.0, 100.0, 1000.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +85,8 @@ class Regroup:
     ) -> None:
         self._state, self._policy = state, policy
         self._restarted, self._records = restarted, records
+        #: The controllers at the last re-initialised state.
+        self._readings: dict[str, controller.Reading] = {}
 
     def at_start(self) -> None:
         """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
@@ -208,10 +214,15 @@ class Regroup:
         operator = held_operator(problem, pairs, held)
         start = held_start(problem, x, held)
         result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
+        if result.outcome == "BOUND_BLOCKED":
+            self._as_declared()
+            start = _off_bounds(problem, start, set(held))
+            result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
             raise _not_opened(state.t, result.outcome)
         state.held = state.signature(result.x, result.signature)
         self._restarted(result.x)
+        self._readings = state.reader.readings(result.x)
         for hit in hits:
             if hit.key[0] != "phase_set":
                 continue
@@ -239,14 +250,33 @@ class Regroup:
         the kernel's answer just past it. A method that answers stable states only refuses the set
         without a slot that has 1e-10 of the volume left; a set that appeared is seeded instead."""
         state, point = self._state, hit.key[1]
+        beyond = None if hit.beyond is None else self._far_enough(hit, np.array(hit.beyond))
         past = hit.past
-        if past is None and hit.beyond is not None:
-            past = state.problem.point_inputs(point, np.array(hit.beyond))
+        if past is None and beyond is not None:
+            past = state.problem.point_inputs(point, beyond)
         if past is None:
             return
         self._opened(point, past)
-        if hit.beyond is not None:
-            state.past[point], state.beyond = past, np.array(hit.beyond)
+        if beyond is not None:
+            state.past[point], state.beyond = past, beyond
+
+    def _far_enough(self, hit: Hit, beyond: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """`beyond`, or further on the line from the event through it, up to a step's length, where
+        the kernel first answers the set without the slot that left: near its boundary a method may
+        still find two phases (FINDING F7-WO6c-B), and in a large volume 1e-3 of a step moves the
+        contents by less than that. `beyond` itself where no such state is found."""
+        state, point, wanted = self._state, hit.key[1], self._prescribed(hit)
+        if wanted is None:
+            return beyond
+        for times in _DISTANCES:
+            ahead = state.x + times * (beyond - state.x)
+            inputs = state.problem.point_inputs(point, ahead)
+            try:
+                if state.problem.model.discover(point, inputs).signature == wanted:
+                    return ahead
+            except (DomainError, FlashError):
+                continue
+        return beyond
 
     def _opened(self, point: str, inputs: tuple[float, ...]) -> None:
         """Opens `point` by its flash at `inputs`."""
@@ -280,7 +310,7 @@ class Regroup:
         fired = {hit.key for hit in hits}
         changed = {key[:2] for key in fired if key[0] != "event"}
         state.watches = {}
-        watches = state.reader.read(state.x, state.t, state.held, state.past)
+        watches = state.reader.read(state.x, state.t, state.held, state.past, self._readings)
         state.watches = watches  # each volume's mass is small against that of this state
         state.watches = state.reader.with_totals(watches, watches)
         further = []
@@ -340,6 +370,20 @@ class Regroup:
     def _change(self, coordinate: str, subject: str, before: Any) -> tuple[str, str, str, str]:
         after = self._state.held[coordinate, subject]
         return coordinate, subject, _rendered(coordinate, before), _rendered(coordinate, after)
+
+
+def _off_bounds(
+    problem: Any, start: npt.NDArray[np.float64], held: Collection[str]
+) -> npt.NDArray[np.float64]:
+    """`start` with the free columns that are on their lower bound a little above it. A valve that
+    closes at the event has its flow on the bound, and its opening a rounding past its limit: the
+    first direction is then nothing but rounding, and one that points outward ends the solve."""
+    moved = start.copy()
+    for k, name in enumerate(problem.variable_ids):
+        bound = problem.lower_bounds.get(name)
+        if bound is not None and name not in held and moved[k] <= bound:
+            moved[k] = bound + _OFF * problem.scaling.column[name]
+    return moved
 
 
 def _recalled(old: Memory | None, value: float, band: float, crossing: bool) -> tuple[Memory, bool]:

@@ -10,12 +10,14 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
-from typing import TYPE_CHECKING, Any
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.functional import FunctionalProblem
 from openflowsheet.phase.types import FlashError
+from openflowsheet.units_v2.controller import COORDINATE, Reading
 
 if TYPE_CHECKING:
     import numpy as np
@@ -29,6 +31,7 @@ __all__ = ["Key", "Volume", "WatchReader"]
 
 #: A function's coordinate, subject and name.
 type Key = tuple[str, str, str]
+_NONE: Final[Mapping[str, Reading]] = MappingProxyType({})
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,14 +108,16 @@ class WatchReader:
         t: float,
         held: Mapping[tuple[str, str], Any],
         past: Collection[str] = (),
+        readings: Mapping[str, Reading] = _NONE,
     ) -> dict[Key, watch.Watch]:
         """Every function at (x, t), `held` the step's signature by (coordinate, subject). A point
         of `past` is open at a set that begins just past this state: where that set refuses the
-        state, its functions have no value yet, as those of a seeded slot."""
+        state, its functions have no value yet, as those of a seeded slot. A controller reads no
+        point, but its reading comes with every row: `readings` are those from before `past`."""
         found: list[watch.Watch] = []
         for (coordinate, subject), value in held.items():
             try:
-                found += self._implied(coordinate, subject, value, x)
+                found += self._implied(coordinate, subject, value, x, readings.get(subject))
             except (DomainError, FlashError):
                 if coordinate != "phase_set" or subject not in past:
                     raise
@@ -126,8 +131,19 @@ class WatchReader:
             found += watch.event_watches(event.id, values[event.function], direction, delta)
         return {(w.coordinate, w.subject, w.name): w for w in found}
 
+    def readings(self, x: npt.NDArray[np.float64]) -> dict[str, Reading]:
+        """Every controller's reading at `x`, which the present openings must bear."""
+        problem = self._problem
+        names = [subject for coordinate, subject in problem.coordinates if coordinate == COORDINATE]
+        return {name: problem.controller_reading(name, x) for name in names}
+
     def _implied(
-        self, coordinate: str, subject: str, value: Any, x: npt.NDArray[np.float64]
+        self,
+        coordinate: str,
+        subject: str,
+        value: Any,
+        x: npt.NDArray[np.float64],
+        reading: Reading | None,
     ) -> Sequence[watch.Watch]:
         problem = self._problem
         if coordinate == "phase_set":
@@ -137,8 +153,8 @@ class WatchReader:
         if coordinate == "phase_routing":
             found = problem.phase_routing(subject, x).assignment
             return (watch.routing_watch(subject, found, value),)
-        if coordinate == "controller_regime":
-            reading = problem.controller_reading(subject, x)
+        if coordinate == COORDINATE:
+            reading = reading or problem.controller_reading(subject, x)
             return watch.regime_watches(subject, value, reading, watch.band(reading.tau_out))
         same = problem.zero_flow_form(subject, x) == value
         return (watch.Watch(coordinate, subject, "=", "bisection", holds=same),)

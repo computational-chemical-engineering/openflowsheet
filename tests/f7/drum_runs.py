@@ -75,7 +75,7 @@ def at_rest(found: DynamicBinding) -> dict[str, float]:
     model.open("feed#feed", (100.0, t_feed, p_feed))
     into = model.evaluate("feed#feed", (100.0, t_feed, p_feed)).phase_enthalpies[0]
     duty = 40.0 * h["VAPOR"] + 60.0 * h["LIQUID"] - 100.0 * into
-    if (t_feed, p_feed) == FEED:
+    if (t_feed, p_feed) == FEED and problem.parameters["q_drum~p"] == DUTY:
         assert abs(duty - DUTY) <= 1e-3
     return {
         **{"I@mixed~n[H2O]": 100.0, "I~h": into / mass, "I~P": p_feed, "feed~x[feed_t]": t_feed},
@@ -86,6 +86,17 @@ def at_rest(found: DynamicBinding) -> dict[str, float]:
         **{AMOUNT: held, ENERGY: enthalpy - PRESSURE * volume, INTEGRAL: 0.0},
         **{"LV~s": 0.5, "LT~s": 0.5},
     }
+
+
+def example(steps: Mapping[float, float], t_end: float, settings: StepSettings) -> Any:
+    """The note's example from its documents as they are: `steady_at_t0`, then the feed's `steps`
+    (time to mol/s). The steady solve starts at `at_rest`."""
+    trajectory = feed(list(steps), [100.0, *steps.values()])
+    found = bound(REVISION, changed(SCENARIO, [("/t_end", t_end), ("/inputs", [trajectory])]))
+    given, state = run_problem(found), at_rest(found)
+    x = np.array([state[v] for v in given.problem.variable_ids])
+    opening = open_run(given.problem, found.spec.differential_map, found.policy.solve, x)
+    return given.problem, opening, run(given, opening, settings)
 
 
 def drum_run(found: DynamicBinding, settings: StepSettings) -> tuple[Any, RunResult]:
