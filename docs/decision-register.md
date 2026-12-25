@@ -21607,3 +21607,25 @@ digest and no acceptance fingerprint moves.
 **Rejected.** Renaming the label to this number: `extract:links` hashes the labels, so the `V17 carry` row would lapse.
 
 **What would reopen it.** A change to the three kinds, which would be a new link.
+
+## R-1200: a patch release after `main` has moved on is cut, gated and dispatched from its own branch and tag (RP amendment A-16) (2026-12-25)
+
+| | |
+| --- | --- |
+| Date | 2026-12-25 |
+| Decided by | the user, that 0.7.1 is prepared from v0.7.0 with the quantity-kind repair (Decision Desk card `ofs-08-patch-071`, choice A); the orchestrator, the route (`docs/briefs/LINE08-REL071-K3.md`, task 1) |
+| Normative text | `docs/derivations/release-procedure.md` §17.9 (A-16), pointers in §5.1 and §7.4; `docs/RELEASING.md` "Patch releases after `main` has moved on" |
+| Evidence | `docs/REL071_DECISIONS.md` |
+| Affected packages | REL071 (0.7.1); every later patch release of a line that `main` has left |
+
+**Decision.** The release branch starts at the tag of the line's last release and plays `main`'s part in RP §5.1. The dry
+run is dispatched from the branch. The tag is set on the same commit and the release workflow is dispatched from the tag.
+After the release the branch is merged into `main`, which keeps its version, its working envelope and its re-taken records.
+
+**Why.** `main` declares `0.8.0.dev0` since 0.7.0's release, so C cannot be merged into it before the dispatch, and it
+cannot stop taking D2.4 changes. The environment `pypi` admits `main` and tags `v*` only.
+
+**Rejected.** Releasing from `main` (ships unreleased work); setting `main` back for the cut; admitting release branches in
+the environment `pypi`.
+
+**What would reopen it.** A change to the environment's rules, or a workflow that starts on a pushed tag.

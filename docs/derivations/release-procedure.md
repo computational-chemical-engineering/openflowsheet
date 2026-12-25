@@ -399,6 +399,7 @@ is judged. The header's `**By:**` names the `verdict` agent, never `carry`.
   ledger (`docs/requirements.yaml`), the release manifest and `CHANGELOG.md`'s `## v<version>`.
 - C is merged into `main` with a merge commit, never squashed. From K3 until Frank's dispatch, `main` takes no D2.4
   change (RELEASING "Pre-releases" step 2).
+- A patch release of a line that `main` has left plays this section on its own branch: amendment A-16 (§17.9).
 - The line file and its inherited chain are byte-equal at C and at the candidate. The gate refuses with exit 2
   otherwise, and a change after C needs a new C (amendment A-3, §17.1). The check belongs to standing mode: the dated
   path is the legacy gate unchanged (REL.A03), and 0.3.0's C holds no line file.
@@ -760,7 +761,7 @@ The first D2.4 change after `v<version>` does three things:
 
 The next line's file is then written with `inherits` naming this line. A dev version implies the working envelope, and
 a version in `RELEASED` must have that release's D2.4 tree (`tests/test_v02_main_version.py`). `release.yml` refuses a
-`.devN` version.
+`.devN` version. After a patch release from its own branch, `main` is there already: amendment A-16 (§17.9).
 
 ### 7.5 Post-releases (R-922)
 
@@ -1451,3 +1452,48 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   V17, the `V17 carry` row; no assertion number changes. Migration: none for 0.3 to 0.6 (same record, b = 0). Evidence:
   `tests/test_rel_v17_record.py`. If c_14 on had been judged to change what an agent does, the alternative is a campaign
   `v17-c4` at C (billed; the user's).
+
+### 17.9 Amendment A-16 (REL071, 2026-12-25; R-1200)
+
+- **A-16 (§5.1, §7.4, §9.2 step 8; a patch release after `main` has moved on; R-1200).** It applies when a patch release
+  `M.m.Z` (Z ≥ 1) is cut while `main` declares a version of a later line. §5.1 puts K3 on `main`, merges C into `main`
+  before the dispatch, and lets `main` take no D2.4 change from K3 on. None of the three can hold then: `main`'s D2.4
+  tree is already the next line's. For such a release:
+  - **(a) The branch.** The release branch `wp/<pkg>` starts at the commit tagged `v<M.m.(Z-1)>`, the line's last
+    release, and plays `main`'s part in §5.1: K3, J and C are on it, and from K3 until the dispatch it takes no D2.4
+    change but §5.1's two kinds. Between the start and K3 it takes the changes the release is approved for and what the
+    procedure needs, nothing else.
+  - **(b) The dry run** is dispatched from the release branch, at the gated commit: H3 (§9.2 step 7), or a later commit
+    of the branch that changes no D2.4 path.
+  - **(c) The tag and the release.** The annotated tag `v<version>` is set on that same commit and pushed, and
+    `release.yml` is dispatched **from the tag**, with `rc` = C and `dry_run` off. The GitHub environment `pypi` admits
+    the branch `main` and the tags `v*` only, so the `pypi` job of a run dispatched from the release branch is refused.
+    The jobs `gate` and `tag` accept a tag that is already on their commit and refuse one on another commit. The tag,
+    the dispatch and the approval of the upload stay the user's (§9.2 step 8).
+  - **(d) After the release** the branch is merged into `main` with a merge commit, never squashed, and is not deleted
+    before that. The merge follows without delay, because the README on PyPI links to `main`'s changelog. `main` keeps
+    its own version, its working envelope (`envelope_id`, `release`, `ENVELOPE_ID`), its README status and its own copy
+    of every record that §7.1 re-takes, the five G10 records first. §7.4's version step and re-takes are not repeated:
+    `main` did them after the line's last release. `main` takes the changes of the release, the notes, the line file, the
+    harvest rows and `HARVEST_EXCLUDED` (`evidence/<pkg>/`), the pin pairs of §7.2, the evidence and the RC records, and
+    `RELEASED` gains the version with its tag's commit.
+
+  *Controls.* (i) At K3, `git merge-base --is-ancestor v<M.m.(Z-1)> K3` holds, and `git diff v<M.m.(Z-1)> K3 -- src`
+  shows the approved changes and the version only. (ii) The commit of the dry run (output `commit` of its `gate`
+  job) equals `v<version>^{commit}`. (iii) The push run of `ci.yml` at the gated commit is green before the dispatch;
+  `main`'s own push run cannot judge this tree. A pushed tag starts no run, so the branch is pushed first. (iv) After the
+  merge, F0 passes on `main` and `tests/test_v02_main_version.py` passes there.
+
+  *Unchanged.* Everything else: K3, J and C and what may lie between them; the preconditions of §5.3; the RC job; the
+  verdicts, the acceptances and their dates; the harvest rule; the order after C up to H3; the gate and its scripts;
+  `release.yml`. A patch release cut while `main` still stands at the line's last release follows §5.1 as written, as
+  0.5.1 did.
+
+  Why: 0.7.1 is the first patch release after `main` had moved (`0.8.0.dev0`, 2026-12-25). Rejected: a release from `main`
+  (it would ship unreleased work); setting `main` back to the line's tree for the cut (it stops all other work, and the
+  history would say that `main` was 0.7.1); admitting `wp/*` or `rel/*` in the environment `pypi` (a wider door to the
+  upload, for no gain). Affected: REL071; `docs/RELEASING.md` "Patch releases after `main` has moved on". No check in
+  `scripts/` or `tests/` reads the branch, so none changes: the gate reads commits, and the only job bound to `main` is
+  the documentation site's. Evidence: the environment's two rules, read through the GitHub API on 2026-12-25 (`main`,
+  branch; `v*`, tag); `tests/test_release_workflows.py` `test_the_version_step` (a tag on the commit passes, a tag on
+  another commit is refused).

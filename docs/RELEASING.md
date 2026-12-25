@@ -131,6 +131,25 @@ input at C (`git show`). The steps follow `0.2.0a1`'s ([Pre-releases](#pre-relea
 5. After the tag, the first D2.4 change sets `0.4.0.dev0`, returns the envelope to its working form and re-takes the
    five in-process G10 records (R-875, R-458).
 
+### Patch releases after `main` has moved on
+
+Release procedure §17.9 (amendment A-16, R-1200). When `main` already declares the next line's version, a patch release
+`X.Y.Z` is made from its own branch, and the steps above change as follows:
+
+1. The branch `wp/<package>` starts at the tag of the line's last release and takes `main`'s place in step 1: the cut
+   commit, C and everything after C are on it. It is not merged into `main` before the release.
+2. The dry run uses the workflow from that branch. Its push run of `ci.yml` at the same commit must be green.
+3. For the release, set the tag on the commit of the dry run and push it, then run the workflow **from the tag**
+   (**Use workflow from** → **Tags** → `vX.Y.Z`) with the same inputs and **dry_run unticked**:
+
+   ```sh
+   git tag -a vX.Y.Z -m "OpenFlowsheet vX.Y.Z" <commit> && git push origin refs/tags/vX.Y.Z
+   ```
+
+   A run dispatched from the branch cannot upload: the environment `pypi` admits `main` and tags `v*` only.
+4. Then merge the branch into `main` with a merge commit, without delay: the README on PyPI links to `main`'s changelog.
+   `main` keeps its own version, working envelope, README status and re-taken records.
+
 ## Pre-releases
 
 V02 alpha release spec §9 (ADR 0028 D4–D6). A pre-release has a canonical PEP 440 version,
