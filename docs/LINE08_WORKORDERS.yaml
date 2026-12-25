@@ -738,7 +738,7 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-8']
     lane: Opus
-    status: briefed
+    status: running
     order: 190
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO7b.md'
