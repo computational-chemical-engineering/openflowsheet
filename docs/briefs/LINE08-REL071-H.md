@@ -14,3 +14,10 @@ Build lane, `sonnet-implementer`. **Do not spawn sub-agents yourself.** Rules: `
 
 **Stops:** as in REL070-H.md. **Environment:** `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH, `PYTHONPATH=src:.:scripts`, threads at 1; tests through `~/.cache/line07/light.sh`.
 **Report (20 lines):** commits, test counts, what is pending, any claim you could not find in a record.
+
+## Part B: the state it starts from (2026-12-25 21:10Z)
+
+- The row `V14 (b)` is in (wp/REL071 02ae36ff4, card `ofs-08-071-release` A, VERIFIED, signed 2026-12-25T21:05:41Z). `--lapses` shows seven `stands`; `release_gate.py --line 0.7 --rc <C>` has one reason left, the manifest.
+- `PENDING(F1)` in `CHANGELOG.md` (lines 41 and 70) becomes `2026-12-25`, the date of the row. Print the `--markdown` table again and replace the table by it. No `PENDING` may remain. The heading carries the date 2026-12-25 in the house form.
+- H1 needs a clean commit; the manifest is committed alone. `evidence/REL071/<C>/manifest.json`. Then H2, step 18 (log to `evidence/REL071/<C>/artifacts/step18-H2.log`, git-ignored, its SHA-256 in the log), H3, step 18 again at H3.
+- Run afterwards every test that names CHANGELOG, README, the line file or the ledger, and `python scripts/prepush.py --base v0.7.0` in a clean detached worktree at the head only if it takes no input a release branch lacks; else say so. Not pushed: the orchestrator pushes.
