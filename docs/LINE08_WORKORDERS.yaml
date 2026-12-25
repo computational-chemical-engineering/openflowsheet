@@ -143,13 +143,14 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13 records']
     lane: Sonnet
-    status: open
+    status: judged-miss
     order: 50
     branch: 'wp/X13'
-    brief: null
-    judgment: null
+    brief: 'docs/briefs/LINE08-X13-WO1.md'
+    judgment: 'docs/LINE08_DECISIONS.md:88'
     merge: null
     note: 'can start at once (X13-spec 9)'
+    closed_by: ['D08-X13-A32']
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
@@ -340,10 +341,23 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['X13-WO3b: merge of F7-WO2c, code health, wide run, pins']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 104
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO3e.md'
+    judgment: 'docs/LINE08_DECISIONS.md:85'
+    merge: null
+    note: ''
+  - id: 'D08-X13-A32'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-X13-WO3b.md'
+    closes: ['vetting of the X13 records, T08.A32']
+    lane: specifier
+    status: briefed
+    order: 112
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-A32.md'
     judgment: null
     merge: null
     note: ''
@@ -366,10 +380,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A7, A12 to A16, A24, A25']
     lane: Opus
-    status: open
+    status: running
     order: 120
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-UNITS.md'
     judgment: null
     merge: null
     note: 'with reviewer'
@@ -379,10 +393,23 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 130
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5.md'
+    judgment: 'docs/LINE08_DECISIONS.md:92'
+    merge: null
+    note: ''
+  - id: 'F7-WO5b'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
+    lane: Sonnet
+    status: running
+    order: 131
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO5b.md'
     judgment: null
     merge: null
     note: ''
@@ -392,10 +419,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A16 to A19, A24, A29']
     lane: Opus
-    status: open
+    status: running
     order: 140
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-UNITS.md'
     judgment: null
     merge: null
     note: ''
@@ -431,10 +458,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['X13.A20 to A25, A29, A30, A36']
     lane: Opus
-    status: open
+    status: running
     order: 170
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-UNITS.md'
     judgment: null
     merge: null
     note: 'with reviewer'
@@ -670,26 +697,26 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-11
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-12
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO1']
     moved_by: null
     note: ''
   - id: E-F7-13
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO6a']
     moved_by: null
     note: ''
