@@ -208,24 +208,50 @@ workorders:
     source: 'docs/F7_DECISIONS.md (FINDING F7-WO2b-1)'
     closes: ['ruling: derivatives in the column of an absent component; gates F7-WO6b']
     lane: specifier
-    status: open
+    status: judged-pass
     order: 114
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-D08-F7-ABSENT.md'
+    judgment: 'docs/LINE08_DECISIONS.md:69'
+    merge: null
+    note: 'after X13-WO3a'
+  - id: 'D08-F7-CHECK3'
+    aliases: []
+    package: 'F7'
+    source: 'docs/derivations/F7-absent.md'
+    closes: ['independent check of sections 1, 3 and 4; gates F7-WO2c']
+    lane: derivation-checker
+    status: running
+    order: 115
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-D08-F7-CHECK3.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'F7-WO2c'
+    aliases: []
+    package: 'F7'
+    source: 'docs/derivations/F7-absent.md 7'
+    closes: ['F7.AB1 to AB7, AB9, AB10, AB14']
+    lane: Opus
+    status: open
+    order: 116
     branch: 'wp/F7'
     brief: null
     judgment: null
     merge: null
-    note: 'after X13-WO3a'
+    note: 'after D08-F7-CHECK3, before F7-WO5'
   - id: 'F7-WO3'
     aliases: []
     package: 'F7'
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-4']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 80
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:62'
     merge: null
     note: ''
   - id: 'X13-ADR'
@@ -274,11 +300,11 @@ workorders:
     source: 'docs/X13_DECISIONS.md (WO3a)'
     closes: ['the rulings of D08-X13-R4 in the kernel; set S8; X13-Q8']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 101
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO3c.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:68'
     merge: null
     note: 'after D08-X13-R4, before X13-WO3b'
   - id: 'X13-WO3b'
@@ -287,10 +313,10 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['E-X13-1, -2, -3, -4: ADR 0082 D1, D2']
     lane: Opus
-    status: open
+    status: running
     order: 102
     branch: 'wp/X13'
-    brief: null
+    brief: 'docs/briefs/LINE08-X13-WO3b.md'
     judgment: null
     merge: null
     note: 'split of X13-WO3: phase service slot and compiler; after X13-WO3a'
@@ -575,8 +601,8 @@ exits:
     moved_by: null
     note: 'open: absent from the ledger (WO6a)'
   - id: E-F7-4
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/F7_DECISIONS.md (F7-WO3, acceptance 1); tests/f7/test_index.py'
     by: ['F7-WO3']
     moved_by: null
     note: ''

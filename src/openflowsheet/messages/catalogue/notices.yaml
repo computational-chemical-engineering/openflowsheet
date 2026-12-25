@@ -295,3 +295,18 @@ entries:
     action: "Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove {component!raw} from the method's confined_exclusive declaration."
     examples:
       - params: {component: water}
+
+  # ADR 0066 D7, Q5.R11 (F7-WO3): the limitation of a trajectory. Emitter: `dynamic/index.py`.
+  - code: dae_index_near_singular
+    family: notice
+    kind: notice
+    complete: true
+    title: At some moment the algebraic variables were hardly determined
+    args: [rcond]
+    params: {rcond: {type: text, label: reciprocal condition number}}
+    summary: "At a start or restart of the run in time, the equations hardly determined the variables other than the held amounts and energies (reciprocal condition number {rcond!raw}, limit 1e-8)."
+    why: "With the amounts and energies held given, the other variables follow from the remaining equations. Below the limit a very small error in those equations gives a large error in the variables. An example is a rigid vessel full of a liquid that hardly expands or compresses: its pressure is then very sensitive to the amount held. The run goes on, but such variables and their sensitivities are less accurate."
+    action: "Check the pressures and temperatures of vessels that are completely full of liquid. A small vapour space, or a property method with a realistic compressibility, removes the cause."
+    see_also: [dae_index_unsupported]
+    examples:
+      - params: {rcond: 3.000e-09}

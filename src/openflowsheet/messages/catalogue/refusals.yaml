@@ -3080,3 +3080,33 @@ entries:
     action: "Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it."
     examples:
       - params: {reason: repeated_column}
+
+  # ADR 0066 D7, A-6 (F7-WO3): `dynamic/index.py`.
+  - code: dae_index_unsupported
+    family: refusal
+    kind: input
+    complete: true
+    title: The equations of a run in time do not fix all of its algebraic variables
+    args: [rows]
+    params: {rows: {type: text, label: equations}}
+    summary: "The run in time is not possible: with the amounts and energies held given, the equations {rows!raw} have no variable left to determine."
+    why: "At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1)."
+    action: "Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure."
+    see_also: [dae_index_near_singular, initial_state_undetermined]
+    examples:
+      - params: {rows: V1.volume_state}
+
+  - code: initial_state_undetermined
+    family: refusal
+    kind: input
+    complete: true
+    title: The steady state asked for as the start is not determined
+    args: [columns]
+    params: {columns: {type: text, optional: true, label: variables}}
+    summary: "The run cannot start at the steady state, because the steady equations do not determine it[; free: {columns!raw}]."
+    why: "At a steady state every inflow equals its outflow, and that alone does not say how much a vessel holds. If nothing relates an outlet flow to the contents, for example a level that no controller holds, any amount held is a steady state. OpenFlowsheet does not choose one."
+    action: "Start from specified contents instead of the steady state, or add what fixes the variables named: a level or pressure controller, or an outlet flow that depends on the pressure or level in the vessel."
+    see_also: [dae_index_unsupported]
+    examples:
+      - params: {columns: "V1@main~N[H2O]#cv"}
+      - params: {}

@@ -177,8 +177,8 @@ $ openflowsheet explain demo.feed_too_wet
 
 ## Kinds in this release
 
-A plugin cannot declare a `holdup_kind`: the holdup kinds are built in, and a package with one is refused
-`holdup_kind_builtin_only` (ADR 0066 D3).
+A plugin cannot declare a `holdup_kind`: the holdup kinds are built in, and a package with one is refused with
+[this error](../messages/refusals.md#holdup_kind_builtin_only) (ADR 0066 D3).
 
 Eleven kinds have a payload schema for plugins in this release: `message_entries`, `record_type`,
 `correlation_form`, `data_source`, `attribute_kind`, `derived_quantity`, `kinetics_kind`,

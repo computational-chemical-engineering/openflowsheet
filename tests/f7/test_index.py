@@ -1,0 +1,328 @@
+"""The index and rank checks (ADR 0066 D7 and A-6; Q5.R11): E-F7-4 at Q5.A13's registered values,
+the steady start of a tank, the rule for naming free columns, and the cache by signature. Run with
+`-s` for the numbers."""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any, Final, cast
+
+import numpy as np
+import pytest
+import scipy.sparse as sp
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from edge_states import w3  # type: ignore[import-not-found]  # noqa: E402
+from probe_units import owned  # type: ignore[import-not-found]  # noqa: E402
+from probes import ProbeTank, _row  # type: ignore[import-not-found]  # noqa: E402
+from tank_support import VOLUME, TankCase  # type: ignore[import-not-found]  # noqa: E402
+from test_probe_tank import (  # type: ignore[import-not-found]  # noqa: E402
+    Rest,
+    _opened,
+    _rest,
+    _tank,
+    cases,
+)
+
+from openflowsheet.compiled import DifferentialPair  # noqa: E402
+from openflowsheet.dynamic import index  # noqa: E402
+from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError  # noqa: E402
+from openflowsheet.numerics.scaling import Scaling  # noqa: E402
+from openflowsheet.phase.compiled_problem import CompiledProblem  # noqa: E402
+
+
+@dataclass
+class Linear:
+    """The part of a compiled problem the guard reads, from a Jacobian; the pattern is its nonzero
+    entries. `reads` counts the calls of `pattern`."""
+
+    row_ids: tuple[str, ...]
+    variable_ids: tuple[str, ...]
+    entries: np.ndarray
+    scaling: Scaling
+    reads: list[int] = field(default_factory=list)
+
+    def jacobian(self, x: Any) -> sp.csc_matrix:
+        return sp.csc_matrix(self.entries)
+
+    def pattern(self) -> tuple[tuple[str, str], ...]:
+        self.reads.append(1)
+        found = zip(*np.nonzero(self.entries), strict=True)
+        return tuple((self.row_ids[r], self.variable_ids[c]) for r, c in found)
+
+
+def _linear(entries: Any, rows: Sequence[str], columns: Sequence[str]) -> Linear:
+    unit = Scaling(column=dict.fromkeys(columns, 1.0), row=dict.fromkeys(rows, 1.0))
+    return Linear(tuple(rows), tuple(columns), np.array(entries, dtype=np.float64), unit)
+
+
+def _guard(problem: Linear, pairs: Sequence[DifferentialPair]) -> IndexGuard:
+    return IndexGuard(cast(CompiledProblem, problem), pairs)
+
+
+def _amount(row: str, column: str) -> DifferentialPair:
+    return DifferentialPair(row, column, "holdup", "amount")
+
+
+# -- E-F7-4: Q5.A13, a rigid vessel full of a liquid ----------------------------------------------
+
+N: Final = 1000.0
+V0, CP, T0, P0 = 1.8e-5, 75.0, 300.0, 1.0e5
+S_T, S_P = 100.0, 1.0e5
+VESSEL: Final = (
+    _amount("n_hold", "N"),
+    DifferentialPair("u_hold", "U", "holdup", "internal_energy"),
+)
+
+
+def _vessel(alpha: float, kappa: float) -> Linear:
+    """The Jacobian at (T0, P0) of n_hold, u_hold (nothing crosses the wall), N v - V and
+    U - N (h - P v), with v = v0 (1 + alpha (T - T0) - kappa (P - P0)), dh/dT = c_p, dh/dP =
+    v - T dv/dT."""
+    v_t, v_p = V0 * alpha, -V0 * kappa
+    h0 = 0.0
+    entries = np.zeros((4, 4))
+    entries[2] = [V0, 0.0, N * v_t, N * v_p]
+    entries[3] = [-(h0 - P0 * V0), 1.0, -N * (CP - P0 * v_t), -N * (-T0 * v_t - P0 * v_p)]
+    scaling = Scaling(
+        column={"N": N, "U": N * CP * S_T, "T": S_T, "P": S_P},
+        row={"n_hold": 1.0, "u_hold": 1.0, "volume_row": N * V0, "energy_row": N * CP * S_T},
+    )
+    rows = ("n_hold", "u_hold", "volume_row", "energy_row")
+    return Linear(rows, ("N", "U", "T", "P"), entries, scaling)
+
+
+#: Q5.A13: alpha, kappa, rcond1, the limitation, the flag.
+REGISTERED: Final = {
+    "a": (0.0, 4.5e-10, 4.4999999514e-5, False, False),
+    "b": (0.0, 3e-13, 2.999999999978e-8, False, True),
+    "c": (0.0, 3e-14, 3.0e-9, True, True),
+    "d": (0.0, 1e-15, 1.0e-10, True, False),
+    "e": (2.1e-4, 0.0, 3.109876266e-7, False, False),
+}
+
+
+@pytest.mark.parametrize("case", REGISTERED)
+def test_the_registered_vessels(case: str) -> None:
+    alpha, kappa, expected, limited, flagged = REGISTERED[case]
+    guard = _guard(_vessel(alpha, kappa), VESSEL)
+    guard.check_structure(())
+    found = guard.algebraic_condition(np.zeros(4))
+    assert found.rcond_1 is not None
+    error = abs(found.rcond_1 / expected - 1.0)
+    print(f"\n({case}) rcond1 {found.rcond_1:.12e}, off by {error:.1e}")
+    assert error <= 1e-9
+    assert (found.near_singular, found.near_threshold) == (limited, flagged)
+    assert (found.limitation is not None) == limited
+    if found.limitation is not None:
+        assert found.limitation.code == "dae_index_near_singular"
+        assert float(found.limitation.params["rcond"]) == pytest.approx(expected, rel=1e-3)
+    if alpha == 0.0:  # the closed form
+        exact = kappa * S_P / (1.0 + kappa * S_P * P0 * V0 / (CP * S_T))
+        assert found.rcond_1 == pytest.approx(exact, rel=1e-9)
+
+
+def test_a_vessel_of_fixed_density_is_refused() -> None:
+    """(f): the volume row has no algebraic column left."""
+    guard = _guard(_vessel(0.0, 0.0), VESSEL)
+    with pytest.raises(IndexRefusedError) as refused:
+        guard.check_structure(())
+    assert refused.value.coded.code == "dae_index_unsupported"
+    assert dict(refused.value.coded.params) == {"rows": "volume_row"}
+
+
+def test_the_threshold_and_the_ends_of_its_band() -> None:
+    assert not BlockCondition(1e-8).near_singular
+    assert BlockCondition(np.nextafter(1e-8, 0.0)).near_singular
+    assert (
+        BlockCondition(1.0000001e-9).near_threshold and BlockCondition(0.9999999e-7).near_threshold
+    )
+    assert not BlockCondition(0.99e-9).near_threshold
+    assert not BlockCondition(1.01e-7).near_threshold
+    singular = BlockCondition(None)
+    assert singular.near_singular and not singular.near_threshold
+    assert singular.limitation is not None and singular.limitation.params["rcond"] == "0"
+
+
+# -- the tank ---------------------------------------------------------------------------------
+
+
+class ValveTank(ProbeTank):  # type: ignore[misc]
+    """The tank with its outlet flow by a valve, `flow - k p`: it depends on the contents."""
+
+    model_id = "test.probe_tank.valve"
+
+    def __init__(self, volume: float, k: float) -> None:
+        super().__init__(volume, substream=w3.SUBSTREAM)
+        self.k = k
+
+    def rows(self, components: Sequence[str]) -> tuple[str, ...]:
+        return (*super().rows(components), "valve")
+
+    def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
+        found = super().contribute(replace(decl, rows=decl.rows[:-1]), wiring, material, mode)
+        flow, pressure = (owned(decl.instance, "x", name) for name in ("flow", "p"))
+        valve = _row("valve", lambda x, o, p, a: x[flow] - self.k * x[pressure], "molar_flow")
+        return replace(found, rows=(*found.rows, valve))
+
+
+def _with(rest: Rest, unit: ProbeTank, *pins: str) -> tuple[TankCase, np.ndarray]:
+    """`unit` with the feed of `rest` and `pins` at its values, open at its state."""
+    state, at = rest.state, rest.dynamic
+    feed = ([state[v] for v in at.into.amounts], state[at.into.h], state[at.into.pressure])
+    values = {"duty": state[at.duty], "flow": state[at.flow], "pressure": state[at.p]}
+    case = TankCase(unit, feed, {name: values[name] for name in pins})
+    return case, _opened(case, state)
+
+
+def _guard_of(case: TankCase) -> IndexGuard:
+    return IndexGuard(case.problem, case.compiled.spec.differential_map or ())
+
+
+@cases
+def test_the_tank_has_index_one(name: str, phases: int) -> None:
+    case, x = _with(_rest(name, phases), _tank(), "duty", "flow")
+    guard = _guard_of(case)
+    guard.check_structure(case.model.signature("V1#cv"))
+    found = guard.algebraic_condition(x)
+    print(f"\n{name}, {phases} phase(s): rcond1 {found.rcond_1:.2e}")
+    assert not found.near_singular
+
+
+@cases
+def test_a_tank_with_its_pressure_given_has_a_higher_index(name: str, phases: int) -> None:
+    """Its contents' pressure follows from V, N and U; given as well, the flow must see to it."""
+    case, _ = _with(_rest(name, phases), _tank(), "duty", "pressure")
+    with pytest.raises(IndexRefusedError) as refused:
+        _guard_of(case).check_structure(())
+    assert refused.value.coded.code == "dae_index_unsupported"
+    assert "V1.volume_state" in refused.value.coded.params["rows"].split(", ")
+
+
+@cases
+def test_a_steady_start_with_a_flow_nothing_relates_to_the_contents(name: str, phases: int) -> None:
+    """A-6. A constant outlet flow equal to the feed's: any contents are steady, though the matching
+    is perfect. Named are the energy held and the amount held of each component present."""
+    rest = _rest(name, phases)
+    case, x = _with(rest, _tank(), "duty", "flow")
+    with pytest.raises(IndexRefusedError) as refused:
+        _guard_of(case).check_steady_start((), x)
+    assert refused.value.coded.code == "initial_state_undetermined"
+    present = [v for v in case.amounts if rest.state[v] != 0.0]
+    named = refused.value.coded.params["columns"].split(", ")
+    print(f"\n{name}, {phases} phase(s): {named}")
+    assert named == [*present, case.energy]
+
+
+@cases
+def test_a_steady_start_with_a_flow_that_follows_the_pressure(name: str, phases: int) -> None:
+    """The same tank with a valve, or with its pressure given, has one steady state."""
+    rest = _rest(name, phases)
+    k = rest.state[rest.dynamic.flow] / rest.state[rest.dynamic.p]
+    for unit, pins in ((ValveTank(VOLUME, k), ("duty",)), (_tank(), ("duty", "pressure"))):
+        case, x = _with(rest, unit, *pins)
+        found = _guard_of(case).check_steady_start((), x)
+        print(f"\n{name}, {phases} phase(s), {pins}: rcond1 {found.rcond_1:.2e}")
+        assert not found.near_singular
+    case, x = _with(rest, ValveTank(VOLUME, k), "duty")
+    _guard_of(case).check_structure(())
+    assert not _guard_of(case).algebraic_condition(x).near_singular
+
+
+# -- the names of free columns --------------------------------------------------------------------
+
+ROWS: Final = ("r0", "r1", "r2", "r3", "r4")
+COLUMNS: Final = ("N", "z0", "M", "z1", "z2")
+#: Two free directions, (N, z0) and (M, z1), and z2 fixed.
+TWO_FREE: Final = np.array(
+    [
+        [1.0, -2.0, 0.0, 0.0, 0.0],
+        [2.0, -4.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 1.0, 0.0],
+        [0.0, 0.0, 3.0, 3.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0, 5.0],
+    ]
+)
+
+
+def _named(problem: Linear, pairs: Sequence[DifferentialPair]) -> str | None:
+    with pytest.raises(IndexRefusedError) as refused:
+        _guard(problem, pairs).check_steady_start((), np.zeros(len(problem.variable_ids)))
+    assert refused.value.coded.code == "initial_state_undetermined"
+    return refused.value.coded.params.get("columns")
+
+
+def test_every_free_direction_is_named_once_and_in_order() -> None:
+    held = (_amount("r0", "N"), _amount("r2", "M"))
+    assert _named(_linear(TWO_FREE, ROWS, COLUMNS), held) == "N, M"
+    # rows in another order, and rows scaled: the same names
+    for order in ([4, 2, 0, 3, 1], [1, 3, 2, 0, 4]):
+        rows = [ROWS[at] for at in order]
+        assert _named(_linear(TWO_FREE[order] * 7.0, rows, COLUMNS), held) == "N, M"
+
+
+def test_a_held_column_that_is_fixed_is_not_named() -> None:
+    # z2 = -z1 / 5 moves with M, so as a held column it is named; N alone is free without M's part
+    fixed = TWO_FREE.copy()
+    fixed[3] = [0.0, 0.0, 3.0, -3.0, 0.0]
+    held = (_amount("r0", "N"), _amount("r2", "M"))
+    assert _named(_linear(fixed, ROWS, COLUMNS), held) == "N"
+
+
+def test_without_a_held_column_all_that_move_are_named() -> None:
+    fixed = TWO_FREE.copy()
+    fixed[3] = [0.0, 0.0, 3.0, -3.0, 0.0]
+    assert _named(_linear(fixed, ROWS, COLUMNS), (_amount("r2", "M"),)) == "N, z0"
+
+
+def test_a_column_without_a_row_is_named_by_the_matching() -> None:
+    lost = np.array([[1.0, 0.0, 1.0], [0.0, 0.0, 1.0], [2.0, 0.0, 0.0]])
+    problem = _linear(lost, ("r0", "r1", "r2"), ("z0", "N", "z1"))
+    assert _named(problem, (_amount("r0", "N"),)) == "N"
+
+
+def test_above_the_dimension_cap_no_column_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(index, "SVD_DIMENSION_CAP", 4)
+    assert _named(_linear(TWO_FREE, ROWS, COLUMNS), (_amount("r0", "N"),)) is None
+
+
+# -- once per signature -------------------------------------------------------------------------
+
+
+def test_the_matching_runs_once_per_signature(monkeypatch: pytest.MonkeyPatch) -> None:
+    runs: list[int] = []
+    matching = index.dulmage_mendelsohn
+
+    def counted(rows: Any, columns: Any, incidence: Any) -> Any:
+        runs.append(len(rows))
+        return matching(rows, columns, incidence)
+
+    monkeypatch.setattr(index, "dulmage_mendelsohn", counted)
+    problem = _vessel(2.1e-4, 0.0)
+    guard = _guard(problem, VESSEL)
+    one, two = (("phase_set", "v", "L"),), (("phase_set", "v", "L", "V"),)
+    for _ in range(3):
+        guard.check_structure(one)
+    assert (runs, len(problem.reads)) == ([2], 1)
+    # the problem opens in another signature, where the volume row loses its columns
+    problem.entries = _vessel(0.0, 0.0).entries
+    for _ in range(3):
+        with pytest.raises(IndexRefusedError):
+            guard.check_structure(two)
+    assert (runs, len(problem.reads)) == ([2, 2], 2)
+    guard.check_structure(one)
+    assert runs == [2, 2]
+    # F's own matching is another one, kept beside it
+    for _ in range(2):
+        with pytest.raises(IndexRefusedError):
+            guard.check_steady_start(one, np.zeros(4))
+    assert runs == [2, 2, 4]
+
+
+def test_a_problem_that_is_not_square_has_no_index() -> None:
+    with pytest.raises(ValueError, match="as many rows"):
+        _guard(_linear([[1.0, 2.0]], ("r",), ("a", "b")), ())

@@ -21729,3 +21729,15 @@ digest and no acceptance fingerprint moves.
 A slack of the bracket of 1e-9 T (row N3 needs 2.8e-7 T; it is 1e-5 T).
 
 **What would reopen it.** A returned state whose missing phase holds 1e-12 or more of all matter, or a state of the (h, P) system off by more than the tolerances of set S8.
+
+## R-1149: a dynamic problem's points give the one-sided derivative in the column of an absent component, by a switch that steady problems never set (`docs/derivations/F7-absent.md`) (2026-12-25)
+
+(2026-12-25; F7; design lane, LINE08-D08-F7-ABSENT.) Authority: `docs/derivations/F7-absent.md`, assertions F7.AB1 to F7.AB14; steady problems keep `F6GAP-rulings.md` section 3.
+
+**Why.** The derivative exists except at fixed entropy. Without it A-6 refuses a regular steady start of a drum with an absent component, and a full recycle passes as regular; a step needs 1 or 2 iterations more.
+An accepted +0.0 means absent with nothing coming in; an amount below the smallest normal double is assigned +0.0 and recorded.
+
+**Rejected.** The right column in every problem (steady Jacobians, and with them pinned bits, may move); only in `volume_state` or at holdup points (T, h and the outlets stay wrong); rows at a substitute amount of 1e-300 (a
+quantised state on an exact path, diverges at fixed entropy); no change (Newton converges, but the rank tests judge wrongly); a threshold below which a component counts as absent; clipping a negative amount to 0.
+
+**What would reopen it.** The derivation check of section 1, a steady problem in which an absent component enters, or a dynamic case that needs the column at a point `no_derivative` lists.

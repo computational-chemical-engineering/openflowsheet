@@ -257,6 +257,9 @@ order = [
     "openflowsheet.assessment",
     "openflowsheet.studies.nlp.tolerances",
     "openflowsheet.adapters",
+    # ADR 0066 (F7-WO3, DECISION F7-WO3-7): runs in time; reads `verify`'s rcond1 estimate (D7),
+    # `graph`'s matching and `registry`'s `Coded`; `application` starts it.
+    "openflowsheet.dynamic",
     "openflowsheet.verify",
     "openflowsheet.run",
     "openflowsheet.models.syn001.column_unit",

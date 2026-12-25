@@ -200,3 +200,125 @@ against 378c857f3: debt 146.10 -> 146.10, PASS. The full suite was not run.
 
 Beyond the brief: the prototype with `anchor`, `open_at` and `phase_volumes` in place of its own claims gives the note's rows again, order 1 at
 2 s (11.35218 s in 6 solves, 62.15253 s in 9) and order 2 at 1 s (11.09910 s in 6, 62.27744 s in 7), closures 1.9e-16 and 6.9e-16.
+
+## F7-WO2b (the probe tank, E-F7-1, E-F7-2, three open tests of WO4), 2026-12-24, base 4661a0125
+
+Test code only; no file under `src/` changes, so no pin can move.
+
+- **FINDING LINE08-F7-WO4-GAPS, closed.** Each mutation, in a scratch copy, fails a new test: the seed's cap at 5.0 fails
+  `test_a_seed_moves_at_most_half_of_a_component`; `holds=stable` as `True` fails `test_an_untracked_slot_with_a_witness`; `holds=not
+  found.iota` as `True` fails `test_one_component_past_its_boundary`. The third was no gap: it already failed
+  `test_a_slot_without_an_iota[C3]` and `[C1]` at the base (2 failed, 20 passed). The new test adds a point opened by the kernel, not by a claim.
+- **DECISION F7-WO2b-1.** `ProbeTank` has the four rows of note 3.1 and, beside them, the rows that give the outlet the contents' state:
+  `outlet_n[c]` = n_out,c - F N_c / sum N, `outlet_h`, `outlet_p`. The outlet is a connection with C + 2 columns of its own, so four rows alone
+  do not determine it. F is the column `x[flow]`, as in note 3.7 (C independent rows at every C). `outlet_n` divides by the total amount held, so
+  an empty tank is outside it. h and P of the contents are owned (`x[h]`, `x[p]`). Alternative: the point reads the outlet's slots; two
+  rows less, but not the pattern of 3.1. Reversible by: `ProbeTank.contribute`.
+- **DECISION F7-WO2b-2.** The steady variant is the balances, `outlet_h` and `outlet_p`: a steady well-mixed tank needs no contents. It is closed
+  by the duty and one pressure, the dynamic one by the duty and F. The shared rows of the unit are C + 3. On an `h_mass` connection they
+  read stream slots and `x[h]`, `x[p]`, no property value: phases enter E-F7-2 through the state only, not through a flash in a shared row.
+- **DECISION F7-WO2b-3.** `tank_support.POLICY` is a test-only policy: `F6_COMPILED_V1` with note 3.5's nominals of `amount`, `energy` and `volume`
+  and row tolerances of 1e-10 of them. `F7-dynamic-v1` stays WO5's. `TankCase.hold` makes the re-initialisation's system by putting
+  `column - value` in place of each differential row through `V2Problem`'s private row replacement; the real one is WO5's.
+- **FINDING F7-WO2b-1 (design lane; for WO3, WO5).** The Jacobian is wrong in the column of a component that is absent from the contents. At
+  N_c = +0.0 a point's `phase_amount_rows` are 0 for c (one phase: d n_c / d N_c should be 1), so `volume_state`'s entry misses that
+  component's volume. The difference from the one-sided derivative, in units of the row's largest entry: 0.079 and 0.25 (C = 3, one and two phases),
+  0.11 and 0.73 (C = 1). The residual is right, and so are all other rows. With the component present at 1 % of the total the entry is right too.
+  Effect, measured on the re-initialisation: letting in an absent component at 1e-3 or 1e-2 of the total takes 3 or 4 iterations, a present
+  one 2 or 3, with the same outcome, one attempt. It matters when a feed brings a new component into a volume. Pinned as measured in
+  `test_the_column_of_an_absent_component`. Not changed: the rows are those steady points read, so a repair is outside this order.
+- **FINDING F7-WO2b-2.** An attribute's holdup has no scale. `number_flow` has no nominal or tolerance in `F6_COMPILED_V1`, note 3.5 lists none,
+  and no quantity kind names a number held (the probe uses `dimensionless`, whose dimension fits). WO5's policy document must add both,
+  or a volume with moments or counts is refused by `PolicyScalesError`.
+- **FINDING F7-WO2b-3.** The compiler does not enforce Q1.R7. A unit that holds a species beside its groups, or a parent beside its classes, compiles:
+  `unit_problem` checks a pair's kinds and dimensions, not which quantities the substream carries. The test's comparison with the inlet's layout
+  sees both. Proposed: a check in `units_v2/holdups.py` of a `HoldupDecl` against the layout, when the binder makes the declaration (WO5).
+- **FINDING F7-WO2b-4.** No unit can state a lower bound on an owned variable: `OwnedVariable` (`units_v2/types.py:261`) has id, kind and role, the
+  manifest schema v2 has no bound, and `_lower_bounds` (`application/v2_compiled_run.py:891`) covers carried and held amounts only. An owned P may
+  therefore be tried below 0 (FINDING F7-WO4-5). The tests start near the solution and never met it.
+
+**The premise of part 4** holds: no registered method carries a group basis or a `probe.*` attribute. What was tested instead: `ProbeCarried`, a
+unit that holds what its inlet's layout carries, through `compile_units`. **Q1.A10 stays open in its other half:** `energy_state` and `volume_state`
+on a group basis, a partition or moments, that is a solved tank there, needs a property method on that basis.
+
+**F7-WO2b acceptance.** (1) Above. (2) 0 differing bits on the shared rows at C = 1 and 3, one and two phases, at the steady solution and at a state
+with every column moved by up to 1e-3. The other rows hold there to at most 5.5e-4 of their tolerance. Controls: x' = 1e-300 differs on
+all five amount balances; ((n_in + V/3) - n_out) - V/3 differs as well (CasADi cancels (r + V/3) - V/3, so that form shows nothing). The
+re-initialisation returns its own state in 0 iterations with 0.0 change, and from the moved state in 2 iterations within 1.2e-11. (3) Jacobian
+against Richardson differences: worst 2.9e-9 for the components present, and for all five when all are present; **a miss at an absent component**
+(FINDING F7-WO2b-1). M is 1.0 on the map and 0 elsewhere. (4) From a fresh flash and the equation of state by phase: V within 3.8e-15, U within
+2.2e-16 relative. (5) MEA, CO2, H2O: three group holdups and one energy, no species; the four classes of C, not C; moments 0 and 2 of P.
+(6) `tests/f7` 179 passed; `tests/f6/test_structure_v2.py` 7 passed; F0 PASS on M1 to M9; ruff, ruff format and mypy clean on the whole tree;
+`codehealth diff` against 4661a0125: PASS, debt 0.00 -> 0.00, 0 touched files (it does not count tests). The full suite was not run.
+
+## F7-WO3 (the operators, the index, the near-singular test), 2026-12-25, base 05f2b4ffa
+
+New: `dynamic/operators.py` (`held_operator`, `held_start`, `step_operator`), `dynamic/index.py` (`IndexGuard`, `BlockCondition`,
+`IndexRefusedError`), three message codes, `tests/f7/test_operators.py`, `tests/f7/test_index.py`. `TankCase.hold` uses the held operator.
+
+- **FINDING F7-WO3-1 (test data).** `edge_states.STREAMS["C3"]` has **two** components present (EDC, VC), not three; `C5` has three. So
+  WO2b's results "at C = 3" are results at C = 2, and WO4's "C = 3, 5" are C = 2, 3. Closed for the tank: `test_probe_tank.CASES` now has `C5`
+  as well, and all of E-F7-2 passes there (0 bits, re-initialisation back within 1.4e-12, Jacobian 8.2e-10, V 2.2e-16, U 1.3e-15). The names are
+  kept, since records quote them.
+- **FINDING F7-WO3-2 (design lane; a fact of the brief and the wording of A-6).** "The flow fixed" is the undetermined case, not the accepted one.
+  With a constant outlet flow the steady balances hold for any contents: rcond1 is 0 (one component) and at most 7e-18 (EDC, VC), and the matching is perfect. Accepted are a flow
+  that follows the pressure (a valve; rcond1 1.6e-4 to 1.6e-3) and a given pressure with the flow free. The tests are built so.
+- **FINDING F7-WO3-3.** The tank with its pressure given and its flow free has a determined steady state, but is refused `dae_index_unsupported`
+  (`energy_state`, `volume_state` and the pressure's specification): V, N and U give the pressure already. So a run needs both checks; A-6 alone accepts it.
+- **FINDING F7-WO3-4 (red at the base, not touched).** `test_package_imports.py::test_no_unexpected_layers` (the package `dynamic`, since F7-WO4, is not in
+  `LAYERS`) and `test_x01_example_plugin.py::test_the_guide_names_every_kind_with_a_payload_schema` (`holdup_kind_builtin_only`, since F7-WO1).
+- **DECISION F7-WO3-1: which rows and columns a matching names.** Rows: Dulmage-Mendelsohn's over-determined part; columns: its under-determined
+  part. They do not depend on the matching found. A row that is matched in one maximum matching and not in another is therefore named.
+  Alternative: the rows one canonical matching leaves out (shorter, but arbitrary among equals). Reversible by: `check_structure`, `check_steady_start`.
+- **DECISION F7-WO3-2: which columns are named at rcond1 < tau_idx with a perfect matching.** Those that move by more than tau_idx of the largest
+  movement along the free directions: the right singular vectors of the scaled F' of the smallest singular value and of all others at or below tau_idx
+  of the largest. Of these the differential ones, or all when none is differential. No new tolerance; independent of row order and of the basis.
+  For the tank: N of each component present and U. Above K04's cap of 2000 columns for a dense SVD no column is named, and the message says
+  only that the state is not determined. Alternative: name T, P and outlet columns too. Reversible by: `_free_columns`, `_undetermined`.
+- **DECISION F7-WO3-3: scales.** A step row keeps F_r's nominal and tolerance. A held row has its column's nominal, and the row's tolerance
+  relative to its nominal; `CompiledProblem` does not carry a column's own tolerance. It decides nothing from `held_start`, where the held rows
+  are exactly 0. Reversible by: `_Held.scaling`, `_Held.row_tolerance`.
+- **DECISION F7-WO3-4: held bits.** `held_start` writes the values, and the held columns are in `exact_columns` (K03 section 5.3 (e)). In these tests
+  the bits also hold without the second: a mutant without it passed the solves, so only an assertion on the set covers it.
+- **DECISION F7-WO3-5: `dae_index_near_singular` is in the family `notice`.** `limitations.yaml` is generated from the support matrix, whose ids
+  are not message codes. No pin outside the catalogue's own pages moved.
+- **DECISION F7-WO3-6: a signature is the caller's.** `CompiledProblem` cannot say in which signature it is open, so `IndexGuard` takes it as an
+  argument, and the problem must be open in it. `ContractResult.signature` serves.
+- **DECISION F7-WO3-7: codehealth's layer order gets `openflowsheet.dynamic`,** under `application` and above `verify` (own commit). The package had
+  no place, so each import of a placed one counted as a violation; the brief requires K04's estimate from `verify`. For the reviewer to confirm.
+
+**Acceptance.** (1) E-F7-4: (a) 4.4999999514e-5, 0 off; (b) 1.3e-13, (c) 7.2e-13, (d) 2.4e-14, (e) 1.6e-10 relative; limitation and flag as registered;
+(f) refused naming `volume_row`; the tank accepted, rcond1 6.3e-6 to 1.1e-2. (2) 0 bits, 1, 2 and 3 components present, one and two phases. (3) The differences'
+own floor 6.7e-9 to 4.7e-8; worst 3.3e-9 to 2.6e-8 at orders 1 and 3, every component present; `a` dropped 1.0, psi in the Jacobian >= 1.7e6. (4) At
+rest: off by at most 7.3e-13 (Newton of note 3.6, not the contract). Duty + 1 %: N within 8.5e-17, U within 1.2e-15 of the throughput. (5) FINDING 2. (6) One
+matching per signature, refusals included; F's own is kept beside it. (7) Wide run at 5e05f2bd6 (`f7wo3-wide`: `tests/f7`, `tests/f6` with `test_structure_v2.py`, the message, document,
+registry and surface suites): 2756 passed, 1 skipped, 4 xfailed, **2 failed, both also red at the base** (FINDING F7-WO3-4). F0 PASS on M1 to M9;
+ruff and mypy clean on the whole tree. **`codehealth diff` against 05f2b4ffa: FAIL**, 3 layer violations, debt 0.00 -> 0.00; it judges by the base's
+layer order, which has no place for `dynamic`. With DECISION F7-WO3-7's order `codehealth arch` lists none of `dynamic`. The new files are at 10.0.
+The full suite was not run.
+
+**Stopped / left.** The drum of note 3.7 without its level controller (A-6 there) is WO6b's. The Jacobian's column of an absent component (F7-WO2b-1) is untouched:
+steps and held solves here either have it at 0 with a zero step, or all components present. **For WO5:** check both `check_structure` and
+`check_steady_start`; the second needs a state, so call it at the steady solution, and at the last state when that solve fails as singular.
+**For WO6a:** start a held solve at `held_start`; a step row's rounding floor is about 1e-16 a |x_c|, which passes the row's 1e-9 mol/s at h below about 1 ms
+for 1e4 mol.
+
+## D08-F7-ABSENT (the column of an absent component), 2026-12-25, base 6d46a0eb1, design lane
+
+Authority: `docs/derivations/F7-absent.md` (R-1149); values `docs/derivations/scripts/f7_absent.py` (29 claims, `--check`). No production code.
+
+- **FINDING F7-WO2b-1, ruled; it is wider than written.** At (h, P) not only the entering component's volume is missing: dT/dN_c and the shift of the present components
+  between the phases are wrong too (with H fixed 0 instead of -15 K/mol at A2). And with outlets that read phase amounts (`std.flash.dynamic`, WO6b) the block of an absent
+  component is zero, so A-6 refuses a regular steady start `initial_state_undetermined`; a full recycle of a component that one phase keeps would pass as regular.
+- **RULING.** The one-sided derivative exists at fixed (T, P), (P, H), (U, V) and (T, V), not at (P, S). `implicit_rows(entering=True)` gives it with one more right-hand side.
+  The switch is `MaterialModel.entering`, set by `compile_units` for every point of a dynamic problem and by no steady one; `PointEvaluation.no_derivative` names the columns that
+  are not the derivative. D7's matching does not change. Regular rows are right from the smallest normal double up.
+- **FINDING D08-F7-ABSENT-1.** `DelegatedFace.call` fills dh/dn and d ln phi/dn of a zero-amount component with +0.0 because it always asks for `s` as well; without `s` the
+  delegate answers them (`wilson-ig-v2`: -7448.24 J/mol2). Right for steady problems by F6GAP 3; F7-WO2c changes it with the switch on.
+- **FINDING D08-F7-ABSENT-2.** The regular rows fail for an amount of 4e-309 mol or less (not finite, or shares that sum to 0), and a washout gets there in 296 steps at h = 10 tau. Rule 6 of section 3.
+- **FINDING D08-F7-ABSENT-3.** With 1e-12 mol/s of a new component in the feed every row of the step is within its tolerance at N_c = +0.0. Rule 4 of section 3: one more Newton step.
+- **New work order F7-WO2c,** before WO5 (section 7 of the document). For WO6a: rules 2, 4, 6. For WO6b: F7.AB8. This branch has no check-command manifest: register
+  `f7_absent.py --check` in INFRA-1's when the branches meet.
+
+**Measured with a scratch prototype** (not committed): against the JSON at four states, worst 2.0e-10; `ProbeTank`'s Jacobian, every column, worst 7.0e-7 (today 0.079 to 0.73); first step
+after a new component enters: 3 to 5 iterations instead of 4 to 7, 18 of 18 cases, same solution to 5e-14.
