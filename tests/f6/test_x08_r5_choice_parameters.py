@@ -59,8 +59,9 @@ def test_parse_passes_a_string_through() -> None:
 
 
 def test_parameter_leaves_a_string_and_converts_a_quantity() -> None:
-    assert parameter_value("work_model", "isentropic") == "isentropic"
-    assert parameter_value("eta", {"kind": "dimensionless", "unit": "1", "value": 0.75}) == 0.75
+    assert parameter_value("work_model", "isentropic", "dimensionless") == "isentropic"
+    eta = {"kind": "dimensionless", "unit": "1", "value": 0.75}
+    assert parameter_value("eta", eta, "dimensionless") == 0.75
 
 
 def test_manifest_admits_a_member_of_values() -> None:

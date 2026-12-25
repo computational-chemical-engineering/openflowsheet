@@ -25,14 +25,15 @@ A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); i
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, Final
 
 from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.revision_v2.validate import FROM_PORT
 from openflowsheet.thermo.conventions import is_reaction_consistent
-from openflowsheet.units import convert_input_value
+from openflowsheet.units import KINDS, convert_input_value
 from openflowsheet.units_v2.manifest import material_sides
 from openflowsheet.units_v2.types import BoundReaction, ParameterValue
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
@@ -133,22 +134,29 @@ def indexed(value: Any) -> bool:
     )
 
 
-def _si(name: str, entry: Mapping[str, Any]) -> float:
+def _si(name: str, entry: Mapping[str, Any], declared: str | None) -> float:
     kind = entry["kind"]
-    value, _ = convert_input_value(name, entry["value"], entry["unit"], kind, kind, "", None, {})
+    required = kind if declared in (None, FROM_PORT) else declared
+    value, _ = convert_input_value(
+        name, entry["value"], entry["unit"], kind, required, "", None, {}
+    )
     return float(value)
 
 
-def parameter_value(name: str, entry: Mapping[str, Any] | str) -> ParameterValue:
+def parameter_value(
+    name: str, entry: Mapping[str, Any] | str, declared: str | None
+) -> ParameterValue:
     """An instance parameter as the unit's factory takes it: a quantity in SI (`_si`), a choice
     or component parameter's string as given (LINE07-X08 ruling 6, ADR 0065 Amendment 9-2;
     `parameter_refusals` admitted it), a carried-indexed parameter's map (Amendment 9-3) as its
-    values in SI by component, in the map's order (`_topology` reorders it to carried order)."""
+    values in SI by component, in the map's order (`_topology` reorders it to carried order).
+    `declared` is the manifest's `quantity_kind` (`None` for a name it does not declare); a
+    quantity of another kind is not converted."""
     if isinstance(entry, str):
         return entry
     if indexed(entry):
-        return {c: _si(f"{name}[{c}]", quantity) for c, quantity in entry.items()}
-    return _si(name, entry)
+        return {c: _si(f"{name}[{c}]", quantity, declared) for c, quantity in entry.items()}
+    return _si(name, entry, declared)
 
 
 def _choice(declared: Mapping[str, Any]) -> bool:
@@ -179,6 +187,29 @@ def _admitted(
     return not _choice(found) and not indexed(entry)
 
 
+def _of_kind(quantity: Mapping[str, Any], declared: str) -> bool:
+    """Whether `quantity` is of the manifest's kind `declared`, with that kind's registered
+    dimension. A `from_port` parameter's kind is its port's (`controller_refusals`' caller), so
+    only its dimension is judged here."""
+    kind = quantity.get("kind")
+    if declared not in (FROM_PORT, kind) or kind not in KINDS:
+        return False
+    return quantity.get("dimension") == list(KINDS[kind])
+
+
+def _mistyped(found: Mapping[str, Any] | None, name: str, entry: Any) -> Iterator[str]:
+    """The names of the admitted `entry`'s quantities that are not `_of_kind`: `<name>`, or
+    `<name>[<c>]` for a member of a carried-indexed map (map order)."""
+    if found is None or isinstance(entry, str):
+        return
+    members = (
+        ((f"{name}[{c}]", quantity) for c, quantity in entry.items())
+        if indexed(entry)
+        else ((name, entry),)
+    )
+    yield from (at for at, quantity in members if not _of_kind(quantity, found["quantity_kind"]))
+
+
 def parameter_refusals(
     manifest: Mapping[str, Any],
     instance: Mapping[str, Any],
@@ -189,16 +220,22 @@ def parameter_refusals(
     parameter and only one of its `values`, or on a component parameter naming a component whose
     coefficient in the one reaction is negative; a map only on a carried-indexed parameter, which
     takes nothing else; any other value is `parameter_quantity_invalid` (a name the manifest does
-    not declare is `admit`'s `parameter_unsupported`). Then each manifest
+    not declare is `admit`'s `parameter_unsupported`). A quantity, and each member of a map, is of
+    the parameter's declared `quantity_kind` and that kind's registered dimension
+    (FINDING LINE08-KIND), else the same code (`<name>[<c>]` for a member). Then each manifest
     parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
     map's members against the unit's carried index are `carried_refusals`'."""
     declared = {p["name"]: p for p in manifest.get("parameters") or ()}
     refusals = []
     for name, entry in instance["parameters"].items():
-        if not _admitted(declared.get(name), entry, reactions):
-            refusals.append(
-                Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
-            )
+        found = declared.get(name)
+        wrong = (
+            _mistyped(found, name, entry) if _admitted(found, entry, reactions) else (name,)
+        )
+        refusals.extend(
+            Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": at})
+            for at in wrong
+        )
     refusals.extend(
         Coded("parameter_missing", {"instance": instance["id"], "parameter": name})
         for name in declared
