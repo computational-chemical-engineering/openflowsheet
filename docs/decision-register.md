@@ -21768,3 +21768,21 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** `reaction/slots.py` imported `phase.trials` and `phase` imports `reaction`: a cycle. The expression is the same.
 
 **Rejected.** Leaving it in `phase/trials.py` (the cycle). A second copy was not made.
+
+## R-1153: a reactive point names a component that no reaction can form from its inlets in `no_derivative` (X13-WO3e-UNFORMED) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3e.) Text: `docs/X13_DECISIONS.md`, X13-WO3e-UNFORMED.
+
+**Why.** S+ is held in the derivatives of the equilibrium, so such a component has no column of its own: against one-sided differences it is wrong by 1.0 to 3.0 of the row's largest entry. Every other absent component's column is right to 8.9e-8.
+
+**Rejected.** An empty list at every reactive point (a wrong column, not named). F7-absent's column for an inert only (a second rule, and none for a component that enlarges S+).
+
+**What would reopen it.** A derivation of the one-sided column where S+ grows.
+
+## R-1154: the phase and unit modules of a reactive point take their target and their codes from the caller (X13-WO3e-TARGET, X13-WO3e-CODES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3e.) Text: `docs/X13_DECISIONS.md`, X13-WO3e-TARGET and X13-WO3e-CODES.
+
+**Why.** `phase.reactive` and `units_v2.reacting` each added an import that `repo-layers` forbids. `phase.flash` forms the point and `units_v2.compile` raises the codes; both had these imports before.
+
+**Rejected.** An exception in `.codehealth/config.toml`.

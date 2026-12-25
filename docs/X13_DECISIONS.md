@@ -195,3 +195,38 @@ Outcomes (X13-WO3d, 2026-12-25):
    `reaction/fixed.py` 4.0, `units_v2/compile.py` 4.0, `units_v2/manifest.py` 6.0.
 
 **For WO4.** `std.point_requests` does not pass `basis` on; `record_component_facts` is not touched. The verifier's own points (`material_spec`) know no basis. Underflowed species are in `ReactionRecord.underflowed` for `trace_underflow`; nothing emits the notice yet.
+
+## WO3e: wp/F7 (F7-WO2c) merged, code health, pins, 2026-12-25, base 567cc4588
+
+Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/test_x13_entering.py`.
+
+- **X13-WO3e-UNFORMED (for the reviewer; corrects the brief's premise).** At a point with a conserved basis the switch `MaterialModel.entering` moves no bit. The columns cover every component of S+,
+  an absent product or reactant included. They do **not** cover a component that no reaction can form from the inlets (outside S+: an absent inert, or H2O and H2 for a feed of CO and CO2):
+  S+ is held there and the column is wrong by 1.0 to 3.0 of the row's largest entry. With the switch on, `no_derivative` names it at every inlet; the column itself stays as it was.
+  Alternative: F7-absent's column for an inert; a component that enlarges S+ needs a derivation first. Reversible by: `FaceRows.no_derivative` in `reactive.implicit_rows_at`. R-1153.
+- **X13-WO3e-ENTROPY.** F7-WO2c names every absent component where the entropy enters. Not at a conserved basis: a component of S+ has a finite amount in the slots, so dS/dn is finite and tested.
+- **X13-WO3e-DORMANT.** A dormant point names `point.count` inputs: every amount of every inlet.
+- **X13-WO3e-TARGET.** `reactive_point` moved from `phase/reactive.py` to `phase/flash.py`, beside `native_target`: the caller forms the spec's target, as for `multiphase`. `phase.reactive` then imports
+  `material.phase_id` for annotations only and `material.point_eval` not at all. Alternative: the same import as `phase/flash.py`, whose edge is an old violation. R-1154.
+- **X13-WO3e-CODES.** `reacting_system` returns (code, params) pairs; `units_v2/compile.py` raises them as `Coded`. The neighbours import `Coded` themselves, each an old violation. R-1154.
+- **X13-WO3e-CONDITIONS.** `reaction.response.Conditions` (P, datum, phase model, T domain) replaces four parameters of `search_enthalpy`, `from_slots` and `at_slots`.
+- **X13-WO3e-MODEL.** The merge took `material/model.py` past 2000 lines (2022). `chained` and `entering_partials` moved to `material/point_eval.py`, and `SPECS`, a second copy of `phase.types.SPECS`, was dropped.
+
+### Measured
+
+- Columns against one-sided differences of second order, six cases, TP and PH, one and two inlets, all rows (T, h, n, enthalpy flow, entropy flow, slot amounts, enthalpies and volumes):
+  worst 8.9e-8 of the row's largest entry (1e-5). Rows that vanish at (T, P), with as many phases as conserved rows, are judged against their value per mole of feed.
+- Exact comparison of ab008d8e9 and e880e6927: F5 253 tests with 5799 answers, X13 86 tests with 1330 answers, S8, H1 and H2 156 answers: 0 differ. S8 OK (24 states); H1 54 and H2 60 states, 0 failures, 0 witnesses.
+- `codehealth diff` against 6f8c59985: before 518.90 -> 556.20 with 7 failures, after 529.90 -> 513.60 with one, `phase/multiphase.py` over 2000 lines (2010; CH08).
+- Wide run `x13w3e` at e880e6927: 3198 passed, 2 failed (the digest pin and PERF-2's certificate digest), 9 skipped, 24 xfailed; F0 PASS on M1 to M9.
+
+**X13-WO3e-PIN.** Cause: `compiler_sha256` alone. With wp/F7's source hashes and module set the merged code meets the old certificates and `x_sha256` of all four samples.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | fbd0293b | a77655f2 |
+| PERF-2 F1 cold and replay | 59d553ba | f491d608 |
+| PERF-2 F5D | a23cb881 | 7a4eb1f9 |
+| PERF-2 F4 | | unmoved |
+
+**For WO4 to WO6.** Use `flash.reactive_point`, not `reactive.reactive_point`. A dynamic reactor with an absent inert has a column that is no derivative, named in `no_derivative`.
