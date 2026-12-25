@@ -34,7 +34,7 @@ VOID: Final = (f"{DRUM}/vapor_outlet", "valve_void")
 VOLUME: Final = (f"{DRUM}/volume/value", 100.0 * molar_volume())
 
 
-def _water(h: float) -> tuple[Any, np.ndarray]:
+def _water(h: float) -> tuple[Any, Any]:
     """The level loop's drum at 10 bar with the contents' enthalpy moved by `h`, J/kg, off rest."""
     found = drum(0.2, [], 10.0)
     problem, state = found.problem, at_rest(found)
@@ -44,7 +44,7 @@ def _water(h: float) -> tuple[Any, np.ndarray]:
     return problem, x
 
 
-def _cubic(h: float, *changes: Any, p: float = P0) -> tuple[Any, np.ndarray]:
+def _cubic(h: float, *changes: Any, p: float = P0) -> tuple[Any, Any]:
     """The five components' drum, the contents' enthalpy moved by `h`, J/kg, from the start's, at
     `p`, Pa."""
     found = filled(outlet_pressures(documents([VOLUME, *changes]), P_OUT), [], 1.0)
@@ -87,7 +87,7 @@ STATES: Final = {
 }  # fmt: skip
 
 
-def _opened(name: str) -> tuple[Any, np.ndarray]:
+def _opened(name: str) -> tuple[Any, Any]:
     build, regime, sent = STATES[name]
     problem, x = build()
     open_points(problem, x)
@@ -223,8 +223,8 @@ def test_a_reversal_with_five_components() -> None:
 
 def test_a_small_feed_that_ramps_to_nothing_ends_typed() -> None:
     """FINDING F7-WO6e-B, a limit and not a wish: at the breakpoint 1e-10 of a feed of 0.5 mol/s
-    per component is within its specification's tolerance, so the held solve keeps it, and the next step has no
-    feed in the rows of one that flows. A step to nothing runs."""
+    per component is within its specification's tolerance, so the held solve keeps it,
+    and the next step has no feed in the rows of one that flows. A step to nothing runs."""
     names = list(zip(COMPONENTS, SHARES, strict=True))
     cooling = duty([5.0], [0.0, -1.0e4])
     ramp = [_line(f"n_{c}", (5.0, 10.0), (RATE * s, 0.0)) for c, s in names]

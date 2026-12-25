@@ -445,79 +445,88 @@ def _quantity(parameter: Mapping[str, Any] | None) -> str | None:
 
 
 def _defaults_from(manifest: Mapping[str, Any]) -> str | None:
-    declared = {parameter["name"]: parameter for parameter in manifest["parameters"]}
+    steady = "steady" in manifest["modes"]
+    own = {p["name"]: _quantity(p) for p in manifest["parameters"] if "default_from" not in p}
     for index, parameter in enumerate(manifest["parameters"]):
         if "default_from" not in parameter:
             continue
-        source, kind = declared.get(parameter["default_from"]), _quantity(parameter)
-        if (
-            "steady" in manifest["modes"]
-            or kind is None
-            or _quantity(source) != kind
-            or "default_from" in (source or {})
-        ):
+        kind = _quantity(parameter)
+        if steady or kind is None or own.get(parameter["default_from"]) != kind:
             return f"/parameters/{index}/default_from"
     return None
 
 
 #: The laws of a separated volume's outlet (`application.v2_separation`).
 SEPARATION_LAWS: Final = frozenset({"valve", "valve_void", "pump"})
-#: The kinds of what `separated_contents` names: by member (section, member there).
-_SEPARATED_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
-    {
-        ("parameter", "volume"): "volume",
-        ("parameter", "dp_nominal"): "pressure",
-        ("column", "pressure"): "pressure",
-    }
-)
-_LEVEL_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
-    {("column", "column"): "dimensionless", ("row", "row"): "dimensionless"}
-)
-_OUTLET_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
-    {
-        ("parameter", "capacity"): "molar_flow",
-        ("parameter", "opening"): "dimensionless",
-        ("column", "flow"): "molar_flow",
-        ("row", "flow_row"): "molar_flow",
-        ("row", "enthalpy_row"): "specific_enthalpy",
-    }
-)
+#: The kinds of what `separated_contents` names, by member: (what it is, its quantity kind).
+_SEPARATED_KINDS: Final = {
+    "volume": ("parameter", "volume"),
+    "dp_nominal": ("parameter", "pressure"),
+    "pressure": ("column", "pressure"),
+}
+_LEVEL_KINDS: Final = {"column": ("column", "dimensionless"), "row": ("row", "dimensionless")}
+_OUTLET_KINDS: Final = {
+    "law": ("law", "dimensionless"),
+    "capacity": ("parameter", "molar_flow"),
+    "opening": ("parameter", "dimensionless"),
+    "flow": ("column", "molar_flow"),
+    "flow_row": ("row", "molar_flow"),
+    "enthalpy_row": ("row", "specific_enthalpy"),
+}
+
+
+def _named_kinds(manifest: Mapping[str, Any]) -> dict[tuple[str, str], str | None]:
+    """The kind of everything that `separated_contents` may name, by (what it is, name)."""
+    found: dict[tuple[str, str], str | None] = {}
+    for parameter in manifest["parameters"]:
+        found["parameter", parameter["name"]] = _quantity(parameter)
+        if SEPARATION_LAWS.issuperset(parameter["domain"].get("values", ("",))):
+            found["law", parameter["name"]] = parameter["quantity_kind"]
+    for variable in manifest["internal_variables"]:
+        if variable["field"] == "x" and "index" not in variable:
+            found["column", f"x[{variable['name']}]"] = variable["quantity_kind"]
+    for row in manifest["rows"]:
+        if "index" not in row:
+            found["row", row["id"]] = row["quantity_kind"]
+    return found
+
+
+def _misnamed(
+    named: Mapping[str, Any],
+    expected: Mapping[str, tuple[str, str]],
+    kinds: Mapping[tuple[str, str], str | None],
+) -> str | None:
+    """The first member of `named` whose name does not exist or is of another kind."""
+    for member, (what, kind) in expected.items():
+        if kinds.get((what, named[member])) != kind:
+            return member
+    return None
+
+
+def _separated_ports(manifest: Mapping[str, Any], point: str) -> set[str] | None:
+    """The routed ports of a `point` over a control volume, `None` for any other point."""
+    held = {p["id"] for p in manifest["state_points"] if "holdup" in p["amounts"]}
+    routed = [r for r in manifest["phase_routing"] if r["point"] == point]
+    if point not in held or len(routed) != 1:
+        return None
+    ports = (routed[0]["vapor"], *routed[0]["light_to_heavy"], routed[0]["solids"])
+    return {port for port in ports if port is not None}
 
 
 def _separation(manifest: Mapping[str, Any]) -> str | None:
     entry = manifest.get("separated_contents")
     if entry is None:
         return None
-    where = "/separated_contents"
-    held = {point["id"] for point in manifest["state_points"] if "holdup" in point["amounts"]}
-    routed = [r for r in manifest["phase_routing"] if r["point"] == entry["point"]]
-    if entry["point"] not in held or len(routed) != 1:
+    where, ports = "/separated_contents", _separated_ports(manifest, entry["point"])
+    if ports is None:
         return f"{where}/point"
-    (routing,) = routed
-    ports = [routing["vapor"], *routing["light_to_heavy"], routing["solids"]]
-    if set(entry["outlets"]) != {port for port in ports if port is not None}:
+    if ports != entry["outlets"].keys():
         return f"{where}/outlets"
-    kinds = {
-        "parameter": {p["name"]: _quantity(p) for p in manifest["parameters"]},
-        "column": {
-            f"x[{v['name']}]": v["quantity_kind"]
-            for v in manifest["internal_variables"]
-            if v["field"] == "x" and "index" not in v
-        },
-        "row": {r["id"]: r["quantity_kind"] for r in manifest["rows"] if "index" not in r},
-    }
-    laws = {p["name"]: set(p["domain"].get("values", ())) for p in manifest["parameters"]}
-    parts = [(where, entry, _SEPARATED_KINDS), (f"{where}/level", entry["level"], _LEVEL_KINDS)]
-    for port, outlet in entry["outlets"].items():
-        at = f"{where}/outlets/{port}"
-        if not laws.get(outlet["law"]) or not laws[outlet["law"]] <= SEPARATION_LAWS:
-            return f"{at}/law"
-        parts.append((at, outlet, _OUTLET_KINDS))
-    for at, named, expected in parts:
-        for (section, member), kind in expected.items():
-            if kinds[section].get(named[member]) != kind:
-                return f"{at}/{member}"
-    return None
+    parts = {where: (entry, _SEPARATED_KINDS), f"{where}/level": (entry["level"], _LEVEL_KINDS)}
+    parts |= {f"{where}/outlets/{q}": (o, _OUTLET_KINDS) for q, o in entry["outlets"].items()}
+    kinds = _named_kinds(manifest)
+    wrong = ((at, _misnamed(named, expected, kinds)) for at, (named, expected) in parts.items())
+    return next((f"{at}/{member}" for at, member in wrong if member is not None), None)
 
 
 def manifest_problem(
