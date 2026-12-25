@@ -907,10 +907,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['start, control, loop; deciding number TX-6']
     lane: Opus
-    status: open
+    status: running
     order: 221
-    branch: null
-    brief: null
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO1b.md'
     judgment: null
     merge: null
     note: 'needs WO1a'
