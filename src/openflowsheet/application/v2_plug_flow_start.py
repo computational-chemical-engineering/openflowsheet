@@ -3,8 +3,10 @@
 
 `plug_flow_start` gives each node its extents and its enthalpy flow. With T specified on the outlet
 and the duty free, the duty is repeated `_SWEEPS` times from the enthalpy flow of the last march's
-outlet at that T; the flowsheet solve ends the iteration. An element whose equations have no
-solution with positive amounts at each stage is `discretisation_unresolved(<instance>, <N>)`.
+outlet at that T; the flowsheet solve ends the iteration. Where Newton's steps fail in an element,
+as when a reaction ignites inside it, they start once more from the state far downstream (X13-spec
+3.3). An element without a solution with positive amounts at each stage, from both starts, is
+`discretisation_unresolved(<instance>, <N>)`.
 """
 
 from __future__ import annotations
@@ -18,6 +20,13 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 import numpy.typing as npt
 
+from openflowsheet.application.v2_start_march import (
+    STEADY,
+    ExhaustedError,
+    PointRates,
+    coefficients,
+    settled,
+)
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.model import (
     OutputRequest,
@@ -27,13 +36,12 @@ from openflowsheet.material.model import (
 )
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.pfr import RADAU_A, RADAU_C, STAGES
-from openflowsheet.std.rate_law import RateState, rate_of
 from openflowsheet.units_v2.compile import point_id, unit_methods
 from openflowsheet.units_v2.nodes import point_node
 
 if TYPE_CHECKING:
     from openflowsheet.units_v2.compile import UnitToCompile
-    from openflowsheet.units_v2.types import BoundReaction, UnitDeclaration
+    from openflowsheet.units_v2.types import UnitDeclaration
 
 __all__ = ["plug_flow_start"]
 
@@ -67,15 +75,17 @@ class _March:
         self.model, self.feed = problem.model, feed
         self.unit: Any = unit.model
         self.instance = unit.binding.instance
-        self.reactions = unit.binding.reactions
-        self.names = unit.binding.ports["outlet"][0].carried
-        self.nu = np.array(
-            [[_coefficient(r, c) for r in self.reactions] for c in self.names], dtype=float
-        )
+        reactions, names = unit.binding.reactions, unit.binding.ports["outlet"][0].carried
         self.point = point_id(self.instance, point_node(self.unit.point, 1))
         first = problem.compiled.points[self.point]
-        self.outputs = tuple(first.symbols)
-        self.slots = first.slots
+        self.read = PointRates(
+            reactions,
+            names,
+            coefficients(reactions, names),
+            tuple(first.symbols),
+            first.slots,
+            feed.pressure,
+        )
         self.step = volume / self.unit.elements
         self.opened = False
 
@@ -92,42 +102,36 @@ class _March:
         self.opened = True
         return self.model.evaluate(self.point, inputs)
 
-    def _rates_at(self, outputs: Array, amounts: Array) -> list[float]:
-        values = dict(zip(self.outputs, outputs, strict=True))
-        held = [values[f"{slot}.n"] for slot in self.slots]
-
-        def mean(output: str) -> float:
-            read = (values[f"{slot}.{output}"] for slot in self.slots)
-            return math.fsum(n * y for n, y in zip(held, read, strict=True)) / math.fsum(held)
-
-        total = float(amounts.sum())
-        fractions = {c: float(n) / total for c, n in zip(self.names, amounts, strict=True)}
-        state = RateState(float(values["T"]), self.feed.pressure, fractions, mean)
-        return [rate_of(reaction, state, math) for reaction in self.reactions]
-
     def rates(self, extents: Array, heat: float) -> tuple[Array, Array]:
-        """The rates and their derivatives to the extents: the point's own Jacobian, and
-        a difference of the rate law along each column, on the side where no amount is negative."""
+        """The rates and their derivatives to the extents, by the point's own Jacobian."""
         found = self.evaluation(extents, heat)
-        outputs, amounts = np.array(found.values), np.array(self.feed.total) + self.nu @ extents
         fed = len(self.feed.amounts)
-        along = np.array(found.jacobian)[:, fed : fed + len(self.reactions)]
-        rates = np.array(self._rates_at(outputs, amounts))
-        slope = np.zeros((len(rates), len(rates)))
-        for s in range(len(rates)):
-            size = 1e-7 * float(amounts.sum())
-            if np.any(amounts + size * self.nu[:, s] < 0.0):
-                size = -size
-            moved = outputs + size * along[:, s], amounts + size * self.nu[:, s]
-            if not np.any(moved[1] < 0.0):  # else both directions leave the feasible set
-                slope[:, s] = (np.array(self._rates_at(*moved)) - rates) / size
-        return rates, slope
+        along = np.array(found.jacobian)[:, fed : fed + len(self.read.reactions)]
+        return self.read.with_slope(np.array(found.values), along, self._amounts(extents))
+
+    def _amounts(self, extents: Array) -> Array:
+        amounts: Array = np.array(self.feed.total) + self.read.nu @ extents
+        return amounts
+
+    def _spent(self, before: Array, heat: float) -> Array | None:
+        """The state far downstream of `before`: the end of dξ/ds = V r(ξ), the equilibrium or the
+        spent feed (`v2_start_march.settled`)."""
+
+        def rates(extents: Array) -> tuple[Array, Array]:
+            if np.any(self._amounts(extents) < 0.0):
+                raise ExhaustedError("the extents use more of a component than there is")
+            r, slope = self.rates(extents, heat)
+            volume = self.step * self.unit.elements
+            return volume * r, volume * slope
+
+        end = settled(rates, list(before), sum(self.feed.total))
+        return end.extents if end.reason == STEADY else None
 
     def _residual(
         self, element: int, before: Array, x: Array, heats: Sequence[float]
     ) -> tuple[Array, Array]:
         """F = X - X_0 - (V/N) A r(X) of one element, stage by stage, and dF/dX."""
-        first, count = STAGES * element, len(self.reactions)
+        first, count = STAGES * element, len(self.read.reactions)
         read = [self.rates(x[i], heats[first + i]) for i in range(STAGES)]
         rates = np.array([r for r, _ in read])
         value = x - before - self.step * _A @ rates
@@ -156,18 +160,23 @@ class _March:
         return None
 
     def element(self, element: int, before: Array, heats: Sequence[float]) -> Array:
-        """The extents at the stages of `element`, from `before` at its start, by Newton steps."""
-        x = np.tile(before, (STAGES, 1))
-        found = self._newton(element, before, x, heats)
+        """The extents at the stages of `element`, from `before` at its start, by Newton steps: from
+        the state there and, where they fail, from the state far downstream."""
+        found = self._newton(element, before, before, heats)
+        if found is None:
+            spent = self._spent(before, heats[STAGES * element + STAGES - 1])
+            if spent is not None:
+                found = self._newton(element, before, spent, heats)
         if found is None:
             params = {"instance": self.instance, "elements": self.unit.elements}
             raise StatePointRefusedError(Coded("discretisation_unresolved", params))
         return found
 
     def _newton(
-        self, element: int, before: Array, x: Array, heats: Sequence[float]
+        self, element: int, before: Array, guess: Array, heats: Sequence[float]
     ) -> Array | None:
-        """The solution from `x`, or `None` where the steps do not reach one."""
+        """The solution from `guess` at every stage, or `None` where the steps do not reach one."""
+        x = np.tile(guess, (STAGES, 1))
         found = self._residual(element, before, x, heats)
         for _ in range(_ITERATIONS):
             move = -np.linalg.solve(found[1], found[0]).reshape(x.shape)
@@ -182,14 +191,14 @@ class _March:
 
     def profile(self, heats: Sequence[float]) -> Array:
         """The extents by node and reaction."""
-        before, found = np.zeros(len(self.reactions)), []
+        before, found = np.zeros(len(self.read.reactions)), []
         for element in range(self.unit.elements):
             found.append(self.element(element, before, heats))
             before = found[-1][-1]
         return np.concatenate(found)
 
     def leaving(self, extents: Array) -> tuple[float, ...]:
-        return tuple(map(float, np.array(self.feed.total) + self.nu @ extents))
+        return tuple(map(float, self._amounts(extents)))
 
 
 def plug_flow_start(
@@ -250,10 +259,6 @@ def _heated(
 
 def _positions(elements: int) -> list[float]:
     return [(e + c) / elements for e in range(elements) for c in RADAU_C]
-
-
-def _coefficient(reaction: BoundReaction, component: str) -> float:
-    return next((p / q for c, p, q in reaction.stoichiometry if c == component), 0.0)
 
 
 def _mass(layout: Any, amounts: Sequence[float]) -> float:

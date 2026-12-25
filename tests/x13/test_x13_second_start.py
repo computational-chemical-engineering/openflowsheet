@@ -1,5 +1,5 @@
-"""The second start of the kinetic reactors after a failed solve (X13-spec 3.2; D08-X13-R5,
-ruling 7): X13.A42 (KC6), A43 (KC7), A44 (KC8), tanks in series and in a recycle.
+"""The second start of the kinetic reactors after a failed solve (X13-spec 3.2 and 3.3; D08-X13-R5,
+ruling 7): X13.A42 (KC6), A43 (KC7), A44 (KC8) and A46 (PF6), tanks in series and in a recycle.
 A45, that no converged run changes, holds by A19 and the cases of `test_x13_cstr.py` with the count
 of `test_a_converged_run_has_no_second_start`."""
 
@@ -19,14 +19,16 @@ from unit_support import (
     document,
     failing,
     instance,
+    outlet,
     power_law,
     quantity,
     rate,
+    refusals,
     run,
     specification,
 )
 
-from openflowsheet.application import v2_compiled_run, v2_reactor_start
+from openflowsheet.application import v2_compiled_run, v2_plug_flow_start, v2_reactor_start
 from openflowsheet.application.v2_start_march import STEADY, ExhaustedError, settled
 from openflowsheet.compile.spec import DomainError
 
@@ -283,3 +285,34 @@ def test_a_flowsheet_that_fails_from_the_steady_tank_says_so() -> None:
     found = run(with_a_recycle(cold, 0.5, 600.0))
     assert not found.result.converged
     assert told(found) == [(UNIT, "flowsheet")]
+
+
+# -- an element of the plug-flow reactor -----------------------------------------------------------
+
+
+def pf6(elements: int) -> dict[str, Any]:
+    case = CASES["PF6"]
+    k_ref, e_a, t_ref = case["law"]
+    return document(
+        "std.pfr", tuple(SHIFT), [(case["feed"], case["T_in"])], case["P"],
+        reactions={"r1": SHIFT},
+        kinetics=power_law({"r1": rate(k_ref, t_ref, e_a, case["orders"], True)}, "fugacity"),
+        parameters={
+            "volume": quantity("volume", "m3", case["V_m3"]),
+            "elements": quantity("dimensionless", "1", elements),
+            "thermal": "uniform_flux",
+        },
+    )  # fmt: skip
+
+
+def test_a46_pf6_ignites_inside_an_element() -> None:
+    case = CASES["PF6"]
+    found = verified(pf6(case["elements"]))
+    assert outlet(found)["CO2"] == pytest.approx(float(case["extent"]), rel=0, abs=FLOW)
+    assert temperature(found) == pytest.approx(float(case["temperature_K"]), rel=0, abs=KELVIN)
+
+
+def test_a46_control_without_the_element_s_second_start(monkeypatch: Any) -> None:
+    monkeypatch.setattr(v2_plug_flow_start._March, "_spent", lambda *_: None)
+    unresolved = ("discretisation_unresolved", {"instance": UNIT, "elements": 8})
+    assert refusals(pf6(8)) == [unresolved]
