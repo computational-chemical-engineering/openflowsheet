@@ -735,5 +735,6 @@ line_items:
 non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
+  - docs/briefs/LINE08-X13-UNITS.md
 
 non_wo_merges: []
