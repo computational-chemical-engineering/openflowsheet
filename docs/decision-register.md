@@ -22058,3 +22058,27 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The last stage is the element's end.
 
 **Rejected.** One march per stage: three times the cost for a Newton start.
+
+## R-1250: `rate_beyond_resolution` for `std.pfr`, by the reverse flow of one element (X13-WO7-PF5) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R6.) Text: `docs/derivations/X13-rulings.md` ruling 11; X13-spec section 5, A48; ADR 0082 Amendment 1-7; `docs/derivations/scripts/x13_ignition.py`.
+
+**Why.** PF5's three ignited rows stand at 1e-9 to 4e-8 mol/s because rounding of ĥ and of the exponent of 1/K moves them so. The same reactor 33 to 1000 times smaller converges. The measure is (V/N) max Σ_j |a_ij| r_b, the threshold 2e13 row tolerances as for the tank, from a measurement of its own (2.7e13).
+
+**Rejected.** The old refusal `discretisation_unresolved`: at the start it cannot tell PF5 from PF6, which is right. A wider tolerance or a scaled row (R-1231).
+
+## R-1251: the order rule of V7 is held twice, on the check alone (A36) and through the service (A49) (X13-WO7-PF5) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R6.) Text: `docs/derivations/X13-rulings.md` ruling 11; X13-spec 6.4 (PF7), A36, A49.
+
+**Why.** At 1 mol/s rounding stops the solve before the false outlet reaches V7. At 0.001 mol/s it converges, ε passes, and only the order (−0.967) fails it.
+
+**Rejected.** A36 alone: it shows that the rule is right, not that a run reaches it.
+
+## R-1252: a third start with the recycles empty, for a flowsheet with a `std.cstr` and a tear, only after a failed second start (X13-WO7-RECYCLE) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R6.) Text: `docs/derivations/X13-rulings.md` ruling 12; X13-spec 3.2, A50, A51; ADR 0082 Amendment 1-8.
+
+**Why.** The tear of the second pass holds the whole outlet, since the start of `std.splitter` copies its inlet; the tank then marches on 2.2 times its feed and stays cold. With empty recycles it marches on its feed. All six failures with the tear on the recycle become VERIFIED; no run that converges now changes.
+
+**Rejected.** One more pass from the marched outlet: 560 K still fails. The splits in the splitter's start: moves other flowsheets and does not cure 560 K. The empty recycle as second start: changes runs that converge now.
