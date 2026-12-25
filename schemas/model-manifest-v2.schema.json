@@ -379,6 +379,10 @@
             },
             "uniqueItems": true
           },
+          "basis": {
+            "enum": ["elements", "references"],
+            "description": "ADR 0082 D1: the point is at chemical equilibrium and conserves the elements, or what the instance's reactions conserve; `amounts` is then an inlet port, all its connections in order, `inputs` are explicit, and `spec` is (T, P) or (h specific, P). Omitted = the components."
+          },
           "formulation": {
             "const": "procedural"
           }

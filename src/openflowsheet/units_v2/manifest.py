@@ -19,6 +19,8 @@ state, in the ADR's order:
   `h`; a `{variable}` source names an internal variable with `field: x` and no `index` whose
   `quantity_kind` is the spec entry's (`v` and `beta` take none);
 - every `reactivation` key is an outlet material port;
+- a state point with a `basis` (ADR 0082 D1) takes the amounts of an inlet port, declares its
+  `inputs`, and has the spec (T, P) or (h `specific`, P); `"references"` needs `reactions`;
 - every `phase_routing` port is an outlet of its point's side (and the point is declared);
 - every `heat_ports` entry (D11) names an energy port, each at most once, and a declared side; its
   `from` is `inlet` (the side has an inlet port) or a point of the side, its `to` `outlet` or a
@@ -279,6 +281,38 @@ def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+#: The specs a point with a `basis` takes (ADR 0082 D1): (T, P) and (h `specific`, P).
+_BASIS_SPECS: Final = frozenset({("T", "P"), ("h", "P")})
+
+
+def _point_basis(manifest: Mapping[str, Any]) -> str | None:
+    """The rules of a point with a `basis`, each with its own pointer: the amounts of an inlet port
+    of the point's side, explicit `inputs`, the spec, and `reactions` for `"references"`. Its
+    `candidates` are `"method"` by the schema."""
+    sides = material_sides(manifest)
+    inlets = {
+        port["name"]: sides.get(port["name"])
+        for port in manifest["ports"]
+        if port["kind"] == "material" and port["direction"] == "inlet"
+    }
+    for index, point in enumerate(manifest["state_points"]):
+        if "basis" not in point:
+            continue
+        where, spec = f"/state_points/{index}", point["spec"]
+        if "port" not in point["amounts"]:
+            return f"{where}/amounts"
+        if inlets.get(point["amounts"]["port"]) != point["side"]:
+            return f"{where}/amounts/port"
+        if "inputs" not in point:
+            return f"{where}/inputs"
+        quantities = tuple(quantity for quantity, _ in spec)
+        if quantities not in _BASIS_SPECS or (quantities[0] == "h" and spec[0][1] != "specific"):
+            return f"{where}/spec"
+        if point["basis"] == "references" and "reactions" not in manifest:
+            return f"{where}/basis"
+    return None
+
+
 def _outlets(manifest: Mapping[str, Any]) -> dict[str, str]:
     """Outlet material ports and their sides."""
     sides = material_sides(manifest)
@@ -449,6 +483,7 @@ def manifest_problem(
         _holdup_kinds_registered(manifest, context),
         _point_sides_declared(manifest),
         _point_volumes(manifest),
+        _point_basis(manifest),
         _point_inputs(manifest),
         _reactivation_outlets(manifest),
         _routing_outlets(manifest),

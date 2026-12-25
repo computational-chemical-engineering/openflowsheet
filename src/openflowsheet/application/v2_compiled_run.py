@@ -1755,7 +1755,7 @@ class _TearSeeding:
             self.detached.state_point(
                 pid,
                 StateInputs(
-                    tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout)),
+                    (tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout)),),
                     (f"{pid}:{spec[0][0]}", f"{pid}:{spec[1][0]}"),
                 ),
                 spec,

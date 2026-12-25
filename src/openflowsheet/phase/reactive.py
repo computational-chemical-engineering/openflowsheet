@@ -219,7 +219,7 @@ def solve(point: ReactivePoint) -> ReactiveFace:
     state, solves = _unrestricted(point, None)
     evaluator = point.evaluator
     slots = [
-        Slot(phase, "FLUID", root, part.amounts) for phase, root, part in _rooted(point, state)
+        Slot(phase, "FLUID", root, part.amounts) for phase, root, part in _rooted(point, state)[0]
     ]
     found = claimed_face(
         evaluator, slots, state.temperature, point.pressure, point.provider.keys, point.masses,
@@ -255,15 +255,17 @@ def solve_at(point: ReactivePoint, opened: ReactiveFace) -> ReactiveFace | None:
     if len(state.phases) != len(opened.slots):
         return None
     state = replace(state, phases=_continued(near.phases, state.phases))
+    rooted, residual = _rooted(point, state)
     slots = tuple(
         replace(old, root=root, n=part.amounts)
-        for old, (_, root, part) in zip(opened.slots, _rooted(point, state), strict=True)
+        for old, (_, root, part) in zip(opened.slots, rooted, strict=True)
     )
     return replace(
         opened,
         slots=slots,
         temperature=state.temperature,
         pressure=point.pressure,
+        residual=residual,
         iterations=state.steps + solves,
         state=state,
     )
@@ -299,13 +301,19 @@ def _unrestricted(point: ReactivePoint, start: float | None) -> tuple[Equilibriu
 
 def _rooted(
     point: ReactivePoint, state: EquilibriumState
-) -> list[tuple[PhaseId, int, PhaseAmounts]]:
-    """Each phase of `state` with the root it is on: the one of its molar volume."""
+) -> tuple[list[tuple[PhaseId, int, PhaseAmounts]], float]:
+    """Each phase of `state` with the root it is on, the one of its molar volume; and the largest
+    difference of ln f between two phases over the components."""
     n = np.array([part.amounts for part in state.phases])
     at = np.ones(len(n))
     values = point.evaluator.evaluate("FLUID", at * state.temperature, at * state.pressure, n)
     roots = nearest(np.array([part.molar_volume for part in state.phases]))(values)
-    return [(label("FLUID"), int(r), p) for r, p in zip(roots, state.phases, strict=True)]
+    on = (n > 0.0).all(axis=0)
+    ln_x = np.log(n[:, on] / n.sum(axis=1)[:, None])
+    ln_f = ln_x + values.ln_phi.value[roots, np.arange(len(n))][:, on]
+    apart = float(np.ptp(ln_f, axis=0).max(initial=0.0))
+    parts = [(label("FLUID"), int(r), p) for r, p in zip(roots, state.phases, strict=True)]
+    return parts, apart
 
 
 def _continued(

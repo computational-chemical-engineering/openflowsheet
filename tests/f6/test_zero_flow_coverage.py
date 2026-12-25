@@ -215,7 +215,7 @@ def _turbine() -> generator.Case:
         model = material()
         sibling = model.detached()  # the inlet's h from its (T, P): no point of the case
         sibling.state_point(
-            "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+            "probe#tp", StateInputs(((i["n"],),), ("T", i["P"])),
             (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
             PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
         )  # fmt: skip
@@ -578,7 +578,7 @@ def _machine(name: str, make: Any = None, triggers: Any = None) -> generator.Cas
         model = material()
         sibling = model.detached()  # the inlet's h from its (T, P): no point of the case
         sibling.state_point(
-            "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+            "probe#tp", StateInputs(((i["n"],),), ("T", i["P"])),
             (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
             PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
         )  # fmt: skip
@@ -695,7 +695,7 @@ def _flash(swap_energy: bool = True) -> generator.Case:
         model = material()
         sibling = model.detached()
         sibling.state_point(
-            "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+            "probe#tp", StateInputs(((i["n"],),), ("T", i["P"])),
             (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
             PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
         )  # fmt: skip

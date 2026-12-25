@@ -127,7 +127,7 @@ def _fresh(
     names = tuple(f"q_n{i}" for i in range(len(n)))
     model.state_point(
         "q",
-        StateInputs(names, ("q_T", "q_P")),
+        StateInputs((names,), ("q_T", "q_P")),
         TP,
         bs.SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

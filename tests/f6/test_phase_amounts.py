@@ -20,7 +20,7 @@ H = (1e-6, 1e-6, 1e-3, 1.0)
 def _model():  # type: ignore[no-untyped-def]
     model = pr_inv()
     model.state_point(
-        POINT, StateInputs(("nW", "nHO"), ("T", "P")), TP, "mixed",
+        POINT, StateInputs((("nW", "nHO"),), ("T", "P")), TP, "mixed",
         PhasePolicy("method", "equilibrium"), OutputRequest(per_phase=("n",), mixture=("T",)),
     )  # fmt: skip
     return model

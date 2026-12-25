@@ -214,7 +214,7 @@ def _registered(
     point = _point_id(stream.connection)
     symbols = model.state_point(
         point,
-        StateInputs(tuple(f"{point}.n{i}" for i in range(len(stream.n))), ("h", "P")),
+        StateInputs((tuple(f"{point}.n{i}" for i in range(len(stream.n))),), ("h", "P")),
         _PH,
         stream.substream,
         PhasePolicy("method", "equilibrium"),

@@ -59,7 +59,7 @@ def test_a_one_component_tp_point_on_wilson_is_refused_typed() -> None:
     (substream,) = model._compositions
     model.state_point(
         "q#tp",
-        StateInputs(("n0", "n1", "n2"), ("T", "P")),
+        StateInputs((("n0", "n1", "n2"),), ("T", "P")),
         (("T", "temperature"), ("P", "pressure")),
         substream,
         PhasePolicy("method", "equilibrium"),

@@ -111,7 +111,7 @@ def _model(method: str) -> tuple[Any, str]:
 def _register(model: Any, substream: str, per_phase: tuple[str, ...] = ("h", "n")) -> None:
     model.state_point(
         POINT,
-        StateInputs(("n0",), ("beta", "P")),
+        StateInputs((("n0",),), ("beta", "P")),
         PBETA,
         substream,
         PhasePolicy("method", "equilibrium"),
@@ -140,7 +140,7 @@ def test_g1_1_beta_p_registers_on_the_delegating_pure_fluids(method: str) -> Non
     count = len(model._compositions[substream].provider.describe().components)  # noqa: SLF001
     model.state_point(
         POINT,
-        StateInputs(tuple(f"n{c}" for c in range(count)), ("beta", "P")),
+        StateInputs((tuple(f"n{c}" for c in range(count)),), ("beta", "P")),
         PBETA,
         substream,
         PhasePolicy("method", "equilibrium"),
@@ -155,7 +155,7 @@ def test_g1_1_a_mixture_method_keeps_the_registration_refusal(method: str) -> No
     with pytest.raises(StatePointRefusedError) as refused:
         model.state_point(
             POINT,
-            StateInputs(tuple(f"n{c}" for c in range(count)), ("beta", "P")),
+            StateInputs((tuple(f"n{c}" for c in range(count)),), ("beta", "P")),
             PBETA,
             substream,
             PhasePolicy("method", "equilibrium"),

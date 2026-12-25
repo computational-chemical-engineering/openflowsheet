@@ -142,7 +142,7 @@ class ReactingSystem:
 
     @staticmethod
     def of_reactions(
-        reactions: Sequence[Sequence[float]], elements: Sequence[Sequence[float]]
+        reactions: Sequence[Sequence[float | Fraction]], elements: Sequence[Sequence[float]]
     ) -> ReactingSystem:
         """The equilibrium reactor: the declared `reactions` only (one row ν per reaction)."""
         atoms = _atoms(exact_rows(elements))

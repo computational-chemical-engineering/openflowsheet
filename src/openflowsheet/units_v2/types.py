@@ -126,7 +126,9 @@ class StatePointRequest:
     <port>)`, `("rows", (<row id>, ...))` or, in dynamic mode, `("holdup", <control volume>)`: the
     volume's contents, whose extensive outputs are J or m3, not flows), spec and outputs;
     candidates are the method's. `inputs[i]` supplies `spec[i]`; `None` (the manifest omits
-    `inputs`) is the amounts port twice."""
+    `inputs`) is the amounts port twice. `basis` (ADR 0082 D1; `None`: the components) puts the
+    point at chemical equilibrium: it conserves the elements, or what the instance's reactions
+    conserve; its amounts are then those of every connection of the port."""
 
     id: str
     side: str
@@ -135,6 +137,7 @@ class StatePointRequest:
     outputs: tuple[str, ...]
     candidates: Literal["method"] = "method"
     inputs: tuple[PointInput, PointInput] | None = None
+    basis: Literal["elements", "references"] | None = None
 
 
 @dataclass(frozen=True)

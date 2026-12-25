@@ -251,7 +251,7 @@ def _pr_point() -> tuple[MaterialModel, tuple[float, float]]:
     composition = Composition(SUBSTREAM, descriptor.id, descriptor.version, provider)
     model = MaterialModel(lock, [composition], energy_scales(POLICY))
     model.state_point(
-        "lb", StateInputs(("nW", "nH"), ("T", "P")), TP, SUBSTREAM,
+        "lb", StateInputs((("nW", "nH"),), ("T", "P")), TP, SUBSTREAM,
         PhasePolicy("method", "equilibrium"),
         OutputRequest(per_phase=("n",), mixture=("T",)),
     )  # fmt: skip

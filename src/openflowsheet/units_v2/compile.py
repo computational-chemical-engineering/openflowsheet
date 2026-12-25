@@ -127,6 +127,7 @@ from openflowsheet.units_v2.points import (
     opening_refusals,
     record_raw_reads,
 )
+from openflowsheet.units_v2.reacting import reacting_system
 from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.signals import SignalRow, probe_row_id, sunk
 from openflowsheet.units_v2.types import (
@@ -365,22 +366,29 @@ def _point_inputs(
             _spec_input(instance, first, request.spec[0], wiring, owned),
             _spec_input(instance, second, request.spec[1], wiring, owned),
         )
-        return StateInputs(volume.amounts, spec), volume.substream
+        return StateInputs((volume.amounts,), spec), volume.substream
     if request.amounts[0] != "port":
         raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
     port = request.amounts[1]
-    connection = _one_connection(wiring, port)
-    if len(connection.substreams) != 1:
+    if request.basis is None:
+        connections: tuple[ConnectionLayout, ...] = (_one_connection(wiring, port),)
+    else:  # every inlet: the point forms their sum (ADR 0082 D1)
+        connections = tuple(wiring.material.get(port, ()))
+    if not connections or any(len(c.substreams) != 1 for c in connections):
         raise CompileRefusedError([_unavailable("state_point_substreams")])
-    (substream,) = connection.substreams
-    amounts = tuple(connection.variable_id(connection.slots[i]) for i in substream.carried)
+    substream, *others = (c.substreams[0].substream for c in connections)
+    if any(other != substream for other in others):
+        raise CompileRefusedError([_unavailable("state_point_substreams")])
+    inlets = tuple(
+        tuple(c.variable_id(c.slots[i]) for i in c.substreams[0].carried) for c in connections
+    )
     default: PointInput = ("port", port)
     first, second = request.inputs or (default, default)
     spec = (
         _spec_input(instance, first, request.spec[0], wiring, owned),
         _spec_input(instance, second, request.spec[1], wiring, owned),
     )
-    return StateInputs(amounts, spec), substream.substream
+    return StateInputs(inlets, spec), substream
 
 
 def material_spec(spec: Sequence[Sequence[str]]) -> tuple[tuple[str, str], tuple[str, str]]:
@@ -415,18 +423,26 @@ def _bind_point(
         policy = PhasePolicy("method", "equilibrium")
     else:
         policy = PhasePolicy(active)
+    methods = composition_key(substream, unit.binding.method_sets[request.side])
+    reacting = None
+    if request.basis is not None:
+        found_basis = reacting_system(request.basis, unit.binding, material.components(methods))
+        if isinstance(found_basis, tuple):
+            raise CompileRefusedError(found_basis)
+        reacting = found_basis
     try:
         symbols = material.state_point(
             point_id(instance, request.id),
             inputs,
             _material_spec(request),
-            composition_key(substream, unit.binding.method_sets[request.side]),
+            methods,
             policy,
             OutputRequest(
                 per_phase=per_phase,
                 mixture=mixture,
                 volumes=discovered and request.amounts[0] == "holdup",  # F7: v_p by slot
             ),
+            reacting=reacting,
         )
     except StatePointRefusedError as refused:
         raise CompileRefusedError([refused.coded]) from None
@@ -443,10 +459,11 @@ def _bind_point(
         request.id,
         opening.candidates,
         frozenset(opening.active),
-        inputs.n,
+        inputs.amounts,
         MappingProxyType(dict(symbols.outputs)),
         discovered,
         inputs.spec,
+        len(inputs.inlets),
     )
 
 
@@ -513,7 +530,7 @@ def _routed_rows(
             kind = slot.quantity_kind
             rows.append(RowSpecV2(equation, kind, tuple(dimension_of(kind))))
             found.append((row_id(decl.instance, row), vid))
-        if len(found) != len(bound.amounts):
+        if len(found) * bound.inlets != len(bound.amounts):
             raise ValueError(f"{decl.instance}: {port!r} does not carry the point's components")
         ports.append((port, tuple(found)))
     return RoutedPoint(routing, point_id(decl.instance, routing.point), tuple(ports)), rows
@@ -595,7 +612,8 @@ def _routed_inputs(
     ],
 ) -> dict[str, _DerivedInputs | None]:
     """By connection name, each routed outlet's point inputs (sheet C3: a derived target on a
-    routed outlet means its point's X); `None` where the point is not PH on one port's amounts."""
+    routed outlet means its point's X); `None` where the point is not PH on one port's amounts
+    or has a conserved basis."""
     found: dict[str, _DerivedInputs | None] = {}
     for unit, _, contribution, local in staged:
         requests = {r.id: r for r in contribution.state_points}
@@ -606,6 +624,7 @@ def _routed_inputs(
                 bound is not None
                 and request is not None
                 and request.amounts[0] == "port"
+                and request.basis is None  # its amounts are not the outlet's
                 and _material_spec(request) == _ROUTED_SPEC
             ):
                 (substream, *rest) = _one_connection(unit.wiring, request.amounts[1]).substreams
@@ -652,7 +671,7 @@ def _derived(
     try:
         symbols = material.state_point(
             point,
-            StateInputs(amounts, (row.target, pressure)),
+            StateInputs((amounts,), (row.target, pressure)),
             material_spec(spec),
             # a stream no compiled unit produces keeps the bare key (one composition only)
             producers.get(name, substream.substream),
