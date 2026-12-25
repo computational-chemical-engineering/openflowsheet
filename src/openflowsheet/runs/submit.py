@@ -1,0 +1,103 @@
+"""`submit_run`'s request and the job request it makes (ADR 0066 D11, Amendment 1 A-7, A-9).
+
+`job_request(request)` judges the request against the run kind's descriptor and returns the
+`job_request` document `submit_job` would take. A kind whose `job_operation` is `solve` or
+`optimize` gives exactly that operation's request, so the job, its SHA and its artifacts are the
+ones `submit_job` makes: `documents.revision` is the body's `revision_id`, `policy_id` its
+`policy_id`, and `options` are the body's other members (the body's own schema judges them, in
+`JobRequest.from_document`). Every other kind gives the operation `run`, whose body is the request
+less `idempotency_key`, with the kind's version filled in: the stored job then names the version
+that was admitted, whatever is registered later.
+
+`run_kind_of(body)` is the same judgement on a `run` body, which `submit_job` reaches too.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Final
+
+from openflowsheet.application.errors import ApplicationError, api_error
+from openflowsheet.registry import Registry, default_registry
+from openflowsheet.registry.descriptor import Registered
+from openflowsheet.runs.registry import run_kind
+from openflowsheet.schema_check import validate_document
+
+RUN_BODY_SCHEMA: Final[str] = "job.schema.json#/$defs/run_body"
+#: The operations whose body names one stored revision, and the role that gives it.
+REVISION_ROLE: Final[str] = "revision"
+#: The members of those bodies that `submit_run` states outside `options`, and where.
+_STATED: Final[Mapping[str, str]] = {
+    "revision_id": f"/documents/{REVISION_ROLE}/revision_id",
+    "policy_id": "/policy_id",
+}
+
+
+def job_request(request: Mapping[str, Any], *, registry: Registry | None = None) -> dict[str, Any]:
+    """The `job_request` document of a `submit_run` request (its `idempotency_key` and the members
+    of `run_body`). Records the kind's use once (ADR 0060 D8). Raises `DocumentSchemaError` for a
+    request outside the schema and the refusals of `run_kind_of`; a member of `options` that the
+    request states elsewhere, or a document the job has no member for, is `invalid_request`."""
+    body = {name: value for name, value in request.items() if name != "idempotency_key"}
+    found = registry if registry is not None else default_registry()
+    entry = run_kind_of(body, registry=found)
+    operation = entry.payload["job_operation"]
+    if operation == "run":
+        body["run_kind"] = {"id": entry.id, "version": entry.version}
+    else:
+        body = _revision_body(entry, body)
+    found.resolve("run_kind", entry.id, entry.version)
+    return {"operation": operation, "idempotency_key": request["idempotency_key"], "body": body}
+
+
+def run_kind_of(body: Mapping[str, Any], *, registry: Registry | None = None) -> Registered:
+    """The run kind a `run_body` document names, its `documents` judged against the kind's
+    `inputs`. Raises `DocumentSchemaError`, `not_found` or `run_kind_unavailable`
+    (`runs.registry.run_kind`), or `invalid_request` at the document's pointer."""
+    validate_document(RUN_BODY_SCHEMA, body)
+    named = body["run_kind"]
+    entry = run_kind(named["id"], named.get("version"), registry=registry)
+    roles = {item["role"]: item["required"] for item in entry.payload["inputs"]}
+    for role in body["documents"]:
+        if role not in roles:
+            raise _invalid(
+                f"/documents/{role}", f"the run kind {entry.id} takes the documents {list(roles)}"
+            )
+    for role, required in roles.items():
+        if required and role not in body["documents"]:
+            raise _invalid("/documents", f"the run kind {entry.id} needs the document {role!r}")
+    return entry
+
+
+def request_pointer(pointer: str, operation: str) -> str:
+    """A pointer into the job request of `job_request` as one into the `submit_run` request."""
+    if not pointer.startswith("/body/"):
+        return pointer
+    inner = pointer.removeprefix("/body")
+    if operation == "run":
+        return inner
+    return _STATED.get(inner.removeprefix("/"), f"/options{inner}")
+
+
+def _revision_body(entry: Registered, body: Mapping[str, Any]) -> dict[str, Any]:
+    """The `solve` or `optimize` body of a `submit_run` request for `entry`."""
+    options = body.get("options", {})
+    for name, pointer in _STATED.items():
+        if name in options:
+            raise _invalid(f"/options/{name}", f"{name} is stated at {pointer}")
+    for role, reference in body["documents"].items():
+        if role != REVISION_ROLE:
+            raise _invalid(
+                f"/documents/{role}",
+                f"the job of the run kind {entry.id} has no member for the document {role!r}",
+            )
+        if "revision_id" not in reference:
+            raise _invalid(
+                f"/documents/{role}", f"the run kind {entry.id} takes a stored revision_id"
+            )
+    stated = {"policy_id": body["policy_id"]} if "policy_id" in body else {}
+    return {"revision_id": body["documents"][REVISION_ROLE]["revision_id"], **stated, **options}
+
+
+def _invalid(pointer: str, message: str) -> ApplicationError:
+    return api_error("invalid_request", message, pointer=pointer)
