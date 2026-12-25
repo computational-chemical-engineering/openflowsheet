@@ -356,7 +356,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> fdb84c4b (F7-WO4: the new `material/opening.py` joins the set; `material/model.py`,
 #: `compile/structure_v2.py` and `units_v2/compile.py`; no computed bit moves; old e9f207f5;
 #: `docs/F7_DECISIONS.md` "F7-WO4-PIN").
-COMPILER_SHA256_PIN = "fdb84c4b67804e8af03409029caa3c25449fd7e4524034c429fffd0c0f6f1523"
+#: -> fbd0293b (F7-WO2c: the new `phase/entering.py` joins the set; `phase/multiphase.py`,
+#: `material/model.py`, `methods/delegated_face.py`, `compile/structure_v2.py` and
+#: `units_v2/compile.py`; no computed bit moves; old fdb84c4b;
+#: `docs/F7_DECISIONS.md` "F7-WO2c-PIN").
+COMPILER_SHA256_PIN = "fbd0293ba9555cf2d1d39b9246c5a0f9bbb4b02b36ea9ac406961e31a4f12360"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
