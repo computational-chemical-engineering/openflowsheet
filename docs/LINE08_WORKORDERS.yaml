@@ -775,6 +775,7 @@ line_items:
 non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
+  - docs/briefs/LINE08-071-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
