@@ -21858,3 +21858,11 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** A misspelled member must not enter `content_hash`, and the compiled route does not run `validate` first, so both read one rule.
 
 **Rejected.** A reference from the revision schema (ADR 0082 does not name that schema as moving); a new code for a missing `kinetics`.
+
+## R-1168: a row swapped for a label on an owned variable is not tested at closure (X13-UNITS-LABELS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; ADR 0082 D4.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-LABELS; `src/openflowsheet/units_v2/forms.py`.
+
+**Why.** ADR 0012 D4 (c) tests the swapped row at closure because it then reads 0 = 0; the rate at a dormant point has no temperature or composition, so there is nothing to test.
+
+**Rejected.** A value of the rate at a dormant point.

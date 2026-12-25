@@ -15,7 +15,8 @@ the point slot here `<instance>:<form>` (DECISION F6-S1-4).
 connection; `<field>_label` the same field of the unit's first material inlet in the revision's
 `connections` order, a variable the row differentiates through (`+1` at the outlet, `-1` at the
 inlet, ADR 0012 D4 (c)'s label row; DECISION F6-W4b1-3), or `+0.0` for `"zero"`. A label row's id
-is `<instance>.<label row>` (the compiled-row scheme of DECISION F6-S1-1; the label row id is the
+is `<instance>.<label row>`, with the index of the row it replaces for a label on an owned variable
+(below) (the compiled-row scheme of DECISION F6-S1-1; the label row id is the
 form's, never a declared row; DECISION F6-W4b1-2). **C5** (sheet §3): when a specification pins
 the label's target, that specification's row leaves instead (reported `not_applicable`,
 `zero_flow`, never tested) and the unit's declared swap row stays; else the unit's declared row
@@ -23,17 +24,23 @@ leaves and is tested at closure (`zero_flow_conflict(<row>)`). The label row is 
 declaration, the `ProblemSpec` or the structure document, so `model_version` never moves (D7;
 the attempt's system applies the swap, DECISION F6-W4b1-1): `opened_rows` gives the row set of
 an opening.
+
+**Labels on owned variables** (ADR 0082 D4). A label on `xi` or `x` names an internal variable and
+its label is `"zero"`: `<variable> - 0 = 0`. An indexed swap row, declared as `<swap>[<r>]...`, is
+swapped member by member, each for the label of the variable with the same index. The swapped rows
+are not tested at closure (`not_applicable`, `zero_flow`): a rate at a dormant point is undefined.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final, Literal
 
 from openflowsheet.canonical import normalize_zero
 from openflowsheet.material.layout import ConnectionLayout
-from openflowsheet.units_v2.types import ZeroFlowFormInstance
+from openflowsheet.units_v2.types import Label, ZeroFlowFormInstance
 
 __all__ = [
     "ABSENT",
@@ -55,6 +62,8 @@ ABSENT: Final = "absent"
 PRESENT: Final = "present"
 #: The slot field a label targets, per `field` (D7: `h` on `mat-v1`, `T` on `nTP-v1`).
 _FIELDS: Final = frozenset({"h", "T"})
+#: The fields of a label on an owned variable (ADR 0082 D4).
+_OWNED: Final = frozenset({"xi", "x"})
 
 type FormValue = Literal["absent", "present"]
 
@@ -145,6 +154,32 @@ def _field(layout: ConnectionLayout, field: str) -> tuple[str, str]:
     raise ValueError(f"connection {layout.connection!r} carries no {field!r} slot")
 
 
+def _owned_labels(
+    instance: str,
+    form: str,
+    swap: str,
+    label: Label,
+    declared: Sequence[str],
+    owned: Mapping[str, str],
+) -> list[LabelRow]:
+    """The rows of a label on an owned variable, one per member of `swap` (module docstring);
+    `owned` holds the kinds of the variables by id."""
+    members = [row for row in declared if row == swap or row.startswith(f"{swap}[")]
+    if not members or label.variable is None or label.label != "zero":
+        raise ValueError(f"{instance}:{form}: swap {swap!r} -> label {label}")
+    base = f"{instance}~xi" if label.field == "xi" else f"{instance}~x[{label.variable}]"
+    found = []
+    for row in members:
+        index = row[len(swap) :]
+        target = base + index
+        if target not in owned:
+            raise ValueError(f"{instance}:{form}: no variable {target!r} for {row!r}")
+        name, swapped = f"{instance}.{label.row}{index}", f"{instance}.{row}"
+        key = (instance, form)
+        found.append(LabelRow(name, key, swapped, False, target, None, owned[target]))
+    return found
+
+
 def label_rows(
     instance: str,
     form: ZeroFlowFormInstance,
@@ -153,6 +188,7 @@ def label_rows(
     declared: Sequence[str],
     pins: Mapping[str, str],
     target: tuple[str, str] | None = None,
+    owned: Mapping[str, str] = MappingProxyType({}),
 ) -> tuple[LabelRow, ...]:
     """`form`'s label rows (module docstring): `inlets` and `outlets` are the unit's material
     connections in the revision's `connections` order, `declared` its declared row ids, `pins`
@@ -161,11 +197,15 @@ def label_rows(
     or whose label has no outlet or no inlet to read; one outlet connection is the caller's
     precondition (`compile_units` refuses any other count typed). `target` (id, kind), when
     given, is the labels' unit-owned target in place of the outlet's field (DECISION
-    F6-W5b4a-3)."""
+    F6-W5b4a-3); `owned` holds the kinds of the variables a label on `xi` or `x` may write."""
     if len(form.swap) != len(form.labels):
         raise ValueError(f"{instance}:{form.id}: swap and labels do not pair")
     found: list[LabelRow] = []
-    for swap, (row, field, label) in zip(form.swap, form.labels, strict=True):
+    for swap, entry in zip(form.swap, (Label(*e) for e in form.labels), strict=True):
+        row, field, label, _ = entry
+        if field in _OWNED:
+            found.extend(_owned_labels(instance, form.id, swap, entry, declared, owned))
+            continue
         if swap not in declared or row in declared or field not in _FIELDS:
             raise ValueError(f"{instance}:{form.id}: swap {swap!r} -> label row {row!r} ({field})")
         if target is None:

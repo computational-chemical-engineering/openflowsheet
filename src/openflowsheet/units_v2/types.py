@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol
 
 from openflowsheet.canonical import document_sha256
 from openflowsheet.units_v2.routing import Routing
@@ -36,6 +36,7 @@ __all__ = [
     "CausalUnitModelV2",
     "ContributionV2",
     "HoldupDecl",
+    "Label",
     "Mode",
     "OpeningView",
     "OwnedVariable",
@@ -157,16 +158,26 @@ class StatePointRequest:
     basis: Literal["elements", "references"] | None = None
 
 
+class Label(NamedTuple):
+    """A label row of a zero-flow form (D7): its id, the field it writes and its value. `variable`
+    is the internal variable a label on `xi` or `x` writes (ADR 0082 D4)."""
+
+    row: str
+    field: Literal["h", "T", "xi", "x"]
+    label: Literal["first_inlet", "zero"]
+    variable: str | None = None
+
+
 @dataclass(frozen=True)
 class ZeroFlowFormInstance:
     """A declared zero-flow form for this instance (D7): its trigger (`("port", <port>)` or
-    `("phase_inactive", <point>, <slot>)`), the rows it swaps and its label rows `(row, field,
-    label)`."""
+    `("phase_inactive", <point>, <slot>)`), the rows it swaps and its label rows, each a `Label`
+    or its members `(row, field, label)`."""
 
     id: str
     trigger: tuple[str, ...]
     swap: tuple[str, ...]
-    labels: tuple[tuple[str, Literal["h", "T"], Literal["first_inlet", "zero"]], ...]
+    labels: tuple[Label | tuple[str, str, str], ...]
 
 
 @dataclass(frozen=True)

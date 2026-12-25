@@ -1038,6 +1038,7 @@ def compile_units(
                 decl.rows,
                 pins,
                 written[1],
+                kinds,
             )
         recorded = []
         found, framework = _routed_rows(unit, decl, contribution, local)

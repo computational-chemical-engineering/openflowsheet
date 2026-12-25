@@ -441,6 +441,24 @@ def _reactions_declared(manifest: Mapping[str, Any]) -> str | None:
     return indexed[0] if indexed else None
 
 
+def _owned_labels(manifest: Mapping[str, Any]) -> str | None:
+    """A label on `xi` or `x` is `"zero"` and names an internal variable of that field with the
+    index of the row it is swapped for (ADR 0082 D4); any other label names none."""
+    fields = {v["name"]: (v["field"], v.get("index")) for v in manifest["internal_variables"]}
+    indices = {row["id"]: row.get("index") for row in manifest["rows"]}
+    for i, form in enumerate(manifest["zero_flow_forms"]):
+        for j, (swap, label) in enumerate(zip(form["swap"], form["labels"], strict=False)):
+            where = f"/zero_flow_forms/{i}/labels/{j}"
+            if label["field"] in ("h", "T"):
+                if "variable" in label:
+                    return f"{where}/variable"
+            elif label["label"] != "zero":
+                return f"{where}/label"
+            elif fields.get(label.get("variable")) != (label["field"], indices.get(swap)):
+                return f"{where}/variable"
+    return None
+
+
 def _values_from_form(manifest: Mapping[str, Any]) -> str | None:
     for index, parameter in enumerate(manifest["parameters"]):
         domain = parameter["domain"]
@@ -502,6 +520,7 @@ def manifest_problem(
         _differential_columns(manifest),
         _volume_point_ids_disjoint(manifest),
         _reactions_declared(manifest),
+        _owned_labels(manifest),
         _values_from_form(manifest),
         _values_from_multiplicity(manifest),
         _carried_form(manifest),

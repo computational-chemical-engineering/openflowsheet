@@ -579,8 +579,13 @@
                 "field": {
                   "enum": [
                     "h",
-                    "T"
+                    "T",
+                    "xi",
+                    "x"
                   ]
+                },
+                "variable": {
+                  "$ref": "#/$defs/name"
                 },
                 "label": {
                   "enum": [
@@ -593,7 +598,7 @@
           }
         }
       },
-      "description": "ADR 0065 D7."
+      "description": "ADR 0065 D7. A label on `xi` or `x` is `zero` and names its internal `variable`, whose index is the swapped row's (ADR 0082 D4)."
     },
     "zero_holdup_forms": {
       "type": "array",
