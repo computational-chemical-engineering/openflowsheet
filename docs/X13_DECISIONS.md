@@ -140,3 +140,45 @@ The derivatives are those of the returned slots, so an unopened phase has no par
   The reference kernel itself ended in `stability` twice while it searched the boundaries of h 8101; these are not counted solves.
 - Time per state (process time, the better of two runs, WO3a and WO3c in turn on one core): H1 median 124 and 123 ms, largest 151 and 151; H2 median 407 and 409 ms, largest 1226 and 1239.
 - F0 PASS on all nine measures; `tests/x13` and `tests/f6/test_structure_v2.py` 194 passed, 2 xfailed; debt over the touched files 7.0 before and after.
+
+## WO3b: the reactive point in the phase service and the compiler (D1, D2), 2026-12-25, base 6f8c59985
+
+Tests: `tests/x13/test_x13_flash.py` (E-X13-3, E-X13-4), `tests/x13/test_x13_reactor_point.py` (E-X13-1, the compiled probe).
+
+- **X13-WO3b-INPUTS.** With `reacting` the inputs of `flash` are the amounts of every inlet, one after the other, then the two spec values; every row has a column per
+  input. No further interface. Block input names stay `n[i]` at one inlet and are `n[k][i]` at more.
+- **X13-WO3b-DATUM.** The formation data are the method's convention constants (ADR 0063 D4), so the flash reads no record and Ḣ is the one of all other rows.
+- **X13-WO3b-FIXED (for the reviewer).** An opened point at other inputs is solved at its number of phases from the opening's state (`reaction/fixed.py`: 2.4's descent or
+  system (2.5), untested). Where that gives no state, or S+ is another, the unrestricted solve answers if it has as many phases, else `SetChangedError`. New S+ at closure:
+  `settle` replaces the opening by the flash there. "Reopening recorded" (2.5) is **not** built: no record says that S+ changed. Alternative: the full kernel at every
+  evaluation (about 0.1 s each). Reversible by: `reactive.solve_at`.
+- **X13-WO3b-UNOPENED.** A witness of F5's test at a state that the kernel marks `near_threshold` is no witness (reason `within_tau_beta`): without it the closure would refuse S8's states with an unopened phase.
+- **X13-WO3b-WILSON.** `reaction/slots.py` imported `phase.trials` and `phase` now imports `reaction`: a cycle. The Wilson K moved to `methods/wilson_k.py`, read by both; the same expression.
+- **X13-WO3b-LAYER.** `openflowsheet.reaction` stands directly below `openflowsheet.material` in `repo-layers`; own commit.
+- **X13-WO3b-DOMAIN.** `EnthalpyOutsideDomainError`, a subclass of the typed `enthalpy`: the bracket closed with one side never seen. The service names the domain in a `FlashError`, as for T.
+- **X13-WO3b-ELEMENTS.** `elements_unknown` is also raised at a `"references"` point for a component that a reaction names (the kernel scales by atoms per molecule); an inert there needs no elements.
+- **X13-WO3b-DERIVED.** A derived target (sheet C3) on an outlet routed from a point with a basis is refused as on a point that is not PH: the point's amounts are not the outlet's.
+- **X13-WO3b-CLAIM.** `open_claimed` (and `anchor`, `open_at`) refuse such a point, `construct_unavailable(claimed_state:conserved_basis, X13-WO4)`.
+- `StateInputs.extents` (D3) is not added: nothing here reads it.
+- **FINDING X13-WO3b-ULP.** ST9 and ST10 are met by the compiled point at the inlets' own doubles (error below 1e-10; control above 1e-6). They are **not** met at the end of a flowsheet
+  solve: Newton's linear solve moves the specified 2.0 mol/s to 1.9999999999999998, 2e4 times the excess of 1e-20, and the outlet is then off by 0.11 and 0.20 relative in the traces. The
+  point answers its inputs correctly. To meet it there, a satisfied specification would have to keep its value to the bit (the numerics layer, not X13's); for the design lane.
+
+### Measured
+
+- S8 through `flash`: `x13_boundary.py --check --solver flash_support:service_solver`: OK, 24 states (L1 is a registered typed exit).
+- Compiled probe, VL1 from two inlets, two phases: Jacobian against central differences 9.2e-10 at (T, P) and 3.3e-10 at (h, P); the differences among themselves 3.8e-9 and 9.7e-10; control (second slot dropped) above 1e-3.
+  Balances within 1e-10, energy within 1e-9 RT n_tot.
+- Before the wide run: `tests/x13` and `tests/test_package_imports.py` 257 passed, 2 xfailed (at the service commit); `tests/f4` with four files of f6 and f7 239 passed; mypy (523 files) and ruff over src clean.
+
+### Where this order stopped (context limit)
+
+Not done, in this order:
+1. `reacting=None` bit for bit on F5's flashes: the plugin is `/home/eajfpeters/.cache/line07/x13wo3b.BEmE/flash_dump.py`, run by `/home/eajfpeters/.cache/line07/x13wo3b.BEmE/dump.sh <tree> <name> tests/f5` (it hashes every answer of the flash entries and of `evaluate`, `open`,
+   `stability`, `indicators` per test); `/home/eajfpeters/.cache/line07/x13wo3b.BEmE/base` is the source at 6f8c59985. Run it on both trees, compare `base.txt` with the new one.
+2. Metadata of all v2 cases against the base under its source hashes and module set (F7-WO2a's method); E-X13-2's manifest documents and descriptor SHAs against the base.
+3. The wide run `x13wo3b` (summary in `/home/eajfpeters/.cache/line07/x13wo3b.BEmE/wide.out`): judge it; expected failures are the pins of 4 and the message page.
+4. The page `docs-site/messages/refusals.md` by its generator, if its test asks for the new codes; then the pins of `compiler_sha256` (PERF-2 F1 cold and replay, F5D certificates) in one commit of their own.
+5. H1 and H2 whole through `flash` (`x13_sweeps.py --solver flash_support:sweep_solver`; a part of each is in the tests), F0, `codehealth diff`.
+
+**For WO4.** `std.point_requests` does not pass `basis` on; `record_component_facts` is not touched. The verifier's own points (`material_spec`) know no basis. Underflowed species are in `ReactionRecord.underflowed` for `trace_underflow`; nothing emits the notice yet.
