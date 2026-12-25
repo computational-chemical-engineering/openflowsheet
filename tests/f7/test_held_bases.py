@@ -156,7 +156,10 @@ def test_a_partition_holds_its_classes_and_moments_their_moments() -> None:
     assert _held(unit) == [
         *((f"V1@liq#cv~N[{c}]", "amount", "amount") for c in ("A", "B", "P")),
         *((f"V1@cryst#cv~N[C][{k}]", "amount", "amount") for k in (1, 2, 3, 4)),
-        *((f"V1@liq#cv~A[probe.moments][P][{k}]", "integral(number_flow)", "attribute") for k in (1, 2)),
+        *(
+            (f"V1@liq#cv~A[probe.moments][P][{k}]", "integral(number_flow)", "attribute")
+            for k in (1, 2)
+        ),
         *(
             (f"V1@cryst#cv~A[probe.classes][{k}]", "integral(number_flow)", "attribute")
             for k in (1, 2, 3, 4)

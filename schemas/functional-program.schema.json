@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/functional-program.schema.json",
+  "title": "FunctionalProgram",
+  "description": "ADR 0066 D9: quantities computed from a problem's state and parameters, outside its residual: event functions, action values, objectives, constraints, report quantities. An output's formula is an expression document (`expression.schema.json`) named by its SHA-256, or a built-in. Data only: a member this schema does not have is refused, so no document carries code. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "program_format",
+    "names",
+    "outputs",
+    "parameters_from"
+  ],
+  "properties": {
+    "program_format": {
+      "const": "openflowsheet-functional-v1"
+    },
+    "names": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variables",
+        "parameters"
+      ],
+      "properties": {
+        "variables": {
+          "type": "object",
+          "description": "What an expression's `v` names stand for: name -> variable id of the main problem.",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\[[^\\[\\]]+\\])?$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "description": "What an expression's `p` names stand for: name -> parameter id of the main problem.",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\[[^\\[\\]]+\\])?$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "quantity_kind",
+          "expression"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "role": {
+            "enum": [
+              "objective",
+              "constraint",
+              "event",
+              "report"
+            ]
+          },
+          "quantity_kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "expression": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "builtin"
+                ],
+                "properties": {
+                  "builtin": {
+                    "enum": [
+                      "time"
+                    ],
+                    "description": "`time`: t, in s."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "parameters_from": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "document_kind",
+          "sha256"
+        ],
+        "properties": {
+          "document_kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -3122,5 +3122,52 @@ entries:
     summary: "An event cannot be located on a quantity of kind {quantity_kind!raw}: no smallest meaningful value is registered for it."
     why: "An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event."
     action: "Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio."
+    gap: {limitation: null, capability: "an event on a quantity of this kind"}
     examples:
       - params: {quantity_kind: diffusivity}
+
+  # ADR 0066 D5, D9 (F7-WO5): `dynamic/{events,functional}.py`.
+  - code: simultaneous_event_conflict
+    family: refusal
+    kind: input
+    complete: true
+    title: Two events at one moment set one quantity to different values
+    args: [target, first, second]
+    params:
+      target: {type: text, label: target}
+      first: {type: text, label: first event}
+      second: {type: text, label: second event}
+    summary: "The events {first!raw} and {second!raw} happen at the same moment and set {target!raw} to different values."
+    why: "Events that happen at one moment act together, on the state just before it. If two of them give one quantity different values, the state after them is not defined. OpenFlowsheet does not choose one of the two."
+    action: "Let only one of the events set {target!raw}, give both the same value, or change a condition so that they do not happen together."
+    examples:
+      - params: {target: "V1~p[opening]", first: open, second: close}
+
+  - code: discrete_state_not_adjacent
+    family: refusal
+    kind: input
+    complete: true
+    title: An event sets a state to a value it cannot go to
+    args: [state, value]
+    params:
+      state: {type: text, label: state}
+      value: {type: text, label: value}
+    summary: "An event sets {state!raw} to {value!raw}, which is not possible from its value before the event."
+    why: "A discrete state has a fixed list of values, and its unit can allow only some changes between them. For example, the steps of a recipe follow one another. The value here is not in the list, or the change to it is not allowed."
+    action: "Correct the value the event sets, or let the event happen only when the state has a value from which the change is allowed."
+    examples:
+      - params: {state: "R1~x[segment]", value: "3"}
+
+  - code: functional_program_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A functional program is not valid
+    args: [pointer]
+    params: {pointer: {type: text, label: place in the document}}
+    summary: "The functional program is not valid at {pointer!raw}."
+    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's."
+    action: "Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program."
+    see_also: [expression_invalid]
+    examples:
+      - params: {pointer: /outputs/0/expression}

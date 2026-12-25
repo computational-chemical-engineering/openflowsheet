@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/dynamic-scenario.schema.json",
+  "title": "DynamicScenario",
+  "description": "ADR 0066 D5 and Amendment 1 (A-3b, A-4): what a run in time adds to a revision, which it names by its `content_hash`: horizon, record rule, start, time inputs, events, and the dynamic variants of a steady revision. Times are seconds, other values the SI unit of their target's kind. The rules between members (breakpoints strictly inside (t0, t_end) and increasing, the count of a trajectory's values, every named instance, target and state) are the binder's (`application/v2_dynamic.py`). A function, or an action's value that is not a number, names an output of a functional program (`functional-program.schema.json`) by the program's SHA-256. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_format",
+    "revision",
+    "t0",
+    "t_end",
+    "record",
+    "initial_condition",
+    "inputs",
+    "events",
+    "quasi_steady"
+  ],
+  "properties": {
+    "scenario_format": {
+      "const": "openflowsheet-dynamic-scenario-v1"
+    },
+    "revision": {
+      "$ref": "#/$defs/sha"
+    },
+    "t0": {
+      "type": "number"
+    },
+    "t_end": {
+      "type": "number"
+    },
+    "record": {
+      "oneOf": [
+        {
+          "const": "every_step"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interval_s"
+          ],
+          "properties": {
+            "interval_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "initial_condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "steady_at_t0"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "specified"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "vid",
+                  "value"
+                ],
+                "properties": {
+                  "vid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "fills": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fill"
+              }
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "values"
+              ]
+            },
+            {
+              "required": [
+                "fills"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "trajectory"
+        ],
+        "properties": {
+          "target": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/parameter_target"
+              },
+              {
+                "$ref": "#/$defs/specification_target"
+              }
+            ]
+          },
+          "trajectory": {
+            "$ref": "#/$defs/trajectory"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "quasi_steady": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/instance"
+      },
+      "uniqueItems": true
+    },
+    "variants": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/instance"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/f1_id"
+      }
+    },
+    "variant_parameters": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/instance"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/name"
+        },
+        "additionalProperties": {
+          "oneOf": [
+            {
+              "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/component"
+              },
+              "additionalProperties": {
+                "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "instance": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "component": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "f1_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$"
+    },
+    "parameter_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "parameter"
+      ],
+      "properties": {
+        "instance": {
+          "$ref": "#/$defs/instance"
+        },
+        "parameter": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "specification_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specification"
+      ],
+      "properties": {
+        "specification": {
+          "$ref": "#/$defs/instance"
+        }
+      }
+    },
+    "program_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "program",
+        "output"
+      ],
+      "properties": {
+        "program": {
+          "$ref": "#/$defs/sha"
+        },
+        "output": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "fill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "cv",
+        "T",
+        "P",
+        "composition"
+      ],
+      "properties": {
+        "instance": {
+          "$ref": "#/$defs/instance"
+        },
+        "cv": {
+          "$ref": "#/$defs/name"
+        },
+        "T": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "P": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "composition": {
+          "type": "object",
+          "description": "Mole fractions by component; the binder scales them to a sum of 1.",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/component"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "trajectory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "times",
+        "values"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "piecewise_constant",
+            "piecewise_linear"
+          ],
+          "description": "`piecewise_constant`: one value more than times, the first from t0. `piecewise_linear`: one value per time, at least two, joined by straight lines and held constant before the first time and after the last."
+        },
+        "times": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/program_output"
+        }
+      ]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "function",
+        "direction",
+        "priority",
+        "actions"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/instance"
+        },
+        "function": {
+          "$ref": "#/$defs/program_output"
+        },
+        "direction": {
+          "enum": [
+            "rising",
+            "falling",
+            "either"
+          ]
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "actions": {
+          "type": "array",
+          "description": "Empty: the event is recorded only.",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "assign",
+                  "value"
+                ],
+                "properties": {
+                  "assign": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "$ref": "#/$defs/value"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "empty"
+                ],
+                "properties": {
+                  "empty": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "set",
+                  "value"
+                ],
+                "properties": {
+                  "set": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/parameter_target"
+                      },
+                      {
+                        "$ref": "#/$defs/specification_target"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "$ref": "#/$defs/value"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
