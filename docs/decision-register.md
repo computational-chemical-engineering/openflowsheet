@@ -22158,11 +22158,11 @@ The end is typed and pinned by a test.
 
 ## R-1297: the transient integrator is a BDF of order 1 to 5 computed from stored rows (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `bdf.variable` 1: fixed leading coefficient, order and step rules of DASSL and IDA, at most 7 rows `(t, x, X, q)` (X: R-1299); no difference table is carried, so the rows are the memory and a restart is bitwise (note 2). At order 3 and above h is doubled only after k + 1 steps since the last doubling (worst closure of TX-6 at rtol 1e-4: 3.7e-12, 1.6e-9 without). Newton is refused for a slow rate only above its tolerance 0.1. Probe: nine registered cases within E = 11.4 rtol, band 100, with 0.47 to 1.05 times IDAS's steps.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `bdf.variable` 1: fixed leading coefficient, order and step rules of DASSL and IDA, at most 7 rows `(s, x, X, q)` (s: R-1300; X: R-1299); no difference table is carried, so the rows are the memory and a restart is bitwise (note 2). At order 3 and above h is doubled only after k + 1 steps since the last doubling (worst closure of TX-6 at rtol 1e-4: 3.7e-12, 1.6e-9 without). Newton is refused for a slow rate only above its tolerance 0.1. Probe: nine registered cases within E = 11.4 rtol, band 100, with 0.47 to 1.05 times IDAS's steps. The error norm is the largest of the mean-square norms per unit instance, a connection's columns with the unit it leaves (LINE08-TX-FIX, review M3; note 2.2): with one mean, 1000 quiet columns take TX-4 from 11.4 to 114 rtol.
 
-**Rejected.** A wrapped package; a variable coefficient; a one-step method; a carried table.
+**Rejected.** A wrapped package; a variable coefficient; a one-step method; a carried table; the norm over all columns.
 
-**What would reopen it.** WO1 or WO2 missing the registered bands.
+**What would reopen it.** WO1b or WO2 missing the registered bands.
 
 ## R-1298: one Jacobian per attempted step, none kept for the next (2026-12-25)
 
@@ -22174,24 +22174,24 @@ The end is typed and pinned by a test.
 
 ## R-1299: a history row holds two values of a holdup, the solver's and the balance row's own (**amends ADR 0066 A-8**) (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX-R2, replacing the first text after `docs/reviews/LINE08-D08-TX-check.md`; design lane; `docs/design/TX-design.md` 3, ADR 0083 D3 Proposed.) The state is the corrector's `x_c`; the own value `X_c = (F_r - psi_r)/a` is read only in psi_r. Row test `abs(x_c - X_c) <= 1e-11 (abs(x_c) + (abs(psi_r) + G_r)/a)`; X := x at a restart; closure judged at every accepted step, 1e-10 of gross. A computed flux is a column of its own; a balance row that cannot close is refused by name.
+(2026-12-25; LINE08-D08-TX-R2, replacing the first text after `docs/reviews/LINE08-D08-TX-check.md`; design lane; `docs/design/TX-design.md` 3, ADR 0083 D3 Proposed.) The state is the corrector's `x_c`; the own value `X_c = (F_r - psi_r)/a` is read only in psi_r. Row test `abs(x_c - X_c) <= 1e-11 (abs(x_c) + (abs(psi_r) + G_r)/a)`; X := x at a restart; closure judged at every accepted step, 1e-10 of gross = abs(start) + abs(end) + `throughput` (LINE08-TX-FIX, review S3). A computed flux is a column of its own; a balance row that cannot close is refused by name.
 The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 steps or does not end; the new rule 444, closure 3.4e-12. Needs the user's card.
 
 **Rejected.** The own value up to a stiffness of 1e6 (stops at rtol 1e-8 and below); the own value up to 0.01 rtol (two regimes, defects add up); one value per row (1.4e-9 in a starting phase); X carried through a restart (collapse at rtol 1e-10); X from the integrals (the ledger would steer the state); the defect as a source (closure 0 by construction); a declared noise.
 
-**What would reopen it.** A real balance row whose test ratio comes near 1e-11 (WO1 and WO5 log it), or a closure above 1e-11 in a registered case.
+**What would reopen it.** A real balance row whose test ratio comes near 1e-11 (WO1b and WO5 log it), or a closure above 1e-11 in a registered case.
 
 ## R-1300: a restart has a second row on the tangent (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The history after a restart is the state (X = x) and a row one step earlier on its tangent, algebraic slopes by one solve with the held operator (note 2.5). Rejected steps on the drums fall from 10 to 13 down to 1 to 3 per run.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The history after a restart is the state (X = x) and a row one step earlier on its tangent, algebraic slopes by one solve with the held operator (note 2.5). Rejected steps on the drums fall from 10 to 13 down to 1 to 3 per run. A row holds the time since the restart, the global time of the restart stands beside the rows (LINE08-TX-FIX, review M1; note 2.1): with global time in the rows a first step of 1e-18 s at t = 1 s cannot be made. Below 2^-48 of that time the run ends `time_step_refused(step_too_short)`.
 
-**Rejected.** Slope 0 for algebraic columns; one row and a special first step.
+**Rejected.** Slope 0 for algebraic columns; one row and a special first step; global time in the rows with a lower limit.
 
 **What would reopen it.** X26: the first step out of an empty volume.
 
 ## R-1301: TX-A3 is judged with the locator's own tau_loc (**changes a registered criterion**) (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) 1e-14 for functions of t and differential columns, 1e-10 for others, at the end of the step solved to the located length (ADR 0083 D5). `TX-registration.md:300` and `dynamic_policy.py:59` contradict each other; at 1e-14 the probe has 1 to 21 where 10 is allowed. Needs the user's card.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) 1e-14 for functions of t and differential columns, 1e-10 for others, at the end of the step solved to the located length (ADR 0083 D5): at most 10 tau_loc, 4e-6 s at 4000 s, where the first text allowed 4e-10 s; the test holds both numbers itself. `TX-registration.md:300` and `dynamic_policy.py:59` contradict each other; at 1e-14 the probe has 1 to 21 where 10 is allowed. Needs the user's card.
 
 **Rejected.** Location on an interpolant (ADR 0066 A-10 withdrew it).
 
@@ -22199,7 +22199,7 @@ The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 ste
 
 ## R-1302: tolerances of `transient` are per kind and per column (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `rtol` 1e-6 by default; `atol` per quantity kind, `atol_columns` per variable, else rtol times the policy nominal; new refusal `tolerance_target_unknown` (note 4). Closes TXR-F3.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `rtol` 1e-6 by default; `atol` per quantity kind, `atol_columns` per variable, else rtol times the policy nominal; new refusal `tolerance_target_unknown` (note 4). Closes TXR-F3. The band of an event that reads algebraic columns uses the policy member `event_noise`, max(1e-11, 6e-3 rtol^2) of its scale, where the corrector's 1e-13 stood (LINE08-TX-FIX, review S1; note 2.6).
 
 **Rejected.** One scalar abstol.
 
@@ -22223,7 +22223,7 @@ The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 ste
 
 ## R-1305: co-simulation is admitted: ADR 0008 D2.3 is revised as R-923 asks (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) State outside x, values only as pinned inputs constant between exchanges; exchange at t0 + n H, child first, zero-order hold, mean flows; one advance per interval; R3; never a clean `VERIFIED` (note 6; ADR 0083 D8). H is in the scenario.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) State outside x, values only as pinned inputs constant between exchanges; exchange at t0 + n H, n = 0 to N - 1; at one instant inputs, solve, child, mean flows, solve; zero-order hold; one advance per interval; R3; never a clean `VERIFIED` (note 6; ADR 0083 D8). H is in the scenario.
 
 **Rejected.** Extrapolated or iterated exchange; H as a unit parameter.
 
@@ -22231,7 +22231,7 @@ The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 ste
 
 ## R-1306: the co-simulated child runs in the process of the run (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) A Python object made by the unit's factory (note 6). For the user on the card.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) A Python object made by the unit's factory (note 6). So 0.8 cannot connect an FMU or another external program, and the card says so (LINE08-TX-FIX, review M5). Model exchange stays the preferred form (R-923).
 
 **Rejected.** A long-lived child process now: no user yet, and ADR 0033 has one child per attempt.
 
@@ -22247,16 +22247,16 @@ The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 ste
 
 ## R-1308: a typed end of a transient run is a completed job, and its certificate does not bound the global error (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The certificate re-evaluates the stored trajectory at t0, after events and at the end, and the ledger's closure (note 7). No cold restart in 0.8, so TX-A13 is not applicable.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The certificate re-evaluates the stored trajectory at t0, after events and at the end, the ledger's closure, and at every accepted step the balance rows in time with coefficients of its own, to 1e-9 (LINE08-TX-FIX, review M4; note 7): an integrator that runs 1 % slow passed without it. Without stored steps it says that this was not checked. No cold restart in 0.8, so TX-A13 is not applicable.
 
 **Rejected.** A failed job without a result; a certificate from the run's memory.
 
 **What would reopen it.** A new decision in its place.
 
-## R-1309: TX is ten work orders; WO1 is the smallest piece that can fail (2026-12-25)
+## R-1309: TX is twelve work orders; WO1a and WO1b are the smallest piece that can fail (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) TX-6 at rtol 1e-6: closure <= 1e-10, at most 2930 steps, E <= 1e-4 (note 9). Riskiest: WO5.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) TX-6 at rtol 1e-6, at the end of WO1b: closure <= 1e-10, at most 880 steps, E <= 1e-4 (note 9). Riskiest: WO5. The first order was split between one step and the choice of steps, and the cubic drum taken out of WO2 as WO2b (LINE08-TX-FIX, review M2 and S8).
 
 **Rejected.** Starting with the units or the run kind.
 
-**What would reopen it.** A miss at WO1 brings sections 2 and 3 of the note back to the design lane.
+**What would reopen it.** A miss at WO1b brings sections 2 and 3 of the note back to the design lane.
