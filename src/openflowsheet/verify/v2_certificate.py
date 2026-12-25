@@ -174,6 +174,7 @@ from openflowsheet.verify.plug_flow_check import (
     PlugPath,
     PlugUnit,
     discretisation_check,
+    isothermal_check,
     node_inputs,
     outlet_extents,
 )
@@ -1735,7 +1736,7 @@ class _Verifier:
         self, point: str, composition: Any, records: Records, claim: ClaimedState
     ) -> list[CheckResult]:
         """V7 at the last node of a plug-flow reactor (`verify/plug_flow_check.py`), with
-        `rate_at_rest` at its outlet."""
+        `rate_at_rest` at its outlet and, for an isothermal one, `isothermal`."""
         name, _, local = point.partition("#")
         unit = next((u for u in self.e.units if u.instance == name), None)
         if unit is None or unit.path is None:
@@ -1767,8 +1768,15 @@ class _Verifier:
         resting = frozenset(r for held_by, r in self.e.resting if held_by == name)
         kinetic = KineticUnit(name, plug.volume, unit.rates, {}, 0.0, resting)
         phase = claim.signature[0].partition(".")[0]
+        method = (composition.provider, records, phase, composition.method)
+        held_at = (
+            []
+            if plug.temperature is None
+            else [isothermal_check(plug, *method, self.unit_tolerance(name))]
+        )
         return [
-            discretisation_check(plug, composition.provider, records, phase, composition.method),
+            discretisation_check(plug, *method),
+            *held_at,
             *rest_checks(kinetic, fractions, claim.pressure),
         ]
 

@@ -7,6 +7,10 @@ from the state and imports no solver code. With ξ_N the claimed outlet extents,
 `discretisation.<unit>` has the value ε = (4/3) max_r |ξ_N - ξ_4N| and the limit 1e-6 max_r |ξ_4N|,
 and fails too where the order log2(max|ξ_N - ξ_2N| / max|ξ_2N - ξ_4N|) is below 1. Its reason names
 ε, the order and the number of elements to try.
+
+The marches take T_R from the state, so they do not tie it to the outlet. For an isothermal reactor
+`isothermal.<unit>` does: |H(ξ_N, T_R) - (H_I + Q)| in W, H from the march's own stage, within the
+unit's energy tolerance.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ __all__ = [
     "PlugPath",
     "PlugUnit",
     "discretisation_check",
+    "isothermal_check",
     "node_inputs",
     "outlet_extents",
     "outlets",
@@ -332,6 +337,25 @@ def discretisation_check(
         f"estimate {epsilon:.3g} mol/s, observed order {told}, try {again} elements"
     )
     return replace(found, result="fail", reason=reason)
+
+
+def isothermal_check(
+    one: PlugUnit, provider: Any, records: Any, phase: str, label: str, tolerance: float | None
+) -> CheckResult:
+    """`isothermal.<unit>` (module docstring) of a reactor with T_R, `tolerance` its τ_E in W."""
+    given: dict[str, Any] = {
+        "id": f"isothermal.{one.unit}",
+        "category": "residual",
+        "subject": one.unit,
+    }
+    if tolerance is None:
+        return unsupported(**given, reason="the unit has no energy tolerance")
+    march = _March(one, provider, records, phase, label)
+    try:
+        _, flow = march.stage(np.array([*one.outlet, one.temperature]))
+    except MarchError as error:
+        return unsupported(**given, reason=f"no enthalpy at the outlet and T_R: {error}")
+    return evaluated(**given, value=abs(flow - one.enthalpy - one.duty), tolerance=tolerance)
 
 
 def _order(own: Array, twice: Array, fourth: Array, size: float) -> float | None:

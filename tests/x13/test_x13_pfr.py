@@ -30,6 +30,8 @@ from openflowsheet.application import v2_compiled_run, v2_run_report
 from openflowsheet.application import v2_plug_flow_start as start
 from openflowsheet.material import model as model_module
 from openflowsheet.std import pfr as unit
+from openflowsheet.units_v2.nodes import point_node
+from openflowsheet.units_v2.points import handle
 from openflowsheet.verify import plug_flow_check
 from openflowsheet.verify.plug_flow_check import PlugUnit
 from openflowsheet.verify.rate_check import RateTerms
@@ -140,6 +142,30 @@ def test_a25_a_defect_in_the_solver_s_coefficients_fails_v7(monkeypatch: Any) ->
     found = run(pf2(8))
     assert [name for name, _ in failing(found)] == [f"discretisation.{UNIT}"]
     assert check(found).value > 2 * 5.571e-6
+
+
+def test_an_outlet_at_another_temperature_than_t_r_fails_its_row(monkeypatch: Any) -> None:
+    """M1 of the review: `iso` reads the enthalpy of node 1. The solver, the fresh compile and V7's
+    marches then agree at a T_R of 590 K beside an outlet of 700 K."""
+    row = f"isothermal.{UNIT}"
+    right = check(run(pf1(4)), row)
+    assert right.result == "pass" and right.value < 1e-7
+
+    def iso_of_node_1(rows: Any) -> list[Any]:
+        first, out = point_node(rows.unit.point, 1), rows.side.out
+
+        def iso(x: Any, o: Any, p: Any, a: Any) -> Any:
+            return out.mass_flow(x) * x[out.h] - handle(o, first).point_output("enthalpy_flow")
+
+        return [unit._row("iso", iso, "heat_rate")]
+
+    monkeypatch.setattr(unit._Rows, "isothermal", iso_of_node_1)
+    found = run(pf1(4))
+    assert found.result.outcome == "CONVERGED"
+    assert found.state()[f"{UNIT}~x[t_reactor]"] == pytest.approx(589.947, abs=0.01)
+    assert found.certificate.verification_status == "FAILED"
+    assert [name for name, _ in failing(found)] == [row]
+    assert check(found, row).value > 1e3
 
 
 def formation(record: Any) -> dict[str, Any]:
