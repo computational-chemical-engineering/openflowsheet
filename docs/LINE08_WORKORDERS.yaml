@@ -419,11 +419,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 131
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:103'
     merge: null
     note: ''
   - id: 'X13-WO5'
