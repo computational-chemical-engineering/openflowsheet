@@ -698,11 +698,11 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['the route writes the drum rows; optional tau_t; the kind of an event value']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 167
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6e.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:179'
     merge: null
     note: ''
   - id: 'F7-WO7a'
@@ -829,10 +829,23 @@ workorders:
     source: 'docs/reviews/LINE08-D08-TX-check.md'
     closes: ['the ledger rule, second version (two histories); gates TX-WO1']
     lane: architect
-    status: running
+    status: judged-pass
     order: 217
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-D08-TX-R2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:178'
+    merge: null
+    note: ''
+  - id: 'TX-REVIEW'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md; ADR 0083'
+    closes: ['review of the TX design and ADR 0083; gates TX-WO1 and the card']
+    lane: reviewer
+    status: running
+    order: 218
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-TX-REVIEW.md'
     judgment: null
     merge: null
     note: ''
