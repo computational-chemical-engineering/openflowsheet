@@ -21749,3 +21749,103 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** `initial_state_undetermined` with the outcome in the message only.
 
 **What would reopen it.** A test that separates the two causes, for example a rank at a second state.
+
+## R-1190: a leaving slot is judged by the larger of its amount and volume fraction (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-1.
+
+**Why.** A bubble of a small amount can still fill volume; with the amount alone it is removed too early and comes back.
+
+**Rejected.** The amount fraction alone (C = 3 bubble: 136.5 s, against 14.3 s).
+
+**What would reopen it.** A phase whose volume fraction is not defined.
+
+## R-1191: a one-sided location that cannot get nearer accepts its longest valid step (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-2.
+
+**Why.** The point's solve near a phase boundary fails when its anchor is far away; an accepted step moves the anchor.
+
+**Rejected.** Going on from the old anchor (C = 3 bubble: 135 solves and 76.4 s, against 61 and 14.2 s).
+
+**What would reopen it.** A point solve that does not depend on the distance to its anchor.
+
+## R-1192: the corrector asks the points again which slot is gone (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-3.
+
+**Why.** The backend passes a refusal on as text, so the slot names are lost.
+
+**Rejected.** Reading the names out of the message.
+
+**What would reopen it.** A backend that keeps the typed error.
+
+## R-1193: a column fixed by a row that holds exactly takes step 0 (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-4.
+
+**Why.** The factorization's rounding, 1e-31 mol/s, is larger than what is left of a washed-out component.
+
+**Rejected.** Flushing small flows at a fixed physical size.
+
+**What would reopen it.** A linear solver that returns an exact 0 there.
+
+## R-1194: underflow to +0.0 is a rule for held amounts, not for flows (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-5.
+
+**Why.** A flow is smaller than the amount by the residence time; flushed first, the trace never leaves.
+
+**Rejected.** One limit for all bounded columns.
+
+**What would reopen it.** A unit whose flow is not proportional to what it holds.
+
+## R-1195: no lower_bound on OwnedVariable; the loop refuses a pressure at or below 0 (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-6.
+
+**Why.** `units_v2/types.py` is a compiler module, and steady hashes must not move.
+
+**Rejected.** The field on `OwnedVariable`.
+
+**What would reopen it.** A release that moves the compiler hash for another reason.
+
+## R-1196: codes reinitialisation_failed and time_step_refused; amount_underflow is a record (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-7.
+
+**Why.** Every end of a run is typed; an underflow does not end a run.
+
+**Rejected.** An untyped error; a code for the underflow.
+
+**What would reopen it.** A surface that must report underflows as messages.
+
+## R-1197: zero_flow_form is watched by yes or no and bisected (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-8.
+
+**Why.** The design note's table has no row for it. Not exercised by a test.
+
+**Rejected.** Leaving it unwatched.
+
+**What would reopen it.** A scalar that crosses zero where the form changes.
+
+## R-1198: the ledger's connection terms come from the topology; two volumes or a held attribute are refused (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-9.
+
+**Why.** A connection cannot be assigned to one of two volumes from the topology alone.
+
+**Rejected.** A ledger that leaves terms out.
+
+**What would reopen it.** A declared volume per port.
+
+## R-1199: the slot that leaves a family is named by position (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6a.) Authority: brief LINE08-F7-WO6a; `docs/F7_DECISIONS.md` F7-WO6a-10.
+
+**Why.** `FLUID` and `FLUID.2` are positions: without `FLUID` the slot left is again `FLUID`, not `FLUID.2`.
+
+**Rejected.** Removing the name as given (ends in `reinitialisation_failed`).
+
+**What would reopen it.** Slot names that stay with a phase through a run.

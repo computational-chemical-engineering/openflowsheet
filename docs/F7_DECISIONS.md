@@ -449,8 +449,8 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 
 - **DECISION F7-WO6a-1 (R-1190).** The one-sided stop reads `Watch.fraction`, the larger of the amount and the volume fraction. C = 3 bubble, 2 s steps to 50 s: 14.3 s and 1 attempt; with the amount alone 136.5 s and three
   removals, two of them with 2 attempts that went back to two phases. Own commit.
-- **DECISION F7-WO6a-2 (R-1191).** A one-sided trial refused twice below the extrapolated zero ends the search there: the longest valid step is accepted, so that the anchor moves, and the next trial is twice the distance left. Without it
-  the bubble ended by bisection at 3.5e-5 of the vapour and then in `reinitialisation_failed`. The point's solve fails near the boundary when its anchor is far away.
+- **DECISION F7-WO6a-2 (R-1191).** A one-sided trial refused twice below the extrapolated zero ends the search there: the longest valid step is accepted, so that the anchor moves, and the next trial is twice the distance left. Switched
+  off alone, the C = 3 bubble run takes 135 solves, 76.4 s and a second attempt; with it 61 solves, 14.2 s and one attempt. The point's solve fails near the boundary when its anchor is far away.
 - **DECISION F7-WO6a-3 (R-1192).** The backend gives a refusal as text, so the corrector asks the points again at the refused iterate for the slot that is gone.
 - **DECISION F7-WO6a-4 (R-1193).** A column that a row with one entry fixes, and that holds exactly, takes step 0 (K03 5.3 (e)) in every step solve. Without it an outlet or a feed amount at 0 got 1e-31 mol/s from the factorization and a washout
   stopped falling at 1e-42 mol and rose to 9e-29 mol.
@@ -459,6 +459,7 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 - **DECISION F7-WO6a-7 (R-1196).** New codes `reinitialisation_failed(outcome, time)` and `time_step_refused(reason, time)`; a refused step is halved to 2^-30 of the normal length. `amount_underflow` is a record of the run (`RunResult.underflows`), not a code.
 - **DECISION F7-WO6a-8 (R-1197).** `zero_flow_form` is watched by yes or no and bisected; the note's table has no row for it. Not exercised by a test.
 - **DECISION F7-WO6a-9 (R-1198).** The ledger's connection terms come from the topology. A unit of two volumes, or a held attribute, is refused `construct_unavailable(..., X26)`.
+- **DECISION F7-WO6a-10 (R-1199).** The slot that leaves a family is named by position: when `FLUID` leaves `FLUID+FLUID.2`, what stays is `FLUID`. Switched off alone, the C = 3 bubble run ends in `reinitialisation_failed(EVALUATION_ERROR)` at 48.4619 s.
 - **Q-AB-4: built, not verified.** On a refused step, a point over held amounts that an absent component enters opens by the flash at the amounts of the step's end, before the step. A `FlashError` becomes a refused step and so a typed end. No run on
   `composed.pr-c1-v1` was made: FINDING LINE08-TRACE-FLASH has no test in the loop.
 - **Not verified either:** the bisection on "the step can be solved" on `composed.iapws95-v1`; a regime, routing or form event on a compiled problem; a seeded slot that is rejected, and so the loop's part of W21 (its test covers the memory only).
@@ -467,3 +468,5 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 - **AB12:** 297 steps to +0.0 instead of 296: the first step, from one row, is halved once. Its control is the Jacobian at 4e-310 mol, not finite: a run without rule 6 does not evaluate one there and passes.
 - **Health:** debt 0 -> 33 in the touched files: `regroup` 15, `search` 9, `watch` 4, `location` 3, `corrector` 1, `reader` 1. Not paid down: the budget. For the reviewer.
 - **For WO6b:** `run_problem(binding)` gives the loop's problem. `StepSettings.h` is the only step setting. A row is handed out per accepted state; `interval` is not read here (WO8).
+- **Final gate** at 90cb581d7, clean tree: `wide.sh f7wo6a` 3753 passed, 9 skipped, 25 xfailed, 0 failed; F0 PASS. No pin moved. A first run was stopped on an own error: `holdup_dormancy_unsupported` had no `gap`, and the catalogue did not load.
+- **Stopping point.** Open for a next work order: the four items under "not verified", a test of the slide guard, the miss on the bubble's solve count, and the debt in `regroup` and `search`.
