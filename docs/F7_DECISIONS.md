@@ -417,3 +417,6 @@ the solve's outcome, so the two cases can be told apart; the code alone cannot. 
 
 **For WO6a.** `bind_dynamic(...)` gives `problem` (`TimedProblem`: `set_values` changes inputs and real states without a compile), `spec` (`DynamicSpec`) and `policy`; `open_run(problem, pairs,
 policy.solve, start, held)` gives the state at t0. `held=None` is a steady start. `DynamicBinding.guess` holds h and p of a fill. Refusals during a run are not here.
+
+**F7-WO5-PIN.** Cause: `compiler_sha256` alone, fbd0293b -> 9c4954a2. PERF-2's certificates of F1 (cold, replay) 59d553ba -> 2459af1a and F5D a23cb881 -> 4b260a2e. With the old compiler
+digest forced in a copy of this tree the old certificates come back on all four samples; `x_sha256` is equal on all four and F4 does not move. `F6_COMPILED_V1`'s hash does not move.

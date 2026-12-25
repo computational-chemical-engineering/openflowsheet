@@ -814,6 +814,14 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for F7-WO5 (`docs/F7_DECISIONS.md` "F7-WO5-PIN"): `model_version` follows
+#: `compiler_sha256` (fbd0293b -> 9c4954a2), nothing else: with the old compiler digest forced every
+#: sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO5_MOVED: Final = {
+    "F1-cold-1": "2459af1a1646bd2f8c947a9cbd29af769fbe4f399d7b0e181a004a80513d704d",
+    "F1-replay-1": "2459af1a1646bd2f8c947a9cbd29af769fbe4f399d7b0e181a004a80513d704d",
+    "F5D-cold-1": "4b260a2e682c6d20cc1705ecdced81644f8b4eccd5381ec947c38121a4d1dcd9",
+}
 #: Re-taken for F7-WO2c (`docs/F7_DECISIONS.md` "F7-WO2c-PIN"): `model_version` follows
 #: `compiler_sha256` (fdb84c4b -> fbd0293b), nothing else: with the base tree's source hashes and
 #: module set every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
@@ -925,6 +933,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F7_WO5_MOVED,
     F7_WO2C_MOVED,
     F7_WO4_MOVED,
     F7_WO2A_MOVED,
