@@ -127,6 +127,13 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
     # no material port: "—" in every column ("dormant pv refused" is the route's, F6-WO7b)
     "std.pid": ((), {}, "-"),
 }
+#: The row of every reactor: W3 registration §2.1's of `std.conversion_reactor`, and X13-spec
+#: section 2.1, which takes that unit's form, reactivation and T seed for the equilibrium reactors.
+_REACTOR_ROW: Final = (
+    ("outlet -> rx_energy (label first_inlet)",),
+    {"outlet": "unit_code"},
+    "T_spec",
+)
 #: Rows E-F6-9 adds beside §4.10's, which stays byte-unchanged: X08 registration §4's decanter
 #: row (`docs/derivations/X08-decanter-registration.md` §4, `DEC-*` with the routed ports {vapor,
 #: light, heavy}; one inlet connection, as the flash's, DECISION F6-W5b4a-1), and W3
@@ -143,11 +150,9 @@ REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], 
         {"vapor": "phase_outlet", "light": "phase_outlet", "heavy": "phase_outlet"},
         "T_spec",
     ),
-    "std.conversion_reactor": (
-        ("outlet -> rx_energy (label first_inlet)",),
-        {"outlet": "unit_code"},
-        "T_spec",
-    ),
+    "std.conversion_reactor": _REACTOR_ROW,
+    "std.gibbs_reactor": _REACTOR_ROW,
+    "std.equilibrium_reactor": _REACTOR_ROW,
     "std.component_separator": (
         ("top -> sep_energy (label first_inlet)", "bottom -> sep_energy (label first_inlet)"),
         {"top": "unit_code", "bottom": "unit_code"},

@@ -247,3 +247,17 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 3. A32 (ii): CO needs `inchi` and `inchikey`, which are not in the repository.
 
 (2) and (3) were found by registering the file in a scratch run of `_a32_problems`; they are the only other problems it gives.
+
+## X13-UNITS: the equilibrium units through the service (2026-12-25)
+
+- **X13-UNITS-CLAIM** (closes X13-WO3b-CLAIM). `open_claimed` and `anchor` open a point with a `basis` at the claimed slots without a solve (`phase.reactive.claimed`; accuracy NaN, no test). `open_at` with a changed phase set is refused `construct_unavailable(open_at:conserved_basis, TX)`: only events of a dynamic run need it. R-1163.
+- **X13-UNITS-ROUTE.** The outlet's amounts are the framework's rows `route_outlet_<k>` (`phase_routing`, all phases to `outlet`), not rows `mole[<c>]` of the unit: the same equation, one code path. R-1163.
+- **X13-UNITS-DERIVED** (closes X13-WO3b-DERIVED). `{derived: T}` on an outlet routed from a point with a `basis` is evaluated on the outlet's own slots, as on any outlet without a source point: the point's inputs are the inlets' amounts. R-1163.
+- **X13-UNITS-REQUIRES.** The manifests require `vocab:s_ig:1` and `vocab:lnphi:1`; a method without entropy gives one refusal, `vocab:s_ig:1`, not three. The missing `h_ig` is still refused by the phase service. Coverage: built on `cubic.pr-v1` (both cases VERIFIED), stated limitation on `composed.pr-c1-v1` and `composed.wilson-ig-v2`. R-1162.
+- **X13-UNITS-VERIFIER.** `verify/reaction_check.py`: S+ by a linear program per absent component (HiGHS), where the solver has an exact simplex; the reactions of V2 are the null vectors with the most abundant components as basis, so there is one check `reaction_equilibrium.<unit>.<k>` per component outside that basis. V1's rows for declared reactions carry the name of the component that only the row holds. V3 is one row, `reaction_support.<unit>` (count, tolerance 0). `phase_check` gets the amounts the reactions leave. `material_balance.<unit>.*` of the Gibbs unit is per element on the connections' slots, within the flow tolerance; V1 judges the claim at 1e-10 relative. R-1164.
+- **X13-UNITS-START.** The start solves the unit's own equilibrium on a detached model: at the given outlet T, else at the inlets' enthalpy plus the duty (`application/v2_reactor_start.py`). R-1163.
+- **X13-UNITS-CODES.** Two answers differ from the words of A16, both from rules that exist and apply to every unit. (a) ν = (1, 1, 1) is `references_invalid(<instance>, one_sided)` (ADR 0065, a reaction without both signs), refused before the binding; `reactions_not_conservative` answers two-sided sets (CO = CO2 with CO2 = 2 CO). (b) `component_not_reaction_consistent` is given for every reacting component that lacks data, in component order, not for the first only. R-1165.
+
+### Open (design lane)
+
+X13-UNITS-CODES (a): is A16's example to read "two-sided and not conservative", or is `one_sided` to give way for `std.equilibrium_reactor`? As built: the first; `tests/x13/test_x13_unit_refusals.py` holds both answers.

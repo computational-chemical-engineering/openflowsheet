@@ -121,15 +121,18 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     # registration row (W3 registration §2.2) joined; its coverage specifications are derived
     # (`vapor_fraction`), so its case is hand-built on T-100 (DECISION W3-WO3b-5,
     # `tests/w3/test_component_separator.py`). F6-WO7b: `std.pid`'s §4.10 row joined; it has no
-    # material port, so no feed and no generated case (DECISION F6-WO7b-5).
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 14 std units, ")
+    # material port, so no feed and no generated case (DECISION F6-WO7b-5). X13-UNITS: the two
+    # equilibrium reactors' rows joined; `min_components` 2, their zero flow is X13.A24
+    # (`tests/x13/test_x13_units.py`).
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 16 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 11 of 11 rows matched; registration rows 3 of 3 matched; "
+        "sheet §4.10 11 of 11 rows matched; registration rows 5 of 5 matched; "
     ) in line
     assert "not generated (min_components above the probe material's components): " in line
     assert line.split("components): ", 1)[1].startswith(
-        "std.conversion_reactor; not generated (coverage specifications on derived targets): "
+        "std.conversion_reactor, std.equilibrium_reactor, std.gibbs_reactor; "
+        "not generated (coverage specifications on derived targets): "
         "std.component_separator; not generated (no material port, no feed): std.pid; log "
     )
 
@@ -317,16 +320,29 @@ PID_COUNTS: Final = {
 }
 
 
+#: X13-UNITS: `std.gibbs_reactor`'s and `std.equilibrium_reactor`'s 12 rows each: built on
+#: `cubic.pr-v1`; not_meaningful on the two one-component methods; limitation on syn001 and, without
+#: `s_ig`, on the two composed mixture methods; built_as 4, internal 2.
+EQUILIBRIUM_COUNTS: Final = {
+    "built": 1,
+    "not_meaningful": 2,
+    "limitation": 3,
+    "built_as": 4,
+    "internal": 2,
+}
+
+
 def test_x10g_c13_class_counts_are_pinned() -> None:
-    counts = {k: BASE_COUNTS[k] + REACTOR_COUNTS[k] + SEPARATOR_COUNTS[k] for k in BASE_COUNTS}
+    parts = (BASE_COUNTS, REACTOR_COUNTS, SEPARATOR_COUNTS, EQUILIBRIUM_COUNTS, EQUILIBRIUM_COUNTS)
+    counts = {k: sum(part[k] for part in parts) for k in BASE_COUNTS}
     assert counts == {
-        "built": 56, "not_meaningful": 5, "limitation": 17, "built_as": 52, "internal": 26,
+        "built": 58, "not_meaningful": 9, "limitation": 23, "built_as": 60, "internal": 30,
     }  # fmt: skip
     pid = [row for row in TABLE["rows"] if row["unit"] == "std.pid"]
     others = [row for row in TABLE["rows"] if row["unit"] != "std.pid"]
     assert cm.class_counts(pid) == PID_COUNTS
     assert cm.class_counts(others) == counts  # the rows before F6-WO7b1: unchanged
-    assert (len(others), len(pid)) == (156, 12)
+    assert (len(others), len(pid)) == (180, 12)
     assert cm.class_counts(TABLE["rows"]) == {
         "built": 61, "not_meaningful": 5, "limitation": 18, "built_as": 56, "internal": 28,
     }  # fmt: skip

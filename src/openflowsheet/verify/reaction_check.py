@@ -43,17 +43,19 @@ __all__ = [
     "Conserved",
     "ConservedLaw",
     "Mixture",
-    "affinities",
+    "affinity",
     "claimed_mixture",
     "conserved_law",
     "equilibrium_checks",
     "formable",
     "inlets_of",
-    "ln_activities",
+    "levels",
     "standard_gibbs",
 ]
 
 type Row = tuple[Fraction, ...]
+#: ν by component position.
+type Reaction = Mapping[int, Fraction]
 type Records = Sequence[tuple[str, Mapping[str, Any]]]
 
 #: J/(mol K), Pa, K: the gas constant and the standard state of the records' formation data.
@@ -206,87 +208,88 @@ def standard_gibbs(mixture: Mixture) -> list[float | None]:
     return found
 
 
-def ln_activities(mixture: Mixture, phase: ClaimedPhase) -> list[float]:
-    """ln(f_c/P°) of `phase` on the fresh face; -inf for an absent component."""
-    ln_phi = _ln_phi(mixture, phase)
-    total, level = math.fsum(phase.amounts), math.log(mixture.pressure / P_STANDARD)
-    return [
-        math.log(a / total) + f + level if a > 0.0 else -math.inf
-        for a, f in zip(phase.amounts, ln_phi, strict=True)
-    ]
-
-
-def _ln_phi(mixture: Mixture, phase: ClaimedPhase) -> list[float]:
+def levels(
+    mixture: Mixture, phase: ClaimedPhase, standard: Sequence[float | None]
+) -> tuple[float, ...]:
+    """μ_c/(RT) of each component of `phase` at an amount of 1 mol/s, ln φ as at the claim (at
+    infinite dilution for an absent one): at the amount n it is this plus ln n. NaN without
+    formation data."""
     at = np.array([mixture.temperature]), np.array([mixture.pressure])
     values = mixture.face.evaluate("FLUID", *at, np.array([phase.amounts]))
-    return [float(f) for f in np.asarray(values.ln_phi.value)[phase.root, 0]]
+    ln_phi = np.asarray(values.ln_phi.value)[phase.root, 0]
+    shared = math.log(mixture.pressure / P_STANDARD) - math.log(math.fsum(phase.amounts))
+    return tuple(
+        math.nan if g is None else g + float(f) + shared
+        for g, f in zip(standard, ln_phi, strict=True)
+    )
 
 
-def affinities(
-    nu: Mapping[int, Fraction], standard: Sequence[float | None], activities: Sequence[float]
-) -> float:
-    """ln(Q/K) of the reaction `nu` (by component position)."""
-    terms = []
-    for i, coefficient in nu.items():
-        g = standard[i]
-        if g is None:
-            raise ValueError("a reacting component without formation data")
-        terms += [float(coefficient) * activities[i], float(coefficient) * g]
+def affinity(nu: Reaction, level: Sequence[float], amounts: Sequence[float]) -> float:
+    """ln(Q/K) of the reaction `nu` among components with an amount."""
+    terms = [float(a) * part for i, a in nu.items() for part in (level[i], math.log(amounts[i]))]
     return math.fsum(terms)
+
+
+def _judged(
+    formed: int, nu: Reaction, level: Sequence[float], amounts: Sequence[float]
+) -> tuple[float, bool]:
+    """ln(Q/K) of `nu` in one phase, and whether the component `formed` is missing there: absent,
+    though its amount at equilibrium is not below the least normal double."""
+    others = {i: a for i, a in nu.items() if i != formed}
+    if any(amounts[i] == 0.0 for i in others):
+        return math.inf, False
+    if amounts[formed] > 0.0:
+        return affinity(nu, level, amounts), False
+    ln_formed = -affinity(others, level, amounts) - level[formed]  # the coefficient is 1
+    return 0.0, ln_formed >= LN_LEAST
 
 
 def equilibrium_checks(
     unit: str, law: ConservedLaw, feeds: Sequence[Sequence[float]], mixture: Mixture
 ) -> list[CheckResult]:
     """V1, V2 and V3 at the claim `mixture` of the inlets `feeds` (module docstring)."""
-    amounts = [
-        sum((Fraction(phase.amounts[i]) for phase in mixture.phases), Fraction(0))
-        for i in range(len(law.components))
-    ]
-    fed = [sum(map(Fraction, column), Fraction(0)) for column in zip(*feeds, strict=True)]
-    found = [
+    amounts, fed = (
+        [sum(map(Fraction, column), Fraction(0)) for column in zip(*rows, strict=True)]
+        for rows in ([phase.amounts for phase in mixture.phases], feeds)
+    )
+    balances = [
         _balance(unit, name, row, amounts, fed)
         for name, row in zip(law.names, law.rows, strict=True)
     ]
     reachable = formable(law, frozenset(i for i, a in enumerate(fed) if a > 0))
-    order = sorted(reachable, key=lambda i: (-amounts[i], i))
-    reactions = _null(law.rows, order)
+    foreign = sum(1 for i, a in enumerate(amounts) if a > 0 and i not in reachable)
+    reactions = _null(law.rows, sorted(reachable, key=lambda i: (-amounts[i], i)))
+    return balances + _reaction_checks(unit, reactions, mixture, foreign)
+
+
+def _reaction_checks(
+    unit: str, reactions: Mapping[int, Reaction], mixture: Mixture, foreign: int
+) -> list[CheckResult]:
+    """V2 of each of `reactions`, by the component it forms, and V3 with the `foreign`
+    components: those with an amount that nothing can form."""
     standard = standard_gibbs(mixture)
     if any(standard[i] is None for nu in reactions.values() for i in nu):
-        reason = "a reacting component without formation data"
-        found.append(_unjudged(f"reaction_equilibrium.{unit}", unit, reason))
-        return found
-    activities = [ln_activities(mixture, phase) for phase in mixture.phases]
-    lost = 0
-    for k, (formed, nu) in enumerate(reactions.items(), 1):
-        values = []
-        for phase, activity in zip(mixture.phases, activities, strict=True):
-            if any(phase.amounts[i] == 0.0 for i in nu if i != formed):
-                values.append(math.inf)
-            elif phase.amounts[formed] == 0.0:
-                lost += _ln_formed(formed, nu, standard, activity, mixture, phase) >= LN_LEAST
-            else:
-                values.append(affinities(nu, standard, activity))
-        found.append(
-            evaluated(
-                id=f"reaction_equilibrium.{unit}.{k}",
+        return [
+            unsupported(
+                id=f"reaction_equilibrium.{unit}",
                 category="phase_admissibility",
                 subject=unit,
-                value=max(values, key=abs, default=0.0),
-                tolerance=AFFINITY_TOLERANCE,
+                reason="a reacting component without formation data",
             )
-        )
-    foreign = sum(1 for i, a in enumerate(amounts) if a > 0 and i not in reachable)
-    found.append(
-        evaluated(
-            id=f"reaction_support.{unit}",
-            category="phase_admissibility",
-            subject=unit,
-            value=float(foreign + lost),
-            tolerance=0.0,
-        )
-    )
-    return found
+        ]
+    phases = [(levels(mixture, phase, standard), phase.amounts) for phase in mixture.phases]
+    found, missing = [], 0
+    for k, (formed, nu) in enumerate(reactions.items(), 1):
+        judged = [_judged(formed, nu, level, amounts) for level, amounts in phases]
+        missing += sum(lost for _, lost in judged)
+        worst = max((value for value, _ in judged), key=abs)
+        found.append(_row(f"reaction_equilibrium.{unit}.{k}", unit, worst, AFFINITY_TOLERANCE))
+    return [*found, _row(f"reaction_support.{unit}", unit, float(foreign + missing), 0.0)]
+
+
+def _row(name: str, unit: str, value: float, tolerance: float) -> CheckResult:
+    category: Final = "phase_admissibility"
+    return evaluated(id=name, category=category, subject=unit, value=value, tolerance=tolerance)
 
 
 def _balance(
@@ -301,25 +304,3 @@ def _balance(
         value=float(off),
         tolerance=BALANCE_TOLERANCE * float(size),
     )
-
-
-def _ln_formed(
-    formed: int,
-    nu: Mapping[int, Fraction],
-    standard: Sequence[float | None],
-    activity: Sequence[float],
-    mixture: Mixture,
-    phase: ClaimedPhase,
-) -> float:
-    """ln n of the component `formed`, absent from `phase`, at which V2's reaction is at
-    equilibrium; its ln φ is the face's at infinite dilution."""
-    others = {i: a for i, a in nu.items() if i != formed}
-    level = affinities({formed: nu[formed]}, standard, [0.0] * len(standard))
-    ln_phi = _ln_phi(mixture, phase)[formed]
-    total = math.log(math.fsum(phase.amounts))
-    ln_f = -affinities(others, standard, activity) - level
-    return ln_f - ln_phi - math.log(mixture.pressure / P_STANDARD) + total
-
-
-def _unjudged(name: str, unit: str, reason: str) -> CheckResult:
-    return unsupported(id=name, category="phase_admissibility", subject=unit, reason=reason)

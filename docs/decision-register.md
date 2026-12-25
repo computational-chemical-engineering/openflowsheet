@@ -21810,3 +21810,35 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The composition on `ELEMENTAL-ref-v1` does not read the convention; packaging was not ordered; no number or identifier was looked up.
 
 **Rejected.** `PR-C1-ref-v1` (the ATcT datum); an InChIKey from outside the repository.
+
+## R-1162: the equilibrium reactors require `s_ig` and `lnphi`; stated limitations on the composed mixture methods (X13-UNITS-REQUIRES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-REQUIRES; `benchmarks/f6/coverage-limitations.yaml`.
+
+**Why.** ADR 0082 D2 refuses a method without `h_ig`, `s_ig` or `lnphi`; one clause that every method without entropy misses gives one refusal the user can act on.
+
+**Rejected.** Requiring `h_ig` too (two refusals for one cause); a `not_meaningful` coverage class (the units are meaningful on those mixtures).
+
+## R-1163: claims, routing, derived T and start of a point with a conserved basis (X13-UNITS-CLAIM, -ROUTE, -DERIVED, -START) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`.
+
+**Why.** The verifier needs the claimed state without a solve; the framework's routing rows are already the unit's component rows; the outlet's slots hold the amounts a derived T needs.
+
+**Rejected.** Rows `mole[<c>]` in the unit beside a point output per component (a second path for one equation); building `open_at` with a changed phase set now (no steady solve calls it: package TX).
+
+## R-1164: the verifier's checks of a reactor at chemical equilibrium are its own code (X13-UNITS-VERIFIER) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-VERIFIER; `src/openflowsheet/verify/reaction_check.py`.
+
+**Why.** X13-spec section 4 and A25: a defect of the solver's reaction code must not be shared. A different algorithm for S+ is a stronger check than a second copy of the simplex.
+
+**Rejected.** Importing `reaction.structure` for the element matrix and S+; judging check (3) of the Gibbs unit per component (it has no ξ).
+
+## R-1165: general refusals come before the reactor's (X13-UNITS-CODES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; open question to the design lane in the text.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-CODES.
+
+**Why.** ADR 0065's `one_sided` and the rule that every refusal that applies is given hold for every unit.
+
+**Rejected.** An exception for one unit without a design-lane decision.
