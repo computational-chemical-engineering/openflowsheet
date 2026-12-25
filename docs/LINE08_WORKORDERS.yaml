@@ -234,11 +234,11 @@ workorders:
     source: 'docs/derivations/F7-absent.md 7'
     closes: ['F7.AB1 to AB7, AB9, AB10, AB14']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 116
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO2c.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:80'
     merge: null
     note: 'after D08-F7-CHECK3, before F7-WO5'
   - id: 'F7-WO3'
@@ -313,13 +313,40 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['E-X13-1, -2, -3, -4: ADR 0082 D1, D2']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 102
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO3b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:79'
+    closed_by: ['X13-WO3d', 'X13-WO3e']
     merge: null
     note: 'split of X13-WO3: phase service slot and compiler; after X13-WO3a'
+  - id: 'X13-WO3d'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-X13-WO3b.md'
+    closes: ['X13-WO3b: callers, metadata comparison, sweeps through the service, pins']
+    lane: Sonnet
+    status: judged-pass
+    order: 103
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO3d.md'
+    judgment: 'docs/LINE08_DECISIONS.md:81'
+    merge: null
+    note: ''
+  - id: 'X13-WO3e'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-X13-WO3b.md'
+    closes: ['X13-WO3b: merge of F7-WO2c, code health, wide run, pins']
+    lane: Opus
+    status: running
+    order: 104
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO3e.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
@@ -352,10 +379,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: open
+    status: running
     order: 130
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO5.md'
     judgment: null
     merge: null
     note: ''
