@@ -133,7 +133,7 @@ class _Loop:
         ledger = Ledger(given.balances, problem.variable_ids, rows)
         first = HistoryRow(t0, 0, start, ledger.zero())
         entries = opening.record.signature
-        self.state = RunState(problem, spec, reader, first, entries, given.outlets)
+        self.state = RunState(given, reader, first, entries)
         self.result = RunResult([first], [], ledger)
         on_row(first)
         self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)

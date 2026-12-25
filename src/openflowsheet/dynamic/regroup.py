@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.reader import Key
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
     from openflowsheet.phase.compiled_problem import CompiledProblem
+    from openflowsheet.phase.contract import ContractResult
 
 __all__ = ["GroupRecord", "Regroup"]
 
@@ -151,8 +152,7 @@ class Regroup:
         emptied = [hit.key[1] for hit in hits if hit.key[0] == "empty"]
         if emptied:
             self._records.append(GroupRecord(state.t, result.sequence, solves=solves))
-            volumes = {volume.id: volume.unit for volume in state.reader.volumes}
-            raise RunEndError(Coded("holdup_dormancy_unsupported", {"unit": volumes[emptied[0]]}))
+            raise self._empty(emptied[0])
         self._assign(result.after, at_break)
         before = dict(state.held)
         if not at_break and all(_appears(hit) for hit in hits):
@@ -162,17 +162,27 @@ class Regroup:
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
             further = self._remembered(hits)
         self._seeded(hits, before)
-        changes = tuple(
-            self._change(subject[0], subject[1], value)
-            for subject, value in before.items()
-            if state.held[subject] != value and not self._without_material(*subject)
-        )
+        changes = self._changes(before)
         self._records.append(
             GroupRecord(
                 state.t, result.sequence, changes, at_break, near, solves, attempts=attempts
             )
         )
         return further
+
+    def _changes(
+        self, before: Mapping[tuple[str, str], Any]
+    ) -> tuple[tuple[str, str, str, str], ...]:
+        """The coordinates that are not held at their value of `before`, as a record names them."""
+        return tuple(
+            self._change(subject[0], subject[1], value)
+            for subject, value in before.items()
+            if self._state.held[subject] != value and not self._without_material(*subject)
+        )
+
+    def _empty(self, volume: str) -> RunEndError:
+        units = {v.id: v.unit for v in self._state.reader.volumes}
+        return RunEndError(Coded("holdup_dormancy_unsupported", {"unit": units[volume]}))
 
     def _without_material(self, coordinate: str, subject: str) -> bool:
         """Whether `subject` is a point that opened dormant: the set it is held at is a label."""
@@ -215,7 +225,7 @@ class Regroup:
 
     def _reinitialised(self, hits: Sequence[Hit]) -> int:
         """The held solve at the present instant; the number of attempts it took."""
-        state, problem = self._state, self._state.problem
+        state = self._state
         before = dict(state.held)
         opening: dict[tuple[str, str], Any] = dict(before)
         for hit in hits:
@@ -224,6 +234,25 @@ class Regroup:
                 opening.pop(hit.key[:2])
             else:
                 opening[hit.key[:2]] = value
+        result = self._held_solve(opening)
+        state.held = state.signature(result.x, result.signature)
+        self._restarted(result.x)
+        self._readings = state.reader.readings(result.x)
+        for hit in hits:
+            if hit.key[0] != "phase_set":
+                continue
+            point = hit.key[1]
+            state.unproven.add(point)
+            if state.held["phase_set", point] == before["phase_set", point]:
+                self._opened_past(hit)
+        for point in state.past.keys() - {hit.key[1] for hit in hits}:  # a further group
+            self._opened(point, state.past[point])
+        return len(result.attempts)
+
+    def _held_solve(self, opening: Mapping[tuple[str, str], Any]) -> ContractResult:
+        """The present state solved with its differential columns held, from `opening`; raises the
+        end of the run where that has no answer."""
+        state, problem = self._state, self._state.problem
         self._as_declared()
         pairs = state.spec.differential_map
         x, at = state.x, state.problem.variable_ids.index
@@ -240,19 +269,7 @@ class Regroup:
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
-        state.held = state.signature(result.x, result.signature)
-        self._restarted(result.x)
-        self._readings = state.reader.readings(result.x)
-        for hit in hits:
-            if hit.key[0] != "phase_set":
-                continue
-            point = hit.key[1]
-            state.unproven.add(point)
-            if state.held["phase_set", point] == before["phase_set", point]:
-                self._opened_past(hit)
-        for point in state.past.keys() - {hit.key[1] for hit in hits}:  # a further group
-            self._opened(point, state.past[point])
-        return len(result.attempts)
+        return result
 
     def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
         """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:

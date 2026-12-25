@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from openflowsheet.dynamic.formula import HistoryRow
     from openflowsheet.dynamic.reader import Key, WatchReader
-    from openflowsheet.dynamic.spec import DynamicSpec
+    from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.watch import Watch
 
 __all__ = ["RunEndError", "RunState"]
@@ -39,16 +39,15 @@ class RunEndError(Exception):
 class RunState:
     def __init__(
         self,
-        problem: Any,
-        spec: DynamicSpec,
+        given: RunProblem,
         reader: WatchReader,
         first: HistoryRow,
         entries: Sequence[tuple[str, str, str]],
-        outlets: Mapping[str, tuple[str, str]],
     ) -> None:
-        self.problem, self.spec, self.reader = problem, spec, reader
+        self.problem, self.spec, self.reader = given.problem, given.spec, reader
         #: The (unit, port) that each outlet amount leaves by.
-        self.outlets = outlets
+        self.outlets = given.outlets
+        spec = given.spec
         self.history = [first]
         states = spec.discrete_states
         self.assigned = Assigned(
