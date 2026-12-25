@@ -125,7 +125,8 @@ def _errors(h: float, order: int, reference: Reference) -> np.ndarray:
         [problem.variable_ids.index(v) for v in ("drum~x[p]", "drum~x[level]", INTEGRAL)]
     ]
     # the closed valve; exactly 0 is the note's, and what is left is rounding (FINDING F7-WO6b-D)
-    assert abs(result.rows[-1].x[problem.variable_ids.index("L@mixed~n[H2O]")]) <= 1e-40
+    leak = abs(result.rows[-1].x[problem.variable_ids.index("L@mixed~n[H2O]")])
+    assert leak <= np.finfo(float).eps * FEEDS[-1]
     pressure, level, output, integral = reference.end
     assert output == 0.0
     ends = [x[0] / pressure - 1.0, x[1] - level, x[2] - integral]
