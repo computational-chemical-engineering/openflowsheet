@@ -297,7 +297,7 @@ Unless stated, "every case" is the set of section 1 (TX-7B and TX-9B, not TX-7 a
 | --- | --- | --- | --- |
 | **TX-A1** | Trajectory: E <= C rtol on the registered grid, every case | 1e-4; 1e-6 | IDAS 22.1 rtol; mutations 2.2e-3 |
 | **TX-A2** | Events: the ids, order and discrete states after each equal the JSON's; abs(t - t*) <= C rtol tau_e | per event | IDAS 4.3 rtol tau_e; a missed event changes the sequence |
-| **TX-A3** | Location: at the located t the event function on the step's own interpolant satisfies abs(g) <= 10 abs(dg/dt) tau_loc; the event is not at a step end unless g is zero there | tau_loc = 1e-14 (abs(t) + abs(h)) | taking the step end errs by h |
+| **TX-A3** | Location, as restated by ADR 0083 D5 (accepted 2026-12-25, card `ofs-08-tx-integrator`): At the end of the step that was solved to the located length, abs(g) <= 10 abs(dg/dt) tau_loc, tau_loc = c_loc (abs(t) + abs(h)), with the c_loc of the locator: 1e-14 for a function of t and differential columns, 1e-10 for every other; the event is not at the end of a normal step unless g is zero there. The test holds the two numbers itself | tau_loc = c_loc (abs(t) + abs(h)), c_loc 1e-14 or 1e-10 | the same step solved to a length 100 tau_loc longer |
 | **TX-A4** | Order: y(1000 s) of the BDF table, orders 1 to 5, constant and alternating steps | 1e-12 relative | about 40 eps x growth, below 1e-13 (estimated, O-TX4); variable coefficient 5.7e-7 |
 | **TX-A5** | Error control: also at rtol = 1e-4, E <= C rtol, and E(1e-4)/E(1e-8) >= 100 (not TX-8, whose step is capped by H) | 100 | IDAS ratios 1450 to 6900; a code that ignores rtol gives 1 |
 | **TX-A6** | Work: accepted steps <= 5 times IDAS's in section 5 at the same rtol | 5 | catches E bought with tiny steps, and a crawl |
@@ -315,7 +315,7 @@ Unless stated, "every case" is the set of section 1 (TX-7B and TX-9B, not TX-7 a
 | **TX-A17** | rcond_1 of the scaled algebraic block at t_0 and after every event is recorded, and no case carries `dae_index_near_singular` | > 1e-7 | smallest registered 6.3e-5 (flooded drum) |
 | **TX-A18** | `tx_reference.py --check` passes (bytes) and `tx_idas_probe.py --check` passes (inequalities) | | |
 
-Q1.A11, A12 and A13 are re-run on TX's integrator as ADR 0066 D16 requires; their own text judges them. An implementation without a needed feature reports its typed refusal and
+Q1.A11 (b) and Q1.A13 are re-run on TX's integrator; Q1.A11 (a), (c) and Q1.A12 are X26's (ADR 0083 D5, accepted 2026-12-25, card `ofs-08-tx-integrator`); their own text judges them. An implementation without a needed feature reports its typed refusal and
 the assertion is **not met**; it is never skipped.
 
 ## 9. Findings (reported; no other document was changed)
