@@ -108,6 +108,7 @@ from openflowsheet.material.point_eval import (
     spec_target,
 )
 from openflowsheet.material.point_solve import PointSolveError
+from openflowsheet.material.reacted import Extent, formed, negative, widened
 from openflowsheet.material.scales import EnergyScales
 from openflowsheet.methods.delegated_face import DelegatedFace, DelegatedProvider, delegated_face
 from openflowsheet.methods.isotherm import IsothermRefusedError
@@ -274,24 +275,28 @@ class SetChangedError(DomainError):
 class StateInputs:
     """The variable ids feeding a point: the amounts of each inlet connection in the substream's
     carried order, then the two specification values in `spec` order. Only a point with a
-    conserved basis takes more than one inlet (ADR 0082 D1): it forms their sum itself."""
+    conserved basis takes more than one inlet (ADR 0082 D1): it forms their sum itself; a point
+    with `extents` has the amounts the reactions leave (D3; `material.reacted`)."""
 
     inlets: tuple[tuple[str, ...], ...]
     spec: tuple[str, str]
+    extents: tuple[Extent, ...] = ()
 
     @property
     def amounts(self) -> tuple[str, ...]:
-        """Every inlet's amounts, one inlet after the other: the order of a point's inputs."""
-        return tuple(name for inlet in self.inlets for name in inlet)
+        """Every inlet's amounts, one inlet after the other, then the extents: the order of a
+        point's inputs."""
+        fed = tuple(name for inlet in self.inlets for name in inlet)
+        return fed + tuple(extent.vid for extent in self.extents)
 
     @property
     def names(self) -> tuple[str, ...]:
         """The inputs' own names: `n[<i>]`, and `n[<inlet>][<i>]` at more than one inlet."""
+        extents = tuple(f"xi[{j}]" for j in range(len(self.extents)))
         if len(self.inlets) == 1:
-            return tuple(f"n[{i}]" for i in range(len(self.inlets[0])))
-        return tuple(
-            f"n[{k}][{i}]" for k, inlet in enumerate(self.inlets) for i in range(len(inlet))
-        )
+            return tuple(f"n[{i}]" for i in range(len(self.inlets[0]))) + extents
+        fed = (f"n[{k}][{i}]" for k, inlet in enumerate(self.inlets) for i in range(len(inlet)))
+        return (*fed, *extents)
 
 
 @dataclass(frozen=True, slots=True)
@@ -479,8 +484,19 @@ class _Point:
 
     @property
     def count(self) -> int:
-        """The amounts among its inputs, every inlet's: the two spec values follow them."""
-        return len(self.inputs.inlets) * len(self.masses)
+        """The amounts it is evaluated at, every inlet's, or those `formed` with its extents: the
+        two spec values follow them."""
+        return (1 if self.inputs.extents else len(self.inputs.inlets)) * len(self.masses)
+
+    @property
+    def width(self) -> int:
+        """The number of its inputs."""
+        return len(self.inputs.amounts) + 2
+
+    @property
+    def reacted(self) -> tuple[int, int, tuple[Extent, ...]]:
+        """What `material.reacted` reads of it: its components, inlets and extents."""
+        return len(self.masses), len(self.inputs.inlets), self.inputs.extents
 
     @property
     def basis(self) -> FlashBasis:
@@ -804,6 +820,7 @@ class MaterialModel:
     def evaluate(self, point_id: str, inputs: Sequence[float]) -> PointEvaluation:
         """The point at `inputs` (its amounts, then its two spec values), through the exact
         cache. Raises `DomainError` when the method or the solve refuses."""
+        inputs = self._formed(point_id, inputs)
         point = self._points[point_id]
         signature = self._signatures.get(point_id)
         if point.candidates and signature is None:
@@ -811,8 +828,8 @@ class MaterialModel:
         if _dormant(inputs, point.count):
             dormant = _dormant_evaluation(point, len(inputs))
             if self.entering:
-                return replace(dormant, no_derivative=tuple(range(point.count)))
-            return dormant
+                dormant = replace(dormant, no_derivative=tuple(range(point.count)))
+            return widened(dormant, *point.reacted)
         self._count_label_input(point_id)
         key = (
             (*point.key_prefix, _bits(inputs))
@@ -827,9 +844,16 @@ class MaterialModel:
             if signature is None
             else self._evaluate_open(point, signature, tuple(inputs))
         )
-        evaluation = self._named(point, inputs, evaluation)
+        evaluation = widened(self._named(point, inputs, evaluation), *point.reacted)
         self._cache[point_id] = (key, evaluation)
         return evaluation
+
+    def _formed(self, point_id: str, inputs: Sequence[float]) -> Sequence[float]:
+        """The amounts and spec values the point is evaluated at (`material.reacted`)."""
+        found = formed(inputs, *self._points[point_id].reacted)
+        if found is not inputs and negative(found):
+            raise DomainError(f"{point_id}: the extents leave a negative amount")
+        return found
 
     def _named(
         self, point: _Point, inputs: Sequence[float], found: PointEvaluation
@@ -861,6 +885,7 @@ class MaterialModel:
         `DomainError` when the flash cannot be evaluated there, `StatePointRefusedError` for a
         construct it does not build (`flash:multicomponent`). A dormant point (sheet C4) opens
         with the empty signature, every candidate inactive, and no flash (DECISION F6-W4b3a-2)."""
+        inputs = self._formed(point_id, inputs)
         result, face = self._flash(point_id, inputs)
         refusal = self._points[point_id].degenerate
         if refusal is not None and _degenerate(result, inputs, self._points[point_id].count):
@@ -896,6 +921,7 @@ class MaterialModel:
         values there are the flash's: a function of the inputs alone. A disagreeing or failed
         flash changes nothing (check (2) reports it). `None` for any other point, else the
         flash's result."""
+        inputs = self._formed(point_id, inputs)
         if point_id not in self._faces:
             return None
         try:
@@ -919,6 +945,7 @@ class MaterialModel:
         "ask the kernel"); the point's signature is unchanged. Raises as `open`. At the inputs
         of an opening at a claim (`open_claimed`) it is the claim's answer, no flash (ADR 0081
         D2)."""
+        inputs = self._formed(point_id, inputs)
         claimed = self._claimed.get(point_id)
         if claimed is not None and claimed[0] == _bits(inputs):
             return claimed[1]
@@ -977,6 +1004,7 @@ class MaterialModel:
         at an XP point of one component whose claim the flash's scalar test finds exactly as
         stable as an inactive candidate (STAB1 review should-fix 3). At a point with a conserved
         basis the claimed slots are the state (`phase.reactive.claimed`)."""
+        inputs = self._formed(point_id, inputs)
         point = self._points[point_id]
         if not point.candidates:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
@@ -1021,6 +1049,7 @@ class MaterialModel:
         state has drifted away from. `False`, and nothing moved, for a point that needs none (its
         evaluation has no opening to start from: dormant, or without a face) and where the method
         now renders the slots otherwise (their order changed)."""
+        inputs = self._formed(point_id, inputs)
         self._no_edge(point_id)
         if point_id in self._opened_dormant or _dormant(inputs, self._points[point_id].count):
             return False
@@ -1043,6 +1072,7 @@ class MaterialModel:
         whether the set is right (`stability` answers that). A dormant point opens as `open`.
         `discover` at these inputs still flashes. Raises `DomainError` where the present set has no
         solution, no trial phase is known for the new slot, or the method refuses the claim."""
+        inputs = self._formed(point_id, inputs)
         self._no_edge(point_id)
         if point_id in self._opened_dormant or _dormant(inputs, self._points[point_id].count):
             return self.open(point_id, inputs).signature
@@ -1286,6 +1316,7 @@ class MaterialModel:
         (`phase.indicators`): at C = 1 in closed form, at C > 1 a native point's tracked ι
         (`_native_test`); none at π = C + 1, where every candidate is active. Raises
         `DomainError` when the point or the method refuses there."""
+        inputs = self._formed(point_id, inputs)
         point = self._points[point_id]
         signature = self._signatures.get(point_id)
         count = point.count
@@ -1302,6 +1333,7 @@ class MaterialModel:
         """The scalar test (`phase.stability`) of the opened point's active set at its solved
         (T, P) at `inputs`: the attempt contract's closure. Raises as `indicators`. A dormant
         point (sheet C4) has no active phase to test: no trial, no witness."""
+        inputs = self._formed(point_id, inputs)
         if _dormant(inputs, self._points[point_id].count):
             return _DORMANT_STABILITY
         return self._at_solved_state(point_id, inputs, stability)
@@ -1343,6 +1375,7 @@ class MaterialModel:
     def reaction_record(self, point_id: str, inputs: Sequence[float]) -> ReactionRecord | None:
         """The evidence of an opened point with a conserved basis at `inputs` (ADR 0082); `None`
         for any other point and a dormant one."""
+        inputs = self._formed(point_id, inputs)
         point = self._points[point_id]
         if point.reacting is None or _dormant(inputs, point.count):
             return None
@@ -1860,7 +1893,7 @@ class MethodBlock:
         row = column = 0
         self._offsets: list[tuple[int, int]] = []
         for p in points:
-            width = p.count + 2
+            width = p.width
             self._offsets.append((row, column))
             pattern.extend(
                 (row + i, column + j) for i in range(len(p.outputs)) for j in range(width)
@@ -1891,7 +1924,7 @@ class MethodBlock:
     def _each(self, inputs: Sequence[float]) -> list[tuple[int, int, PointEvaluation]]:
         if self._native:
             slices = [
-                inputs[column : column + p.count + 2]
+                inputs[column : column + p.width]
                 for p, (_, column) in zip(self.points, self._offsets, strict=True)
             ]
             evaluations = self._model.evaluate_many([p.point_id for p in self.points], slices)
@@ -1901,10 +1934,8 @@ class MethodBlock:
             ]
         found = []
         for p, (row, column) in zip(self.points, self._offsets, strict=True):
-            width = p.count + 2
-            found.append(
-                (row, column, self._model.evaluate(p.point_id, inputs[column : column + width]))
-            )
+            slot = inputs[column : column + p.width]
+            found.append((row, column, self._model.evaluate(p.point_id, slot)))
         return found
 
     def values(self, inputs: Sequence[float]) -> Sequence[float]:
@@ -2590,8 +2621,8 @@ def _point_form(
     """`state_point`'s specification checks, in order: one amount per component, each spec
     quantity's kind, a pair SL-08 builds, the procedural formulation. The form and the
     spec's quantities."""
-    if len(inputs.inlets) != 1 and not reacting:
-        raise ValueError(f"{point_id}: only a point with a conserved basis takes several inlets")
+    if len(inputs.inlets) != 1 and not reacting and not inputs.extents:
+        raise ValueError(f"{point_id}: several inlets need a conserved basis or extents")
     for inlet in inputs.inlets:
         if len(inlet) != len(components):
             raise ValueError(f"{point_id}: {len(inlet)} amounts for {components}")

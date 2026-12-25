@@ -37,6 +37,7 @@ document at the compiler's admission: it reports one check, `SCHEMA-01`, and no 
 | `std.gibbs_reactor` | `duty` | `p_spec`, and one specification: the duty or the outlet temperature |
 | `std.equilibrium_reactor` | `duty` | the same, and the reactions: one reaction set, named in `references` |
 | `std.cstr` | `duty` | `volume`, `p_spec`, and one specification; one reaction set with `kinetics`, named in `references` |
+| `std.pfr` | `duty` | `volume`, `p_spec`, `elements`, `thermal`, and one specification; one reaction set with `kinetics`, named in `references` |
 | `std.component_separator` | `duty` | `split_top`, `p_top`, `p_bottom`, and its outlet specifications |
 | `std.pid` | signals `pv`, `out` | `sp`, `out_min`, `out_max`, `action`, `law`, `gain` |
 
@@ -53,6 +54,13 @@ so that its rest is the equilibrium of the method. The tank holds one phase; two
 (`reaction_phase_ambiguous`). A reactor can have several steady states. Every result says so with the notice
 `steady_state_not_unique_checked`; an `initialization_hint` on the outlet selects the start. See
 `examples/stirred-tank-reactor.changeset.json`.
+
+`std.pfr` is a plug-flow reactor at constant pressure with the same rate laws. `thermal` is `uniform_flux` (the duty is
+spread evenly along the reactor; 0 is adiabatic) or `isothermal` (one temperature `T_R`, and the duty that this needs).
+`elements` (1 to 256) is the number of parts the reactor is divided into. It is never changed for you: the verification
+repeats the calculation with two and four times as many elements, and the check `discretisation.<unit>` fails with the
+number to try when the outlet is not resolved to 1e-6. A single element that is too long for the reaction is refused
+(`discretisation_unresolved`). See `examples/plug-flow-reactor.changeset.json`.
 
 `list_models` does not list these units. The registry does, and it also says whether a unit goes with a method:
 

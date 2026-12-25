@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import numpy as np
 
@@ -76,16 +76,19 @@ def trace_notices(problem: V2Problem, result: ContractResult) -> tuple[Coded, ..
 
 def resting_reactions(problem: V2Problem, x: Sequence[float]) -> frozenset[tuple[str, str]]:
     """Each (instance, reaction) of a kinetic unit whose reversible rate has both terms exactly 0
-    at its point's state at `x` (X13-spec 3.1); a dormant point has no rate."""
+    at its outlet's state at `x` (X13-spec 3.1); a dormant outlet has no rate."""
     found: set[tuple[str, str]] = set()
     for unit in problem.units:
-        name = unit.binding.instance
-        point = f"{name}#rx"
-        if not is_kinetic(unit.binding) or problem.model.opened_dormant(point):
+        if not is_kinetic(unit.binding):
             continue
-        *amounts, _, pressure = problem.point_inputs(point, np.asarray(x))
+        name, (outlet,) = unit.binding.instance, unit.wiring.material["outlet"]
+        *amounts, _, pressure = (
+            problem.at(outlet.variable_id(slot), np.asarray(x)) for slot in outlet.slots
+        )
         carried = unit.binding.ports["outlet"][0].carried
         total = math.fsum(amounts)
+        if total == 0.0:
+            continue
         partial = {
             c: n / total * pressure / P_STANDARD for c, n in zip(carried, amounts, strict=True)
         }
@@ -148,7 +151,12 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
     return PhaseReport(tuple(entries))
 
 
+#: The kinds a policy scales as another of the same unit (`std.pfr`'s enthalpy flow at a node).
+_SCALED_AS: Final = {"enthalpy_flow": "heat_rate"}
+
+
 def _nominal(policy: SolvePolicy, kind: str) -> float:
+    kind = _SCALED_AS.get(kind, kind)
     if kind not in policy.scales:
         raise PolicyScalesError(f"the policy carries no nominal for kind {kind!r}")
     return float(policy.scales[kind])

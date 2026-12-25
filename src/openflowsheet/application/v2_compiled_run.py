@@ -142,8 +142,10 @@ from openflowsheet.application.v2_instances import (
     conserved_terms,
     heat_intervals,
     kinetic_terms,
+    node_count,
     parameter_refusals,
     parameter_value,
+    plug_path,
     reaction_heat_notices,
     reaction_terms,
     referenced_rates,
@@ -158,6 +160,7 @@ from openflowsheet.application.v2_method_sets import (
     lock_rows,
     resolve_overrides,
 )
+from openflowsheet.application.v2_plug_flow_start import plug_flow_start
 from openflowsheet.application.v2_reactor_start import equilibrium_start, start_extents
 from openflowsheet.application.v2_repropagation import StartSource, repropagated, start_source
 from openflowsheet.application.v2_run_report import (
@@ -631,6 +634,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     owned = contribution.owned_variables
     kinds.update((v.vid, v.quantity_kind) for v in owned)
     forms.update(((instance["id"], f.id), f) for f in contribution.forms)
+    nodes = node_count(payload, parameters)
     terms.append(
         UnitTerms(
             instance["id"],
@@ -640,13 +644,18 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
             tuple(v.vid for v in owned if v.role in _WORK_ROLES),
             tuple(v.vid for v in owned if v.role in _DUTY_ROLES),
             {n: v for n, v in parameters.items() if isinstance(v, float)},
-            reaction_terms(instance["id"], reactions),
+            reaction_terms(instance["id"], reactions, nodes),
             choices={n: v for n, v in parameters.items() if isinstance(v, str)},
             heat_ports=heat_intervals(instance["id"], payload, ports),
             conserved=conserved_terms(payload, reactions),
             rates=kinetic_terms(
-                payload, instance["id"], reactions, referenced_rates(document, instance, order)
+                payload,
+                instance["id"],
+                reactions,
+                referenced_rates(document, instance, order),
+                nodes,
             ),
+            path=plug_path(instance["id"], reactions, nodes, parameters),
         )
     )
 
@@ -1411,8 +1420,8 @@ class V2Problem:
         refusals = opening_refusals(self._raw_reads, inactive, swapped)
         refusals += self._loops.dormant_reads(self.model.opened_dormant)
         kinetic = [u.binding.instance for u in self.units if is_kinetic(u.binding)]
-        signatures = {p: self.model.signature(p) for p in points}
-        refusals += tuple(Coded(*found) for found in single_phase_refusals(kinetic, signatures))
+        signatures = {p: self.model.signature(p) for p in points if p.partition("#")[0] in kinetic}
+        refusals += tuple(Coded(*found) for found in single_phase_refusals(signatures))
         if refusals:
             raise V2RunRefusedError(refusals)
         self._checked = key
@@ -2212,6 +2221,7 @@ _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     "std.conversion_reactor": _reactor_start,
     "std.cstr": _reactor_start,
     "std.heater": _heater_start,
+    "std.pfr": plug_flow_start,
     "std.gibbs_reactor": equilibrium_start,
     "std.equilibrium_reactor": equilibrium_start,
 }

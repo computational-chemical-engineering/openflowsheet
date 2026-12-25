@@ -21,7 +21,8 @@ exactly one `~`, which no legacy id holds.
 **Unit-owned fields** (ADR 0065 D4, appended to the table; the owner is the instance path).
 Without a state point, one index each and no substream: `Q[<energy port>]`, `W[<energy port>]`
 (heat and work through an unconnected energy port; a connection's `Q`, `W` take no index),
-`x[<name>]` (an algebraic internal variable), `xi[<reaction id>]` (an extent rate) and `r[<name>]`
+`x[<name>]` (an algebraic internal variable), `xi[<reaction id>]` (an extent rate; both
+take the node k as a second index, `x[<name>][<k>]`, ADR 0082 D3) and `r[<name>]`
 (a `state_rate` state). At a control volume (`#<cv>`, the point slot): `N` and `A` (material and
 attribute holdup, indexed and on a substream exactly as a connection's `n` and `a`), `U` (energy
 holdup; no index) and `K[<holdup kind id>]` (non-material holdup); a control volume takes no
@@ -87,6 +88,8 @@ _VOLUME_SHAPE: Final = {
 }
 #: A unit-owned or parameter field off any point: one index, no substream.
 _OWNED_SHAPE: Final = (False, 1, 1)
+#: An `x` or an `xi` with a node (ADR 0082 D3): the name or the reaction, then k.
+_NODE_SHAPE: Final = (False, 1, 2)
 #: `p` also without an index, a specification's value (ADR 0065 D4, Amendment 6), and with two,
 #: one entry of a carried-indexed unit parameter (Amendment 9-3).
 _SPECIFICATION_VALUE_SHAPE: Final = (False, 0, 2)
@@ -167,7 +170,8 @@ class VariableId:
                 _shape_problem("connection", self.field, shape, self.substream, len(self.index))
             )
         if self.field in UNIT_FIELDS or self.field in PARAMETER_FIELDS:
-            shape = _SPECIFICATION_VALUE_SHAPE if self.field == "p" else _OWNED_SHAPE
+            shapes = {"p": _SPECIFICATION_VALUE_SHAPE, "x": _NODE_SHAPE, "xi": _NODE_SHAPE}
+            shape = shapes.get(self.field, _OWNED_SHAPE)
             problems.append(
                 _shape_problem("unit-owned", self.field, shape, self.substream, len(self.index))
             )

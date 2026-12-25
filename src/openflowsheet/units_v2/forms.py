@@ -29,6 +29,8 @@ an opening.
 its label is `"zero"`: `<variable> - 0 = 0`. An indexed swap row, declared as `<swap>[<r>]...`, is
 swapped member by member, each for the label of the variable with the same index. The swapped rows
 are not tested at closure (`not_applicable`, `zero_flow`): a rate at a dormant point is undefined.
+A label on an unindexed variable that a specification fixes is void: the specification stays, and
+the next label takes the row the void one would have replaced (DECISION X13-UNITS-VOID-LABEL).
 """
 
 from __future__ import annotations
@@ -201,8 +203,13 @@ def label_rows(
     if len(form.swap) != len(form.labels):
         raise ValueError(f"{instance}:{form.id}: swap and labels do not pair")
     found: list[LabelRow] = []
-    for swap, entry in zip(form.swap, (Label(*e) for e in form.labels), strict=True):
-        row, field, label, _ = entry
+    freed: str | None = None
+    for declared_swap, entry in zip(form.swap, (Label(*e) for e in form.labels), strict=True):
+        row, field, label, variable = entry
+        swap, freed = freed or declared_swap, None
+        if field == "x" and f"{instance}~x[{variable}]" in pins:
+            freed = swap
+            continue
         if field in _OWNED:
             found.extend(_owned_labels(instance, form.id, swap, entry, declared, owned))
             continue

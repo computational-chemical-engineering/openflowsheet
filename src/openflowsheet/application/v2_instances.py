@@ -39,6 +39,7 @@ from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2.manifest import material_sides
 from openflowsheet.units_v2.types import BoundRate, BoundReaction, ParameterValue
+from openflowsheet.verify.plug_flow_check import PlugPath
 from openflowsheet.verify.rate_check import RateTerms
 from openflowsheet.verify.reaction_check import Conserved
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
@@ -55,6 +56,8 @@ __all__ = [
     "parameter_refusals",
     "parameter_value",
     "reaction_heat_notices",
+    "node_count",
+    "plug_path",
     "reaction_terms",
     "referenced_reactions",
     "references_refusals",
@@ -300,14 +303,16 @@ def bound_reactions(
 
 
 def reaction_terms(
-    instance: str, reactions: Sequence[Mapping[str, Any]]
+    instance: str, reactions: Sequence[Mapping[str, Any]], nodes: int = 0
 ) -> tuple[tuple[str, Mapping[str, float]], ...]:
     """9-5: per reaction of `instance` its extent's id `<instance>~xi[<r>]` (D4) and ν by
     component, the double nearest p / q of each coefficient, in the stoichiometry's order (read
-    from the revision, never from the unit's declaration)."""
+    from the revision, never from the unit's declaration). Of a unit with `nodes` the extents are
+    those of the last node, its outlet."""
+    last = (str(nodes),) if nodes else ()
     return tuple(
         (
-            VariableId(tuple(instance.split("/")), "xi", (reaction["id"],)).render(),
+            VariableId(tuple(instance.split("/")), "xi", (reaction["id"], *last)).render(),
             {c: p / q for c, (p, q) in reaction["stoichiometry"].items()},
         )
         for reaction in reactions
@@ -331,13 +336,16 @@ def kinetic_terms(
     instance: str,
     reactions: Sequence[Mapping[str, Any]],
     rates: Mapping[str, BoundRate | None],
+    nodes: int = 0,
 ) -> tuple[RateTerms, ...]:
     """What the verifier is told of the rates of a unit that requires kinetics (ADR 0082 D6): the
     revision's constants in SI, ν and the orders; `()` for any other unit."""
     if (manifest.get("reactions") or {}).get("kinetics") != "required":
         return ()
     found = []
-    for reaction, (extent, nu) in zip(reactions, reaction_terms(instance, reactions), strict=True):
+    for reaction, (extent, nu) in zip(
+        reactions, reaction_terms(instance, reactions, nodes), strict=True
+    ):
         rate = rates[reaction["id"]]
         if rate is None:
             raise ValueError(f"{instance}: reaction {reaction['id']!r} has no rate")
@@ -345,6 +353,30 @@ def kinetic_terms(
         orders = dict(rate.orders)
         found.append(RateTerms(reaction["id"], extent, nu, orders=orders, **members))
     return tuple(found)
+
+
+def node_count(manifest: Mapping[str, Any], parameters: Mapping[str, Any]) -> int:
+    """The length of the instance's index `node` (ADR 0082 D3); 0 without one."""
+    nodes = manifest.get("nodes")
+    return 0 if nodes is None else int(nodes["per"] * parameters[nodes["parameter"]])
+
+
+def plug_path(
+    instance: str, reactions: Sequence[Mapping[str, Any]], nodes: int, parameters: Mapping[str, Any]
+) -> PlugPath | None:
+    """What the verifier is told of a unit with `nodes`: N, the extents by node and T_R."""
+    if not nodes:
+        return None
+    owner = tuple(instance.split("/"))
+    extents = tuple(
+        tuple(
+            VariableId(owner, "xi", (reaction["id"], str(k))).render() for k in range(1, nodes + 1)
+        )
+        for reaction in reactions
+    )
+    isothermal = parameters.get("thermal") == "isothermal"
+    temperature = VariableId(owner, "x", ("T_R",)).render() if isothermal else None
+    return PlugPath(int(parameters["elements"]), extents, temperature)
 
 
 def heat_intervals(

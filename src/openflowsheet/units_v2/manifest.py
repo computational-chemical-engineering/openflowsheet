@@ -21,6 +21,8 @@ state, in the ADR's order:
 - every `reactivation` key is an outlet material port;
 - a state point with a `basis` (ADR 0082 D1) takes the amounts of an inlet port, declares its
   `inputs`, and has the spec (T, P) or (h `specific`, P); `"references"` needs `reactions`;
+- the index `node` keeps the rules of ADR 0082 D3 (`units_v2.nodes`); a `{variable}` input of a
+  point with it names a variable with it, read at the point's own node, or one without;
 - every `phase_routing` port is an outlet of its point's side (and the point is declared);
 - every `heat_ports` entry (D11) names an energy port, each at most once, and a declared side; its
   `from` is `inlet` (the side has an inlet port) or a point of the side, its `to` `outlet` or a
@@ -62,6 +64,7 @@ from typing import Any, Final
 from openflowsheet.canonical import first_noncanonical
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
+from openflowsheet.units_v2.nodes import index_parts, nodes_problem
 
 __all__ = [
     "MANIFEST_FORMAT",
@@ -217,10 +220,12 @@ def _row_indices_resolvable(manifest: Mapping[str, Any]) -> str | None:
     provided = set()
     if any(port["kind"] == "material" for port in manifest["ports"]):
         provided |= {"carried", "port"}
-    if any(var.get("index") == "reaction" for var in manifest["internal_variables"]):
+    if any("reaction" in index_parts(var) for var in manifest["internal_variables"]):
         provided.add("reaction")
+    if "nodes" in manifest:
+        provided.add("node")
     for index, row in enumerate(manifest["rows"]):
-        if "index" in row and row["index"] not in provided:
+        if not provided.issuperset(index_parts(row)):
             return f"/rows/{index}/index"
     return None
 
@@ -258,9 +263,9 @@ def _point_volumes(manifest: Mapping[str, Any]) -> str | None:
 def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
     sides = material_sides(manifest)
     owned = {
-        var["name"]: var["quantity_kind"]
+        (var["name"], parts): var["quantity_kind"]
         for var in manifest["internal_variables"]
-        if var["field"] == "x" and "index" not in var
+        if var["field"] == "x" and (parts := index_parts(var)) in ((), ("node",))
     }
     for index, point in enumerate(manifest["state_points"]):
         where = f"/state_points/{index}"
@@ -276,7 +281,10 @@ def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
                     return f"{where}/inputs/{j}/port"
                 if quantity not in _PORT_QUANTITIES:
                     return f"{where}/inputs/{j}"
-            elif owned.get(source["variable"]) != _INPUT_KINDS.get((quantity, kind), ""):
+            # its own node's variable, or one of the unit (ADR 0082 D3)
+            elif _INPUT_KINDS.get((quantity, kind), "") not in (
+                owned.get((source["variable"], index)) for index in (index_parts(point), ())
+            ):
                 return f"{where}/inputs/{j}/variable"
     return None
 
@@ -434,7 +442,7 @@ def _reactions_declared(manifest: Mapping[str, Any]) -> str | None:
         f"/{member}/{index}/index"
         for member in ("internal_variables", "rows")
         for index, entry in enumerate(manifest[member])
-        if entry.get("index") == "reaction"
+        if "reaction" in index_parts(entry)
     ]
     if "reactions" in manifest:
         return None if indexed else "/reactions"
@@ -510,6 +518,7 @@ def manifest_problem(
         _point_sides_declared(manifest),
         _point_volumes(manifest),
         _point_basis(manifest),
+        nodes_problem(manifest),
         _point_inputs(manifest),
         _reactivation_outlets(manifest),
         _routing_outlets(manifest),

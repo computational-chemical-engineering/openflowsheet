@@ -605,7 +605,7 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
         "std.feed", "std.sink", "std.turbine", "std.valve", "std.splitter", "std.mixer",
         "std.heater", "std.pump", "std.compressor", "std.flash", "std.decanter",
         "std.conversion_reactor", "std.component_separator", "std.pid",
-        "std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr",
+        "std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr", "std.pfr",
     }  # fmt: skip
     # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
     native = {entry.id for entry in held if entry.id.startswith("cubic.")}

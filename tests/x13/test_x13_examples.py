@@ -40,5 +40,5 @@ def test_there_is_one_example_per_unit() -> None:
     for path in EXAMPLES.glob("*-reactor.changeset.json"):
         edits = {tuple(e["path"]): e["value"] for e in json.loads(path.read_text())["edits"]}
         used |= {i["model"]["id"] for i in edits[("instances",)]}
-    reactors = {"std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr"}
+    reactors = {"std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr", "std.pfr"}
     assert used == {"std.feed", "std.sink", *reactors}

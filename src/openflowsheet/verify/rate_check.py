@@ -28,7 +28,14 @@ from openflowsheet.verify.reaction_check import (
     standard_gibbs,
 )
 
-__all__ = ["KineticUnit", "RateTerms", "rate_checks"]
+__all__ = [
+    "KineticUnit",
+    "RateTerms",
+    "activities_of",
+    "rate_at",
+    "rate_checks",
+    "rest_checks",
+]
 
 _CATEGORY: Final = "residual"
 
@@ -84,15 +91,60 @@ def _activities(mixture: Mixture, phase: ClaimedPhase, driving: str) -> dict[str
     """a_c of every component of `phase` for the driving force `driving`."""
     names = [c for c, _ in mixture.records]
     total = math.fsum(phase.amounts)
-    fractions = [n / total for n in phase.amounts]
+    fractions = {c: n / total for c, n in zip(names, phase.amounts, strict=True)}
+    ln_phi: Mapping[str, float] = {}
+    if driving == "fugacity":
+        ln_phi = dict(zip(names, _ln_phi(mixture, phase), strict=True))
+    volume = _molar_volume(mixture, phase) if driving == "concentration" else None
+    return activities_of(driving, fractions, mixture.pressure, ln_phi, volume)
+
+
+def activities_of(
+    driving: str,
+    fractions: Mapping[str, float],
+    pressure: float,
+    ln_phi: Mapping[str, float],
+    volume: float | None,
+) -> dict[str, float]:
+    """a_c for the driving force `driving`, which reads ln φ_c or the molar volume, or neither."""
     if driving == "concentration":
-        density = 1.0 / _molar_volume(mixture, phase)
-        return {c: x * density for c, x in zip(names, fractions, strict=True)}
-    ratio = mixture.pressure / P_STANDARD
+        if volume is None:
+            raise ValueError("a concentration needs the molar volume")
+        return {c: x / volume for c, x in fractions.items()}
+    ratio = pressure / P_STANDARD
     if driving == "partial_pressure":
-        return {c: x * ratio for c, x in zip(names, fractions, strict=True)}
-    ln_phi = _ln_phi(mixture, phase)
-    return {c: x * math.exp(f) * ratio for c, x, f in zip(names, fractions, ln_phi, strict=True)}
+        return {c: x * ratio for c, x in fractions.items()}
+    return {c: x * math.exp(ln_phi[c]) * ratio for c, x in fractions.items()}
+
+
+def rate_at(
+    rate: RateTerms,
+    temperature: float,
+    activity: Mapping[str, float],
+    standard: Mapping[str, float | None],
+) -> float:
+    """r, mol/(m³ s), at the activities and at g°_c/(RT) `standard`."""
+    driving = _product(activity, rate.exponents(reverse=False))
+    if rate.reversible:
+        ln_inverse = math.fsum(nu * (standard[c] or 0.0) for c, nu in rate.nu.items())
+        driving -= math.exp(ln_inverse) * _product(activity, rate.exponents(reverse=True))
+    slope = -(rate.e_a / GAS_CONSTANT) * (1.0 / temperature - 1.0 / rate.t_ref)
+    return rate.k_ref * math.exp(slope) * driving
+
+
+def rest_checks(
+    one: KineticUnit, fractions: Mapping[str, float], pressure: float
+) -> list[CheckResult]:
+    """`rate_at_rest` of each reversible reaction at the outlet of a unit that V7 judges."""
+    activity = activities_of("partial_pressure", fractions, pressure, {}, None)
+    found = []
+    for rate in one.rates:
+        orders = (rate.exponents(reverse=way) for way in (False, True))
+        rests = rate.reversible and all(_product(activity, o) == 0.0 for o in orders)
+        told = rate.reaction in one.resting
+        if rests or told:
+            found.append(_row("rate_at_rest", one, rate, float(rests != told), 0.0))
+    return found
 
 
 def _product(activity: Mapping[str, float], orders: Mapping[str, float]) -> float:

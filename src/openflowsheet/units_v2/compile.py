@@ -109,6 +109,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
     composition_key,
 )
+from openflowsheet.material.reacted import Extent
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, dimension_of
@@ -326,10 +327,11 @@ def _spec_input(
     entry: tuple[str, str],
     wiring: WiringV2,
     owned: Mapping[str, str],
+    node: int | None = None,
 ) -> str:
     """The variable id that supplies the spec entry `entry` (D2 `inputs`, Amendment 6): a
     `{port}` source's slot, or a `{variable}` source's unit-owned `x[<name>]`; its quantity kind
-    must be the entry's."""
+    must be the entry's. At `node` k the variable is its member k where it has the index."""
     quantity, kind = entry
     expected = _spec_entry(quantity, kind)[1]
     if source[0] == "port":
@@ -339,6 +341,7 @@ def _spec_input(
         vid, found = slots[quantity]
     else:
         vid = VariableId(tuple(instance.split("/")), "x", (source[1],)).render()
+        vid = vid if node is None or f"{vid}[{node}]" not in owned else f"{vid}[{node}]"
         if vid not in owned:
             raise ValueError(f"{instance}: the point input {vid!r} is not an owned variable")
         found = owned[vid]
@@ -347,8 +350,28 @@ def _spec_input(
     return vid
 
 
+def _extents(
+    binding: UnitBinding, request: StatePointRequest, names: Sequence[str]
+) -> tuple[Extent, ...]:
+    """The extents of a point with `reacted` amounts, at its own node: one per reaction, ν by the
+    component's position in `names`, the carried order."""
+    if request.amounts[0] != "reacted":
+        return ()
+    if len(set(names)) != len(names):  # an amount by class has no ν of its own
+        raise CompileRefusedError([_unavailable("state_point_substreams")])
+    owner = tuple(binding.instance.split("/"))
+    at = () if request.node is None else (str(request.node),)
+    return tuple(
+        Extent(
+            VariableId(owner, "xi", (reaction.id, *at)).render(),
+            tuple((names.index(c), p, q) for c, p, q in reaction.stoichiometry),
+        )
+        for reaction in binding.reactions
+    )
+
+
 def _point_inputs(
-    instance: str,
+    binding: UnitBinding,
     request: StatePointRequest,
     wiring: WiringV2,
     owned: Mapping[str, str],
@@ -358,6 +381,7 @@ def _point_inputs(
     entry comes from its `inputs` source (default: the amounts port's slot). A point over a
     volume's contents (`("holdup", <cv>)`) has the volume's `~N` columns as its amounts, and no
     default source."""
+    instance = binding.instance
     if request.amounts[0] == "holdup":
         volume = holdups.contents(contribution, request)
         if request.inputs is None:
@@ -368,12 +392,12 @@ def _point_inputs(
             _spec_input(instance, second, request.spec[1], wiring, owned),
         )
         return StateInputs((volume.amounts,), spec), volume.substream
-    if request.amounts[0] != "port":
+    if request.amounts[0] not in ("port", "reacted"):
         raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
-    port = request.amounts[1]
-    if request.basis is None:
+    port = str(request.amounts[1])
+    if request.basis is None and request.amounts[0] == "port":
         connections: tuple[ConnectionLayout, ...] = (_one_connection(wiring, port),)
-    else:  # every inlet: the point forms their sum (ADR 0082 D1)
+    else:  # every inlet: the point forms their sum (ADR 0082 D1, D3)
         connections = tuple(wiring.material.get(port, ()))
     if not connections or any(len(c.substreams) != 1 for c in connections):
         raise CompileRefusedError([_unavailable("state_point_substreams")])
@@ -386,10 +410,11 @@ def _point_inputs(
     default: PointInput = ("port", port)
     first, second = request.inputs or (default, default)
     spec = (
-        _spec_input(instance, first, request.spec[0], wiring, owned),
-        _spec_input(instance, second, request.spec[1], wiring, owned),
+        _spec_input(instance, first, request.spec[0], wiring, owned, request.node),
+        _spec_input(instance, second, request.spec[1], wiring, owned, request.node),
     )
-    return StateInputs(inlets, spec), substream
+    names = [str(connections[0].slots[i].index[0]) for i in connections[0].substreams[0].carried]
+    return StateInputs(inlets, spec, _extents(binding, request, names)), substream
 
 
 def material_spec(spec: Sequence[Sequence[str]]) -> tuple[tuple[str, str], tuple[str, str]]:
@@ -425,7 +450,7 @@ def _bind_point(
 ) -> BoundPoint:
     """`unit`'s `request` registered on `material` under its side's method set (F4-BND §4.4)."""
     instance = unit.binding.instance
-    inputs, substream = _point_inputs(instance, request, unit.wiring, owned, contribution)
+    inputs, substream = _point_inputs(unit.binding, request, unit.wiring, owned, contribution)
     active = tuple(slot for slot in opening.candidates if slot in opening.active)
     mixture = tuple(o for o in request.outputs if o in _MIXTURE)
     per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)

@@ -267,7 +267,7 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
         "probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine", "std.valve",
         "std.splitter", "std.mixer", "std.heater", "std.pump", "std.compressor",
         "std.flash", "std.decanter", "std.conversion_reactor", "std.component_separator",
-        "std.pid", "std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr",
+        "std.pid", "std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr", "std.pfr",
     }  # fmt: skip
     methods = len(probed.descriptors(("property_method",)))
     probes = [row for row in rows if row["unit"].startswith("probe.")]

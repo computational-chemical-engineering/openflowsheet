@@ -131,7 +131,7 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     ) in line
     assert "not generated (min_components above the probe material's components): " in line
     assert line.split("components): ", 1)[1].startswith(
-        "std.conversion_reactor, std.cstr, std.equilibrium_reactor, std.gibbs_reactor; "
+        "std.conversion_reactor, std.cstr, std.equilibrium_reactor, std.gibbs_reactor, std.pfr; "
         "not generated (coverage specifications on derived targets): "
         "std.component_separator; not generated (no material port, no feed): std.pid; log "
     )

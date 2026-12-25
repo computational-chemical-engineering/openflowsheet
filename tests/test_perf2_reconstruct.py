@@ -90,6 +90,7 @@ X13_UNITS: Final = frozenset(
         ("unit_model", "std.gibbs_reactor", "1.0.0"),
         ("unit_model", "std.equilibrium_reactor", "1.0.0"),
         ("unit_model", "std.cstr", "1.0.0"),
+        ("unit_model", "std.pfr", "1.0.0"),
         ("kinetics_kind", "power_law", "1.0.0"),
     }
 )

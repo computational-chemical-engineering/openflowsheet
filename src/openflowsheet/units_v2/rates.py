@@ -82,14 +82,16 @@ def _inconsistent(reactions: Sequence[BoundReaction], records: Records) -> list[
 
 
 def single_phase_refusals(
-    kinetic: Sequence[str], signatures: Mapping[str, Sequence[str] | None]
+    signatures: Mapping[str, Sequence[str] | None],
 ) -> tuple[Refusal, ...]:
-    """`reaction_phase_ambiguous(<instance>, <signature>)` for each of the `kinetic` instances
-    whose opened point `rx` has more than one phase."""
-    found: list[Refusal] = []
-    for instance in kinetic:
-        signature = signatures.get(f"{instance}#rx") or ()
-        if len(signature) > 1:
-            params = {"instance": instance, "signature": "+".join(signature)}
-            found.append(("reaction_phase_ambiguous", params))
-    return tuple(found)
+    """`reaction_phase_ambiguous(<instance>, <signature>)` for each opened point of `signatures`,
+    the points of the kinetic units, with more than one phase; once per signature."""
+    named = {
+        (point.partition("#")[0], "+".join(signature)): None
+        for point, signature in signatures.items()
+        if signature is not None and len(signature) > 1
+    }
+    return tuple(
+        ("reaction_phase_ambiguous", {"instance": instance, "signature": signature})
+        for instance, signature in named
+    )

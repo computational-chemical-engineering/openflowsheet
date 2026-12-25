@@ -155,6 +155,11 @@ REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], 
     "std.equilibrium_reactor": _REACTOR_ROW,
     # X13-spec section 3.2: also every rate, for a zero extent
     "std.cstr": (("outlet -> rate, rx_energy (label zero, first_inlet)",), *_REACTOR_ROW[1:]),
+    # X13-spec section 3.3: every collocation row; with `isothermal` also `iso`, for T_R = 0
+    "std.pfr": (
+        ("outlet -> colloc, iso, rx_energy (label zero, zero, first_inlet)",),
+        *_REACTOR_ROW[1:],
+    ),
     "std.component_separator": (
         ("top -> sep_energy (label first_inlet)", "bottom -> sep_energy (label first_inlet)"),
         {"top": "unit_code", "bottom": "unit_code"},

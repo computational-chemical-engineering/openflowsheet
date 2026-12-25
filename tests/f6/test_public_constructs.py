@@ -55,6 +55,7 @@ UNITS: Final = {
     "std.decanter": WILSON,
     "std.equilibrium_reactor": "cubic.pr-v1",
     "std.cstr": "cubic.pr-v1",
+    "std.pfr": "cubic.pr-v1",
     "std.feed": WILSON,
     "std.flash": WILSON,
     "std.gibbs_reactor": "cubic.pr-v1",

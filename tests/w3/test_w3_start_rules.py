@@ -44,6 +44,7 @@ NEW: Final = (
     "std.gibbs_reactor",
     "std.equilibrium_reactor",
     "std.cstr",
+    "std.pfr",
 )
 ULPS: Final = 4
 

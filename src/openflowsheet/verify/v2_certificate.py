@@ -169,7 +169,14 @@ from openflowsheet.verify.method_assignment import MethodAssignment, mismatch
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
-from openflowsheet.verify.rate_check import KineticUnit, RateTerms, rate_checks
+from openflowsheet.verify.plug_flow_check import (
+    PlugPath,
+    PlugUnit,
+    discretisation_check,
+    node_inputs,
+    outlet_extents,
+)
+from openflowsheet.verify.rate_check import KineticUnit, RateTerms, rate_checks, rest_checks
 from openflowsheet.verify.reaction_check import (
     Conserved,
     ConservedLaw,
@@ -267,6 +274,8 @@ class UnitTerms:
     conserved: Conserved | None = None
     #: ADR 0082 D6: its reactions' rates (V6), judged at its point `rx`; `()` without them.
     rates: tuple[RateTerms, ...] = ()
+    #: ADR 0082 D3: a plug-flow reactor's nodes (V7); `None` for any other unit.
+    path: PlugPath | None = None
 
     @property
     def balanced(self) -> bool:
@@ -558,7 +567,11 @@ class _Verifier:
         )
 
     def inputs(self, point: str) -> tuple[float, ...]:
-        return tuple(self.at[v] for v in self.e.points[point][1])
+        values = tuple(self.at[v] for v in self.e.points[point][1])
+        unit = next((u for u in self.e.units if u.instance == point.partition("#")[0]), None)
+        if unit is None or unit.path is None:
+            return values
+        return node_inputs(unit.rates, self.streams[unit.inlets[0]].components, values)
 
     # -- ADR 0081 D1, D1.1: the claim --
 
@@ -1677,7 +1690,9 @@ class _Verifier:
                 state = replace(state, n=left)
                 mixture = claimed_mixture(getattr(provider, "face", None), records, claim)
                 found += equilibrium_checks(point.partition("#")[0], law, feeds, mixture)
-            found += self._rate_rows(point, provider, model.components(composition.key), claim)
+            records = model.components(composition.key)
+            found += self._rate_rows(point, provider, records, claim)
+            found += self._path_rows(point, composition, records, claim)
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
             found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
@@ -1702,6 +1717,47 @@ class _Verifier:
         return rate_checks(
             kinetic, claimed_mixture(getattr(provider, "face", None), records, claim)
         )
+
+    def _path_rows(
+        self, point: str, composition: Any, records: Records, claim: ClaimedState
+    ) -> list[CheckResult]:
+        """V7 at the last node of a plug-flow reactor (`verify/plug_flow_check.py`), with
+        `rate_at_rest` at its outlet."""
+        name, _, local = point.partition("#")
+        unit = next((u for u in self.e.units if u.instance == name), None)
+        if unit is None or unit.path is None:
+            return []
+        if local.rpartition(".")[2] != str(len(unit.path.extents[0])):
+            return []
+        fed = [self.streams[c] for c in unit.inlets]
+        out = self.streams[unit.outlets[0]]
+        feed = tuple(sum(self.at[s.amounts[k]] for s in fed) for k in range(len(out.amounts)))
+        enthalpy = math.fsum(self.mass_flow(s) * self.at[s.h] for s in fed)
+        held = unit.path.temperature
+        plug = PlugUnit(
+            name,
+            unit.path.elements,
+            unit.parameter("volume", self.at),
+            unit.rates,
+            feed,
+            enthalpy,
+            self.mass_flow(out) * self.at[out.h] - enthalpy,
+            claim.pressure,
+            None if held is None else self.at[held],
+            claim.temperature,
+            outlet_extents(unit.path, self.at),
+        )
+        total = math.fsum(self.at[n] for n in out.amounts)
+        fractions = {
+            c: self.at[n] / total for c, n in zip(out.components, out.amounts, strict=True)
+        }
+        resting = frozenset(r for held_by, r in self.e.resting if held_by == name)
+        kinetic = KineticUnit(name, plug.volume, unit.rates, {}, 0.0, resting)
+        phase = claim.signature[0].partition(".")[0]
+        return [
+            discretisation_check(plug, composition.provider, records, phase, composition.method),
+            *rest_checks(kinetic, fractions, claim.pressure),
+        ]
 
     def _stream_rows(self, phase: list[CheckResult], model: MaterialModel) -> list[CheckResult]:
         """Check (6)'s row per connection, from check (5)'s rows `phase` (ADR 0081 D5), each

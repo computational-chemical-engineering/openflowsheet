@@ -146,16 +146,24 @@ class StatePointRequest:
     candidates are the method's. `inputs[i]` supplies `spec[i]`; `None` (the manifest omits
     `inputs`) is the amounts port twice. `basis` (ADR 0082 D1; `None`: the components) puts the
     point at chemical equilibrium: it conserves the elements, or what the instance's reactions
-    conserve; its amounts are then those of every connection of the port."""
+    conserve; its amounts are then those of every connection of the port. `("reacted", <port>,
+    <extent>)` (ADR 0082 D3) is what the instance's reactions leave of every connection of the port;
+    with a `node` k the point is member k of its index, its id `<point>.<k>`, and the extents and an
+    input `("variable", ...)` with the index are read at k."""
 
     id: str
     side: str
-    amounts: tuple[Literal["port", "holdup"], str] | tuple[Literal["rows"], tuple[str, ...]]
+    amounts: (
+        tuple[Literal["port", "holdup"], str]
+        | tuple[Literal["rows"], tuple[str, ...]]
+        | tuple[Literal["reacted"], str, str]
+    )
     spec: PointSpec
     outputs: tuple[str, ...]
     candidates: Literal["method"] = "method"
     inputs: tuple[PointInput, PointInput] | None = None
     basis: Literal["elements", "references"] | None = None
+    node: int | None = None
 
 
 class Label(NamedTuple):
