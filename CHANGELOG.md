@@ -2,7 +2,23 @@
 
 ## Unreleased
 
-## v0.7.0 — unreleased
+### Fixed
+
+- **A parameter given a quantity of the wrong kind is now refused when you solve.** In version 0.7.0 a version 2 flowsheet
+  with `std.*` units accepted a parameter whose value was of another kind than the unit expects, for example a pressure
+  given in K. The number was converted to SI in the unit you gave and then used as if it were the right quantity, so
+  `p_spec` = 2634450 K was solved as 2634450 Pa, and the run could be reported `VERIFIED`. Now `solve` refuses it with
+  `parameter_quantity_invalid`, and names the unit instance and the parameter. The same holds for each member of a
+  parameter given per component, for the parameters of a template, and for a quantity whose stated dimension is not that
+  of its kind.
+  - **`validate` does not see it yet:** it still answers `READY_FOR_SIMULATION` for such a flowsheet. The refusal comes
+    from `solve`.
+  - **Which releases have the error:** 0.7.0 only. Earlier releases have no `std.*` units, and flowsheets with the older
+    units (`syn001.*`, `c1.*`, `thermal.*`) are refused by `validate` with `parameter_kind_unsupported`, in 0.7.0 too.
+  - **What to do:** solve your `std.*` flowsheets of 0.7.0 again with this version. If a solve is refused with this code,
+    the 0.7.0 result used the wrong quantity: correct the parameter. The results of all other flowsheets do not change.
+
+## v0.7.0 — released 2026-12-24
 
 *Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set
 `v0.7-gate-v1`, envelope `v0.7-envelope-1`, evidence package REL070). Nothing below is released until the tag; the
