@@ -1,19 +1,34 @@
-# X13-UNITS checkpoint (briefs `docs/briefs/LINE08-X13-UNITS.md`, `docs/briefs/LINE08-X13-WO7.md`)
+# X13-UNITS checkpoint (briefs `docs/briefs/LINE08-X13-UNITS.md`, `LINE08-X13-WO7.md` to `LINE08-X13-WO9.md`)
 
-Rewritten by engineer 5, 2026-12-25, after X13-WO7. Done: the four units, the verifier's V1, V2, V6, V7, the inventories, the pins, the second start (rows W1 to W3 of `docs/derivations/X13-rulings.md` section 9). **Next: W4 to W6 (another order), then `prepush.py --base f3915d768` and the wide run once at the final commit (U9), then the judgment.**
-Commits: `git log 170e08a4a.. --grep=X13-`. Decisions: `docs/X13_DECISIONS.md` "X13-UNITS" and "X13-WO7". Register: used to R-1184, R-1230 to R-1236 (rulings), R-1240 to R-1245 (WO7); free R-1246 to R-1249.
+Rewritten by the engineer of X13-WO9, 2026-12-26. Rows W1 to W8 of `docs/derivations/X13-rulings.md` are built. **U9 is not met:** one test of the wide run fails, open item 1. **Next: the answer to open item 1, then the judgment and the `reviewer`.** ADR 0082 Amendment 1 is Proposed; the merge waits for it.
+Decisions: `docs/X13_DECISIONS.md` "X13-UNITS", "X13-WO7" to "X13-WO9". Register: used to R-1258 (R-1249 and R-1259 free).
+
+## X13-WO9 (2026-12-25)
+
+| Item | State | Number |
+| --- | --- | --- |
+| W4, two forms of `std.pfr` | done, 51b7bb7eb | 0 failures of the generator in all five specification sets, four patterns each; A24 as it stands; label rows of all other units equal |
+| W7 | done, 8073a5470 | A48: S 6.96e6; A49: S 7.05e3, only `discretisation.R` fails; both controls fail the test |
+| W8 | done, 88547b298 | A50, A51 VERIFIED; 35 cases without `std.pfr` bitwise equal, 12 of them converged at the second start |
+| U1 | met at 47248f71d, the last commit of `src/` | 17 of 17; 14 of 14 |
+| Pins | registry 47248f71d (ed27ac2e), compiler and PERF-2 76d05d48e (d44d603b), coverage row 860eec76d, catalogue hash in two fixtures e7b034ced | |
+| Generator checks | `--affected 170e08a4a`, 120 due | 9 UNMET, `t07_reference` red as on main (GC-19, 72 of 73); the others pass, six of them at a second run |
+| `prepush.py --base origin/main` | at 194e8c20b in a clean worktree (its last six minutes saw the two fixtures of e7b034ced) | 14 of 16 steps pass; FAIL: `t07_reference`, and the catalogue hash, repaired in e7b034ced |
+| Wide run `x13units-e5` | at 194e8c20b, 306 files | F0 PASS; 7501 passed, 2 failed: the catalogue hash (repaired, passes), and open item 1 |
+| Code health | `diff --base 170e08a4a` | PASS, 416.20 -> 405.40 |
+
+**Open item 1, X13-WO9-VID.** `tests/f6/test_vid_unit_fields.py::test_d4_text_no_variable_renders_as_does_not_parse[U1~x[a][b]]` fails since e9b7f174e (the index `node`), also at e1a5d3f87; no wide run was made between. The test says `x` takes exactly one index; ADR 0082 D3 gives `x` and `xi` a second one, "a decimal from 1 to K without leading zeros". `vid.py` checks the count of the indices, not that the second is a number. Not changed here: a test is not loosened, and it is no pin. Proposal: refuse a second index of `x` and `xi` that is not such a decimal. The test then holds as it stands. It changes `material/vid.py`, so the compiler pin and PERF-2 move once more.
 
 ## X13-WO8 (rows W4 to W6; 2026-12-25)
 
 | Row | State | Number |
 | --- | --- | --- |
-| W4 | **part**: the note 14-2 exception list, 14d45d4e9; `std.pfr`'s two forms **not built** (question below) | equilibrium units: exactly the registered pattern; zero-flow `--check` PASS, 68 judged, 0 failed |
+| W4 | the note 14-2 exception list, 14d45d4e9; `std.pfr`'s two forms: X13-WO9 | equilibrium units: exactly the registered pattern; zero-flow `--check` PASS, 68 judged, 0 failed |
 | W5 | done, b1a5bdc5f | KC2: notice at 1e6 and 1e7 m3, none at 1e4; KC1 at 1e6 none; A18 control fails V6 both ways |
 | W6 | done, 5bfd165e3 | `std.heater`, `std.gibbs_reactor`: VERIFIED; without the fix both raise `ValueError` |
 
 Tests (tests/x13, message, F1 and F3 operations, import and zero-flow coverage tests): 714 passed, 1 skipped, 2 xfailed. ruff, mypy, both message `--check` pass; code health 33.00 -> 33.00 from 53f5c7b56. Not run: generator checks, prepush, the wide run.
-Next: X13-WO9 (closing work: pins, generator checks, prepush, wide run). W5 and W6 change `application/`, a catalogue and `docs-site/messages/notices.md`; no unit module changed.
-Open: **X13-WO8-PFR-FORMS** (`docs/X13_DECISIONS.md` "X13-WO8"). With two forms, `iso` freed by a specified T_R cannot serve the label on ĥ_O; needs a ruling on forms or `forms.py`.
+W5 and W6 change `application/`, a catalogue and `docs-site/messages/notices.md`; no unit module changed.
 Register: used to R-1248.
 
 ## X13-WO7
@@ -40,10 +55,7 @@ New files: `verify/claimed_phase.py` (the one reader), `application/v2_start_mar
 | U6 | done | `reaction_at_rest`, `steady_state_not_unique_checked`, `trace_underflow`, `reaction_equilibrium` |
 | U7 | done | `reaction_check`, `rate_check`, `plug_flow_check` in the import test |
 | U8 | done, four of four | `examples/{gibbs,equilibrium,stirred-tank,plug-flow}-reactor.changeset.json`, CLI: VERIFIED |
-| U9 | **open** | see "Whole" |
-
-**Whole.** Not run at the last commit: the wide run and `scripts/prepush.py --base f3915d768` (held by the orchestrator for a release run). Run both on a clean tree; if something fails, repair and repeat: U9 is met by a run at the final commit only.
-Run at f482f1bd7 on one core, `generator_checks.py --affected f3915d768` (39 checks, F0 among them; 35 pass). The others: `t07_reference` (GC-19 `fit_record`, open item D08-T07-GC19, red on main), `x10g_reference` (repaired in b5aa8f0bb, X13-UNITS-X10G) and two UNMET (`cantera`, the W27 archive). The first `prepush.py` was stopped in its generator step; its failures (registry digest, generator list, schema registry) are repaired, and its surface tests passed.
+| U9 | **open** | see X13-WO9 above |
 
 **Time (X13-Q6).** PF2 at N = 32 (96 points, 206 variables): one iteration 0.85 s (residual and Jacobian), 8 to 9 ms per node, linear in N; the start is the solution, so no iteration is needed. The whole run takes 80 s, of which one opening costs about 0.55 s per node.
 
@@ -53,8 +65,6 @@ Run at f482f1bd7 on one core, `generator_checks.py --affected f3915d768` (39 che
 
 **A change of `src/` after this point needs:** `registry_builtin.py --write` (the new descriptors hash their modules), the compiler pin and PERF-2 (`X13-UNITS-PIN3`). Method: `~/.cache/line07/x13e4.OJmv/pins.sh` (certificates as they are, under the base's hashes, U1), results `certA.log`, `certB.log`, `u1/cmp.log`. Tests that import from `scripts/` need `PYTHONPATH=src:.:scripts`, else they skip. Do not edit `methods/compose.py`.
 
-**Questions.** The six of engineer 4 are answered by X13-rulings 1 to 6 (R-1230 to R-1235). Open for the design lane, both in `docs/X13_DECISIONS.md` "X13-WO7", Open:
-1. X13-WO7-PF5: PF5 through the service was refused `discretisation_unresolved`; it now fails `LINE_SEARCH_FAILED` without a code, its rows `colloc` at 4.1e-8 mol/s against 1e-9 by rounding of ĥ. `rate_beyond_resolution` for `std.pfr` too?
-2. X13-WO7-RECYCLE: an ignited tank with a recycle fails from some crude hints (typed `flowsheet`) where the tank alone converges. One more propagation from the marched outlet?
+**Questions.** The six of engineer 4 and the two of X13-WO7 are answered by X13-rulings 1 to 6, 11 and 12.
 
 **Code health.** `codehealth diff --base 170e08a4a`: PASS, debt 416.20 -> 405.40 over 38 touched files (482.40 before the split), no new layer violation, no new file smell. The split is bit-equal on 16 reactor documents (state, residual, Jacobian, certificate).

@@ -404,3 +404,7 @@ tests/x13 and three neighbours: 536 passed, 1 skipped, 2 xfailed. `x13_ignition.
 | Control of A50: tears as discarded | 560 K, 0.2 fails |
 | 35 cases without `std.pfr` against e1a5d3f87 under its source hashes, 12 of them converged at the second start | state, attempts, counters and certificate equal, bitwise |
 | 10 cases of `std.pfr` | state, counters and checks equal, bitwise; the attempts name the new form |
+
+### Open (design lane)
+
+1. **X13-WO9-VID.** `U1~x[a][b]` parses since e9b7f174e, and a test of ADR 0065 D4 says it must not. ADR 0082 D3 allows the second index of `x` and `xi` as a decimal without leading zeros only; `material/vid.py` does not check that. Proposal: check it; the test stands. Not built: it moves the compiler pin, and U9 asks for one wide run after the last change of `src/`.
