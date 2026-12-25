@@ -1,13 +1,13 @@
 # F7: the derivative in the column of a component that a volume does not hold yet
 
-**Status:** ruled 2026-12-25, design lane (`specifier`), work order LINE08-D08-F7-ABSENT. Not yet checked by a second derivation.
+**Status:** ruled 2026-12-25, design lane (`specifier`), work order LINE08-D08-F7-ABSENT. Checked independently on 2026-12-25 (LINE08-D08-F7-CHECK3): sections 1 and 4 confirmed, four sentences corrected (section 10).
 **Authority:** settles FINDING F7-WO2b-1 (`docs/F7_DECISIONS.md`) and says what an exact `+0.0` means in a dynamic run. It binds F7-WO2c (section 7), WO5, WO6a and WO6b.
 **Consistent with:** ADR 0066 with Amendment 1 (D7, A-6); `F6GAP-rulings.md` section 3, which stays the rule for steady problems, unchanged; ADR 0001 D1.5; K03 section 5.3. No frozen interface changes.
 **Values:** `docs/derivations/scripts/f7_absent.py` -> `f7_absent.json` (29 claims; refuses to emit when one fails; `--check` compares bytes; about 35 s; no OpenFlowsheet code). The JSON is the expectation, the numbers below are rounded. "Measured" marks a number from the package or from a scratch prototype of section 2 in it; it is not an expectation unless an assertion says so.
 
 ## 1. R1: the derivative exists, except where the entropy is fixed
 
-A point holds amounts N_j > 0 of the present components in phases p with totals n_p, at (T, P). Component c has N_c = 0. The phase set is the opening's and is strictly stable, so a trace of c opens no phase: the tangent plane distance of a trial phase tends to the present components' own, which is positive, or to plus infinity (-ln x_c) if it holds a finite fraction of c.
+A point holds amounts N_j > 0 of the present components in phases p with totals n_p, at (T, P). Component c has N_c = 0. The phase set is the opening's and is strictly stable, and **some active phase holds c** (its model admits c). Then a trace of c opens no phase: the tangent plane distance of a trial phase tends to the present components' own, which is positive, or to plus infinity (-ln x_c) if it holds a finite fraction of c. If no active phase holds c, any trace opens one (section 10), and there is no column: the last row of section 2's table.
 
 **The entering amount.** ln phi_c is finite at n_c = 0. Equal fugacity n_cp phi_cp / n_p in all phases gives, with W_p = n_p / phi_cp (phi_cp at n_c = 0, W_p = 0 in a phase whose model does not hold c):
 
@@ -26,11 +26,11 @@ J_u is the matrix already factorised for the present components: one more right-
 
 | Fixed | One phase | Two phases | Where not |
 | --- | --- | --- | --- |
-| T, P | exists | exists | as many phases as present components plus one: the matrix is singular (A4) |
+| T, P | exists | exists | the matrix is singular: as many phases as present components plus one (A4), or an azeotrope of two phases |
 | P, H (`PH`); U, V; T, V | exists | exists | |
 | P, S (`PS`) | **does not exist** | **does not exist** | dT/dN_c = R (dT/dS) ln N_c + const, minus infinity |
 
-At fixed (P, S) the logarithm is the entropy of mixing. Quotients (T(N_c) - T(0))/N_c at N_c = 1e-6, 1e-12 and 1e-24 mol are -142, -265 and -509 K/mol in A1 and -36.7, -58.8 and -103 in A2.
+At fixed (P, S) the logarithm is the entropy of mixing. For one present component in two phases (A4) dT/dS = 0, so dT/dN_c is finite (-14.1724 K/mol for VC); the split between the phases still diverges, and the column stays "no". Quotients (T(N_c) - T(0))/N_c at N_c = 1e-6, 1e-12 and 1e-24 mol are -142, -265 and -509 K/mol in A1 and -36.7, -58.8 and -103 in A2.
 
 **Registered states** (Peng-Robinson, five components of `cubic.pr-v1`), each with every absent component listed in the JSON. A1 vapour, EDC 2 and VC 3 mol, 430 K, 5 bar: one phase. A2 the same at 390 K, 12 bar: two phases, so shares and re-equilibration show. A3 liquid EDC at 350 K, 5 bar: the sign of dT is the other one. A4 boiling EDC at 430 K, 2 mol liquid and 3 mol vapour: one present component in two phases, no column at
 (T, P).
@@ -76,20 +76,20 @@ converges anyway: section 4.
 
 The step row at N_c = 0 is F_c(0) = n_in,c + production - psi_c, and at order 1 psi_c = -N_old/h.
 
-1. **Order 1 cannot make a component negative.** F_c(0) is a sum of terms >= 0, and the outflow at N_c = 0 is 0. With d_c >= 0 the outflow's share of N_c per second, N_c = F_c(0)/(1/h + d_c) >= 0, and it is 0 only if N_old = 0 and nothing entered (n_out,c = d_c N_c). A model that consumes at a finite rate what is not there breaks the premise: its step is refused, and the run ends typed.
+1. **Order 1 cannot make a component negative.** F_c(0) is a sum of terms >= 0, and the outflow at N_c = 0 is 0. With d_c >= 0 the outflow's share of N_c per second, N_c = F_c(0)/(1/h + d_c) >= 0, and it is 0 only if N_old = 0 and nothing entered (n_out,c = d_c N_c). Two things break this: a model that consumes at a finite rate what is not there, and production that grows with N_c (autocatalysis c + A -> 2c with h k N_A > 1: from 0.2 mol with h k N_A = 4 the root is -0.0667 mol). Such a root is a refused step like that of rule 2, repeated with a smaller h; at the smallest step the run ends typed.
 2. **Higher orders can.** From 1 and 0.2 mol at h = 4 tau, BDF2 gives -0.0182 mol and order 1 gives 0.04. A solution below zero is a refused step, repeated at order 1. It is never clipped: clipping creates matter.
 3. **During the iteration** the bound-aware step stays as it is (K03 5.3): a component that would cross lands on +0.0. There the column is section 1's, and the next step can leave the bound.
 4. **An accepted +0.0 means: absent, and nothing came in.** The row tolerance must not decide this. A solve that ends with N_c = +0.0 and the step row of c not exactly 0.0 is not accepted: one more full Newton step is taken, whatever the tolerance says. Measured on `ProbeTank` with 1e-12 mol/s of c in the feed: every row is within its tolerance at the old state, so a test of the rows alone accepts N_c = +0.0; one Newton step
    gives 9.7e-13 mol. With no inflow the row is exactly 0.0 and N_c keeps its bits.
 5. **Held solves.** `held_start` and `exact_columns` do not change: a held N_c = +0.0 has the direction +0.0, so its column multiplies nothing. A component enters by a step or by an event that sets a positive amount.
-6. **Washout.** At order 1 N_c falls by 1 + h/tau per step and never reaches 0, but it leaves the normal doubles after 7433, 1022 and 296 steps at h/tau = 0.1, 1 and 10 (from 1 mol). Below that the regular rows fail: 1/N_c overflows (measured: not finite at 4e-309 and 1e-310 mol; at 5e-324 mol in two phases finite with sum_p s_p = 0). So after an accepted step an amount below 2.2250738585072014e-308 mol, the smallest normal
+6. **Washout.** At order 1 N_c falls by 1 + h/tau per step and never reaches 0, but it leaves the normal doubles after 7433, 1023 and 296 steps at h/tau = 0.1, 1 and 10 (from 1 mol). Below that the regular rows fail: 1/N_c overflows (measured: not finite at 4e-309 and 1e-310 mol; at 5e-324 mol in two phases finite with sum_p s_p = 0). So after an accepted step an amount below 2.2250738585072014e-308 mol, the smallest normal
    double, is assigned +0.0 and recorded (`amount_underflow`, component and time). A trial that evaluates there is refused. This is the end of the number format, not a threshold on traces; at the smallest normal double itself all rows are right.
 
 ## 4. R4: D7 and A-6
 
 **D7's matching does not change.** The pattern is the declared one, full over a point's inputs; it holds N_c's entries whatever their value (`MethodBlock.jacobian_pattern`, `V2Problem.pattern`).
 
-**The rank does.** The rows of an absent c (its balances and its outlet rows) have entries only in columns of absent components: every other entry carries the factor n_c = 0. So the Jacobian is block triangular and singular exactly if the block J_cc of the absent components, or that of the present ones, is singular. Wrong entries of T, h and v in the column lie off the diagonal and change rcond1 but never the rank. Wrong
+**The rank does.** The rows of an absent c (its balances and its outlet rows) have entries only in columns of absent components: every other entry carries the factor n_c = 0. So, when the inflow of c does not depend on the state (a steady start with c absent everywhere: zero), the Jacobian is block triangular and singular exactly if the block J_cc of the absent components, or that of the present ones, is singular. Wrong entries of T, h and v in the column lie off the diagonal and change rcond1 but never the rank. Wrong
 amount rows change J_cc:
 
 - **Refused wrongly.** A drum of fixed volume at A2, absent HCl, vapour out through a valve (0.6 mol/s) and liquid by its head (0.4 mol/s); each outlet row reads its phase's composition. J_cc = -sum_p F_p s_p/n_p = -0.229802 1/s, rcond1 = 0.0572: regular, N_c = 0 is the only steady value. With today's rows J_cc = 0, and A-6 refuses `initial_state_undetermined(N_HCl)`. `IndexGuard`'s estimate on this matrix: 0.0572, and exactly
@@ -144,7 +144,20 @@ It does not fit into WO5: that is schemas and binding (140k), this is numerics w
 
 ## 9. What this document does not establish
 
-- The states are synthetic; agreement with them verifies derivatives, not the property method. One equation of state, k_ij = 0. No derivation checker has read section 1.
+- The states are synthetic; agreement with them verifies derivatives, not the property method. One equation of state, k_ij = 0. The checker did not check the term dY/dN_c (Y was held), section 2's statements on the code, section 5, or the tolerances of section 6.
 - Not derived: beta points, adsorbed slots, solids, a phase set on its boundary at N_c = 0. Not measured: the T column of a delegated method's point with one present component in one phase (`_evaluate`); WO2c tests it.
 - The iteration counts are measured on one tank with a prototype. No drum with phase outlets was compiled; section 4's two examples are small matrices built from the reference states.
 - Section 3's sign argument holds at order 1 for outflow that does not fall when N_c rises. It is no proof for arbitrary reaction kinetics, and none that the corrector converges.
+
+## 10. After the independent check (LINE08-D08-F7-CHECK3, corrections written by the orchestrator)
+
+| Sentence | Verdict | Correction |
+| --- | --- | --- |
+| shares and g_c for (T, P), (P, H), (U, V), (T, V) | confirmed: all 38 columns of A1 to A4 within 3.9e-12, on the checker's own model within 2.7e-21 | azeotrope added to "where not" |
+| no derivative at (P, S) | confirmed for A1, A2 | A4's finite dT/dN_c named; the split diverges |
+| "a trace of c opens no phase" | wrong if no active phase holds c: `composed.pr-c1-v1`, liquid NH3, 300 K, 30 bar, N2 entering opens a vapour of 1.69593 N_c at every N_c from 1e-3 to 1e-12 mol; at 1e-15 and below the flash ends in `FlashError` | premise added; the case has no column (section 2's table) |
+| section 4, rank | confirmed at a steady start | the premise on the inflow added |
+| "order 1 cannot make a component negative" | too broad: autocatalysis | rule 1 |
+
+**Q-AB-3 (open, for WO6a):** rule 6 refuses a trial that evaluates below the smallest normal double and also assigns +0.0 to an accepted amount there. Which comes first at the step that crosses? Default: a trial whose amount is below it is evaluated at +0.0, and accepted there with the event `amount_underflow` when what is lost, N_old, is itself below 1e3 times the smallest normal double.
+This is the only case in which rule 4 does not hold. **Q-AB-4 (open, for WO6a):** the step in which a component enters a volume whose phases do not hold it: the opening must change before the step (an event), since the contents' point has no state with N_c > 0 there.
