@@ -790,6 +790,11 @@ gates:
     # V14 (b) again (PTC ends at the saddle from 149 of 441 starts on both CI legs, the same starts as at 0.6.0); the
     # 2026-11-29 row lapsed at C2 (205 paths under `src/openflowsheet/` changed). The FAIL is releasable only on a new
     # `V14 (b)` row of the user in `release/acceptances.md`, dated on or after the verdicts (2026-12-24; finding F-1).
+    #
+    # 0.7.1 (RP §9.2 step 3, RP.S17): `docs/reviews/REL071-verdicts.md` at C = `2944a87e` judges V14 FAIL on clause
+    # V14 (b) again (PTC ends at the saddle from 149 of 441 starts on both CI legs, the same starts as at 0.7.0); the
+    # 2026-12-24 row lapsed at C (four paths under `src/openflowsheet/` changed). The FAIL is releasable only on a new
+    # `V14 (b)` row of the user in `release/acceptances.md`, dated on or after the verdicts (2026-12-25; finding F-1).
     verdict: FAIL
     evidence:
       - evidence/M07/ce993651ce37c1343e771b276160bd6623e43500/manifest.json
@@ -840,6 +845,10 @@ gates:
     # `V17 carry` row at C2 (`release/acceptances.md`; RP amendment A-15, R-1134): `v17-c3`'s agent evidence (G17 met,
     # 27 of 30 runs, on 0.6.0's product; `docs/reviews/V17C3-G17-verdict.md`), carried across the eight links c_14 to
     # c_21, which no agent has seen. The campaign's build is `evidence/V17C3/`; `v17-c2` is not carried.
+    #
+    # 0.7.1 (RP §9.2 step 3, RP.S17): `docs/reviews/REL071-verdicts.md` at C = `2944a87e` judges V17 PASS on the
+    # `V17 carry` row, which stands at C (question 3): `v17-c3`'s files are byte-equal to 0.7.0's and `LINKS` is
+    # unchanged (21); no agent run was made for 0.7.1.
     verdict: PASS
     evidence:
       - evidence/M07/ce993651ce37c1343e771b276160bd6623e43500/manifest.json
@@ -981,6 +990,9 @@ gates:
     #
     # 0.7.0 (RP §9.2 step 3, RP.S17): `docs/reviews/REL070-verdicts.md` at C2 = `60a3cd7a` judges X31 FAIL on clause
     # X31 (c) again (S09 verdict 3 unchanged); the row `X31 (c)` stands at C2.
+    #
+    # 0.7.1 (RP §9.2 step 3, RP.S17): `docs/reviews/REL071-verdicts.md` at C = `2944a87e` judges X31 FAIL on clause
+    # X31 (c) again (S09 verdict 3 unchanged); the row `X31 (c)` stands at C.
     verdict: FAIL
     evidence:
       - evidence/S03/930aad1b162d0dc27276e64a5b67ce857a7cdf97/manifest.json
