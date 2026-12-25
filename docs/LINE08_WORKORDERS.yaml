@@ -361,6 +361,58 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:100'
     merge: null
     note: ''
+  - id: 'REL071-K3'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: line file, version, RP A-16, K3']
+    lane: Opus
+    status: running
+    order: 101
+    branch: 'wp/REL071'
+    brief: 'docs/briefs/LINE08-REL071-K3.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-J'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: re-takes, journey, C']
+    lane: Sonnet
+    status: open
+    order: 102
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-RC'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: RC job, records, lapse report']
+    lane: Sonnet
+    status: open
+    order: 103
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-H'
+    aliases: []
+    package: 'REL071'
+    source: 'RP 9.2'
+    closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
+    lane: Sonnet
+    status: open
+    order: 104
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'tag, dispatch and V14 (b) on a card after the verdict'
   - id: 'W3-VCKEY'
     aliases: []
     package: 'X13'
