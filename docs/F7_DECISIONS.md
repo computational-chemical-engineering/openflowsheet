@@ -481,6 +481,8 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
   3. One component on a method with a closed iota (NH3 on `composed.pr-c1-v1`): a positive iota was read as a witness, `event_chattering` at t0.
   4. Q-AB-4: the step after the entry started from the state without the component and was refused at every length.
   5. An event from the band seeded a third phase; the entry test evaluated a set that refuses the present state (untyped); a slot taken back left no record (**R-1213**).
+- **Mutations.** Each repair undone alone in a scratch copy fails at least one new test (13 faults with item 1's). One line of WO6a stays unnoticed: the memory `in_band` after a slot is taken back. In the W21 run the value is within its band by itself, so
+  `Memory.first` gives the same.
 - **Q-AB-4 as measured**, 1 m3 (3.17e4 mol) of liquid NH3 at 300 K and 30 bar, 1 mol/s through it, steps of 1 s: N2 at 1e-15, 1e-13, 1e-12 and 1e-8 mol/s end `time_step_refused(domain, 0)`; at 1e-7 and 1e-6 a vapour opens at t0 and the run passes, N2 held within 2e-5 of the closed form.
 - **Item 2 (b):** steam that condenses and dries, liquid that boils and collapses: each event at IAPWS-95 saturation within 1e-5 (appears) and 1e-7 (leaves) of the latent heat.
 - **Item 2 (c):** regime: three events of the level loop, 6 solves each, u at its limit within 1e-7. Routing: the exchange of X08's PR-INV at the registered 327.68689559106283 K within 1.0e-9 s. Form: at a breakpoint and by bisection.

@@ -48,10 +48,8 @@ if TYPE_CHECKING:
 __all__ = ["Found", "Hit", "Reopen", "StepSearch"]
 
 
-#: "Just past" a boundary: this part of the step further on. A method that answers stable states
-#: only can refuse a little before the boundary (5e-6 of the latent heat of steam), so the kernel is
-#: asked further on until it names another set.
-_FURTHER: Final = (1e-3, 1e-2, 1e-1)
+#: "Just past" a boundary: this part of the step further on.
+_FURTHER: Final = 1e-3
 
 
 @dataclass(frozen=True, slots=True)
@@ -309,25 +307,22 @@ class StepSearch:
             low, high = (c, high) if trials.tried(c) is not None else (low, c)
         last = trials.solve(low)
         points = [(key[1], held) for key, held in self._state.held.items() if key[0] == "phase_set"]
-        for part in _FURTHER:
-            ahead = self._beyond(trials, last, part)
-            for subject, held in points:
-                inputs = self._state.problem.point_inputs(subject, ahead)
-                if self._kernel(subject, inputs) not in (None, held):
-                    key, state = ("phase_set", subject, "kernel"), tuple(map(float, ahead))
-                    return Hit(key, low, last.t, tau, trials.solves, inputs, state)
+        ahead = self._beyond(trials, last)
+        for subject, held in points:
+            inputs = self._state.problem.point_inputs(subject, ahead)
+            if self._kernel(subject, inputs) not in (None, held):
+                key, state = ("phase_set", subject, "kernel"), tuple(map(float, ahead))
+                return Hit(key, low, last.t, tau, trials.solves, inputs, state)
         return None
 
-    def _beyond(
-        self, trials: Trials, last: Trial, part: float = _FURTHER[0]
-    ) -> npt.NDArray[np.float64]:
-        """The state `part` of the step further than the end of `last`, on the straight line through
-        it and a valid trial close before it. A line over the whole step is too far from the path
-        where a phase holds little matter: 1e-6 of it is less than the path's curvature."""
-        near = trials.before(last, _FURTHER[0] * last.h / 10.0)
+    def _beyond(self, trials: Trials, last: Trial) -> npt.NDArray[np.float64]:
+        """The state a little further than the end of `last`, on the straight line through it and a
+        valid trial close before it. A line over the whole step is too far from the path where a
+        phase holds little matter: 1e-6 of it is less than the path's curvature."""
+        near = trials.before(last, _FURTHER * last.h / 10.0)
         h, x = (0.0, self._state.x) if near is None else (near.h, near.solved.x)
         slope = (last.solved.x - x) / (last.h - h)
-        ahead: npt.NDArray[np.float64] = last.solved.x + part * last.h * slope
+        ahead: npt.NDArray[np.float64] = last.solved.x + _FURTHER * last.h * slope
         return ahead
 
     def _kernel(self, point: str, inputs: tuple[float, ...]) -> Any:

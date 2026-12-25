@@ -21864,7 +21864,7 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 (2026-12-25; F7; build lane, LINE08-F7-WO6c.) Authority: brief LINE08-F7-WO6c; `docs/F7_DECISIONS.md` F7-WO6c-2.
 
-**Why.** A method that answers stable states only has no state that both sets evaluate. The old set is solved at the event, the new one opens at a state 1e-3 (else 1e-2, 1e-1) of the step further, and the next step's iteration starts there. The history keeps the event's state.
+**Why.** A method that answers stable states only has no state that both sets evaluate. The old set is solved at the event, the new one opens at a state 1e-3 of the step further, and the next step's iteration starts there. The history keeps the event's state.
 
 **Rejected.** Opening at the event's state (untyped `DomainError`, or the same event until the step is too small). A line over the whole step (its curvature is larger than the vapour that is left).
 

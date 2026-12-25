@@ -13,6 +13,7 @@ from method_runs import MethodRun, state_at
 from probe_units import SUBSTREAM
 from tank_support import composed
 
+from openflowsheet.dynamic.corrector import Corrector, StepRefusedError
 from openflowsheet.dynamic.stepper import RunResult, StepSettings
 from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
 from openflowsheet.units_v2.compile import material_spec
@@ -73,6 +74,27 @@ def test_a_phase_change_where_the_other_set_refuses(
     (t,), (first, second) = duty
     added = first * t + second * (t_end - t)
     assert energy["sources"] == pytest.approx(added, abs=1e-11 * energy["throughput"])
+
+
+def test_a_set_that_no_step_holds_after_its_event_ends_typed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Between the event and the next step the held set refuses the state itself, so nothing may
+    evaluate it there."""
+    solve = Corrector.solve
+
+    def refusing(self: Corrector, *given: Any) -> Any:
+        if len(self.problem.model.signature("V1#cv") or ()) > 1:
+            raise StepRefusedError("domain", "held nowhere")
+        return solve(self, *given)
+
+    monkeypatch.setattr(Corrector, "solve", refusing)
+    vessel = MethodRun(composed(WATER), [1.0], 430.0, 5e5)
+    _, result = vessel.run(((10.0,), (-3e5, 4e5)), 1.0, StepSettings(1.0))
+    assert result.end is not None and result.end.code == "time_step_refused"
+    (born,) = [r for r in result.groups if r.changes]
+    assert born.changes == (("phase_set", "V1#cv", "VAPOR", "VAPOR+LIQUID"),)
+    assert result.rows[-1].t == born.t
 
 
 def _entered(feed: float) -> tuple[Any, RunResult, int]:
