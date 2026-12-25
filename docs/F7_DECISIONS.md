@@ -596,3 +596,48 @@ covered by the long convergence run only.
 - **Counts.** Every located event is within 12 + ceil(log2(h / tau_loc)) (`loop_support.over_limit`, asserted in eight tests): 38 and 40 of 46 (steam, water), 34 of 45 (heater's form), at most 28 of 38 to 41 in the flooded drums.
 - **Drum, heater, sink from no flow: it runs.** 0.2 m3 of steam, `valve_void`, cooled from 1 s: the liquid appears at 1.191363537 s (33 solves), the heater's form ends 1.2e-10 s later by bisection (34 solves), and it carries the liquid to the end (30 s, 32 steps, 130 solves). With a duty other than 0 on the heater without flow
   the start is refused, typed: `SPECIFICATION_CONFLICT`, `zero_flow_conflict(heater.htr_energy)`. Such a duty would have to be 0 until there is flow.
+
+## F7-WO7a (run-kind and solver-route registries, schemas), 2026-12-25, base 35499b0a3
+
+Choices: R-1280 to R-1284. `optimize` runs on this branch (`jobs/runner.py`, `_Body.optimize`), so `optimization` is
+seeded `implemented` with `job_operation: optimize` (A-7). `submit_job` with operation `run` passes the schema and is
+refused `invalid_request` ("not executable by this build") until WO7b.
+
+**Open questions (design lane), each seeded null:**
+
+- **F7-WO7a-A.** `result_schema` of the six declared kinds (D16 reserves them; no schema exists for TX's either).
+- **F7-WO7a-B.** `reproducibility_class` of every kind but `acquisition` (R3); `partial_artifacts` of every kind;
+  `document_kind` of every input.
+- **F7-WO7a-C.** `certificate_class` of `loa` and `pinch`; `decision_records` of every route.
+- **F7-WO7a-D.** `package` of `simulation` and its four routes (implemented, so no refusal names it).
+- **F7-WO7a-E.** D10 says a route's code is its descriptor's factory; every route has `factory: null` and no modules,
+  because no callable is a route yet. WO7b's dispatch names them.
+- **F7-WO7a-F.** `checkpoint_schema` is null everywhere (no checkpoint schema file exists); `optimization` gets one
+  with its resume (A-9).
+
+**For WO7b.** `JobResult` (`application/job_records.py`) does not yet hold `run_kind`, `result`,
+`verification_status`: the schema does. `runs.registry` looks up without recording a use (D8); `submit_run` records
+the kind it runs.
+
+**F7-WO7a-PIN (open; a stop of the brief: `model_version` of v2 problems would move).** The payload definitions go
+into `registry/descriptor.py` (`PAYLOAD_DEFS`, `BUILTIN_CORE_KINDS`), a `COMPILER_MODULES` file, so
+`compiler_sha256` moves 9c4954a2… -> 1bde9fd1… and with it the `model_version` of every v2-compiled problem, as at
+F7-WO1 (F7-WO1-PIN2). No compiler code is edited; ADR 0066 A-1 allows such a move with its pin. Not re-taken, so three
+tests fail: `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned`,
+`tests/f6/test_template_run.py::test_a_revision_without_a_template_keeps_its_identity` (`BASE_MODEL_VERSION` ->
+`…@d1346d5bf090…`) and `tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
+(its moved-certificate table). **Default, if accepted:** re-take the three as F7-WO1 did, one commit. The registry
+pin of the same file is re-taken (the registry digest moves by design).
+
+**F7-WO7a-PIN (taken, F7-WO7a2; the default accepted by the orchestrator).** `compiler_sha256` 9c4954a2 -> 1bde9fd1;
+FB-04 `BASE_MODEL_VERSION` b3f97698 -> d1346d5b; PERF-2 F1 cold and replay 2459af1a -> 6f0d92cf, F5D 4b260a2e ->
+5c606778, F4 de76bd51 unmoved. Proof: with 35499b0a3's hash of `registry/descriptor.py` (the only changed file of
+`COMPILER_MODULES`) forced into `selfhash.file_sha` for the run and its sample processes, the compiler digest is
+9c4954a2 again, FB-04 and the PERF-2 certificate test pass at the old pins (certificates and `x_sha256`, four samples).
+
+**Layer and health (F7-WO7a2).** `repo-layers`: `openflowsheet.runs` below `application`, above the module entries
+`application.errors` and `application.validation_report` that it imports; the five violations of `runs.registry` are
+gone and none is new. `codehealth diff` judges with the base config, so against 35499b0a3 it still prints them.
+**Not brought back:** the debt of `application/validation.py`, 5.5 -> 5.7. It is the two statements (lazy import,
+`check_task(task)`) in `validate()`, already over the length limit; the D11 check must precede both the optimization
+branch and the schema stage, so shedding them means a second call site or unrelated edits to `validate()`.

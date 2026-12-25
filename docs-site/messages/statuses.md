@@ -158,6 +158,50 @@ The rank screen found the equations singular at the solution, so the solution is
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/statuses/#RANK_DEFICIENT
 ```
 
+<a id="READY_FOR_ANALYSIS"></a>
+
+## `READY_FOR_ANALYSIS`: The revision passes validation for analysis
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The revision &lt;revision&gt; is ready for analysis: it passes validation for that task.
+- **Why:** The status of a validation for the task 'analysis'. This version does not offer that task, so no report carries it yet.
+- **Do:** Run the analysis run kind.
+- **See also:** [`DRAFT`](#DRAFT), [`INVALID`](#INVALID)
+
+Example:
+
+```text
+The revision is ready for analysis: it passes validation for that task.
+  Why:     The status of a validation for the task 'analysis'. This version does not offer that task, so no report carries it yet.
+  Do:      Run the analysis run kind.
+  Kind:    Notice: not a failure.
+  Code:    READY_FOR_ANALYSIS (openflowsheet explain READY_FOR_ANALYSIS)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/statuses/#READY_FOR_ANALYSIS
+```
+
+<a id="READY_FOR_BATCH"></a>
+
+## `READY_FOR_BATCH`: The revision passes validation for batch
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The revision &lt;revision&gt; is ready for batch: it passes validation for that task.
+- **Why:** The status of a validation for the task 'batch'. This version does not offer that task, so no report carries it yet.
+- **Do:** Run the batch run kind.
+- **See also:** [`DRAFT`](#DRAFT), [`INVALID`](#INVALID)
+
+Example:
+
+```text
+The revision is ready for batch: it passes validation for that task.
+  Why:     The status of a validation for the task 'batch'. This version does not offer that task, so no report carries it yet.
+  Do:      Run the batch run kind.
+  Kind:    Notice: not a failure.
+  Code:    READY_FOR_BATCH (openflowsheet explain READY_FOR_BATCH)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/statuses/#READY_FOR_BATCH
+```
+
 <a id="READY_FOR_OPTIMIZATION"></a>
 
 ## `READY_FOR_OPTIMIZATION`: The study's optimization formulation closes
@@ -200,6 +244,50 @@ The revision is ready for simulation: it passes validation and can be solved.
   Kind:    Notice: not a failure.
   Code:    READY_FOR_SIMULATION (openflowsheet explain READY_FOR_SIMULATION)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/statuses/#READY_FOR_SIMULATION
+```
+
+<a id="READY_FOR_SYNTHESIS"></a>
+
+## `READY_FOR_SYNTHESIS`: The revision passes validation for synthesis
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The revision &lt;revision&gt; is ready for synthesis: it passes validation for that task.
+- **Why:** The status of a validation for the task 'synthesis'. This version does not offer that task, so no report carries it yet.
+- **Do:** Run the synthesis run kind.
+- **See also:** [`DRAFT`](#DRAFT), [`INVALID`](#INVALID)
+
+Example:
+
+```text
+The revision is ready for synthesis: it passes validation for that task.
+  Why:     The status of a validation for the task 'synthesis'. This version does not offer that task, so no report carries it yet.
+  Do:      Run the synthesis run kind.
+  Kind:    Notice: not a failure.
+  Code:    READY_FOR_SYNTHESIS (openflowsheet explain READY_FOR_SYNTHESIS)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/statuses/#READY_FOR_SYNTHESIS
+```
+
+<a id="READY_FOR_TRANSIENT"></a>
+
+## `READY_FOR_TRANSIENT`: The revision passes validation for transient
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The revision &lt;revision&gt; is ready for transient: it passes validation for that task.
+- **Why:** The status of a validation for the task 'transient'. This version does not offer that task, so no report carries it yet.
+- **Do:** Run the transient run kind.
+- **See also:** [`DRAFT`](#DRAFT), [`INVALID`](#INVALID)
+
+Example:
+
+```text
+The revision is ready for transient: it passes validation for that task.
+  Why:     The status of a validation for the task 'transient'. This version does not offer that task, so no report carries it yet.
+  Do:      Run the transient run kind.
+  Kind:    Notice: not a failure.
+  Code:    READY_FOR_TRANSIENT (openflowsheet explain READY_FOR_TRANSIENT)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/statuses/#READY_FOR_TRANSIENT
 ```
 
 <a id="RELAXED"></a>

@@ -42,7 +42,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import cache
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Literal, Protocol, get_args
 
 from openflowsheet.application.contract import (
     Administration,
@@ -68,6 +68,7 @@ from openflowsheet.application.projection import (
     bound_text,
 )
 from openflowsheet.application.transaction_types import Branch, Change
+from openflowsheet.application.validation_report import Task
 from openflowsheet.canonical import first_noncanonical
 from openflowsheet.schema_check import SCHEMA_BASE, DocumentSchemaError
 
@@ -548,7 +549,7 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
             "validate",
             "read",
             _object(
-                {"revision_id": ID, "task": {"enum": ["simulation", "optimization"]}},
+                {"revision_id": ID, "task": {"enum": list(get_args(Task))}},
                 {"optimization": _ref("optimization-request.schema.json")},
             ),
             _ref("validation-report.schema.json"),

@@ -606,13 +606,27 @@ workorders:
     source: 'D08-X13-R6 (W7, W8); U9 of the outcome brief X13-UNITS'
     closes: ['the work of D08-X13-R6; pins, generator checks, prepush, the wide run']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 176
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:141'
     merge: null
     note: 'after X13-WO8 and D08-X13-R6; part of the trial X13-UNITS'
+    closed_by: ['X13-WO10']
+  - id: 'X13-WO10'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md, X13-WO9-VID'
+    closes: ['the node index of a variable id; the closing run U9']
+    lane: Sonnet
+    status: running
+    order: 177
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO10.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'X13-WO6'
     aliases: []
     package: 'X13'
@@ -658,10 +672,24 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['run-kind and route registries']
     lane: Sonnet
-    status: running
+    status: judged-miss
     order: 180
     branch: 'wp/F7-WO7a'
     brief: 'docs/briefs/LINE08-F7-WO7a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:145'
+    merge: null
+    note: ''
+    closed_by: ['F7-WO7a2']
+  - id: 'F7-WO7a2'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, F7-WO7a-PIN'
+    closes: ['pins, layer entry and closing run of F7-WO7a']
+    lane: Sonnet
+    status: running
+    order: 181
+    branch: 'wp/F7-WO7a'
+    brief: 'docs/briefs/LINE08-F7-WO7a2.md'
     judgment: null
     merge: null
     note: ''

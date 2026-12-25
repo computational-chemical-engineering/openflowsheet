@@ -41,6 +41,7 @@ from openflowsheet.application.structure_inspection import route_structure
 from openflowsheet.application.validation_report import Task, ValidationReport
 from openflowsheet.canonical import document_sha256
 from openflowsheet.registry import default_registry
+from openflowsheet.runs.registry import check_task
 
 TASKS: tuple[str, ...] = get_args(Task)
 
@@ -89,6 +90,10 @@ class ValidationService:
                     operation="validate",
                     pointer="/optimization",
                 )
+        try:
+            check_task(task)  # ADR 0066 D11: at U05's place, before the revision is read
+        except ApplicationError as refused:
+            self._core.refuse_error(refused.error, "validate", None)
         with self._core.store.reading() as connection:
             revision = self._core.store.get_revision(connection, revision_id)
         if revision is None:

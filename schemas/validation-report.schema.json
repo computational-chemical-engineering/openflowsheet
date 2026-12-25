@@ -15,13 +15,17 @@
   ],
   "properties": {
     "revision_id": { "type": "string", "minLength": 1 },
-    "task": { "enum": ["simulation", "optimization"] },
+    "task": { "enum": ["simulation", "optimization", "transient", "synthesis", "batch", "analysis"] },
     "status": {
       "enum": [
         "DRAFT",
         "READY_FOR_SIMULATION",
         "READY_FOR_OPTIMIZATION",
-        "INVALID"
+        "INVALID",
+        "READY_FOR_TRANSIENT",
+        "READY_FOR_SYNTHESIS",
+        "READY_FOR_BATCH",
+        "READY_FOR_ANALYSIS"
       ],
       "description": "DRAFT revisions may be incomplete or under-specified; READY_FOR_SIMULATION requires an appropriately closed system after fixed-variable elimination."
     },

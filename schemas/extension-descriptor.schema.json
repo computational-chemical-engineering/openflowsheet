@@ -732,6 +732,49 @@
         }
       }
     },
+    "payload_run_kind": {
+      "description": "ADR 0066 D10, Amendment 1 A-7 (F7-WO7a): what one kind of run takes and gives. `solver_routes` names `solver_route` descriptors, the first the default. A null member is a value ADR 0066 does not state (`docs/F7_DECISIONS.md`, part F7-WO7a); null `validation_task` and `checkpoint_schema` also mean none, as D10 has it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["problem_form", "inputs", "solver_routes", "result_schema", "reproducibility_class", "validation_task", "job_operation", "partial_artifacts", "checkpoint_schema", "package"],
+      "properties": {
+        "problem_form": {"$ref": "#/$defs/problem_form"},
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "document_kind", "required"],
+            "properties": {
+              "role": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+              "document_kind": {"type": ["string", "null"], "minLength": 1},
+              "required": {"type": "boolean"}
+            }
+          }
+        },
+        "solver_routes": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "result_schema": {"type": ["string", "null"], "minLength": 1},
+        "reproducibility_class": {"enum": ["R1", "R2", "R3", null]},
+        "validation_task": {"enum": ["simulation", "optimization", "transient", "synthesis", "batch", "analysis", null]},
+        "job_operation": {"enum": ["solve", "optimize", "run"]},
+        "partial_artifacts": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}},
+        "checkpoint_schema": {"type": ["string", "null"], "minLength": 1},
+        "package": {"type": ["string", "null"], "minLength": 1}
+      }
+    },
+    "payload_solver_route": {
+      "description": "ADR 0066 D10 (F7-WO7a): a solver route; its code is the descriptor's factory. A null member is a value ADR 0066 does not state (`docs/F7_DECISIONS.md`, part F7-WO7a). `package` is what a declared route's refusal names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["problem_form", "certificate_class", "decision_records", "package"],
+      "properties": {
+        "problem_form": {"$ref": "#/$defs/problem_form"},
+        "certificate_class": {"enum": ["steady", "trajectory", "optimization", "none", null]},
+        "decision_records": {"type": ["boolean", "null"]},
+        "package": {"type": ["string", "null"], "minLength": 1}
+      }
+    },
+    "problem_form": {"enum": ["steady", "dynamic", "nlp", "minlp", "post_solve", "acquisition"]},
     "payload_holdup_kind": {
       "description": "ADR 0066 D3 (F7-WO1): what a `holdup_balance` row holds. `material` is false for a holdup that no material connection carries (a wall, a rotor). `quantity_kind` is null where no registered quantity kind fits, `dimension` (SI exponents, ADR 0001 D1.2) where it is the held attribute's. `datum` says whose zero an energy is measured from: the material convention's or one the unit declares. Built-in only: an extension's descriptor of this kind is refused `holdup_kind_builtin_only`.",
       "type": "object",

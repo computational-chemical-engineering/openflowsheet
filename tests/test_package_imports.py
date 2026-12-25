@@ -73,6 +73,9 @@ LAYERS = [
     # F6's `std.*` seed (ADR 0065 D16): imports only `units_v2`, `material`, `expressions` and the
     # standard library (E-F6-1).
     "std",
+    # F7's run-kind and solver-route lookups (ADR 0066 D10): above `application`, whose errors and
+    # capability lookup it uses; `application` imports it at its two validation call sites.
+    "runs",
 ]
 
 

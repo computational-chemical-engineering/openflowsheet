@@ -72,6 +72,32 @@ F7_HOLDUP_KINDS: Final = frozenset(
     ("holdup_kind", name, "1.0.0")
     for name in ("amount", "angular_momentum", "attribute", "internal_energy", "wall_energy")
 )
+#: The run kinds and solver routes F7-WO7a registered after PERF-2 (ADR 0066 D10, `runs.json`).
+F7_RUN_DESCRIPTORS: Final = frozenset(
+    ("run_kind", name, "1.0.0")
+    for name in (
+        "simulation",
+        "optimization",
+        "transient",
+        "synthesis",
+        "batch",
+        "analysis",
+        "study",
+        "acquisition",
+    )
+) | frozenset(
+    ("solver_route", name, "1.0.0")
+    for name in (
+        "steady-eo",
+        "steady-legacy",
+        "steady-coupled",
+        "steady-compiled",
+        "nlp-ipopt",
+        "dae-bdf",
+        "loa",
+        "pinch",
+    )
+)
 #: The unit W3-WO2b registered after PERF-2 (ADR 0065 Amendment 9-7, `std.json`), left out with
 #: STAB1's trial set: the pins above stay the registries without it.
 W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
@@ -307,7 +333,8 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # composed methods' `provides` (rulings §2.5): P0's lists are restored, named. X17-WO2 and
     # X17-WO3 registered the two transport sources after PERF-2: left out as W3's units are.
     # F7-WO1 registered the five holdup kinds after PERF-2 (ADR 0066 D3): left out likewise.
-    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS
+    # F7-WO7a registered the run kinds and solver routes (ADR 0066 D10): left out likewise.
+    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS | F7_RUN_DESCRIPTORS
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *later}), "PRISMA-WO2"
     # F6-WO7d filled three P0 units' heat ports (ADR 0065 D11): P0's payloads restored, named.
     moved_by: dict[str, Any] = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
@@ -814,6 +841,15 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for F7-WO7a (`docs/F7_DECISIONS.md` "F7-WO7a-PIN"): `model_version` follows
+#: `compiler_sha256` (9c4954a2 -> 1bde9fd1) and the `implementation_sha256` of the `composed.*`
+#: rows, both through `registry/descriptor.py`; nothing else: with 35499b0a3's hash of that file
+#: forced every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO7A_MOVED: Final = {
+    "F1-cold-1": "6f0d92cf5e8ba9f3915907da32e83c163741ec19f7d9f276788354c6a732ae3c",
+    "F1-replay-1": "6f0d92cf5e8ba9f3915907da32e83c163741ec19f7d9f276788354c6a732ae3c",
+    "F5D-cold-1": "5c6067781d05a44776095f8acdb62a03f55aa2275a934c027b209f1d0e8ff3ab",
+}
 #: Re-taken for F7-WO5 (`docs/F7_DECISIONS.md` "F7-WO5-PIN"): `model_version` follows
 #: `compiler_sha256` (fbd0293b -> 9c4954a2), nothing else: with the old compiler digest forced every
 #: sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
@@ -933,6 +969,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F7_WO7A_MOVED,
     F7_WO5_MOVED,
     F7_WO2C_MOVED,
     F7_WO4_MOVED,

@@ -125,6 +125,7 @@ PHASE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "phase.
 METHODS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "methods.json"
 UNITS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "units.json"
 STD_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "std.json"
+RUNS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "runs.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
 #: E-F1-5: the built-in registry's `registry_sha256`.
@@ -1212,6 +1213,171 @@ def units_table() -> list[dict[str, Any]]:
     return _sorted([*unit_vocabulary(), *unit_coordinates(), *holdup_kinds()])
 
 
+#: ADR 0066 D10's run kinds (Amendment 1, A-7): id -> (title, status, payload). A null member is a
+#: value the ADR does not state (`docs/F7_DECISIONS.md`, part F7-WO7a).
+def _inputs(*roles: str, optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    return [
+        {"role": role, "document_kind": None, "required": role not in optional} for role in roles
+    ]
+
+
+def _run_kind(
+    problem_form: str,
+    inputs: list[dict[str, Any]],
+    routes: Sequence[str],
+    task: str | None,
+    package: str | None,
+    *,
+    job_operation: str = "run",
+    result_schema: str | None = None,
+    reproducibility_class: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "problem_form": problem_form,
+        "inputs": inputs,
+        "solver_routes": list(routes),
+        "result_schema": None if result_schema is None else _schema_id(result_schema),
+        "reproducibility_class": reproducibility_class,
+        "validation_task": task,
+        "job_operation": job_operation,
+        "partial_artifacts": None,
+        "checkpoint_schema": None,
+        "package": package,
+    }
+
+
+def _schema_id(name: str) -> str:
+    text = (SOURCE / "openflowsheet" / "_data" / "schemas" / f"{name}.schema.json").read_text(
+        encoding="utf-8"
+    )
+    return str(json.loads(text)["$id"])
+
+
+def run_kinds() -> list[dict[str, Any]]:
+    """ADR 0066 D10's eight `run_kind` descriptors. `optimization` is implemented: the job
+    operation `optimize` runs (Amendment 1, A-7). `transient` stays declared until TX."""
+    steady = ("steady-eo", "steady-legacy", "steady-coupled", "steady-compiled")
+    revision = _inputs("revision")
+    kinds: Mapping[str, tuple[str, dict[str, Any]]] = {
+        "simulation": (
+            "implemented",
+            _run_kind(
+                "steady",
+                revision,
+                steady,
+                "simulation",
+                None,
+                job_operation="solve",
+                result_schema="run-result",
+            ),
+        ),
+        "optimization": (
+            "implemented",
+            _run_kind(
+                "nlp",
+                _inputs("revision", "economics", optional=("economics",)),
+                ("nlp-ipopt",),
+                "optimization",
+                "OPT",
+                job_operation="optimize",
+                result_schema="optimization-report",
+            ),
+        ),
+        "transient": (
+            "declared",
+            _run_kind(
+                "dynamic",
+                _inputs("revision", "dynamic_scenario"),
+                ("dae-bdf",),
+                "transient",
+                "TX",
+            ),
+        ),
+        "synthesis": (
+            "declared",
+            _run_kind("minlp", _inputs("superstructure"), ("loa",), "synthesis", "X24"),
+        ),
+        "batch": (
+            "declared",
+            _run_kind("dynamic", _inputs("revision", "recipe"), ("dae-bdf",), "batch", "X25"),
+        ),
+        "analysis": (
+            "declared",
+            _run_kind("post_solve", _inputs("revision", "run"), ("pinch",), "analysis", "X14"),
+        ),
+        "study": (
+            "declared",
+            _run_kind("steady", _inputs("study"), ("steady-eo",), "simulation", "unassigned"),
+        ),
+        "acquisition": (
+            "declared",
+            _run_kind(
+                "acquisition",
+                _inputs("acquisition_request"),
+                (),
+                None,
+                "X11 rest",
+                reproducibility_class="R3",
+            ),
+        ),
+    }
+    return [
+        _descriptor(
+            "run_kind",
+            identifier,
+            f"Run kind {identifier}",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload=payload,
+            status=status,
+        )
+        for identifier, (status, payload) in kinds.items()
+    ]
+
+
+#: ADR 0066 D10, A-7: route id -> (status, problem form, certificate class, package).
+SOLVER_ROUTES: Final[Mapping[str, tuple[str, str, str | None, str | None]]] = {
+    "steady-eo": ("implemented", "steady", "steady", None),
+    "steady-legacy": ("implemented", "steady", "steady", None),
+    "steady-coupled": ("implemented", "steady", "steady", None),
+    "steady-compiled": ("implemented", "steady", "steady", None),
+    "nlp-ipopt": ("implemented", "nlp", "optimization", "OPT"),
+    "dae-bdf": ("declared", "dynamic", "trajectory", "TX"),
+    "loa": ("declared", "minlp", None, "X24"),
+    "pinch": ("declared", "post_solve", None, "X14"),
+}
+
+
+def solver_routes() -> list[dict[str, Any]]:
+    """ADR 0066 D10's `solver_route` descriptors. No factory is named yet: dispatch is WO7b's."""
+    return [
+        _descriptor(
+            "solver_route",
+            identifier,
+            f"Solver route {identifier}",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={
+                "problem_form": form,
+                "certificate_class": certificate,
+                "decision_records": None,
+                "package": package,
+            },
+            status=status,
+        )
+        for identifier, (status, form, certificate, package) in SOLVER_ROUTES.items()
+    ]
+
+
+def runs_table() -> list[dict[str, Any]]:
+    """The runs table (`runs.json`), sorted by (kind, id)."""
+    return _sorted([*run_kinds(), *solver_routes()])
+
+
 def std_table() -> list[dict[str, Any]]:
     """The `std.*` table (`std.json`), sorted by (kind, id)."""
     return _sorted(std_units())
@@ -1228,6 +1394,7 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         METHODS_TABLE: methods_table(),
         UNITS_TABLE: units_table(),
         STD_TABLE: std_table(),
+        RUNS_TABLE: runs_table(),
     }
 
 

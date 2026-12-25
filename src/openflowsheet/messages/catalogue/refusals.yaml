@@ -3370,3 +3370,39 @@ entries:
     action: "Name the variant of {instance!raw} in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady."
     examples:
       - params: {instance: drum, variants: "std.flash.dynamic, my.flash.dynamic"}
+
+  # ADR 0066 D10 (F7-WO7a): `runs/registry.py`.
+  - code: run_kind_unavailable
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: This version lists the run kind but does not run it
+    args: [kind, package]
+    params:
+      kind: {type: text, label: run kind id}
+      package: {type: text, label: package}
+    summary: "The run kind \"{kind!raw}\" is not available in this version."
+    why: "OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package {package!raw}."
+    action: "Choose a built run kind: the list_capabilities operation gives each one's status."
+    gap: {limitation: null, capability: "this run kind"}
+    see_also: [model_unsupported]
+    examples:
+      - params: {kind: transient, package: TX}
+
+  # ADR 0066 D10 (F7-WO7a): `runs/registry.py`.
+  - code: solver_route_unavailable
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: This version lists the solver route but does not run it
+    args: [route, package]
+    params:
+      route: {type: text, label: solver route id}
+      package: {type: text, label: package}
+    summary: "The solver route \"{route!raw}\" is not available in this version."
+    why: "OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package {package!raw}."
+    action: "Choose a built solver route: the list_capabilities operation gives each one's status."
+    gap: {limitation: null, capability: "this solver route"}
+    see_also: [model_unsupported]
+    examples:
+      - params: {route: transient, package: TX}

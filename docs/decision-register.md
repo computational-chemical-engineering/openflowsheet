@@ -22059,3 +22059,53 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** Locating the reversal in place of the later event: the ruling says that nothing changes there. It was not looked for in the runs.
 
 **What would reopen it.** A TX case that ends so a long step early.
+
+## R-1280: run kinds and solver routes are a ninth built-in table, `runs.json`; the served list is link c_23 (2026-12-25)
+
+(2026-12-25; F7-WO7a; build lane.) Authority: ADR 0066 D10, D11, Amendment 1 A-7. Eight `run_kind` and eight
+`solver_route` descriptors (`scripts/registry_builtin.py`); `run_kind`, `solver_route` are core built-ins (D17). The
+new lookups are `openflowsheet.runs.registry`. Served digest `682d3e81…`, stripped by
+`tests/f7_runs_schema_support.py` onto `becc5077…`.
+
+**Rejected.** The descriptors inside `core.json`.
+
+**What would reopen it.** WO7b's dispatch needing another layout.
+
+## R-1281: a payload value ADR 0066 does not state is seeded null (2026-12-25)
+
+(2026-12-25; F7-WO7a; build lane; **open**, `docs/F7_DECISIONS.md` F7-WO7a.) The payload schemas allow null for
+`document_kind`, `result_schema`, `reproducibility_class`, `partial_artifacts`, `checkpoint_schema`, `package`,
+`certificate_class` and `decision_records`, and the seeds carry it where nothing states the value.
+
+**Rejected.** Seeding a plausible value.
+
+**What would reopen it.** A design-lane ruling of the values.
+
+## R-1282: the `run` job's body and result members (2026-12-25)
+
+(2026-12-25; F7-WO7a; build lane; **open** for WO7b.) `run_body` is D11's request less `idempotency_key` (the job
+request's own). It requires `run_kind` and `documents`; `policy_id` defaults to `default`, `options` to `{}`,
+`resume_from` to null, as `solve_body`. A `run` job result requires `run_kind`, `result`, `verification_status`, the
+last two nullable, as `optimization` is.
+
+**Rejected.** `idempotency_key` repeated in the body.
+
+**What would reopen it.** WO7b's Amendment 11 text.
+
+## R-1283: a D11 task is refused before the revision is read, and never reports ready without a validator (2026-12-25)
+
+(2026-12-25; F7-WO7a; build lane.) `runs.registry.check_task`: `run_kind_unavailable` when every kind of the task is
+declared; `task_unsupported(<task>)` for a D11 task that has a built (extension) kind, since no validator checks it.
+
+**Rejected.** Running the simulation checks under another task's name.
+
+**What would reopen it.** A validator for one of the four tasks.
+
+## R-1284: the input role ids are the D10 table's words (2026-12-25)
+
+(2026-12-25; F7-WO7a; build lane; **open** for WO7b.) `revision`, `economics` (not required), `dynamic_scenario`,
+`superstructure`, `recipe`, `run`, `study`, `acquisition_request`.
+
+**Rejected.** None stated by the ADR.
+
+**What would reopen it.** WO7b's `submit_run` request fixtures.

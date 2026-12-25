@@ -173,6 +173,12 @@ function, a registered digest and Frank's carry extended to name it):
   `tests/f7_schema_support.py`'s `without_f7`; `D_22` = `becc5077…`
   (`tests/test_t08_w2_surface_digest.py`'s `F7_SERVED_SHA256`), onto F6-SATB's c_21. It adds no
   tool and changes no description text, so item 4 is unchanged by it.
+- c_23, R-1280 (ADR 0066 D11; F7-WO7a): the job operation `run` with its body, the job result's
+  `run_kind`, `result` and `verification_status`, and the validation tasks `transient`,
+  `synthesis`, `batch` and `analysis` with their statuses, stripped by
+  `tests/f7_runs_schema_support.py`'s `without_f7_runs`; `D_23` = `682d3e81…`
+  (`tests/test_t08_w2_surface_digest.py`'s `F7_RUNS_SERVED_SHA256`), onto F7-WO1's c_22. It adds no
+  tool and changes no description text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -539,6 +545,17 @@ def strip_f7(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f7_runs(tools: Tools) -> Tools:
+    """s_23 (R-1280): `tools` without the job operation `run`, its job-result members and the
+    four validation tasks and statuses (`f7_runs_schema_support.without_f7_runs`)."""
+    t08_rc._tests_on_path()
+    from f7_runs_schema_support import without_f7_runs  # noqa: PLC0415
+
+    stripped = without_f7_runs(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -683,6 +700,12 @@ LINKS: Final = (
         strip_f7,
         "becc507773bb7c736656b1e3cebc62c6f5d7a1c6323a2435263e30cb8c57b9b6",
     ),
+    Link(
+        "c_23",
+        "R-1280",
+        strip_f7_runs,
+        "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a",
+    ),
 )
 
 
@@ -775,7 +798,7 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21 and F7's c_22 changed no file
+    c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22 and c_23 changed no file
     and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415

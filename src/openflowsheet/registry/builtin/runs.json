@@ -1,0 +1,551 @@
+[
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "acquisition",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "acquisition_request"
+        }
+      ],
+      "job_operation": "run",
+      "package": "X11 rest",
+      "partial_artifacts": null,
+      "problem_form": "acquisition",
+      "reproducibility_class": "R3",
+      "result_schema": null,
+      "solver_routes": [],
+      "validation_task": null
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Run kind acquisition",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "analysis",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "revision"
+        },
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "run"
+        }
+      ],
+      "job_operation": "run",
+      "package": "X14",
+      "partial_artifacts": null,
+      "problem_form": "post_solve",
+      "reproducibility_class": null,
+      "result_schema": null,
+      "solver_routes": [
+        "pinch"
+      ],
+      "validation_task": "analysis"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Run kind analysis",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "batch",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "revision"
+        },
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "recipe"
+        }
+      ],
+      "job_operation": "run",
+      "package": "X25",
+      "partial_artifacts": null,
+      "problem_form": "dynamic",
+      "reproducibility_class": null,
+      "result_schema": null,
+      "solver_routes": [
+        "dae-bdf"
+      ],
+      "validation_task": "batch"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Run kind batch",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "optimization",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "revision"
+        },
+        {
+          "document_kind": null,
+          "required": false,
+          "role": "economics"
+        }
+      ],
+      "job_operation": "optimize",
+      "package": "OPT",
+      "partial_artifacts": null,
+      "problem_form": "nlp",
+      "reproducibility_class": null,
+      "result_schema": "https://github.com/frankp/process-runtime/schemas/optimization-report.schema.json",
+      "solver_routes": [
+        "nlp-ipopt"
+      ],
+      "validation_task": "optimization"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Run kind optimization",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "simulation",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "revision"
+        }
+      ],
+      "job_operation": "solve",
+      "package": null,
+      "partial_artifacts": null,
+      "problem_form": "steady",
+      "reproducibility_class": null,
+      "result_schema": "https://github.com/frankp/process-runtime/schemas/run-result.schema.json",
+      "solver_routes": [
+        "steady-eo",
+        "steady-legacy",
+        "steady-coupled",
+        "steady-compiled"
+      ],
+      "validation_task": "simulation"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Run kind simulation",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "study",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "study"
+        }
+      ],
+      "job_operation": "run",
+      "package": "unassigned",
+      "partial_artifacts": null,
+      "problem_form": "steady",
+      "reproducibility_class": null,
+      "result_schema": null,
+      "solver_routes": [
+        "steady-eo"
+      ],
+      "validation_task": "simulation"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Run kind study",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "synthesis",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "superstructure"
+        }
+      ],
+      "job_operation": "run",
+      "package": "X24",
+      "partial_artifacts": null,
+      "problem_form": "minlp",
+      "reproducibility_class": null,
+      "result_schema": null,
+      "solver_routes": [
+        "loa"
+      ],
+      "validation_task": "synthesis"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Run kind synthesis",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "transient",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "run_kind",
+    "limitations": [],
+    "payload": {
+      "checkpoint_schema": null,
+      "inputs": [
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "revision"
+        },
+        {
+          "document_kind": null,
+          "required": true,
+          "role": "dynamic_scenario"
+        }
+      ],
+      "job_operation": "run",
+      "package": "TX",
+      "partial_artifacts": null,
+      "problem_form": "dynamic",
+      "reproducibility_class": null,
+      "result_schema": null,
+      "solver_routes": [
+        "dae-bdf"
+      ],
+      "validation_task": "transient"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Run kind transient",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "dae-bdf",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": "trajectory",
+      "decision_records": null,
+      "package": "TX",
+      "problem_form": "dynamic"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Solver route dae-bdf",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "loa",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": null,
+      "decision_records": null,
+      "package": "X24",
+      "problem_form": "minlp"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Solver route loa",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "nlp-ipopt",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": "optimization",
+      "decision_records": null,
+      "package": "OPT",
+      "problem_form": "nlp"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Solver route nlp-ipopt",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "pinch",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": null,
+      "decision_records": null,
+      "package": "X14",
+      "problem_form": "post_solve"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Solver route pinch",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "steady-compiled",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": "steady",
+      "decision_records": null,
+      "package": null,
+      "problem_form": "steady"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Solver route steady-compiled",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "steady-coupled",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": "steady",
+      "decision_records": null,
+      "package": null,
+      "problem_form": "steady"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Solver route steady-coupled",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "steady-eo",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": "steady",
+      "decision_records": null,
+      "package": null,
+      "problem_form": "steady"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Solver route steady-eo",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "steady-legacy",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "solver_route",
+    "limitations": [],
+    "payload": {
+      "certificate_class": "steady",
+      "decision_records": null,
+      "package": null,
+      "problem_form": "steady"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Solver route steady-legacy",
+    "version": "1.0.0"
+  }
+]

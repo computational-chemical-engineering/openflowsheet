@@ -184,6 +184,7 @@ from f6_cycle_schema_support import (
     without_f6_cycle,
 )
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
+from f7_runs_schema_support import without_f7_runs
 from f7_schema_support import F7_KIND_NOTE, F7_KINDS, F7_MOVED_TOOLS, without_f7
 from f8_route_schema_support import F8_ROUTE, F8_ROUTE_SENTENCE, PRE_F8_ROUTES, without_f8_route
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
@@ -319,6 +320,22 @@ F6_CYCLE_SERVED_SHA256 = "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a
 #: kinds, their sentence and the registry kind `holdup_kind` (`scripts/m07a_rc.py`'s `D_22`).
 #: Without them it is `F6_CYCLE_SERVED_SHA256` (c_22 onto c_21).
 F7_SERVED_SHA256 = "becc507773bb7c736656b1e3cebc62c6f5d7a1c6323a2435263e30cb8c57b9b6"
+#: F7-WO7a (ADR 0066 D11): the served digest with the job operation `run`, the job result's three
+#: members and the four validation tasks and statuses (`scripts/m07a_rc.py`'s `D_23`). Without
+#: them it is `F7_SERVED_SHA256` (c_23 onto c_22).
+F7_RUNS_SERVED_SHA256 = "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a"
+#: The tools F7-WO7a moved, each with its moved members.
+F7_RUNS_MOVED_TOOLS = {
+    "cancel_job": {"outputSchema"},
+    "commit_change": {"outputSchema"},
+    "get_job": {"outputSchema"},
+    "get_job_result": {"outputSchema"},
+    "list_jobs": {"outputSchema"},
+    "preview_change": {"outputSchema"},
+    "submit_job": {"inputSchema", "outputSchema"},
+    "validate_revision": {"inputSchema", "outputSchema"},
+    "wait_job": {"outputSchema"},
+}
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -354,9 +371,16 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f7_runs(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F7-WO7a's additions (`without_f7_runs`), F7-WO1's list."""
+    stripped = without_f7_runs(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f7(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
-    stripped = without_f7(_tools(mcp))
+    """`_before_f7_runs` without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
+    stripped = without_f7(_before_f7_runs(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1112,7 +1136,7 @@ def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
     """F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): the served list is `F7_SERVED_SHA256`; without
     the four quantity kinds, their sentence and `holdup_kind` it is F6-SATB's (c_22 onto c_21).
     Three tools moved, in their schemas only."""
-    served = _tools(mcp)
+    served = _before_f7_runs(mcp)  # WO7a's c_23 postdates F7-WO1
     stripped = _before_f7(mcp)
     assert _digest(served) == F7_SERVED_SHA256
     assert _digest(stripped) == F6_CYCLE_SERVED_SHA256
@@ -1125,6 +1149,21 @@ def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
     assert text.count(json.dumps(list(F7_KINDS))[1:-1]) == 2  # the two quantity kind enums
     assert text.count(json.dumps(F7_KIND_NOTE)[1:-1]) == 2
     assert text.count('"message_entries", "holdup_kind"]') == 5
+
+
+def test_f7_runs_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
+    """F7-WO7a (ADR 0066 D11): the served list is `F7_RUNS_SERVED_SHA256`; without the `run`
+    operation, its job-result members and the new tasks and statuses it is F7-WO1's (c_23 onto
+    c_22). Schemas only: no tool is added and no description moves."""
+    served = _tools(mcp)
+    stripped = _before_f7_runs(mcp)
+    assert _digest(served) == F7_RUNS_SERVED_SHA256
+    assert _digest(stripped) == F7_SERVED_SHA256
+    moved = {t["name"]: (t, u) for t, u in zip(served, stripped, strict=True) if t != u}
+    assert {
+        name: {key for key in tool if tool[key] != before[key]}
+        for name, (tool, before) in moved.items()
+    } == F7_RUNS_MOVED_TOOLS
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:
