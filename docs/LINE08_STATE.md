@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 44 (merged 0, judged-pass 18, running 2, briefed 0, open 22, moved 0, dropped 0, judged-miss 2); exits 14 (met 2, partly 2, open 10, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 45 (merged 0, judged-pass 18, running 2, briefed 0, open 22, moved 0, dropped 0, judged-miss 3); exits 14 (met 2, partly 2, open 10, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register next free: R-1150, taken by X13-WO3b (R-1144 to R-1148 on wp/X13, R-1149 on wp/F7). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
@@ -22,9 +22,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** X13-WO3b reported incomplete (wp/X13 1dde9a355; open items in `docs/X13_DECISIONS.md`, "Where this order stopped"); wide run `x13w3bown` on it (`~/.cache/line07/x13w3bown.log`), then a finishing order X13-WO3d; F7-WO2c (`opus-engineer`, worktree f7, `docs/briefs/LINE08-F7-WO2c.md`).
+1. **Running:** X13-WO3d (`sonnet-implementer`, worktree x13, `docs/briefs/LINE08-X13-WO3d.md`; closes X13-WO3b's miss); the exact flash comparison `~/.cache/line07/x13wo3b.BEmE/{base,new}.txt`; F7-WO2c (`opus-engineer`, worktree f7, `docs/briefs/LINE08-F7-WO2c.md`).
 2. **ADR 0066 is Accepted** (card A, executed) and applied on wp/D08-F7-CHECK, which also holds the newest state, log and ledger: **merge it into main**.
-3. **ADR 0082 is Accepted** and applied (wp/X13, wp/F7 merged in at e45cadfd4). X13-WO3a: a miss on X13-Q8 (wp/X13 33762be15); D08-X13-R4 PASS and merged into wp/X13. X13-WO3c PASS (d1dba215c; closes finding N1). X13-WO3b runs; then the outcome brief of WO4 to WO6 (item 6), WO2c; X13-WO1 (Sonnet) can start any time, no brief yet.
+3. **ADR 0082 is Accepted** and applied (wp/X13, wp/F7 merged in at e45cadfd4). X13-WO3a: a miss on X13-Q8 (wp/X13 33762be15); D08-X13-R4 PASS and merged into wp/X13. X13-WO3c PASS (d1dba215c; closes finding N1). X13-WO3b: a miss, closed by WO3d (runs); then the outcome brief of WO4 to WO6 (item 6), WO2c; X13-WO1 (Sonnet) can start any time, no brief yet.
 4. F7-WO1, WO2a, WO4, WO2b, WO3 pass (wp/F7 e5aa1bc53). D08-F7-ABSENT PASS (`docs/derivations/F7-absent.md`); checked (CHECK3 PASS, two sentences corrected); F7-WO2c runs, then F7-WO5 (calls `check_structure` and `check_steady_start`; scales of attribute holdups, F7-WO2b-2 to -4; iota floor), WO6a (starts at `held_start`; rules 2, 4, 6 of F7-absent section 3, Q-AB-3, Q-AB-4, FINDING LINE08-TRACE-FLASH).
 5. **wp/INFRA-1 57ebf1aac is pushed, CI run 51690375448** (INFRA-1 to -3, wp/REL070-after, records; pre-push: only `t07_reference` red). Green on four legs: merge into main, merge
    wp/D08-F7-CHECK, F0 on main, ledger rows, one push of main; that also does item 2. Red: read the failing leg, repair on wp/INFRA-1.

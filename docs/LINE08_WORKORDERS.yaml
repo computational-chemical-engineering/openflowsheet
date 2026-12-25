@@ -313,13 +313,27 @@ workorders:
     source: 'docs/derivations/X13-spec.md (wp/D08-X13) 9'
     closes: ['E-X13-1, -2, -3, -4: ADR 0082 D1, D2']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 102
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO3b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:79'
+    closed_by: ['X13-WO3d']
     merge: null
     note: 'split of X13-WO3: phase service slot and compiler; after X13-WO3a'
+  - id: 'X13-WO3d'
+    aliases: []
+    package: 'X13'
+    source: 'docs/briefs/LINE08-X13-WO3b.md'
+    closes: ['X13-WO3b: callers, metadata comparison, sweeps through the service, pins']
+    lane: Sonnet
+    status: running
+    order: 103
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO3d.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
