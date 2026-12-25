@@ -583,3 +583,13 @@ refused `invalid_request` ("not executable by this build") until WO7b.
 **For WO7b.** `JobResult` (`application/job_records.py`) does not yet hold `run_kind`, `result`,
 `verification_status`: the schema does. `runs.registry` looks up without recording a use (D8); `submit_run` records
 the kind it runs.
+
+**F7-WO7a-PIN (open; a stop of the brief: `model_version` of v2 problems would move).** The payload definitions go
+into `registry/descriptor.py` (`PAYLOAD_DEFS`, `BUILTIN_CORE_KINDS`), a `COMPILER_MODULES` file, so
+`compiler_sha256` moves 9c4954a2… -> 1bde9fd1… and with it the `model_version` of every v2-compiled problem, as at
+F7-WO1 (F7-WO1-PIN2). No compiler code is edited; ADR 0066 A-1 allows such a move with its pin. Not re-taken, so three
+tests fail: `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned`,
+`tests/f6/test_template_run.py::test_a_revision_without_a_template_keeps_its_identity` (`BASE_MODEL_VERSION` ->
+`…@d1346d5bf090…`) and `tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
+(its moved-certificate table). **Default, if accepted:** re-take the three as F7-WO1 did, one commit. The registry
+pin of the same file is re-taken (the registry digest moves by design).

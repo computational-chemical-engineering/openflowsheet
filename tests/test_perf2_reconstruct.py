@@ -72,6 +72,32 @@ F7_HOLDUP_KINDS: Final = frozenset(
     ("holdup_kind", name, "1.0.0")
     for name in ("amount", "angular_momentum", "attribute", "internal_energy", "wall_energy")
 )
+#: The run kinds and solver routes F7-WO7a registered after PERF-2 (ADR 0066 D10, `runs.json`).
+F7_RUN_DESCRIPTORS: Final = frozenset(
+    ("run_kind", name, "1.0.0")
+    for name in (
+        "simulation",
+        "optimization",
+        "transient",
+        "synthesis",
+        "batch",
+        "analysis",
+        "study",
+        "acquisition",
+    )
+) | frozenset(
+    ("solver_route", name, "1.0.0")
+    for name in (
+        "steady-eo",
+        "steady-legacy",
+        "steady-coupled",
+        "steady-compiled",
+        "nlp-ipopt",
+        "dae-bdf",
+        "loa",
+        "pinch",
+    )
+)
 #: The unit W3-WO2b registered after PERF-2 (ADR 0065 Amendment 9-7, `std.json`), left out with
 #: STAB1's trial set: the pins above stay the registries without it.
 W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
@@ -307,7 +333,8 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # composed methods' `provides` (rulings §2.5): P0's lists are restored, named. X17-WO2 and
     # X17-WO3 registered the two transport sources after PERF-2: left out as W3's units are.
     # F7-WO1 registered the five holdup kinds after PERF-2 (ADR 0066 D3): left out likewise.
-    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS
+    # F7-WO7a registered the run kinds and solver routes (ADR 0066 D10): left out likewise.
+    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS | F7_RUN_DESCRIPTORS
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *later}), "PRISMA-WO2"
     # F6-WO7d filled three P0 units' heat ports (ADR 0065 D11): P0's payloads restored, named.
     moved_by: dict[str, Any] = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
