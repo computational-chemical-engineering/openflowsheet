@@ -633,10 +633,23 @@ workorders:
     source: 'LINE08_RULES: one reviewer pass per package'
     closes: ['the independent review of X13 before its merge']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 178
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:154'
+    merge: null
+    note: ''
+  - id: 'X13-WO11'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-X13-review.md'
+    closes: ['M1 to M3, S1 to S4, N6 of the review']
+    lane: Opus
+    status: running
+    order: 179
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO11.md'
     judgment: null
     merge: null
     note: ''
