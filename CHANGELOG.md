@@ -2,22 +2,116 @@
 
 ## Unreleased
 
+## v0.7.1 — unreleased
+
+*Notes at the release candidate C = `2944a87e01bf57dda23bac44a46f7e89058be474` (RP §9.2 step 3; line `0.7`, gate set
+`v0.7-gate-v1`, envelope `v0.7-envelope-2`, evidence package REL071). Nothing below is released until the tag; the tag
+and every publication are the user's. 0.7.1 is a patch release of 0.7.0 with one repair. It claims what 0.7.0 claims,
+V11 to V20, W21 to W26 and X31; W27 is not claimed. The verdicts are `docs/reviews/REL071-verdicts.md` (judged
+2026-12-25); at C two gates FAIL, as stated below.*
+
 ### Fixed
 
-- **A parameter given a quantity of the wrong kind is now refused when you solve.** In version 0.7.0 a version 2 flowsheet
-  with `std.*` units accepted a parameter whose value was of another kind than the unit expects, for example a pressure
-  given in K. The number was converted to SI in the unit you gave and then used as if it were the right quantity, so
-  `p_spec` = 2634450 K was solved as 2634450 Pa, and the run could be reported `VERIFIED`. Now `solve` refuses it with
-  `parameter_quantity_invalid`, and names the unit instance and the parameter. The same holds for each member of a
-  parameter given per component, for the parameters of a template, and for a quantity whose stated dimension is not that
-  of its kind.
-  - **`validate` does not see it yet:** it still answers `READY_FOR_SIMULATION` for such a flowsheet. The refusal comes
-    from `solve`.
-  - **Which releases have the error:** 0.7.0 only. Earlier releases have no `std.*` units, and flowsheets with the older
-    units (`syn001.*`, `c1.*`, `thermal.*`) are refused by `validate` with `parameter_kind_unsupported`, in 0.7.0 too.
-  - **What to do:** solve your `std.*` flowsheets of 0.7.0 again with this version. If a solve is refused with this code,
-    correct the parameter, and do not rely on the 0.7.0 result: its number may have been read in the wrong unit. The
-    repair changes no result of a flowsheet whose parameters have the right kinds.
+- **In 0.7.0, a `std.*` parameter given a quantity of the wrong kind was used by its number, and the run could be
+  reported `VERIFIED`.** For example, a `p_spec` of 2634450 K was solved as 2634450 Pa; a `t_spec` given as a pressure
+  and a `pressure_drop` given as a temperature were also reported `VERIFIED`. 0.7.1 refuses such a parameter when you
+  solve, with `parameter_quantity_invalid`, and names the unit instance and the parameter. The same holds for each member
+  of a parameter given per component, for the parameters of a template, and for a quantity whose stated dimension is not
+  that of its kind.
+- A parameter stated in another kind of the same dimension, for example a split fraction as `mole_fraction`, is refused
+  too; its 0.7.0 result can be right, but the document must state the declared kind.
+- **`validate` does not see it:** it still answers `READY_FOR_SIMULATION` for such a flowsheet. The refusal comes from
+  `solve`.
+- **Which releases have the error:** 0.7.0 only. Earlier releases solve no `std.*` flowsheet, and a wrong kind on one of the older units
+  (`syn001.*`, `c1.*`, `thermal.*`) is refused by `validate` with `parameter_kind_unsupported`, in 0.7.0 too.
+- **What to do:** install 0.7.1 and solve your `std.*` flowsheets of 0.7.0 again. If a parameter is refused, correct it,
+  and do not rely on the 0.7.0 result of that document.
+- No other change: the numbers of the registered cases are those of 0.7.0, and there is no new operation. No agent run
+  was made for 0.7.1.
+
+### Gates (V11–V20, W21–W26, X31), as `scripts/release_gate.py --line 0.7 --rc C --markdown` prints them
+
+A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
+
+| Gate | Verdict at C | Required evidence | Clauses and travelling limitations |
+| --- | --- | --- | --- |
+| V11 | PASS | Semantic diff, drafts, task validation, units/references, real migration when applicable | limitations: L38, L-X04-1, L-X04-2, L-X04-3 |
+| V12 | PASS | Required unit library with per-model definition of done | limitations: L02, L26, L27, L28, L29, L30, L-CSTR-1, L-CSTR-2, L-CSTR-3 |
+| V13 | PASS | DM/SCC/BTF, tear and EO, scaling and initialization | limitations: L10, L22, L23, L24, L36, L38, L43, L-WS-1, L-WS-2 |
+| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
+| V15 | PASS | Frozen phases, EO cross-unit spec, multiple-root evidence | limitations: L02, L14, L19, L20, L33, L-COL-5 |
+| V16 | PASS | 30+ distinct cases, eight shared comparisons, two both-reference cases where feasible, registered 20x20 ensemble | limitations: L16, L17, L18, L32 |
+| V17 | PASS | Local/HTTP/MCP, ten agent tasks, >=80% success, zero unauthorized actions/false verification | limitations: L11, L12, L13 |
+| V18 | PASS | Distribution/data gates, local rank evidence, qualified energy checks, all recovery edges tested | limitations: L03, L05, L06, L15, L19, L25, L34, L37, L39, L40, L41 |
+| V19 | PASS | Real-chemistry dossier with usable data/kinetics/property/reference route | — |
+| V20 | PASS | >=95% nominal robustness, correct invalid-structure handling, no adversarial false verification | limitations: L04, L07, L09, L31, L32, L38 |
+| W21 | PASS | PyMRM boundary/accuracy/execution and provenance | limitations: L05, L06, L07, L15, L19, L20, L44, L45, L46, L48 |
+| W22 | PASS | One validated needed nonideal property route | limitations: L42, L47 |
+| W23 | PASS | Surrogate conservation/domain/derivative/default UQ and promotion | limitations: L49 |
+| W24 | PASS | Fixed-topology optimization, eligible trust-region example and parent-model checks | limitations: L19, L44, L46, L48, L49 |
+| W25 | PASS | End-to-end real reactor refinement with honest evidence limits | limitations: L44, L45, L46, L48, L49 |
+| W26 | PASS | Diagnostic web shell through shared contract | limitations: L-WEB-1, L-WEB-2, L-WEB-3, L-WEB-4 |
+| X31 | FAIL | Four matched column cases, invalid specs/phases, two independent references where available | failing: X31 (c); X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md D3); limitations: L-COL-1, L-COL-2, L-COL-3, L-COL-4, L-COL-5, L-COL-6, L-COL-7, L-COL-8, L-COL-9, L-COL-10 |
+| W27 | not claimed | External agent benchmark adaptation attempted; inaccessible assets disclosed | — |
+
+- **V14 FAIL** on V14 (b): PTC ends at the saddle from 149 of 441 starts on both CI architectures, the same 149 starts
+  as at 0.7.0. Its acceptance of 2026-12-24 lapsed at C because `src/openflowsheet/` changed.
+- **X31 FAIL** on X31 (c): S09's three-tool outcome, "met where available, 3 of 4"; its acceptance stands at C.
+- **V17 PASS** rests on the carry of `v17-c3`'s agent evidence, measured on the product of 0.6.0, across the eight links
+  c_14 to c_21, which no agent has seen. In `v17-c3` one pinned model, over MCP only, completed 27 of 30 runs (threshold
+  24). Task T09 was completed in 1 of 3 runs and T10 in 2 of 3, and T10 is not measured on 0.7. No false verification was
+  found among the 32 certificates that were judged; 11 certificates were not judged. Record:
+  `docs/reviews/V17C3-G17-verdict.md`.
+- **W26 PASS**: G14 not judged at 0.7.1: W27 registration v1 refuses this build (ADR 0050 D9, W27-R63). 0.7.1 does not
+  claim W27 either.
+
+The accepted failure clauses in force at C (RP.S10):
+
+- V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md)
+- X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)
+
+**Travelling limitations.** The ids in the table are rows of the envelope `v0.7-envelope-2`
+(`benchmarks/t08/support_envelope.yaml`). The declared misses E-F5-2, E-F5-3 and E-F5-5 of the 0.7.0 section stay.
+
+W21's PASS rests on envelope row L46, which travels with W21, W24 and W25:
+
+- L46: No reactor result has been compared with experimental data by this project. The group's published comparison (Gargiulo et al. 2025 §3.1, of Rossetti et al. 2006's rate law) is the group's evidence. Every real-reactor number is the group's model at the pin, a regression, and its discretization bias is 1.0–1.4 % in NH₃ (M02 design note §13).
+
+### What it is not
+
+The 0.7 line's registered phrases.
+
+- numerical verification, not empirical validation
+- no global optimality
+- the release is judged on Linux only, except that v2 lowering and the steam-turbine case are also judged on Windows and macOS
+- bundles reproduce across platforms only between Linux x86-64 and aarch64
+- the nlp and reactor environments and the coolprop extra are Linux only, and Windows refuses external models
+- not a sandbox
+- the stand-in reactor is synthetic
+- the optimization routes need the optional nlp extra
+- the CoolProp provider needs the optional coolprop extra
+- cost and LCA results are assessment estimates with an accuracy class
+- cost and LCA are Python-only
+- no ecoinvent data
+- Wilson is vapour-liquid only; a second liquid needs Peng-Robinson
+- the thermal.* units take declared stream phases and do not discover them
+- X31: one independent reference for the refluxed absorber
+- no rate-based column models
+- no W27 claim in 0.7.0
+- no CFD or Peclet refinement
+- no external benchmark score
+- std.* units are steady-state only
+- no std.* distillation column and no std.* kinetic reactor
+- no optimisation of std.* flowsheets
+- a plugin's units and methods are selectable only in v2 documents on the h_mass coordinate
+- no run detects a property method whose own reference state is wrong
+- no certificate row detects a temperature cross in a heat connection
+- the v2 schema is registered, not frozen byte for byte, and its preview slots are refused
+- no agent campaign on the operations 0.7 adds
+- no job resume, and no branch merge or rebase
+- no TLS or OAuth on the HTTP server
+
+Human numerical and process-modelling review is pending: no manifest of these packages carries such a sign-off.
 
 ## v0.7.0 — released 2026-12-24
 
