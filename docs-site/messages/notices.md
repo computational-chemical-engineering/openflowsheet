@@ -468,6 +468,28 @@ At valve#outlet the flash of one component was solved through its saturation poi
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#pure_saturation
 ```
 
+<a id="quasi_steady_unit"></a>
+
+## `quasi_steady_unit`: A unit holds nothing in the run in time
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Unit &lt;instance&gt; is computed as steady at every moment: it holds no material or energy.
+- **Why:** The scenario keeps this unit steady, or no dynamic variant of its model is registered. Its outlets then follow its inlets without delay. That is a good approximation when the unit is small, so that material passes through it much faster than the inlets change.
+- **Do:** Nothing is needed for a small unit such as a valve or a mixer. For a vessel whose contents matter, use a model with a dynamic variant.
+- **Parameters:** `instance` (text)
+
+Example:
+
+```text
+Unit V1 is computed as steady at every moment: it holds no material or energy.
+  Why:     The scenario keeps this unit steady, or no dynamic variant of its model is registered. Its outlets then follow its inlets without delay. That is a good approximation when the unit is small, so that material passes through it much faster than the inlets change.
+  Do:      Nothing is needed for a small unit such as a valve or a mixer. For a vessel whose contents matter, use a model with a dynamic variant.
+  Kind:    Notice: not a failure.
+  Code:    quasi_steady_unit (openflowsheet explain quasi_steady_unit)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#quasi_steady_unit
+```
+
 <a id="reaction_element_unchecked"></a>
 
 ## `reaction_element_unchecked`: A reaction's element balance could not be checked
@@ -644,6 +666,28 @@ The energy total of valve is not given: the enthalpy flow of S2 is missing.
   Kind:    Notice: not a failure.
   Code:    stream_enthalpy_absent (openflowsheet explain stream_enthalpy_absent)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stream_enthalpy_absent
+```
+
+<a id="variant_parameter_unused"></a>
+
+## `variant_parameter_unused`: The dynamic variant does not use a parameter of the steady unit
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The run in time does not use parameter &lt;parameter&gt; of &lt;instance&gt;.
+- **Why:** The dynamic variant of a unit can compute what the steady model is given. A pressure drop, for example, follows from the flow through a valve. The parameter stays in the flowsheet for steady runs and has no effect here.
+- **Do:** Nothing is needed if the variant's own parameters describe the same equipment. Check that they do.
+- **Parameters:** `instance` (text), `parameter` (text)
+
+Example:
+
+```text
+The run in time does not use parameter pressure_drop of drum.
+  Why:     The dynamic variant of a unit can compute what the steady model is given. A pressure drop, for example, follows from the flow through a valve. The parameter stays in the flowsheet for steady runs and has no effect here.
+  Do:      Nothing is needed if the variant's own parameters describe the same equipment. Check that they do.
+  Kind:    Notice: not a failure.
+  Code:    variant_parameter_unused (openflowsheet explain variant_parameter_unused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#variant_parameter_unused
 ```
 
 <a id="zero_flow"></a>

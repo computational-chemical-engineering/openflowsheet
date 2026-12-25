@@ -1621,6 +1621,28 @@ Directory 'notes' is not empty and does not hold a project; a project needs a ne
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#directory_not_empty
 ```
 
+<a id="discrete_state_not_adjacent"></a>
+
+## `discrete_state_not_adjacent`: An event sets a state to a value it cannot go to
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** An event sets &lt;state&gt; to &lt;value&gt;, which is not possible from its value before the event.
+- **Why:** A discrete state has a fixed list of values, and its unit can allow only some changes between them. For example, the steps of a recipe follow one another. The value here is not in the list, or the change to it is not allowed.
+- **Do:** Correct the value the event sets, or let the event happen only when the state has a value from which the change is allowed.
+- **Parameters:** `state` (text), `value` (text)
+
+Example:
+
+```text
+An event sets R1~x[segment] to 3, which is not possible from its value before the event.
+  Why:     A discrete state has a fixed list of values, and its unit can allow only some changes between them. For example, the steps of a recipe follow one another. The value here is not in the list, or the change to it is not allowed.
+  Do:      Correct the value the event sets, or let the event happen only when the state has a value from which the change is allowed.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    discrete_state_not_adjacent (openflowsheet explain discrete_state_not_adjacent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#discrete_state_not_adjacent
+```
+
 <a id="display_unit_unsupported"></a>
 
 ## `display_unit_unsupported`: A display unit this version does not offer for the kind
@@ -1712,6 +1734,28 @@ The display units preference was not read: item 1.000 (eng) is not a preset or a
 
 - **Summary:** Refused: dormancy form disagrees.
 
+<a id="dynamic_variant_ambiguous"></a>
+
+## `dynamic_variant_ambiguous`: A unit has more than one dynamic variant
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Unit &lt;instance&gt; has more than one dynamic variant: &lt;variants&gt;.
+- **Why:** A run in time replaces a steady unit by the variant that holds material or energy. Several models are registered as a variant of this unit's model, and they can describe different equipment, so none is chosen.
+- **Do:** Name the variant of &lt;instance&gt; in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady.
+- **Parameters:** `instance` (text), `variants` (text)
+
+Example:
+
+```text
+Unit drum has more than one dynamic variant: std.flash.dynamic, my.flash.dynamic.
+  Why:     A run in time replaces a steady unit by the variant that holds material or energy. Several models are registered as a variant of this unit's model, and they can describe different equipment, so none is chosen.
+  Do:      Name the variant of drum in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    dynamic_variant_ambiguous (openflowsheet explain dynamic_variant_ambiguous)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#dynamic_variant_ambiguous
+```
+
 <a id="efficiency_outside_interval"></a>
 
 ## `efficiency_outside_interval`: Efficiency outside interval
@@ -1766,6 +1810,29 @@ The energy balance of unit 'X1' (external.coupled) is not given: the solution's 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: energy reads undeclared.
+
+<a id="event_floor_unregistered"></a>
+
+## `event_floor_unregistered`: An event function has a quantity kind without a registered floor
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** An event cannot be located on a quantity of kind &lt;quantity_kind&gt;: no smallest meaningful value is registered for it.
+- **Why:** An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event.
+- **Do:** Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio.
+- **Parameters:** `quantity_kind` (text)
+- **Not supported:** missing capability: an event on a quantity of this kind
+
+Example:
+
+```text
+An event cannot be located on a quantity of kind diffusivity: no smallest meaningful value is registered for it.
+  Why:     An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event.
+  Do:      Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    event_floor_unregistered (openflowsheet explain event_floor_unregistered)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_floor_unregistered
+```
 
 <a id="exchanger_specification"></a>
 
@@ -2055,6 +2122,28 @@ The feed of substream liquid on connection C1 is not electroneutral.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#feed_not_electroneutral
 ```
 
+<a id="fill_undetermined"></a>
+
+## `fill_undetermined`: The start contents are not determined by temperature and pressure
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The start contents of &lt;instance&gt; are not determined: one component is at its boiling point at the temperature and pressure given.
+- **Why:** At its boiling point a pure component can be all liquid, all vapour or any mixture of the two. Temperature and pressure then do not say how much of each the vessel holds.
+- **Do:** Give a temperature or a pressure away from the boiling point, or give the amount and the energy held as start values instead of a fill.
+- **Parameters:** `instance` (text)
+
+Example:
+
+```text
+The start contents of drum are not determined: one component is at its boiling point at the temperature and pressure given.
+  Why:     At its boiling point a pure component can be all liquid, all vapour or any mixture of the two. Temperature and pressure then do not say how much of each the vessel holds.
+  Do:      Give a temperature or a pressure away from the boiling point, or give the amount and the energy held as start values instead of a fill.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    fill_undetermined (openflowsheet explain fill_undetermined)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fill_undetermined
+```
+
 <a id="fit_data_insufficient"></a>
 
 ## `fit_data_insufficient`: A table has too few distinct temperatures to fit
@@ -2177,6 +2266,29 @@ The formula of component CH3OH does not match its elemental composition.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    formula_elements_invalid (openflowsheet explain formula_elements_invalid)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#formula_elements_invalid
+```
+
+<a id="functional_program_invalid"></a>
+
+## `functional_program_invalid`: A functional program is not valid
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The functional program is not valid at &lt;pointer&gt;.
+- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
+- **Do:** Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
+- **Parameters:** `pointer` (text)
+- **See also:** [`expression_invalid`](#expression_invalid)
+
+Example:
+
+```text
+The functional program is not valid at /outputs/0/expression.
+  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
+  Do:      Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    functional_program_invalid (openflowsheet explain functional_program_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#functional_program_invalid
 ```
 
 <a id="grant_exceeds_caller"></a>
@@ -2812,10 +2924,10 @@ The state was computed with the property method cubic.pr-v1, but the revision as
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;).
+- **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;); unit: &lt;instance&gt;.
 - **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
 - **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;. For a controller refused as `proportional_only`, set `law: pi`.
-- **Parameters:** `mode` (text), `reason` (text, optional)
+- **Parameters:** `mode` (text), `instance` (text, optional), `reason` (text, optional)
 - **Not supported:** missing capability: unit models and runs in mode {mode!raw}
 - **See also:** [`construct_unavailable`](#construct_unavailable)
 
@@ -3203,6 +3315,29 @@ The parameter set S10-wilson-ig-real-v1 has the component CH3OH, which matches n
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: parameter unit unsupported.
+
+<a id="parameter_unknown"></a>
+
+## `parameter_unknown`: A unit does not have this parameter
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Unit &lt;instance&gt; takes no parameter &lt;parameter&gt; here.
+- **Why:** In a run in time a unit can be replaced by its dynamic variant, which has parameters of its own. The scenario gives only those the steady model does not have; the others stay in the flowsheet. The parameter named is declared by neither model, or the flowsheet already gives it.
+- **Do:** Correct the name, or remove the parameter. A value the steady model also has is changed in the flowsheet, not in the scenario.
+- **Parameters:** `instance` (text), `parameter` (text)
+- **See also:** [`parameter_missing`](#parameter_missing)
+
+Example:
+
+```text
+Unit drum takes no parameter area here.
+  Why:     In a run in time a unit can be replaced by its dynamic variant, which has parameters of its own. The scenario gives only those the steady model does not have; the others stay in the flowsheet. The parameter named is declared by neither model, or the flowsheet already gives it.
+  Do:      Correct the name, or remove the parameter. A value the steady model also has is changed in the flowsheet, not in the scenario.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    parameter_unknown (openflowsheet explain parameter_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#parameter_unknown
+```
 
 <a id="parameter_unreadable"></a>
 
@@ -4214,6 +4349,28 @@ The audit cannot decide the phase set of connection V: it lies at saturation and
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#saturation_ambiguous
 ```
 
+<a id="scenario_revision_mismatch"></a>
+
+## `scenario_revision_mismatch`: The scenario is written for another revision
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The scenario names the revision &lt;found&gt;, but the revision given is &lt;expected&gt;.
+- **Why:** A scenario holds the start, the inputs and the events of a run in time. It names its flowsheet by the hash of the content, because its targets are that flowsheet's units and specifications. Any change of the flowsheet gives another hash.
+- **Do:** Give the revision the scenario names. If the change of the flowsheet is intended, write its hash in the scenario after checking that every target is still the one meant.
+- **Parameters:** `expected` (text), `found` (text)
+
+Example:
+
+```text
+The scenario names the revision 9ab0, but the revision given is 3f1c.
+  Why:     A scenario holds the start, the inputs and the events of a run in time. It names its flowsheet by the hash of the content, because its targets are that flowsheet's units and specifications. Any change of the flowsheet gives another hash.
+  Do:      Give the revision the scenario names. If the change of the flowsheet is intended, write its hash in the scenario after checking that every target is still the one meant.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    scenario_revision_mismatch (openflowsheet explain scenario_revision_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#scenario_revision_mismatch
+```
+
 <a id="schema_invalid"></a>
 
 ## `schema_invalid`: Schema invalid
@@ -4289,6 +4446,28 @@ The quantity kind of signal S1 does not match the quantity at one of its ends.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    signal_kind_mismatch (openflowsheet explain signal_kind_mismatch)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#signal_kind_mismatch
+```
+
+<a id="simultaneous_event_conflict"></a>
+
+## `simultaneous_event_conflict`: Two events at one moment set one quantity to different values
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The events &lt;first&gt; and &lt;second&gt; happen at the same moment and set &lt;target&gt; to different values.
+- **Why:** Events that happen at one moment act together, on the state just before it. If two of them give one quantity different values, the state after them is not defined. OpenFlowsheet does not choose one of the two.
+- **Do:** Let only one of the events set &lt;target&gt;, give both the same value, or change a condition so that they do not happen together.
+- **Parameters:** `target` (text), `first` (text), `second` (text)
+
+Example:
+
+```text
+The events open and close happen at the same moment and set V1~p[opening] to different values.
+  Why:     Events that happen at one moment act together, on the state just before it. If two of them give one quantity different values, the state after them is not defined. OpenFlowsheet does not choose one of the two.
+  Do:      Let only one of the events set V1~p[opening], give both the same value, or change a condition so that they do not happen together.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    simultaneous_event_conflict (openflowsheet explain simultaneous_event_conflict)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#simultaneous_event_conflict
 ```
 
 <a id="single_phase_admissible"></a>
@@ -5125,6 +5304,28 @@ Definition aqueous uses a thermal coordinate that differs from the one the docum
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    thermal_coordinate_mismatch (openflowsheet explain thermal_coordinate_mismatch)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#thermal_coordinate_mismatch
+```
+
+<a id="time_input_at_start"></a>
+
+## `time_input_at_start`: An input changes at the start of the run or before it
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The input of &lt;target&gt; has a breakpoint at or before the start of the run.
+- **Why:** The first value of an input holds from the start, and the start state is computed with it. A change at that same moment would leave open which of the two values the start belongs to.
+- **Do:** Give the value that holds from the start as the first value, and let every breakpoint lie after the start.
+- **Parameters:** `target` (text)
+
+Example:
+
+```text
+The input of specification:n_feed has a breakpoint at or before the start of the run.
+  Why:     The first value of an input holds from the start, and the start state is computed with it. A change at that same moment would leave open which of the two values the start belongs to.
+  Do:      Give the value that holds from the start as the first value, and let every breakpoint lie after the start.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    time_input_at_start (openflowsheet explain time_input_at_start)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_input_at_start
 ```
 
 <a id="too_few_components"></a>
