@@ -1,5 +1,6 @@
 """What a v2-compiled run tells its verifier about its solve: the phase report of the converged
-points, and the policy's scales of its label rows. Split out of `v2_compiled_run`."""
+points, their specs, and the policy's scales of its label rows; and what it tells its user, the
+notices. Split out of `v2_compiled_run`."""
 
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.pfr import RADAU_A, STAGES
 from openflowsheet.std.rate_law import P_STANDARD, at_rest
-from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile
+from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile, material_spec
 from openflowsheet.units_v2.compile import point_id as compiled_point_id
 from openflowsheet.units_v2.nodes import point_node
 from openflowsheet.units_v2.rates import is_kinetic
@@ -56,6 +57,34 @@ def _label_scales(
     return tolerance, {
         r: _nominal(policy, kind) for r, kind in kinds.items() if kind in policy.scales
     }
+
+
+def _evidence_points(
+    compiled: CompiledUnitsV2,
+) -> dict[str, tuple[tuple[tuple[str, str], tuple[str, str]], tuple[str, ...]]]:
+    """Each state point's D2 spec and bound inputs (`V2Evidence.points`)."""
+    return {
+        pid: (
+            material_spec(_declared_spec(compiled, pid)),
+            (*bound.amounts, *bound.spec_inputs),
+        )
+        for pid, bound in compiled.points.items()
+    }
+
+
+def _declared_spec(compiled: CompiledUnitsV2, point_id: str) -> Any:
+    """A point's D2 spec: a unit's declared one, or a derived specification's XP point's (sheet
+    C3, `CompiledUnitsV2.derived`; F6-W5b2b-F2)."""
+    derived = compiled.derived.get(point_id)
+    if derived is not None:
+        return derived
+    instance, point = point_id.split("#")
+    for decl in compiled.declarations:
+        if decl.instance == instance:
+            for pid, spec, _, _ in decl.state_points:
+                if pid == point:
+                    return spec
+    raise KeyError(point_id)
 
 
 def _reaction_entry(
