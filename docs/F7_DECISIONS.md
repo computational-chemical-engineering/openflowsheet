@@ -426,3 +426,19 @@ take the new argument `mode`. After that fix (3fb19114d, tests only) the 19 file
 repeated. F0 PASS on M1 to M9 in both. The full suite was not run.
 
 **`codehealth diff` against d01955c13: FAIL,** debt 73.50 -> 94.50: `v2_dynamic.py` +11 and `v2_scenario.py` +8 (new), `v2_compiled_run.py` +2. No new architecture violation. For the reviewer.
+
+## F7-WO5b (kinds, one target per event, the failed steady start), 2026-12-25, base aed566848
+
+- **DECISION F7-WO5b-1 (FINDING LINE08-KIND).** `parameter_refusals` judges kind and registered dimension of every quantity, `<name>[<c>]` for a map member; `parameter_value` takes the manifest's kind. A `from_port`
+  parameter (`std.pid`) is judged by its dimension only, its kind by `_kind_refusals`. The refusal is the run route's, as every manifest check is: `validate` still says READY and the solve refuses.
+- **DECISION F7-WO5b-2.** The two counts: 1637 quantities in 3470 tracked JSON files, none of a wrong dimension.
+  By kind: every parameter admitted in 316 test files (all v2 tests, base aed566848) was recorded with its declared kind, 0 differ; the recorder writes 6 entries on this package's 6 wrong-kind tests.
+- **DECISION F7-WO5b-3.** `event_target_duplicate` names the target as `parameter_binding_conflict` does (`specification:q_drum`, `drum.vapor_opening`), for an `assign` the state's id; the pointer is the second action.
+- **DECISION F7-WO5b-4.** `initial_solve_not_converged(outcome, columns)` replaces the rank finding only; both pattern findings keep their codes. A level nobody controls now gets it too (its solve ends
+  `LINE_SEARCH_FAILED`), with `drum@mixed#cv~N[H2O], drum#cv~U` as the possible cause.
+- **FINDING F7-WO5b-A (open).** An event's `value` from a program output is not compared with the target's kind: an output of kind `time` binds as a `heat_rate` specification's new value. Not on `main`; the code to use and the kind of an
+  `assign` target are not decided.
+- **Other places probed with one wrong kind:** template parameters, `variant_parameters` and controller parameters are refused by F7-WO5b-1; specification values by `quantity_kind_mismatch`; initialization hints by `initialization_hint_invalid` (their `dimension` is
+  not judged, the value is converted by the kind). Time inputs, fills and literal event values are bare numbers.
+- **Health (item 4).** `v2_dynamic` 11 -> 5, `v2_scenario` 8 -> 0. Left: parameter counts of `bind_dynamic` (public signature), `_filled` and `_scaled`.
+- **Closing (the orchestrator).** The patch-release candidate is two commits: ef144c4f5 and the typing repair after it (mypy and format failed on the first). `tests/f7/test_contract_opening.py` (F7-WO4) was missing in `F5_EXEMPT_TESTS`: entered.

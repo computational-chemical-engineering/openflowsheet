@@ -21719,3 +21719,33 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** The checks only after convergence; a rank refusal without the list of columns that are not derivatives.
 
 **What would reopen it.** A start that is refused at the last state of a failed solve and has a regular solution elsewhere.
+
+## R-1170: a parameter's quantity is of its declared kind and dimension (FINDING LINE08-KIND, released in 0.7.0) (2026-12-25)
+
+(2026-12-25; LINE08; build lane, F7-WO5b.) Authority: ADR 0065 D2; `docs/F7_DECISIONS.md` F7-WO5b-1, -2.
+
+**Why.** A number in K given for a pressure ran as Pa and was VERIFIED: the verifier reads the same document.
+
+**Rejected.** Converting with the document's own kind; loosening the check for any repository document (none needed it).
+
+**What would reopen it.** A parameter that admits two kinds, such as a mass-basis flow.
+
+## R-1171: one event sets one target once (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO5b.) Authority: brief LINE08-F7-WO5b item 2; `docs/F7_DECISIONS.md` F7-WO5b-3.
+
+**Why.** The actions of one event happen together, so two values for one target define no state.
+
+**Rejected.** The last action wins; admitting two equal values.
+
+**What would reopen it.** An ordered action list inside one event as a stated semantics.
+
+## R-1172: after a failed solve the rank test names a possible cause only (amends R-1158) (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO5b; FINDING F7-WO5-D.) Authority: brief LINE08-F7-WO5b item 3; `docs/F7_DECISIONS.md` F7-WO5b-4.
+
+**Why.** The solve can stop at a singular state of a problem that has a regular steady state (the tank with a valve from P = -1 Pa).
+
+**Rejected.** `initial_state_undetermined` with the outcome in the message only.
+
+**What would reopen it.** A test that separates the two causes, for example a rank at a second state.
