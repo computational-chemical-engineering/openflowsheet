@@ -85,3 +85,44 @@ Patch release 0.7.1. Card `ofs-08-patch-071` A (verified 2026-12-25). Brief: `do
 - Driver changes besides the paths: REAL taken out of `retakes.sh` (it has its own job); `with_uptime3.sh` waits at most 10 min for idle
   cores, not 60. No register number was used: nothing was decided.
 - Not done: no RC job, push, merge or tag; the full suite was not run at J or C. The run trees are removed.
+
+## REL071-RC (2026-12-25): the RC job at C `2944a87e01bf57dda23bac44a46f7e89058be474`: every step and item passes; `V14 (b)` lapses
+
+- Part 1 (runs) by the orchestrator, part 2 (records) by a fresh engineer (`docs/briefs/LINE08-REL071-RC.md`, on
+  `wp/D08-F7-CHECK`). No stop. Nothing was re-run; no value comes from 0.7.0's records.
+- CI at C: push run 51787632555 `success`, attempt 1; dispatch 51787649989 `success`, attempt 1. In the push run the
+  informational job `codehealth` is **red**: "debt over touched files rose 38.00 -> 41.00" (4 touched files, 1 failure);
+  the workflow lets it fail and it never blocks a release. `ci/job-logs/identity.log` was missing from the fetched set, as
+  at 0.7.0, and was downloaded by hand (`gh api --allow-escape-sequences .../actions/jobs/160192947492/logs`, 28335 bytes;
+  "G05: R0 structural identity equal across 4 platforms"). It is a download, not a run.
+- Local on SMM-TR09, kernel 6.12.86+deb13-amd64: preflight PASS 12:50Z (2 certificates, 20 audit rows, fail 0); A
+  `2,6,7,8,9,11,13` 12:51-13:10Z, B `12,10` 17:45-18:54Z, C `14,15,16` 18:56-19:09Z, step 1 and `ci` 19:11-19:12Z, D `17`
+  19:12-19:23Z; every invocation exit 0; 0 porcelain lines at the end. Non-zero command exits only by design:
+  `step14-nlp-collect-all` (2; 215 collected, 12 errors), `step16-dryrun` (1; `iapws95-v1`, W27-R63). Peak 1-min load 14.22
+  (invocation B).
+- **Steps (pass/total), compared with REL070-RC2 (0.7.0's C2 `60a3cd7a`) by check id and result:** all 70 records of the
+  committed set that carry a check list have the same ids and results. 1 4/4; 2 3/3; 3 8/8; 4 10/10 (x86-64) and 9/9
+  (aarch64), lock and X05 records as there; 5 8/8 on each leg (`N_b` 52); 6 7/7; 7 12/12; 8 26/26 (`LINKS` 21, G16-b 55
+  of 55 clean); 9 "A30 PASS" (381 objects, 8 distributions, closure 150); 10 2/2 (100 certificates, 0 violations); 11
+  3/3; 12 6/6 and `r375.audit` 1/1; 13 3/3 (11943 claims); 14 5/5 (215 passed, 713 tests of which 2 skipped, REAL
+  differences=0); 15 3/3 (carried, ACCEPT, bitwise); 16 4/4. Steps 14, 15: `host_platform` = `record_platform`.
+- **Items, 18 of 18 pass, 1/1 each**, as at 0.7.0.
+- **Differences from 0.7.0, test counts only.** Step 13's M04 junit: 1219 -> 1225 tests; the 6 more are
+  `tests/test_evidence_manifests.py` on REL070's manifest (0 failures, 19 skipped, as there). Step 1's push-run logs:
+  x86-64 26160 passed, 140 skipped -> 26201 passed, 136 skipped; aarch64 26130, 138 -> 26167, 138; deselected 227 -> 228;
+  +37 collected on each leg. Of the 37, the x86-64 junit holds 6 in `tests/f6/test_line08_kind.py` (the kind repair), 7 in
+  `tests/test_rel070_ledger.py` and the 6 manifest tests above; **18 are not attributed to a file** (0.7.0's push-run junit
+  is not on this disk). The 4 fewer x86-64 skips are three tests skipped "on x86_64/Haswell only" (runner CPU SkylakeX at
+  0.7.0) and `test_m04_quadratic.py:481` (host BLAS), which did not skip here.
+- `records` exit 0: 148 cited (0.7.0's list unchanged), 6 gzip. `docs/REL071-rc-record.md` 78 rows: 65 PASS, 2 success, 11
+  without a result. SHA-256: `rc/records.json` 435732fd…, RC record c68b58e6…, `release/rc-trees/<C>.json` af1894f6…
+  (exit 0), `acceptance-lapses.txt` fdd5f2b1… (exit 0, stderr empty), `tools/cited.txt` d116b7e9…,
+  `tools/make_record.py.txt` b7bf4d2c….
+- Commits: 98866d99e (records, RC record), 19b9fd69d (tree record), aefd89854 (tools), 1ea5e4a96 (lapse report). No D2.4
+  path after C.
+- **Lapse report, taken after the records' commit: 6 stand** (X31 (c), Claim set, V17 carry, M02 N1, M03 N1, coolprop and
+  lca licences), **1 lapsed** (`V14 (b)` on `src/openflowsheet/__init__.py`, `application/v2_compiled_run.py`,
+  `application/v2_instances.py`, `units_v2/binding.py`), **0 unsupported**: as expected. `release/acceptances.md` was not
+  edited.
+- Artifacts copied to `artifacts/rc/` in `rel071` (git-ignored, `diff -rq` equal). `rc-c-071` is left standing for the
+  orchestrator to remove; `~/.cache/line07/rel071-rc/` is kept.
