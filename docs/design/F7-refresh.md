@@ -216,7 +216,7 @@ prototype):
 | Situation | Result |
 | --- | --- |
 | Two-phase set, evaluated past the disappearance of a phase | raises `SetChangedError` below a phase fraction of 1e-12 (`TAU_BETA`); never a negative amount |
-| One-phase set, evaluated past the appearance of a phase | evaluates (a metastable state); the tracked indicator iota is defined and changes sign |
+| One-phase set, evaluated past the appearance of a phase | C > 1: evaluates (a metastable state); the tracked indicator iota is defined and changes sign. C = 1 with a face: evaluates, but no trial phase is tracked, so the stability test's yes/no answer is bisected. A method that answers stable states only: refuses, and "the step can be solved" is bisected |
 | A claim with the new phase at amount 0 or fraction 1e-14 | refused, or accepted and then refused at every other input |
 | A claim with the new phase at fraction 1e-12 to 1e-6, solved at t* itself | fails: its exact amount there is 0 and the unknowns are ln n |
 | The same claim, solved at the end of the next step | works, 2 Newton iterations, from a step of 1e-9 s on |
@@ -229,7 +229,9 @@ opening, by a claim (no flash, no Newton step), and the tracked trial phases are
 `MaterialModel.anchor(point, inputs)`. The anchor moves only at accepted steps, so residual and Jacobian inside a step are
 one function. A resumed run is unaffected: a checkpoint re-opens every point.
 
-**Inside a step** the corrector evaluates the step operator at the held opening. The contract's screen is off.
+**Inside a step** the corrector evaluates the step operator at the held opening. The contract's screen is off. An *iterate* that a method
+refuses (not a removed slot) is halved towards the last one that evaluated, at most 8 times: near a boundary an iterate can pass it although
+the solution does not (`F7-rulings-R3.md` section 6).
 
 **After the corrector converges**, evaluate the watch functions at the new state. One that is past its band (`F7-rulings.md` R2: g < -delta)
 and did not begin the step so means that the step holds an event.
@@ -257,19 +259,21 @@ algebraic solve, costs the same per trial and cannot reach a one-sided event, wh
   ends within 12 + 34 trials (12 + 47 at c_loc = 1e-14). A refused trial counts as admissible, and the next one is the middle of the bracket.
 - *One-sided:* halve from h until a trial is valid. With the two longest valid trials c1 < c0 (the accepted state counts as
   c = 0), hs = c0 - g0 (c0 - c1)/(g0 - g1). If hs > h, there is no event: the trial c0 is an accepted step. Otherwise try
-  hs - 0.01 (hs - c0); an invalid trial is replaced by its midpoint with c0. Stop when g0 is at most 1e-10 of the point's (or the
+  hs - 0.01 (hs - c0); an invalid trial is replaced once by hs - 0.1 (hs - c0) (R-1210; if that is refused too, c0 is accepted and the anchor moves, R-1191). Stop when g0 is at most 1e-10 of the point's (or the
   volume's) total; the event is at c0.
 - *Which one runs:* a function past its band at h, the two-sided one. A corrector refused at h, the one-sided one, for the slot that
   `SetChangedError.removed` names. Refused with no slot named (`DomainError`): bisection on "the step can be solved"; its event
   asks the kernel for the set at the last valid state.
 - *Bisection* between the last admissible and the first inadmissible length, to tau_loc (at most 34 solves).
+- *Limit (`F7-rulings-R3.md` section 3):* at most 12 + ceil(log2(h / tau_loc)) solves for every function, the full step counted.
+- *Reverse flow:* the signed flow of an outlet amount (its value less what `held_back` says its row still asks for, scaled) is located two-sided; the step to it is accepted and the run ends `outlet_flow_reversal` (same file, section 4).
 - Cap 60 solves, then `event_location_failed(<event>)`. A record-only event is located the same way; its trial state is
   recorded and the full step stands.
 
 **At the event** (one group, Q1.R10):
 
 1. The step that ends at t* is accepted like any other: rows, ledger, trajectory. Then the actions apply.
-2. The *held* operator is solved by `phase.contract.solve` at a **prescribed signature**. New argument `opening:
+2. A group that holds only located appearances of phases keeps the step's end state and goes to 3 (`F7-rulings-R3.md` section 5). Else the *held* operator is solved by `phase.contract.solve` at a **prescribed signature**. New argument `opening:
    Mapping[(coordinate, subject), value] | None = None`; `None` is today's code path, statement for statement. For `phase_set` it
    calls the new `MaterialModel.open_at(point, inputs, signature)`:
    - *slot leaves:* the claim (ADR 0081) of the last evaluation without that slot, its amount added to the largest slot. Tracking
@@ -473,7 +477,7 @@ pressure-flow network and no dormant valve), an `area`, a level quantity in the 
 owned column, and `{probe: {variable: "drum~x[level]"}}` is today's grammar.
 
 **`std.flash.dynamic`** (`variant_of: std.flash`; the ports of `std.flash`; one volume `cv`, side `main`; `phase_routing` as
-`std.flash`, of point `cv`).
+`std.flash`, of its point `contents`; a volume and a point never share an id).
 
 | Parameter | Kind | Meaning |
 | --- | --- | --- |
@@ -486,8 +490,10 @@ owned column, and `{probe: {variable: "drum~x[level]"}}` is today's grammar.
 | `dp_nominal` | `pressure`, > 0 | dp |
 
 Owned columns: `~N[..]`, `~U` (volume `cv`); `x[h]`, `x[p]` (contents); `x[level]`; `x[flow_vapor]`, `x[flow_liquid]`
-(mol/s); `Q[duty]`. Point `cv` = PH(n = `~N`, `x[h]`, `x[p]`). Below, R_q is the set of phases routed to port q at the
-opening; `n_p,i`, `h_p`, `v_p` are the point's phase amounts, molar enthalpies and molar volumes, read by slot.
+(mol/s); `Q[duty]`. Point `contents` = PH(n = `~N`, `x[h]`, `x[p]`). Below, R_q is the set of phases routed to port q at the
+opening; `n_p,i`, `h_p`, `v_p` are the point's phase amounts, molar enthalpies and molar volumes, read by slot. **The route writes
+`level_state`, `flow_<q>`, `route_<q>[i]` and `h_<q>` at each opening**, from the manifest's `separated_contents` (`F7-rulings-R3.md` section 2); a
+unit cannot, since it does not know which phase has a slot.
 
 | Row | Residual | Kind |
 | --- | --- | --- |
@@ -510,8 +516,8 @@ opening; `n_p,i`, `h_p`, `v_p` are the point's phase amounts, molar enthalpies a
   Measured (`F7-rulings.md` 3.2): liquid in a dry drum does so when the valve draws more than condenses (-1.84 mol/s fully open); vapour in a flooded drum does not, but the drum then
   cycles slowly. A level loop avoids the slide because at rest its valve is closed at every level below the setpoint; off rest it needs
   gain x sp >= pv_span (same place), which the example below just meets.
-- **Reverse flow** (`F_q < 0`; a closed valve below its back pressure is no reversal): an implied one-way test ends the run
-  `outlet_flow_reversal(<unit>, <port>)`, trajectory kept. A check valve is X26's.
+- **Reverse flow** (`F_q < 0`; a closed valve below its back pressure is no reversal): the run ends at the located reversal,
+  or at the event that causes it, `outlet_flow_reversal(<unit>, <port>)`, trajectory kept. A check valve is X26's.
 - **`std.pid.dynamic`** (`variant_of: std.pid`): §3.3's parameters, columns and regimes. `out` sinks into
   `{instance: drum, parameter: liquid_opening}`; the value written there is only the start value, as for every bound parameter.
 
@@ -652,8 +658,10 @@ WO7b the served surface.
 | 5 | **Scenario, events, inputs, programs** | new `dynamic/{spec,events,inputs,functional}.py`; `dynamic-scenario`, `functional-program` schemas; policy `F7-dynamic-v1`; binder: dynamic units named directly, `variant_parameters`, `fills` | the example of §3.7 binds; one fixture per refusal of §3.7; E-F7-11, E-F7-13; twin residual at t0 bit-equal to the pinned backend's; recompiles 0 over 5 segments; missing floor gives `event_floor_unregistered` | Opus, 140k; needs S0 |
 | 6a | **Step loop, locator, ledger; closed forms** | new `dynamic/{stepper,ledger}.py`; ledger schema; probes: linear tank, the drained vessel, Q1.A13 | E-F7-14; drain event at t_d = 100 s to 1e-9 relative and the run ended typed; ledger closure <= 1e-12 of the throughput at order 1, 2 and 3 and at corrector tolerance 1e-6; mutation: `h F` booking at order 2 gives >= 1e-5; two-sided events <= 12 solves from `armed`, one-sided <= 12; FR-7 of `F7-rulings.md`; global error falls by 1.8 to 2.2 per halving at order 1 | Opus, 130k |
 | 6b | **The separating drum and the level loop** | `tests/f7/probes.py`: `std.flash.dynamic`, `std.pid.dynamic` with §3.7's manifests | liquid appears and leaves on the drum of §3.2's prototype, cubic method: 2 events, no `event_chattering`, |g| at each event within its band, closure as 6a; the example of §3.7 for 1 800 s: level back at 0.5 within 1e-3, controller saturations entered and left once each; event instants against IDAS (§5) falling at first order over 3 halvings of h; the slide guard fires on a phase drained faster than it forms | Opus, 150k |
-| 7a | **Run-kind and route registries, schemas** | registry payloads and seeds, `job`, `validation-report` schemas, catalogue | 8 kinds listed; each declared kind refused typed | Sonnet, 90k |
-| 7b | **`submit_run`, operation `run`, resume member** | new `runs/{registry,submit}.py`, `application/{operations,job_requests}.py`, `jobs/{model,runner}.py`, Amendment 11 of ADR 0019 | E-F7-8 (10/10 revisions equal `r0_sha256`, `state_sha256`, certificate bytes); stored `optimize` requests keep their SHA | Opus, 130k |
+| 6d | **Repairs of the loop** (`F7-rulings-R3.md` sections 1, 3 to 6) | `dynamic/{inputs,regroup,corrector,search,stepper}.py` | that file, section 10 | Opus, 200k |
+| 6e | **The route writes the drum's rows; optional `tau_t`; the event value's kind** (sections 2, 7) | new `application/v2_separation.py`, `application/v2_dynamic.py`, `units_v2/manifest.py`, manifest-v2 schema, `tests/f7/drum_*.py` | that file, section 10 | Opus, 250k; after 6d |
+| 7a | **Run-kind and route registries, schemas** | registry payloads and seeds, `job`, `validation-report` schemas, catalogue | 8 kinds listed; `transient` stays `declared`; each declared kind refused `run_kind_unavailable` | Sonnet, 110k; may run beside 6d |
+| 7b | **`submit_run`, operation `run`, resume member** | new `runs/{registry,submit}.py`, `application/{operations,job_requests}.py`, `jobs/{model,runner}.py`, Amendment 11 of ADR 0019 | E-F7-8 (10/10 revisions equal `r0_sha256`, `state_sha256`, certificate bytes); stored `optimize` requests keep their SHA | Opus, 180k; after 6e (surface pins). E-F7-8 needs nothing else |
 | 8 | **Trajectory, checkpoint, resume** | new `dynamic/{trajectory,checkpoint}.py`, schemas, `optimize` resume in `jobs/runner.py` | E-F7-9, E-F7-10; resumed trajectory chunks byte-equal to the uninterrupted run's from 3 checkpoints (one the first after a phase event), at order 1 and with the test-only order 2; `optimize` killed after 2 of 4 starts recomputes 2; a path outside the project refused | Opus, 130k; transient part after WO6a |
 | 9 | **Close-out** | evidence manifest and its harvest rows, support matrix, docs; a check that no pin is stale | every E-F7 met, moved to X26 (E-F7-5 (a), (c), E-F7-6) or recorded as a miss; CI four legs; F0 on `main` | Sonnet, 80k |
 
@@ -731,7 +739,7 @@ surface suites pass. The compiler self-hash moves with `compiled.py` (it is in `
 | Q-5 | What certifies a trajectory (`certificate_class: trajectory` is named, never defined) | `specifier`, before TX | TX: the algebraic block at t0, after each event and at t_end; ledger closure; corrector residuals per step. After an appearance, the old set at t* and the new set at the first accepted step. It states what it does not claim: a bound on the global time error. F7 emits no certificate |
 | Q-6 | Cost of the full stability test per accepted step on untracked slots (163 ms against 8 ms per evaluation, review) | fact, WO6b logs calls per step | test every accepted step; tracking after a removal (§3.2) removes the commonest case |
 | Q-7 | Checkpoint cadence 100 | fact, WO8 logs the time share | 100; raise if above 5 % of run time |
-| Q-8 | The numbers of §3.2's locator (c_loc 1e-10, leaving fraction 1e-10, seed 1e-9, guard 5 in 3, 12 trials before bisection) | fact, WO6b on the drum | as written; they sit in `F7-dynamic-v1`, not in code |
+| Q-8 (**closed**, R-1262) | The numbers of §3.2's locator (c_loc 1e-10, leaving fraction 1e-10, seed 1e-9, guard 5 in 3, 12 trials before bisection) | fact, WO6b on the drum | as written; they sit in `F7-dynamic-v1`, not in code |
 
 **Largest risks.** (1) WO4 edits the material model that every compiled steady solve uses; the steady path is one new argument
 with today's default, and equal flash and Newton counts are its test. (2) §3.7's rows have been solved by a script of the design lane, not by the compiler.
