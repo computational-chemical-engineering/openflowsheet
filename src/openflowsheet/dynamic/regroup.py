@@ -1,0 +1,320 @@
+"""What happens at the instant of an event (design note F7-refresh 3.2, "At the event"; Q1.R10 as
+amended by `docs/derivations/F7-rulings.md` R2).
+
+The step that ends there is accepted before. A group is every event of the step at one instant: the
+declared ones in ascending (priority, id) order with their writes, the implied coordinates that
+change, and a breakpoint of an input. Then one re-initialisation: the held operator is solved by the
+attempt contract, every implied coordinate prescribed at its held or its new value, so that no
+flash is made but where only the kernel can name the set. Then every watch function is read again
+and what fires is a further group at the same instant.
+
+**A slot that appears** has amount 0 at the instant itself, so the re-initialisation holds the set
+before, and the new one opens after it, with the slot at the policy's seed. `Reopen` takes back or
+replaces such an opening when the first step does not bear it out.
+
+**Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
+`slide_firings` firings in a row, each within `slide_steps` accepted steps of the last, are too
+many: `event_chattering(<event>)`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Final
+
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic import watch
+from openflowsheet.dynamic.events import EventConflictError, GroupResult, applied, group
+from openflowsheet.dynamic.inputs import advanced
+from openflowsheet.dynamic.location import Memory
+from openflowsheet.dynamic.operators import held_operator, held_start
+from openflowsheet.dynamic.run_state import RunEndError, RunState
+from openflowsheet.dynamic.search import Hit, Reopen
+from openflowsheet.material.phase_id import phase_set, render_phase_set
+from openflowsheet.numerics.solve_record import Trace
+from openflowsheet.phase.contract import solve
+from openflowsheet.phase.labels import label
+from openflowsheet.phase.types import FlashError
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import controller
+
+if TYPE_CHECKING:
+    import numpy as np
+    import numpy.typing as npt
+
+    from openflowsheet.dynamic.reader import Key
+    from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
+
+__all__ = ["GroupRecord", "Regroup"]
+
+#: Firings of an implied coordinate at one instant: its event and one correction by the kernel.
+_AT_ONE_INSTANT: Final = 2
+
+
+@dataclass(frozen=True, slots=True)
+class GroupRecord:
+    """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
+    (coordinate, subject, from, to), rendered. `solves`: of each location, by the event's or the
+    coordinate's name. `recorded`: the events had no action and nothing was re-initialised."""
+
+    t: float
+    events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]
+    changes: tuple[tuple[str, str, str, str], ...] = ()
+    breakpoint: bool = False
+    near_threshold: bool = False
+    solves: tuple[tuple[str, int], ...] = ()
+    recorded: bool = False
+    attempts: int = 0
+
+
+class Regroup:
+    def __init__(
+        self,
+        state: RunState,
+        policy: DynamicPolicy,
+        restarted: Callable[[npt.NDArray[np.float64]], None],
+        records: list[GroupRecord],
+    ) -> None:
+        self._state, self._policy = state, policy
+        self._restarted, self._records = restarted, records
+
+    def at_start(self) -> None:
+        """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
+        self._further(self._remembered(()))
+
+    def at(self, hits: Sequence[Hit], at_break: bool, near: bool) -> None:
+        """The group at the accepted state."""
+        self._further(self._group(hits, at_break, near))
+
+    def recorded(self, hits: Sequence[Hit]) -> None:
+        """Located events without an action."""
+        for hit in sorted(hits, key=lambda hit: (hit.t, hit.key)):
+            events, solves = ((hit.key[1], ()),), ((hit.key[1], hit.solves),)
+            self._records.append(GroupRecord(hit.t, events, solves=solves, recorded=True))
+
+    def reopened(self, change: Reopen) -> None:
+        """A further group at the present instant: the step's first set was not right."""
+        state, model = self._state, self._state.problem.model
+        if change.why == "rejected":
+            for point in change.points:
+                name = state.newborn.pop(point)
+                before = tuple(p for p in state.held["phase_set", point] if p != label(name))
+                self._open(point, before)
+                key = ("phase_set", point, f"+{name}")
+                band = watch.band(self._policy.stability_floor)
+                state.memory[key] = Memory("in_band", band, band)
+                state.unproven.discard(point)
+            return
+        changes = []
+        for point, inputs in change.points.items():
+            self._count("phase_set", point)
+            held = state.held["phase_set", point]
+            try:
+                model.open(point, inputs)
+            except (DomainError, FlashError) as error:
+                raise _not_opened(state.t, str(error)) from error
+            self._now(point)
+            changes.append(self._change("phase_set", point, held))
+            state.newborn.pop(point, None)
+        self._records.append(GroupRecord(state.t, (), tuple(changes)))
+
+    # -- one group ---------------------------------------------------------------------------------
+
+    def _further(self, hits: Sequence[Hit]) -> None:
+        while hits:
+            hits = self._group(hits, False, False)
+
+    def _group(self, hits: Sequence[Hit], at_break: bool, near: bool) -> Sequence[Hit]:
+        """Applies one group and gives the functions that fire after it."""
+        state = self._state
+        for subject in dict.fromkeys(hit.key[:2] for hit in hits):
+            self._count(*subject)
+        names = {hit.key[1] for hit in hits if hit.key[0] == "event"}
+        result = self._written(names)
+        solves = tuple(sorted((hit.key[1], hit.solves) for hit in hits))
+        if any(hit.key[0] == "empty" for hit in hits):
+            self._records.append(GroupRecord(state.t, result.sequence, solves=solves))
+            volumes = {volume.id: volume.unit for volume in state.reader.volumes}
+            unit = next(volumes[hit.key[1]] for hit in hits if hit.key[0] == "empty")
+            raise RunEndError(Coded("holdup_dormancy_unsupported", {"unit": unit}))
+        state.assigned = result.after
+        real = {s.id for s in state.spec.discrete_states if s.values is None}
+        written = {k: v for k, v in result.after.parameters.items() if k in real}
+        if written:
+            state.problem.set_values(written)
+        if at_break:
+            state.segments = advanced(state.spec.time_inputs, state.segments, state.t)
+        state.write_inputs(state.t)
+        before = dict(state.held)
+        attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
+        further = self._remembered(hits)
+        self._seeded(hits)
+        changes = tuple(
+            self._change(subject[0], subject[1], value)
+            for subject, value in before.items()
+            if state.held[subject] != value
+        )
+        self._records.append(
+            GroupRecord(
+                state.t, result.sequence, changes, at_break, near, solves, attempts=attempts
+            )
+        )
+        return further
+
+    def _count(self, coordinate: str, subject: str) -> None:
+        """Counts a firing; raises `event_chattering`."""
+        state, numbers, key = self._state, self._policy.locator, (coordinate, subject)
+        state.fired[key] = state.fired.get(key, 0) + 1
+        allowed = 1 if coordinate == "event" else _AT_ONE_INSTANT
+        firings, last = state.slides.get(key, (0, state.steps))
+        firings = firings + 1 if state.steps - last <= numbers.slide_steps else 1
+        state.slides[key] = (firings, state.steps)
+        if state.fired[key] > allowed or firings >= numbers.slide_firings:
+            name = subject if coordinate == "event" else f"{coordinate}:{subject}"
+            raise RunEndError(Coded("event_chattering", {"event": name}))
+
+    def _written(self, names: set[str]) -> GroupResult:
+        """The writes of the declared events `names`, their values read before the group."""
+        state = self._state
+        events = group([(state.t, state.reader.events[name]) for name in names], 0.0)
+        outputs = state.reader.outputs(state.x, state.t) if events else {}
+        try:
+            return applied(events, state.assigned, outputs, state.spec.discrete_states)
+        except EventConflictError as error:
+            raise RunEndError(error.coded) from error
+
+    def _reinitialised(self, hits: Sequence[Hit]) -> int:
+        """The held solve at the present instant; the number of attempts it took."""
+        state, problem = self._state, self._state.problem
+        before = dict(state.held)
+        opening: dict[tuple[str, str], Any] = dict(before)
+        for hit in hits:
+            value = self._prescribed(hit)
+            if value is None:
+                opening.pop(hit.key[:2])
+            else:
+                opening[hit.key[:2]] = value
+        pairs = state.spec.differential_map
+        x, at = state.x, state.problem.variable_ids.index
+        held = {pair.column: float(x[at(pair.column)]) for pair in pairs}
+        operator = held_operator(problem, pairs, held)
+        start = held_start(problem, x, held)
+        result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
+        if not result.converged:
+            raise _not_opened(state.t, result.outcome)
+        state.held = state.signature(result.x, result.signature)
+        self._restarted(result.x)
+        for hit in hits:
+            if hit.key[0] != "phase_set":
+                continue
+            point = hit.key[1]
+            state.unproven.add(point)
+            if (
+                hit.past is not None
+                and state.held["phase_set", point] == before["phase_set", point]
+            ):
+                # the boundary itself is still in the old set: the kernel's answer just past it
+                problem.model.open(point, hit.past)
+                self._now(point)
+        return len(result.attempts)
+
+    def _prescribed(self, hit: Hit) -> Any:
+        """The value a hit's coordinate opens at, `None` where its own test or the kernel says."""
+        coordinate, subject, name = hit.key
+        held = self._state.held[coordinate, subject]
+        if coordinate == "phase_set":
+            if hit.past is not None:
+                return None
+            gone = label(name[1:])
+            return tuple(p for p in held if p != gone) if name.startswith("-") else held
+        if coordinate == controller.COORDINATE:
+            if held != controller.TRACKING:
+                return controller.TRACKING
+            limits = {"out_max": controller.SATURATED_HIGH, "out_min": controller.SATURATED_LOW}
+            return limits[name]
+        return None
+
+    # -- after it ----------------------------------------------------------------------------------
+
+    def _remembered(self, hits: Sequence[Hit]) -> Sequence[Hit]:
+        """Every function read at the re-initialised state, its memory (R2, rule 1), and those that
+        fire there. The functions of a coordinate that fired are new."""
+        state = self._state
+        fired = {hit.key for hit in hits}
+        changed = {key[:2] for key in fired if key[0] != "event"}
+        state.watches = {}
+        watches = state.reader.read(state.x, state.t, state.held)
+        state.watches = watches  # each volume's mass is small against that of this state
+        state.watches = state.reader.with_totals(watches, watches)
+        further = []
+        memory: dict[Key, Memory] = {}
+        for key, w in state.watches.items():
+            if w.band is None or w.value is None:
+                if w.location == "bisection" and not w.holds:
+                    further.append(self._again(key))
+                continue
+            old = None if key[:2] in changed else state.memory.get(key)
+            if old is None:
+                memory[key] = Memory.first(w.value, w.band)
+                fires = not w.crossing and memory[key].state == "below"
+            else:
+                memory[key], fires = old.grouped(w.value)
+                if fires and w.crossing:
+                    memory[key] = old.fired(w.value)
+            if fires:
+                further.append(self._again(key))
+        state.memory = memory
+        return further
+
+    def _again(self, key: Key) -> Hit:
+        """A function that fires at an opening: the kernel gives a phase set there."""
+        state = self._state
+        past = state.problem.point_inputs(key[1], state.x) if key[0] == "phase_set" else None
+        return Hit(key, 0.0, state.t, 0.0, 0, past)
+
+    def _seeded(self, hits: Sequence[Hit]) -> None:
+        """Opens the slots that appeared, for the next step."""
+        state = self._state
+        for hit in hits:
+            coordinate, point, name = hit.key
+            if coordinate != "phase_set" or hit.past is not None or not name.startswith("+"):
+                continue
+            held = state.held[coordinate, point]
+            born, count = name[1:], 1
+            while label(born) in held:
+                count += 1
+                born = f"{name[1:].partition('.')[0]}.{count}"
+            self._open(point, phase_set((*held, label(born))))
+            state.newborn[point] = born
+            state.memory.pop(hit.key, None)
+
+    def _open(self, point: str, phases: Any) -> None:
+        state = self._state
+        inputs = state.problem.point_inputs(point, state.x)
+        try:
+            state.problem.model.open_at(point, inputs, phases)
+        except (DomainError, FlashError) as error:
+            raise _not_opened(state.t, str(error)) from error
+        self._now(point)
+
+    def _now(self, point: str) -> None:
+        """The held set of `point` is the one it is open at."""
+        rendered = self._state.problem.model.signature(point) or ()
+        self._state.held["phase_set", point] = tuple(label(name) for name in rendered)
+
+    def _change(self, coordinate: str, subject: str, before: Any) -> tuple[str, str, str, str]:
+        after = self._state.held[coordinate, subject]
+        return coordinate, subject, _rendered(coordinate, before), _rendered(coordinate, after)
+
+
+def _rendered(coordinate: str, value: Any) -> str:
+    if coordinate == "phase_set":
+        return render_phase_set(value) if value else ""
+    return str(value.render()) if coordinate == "phase_routing" else str(value)
+
+
+def _not_opened(t: float, why: str) -> RunEndError:
+    return RunEndError(
+        Coded("reinitialisation_failed", {"outcome": why.partition(":")[0], "time": f"{t:.9g}"})
+    )

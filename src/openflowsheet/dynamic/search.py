@@ -1,0 +1,322 @@
+"""One step from an accepted state: the normal length, or where the first event is (design note
+F7-refresh 3.2; `docs/derivations/F7-rulings.md` R2, "Two events in one step").
+
+`StepSearch.step` solves the full step and reads the watch functions at its end. Each one that is
+past its band is located on its own; the step to the earliest is solved and checked like any step,
+and what is at most tau_ev later belongs to the same group. A refused step is one of:
+
+- an amount below zero: at order above 1 repeated at order 1 (`docs/derivations/F7-absent.md`,
+  section 3, rule 2);
+- the end of something: halved until a step is valid, then the one-sided location of the slot or of
+  the volume's contents that a straight line takes to nothing within the step;
+- a boundary that no function sees (a method that refuses past it): bisection on "the step can be
+  solved", and the kernel names the set just past it;
+- a component that enters phases that do not hold it: the point is opened again first (Q-AB-4);
+- else a step that is too long, and the longest halving that is valid stands. Below the smallest
+  length the run ends `time_step_refused`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Literal
+
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.corrector import Corrector, StepRefusedError
+from openflowsheet.dynamic.location import (
+    LocationFailedError,
+    Memory,
+    one_sided,
+    two_sided,
+    zero_ahead,
+)
+from openflowsheet.dynamic.run_state import RunEndError, RunState
+from openflowsheet.dynamic.trials import Trial, Trials
+from openflowsheet.phase.types import FlashError
+from openflowsheet.registry.tokens import Coded
+
+if TYPE_CHECKING:
+    from openflowsheet.dynamic.formula import Integrator
+    from openflowsheet.dynamic.reader import Key
+    from openflowsheet.dynamic.watch import Watch
+    from openflowsheet.orchestrator.dynamic_policy import Locator
+
+__all__ = ["Found", "Hit", "Reopen", "StepSearch"]
+
+
+@dataclass(frozen=True, slots=True)
+class Hit:
+    """A located event: its function, the step length and time of its instant, the location's
+    tolerance and solves (the full step counted), and for a phase set that only the kernel can name
+    the point's inputs just past the boundary."""
+
+    key: Key
+    length: float
+    t: float
+    tau: float
+    solves: int
+    past: tuple[float, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Reopen:
+    """The opening at the start of the step is not the step's. `kernel`: a stability test at the end
+    of the first step in a prescribed set has a witness, or a component enters: each point opens by
+    its flash at the given inputs. `rejected`: a seeded slot is gone at the step's end; its point
+    goes back to the set before."""
+
+    why: Literal["kernel", "rejected"]
+    points: Mapping[str, tuple[float, ...]]
+
+
+@dataclass(frozen=True)
+class Found:
+    #: `None` when no step was made (`reopen`).
+    trial: Trial | None
+    solves: int
+    hits: tuple[Hit, ...] = ()
+    #: Located events without an action: recorded, and the step stands.
+    recorded: tuple[Hit, ...] = ()
+    near_threshold: bool = False
+    reopen: Reopen | None = None
+
+
+class StepSearch:
+    def __init__(
+        self, state: RunState, corrector: Corrector, integrator: Integrator, numbers: Locator
+    ) -> None:
+        self._state, self._corrector = state, corrector
+        self._integrator, self._numbers = integrator, numbers
+
+    def step(self, h: float, end: float | None, normal: float, smallest: float) -> Found:
+        """The step of length at most `h`; one of exactly `h` ends at `end` when that is given."""
+        order, solves = self._integrator.order, 0
+        while True:
+            trials = self._trials(order)
+            try:
+                full = trials.solve(h, end)
+                found = self._with_events(trials, full, ())
+                break
+            except StepRefusedError as refused:
+                if refused.reason == "below_bound" and min(order, len(self._state.history)) > 1:
+                    order, solves = 1, solves + trials.solves
+                    continue
+                found = self._refused(trials, h, refused, normal * smallest)
+                break
+        return replace(self._proven(found), solves=solves + trials.solves)
+
+    def _trials(self, order: int) -> Trials:
+        state = self._state
+        return Trials(
+            self._corrector, self._integrator, state.history, state.write_inputs, state.read, order
+        )
+
+    # -- events at the end of a step that is solved ------------------------------------------------
+
+    def _with_events(self, trials: Trials, trial: Trial, known: Sequence[Hit]) -> Found:
+        """The step to the earliest of the events up to the end of `trial`, `known` among them."""
+        hits = [*known, *(self._locate(trials, key, trial) for key in self._past(trial, known))]
+        while True:
+            acting = [hit for hit in hits if self._acts(hit.key)]
+            first = min(acting, key=lambda hit: hit.length, default=None)
+            at = trial if first is None else trials.solve(first.length)
+            group = [hit for hit in acting if first and self._apart(hit, first) <= 1.0]
+            taken = [*group, *(hit for hit in hits if not self._acts(hit.key))]
+            missed = [key for key in self._past(at, taken)]
+            if not missed or first is None:
+                break
+            hits += [self._locate(trials, key, at) for key in missed]
+        part = 1.0 / self._numbers.group_factor
+        near = any(part <= self._apart(hit, first) <= 1.0 / part for hit in acting if first)
+        recorded = tuple(h for h in hits if not self._acts(h.key) and h.length <= at.h)
+        return Found(at, trials.solves, tuple(group), recorded, near)
+
+    def _apart(self, hit: Hit, first: Hit) -> float:
+        """How far `hit` is after `first`, over tau_ev."""
+        return (hit.length - first.length) / (self._numbers.group_factor * max(hit.tau, first.tau))
+
+    def _acts(self, key: Key) -> bool:
+        return key[0] != "event" or bool(self._state.reader.events[key[1]].actions)
+
+    def _past(self, trial: Trial, hits: Sequence[Hit]) -> list[Key]:
+        """The functions past their band at `trial` whose event is not one of `hits`."""
+        known = {hit.key for hit in hits}
+        found = []
+        for key, w in trial.watches.items():
+            if key in known or w.location == "one_sided":
+                continue
+            if w.band is None or w.value is None:
+                if not w.holds:
+                    found.append(key)
+            elif self._memory(key, w).past(w.value):
+                found.append(key)
+        return found
+
+    def _memory(self, key: Key, w: Watch) -> Memory:
+        """A function without a value at the opening counts as in its band there."""
+        assert w.band is not None
+        return self._state.memory.get(key) or Memory.first(0.0, w.band)
+
+    def _locate(self, trials: Trials, key: Key, trial: Trial) -> Hit:
+        """The event of `key`, past its level at the end of `trial`."""
+        w = trial.watches[key]
+        t = self._state.t
+        tau = self._state.reader.location_tolerance(key, t, trial.h)
+        banded = w.band is not None and w.value is not None
+        level = self._memory(key, w).level if banded else 0.0
+
+        def value(at: Watch) -> float:
+            return at.value + level if at.value is not None and banded else float(at.holds) - 0.5
+
+        def g(c: float) -> float | None:
+            found = trials.tried(c)
+            return None if found is None or key not in found.watches else value(found.watches[key])
+
+        opening = self._state.watches.get(key)
+        ends = (value(opening) if opening is not None else level, value(w))
+        try:
+            length, solves = two_sided(g, ends, trial.h, tau, self._numbers, secants=banded)
+        except LocationFailedError:
+            raise _failed(key) from None
+        at = trials.solve(length)
+        past = None
+        if key[0] == "phase_set" and not banded:
+            past = self._state.problem.point_inputs(key[1], at.solved.x)
+        return Hit(key, length, at.t, tau, solves + 1, past)
+
+    # -- a refused step ----------------------------------------------------------------------------
+
+    def _refused(
+        self, trials: Trials, h: float, refused: StepRefusedError, smallest: float
+    ) -> Found:
+        entering = self._entering(h)
+        if entering is not None:
+            return Found(None, trials.solves, reopen=entering)
+        rejected = self._rejected(refused)
+        if rejected is not None:
+            return Found(None, trials.solves, reopen=rejected)
+        c, at = h, None
+        while at is None:
+            c = 0.5 * c
+            if c < smallest:
+                params = {"reason": refused.reason, "time": f"{self._state.t:.9g}"}
+                raise RunEndError(Coded("time_step_refused", params))
+            at = trials.tried(c)
+        gone = self._gone(trials, h, at, refused)
+        if gone is None and refused.reason == "domain":
+            gone = self._edge(trials, at, 2.0 * c)
+        if gone is None:
+            return self._with_events(trials, at, ())
+        return self._with_events(trials, trials.solve(gone.length), (gone,))
+
+    def _gone(self, trials: Trials, h: float, at: Trial, refused: StepRefusedError) -> Hit | None:
+        """The one-sided event that a refused step holds: of the quantities a straight line through
+        the opening and the valid step `at` takes to nothing by `h`, the first."""
+        opening = self._state.watches
+        ahead: list[tuple[float, Key]] = []
+        for key, w in at.watches.items():
+            named = key[2].removeprefix("-") in refused.removed or not refused.removed
+            if w.location != "one_sided" or key not in opening or not named:
+                continue
+            zero = zero_ahead((0.0, opening[key].fraction), (at.h, w.fraction))
+            if zero is not None and zero <= h * (1.0 + self._numbers.c_loc_algebraic):
+                ahead.append((zero, key))
+        if not ahead:
+            return None
+        key = min(ahead)[1]
+
+        def g(c: float) -> float | None:
+            found = trials.tried(c)
+            return None if found is None else found.watches[key].fraction
+
+        first = (at.h, at.watches[key].fraction)
+        try:
+            gone = one_sided(g, opening[key].fraction, first, h, self._numbers)
+        except LocationFailedError:
+            raise _failed(key) from None
+        end = trials.solve(gone.length)
+        w = end.watches[key]
+        little = w.value is not None and w.value <= self._numbers.leaving_fraction * (w.total or 0)
+        if not (gone.event or (gone.limit and little)):
+            return None
+        tau = self._state.reader.location_tolerance(key, self._state.t, h)
+        return Hit(key, gone.length, end.t, tau, trials.solves)
+
+    def _edge(self, trials: Trials, at: Trial, refused: float) -> Hit | None:
+        """Bisection on "the step can be solved"; the event is the kernel's set just past the last
+        valid state, when it is not the held one."""
+        numbers, t = self._numbers, self._state.t
+        tau = numbers.c_loc_algebraic * (abs(t) + refused)
+        low, high = at.h, refused
+        while high - low > tau and trials.solves < numbers.max_solves:
+            c = 0.5 * (low + high)
+            low, high = (c, high) if trials.tried(c) is not None else (low, c)
+        last = trials.solve(low)
+        ahead = last.solved.x + 1e-3 * (last.solved.x - self._state.x)
+        for (coordinate, subject), held in self._state.held.items():
+            if coordinate != "phase_set":
+                continue
+            inputs = self._state.problem.point_inputs(subject, ahead)
+            if self._kernel(subject, inputs) not in (None, held):
+                key = (coordinate, subject, "kernel")
+                return Hit(key, low, last.t, tau, trials.solves, inputs)
+        return None
+
+    def _kernel(self, point: str, inputs: tuple[float, ...]) -> Any:
+        try:
+            return self._state.problem.model.discover(point, inputs).signature
+        except (DomainError, FlashError):
+            return None
+
+    # -- an opening that is not the step's ---------------------------------------------------------
+
+    def _entering(self, h: float) -> Reopen | None:
+        """Q-AB-4: the points over held amounts that a component absent from them enters, where the
+        flash with that amount answers another set than the held one."""
+        state, pairs = self._state, self._corrector.pairs
+        if state.fired.get(("phase_set", "entering")):
+            return None
+        rates = dict(zip(state.problem.row_ids, state.problem.residual(state.x), strict=True))
+        ahead = state.x.copy()
+        entered = set()
+        for pair, column in zip(pairs, self._corrector.columns, strict=True):
+            if pair.holdup_kind == "amount" and ahead[column] == 0.0 and rates[pair.row] > 0.0:
+                ahead[column] = h * rates[pair.row]
+                entered.add(pair.column)
+        points = {}
+        for (coordinate, subject), held in state.held.items():
+            if coordinate != "phase_set":
+                continue
+            if not entered & set(state.problem.compiled.points[subject].amounts):
+                continue
+            inputs = state.problem.point_inputs(subject, ahead)
+            if self._kernel(subject, inputs) not in (None, held):
+                points[subject] = inputs
+        if not points:
+            return None
+        state.fired["phase_set", "entering"] = 1
+        return Reopen("kernel", points)
+
+    def _rejected(self, refused: StepRefusedError) -> Reopen | None:
+        born = self._state.newborn
+        gone = {p: () for p, name in born.items() if name in refused.removed}
+        return Reopen("rejected", gone) if gone else None
+
+    def _proven(self, found: Found) -> Found:
+        """The stability test at the end of the first step in a set that a group prescribed."""
+        if found.trial is None:
+            return found
+        witnessed = {}
+        for point in sorted(self._state.unproven):
+            inputs = self._state.problem.point_inputs(point, found.trial.solved.x)
+            if self._state.problem.model.stability(point, inputs).witness is not None:
+                witnessed[point] = inputs
+        if not witnessed:
+            return found
+        return replace(found, trial=None, reopen=Reopen("kernel", witnessed))
+
+
+def _failed(key: Key) -> RunEndError:
+    name = key[1] if key[0] == "event" else f"{key[0]}:{key[1]}"
+    return RunEndError(Coded("event_location_failed", {"event": name}))

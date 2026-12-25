@@ -1,0 +1,242 @@
+"""The step loop against closed forms and registered values (ADR 0066 Amendment 1, A-8, A-10;
+design note F7-refresh 3.2 and 3.6; `docs/roadmap/foundation-rulings.md` Q1.A11 (b), Q1.A13)."""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+from typing import Any
+
+import numpy as np
+import pytest
+from loop_support import (
+    SpecProblem,
+    bdf,
+    loop_problem,
+    opened,
+    output,
+)
+
+from openflowsheet.dynamic.corrector import CorrectorSettings
+from openflowsheet.dynamic.events import Event
+from openflowsheet.dynamic.inputs import TimeInput
+from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
+from openflowsheet.dynamic.reader import Volume
+from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
+from openflowsheet.units_v2.types import DiscreteState, EventAction
+
+# -- the linear tank: dN/dt = F - k N, N(t) = F/k + (N0 - F/k) exp(-k t) --------------------------
+
+FEED, RATE, START, END = 2.0, 0.1, 5.0, 20.0
+
+
+def linear_tank(h: float, integrator: Any = None, **settings: Any) -> RunResult:
+    problem = SpecProblem(
+        ["N", "out"],
+        [
+            ("n_hold", lambda x, p: p["feed"] - x["out"], "N"),
+            ("outlet", lambda x, p: x["out"] - p["k"] * x["N"], None),
+        ],
+        {"feed": FEED, "k": RATE},
+        lower={"N": 0.0},
+    )
+    terms = (ConnectionTerm(-1, ("out",), (1.0,)),)
+    given = loop_problem(problem, END, balances=[Balance("N", "n_hold", "amount", terms)])
+    chosen = StepSettings(h, **settings)
+    if integrator is not None:
+        chosen = dataclasses.replace(chosen, integrator=integrator)
+    return run(given, opened(problem, {"N": START, "out": RATE * START}), chosen)
+
+
+def test_the_linear_tank_converges_at_first_order() -> None:
+    exact = FEED / RATE + (START - FEED / RATE) * math.exp(-RATE * END)
+    errors = [abs(linear_tank(h).rows[-1].x[0] - exact) for h in (1.0, 0.5, 0.25, 0.125)]
+    ratios = [a / b for a, b in zip(errors, errors[1:], strict=False)]
+    assert all(1.8 <= ratio <= 2.2 for ratio in ratios), ratios
+
+
+def test_one_step_is_the_implicit_euler_step() -> None:
+    row = linear_tank(0.5).rows[1]
+    assert row.order == 1
+    assert row.x[0] == pytest.approx((START + 0.5 * FEED) / (1.0 + 0.5 * RATE), rel=1e-15)
+
+
+@pytest.mark.parametrize("tolerance", [1e-13, 1e-6])
+@pytest.mark.parametrize("order", [1, 2, 3])
+def test_the_ledger_closes(order: int, tolerance: float) -> None:
+    corrector = CorrectorSettings(tolerance=tolerance)
+    result = linear_tank(0.5, bdf(order), corrector=corrector)
+    (entry,) = result.ledger_document()["balances"]
+    assert max(row.order for row in result.rows) == order
+    assert abs(entry["closure"]) <= 1e-12 * entry["throughput"]
+    # the split: the outlet is the connection, the feed parameter is not
+    assert entry["sources"] == pytest.approx(FEED * END, rel=1e-3)
+
+
+def test_booking_h_times_the_row_is_wrong_above_order_1() -> None:
+    for order, wrong in ((1, False), (2, True)):
+        result = linear_tank(0.5, bdf(order))
+        booked = sum(
+            (after.t - before.t) * (FEED - after.x[1])
+            for before, after in zip(result.rows, result.rows[1:], strict=False)
+        )
+        (entry,) = result.ledger_document()["balances"]
+        gap = abs(entry["end"] - entry["start"] - booked) / entry["throughput"]
+        assert (gap >= 1e-5) == wrong, gap
+
+
+# -- the drained vessel, Q1.A11 (b) ----------------------------------------------------------------
+
+MOLAR, GAS = 0.028, 8.314462618
+SPECIFIC = GAS / MOLAR
+
+
+def test_a_drained_vessel_ends_at_its_event() -> None:
+    """1 kg of ideal gas at 300 K, outflow 0.01 kg/s, the duty that holds T: empty at 100 s."""
+    cv, cp, t0, flow = 2.5 * SPECIFIC, 3.5 * SPECIFIC, 300.0, 0.01
+    problem = SpecProblem(
+        ["m", "U", "T"],
+        [
+            ("m_hold", lambda x, p: -p["flow"], "m"),
+            ("u_hold", lambda x, p: p["duty"] - p["flow"] * cp * x["T"], "U"),
+            ("state", lambda x, p: x["U"] - x["m"] * cv * x["T"], None),
+        ],
+        {"flow": flow, "duty": flow * SPECIFIC * t0},
+        kinds={"U": "internal_energy"},
+        lower={"m": 0.0},
+        scales={"U": 1e5, "T": 300.0},
+    )
+    balances = [Balance("m", "m_hold", "amount", ()), Balance("U", "u_hold", "internal_energy", ())]
+    volume = Volume("V#cv", "V", ("m",), (1.0,))
+    given = loop_problem(problem, 200.0, volumes=[volume], balances=balances)
+    start = opened(problem, {"m": 1.0, "U": cv * t0, "T": t0})
+    result = run(given, start, StepSettings(7.0))
+    assert result.end is not None
+    assert (result.end.code, dict(result.end.params)) == (
+        "holdup_dormancy_unsupported",
+        {"unit": "V"},
+    )
+    last = result.rows[-1]
+    assert abs(last.t - 100.0) <= 1e-9 * 100.0
+    assert 0.0 < last.x[0] <= 1e-8
+    assert max(abs(row.x[2] - t0) for row in result.rows) <= 1e-8 * t0
+    for entry in result.ledger_document()["balances"]:
+        assert abs(entry["closure"]) <= 1e-12 * entry["throughput"]
+    ((_, solves),) = result.groups[-1].solves
+    assert solves <= 12
+
+
+# -- simultaneous events, Q1.A13 -------------------------------------------------------------------
+
+STEP, AT = 0.125, 0.95
+TAU_LOC = 1e-14 * 1.075
+
+
+def real(name: str, initial: float = 0.0) -> DiscreteState:
+    return DiscreteState(name, "probe", None, initial)
+
+
+def simultaneous(
+    delta: float, priorities: tuple[int, int] = (0, 0), *, reverse: bool = False, **change: Any
+) -> RunResult:
+    """Q1.A13's probe: x' = 1; a reads t, b reads x. `change`: b's action, further events."""
+    problem = SpecProblem(["x"], [("rate", lambda x, p: 1.0 + 0.0 * x["x"], "x")],
+                          {"d_a": 0.0, "d_b": 0.0, "p": 0.0})  # fmt: skip
+    write_b = change.get("write_b", EventAction("assign", "d_b", 1.0))
+    write_a = [EventAction("assign", "d_a", 1.0), *change.get("also_a", ())]
+    events = [
+        Event("a", "g_a", "rising", priorities[0], tuple(write_a)),
+        Event("b", "g_b", "rising", priorities[1], (write_b,)),
+        *change.get("more", ()),
+    ]
+    outputs = [
+        output("g_a", lambda x, p: p["t"] - AT),
+        output("g_b", lambda x, p: x["x"] - (AT + delta)),
+        output("g_c", lambda x, p: p["p"] - 0.5),
+        output("g_d", lambda x, p: 0.5 - p["p"]),
+    ]
+    given = loop_problem(
+        problem,
+        1.5,
+        events=events[::-1] if reverse else events,
+        outputs=outputs,
+        states=[real("d_a"), real("d_b"), real("p")],
+    )
+    return run(given, opened(problem, {"x": 0.0}), StepSettings(STEP))
+
+
+def sequence(result: RunResult) -> list[list[str]]:
+    return [[name for name, _ in record.events] for record in result.groups]
+
+
+def test_two_events_at_one_instant_are_one_group() -> None:
+    result = simultaneous(0.0)
+    (record,) = result.groups
+    assert record.events == (("a", (("d_a", 1.0),)), ("b", (("d_b", 1.0),)))
+    assert abs(record.t - AT) <= TAU_LOC and not record.near_threshold
+    assert [row.order for row in result.rows].count(0) == 2  # the start and one re-initialisation
+    assert simultaneous(0.0, reverse=True).groups == result.groups
+
+
+def test_the_priority_goes_before_the_id() -> None:
+    assert sequence(simultaneous(0.0, (1, 0))) == [["b", "a"]]
+
+
+@pytest.mark.parametrize(
+    ("delta", "groups", "near"),
+    [
+        (5e-15, [["a", "b"]], [False]),
+        (5e-14, [["a", "b"]], [True]),
+        (5e-13, [["a"], ["b"]], [True, False]),
+        (1e-6, [["a"], ["b"]], [False, False]),
+    ],
+)
+def test_events_a_little_apart(delta: float, groups: list[list[str]], near: list[bool]) -> None:
+    result = simultaneous(delta)
+    assert sequence(result) == groups
+    assert [record.near_threshold for record in result.groups] == near
+    assert abs(result.groups[0].t - AT) <= TAU_LOC
+    band = 10.0 * F7_DYNAMIC_V1.event_floor("time")
+    if len(groups) == 2:
+        late = result.groups[1].t - (AT + delta)
+        assert -TAU_LOC <= late <= TAU_LOC + band
+
+
+def test_two_writes_of_one_target() -> None:
+    result = simultaneous(0.0, write_b=EventAction("assign", "d_a", 2.0))
+    assert result.end is not None and result.end.code == "simultaneous_event_conflict"
+    assert dict(result.end.params) == {"target": "d_a", "first": "a", "second": "b"}
+    assert abs(result.rows[-1].t - AT) <= TAU_LOC
+    same = simultaneous(0.0, write_b=EventAction("assign", "d_a", 1.0))
+    assert same.end is None and sequence(same) == [["a", "b"]]
+
+
+def test_a_cascade_and_its_chattering() -> None:
+    raised = (EventAction("assign", "p", 1.0),)
+    c = Event("c", "g_c", "rising", 0, (EventAction("assign", "d_b", 3.0),))
+    result = simultaneous(1.0, also_a=raised, more=(c,))
+    assert result.end is None and sequence(result) == [["a"], ["c"]]
+    assert result.groups[0].t == result.groups[1].t
+    down = dataclasses.replace(c, actions=(EventAction("assign", "p", 0.0),))
+    up = Event("c'", "g_d", "rising", 0, (EventAction("assign", "p", 1.0),))
+    ended = simultaneous(1.0, also_a=raised, more=(down, up)).end
+    assert ended is not None and ended.code == "event_chattering"
+    assert dict(ended.params) == {"event": "c"}
+
+
+# -- inputs ----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("h", [0.3, 0.7])
+def test_a_breakpoint_ends_a_step_and_the_value_before_it_holds_to_it(h: float) -> None:
+    """N' = f(t), f from 1 to 3 at t = 1: N(2) = 4 exactly at order 1, at any length."""
+    problem = SpecProblem(["N"], [("n", lambda x, p: p["f"] + 0.0 * x["N"], "N")], {"f": 1.0})
+    given = loop_problem(
+        problem, 2.0, inputs=[TimeInput("f", "piecewise_constant", (1.0,), (1.0, 3.0))]
+    )
+    result = run(given, opened(problem, {"N": 0.0}), StepSettings(h))
+    assert result.end is None and result.rows[-1].t == 2.0
+    assert result.rows[-1].x[0] == pytest.approx(4.0, abs=1e-14)
+    assert [record.breakpoint for record in result.groups] == [True]
+    assert np.count_nonzero([row.t == 1.0 for row in result.rows]) == 2

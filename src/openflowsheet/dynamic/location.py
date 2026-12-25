@@ -1,0 +1,159 @@
+"""Where in a step an event is, and what a watch function remembers (design note F7-refresh 3.2;
+`docs/derivations/F7-rulings.md` R2).
+
+The locations work on a function of the trial length c in (0, h): each value is read from a step
+solved again at that length, and `None` is a step the corrector refused. They know neither the
+problem nor the step.
+
+- `two_sided`: Illinois, after `trials_before_bisection` trials bisection, until the bracket is at
+  most tau_loc; the event is at the end past the level. A refused trial counts as not past it, and
+  the next one is the middle of the bracket. A yes/no function is bisected from the start.
+- `one_sided`: for a quantity whose far side has no solution. Two valid trials extrapolate the
+  length at which it is gone; the next trial is short of it by a margin, until so little is left
+  that it counts as gone.
+
+`Memory` is a function's state between steps: `armed`, `in_band` or `below`, with the level above
+which it is armed again.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from openflowsheet.orchestrator.dynamic_policy import Locator
+
+__all__ = ["Gone", "LocationFailedError", "Memory", "one_sided", "two_sided"]
+
+type State = Literal["armed", "in_band", "below"]
+
+
+class LocationFailedError(Exception):
+    """More solves than the policy's `max_solves`, the full step counted."""
+
+
+@dataclass(frozen=True, slots=True)
+class Memory:
+    state: State
+    band: float
+    rearm: float
+
+    @classmethod
+    def first(cls, value: float, band: float) -> Memory:
+        """The state of a function at its first value."""
+        state: State = "armed" if value > band else "in_band" if value >= -band else "below"
+        return cls(state, band, band)
+
+    def past(self, value: float) -> bool:
+        """Rule 2: the step that ends at `value` holds an event of this function."""
+        return self.state != "below" and value < -self.band
+
+    @property
+    def level(self) -> float:
+        """The event is where the function falls below minus this: 0 from `armed`; from the band,
+        where it leaves the band (rule 3)."""
+        return 0.0 if self.state == "armed" else self.band
+
+    def stepped(self, value: float) -> Memory:
+        """The state at the end of a step without an event of this function."""
+        if value > self.rearm:
+            return Memory("armed", self.band, self.band)
+        return self if self.state == "below" else Memory("in_band", self.band, self.rearm)
+
+    def fired(self, value: float) -> Memory:
+        """The state after it fired at `value`: `below` until it is above the band again, counted
+        from `value` when that is positive."""
+        return Memory("below", self.band, self.band + max(0.0, value))
+
+    def grouped(self, value: float) -> tuple[Memory, bool]:
+        """Rule 1: the state after a group, and whether the function fires as a further one."""
+        after = self.stepped(value)
+        return after, after.state == "in_band" and value < -self.band
+
+
+def two_sided(
+    g: Callable[[float], float | None],
+    ends: tuple[float, float],
+    h: float,
+    tau: float,
+    numbers: Locator,
+    secants: bool = True,
+) -> tuple[float, int]:
+    """(event, trials) of a function >= 0 at 0 and < 0 at `h`, `ends` its values there. Raises
+    `LocationFailedError`."""
+    low, high, side, trials = 0.0, h, 0, 0
+    at_low: float | None = max(ends[0], 0.0)
+    at_high = ends[1]
+    while high - low > tau:
+        if trials + 1 >= numbers.max_solves:
+            raise LocationFailedError
+        c = 0.5 * (low + high)
+        if secants and trials < numbers.trials_before_bisection and at_low is not None:
+            keep = numbers.end_margin * tau
+            c = high - at_high * (high - low) / (at_high - at_low)
+            c = min(max(c, low + keep), high - keep)
+        trials += 1
+        value = g(c)
+        if value is None or value >= 0.0:
+            low, at_low = c, value
+            at_high, side = 0.5 * at_high if side == 1 else at_high, 1
+        else:
+            high, at_high = c, value
+            if side == -1 and at_low is not None:
+                at_low = 0.5 * at_low
+            side = -1
+    return high, trials
+
+
+@dataclass(frozen=True, slots=True)
+class Gone:
+    """`length` is the longest valid trial; `event` whether the quantity counts as gone there;
+    `limit` that no longer step has a solution, however much is left."""
+
+    length: float
+    event: bool
+    trials: int
+    limit: bool = False
+
+
+def zero_ahead(before: tuple[float, float], last: tuple[float, float]) -> float | None:
+    """The length at which the line through two (length, value) reaches zero; `None` when it does
+    not fall."""
+    fall = before[1] - last[1]
+    return last[0] + last[1] * (last[0] - before[0]) / fall if fall > 0.0 else None
+
+
+def one_sided(
+    g: Callable[[float], float | None],
+    opening: float,
+    first: tuple[float, float],
+    h: float,
+    numbers: Locator,
+) -> Gone:
+    """The fraction `g`, `opening` at 0 and valid at `first`, the longest valid (length, value) so
+    far, brought to at most `leaving_fraction`. Not an event when it does not reach zero by `h`.
+    Where the valid and the refused lengths meet first, `limit` is set and the caller judges.
+    Raises `LocationFailedError`."""
+    before, last, refused, trials = (0.0, opening), first, h, 0
+    while last[1] > numbers.leaving_fraction:
+        ahead = zero_ahead(before, last)
+        if ahead is None or ahead > h * (1.0 + numbers.c_loc_algebraic):
+            return Gone(last[0], False, trials)
+        c = ahead - numbers.one_sided_margin * (ahead - last[0])
+        value = None
+        while value is None:
+            if c >= refused:
+                c = 0.5 * (last[0] + refused)
+            if refused - last[0] <= numbers.c_loc_algebraic * h:
+                return Gone(last[0], False, trials, limit=True)
+            if trials + 1 >= numbers.max_solves:
+                raise LocationFailedError
+            trials += 1
+            value = g(c)
+            if value is None:
+                refused = c
+                c = 0.5 * (last[0] + c)
+        before, last = last, (c, value)
+    return Gone(last[0], True, trials)
