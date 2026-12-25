@@ -393,11 +393,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 130
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:92'
     merge: null
     note: ''
   - id: 'F7-WO5b'
@@ -406,7 +406,7 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 131
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5b.md'
@@ -697,26 +697,26 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-11
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-12
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO1']
     moved_by: null
     note: ''
   - id: E-F7-13
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO6a']
     moved_by: null
     note: ''
