@@ -221,11 +221,11 @@ workorders:
     source: 'docs/derivations/F7-absent.md'
     closes: ['independent check of sections 1, 3 and 4; gates F7-WO2c']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 115
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-D08-F7-CHECK3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:73'
     merge: null
     note: ''
   - id: 'F7-WO2c'
@@ -234,10 +234,10 @@ workorders:
     source: 'docs/derivations/F7-absent.md 7'
     closes: ['F7.AB1 to AB7, AB9, AB10, AB14']
     lane: Opus
-    status: open
+    status: running
     order: 116
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO2c.md'
     judgment: null
     merge: null
     note: 'after D08-F7-CHECK3, before F7-WO5'
