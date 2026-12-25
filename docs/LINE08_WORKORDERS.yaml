@@ -842,10 +842,23 @@ workorders:
     source: 'docs/design/TX-design.md; ADR 0083'
     closes: ['review of the TX design and ADR 0083; gates TX-WO1 and the card']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 218
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-TX-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:181'
+    merge: null
+    note: ''
+  - id: 'TX-FIX'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review.md'
+    closes: ['the findings of TX-REVIEW in the texts; the draft of the card']
+    lane: architect
+    status: running
+    order: 219
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-TX-FIX.md'
     judgment: null
     merge: null
     note: ''
