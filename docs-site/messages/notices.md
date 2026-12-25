@@ -468,6 +468,28 @@ At valve#outlet the flash of one component was solved through its saturation poi
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#pure_saturation
 ```
 
+<a id="rate_beyond_resolution"></a>
+
+## `rate_beyond_resolution`: A reaction in a stirred reactor is too fast for its rate equation to be resolved
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** In unit &lt;instance&gt; the reverse rate of reaction &lt;reaction&gt; times the volume is so large that rounding alone can decide whether the rate equation is met.
+- **Why:** The rate equation is a difference of the forward and the reverse rate, two large and nearly equal numbers. One unit in the last place of the outlet enthalpy moves their difference by a fifth of its tolerance or more. The reactor is then at the equilibrium of the reaction for every practical purpose, and a run can fail or stay unverified for this reason alone.
+- **Do:** Use std.equilibrium_reactor, or give a smaller rate constant k_ref or a smaller volume.
+- **Parameters:** `instance` (text), `reaction` (text)
+
+Example:
+
+```text
+In unit R-101 the reverse rate of reaction r1 times the volume is so large that rounding alone can decide whether the rate equation is met.
+  Why:     The rate equation is a difference of the forward and the reverse rate, two large and nearly equal numbers. One unit in the last place of the outlet enthalpy moves their difference by a fifth of its tolerance or more. The reactor is then at the equilibrium of the reaction for every practical purpose, and a run can fail or stay unverified for this reason alone.
+  Do:      Use std.equilibrium_reactor, or give a smaller rate constant k_ref or a smaller volume.
+  Kind:    Notice: not a failure.
+  Code:    rate_beyond_resolution (openflowsheet explain rate_beyond_resolution)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#rate_beyond_resolution
+```
+
 <a id="reaction_at_rest"></a>
 
 ## `reaction_at_rest`: A reversible reaction does not run although it is not at equilibrium

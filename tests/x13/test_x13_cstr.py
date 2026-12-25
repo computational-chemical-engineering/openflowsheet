@@ -4,6 +4,7 @@ A24 and A29 (KC5), with the notices of the kinetic units."""
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -22,6 +23,7 @@ from unit_support import (
 from x13_support import REFERENCE
 
 from openflowsheet.material import point_eval
+from openflowsheet.std import cstr as unit
 
 CSTR = "std.cstr"
 FLOW = 3.1e-8
@@ -107,21 +109,68 @@ def test_a17_kc4_changes_the_moles(given: dict[str, Any]) -> None:
 
 
 #: The certificate's own row of the rate at V = 1e6 m3 is not decided by the arithmetic: one unit in
-#: the last place of the outlet's h moves V r by 1.5e-9 mol/s, and the row's tolerance is 1e-9.
+#: the last place of the outlet's h moves V r by 3.1e-9 mol/s, and the row's tolerance is 1e-9.
 ROUNDING = (f"residual.{UNIT}.rate[r1]", "")
+UNRESOLVED = ("rate_beyond_resolution", {"instance": UNIT, "reaction": "r1"})
+
+
+def kc2(volume: float) -> Any:
+    return run(cstr(CASES["KC2"], volume, FORWARD, reversible=True, driving="fugacity"))
 
 
 @pytest.mark.parametrize("volume", ["0.1", "10.0", "1000000.0"])
 def test_a18_kc2_tends_to_the_equilibrium(volume: str) -> None:
-    case = CASES["KC2"]
-    found = run(cstr(case, float(volume), FORWARD, reversible=True, driving="fugacity"))
+    large = volume == "1000000.0"
+    found = kc2(float(volume))
     assert found.result.outcome == "CONVERGED"
     left = failing(found)
-    assert left == [] or (volume == "1000000.0" and left == [ROUNDING])
-    if volume != "1000000.0":  # there the regularity check says ILL_CONDITIONED
-        assert found.certificate.verification_status == "VERIFIED"
-    assert extent(found) == pytest.approx(float(case["extent_by_V_m3"][volume]), rel=0, abs=FLOW)
+    assert left == [] or (large and left == [ROUNDING])
+    assert extent(found) == pytest.approx(
+        float(CASES["KC2"]["extent_by_V_m3"][volume]), rel=0, abs=FLOW
+    )
     assert AT_REST not in notices(found)
+    assert (UNRESOLVED in notices(found)) == large
+    status = found.certificate.verification_status
+    if not large:
+        assert status == "VERIFIED"
+        return
+    assert status != "VERIFIED"
+    regularity = found.certificate.regularity
+    assert regularity is not None
+    assert (regularity.status, regularity.ill_conditioned_reason) == ("ILL_CONDITIONED", "relative")
+    checks = {c.id: c.result for c in found.certificate.checks}
+    assert checks[f"rate.{UNIT}.r1"] == checks[f"rate_direction.{UNIT}.r1"] == "pass"
+
+
+@pytest.mark.parametrize("factor", [1.01, 0.99])
+def test_a18_control_a_solver_k_one_percent_off_fails_v6(
+    monkeypatch: pytest.MonkeyPatch, factor: float
+) -> None:
+    exact = unit.rate_of
+
+    def wrong(reaction: Any, state: Any, a: Any) -> Any:
+        def mean(output: str) -> Any:
+            moved = math.log(factor) if output == "g_ig_CO2" else 0.0
+            return state.mean(output) - moved
+
+        return exact(reaction, replace(state, mean=mean), a)
+
+    monkeypatch.setattr(unit, "rate_of", wrong)
+    failed = {c for c, _ in failing(kc2(1e6))}
+    assert failed & {f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1"}
+
+
+def test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too() -> None:
+    found = kc2(1e7)
+    assert not found.result.converged
+    assert UNRESOLVED in notices(found)
+
+
+def test_a_resolved_rate_has_no_notice() -> None:
+    """KC2 at 1e4 m3; KC1 at 1e6 m3, which has no reverse term."""
+    assert UNRESOLVED not in notices(kc2(1e4))
+    case = CASES["KC1"]
+    assert UNRESOLVED not in notices(run(cstr(case, 1e6, {"CO": 1})))
 
 
 def test_a19_kc3_default_start() -> None:

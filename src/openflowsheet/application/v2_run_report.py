@@ -5,18 +5,23 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import numpy as np
+import numpy.typing as npt
 
-from openflowsheet.application.v2_start_march import STEADY
+from openflowsheet.application.v2_start_march import STEADY, PointRates, coefficients
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.rate_law import P_STANDARD, at_rest
-from openflowsheet.units_v2.compile import CompiledUnitsV2
+from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile
+from openflowsheet.units_v2.compile import point_id as compiled_point_id
 from openflowsheet.units_v2.rates import is_kinetic
 from openflowsheet.verify.phase_report import (
     UNSUPPORTED_REASONS,
@@ -97,6 +102,60 @@ def resting_reactions(problem: V2Problem, x: Sequence[float]) -> frozenset[tuple
     return frozenset(found)
 
 
+#: `rate_beyond_resolution` (X13-spec section 5): V times the reverse term over the tolerance of the
+#: rate's row from which rounding of ĥ alone moves the row by a fifth of its tolerance or more.
+_UNRESOLVED: Final = 2e13
+
+
+def resolution_notices(
+    problem: V2Problem, tanks: Sequence[str], result: ContractResult
+) -> tuple[Coded, ...]:
+    """`rate_beyond_resolution(<instance>, <r>)` of each reaction of each of the `std.cstr`
+    instances `tanks` whose rate row rounding decides at the run's last state, converged or
+    not."""
+    units = {u.binding.instance: u for u in problem.units}
+    return tuple(
+        Coded("rate_beyond_resolution", {"instance": name, "reaction": r})
+        for name in tanks
+        for r in _unresolved(problem, units[name], result.x)
+    )
+
+
+def _unresolved(problem: V2Problem, unit: UnitToCompile, x: npt.NDArray[np.float64]) -> list[str]:
+    """The reversible reactions of the tank `unit` whose reverse term times V is at least
+    `_UNRESOLVED` tolerances of their row at `x`; none where its outlet is dormant or has no
+    state."""
+    name, (outlet,) = unit.binding.instance, unit.wiring.material["outlet"]
+    *amounts, _, pressure = (problem.at(outlet.variable_id(slot), x) for slot in outlet.slots)
+    held = np.array(amounts)
+    if not held.any():
+        return []
+    pid = compiled_point_id(name, "rx")
+    try:
+        values = np.array(problem.model.evaluate(pid, problem.point_inputs(pid, x)).values)
+        bound = problem.compiled.points[pid]
+        volume: float = unit.model.volume  # type: ignore[attr-defined]
+        found = []
+        for reaction in unit.binding.reactions:
+            law = reaction.kinetics
+            if law is None or not law.reversible:
+                continue
+            # the reverse term: the rate without it, less the rate
+            forward = replace(reaction, kinetics=replace(law, reversible=False))
+            both = (forward, reaction)
+            names = unit.binding.ports["outlet"][0].carried
+            read = PointRates(
+                both, names, coefficients(both, names), tuple(bound.symbols), bound.slots, pressure
+            )
+            without, net = read.at(values, held)
+            tolerance = problem.declared_tolerance[f"{name}.rate[{reaction.id}]"]
+            if volume * (without - net) >= _UNRESOLVED * tolerance:
+                found.append(reaction.id)
+    except (DomainError, StatePointRefusedError, OverflowError):
+        return []
+    return found
+
+
 def kinetic_notices(
     problem: V2Problem, resting: frozenset[tuple[str, str]], settling: Mapping[str, str]
 ) -> tuple[Coded, ...]:
@@ -121,6 +180,22 @@ def _unsettled(settling: Mapping[str, str]) -> tuple[Coded, ...]:
     return tuple(
         Coded("steady_state_not_found", {"instance": name, "reason": reason})
         for name, reason in sorted((stopped or dict.fromkeys(settling, "flowsheet")).items())
+    )
+
+
+def solve_notices(
+    problem: V2Problem,
+    result: ContractResult,
+    resting: frozenset[tuple[str, str]],
+    settling: Mapping[str, str],
+    tanks: Sequence[str],
+) -> tuple[Coded, ...]:
+    """The notices of a solve: `trace_notices`, `kinetic_notices` (the `settling` of a converged
+    run is not told) and `resolution_notices` of the `std.cstr` instances `tanks`."""
+    return (
+        *trace_notices(problem, result),
+        *kinetic_notices(problem, resting, {} if result.converged else settling),
+        *resolution_notices(problem, tanks, result),
     )
 
 

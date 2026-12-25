@@ -343,6 +343,21 @@ entries:
     examples:
       - params: {instance: "R-101", reaction: "r1"}
 
+  - code: rate_beyond_resolution
+    family: notice
+    kind: notice
+    complete: true
+    title: A reaction in a stirred reactor is too fast for its rate equation to be resolved
+    args: [instance, reaction]
+    params:
+      instance: {type: text, label: unit}
+      reaction: {type: text, label: reaction}
+    summary: "In unit {instance!raw} the reverse rate of reaction {reaction!raw} times the volume is so large that rounding alone can decide whether the rate equation is met."
+    why: "The rate equation is a difference of the forward and the reverse rate, two large and nearly equal numbers. One unit in the last place of the outlet enthalpy moves their difference by a fifth of its tolerance or more. The reactor is then at the equilibrium of the reaction for every practical purpose, and a run can fail or stay unverified for this reason alone."
+    action: "Use std.equilibrium_reactor, or give a smaller rate constant k_ref or a smaller volume."
+    examples:
+      - params: {instance: "R-101", reaction: "r1"}
+
   - code: steady_state_not_found
     family: notice
     kind: notice

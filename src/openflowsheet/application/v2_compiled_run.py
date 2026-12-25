@@ -175,9 +175,8 @@ from openflowsheet.application.v2_run_report import (
     _nominal,
     _phase_report,
     _tolerance,
-    kinetic_notices,
     resting_reactions,
-    trace_notices,
+    solve_notices,
 )
 from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.application.v2_tear_seeds import TearSeed, hint_seeds
@@ -2649,8 +2648,8 @@ def run_v2_compiled(
     )
     notices = _notices(parsed, material, compilation.provider, boundaries)
     notices += regime_notices(result.outcome, evidence.claimed)
-    notices += trace_notices(problem, result)
-    notices += kinetic_notices(problem, evidence.resting, {} if result.converged else settling)
+    tanks = [terms.instance for terms in topology.terms if terms.model_id == CSTR]
+    notices += solve_notices(problem, result, evidence.resting, settling, tanks)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, boundaries
     )
