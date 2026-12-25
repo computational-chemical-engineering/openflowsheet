@@ -113,10 +113,9 @@ def validate(
     The tasks of ADR 0066 D11 that no built run kind checks raise `unsupported`
     (`runs.registry.check_task`).
     """
-    if task != "simulation":
-        from openflowsheet.runs.registry import check_task  # noqa: PLC0415
+    from openflowsheet.runs.registry import check_task  # noqa: PLC0415
 
-        check_task(task)  # ADR 0066 D11: an unbuilt task raises before any report
+    check_task(task)  # ADR 0066 D11: an unbuilt task raises before any report
     if task == "optimization":
         return _validate_optimization(
             document, optimization, now, surrogates, solver_probe, records

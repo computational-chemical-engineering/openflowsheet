@@ -79,8 +79,6 @@ _KIND_TEXT: Final[Mapping[str, str]] = {
     "unit_model": "unit model",
     "property_method": "property method",
     "connection_definition": "stream definition",
-    "run_kind": "run kind",
-    "solver_route": "solver route",
 }
 
 
@@ -167,7 +165,7 @@ def capability_page(
 # ========================================================================= check_admission
 
 
-def registered_descriptor(
+def _registered(
     registry: Registry,
     kind: str,
     identifier: str,
@@ -264,12 +262,8 @@ def _pair(
     instance: str | None = None,
     unit_pointer: str | None = None,
 ) -> tuple[AdmissionPair, tuple[Coded, ...]]:
-    unit = registered_descriptor(
-        registry, "unit_model", pair["unit"], pair.get("unit_version"), unit_pointer
-    )
-    method = registered_descriptor(
-        registry, "property_method", pair["method"], pair.get("method_version")
-    )
+    unit = _registered(registry, "unit_model", pair["unit"], pair.get("unit_version"), unit_pointer)
+    method = _registered(registry, "property_method", pair["method"], pair.get("method_version"))
     definition_id = pair.get("definition")
     if definition_id is None:
         definition_id = default_definition(unit)
@@ -280,7 +274,7 @@ def _pair(
                 "stream definition",
                 pointer="/pair/definition",
             )
-    definition = registered_descriptor(registry, "connection_definition", definition_id, None)
+    definition = _registered(registry, "connection_definition", definition_id, None)
     admission = registry.admit(
         unit.id,
         method.id,
@@ -307,7 +301,7 @@ def _sides_pairs(
 ) -> list[tuple[AdmissionPair, tuple[Coded, ...]]]:
     """D5's per-side form: one pair per side evaluated, in manifest order, up to and including
     the first refused side (`units_v2.admission.side_verdicts`)."""
-    unit = registered_descriptor(registry, "unit_model", form["unit"], None, "/sides/unit")
+    unit = _registered(registry, "unit_model", form["unit"], None, "/sides/unit")
     expected = side_ids(unit)
     bindings: Mapping[str, Mapping[str, str]] = form["sides"]
     if set(bindings) != set(expected):
@@ -319,14 +313,14 @@ def _sides_pairs(
         )
     resolved = {
         side: (
-            registered_descriptor(
+            _registered(
                 registry,
                 "property_method",
                 bindings[side]["method"],
                 None,
                 f"{_side_pointer(side)}/method",
             ),
-            registered_descriptor(
+            _registered(
                 registry,
                 "connection_definition",
                 bindings[side]["definition"],

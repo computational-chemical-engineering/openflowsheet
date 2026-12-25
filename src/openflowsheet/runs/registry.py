@@ -9,11 +9,11 @@ runs.
 
 from __future__ import annotations
 
-from typing import Final, get_args
+from typing import Any, Final, get_args
 
-from openflowsheet.application.capabilities import registered_descriptor
 from openflowsheet.application.errors import api_error, task_unsupported
 from openflowsheet.application.validation_report import Task
+from openflowsheet.messages.render import closest
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.descriptor import Registered
 
@@ -54,8 +54,7 @@ def check_task(task: str, *, registry: Registry | None = None) -> None:
 def _built(
     kind: str, identifier: str, version: str | None, registry: Registry | None, code: str
 ) -> Registered:
-    found = registry if registry is not None else default_registry()
-    entry = registered_descriptor(found, kind, identifier, version)
+    entry = _listed(default_registry() if registry is None else registry, kind, identifier, version)
     if entry.status != "declared":
         return entry
     package = entry.payload["package"]
@@ -66,3 +65,18 @@ def _built(
         kind=identifier,
         package=package,
     )
+
+
+def _listed(registry: Registry, kind: str, identifier: str, version: str | None) -> Registered:
+    """The listed descriptor; `not_found` in `capabilities`' shape otherwise."""
+    of_kind = registry.descriptors((kind,))
+    matching = [
+        entry for entry in of_kind if entry.id == identifier and version in (None, entry.version)
+    ]
+    if matching:
+        return matching[-1]  # `descriptors` sorts by version key last
+    asked = {} if version is None else {"version": version}
+    detail: dict[str, Any] = {"kind": kind, "id": identifier, **asked}
+    detail["suggestions"] = closest(identifier, (entry.id for entry in of_kind))
+    message = f"no {kind.replace('_', ' ')} with this id and version is registered"
+    raise api_error("not_found", message, **detail)
