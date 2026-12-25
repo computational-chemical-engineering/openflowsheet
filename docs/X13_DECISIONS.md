@@ -294,6 +294,8 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 | PERF-2 F5D | 97fd1e37 | 353f6768 |
 | PERF-2 F4 | | unmoved |
 
+**X13-UNITS-X10G.** `x10g_reference.py` claimed that every material unit with a v2 manifest is one of the 13 of the 0.7.0 set, so the four units broke it (180 rows for 132). Choice: the 0.7.0 set and the emitted bytes stay; the four units are named in `LATER_UNITS`, and their 48 committed rows must have the class, admission, code, capability and VERIFIED case that X10G's rule predicts. All 48 do. Controls: a dropped row, a changed class and an unverified case each fail. Alternative: extend the registration's projection by the four units (new counts, design lane). Reversible by: reverting its commit.
+
 **X13-UNITS-PIN3.** Cause: the source hashes in `compiler_sha256`, `units_v2/nodes.py` and `material/reacted.py` in its module set, and the descriptor of `std.pfr`. With the source hashes and the module set of 170e08a4a all four PERF-2 samples give the certificates of 170e08a4a (f491d608, F5D 7a4eb1f9) and the same `x_sha256`; 17 of 17 v2 cases and 14 of 14 older `std.*` units are equal (E-X13-2, E-X13-12).
 
 | Pin | Old | New |
