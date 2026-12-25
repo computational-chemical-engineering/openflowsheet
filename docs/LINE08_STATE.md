@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 48 (merged 0, judged-pass 22, running 4, briefed 1, open 17, moved 0, dropped 0, judged-miss 4); exits 14 (met 6, partly 2, open 6, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 48 (merged 0, judged-pass 22, running 4, briefed 1, open 17, moved 0, dropped 0, judged-miss 4); exits 14 (met 4, partly 2, open 8, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register: the trial from R-1162, F7-WO5b from R-1170, D08-X13-A32 from R-1175; next free R-1180 (R-1144 to R-1148 on wp/X13, R-1149 on wp/F7). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)

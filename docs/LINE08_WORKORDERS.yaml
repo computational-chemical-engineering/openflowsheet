@@ -698,25 +698,25 @@ exits:
     note: ''
   - id: E-F7-11
     status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    evidence: 'docs/LINE08_DECISIONS.md:18'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-12
-    status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    status: open
+    evidence: null
     by: ['F7-WO1']
     moved_by: null
     note: ''
   - id: E-F7-13
     status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    evidence: 'docs/LINE08_DECISIONS.md:18'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    status: open
+    evidence: null
     by: ['F7-WO6a']
     moved_by: null
     note: ''
