@@ -81,6 +81,8 @@ class _Counters:
         self._counts: dict[str, dict[str, int]] = {
             block_id: {"value_calls": 0, "jacobian_calls": 0} for block_id in block_ids
         }
+        #: Whether a block refused its inputs in the evaluation under way (`_evaluated`).
+        self.refused = False
 
     def record_value(self, block_id: str) -> None:
         self._counts[block_id]["value_calls"] += 1
@@ -95,6 +97,25 @@ class _Counters:
 
     def snapshot(self) -> Mapping[str, Mapping[str, int]]:
         return {block_id: dict(counts) for block_id, counts in self._counts.items()}
+
+
+class _TrialRefusedError(RuntimeError):
+    """A block refused the trial state; the callback's `domain_error` says why."""
+
+
+def _evaluated(counters: _Counters, function: ca.Function, *arguments: Any) -> ca.DM:
+    """`function(*arguments)`; raises `_TrialRefusedError` when a block refused its inputs.
+
+    A refused trial is an expected answer, but an exception that leaves a callback makes CasADi
+    print its traceback to stderr. So a callback records a `DomainError` and returns NaN, no block
+    is called after it in the same evaluation, as if it had raised, and the raise is here. Any
+    other exception still leaves the callback, traceback and all.
+    """
+    counters.refused = False
+    result = function(*(ca.DM(argument) for argument in arguments))
+    if counters.refused:
+        raise _TrialRefusedError("a block refused the trial state")
+    return result
 
 
 def _sparsity_of(block: PropertyBlock) -> ca.Sparsity:
@@ -175,13 +196,17 @@ class _JacobianCallback(ca.Callback):  # type: ignore[misc]
 
     def eval(self, arg: Sequence[ca.DM]) -> list[ca.DM]:
         block = self.owner.block
+        refused = ca.DM(self.owner.sparsity, math.nan)
+        if self.owner.counters.refused:
+            return [refused]
         inputs = [float(arg[0][index]) for index in range(len(block.input_ids))]
         self.owner.counters.record_jacobian(block.block_id)
         try:
             triples = block.jacobian(inputs)
         except DomainError as error:
             self.owner.domain_error = f"{block.block_id}: {error}"
-            raise
+            self.owner.counters.refused = True
+            return [refused]
         try:
             return [_fill(self.owner.sparsity, triples)]
         except ValueError as error:
@@ -221,13 +246,17 @@ class _BlockCallback(ca.Callback):  # type: ignore[misc]
         return ca.Sparsity.dense(len(self.block.output_ids), 1)
 
     def eval(self, arg: Sequence[ca.DM]) -> list[ca.DM]:
+        refused = ca.DM([math.nan] * len(self.block.output_ids))
+        if self.counters.refused:
+            return [refused]
         inputs = [float(arg[0][index]) for index in range(len(self.block.input_ids))]
         self.counters.record_value(self.block.block_id)
         try:
             return [ca.DM(list(self.block.values(inputs)))]
         except DomainError as error:
             self.domain_error = f"{self.block.block_id}: {error}"
-            raise
+            self.counters.refused = True
+            return [refused]
 
     def has_jacobian(self) -> bool:
         return True
@@ -452,7 +481,7 @@ class CasadiCompiledProblem:
             )
         self._begin()
         try:
-            values = self._residual(ca.DM(x.tolist()))
+            values = _evaluated(self._counters, self._residual, x.tolist())
         except Exception as error:  # noqa: BLE001 - the backend wraps the block's exception
             return EvaluationResult(
                 status="invalid_trial_state" if self._domain_error() else "error",
@@ -509,7 +538,7 @@ class CasadiCompiledProblem:
             )
         self._begin()
         try:
-            assembled = self._jacobian(ca.DM(x.tolist()))
+            assembled = _evaluated(self._counters, self._jacobian, x.tolist())
         except Exception as error:  # noqa: BLE001 - the backend wraps the block's exception
             return JacobianResult(
                 status="invalid_trial_state" if self._domain_error() else "error",
@@ -594,7 +623,7 @@ class CasadiCompiledProblem:
         self._check_state(x)
         del context
         self._begin()
-        product = self._jvp(ca.DM(x.tolist()), ca.DM(seed.tolist()))
+        product = _evaluated(self._counters, self._jvp, x.tolist(), seed.tolist())
         return tuple(float(product[index]) for index in range(len(self._spec.equations)))
 
     def vjp(
@@ -604,7 +633,7 @@ class CasadiCompiledProblem:
         self._check_state(x)
         del context
         self._begin()
-        product = self._vjp(ca.DM(x.tolist()), ca.DM(adjoint.tolist()))
+        product = _evaluated(self._counters, self._vjp, x.tolist(), adjoint.tolist())
         return tuple(float(product[index]) for index in range(len(self._spec.variable_ids)))
 
     def hessian(self, x: StateVector, context: EvaluationContext) -> None:
@@ -842,9 +871,8 @@ class ParametricTwin:
             callback.domain_error = None
             callback.block_error = None
         try:
-            return function(
-                ca.DM(x.tolist()), ca.DM([resolved[name] for name in self.parameter_ids])
-            )
+            pinned = [resolved[name] for name in self.parameter_ids]
+            return _evaluated(self._counters, function, x.tolist(), pinned)
         except Exception as error:  # noqa: BLE001 - the backend wraps the block's exception
             reports = [
                 report
