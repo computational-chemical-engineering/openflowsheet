@@ -181,9 +181,8 @@ def test_every_driving_force_is_judged_by_the_verifier(driving: str, given: dict
     law = (2.0, 80000.0, 700.0) if driving == "fugacity" else (0.1, 80000.0, 700.0)
     found = run(cstr(case, 1.5, {"N2": 1, "H2": 1.5}, nu=HABER, driving=driving, law=law,
                      **given))  # fmt: skip
-    expected = [(f"rate.{UNIT}", "the method serves no fugacity or volume to the check")]
-    assert found.result.outcome == "CONVERGED"
-    assert unjudged(found, given) == (expected if given else [])
+    assert (found.result.outcome, unjudged(found, given)) == ("CONVERGED", [])
+    assert next(c.result for c in found.certificate.checks if c.id == f"rate.{UNIT}.r1") == "pass"
     assert 0.01 < extent(found) < 0.99
 
 

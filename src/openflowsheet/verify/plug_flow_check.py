@@ -22,7 +22,8 @@ import numpy.typing as npt
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.point_eval import evaluate_state, extensive
 from openflowsheet.verify import CheckResult, evaluated, unsupported
-from openflowsheet.verify.rate_check import RateTerms, activities_of, rate_at
+from openflowsheet.verify.claimed_phase import served
+from openflowsheet.verify.rate_check import RateTerms, activities_of, rate_at, wanted
 from openflowsheet.verify.reaction_check import Mixture, standard_gibbs
 
 __all__ = [
@@ -120,7 +121,7 @@ class _March:
 
     def _fluid(self, temperature: float, amounts: Array) -> _Fluid:
         """The state of `amounts` at T: on the method's face at the root of least Σ n ln φ, else at
-        the claimed phase of a method without one, where only partial pressures drive a rate."""
+        the claimed phase of a method without one."""
         face = getattr(self.provider, "face", None)
         if face is None:
             return self._served(temperature, tuple(map(float, amounts)))
@@ -138,20 +139,16 @@ class _March:
         )
 
     def _served(self, temperature: float, amounts: tuple[float, ...]) -> _Fluid:
-        if any(rate.driving != "partial_pressure" for rate in self.one.rates):
-            raise MarchError("the method serves no fugacity or volume to the check")
-        found = evaluate_state(
-            self.provider,
-            self.phase,
-            amounts,
-            temperature,
-            self.one.pressure,
-            ("h",),
-            self.context,
-        )
+        at = (amounts, temperature, self.one.pressure)
+        found = evaluate_state(self.provider, self.phase, *at, ("h",), self.context)
         if isinstance(found, str):
             raise MarchError(found)
-        return _Fluid(extensive(self.provider, "h", found, amounts)[0], {}, None)
+        read = served(self.provider, self.context, self.phase, at, wanted(self.one.rates))
+        if read.refused:
+            raise MarchError(read.refused)
+        ln_phi = dict(zip(self.names, read.ln_phi or (), strict=read.ln_phi is not None))
+        flow = extensive(self.provider, "h", found, amounts)[0]
+        return _Fluid(flow, ln_phi, read.volume)
 
     def stage(self, y: Array) -> tuple[Array, float]:
         """The rates and the enthalpy flow at y = (ξ, T)."""

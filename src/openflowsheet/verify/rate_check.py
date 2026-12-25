@@ -1,6 +1,7 @@
 """V6 (X13-spec section 4): the extents of a unit with reaction rates, judged by the verifier's own
-rate law and equilibrium constants. It reads the revision (ν, orders, constants), the records, the
-fresh method and the bound claim of the unit's point `rx`; it imports no solver code.
+rate law and equilibrium constants. It reads the revision (ν, orders, constants), the records and
+the bound claim of the unit's point `rx`, with ln φ and v as read of the fresh method there
+(`verify/claimed_phase.py`); it imports no solver code. A phase that cannot be read is no pass.
 
 - `rate.<unit>.<r>`: |ξ_r - V r_r| within the flow tolerance.
 - `rate_direction.<unit>.<r>`, for a reversible reaction: ξ_r and ln(K/Q) do not have opposite
@@ -12,11 +13,9 @@ fresh method and the bound claim of the unit's point `rx`; it imports no solver 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
-
-import numpy as np
 
 from openflowsheet.verify import CheckResult, evaluated, unsupported
 from openflowsheet.verify.reaction_check import (
@@ -35,6 +34,7 @@ __all__ = [
     "rate_at",
     "rate_checks",
     "rest_checks",
+    "wanted",
 ]
 
 _CATEGORY: Final = "residual"
@@ -75,16 +75,10 @@ class KineticUnit:
     resting: frozenset[str] = frozenset()
 
 
-def _molar_volume(mixture: Mixture, phase: ClaimedPhase) -> float:
-    at = np.array([mixture.temperature]), np.array([mixture.pressure])
-    values = mixture.face.evaluate("FLUID", *at, np.array([phase.amounts]))
-    return float(np.asarray(values.v.value)[phase.root, 0])
-
-
-def _ln_phi(mixture: Mixture, phase: ClaimedPhase) -> list[float]:
-    at = np.array([mixture.temperature]), np.array([mixture.pressure])
-    values = mixture.face.evaluate("FLUID", *at, np.array([phase.amounts]))
-    return [float(f) for f in np.asarray(values.ln_phi.value)[phase.root, 0]]
+def wanted(rates: Sequence[RateTerms]) -> frozenset[str]:
+    """What `rates` read of a phase beside T, P and x, as `verify/claimed_phase.py` names it."""
+    named = {"fugacity": "ln_phi", "concentration": "volume"}
+    return frozenset(named[rate.driving] for rate in rates if rate.driving in named)
 
 
 def _activities(mixture: Mixture, phase: ClaimedPhase, driving: str) -> dict[str, float]:
@@ -92,11 +86,8 @@ def _activities(mixture: Mixture, phase: ClaimedPhase, driving: str) -> dict[str
     names = [c for c, _ in mixture.records]
     total = math.fsum(phase.amounts)
     fractions = {c: n / total for c, n in zip(names, phase.amounts, strict=True)}
-    ln_phi: Mapping[str, float] = {}
-    if driving == "fugacity":
-        ln_phi = dict(zip(names, _ln_phi(mixture, phase), strict=True))
-    volume = _molar_volume(mixture, phase) if driving == "concentration" else None
-    return activities_of(driving, fractions, mixture.pressure, ln_phi, volume)
+    ln_phi = dict(zip(names, phase.ln_phi or (), strict=phase.ln_phi is not None))
+    return activities_of(driving, fractions, mixture.pressure, ln_phi, phase.volume)
 
 
 def activities_of(
@@ -212,8 +203,10 @@ def rate_checks(one: KineticUnit, mixture: Mixture) -> list[CheckResult]:
     """V6 of each of `one`'s reactions at the claimed `mixture` (module docstring)."""
     if len(mixture.phases) != 1:
         reason = "a rate is defined in one phase"
-    elif mixture.face is None and any(r.driving != "partial_pressure" for r in one.rates):
-        reason = "the method serves no fugacity or volume to the check"
+    elif mixture.face is None and any(rate.reversible for rate in one.rates):
+        reason = "the method serves no ideal gas to the check"
+    elif mixture.phases[0].refused:
+        reason = mixture.phases[0].refused
     else:
         (phase,) = mixture.phases
         return [row for rate in one.rates for row in _judged(one, rate, mixture, phase)]

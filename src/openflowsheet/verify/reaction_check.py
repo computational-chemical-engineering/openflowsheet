@@ -1,12 +1,13 @@
 """The verifier's checks of a reactor at chemical equilibrium (X13-spec section 4, V1 to V3).
 
     law = conserved_law("elements", names, records, ())       # A, exact, from the records
-    checks = equilibrium_checks("R", law, feeds, claim, face)
+    checks = equilibrium_checks("R", law, feeds, mixture)
 
 An independent implementation: it imports nothing of `openflowsheet.reaction`, of `phase.reactive`
 or of `units_v2.reacting` (`tests/x13/test_x13_verifier.py` pins it). It reads the inlets' amounts
 from `x`, the claimed slots of the point, element matrices and formation data from the records and
-ν from the revision, and evaluates ln φ and the ideal gases on a fresh composition's face.
+ν from the revision, takes ln φ as read of the fresh method at the claimed slots
+(`verify/claimed_phase.py`) and evaluates the ideal gases on its face.
 
 - **V1** `conserved_balance.<unit>.<row>`: Σ_p A n_p - A n_I, summed exactly, within 1e-10 of
   Σ_c |A_c| n_I,c of that row, so that an element present in traces is judged at its own size.
@@ -88,10 +89,13 @@ class ConservedLaw:
 
 @dataclass(frozen=True)
 class ClaimedPhase:
-    """One claimed phase: its amounts and the root of the face it is on."""
+    """One claimed phase: its amounts, with ln φ and v as the caller has read them of the fresh
+    method there (`verify/claimed_phase.py`). `refused` says why one that was asked is `None`."""
 
     amounts: tuple[float, ...]
-    root: int
+    ln_phi: tuple[float, ...] | None = None
+    volume: float | None = None
+    refused: str = ""
 
 
 @dataclass(frozen=True)
@@ -185,9 +189,13 @@ def inlets_of(law: ConservedLaw, amounts: Sequence[float]) -> list[tuple[float, 
     return [tuple(amounts[k : k + width]) for k in range(0, len(amounts), width)]
 
 
-def claimed_mixture(face: Any, records: Records, claim: Any) -> Mixture:
-    """The claim (`material.model.ClaimedState`) on the fresh `face`."""
-    phases = tuple(ClaimedPhase(slot.n, slot.root) for slot in claim.slots)
+def claimed_mixture(face: Any, records: Records, claim: Any, reads: Sequence[Any]) -> Mixture:
+    """The claim (`material.model.ClaimedState`) on the fresh `face`, with the `reads` of its slots
+    (`claimed_phase.PhaseRead`)."""
+    phases = tuple(
+        ClaimedPhase(slot.n, read.ln_phi, read.volume, read.refused)
+        for slot, read in zip(claim.slots, reads, strict=True)
+    )
     return Mixture(face, records, claim.temperature, claim.pressure, phases)
 
 
@@ -211,18 +219,17 @@ def standard_gibbs(mixture: Mixture) -> list[float | None]:
 
 
 def levels(
-    mixture: Mixture, phase: ClaimedPhase, standard: Sequence[float | None]
+    pressure: float,
+    amounts: Sequence[float],
+    ln_phi: Sequence[float],
+    standard: Sequence[float | None],
 ) -> tuple[float, ...]:
-    """μ_c/(RT) of each component of `phase` at an amount of 1 mol/s, ln φ as at the claim (at
-    infinite dilution for an absent one): at the amount n it is this plus ln n. NaN without
-    formation data."""
-    at = np.array([mixture.temperature]), np.array([mixture.pressure])
-    values = mixture.face.evaluate("FLUID", *at, np.array([phase.amounts]))
-    ln_phi = np.asarray(values.ln_phi.value)[phase.root, 0]
-    shared = math.log(mixture.pressure / P_STANDARD) - math.log(math.fsum(phase.amounts))
+    """μ_c/(RT) of each component of a phase of `amounts` at an amount of 1 mol/s, `ln_phi` as at
+    the claim (at infinite dilution for an absent one): at the amount n it is this plus ln n. NaN
+    without formation data."""
+    shared = math.log(pressure / P_STANDARD) - math.log(math.fsum(amounts))
     return tuple(
-        math.nan if g is None else g + float(f) + shared
-        for g, f in zip(standard, ln_phi, strict=True)
+        math.nan if g is None else g + f + shared for g, f in zip(standard, ln_phi, strict=True)
     )
 
 
@@ -271,15 +278,13 @@ def _reaction_checks(
     components: those with an amount that nothing can form."""
     standard = standard_gibbs(mixture)
     if any(standard[i] is None for nu in reactions.values() for i in nu):
-        return [
-            unsupported(
-                id=f"reaction_equilibrium.{unit}",
-                category="phase_admissibility",
-                subject=unit,
-                reason="a reacting component without formation data",
-            )
-        ]
-    phases = [(levels(mixture, phase, standard), phase.amounts) for phase in mixture.phases]
+        return [_unread(unit, "a reacting component without formation data")]
+    phases = []
+    for phase in mixture.phases:
+        if phase.ln_phi is None:
+            return [_unread(unit, phase.refused)]
+        level = levels(mixture.pressure, phase.amounts, phase.ln_phi, standard)
+        phases.append((level, phase.amounts))
     found, missing = [], 0
     for k, (formed, nu) in enumerate(reactions.items(), 1):
         judged = [_judged(formed, nu, level, amounts) for level, amounts in phases]
@@ -287,6 +292,11 @@ def _reaction_checks(
         worst = max((value for value, _ in judged), key=abs)
         found.append(_row(f"reaction_equilibrium.{unit}.{k}", unit, worst, AFFINITY_TOLERANCE))
     return [*found, _row(f"reaction_support.{unit}", unit, float(foreign + missing), 0.0)]
+
+
+def _unread(unit: str, reason: str) -> CheckResult:
+    name = f"reaction_equilibrium.{unit}"
+    return unsupported(id=name, category="phase_admissibility", subject=unit, reason=reason)
 
 
 def _row(name: str, unit: str, value: float, tolerance: float) -> CheckResult:

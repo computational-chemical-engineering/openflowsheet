@@ -163,6 +163,7 @@ from openflowsheet.verify import (
     unsupported,
 )
 from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
+from openflowsheet.verify.claimed_phase import LN_PHI, read_claim
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.method_assignment import MethodAssignment, mismatch
@@ -176,7 +177,13 @@ from openflowsheet.verify.plug_flow_check import (
     node_inputs,
     outlet_extents,
 )
-from openflowsheet.verify.rate_check import KineticUnit, RateTerms, rate_checks, rest_checks
+from openflowsheet.verify.rate_check import (
+    KineticUnit,
+    RateTerms,
+    rate_checks,
+    rest_checks,
+    wanted,
+)
 from openflowsheet.verify.reaction_check import (
     Conserved,
     ConservedLaw,
@@ -1687,10 +1694,11 @@ class _Verifier:
             law = self.reactor_law(point, model)
             if law is not None:  # phase equilibrium is judged at the amounts the reactions leave
                 state = replace(state, n=_leaving(state))
-                mixture = claimed_mixture(getattr(provider, "face", None), records, claim)
+                reads = read_claim(provider, context, claim, {LN_PHI})
+                mixture = claimed_mixture(getattr(provider, "face", None), records, claim, reads)
                 feeds = inlets_of(law, values[:count])
                 found += equilibrium_checks(point.partition("#")[0], law, feeds, mixture)
-            found += self._rate_rows(point, provider, records, claim)
+            found += self._rate_rows(point, provider, context, records, claim)
             found += self._path_rows(point, composition, records, claim)
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
@@ -1698,7 +1706,12 @@ class _Verifier:
         return found, self._stream_rows(found, model)
 
     def _rate_rows(
-        self, point: str, provider: Any, records: Records, claim: ClaimedState
+        self,
+        point: str,
+        provider: Any,
+        context: EvaluationContext,
+        records: Records,
+        claim: ClaimedState,
     ) -> list[CheckResult]:
         """V6 at a unit's point `rx` (`verify/rate_check.py`); none for a unit without rates."""
         name, _, local = point.partition("#")
@@ -1713,8 +1726,9 @@ class _Verifier:
             KIND_TOLERANCE["molar_flow"],
             frozenset(r for held, r in self.e.resting if held == name),
         )
+        reads = read_claim(provider, context, claim, wanted(unit.rates))
         return rate_checks(
-            kinetic, claimed_mixture(getattr(provider, "face", None), records, claim)
+            kinetic, claimed_mixture(getattr(provider, "face", None), records, claim, reads)
         )
 
     def _path_rows(
