@@ -62,6 +62,10 @@ class RunState:
         self.newborn: dict[str, str] = {}
         #: Points whose set a group prescribed: the stability test judges them after one step.
         self.unproven: set[str] = set()
+        #: The points open at a set that begins just past the present state and may refuse it, with
+        #: the inputs they opened at, and the state there: the next step's iteration starts from it.
+        self.past: dict[str, tuple[float, ...]] = {}
+        self.beyond: npt.NDArray[np.float64] | None = None
         self.steps = 0
         #: By (coordinate, subject): firings in a row and the accepted steps at the last one.
         self.slides: dict[tuple[str, str], tuple[int, int]] = {}
@@ -107,6 +111,7 @@ class RunState:
         """The functions at the end of an accepted step, those that `fired` in it included."""
         self.steps += 1
         self.fired, self.newborn, self.unproven = {}, {}, set()
+        self.past, self.beyond = {}, None
         self.watches, before = self.reader.with_totals(watches, watches), self.memory
         self.memory = {}
         for key, w in watches.items():

@@ -48,6 +48,8 @@ class Trials:
     inputs: Callable[[float], None]
     read: Callable[[Any, float], Mapping[Key, Watch]]
     order: int
+    #: Where the iteration starts after an event beyond which only the new set evaluates.
+    beyond: npt.NDArray[np.float64] | None = None
     solves: int = 0
     refused: dict[float, StepRefusedError] = field(default_factory=dict)
     _found: dict[float, Trial] = field(default_factory=dict)
@@ -73,6 +75,11 @@ class Trials:
         except StepRefusedError:
             return None
 
+    def before(self, last: Trial, apart: float) -> Trial | None:
+        """The longest valid trial that is at least `apart` shorter than `last`."""
+        shorter = [h for h in self._found if h <= last.h - apart]
+        return self._found[max(shorter)] if shorter else None
+
     def _solved(self, h: float, t: float) -> Trial:
         self.solves += 1
         rows = self.history[: min(self.order, len(self.history))]
@@ -86,6 +93,8 @@ class Trials:
             other = self.history[1]
             slope = (newest.x - other.x) / (newest.t - other.t)
             guesses.insert(0, newest.x + h * slope)
+        elif self.beyond is not None:
+            guesses.insert(0, self.beyond)
         solved = self._corrected(formula.a, psi, guesses)
         return Trial(h, t, formula, solved, self._watched(solved.x, t))
 
@@ -98,7 +107,7 @@ class Trials:
     def _corrected(
         self, a: float, psi: npt.NDArray[np.float64], guesses: Sequence[npt.NDArray[np.float64]]
     ) -> Solved:
-        """From the extrapolated state, then once more from the last one."""
+        """From the extrapolated state or `beyond`, then once more from the last one."""
         old = self.history[0].x
         for guess in guesses[:-1]:
             try:

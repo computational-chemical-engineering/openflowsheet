@@ -19,9 +19,11 @@ many: `event_chattering(<event>)`.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
+
+import numpy as np
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
@@ -33,14 +35,13 @@ from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
 from openflowsheet.material.phase_id import PhaseId, phase_set, render_phase_set
 from openflowsheet.numerics.solve_record import Trace
-from openflowsheet.phase.contract import solve
+from openflowsheet.phase.contract import ZERO_FLOW_FORM, solve
 from openflowsheet.phase.labels import label
 from openflowsheet.phase.types import FlashError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
 
 if TYPE_CHECKING:
-    import numpy as np
     import numpy.typing as npt
 
     from openflowsheet.dynamic.reader import Key
@@ -50,6 +51,8 @@ __all__ = ["GroupRecord", "Regroup"]
 
 #: Firings of an implied coordinate at one instant: its event and one correction by the kernel.
 _AT_ONE_INSTANT: Final = 2
+#: `reinitialisation_failed`'s outcome where a point does not open: the solve's own for a refusal.
+_REFUSED: Final = "EVALUATION_ERROR"
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,27 +98,26 @@ class Regroup:
 
     def reopened(self, change: Reopen) -> None:
         """A further group at the present instant: the step's first set was not right."""
-        state, model = self._state, self._state.problem.model
+        state, changes = self._state, []
         if change.why == "rejected":
             for point in change.points:
-                name = state.newborn.pop(point)
-                self._open(point, _without(state.held["phase_set", point], name))
+                name, held = state.newborn.pop(point), state.held["phase_set", point]
+                self._open(point, _without(held, name))
+                changes.append(self._change("phase_set", point, held))
                 key = ("phase_set", point, f"+{name}")
                 band = watch.band(self._policy.stability_floor)
                 state.memory[key] = Memory("in_band", band, band)
                 state.unproven.discard(point)
+            self._records.append(GroupRecord(state.t, (), tuple(changes)))
             return
-        changes = []
         for point, inputs in change.points.items():
             self._count("phase_set", point)
             held = state.held["phase_set", point]
-            try:
-                model.open(point, inputs)
-            except (DomainError, FlashError) as error:
-                raise _not_opened(state.t, str(error)) from error
-            self._now(point)
+            self._opened(point, inputs)
             changes.append(self._change("phase_set", point, held))
             state.newborn.pop(point, None)
+            if change.beyond is not None:
+                state.past[point], state.beyond = inputs, np.array(change.beyond)
         self._records.append(GroupRecord(state.t, (), tuple(changes)))
 
     # -- one group ---------------------------------------------------------------------------------
@@ -148,7 +150,7 @@ class Regroup:
         before = dict(state.held)
         attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
         further = self._remembered(hits)
-        self._seeded(hits)
+        self._seeded(hits, before)
         changes = tuple(
             self._change(subject[0], subject[1], value)
             for subject, value in before.items()
@@ -194,6 +196,7 @@ class Regroup:
                 opening.pop(hit.key[:2])
             else:
                 opening[hit.key[:2]] = value
+        self._as_declared()
         pairs = state.spec.differential_map
         x, at = state.x, state.problem.variable_ids.index
         held = {pair.column: float(x[at(pair.column)]) for pair in pairs}
@@ -209,14 +212,44 @@ class Regroup:
                 continue
             point = hit.key[1]
             state.unproven.add(point)
-            if (
-                hit.past is not None
-                and state.held["phase_set", point] == before["phase_set", point]
-            ):
-                # the boundary itself is still in the old set: the kernel's answer just past it
-                problem.model.open(point, hit.past)
-                self._now(point)
+            if state.held["phase_set", point] == before["phase_set", point]:
+                self._opened_past(hit)
+        for point in state.past.keys() - {hit.key[1] for hit in hits}:  # a further group
+            self._opened(point, state.past[point])
         return len(result.attempts)
+
+    def _as_declared(self) -> None:
+        """The declared rows in every place. The contract tells a problem only of the regimes and
+        forms that differ from these, where a solve starts; here one problem has all the solves of
+        a run, and the rows of a regime or a form that was left would stay."""
+        problem = self._state.problem
+        if any(coordinate == ZERO_FLOW_FORM for coordinate, _ in problem.coordinates):
+            problem.open_forms(frozenset())
+        for coordinate, subject in problem.coordinates:
+            if coordinate == controller.COORDINATE:
+                problem.open_regime(subject, controller.TRACKING)
+
+    def _opened_past(self, hit: Hit) -> None:
+        """The boundary itself is still in the old set, which was solved there: the point opens at
+        the kernel's answer just past it. A method that answers stable states only refuses the set
+        without a slot that has 1e-10 of the volume left; a set that appeared is seeded instead."""
+        state, point = self._state, hit.key[1]
+        past = hit.past
+        if past is None and hit.beyond is not None:
+            past = state.problem.point_inputs(point, np.array(hit.beyond))
+        if past is None:
+            return
+        self._opened(point, past)
+        if hit.beyond is not None:
+            state.past[point], state.beyond = past, np.array(hit.beyond)
+
+    def _opened(self, point: str, inputs: tuple[float, ...]) -> None:
+        """Opens `point` by its flash at `inputs`."""
+        try:
+            self._state.problem.model.open(point, inputs)
+        except (DomainError, FlashError) as error:
+            raise _not_opened(self._state.t, _REFUSED) from error
+        self._now(point)
 
     def _prescribed(self, hit: Hit) -> Any:
         """The value a hit's coordinate opens at, `None` where its own test or the kernel says."""
@@ -242,7 +275,7 @@ class Regroup:
         fired = {hit.key for hit in hits}
         changed = {key[:2] for key in fired if key[0] != "event"}
         state.watches = {}
-        watches = state.reader.read(state.x, state.t, state.held)
+        watches = state.reader.read(state.x, state.t, state.held, state.past)
         state.watches = watches  # each volume's mass is small against that of this state
         state.watches = state.reader.with_totals(watches, watches)
         further = []
@@ -271,14 +304,18 @@ class Regroup:
         past = state.problem.point_inputs(key[1], state.x) if key[0] == "phase_set" else None
         return Hit(key, 0.0, state.t, 0.0, 0, past)
 
-    def _seeded(self, hits: Sequence[Hit]) -> None:
-        """Opens the slots that appeared, for the next step."""
+    def _seeded(self, hits: Sequence[Hit], before: Mapping[tuple[str, str], Any]) -> None:
+        """Opens the slots that appeared, for the next step. Not where the re-initialisation found
+        the new set itself: an event from the band is past the band, and there the closure's
+        stability test already refuses the set `before`."""
         state = self._state
         for hit in hits:
             coordinate, point, name = hit.key
             if coordinate != "phase_set" or hit.past is not None or not name.startswith("+"):
                 continue
             held = state.held[coordinate, point]
+            if held != before[coordinate, point]:
+                continue
             born, count = name[1:], 1
             while label(born) in held:
                 count += 1
@@ -293,7 +330,7 @@ class Regroup:
         try:
             state.problem.model.open_at(point, inputs, phases)
         except (DomainError, FlashError) as error:
-            raise _not_opened(state.t, str(error)) from error
+            raise _not_opened(state.t, _REFUSED) from error
         self._now(point)
 
     def _now(self, point: str) -> None:
@@ -320,7 +357,5 @@ def _without(held: tuple[PhaseId, ...], gone: str) -> tuple[PhaseId, ...]:
     return held[:last] + held[last + 1 :]
 
 
-def _not_opened(t: float, why: str) -> RunEndError:
-    return RunEndError(
-        Coded("reinitialisation_failed", {"outcome": why.partition(":")[0], "time": f"{t:.9g}"})
-    )
+def _not_opened(t: float, outcome: str) -> RunEndError:
+    return RunEndError(Coded("reinitialisation_failed", {"outcome": outcome, "time": f"{t:.9g}"}))

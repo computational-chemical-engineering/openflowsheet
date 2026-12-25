@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.corrector import Corrector, StepRefusedError
@@ -37,6 +37,9 @@ from openflowsheet.phase.types import FlashError
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
+    import numpy as np
+    import numpy.typing as npt
+
     from openflowsheet.dynamic.formula import Integrator
     from openflowsheet.dynamic.reader import Key
     from openflowsheet.dynamic.watch import Watch
@@ -45,11 +48,18 @@ if TYPE_CHECKING:
 __all__ = ["Found", "Hit", "Reopen", "StepSearch"]
 
 
+#: "Just past" a boundary: this part of the step further on. A method that answers stable states
+#: only can refuse a little before the boundary (5e-6 of the latent heat of steam), so the kernel is
+#: asked further on until it names another set.
+_FURTHER: Final = (1e-3, 1e-2, 1e-1)
+
+
 @dataclass(frozen=True, slots=True)
 class Hit:
     """A located event: its function, the step length and time of its instant, the location's
     tolerance and solves (the full step counted), and for a phase set that only the kernel can name
-    the point's inputs just past the boundary."""
+    the point's inputs just past the boundary. `beyond` is the whole state there, for a set that
+    does not evaluate at the event itself: the next step starts its iteration from it."""
 
     key: Key
     length: float
@@ -57,6 +67,7 @@ class Hit:
     tau: float
     solves: int
     past: tuple[float, ...] | None = None
+    beyond: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,10 +75,12 @@ class Reopen:
     """The opening at the start of the step is not the step's. `kernel`: a stability test at the end
     of the first step in a prescribed set has a witness, or a component enters: each point opens by
     its flash at the given inputs. `rejected`: a seeded slot is gone at the step's end; its point
-    goes back to the set before."""
+    goes back to the set before. `beyond`: the state that a component's entry gives, from which the
+    step's iteration starts, since the new set does not evaluate without that component."""
 
     why: Literal["kernel", "rejected"]
     points: Mapping[str, tuple[float, ...]]
+    beyond: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -117,7 +130,13 @@ class StepSearch:
     def _trials(self, order: int) -> Trials:
         state = self._state
         return Trials(
-            self._corrector, self._integrator, state.history, state.write_inputs, state.read, order
+            self._corrector,
+            self._integrator,
+            state.history,
+            state.write_inputs,
+            state.read,
+            order,
+            state.beyond,
         )
 
     # -- events at the end of a step that is solved ------------------------------------------------
@@ -258,7 +277,8 @@ class StepSearch:
             self._next = (2.0 * gone.ahead, solves)
             return end
         tau = self._state.reader.location_tolerance(key, self._state.t, h)
-        return Hit(key, gone.length, end.t, tau, solves)
+        beyond = tuple(map(float, self._beyond(trials, end))) if key[0] == "phase_set" else None
+        return Hit(key, gone.length, end.t, tau, solves, beyond=beyond)
 
     def _edge(self, trials: Trials, at: Trial, refused: float) -> Hit | None:
         """Bisection on "the step can be solved"; the event is the kernel's set just past the last
@@ -270,15 +290,27 @@ class StepSearch:
             c = 0.5 * (low + high)
             low, high = (c, high) if trials.tried(c) is not None else (low, c)
         last = trials.solve(low)
-        ahead = last.solved.x + 1e-3 * (last.solved.x - self._state.x)
-        for (coordinate, subject), held in self._state.held.items():
-            if coordinate != "phase_set":
-                continue
-            inputs = self._state.problem.point_inputs(subject, ahead)
-            if self._kernel(subject, inputs) not in (None, held):
-                key = (coordinate, subject, "kernel")
-                return Hit(key, low, last.t, tau, trials.solves, inputs)
+        points = [(key[1], held) for key, held in self._state.held.items() if key[0] == "phase_set"]
+        for part in _FURTHER:
+            ahead = self._beyond(trials, last, part)
+            for subject, held in points:
+                inputs = self._state.problem.point_inputs(subject, ahead)
+                if self._kernel(subject, inputs) not in (None, held):
+                    key, state = ("phase_set", subject, "kernel"), tuple(map(float, ahead))
+                    return Hit(key, low, last.t, tau, trials.solves, inputs, state)
         return None
+
+    def _beyond(
+        self, trials: Trials, last: Trial, part: float = _FURTHER[0]
+    ) -> npt.NDArray[np.float64]:
+        """The state `part` of the step further than the end of `last`, on the straight line through
+        it and a valid trial close before it. A line over the whole step is too far from the path
+        where a phase holds little matter: 1e-6 of it is less than the path's curvature."""
+        near = trials.before(last, _FURTHER[0] * last.h / 10.0)
+        h, x = (0.0, self._state.x) if near is None else (near.h, near.solved.x)
+        slope = (last.solved.x - x) / (last.h - h)
+        ahead: npt.NDArray[np.float64] = last.solved.x + part * last.h * slope
+        return ahead
 
     def _kernel(self, point: str, inputs: tuple[float, ...]) -> Any:
         try:
@@ -294,7 +326,11 @@ class StepSearch:
         state, pairs = self._state, self._corrector.pairs
         if state.fired.get(("phase_set", "entering")):
             return None
-        rates = dict(zip(state.problem.row_ids, state.problem.residual(state.x), strict=True))
+        try:
+            residual = state.problem.residual(state.x)
+        except DomainError:  # a set that opened at this instant need not evaluate at its state
+            return None
+        rates = dict(zip(state.problem.row_ids, residual, strict=True))
         ahead = state.x.copy()
         entered = set()
         for pair, column in zip(pairs, self._corrector.columns, strict=True):
@@ -313,7 +349,7 @@ class StepSearch:
         if not points:
             return None
         state.fired["phase_set", "entering"] = 1
-        return Reopen("kernel", points)
+        return Reopen("kernel", points, tuple(map(float, ahead)))
 
     def _rejected(self, refused: StepRefusedError) -> Reopen | None:
         born = self._state.newborn

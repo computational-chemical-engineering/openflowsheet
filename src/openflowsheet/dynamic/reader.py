@@ -7,13 +7,15 @@ declared events. It holds the bands and the location tolerances, which do not ch
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
+from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.functional import FunctionalProblem
+from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
     import numpy as np
@@ -98,12 +100,22 @@ class WatchReader:
         return self.functional.values(x, t, self._problem.parameters)
 
     def read(
-        self, x: npt.NDArray[np.float64], t: float, held: Mapping[tuple[str, str], Any]
+        self,
+        x: npt.NDArray[np.float64],
+        t: float,
+        held: Mapping[tuple[str, str], Any],
+        past: Collection[str] = (),
     ) -> dict[Key, watch.Watch]:
-        """Every function at (x, t), `held` the step's signature by (coordinate, subject)."""
+        """Every function at (x, t), `held` the step's signature by (coordinate, subject). A point
+        of `past` is open at a set that begins just past this state: where that set refuses the
+        state, its functions have no value yet, as those of a seeded slot."""
         found: list[watch.Watch] = []
         for (coordinate, subject), value in held.items():
-            found += self._implied(coordinate, subject, value, x)
+            try:
+                found += self._implied(coordinate, subject, value, x)
+            except (DomainError, FlashError):
+                if coordinate != "phase_set" or subject not in past:
+                    raise
         for volume in self.volumes:
             amounts = [float(x[self._at[name]]) for name in volume.amounts]
             found.append(watch.empty_watch(volume.id, amounts, volume.masses))

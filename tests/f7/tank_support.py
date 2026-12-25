@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final
 
@@ -20,6 +20,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / d) for d in ("f4", "f6
 
 import probe_units  # type: ignore[import-not-found]  # noqa: E402
 from edge_states import w3  # type: ignore[import-not-found]  # noqa: E402
+from material_support import model_of  # type: ignore[import-not-found]  # noqa: E402
 from probes import ProbeSteadyTank, ProbeTank  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import V2Problem, _Topology  # noqa: E402
@@ -68,9 +69,41 @@ POLICY: Final = dataclasses.replace(
 )
 
 
-def connection(name: str) -> ConnectionLayout:
-    components = w3.cubic().describe().components
-    masses = w3.cubic().face.molar_masses
+@dataclasses.dataclass(frozen=True)
+class Medium:
+    """What a tank holds: the components, their molar masses, a fresh model, the method's slots."""
+
+    components: tuple[str, ...]
+    masses: tuple[float, ...]
+    model: Callable[[], Any]
+    slots: tuple[str, ...]
+
+
+def cubic() -> Medium:
+    provider = w3.cubic()
+    return Medium(
+        tuple(provider.describe().components),
+        tuple(float(m) for m in provider.face.molar_masses),
+        w3.material,
+        tuple(p.phase for p in provider.describe_method().phase_models),
+    )
+
+
+def composed(identifier: str) -> Medium:
+    """`identifier` over its legacy lock (`compose_support.METHODS`)."""
+    model = model_of(identifier)
+    provider = model.composition(w3.SUBSTREAM).provider
+    return Medium(
+        tuple(provider.describe().components),
+        model.molar_masses(w3.SUBSTREAM),
+        lambda: model_of(identifier),
+        tuple(p.phase for p in provider.describe_method().phase_models),
+    )
+
+
+def connection(name: str, medium: Medium | None = None) -> ConnectionLayout:
+    medium = medium or cubic()
+    components, masses = medium.components, medium.masses
     instance = {
         "template": "mat-v1",
         "thermal_coordinate": "h_mass",
@@ -109,9 +142,11 @@ class TankCase:
         unit: ProbeSteadyTank,
         feed: tuple[Sequence[float], float, float],
         pins: Mapping[str, float],
+        medium: Medium | None = None,
     ) -> None:
         self.dynamic = isinstance(unit, ProbeTank)
-        layouts = [connection("S1"), connection("S2")]
+        medium = medium or cubic()
+        layouts = [connection("S1", medium), connection("S2", medium)]
         self.into, self.out = (stream(layout) for layout in layouts)
         bound = dataclasses.replace(
             probe_units.binding(UNIT, *layouts),
@@ -136,10 +171,10 @@ class TankCase:
             pin(self.into.pressure, "pressure", p),
             *(pin(*named[name], value) for name, value in pins.items()),
         ]
-        slots = tuple(p.phase for p in w3.cubic().describe_method().phase_models)
+        slots = medium.slots
         opening = PointOpening(slots, frozenset(slots), "equilibrium")
         compiled_unit = UnitToCompile(unit, bound, probe_units.wiring(*layouts), ("S1",), ("S2",))
-        self.model = w3.material()
+        self.model = medium.model()
         self.compiled = compile_units(
             [compiled_unit],
             layouts,

@@ -125,8 +125,10 @@ def phase_watches(
     ]
     full = len(signature) > sum(1 for n in inputs[:count] if n)
     if model.phase_face(point) is not None and not found.tracked and not full:
-        # the face's test ran in full: its witness, when it has one, is the only iota
-        watches.append(Watch("phase_set", point, "+", "bisection", holds=not found.iota))
+        # the face's test ran in full, and a witness has an iota <= 0; or one component is present
+        # and the method answers in closed form, where the iota of a stable set is positive
+        stable = all(value > 0.0 for _, value in found.iota)
+        watches.append(Watch("phase_set", point, "+", "bisection", holds=stable))
     if len(signature) > 1:
         at = model.evaluate(point, inputs)
         volumes = [n * v for n, v in zip(at.amounts, at.phase_volumes, strict=False)]
