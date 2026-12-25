@@ -3331,6 +3331,29 @@ The solve stopped: no step along its search direction reduced the error.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#out_of_domain
 ```
 
+<a id="outlet_flow_reversal"></a>
+
+## `outlet_flow_reversal`: An outlet flow turned round
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The flow through the outlet &lt;port&gt; of &lt;unit&gt; would run back into the vessel.
+- **Why:** The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the last state before this, and its results are kept.
+- **Do:** Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment.
+- **Parameters:** `unit` (text), `port` (text)
+- **Not supported:** missing capability: flow back through an outlet, or a check valve
+
+Example:
+
+```text
+The flow through the outlet vapor of drum would run back into the vessel.
+  Why:     The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the last state before this, and its results are kept.
+  Do:      Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    outlet_flow_reversal (openflowsheet explain outlet_flow_reversal)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#outlet_flow_reversal
+```
+
 <a id="parameter_binding_conflict"></a>
 
 ## `parameter_binding_conflict`: A parameter is bound more than once
