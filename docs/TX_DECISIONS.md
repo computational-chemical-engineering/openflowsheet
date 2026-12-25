@@ -122,3 +122,5 @@ note"). Each `DECISION` is revertible on its own.
   TX-6 at 1e-6 in the same 436 steps, closure 8.9e-14, at its higher cost per step. So P1's "at every corrector tolerance" is what is false.
 - **MEASURED TX-WO1b-18 (faults in the code, scratch copy).** Each is caught by `test_control.py`: accept test 100 times too lax (8 tests), order at most 3 (6), sigma without
   its factor j (10), M without alpha_{k+1} (8), a raise one step early (1), a doubling one step early (3). The registered cases alone miss four of the six.
+- **MEASURED TX-WO1b-19 (`bdf.fixed1`).** The 120 runs that `tests/f7` makes were recorded on the base 2941c68e4 and on 9752d722e: all bit-equal (times, states,
+  integrals, throughput, groups, step and solve counts). `tests/f7` unedited: 556 passed, 4 skipped; `tests/tx`: 169 passed.
