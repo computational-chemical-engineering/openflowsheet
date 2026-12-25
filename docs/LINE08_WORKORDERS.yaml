@@ -659,10 +659,10 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['the route writes the drum rows; optional tau_t; the kind of an event value']
     lane: Opus
-    status: open
+    status: running
     order: 167
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO6e.md'
     judgment: null
     merge: null
     note: ''
