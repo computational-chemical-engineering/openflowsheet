@@ -139,6 +139,7 @@ from openflowsheet.application.v2_fresh_compile import (
 from openflowsheet.application.v2_instances import (
     bound_reactions,
     carried_refusals,
+    conserved_terms,
     heat_intervals,
     parameter_refusals,
     parameter_value,
@@ -636,6 +637,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
             reaction_terms(instance["id"], reactions),
             choices={n: v for n, v in parameters.items() if isinstance(v, str)},
             heat_ports=heat_intervals(instance["id"], payload, ports),
+            conserved=conserved_terms(payload, reactions),
         )
     )
 

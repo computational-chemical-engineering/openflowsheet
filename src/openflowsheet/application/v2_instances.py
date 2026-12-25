@@ -26,6 +26,7 @@ A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); i
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from fractions import Fraction
 from typing import Any, Final
 
 from openflowsheet.material.vid import VariableId
@@ -35,12 +36,14 @@ from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2.manifest import material_sides
 from openflowsheet.units_v2.types import BoundReaction, ParameterValue
+from openflowsheet.verify.reaction_check import Conserved
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
 
 __all__ = [
     "REASONS",
     "bound_reactions",
     "carried_refusals",
+    "conserved_terms",
     "heat_intervals",
     "indexed",
     "key_admitted",
@@ -278,6 +281,18 @@ def reaction_terms(
         )
         for reaction in reactions
     )
+
+
+def conserved_terms(
+    manifest: Mapping[str, Any], reactions: Sequence[Mapping[str, Any]]
+) -> Conserved | None:
+    """What the verifier is told of a unit whose points declare a `basis` (ADR 0082 D1): the basis
+    by point and the exact ν of the revision's reactions; `None` for any other unit."""
+    points = {p["id"]: p["basis"] for p in manifest["state_points"] if "basis" in p}
+    if not points:
+        return None
+    nu = [{c: Fraction(p, q) for c, (p, q) in r["stoichiometry"].items()} for r in reactions]
+    return Conserved(points, tuple(nu))
 
 
 def heat_intervals(
