@@ -89,6 +89,7 @@ def test_sf_8_the_committed_tables_have_the_recorded_digest() -> None:
         "methods",
         "phase",
         "records",
+        "runs",
         "std",
         "units",
     }
@@ -132,7 +133,7 @@ def test_sf_8_a_tampered_built_in_table_is_still_caught(monkeypatch: pytest.Monk
     tables, prevalidated = discovery.checked_builtin_tables()
     assert tables["legacy"][0]["title"] == 7
     assert prevalidated == frozenset(
-        {"core", "material", "methods", "phase", "records", "std", "units"}
+        {"core", "material", "methods", "phase", "records", "runs", "std", "units"}
     )
     with pytest.raises(RegistryBuildError) as raised:
         Registry.build(builtin_tables=tables, prevalidated=prevalidated)
@@ -151,7 +152,7 @@ def test_sf_8_a_reformatted_table_is_validated_in_full_and_keeps_its_identity(
     monkeypatch.setattr(discovery, "_builtin_bytes", lambda: dict(data))
     tables, prevalidated = discovery.checked_builtin_tables()
     assert prevalidated == frozenset(
-        {"core", "material", "methods", "phase", "records", "std", "units"}
+        {"core", "material", "methods", "phase", "records", "runs", "std", "units"}
     )
     registry = Registry.build(builtin_tables=tables, prevalidated=prevalidated)
     assert registry.registry_sha256 == _committed()

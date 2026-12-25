@@ -39,6 +39,7 @@ from f3_schema_support import F3_OPERATIONS
 from f4_schema_support import F4_MOVED_OPERATIONS, without_f4
 from f5_schema_support import F5_CONTRACT, F5_MOVED_OPERATIONS, without_f5
 from f6_cycle_schema_support import F6_CYCLE_MOVED_OPERATIONS, without_f6_cycle
+from f7_runs_schema_support import without_f7_runs
 from f7_schema_support import F7_MOVED_OPERATIONS, without_f7
 from f8_route_schema_support import F8_ROUTE_MOVED_OPERATIONS, without_f8_route
 from f8_schema_support import F8_MOVED_OPERATIONS, F8_REPORT_MEMBERS, without_f8
@@ -200,12 +201,18 @@ def _resolved(
     return {**members, "allOf": [target]}
 
 
-def resolved_response(operation: Operation) -> Any:
+def _live_response(operation: Operation) -> Any:
     """The operation's response schema with every `$ref` inlined, recursively: a `$ref` alone is
     replaced by its target, one with siblings becomes `allOf: [target]` beside them."""
     if operation.response_schema is None:
         return None
     return _resolved(dict(operation.response_schema), "", _published(), ())
+
+
+def resolved_response(operation: Operation) -> Any:
+    """`_live_response` without F7-WO7a's additions (`without_f7_runs`, the newest link), which
+    every snapshot up to `SNAPSHOT_F7` predates."""
+    return without_f7_runs(_live_response(operation))
 
 
 def _digest(document: Any) -> str | None:
@@ -487,6 +494,21 @@ SNAPSHOT_F7: dict[str, str | None] = {
     "submit_job": "47eaf8062ebac27d6222b19ea5a85521174ea0a7f5780566d695c24dd18086f6",
     "wait_job": "fee7d90c4014b27c221bb12fc545dcfe05dde5b6bb80521752a4aea52742a728",
 }
+#: F7-WO7a (ADR 0066 D11): the `run` operation and `run_body` (a job's request), the job result's
+#: three members, and the report's four tasks and statuses (`validate` and the transactions). With
+#: them removed (`tests/f7_runs_schema_support.py`) each row is its earlier value again
+#: (`test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot`).
+SNAPSHOT_F7_RUNS: dict[str, str | None] = {
+    "cancel_job": "abf987b1937ba29d434508d05828333490648072d10214bd90aaa97200607016",
+    "commit_change": "0c84052c8abd7886be45e74f11cc51abd0f094265f8dfe7a950d7ffa9591403b",
+    "get_job": "abf987b1937ba29d434508d05828333490648072d10214bd90aaa97200607016",
+    "get_job_result": "723759a63c6d65900fbdd77848f93d515c01158e64c2d03f6b96171507ccda84",
+    "list_jobs": "014a3f879b8ea0e61bfa591eb0c795ed0acd77134216009c472b34ee9d946e22",
+    "preview_change": "0c84052c8abd7886be45e74f11cc51abd0f094265f8dfe7a950d7ffa9591403b",
+    "submit_job": "f4eebf4f9497fdacf768eb9f02b7d9834ab6b72e2f0650465830e5b869313325",
+    "validate": "37426cd27086c697319f44ea90649b2e9b3809d5df9c56bbd14a069b480e990f",
+    "wait_job": "6d071e0cd760abb01d2490ba5861da1ddb2bb3530bf139d4c978bf98cbc6d8c4",
+}
 #: The rows later than X04, each with its own snapshot (F1's, F3's, X06's and X11's; F2 adds no
 #: row).
 LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS
@@ -536,9 +558,9 @@ SNAPSHOT_BEFORE_F7: dict[str, str | None] = {
 
 
 def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
-    measured = {name: _digest(resolved_response(op)) for name, op in OPERATIONS.items()}
+    measured = {name: _digest(_live_response(op)) for name, op in OPERATIONS.items()}
     assert len(measured) == 40
-    assert measured == {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7}
+    assert measured == {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7, **SNAPSHOT_F7_RUNS}
     assert set(SNAPSHOT_F7) == F7_MOVED_OPERATIONS
     assert set(SNAPSHOT_F6_CYCLE) == F6_CYCLE_MOVED_OPERATIONS
     assert set(SNAPSHOT_PRISMA) == PRISMA_MOVED_OPERATIONS
@@ -559,6 +581,13 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
     assert SNAPSHOT_ST["get_stream_table"] == SNAPSHOT_AT_B13D556["get_artifact"]
     for operation in OPERATIONS.values():
         assert "$ref" not in canonical_json(resolved_response(operation)).decode("utf-8")
+
+
+def test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot() -> None:
+    earlier = {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7}
+    assert {n: _digest(resolved_response(op)) for n, op in OPERATIONS.items()} == earlier
+    live = {name: _digest(_live_response(op)) for name, op in OPERATIONS.items()}
+    assert {name for name in live if live[name] != earlier[name]} == set(SNAPSHOT_F7_RUNS)
 
 
 def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> None:
