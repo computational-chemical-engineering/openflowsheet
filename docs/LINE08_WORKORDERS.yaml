@@ -685,11 +685,11 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['ramps to no flow, appearances without a held solve, halved iterate, located reversal']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 166
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6d.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:164'
     merge: null
     note: ''
   - id: 'F7-WO6e'
