@@ -1,6 +1,6 @@
 # LINE08-D08-TX: the transient integrator and its work orders
 
-Design lane, `architect`. New worktree `.claude/worktrees/d08tx`, branch `wp/D08-TX` from `wp/F7` (4d70df1fa). Rules: `docs/LINE08_RULES.md`. No production code. Do not spawn sub-agents, do not push. **Budget 170k tokens, hard stop 250k:** the parts are in order of weight; commit each when it stands; at the stop, say which are open.
+Design lane, `architect`. New worktree `.claude/worktrees/d08tx`, branch `wp/D08-TX2` (the old `wp/D08-TX` holds the registration and is merged) from `wp/F7` (4d70df1fa). Rules: `docs/LINE08_RULES.md`. No production code. Do not spawn sub-agents, do not push. **Budget 170k tokens, hard stop 250k:** the parts are in order of weight; commit each when it stands; at the stop, say which are open.
 
 **The task.** F7 has built the equation form for dynamics, the events, the ledger and a step loop of fixed order 1 to 3 without error control (`bdf.fixed1` and its test orders; `src/openflowsheet/dynamic/`, 3478 lines). TX makes it a product: an integrator of order 1 to 5 with error control, the dynamic units and the PI controller in `std/`, a co-simulated unit, and `transient` as a run kind that users call. Design it so that an Opus engineer can build it in work orders of at most 300k tokens each, without a new design question.
 

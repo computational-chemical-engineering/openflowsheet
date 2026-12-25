@@ -779,7 +779,7 @@ workorders:
     lane: architect
     status: running
     order: 215
-    branch: 'wp/D08-TX'
+    branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-D08-TX.md'
     judgment: null
     merge: null
