@@ -189,7 +189,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: REL060's manifest (`139a20e…`, `tested`, 3 and 0), harvested for 0.7.0, moves it on `wp/REL070`.
 #: INFRA-1's manifest (57ebf1aac, 5 limitations, 1 non-pass check: INFRA-1.FULL; LINE08,
 #: 2026-12-25) moves it.
-HARVEST_SIZE = (152, 1499, 206)
+#: X13's manifest (c5d223def, 7 limitations, no non-pass check; LINE08 X13-CLOSE,
+#: 2026-12-25) moves it.
+HARVEST_SIZE = (153, 1506, 206)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

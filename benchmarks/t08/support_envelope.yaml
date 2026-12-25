@@ -1405,11 +1405,14 @@ limitations:
       of L-X13-1; an irreversible partial-pressure rate needs only h. No Langmuir–Hinshelwood or
       `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched
       and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large
-      volume gives `rate_beyond_resolution`.
+      volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned,
+      `relative`) with a right state. An irreversible reaction at almost full conversion is
+      UNVERIFIED for that relative number alone, and no notice says why.
     evidence:
       - tests/x13/test_x13_cstr.py::test_a16_kinetic_codes
       - tests/x13/test_x13_cstr.py::test_a19_kc3_default_start
       - tests/x13/test_x13_cstr.py::test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too
+      - doc:docs/derivations/X13-rulings.md §2
       - doc:docs/derivations/X13-spec.md §3.1
       - doc:docs/derivations/X13-spec.md §5
       - doc:docs/derivations/X13-spec.md §10
@@ -12482,3 +12485,48 @@ harvest:
   class: P
   to: []
   note: "process note: INFRA-1.FULL not met: t07_reference red at main, D08-T07-GC19"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[0]
+  sha256: 2359d881b0e81fd1ee680db770576371698755df1904250f50e894e38604e9e9
+  class: P
+  to: []
+  note: "process note: X13 tested not reviewed, not pushed, CI not run; wide run at 92fe614b7"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[1]
+  sha256: eb29ec9dc5f5f05e83573746a724f66ccb29990c93e16161f7c77c2eb00c7184
+  class: P
+  to: []
+  note: "process note: ADR 0082 Amendment 1 and ADR 0065 notes 14-1, 14-2 Proposed"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[2]
+  sha256: 43b8a6e1d31a88c9aef18b39d1bc6b376c64580146e0ba1107b29fb34db5fdd0
+  class: E
+  to:
+  - L-X13-1
+  note: "the X13 records are a checkout file (X13-Q9 open)"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[3]
+  sha256: c7cca26288b3d081dad14aa91bff88a2213a714dd6b4ec9502f6e3f69789f8ea
+  class: E
+  to:
+  - L-X13-3
+  note: "large or nearly converted tanks can end UNVERIFIED"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[4]
+  sha256: 332581a1ff5e92d5d5dd63b07589d2de1d7970297dd353428173ab048ab9f47f
+  class: P
+  to: []
+  note: "process note: two strict xfail controls of X13"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[5]
+  sha256: c68a08d8fd44b635d97f6f7e0fde6db224633f753ff94b6e22788b535a825bf0
+  class: P
+  to: []
+  note: "process note: review notes of X13 not built"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[6]
+  sha256: 9dab5a42c78affd20aa0e063aef097c9134d7bbcdc246128adfd789adb1d77cf
+  class: E
+  to:
+  - L-X13-1
+  note: "no empirical validation of the reactors"
