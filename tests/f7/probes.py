@@ -376,11 +376,11 @@ class ProbeTank(ProbeSteadyTank):
 # -- the holdups of any carried substream ----------------------------------------------------------
 
 #: The kind of what is held of a carried or attribute flow, by the flow's dimension. A number of
-#: particles has no kind of its own.
+#: particles has no kind of its own: it is the integral of its flow (F7-dynamic-v1).
 HELD_KIND: Final[Mapping[str, str]] = {
     "molar_flow": "amount",
     "segment_molar_flow": "amount",
-    "number_flow": "dimensionless",
+    "number_flow": "integral(number_flow)",
 }
 
 

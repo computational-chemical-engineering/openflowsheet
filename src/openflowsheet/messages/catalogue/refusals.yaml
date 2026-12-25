@@ -3110,3 +3110,17 @@ entries:
     examples:
       - params: {columns: "V1@main~N[H2O]#cv"}
       - params: {}
+
+  # ADR 0066 D5 (F7-WO5): `orchestrator/dynamic_policy.py`.
+  - code: event_floor_unregistered
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: An event function has a quantity kind without a registered floor
+    args: [quantity_kind]
+    params: {quantity_kind: {type: text, label: quantity kind}}
+    summary: "An event cannot be located on a quantity of kind {quantity_kind!raw}: no smallest meaningful value is registered for it."
+    why: "An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event."
+    action: "Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio."
+    examples:
+      - params: {quantity_kind: diffusivity}
