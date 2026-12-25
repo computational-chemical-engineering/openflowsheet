@@ -3236,13 +3236,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md section 7.4; DECISION H-A-F1; H-B-2'
     closes: ['0.8.0.dev0 on main; the released-codes freeze; the five G10 re-takes; the manifest temp root']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 62
     branch: 'wp/REL070-after'
     brief: 'docs/briefs/LINE07-REL070-after.md'
     judgment: 'docs/LINE07_DECISIONS.md:6347'
-    merge: null
-    note: 'not pushed; goes to main with the first 0.8 package'
+    merge: '3ce6594f2'
+    note: 'went to main with wp/INFRA-1'
 
 exits:
   - id: E-F4-1

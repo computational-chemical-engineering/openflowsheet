@@ -38,12 +38,12 @@ workorders:
     source: 'docs/briefs/LINE07-D08-F7-CHECK.md:1'
     closes: ['derivation check of the F7 rulings; gates ADR 0066''s card']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 20
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE07-D08-F7-CHECK.md'
     judgment: 'docs/LINE08_DECISIONS.md:7'
-    merge: null
+    merge: '442427ba1'
     note: ''
   - id: 'D08-F7-FIX'
     aliases: []
@@ -51,12 +51,12 @@ workorders:
     source: 'docs/briefs/LINE08-D08-F7-FIX.md:1'
     closes: ['the F7 rulings corrected; gates ADR 0066''s card']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 25
     branch: 'wp/D08-F7-CHECK'
     brief: 'docs/briefs/LINE08-D08-F7-FIX.md'
     judgment: 'docs/LINE08_DECISIONS.md:8'
-    merge: null
+    merge: '442427ba1'
     note: ''
   - id: 'INFRA-1'
     aliases: []
@@ -70,7 +70,7 @@ workorders:
     brief: 'docs/briefs/LINE08-INFRA-1.md'
     judgment: 'docs/LINE08_DECISIONS.md:26'
     closed_by: ['INFRA-2']
-    merge: null
+    merge: '3ce6594f2'
     note: 'agreed with the user 2026-12-21; with reviewer; replaces ~/.cache/line07/gensweep.sh'
   - id: 'INFRA-2'
     aliases: []
@@ -78,12 +78,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (LINE08-INFRA-2)'
     closes: ['pre-push command; x10g_reference repaired; full check set under 30 min at 7 workers']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 92
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-2.md'
     judgment: 'docs/LINE08_DECISIONS.md:41'
-    merge: null
+    merge: '3ce6594f2'
     note: 'promised to the user 2026-12-24; DECISION LINE08-INFRA-2'
   - id: 'INFRA-REVIEW'
     aliases: []
@@ -91,12 +91,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md (INFRA-2 judged)'
     closes: ['the one reviewer pass of INFRA-1 and INFRA-2; gates their merge']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 32
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-REVIEW.md'
     judgment: 'docs/LINE08_DECISIONS.md:46'
-    merge: null
+    merge: '3ce6594f2'
     note: ''
   - id: 'INFRA-3'
     aliases: []
@@ -104,12 +104,12 @@ workorders:
     source: 'docs/reviews/LINE08-INFRA-review.md (wp/INFRA-1)'
     closes: ['M1 to M3, S1 to S5, S7, N1 of the review; gates the merge of wp/INFRA-1']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 33
     branch: 'wp/INFRA-1'
     brief: 'docs/briefs/LINE08-INFRA-3.md'
     judgment: 'docs/LINE08_DECISIONS.md:55'
-    merge: null
+    merge: '3ce6594f2'
     note: ''
   - id: 'D08-T07-GC19'
     aliases: []
@@ -354,13 +354,78 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['vetting of the X13 records, T08.A32']
     lane: specifier
-    status: briefed
+    status: judged-pass
     order: 112
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-A32.md'
+    judgment: 'docs/LINE08_DECISIONS.md:100'
+    merge: null
+    note: ''
+  - id: 'REL071-K3'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: line file, version, RP A-16, K3']
+    lane: Opus
+    status: running
+    order: 101
+    branch: 'wp/REL071'
+    brief: 'docs/briefs/LINE08-REL071-K3.md'
     judgment: null
     merge: null
     note: ''
+  - id: 'REL071-J'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: re-takes, journey, C']
+    lane: Sonnet
+    status: open
+    order: 102
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-RC'
+    aliases: []
+    package: 'REL071'
+    source: 'card ofs-08-patch-071 A'
+    closes: ['0.7.1: RC job, records, lapse report']
+    lane: Sonnet
+    status: open
+    order: 103
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'REL071-H'
+    aliases: []
+    package: 'REL071'
+    source: 'RP 9.2'
+    closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
+    lane: Sonnet
+    status: open
+    order: 104
+    branch: 'wp/REL071'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'tag, dispatch and V14 (b) on a card after the verdict'
+  - id: 'W3-VCKEY'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-spec.md 13.5 (R-1179)'
+    closes: ['the InChIKey of W3 record VC; the W3 record digests re-taken']
+    lane: Sonnet
+    status: open
+    order: 175
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-WO6, on wp/X13'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
@@ -393,11 +458,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 130
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:92'
     merge: null
     note: ''
   - id: 'F7-WO5b'
@@ -406,11 +471,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
     lane: Sonnet
-    status: briefed
+    status: judged-pass
     order: 131
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:103'
     merge: null
     note: ''
   - id: 'X13-WO5'
@@ -432,10 +497,24 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-14', 'E-F7-5 (b)']
     lane: Opus
-    status: open
+    status: judged-miss
     order: 150
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO6a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:109'
+    merge: null
+    note: ''
+    closed_by: ['F7-WO6c']
+  - id: 'F7-WO6c'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['misses of F7-WO6a: tests that notice a fault, paths never run, solve counts, code health']
+    lane: Opus
+    status: running
+    order: 155
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO6c.md'
     judgment: null
     merge: null
     note: ''
@@ -697,8 +776,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-11
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
@@ -709,14 +788,14 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-13
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:92'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:109'
     by: ['F7-WO6a']
     moved_by: null
     note: ''
@@ -762,5 +841,16 @@ line_items:
 non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
+  - docs/briefs/LINE08-071-CARD.md
 
-non_wo_merges: []
+non_wo_merges:
+  - merge: '57ebf1aa'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '0b950699'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'b29eab58'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'ee1cfda5'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '92b7cace'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
