@@ -14,7 +14,8 @@ instances bound in dynamic mode. Beside that it binds:
   `fill_undetermined(<instance>)`.
 
 `TimedProblem` is `V2Problem` with the parameters that change in time as arguments: the parametric
-twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing.
+twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing. It also writes
+the rate row of a saturated controller's integral (`v2_controllers.RateRow`).
 """
 
 from __future__ import annotations
@@ -25,9 +26,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
+import scipy.sparse as sp
 
 from openflowsheet.application import v2_compiled_run as route
-from openflowsheet.application.v2_controllers import loop_refusals
+from openflowsheet.application.v2_controllers import RateRow, loop_refusals
 from openflowsheet.application.v2_scenario import (
     DynamicRefusedError,
     Refusal,
@@ -99,6 +101,7 @@ class TimedProblem(route.V2Problem):
         self.timed = tuple(timed)
         self.values = {name: spec.parameters[name] for name in self.timed}
         self._twin = compile_parametric_twin(spec, self.timed) if self.timed else None
+        self._integrals = {pair.row: pair.column for pair in spec.differential_map or ()}
 
     def set_values(self, values: Mapping[str, float]) -> None:
         """New values of some of the timed parameters; the points' openings stay."""
@@ -111,6 +114,41 @@ class TimedProblem(route.V2Problem):
     def parameters(self) -> dict[str, float]:
         """The full parameter vector now."""
         return {**self.compiled.spec.parameters, **self.values}
+
+    def _rates(self) -> list[tuple[int, int, RateRow]]:
+        """The saturated controllers' rate rows: (row index, the integral's column index, row)."""
+        return [
+            (at, self._position[self._integrals[rate.row]], rate)
+            for at, rate in sorted(self._loops.rates.items())
+        ]
+
+    def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+        found = super().residual(x)
+        rates = {at: rate.value(found[at], float(x[j])) for at, j, rate in self._rates()}
+        return tuple(rates.get(at, v) for at, v in enumerate(found)) if rates else found
+
+    def jacobian(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
+        found, rates = super().jacobian(x), self._rates()
+        if not rates:
+            return found
+        kept = np.ones(found.shape[0])
+        kept[[at for at, _, _ in rates]] = [rate.kept for _, _, rate in rates]
+        scaled = found.tocoo()
+        held = kept[scaled.row] != 0.0
+        rows = np.concatenate([scaled.row[held], [at for at, _, _ in rates]]).astype(np.int64)
+        cols = np.concatenate([scaled.col[held], [j for _, j, _ in rates]]).astype(np.int64)
+        own = [-1.0 / rate.tau_t for _, _, rate in rates]
+        data = np.concatenate([(scaled.data * kept[scaled.row])[held], own])
+        return sp.csc_matrix((data, (rows, cols)), shape=found.shape)
+
+    def pattern(self) -> tuple[tuple[str, str], ...]:
+        rates = {rate.row: rate for _, _, rate in self._rates()}
+        entries = super().pattern()
+        if not rates:
+            return entries
+        gone = {row for row, rate in rates.items() if rate.kept == 0.0}
+        own = tuple((row, self._integrals[row]) for row in rates)
+        return tuple(entry for entry in entries if entry[0] not in gone) + own
 
     def _declared_residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         if self._twin is None:

@@ -1,12 +1,10 @@
 """The level loop of design note F7-refresh 3.7, compiled from its documents, in the step loop.
 
 The drum starts half full at 10 bar with both valves half open and the duty that holds it: every row
-is 0 there. `scenario` changes its inputs. FINDING F7-WO5-B: the route's `Loops` know only the
-steady `std.pid`, so `_Regimes` gives the dynamic controller's reading here (F7-WO6b will)."""
+is 0 there. `scenario` changes its inputs."""
 
 from __future__ import annotations
 
-import dataclasses
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -22,12 +20,10 @@ from document_support import (  # type: ignore[import-not-found]  # noqa: E402,E
     changed,
 )
 
-from openflowsheet.application.v2_controllers import Loops, _Loop  # noqa: E402
 from openflowsheet.application.v2_dynamic import DynamicBinding  # noqa: E402
 from openflowsheet.application.v2_dynamic_run import run_problem  # noqa: E402
 from openflowsheet.dynamic.opening import open_run  # noqa: E402
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run  # noqa: E402
-from openflowsheet.units_v2.controller import COORDINATE, Reading  # noqa: E402
 
 AMOUNT, ENERGY, INTEGRAL = "drum@mixed#cv~N[H2O]", "drum#cv~U", "lic~r[i]"
 PRESSURE: Final = 1.0e6
@@ -35,19 +31,6 @@ PRESSURE: Final = 1.0e6
 DUTY: Final = 1709235.6579419232
 #: The documents' feed: T, K, and P, Pa.
 FEED: Final = (420.0, 2.0e6)
-
-
-class _Regimes(Loops):
-    """`Loops` with the controller `lic`: its row is `out - u`, so u is `out` less the row."""
-
-    def add(self, unit: Any) -> None:
-        (pv,), (out,) = unit.wiring.variables["pv"], unit.wiring.variables["out"]
-        kinds, name = unit.wiring.kinds, unit.binding.instance
-        self._loops[name] = _Loop(f"{name}.pid", out, kinds[pv][0], kinds[out][0], -1, 0.0, 1.0)
-
-    def reading(self, instance: str, x: Any, position: Any, declared: Any) -> Reading:
-        found = super().reading(instance, x, position, declared)
-        return dataclasses.replace(found, unclamped=found.out - found.error)
 
 
 def drum(
@@ -64,14 +47,7 @@ def drum(
         (f"{parameters}/{k}/value", v) for k, v in zip(("t_spec", "p_spec"), state, strict=True)
     ]
     revision = changed(REVISION, changes)
-    found = bound(revision, changed(SCENARIO, [("/t_end", t_end), ("/inputs", list(inputs))]))
-    problem: Any = found.problem
-    (unit,) = [u for u in problem.topology.units if u.binding.instance == "lic"]
-    loops = _Regimes((), (), problem._loops._index, problem._loops._tolerance)
-    loops.add(unit)
-    problem._loops = loops
-    problem.coordinates = (*problem.coordinates, (COORDINATE, "lic"))
-    return found
+    return bound(revision, changed(SCENARIO, [("/t_end", t_end), ("/inputs", list(inputs))]))
 
 
 def feed(times: Sequence[float], values: Sequence[float], kind: str = "piecewise_constant") -> Any:
