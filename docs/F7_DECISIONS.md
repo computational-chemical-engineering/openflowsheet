@@ -687,6 +687,10 @@ As built the 17 differ only in the `compiler` source and `model_version`; `x_sha
 - **Item 6, F7-WO7b-PIN** (R-1314). Served list 682d3e81 -> 558eb7c8. The kind and route registry does not move. `test_x06_mcp_http.py` still named F7-WO1's digest and missed c_23: repaired with c_24.
 - **Item 7, the finding and the repair** (R-1315). The steady path does not silence it: the same callbacks serve both, and the steady problem prints the same traceback when a block refuses. It was seldom seen. The repair is in `compile/casadi_backend.py`, which is not in `COMPILER_MODULES`, so no model version moves. Two cases of `test_drum_level.py`: 1740 lines on stderr before, 0 after.
 
+**Tests seen to fail (scratch copy), one fault at a time.** Base backend (2 tests fail), a defect treated as a refusal (1), no dispatch of `run` (9), no times (1), no output event (6), no interruption check (1), `resume_from` accepted, required roles not judged (3), `options` dropped (4), pointers not mapped (3), kind version not required (1), route not judged (1), a changed `simulation` body (13), times always present (1), the strip without `time_s` (9). The path is pinned in `test_t07_w5a_operations.py`.
+
+**codehealth** against ae10c8558: 51.7 -> 53.7. The rise of 2.0 is the six parameters of `submit_run` in `contract.py` and `local.py`, which D11 fixes. `WorkerResult` moved to `jobs/worker_result.py`, since `runner.py` had passed 1000 lines.
+
 **For the design lane.**
 - What does `{sha256}` in `documents` name? Refused now.
 - How does a request select a route other than the first of its kind? It cannot now.
