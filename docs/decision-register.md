@@ -21629,3 +21629,23 @@ cannot stop taking D2.4 changes. The environment `pypi` admits `main` and tags `
 the environment `pypi`.
 
 **What would reopen it.** A change to the environment's rules, or a workflow that starts on a pushed tag.
+
+## R-1201: 0.7.1 is a patch release on the 0.7 line with evidence package REL071; `packages` is unchanged (REL071) (2026-12-25)
+
+(2026-12-25; REL071; decided by the user that 0.7.1 is prepared, card `ofs-08-patch-071` A, and by the orchestrator for the
+line file, `docs/briefs/LINE08-REL071-K3.md` task 2. Normative text: `release/lines/0.7.json`. Evidence:
+`docs/REL071_DECISIONS.md`.)
+
+**Decision.** `covers` admits 0.7.1 and its b and rc forms besides 0.7.0's. `evidence_package`, `verdict_document` and
+`rc_record` are REL071's (RP.L11 as amended by A-14, R-1069). The envelope is `v0.7-envelope-2`, because its content differs
+from 0.7.0's. `packages`, `required_adrs`, the claim set, the clause, the gates, `rc_items` and the registered phrases are
+0.7.0's unchanged.
+
+**Why `packages` is unchanged.** The repair (a parameter's quantity is of its declared kind and dimension) is two commits and
+no work package, so it has no manifest of its own. Its evidence is `tests/f6/test_line08_kind.py`, the full suite at the
+cut, and the release manifest at C.
+
+**Rejected.** *A package with its own manifest for the repair*: RP asks for none, and X32's precedent (0.5.1) was a package
+that existed already. *Keep REL070*: RP.S22 fails, because `evidence/REL070/` holds 0.7.0's records.
+
+**What would reopen it.** A second change in 0.7.1.
