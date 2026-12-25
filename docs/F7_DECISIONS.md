@@ -561,3 +561,38 @@ covered by the long convergence run only.
 - **`scripts/prepush.py --base 3aa2e6e24` exits 1**, run at efb345264 and not again as a whole. Besides those fixtures (since repaired) it fails on two things that are not this branch's: `wo_ledger` (the merges d657e5c8 and e5e24069 have their rows in `main`'s ledger only) and `t07_reference`
   (GC-19 `fit_record`, LINE08-CHECKS-RED). 29 of the 31 generator checks due pass.
 - **Long tests** (`OPENFLOWSHEET_F7_LONG=1`): the 4 pass: slide and settling at 054769613, the two convergence runs at a2eb4bd8f. The new default tests take about 2 min 15 s on one core.
+
+## F7-WO6d (five repairs of the step loop, rulings round 3), 2026-12-25, base 35499b0a3
+
+- **Item 1 (R-1260), built.** The four feeds of section 1: 12, 12, 8 and 12 steps with one solve each; the form changes at the breakpoint itself (5 s, 1 s, 1 s, never). `GroupRecord.changes` leaves out the set of a point without material.
+  `test_a_ramp_to_or_from_no_flow_ends_typed` and the test of the superheated feed are replaced by one test of the four. The steam feed's form changed by bisection just after 1 s; now it changes at 1 s.
+- **Item 2 (R-1265), built.** `drum(0.5, [feed([5], [100, 200])], ..)` passes 218.83 s. The level loop, order 1, h = 10 s:
+
+| Step to, mol/s | Runs to | Liquid alone at, s (solves) | Vapour back at, s (solves) |
+| --- | --- | --- | --- |
+| 160 | 3000 s, no end code | 2777.980 (13) | 2853.196 (12) |
+| 170 | 2400 s | 1631.249 (13), 2120.294 (17) | 1719.810 (27), 2207.322 (24) |
+| 200 | 1400 s | 780.813 (19), 1121.991 (10) | 913.973 (28), 1241.110 (26) |
+
+  The cubic drum's instants: the appearance has the same digits, the liquid leaves within 1.2e-13 s of before, at order 1 and 2; solves 6 and 9 as before.
+- **The four failures of the trial in `test_vessel_events.py`** are the four cases of one test, each on `attempts == 1` for the phase that appears. It is 0 now, by the ruling; no instant, state or order changed. The same in `test_drum_phases.py` (two cases).
+- **Observation on R-1213.** In the W21 run the set held after the solve was the old one before this change too, so the phase was seeded: the test's text said otherwise and is corrected. With the check `held != before` taken out, the event tests of the compiled and composed vessels pass; the
+  check stays for mixed groups, as ruled, and no test notices it.
+- **FINDING F7-WO6d-A, item 3 left out (R-1270).** Property evaluations (`ComposedProvider.evaluate_phase`) of the two runs of `test_composed_events.py`:
+
+| Halvings | Steam condenses: evaluations, solves; distance of the event over the latent heat | Water boils |
+| --- | --- | --- |
+| none (built) | 7288, 67; 5.1e-6 | 6292, 64; 7.2e-7 |
+| 8 | 46122 (6.3 times), 102; 4.5e-10 | 33636 (5.3 times), 99; 7.8e-10 |
+| 4 | 35187 (4.8 times), 102; 4.5e-10 | 24472 (3.9 times), 99; 7.8e-10 |
+
+  So a phase appears early on `composed.iapws95-v1` by up to 5.1e-6 of the latent heat, 7.7e-5 s in the steam run. The trial of the change already tried no second guess after a solve that used all its halvings, and it did not halve away a slot that is gone.
+  **Where the rest goes (4 halvings, steam):** two locations, not one. The bisection on "the step can be solved" now ends 3.7e-7 of the indicator past saturation, since a one-phase state still evaluates there (33 solves, 17926 evaluations). That is past the band of 1e-8, so the tracked function is located as well (35 solves,
+  13398 evaluations). If the bisection stopped at the first valid trial past a band, part of the first would go. Not tried: it changes the locator.
+  **For the design lane:** the backend gives a refusal as text, so `isinstance(error, SetChangedError)` of the round-3 trial never holds behind it; the points have to be asked again.
+- **DECISION F7-WO6d-3 (R-1272), item 4 (R-1264), built.** Drum of 0.5 m3 cooled with 2 MW from 5 s: ends `outlet_flow_reversal(drum, vapor)` at 16.62171, 16.08081, 15.80754, 15.66064 and 15.58585 s for h = 4, 2, 1, 0.5 and 0.25 s: the differences fall by 1.98, 1.86 and 1.96. The last state has flow 0 and P within 5.3e-6 Pa of
+  5 bar. A jump of the back pressure from 5 to 20 bar at 5 s ends with the same code at 5 s. A step with an event in it is as before. The catalogue's text for the code still says "at the last state before this"; not edited, since its digest is pinned.
+- **Item 5.** With the first distance alone (R-1271) the drum of 1 m3 that floods, and the loop stepped to 200 and 170 mol/s, end `event_chattering`. The search stays; its condition, item 3, fell away as well.
+- **Counts.** Every located event is within 12 + ceil(log2(h / tau_loc)) (`loop_support.over_limit`, asserted in eight tests): 38 and 40 of 46 (steam, water), 34 of 45 (heater's form), at most 28 of 38 to 41 in the flooded drums.
+- **Drum, heater, sink from no flow: it runs.** 0.2 m3 of steam, `valve_void`, cooled from 1 s: the liquid appears at 1.191363537 s (33 solves), the heater's form ends 1.2e-10 s later by bisection (34 solves), and it carries the liquid to the end (30 s, 32 steps, 130 solves). With a duty other than 0 on the heater without flow
+  the start is refused, typed: `SPECIFICATION_CONFLICT`, `zero_flow_conflict(heater.htr_energy)`. Such a duty would have to be 0 until there is flow.

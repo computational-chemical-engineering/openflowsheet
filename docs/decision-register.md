@@ -22029,3 +22029,33 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** `tau_t` required; a conversion between kinds.
 
 **What would reopen it.** A default that is not another parameter's value.
+
+## R-1270: the corrector does not halve a refused iterate; a phase on `composed.iapws95-v1` still appears early by up to 5.1e-6 of the latent heat (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6d, under the orchestrator's ceiling on R-1266.) Authority: brief LINE08-F7-WO6d item 3; `docs/F7_DECISIONS.md` F7-WO6d-A.
+
+**Why.** Property evaluations of the two runs of `test_composed_events.py`, over today's: 6.3 and 5.3 times with 8 halvings, 4.8 and 3.9 with 4. The ceiling was 3. The event is 8e-5 s early.
+
+**Rejected.** 8 or 4 halvings as ruled in R-1266, although both put the events within 1e-9 of the latent heat.
+
+**What would reopen it.** A cheaper refusal of a point at the wrong side of a boundary, or one location in place of the two that the exact boundary needs (F7-WO6d-A), or a TX case in which 5e-6 of the latent heat matters.
+
+## R-1271: the search for a set without the slot that left is needed (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6d.) Authority: `docs/design/F7-rulings-R3.md` section 3; confirms R-1263.
+
+**Why.** With the first distance alone, three runs in which a water drum floods end `event_chattering`: 1 m3 with 200 mol/s of feed (`test_a_drum_that_floods_keeps_its_liquid`), and the level loop stepped to 200 (780.8 s) and 170 mol/s (2120.3 s). With the search all three pass.
+
+**Rejected.** Taking it out; its condition, the change of R-1266, is not built either.
+
+**What would reopen it.** Another way to open a point just past the event.
+
+## R-1272: a reversal is located after the first step in a new set is judged, and an event in the same step keeps the end at the step's start (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6d.) Authority: `docs/design/F7-rulings-R3.md` section 4; `docs/F7_DECISIONS.md` F7-WO6d-3.
+
+**Why.** A step whose opening is not the right one is repeated, so its flows say nothing. Of several outlets the first to turn round ends the run. The section leaves a step with an event as it was: a flow that turned round before that event ends the run at the state before the step.
+
+**Rejected.** Locating the reversal in place of the later event: the ruling says that nothing changes there. It was not looked for in the runs.
+
+**What would reopen it.** A TX case that ends so a long step early.

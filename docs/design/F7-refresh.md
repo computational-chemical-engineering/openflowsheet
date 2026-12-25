@@ -230,7 +230,7 @@ opening, by a claim (no flash, no Newton step), and the tracked trial phases are
 one function. A resumed run is unaffected: a checkpoint re-opens every point.
 
 **Inside a step** the corrector evaluates the step operator at the held opening. The contract's screen is off. An *iterate* that a method
-refuses (not a removed slot) is halved towards the last one that evaluated, at most 8 times: near a boundary an iterate can pass it although
+refuses (not a removed slot) is halved towards the last one that evaluated, at most 8 times (**not built**, R-1270: more than three times the property evaluations): near a boundary an iterate can pass it although
 the solution does not (`F7-rulings-R3.md` section 6).
 
 **After the corrector converges**, evaluate the watch functions at the new state. One that is past its band (`F7-rulings.md` R2: g < -delta)
