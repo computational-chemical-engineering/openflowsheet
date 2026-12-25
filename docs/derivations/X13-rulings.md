@@ -1,9 +1,10 @@
-# X13 rulings: questions raised by the four reactor units (D08-X13-R5)
+# X13 rulings: questions raised by the four reactor units (D08-X13-R5, D08-X13-R6)
 
 **Authority and scope.** Design-lane rulings of 2026-12-25 on brief `docs/briefs/LINE08-D08-X13-R5.md` (six questions), the seventh question
 X13-IGNITED-START, and one defect found on the way (ruling 8). The texts they change are already changed: X13-spec (sections 3.2 to 6.4, A16, A18, A24,
 A42 to A47, log 13.6), ADR 0082 Amendment 1, ADR 0065 notes 14-1 and 14-2. Register R-1230 to R-1236. Code anchors are at 5308b9879.
-Numbers marked [g] are claims of `docs/derivations/scripts/x13_ignition.py` (46 claims, 24 s, `--check`); the others were measured once
+Rulings 11 and 12 (brief `LINE08-D08-X13-R6.md`, same day) were added after the build of ruling 7; their register rows are R-1250 to R-1252.
+Numbers marked [g] are claims or values of `docs/derivations/scripts/x13_ignition.py` (64 claims, 53 s, `--check`); the others were measured once
 through the service with throwaway scripts and are quoted as such.
 
 ## 1. A16: the code for ν = (1, 1, 1) (R-1230)
@@ -142,3 +143,83 @@ If the two forms of W4 leave a failure in the set "T specified", the engineer re
 **Not verified.** The two forms of `std.pfr` were not prototyped. The second start was tried through `initialization_hint` for one tank per flowsheet, not for two tanks in series or in a recycle.
 The counts 110, 59, 51 and the tables of rulings 2, 5 and 7 come from scripts that are not in the repository. The gain 47.5 behind the notice's threshold is KC2's; another reaction can have a larger one, and then the notice comes late.
 The search for other readers of a claimed root number covered `src/openflowsheet/verify` only.
+
+## 11. PF5 and the rounding of `std.pfr` (X13-WO7 open 1; R-1250, R-1251; brief D08-X13-R6)
+
+**Cause, measured** (N = 4, k_ref 0.13375, feed CO 1 and H2O 3 mol/s, `cubic.pr-v1`; anchors of rulings 11 and 12 at 8a563d15f). The rows are `colloc[r1][10]`, `[11]`, `[12]`, the
+three of the ignited element: 2.0e-8, −1.8e-8, −4.1e-8 mol/s at the start and 6.6e-10, −1.7e-9, 4.6e-9 at the last state, tolerance 1e-9. All others stand below
+2e-14. The state is at equilibrium at 747.6 K (not 930 K: 0.93 is the extent), where the forward and the reverse rate are 2.79e7 mol/(m³ s) each [g].
+
+| What moves row 12 | by, mol/s |
+| --- | --- |
+| one ulp of H at node 12 (1.2e-10 W) | 4.7e-9 [g], measured 4.7e-9 |
+| one ulp of the largest g°/(RT), 90.6, in Σ ν g° | 1.1e-8 [g] |
+| scatter of the row over 601 neighbouring values of H, the slope removed | 8.7e-9 (standard deviation), 3.0e-8 (largest) |
+
+So the last digit of ĥ is the smaller part; the rounding of the exponent of 1/K is the larger. Of the 601 neighbours at most 1 in 500 is within the tolerance in a given row, and three rows are needed at once.
+**The falsifier:** the same reactor made smaller, feed and V times s. Each relative rounding stays, the absolute residual falls with s, and nothing else changes:
+
+| s | 1 | 0.1 | 0.03 | 0.01 | 0.003 | 0.001 |
+| --- | --- | --- | --- | --- | --- | --- |
+| S, mol/s (below) | 7.0e6 | 7.0e5 | 2.1e5 | 7.0e4 | 2.1e4 | 7.0e3 |
+| solve | LINE_SEARCH_FAILED | LINE_SEARCH_FAILED | converged | converged | converged | converged |
+
+**Decision (what the user gets).** The failed run stays failed and carries the notice `rate_beyond_resolution(<instance>, <r>)`, converged or not, as for `std.cstr`. No tolerance changes.
+**Its measure, per row.** Row i of element e holds (V/N) Σ_j a_ij r(e, j). With S_(e,i) = (V/N) Σ_j |a_ij| r_b(e, j), r_b the reverse rate at the node: the notice is given when
+max S_(e,i) ≥ 2e13 times the tolerance of the `colloc` rows. The largest is the last stage, whose weights are positive with sum 1: S is **the reverse flow of one element**, not V r_b of the reactor.
+**Its size.** One node moves a row by 1.13e-14 of its share (V/N) a_ij r_b (standard deviation; six rows of N = 4 and 8 agree to 3 %). Three independent nodes give 1.13e-14 · 0.645 S = 7.3e-15 S,
+0.645 the 2-norm of (a_31, a_32, a_33). That is a fifth of the tolerance at S = 2.7e13 tolerances. The tank's 2e13 came from another case and another gain (KC2, ĥ alone); the two agree to 35 %, so
+both units keep the one constant 2e13. Between 2e4 and about 2e5 mol/s a run can converge and carry the notice. Another law (200 kJ/mol, 540 K, N = 8) gives the same limits: converged at S = 1.3e5, failed at 1.3e6.
+With `isothermal` the exponent does not scatter and the notice comes early: at S = 7.5e4 the rows stand at 5.7e-11. It is a notice, not a failure, so there is no second constant.
+**What the user does** (the text for `std.pfr`): more `elements`, since S falls as 1/N and an ignition may lie closer to the outlet than the grid can tell; at equilibrium, `std.equilibrium_reactor`.
+On PF5 the first advice is right: the scheme gives 0.93237 at N = 4, 8, 16, 0.13821 at 32 and 0.13849 at 256, the exact value (verifier's march, ideal gas). Through the service N = 32 converges, and V7 says: order 3.768, try 180.
+
+**Rejected.** *The old refusal* `discretisation_unresolved(R, N)`: at the start PF5 and PF6 are the same thing, an element with an ignited solution only, and PF6 is right. Only finer grids tell them apart; that is V7's
+work, on a converged state. *A wider tolerance or a row divided by its own scale:* ruling 2. *V7 on the last state of a failed run:* it would judge a state that is no solution.
+
+**A36.** Its test calls `discretisation_check` with the verifier's own march of PF5; it did so before W3 too, when the service refused PF5 at the start. That proves the rule, not that the
+service reaches it. At 1 mol/s it hardly can: ε falls as 1/S, so ε alone passes PF5's kind only for S above about 5.6e5 mol/s, where rounding stops the solve. **A49** closes the gap: PF5 on the service's method at s = 0.001 with
+k_ref 0.13543, whose ignition lies 0.05 % beyond the outlet [g]. Measured: converged, worst `colloc` 1.2e-10, extent 0.93254 s against the exact 0.22826 s [g]; ε = 7.4e-11 passes its
+limit 9.3e-10, the order −0.967 fails, and `discretisation.R` is the only failing check. A36 and A49 together are enough. (At k_ref 0.13375 the ignition on `cubic.pr-v1` is 1.3 % beyond, and N = 16 sees it.)
+
+**W7** (Opus, after W5, which has the notice for `std.cstr`). `application/v2_run_report.py`: S from the node points of a `std.pfr` at the last state, with its own reader of r_b
+(as `PointRates.at`, the reverse term alone); a dormant outlet has none. Catalogue: the text for `std.pfr`. About 60 lines. Tests: A48, A49. Expected S: 6.96e6 for A48, 7.05e3 for A49.
+Controls: with V r_b of the reactor in place of S, A49 (2.8e4) gets the notice; with the order rule off, A49 is VERIFIED.
+
+## 12. An ignited tank in a recycle (X13-WO7 open 2; R-1252)
+
+**Cause.** Not "the split of the unmarched outlet": the tear holds the **whole** outlet. `std.splitter`'s start copies its inlet into both branches (`v2_compiled_run.py:1687`), so in the second pass
+the tank marches on the feed and the recycle once more: 2.2 times the feed at a recycle of 0.2. Its first steady state is then the cold one: at 560 K an extent of 0.068 against 0.633 for the tank alone [g].
+**The proposal as made does not work.** One more pass from that outlet: 560 K still fails at 0.2 (both hints) and at 0.5 (cold), the tear growing by a feed per pass; only 600 K is cured. With the split applied in the second pass, 560 K with a cold hint still fails.
+
+**Decision: a third start, with the recycles empty.** A plant starts with its recycles empty; the ignited state then comes from the feed, and the recycle fills with it. Rule (X13-spec 3.2):
+1. When: the first solve ended in an outcome of `RETRY`, the second start gave no converged result, the flowsheet has a `std.cstr`, and the first start discarded the state of a tear.
+2. One propagation with those tears at zero flow (amounts 0, their discarded ĥ and P); each tank marches as in the second start. Then each tear takes the state its source gave in this same pass.
+3. One solve from there, used only if it converges. A refusal or a numerical failure in 2 or 3 ends it, and the run reports its first result.
+4. The accepted result carries the attempts and counters of all three solves; `start_source` is `initializer_repropagated`.
+
+*Work bound:* one propagation, one compilation and one solve with its own attempt budget more than today, and only for a run that fails today. *Unchanged:* a run that converges at the first or the second start ends before 1.
+
+| KC6's tank, k_ref 4.2; hint = temperature of the recycle | as built | third start |
+| --- | --- | --- |
+| own outlet returned: 560 K, 0.2 (hints 560 and 900 K); 560 K, 0.5 (560 K) | not converged, `flowsheet` | VERIFIED, ξ 0.633018, 787.8308 K |
+| own outlet: 600 K, 0.5 (600 K) | not converged, `flowsheet` | VERIFIED, ξ 0.668871, 834.6989 K |
+| two tanks in the loop: 560 K, 0.2; 600 K, 0.5 | not converged, `flowsheet` for both | VERIFIED, ξ 0.615218 and 0.129767; 0.621597 and 0.107728 |
+| 560 and 600 K, 0.5 (900 K); 600 K, 0.2; 640 K, 0.2 and 0.5; preheated 500 K; two tanks in series | VERIFIED | the same bytes |
+| another composition (RC1 and nine more, below) | VERIFIED | the same bytes (five compared) |
+| 560 K, 0.2, the tear being the mixed inlet of the tank (0.5 converges) | not converged, `flowsheet` | not converged: an empty tear leaves the tank without feed |
+
+**A recycle of another composition.** A separator returns 0.3 of CO and H2O and 0.05 of CO2 and H2 at 570 K to KC6's tank fed at 570 K (RC1). `scipy` (`brentq` on the scalar balance) and 50 digits [g] give one state,
+ξ 0.665843956, 765.5819 K; the service finds it at the second start, VERIFIED. With other splits and feeds from 560 to 640 K it finds the first state above ξ = 0 in all ten flowsheets tried, to 1e-8 mol/s.
+None needed the third start, so that it helps such a recycle is not shown.
+
+**Rejected.** *Splits in the start of `std.splitter`:* right in itself, but it moves the start of every flowsheet with a splitter and does not cure 560 K. *A second pass after the empty one:* tried on the seven failures of the table, it cures no more of them.
+*The empty recycle in place of the second start:* it would change runs that converge now, and it drops what a hint says of a state that only the recycle sustains.
+**For the guide:** give the hint on the recycle, not on the mixed feed of the reactor, with the flows and the temperature expected after the reaction.
+
+**W8** (Opus). `application/v2_repropagation.py` (`repropagated`), `v2_compiled_run.py:2614`, the guide's recycle paragraph (`docs-site/guide/generic-units.md:115`). About 50 lines; `merged` twice. Tests: A50, A51, and
+`test_a_flowsheet_that_fails_from_the_steady_tank_says_so`, which now converges: its place takes the mixed-inlet case of the table. Controls: tears at their discarded state instead of empty fail A50 at 560 K; for a run that converges at the second start a third
+composition raises.
+
+**Not verified in rulings 11 and 12.** Two reactions in one `std.pfr`. Machines other than TR09. A heat exchanger or a flash inside the loop with an empty
+recycle: a refusal there falls back to rule 3. A third start after a *refused* second one was not run. The tables come from throwaway scripts; only [g] is reproducible.

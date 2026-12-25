@@ -913,7 +913,7 @@ checks:
     requires: []
     outputs: [docs/derivations/scripts/x13_ignition.json]
     inputs: [docs/derivations/scripts/x13_kernel.py]
-    cost_s: 24
+    cost_s: 53
     expect: 0
   - id: x13_records
     argv: [python, docs/derivations/scripts/x13_records.py, "--check"]

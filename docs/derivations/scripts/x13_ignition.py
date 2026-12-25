@@ -1,5 +1,6 @@
 """Reference states and claims for the second start of `std.cstr` (docs/derivations/X13-rulings.md,
-ruling 7) and the scale of its rate row (ruling 2).
+ruling 7) and the scale of its rate row (ruling 2); the same for `std.pfr` (ruling 11), and tanks
+with a recycle (ruling 12).
 
 `python x13_ignition.py` writes `x13_ignition.json`; `--check` compares it byte for byte. States are
 solved at 50 digits on the Peng-Robinson face of `x13_kernel.py`; nothing of `openflowsheet` is
@@ -366,6 +367,104 @@ def long_path():
     }  # fmt: skip
 
 
+def false_ignition():
+    """PF5 on the method of the service (ruling 11): what rounding does to the rows of its last
+    element, and the reactor of A49, which is 1000 times smaller and ignites just after its end."""
+    law = reaction(SHIFT, 0.13375, 3e5, 500.0, SHIFT_ORDERS)
+    sharp, _ = pair(tuple(SHIFT), {"CO": 1.0, "H2O": 3.0}, 500.0, 1e5, 1.0, [law])
+
+    def net(x):
+        forward, back = sharp.terms([x])[0]
+        return forward - back
+
+    end = mp.findroot(net, (mp.mpf("0.93"), mp.mpf("0.94")), solver="anderson", tol=1e-60)
+    t, face, n = sharp.temperature([end]), sharp.face, sharp.amounts([end])
+    back = float(sharp.terms([end])[0][1])
+    pure = list(zip(sharp.species, face.pure(t), face.g0(t), strict=True))
+    heat = abs(sum(SHIFT[c] * p[0] for c, p, _ in pure))
+    capacity = (face.enthalpy(t + 1, sharp.p, n) - face.enthalpy(t - 1, sharp.p, n)) / 2
+    last, largest = back / 4 / 9, max(abs(float(g)) for _, _, g in pure)  # a_33 = 1/9, N = 4
+    by_h = float(last * heat / (k.R * t**2) / capacity) * math.ulp(float(sharp.heat))
+    by_g = last * math.ulp(largest)
+    claim("PF5: one ulp of a node's H, and one of its largest g/(RT), each move the last row by"
+          " more than 1e-9 mol/s", min(by_h, by_g) > 1e-9, f"{by_h} {by_g}")  # fmt: skip
+    claim("PF5 at 1/1000 of the size: neither moves it by more than a fiftieth of 1e-9",
+          max(by_h, by_g) / 1000 < 2e-11)  # fmt: skip
+    claim("PF5: the reverse flow of an element is above 2e4 mol/s, and below it at 1/1000",
+          back / 4 > 2e4 > back / 4000, back)  # fmt: skip
+    k_ref = mp.mpf("0.13543")
+    steps = [mp.mpf(v) for v in ("0", "0.01", "0.03", "0.07")]
+    with mp.workdps(20):
+        x = mp.mpf("0.13")  # Newton's steps on z(x) = 1, z the integral of dx / net
+
+        def reached(x):
+            return mp.quad(lambda y: 1 / net(y), [*steps, x], maxdegree=5) * law.law[0] / k_ref
+
+        for _ in range(9):
+            off = reached(x) - 1
+            x = min(x - off * net(x) * k_ref / law.law[0], mp.mpf("0.4"))
+        claim("A49: the extent at the outlet", abs(reached(x) - 1) < 1e-12, reached(x))
+        whole = reached(mp.mpf("0.9"))
+    claim("A49: the ignition is less than 0.1 % beyond the outlet", 1 < whole < 1.001, whole)
+    claim("A49: the ignited outlet of the grid is wrong by more than 0.7 of the CO", end - x > 0.7)
+    return {
+        "why": "a grid's false ignition: rounding stops the solve at 1 mol/s, not at 0.001 mol/s",
+        "feed": {"CO": 1.0, "H2O": 3.0}, "T_in": 500.0, "P": 1e5, "V_m3": 1.0,
+        "law": [0.13375, 3e5, 500.0], "orders": SHIFT_ORDERS, "elements": 4,
+        "equilibrium_extent": s(end), "equilibrium_temperature_K": s(t),
+        "reverse_flow_mol_s": round(back), "largest_g_over_RT": round(largest, 1),
+        "one_ulp_moves_the_last_row_by": {"H": f"{by_h:.1e}", "g": f"{by_g:.1e}"},
+        "A49": {"size": 1e-3, "k_ref": 0.13543, "z_at_extent_0.9": round(float(whole), 6),
+                "extent_exact_over_size": mp.nstr(x, 9)},
+    }  # fmt: skip
+
+
+class Loop(Tank):
+    """A tank with a separator behind it that returns the part `split` of each component at `back`
+    K; xi is the tank's extent, and the feed is that of the loop."""
+
+    def __init__(self, *given, split, back, **more):
+        super().__init__(*given, **more)
+        self.split, self.back = [self.num.num(split[c]) for c in self.species], back
+        self.fed = self.heat
+
+    def amounts(self, xi):
+        return [n / (1 - f) for n, f in zip(super().amounts(xi), self.split, strict=True)]
+
+    def temperature(self, xi):
+        returned = [f * n for f, n in zip(self.split, self.amounts(xi), strict=True)]
+        self.heat = self.fed + self.face.enthalpy(self.num.num(self.back), self.p, returned)
+        return super().temperature(xi)
+
+
+def recycles():
+    """Ruling 12: KC6 fed at 560 and 600 K, whose state a recycle of its own outlet keeps, what the
+    second start of X13-WO7 marches instead, and RC1, a recycle of another composition."""
+    law, out = reaction(SHIFT, 4.2, 7e4, 680.0, SHIFT_ORDERS), {}
+    for t in (560.0, 600.0):
+        sharp, tank = pair(tuple(FEED), FEED, t, 1e5, 0.9, [law])
+        claim(f"KC6 fed at {t} K: one steady state", len(crossings(tank, 1.0)) == 1)
+        found = settle(tank, [0.0])
+        x = exact(sharp, [mp.mpf(found[0][0])])
+        agrees(f"KC6 fed at {t} K", found, x, tank)
+        out[f"KC6_fed_at_{t:.0f}_K"] = state(sharp, x)
+        doubled = {c: 2.2 * n for c, n in FEED.items()}  # the feed, its recycle, both once more
+        cold = settle(Tank(tuple(FEED), doubled, t, 1e5, 0.9, [law], num=FL), [0.0])
+        out[f"KC6_fed_at_{t:.0f}_K"]["march_with_2.2_times_the_feed"] = round(cold[0][0], 6)
+    claim("KC6 fed at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
+          out["KC6_fed_at_560_K"]["march_with_2.2_times_the_feed"] < 0.1)  # fmt: skip
+    given = (tuple(FEED), FEED, 570.0, 1e5, 0.9, [law])
+    how = {"split": {"CO": 0.3, "H2O": 0.3, "CO2": 0.05, "H2": 0.05}, "back": 570.0}
+    sharp, tank = Loop(*given, **how), Loop(*given, **how, num=FL)
+    held = crossings(tank, 1.0)
+    claim("RC1: one steady state", len(held) == 1, held)
+    x = exact(sharp, [mp.mpf(sum(held[0])) / 2])
+    alone = settle(Tank(*given, num=FL), [0.0])[0][0]
+    claim("RC1: the state is not that of the tank alone", abs(alone - x[0]) > 1e-3, alone)
+    out["RC1"] = {"T_in": 570.0, **how, **state(sharp, x), "alone": round(alone, 6)}
+    return out
+
+
 def three_states():
     """KC3 again: which of its three states a march reaches from where."""
     law = reaction(SHIFT, 4.0, 1.2e5, 640.0, {"CO": 1}, reversible=False)
@@ -408,10 +507,11 @@ def sweep(seed=20261225, count=150):
 
 def build():
     doc = {
-        "what": "reference states and claims for X13-rulings.md, rulings 2 and 7",
+        "what": "reference states and claims for X13-rulings.md, rulings 2, 7, 11 and 12",
         "generator": "docs/derivations/scripts/x13_ignition.py",
         "KC6": ignited(), "KC7": two_reactions(), "KC8": exhausted(),
         "PF6": long_path(), "KC2": near_equilibrium(), "KC3_marches": three_states(),
+        "PF5": false_ignition(), "recycles": recycles(),
         "sweep": sweep(),
     }  # fmt: skip
     return json.dumps({**doc, "claims": CLAIMS}, indent=1) + "\n"
