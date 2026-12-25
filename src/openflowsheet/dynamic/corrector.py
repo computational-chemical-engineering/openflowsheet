@@ -72,12 +72,14 @@ class StepRefusedError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Solved:
-    """`rates` are F_r at the solution, in the differential map's order. `held_back`: the algebraic
+    """`rates` are F_r at the solution and `own` the rows' own values of the differential columns,
+    (F_r - psi_r) / a, both in the differential map's order. `held_back`: the algebraic
     columns that stay on their bound while their row asks for less, with how much, scaled. Their
     rows do not hold: such a state shows that an event is past, and is never accepted."""
 
     x: npt.NDArray[np.float64]
     rates: npt.NDArray[np.float64]
+    own: npt.NDArray[np.float64]
     iterations: int
     underflow: tuple[str, ...]
     held_back: tuple[tuple[str, float], ...] = ()
@@ -248,7 +250,7 @@ class Corrector:
         if np.any(self._amounts[self.columns] & (held > 0.0) & (held < SMALLEST)):
             raise StepRefusedError("not_converged", "an amount below the smallest normal double")
         names = tuple(self.pairs[k].column for k in np.flatnonzero(lost))
-        return Solved(found, rates, iterations, names)
+        return Solved(found, rates, held, iterations, names)
 
 
 def newton_step(

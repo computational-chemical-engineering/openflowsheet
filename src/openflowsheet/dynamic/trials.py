@@ -85,8 +85,7 @@ class Trials:
         rows = self.history[: min(self.order, len(self.history))]
         newest = rows[0]
         formula = self.integrator.formula(h, [newest.t - row.t for row in rows])
-        columns = self.corrector.columns
-        psi = formula.past([row.x[columns] for row in rows])
+        psi = formula.past([row.own for row in rows])
         self.inputs(t)
         guesses = [newest.x]
         if len(self.history) > 1:

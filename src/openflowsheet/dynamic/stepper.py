@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.corrector import Corrector, CorrectorSettings, Solved
-from openflowsheet.dynamic.formula import BDF_FIXED1, HistoryRow, Integrator
+from openflowsheet.dynamic.formula import BDF_FIXED1, ROWS_KEPT, HistoryRow, Integrator
 from openflowsheet.dynamic.inputs import breakpoints
 from openflowsheet.dynamic.ledger import Balance, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
@@ -131,13 +131,14 @@ class _Loop:
         reader = WatchReader(problem, spec, given.policy, given.volumes, tolerance, (start, t0))
         rows = [pair.row for pair in spec.differential_map]
         ledger = Ledger(given.balances, problem.variable_ids, rows)
-        first = HistoryRow(t0, 0, start, ledger.zero())
+        corrector = Corrector(problem, spec.differential_map, settings.corrector)
+        self._columns = corrector.columns
+        first = HistoryRow(t0, 0, start, start[self._columns], ledger.zero())
         entries = opening.record.signature
         self.state = RunState(given, reader, first, entries)
         self.result = RunResult([first], [], ledger)
         on_row(first)
         self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
-        corrector = Corrector(problem, spec.differential_map, settings.corrector)
         self.search = StepSearch(self.state, corrector, settings.integrator, given.policy.locator)
 
     def advance(self) -> None:
@@ -167,9 +168,8 @@ class _Loop:
         ledger = self.result.ledger
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.h, solved.x, solved.rates)
-        row = HistoryRow(trial.t, trial.formula.order, solved.x, q)
-        kept = self._settings.integrator.order + 1
-        state.history = [row, *state.history][:kept]
+        row = HistoryRow(trial.t, trial.formula.order, solved.x, solved.own, q)
+        state.history = [row, *state.history][:ROWS_KEPT]
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         self.result.rows.append(row)
@@ -193,7 +193,7 @@ class _Loop:
 
     def _restarted(self, x: npt.NDArray[np.float64]) -> None:
         """A re-initialised state at the present instant: the history is that one row."""
-        row = HistoryRow(self.state.t, 0, x, self.state.history[0].q)
+        row = HistoryRow(self.state.t, 0, x, x[self._columns], self.state.history[0].q)
         self.state.history = [row]
         self.result.rows.append(row)
         self._on_row(row)

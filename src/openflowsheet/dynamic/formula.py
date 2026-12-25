@@ -16,7 +16,10 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
-__all__ = ["BDF_FIXED1", "HistoryRow", "Integrator", "StepFormula"]
+__all__ = ["BDF_FIXED1", "ROWS_KEPT", "HistoryRow", "Integrator", "StepFormula"]
+
+#: The rows that the loop keeps: order 5 and the test for order 6 read k + 2 = 7.
+ROWS_KEPT: Final = 7
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,11 +42,14 @@ class StepFormula:
 @dataclass(frozen=True, slots=True)
 class HistoryRow:
     """An accepted state and the ledger's running integrals there (`ledger.Ledger`). `order` is that
-    of the step that ends here, 0 for an initial or re-initialised state."""
+    of the step that ends here, 0 for an initial or re-initialised state. `own`: the balance rows'
+    own values X of the differential columns, in the map's order; only psi reads them
+    (`docs/design/TX-design.md` section 3)."""
 
     t: float
     order: int
     x: npt.NDArray[np.float64]
+    own: npt.NDArray[np.float64]
     q: npt.NDArray[np.float64]
 
 
