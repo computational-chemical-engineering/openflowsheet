@@ -73,6 +73,17 @@ class Memory:
         return after, after.state == "in_band" and value < -self.band
 
 
+def _between(
+    low: tuple[float, float | None], high: tuple[float, float], keep: float | None
+) -> float:
+    """The next trial between two (length, value): the zero of the line through them, at least
+    `keep` from either; the middle without `keep` or without a value at `low`."""
+    if keep is None or low[1] is None:
+        return 0.5 * (low[0] + high[0])
+    c = high[0] - high[1] * (high[0] - low[0]) / (high[1] - low[1])
+    return min(max(c, low[0] + keep), high[0] - keep)
+
+
 def two_sided(
     g: Callable[[float], float | None],
     ends: tuple[float, float],
@@ -89,11 +100,9 @@ def two_sided(
     while high - low > tau:
         if trials + 1 >= numbers.max_solves:
             raise LocationFailedError
-        c = 0.5 * (low + high)
-        if secants and trials < numbers.trials_before_bisection and at_low is not None:
-            keep = numbers.end_margin * tau
-            c = high - at_high * (high - low) / (at_high - at_low)
-            c = min(max(c, low + keep), high - keep)
+        line = secants and trials < numbers.trials_before_bisection
+        keep = numbers.end_margin * tau if line else None
+        c = _between((low, at_low), (high, at_high), keep)
         trials += 1
         value = g(c)
         if value is None or value >= 0.0:
@@ -140,8 +149,9 @@ def one_sided(
     """The fraction `g`, `opening` at 0 and valid at `first`, the longest valid (length, value) so
     far, brought to at most `leaving_fraction`. Not an event when it does not reach zero by `h`.
     A refused trial is replaced once by one with `_RETRY` times the margin, so that each pair of
-    solves still leaves a tenth (a midpoint leaves half). If that is refused too, the point's opening is too far from here for its solve, and the longest valid step is worth
-    accepting: the opening moves there (`Gone.ahead`). Raises `LocationFailedError`."""
+    solves still leaves a tenth (a midpoint leaves half). If that is refused too, the point's
+    opening is too far from here for its solve, and the longest valid step is worth accepting: the
+    opening moves there (`Gone.ahead`). Raises `LocationFailedError`."""
     before, last, trials = (0.0, opening), first, 0
     while last[1] > numbers.leaving_fraction:
         ahead = zero_ahead(before, last)

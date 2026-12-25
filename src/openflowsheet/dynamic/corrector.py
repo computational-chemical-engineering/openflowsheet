@@ -145,13 +145,7 @@ class Corrector:
         x, last = self._flushed(np.maximum(guess, self._lower)), np.inf
         for iteration in range(1, self.settings.iterations + 1):
             self._reached = x
-            residual = np.array(operator.residual(x)) / rows
-            jacobian = sp.csc_matrix(operator.jacobian(x))
-            matrix = sp.csc_matrix(sp.diags(1.0 / rows) @ jacobian @ sp.diags(columns))
-            step, _ = solve_linear(matrix, -residual)
-            if not np.all(np.isfinite(step)):
-                raise StepRefusedError("not_converged", "the update is not finite")
-            step = np.where(_fixed(matrix, residual), 0.0, step)
+            residual, step = _update(operator, x, rows, columns)
             x, blocked, whole = self._moved(x, step * columns)
             if np.any(x[self._pressures] <= 0.0):  # an owned pressure has no bound (F7-WO5-C)
                 raise StepRefusedError("domain", "a pressure is not positive")
@@ -237,6 +231,22 @@ class Corrector:
             raise StepRefusedError("not_converged", "an amount below the smallest normal double")
         names = tuple(self.pairs[k].column for k in np.flatnonzero(lost))
         return Solved(found, rates, iterations, names)
+
+
+def _update(
+    operator: CompiledProblem,
+    x: npt.NDArray[np.float64],
+    rows: npt.NDArray[np.float64],
+    columns: npt.NDArray[np.float64],
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    """The residual at `x` and Newton's step from it, both scaled."""
+    residual = np.array(operator.residual(x)) / rows
+    jacobian = sp.csc_matrix(operator.jacobian(x))
+    matrix = sp.csc_matrix(sp.diags(1.0 / rows) @ jacobian @ sp.diags(columns))
+    step, _ = solve_linear(matrix, -residual)
+    if not np.all(np.isfinite(step)):
+        raise StepRefusedError("not_converged", "the update is not finite")
+    return residual, np.where(_fixed(matrix, residual), 0.0, step)
 
 
 def _fixed(matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.bool_]:

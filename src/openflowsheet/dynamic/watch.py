@@ -108,9 +108,8 @@ def phase_watches(
     iota's band, then, of two slots or more, each that may leave. None for a point without
     amounts. The point's trial phases are continued to this state (`MaterialModel.indicators`)."""
     count = len(inputs) - 2
-    total = sum(inputs[:count])
     signature = model.signature(point) or ()
-    if total == 0.0:
+    if sum(inputs[:count]) == 0.0:
         return ()
     found = model.indicators(point, inputs)
     watches = [
@@ -130,24 +129,32 @@ def phase_watches(
         stable = all(value > 0.0 for _, value in found.iota)
         watches.append(Watch("phase_set", point, "+", "bisection", holds=stable))
     if len(signature) > 1:
-        at = model.evaluate(point, inputs)
-        volumes = [n * v for n, v in zip(at.amounts, at.phase_volumes, strict=False)]
-        parts: list[float | None] = [v / sum(volumes) for v in volumes]
-        parts = parts or [None] * len(at.amounts)
-        watches += [
-            Watch(
-                "phase_set",
-                point,
-                f"-{name}",
-                "one_sided",
-                float(n),
-                n > 0.0,
-                total=total,
-                volume_fraction=part,
-            )
-            for name, n, part in zip(signature, at.amounts, parts, strict=True)
-        ]
+        watches += _leaving(model, point, inputs, signature)
     return tuple(watches)
+
+
+def _leaving(
+    model: MaterialModel, point: str, inputs: Sequence[float], signature: Sequence[str]
+) -> list[Watch]:
+    """Each of the slots `signature` that may leave: its amount, small against the point's."""
+    at = model.evaluate(point, inputs)
+    total = sum(inputs[: len(inputs) - 2])
+    volumes = [n * v for n, v in zip(at.amounts, at.phase_volumes, strict=False)]
+    parts: list[float | None] = [v / sum(volumes) for v in volumes]
+    parts = parts or [None] * len(at.amounts)
+    return [
+        Watch(
+            "phase_set",
+            point,
+            f"-{name}",
+            "one_sided",
+            float(n),
+            n > 0.0,
+            total=total,
+            volume_fraction=part,
+        )
+        for name, n, part in zip(signature, at.amounts, parts, strict=True)
+    ]
 
 
 def routing_watch(instance: str, recomputed: Assignment, held: Assignment) -> Watch:

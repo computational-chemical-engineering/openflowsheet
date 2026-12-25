@@ -146,18 +146,30 @@ class StepSearch:
         hits = [*known, *(self._locate(trials, key, trial) for key in self._past(trial, known))]
         while True:
             acting = [hit for hit in hits if self._acts(hit.key)]
-            first = min(acting, key=lambda hit: hit.length, default=None)
-            at = trial if first is None else trials.solve(first.length)
-            group = [hit for hit in acting if first and self._apart(hit, first) <= 1.0]
+            at, group = self._earliest(trials, trial, acting)
             taken = [*group, *(hit for hit in hits if not self._acts(hit.key))]
             missed = [key for key in self._past(at, taken)]
-            if not missed or first is None:
+            if not missed or not group:
                 break
             hits += [self._locate(trials, key, at) for key in missed]
-        part = 1.0 / self._numbers.group_factor
-        near = any(part <= self._apart(hit, first) <= 1.0 / part for hit in acting if first)
+        near = bool(group) and self._near(acting, min(group, key=_length))
         recorded = tuple(h for h in hits if not self._acts(h.key) and h.length <= at.h)
         return Found(at, trials.solves, tuple(group), recorded, near)
+
+    def _earliest(
+        self, trials: Trials, trial: Trial, hits: Sequence[Hit]
+    ) -> tuple[Trial, list[Hit]]:
+        """The step to the first of `hits` and the events of its group; without one, `trial`."""
+        if not hits:
+            return trial, []
+        first = min(hits, key=_length)
+        return trials.solve(first.length), [h for h in hits if self._apart(h, first) <= 1.0]
+
+    def _near(self, hits: Sequence[Hit], first: Hit) -> bool:
+        """Whether an event is so far after `first` that a little less or more would change the
+        group."""
+        part = 1.0 / self._numbers.group_factor
+        return any(part <= self._apart(hit, first) <= 1.0 / part for hit in hits)
 
     def _apart(self, hit: Hit, first: Hit) -> float:
         """How far `hit` is after `first`, over tau_ev."""
@@ -246,17 +258,9 @@ class StepSearch:
         the opening and the valid step `at` takes to nothing by `h`, the first. A
         trial: no event, but the step to accept on the way to it (`Gone.ahead`)."""
         opening = self._state.watches
-        ahead: list[tuple[float, Key]] = []
-        for key, w in at.watches.items():
-            named = key[2].removeprefix("-") in refused.removed or not refused.removed
-            if w.location != "one_sided" or key not in opening or not named:
-                continue
-            zero = zero_ahead((0.0, opening[key].fraction), (at.h, w.fraction))
-            if zero is not None and zero <= h * (1.0 + self._numbers.c_loc_algebraic):
-                ahead.append((zero, key))
-        if not ahead:
+        key = self._first_gone(h, at, refused.removed)
+        if key is None:
             return None
-        key = min(ahead)[1]
 
         def g(c: float) -> float | None:
             found = trials.tried(c)
@@ -279,6 +283,20 @@ class StepSearch:
         tau = self._state.reader.location_tolerance(key, self._state.t, h)
         beyond = tuple(map(float, self._beyond(trials, end))) if key[0] == "phase_set" else None
         return Hit(key, gone.length, end.t, tau, solves, beyond=beyond)
+
+    def _first_gone(self, h: float, at: Trial, removed: Sequence[str]) -> Key | None:
+        """The quantity, of the slots `removed` if they have names, that a straight line through the
+        opening and `at` takes to nothing first, by `h`."""
+        opening = self._state.watches
+        ahead: list[tuple[float, Key]] = []
+        for key, w in at.watches.items():
+            named = key[2].removeprefix("-") in removed or not removed
+            if w.location != "one_sided" or key not in opening or not named:
+                continue
+            zero = zero_ahead((0.0, opening[key].fraction), (at.h, w.fraction))
+            if zero is not None and zero <= h * (1.0 + self._numbers.c_loc_algebraic):
+                ahead.append((zero, key))
+        return min(ahead)[1] if ahead else None
 
     def _edge(self, trials: Trials, at: Trial, refused: float) -> Hit | None:
         """Bisection on "the step can be solved"; the event is the kernel's set just past the last
@@ -368,6 +386,10 @@ class StepSearch:
         if not witnessed:
             return found
         return replace(found, trial=None, reopen=Reopen("kernel", witnessed))
+
+
+def _length(hit: Hit) -> float:
+    return hit.length
 
 
 def _failed(key: Key) -> RunEndError:

@@ -27,7 +27,7 @@ import numpy as np
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
-from openflowsheet.dynamic.events import EventConflictError, GroupResult, applied, group
+from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
@@ -134,19 +134,12 @@ class Regroup:
         names = {hit.key[1] for hit in hits if hit.key[0] == "event"}
         result = self._written(names)
         solves = tuple(sorted((hit.key[1], hit.solves) for hit in hits))
-        if any(hit.key[0] == "empty" for hit in hits):
+        emptied = [hit.key[1] for hit in hits if hit.key[0] == "empty"]
+        if emptied:
             self._records.append(GroupRecord(state.t, result.sequence, solves=solves))
             volumes = {volume.id: volume.unit for volume in state.reader.volumes}
-            unit = next(volumes[hit.key[1]] for hit in hits if hit.key[0] == "empty")
-            raise RunEndError(Coded("holdup_dormancy_unsupported", {"unit": unit}))
-        state.assigned = result.after
-        real = {s.id for s in state.spec.discrete_states if s.values is None}
-        written = {k: v for k, v in result.after.parameters.items() if k in real}
-        if written:
-            state.problem.set_values(written)
-        if at_break:
-            state.segments = advanced(state.spec.time_inputs, state.segments, state.t)
-        state.write_inputs(state.t)
+            raise RunEndError(Coded("holdup_dormancy_unsupported", {"unit": volumes[emptied[0]]}))
+        self._assign(result.after, at_break)
         before = dict(state.held)
         attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
         further = self._remembered(hits)
@@ -162,6 +155,18 @@ class Regroup:
             )
         )
         return further
+
+    def _assign(self, after: Assigned, at_break: bool) -> None:
+        """The parameters that the events wrote and the inputs on their segments after the group."""
+        state = self._state
+        state.assigned = after
+        real = {s.id for s in state.spec.discrete_states if s.values is None}
+        written = {k: v for k, v in after.parameters.items() if k in real}
+        if written:
+            state.problem.set_values(written)
+        if at_break:
+            state.segments = advanced(state.spec.time_inputs, state.segments, state.t)
+        state.write_inputs(state.t)
 
     def _count(self, coordinate: str, subject: str) -> None:
         """Counts a firing; raises `event_chattering`."""
@@ -286,13 +291,7 @@ class Regroup:
                     further.append(self._again(key))
                 continue
             old = None if key[:2] in changed else state.memory.get(key)
-            if old is None:
-                memory[key] = Memory.first(w.value, w.band)
-                fires = not w.crossing and memory[key].state == "below"
-            else:
-                memory[key], fires = old.grouped(w.value)
-                if fires and w.crossing:
-                    memory[key] = old.fired(w.value)
+            memory[key], fires = _recalled(old, w.value, w.band, w.crossing)
             if fires:
                 further.append(self._again(key))
         state.memory = memory
@@ -341,6 +340,16 @@ class Regroup:
     def _change(self, coordinate: str, subject: str, before: Any) -> tuple[str, str, str, str]:
         after = self._state.held[coordinate, subject]
         return coordinate, subject, _rendered(coordinate, before), _rendered(coordinate, after)
+
+
+def _recalled(old: Memory | None, value: float, band: float, crossing: bool) -> tuple[Memory, bool]:
+    """R2, rule 1: a function's memory after a group, `old` before it (`None`: it is new), and
+    whether it fires there."""
+    if old is None:
+        first = Memory.first(value, band)
+        return first, not crossing and first.state == "below"
+    after, fires = old.grouped(value)
+    return (old.fired(value) if fires and crossing else after), fires
 
 
 def _rendered(coordinate: str, value: Any) -> str:
