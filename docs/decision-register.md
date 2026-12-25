@@ -22155,3 +22155,61 @@ The end is typed and pinned by a test.
 **Rejected.** A repair in this work order: it changes the step loop's rule.
 
 **What would reopen it.** A design-lane ruling, or F7-WO7b, that opens the form from the input's value.
+
+## R-1310: `submit_run` makes the job request of its kind, on plain documents in `runs/submit.py` (2026-12-25)
+
+(2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) `simulation` gives `submit_job`'s `solve` request, `optimization` its `optimize` request, every other
+built kind a `run` request. `options` are the other members of that body. An omitted kind version is filled in. `optimization` with an `economics`
+document is refused: the `optimize` body has no member for it. A `{sha256}` document of a `run` is refused: D11 does not say what the SHA names.
+
+**Rejected.** A second job type for each kind (stored `optimize` requests would lose their SHA); a guessed meaning of `sha256`.
+
+**What would reopen it.** A ruling on `sha256`, or an `options` schema in the kind descriptor.
+
+## R-1311: `submit_run` is an operation of its own, right `execute`, `POST /v1/runs` (2026-12-25)
+
+(2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) The response is the `Job`; the key ledger and the row of an accepted job are `submit_job`'s, a refusal is
+audited as `submit_run`, and pointers are into the run request. D11 names no budgets, so the capability's defaults apply.
+
+**Rejected.** A member `run_kind` on `submit_job`; a `replayed` member in the response.
+
+**What would reopen it.** A user who must state a wall-time limit on a run.
+
+## R-1312: a `run` job is dispatched to the factory of its kind's default route (`runs/route.py`) (2026-12-25)
+
+(2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) The worker loads the factory of the first route that the kind lists and calls it with a host: documents, check for
+cancellation, progress in time, outputs. An output is stored and its event written before the job ends. `simulation` and `optimization` are dispatched by their job
+operation, so their factories stay null (F7-WO7a-E) and the registry digest does not move. D11 fixes no route interface: this one is the build lane's, in one file.
+D12's seven artifact kinds are not in `job.schema.json`: the order stops at a schema change beyond optional members.
+
+**Rejected.** Factories for the two built kinds (a second way to the same result); the artifact kinds without a producer.
+
+**What would reopen it.** F7-WO8, which adds the artifact kinds with their producers; a way to select another route.
+
+## R-1313: `resume_from` is refused `checkpoint_unsupported` for a kind without a `checkpoint_schema` (2026-12-25)
+
+(2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) `simulation` always (A-9), `optimization` until F7-WO8 sets its schema. That the artifact exists and fits the
+kind is not checked at admission yet: no kind has checkpoints.
+
+**Rejected.** A silent start from the beginning.
+
+**What would reopen it.** F7-WO8, which builds the checkpoints.
+
+## R-1314: the served list is link c_24, `558eb7c8…` (2026-12-25)
+
+(2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) The tool `submit_run`, the three progress members and one sentence of the `run` body. Without them the digest is c_23's `682d3e81…`.
+The two reviews of `submit_run.md` are pending; `test_every_description_is_reviewed_by_both_lanes` stays red until they are made.
+
+**Rejected.** Marking the reviews by the author.
+
+**What would reopen it.** An edit of the description after its review.
+
+## R-1315: a refused trial does not leave the CasADi callback as an exception (2026-12-25)
+
+(2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) CasADi prints the traceback of every exception that leaves a callback. The callback now records a `DomainError` and returns NaN, no block is called after
+it in that evaluation, and `_evaluated` raises after the call. The steady problem had the same fault and is repaired by the same lines. Any other exception still
+leaves the callback and is printed. 25,533 accepted and 225 refused evaluations are equal before and after, bytes, messages and call counts included.
+
+**Rejected.** Redirecting stderr during a run (hides real errors); a repair for the dynamic problem only.
+
+**What would reopen it.** A CasADi version that evaluates callbacks in parallel, or one that does not print.

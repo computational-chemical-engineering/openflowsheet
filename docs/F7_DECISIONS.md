@@ -677,3 +677,21 @@ As built the 17 differ only in the `compiler` source and `model_version`; `x_sha
 **Runs.** `tests/f7`: 556 passed, 4 skipped (the long runs); with `OPENFLOWSHEET_F7_LONG=1` the three drum files: 25 passed. `codehealth diff` against a33ace7bc: 24.00 -> 24.00.
 
 **Tests seen to fail (scratch copy), one fault at a time.** The shut valve's row (4 tests fail), dv in the level row (9), the label row of an empty outlet (5), the check of the opened set (1), f times the share's derivative (5), the assignment at an opening (2), the kind check (2), the default (22), the manifest's two checks (9 and 5).
+
+## F7-WO7b (`submit_run`, the job operation `run`, `resume_from`, quiet refusals), 2026-12-25, base ae10c8558
+
+- **Items 1 to 4, built** (R-1310 to R-1313). E-F7-8: ten corpus revisions through `submit_run(simulation)` and `solve` give equal `r0_sha256`, `state_sha256` and bundle files, certificate included, all but `run-manifest.json` (the run's own ids and times).
+- **F7-WO7a-E, closed.** Neither built kind needs a factory: their job operations dispatch them.
+- **Route interface** (`runs/route.py`). `route(host) -> RunAnswer(result, verification_status)`. The host gives `request`, `document(role)`, `check()`, `progress(time_s, time_end_s, segment)` and `output(kind, name, data) -> artifact id`. Files are in `<job dir>/run/<name>`, ids are `<job_id>:run/<name>`, written once.
+- **Item 5.** ADR 0019 Amendment 11, a pointer to ADR 0066, with a line in `docs/interfaces-frozen.md`.
+- **Item 6, F7-WO7b-PIN** (R-1314). Served list 682d3e81 -> 558eb7c8. The kind and route registry does not move. `test_x06_mcp_http.py` still named F7-WO1's digest and missed c_23: repaired with c_24.
+- **Item 7, the finding and the repair** (R-1315). The steady path does not silence it: the same callbacks serve both, and the steady problem prints the same traceback when a block refuses. It was seldom seen. The repair is in `compile/casadi_backend.py`, which is not in `COMPILER_MODULES`, so no model version moves. Two cases of `test_drum_level.py`: 1740 lines on stderr before, 0 after.
+
+**For the design lane.**
+- What does `{sha256}` in `documents` name? Refused now.
+- How does a request select a route other than the first of its kind? It cannot now.
+- `progress` was a closed object. An old client that validates strictly refuses the three new members and the operation `run`. "An old client ignores them" is shown for artifact kinds and events only.
+
+**For F7-WO8.** Set `factory` and `checkpoint_schema` of the `transient` and `optimization` rows. Add D12's artifact kinds to `job.schema.json` with their producers. Check that the artifact of `resume_from` exists and is of the kind.
+**For TX-WO6.** `submit_run` fills in the version of the kind; a `run` request that goes through `submit_job` must state it.
+**When the branches meet.** `docs/derivations/scripts/t07_reference.py` on `wp/D08-T07` lists the later operations: `submit_run` needs its line there.
