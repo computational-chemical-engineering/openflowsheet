@@ -442,3 +442,28 @@ repeated. F0 PASS on M1 to M9 in both. The full suite was not run.
   not judged, the value is converted by the kind). Time inputs, fills and literal event values are bare numbers.
 - **Health (item 4).** `v2_dynamic` 11 -> 5, `v2_scenario` 8 -> 0. Left: parameter counts of `bind_dynamic` (public signature), `_filled` and `_scaled`.
 - **Closing (the orchestrator).** The patch-release candidate is two commits: ef144c4f5 and the typing repair after it (mypy and format failed on the first). `tests/f7/test_contract_opening.py` (F7-WO4) was missing in `F5_EXEMPT_TESTS`: entered.
+
+## F7-WO6a (step loop, event location, ledger), 2026-12-25, base 2836a3270
+
+Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search,regroup,stepper}.py`, `application/v2_dynamic_run.py`, `schemas/balance-ledger.schema.json`. `stepper.run(RunProblem, Opening, StepSettings)` is internal.
+
+- **DECISION F7-WO6a-1 (R-1190).** The one-sided stop reads `Watch.fraction`, the larger of the amount and the volume fraction. C = 3 bubble, 2 s steps to 50 s: 14.3 s and 1 attempt; with the amount alone 136.5 s and three
+  removals, two of them with 2 attempts that went back to two phases. Own commit.
+- **DECISION F7-WO6a-2 (R-1191).** A one-sided trial refused twice below the extrapolated zero ends the search there: the longest valid step is accepted, so that the anchor moves, and the next trial is twice the distance left. Without it
+  the bubble ended by bisection at 3.5e-5 of the vapour and then in `reinitialisation_failed`. The point's solve fails near the boundary when its anchor is far away.
+- **DECISION F7-WO6a-3 (R-1192).** The backend gives a refusal as text, so the corrector asks the points again at the refused iterate for the slot that is gone.
+- **DECISION F7-WO6a-4 (R-1193).** A column that a row with one entry fixes, and that holds exactly, takes step 0 (K03 5.3 (e)) in every step solve. Without it an outlet or a feed amount at 0 got 1e-31 mol/s from the factorization and a washout
+  stopped falling at 1e-42 mol and rose to 9e-29 mol.
+- **DECISION F7-WO6a-5 (R-1194), Q-AB-3.** Rule 6 and its limit of 1e3 are for held amounts. A flow becomes +0.0 only below 1e-12 of the smallest normal double: flushed at that number itself, the outlet of a trace is 0 and the trace stays for ever.
+- **DECISION F7-WO6a-6 (R-1195), F7-WO5-C.** No `lower_bound` on `OwnedVariable`: `units_v2/types.py` is a compiler module. The loop refuses a trial with a pressure <= 0 (`domain`), and such a run ends typed.
+- **DECISION F7-WO6a-7 (R-1196).** New codes `reinitialisation_failed(outcome, time)` and `time_step_refused(reason, time)`; a refused step is halved to 2^-30 of the normal length. `amount_underflow` is a record of the run (`RunResult.underflows`), not a code.
+- **DECISION F7-WO6a-8 (R-1197).** `zero_flow_form` is watched by yes or no and bisected; the note's table has no row for it. Not exercised by a test.
+- **DECISION F7-WO6a-9 (R-1198).** The ledger's connection terms come from the topology. A unit of two volumes, or a held attribute, is refused `construct_unavailable(..., X26)`.
+- **Q-AB-4: built, not verified.** On a refused step, a point over held amounts that an absent component enters opens by the flash at the amounts of the step's end, before the step. A `FlashError` becomes a refused step and so a typed end. No run on
+  `composed.pr-c1-v1` was made: FINDING LINE08-TRACE-FLASH has no test in the loop.
+- **Not verified either:** the bisection on "the step can be solved" on `composed.iapws95-v1`; a regime, routing or form event on a compiled problem; a seeded slot that is rejected, and so the loop's part of W21 (its test covers the memory only).
+- **Measured.** Tank: 1.8 to 2.2 per halving. Drained vessel: within 1e-9 relative, 8 solves. Vessel C = 5 at order 1, 2, 3: appears in 6 to 7 solves, leaves in 6 to 9, closure at most 6e-16 of the throughput, also at tolerance 1e-6 within 1e-12.
+  **Miss:** the bubble of F7-WO4-3 takes 36 solves over three steps, against 12. C = 1 on the cubic: 31 (bisection).
+- **AB12:** 297 steps to +0.0 instead of 296: the first step, from one row, is halved once.
+- **Health:** debt 0 -> 33 in the touched files: `regroup` 15, `search` 9, `watch` 4, `location` 3, `corrector` 1, `reader` 1. Not paid down: the budget. For the reviewer.
+- **For WO6b:** `run_problem(binding)` gives the loop's problem. `StepSettings.h` is the only step setting. A row is handed out per accepted state; `interval` is not read here (WO8).
