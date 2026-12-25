@@ -30,12 +30,12 @@ from fractions import Fraction
 from types import MappingProxyType
 from typing import Any, Final
 
+from openflowsheet.application.v2_kinetics import bound_rate, required_rates
 from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units import convert_input_value
-from openflowsheet.units_v2.kinetics import bound_rate, rate_refusals
 from openflowsheet.units_v2.manifest import material_sides
 from openflowsheet.units_v2.types import BoundRate, BoundReaction, ParameterValue
 from openflowsheet.verify.reaction_check import Conserved
@@ -116,12 +116,11 @@ def references_refusals(
         ),
         "one_sided": any(not ({-1, 1} <= {sign for _, sign in terms}) for terms in involved),
     }
-    used = [sets[name] for name in instance.get("references", ()) if name in sets]
     refused: list[Coded] = []
     if declared.get("kinetics") == "required":
-        broken["kinetics"] = any("kinetics" not in found for found in used)
-        broken["not_carried"] |= any(c not in i for c in _ordered(used) for i in carried)
-        refused = [coded for found in used for coded in rate_refusals(found)]
+        used = [sets[name] for name in instance.get("references", ()) if name in sets]
+        reasons, refused = required_rates(used, carried)
+        broken.update(dict.fromkeys(reasons, True))
     return [
         *(
             Coded("references_invalid", {"instance": instance["id"], "reason": reason})
@@ -130,17 +129,6 @@ def references_refusals(
         ),
         *refused,
     ]
-
-
-def _ordered(sets: Sequence[Mapping[str, Any]]) -> set[str]:
-    """The components with a non-zero order in a rate of `sets`."""
-    return {
-        c
-        for found in sets
-        for rate in found.get("kinetics", {}).get("rates", {}).values()
-        for c, order in rate["orders"].items()
-        if order
-    }
 
 
 def key_admitted(value: Any, reactions: Sequence[Mapping[str, Any]]) -> bool:

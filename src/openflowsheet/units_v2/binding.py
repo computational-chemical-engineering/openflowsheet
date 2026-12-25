@@ -109,13 +109,11 @@ from openflowsheet.material.layout import ComponentFacts
 from openflowsheet.material.vid import VariableId
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.revision_v2.kinetics import body_refusals
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
 from openflowsheet.units_v2.controller import MODEL as CONTROLLER
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
-from openflowsheet.units_v2.kinetics import kinetics_registered
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -308,11 +306,14 @@ def _set_unbuilt(
     unregistered kind or version, and for kinetics that a unit without rates references (never
     silently ignored, ADR 0082 D6). `referenced` holds, per set, whether each unit that references
     it requires kinetics; a set without them on such a unit is `references_refusals`'."""
+    from openflowsheet.revision_v2 import is_power_law
+
     kinetics = reaction_set.get("kinetics")
     if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
         return _unavailable(f"expression:{reaction_set['id']}", "F6-WO3")
     used = referenced.get(reaction_set["id"], set())
-    if not used or (kinetics is not None and (False in used or not kinetics_registered(kinetics))):
+    ignored = kinetics is not None and (False in used or not is_power_law(kinetics))
+    if not used or ignored:
         return _unavailable(f"reaction_set:{reaction_set['id']}", "F6")
     return None
 
@@ -797,6 +798,8 @@ def _sides(
 def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded, ...]:
     """The compiler's admission of `revision` (module docstring): its refusals, sorted and
     unique; `()` admits it."""
+    from openflowsheet.revision_v2 import body_refusals, method_overrides
+
     found_registry = _registry(registry)
     document = revision.document
     units = v2_units(found_registry)
@@ -810,8 +813,6 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     refusals.extend(_manipulable_refusals(document, units))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
-    from openflowsheet.revision_v2 import method_overrides
-
     overrides, refused_overrides = method_overrides(document)
     refusals.extend(refused_overrides)
     default = document["property_methods"]["default"]

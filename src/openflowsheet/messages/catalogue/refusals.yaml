@@ -3112,7 +3112,7 @@ entries:
       - params: {}
 
   # ADR 0082 D8 (X13; X13-spec section 5): the refusals of the reactor units. Emitters:
-  # `units_v2/reacting.py` and `units_v2/kinetics.py` (binding), `phase/reactive.py` (the point),
+  # `units_v2/reacting.py` and `application/v2_kinetics.py` (binding), `phase/reactive.py` (the point),
   # `reaction/` (the kernel's typed exits), `verify/` (the discretisation check).
   - code: elements_unknown
     family: refusal
