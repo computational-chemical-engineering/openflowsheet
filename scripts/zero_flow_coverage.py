@@ -577,7 +577,7 @@ def _generated(
         sibling = model.detached()  # the feed's h from its (T, P): no point of the case
         probe = units_module.ids(forms_module.connection("PROBE"))
         sibling.state_point(
-            "probe#tp", StateInputs((probe["n"],), ("T", probe["P"])),
+            "probe#tp", StateInputs(((probe["n"],),), ("T", probe["P"])),
             (("T", "temperature"), ("P", "pressure")), units_module.SUBSTREAM,
             PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
         )  # fmt: skip

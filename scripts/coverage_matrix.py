@@ -792,7 +792,7 @@ def measure(method: Any, entry: Mapping[str, Any], name: str) -> list[str]:
     ids = tuple(f"m.n{i}" for i in range(len(n)))
     model.state_point(
         "m",
-        StateInputs(ids, ("m.T", "m.P")),
+        StateInputs((ids,), ("m.T", "m.P")),
         (("T", "temperature"), ("P", "pressure")),
         next(iter(material.substreams)),
         PhasePolicy("method", "equilibrium"),
