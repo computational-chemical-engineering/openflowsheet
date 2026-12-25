@@ -22058,3 +22058,27 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The last stage is the element's end.
 
 **Rejected.** One march per stage: three times the cost for a Newton start.
+
+## R-1246: the reverse term of `rate_beyond_resolution` is the rate without it less the rate, at the run's last state (X13-WO8-REVERSE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO8.) Text: `docs/X13_DECISIONS.md` "X13-WO8".
+
+**Why.** A function in `std/rate_law.py` moves the descriptor hashes of both kinetic units.
+
+**Rejected.** A function in `std/rate_law.py`.
+
+## R-1247: a point has no phase report entry when opened dormant or closed with `zero_flow` (X13-WO8-RESTING) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO8.) Text: `docs/X13_DECISIONS.md` "X13-WO8".
+
+**Why.** A point opened flowing can close dormant (X13-rulings 8b).
+
+**Rejected.** The closure reason alone: it would change the rule for points opened dormant.
+
+## R-1248: the registered zero-flow exception lives in the coverage gate and is applied per judged pair (X13-WO8-EXCEPTION) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO8.) Text: `docs/X13_DECISIONS.md` "X13-WO8".
+
+**Why.** ADR 0065 note 14-2: the failure stands only as a named one, asserted exactly.
+
+**Rejected.** A list in one test file: the gate would not read it.

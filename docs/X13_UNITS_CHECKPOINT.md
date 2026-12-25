@@ -3,6 +3,19 @@
 Rewritten by engineer 5, 2026-12-25, after X13-WO7. Done: the four units, the verifier's V1, V2, V6, V7, the inventories, the pins, the second start (rows W1 to W3 of `docs/derivations/X13-rulings.md` section 9). **Next: W4 to W6 (another order), then `prepush.py --base f3915d768` and the wide run once at the final commit (U9), then the judgment.**
 Commits: `git log 170e08a4a.. --grep=X13-`. Decisions: `docs/X13_DECISIONS.md` "X13-UNITS" and "X13-WO7". Register: used to R-1184, R-1230 to R-1236 (rulings), R-1240 to R-1245 (WO7); free R-1246 to R-1249.
 
+## X13-WO8 (rows W4 to W6; 2026-12-25)
+
+| Row | State | Number |
+| --- | --- | --- |
+| W4 | **part**: the note 14-2 exception list, 14d45d4e9; `std.pfr`'s two forms **not built** (question below) | equilibrium units: exactly the registered pattern; zero-flow `--check` PASS, 68 judged, 0 failed |
+| W5 | done, b1a5bdc5f | KC2: notice at 1e6 and 1e7 m3, none at 1e4; KC1 at 1e6 none; A18 control fails V6 both ways |
+| W6 | done, 5bfd165e3 | `std.heater`, `std.gibbs_reactor`: VERIFIED; without the fix both raise `ValueError` |
+
+Tests (tests/x13, message, F1 and F3 operations, import and zero-flow coverage tests): 714 passed, 1 skipped, 2 xfailed. ruff, mypy, both message `--check` pass; code health 33.00 -> 33.00 from 53f5c7b56. Not run: generator checks, prepush, the wide run.
+Next: X13-WO9 (closing work: pins, generator checks, prepush, wide run). W5 and W6 change `application/`, a catalogue and `docs-site/messages/notices.md`; no unit module changed.
+Open: **X13-WO8-PFR-FORMS** (`docs/X13_DECISIONS.md` "X13-WO8"). With two forms, `iso` freed by a specified T_R cannot serve the label on ĥ_O; needs a ruling on forms or `forms.py`.
+Register: used to R-1248.
+
 ## X13-WO7
 
 | Row | State | Number |
