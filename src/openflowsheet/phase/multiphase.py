@@ -151,6 +151,7 @@ from openflowsheet.methods.phase_model import (
     held_root,
 )
 from openflowsheet.phase import exclusion
+from openflowsheet.phase.entering import EnteringSlots, entering_columns
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.pure_saturation import (
@@ -285,6 +286,9 @@ class FaceRows:
     #: (C, C + 2): dW/dθ of the incipient slot's composition (`FaceFlash.incipient.n`), rows
     #: outside its support +0.0; None without one (DECISION F5-W2c2-2).
     incipient: Array | None = None
+    #: With `entering`: the components at zero amount whose column is not the derivative
+    #: (`phase.entering`); empty without it.
+    no_derivative: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1308,6 +1312,7 @@ def implicit_rows(
     *,
     phase: str | None = None,
     incipient: Slot | None = None,
+    entering: bool = False,
 ) -> FaceRows:
     """D1's derivatives at a converged set of `slots` (ADR 0063 D7: on the converged augmented
     Jacobian). The rows are `solve_set`'s unscaled: ln f_{p,i} − ln f_{1,i} (p ≥ 2), Σ_p n_{p,i} −
@@ -1324,7 +1329,9 @@ def implicit_rows(
     n_{p,i} du_{p,i}. Over per-slot supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for
     the components it holds and each equality row pairs (p, i) with the first slot holding i
     (`_newton`'s layout, F5-W2a5-2); with every support full this is the old arithmetic
-    operation for operation."""
+    operation for operation. `entering` gives the column of a component at zero amount its
+    one-sided derivative (`phase.entering`; F7) and fills `FaceRows.no_derivative`; without it
+    that column has the target's partial only."""
     if form not in _ADSORBED_FORMS and any(adsorbed(s.model) is not None for s in slots):
         raise FlashRefusedError(
             Coded(
@@ -1344,8 +1351,17 @@ def implicit_rows(
     row = _implicit_equilibrium(ctx, fields, local, j_u, j_theta)
     row = _implicit_balance(ctx, j_u, j_theta, row)
     residual = _implicit_spec(ctx, fields, j_u, j_theta, row)
-    du = -np.linalg.solve(j_u, j_theta)
-    return _implicit_out(ctx, du, residual)
+    if not entering:
+        return _implicit_out(ctx, -np.linalg.solve(j_u, j_theta), residual)
+    models = [s.model for s in slots]
+    held = np.array([carries(face, model) for model in models])
+    at = EnteringSlots(models, held, ctx.amounts, fields)
+    shares, missed = entering_columns(form, at, z, ctx.layout.pairs, j_theta)
+    du = -np.linalg.solve(j_u, j_theta) + 0.0  # no -0.0 in a column of zeros
+    rows = _implicit_out(ctx, du, residual)
+    for c in np.flatnonzero(~ctx.on):  # n_{p,c} is no unknown: its own column is s_p
+        rows.amounts[:, c, c] = shares[:, c]
+    return replace(rows, no_derivative=missed)
 
 
 # -- the unrestricted flash ---------------------------------------------------------------------

@@ -45,6 +45,8 @@ class Rest:
     x: np.ndarray
     dynamic: TankCase
     state: Mapping[str, float]
+    feed: tuple[Sequence[float], float, float]
+    pins: Mapping[str, float]
 
 
 @functools.cache
@@ -54,7 +56,8 @@ def _rest(name: str, phases: int) -> Rest:
     steady = TankCase(ProbeSteadyTank(), feed, {"duty": duty, "pressure": p})
     solved = steady.solve(dict.fromkeys(steady.problem.variable_ids, 1.0))
     assert solved.outcome == "CONVERGED", solved.message
-    dynamic = TankCase(_tank(), feed, {"duty": duty, "flow": sum(n)})
+    pins = {"duty": duty, "flow": sum(n)}
+    dynamic = TankCase(_tank(), feed, pins)
     state = steady.state(solved.x)
     out = [state[v] for v in dynamic.out.amounts]
     fresh = model()
@@ -67,7 +70,7 @@ def _rest(name: str, phases: int) -> Rest:
     state[dynamic.flow] = sum(out)
     state |= dict(zip(dynamic.amounts, held, strict=True))
     state[dynamic.energy] = mass(held) * state[steady.h] - state[steady.p] * VOLUME
-    return Rest(steady, solved.x, dynamic, state)
+    return Rest(steady, solved.x, dynamic, state, feed, pins)
 
 
 def _opened(case: TankCase, state: Mapping[str, float]) -> np.ndarray:
@@ -231,18 +234,20 @@ def test_the_jacobian_against_differences(name: str, phases: int) -> None:
 
 @cases
 def test_the_column_of_an_absent_component(name: str, phases: int) -> None:
-    """FINDING F7-WO2b-1, pinned as measured: at N_c = +0.0 `volume_state`'s entry in the column of
-    N_c is not the one-sided derivative, because the point's `phase_amount_rows` are 0 there (one
-    phase: d n_c / d N_c is 1). Every other row's entries are right, and the residual is."""
+    """F7.AB2: every column at contents without some components, those of the absent ones against
+    one-sided differences. The control: with `MaterialModel.entering` off `volume_state` is wrong
+    there (FINDING F7-WO2b-1)."""
     rest = _rest(name, phases)
     case, state = rest.dynamic, _moved(rest)
-    exact, differences = _jacobians(case, state)
-    rows = [r.removeprefix("V1.") for r in case.problem.row_ids]
+    worst = _worst(case, state)
     columns = [case.problem.variable_ids.index(v) for v in case.amounts if state[v] == 0.0]
-    error = np.max(np.abs(exact - differences)[:, columns], axis=1)
-    wrong = {row for row, e in zip(rows, error, strict=True) if e > 1e-6}
-    print(f"\n{name}, {phases} phase(s): {dict(zip(rows, error.round(4).tolist(), strict=True))}")
-    assert wrong == {"volume_state"}
+    other = TankCase(_tank(), rest.feed, rest.pins)
+    other.model.entering = False
+    exact, differences = _jacobians(other, state)
+    today = float(np.max(np.abs(exact - differences)[:, columns], initial=0.0))
+    print(f"\n{name}, {phases} phase(s): every column {worst:.2e}, switch off {today:.2e}")
+    assert worst <= 1e-5
+    assert today > 1e-2
 
 
 @cases
