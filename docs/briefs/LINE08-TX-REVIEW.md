@@ -1,0 +1,20 @@
+# LINE08-TX-REVIEW: independent review of the transient integrator's design and ADR 0083 before the first code
+
+Design lane, `reviewer`. Worktree `.claude/worktrees/d08tx`, branch `wp/D08-TX2` (head 744880737). Read-only on every text but one new file, `docs/reviews/LINE08-TX-review.md` (named path, one commit, no push). Do not spawn sub-agents. Rules: `docs/LINE08_RULES.md` in worktree d08f7c.
+**Budget: 150k tokens planned; at 200k write what is open and stop.** Write each finding into the file when you have it. Questions are in order of weight.
+
+**Reviewed:** `docs/design/TX-design.md` (sections 2, 3, 4, 7, 9, 10 first) and `docs/adr/0083-TX-transient.md` (Proposed). **Judged by:** `docs/derivations/TX-registration.md`. **Builds on:** ADR 0066 with Amendments 1 and 2, `docs/design/F7-refresh.md`, `docs/design/F7-rulings-R3.md`, the code of `src/openflowsheet/dynamic/`.
+**History.** The first ledger rule was found wrong by an independent check (`docs/reviews/LINE08-D08-TX-check.md`); the second, two values per differential column, comes from the orchestrator (`docs/briefs/LINE08-D08-TX-R2.md` has the derivation and the numbers) and was adopted with four changes by the architect: X := x at a restart; no second doubling within k + 1 steps at order 3 and more; a corrector limit for rounding; a column that underflows is set to 0 in every history row. **The four changes have had no second reader.**
+
+**Questions, each answered with evidence (a derivation, a run or a `file:line`).**
+1. *The four changes and the sentence "closure = this step's difference, one per restart, and rounding".* Right? Break them with an integrator of your own or by changing the checker's (`~/.cache/line07/txtwo/bdf.py`, rule `two`; say which). Cases worth the most: many restarts at events that change the rows; an event that moves amounts between columns; a restart while a stiff radical is far from its slow manifold; order 5 with repeated doublings at the allowed spacing.
+2. *The integrator as such* (section 2): coefficients, error constants, order choice, start at order 1 after an event, error test on algebraic columns, dense output between steps and what it may be used for. Is anything needed that is missing: the consistent start after an event, index 1 with a jump of the algebraic columns, a step that ends on an input breakpoint?
+3. *The registered bands* (TX-A1 to A18): can each be met and judged by the work orders as cut? Which would pass with a wrong integrator? The restated TX-A3.
+4. *The run kind* (section 7, D7): is a certificate that says "verified" of a trajectory honest in what it checks (states at step ends, events, ledger) and in what it does not (the error between steps, the integration error)?
+5. *Co-simulation* (section 6, D8): the revision of ADR 0008 D2.3, the in-process child, the exact words a user would read.
+6. *The work orders*: sizes, order, side-by-side pairs, a deciding number per order; what WO1 must decide that the text leaves open.
+7. *The card.* Are the sentences for the user true and complete: what changes in a rule the user signed, what it costs, the defaults on the list?
+
+Mark each finding must-fix (before WO1, or before the user's card: say which), should-fix or note, with the concrete case and the smallest change. A statement about a source must be what that source says, not a summary of it. "Not found" is not "absent": say what you searched. Say how many statements you checked, of about how many, and which you could not decide.
+**Environment.** `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin/python`, threads at 1, scratch by `mktemp -d -p ~/.cache/line07`, runs through `~/.cache/line07/light.sh`, one at a time. Trailers: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`. No em dashes.
+**Report (250 words):** must-fixes, count of the others, the answers to 1 and 2 in two lines each, and two verdicts: may WO1 start, may the card go to the user.
