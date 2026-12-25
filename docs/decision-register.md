@@ -22109,3 +22109,49 @@ declared; `task_unsupported(<task>)` for a D11 task that has a built (extension)
 **Rejected.** None stated by the ADR.
 
 **What would reopen it.** WO7b's `submit_run` request fixtures.
+
+## R-1285: `default_from` is for units without a steady mode (2026-12-25)
+
+(2026-12-25; F7-WO6e; build lane; `docs/F7_DECISIONS.md` "F7-WO6e".) `default_from` names a scalar, non-structural parameter of the same unit and kind that has no default
+of its own. The manifest is refused when the unit has a `steady` mode.
+
+**Rejected.** Filling the default in the steady admission as well: steady documents would change.
+
+**What would reopen it.** A steady unit that needs one parameter to follow another.
+
+## R-1286: a separated volume's rows come from the manifest member `separated_contents` (2026-12-25)
+
+(2026-12-25; F7-WO6e; build lane; `docs/F7_DECISIONS.md` "F7-WO6e".) `application/v2_separation.py` writes the level row and each outlet's rows from the member; a shut or
+empty outlet has one-entry rows, so its flow is +0.0. The law is read from `unit.model.parameters`.
+
+**Rejected.** A problem class per unit (`tests/f7/drum_problem.py`, deleted).
+
+**What would reopen it.** A unit whose law depends on more than its opening, its volume and the pressure drop.
+
+## R-1287: a dynamic drum's outlets are assigned from the opened phases, at every opening (2026-12-25)
+
+(2026-12-25; F7-WO6e; build lane; `docs/F7_DECISIONS.md` "F7-WO6e".) The routing of a point with a holdup reads the phases the point is open at, and is assigned again at each
+opening. The group's record holds the change of the routing next to that of the set.
+
+**Rejected.** A flash at the state: it can find another set than the one that is held.
+
+**What would reopen it.** A phase set whose routing needs more than the opened phases and their densities.
+
+## R-1288: an event's value from an output is of its target's kind (2026-12-25)
+
+(2026-12-25; F7-WO6e; build lane; `docs/F7_DECISIONS.md` "F7-WO6e".) Another kind is `quantity_kind_mismatch` at the bind. A discrete state has a `quantity_kind`, `dimensionless`
+by default. The code's `specification` is optional now, and `event` and `target` are added. A bare number is not checked.
+
+**Rejected.** A new code; checking at run time.
+
+**What would reopen it.** Values with stated units in the scenario.
+
+## R-1289: a small feed that ramps to 0 may end `singular` (**open**) (2026-12-25)
+
+(2026-12-25; F7-WO6e; build lane; `docs/F7_DECISIONS.md` "F7-WO6e".) Finding F7-WO6e-B: 1e-10 of a small feed (R-1260) is within its specification's tolerance, so the zero form
+does not open at the breakpoint. 0.01 mol/s at C = 1 and 0.5 mol/s per component at C = 5 end `time_step_refused(singular)`.
+The end is typed and pinned by a test.
+
+**Rejected.** A repair in this work order: it changes the step loop's rule.
+
+**What would reopen it.** A design-lane ruling, or F7-WO7b, that opens the form from the input's value.

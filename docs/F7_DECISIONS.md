@@ -641,3 +641,39 @@ gone and none is new. `codehealth diff` judges with the base config, so against 
 **Not brought back:** the debt of `application/validation.py`, 5.5 -> 5.7. It is the two statements (lazy import,
 `check_task(task)`) in `validate()`, already over the length limit; the D11 check must precede both the optimization
 branch and the schema stage, so shedding them means a second call site or unrelated edits to `validate()`.
+
+## F7-WO6e (the separated volume as a manifest member), 2026-12-25, base c7823f51d
+
+- **Item 1 (R-1285), built.** Manifest members `separated_contents` and `default_from`, with 2 valid and 14 invalid fixtures. A chain or a cycle of defaults, a missing name and another kind are each refused at the member. No manifest file changed;
+  76 of 76 `unit` sources of the 17 v2 cases are as before.
+- **DECISION F7-WO6e-1.** `default_from` is refused on a unit that has a `steady` mode, and for a structural or indexed parameter: only the dynamic binder fills it. Alternative: fill it in the steady admission too; then steady documents would gain a member nobody asked for.
+- **Item 2 (R-1286), built.** `application/v2_separation.py`, one class (`rows(x)`, `pattern()`), one evaluation of the point per call.
+  C = 1 against `drum_problem.py`: 690 states (the level loop and the flooded drum, each in three regimes), 4830 rows and 14371 entries, 0 different bits.
+- **DECISION F7-WO6e-2 (R-1287).** The routing reads the phases that the point is open at, not a flash, and is assigned again at every opening of the point. The change is in the group's record, next to that of the set, so the expected changes of `test_drum_phases.py`, `test_drum_level.py` and
+  `test_drum_downstream.py` have one more entry each. Rows of another set than the opened one are refused (`DomainError`).
+- **DECISION F7-WO6e-3.** The outlet's law is read from `unit.model.parameters` under the declared name: a unit with `separated_contents` keeps its choices there.
+- **Item 3, built.** `drum_units.py` declares the member; `drum_problem.py` and its 3e-4 m3/mol are gone. A shut valve's flow is +0.0, asserted as such.
+- **Item 4 (R-1288), built.** `tau_t` has `default_from: tau_i`. An event's value from an output of another kind than its target's is `quantity_kind_mismatch` at the bind, at `/events/{k}/actions/{j}/value`. `DiscreteState` has a `quantity_kind`, `dimensionless` where nothing is said.
+- **Item 5.** The catalogue's text of `outlet_flow_reversal` says that the run ends where the flow turns round.
+
+| Case | Result |
+| --- | --- |
+| C = 5, order 1 and order 2 | the instants of the brief: 11.35218 and 62.15253 s; 11.15192 and 62.24489 s |
+| Level loop to 1800 s | 9.81284 bar, level 0.493377, valve 0.679875 |
+| Step to 200 mol/s at 60 s, order 2, h = 5 s | valve open 250.69463 s, flooded 776.26494 s, vapour back 908.0453 s, flooded 1119.8083 s, vapour back 1239.7685 s; no end code to 1400 s |
+| C = 5, reversal (back pressure 10 to 50 bar from 5 to 25 s) | `outlet_flow_reversal(drum, vapor)`: order 1, h = 4, 2, 1 s at 14.95542, 14.69870, 14.54322 s; order 2, h = 2, 1 s at 14.47840, 14.40859 s. The flow at the end is below 2e-10 mol/s, P within 1.2e-4 Pa of the back pressure |
+| C = 5, feed as a step to 0 at 5 s | runs to 20 s, 11 steps |
+| C = 5, feed as a ramp to 0 from 5 to 10 s | ends `time_step_refused(singular, 10)` at orders 1 and 2, see the finding |
+
+- **FINDING F7-WO6e-B (open): a small feed that ramps to 0 can end `singular`.** At the breakpoint a line to 0 keeps 1e-10 of its other end (R-1260). When that is within the tolerance of the feed's specification the held solve leaves it in place of 0, so the form does not change at the breakpoint.
+  It is a matter of the feed's size, not of C = 5 or of the member. The first ramp of `test_compiled_events.py`, C = 1, h = 1 s, with other sizes: 100 mol/s, form changed at 5 s; 10, at 6.45286 s; 1, at 5.18710 s; 0.1, at 5.00048 s; 0.01, `singular` at 5 s.
+  So the size also moves the instant at which the form changes. Not repaired here: it is the step loop's rule. A repair would open the zero form from the input's value (exactly 0 on its new segment) and not from the solved state.
+- **Limit, not verified.** A steady `std.flash` in a dynamic problem still routes by its flash, since its point has no volumes. No run has changed its phase set.
+
+**F7-WO6e-PIN (taken).** `compiler_sha256` 1bde9fd1 -> 97cd71c4; PERF-2 F1 cold and replay 6f0d92cf -> 82e4e207, F5D 5c606778 -> 2bb4524d, F4 de76bd51 unmoved. `BASE_MODEL_VERSION` d1346d5b does **not** move: its test replaces the compiler's hash and no method row changed.
+Proof: with c7823f51d's hashes of `units_v2/manifest.py` and `units_v2/types.py` (the only changed files of `COMPILER_MODULES`) forced into `selfhash.file_sha`, for the run and its sample processes, the three tests pass at the old pins, and 17 of 17 v2 cases equal the base in every member.
+As built the 17 differ only in the `compiler` source and `model_version`; `x_sha256` is equal on all four samples. The two `application_results` fixtures follow the catalogue's digest (8e39d957 -> 2cf01cf1).
+
+**Runs.** `tests/f7`: 556 passed, 4 skipped (the long runs); with `OPENFLOWSHEET_F7_LONG=1` the three drum files: 25 passed. `codehealth diff` against a33ace7bc: 24.00 -> 24.00.
+
+**Tests seen to fail (scratch copy), one fault at a time.** The shut valve's row (4 tests fail), dv in the level row (9), the label row of an empty outlet (5), the check of the opened set (1), f times the share's derivative (5), the assignment at an opening (2), the kind check (2), the default (22), the manifest's two checks (9 and 5).
