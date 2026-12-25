@@ -45,3 +45,15 @@ Patch release 0.7.1. Card `ofs-08-patch-071` A (verified 2026-12-25). Brief: `do
   - `test_opt_cost_lca_nlp.py::test_g19_…` and `test_g20_…`: the clone had no `.venv` ("no interpreter with mpmath for
     the hand models"). With `.venv` linked in the same clone: 2 passed. A clone for the RC job needs it, or
     `OPENFLOWSHEET_HAND_PYTHON`; a worktree does not.
+- **Full suite at K3, once**, clean clone at `ea2eab989` (clean and unmoved after), `wide.sh rel071-full tests`, 812 files, 2 parts:
+  **1 failed, 26202 passed, 116 skipped, 227 deselected, 25 xfailed**, 6887 s and 7570 s; F0 PASS beside it (M1 50/50, M2
+  61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42).
+- **MISS against the acceptance.** The one failure is not a record that J re-takes: `tests/test_wo_ledger.py::test_live_ledger_passes`.
+  `scripts/wo_ledger.py` judged the 0.7 ledger against every merge into `main`, so the 7 merges of the 0.8 line since v0.7.0
+  have no row in it. Not caused by the version or the repair: same clone, branch `main` set to v0.7.0, 20 passed. CI has
+  no local `main` on this branch, so there the test skips. This corrects "no code changed" and "no check reads the
+  branch" above, and A-16's text.
+- **DECISION K3-4** (`917467c1f`, after K3, no D2.4 path). The ledger's merges end at `v0.7.0` when that tag exists, as `main`
+  already has it; its test and control are `main`'s. No merge of the 0.7 line leaves the check. After it: 20 + 1 passed, ledger
+  problems 0. Alternative: leave it red locally. Reversible by that commit. The full suite was not run again.
+- No G10 record fails in the default suite; the five fail in the nlp tier only (above).
