@@ -62,7 +62,8 @@ _DISTANCES: Final = (1.0, 10.0, 100.0, 1000.0)
 @dataclass(frozen=True, slots=True)
 class GroupRecord:
     """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
-    (coordinate, subject, from, to), rendered. `solves`: of each location, by the event's or the
+    (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
+    `solves`: of each location, by the event's or the
     coordinate's name. `recorded`: the events had no action and nothing was re-initialised."""
 
     t: float
@@ -153,7 +154,7 @@ class Regroup:
         changes = tuple(
             self._change(subject[0], subject[1], value)
             for subject, value in before.items()
-            if state.held[subject] != value
+            if state.held[subject] != value and not self._without_material(*subject)
         )
         self._records.append(
             GroupRecord(
@@ -161,6 +162,11 @@ class Regroup:
             )
         )
         return further
+
+    def _without_material(self, coordinate: str, subject: str) -> bool:
+        """Whether `subject` is a point that opened dormant: the set it is held at is a label."""
+        model = self._state.problem.model
+        return coordinate == "phase_set" and bool(model.opened_dormant(subject))
 
     def _assign(self, after: Assigned, at_break: bool) -> None:
         """The parameters that the events wrote and the inputs on their segments after the group."""

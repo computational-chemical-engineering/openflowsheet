@@ -28,6 +28,7 @@ from openflowsheet.dynamic.inputs import (
     segments_at,
 )
 from openflowsheet.expressions.grammar import ExpressionRefusedError
+from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
 from openflowsheet.units_v2.types import DiscreteState, EventAction
 
 PRESSURE, SETPOINT = "V1~x[p]", "V1~p[sp]"
@@ -87,6 +88,22 @@ def test_a_constant_trajectory_has_the_old_value_up_to_its_breakpoint() -> None:
     assert [ramp.value(1, t) for t in (100.0, 150.0, 200.0)] == [10.0, 11.5, 13.0]
     assert ramp.value(0, 100.0) == 10.0
     assert ramp.value(2, 500.0) == 13.0
+
+
+@pytest.mark.parametrize("values", [(0.0, 50.0), (50.0, 0.0), (0.0, -50.0)])
+def test_a_line_to_or_from_zero_stays_off_it(values: tuple[float, float]) -> None:
+    """R-1260: v max(s, 1e-10) at the part s of the segment from its zero end."""
+    assert F7_DYNAMIC_V1.locator.c_loc_algebraic == 1e-10
+    ramp = TimeInput("a", "piecewise_linear", (0.0, 1.0), values)
+    v = values[0] + values[1]
+    parts = {0.0: 1e-10, 1e-11: 1e-10, 0.5: 0.5, 1.0: 1.0}
+    if values[0] == 0.0:
+        assert {s: ramp.value(1, s) for s in parts} == {s: v * part for s, part in parts.items()}
+    else:
+        assert {s: ramp.value(1, 1.0 - s) for s in parts} == {s: v * p for s, p in parts.items()}
+    # the constant pieces, and a line between two zeros, are exactly 0
+    assert ramp.value(0, 0.0) == values[0] and ramp.value(2, 1.0) == values[1]
+    assert TimeInput("a", "piecewise_linear", (0.0, 1.0), (0.0, 0.0)).value(1, 0.5) == 0.0
 
 
 @pytest.mark.parametrize(

@@ -97,39 +97,38 @@ def test_a_feed_that_stops_and_comes_back() -> None:
             assert row.x[at] == (0.0 if 5.0 <= before.t < 10.0 else 100.0)
 
 
-def test_a_feed_that_grows_from_nothing() -> None:
-    """A superheated feed from 0 at t = 1 s: the form ends just after it, found by bisection."""
-    ramp = feed([1.0, 5.0], [0.0, 50.0], "piecewise_linear")
-    problem, result = drum_run(drum(0.2, [ramp], 8.0, (500.0, 2.0e6)), StepSettings(1.0))
-    assert result.end is None
-    ((t, *change),) = _forms(result)
-    assert change == ["present", "absent"]
-    assert 1.0 < t <= 1.0 + 1e-10 * 2.0
-    assert result.rows[-1].x[problem.variable_ids.index("I@mixed~n[H2O]")] == 50.0
-    # with the form gone the feed has its own enthalpy again, not the label's 0
-    steam = state_at(composed("composed.iapws95-v1"), [1.0], 500.0, 2.0e6)[0]
-    enthalpy = [row.x[problem.variable_ids.index("I~h")] for row in result.rows]
-    assert enthalpy[0] == 0.0
-    assert all(h == pytest.approx(steam, rel=1e-9) for h in enthalpy[-7:])
+LIQUID, STEAM = (420.0, 2.0e6), (500.0, 2.0e6)
 
 
 @pytest.mark.parametrize(
-    ("ramp", "t", "reason"),
+    ("ramp", "state", "t_end", "forms"),
     [
-        (([1.0, 5.0, 10.0], [100.0, 0.0, 0.0]), 5.0, "singular"),
-        (([1.0, 5.0], [0.0, 50.0]), 1.0, "domain"),
+        (([1.0, 5.0, 10.0], [100.0, 0.0, 0.0]), LIQUID, 12.0, [(5.0, "absent", "present")]),
+        (([1.0, 5.0], [0.0, 50.0]), LIQUID, 12.0, [(1.0, "present", "absent")]),
+        (([1.0, 5.0], [0.0, 50.0]), STEAM, 8.0, [(1.0, "present", "absent")]),
+        (([1.0, 5.0, 7.0], [100.0, 0.0, 60.0]), LIQUID, 12.0, []),
     ],
+    ids=["to 0", "from 0", "from 0, steam", "to 0 and back"],
 )
-def test_a_ramp_to_or_from_no_flow_ends_typed(ramp: Any, t: float, reason: str) -> None:
-    """FINDING F7-WO6c-A. A step that ends at a flow of exactly 0 has no regular row for the
-    enthalpy in the form of its start; one that starts there has the set of a point without
-    material. The run says so and stops. The feed that the ramp leaves is 6.5e-27 mol/s; whether the
-    factorization still takes one step at it hangs on its rounding (F7-WO6b: 5 s or 5.5 s)."""
-    found = drum(0.2, [feed(*ramp, "piecewise_linear")], 12.0)
-    result = drum_run(found, StepSettings(1.0))[1]
-    assert result.end is not None and result.end.code == "time_step_refused"
-    assert result.end.params["reason"] == reason
-    assert -1e-8 <= result.rows[-1].t - t < 1.0
+def test_a_feed_that_ramps_to_or_from_nothing(
+    ramp: Any, state: Any, t_end: float, forms: Any
+) -> None:
+    """R-1260: one solve per step of 1 s, and the form changes at the breakpoint itself. A line
+    through 0 stays 1e-10 of its other end away from it, and has the feed's own enthalpy there."""
+    found = drum(0.2, [feed(*ramp, "piecewise_linear")], t_end, state)
+    problem, result = drum_run(found, StepSettings(1.0))
+    assert result.end is None
+    assert result.steps == result.solves == t_end
+    assert _forms(result) == forms
+    # a point without material has no set of phases: only a feed that comes back may change its own
+    assert {r.t for r in result.groups for c in r.changes if c[1] == "feed#feed"} <= {1.0}
+    flow, h = (problem.variable_ids.index(v) for v in ("I@mixed~n[H2O]", "I~h"))
+    own = state_at(composed("composed.iapws95-v1"), [1.0], *state)[0]
+    solved = [row for row in result.rows if row.order]
+    for row in solved:
+        assert row.x[h] == (pytest.approx(own, rel=1e-9) if row.x[flow] else 0.0)
+    at_zero = [row.x[flow] for row in solved if row.t == 5.0 and ramp[1][1] == 0.0]
+    assert at_zero == [pytest.approx(1e-8, rel=1e-12)] * len(at_zero)
 
 
 # -- a phase that is seeded and taken back ---------------------------------------------------------
