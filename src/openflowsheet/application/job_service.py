@@ -368,17 +368,12 @@ class JobService:
                 surrogate_study=study,
             )
         if job.operation == "optimize":
-            # OPT §4.10: the answer is the report the job output, absent when it ended without.
-            optimization = None
-            for output in job.outputs:
-                if output.kind == "optimization_report":
-                    optimization = json.loads(self._artifacts.artifact_path(output).read_bytes())
             return JobResult(
                 operation="optimize",
                 run_result=None,
                 replay_report=None,
                 error=job.error,
-                optimization=optimization,
+                optimization=self._optimization_answer(job),
             )
         if isinstance(job.request.body, RunBody):
             return self._run_answer(job, job.request.body)
@@ -391,6 +386,14 @@ class JobService:
         return JobResult(
             operation="reproduce", run_result=None, replay_report=report, error=job.error
         )
+
+    def _optimization_answer(self, job: Job) -> dict[str, Any] | None:
+        """OPT §4.10: the report the job output, `None` when it ended without."""
+        optimization: dict[str, Any] | None = None
+        for output in job.outputs:
+            if output.kind == "optimization_report":
+                optimization = json.loads(self._artifacts.artifact_path(output).read_bytes())
+        return optimization
 
     def _run_answer(self, job: Job, body: RunBody) -> JobResult:
         """ADR 0066 D11: the kind as admitted, and the answer its route gave, if it gave one."""

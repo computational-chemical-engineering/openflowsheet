@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Final
 
@@ -23,29 +24,19 @@ from openflowsheet.runs.route import RunAnswer
 RUN_DIR: Final[str] = "run"
 
 
+@dataclass
 class JobRunHost:
-    """See the module docstring. `check` is the job's interruption check, `step` emits one
-    progress event of the stage `run` after it, `emit` one output event."""
+    """See the module docstring. `check` is the job's interruption check, `_step` emits one
+    progress event of the stage `run` after it, `_emit` one output event."""
 
-    def __init__(
-        self,
-        store: ProjectStore,
-        root: Path,
-        directory: Path,
-        body: RunBody,
-        *,
-        check: Callable[[], None],
-        step: Callable[..., None],
-        emit: Callable[[ArtifactRow], None],
-    ) -> None:
-        self._store = store
-        self._root = root
-        self._directory = directory
-        self._body = body
-        self._step = step
-        self._emit = emit
-        self._outputs: dict[str, ArtifactRef] = {}
-        self.check = check
+    _store: ProjectStore
+    _root: Path
+    _directory: Path
+    _body: RunBody
+    check: Callable[[], None]
+    _step: Callable[..., None]
+    _emit: Callable[[ArtifactRow], None]
+    _outputs: dict[str, ArtifactRef] = field(default_factory=dict)
 
     @property
     def job_id(self) -> str:

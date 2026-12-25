@@ -1243,9 +1243,9 @@ class _Body:
             self.context.root,
             self.directory,
             body,
-            check=self._honour_interruption,
-            step=partial(self._step, 1, "run"),
-            emit=self._emit_row,
+            self._honour_interruption,
+            partial(self._step, 1, "run"),
+            self._emit_row,
         )
         try:
             self.at("resolve")
