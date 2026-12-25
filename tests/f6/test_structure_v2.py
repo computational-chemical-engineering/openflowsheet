@@ -364,7 +364,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: moves; old fbd0293b; `docs/F7_DECISIONS.md` "F7-WO5-PIN").
 #: -> 1bde9fd1 (F7-WO7a: `registry/descriptor.py` gains the run-kind payload definitions; no
 #: compiler code is edited; old 9c4954a2; `docs/F7_DECISIONS.md` "F7-WO7a-PIN").
-COMPILER_SHA256_PIN = "1bde9fd18ee9807720f68134fc90415b7c9dff2d9b2744ef2016bbc2fc7e4bc5"
+#: -> 97cd71c4 (F7-WO6e: `units_v2/manifest.py` checks `default_from` and `separated_contents`,
+#: `units_v2/types.py` gives a discrete state its kind; no computed bit moves; old 1bde9fd1;
+#: `docs/F7_DECISIONS.md` "F7-WO6e-PIN").
+COMPILER_SHA256_PIN = "97cd71c4050706d86c40e84610fb500d6a62dab98a09db1f2ceed664d66de8b3"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
