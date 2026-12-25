@@ -394,10 +394,23 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: RC job, records, lapse report']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 103
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-RC.md'
+    judgment: 'docs/LINE08_DECISIONS.md:158'
+    merge: null
+    note: ''
+  - id: 'REL071-VERDICT'
+    aliases: []
+    package: 'REL071'
+    source: 'RP 9.2 step 3; card ofs-08-patch-071 A'
+    closes: ['0.7.1: the verdicts at C']
+    lane: verdict
+    status: running
+    order: 104
+    branch: 'wp/REL071'
+    brief: 'docs/briefs/LINE08-REL071-VERDICT.md'
     judgment: null
     merge: null
     note: ''
@@ -408,7 +421,7 @@ workorders:
     closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
     lane: Sonnet
     status: open
-    order: 104
+    order: 105
     branch: 'wp/REL071'
     brief: null
     judgment: null
