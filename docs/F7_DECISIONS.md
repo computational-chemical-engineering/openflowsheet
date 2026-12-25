@@ -420,3 +420,9 @@ policy.solve, start, held)` gives the state at t0. `held=None` is a steady start
 
 **F7-WO5-PIN.** Cause: `compiler_sha256` alone, fbd0293b -> 9c4954a2. PERF-2's certificates of F1 (cold, replay) 59d553ba -> 2459af1a and F5D a23cb881 -> 4b260a2e. With the old compiler
 digest forced in a copy of this tree the old certificates come back on all four samples; `x_sha256` is equal on all four and F4 does not move. `F6_COMPILED_V1`'s hash does not move.
+
+**F7-WO5, runs.** Wide run at aed0d5d13 (`f7wo5`): FAIL, 215 failed and 51 errors, 3404 passed, all from one cause: the stand-in for `route._builder` in `tests/f6/test_route_c3.py` did not
+take the new argument `mode`. After that fix (3fb19114d, tests only) the 19 files concerned and `test_structure_v2.py` pass (`f7wo5b`: 325 passed, 10 xfailed); the rest of the wide run was not
+repeated. F0 PASS on M1 to M9 in both. The full suite was not run.
+
+**`codehealth diff` against d01955c13: FAIL,** debt 73.50 -> 94.50: `v2_dynamic.py` +11 and `v2_scenario.py` +8 (new), `v2_compiled_run.py` +2. No new architecture violation. For the reviewer.

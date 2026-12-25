@@ -360,7 +360,8 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `material/model.py`, `methods/delegated_face.py`, `compile/structure_v2.py` and
 #: `units_v2/compile.py`; no computed bit moves; old fdb84c4b;
 #: `docs/F7_DECISIONS.md` "F7-WO2c-PIN").
-#: -> 9c4954a2 (F7-WO5: `units_v2/{types,holdups}.py` and `material/model.py`; no computed bit moves; old fbd0293b; `docs/F7_DECISIONS.md` "F7-WO5-PIN").
+#: -> 9c4954a2 (F7-WO5: `units_v2/{types,holdups}.py` and `material/model.py`; no computed bit
+#: moves; old fbd0293b; `docs/F7_DECISIONS.md` "F7-WO5-PIN").
 COMPILER_SHA256_PIN = "9c4954a2fee6655506b1527bf444f0e9e207dca0e52c3139ddc41f3d69d3ca3d"
 
 
