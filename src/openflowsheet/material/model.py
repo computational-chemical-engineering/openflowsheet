@@ -422,6 +422,10 @@ class PointEvaluation:
     #: faceless point's family; ADR 0081 D1's claim reads them); empty where `phase_amounts` is.
     #: Out of the repr and the comparison.
     phase_models: tuple[str, ...] = field(default=(), repr=False, compare=False)
+    #: With `MaterialModel.entering`: the positions of the inputs whose column is not the
+    #: derivative (amounts at zero; `docs/derivations/F7-absent.md` section 2). Empty: every column
+    #: is, or the switch is off. Out of the repr and the comparison.
+    no_derivative: tuple[int, ...] = field(default=(), repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -520,6 +524,8 @@ class _FaceRead:
     is_p: int
     width: int
     members: Counter[str]
+    #: With `MaterialModel.entering` the components at zero amount, else empty.
+    absent: tuple[int, ...] = ()
 
 
 @dataclass(slots=True)
@@ -593,6 +599,10 @@ class MaterialModel:
                 raise ValueError(f"composition {composition.key!r} is given twice")
             self._compositions[composition.key] = composition
         self._scales = scales
+        #: Whether an opened point's column of a component at zero amount is its one-sided
+        #: derivative (F7; `docs/derivations/F7-absent.md` section 2). `compile_units` sets it for a
+        #: problem with a dynamic unit, before any point; no steady problem does.
+        self.entering = False
         self._points: dict[str, _Point] = {}
         self._cache: dict[str, tuple[tuple[Any, ...], PointEvaluation]] = {}
         self._signatures: dict[str, tuple[str, ...]] = {}
@@ -713,7 +723,9 @@ class MaterialModel:
         framework registers a point that is no part of the compiled problem (ADR 0065 D8's
         Q1.R6 (2) seed, F6-W4b3d). It shares the providers and nothing else: no block, cache,
         opening or label marking of this model sees its points."""
-        return MaterialModel(self._lock, tuple(self._compositions.values()), self._scales)
+        found = MaterialModel(self._lock, tuple(self._compositions.values()), self._scales)
+        found.entering = self.entering
+        return found
 
     def _outputs_admitted(
         self,
@@ -800,7 +812,10 @@ class MaterialModel:
         if point.candidates and signature is None:
             raise DomainError(f'{point_id}: not opened (a candidates "method" point opens first)')
         if _dormant(inputs, point.count):
-            return _dormant_evaluation(point, len(inputs))
+            dormant = _dormant_evaluation(point, len(inputs))
+            if self.entering:
+                return replace(dormant, no_derivative=tuple(range(point.count)))
+            return dormant
         self._count_label_input(point_id)
         key = (
             (*point.key_prefix, _bits(inputs))
@@ -815,8 +830,31 @@ class MaterialModel:
             if signature is None
             else self._evaluate_open(point, signature, tuple(inputs))
         )
+        evaluation = self._named(point, inputs, evaluation)
         self._cache[point_id] = (key, evaluation)
         return evaluation
+
+    def _named(
+        self, point: _Point, inputs: Sequence[float], found: PointEvaluation
+    ) -> PointEvaluation:
+        """With `entering`, `found` of a point without a face solution and its `no_derivative`: the
+        components at zero amount that its one phase does not hold, or all of them in two phases,
+        whose columns become +0.0; and all of them where the entropy enters (`_entropic`), whose
+        columns stay. `_evaluate_face` answers for its own points; without `entering`, `found`."""
+        if not self.entering:
+            return found
+        absent = tuple(c for c in range(len(point.masses)) if not inputs[c] > 0.0)
+        if not absent or point.point_id in self._faces:
+            return found
+        without = absent
+        if len(found.amounts) != 2:
+            provider = self._face_provider(point)
+            (family,) = self._signatures.get(point.point_id) or (point.phase,)
+            held = None if provider is None else carries(provider.face, family)
+            without = tuple(c for c in absent if held is not None and not held[c])
+        return replace(
+            _without_columns(found, without), no_derivative=absent if _entropic(point) else without
+        )
 
     # -- openings (ADR 0064 D4) -------------------------------------------------------------------
 
@@ -1463,15 +1501,21 @@ class MaterialModel:
         by_name = dict(zip(names, inputs[count:], strict=True))
         pressure = by_name["P"]
         form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
+        absent = tuple(c for c in range(width) if self.entering and not n[c] > 0.0)
         aim: _Aim = (0.0, None, None)
-        if point.reacting is not None:
+        reader = provider
+        if point.reacting is not None:  # its rows have the absent components' columns
+            absent = ()
             n, solved, _ = _reactive_solved(point, provider, (found, opened), inputs)
         else:
             aim = _face_target(provider, point, by_name, n)
-            z = np.asarray(n, dtype=float)
+            if absent and isinstance(provider, DelegatedProvider):
+                reader = provider.entering
+            entering = reading if reader is provider else provider_face(reader)
             solved = _face_solved(
-                point, reading, (found, opened), inputs, z, form, pressure, by_name, aim
-            )
+                point, reading, (found, opened), inputs, form, by_name, aim,
+                entering=entering if absent else None,
+            )  # fmt: skip
         slots, t, ln_f, iterations, incipient, rows = solved
         z = np.asarray(n, dtype=float)
         self._solved[point.point_id] = (_bits(inputs), slots, t, ln_f)
@@ -1482,7 +1526,7 @@ class MaterialModel:
         d_t = [float(rows.temperature[j]) for j in order]
         acc = _FaceAcc({"T": (t, tuple(d_t))}, {}, {}, [], [], point.no_channels())
         members = Counter(slot.phase.family for slot in slots)
-        read = _FaceRead(provider, point, t, pressure, rows, order, d_t, is_p, width, members)
+        read = _FaceRead(reader, point, t, pressure, rows, order, d_t, is_p, width, members, absent)
         for k, slot in enumerate(slots):
             _slot_outputs(read, k, slot, acc)
         values = acc.values
@@ -1512,8 +1556,21 @@ class MaterialModel:
             tuple(acc.phase_amounts),
             tuple(acc.phase_rows),
             phase_models=tuple(s.model for s in slots),
+            no_derivative=self._without_derivative(point, absent, rows, order[:count]),
             **_channel_members(acc.channels),
         )
+
+    def _without_derivative(
+        self, point: _Point, absent: tuple[int, ...], rows: FaceRows, columns: Sequence[int]
+    ) -> tuple[int, ...]:
+        """`_evaluate_face`'s `no_derivative`: the amount inputs, `columns` their components, whose
+        column is none: all of `absent` where the entropy enters (`_entropic`), but at a conserved
+        basis, else those the rows name. Empty without `entering`."""
+        if not self.entering:
+            return ()
+        entropic = point.reacting is None and _entropic(point)
+        named = absent if entropic else rows.no_derivative
+        return tuple(j for j, c in enumerate(columns) if c in named)
 
     def _scaled_residual(
         self,
@@ -1672,6 +1729,7 @@ class MaterialModel:
                 tuple(tuple(inputs[k]) for k in missing),
             )
             for k, evaluation in zip(missing, evaluated, strict=True):
+                evaluation = self._named(self._points[point_ids[k]], inputs[k], evaluation)
                 self._cache[point_ids[k]] = (keys[k], evaluation)
                 found[k] = evaluation
         return [found[k] for k in range(len(point_ids))]
@@ -2011,6 +2069,44 @@ def _reacting_admitted(
         raise StatePointRefusedError(refusal.coded)
 
 
+def _entropic(point: _Point) -> bool:
+    """Whether the entropy enters the point's rows: its specification or an output."""
+    return point.form == "PS" or any(
+        output == "entropy_flow" or output.endswith(".s") for output in point.outputs
+    )
+
+
+def _entering_partials(
+    partials: Partials, output: str, absent: Sequence[int], d_n: Sequence[Sequence[float]]
+) -> Partials:
+    """A slot output's partials with +0.0 for each component of `absent` whose term does not enter
+    the row: every one of an entropy (its partial is not finite), else one the slot takes nothing
+    of (its partial may be NaN). `partials` itself with none absent."""
+    if not absent:
+        return partials
+    entropy = output == "entropy_flow" or output.endswith(".s")
+    dropped = {c for c in absent if entropy or d_n[c][c] == 0.0}
+    y, y_t, y_p, y_n = partials
+    return y, y_t, y_p, tuple(0.0 if c in dropped else d for c, d in enumerate(y_n))
+
+
+def _without_columns(found: PointEvaluation, columns: Sequence[int]) -> PointEvaluation:
+    """`found` with +0.0 in the input columns `columns` of every row."""
+    if not columns:
+        return found
+
+    def cut(rows: Sequence[tuple[float, ...]]) -> tuple[tuple[float, ...], ...]:
+        return tuple(tuple(0.0 if j in columns else d for j, d in enumerate(r)) for r in rows)
+
+    return replace(
+        found,
+        jacobian=cut(found.jacobian),
+        phase_amount_rows=tuple(cut(rows) for rows in found.phase_amount_rows),
+        phase_enthalpy_rows=cut(found.phase_enthalpy_rows),
+        phase_volume_rows=cut(found.phase_volume_rows),
+    )
+
+
 def _dormant(inputs: Sequence[float], count: int) -> bool:
     """Sheet C4: the point's input amounts (its first `count` inputs) are all exactly `+0.0`
     after signed-zero normalisation (Q1.R4, decided on the amounts)."""
@@ -2193,17 +2289,19 @@ def _face_solved(
     face: PhaseModelEvaluator,
     opening: tuple[FaceFlash, bytes],
     inputs: tuple[float, ...],
-    z: NDArray[np.float64],
     form: Form,
-    pressure: float,
     by_name: Mapping[str, float],
     aim: _Aim,
+    entering: PhaseModelEvaluator | None = None,
 ) -> _Solved:
     """`_evaluate_face`'s solve: at the opening's inputs the opening's answer, else its set
     solved from (P, T0) (`_face_solve`); then the implicit rows there. `aim` is `_face_target`'s
     answer, `by_name` the spec values by name. Slots, T, the ln f residual, the iterations, the
-    incipient slot and the rows; a `FlashError` as `DomainError`."""
+    incipient slot and the rows; a `FlashError` as `DomainError`. `entering` is the face the rows
+    are read on when they are to have the columns of the components at zero amount."""
     found, opened = opening
+    pressure = by_name["P"]
+    z = np.asarray(inputs[: len(point.masses)], dtype=float)
     target, d_target, phase = aim
     incipient = found.incipient
     try:
@@ -2215,8 +2313,9 @@ def _face_solved(
             slots, t, ln_f, iterations, incipient = _face_solve(
                 point, face, opening, z, (pressure, t0), target, phase
             )
-        rows = implicit_rows(face, slots, z, pressure, t, form, target, d_target,
-                             phase=phase, incipient=incipient)  # fmt: skip
+        rows = implicit_rows(entering or face, slots, z, pressure, t, form, target, d_target,
+                             phase=phase, incipient=incipient,
+                             entering=entering is not None)  # fmt: skip
     except FlashError as error:
         raise DomainError(f"{point.point_id}: {error}") from error
     return slots, t, ln_f, iterations, incipient, rows
@@ -2278,6 +2377,7 @@ def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
         if not (channel is not None or mixture or named):
             continue
         partials = output_partials(provider, output, family, result, slot.n, t)
+        partials = _entering_partials(partials, output, read.absent, d_n)
         y, row = partials[0], _chained(partials, held, d_n, d_t, is_p)
         _add_output(acc, family, output, channel, mixture, pool, y, row, read.width)
 

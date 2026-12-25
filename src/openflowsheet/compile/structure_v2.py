@@ -119,6 +119,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/methods/phase_model.py",
     "openflowsheet/methods/vocabulary.py",
     "openflowsheet/methods/wilson_k.py",
+    "openflowsheet/phase/entering.py",
     "openflowsheet/phase/exclusion.py",
     "openflowsheet/phase/fixed_set.py",
     "openflowsheet/phase/flash.py",

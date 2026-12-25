@@ -338,7 +338,11 @@ def _continued(
 
 def implicit_rows_at(point: ReactivePoint, face: ReactiveFace) -> tuple[FaceRows, ReactionRecord]:
     """(2.4) at `face` over (the summed amounts, the spec value, P), its energy row's residual (W)
-    and the record of the state. The amounts of every inlet have the same column."""
+    and the record of the state. The amounts of every inlet have the same column.
+
+    A component that no reaction can form from the inlets (outside S+) has no column of the
+    equilibrium's: S+ is held. The rows name it in `no_derivative`; every other column is the
+    derivative, that of a component absent from the inlets included."""
     held: Held = "temperature" if point.temperature is not None else "enthalpy"
     at = point_at(
         point.amounts, point.datum, point.evaluator, face.temperature, point.pressure, CONTROLS
@@ -361,7 +365,9 @@ def implicit_rows_at(point: ReactivePoint, face: ReactiveFace) -> tuple[FaceRows
     rows = np.concatenate(
         [found.inlets + level * d_n, level * d_value, found.pressure[:, :, None]], axis=2
     )
-    return FaceRows(temperature, rows, residual), reaction_record(point, face.state)
+    unformed = tuple(c for c in range(len(point.masses)) if c not in point.amounts.species)
+    found_rows = FaceRows(temperature, rows, residual, no_derivative=unformed)
+    return found_rows, reaction_record(point, face.state)
 
 
 def reaction_record(point: ReactivePoint, state: EquilibriumState) -> ReactionRecord:

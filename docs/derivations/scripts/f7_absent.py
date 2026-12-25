@@ -509,7 +509,7 @@ def steps() -> dict[str, Any]:
     second = (2 * old - older / 2) / (M(3) / 2 + ratio)
     claim(first > 0 > second, "after 1 and 0.2 mol at h = 4 tau order 1 is positive, order 2 not")
     smallest = M(sys.float_info.min)
-    count = {k: int(mp.ceil(-mp.log(smallest) / mp.log(1 + M(k)))) for k in ("0.1", "1", "10")}
+    count = {k: int(mp.floor(-mp.log(smallest) / mp.log(1 + M(k)))) + 1 for k in ("0.1", "1", "10")}
     claim(1 / smallest < M(sys.float_info.max), "1/N_c is finite at the smallest normal double")
     claim(1 / M("4e-309") > M(sys.float_info.max), "1/N_c overflows at 4e-309 mol")
     return {
