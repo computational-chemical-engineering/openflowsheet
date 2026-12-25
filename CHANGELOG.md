@@ -16,7 +16,8 @@
   - **Which releases have the error:** 0.7.0 only. Earlier releases have no `std.*` units, and flowsheets with the older
     units (`syn001.*`, `c1.*`, `thermal.*`) are refused by `validate` with `parameter_kind_unsupported`, in 0.7.0 too.
   - **What to do:** solve your `std.*` flowsheets of 0.7.0 again with this version. If a solve is refused with this code,
-    the 0.7.0 result used the wrong quantity: correct the parameter. The results of all other flowsheets do not change.
+    correct the parameter, and do not rely on the 0.7.0 result: its number may have been read in the wrong unit. The
+    repair changes no result of a flowsheet whose parameters have the right kinds.
 
 ## v0.7.0 — released 2026-12-24
 
