@@ -10,7 +10,7 @@ note"). Each `DECISION` is revertible on its own.
   (times, states, ledger integrals, throughput, groups, step and solve counts).
 - **MEASURED TX-WO1a-2 (item 2, s for t).** The same 120 runs: 73 bit-equal; `tests/f7` passes unedited and no pin moved.
   Differences, each column over its largest value in the run:
-  - 45 runs keep every step. States differ by at most 3e-11 on the way and 1.5e-12 at the end; instants by at most 6.4e-9 s
+  - 45 runs keep every step. States differ by at most 3e-11 on the way and 1.1e-11 at the end; instants by at most 6.4e-9 s
     (`test_a_step_that_floods_the_drum_at_second_order`, after 60 s; most are below 1e-12 s). One exception:
     `test_a_pressure_below_zero_ends_typed`, 1.7e-10 at the end: the run stops where P goes to 0 and T is steep in t.
   - 2 runs take other steps, because a refusal there hangs on the last digit. `test_a_component_is_washed_out`: one halved
@@ -28,3 +28,16 @@ note"). Each `DECISION` is revertible on its own.
   `ROWS_KEPT`, what the loop keeps for every integrator. Alternative: an argument `order`, which edits `tests/f7`.
 - **DECISION TX-WO1a-6.** The control is an argument of `run`, since it has a state of its own; `StepSettings.h` stays for the
   default `FixedControl`. `ImposedControl` does not shorten a refused step: the run ends `time_step_refused`.
+- **DECISION TX-WO1a-7.** Where 2.3 is silent: an update that a bound cut short gives no rate, so the next one is judged as a
+  first one; the iterations after the second Jacobian also start without a rate. Without this a step that lands on a bound
+  would count as diverging. An amount lost to underflow is outside the row test: at +0.0 its row asks for 1e-308.
+- **DECISION TX-WO1a-8.** The corrector is chosen by the type of `StepSettings.corrector`: `RowCorrectorSettings` for
+  `bdf.variable`, `CorrectorSettings` (a Jacobian per iteration, the signed rule) for `bdf.fixed1`. So the signed rule
+  can be run on `bdf.variable`, which WO1b's control needs. `RowCorrectorSettings.tolerance` is the note's phi/s_g,
+  max(1e-11, 6e-3 rtol^2), as the number behind an event's band; WO2 and WO3 make it the policy member `event_noise`.
+- **DECISION TX-WO1a-9.** `balance_row_not_closed(<row>)` is a code of its own in the catalogue, and a run that ends on it is
+  `time_step_refused` with the new optional parameter `row` (ADR 0083 D9). The counts (10 refusals, 1 in 20 steps) and
+  h/4 are WO1b's. `docs-site/messages/refusals.md` also takes up older changes of the catalogue that were not generated.
+- **DECISION TX-WO1a-10.** `weights.py`: the norm of 2.2 over one block, which is a problem without units. The blocks are WO1b's.
+- **DECISION TX-WO1a-11.** Rule 4 (underflow clears every row) is in the loop and so holds for `bdf.fixed1` too. At order 1
+  only the newest row is read, and it was 0 already.

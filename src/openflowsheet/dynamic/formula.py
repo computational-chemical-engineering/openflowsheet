@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
@@ -76,6 +76,12 @@ class HistoryRow:
     x: npt.NDArray[np.float64]
     own: npt.NDArray[np.float64]
     q: npt.NDArray[np.float64]
+
+    def without(self, columns: Sequence[int], places: Sequence[int]) -> HistoryRow:
+        """The row with `columns` of x and `places` of `own` at +0.0."""
+        x, own = self.x.copy(), self.own.copy()
+        x[columns], own[places] = 0.0, 0.0
+        return replace(self, x=x, own=own)
 
 
 @dataclass(frozen=True, slots=True)

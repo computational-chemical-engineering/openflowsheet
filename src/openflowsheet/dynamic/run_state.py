@@ -15,6 +15,7 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from openflowsheet.dynamic.events import Assigned
+from openflowsheet.dynamic.formula import ROWS_KEPT, HistoryRow
 from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.phase.labels import label
@@ -24,7 +25,6 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
-    from openflowsheet.dynamic.formula import HistoryRow
     from openflowsheet.dynamic.reader import Key, WatchReader
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.watch import Watch
@@ -92,6 +92,17 @@ class RunState:
         """The history is `row` alone, at s = 0 of the present instant."""
         self.t_r = self.t
         self.stop, self.history = self._stop_after(self.t_r), [row]
+
+    def accept(self, row: HistoryRow, lost: Collection[str] = ()) -> None:
+        """`row` is the newest one. The differential columns `lost` to underflow are +0.0 in every
+        row: a formula of order 2 would read 1e-307 from an older one and ask for an amount that
+        cannot be held (TX-design section 3, rule 4)."""
+        self.history = [row, *self.history][:ROWS_KEPT]
+        if lost:
+            pairs = self.spec.differential_map
+            places = [k for k, pair in enumerate(pairs) if pair.column in lost]
+            columns = [self.problem.variable_ids.index(pairs[k].column) for k in places]
+            self.history = [old.without(columns, places) for old in self.history]
 
     @property
     def s_stop(self) -> float:

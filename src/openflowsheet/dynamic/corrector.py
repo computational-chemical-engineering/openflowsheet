@@ -1,5 +1,6 @@
-"""The corrector of one step: Newton on the step operator at the held opening (design note
-F7-refresh 3.6; ADR 0066 Amendment 1, A-8; `docs/derivations/F7-absent.md` section 3).
+"""The corrector of one step of `bdf.fixed1`: Newton on the step operator at the held opening
+(design note F7-refresh 3.6; ADR 0066 Amendment 1, A-8; `docs/derivations/F7-absent.md` section 3).
+That of `bdf.variable`, `row_corrector.py`, shares the bounds.
 
 Every iteration has a fresh Jacobian and one factorization under ADR 0004. It ends when a full
 update is at most `tolerance (1 + max|x/s|)` in scaled columns, or no longer falls at a scaled
@@ -39,9 +40,18 @@ if TYPE_CHECKING:
     from openflowsheet.compiled import DifferentialPair
     from openflowsheet.phase.compiled_problem import CompiledProblem
 
-__all__ = ["Corrector", "CorrectorSettings", "Solved", "StepRefusedError", "newton_step"]
+__all__ = [
+    "Corrector",
+    "CorrectorSettings",
+    "Solved",
+    "StepRefusedError",
+    "fixed_columns",
+    "newton_step",
+]
 
-type Refusal = Literal["domain", "below_bound", "not_converged", "singular"]
+type Refusal = Literal[
+    "domain", "below_bound", "not_converged", "singular", "balance_row_not_closed"
+]
 
 SMALLEST: Final = sys.float_info.min
 #: Q-AB-3: the largest amount that may be lost to `amount_underflow`, over `SMALLEST`.
@@ -62,11 +72,13 @@ class CorrectorSettings:
 
 class StepRefusedError(Exception):
     """No accepted solution at this step length. `removed` are the labels of the slots that the
-    evaluation found gone (`SetChangedError`)."""
+    evaluation found gone (`SetChangedError`). The message of `balance_row_not_closed` is the
+    row."""
 
     def __init__(self, reason: Refusal, message: str = "", removed: Sequence[str] = ()) -> None:
         super().__init__(f"{reason}: {message}" if message else reason)
         self.reason: Refusal = reason
+        self.message = message
         self.removed = tuple(removed)
 
 
@@ -266,10 +278,12 @@ def newton_step(
     step, _ = solve_linear(matrix, -residual)
     if not np.all(np.isfinite(step)):
         raise StepRefusedError("not_converged", "the update is not finite")
-    return residual, np.where(_fixed(matrix, residual), 0.0, step)
+    return residual, np.where(fixed_columns(matrix, residual), 0.0, step)
 
 
-def _fixed(matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.bool_]:
+def fixed_columns(
+    matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]
+) -> npt.NDArray[np.bool_]:
     """The columns whose exact step is 0: a row that holds exactly and has one entry fixes its
     column (K03 section 5.3 (e)). The factorization's rounding there is not small for a trace: a
     feed amount given as 0 would carry 1e-31 mol/s, more than what is left of a washed-out

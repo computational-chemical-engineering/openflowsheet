@@ -305,6 +305,8 @@ class StepSearch:
             return Found(None, trials.solves, reopen=Reopen("rejected", dict.fromkeys(gone, ())))
         self._check_empty(h)
         params = {"reason": refused.reason, "time": f"{self._state.t:.9g}"}
+        if refused.reason == "balance_row_not_closed":
+            params["row"] = refused.message
         raise RunEndError(Coded("time_step_refused", params))
 
     def _named(self, point: str) -> tuple[str, ...]:

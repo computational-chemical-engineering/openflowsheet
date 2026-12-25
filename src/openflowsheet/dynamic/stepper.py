@@ -24,10 +24,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.control import FixedControl, StepControl
-from openflowsheet.dynamic.corrector import Corrector, CorrectorSettings, Solved
+from openflowsheet.dynamic.corrector import CorrectorSettings, Solved
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
-    ROWS_KEPT,
     HistoryRow,
     Integrator,
     TrajectoryRow,
@@ -35,6 +34,7 @@ from openflowsheet.dynamic.formula import (
 from openflowsheet.dynamic.ledger import Balance, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
 from openflowsheet.dynamic.regroup import GroupRecord, Regroup
+from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import StepSearch
 from openflowsheet.registry.tokens import Coded
@@ -76,7 +76,7 @@ class StepSettings:
 
     h: float
     smallest: float = 2.0**-30
-    corrector: CorrectorSettings = CorrectorSettings()
+    corrector: CorrectorSettings | RowCorrectorSettings = CorrectorSettings()
     integrator: Integrator = BDF_FIXED1
 
 
@@ -141,7 +141,7 @@ class _Loop:
         reader = WatchReader(problem, spec, given.policy, given.volumes, tolerance, (start, t0))
         rows = [pair.row for pair in spec.differential_map]
         ledger = Ledger(given.balances, problem.variable_ids, rows)
-        corrector = Corrector(problem, spec.differential_map, settings.corrector)
+        corrector = corrector_for(problem, spec.differential_map, settings.corrector)
         self._columns = corrector.columns
         first = HistoryRow(0.0, 0, start, start[self._columns], ledger.zero())
         entries = opening.record.signature
@@ -179,7 +179,7 @@ class _Loop:
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.formula.h, solved.x, solved.rates)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
-        state.history = [row, *state.history][:ROWS_KEPT]
+        state.accept(row, solved.underflow)
         self._control.accepted(trial)
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]

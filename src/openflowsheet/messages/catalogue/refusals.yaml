@@ -3218,11 +3218,33 @@ entries:
     params:
       reason: {type: code, label: reason}
       time: {type: text, label: time}
-    summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw})."
+      row: {type: text, optional: true, label: balance row that does not close}
+    summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw}[, row {row!raw}])."
     why: "A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept."
     action: "Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
+    variants:
+      - when: {has: [row]}
+        why: "In every solved step the balance row {row!raw} missed by more than the solver's tolerance allows, at every step length tried. The results up to this moment are kept."
+        action: "Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance."
+    see_also: [balance_row_not_closed]
     examples:
       - params: {reason: domain, time: "35.2"}
+      - params: {reason: balance_row_not_closed, time: "35.2", row: "drum~holdup[A]"}
+
+  # ADR 0083 D3, D9 (TX-WO1a): `dynamic/row_corrector.py`.
+  - code: balance_row_not_closed
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A balance does not close in a time step
+    args: [row]
+    params: {row: {type: text, label: balance row}}
+    summary: "The balance row {row!raw} does not close in this time step."
+    why: "What is held at the end of a step must agree with the balance over the step, to 1e-11 of what is held and what passes through. Here every other test of the solve was met and this one was not: noise in a flow or a rate that is computed inside the balance does that."
+    action: "Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance."
+    see_also: [time_step_refused]
+    examples:
+      - params: {row: "drum~holdup[A]"}
 
   # ADR 0066 D5 (F7-WO5): `orchestrator/dynamic_policy.py`.
   - code: event_floor_unregistered
