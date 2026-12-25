@@ -153,6 +153,8 @@ REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], 
     "std.conversion_reactor": _REACTOR_ROW,
     "std.gibbs_reactor": _REACTOR_ROW,
     "std.equilibrium_reactor": _REACTOR_ROW,
+    # X13-spec section 3.2: also every rate, for a zero extent
+    "std.cstr": (("outlet -> rate, rx_energy (label zero, first_inlet)",), *_REACTOR_ROW[1:]),
     "std.component_separator": (
         ("top -> sep_energy (label first_inlet)", "bottom -> sep_energy (label first_inlet)"),
         {"top": "unit_code", "bottom": "unit_code"},

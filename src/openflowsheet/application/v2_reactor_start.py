@@ -15,6 +15,8 @@ import math
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final
 
+import numpy as np
+
 from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
 from openflowsheet.units_v2.compile import point_id, unit_methods
 from openflowsheet.units_v2.reacting import reacting_system
@@ -25,7 +27,7 @@ if TYPE_CHECKING:
     from openflowsheet.units_v2.compile import UnitToCompile
     from openflowsheet.units_v2.types import UnitDeclaration
 
-__all__ = ["equilibrium_start"]
+__all__ = ["equilibrium_start", "start_extents"]
 
 _TP: Final = (("T", "temperature"), ("P", "pressure"))
 
@@ -67,6 +69,23 @@ def equilibrium_start(
     values.update(zip(extents, unit.model.extents(change), strict=True))  # type: ignore[attr-defined]
     values[duty] = q
     return {outlet.connection: (*leaving, h, p)}
+
+
+def start_extents(
+    unit: UnitToCompile, terms: Any, fed: Mapping[str, float], hinted: Mapping[str, float] | None
+) -> list[float]:
+    """The extents a reactor with declared reactions starts at, `fed` its inlet amounts:
+    `std.conversion_reactor`'s X n_I,key/(-ν_key); of a unit with rates 0, or, where the outlet has
+    an `initialization_hint` with the amounts `hinted`, the least-squares ξ of its change."""
+    reactions = [nu for _, nu in terms.reactions]
+    if not terms.rates:
+        key: str = unit.model.key  # type: ignore[attr-defined]
+        return [terms.parameters["conversion"] * fed[key] / -nu[key] for nu in reactions]
+    if hinted is None:
+        return [0.0] * len(reactions)
+    matrix = np.array([[nu.get(c, 0.0) for nu in reactions] for c in hinted])
+    change = np.array([n - fed.get(c, 0.0) for c, n in hinted.items()])
+    return [float(e) for e in np.linalg.lstsq(matrix, change, rcond=None)[0]]
 
 
 def _temperature(problem: Any, outlet: str) -> float | None:

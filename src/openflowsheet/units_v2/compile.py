@@ -127,6 +127,7 @@ from openflowsheet.units_v2.points import (
     opening_refusals,
     record_raw_reads,
 )
+from openflowsheet.units_v2.rates import is_kinetic, rates_refused
 from openflowsheet.units_v2.reacting import ReactingSystem, Records, reacting_system
 from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.signals import SignalRow, probe_row_id, sunk
@@ -436,6 +437,10 @@ def _bind_point(
     else:
         policy = PhasePolicy(active)
     methods = composition_key(substream, unit.binding.method_sets[request.side])
+    records = material.components(methods)
+    method = material.composition(methods).method
+    if refused_rates := rates_refused(unit.model.model_id, unit.binding, records, method):
+        raise CompileRefusedError([Coded(code, params) for code, params in refused_rates])
     try:
         symbols = material.state_point(
             point_id(instance, request.id),
@@ -448,7 +453,7 @@ def _bind_point(
                 mixture=mixture,
                 volumes=discovered and request.amounts[0] == "holdup",  # F7: v_p by slot
             ),
-            reacting=_reacting(unit.binding, request, material.components(methods)),
+            reacting=_reacting(unit.binding, request, records),
         )
     except StatePointRefusedError as refused:
         raise CompileRefusedError([refused.coded]) from None
@@ -957,7 +962,8 @@ def compile_units(
     `units_v2.signals`) after the specifications. Each energy connection (`units_v2.energy`) is
     one variable after the units' own; the units it joins read it in place of their port's.
     `templates` (`units_v2.templates.flatten`: each flattened instance path and its template's
-    `content_hash`) are the `template` sources (D13). A dynamic unit sets `material.entering`,
+    `content_hash`) are the `template` sources (D13). A dynamic unit, and one with
+    rates (its extents start at 0), sets `material.entering`,
     before the first point is registered, so it holds for every point of the problem."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
     kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
@@ -972,7 +978,7 @@ def compile_units(
     refusals: list[Coded] = []
     staged: list[tuple[UnitToCompile, UnitDeclaration, ContributionV2, dict[str, BoundPoint]]]
     staged = []
-    material.entering |= any(unit.binding.mode == "dynamic" for unit in units)
+    material.entering |= any(u.binding.mode == "dynamic" or is_kinetic(u.binding) for u in units)
 
     for unit in units:
         instance = unit.binding.instance

@@ -38,6 +38,7 @@ _DIMENSIONS: Final = {
     "pressure": [-1, 1, -2, 0, 0, 0, 0],
     "volume": [3, 0, 0, 0, 0, 0, 0],
     "dimensionless": [0] * 7,
+    "molar_flow": [0, 0, -1, 0, 1, 0, 0],
     "volumetric_reaction_rate": [-3, 0, -1, 0, 1, 0, 0],
     "molar_enthalpy": [2, 1, -2, 0, -1, 0, 0],
 }

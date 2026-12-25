@@ -83,9 +83,15 @@ F6_WO7B_REGISTERED: Final = frozenset(
     {("unit_model", "std.pid", "1.0.0"), ("discrete_coordinate", "controller_regime", "1.0.0")}
 )
 W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR}) | F6_WO7B_REGISTERED
-#: The equilibrium reactors X13-UNITS registered after PERF-2 (ADR 0082), left out likewise.
+#: The reactors and the kinetics kind X13-UNITS registered after PERF-2 (ADR 0082), left out
+#: likewise.
 X13_UNITS: Final = frozenset(
-    ("unit_model", f"std.{name}_reactor", "1.0.0") for name in ("gibbs", "equilibrium")
+    {
+        ("unit_model", "std.gibbs_reactor", "1.0.0"),
+        ("unit_model", "std.equilibrium_reactor", "1.0.0"),
+        ("unit_model", "std.cstr", "1.0.0"),
+        ("kinetics_kind", "power_law", "1.0.0"),
+    }
 )
 #: The `property_source`s X17-WO2 and X17-WO3 registered after PERF-2 (S-KG, S-CP; left out
 #: with STAB1's trial set and W3's units, so the pins above do not move for them).

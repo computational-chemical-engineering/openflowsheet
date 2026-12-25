@@ -43,6 +43,7 @@ NEW: Final = (
     "std.heater",
     "std.gibbs_reactor",
     "std.equilibrium_reactor",
+    "std.cstr",
 )
 ULPS: Final = 4
 

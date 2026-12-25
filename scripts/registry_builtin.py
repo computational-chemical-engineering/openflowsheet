@@ -855,6 +855,7 @@ STD_UNITS: Final = (
     ("openflowsheet.std.flash", "DESCRIPTOR"),
     ("openflowsheet.std.decanter", "DESCRIPTOR"),
     ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
+    ("openflowsheet.std.cstr", "DESCRIPTOR"),
     ("openflowsheet.std.component_separator", "DESCRIPTOR"),
     ("openflowsheet.std.pid", "DESCRIPTOR"),
     ("openflowsheet.std.equilibrium_units", "GIBBS_DESCRIPTOR"),

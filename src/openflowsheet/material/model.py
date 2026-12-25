@@ -97,9 +97,11 @@ from openflowsheet.material.point_eval import (
     EvaluatingMethod,
     Partials,
     chained,
+    component_output,
     entering_partials,
     evaluate_state,
     extensive,
+    items_read,
     one_phase_sensitivities,
     one_phase_temperature,
     output_partials,
@@ -595,7 +597,8 @@ class MaterialModel:
         self._scales = scales
         #: Whether an opened point's column of a component at zero amount is its one-sided
         #: derivative (F7; `docs/derivations/F7-absent.md` section 2). `compile_units` sets it for a
-        #: problem with a dynamic unit, before any point; no steady problem does.
+        #: problem with a dynamic unit or a unit with reaction rates, before any point; no other
+        #: problem does.
         self.entering = False
         self._points: dict[str, _Point] = {}
         self._cache: dict[str, tuple[tuple[Any, ...], PointEvaluation]] = {}
@@ -732,9 +735,9 @@ class MaterialModel:
         """`state_point`'s property checks: every item the requested outputs read (and `s` at
         PS) is one the method provides; an entropy read is admitted (`_entropy_admitted`)."""
         provided = composition.provider.describe().properties
-        items = set().union(*(_items(requested, family) for family in families))
+        items = set().union(*(items_read(requested, family) for family in families))
         for item in sorted(items | ({"s"} if form == "PS" else set())):
-            if item not in provided:
+            if item not in provided and not component_output(item):
                 raise _refusal(f"property:{item}:{composition.method}", FACE_FOUNDATION)
         if form == "PS" or "s" in items:
             self._entropy_admitted(composition, components)
@@ -1448,7 +1451,9 @@ class MaterialModel:
             own = tuple(amount if c == index else 0.0 for c in range(count))
             empty = point.form == "PBETA" and amount == 0.0  # F6GAP rulings §2.2, E1 and E2
             items = sorted(
-                {*point.channels} | _items(point.outputs, "") | _items(point.outputs, family)
+                {*point.channels}
+                | items_read(point.outputs, "")
+                | items_read(point.outputs, family)
             )
             found = evaluate_state(
                 provider, family, n if empty else own, temperature, pressure, tuple(items), context
@@ -1682,7 +1687,9 @@ class MaterialModel:
             residual = solved.sample.residual
             scaled = residual / row_scale if row_scale > 0.0 else math.inf
         items = sorted(
-            {"h"} | ({"s"} if point.form == "PS" else set()) | _items(point.outputs, point.phase)
+            {"h"}
+            | ({"s"} if point.form == "PS" else set())
+            | items_read(point.outputs, point.phase)
         )
         found = evaluate_state(
             provider, point.phase, n, temperature, pressure, tuple(items), context
@@ -1771,7 +1778,7 @@ class MaterialModel:
         items = sorted(
             set().union(
                 *(
-                    {"h"} | ({"s"} if p.form == "PS" else set()) | _items(p.outputs, phase)
+                    {"h"} | ({"s"} if p.form == "PS" else set()) | items_read(p.outputs, phase)
                     for p in points
                 )
             )
@@ -2320,8 +2327,8 @@ def _slot_outputs(read: _FaceRead, k: int, slot: Slot, acc: _FaceAcc) -> None:
     pool = read.members[family] > 1
     items = sorted(
         {*point.channels}
-        | _items(point.outputs, "")
-        | (_items(point.outputs, family) if head or pool else set())
+        | items_read(point.outputs, "")
+        | (items_read(point.outputs, family) if head or pool else set())
     )
     result = provider.evaluate_root(slot.model, t, pressure, slot.n, items, slot.root)
     if isinstance(result, str):
@@ -2394,7 +2401,7 @@ def _incipient_rows(
     provider, point = read.provider, read.point
     t, pressure, z, edge = state
     family = incipient.phase.family
-    items = sorted({"h"} | _items(point.outputs, "") | _items(point.outputs, family))
+    items = sorted({"h"} | items_read(point.outputs, "") | items_read(point.outputs, family))
     result = provider.evaluate_root(incipient.model, t, pressure, incipient.n, items,
                                     incipient.root)  # fmt: skip
     if isinstance(result, str):
@@ -2636,7 +2643,7 @@ def _point_outputs(
         f"{family}.{i}" for family in families for i in outputs.per_phase
     )
     unknown = [o for o in outputs.mixture if o not in MIXTURE_OUTPUTS] + [
-        i for i in outputs.per_phase if i not in PHASE_OUTPUTS
+        i for i in outputs.per_phase if i not in PHASE_OUTPUTS and not component_output(i)
     ]
     if unknown:
         raise ValueError(f"{point_id}: unknown outputs {unknown}")
@@ -2682,19 +2689,6 @@ def _pooled(
         o_f = a / n_f
         pooled[output] = (o_f, tuple((r_a[j] - o_f * r_n[j]) / n_f for j in range(width)))
     return pooled
-
-
-def _items(outputs: tuple[str, ...], phase: str) -> set[str]:
-    """The provider items `outputs` read at `phase` (a phase's amount `n` reads none)."""
-    items: set[str] = set()
-    for output in outputs:
-        if output == "enthalpy_flow":
-            items.add("h")
-        elif output == "entropy_flow":
-            items.add("s")
-        elif output.startswith(f"{phase}.") and output != f"{phase}.n":
-            items.add(output.split(".", 1)[1])
-    return items
 
 
 def _total(

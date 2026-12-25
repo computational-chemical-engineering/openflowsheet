@@ -59,7 +59,8 @@ C12 (each component-indexed bases parameter names exactly its components).
 parameters, Amendment 8 (2); absent, the case is `missing`), optionally its own `components`,
 `parameter_sets`, `total_flow` and `states` (used for that unit's case only; its states are
 re-measured like the entry's) and `reaction` (`{<component>: [p, q]}`, Amendment 9-8: checked by
-C11 and C12 here). The case writes a sub-entry's `reaction` as the generated revision's one
+C11 and C12 here) with the reaction's `kinetics` for a unit with rates. The case writes a
+sub-entry's `reaction` as the generated revision's one
 reaction set `REACTION_SET` (one reaction `REACTION`, scope the definition's substream) and the
 unit instance's `references: [REACTION_SET]` (Amendment 9-8).
 """
@@ -590,7 +591,8 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
         connections.append(_connection(f"F{index}", (f"feed{index}", "outlet"), (UNIT, port)))
         fed.append(f"F{index}")
     instances.append(_instance(UNIT, unit, parameters))
-    reaction = ((entry.get("units") or {}).get(unit.id) or {}).get("reaction")
+    own = (entry.get("units") or {}).get(unit.id) or {}
+    reaction = own.get("reaction")
     if reaction:
         instances[-1]["references"] = [REACTION_SET]
     for index, port in enumerate(outlets, 1):
@@ -637,6 +639,8 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
                 ],
             }
         ]
+        if "kinetics" in own:
+            document["reaction_sets"][0]["kinetics"] = own["kinetics"]
     document["materials"]["definitions"] = [
         {
             "id": DEFINITION_ID,

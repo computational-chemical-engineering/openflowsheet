@@ -169,9 +169,11 @@ from openflowsheet.verify.method_assignment import MethodAssignment, mismatch
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
+from openflowsheet.verify.rate_check import KineticUnit, RateTerms, rate_checks
 from openflowsheet.verify.reaction_check import (
     Conserved,
     ConservedLaw,
+    Records,
     claimed_mixture,
     conserved_law,
     equilibrium_checks,
@@ -263,6 +265,8 @@ class UnitTerms:
     heat_ports: Mapping[str, HeatInterval] = field(default_factory=dict)
     #: ADR 0082 D1: what its points at chemical equilibrium conserve; `None` without one.
     conserved: Conserved | None = None
+    #: ADR 0082 D6: its reactions' rates (V6), judged at its point `rx`; `()` without them.
+    rates: tuple[RateTerms, ...] = ()
 
     @property
     def balanced(self) -> bool:
@@ -325,6 +329,8 @@ class V2Evidence:
     connections: Sequence[Mapping[str, Any]]
     #: The revision document's signal connections as written (ADR 0065 D10): a specification sink
     #: makes the specification's target its signal's `<c>~s`.
+    #: ADR 0082 D6: each (instance, reaction) the run gives the notice `reaction_at_rest`.
+    resting: frozenset[tuple[str, str]] = frozenset()
     signals: Sequence[Mapping[str, Any]] = ()
     #: The revision's energy connections as written (D10; `verify.v2_energy`).
     energies: Sequence[Mapping[str, Any]] = ()
@@ -1671,10 +1677,31 @@ class _Verifier:
                 state = replace(state, n=left)
                 mixture = claimed_mixture(getattr(provider, "face", None), records, claim)
                 found += equilibrium_checks(point.partition("#")[0], law, feeds, mixture)
+            found += self._rate_rows(point, provider, model.components(composition.key), claim)
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
             found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
         return found, self._stream_rows(found, model)
+
+    def _rate_rows(
+        self, point: str, provider: Any, records: Records, claim: ClaimedState
+    ) -> list[CheckResult]:
+        """V6 at a unit's point `rx` (`verify/rate_check.py`); none for a unit without rates."""
+        name, _, local = point.partition("#")
+        unit = next((u for u in self.e.units if u.instance == name and u.rates), None)
+        if unit is None or local != "rx":
+            return []
+        kinetic = KineticUnit(
+            name,
+            unit.parameter("volume", self.at),
+            unit.rates,
+            {rate.extent: self.at[rate.extent] for rate in unit.rates},
+            KIND_TOLERANCE["molar_flow"],
+            frozenset(r for held, r in self.e.resting if held == name),
+        )
+        return rate_checks(
+            kinetic, claimed_mixture(getattr(provider, "face", None), records, claim)
+        )
 
     def _stream_rows(self, phase: list[CheckResult], model: MaterialModel) -> list[CheckResult]:
         """Check (6)'s row per connection, from check (5)'s rows `phase` (ADR 0081 D5), each

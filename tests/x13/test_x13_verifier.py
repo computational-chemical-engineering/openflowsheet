@@ -17,7 +17,7 @@ from unit_support import SHIFT, UNIT, document, failing, run
 
 from openflowsheet.reaction import response
 from openflowsheet.reaction.state import GibbsPoint
-from openflowsheet.verify import reaction_check
+from openflowsheet.verify import rate_check, reaction_check
 from openflowsheet.verify.reaction_check import ConservedLaw, conserved_law, formable
 from openflowsheet.verify.v2_certificate import certify
 
@@ -49,6 +49,18 @@ def test_imports_nothing_of_the_solver() -> None:
     for path in sorted(folder.glob("*.py")):
         named = {m for m in _imports(path) if m.startswith(SOLVER[:2])}
         assert not named, path.name
+
+
+def test_the_rate_check_imports_nothing_of_the_solver() -> None:
+    """V6's rate law is the verifier's own, and no verifier module reads the solver's."""
+    assert rate_check.__file__ is not None
+    path = Path(rate_check.__file__)
+    used = {m for m in _imports(path) if m.startswith("openflowsheet")}
+    assert {m.split(".")[1] for m in used} == {"verify"}
+    own = {"openflowsheet.verify", "openflowsheet.verify.reaction_check"}
+    assert {m for m in used if m.rpartition(".")[0] not in own} <= own
+    for other in sorted(path.parent.glob("*.py")):
+        assert not [m for m in _imports(other) if m.endswith("rate_law") or "units_v2.rates" in m]
 
 
 def _heated(**changes: Any) -> dict[str, Any]:

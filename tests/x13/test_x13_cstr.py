@@ -1,0 +1,279 @@
+"""`std.cstr` through the v2 route: X13-spec section 7, A17 (KC1, KC4), A18 (KC2), A19 (KC3),
+A24 and A29 (KC5), with the notices of the kinetic units."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import pytest
+from unit_support import (
+    SHIFT,
+    UNIT,
+    document,
+    failing,
+    outlet,
+    power_law,
+    quantity,
+    rate,
+    refusals,
+    run,
+)
+from x13_support import REFERENCE
+
+from openflowsheet.material import point_eval
+
+CSTR = "std.cstr"
+FLOW = 3.1e-8
+CASES = REFERENCE["stirred_tank"]
+LOOP = ("H2", "N2", "NH3", "Ar", "CH4")
+SHIFT_SPECIES = ("CO", "H2O", "CO2", "H2")
+HABER = {"N2": -1, "H2": -3, "NH3": 2}
+FORWARD = {"CO": 1, "H2O": 1}
+M01 = {"method": "composed.pr-c1-v1", "records": "benchmarks/m01/components.yaml"}
+NOT_UNIQUE = ("steady_state_not_unique_checked", {"instance": UNIT})
+AT_REST = ("reaction_at_rest", {"instance": UNIT, "reaction": "r1"})
+
+
+def cstr(
+    case: dict[str, Any],
+    volume: float,
+    orders: dict[str, float],
+    *,
+    nu: dict[str, int] | None = None,
+    reversible: bool = False,
+    driving: str = "partial_pressure",
+    law: tuple[float, float, float] | None = None,
+    **given: Any,
+) -> dict[str, Any]:
+    k_ref, e_a, t_ref = law or case["law"]
+    named = case.get("species", SHIFT_SPECIES)
+    feed = dict(zip(named, case["feed"], strict=True))
+    # the PR-C1 method has its own five components
+    species = LOOP if given.get("method") == "composed.pr-c1-v1" else named
+    inlet = case.get("T", case.get("T_in"))
+    return document(
+        CSTR, species, [(feed, inlet)], case["P"],
+        reactions={"r1": nu or SHIFT},
+        kinetics=power_law({"r1": rate(k_ref, t_ref, e_a, orders, reversible)}, driving),
+        parameters={"volume": quantity("volume", "m3", volume)},
+        **{"temperature": case.get("T"), **given},
+    )  # fmt: skip
+
+
+def verified(revision: dict[str, Any]) -> Any:
+    found = run(revision)
+    assert (found.result.outcome, failing(found)) == ("CONVERGED", [])
+    assert found.certificate.verification_status == "VERIFIED"
+    return found
+
+
+def unjudged(found: Any, given: dict[str, Any]) -> list[tuple[str, str | None]]:
+    """`failing`, on the PR-C1 method without the checks its delegate cannot serve at absent
+    components, on any unit: the stability search and what rests on it."""
+    left = failing(found)
+    if not given:
+        return left
+    return [c for c in left if c[1] != "trial_search_refused" and "unsourced" not in str(c[1])]
+
+
+def extent(found: Any) -> float:
+    return float(found.state()[f"{UNIT}~xi[r1]"])
+
+
+def temperature(found: Any) -> float:
+    return float(next(p.temperature for p in found.certified.stream_points if p.connection == "S"))
+
+
+def notices(found: Any) -> list[tuple[str, dict[str, Any]]]:
+    return [(n.code, dict(n.params)) for n in found.notices]
+
+
+def test_a17_kc1_is_the_closed_form() -> None:
+    case = CASES["KC1"]
+    found = verified(cstr(case, case["V_m3"], {"CO": 1}))
+    assert extent(found) == pytest.approx(0.75, rel=0, abs=FLOW)
+    assert NOT_UNIQUE in notices(found) and AT_REST not in notices(found)
+    checked = {c.id for c in found.certificate.checks}
+    assert f"rate.{UNIT}.r1" in checked and f"rate_direction.{UNIT}.r1" not in checked
+
+
+@pytest.mark.parametrize("given", [{}, M01], ids=["cubic.pr-v1", "composed.pr-c1-v1"])
+def test_a17_kc4_changes_the_moles(given: dict[str, Any]) -> None:
+    case = CASES["KC4"]
+    found = run(cstr(case, case["V_m3"], {"N2": 1}, nu=HABER, **given))
+    assert (found.result.outcome, unjudged(found, given)) == ("CONVERGED", [])
+    assert extent(found) == pytest.approx(float(case["extent"]), rel=0, abs=FLOW)
+
+
+#: The certificate's own row of the rate at V = 1e6 m3 is not decided by the arithmetic: one unit in
+#: the last place of the outlet's h moves V r by 1.5e-9 mol/s, and the row's tolerance is 1e-9.
+ROUNDING = (f"residual.{UNIT}.rate[r1]", "")
+
+
+@pytest.mark.parametrize("volume", ["0.1", "10.0", "1000000.0"])
+def test_a18_kc2_tends_to_the_equilibrium(volume: str) -> None:
+    case = CASES["KC2"]
+    found = run(cstr(case, float(volume), FORWARD, reversible=True, driving="fugacity"))
+    assert found.result.outcome == "CONVERGED"
+    left = failing(found)
+    assert left == [] or (volume == "1000000.0" and left == [ROUNDING])
+    if volume != "1000000.0":  # there the regularity check says ILL_CONDITIONED
+        assert found.certificate.verification_status == "VERIFIED"
+    assert extent(found) == pytest.approx(float(case["extent_by_V_m3"][volume]), rel=0, abs=FLOW)
+    assert AT_REST not in notices(found)
+
+
+def test_a19_kc3_default_start() -> None:
+    case = CASES["KC3"]
+    found = verified(cstr(case, case["V_m3"], {"CO": 1}))
+    assert temperature(found) == pytest.approx(float(case["temperatures_K"][0]), rel=0, abs=1e-4)
+    assert NOT_UNIQUE in notices(found)
+
+
+def test_a19_kc3_reaches_the_hot_state_from_a_start_there() -> None:
+    """The start is the `initialization_hint` of the outlet, which gives the extent too."""
+    case = CASES["KC3"]
+    hot, xi = float(case["temperatures_K"][2]), float(case["extents"][2])
+    revision = cstr(case, case["V_m3"], {"CO": 1})
+    amounts = {"CO": 1.0 - xi, "H2O": 3.0 - xi, "CO2": xi, "H2": xi}
+    stream = next(c for c in revision["connections"] if c["id"] == "S")
+    stream["initialization_hint"] = {
+        **{f"S@fluid~n[{c}]": quantity("molar_flow", "mol/s", n) for c, n in amounts.items()},
+        "S~T": quantity("temperature", "K", hot),
+        "S~P": quantity("pressure", "Pa", case["P"]),
+    }
+    found = verified(revision)
+    assert temperature(found) == pytest.approx(hot, rel=0, abs=1e-4)
+    assert NOT_UNIQUE in notices(found)
+
+
+def test_a29_kc5_rests_away_from_equilibrium() -> None:
+    case = CASES["KC5"]
+    found = verified(
+        cstr(
+            case, 2.0, case["orders"], reversible=True, driving="fugacity",
+            law=(2.0, 80000.0, 700.0),
+        )
+    )  # fmt: skip
+    assert extent(found).hex() == "0x0.0p+0"
+    assert AT_REST in notices(found)
+
+
+def test_a24_a_dormant_cstr_has_every_amount_and_extent_zero() -> None:
+    case = {**CASES["KC2"], "feed": [0.0] * 4}
+    found = verified(
+        cstr(case, 1.0, FORWARD, reversible=True, driving="fugacity", temperature=None)
+    )
+    assert [a.hex() for a in outlet(found).values()] == ["0x0.0p+0"] * 4
+    assert extent(found).hex() == "0x0.0p+0"
+    state = found.state()
+    assert state["S~h"].hex() == state["F1~h"].hex()
+
+
+# -- other driving forces, several reactions, A25 --------------------------------------------------
+
+
+@pytest.mark.parametrize("driving", ["fugacity", "concentration"])
+@pytest.mark.parametrize("given", [{}, M01], ids=["cubic.pr-v1", "composed.pr-c1-v1"])
+def test_every_driving_force_is_judged_by_the_verifier(driving: str, given: dict[str, Any]) -> None:
+    case = CASES["KC4"]
+    law = (2.0, 80000.0, 700.0) if driving == "fugacity" else (0.1, 80000.0, 700.0)
+    found = run(cstr(case, 1.5, {"N2": 1, "H2": 1.5}, nu=HABER, driving=driving, law=law,
+                     **given))  # fmt: skip
+    expected = [(f"rate.{UNIT}", "the method serves no fugacity or volume to the check")]
+    assert found.result.outcome == "CONVERGED"
+    assert unjudged(found, given) == (expected if given else [])
+    assert 0.01 < extent(found) < 0.99
+
+
+def test_dependent_reactions_have_their_own_extents() -> None:
+    """The same reaction twice, with k and 2 k: the extents are 1 : 2 and sum to KC1's at 3 k."""
+    case = CASES["KC1"]
+    revision = cstr(case, case["V_m3"], {"CO": 1})
+    (listed,) = revision["reaction_sets"]
+    listed["reactions"].append({**listed["reactions"][0], "id": "r2"})
+    k_ref, e_a, t_ref = case["law"]
+    listed["kinetics"]["rates"]["r2"] = rate(2 * k_ref, t_ref, e_a, {"CO": 1})
+    found = verified(revision)
+    second = float(found.state()[f"{UNIT}~xi[r2]"])
+    assert second == pytest.approx(2 * extent(found), rel=1e-9)
+    assert extent(found) + second == pytest.approx(0.9, rel=0, abs=FLOW)
+
+
+@pytest.mark.parametrize("factor", [1.01, 0.99])
+def test_a25_a_solver_with_a_wrong_equilibrium_constant_fails_v6(
+    factor: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A18's control: the solver's K 1 % off at V = 1e6 m3, by its g° of CO; the verifier has its
+    own."""
+    honest = point_eval._ideal_potential
+
+    def wrong(provider: Any, component: str, temperature: float) -> Any:
+        value, *rest = honest(provider, component, temperature)
+        return (value + math.log(factor) * (component == "CO"), *rest)
+
+    monkeypatch.setattr(point_eval, "_ideal_potential", wrong)
+    found = run(cstr(CASES["KC2"], 1e6, FORWARD, reversible=True, driving="fugacity"))
+    assert found.result.outcome == "CONVERGED"
+    failed = {name for name, _ in failing(found)} - {ROUNDING[0]}
+    row, direction = f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1"
+    assert failed == ({row, direction} if factor > 1.0 else {row})
+    assert found.certificate.verification_status == "FAILED"
+
+
+# -- A16: the kinetic codes ------------------------------------------------------------------------
+
+KC1, KC2 = CASES["KC1"], CASES["KC2"]
+#: Water at 300 K and 1 bar beside CO: two phases.
+WET = {**KC1, "T": 300.0, "P": 1e5}
+
+
+@pytest.mark.parametrize(
+    ("revision", "expected"),
+    [
+        (
+            cstr(KC1, 1.0, {"CO": 0.5}),
+            [("rate_order_unsupported", {"set": "rs", "reaction": "r1", "component": "CO"})],
+        ),
+        (  # the reverse order of H2O is -1
+            cstr(KC2, 1.0, {"CO": 1}, reversible=True, driving="fugacity"),
+            [("rate_order_unsupported", {"set": "rs", "reaction": "r1", "component": "H2O"})],
+        ),
+        (
+            cstr(KC2, 1.0, FORWARD, reversible=True),
+            [("rate_equilibrium_inconsistent", {"set": "rs", "reaction": "r1"})],
+        ),
+        (
+            cstr(CASES["KC4"], 1.0, {"N2": 1, "H2": 3}, nu=HABER, reversible=True,
+                 driving="fugacity", **M01),
+            [("capability_missing",
+              {"unit": CSTR, "method": "composed.pr-c1-v1", "capability": "vocab:s_ig:1"})],
+        ),
+        (
+            cstr(WET, 1.0, {"CO": 1}),
+            [("reaction_phase_ambiguous", {"instance": UNIT, "signature": "FLUID+FLUID.2"})],
+        ),
+    ],
+    ids=["order", "reverse order", "driving", "method", "two phases"],
+)  # fmt: skip
+def test_a16_kinetic_codes(revision: dict[str, Any], expected: list[Any]) -> None:
+    assert refusals(revision) == expected
+
+
+def test_a16_a_reversible_reaction_needs_the_formation_data() -> None:
+    species = ("H2", "O2", "H2O")
+    case = {"species": species, "feed": [1.0, 1.0, 0.0], "T": 700.0, "P": 1e5,
+            "law": KC1["law"]}  # fmt: skip
+    nu = {"H2": -2, "O2": -1, "H2O": 2}
+    given = {"nu": nu, "driving": "fugacity", "records": "benchmarks/l01/components.yaml"}
+    revision = cstr(case, 1.0, {"H2": 2, "O2": 1}, reversible=True, **given)
+    codes = [("component_not_reaction_consistent", {"component": c}) for c in sorted(species)]
+    assert refusals(revision) == codes
+
+
+def test_a16_a_unit_with_rates_needs_a_set_that_states_them() -> None:
+    revision = cstr(KC1, 1.0, {"CO": 1})
+    del revision["reaction_sets"][0]["kinetics"]
+    missing = ("references_invalid", {"instance": UNIT, "reason": "kinetics"})
+    assert refusals(revision) == [missing]

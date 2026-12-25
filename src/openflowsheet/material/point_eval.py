@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Final, Protocol
+
+import numpy as np
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.point_solve import PointSolution, Sample, solve_temperature
@@ -23,7 +25,6 @@ from openflowsheet.methods.convention import shift_derivatives, shift_flow
 from openflowsheet.thermo import PropertyRequest
 
 if TYPE_CHECKING:
-    import numpy as np
     from numpy.typing import NDArray
 
     from openflowsheet.methods.description import MethodDescription
@@ -39,6 +40,8 @@ __all__ = [
     "extensive",
     "one_phase_sensitivities",
     "one_phase_temperature",
+    "component_output",
+    "items_read",
     "output_partials",
     "spec_target",
 ]
@@ -88,6 +91,46 @@ def evaluate_state(
     return result
 
 
+#: J/(mol K).
+GAS_CONSTANT: Final = 8.31446261815324
+#: The per-phase outputs of one component a rate law reads (ADR 0082 D6): ln φ_c of the phase, and
+#: g°_c/(RT) of its ideal gas at T and 1 bar with its formation data, the same in every phase.
+LN_PHI: Final = "lnphi_"
+G_IDEAL: Final = "g_ig_"
+
+
+def component_output(output: str) -> bool:
+    return output.startswith((LN_PHI, G_IDEAL))
+
+
+def items_read(outputs: tuple[str, ...], phase: str) -> set[str]:
+    """The provider items `outputs` read at `phase` (a phase's amount `n` and the ideal gas's g°
+    read none)."""
+    items: set[str] = set()
+    for output in outputs:
+        item = output.removeprefix(f"{phase}.")
+        if output == "enthalpy_flow":
+            items.add("h")
+        elif output == "entropy_flow":
+            items.add("s")
+        elif item != output and item != "n" and not item.startswith(G_IDEAL):
+            items.add(item)
+    return items
+
+
+def _ideal_potential(provider: DescribedMethod, component: str, temperature: float) -> Partials:
+    """g°_c/(RT) and d/dT = -h°_c/(R T²) of the ideal gas `component` at 1 bar, on the formation
+    data of the method's records."""
+    index = provider.describe().components.index(component)
+    description = provider.describe_method()
+    h, _, s = provider.face.ideal_gas(np.array([temperature]))  # type: ignore[attr-defined]
+    enthalpy = description.shifts[component] + float(h[0, index])
+    entropy = description.entropy_shifts[component] + float(s[0, index])
+    slope = -enthalpy / (GAS_CONSTANT * temperature * temperature)
+    value = (enthalpy - temperature * entropy) / (GAS_CONSTANT * temperature)
+    return value, slope, 0.0, tuple(0.0 for _ in provider.describe().components)
+
+
 def extensive(provider: DescribedMethod, item: str, result: Any, n: tuple[float, ...]) -> Partials:
     """Ḣ (`h`) or Ṡ (`s`) of amounts n on the convention, with its partials (D4)."""
     description = provider.describe_method()
@@ -124,6 +167,8 @@ def output_partials(
         for amount in n:
             total += amount
         return total, 0.0, 0.0, tuple(1.0 for _ in n)
+    if item.startswith(G_IDEAL):
+        return _ideal_potential(provider, item.removeprefix(G_IDEAL), temperature)
     if item in ("h", "s"):
         value, d_t, d_p, d_n = extensive(provider, item, result, n)
         total = 0.0

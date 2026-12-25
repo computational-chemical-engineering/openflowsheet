@@ -141,6 +141,7 @@ from openflowsheet.application.v2_instances import (
     carried_refusals,
     conserved_terms,
     heat_intervals,
+    kinetic_terms,
     parameter_refusals,
     parameter_value,
     reaction_heat_notices,
@@ -157,13 +158,15 @@ from openflowsheet.application.v2_method_sets import (
     lock_rows,
     resolve_overrides,
 )
-from openflowsheet.application.v2_reactor_start import equilibrium_start
+from openflowsheet.application.v2_reactor_start import equilibrium_start, start_extents
 from openflowsheet.application.v2_repropagation import StartSource, repropagated, start_source
 from openflowsheet.application.v2_run_report import (
     _label_scales,
     _nominal,
     _phase_report,
     _tolerance,
+    kinetic_notices,
+    resting_reactions,
     trace_notices,
 )
 from openflowsheet.application.v2_start_order import next_start
@@ -264,6 +267,7 @@ from openflowsheet.units_v2.energy import (
     port_values,
 )
 from openflowsheet.units_v2.points import opening_refusals
+from openflowsheet.units_v2.rates import is_kinetic, single_phase_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
 from openflowsheet.units_v2.templates import TemplateRefusedError
@@ -640,6 +644,9 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
             choices={n: v for n, v in parameters.items() if isinstance(v, str)},
             heat_ports=heat_intervals(instance["id"], payload, ports),
             conserved=conserved_terms(payload, reactions),
+            rates=kinetic_terms(
+                payload, instance["id"], reactions, referenced_rates(document, instance, order)
+            ),
         )
     )
 
@@ -1403,6 +1410,9 @@ class V2Problem:
         swapped = frozenset(row_label.swapped for row_label in self._swap.values())
         refusals = opening_refusals(self._raw_reads, inactive, swapped)
         refusals += self._loops.dormant_reads(self.model.opened_dormant)
+        kinetic = [u.binding.instance for u in self.units if is_kinetic(u.binding)]
+        signatures = {p: self.model.signature(p) for p in points}
+        refusals += tuple(Coded(*found) for found in single_phase_refusals(kinetic, signatures))
         if refusals:
             raise V2RunRefusedError(refusals)
         self._checked = key
@@ -2016,7 +2026,8 @@ def _reactor_start(
     fixed: Mapping[str, float],
     values: dict[str, float],
 ) -> dict[str, tuple[float, ...]]:
-    """`std.conversion_reactor`'s start (W3-cycle-start W4-F3; DECISION W3-WO6b-2): n_I,c and
+    """`std.conversion_reactor`'s start, and `std.cstr`'s with its own extents (`start_extents`)
+    (W3-cycle-start W4-F3; DECISION W3-WO6b-2): n_I,c and
     ṁ_I ĥ_I the inlet sums as the rows take them (the port's connections in connection order,
     from +0.0), ξ = X·n_I,key/(−ν_key), n_O,c = n_I,c + ν_c·ξ in the outlet's carried order
     (n_I,c where ν_c = 0), P = p_spec. ĥ_O: with a derived specification on the outlet and Q not
@@ -2027,8 +2038,7 @@ def _reactor_start(
     layouts = problem.topology.layouts
     connections = [c.connection for c in unit.wiring.material["inlet"]]
     (outlet,) = terms.outlets
-    ((_, nu),) = terms.reactions
-    xi, duty = decl.owned_variables
+    *owned, duty = decl.owned_variables
     totals: dict[str, float] = {}
     enthalpy_in = 0.0
     for connection in connections:
@@ -2036,12 +2046,15 @@ def _reactor_start(
         for c, n in zip(carried_index(layouts[connection]), amounts, strict=True):
             totals[c] = totals.get(c, 0.0) + n
         enthalpy_in = enthalpy_in + _mass(layouts[connection], amounts) * h
-    key: str = unit.model.key  # type: ignore[attr-defined]
-    extent = terms.parameters["conversion"] * totals[key] / -nu[key]  # type: ignore[index]
-    out = tuple(
-        totals.get(c, 0.0) + nu[c] * extent if c in nu else totals.get(c, 0.0)
-        for c in carried_index(layouts[outlet])
+    carried = carried_index(layouts[outlet])
+    hinted = states.get(outlet)
+    extents = start_extents(
+        unit, terms, totals, None if hinted is None else dict(zip(carried, hinted, strict=False))
     )
+    left = dict(totals)
+    for (_, nu), extent in zip(terms.reactions, extents, strict=True):
+        left.update((c, left.get(c, 0.0) + a * extent) for c, a in nu.items())
+    out = tuple(left.get(c, 0.0) for c in carried)
     p = terms.parameters["p_spec"]  # type: ignore[index]
     q = fixed.get(duty, values.get(duty, 0.0))
     mass = _mass(layouts[outlet], out)
@@ -2055,7 +2068,7 @@ def _reactor_start(
         h_out, q = flow / mass, flow - enthalpy_in
     else:
         h_out = (enthalpy_in + q) / mass
-    values.update({xi: extent, duty: q})
+    values.update({**dict(zip(owned, extents, strict=True)), duty: q})
     return {outlet: (*out, h_out, p)}
 
 
@@ -2197,6 +2210,7 @@ def _unit_code_seen(
 _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     SEPARATOR: _separator_start,
     "std.conversion_reactor": _reactor_start,
+    "std.cstr": _reactor_start,
     "std.heater": _heater_start,
     "std.gibbs_reactor": equilibrium_start,
     "std.equilibrium_reactor": equilibrium_start,
@@ -2534,6 +2548,7 @@ def evidence_at(
         streams=_stream_slots(topology),
         energy=material.scales,
         phase_report=phase_report,
+        resting=resting_reactions(problem, x),
         fresh_material=material.fresh,
         fresh_compile=fresh_compile,
         model_version=problem.backend.metadata.model_version,
@@ -2625,6 +2640,7 @@ def run_v2_compiled(
     notices = _notices(parsed, material, compilation.provider, boundaries)
     notices += regime_notices(result.outcome, evidence.claimed)
     notices += trace_notices(problem, result)
+    notices += kinetic_notices(problem, evidence.resting)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, boundaries
     )

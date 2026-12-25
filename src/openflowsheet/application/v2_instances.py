@@ -26,6 +26,7 @@ A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); i
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import fields
 from fractions import Fraction
 from types import MappingProxyType
 from typing import Any, Final
@@ -38,6 +39,7 @@ from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2.manifest import material_sides
 from openflowsheet.units_v2.types import BoundRate, BoundReaction, ParameterValue
+from openflowsheet.verify.rate_check import RateTerms
 from openflowsheet.verify.reaction_check import Conserved
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
 
@@ -46,6 +48,7 @@ __all__ = [
     "bound_reactions",
     "carried_refusals",
     "conserved_terms",
+    "kinetic_terms",
     "heat_intervals",
     "indexed",
     "key_admitted",
@@ -321,6 +324,27 @@ def conserved_terms(
         return None
     nu = [{c: Fraction(p, q) for c, (p, q) in r["stoichiometry"].items()} for r in reactions]
     return Conserved(points, tuple(nu))
+
+
+def kinetic_terms(
+    manifest: Mapping[str, Any],
+    instance: str,
+    reactions: Sequence[Mapping[str, Any]],
+    rates: Mapping[str, BoundRate | None],
+) -> tuple[RateTerms, ...]:
+    """What the verifier is told of the rates of a unit that requires kinetics (ADR 0082 D6): the
+    revision's constants in SI, ν and the orders; `()` for any other unit."""
+    if (manifest.get("reactions") or {}).get("kinetics") != "required":
+        return ()
+    found = []
+    for reaction, (extent, nu) in zip(reactions, reaction_terms(instance, reactions), strict=True):
+        rate = rates[reaction["id"]]
+        if rate is None:
+            raise ValueError(f"{instance}: reaction {reaction['id']!r} has no rate")
+        members = {f.name: getattr(rate, f.name) for f in fields(rate) if f.name != "orders"}
+        orders = dict(rate.orders)
+        found.append(RateTerms(reaction["id"], extent, nu, orders=orders, **members))
+    return tuple(found)
 
 
 def heat_intervals(

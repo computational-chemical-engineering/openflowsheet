@@ -3,15 +3,20 @@ points, and the policy's scales of its label rows. Split out of `v2_compiled_run
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import math
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
+
+import numpy as np
 
 from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.std.rate_law import P_STANDARD, at_rest
 from openflowsheet.units_v2.compile import CompiledUnitsV2
+from openflowsheet.units_v2.rates import is_kinetic
 from openflowsheet.verify.phase_report import (
     UNSUPPORTED_REASONS,
     PhaseReport,
@@ -67,6 +72,38 @@ def trace_notices(problem: V2Problem, result: ContractResult) -> tuple[Coded, ..
         for component in record.underflowed if record is not None else ():
             found.append(Coded("trace_underflow", {"instance": instance, "component": component}))
     return tuple(found)
+
+
+def resting_reactions(problem: V2Problem, x: Sequence[float]) -> frozenset[tuple[str, str]]:
+    """Each (instance, reaction) of a kinetic unit whose reversible rate has both terms exactly 0
+    at its point's state at `x` (X13-spec 3.1); a dormant point has no rate."""
+    found: set[tuple[str, str]] = set()
+    for unit in problem.units:
+        name = unit.binding.instance
+        point = f"{name}#rx"
+        if not is_kinetic(unit.binding) or problem.model.opened_dormant(point):
+            continue
+        *amounts, _, pressure = problem.point_inputs(point, np.asarray(x))
+        carried = unit.binding.ports["outlet"][0].carried
+        total = math.fsum(amounts)
+        partial = {
+            c: n / total * pressure / P_STANDARD for c, n in zip(carried, amounts, strict=True)
+        }
+        found.update((name, r.id) for r in unit.binding.reactions if at_rest(r, partial))
+    return frozenset(found)
+
+
+def kinetic_notices(problem: V2Problem, resting: frozenset[tuple[str, str]]) -> tuple[Coded, ...]:
+    """Of each unit with rates `steady_state_not_unique_checked(<instance>)`, and
+    `reaction_at_rest(<instance>, <r>)` of each of the `resting` reactions."""
+    kinetic = [u.binding.instance for u in problem.units if is_kinetic(u.binding)]
+    return (
+        *(Coded("steady_state_not_unique_checked", {"instance": name}) for name in kinetic),
+        *(
+            Coded("reaction_at_rest", {"instance": name, "reaction": r})
+            for name, r in sorted(resting)
+        ),
+    )
 
 
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:

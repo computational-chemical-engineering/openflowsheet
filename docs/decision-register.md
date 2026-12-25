@@ -21866,3 +21866,11 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** ADR 0012 D4 (c) tests the swapped row at closure because it then reads 0 = 0; the rate at a dormant point has no temperature or composition, so there is nothing to test.
 
 **Rejected.** A value of the rate at a dormant point.
+
+## R-1169: a problem with a unit that has reaction rates gives the one-sided derivative in the column of an absent component, as a dynamic one does (X13-UNITS-ENTERING) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; widens R-1149.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-ENTERING; `units_v2/compile.py::compile_units`.
+
+**Why.** The default start has extents 0, so the products are absent there. With their columns 0, Newton's first direction for KC1 and KC2 made a product negative and the solve ended `BOUND_BLOCKED`.
+
+**Rejected.** The switch for every steady problem: it would change the numerics of existing cases. A start with a small extent: the result would depend on an invented number.

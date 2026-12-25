@@ -36,6 +36,7 @@ document at the compiler's admission: it reports one check, `SCHEMA-01`, and no 
 | `std.conversion_reactor` | `duty` | `key`, `conversion`, `p_spec`, and one specification |
 | `std.gibbs_reactor` | `duty` | `p_spec`, and one specification: the duty or the outlet temperature |
 | `std.equilibrium_reactor` | `duty` | the same, and the reactions: one reaction set, named in `references` |
+| `std.cstr` | `duty` | `volume`, `p_spec`, and one specification; one reaction set with `kinetics`, named in `references` |
 | `std.component_separator` | `duty` | `split_top`, `p_top`, `p_bottom`, and its outlet specifications |
 | `std.pid` | signals `pv`, `out` | `sp`, `out_min`, `out_max`, `action`, `law`, `gain` |
 
@@ -45,6 +46,13 @@ so a component outside them passes unchanged. Both need `cubic.pr-v1` and, for e
 with a standard entropy (those of `benchmarks/x13` have one). An equilibrium amount below about 2e-308 mol/s is
 reported as zero with the notice `trace_underflow`. The repository's `examples/gibbs-reactor.changeset.json` and
 `examples/equilibrium-reactor.changeset.json` are complete documents for the water-gas shift.
+
+`std.cstr` is an ideally mixed tank whose reactions have rates: the `power_law` kinetics of the reaction set, per
+volume of the reactor, driven by partial pressures, concentrations or fugacities. A `reversible` rate needs `fugacity`,
+so that its rest is the equilibrium of the method. The tank holds one phase; two are refused
+(`reaction_phase_ambiguous`). A reactor can have several steady states. Every result says so with the notice
+`steady_state_not_unique_checked`; an `initialization_hint` on the outlet selects the start. See
+`examples/stirred-tank-reactor.changeset.json`.
 
 `list_models` does not list these units. The registry does, and it also says whether a unit goes with a method:
 

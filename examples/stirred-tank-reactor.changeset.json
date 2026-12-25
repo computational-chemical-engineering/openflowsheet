@@ -1,0 +1,460 @@
+{
+  "edits": [
+    {
+      "operation": "set",
+      "path": [
+        "schema_version"
+      ],
+      "value": 2
+    },
+    {
+      "operation": "set",
+      "path": [
+        "convention"
+      ],
+      "value": "ELEMENTAL-ref-v1"
+    },
+    {
+      "operation": "set",
+      "path": [
+        "component_set"
+      ],
+      "value": {
+        "components": [
+          {
+            "id": "CH4",
+            "record": "8db65a2929e05e16be6626ebcb53b2de52fb362791adbc97b2ab33e5c4fceb4d"
+          },
+          {
+            "id": "CO",
+            "record": "6565b5c2a67ac88566d3ba86530617ccabf59f7981dd928ebb93fe434552c91d"
+          },
+          {
+            "id": "H2O",
+            "record": "f97c81e892c9531158393c53dc42954ca7720b50f056a49e885ed5daf8aa2909"
+          },
+          {
+            "id": "CO2",
+            "record": "dc435e88628d3a33784ab35789f0e54826cfe97d689254fb65e92841b2cc0f43"
+          },
+          {
+            "id": "H2",
+            "record": "6ebb0d99a17a4ddea07dd659d4afcb426593af8fc0323113241c73a4da5ac529"
+          }
+        ],
+        "parameter_sets": []
+      }
+    },
+    {
+      "operation": "set",
+      "path": [
+        "materials"
+      ],
+      "value": {
+        "thermal_coordinate": "h_mass",
+        "definitions": [
+          {
+            "id": "fluid",
+            "template": "mat-v1",
+            "thermal_coordinate": "h_mass",
+            "substreams": [
+              {
+                "id": "fluid",
+                "kind": "mixed",
+                "components": [
+                  "CH4",
+                  "CO",
+                  "H2O",
+                  "CO2",
+                  "H2"
+                ],
+                "conserved_basis": {
+                  "preset": "true"
+                },
+                "grids": [],
+                "attributes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "operation": "set",
+      "path": [
+        "reaction_sets"
+      ],
+      "value": [
+        {
+          "id": "rs",
+          "reactions": [
+            {
+              "id": "shift",
+              "stoichiometry": {
+                "CO": [
+                  -1,
+                  1
+                ],
+                "H2O": [
+                  -1,
+                  1
+                ],
+                "CO2": [
+                  1,
+                  1
+                ],
+                "H2": [
+                  1,
+                  1
+                ]
+              },
+              "scope": [
+                "fluid"
+              ]
+            }
+          ],
+          "kinetics": {
+            "kind": "power_law",
+            "version": "1.0.0",
+            "driving": "fugacity",
+            "rates": {
+              "shift": {
+                "k_ref": {
+                  "kind": "volumetric_reaction_rate",
+                  "unit": "mol/(m3 s)",
+                  "value": 0.05,
+                  "dimension": [
+                    -3,
+                    0,
+                    -1,
+                    0,
+                    1,
+                    0,
+                    0
+                  ],
+                  "meaning": "volumetric_reaction_rate",
+                  "role": "fixed"
+                },
+                "T_ref": {
+                  "kind": "temperature",
+                  "unit": "K",
+                  "value": 700.0,
+                  "dimension": [
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  "meaning": "temperature",
+                  "role": "fixed"
+                },
+                "E_a": {
+                  "kind": "molar_enthalpy",
+                  "unit": "J/mol",
+                  "value": 60000.0,
+                  "dimension": [
+                    2,
+                    1,
+                    -2,
+                    0,
+                    -1,
+                    0,
+                    0
+                  ],
+                  "meaning": "molar_enthalpy",
+                  "role": "fixed"
+                },
+                "orders": {
+                  "CO": 1,
+                  "H2O": 1
+                },
+                "reversible": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "operation": "set",
+      "path": [
+        "property_methods"
+      ],
+      "value": {
+        "default": "cubic.pr-v1",
+        "overrides": []
+      }
+    },
+    {
+      "operation": "set",
+      "path": [
+        "instances"
+      ],
+      "value": [
+        {
+          "id": "f1",
+          "model": {
+            "id": "std.feed",
+            "version": "1.0.0",
+            "artifact_ref": null
+          },
+          "semantic_role": "feed",
+          "parameters": {
+            "t_spec": {
+              "kind": "temperature",
+              "unit": "K",
+              "value": 700.0,
+              "dimension": [
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              "meaning": "temperature",
+              "role": "fixed"
+            },
+            "p_spec": {
+              "kind": "pressure",
+              "unit": "Pa",
+              "value": 2500000.0,
+              "dimension": [
+                -1,
+                1,
+                -2,
+                0,
+                0,
+                0,
+                0
+              ],
+              "meaning": "pressure",
+              "role": "fixed"
+            }
+          },
+          "policy": {
+            "fidelity": "nominal",
+            "validity": "declared"
+          }
+        },
+        {
+          "id": "R",
+          "model": {
+            "id": "std.cstr",
+            "version": "1.0.0",
+            "artifact_ref": null
+          },
+          "semantic_role": "reactor",
+          "parameters": {
+            "volume": {
+              "kind": "volume",
+              "unit": "m3",
+              "value": 0.1,
+              "dimension": [
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "meaning": "volume",
+              "role": "fixed"
+            },
+            "p_spec": {
+              "kind": "pressure",
+              "unit": "Pa",
+              "value": 2500000.0,
+              "dimension": [
+                -1,
+                1,
+                -2,
+                0,
+                0,
+                0,
+                0
+              ],
+              "meaning": "pressure",
+              "role": "fixed"
+            }
+          },
+          "policy": {
+            "fidelity": "nominal",
+            "validity": "declared"
+          },
+          "references": [
+            "rs"
+          ]
+        },
+        {
+          "id": "product",
+          "model": {
+            "id": "std.sink",
+            "version": "1.0.0",
+            "artifact_ref": null
+          },
+          "semantic_role": "product_sink",
+          "parameters": {},
+          "policy": {
+            "fidelity": "nominal",
+            "validity": "declared"
+          }
+        }
+      ]
+    },
+    {
+      "operation": "set",
+      "path": [
+        "connections"
+      ],
+      "value": [
+        {
+          "id": "F1",
+          "kind": "material",
+          "from": {
+            "instance": "f1",
+            "port": "outlet"
+          },
+          "to": {
+            "instance": "R",
+            "port": "inlet"
+          },
+          "definition": "fluid"
+        },
+        {
+          "id": "S",
+          "kind": "material",
+          "from": {
+            "instance": "R",
+            "port": "outlet"
+          },
+          "to": {
+            "instance": "product",
+            "port": "inlet"
+          },
+          "definition": "fluid"
+        }
+      ]
+    },
+    {
+      "operation": "set",
+      "path": [
+        "specifications"
+      ],
+      "value": [
+        {
+          "id": "n_1_CH4",
+          "target": {
+            "variable": "F1@fluid~n[CH4]"
+          },
+          "kind": "molar_flow",
+          "unit": "mol/s",
+          "value": 0.5,
+          "tolerance": {
+            "absolute": 1e-09
+          },
+          "role": "fixed",
+          "provenance": "X13-spec section 6"
+        },
+        {
+          "id": "n_1_CO",
+          "target": {
+            "variable": "F1@fluid~n[CO]"
+          },
+          "kind": "molar_flow",
+          "unit": "mol/s",
+          "value": 1.0,
+          "tolerance": {
+            "absolute": 1e-09
+          },
+          "role": "fixed",
+          "provenance": "X13-spec section 6"
+        },
+        {
+          "id": "n_1_H2O",
+          "target": {
+            "variable": "F1@fluid~n[H2O]"
+          },
+          "kind": "molar_flow",
+          "unit": "mol/s",
+          "value": 2.0,
+          "tolerance": {
+            "absolute": 1e-09
+          },
+          "role": "fixed",
+          "provenance": "X13-spec section 6"
+        },
+        {
+          "id": "n_1_CO2",
+          "target": {
+            "variable": "F1@fluid~n[CO2]"
+          },
+          "kind": "molar_flow",
+          "unit": "mol/s",
+          "value": 0.1,
+          "tolerance": {
+            "absolute": 1e-09
+          },
+          "role": "fixed",
+          "provenance": "X13-spec section 6"
+        },
+        {
+          "id": "n_1_H2",
+          "target": {
+            "variable": "F1@fluid~n[H2]"
+          },
+          "kind": "molar_flow",
+          "unit": "mol/s",
+          "value": 0.3,
+          "tolerance": {
+            "absolute": 1e-09
+          },
+          "role": "fixed",
+          "provenance": "X13-spec section 6"
+        },
+        {
+          "id": "t_out",
+          "target": {
+            "derived": "T",
+            "version": "1.0.0",
+            "stream": "S"
+          },
+          "kind": "temperature",
+          "unit": "K",
+          "value": 700.0,
+          "tolerance": {
+            "absolute": 1e-09
+          },
+          "role": "fixed",
+          "provenance": "X13-spec section 6"
+        }
+      ]
+    },
+    {
+      "operation": "set",
+      "path": [
+        "sections"
+      ],
+      "value": {}
+    },
+    {
+      "operation": "set",
+      "path": [
+        "provenance"
+      ],
+      "value": {
+        "actor": "X13",
+        "operation": "create",
+        "timestamp": "2026-12-25T00:00:00Z"
+      }
+    }
+  ],
+  "expected_revision": null,
+  "idempotency_key": "stirred-tank-reactor",
+  "new_revision_id": "shift-stirred-tank"
+}
