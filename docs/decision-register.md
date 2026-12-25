@@ -21717,3 +21717,15 @@ digest and no acceptance fingerprint moves.
 **Rejected.** The typed failure; returning the state with fewer phases, which is unstable there (tm* = -2e-6).
 
 **What would reopen it.** A state where the test's constant 0.9 leads to a wrong or a failed result; the bound is (2.6) of the specification, and it does not hold near a critical point.
+
+## R-1148: a phase that would hold less than 1e-12 of all matter is left unopened and the state without it is marked; the (h, P) system stops on sigma (X13-spec 2.4 and 2.5, D08-X13-R4) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R4, judged PASS by the orchestrator.) Authority: `docs/derivations/X13-spec.md` 2.4 step 5, 2.5 step 2 and 13.4. Built in LINE08-X13-WO3c.
+
+**Why.** A witness is a trial with tm* < -1e-9, a slot below tau_beta = 1e-12 n_tot is no phase, and near a boundary both can hold: the slot was opened and dropped until the typed `phases`. It now takes two steps; if it is then below tau_beta, the state without it is the result, with
+`near_threshold`. The (h, P) system asked for max |d ln n| <= 1e-8, which rounding forbids for a slot of share 1e-10; sigma weighs a slot's own scale s_p by its share of all matter, compositions count in full.
+
+**Rejected.** A bound on tm* (row D1 is right at tm* = -7.2e-7, share 2.2e-13). Weighing the whole of Delta ln n by the slot's share (a composition error of 100 % would pass). A longer wait after a restoration (2000 steps do not end; the Newton step is cut instead of refused).
+A slack of the bracket of 1e-9 T (row N3 needs 2.8e-7 T; it is 1e-5 T).
+
+**What would reopen it.** A returned state whose missing phase holds 1e-12 or more of all matter, or a state of the (h, P) system off by more than the tolerances of set S8.

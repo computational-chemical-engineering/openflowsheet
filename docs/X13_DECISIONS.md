@@ -56,7 +56,7 @@ IS1 from two slots (not a registered start at E = 1) takes 119 steps; the oracle
 
 ## WO3a: derivatives and the state at (h, P) (`reaction/response.py`, `reaction/enthalpy.py`)
 
-**X13-WO3a-Q8 (STOP, open; for the design lane).** X13-Q8's registered rule was built and tried, and **not adopted**: it returns a state with a witness
+**X13-WO3a-Q8 (closed by D08-X13-R4, spec 13.4; built in WO3c: decided by the share, no bound on tm\*).** X13-Q8's registered rule was built and tried, and **not adopted**: it returns a state with a witness
 beyond the registered -1e-9. At its state (N2 0.0012, NH3 0.4023, H2O 3.6919, 379.4 K, 12141153.32889871 Pa) `x13_sweeps.judge` says:
 
 | offset in P | without the rule | with it |
@@ -72,12 +72,12 @@ That is the rule itself, not its code: inside the band no state passes both test
 local branch `wp/X13-Q8`. *Proposed:* adopt it with a bound of its own on tm* (-1e-8, F5's witness threshold, covers all that was seen; below it, `phases` stays), and amend "the returned
 state has no witness" in 2.4 and the judge for marked states. That is a change of a registered tolerance, so it is not made here.
 
-**X13-WO3a-CYCLE (numerics of the path, not of the state; own commit).** 2.5's search has no guard against Newton jumping across a kink of H_eq(T). At H2's state 35 (N2 1, H2 3, H2O 1.92,
+**X13-WO3a-CYCLE (closed, spec 13.4: adopted as built, 2.5 rule (i); numerics of the path, not of the state; own commit).** 2.5's search has no guard against Newton jumping across a kink of H_eq(T). At H2's state 35 (N2 1, H2 3, H2O 1.92,
 149.61 bar) it goes from 409 to 543 K and back; the bracket closes on that pair without shrinking: 35 solves (oracle 24). -> Between two known ends, a step
 longer than half the step before the last is replaced by the midpoint (the usual safeguard of a bracketed Newton): 10 solves. The accepted state is the same by
 2.5's theorem. 2.5 should say it. Reversible by: `_Bracket.jumps`.
 
-**X13-WO3a-SLACK (one constant beside 2.5; own commit, for the reviewer).** 2.5 gives the (h, P) system up when T leaves the bracket. Just above a bubble point the (T, P) solve returns one phase while
+**X13-WO3a-SLACK (closed, spec 13.4: adopted with 1e-5 T, not 1e-9; one constant beside 2.5; own commit, for the reviewer).** 2.5 gives the (h, P) system up when T leaves the bracket. Just above a bubble point the (T, P) solve returns one phase while
 tm* > -1e-9, so the bracket's lower end can lie above the true T: NH3 1, Ar 6.804e-8, 669865.006927574 Pa, -68172.62062437722 W ends 3.2e-8 K above it (vapour share 1.4e-10), and every start is
 the typed `enthalpy`, in the oracle too. The same cause as X13-Q8: the width of the witness threshold. -> That system may leave the bracket by 1e-9 T (`Controls.bracket_slack`; the need is 1e-9 RT/dh). The
 acceptance rule is unchanged and is by itself the proof of the state (2.5's theorem). Without it 5 of 294 solves of the hold-out failed (seed 42, enthalpies within 1e-7 to 1e-1 of an end of a jump). Reversible by: that constant set to 0.
@@ -94,13 +94,13 @@ An enthalpy flow outside the domain's range is the typed `enthalpy`, as a bracke
 **A11, the floor.** Central differences at 1e-5 and 2e-5 with Richardson, largest relative error over all entries: EQ3 3.0e-9, AD1 3.0e-7 (its P column: 1 bar moves T by 1.8e-6 K/Pa, near the
 stop in T), VL1 1.0e-7. With 1e-4: 1.2e-10, 5.2e-8, 7.7e-9, so the differences are the floor, not the derivative.
 
-**FINDING X13-WO3a-ENDLESS (open; for the design lane).** 2.4 says that removal and restoration cannot cycle. They can: CO2 1, CH4 1.6773934713039192e-9, H2O 0.31889 at 275.30522528976996 K, 3641987.3390095523 Pa
+**FINDING X13-WO3a-ENDLESS (closed, spec 13.4; built in WO3c: a restored slot is moved by cut Newton steps).** 2.4 says that removal and restoration cannot cycle. They can: CO2 1, CH4 1.6773934713039192e-9, H2O 0.31889 at 275.30522528976996 K, 3641987.3390095523 Pa
 (and CH4 1.0933045102969797e-9, H2O 0.30578, 250.88814959826016 K, 1809798.6101185922 Pa), three phases within about 1e-6 of T. The third slot is removed by 4 (b), the state without it lies 2.4e-9 higher in G/RT and
 is refused, ten steps later the slot is asked to leave again, and so on: over 4000 steps, no end; the oracle neither. The search at (h, P) lands there because Ḣ rises steeply over that width. *Done here:* the 400 steps of 2.4 hold for the
 whole solve, so the exit is the typed `steps` (own commit; S1 to S6 bit-identical). *Not done, a miss:* these states have no result at (T, P) nor at (h, P). *Proposed:* at (h, P), a (T, P) solve that is typed between two known ends leads to
 the (h, P) system from those ends, whose acceptance rule is its own proof; at (T, P), a longer wait after each restoration.
 
-**FINDING X13-WO3a-SATURATION.** At (T, P), NH3 1 with Ar 2.27e-12 at 315199.75820215076 Pa ends in `newton` at 265.3542938822193 K, in a band about 1e-13 wide in relative T (the oracle fails over
+**FINDING X13-WO3a-SATURATION (closed, spec 13.4: a limit of binary64 at (T, P); 2.4, "A limit").** At (T, P), NH3 1 with Ar 2.27e-12 at 315199.75820215076 Pa ends in `newton` at 265.3542938822193 K, in a band about 1e-13 wide in relative T (the oracle fails over
 about 1e-12). Found by bisecting T to its last digits. The search at (h, P) did not meet it; if it did, the typed `newton` would pass through.
 
 ### Measured (TR09, one core, 2026-12-24)
@@ -110,3 +110,33 @@ about 1e-12). Found by bisecting T to its last digits. The search at (h, P) did 
 - Own hold-outs at (h, P), starts 200, 600 and 1000 K, judged by the reference: seed 31 (180 solves) 0 failures; seeds 42, 43 (inside a jump, traces 1e-14 to 1e-3; 294 and 291 solves) 0 failures,
   0 witnesses, T equal over the starts within 3.7e-10 K. Seed 32, run in part (76 of 100 feeds; from the 44th on not judged): 3 solves of two feeds end in `steps` (X13-WO3a-ENDLESS), a miss. The (T, P) solves that built these feeds typed `phases` 4 times and `newton` once,
   at saturation temperatures bisected to their last digits.
+
+## WO3c: states at a phase boundary (spec 2.4 and 2.5 as amended by D08-X13-R4, set S8)
+
+**X13-WO3c-TEXT (three places where the text says more than the reference kernel).** The text was built: (a) the reach of a restored state ends when a slot leaves by 4 (a) or two are added, the reference keeps
+it until a slot is opened or removed by 4 (b), (d); (b) a witness stays unopened while |G - G_opening| <= eps_G, the reference tests only the fall of G; (c) the slot opened last is followed through all
+descents after its opening (its two spared steps and its leaving below tau_beta), the reference in the first of them only. Both readings were run side by side on the 3000 solves of the two hold-outs below: bit-identical phases and marks. No state was found where they differ, so there are no two numbers to report.
+Reversible by: `Course.moved`, `Course.unopened`, `Descent._merge`.
+
+**X13-WO3c-CONTROLS (two misses).** The reference's seven controls are in `test_x13_boundary.py`. Five fail at their named rows. Two do not fail in this kernel: N3 with a slack of 1e-9 T (nor with 0) and N1 without the closure
+of the enthalpy flow. From 205, 480 and 990 K the search reaches both states by a way that does not need the rule. They stay in the list as strict `xfail`. *In their place:* N1 from a start at the state itself, where without the closure
+the residual is 4.6e-8 of RT n_tot. J6 is the control of a slack at all. The width of the slack above 1e-9 T has no control here: 900 more hold-out solves (h 8203) end typed 0 times at 1e-9 T as well.
+
+**X13-WO3c-S7.** The control "halving alone" of set S7 does not fail any more by itself: the second opening after a miss (4 (d)) finds the state too. The control now takes both rules out. Each is still tested alone (S7's 14 states; M1 with `reopenings` 0).
+
+**X13-WO3c-BOUND.** Section 2.5 gives no separate bound on the residual of a state with an unopened phase; the test holds J5 to the same 1e-9 RT n_tot. The (h, P) system has no test of its own on the residual (its sigma <= 1e-8 could leave more than 1e-9 where
+the heat of a phase change is large): measured on hold-out h 8203, 5.5e-14 at most over its 101 states of that system, and 6.9e-10 over the 799 that end in T.
+
+**X13-WO3c-SOLVER.** `x13_support:solver` (three values) stays for `x13_sweeps.py`, whose judge unpacks three. `x13_support:boundary_solver` takes the start and returns `near_threshold`, for `x13_boundary.py`; B5 is checked at (h, P) as well.
+
+**For WO3b.** A result at (h, P) from the (h, P) system never carries `near_threshold`; one that the search in T ends with does. An enthalpy flow outside the domain is still the typed `enthalpy`. `EnthalpyState.solves` counts typed solves too; the seventh passes its own stage on.
+The derivatives are those of the returned slots, so an unopened phase has no part in them (test at Q8).
+
+### Measured (TR09, one core, 2026-12-25)
+
+- S8 (`x13_boundary.py --check --solver x13_support:boundary_solver`): 24 states OK, B5 included. C1 37 steps, C2 34: the numbers of the specification.
+- S1 to S6, H1, H2: 0 failures, 0 witnesses, most steps 38, 16, 30, 37, 39, 8, 5, 10. Against WO3a 21 of the 1930 states at (T, P) differ, by at most 5.6e-13 of all matter and in no number of phases; the 114 at (h, P) are bit-identical.
+- Hold-outs: h 8101 and t 8102, 1500 solves each: 0 wrong, 0 typed, T equal over the starts within 5.2e-10 K; h 8203, 900 solves: 0 wrong, 0 typed. The first two ran at d58ff62da; the commit after it changes no result (2044 sweep states bit-identical).
+  The reference kernel itself ended in `stability` twice while it searched the boundaries of h 8101; these are not counted solves.
+- Time per state (process time, the better of two runs, WO3a and WO3c in turn on one core): H1 median 124 and 123 ms, largest 151 and 151; H2 median 407 and 409 ms, largest 1226 and 1239.
+- F0 PASS on all nine measures; `tests/x13` and `tests/f6/test_structure_v2.py` 194 passed, 2 xfailed; debt over the touched files 7.0 before and after.
