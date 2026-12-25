@@ -57,3 +57,31 @@ Patch release 0.7.1. Card `ofs-08-patch-071` A (verified 2026-12-25). Brief: `do
   already has it; its test and control are `main`'s. No merge of the 0.7 line leaves the check. After it: 20 + 1 passed, ledger
   problems 0. Alternative: leave it red locally. Reversible by that commit. The full suite was not run again.
 - No G10 record fails in the default suite; the five fail in the nlp tier only (above).
+
+## REL071-J (2026-12-25): J `905fdb06db1ed7da29df373cbb9966ac3cc93579`, proposed C `2944a87e01bf57dda23bac44a46f7e89058be474`
+
+- Brief `docs/briefs/LINE08-REL071-J.md` (on `wp/D08-F7-CHECK`). Host SMM-TR09, kernel 6.12.86+deb13-amd64. Outputs, drivers and logs
+  `~/.cache/line07/rel071-cut/`; the drivers are 0.7.0's with commits, trees and paths retargeted. No stop. No second run.
+- Tree `rc-k3-071` at K3 `ea2eab989`: `git status --porcelain --ignored` 0 lines before G10 and IDAES (11:34:58 local), and 0 again
+  after it was removed and added anew for REAL (11:38:31). Old values read from the committed records: version 0.7.0, host SMM-TR09.
+- Proofs, all `PASS` with path=0 platform=0 other=0 environment=equal host=0 (changed-digests/digest/timing, version): TR-E2
+  41/146/20, 4; TR-E2-FAR 79/320/35, 7; TR-E2-FD 70/215/20, 4; LOOP-R 91/285/26, 3; LOOP-S 37/124/20, 4; REAL 5/9/528, 0. IDAES
+  `PASS differing= platform=0 inputs=0 other=0`, byte-identical, so not in the commit. The counts are 0.7.0's.
+- Pre-check in a `run.sh` job with `LINE07_CORES=8`: `cpu.max` 800000/100000, `truths.fd_workers()` 7.
+- **REAL**, 11:38:31, 12.6 cores idle: exit 0, 2070 s, DECISION_STABLE, T* 653.1500351610193, run_cold 32. 48 certificate walls are 0.88 to 1.02 times the committed ones, median 0.97.
+  Mean 1.71 cores (3550 CPU-s), never throttled; load (1 min) 2.3 to 8.8, median 4.3.
+- **J**: the same 42 paths as 0.7.0's J. At J: `test_m05_g10_replay` 5 passed; REAL `--replay` REPLAY PASS differences=0; retake and
+  journey-record tests 227 passed, 8 deselected; step 14's line in the clean tree `rc-j-071`: exit 0, both inventory checks passed, 221 s.
+- **Journey**, `rc-j-071` added anew at J (0 lines), 12:21:32: exit 0, 4659 s, refined. R0 INDIFFERENT, R1 DECIDED, R2
+  SURROGATE_NOT_PROMOTABLE, R3 DECISION_STABLE, T* 653.1500351610193, J* 0.4524965242483627 mol/s. Walls R0 5.04, R1 2202.0 (budget
+  5400), R3 2044.2 (budget 14400), re-solve 405.1, journey 4656.3 s (0.7.0: 4786.2). Mean 1.32 cores (6129 CPU-s), never throttled;
+  load 2.1 to 8.1, median 4.0. It ended at 13:39:11, the last 8-core job of this work order.
+- **Proposed C**: J plus the 12 record files. `journey.json` against 0.7.0's `b5a77800`: 71 of 10794 leaves (wall_s 27, digest 41,
+  m05_record 2, commit 1), no other leaf, every number bitwise. Coupling 34/34/34/30, m05 study 15/446, ledger, store and environment 0;
+  experiments 148/228 and 48/144, both NORM-EQUAL (`logs/compare.txt`).
+- At C in clean `rc-c-071` (0 lines): `check` ACCEPT; replay bitwise with `PYTHONPATH=src` (27 s) and with step 15's environment (26 s);
+  `journey_carry(J, C)` carried, differs=(); `test_m07_journey_record` 158 passed, 9 deselected.
+- `git diff --name-only K3 C`: 42 `benchmarks/m05/records`, 12 `benchmarks/m07/journey/<J>`, 3 `docs/`, `scripts/wo_ledger.py` and its test.
+- Driver changes besides the paths: REAL taken out of `retakes.sh` (it has its own job); `with_uptime3.sh` waits at most 10 min for idle
+  cores, not 60. No register number was used: nothing was decided.
+- Not done: no RC job, push, merge or tag; the full suite was not run at J or C. The run trees are removed.
