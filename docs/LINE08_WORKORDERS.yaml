@@ -855,11 +855,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review.md'
     closes: ['the findings of TX-REVIEW in the texts; the draft of the card']
     lane: architect
-    status: running
+    status: judged-pass
     order: 219
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-TX-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:183'
     merge: null
     note: ''
   - id: 'F7-REVIEW-A'
@@ -888,19 +888,162 @@ workorders:
     judgment: null
     merge: null
     note: ''
-  - id: 'TX'
+  - id: 'TX-WO1a'
     aliases: []
     package: 'TX'
-    source: 'docs/derivations/TX-registration.md'
-    closes: ['TX-A1 onward; transient run kind']
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['one step: rows, formula, predictor, corrector, row test']
+    lane: Opus
+    status: running
+    order: 220
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO1a.md'
+    judgment: null
+    merge: null
+    note: 'TX-A4; TX-A8 on TX-3'
+  - id: 'TX-WO1b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['start, control, loop; deciding number TX-6']
     lane: Opus
     status: open
-    order: 220
+    order: 221
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'to be split into WOs after F7-WO5; TX-registration is not reviewed yet'
+    note: 'needs WO1a'
+  - id: 'TX-WO2'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['events with variable steps, all cases, IDAS']
+    lane: Opus
+    status: open
+    order: 222
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO1b'
+  - id: 'TX-WO2b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['the cubic drum under variable steps; Q1.A11 (b), Q1.A13']
+    lane: Opus
+    status: open
+    order: 223
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2; beside WO3'
+  - id: 'TX-WO3'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['options, policy TX-dynamic-v1, codes']
+    lane: Opus
+    status: open
+    order: 224
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO1b'
+  - id: 'TX-WO4'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['std.flash.dynamic and std.pid.dynamic']
+    lane: Opus
+    status: open
+    order: 225
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs wp/F7'
+  - id: 'TX-WO5'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['the acceptance flowsheet, TX-4 and TX-9B as documents']
+    lane: Opus
+    status: open
+    order: 226
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2, WO2b, WO3, WO4'
+  - id: 'TX-WO6'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['the run kind: route dae-bdf, result, certificate']
+    lane: Opus
+    status: open
+    order: 227
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs F7-WO7b, F7-WO8, WO3'
+  - id: 'TX-WO7'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['checkpoint, resume, forced_replay']
+    lane: Opus
+    status: open
+    order: 228
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2, F7-WO8'
+  - id: 'TX-WO8a'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['co-simulation in the loop']
+    lane: Opus
+    status: open
+    order: 229
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2'
+  - id: 'TX-WO8b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['co-simulated unit']
+    lane: Opus
+    status: open
+    order: 231
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO6, WO7, WO8a'
+  - id: 'TX-WO9'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['close-out; transient set implemented']
+    lane: Sonnet
+    status: open
+    order: 232
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs all; then one reviewer pass'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
@@ -1103,13 +1246,13 @@ line_items:
     text: 'a flash drum with a phase-change event and a PI level loop'
     status: open
     evidence: null
-    by: ['F7-WO6b', 'TX']
+    by: ['F7-WO6b', 'TX-WO9']
     note: ''
   - id: L08-3
     text: 'a co-simulated unit'
     status: open
     evidence: null
-    by: ['TX']
+    by: ['TX-WO9']
     note: ''
   - id: L08-4
     text: 'a Gibbs reactor'
@@ -1121,7 +1264,7 @@ line_items:
     text: 'the integrator agrees with IDAS on the registered set'
     status: open
     evidence: null
-    by: ['TX']
+    by: ['TX-WO9']
     note: ''
   - id: L08-6
     text: 'X07b: optimisation and reactor environments on three OSes'
@@ -1136,6 +1279,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-071-CARD.md
   - docs/briefs/LINE08-071-RELEASE-CARDS.md
   - docs/briefs/LINE08-X13-CARD2.md
+  - docs/briefs/LINE08-TX-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
