@@ -532,6 +532,19 @@ workorders:
     judgment: null
     merge: null
     note: ''
+  - id: 'D08-X13-R5'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_UNITS_CHECKPOINT.md, open questions'
+    closes: ['six rulings the reactor units raised: A16 code, A18 at 1e6 m3, composed.pr-c1-v1, void label, E-F6-9 patterns, X10G']
+    lane: specifier
+    status: running
+    order: 171
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R5.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'X13-WO6'
     aliases: []
     package: 'X13'
