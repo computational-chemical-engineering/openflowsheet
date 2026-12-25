@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 import numpy as np
 
+from openflowsheet.application.v2_start_march import STEADY
 from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
@@ -106,6 +107,19 @@ def kinetic_notices(problem: V2Problem, resting: frozenset[tuple[str, str]]) -> 
             Coded("reaction_at_rest", {"instance": name, "reaction": r})
             for name, r in sorted(resting)
         ),
+    )
+
+
+def unsettled_notices(settling: Mapping[str, str], converged: bool) -> tuple[Coded, ...]:
+    """`steady_state_not_found(<instance>, <reason>)` of a run that failed from both starts, by how
+    the march of each `std.cstr` ended (`V2Problem.settling`): of those that found no steady state,
+    or, where every tank has one, `flowsheet` of each."""
+    if converged:
+        return ()
+    stopped = {name: reason for name, reason in settling.items() if reason != STEADY}
+    return tuple(
+        Coded("steady_state_not_found", {"instance": name, "reason": reason})
+        for name, reason in sorted((stopped or dict.fromkeys(settling, "flowsheet")).items())
     )
 
 

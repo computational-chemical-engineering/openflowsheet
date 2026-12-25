@@ -8,6 +8,9 @@ state the first pass discarded, on a fresh compile, model and problem, and one n
 own attempt budget. The second result is used only when it converged; otherwise the run reports
 the first, unchanged. A run whose first solve converges never comes here.
 
+A problem with a `std.cstr` gets the second pass without a tear too: each tank starts there at the
+end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2).
+
 Which start a run used is `start_source(result)`: `initializer_repropagated` when the result is
 `merged`'s, whose attempts are the first solve's, then the second's, the second's first record
 opened by that source; `initializer` otherwise. The value is a v2-compiled `AttemptRecord`'s
@@ -52,14 +55,16 @@ def repropagated[Made, Problem](
     composed: Callable[[], tuple[Made, Problem]],
     start: Callable[[Problem, TearStates], npt.NDArray[np.float64]],
     solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult],
+    tanks: bool = False,
 ) -> tuple[Made, Problem, ContractResult] | None:
     """The second start of a run whose `first` solve (its start, its result, the states that
     start discarded) failed: one more `start` pass from those states on a freshly `composed`
     problem, and one solve (`solved`). `None`, the first result to be reported, without a failure
-    of `RETRY` or a discarded state, when the pass moves nothing, and when the start or the solve
-    is refused, fails numerically or does not converge."""
+    of `RETRY`, without a discarded state or a unit that settles (`tanks`), when the pass moves
+    nothing, and when the start or the solve is refused, fails numerically or does not
+    converge."""
     x0, result, discarded = first
-    if result.outcome not in RETRY or not discarded:
+    if result.outcome not in RETRY or not (discarded or tanks):
         return None
     made, problem = composed()
     try:

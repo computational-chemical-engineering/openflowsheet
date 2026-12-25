@@ -623,6 +623,62 @@ At decanter#heavy the stability test found phase FLUID.2 (trial near_pure[H], tm
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stable_within_tau_beta
 ```
 
+<a id="steady_state_not_found"></a>
+
+## `steady_state_not_found`: No steady state of a stirred reactor was found
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor &lt;instance&gt; (&lt;reason&gt;).
+- **Why:** A reactor that heats itself faster than its flow cools it runs far from its inlet state, where the usual start is. The second start therefore follows the start-up of the reactor in time, from the inlet state to a steady state.
+- **Do:** Give an 'initialization_hint' on the outlet of the reactor: a state close to the one expected, with the amounts, T and P.
+- **Parameters:** `instance` (text), `reason` (text)
+- **See also:** [`steady_state_not_unique_checked`](#steady_state_not_unique_checked)
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (exhausted).
+  Why:     During the start-up a component is used up while its rate law still gives a positive rate. On this path the rate law never balances the flow while every amount is positive, as with a rate that does not depend on that component.
+  Do:      Give the component a positive order in the rate law, feed more of it, or make the reactor smaller. If a steady state is known, give it as the 'initialization_hint' of the outlet.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (domain).
+  Why:     During the start-up the reactor leaves the range in which the property method has a state with one phase, for example because it becomes hotter than the method allows.
+  Do:      Check the feed temperature, the heat duty and the heat of reaction, or remove heat from the reactor. If a steady state inside the range is known, give it as the 'initialization_hint' of the outlet.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (steps).
+  Why:     The start-up did not settle within the number of steps allowed. The reactor can approach its steady state very slowly, or keep oscillating.
+  Do:      Give an 'initialization_hint' on the outlet of the reactor: a state close to the one expected, with the amounts, T and P.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (flowsheet).
+  Why:     The reactor by itself has a steady state for the feed it gets at the start, but the flowsheet did not converge from there. A recycle or another unit can change the feed of the reactor.
+  Do:      Improve the start of the other units, for example with an 'initialization_hint' on a recycle stream, or solve the reactor alone first.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
 <a id="steady_state_not_unique_checked"></a>
 
 ## `steady_state_not_unique_checked`: Other steady states of the reactor were not searched for

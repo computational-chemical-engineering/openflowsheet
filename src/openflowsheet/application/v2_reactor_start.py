@@ -7,17 +7,35 @@ equilibrium at (T, p_spec) of a point with the unit's conserved rows on the deta
 compiled; ADR 0065 D8's Q1.R6 (2)) gives n_O and Ḣ_O, and Q = Ḣ_O - Ḣ_I; else the unit's point at
 Ḣ_I + Q, Q the duty's specification or 0. A dormant outlet has the form's label, ĥ of the first
 inlet. An equilibrium that is not found is the start's `DomainError`, which names it.
+
+Of the reactors with declared reactions this module gives the extents: `start_extents`, and for a
+`std.cstr` whose first solve failed `settled_extents` (X13-spec 3.2).
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
-from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
+from openflowsheet.application.v2_start_march import (
+    STEADY,
+    ExhaustedError,
+    PointRates,
+    coefficients,
+    settled,
+)
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.material.model import (
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+    StatePointRefusedError,
+)
+from openflowsheet.std.rate_law import rate_outputs
 from openflowsheet.units_v2.compile import point_id, unit_methods
 from openflowsheet.units_v2.reacting import reacting_system
 
@@ -27,7 +45,7 @@ if TYPE_CHECKING:
     from openflowsheet.units_v2.compile import UnitToCompile
     from openflowsheet.units_v2.types import UnitDeclaration
 
-__all__ = ["equilibrium_start", "start_extents"]
+__all__ = ["Tank", "equilibrium_start", "settled_extents", "start_extents"]
 
 _TP: Final = (("T", "temperature"), ("P", "pressure"))
 
@@ -86,6 +104,96 @@ def start_extents(
     matrix = np.array([[nu.get(c, 0.0) for nu in reactions] for c in hinted])
     change = np.array([n - fed.get(c, 0.0) for c, n in hinted.items()])
     return [float(e) for e in np.linalg.lstsq(matrix, change, rcond=None)[0]]
+
+
+@dataclass(frozen=True)
+class Tank:
+    """What fixes the outlet of a `std.cstr` beside its extents: the inlets' `amounts` by component
+    in the outlet's order, the pressure, and `value` of the state `spec` (ĥ, or the specified T)."""
+
+    amounts: tuple[float, ...]
+    pressure: float
+    spec: tuple[tuple[str, str], tuple[str, str]]
+    value: float
+
+
+def settled_extents(
+    problem: Any, unit: UnitToCompile, tank: Tank, extents: Sequence[float]
+) -> list[float]:
+    """The second start of a `std.cstr` (X13-spec 3.2): the end of the tank's own start-up from
+    `extents`, on a point of a detached model (never compiled), or `extents` where the march finds
+    no steady state. How it ended goes to `problem.settling`, by instance."""
+    if not any(tank.amounts):  # a dormant tank has no rate
+        return list(extents)
+    start_up = _StartUp(problem.model.detached(), unit, tank)
+    end = settled(start_up.rates, extents, sum(tank.amounts))
+    reason = "domain" if end.reason == STEADY and not start_up.opens(end.extents) else end.reason
+    problem.settling[unit.binding.instance] = reason
+    return list(map(float, end.extents)) if reason == STEADY else list(extents)
+
+
+class _StartUp:
+    """f(ξ) = V r(ξ) - ξ and df/dξ of `tank` at a point of `model`."""
+
+    def __init__(self, model: MaterialModel, unit: UnitToCompile, tank: Tank) -> None:
+        (outlet,), reactions = unit.wiring.material["outlet"], unit.binding.reactions
+        self.model, self.tank = model, tank
+        self.volume: float = unit.model.volume  # type: ignore[attr-defined]
+        self.pid = f"{unit.binding.instance}#settling"
+        methods = unit_methods(unit, outlet.substreams[0].substream)
+        symbols = model.state_point(
+            self.pid,
+            StateInputs(
+                (tuple(outlet.variable_id(outlet.slots[i]) for i in _carried(outlet)),),
+                (f"{self.pid}:{tank.spec[0][0]}", f"{self.pid}:P"),
+            ),
+            tank.spec,
+            methods,
+            PhasePolicy("method", "equilibrium"),
+            OutputRequest(
+                per_phase=(*(o for o in rate_outputs(reactions) if o != "T"), "n"),
+                mixture=("T",),
+            ),
+        )
+        self.range = model.composition(methods).provider.describe().domain["T"]
+        held = tuple(symbols.outputs)
+        slots = tuple(name.removesuffix(".n") for name in held if name.endswith(".n"))
+        names = unit.binding.ports["outlet"][0].carried
+        nu = coefficients(reactions, names)
+        self.read = PointRates(reactions, names, nu, held, slots, tank.pressure)
+
+    def rates(self, extents: Any) -> tuple[Any, Any]:
+        amounts = np.array(self.tank.amounts) + self.read.nu @ extents
+        if np.any(amounts < 0.0):
+            raise ExhaustedError(f"{self.pid}: more of a component is used than there is")
+        found = self._found((*map(float, amounts), self.tank.value, self.tank.pressure))
+        low, high = self.range
+        if not low <= found.temperature <= high or len(found.phase_amounts) > 1:
+            raise DomainError(f"{self.pid}: no state with one phase in the method's range")
+        along = np.array(found.jacobian)[:, : len(amounts)] @ self.read.nu
+        rate, slope = self.read.with_slope(np.array(found.values), along, amounts)
+        return self.volume * rate - extents, self.volume * slope - np.eye(len(rate))
+
+    def _found(self, inputs: tuple[float, ...]) -> PointEvaluation:
+        """The point at `inputs` in the phases it was last opened with; they are found anew only
+        where those have no answer. An opening costs a phase search, and the march needs none."""
+        if self.model.signature(self.pid) is not None:
+            try:
+                return self.model.evaluate(self.pid, inputs)
+            except DomainError:
+                pass
+        self.model.open(self.pid, inputs)
+        return self.model.evaluate(self.pid, inputs)
+
+    def opens(self, extents: Any) -> bool:
+        """Whether the state at `extents` opens, as the solve will open it, with one phase."""
+        amounts = np.array(self.tank.amounts) + self.read.nu @ extents
+        inputs = (*map(float, amounts), self.tank.value, self.tank.pressure)
+        try:
+            self.model.open(self.pid, inputs)
+        except (DomainError, StatePointRefusedError):
+            return False
+        return len(self.model.signature(self.pid) or ()) == 1
 
 
 def _temperature(problem: Any, outlet: str) -> float | None:

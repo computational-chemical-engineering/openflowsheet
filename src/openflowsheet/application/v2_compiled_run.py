@@ -51,7 +51,8 @@ connection overrides propagation there too (finding W4-F8). A cycle with no decl
 `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A first solve
 that fails with an outcome of `v2_repropagation.RETRY` is answered once: the start is repeated on
 a fresh problem with each tear at the outlet state the first pass discarded, and solved again; the
-second result is used only when it converged (`repropagated`; D08-SCALE §5.1). A derived
+second result is used only when it converged (`repropagated`; D08-SCALE §5.1). In that pass each
+`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). A derived
 specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value (DECISIONs
 W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A
 routed drum whose ĥ is pinned by a derived specification starts at that specification's state: ĥ_D
@@ -162,7 +163,12 @@ from openflowsheet.application.v2_method_sets import (
     resolve_overrides,
 )
 from openflowsheet.application.v2_plug_flow_start import plug_flow_start
-from openflowsheet.application.v2_reactor_start import equilibrium_start, start_extents
+from openflowsheet.application.v2_reactor_start import (
+    Tank,
+    equilibrium_start,
+    settled_extents,
+    start_extents,
+)
 from openflowsheet.application.v2_repropagation import StartSource, repropagated, start_source
 from openflowsheet.application.v2_run_report import (
     _label_scales,
@@ -172,6 +178,7 @@ from openflowsheet.application.v2_run_report import (
     kinetic_notices,
     resting_reactions,
     trace_notices,
+    unsettled_notices,
 )
 from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.application.v2_tear_seeds import TearSeed, hint_seeds
@@ -1035,6 +1042,9 @@ class V2Problem:
         #: The outlet state `_start` computed for each declared tear and discarded (W4-D1): the
         #: tears' states of a second start (`v2_repropagation`).
         self.discarded: dict[str, tuple[float, ...]] = {}
+        #: In a second start only: how the start-up of each `std.cstr` ended, by instance
+        #: (`v2_reactor_start.settled_extents`).
+        self.settling: dict[str, str] | None = None
         #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
         #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
         cyclic = _cyclic(topology.terms)
@@ -1610,7 +1620,9 @@ def _start_unit(
     # a declared tear keeps its seed: its source unit's outlet state is discarded (W4-D1), kept
     # aside for a second start
     problem.discarded.update((c, state) for c, state in new.items() if c in tears)
-    states.update((c, state) for c, state in new.items() if c not in tears)
+    # in a second start a tank's outlet is its start-up's end, a tear or not
+    settles = problem.settling is not None and terms.model_id == CSTR
+    states.update((c, state) for c, state in new.items() if settles or c not in tears)
     initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
     if initialize is not None:
         values.update(initialize(decl, inlets, problem.model))
@@ -2043,12 +2055,15 @@ def _reactor_start(
     extents = start_extents(
         unit, terms, totals, None if hinted is None else dict(zip(carried, hinted, strict=False))
     )
+    p, q = terms.parameters["p_spec"], fixed.get(duty, values.get(duty, 0.0))  # type: ignore[index]
+    if problem.settling is not None and terms.model_id == CSTR:
+        fed = tuple(totals.get(c, 0.0) for c in carried)
+        tank = Tank(fed, p, *_tank_closure(problem, outlet, fed, enthalpy_in + q, duty in fixed))
+        extents = settled_extents(problem, unit, tank, extents)
     left = dict(totals)
     for (_, nu), extent in zip(terms.reactions, extents, strict=True):
         left.update((c, left.get(c, 0.0) + a * extent) for c, a in nu.items())
     out = tuple(left.get(c, 0.0) for c in carried)
-    p = terms.parameters["p_spec"]  # type: ignore[index]
-    q = fixed.get(duty, values.get(duty, 0.0))
     mass = _mass(layouts[outlet], out)
     if zero_flow.port_dormant(out):
         h_out = states[connections[0]][-2]
@@ -2062,6 +2077,18 @@ def _reactor_start(
         h_out = (enthalpy_in + q) / mass
     values.update({**dict(zip(owned, extents, strict=True)), duty: q})
     return {outlet: (*out, h_out, p)}
+
+
+def _tank_closure(
+    problem: V2Problem, outlet: str, amounts: tuple[float, ...], flow: float, held: bool
+) -> tuple[tuple[tuple[str, str], tuple[str, str]], float]:
+    """What a tank's outlet state is fixed by during its start-up, a D2 spec and its value: the
+    derived specification on `outlet` where the duty is not `held`, else ĥ = `flow`/ṁ."""
+    target = None if held else _outlet_target(problem, outlet)
+    if target is not None:
+        return material_spec(target[1]), target[0].value
+    mass = _mass(problem.topology.layouts[outlet], amounts)
+    return _PH, flow / mass if mass > 0.0 else 0.0
 
 
 def _duty_target(
@@ -2199,10 +2226,13 @@ def _unit_code_seen(
     return seen
 
 
+#: The unit that a second start settles (`v2_reactor_start.settled_extents`).
+CSTR: Final = "std.cstr"
+
 _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     SEPARATOR: _separator_start,
     "std.conversion_reactor": _reactor_start,
-    "std.cstr": _reactor_start,
+    CSTR: _reactor_start,
     "std.heater": _heater_start,
     "std.pfr": plug_flow_start,
     "std.gibbs_reactor": equilibrium_start,
@@ -2580,6 +2610,13 @@ def run_v2_compiled(
     `PolicyScalesError` for a policy without a constant the run needs. Template instances are
     flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
     compilation = compile_v2(revision, store, policy)
+    settling: dict[str, str] = {}  # a second start's, by tank (`V2Problem.settling`)
+
+    def composed() -> tuple[V2Compilation, V2Problem]:
+        made = compilation.again()
+        made.problem.settling = settling
+        return made, made.problem
+
     parsed, material = compilation.parsed, compilation.material
     problem, topology = compilation.problem, compilation.topology
     try:
@@ -2597,9 +2634,10 @@ def run_v2_compiled(
     else:
         again = repropagated(
             (start, result, problem.discarded),
-            lambda: ((made := compilation.again()), made.problem),
+            composed,
             _start,
             _solved_from,
+            any(terms.model_id == CSTR for terms in topology.terms),
         )
         if again is not None:
             compilation, problem, result = again
@@ -2634,6 +2672,7 @@ def run_v2_compiled(
     notices += regime_notices(result.outcome, evidence.claimed)
     notices += trace_notices(problem, result)
     notices += kinetic_notices(problem, evidence.resting)
+    notices += unsettled_notices(settling, result.converged)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, boundaries
     )
