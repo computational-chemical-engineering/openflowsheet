@@ -1,7 +1,8 @@
 """The step loop of a run in time (ADR 0066 Amendment 1, A-10; design note F7-refresh 3.2, 3.6).
 
-One loop for order 1 to 5. F7 runs it with `bdf.fixed1`: order 1 at a fixed length, no error
-control. It is a harness and no public route reaches it.
+One loop for order 1 to 5. `bdf.variable` runs in it with `ErrorControl`, which chooses order and
+length by the estimated error (`docs/design/TX-design.md` section 2); an attempt that fails the
+error test leaves no row. F7 runs it with `bdf.fixed1`: order 1 at a fixed length, no error control.
 
 A step is solved at one held signature. Its end is a breakpoint of an input, the horizon, an event,
 or the normal length. `StepSearch` gives the step and the events that end it, `Regroup` what happens
@@ -23,7 +24,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
-from openflowsheet.dynamic.control import FixedControl, StepControl
+import numpy as np
+
+from openflowsheet.dynamic.control import FixedControl, NoStepError, Proposal, StepControl
 from openflowsheet.dynamic.corrector import CorrectorSettings, Solved
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
@@ -37,10 +40,10 @@ from openflowsheet.dynamic.regroup import GroupRecord, Regroup
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import StepSearch
+from openflowsheet.dynamic.slope import slope_at
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
-    import numpy as np
     import numpy.typing as npt
 
     from openflowsheet.dynamic.opening import Opening
@@ -149,21 +152,24 @@ class _Loop:
         self.result = RunResult([], [], ledger)
         self._recorded(first)
         self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
-        self.search = StepSearch(self.state, corrector, settings.integrator, given.policy.locator)
+        self.search = StepSearch(
+            self.state, corrector, settings.integrator, given.policy.locator, control
+        )
 
     def advance(self) -> None:
-        """One accepted step and what happens at its end."""
+        """One attempt at a step, and what happens at its end when it is accepted."""
         stop = self.state.s_stop
         left = stop - self.state.history[0].s
-        ahead = self._control.ahead()
+        ahead = self._ahead(left)
         h, end = ahead.h, None
         if left <= h * (1.0 + _JOIN):
             h, end = left, stop
+        self.state.lay_slope(h)
         found = self.search.step(h, end, ahead.order, ahead.smallest)
         self.result.solves += found.solves
-        if found.trial is None:  # the opening at t was not the step's: a further group there
-            assert found.reopen is not None
-            self.regroup.reopened(found.reopen)
+        if found.trial is None:
+            if found.reopen is not None:  # the opening at t was not the step's: a further group
+                self.regroup.reopened(found.reopen)
             return
         self._accept(found.trial, found)
         if found.turned is not None:
@@ -172,6 +178,22 @@ class _Loop:
         if found.hits or at_break:
             self.regroup.at(found.hits, at_break, found.near_threshold)
 
+    def _ahead(self, left: float) -> Proposal:
+        """The control's next attempt, `left` before the next stop; the first one after a restart
+        gets the slope there."""
+        state, control = self.state, self._control
+        if control.sloped and state.slope is None and len(state.history) == 1:
+            state.write_inputs(state.t)
+            state.slope = slope_at(
+                state.problem, state.spec.differential_map, self.result.ledger, state.x, state.rates
+            )
+            control.restarted(state.history[0], state.slope, left)
+        try:
+            return control.ahead(state.history[0].s, left)
+        except NoStepError as error:
+            params = {"reason": error.reason, "time": f"{state.t:.9g}"}
+            raise RunEndError(Coded("time_step_refused", params)) from None
+
     def _accept(self, trial: Trial, found: Found) -> None:
         state, solved = self.state, trial.solved
         self._check_direction(solved)
@@ -179,8 +201,10 @@ class _Loop:
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.formula.h, solved.x, solved.rates)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
+        self._control.accepted(trial, state.history)
         state.accept(row, solved.underflow)
-        self._control.accepted(trial)
+        state.rates = solved.rates
+        state.closure = np.maximum(state.closure, ledger.closures(state.start, state.history[0]))
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         self._recorded(row)

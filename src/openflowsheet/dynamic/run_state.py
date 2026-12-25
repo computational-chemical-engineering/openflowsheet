@@ -14,6 +14,8 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
 from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.formula import ROWS_KEPT, HistoryRow
 from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
@@ -22,10 +24,10 @@ from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
-    import numpy as np
     import numpy.typing as npt
 
     from openflowsheet.dynamic.reader import Key, WatchReader
+    from openflowsheet.dynamic.slope import Slope
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.watch import Watch
 
@@ -53,6 +55,13 @@ class RunState:
         self.outlets = given.outlets
         spec = given.spec
         self.history = [first]
+        #: The slope at a restart, until the first step from there is accepted, and the balance
+        #: rows' rates at the end of the last step.
+        self.slope: Slope | None = None
+        self.rates: npt.NDArray[np.float64] | None = None
+        #: The largest closure of each balance over the accepted steps (`Ledger.closures`).
+        self.start = first.x
+        self.closure: npt.NDArray[np.float64] = np.zeros(len(given.balances))
         self.stops = breakpoints(spec.time_inputs)
         self.t_r = spec.horizon.t0
         self.stop = self._stop_after(self.t_r)
@@ -92,12 +101,20 @@ class RunState:
         """The history is `row` alone, at s = 0 of the present instant."""
         self.t_r = self.t
         self.stop, self.history = self._stop_after(self.t_r), [row]
+        self.slope = None
+
+    def lay_slope(self, h: float) -> None:
+        """Puts the slope row of a first step of length `h` in the history, in place of that of an
+        attempt before it."""
+        if self.slope is not None:
+            self.history = [self.history[0], self.slope.row(self.history[0], h)]
 
     def accept(self, row: HistoryRow, lost: Collection[str] = ()) -> None:
         """`row` is the newest one. The differential columns `lost` to underflow are +0.0 in every
         row: a formula of order 2 would read 1e-307 from an older one and ask for an amount that
         cannot be held (TX-design section 3, rule 4)."""
         self.history = [row, *self.history][:ROWS_KEPT]
+        self.slope = None
         if lost:
             pairs = self.spec.differential_map
             places = [k for k, pair in enumerate(pairs) if pair.column in lost]

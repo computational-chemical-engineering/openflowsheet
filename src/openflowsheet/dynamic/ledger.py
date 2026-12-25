@@ -13,7 +13,7 @@ A rate state (a controller's integral) is not conserved and has no entry.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -43,12 +43,15 @@ class ConnectionTerm:
 @dataclass(frozen=True, slots=True)
 class Balance:
     """A conserved holdup column, its row, its kind (`DifferentialPair.holdup_kind`) and the terms
-    of its volume's connections."""
+    of its volume's connections. `sources(x)`: the rest of the row one by one, where one net number
+    would hide what passes (a radical that is made and consumed); they serve `Ledger.throughput`
+    only."""
 
     column: str
     row: str
     kind: str
     terms: tuple[ConnectionTerm, ...]
+    sources: Callable[[npt.NDArray[np.float64]], Sequence[float]] | None = None
 
 
 class Ledger:
@@ -61,6 +64,7 @@ class Ledger:
         self.balances = tuple(balances)
         self._at = {name: at for at, name in enumerate(variable_ids)}
         self._rates = [list(rows).index(balance.row) for balance in self.balances]
+        self._columns = [self._at[balance.column] for balance in self.balances]
         #: The sum of |f| h over the accepted steps: what a closure is small against.
         self.throughput = np.zeros(len(self.balances))
 
@@ -76,6 +80,13 @@ class Ledger:
 
         return [[term(t) for t in balance.terms] for balance in self.balances]
 
+    def rates(
+        self, x: npt.NDArray[np.float64], rates: npt.NDArray[np.float64]
+    ) -> npt.NDArray[np.float64]:
+        """The two parts of every balance row at `x`, where the rows are `rates`."""
+        net = np.array([sum(terms) for terms in self._carried(x)], dtype=np.float64)
+        return np.array([net, rates[self._rates] - net], dtype=np.float64)
+
     def booked(
         self,
         formula: StepFormula,
@@ -84,16 +95,24 @@ class Ledger:
         rates: npt.NDArray[np.float64],
     ) -> npt.NDArray[np.float64]:
         """The two integrals of every balance at the end `x` of a step over `history`."""
-        net = np.array([sum(terms) for terms in self._carried(x)], dtype=np.float64)
-        parts = np.array([net, rates[self._rates] - net], dtype=np.float64)
+        parts = self.rates(x, rates)
         past = formula.past([row.q for row in history])
         return np.asarray((parts - past) / formula.a, dtype=np.float64)
 
     def passed(self, h: float, x: npt.NDArray[np.float64], rates: npt.NDArray[np.float64]) -> None:
         """Adds an accepted step to `throughput`."""
         for k, terms in enumerate(self._carried(x)):
-            source = float(rates[self._rates[k]]) - sum(terms)
-            self.throughput[k] += h * (sum(abs(term) for term in terms) + abs(source))
+            declared = self.balances[k].sources
+            rest = [float(rates[self._rates[k]]) - sum(terms)] if declared is None else declared(x)
+            self.throughput[k] += h * (sum(map(abs, terms)) + sum(map(abs, rest)))
+
+    def closures(self, start: npt.NDArray[np.float64], end: HistoryRow) -> npt.NDArray[np.float64]:
+        """|closure| of every balance from the state `start` of the run to `end`, over what is held
+        at both and what passed (`docs/design/TX-design.md` section 3, "Gross")."""
+        before, after = start[self._columns], end.x[self._columns]
+        gross = np.abs(before) + np.abs(after) + self.throughput
+        missed = np.abs((after - before) - end.q.sum(axis=0))
+        return np.asarray(missed / np.where(gross > 0.0, gross, 1.0), dtype=np.float64)
 
     def document(self, start: TrajectoryRow, end: TrajectoryRow) -> dict[str, Any]:
         """The ledger from `start` to `end` (`schemas/balance-ledger.schema.json`)."""

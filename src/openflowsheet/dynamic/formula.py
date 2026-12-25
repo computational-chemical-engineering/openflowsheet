@@ -32,6 +32,7 @@ __all__ = [
     "StepFormula",
     "TrajectoryRow",
     "combined",
+    "extrapolation",
 ]
 
 #: The rows that the loop keeps: order 5 and the test for order 6 read k + 2 = 7.
@@ -127,8 +128,9 @@ BDF_FIXED1: Final = Integrator(
 )
 
 
-def _predictor(h: float, ages: Sequence[float]) -> tuple[float, ...]:
-    """l_j(s_new): the row of age b_j is h + b_j before the new state."""
+def extrapolation(h: float, ages: Sequence[float]) -> tuple[float, ...]:
+    """l_j(s_new), the weights that take the polynomial through the rows of those ages to a length
+    `h` past the newest: the row of age b_j is h + b_j before the new state."""
     back = [h + age for age in ages]
     return tuple(
         math.prod(b / (b - own) for i, b in enumerate(back) if i != j) for j, own in enumerate(back)
@@ -144,11 +146,11 @@ def _fixed_leading(h: float, ages: Sequence[float]) -> StepFormula:
     inverse = [1.0 / (h + age) for age in ages]
     weights = tuple(
         value * (sum(d for i, d in enumerate(inverse) if i != j) - a)
-        for j, value in enumerate(_predictor(h, ages))
+        for j, value in enumerate(extrapolation(h, ages))
     )
     return StepFormula(order, h, a, weights)
 
 
 BDF_VARIABLE: Final = Integrator(
-    "bdf.variable", "1", 5, _fixed_leading, extra_rows=1, predictor=_predictor
+    "bdf.variable", "1", 5, _fixed_leading, extra_rows=1, predictor=extrapolation
 )

@@ -61,3 +61,33 @@ note"). Each `DECISION` is revertible on its own.
   far below what passes, and the closure over it is 1.7e-6 where it is 8e-12 over the registration's gross. WO1b's check at
   every step needs the fluxes one by one for TX-6 (the note 8.3 says so for reactors). (b) Rounding under doubling is as the note
   has it: four doublings at order 5 gave a closure of 2.3e-9, the starting phase to order 5 with one at most 1e-11.
+
+## TX-WO1b (the integrator chooses its own steps), 2026-12-26, base 2941c68e4
+
+- **MEASURED TX-WO1b-1 (the deciding number: met).** TX-6 to 4e10 s at rtol = 1e-6: **436 steps** (band 880), closure at most
+  **3.5e-12** of gross over all accepted steps (band 1e-10), **E = 1.35e-6** (band 1e-4). Beside the probe (`p3.py`, run again):
+
+| rtol | Steps (probe) | Rejected | E/rtol (probe) | Closure, worst | Steps at order 1 to 5 | Smallest h/s_0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1e-4 | 243 (267) | 0 (0) | 1.56 (1.56) | 7.7e-12 | 22, 18, 43, 72, 88 | 6.6e-2 |
+| 1e-6 | 436 (444) | 2 (2) | 1.35 (1.35) | 3.5e-12 | 30, 15, 35, 42, 314 | 3.1e-2 |
+| 1e-8 | 869 (869) | 1 (1) | 3.19 (3.19) | 1.7e-13 | 18, 16, 36, 47, 752 | 1.5e-2 |
+| 1e-4, no doubling rule | 215 (242) | 4 (4) | 0.772 (0.772) | **1.5e-9** | 24, 15, 40, 77, 59 | |
+
+  Fewer steps than the probe at 1e-4 and 1e-6: there the corrector fails 13 and 5 times and the probe goes to h/4 each time. The
+  built corrector starts a second time from the last accepted state (2.3, rule 1), and all 10 such attempts end.
+- **DECISION TX-WO1b-2.** The control is `ErrorControl(ControlSettings)` in `control.py`; `Estimates` holds the formulas of 2.4. `StepControl`
+  gains `sloped`, `restarted`, `judge` and `refused`; `ahead` is given s_0 and what is left to the stop. One call of the loop's `advance`
+  is one *attempt*: a rejected one leaves no row.
+- **DECISION TX-WO1b-3.** `slope.py` makes the slope row (2.5) when the control asks for it. It is laid anew for the length of every
+  attempt until the first step is accepted. `FixedControl` and `ImposedControl` have none, as before.
+- **DECISION TX-WO1b-4.** 2.4 lets the starting phase end at "the first failure". That is read as a failed error *test*: a step without a
+  solution goes to h/4 and stays in the phase, as in the probe.
+- **DECISION TX-WO1b-5.** After a refusal `not_converged`, `singular` or `balance_row_not_closed` the control tries h/4, down to 2^-30 of the first
+  attempt. `domain` and `below_bound` stay with the search, since they may hold an event. The trial that the search then accepts
+  is not error-tested yet: that is WO2's ("Which trials are tested").
+- **DECISION TX-WO1b-6 (TX-WO1a-13 (a)).** `Balance.sources(x)`, optional: the source terms of a row one by one, for `throughput` only. With it
+  the product's closure of B is the registration's.
+- **DECISION TX-WO1b-7.** The registered scale of B in TX-6 is 3.65e-5; `tests/tx/cases.py` had 4e-5 and is corrected. No band of WO1a's tests moved.
+- **DECISION TX-WO1b-8.** `step_too_short` and `step_limit` are reasons of `time_step_refused`. The catalogue's text for that code speaks of halving
+  only; its variants for the two reasons go with WO3's codes.

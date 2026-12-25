@@ -165,7 +165,7 @@ def _washed(start: float) -> Case:
         scales=scales,
     )
     state = {"N": start, "all": 1.0 + start, "out": 0.4 * start / (1.0 + start)}
-    return Case(problem, state, scales, lambda x: [x[2]])
+    return Case(problem, state, scales, lambda x: [(-x[2],)])
 
 
 def test_an_exact_zero_stays_zero() -> None:
@@ -220,7 +220,7 @@ def test_a_component_made_by_another_leaves_its_bound() -> None:
         lower={"y": 0.0, "N": 0.0},
     )
     case = Case(problem, dict.fromkeys(("y", "N", "out"), 0.0),
-                dict.fromkeys(("y", "N", "out"), 1.0), lambda x: [1e-14, x[2]])  # fmt: skip
+                dict.fromkeys(("y", "N", "out"), 1.0), lambda x: [(1e-14,), (x[2],)])  # fmt: skip
     made, held, _ = imposed(case, [(0.5, 1)], case.settings(1e-6)).rows[-1].x
     assert made == pytest.approx(5e-15, rel=1e-14, abs=0.0)
     assert held == pytest.approx(1.5 * made**2 / 1.125, rel=1e-12, abs=0.0)
@@ -229,7 +229,7 @@ def test_a_component_made_by_another_leaves_its_bound() -> None:
 def test_an_amount_that_would_go_below_zero_is_refused() -> None:
     problem = SpecProblem(["N"], [("n_hold", lambda x, p: p["feed"] + 0.0 * x["N"], "N")],
                           {"feed": -1.0}, lower={"N": 0.0})  # fmt: skip
-    case = Case(problem, {"N": 1.0}, {"N": 1.0}, lambda x: [1.0])
+    case = Case(problem, {"N": 1.0}, {"N": 1.0}, lambda x: [(-1.0,)])
     made = imposed(case, [(0.75, 1), (0.5, 1)], case.settings(1e-6))
     assert made.rows[1].x[0] == 0.25
     assert made.result.end is not None and made.result.end.params["reason"] == "below_bound"

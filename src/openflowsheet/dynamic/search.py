@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
+    from openflowsheet.dynamic.control import StepControl
     from openflowsheet.dynamic.formula import Integrator
     from openflowsheet.dynamic.reader import Key
     from openflowsheet.dynamic.watch import Watch
@@ -86,7 +87,8 @@ class Reopen:
 
 @dataclass(frozen=True)
 class Found:
-    #: `None` when no step was made (`reopen`).
+    #: `None` when no step was made: the point is opened again (`reopen`), or without one the
+    #: control has another attempt.
     trial: Trial | None
     solves: int
     hits: tuple[Hit, ...] = ()
@@ -100,9 +102,14 @@ class Found:
 
 class StepSearch:
     def __init__(
-        self, state: RunState, corrector: Corrector, integrator: Integrator, numbers: Locator
+        self,
+        state: RunState,
+        corrector: Corrector,
+        integrator: Integrator,
+        numbers: Locator,
+        control: StepControl,
     ) -> None:
-        self._state, self._corrector = state, corrector
+        self._state, self._corrector, self._control = state, corrector, control
         self._integrator, self._numbers = integrator, numbers
         #: After a one-sided location that stopped short: the length of the next trial, and the
         #: solves the location has taken.
@@ -111,7 +118,8 @@ class StepSearch:
 
     def step(self, h: float, end: float | None, order: int, smallest: float) -> Found:
         """The step of length at most `h` at `order`; one of exactly `h` ends at `end`, an s, when
-        that is given. A refused one is not halved below `smallest`."""
+        that is given. A refused one is not halved below `smallest`. The control judges the full
+        step before its events are looked for."""
         solves = 0
         ahead, self._next = self._next, None
         if ahead is not None and ahead[0] < h:
@@ -121,7 +129,10 @@ class StepSearch:
             trials = self._trials(order)
             try:
                 full = trials.solve(h, end)
-                found = self._with_events(trials, full, ())
+                if self._control.judge(full, trials.history):
+                    found = self._with_events(trials, full, ())
+                else:
+                    found = Found(None, trials.solves)
                 break
             except StepRefusedError as refused:
                 if refused.reason == "below_bound" and trials.order_made > 1:
@@ -269,12 +280,9 @@ class StepSearch:
     def _refused(
         self, trials: Trials, h: float, refused: StepRefusedError, smallest: float
     ) -> Found:
-        entering = self._entering(h)
-        if entering is not None:
-            return Found(None, trials.solves, reopen=entering)
-        rejected = self._rejected(refused)
-        if rejected is not None:
-            return Found(None, trials.solves, reopen=rejected)
+        reopen = self._entering(h) or self._rejected(refused)
+        if reopen is not None or self._control.refused(refused):
+            return Found(None, trials.solves, reopen=reopen)
         c, at = h, None
         while at is None:
             c = 0.5 * c

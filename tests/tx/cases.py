@@ -7,9 +7,11 @@ way in before a checkpoint can be resumed."""
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import json
 import math
 import sys
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -23,8 +25,18 @@ from loop_support import (  # type: ignore[import-not-found]  # noqa: E402,E501
     opened,
 )
 
-from openflowsheet.dynamic.control import ImposedControl  # noqa: E402
-from openflowsheet.dynamic.formula import BDF_VARIABLE, HistoryRow, Integrator  # noqa: E402
+from openflowsheet.dynamic.control import (  # noqa: E402
+    ControlSettings,
+    ErrorControl,
+    ImposedControl,
+)
+from openflowsheet.dynamic.formula import (  # noqa: E402
+    BDF_VARIABLE,
+    HistoryRow,
+    Integrator,
+    combined,
+    extrapolation,
+)
 from openflowsheet.dynamic.inputs import TimeInput  # noqa: E402
 from openflowsheet.dynamic.ledger import Balance  # noqa: E402
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings  # noqa: E402
@@ -42,8 +54,9 @@ class Case:
     problem: Any
     start: Mapping[str, float]
     scales: Mapping[str, float]
-    #: The sum of |flux| of each balance row at a state: what a closure is small against.
-    passing: Callable[[Any], Any]
+    #: The fluxes of each balance row at a state, one by one: a closure is small against their
+    #: sizes.
+    fluxes: Callable[[Any], Any]
 
     def settings(self, rtol: float, **numbers: Any) -> RowCorrectorSettings:
         """The registration's weights: atol_q = rtol s_q."""
@@ -52,7 +65,15 @@ class Case:
 
     @property
     def balances(self) -> list[Balance]:
-        return [Balance(p.column, p.row, p.holdup_kind, ()) for p in self.problem.pairs]
+        """Every flux of a row is a source given one by one: these problems have no connections."""
+        return [
+            Balance(p.column, p.row, p.holdup_kind, (), lambda x, k=k: self.fluxes(x)[k])
+            for k, p in enumerate(self.problem.pairs)
+        ]
+
+    def passing(self, x: Any) -> Any:
+        """The sum of |flux| of each balance row."""
+        return [sum(map(abs, row)) for row in self.fluxes(x)]
 
 
 # TX-1, the mass balance alone (the problem of the order table, section 6) ------------------------
@@ -76,7 +97,7 @@ def tank(made: type[SpecProblem] = SpecProblem) -> Case:
         lower={"m": 0.0},
         scales=scales,
     )
-    return Case(problem, {"m": MASS, "F_out": RATE * MASS}, scales, lambda x: [FEED + x[1]])
+    return Case(problem, {"m": MASS, "F_out": RATE * MASS}, scales, lambda x: [(FEED, -x[1])])
 
 
 # TX-3, index 1 with an algebraic loop ------------------------------------------------------------
@@ -95,14 +116,14 @@ def dimer() -> Case:
         lower={"n": 0.0},
         scales=scales,
     )
-    return Case(problem, {"n": 2.1, "x": 0.3, "y": 0.9}, scales, lambda x: [0.1 * x[1]])
+    return Case(problem, {"n": 2.1, "x": 0.3, "y": 0.9}, scales, lambda x: [(-0.1 * x[1],)])
 
 
 # TX-6, Robertson ---------------------------------------------------------------------------------
 
 
 def robertson(problem: type[SpecProblem] = SpecProblem) -> Case:
-    scales = {"A": 1.0, "B": 4e-5, "C": 1.0}
+    scales = {"A": 1.0, "B": 3.65e-5, "C": 1.0}
     rows = [
         ("a_hold", lambda x, p: p["k3"] * x["B"] * x["C"] - p["k1"] * x["A"], "A"),
         (
@@ -120,11 +141,99 @@ def robertson(problem: type[SpecProblem] = SpecProblem) -> Case:
         scales=scales,
     )
 
-    def passing(x: Any) -> list[float]:
+    def fluxes(x: Any) -> list[tuple[float, ...]]:
         r1, r2, r3 = 0.04 * x[0], 3e7 * x[1] ** 2, 1e4 * x[1] * x[2]
-        return [r1 + r3, r1 + r2 + r3, r2]
+        return [(-r1, r3), (r1, -r2, -r3), (r2,)]
 
-    return Case(made, {"A": 1.0, "B": 0.0, "C": 0.0}, scales, passing)
+    return Case(made, {"A": 1.0, "B": 0.0, "C": 0.0}, scales, fluxes)
+
+
+# the loop with its own steps ----------------------------------------------------------------------
+
+
+@dataclasses.dataclass
+class Chosen:
+    """A run of `bdf.variable` with its own steps, judged by the registration: `case_id` in
+    `tx_reference.json`, whose columns the case's are by name."""
+
+    case: Case
+    result: Any
+    control: ErrorControl
+    state: Any
+
+    @property
+    def orders(self) -> dict[int, int]:
+        """The number of steps of each order."""
+        return dict(sorted(Counter(row.order for row in self.result.rows if row.order).items()))
+
+    @property
+    def shortest(self) -> float:
+        """The smallest h/s_0 of an accepted step."""
+        pairs = itertools.pairwise(self.result.rows)
+        return min((new.s - old.s) / old.s for old, new in pairs if new.s > old.s > 0.0)
+
+    def at(self, t: float) -> Any:
+        """The state at `t`, on the polynomial of the step that passes it; at a restart, the one
+        before it."""
+        rows = self.result.rows
+        new = next(k for k, row in enumerate(rows) if row.t >= t)
+        if rows[new].t == t:
+            return rows[new].x
+        used = rows[new - rows[new].order : new + 1][::-1]
+        ages = [used[0].s - row.s for row in used]
+        return combined(extrapolation(t - rows[new].t, ages), [row.x for row in used])
+
+    def error(self, case_id: str) -> float:
+        """E of the registration, section 2."""
+        reference = REFERENCE["cases"][case_id]
+        found = 0.0
+        for t, values in reference["grid"].items():
+            x = dict(zip(self.case.problem.variable_ids, self.at(float(t)), strict=True))
+            for name, scale in reference["scales"].items():
+                found = max(found, abs(x[name] - float(values[name])) / float(scale))
+        return found
+
+    def closure(self) -> float:
+        """TX-A7 at every accepted step, over the registration's gross with this module's own sum of
+        the fluxes."""
+        rows, places = self.result.rows, self.columns
+        first, through, worst = rows[0], np.zeros(len(places)), 0.0
+        for old, new in itertools.pairwise(rows):
+            if not new.order:
+                continue
+            through = through + (new.s - old.s) * np.array(self.case.passing(new.x))
+            held, start = new.x[places], first.x[places]
+            missed = np.abs(held - start - (new.q - first.q).sum(axis=0))
+            worst = max(worst, float((missed / (np.abs(held) + np.abs(start) + through)).max()))
+        return worst
+
+    @property
+    def columns(self) -> list[int]:
+        problem = self.case.problem
+        return [problem.variable_ids.index(pair.column) for pair in problem.pairs]
+
+
+def chosen(
+    case: Case,
+    t_end: float,
+    rtol: float,
+    *,
+    corrector: Any = None,
+    inputs: Sequence[TimeInput] = (),
+    **numbers: Any,
+) -> Chosen:
+    """The run to `t_end` at `rtol`; `numbers` are of `ControlSettings`."""
+    given = loop_problem(case.problem, t_end, balances=case.balances, inputs=inputs)
+    corrector = corrector or case.settings(rtol)
+    control = ErrorControl(ControlSettings(case.settings(rtol).norm, **numbers))
+    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
+    loop = _Loop(given, opened(case.problem, case.start), settings, lambda row: None, control)
+    try:
+        while loop.state.t < t_end:
+            loop.advance()
+    except RunEndError as error:
+        loop.result.end = error.coded
+    return Chosen(case, loop.result, control, loop.state)
 
 
 # the loop with imposed steps ---------------------------------------------------------------------
