@@ -22155,3 +22155,107 @@ The end is typed and pinned by a test.
 **Rejected.** A repair in this work order: it changes the step loop's rule.
 
 **What would reopen it.** A design-lane ruling, or F7-WO7b, that opens the form from the input's value.
+
+## R-1297: the transient integrator is a BDF of order 1 to 5 computed from stored rows (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `bdf.variable` 1: fixed leading coefficient, order and step rules of DASSL and IDA, at most 7 rows `(t, x, q)`; no difference table is carried, so the rows are the memory and a restart is bitwise (note 2). Probe: nine registered cases within E = 16 rtol, band 100, with 0.4 to 1.05 times IDAS's steps.
+
+**Rejected.** A wrapped package; a variable coefficient; a one-step method; a carried table.
+
+**What would reopen it.** WO1 or WO2 missing the registered bands.
+
+## R-1298: one Jacobian per attempted step, none kept for the next (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) Evaluated and factorized at the predictor; a second one only after 4 iterations without convergence (note 2.3).
+
+**Rejected.** IDA's reuse across steps: it must be stored or dropped at checkpoints. A new Jacobian per iteration.
+
+**What would reopen it.** WO2's log: Jacobian and factorization above half of a run.
+
+## R-1299: the own-row value of a holdup is conditional, and every balance row has a residual test (**amends ADR 0066 A-8**) (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `abs(rho_r)/a <= 1e-13 (abs(x_c) + G_r/a)`; own-row value where `G_r/a <= 1e6 abs(x_c)` or at the bound (note 3; ADR 0083 D3). The signed rule fails on TX-6: 1158 steps, closure 0.13 at rtol 1e-6; amended: 437 steps, 6.4e-15. Needs a derivation check before WO1 and the user's card.
+
+**Rejected.** Booking the defect as a source (closure 0 by construction); the corrector's value everywhere (loses F7-absent's trace rules); a tighter corrector (measured, fails).
+
+**What would reopen it.** The derivation check, or a flowsheet where a column fails the condition.
+
+## R-1300: a restart has a second row on the tangent (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The history after a restart is the state and a row one step earlier on its tangent, algebraic slopes by one solve with the held operator (note 2.5). Rejected steps on the drums fall from 10 to 13 down to 1 to 3 per run.
+
+**Rejected.** Slope 0 for algebraic columns; one row and a special first step.
+
+**What would reopen it.** X26: the first step out of an empty volume.
+
+## R-1301: TX-A3 is judged with the locator's own tau_loc (**changes a registered criterion**) (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) 1e-14 for functions of t and differential columns, 1e-10 for others, at the end of the step solved to the located length (ADR 0083 D5). `TX-registration.md:300` and `dynamic_policy.py:59` contradict each other; at 1e-14 the probe has 1 to 21 where 10 is allowed. Needs the user's card.
+
+**Rejected.** Location on an interpolant (ADR 0066 A-10 withdrew it).
+
+**What would reopen it.** A refusal on the card: then TX-A3 is recorded as not met.
+
+## R-1302: tolerances of `transient` are per kind and per column (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `rtol` 1e-6 by default; `atol` per quantity kind, `atol_columns` per variable, else rtol times the policy nominal; new refusal `tolerance_target_unknown` (note 4). Closes TXR-F3.
+
+**Rejected.** One scalar abstol.
+
+**What would reopen it.** WO5's wall time at 1e-6.
+
+## R-1303: 0.8 has two dynamic units; no tank and no dynamic valve (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `std.flash.dynamic` and `std.pid.dynamic` move from `tests/f7/drum_units.py` to `std/` unchanged (note 5). A closed tank is a drum; `std.valve` stays quasi-steady and is reported.
+
+**Rejected.** `std.tank`: the open tank is refused by U-H.8 and default 5 of ADR 0066.
+
+**What would reopen it.** X25's scope.
+
+## R-1304: TX-9B also runs as a document of `std.*` units (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) O-TX5 yes. The synthetic fluid is a test method `tx.synthetic-drum`; the deciding number is E <= 1e-6 at rtol 1e-8 (note 5, 9).
+
+**Rejected.** A problem-level run as the line's acceptance.
+
+**What would reopen it.** WO2's cubic drum above 100 rtol: WO5 does not start.
+
+## R-1305: co-simulation is admitted: ADR 0008 D2.3 is revised as R-923 asks (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) State outside x, values only as pinned inputs constant between exchanges; exchange at t0 + n H, child first, zero-order hold, mean flows; one advance per interval; R3; never a clean `VERIFIED` (note 6; ADR 0083 D8). H is in the scenario.
+
+**Rejected.** Extrapolated or iterated exchange; H as a unit parameter.
+
+**What would reopen it.** A second co-simulated unit, or a child that can go back.
+
+## R-1306: the co-simulated child runs in the process of the run (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) A Python object made by the unit's factory (note 6). For the user on the card.
+
+**Rejected.** A long-lived child process now: no user yet, and ADR 0033 has one child per attempt.
+
+**What would reopen it.** The first external user.
+
+## R-1307: `cosimulation_state_not_exported(<unit>)` (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The code TXR-F5 asked for: no checkpoint is written, the run goes on with the notice, `resume_from` is refused.
+
+**Rejected.** Ending the run; a silent missing checkpoint.
+
+**What would reopen it.** A new decision in its place.
+
+## R-1308: a typed end of a transient run is a completed job, and its certificate does not bound the global error (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The certificate re-evaluates the stored trajectory at t0, after events and at the end, and the ledger's closure (note 7). No cold restart in 0.8, so TX-A13 is not applicable.
+
+**Rejected.** A failed job without a result; a certificate from the run's memory.
+
+**What would reopen it.** A new decision in its place.
+
+## R-1309: TX is ten work orders; WO1 is the smallest piece that can fail (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) TX-6 at rtol 1e-6: closure <= 1e-10, at most 2930 steps, E <= 1e-4 (note 9). Riskiest: WO5.
+
+**Rejected.** Starting with the units or the run kind.
+
+**What would reopen it.** A miss at WO1 brings sections 2 and 3 of the note back to the design lane.
