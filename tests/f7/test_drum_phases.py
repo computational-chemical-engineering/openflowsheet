@@ -4,18 +4,39 @@ liquid appears and leaves; the outlets' rows; a drum that empties; an absent com
 from __future__ import annotations
 
 import functools
+import os
 from typing import Any
 
 import numpy as np
 import pytest
-from cubic_drum import prototype
+from cubic_drum import (
+    COMPONENTS,
+    DRUM,
+    P0,
+    P_OUT,
+    RATE,
+    SHARES,
+    documents,
+    duty,
+    filled,
+    molar_volume,
+    opened,
+    outlet_pressures,
+    prototype,
+    resting,
+)
 from drum_problem import separated
 from drum_runs import at_rest, drum, feed
 from loop_support import bdf
 
-from openflowsheet.dynamic.stepper import RunResult, StepSettings
+from openflowsheet.dynamic.opening import OpeningRefusedError, open_run
+from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 
 POINT = "drum#contents"
+#: Runs of more than a minute on one core.
+long_run = pytest.mark.skipif(
+    os.environ.get("OPENFLOWSHEET_F7_LONG") != "1", reason="OPENFLOWSHEET_F7_LONG=1 runs it"
+)
 
 
 @functools.cache
@@ -69,7 +90,7 @@ def test_each_function_is_within_its_band_at_its_event() -> None:
     before = [r for r in result.rows if r.t < born.t][-1]
     model.open(POINT, problem.point_inputs(POINT, before.x))
     assert model.signature(POINT) == ("FLUID",)
-    (iota,) = [i.value for i in model.indicators(POINT, inputs).phases]
+    ((_, iota),) = model.indicators(POINT, inputs).iota
     assert -1e-8 <= iota <= 1e-8
     row = next(r for r in result.rows if r.t == gone.t)
     assert 0.0 < row.x[problem.variable_ids.index("drum~x[level]")] <= 1e-10
@@ -95,8 +116,6 @@ def test_the_outlet_rows_are_those_of_the_unit_for_one_component() -> None:
 def test_the_outlet_rows_derivatives_with_every_law() -> None:
     """Five components, two phases: the Jacobian of the drum's rows against central
     differences, with `valve_void` above and `valve` below."""
-    from cubic_drum import DRUM, P_OUT, SHARES, documents, filled, molar_volume, outlet_pressures
-
     laws = [(f"{DRUM}/vapor_outlet", "valve_void"), (f"{DRUM}/liquid_opening/value", 0.4)]
     volume = (f"{DRUM}/volume/value", 100.0 * molar_volume())
     found = filled(outlet_pressures(documents([*laws, volume]), P_OUT), [], 1.0)
@@ -104,10 +123,12 @@ def test_the_outlet_rows_derivatives_with_every_law() -> None:
     held = dict(found.spec.initial_condition.values) | dict(found.guess)
     start = {v: 0.3 for v in problem.variable_ids} | held
     start |= {"V~P": P_OUT, "L~P": P_OUT, "drum~x[flow_liquid]": 1.3, "drum~x[flow_vapor]": 0.7}
-    assert len(SHARES) == 5
+    start |= {f"I@mixed~n[{c}]": RATE * s for c, s in zip(COMPONENTS, SHARES, strict=True)}
+    start |= {"I~h": start["drum~x[h]"], "I~P": P0}
     start["drum~x[h]"] -= 5e4  # into the two-phase region
     x = np.array([start[v] for v in problem.variable_ids])
-    problem.model.open(POINT, problem.point_inputs(POINT, x))
+    for point in ("feed#feed", POINT):
+        problem.model.open(point, problem.point_inputs(point, x))
     assert len(problem.model.signature(POINT)) == 2
     jacobian = problem.jacobian(x).toarray()
     rows = [k for k, row in enumerate(problem.row_ids) if row.startswith("drum.")]
@@ -120,3 +141,75 @@ def test_the_outlet_rows_derivatives_with_every_law() -> None:
         for k in rows:
             largest = np.abs(jacobian[k] * x).max() / abs(x[j])
             assert jacobian[k, j] == pytest.approx(slope[k], abs=1e-6 * largest)
+
+
+def _vessel(changes: Any, inputs: Any) -> RunResult:
+    """The prototype's vessel with other outlets and inputs, 80 s with steps of 2 s."""
+    volume = (f"{DRUM}/volume/value", 100.0 * molar_volume())
+    revision = outlet_pressures(documents([volume, *changes]), P_OUT)
+    given, opening = opened(filled(revision, inputs, 80.0))
+    return run(given, opening, StepSettings(2.0))
+
+
+@long_run
+def test_a_liquid_drained_faster_than_it_forms_ends_the_run() -> None:
+    """The liquid valve fully open under `valve` (`F7-rulings.md` 3.2): 108 mol/s leave as soon as
+    there is liquid. Neither set holds, and the slide guard ends the run at the fifth firing."""
+    result = _vessel([(f"{DRUM}/liquid_opening/value", 1.0)], [duty([40.0], [-1.4e4, 1.0e4])])
+    assert result.end is not None and result.end.code == "event_chattering"
+    assert dict(result.end.params) == {"event": f"phase_set:{POINT}"}
+    appears = [r for r in _changes(result) if r.changes[0][3] == "FLUID+FLUID.2"]
+    assert len(appears) == 4
+    assert appears[0].t == pytest.approx(11.35218, abs=6e-6)
+    assert result.rows[-1].t - appears[0].t < 1e-6 and len(result.rows) > 10
+
+
+def test_with_a_void_valve_the_same_liquid_does_not_slide() -> None:
+    """The control: `valve_void` draws nothing from no liquid."""
+    result = _vessel(
+        [(f"{DRUM}/liquid_opening/value", 1.0), (f"{DRUM}/liquid_outlet", "valve_void")],
+        [duty([40.0], [-1.4e4, 1.0e4])],
+    )
+    assert result.end is None and result.rows[-1].t == 80.0
+    born, gone = _changes(result)
+    assert born.t == pytest.approx(11.35218, abs=6e-6) and gone.t < 62.15
+
+
+def test_a_drum_that_is_pumped_empty_ends_typed() -> None:
+    """No feed from 1 s on and 2 mol/s out of 100 mol: empty at 51 s. The method refuses the last
+    1e-9 mol, whose pressure is 1e-4 Pa."""
+    feed = [
+        {
+            "target": {"specification": f"n_{c}"},
+            "trajectory": {
+                "kind": "piecewise_constant", "times": [1.0], "values": [RATE * share, 0.0],
+            },
+        }
+        for c, share in zip(COMPONENTS, SHARES, strict=True)
+    ]  # fmt: skip
+    result = _vessel([(f"{DRUM}/vapor_outlet", "pump")], [*feed, duty([1.0], [0.0, 7.5e3])])
+    assert result.end is not None and result.end.code == "holdup_dormancy_unsupported"
+    assert dict(result.end.params) == {"unit": "drum"}
+    assert 0.0 <= 51.0 - result.rows[-1].t <= 1e-10 * 53.0
+
+
+@pytest.mark.parametrize("entering", [True, False])
+def test_a_steady_start_with_absent_components(entering: bool) -> None:
+    """F7.AB8: C2H4 and Cl2 are in neither the feed nor the contents. With the entering columns the
+    start is determined; without them (the control) it is refused, and names both."""
+    found, state = resting(SHARES)
+    problem: Any = found.problem
+    problem.model.entering = entering
+    x = np.array([state[v] for v in problem.variable_ids])
+    pairs, absent = found.spec.differential_map, ("C2H4", "Cl2")
+    columns = [f"drum@mixed#cv~N[{c}]" for c in absent]
+    if not entering:
+        with pytest.raises(OpeningRefusedError) as refused:
+            open_run(problem, pairs, found.policy.solve, x)
+        assert refused.value.coded.code == "initial_state_undetermined"
+        assert dict(refused.value.coded.params) == {"columns": ", ".join(columns)}
+        return
+    opening = open_run(problem, pairs, found.policy.solve, x)
+    assert opening.x == pytest.approx(x, rel=1e-9, abs=1e-9)
+    assert [opening.x[problem.variable_ids.index(v)] for v in columns] == [0.0, 0.0]
+    assert opening.record.steady is not None

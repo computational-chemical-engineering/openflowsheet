@@ -142,3 +142,51 @@ def prototype(settings: StepSettings) -> tuple[Any, RunResult]:
     found = filled(revision, [duty([40.0], [-1.4e4, 1.0e4])], 80.0)
     given, opening = opened(found)
     return given.problem, run(given, opening, settings)
+
+
+def resting(shares: Sequence[float], q: float = -4.0e4, p: float = 1.8e6) -> Any:
+    """The drum with the level loop, half full at `p`, and its steady state: the feed of `shares`
+    with the duty `q` splits at `p` into the two outlets' flows, and the valves' capacities pass
+    them half open. Gives the binding (`steady_at_t0`) and the state."""
+    masses = np.array(w3.cubic().face.molar_masses)
+    n = RATE * np.array(shares)
+    feed_mass = float(masses @ n)
+    into = w3.bulk_h(T0, P0, tuple(shares), 2) * RATE / feed_mass
+    contents, h = model(), into + q / feed_mass
+    contents.open(POINT, (*n, h, p))
+    at = contents.evaluate(POINT, (*n, h, p))
+    heavy, light = sorted(range(2), key=lambda k: at.phase_volumes[k])
+    volume = 1.0
+    out = {"V": np.array(at.phase_amounts[light]), "L": np.array(at.phase_amounts[heavy])}
+    molar = {"V": light, "L": heavy}
+    held = {k: a * 0.5 * volume / (a.sum() * at.phase_volumes[molar[k]]) for k, a in out.items()}
+    enthalpy = {k: at.phase_enthalpies[molar[k]] for k in out}
+    changes = [
+        (f"{DRUM}/volume/value", volume),
+        (f"{DRUM}/dp_nominal/value", p - P_OUT),
+        (f"{DRUM}/vapor_opening/value", 0.5),
+        (f"{DRUM}/vapor_capacity/value", 2.0 * float(out["V"].sum())),
+        (f"{DRUM}/liquid_capacity/value", 2.0 * float(out["L"].sum())),
+    ]
+    revision = outlet_pressures(documents(changes, loop=True), P_OUT)
+    for specification in revision["specifications"]:
+        if specification["id"] == "q_drum":
+            specification["value"] = q
+        for c, amount in zip(COMPONENTS, n, strict=True):
+            if specification["id"] == f"n_{c}":
+                specification["value"] = float(amount)
+    found = separated(bound(revision, changed(SCENARIO, [("/inputs", [])])))
+    total = sum(held.values())
+    energy = sum(float(held[k].sum()) * enthalpy[k] for k in out)
+    state = {
+        "I~h": into, "I~P": P0, "feed~x[feed_t]": T0, "drum~Q[duty]": q, "drum#cv~U": energy - p,
+        "drum~x[h]": energy / float(masses @ total), "drum~x[p]": p, "drum~x[level]": 0.5,
+        "drum~x[flow_vapor]": out["V"].sum(), "drum~x[flow_liquid]": out["L"].sum(),
+        "lic~r[i]": 0.0, "LV~s": 0.5, "LT~s": 0.5,
+    }  # fmt: skip
+    for name, a in (("I", n), ("V", out["V"]), ("L", out["L"])):
+        state |= {f"{name}@mixed~n[{c}]": v for c, v in zip(COMPONENTS, a, strict=True)}
+    for name, a in out.items():
+        state |= {f"{name}~h": a.sum() * enthalpy[name] / float(masses @ a), f"{name}~P": P_OUT}
+    state |= {f"drum@mixed#cv~N[{c}]": v for c, v in zip(COMPONENTS, total, strict=True)}
+    return found, {name: float(value) for name, value in state.items()}

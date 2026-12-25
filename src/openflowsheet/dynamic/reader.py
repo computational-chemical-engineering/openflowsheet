@@ -131,6 +131,10 @@ class WatchReader:
             found += watch.event_watches(event.id, values[event.function], direction, delta)
         return {(w.coordinate, w.subject, w.name): w for w in found}
 
+    def mass(self, volume: Volume, x: npt.NDArray[np.float64]) -> float:
+        amounts = (float(x[self._at[name]]) for name in volume.amounts)
+        return sum(m * n for m, n in zip(volume.masses, amounts, strict=True))
+
     def readings(self, x: npt.NDArray[np.float64]) -> dict[str, Reading]:
         """Every controller's reading at `x`, which the present openings must bear."""
         problem = self._problem

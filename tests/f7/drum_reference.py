@@ -1,6 +1,6 @@
-"""An independent solution of the level loop of `drum_runs.py` for water with both phases: own rows on
-CoolProp's saturation properties (IAPWS-95), integrated by IDAS (`casadi.integrator`, SUNDIALS). Not
-collected; IDAS is never used by a run (design note F7-refresh, section 5).
+"""An independent solution of the level loop of `drum_runs.py` for water with both phases: own
+rows on CoolProp's saturation properties (IAPWS-95), integrated by IDAS (`casadi.integrator`,
+SUNDIALS). Not collected; IDAS is never used by a run (design note F7-refresh, section 5).
 
 Differential: the contents N, the energy U and the integral r. Algebraic: P, by U = nV hV + nL hL -
 P V, with nV and nL from N and V. The controller is R1's with tau_t = tau_i. Between two events the
@@ -14,11 +14,11 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 import casadi as ca
-import CoolProp.CoolProp as CP
+import CoolProp.CoolProp as CoolProp
 import numpy as np
 from scipy.optimize import brentq
 
-MASS: Final = CP.PropsSI("M", "Water")
+MASS: Final = CoolProp.PropsSI("M", "Water")
 #: The documents' numbers: capacities, mol/s; the vapour's opening; dp and the outer P, Pa; the
 #: controller's gain, setpoint, bias and tau_i, s; the feed's T, K, and P, Pa.
 VAPOR, LIQUID, OPENING, DP, OUTER = 80.0, 120.0, 0.5, 5.0e5, 5.0e5
@@ -35,7 +35,7 @@ class _Slopes(ca.Callback):  # type: ignore[misc]
 
     def __init__(self, name: str, options: Any) -> None:
         ca.Callback.__init__(self)
-        self._state = CP.AbstractState("HEOS", "Water")
+        self._state = CoolProp.AbstractState("HEOS", "Water")
         self.construct(name, options)
 
     def get_n_in(self) -> int:
@@ -53,10 +53,10 @@ class _Slopes(ca.Callback):  # type: ignore[misc]
     def eval(self, arg: Any) -> Any:
         h, v = [], []
         for quality in (0.0, 1.0):
-            self._state.update(CP.PQ_INPUTS, float(arg[0]) * _SCALE, quality)
+            self._state.update(CoolProp.PQ_INPUTS, float(arg[0]) * _SCALE, quality)
             slope = self._state.first_saturation_deriv
-            h.append(slope(CP.iHmolar, CP.iP) * _SCALE)
-            v.append(-slope(CP.iDmolar, CP.iP) * _SCALE / self._state.rhomolar() ** 2)
+            h.append(slope(CoolProp.iHmolar, CoolProp.iP) * _SCALE)
+            v.append(-slope(CoolProp.iDmolar, CoolProp.iP) * _SCALE / self._state.rhomolar() ** 2)
         return [ca.DM([*h, *v])]
 
 
@@ -65,7 +65,7 @@ class _Saturated(ca.Callback):  # type: ignore[misc]
 
     def __init__(self) -> None:
         ca.Callback.__init__(self)
-        self._state = CP.AbstractState("HEOS", "Water")
+        self._state = CoolProp.AbstractState("HEOS", "Water")
         self.construct("saturated", {})
 
     def get_n_in(self) -> int:
@@ -87,7 +87,7 @@ class _Saturated(ca.Callback):  # type: ignore[misc]
     def values(self, p: float) -> list[float]:
         found = []
         for quality in (0.0, 1.0):
-            self._state.update(CP.PQ_INPUTS, p, quality)
+            self._state.update(CoolProp.PQ_INPUTS, p, quality)
             found.append((self._state.hmolar(), 1.0 / self._state.rhomolar()))
         return [found[0][0], found[1][0], found[0][1], found[1][1]]
 
@@ -107,7 +107,7 @@ class Loop:
     def __init__(self, volume: float, duty: float) -> None:
         self.volume, self.duty = volume, duty
         self._saturated = _Saturated()
-        self._enthalpy = CP.PropsSI("Hmolar", "T", FEED[0], "P", FEED[1], "Water")
+        self._enthalpy = CoolProp.PropsSI("Hmolar", "T", FEED[0], "P", FEED[1], "Water")
         self._rows = {name: self._built(name) for name in ("tracking", "high", "low")}
 
     def _built(self, regime: str) -> Any:
@@ -178,7 +178,13 @@ class Loop:
                 at = (xs[:, k - 1], float(zs[k - 1]), grid[k]) if k else (x, z, grid[0])
                 low = float(grid[k])
 
-                def beyond(c: float, at: Any = at, low: float = low) -> float:
+                def beyond(
+                    c: float,
+                    at: Any = at,
+                    low: float = low,
+                    regime: str = regime,
+                    feed: float = feed,
+                ) -> float:
                     _, _, found = self._to(regime, at[0], at[1], feed, (low, c))
                     return self._past(regime, found[0])
 

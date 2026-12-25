@@ -237,8 +237,7 @@ class StepSearch:
         while at is None:
             c = 0.5 * c
             if c < smallest:
-                params = {"reason": refused.reason, "time": f"{self._state.t:.9g}"}
-                raise RunEndError(Coded("time_step_refused", params))
+                return self._no_step(trials, refused, h)
             at = trials.tried(c)
         gone = self._gone(trials, h, at, refused)
         if isinstance(gone, Trial):
@@ -248,6 +247,41 @@ class StepSearch:
         if gone is None:
             return self._with_events(trials, at, ())
         return self._with_events(trials, trials.solve(gone.length), (gone,))
+
+    def _no_step(self, trials: Trials, refused: StepRefusedError, h: float) -> Found:
+        """No length is valid. A slot that is gone at the end of the shortest step is drained faster
+        than it forms: it is taken back like a seeded one, and the function that opened it fires
+        again, until the slide guard ends the run. Else the run ends."""
+        last = trials.refused[min(trials.refused)]
+        gone: dict[str, str] = {}
+        for coordinate, point in self._state.held:
+            names = self._named(point) if coordinate == "phase_set" else ()
+            if len(names) > 1:
+                gone.update((point, name) for name in names if name in last.removed)
+        if gone:
+            self._state.newborn |= gone
+            return Found(None, trials.solves, reopen=Reopen("rejected", dict.fromkeys(gone, ())))
+        self._check_empty(h)
+        params = {"reason": refused.reason, "time": f"{self._state.t:.9g}"}
+        raise RunEndError(Coded("time_step_refused", params))
+
+    def _named(self, point: str) -> tuple[str, ...]:
+        return self._state.problem.model.signature(point) or ()
+
+    def _check_empty(self, h: float) -> None:
+        """Ends the run where a volume's contents, on the line through the last two rows, are gone
+        within tau_loc of the present instant: a method may refuse the last traces of a gas, whose
+        pressure falls with them."""
+        state, history = self._state, self._state.history
+        if len(history) < 2:
+            return
+        apart = history[0].t - history[1].t
+        for volume in state.reader.volumes:
+            now, before = (state.reader.mass(volume, row.x) for row in history[:2])
+            key = ("empty", volume.id, "")
+            tau = state.reader.location_tolerance(key, state.t, h)
+            if before > now and now * apart <= tau * (before - now):
+                raise RunEndError(Coded("holdup_dormancy_unsupported", {"unit": volume.unit}))
 
     def _gone(
         self, trials: Trials, h: float, at: Trial, refused: StepRefusedError

@@ -1,0 +1,127 @@
+"""The level loop of design note F7-refresh 3.7 in the step loop: the registered example, a larger
+step that saturates the controller, a drum that floods, and the convergence to IDAS."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from drum_reference import Loop, Reference
+from drum_runs import DUTY, INTEGRAL, PRESSURE, drum, drum_run, example, feed
+from loop_support import bdf
+from test_drum_phases import long_run
+
+from openflowsheet.dynamic.stepper import StepSettings
+
+COLUMNS = ("drum~x[p]", "drum~x[level]", "LV~s", "V@mixed~n[H2O]", "L@mixed~n[H2O]")
+#: `docs/derivations/F7-rulings.md` 3.3: P in bar, level, valve, vapour and liquid in mol/s.
+REGISTERED = {
+    60.0: (9.97058, 0.500000, 0.504933, 39.7646, 60.2354),
+    120.0: (9.87427, 0.511777, 0.532048, 38.9941, 62.2403),
+    300.0: (9.82112, 0.537251, 0.629954, 38.5689, 72.8899),
+    600.0: (9.80867, 0.538698, 0.757963, 38.4694, 87.4751),
+    1800.0: (9.81284, 0.493398, 0.679889, 38.5027, 78.5327),
+}
+#: The step's error at h = 10 s and order 2, in the same units; it is largest right after the jump.
+ALLOWED = {60.0: 2e-6, 120.0: 1.5e-3, 300.0: 2.5e-4, 600.0: 2.5e-4, 1800.0: 5e-5}
+
+
+def test_the_example_against_its_registered_solution() -> None:
+    problem, opening, result = example({60.0: 120.0}, 1800.0, StepSettings(10.0, integrator=bdf(2)))
+    assert opening.record.kind == "steady_at_t0"
+    assert result.end is None
+    assert [r.t for r in result.groups] == [60.0]  # the breakpoint: no other event
+    assert result.groups[0].changes == ()
+    at = [problem.variable_ids.index(v) for v in COLUMNS]
+    rows = {row.t: row.x[at] / [1e5, 1.0, 1.0, 1.0, 1.0] for row in result.rows}
+    for t, expected in REGISTERED.items():
+        assert rows[t] == pytest.approx(np.array(expected), rel=ALLOWED[t])
+    levels, valves = ([float(row.x[k]) for row in result.rows] for k in (at[1], at[2]))
+    assert 0.486 <= min(levels) and max(levels) <= 0.544
+    assert 0.504 <= min(valves) and max(valves) <= 0.788
+    for entry in result.ledger_document()["balances"]:
+        assert abs(entry["closure"]) <= 1e-13 * entry["throughput"]
+
+
+@long_run
+def test_the_example_settles_on_its_steady_state() -> None:
+    """At 1800 s the registered level is still 6.6e-3 from the setpoint; at 6000 s it is there."""
+    problem, _, result = example({60.0: 120.0}, 6000.0, StepSettings(10.0, integrator=bdf(2)))
+    x = result.rows[-1].x[[problem.variable_ids.index(v) for v in (*COLUMNS, INTEGRAL)]]
+    assert x[1] == pytest.approx(0.5, abs=1e-3)
+    assert x[0] == pytest.approx(9.81102e5, rel=1e-5)
+    assert x[2] == pytest.approx(0.705947, abs=1e-3)
+    assert x[5] == pytest.approx(-20.5947, abs=0.05)
+
+
+def test_a_larger_step_saturates_the_controller_once() -> None:
+    """The second scenario: the same revision, a step to 138 mol/s in place of 120."""
+    _, _, result = example({60.0: 138.0}, 1800.0, StepSettings(10.0))
+    assert result.end is None and result.rows[-1].t == 1800.0
+    events = [r for r in result.groups if r.changes]
+    assert [r.changes[0][2:] for r in events] == [
+        ("tracking", "saturated_high"),
+        ("saturated_high", "tracking"),
+    ]
+    assert [dict(r.solves)["lic"] for r in events] == [6, 6]
+
+
+def test_a_drum_that_floods_keeps_its_liquid() -> None:
+    """More feed than the open valve passes. The vapour leaves 1 m3 of water so slowly that a
+    thousandth of a step past the event the method still answers both phases."""
+    found = drum(1.0, [feed([5.0], [100.0, 200.0])], 400.0)
+    problem, result = drum_run(found, StepSettings(10.0))
+    assert result.end is None and result.rows[-1].t == 400.0
+    full, flooded = [r for r in result.groups if r.changes]
+    assert full.changes[0][2:] == ("tracking", "saturated_high")
+    assert flooded.changes == (("phase_set", "drum#contents", "VAPOR+LIQUID", "LIQUID"),)
+    last = result.rows[-1].x
+    at = problem.variable_ids.index
+    assert last[at("drum~x[level]")] == pytest.approx(1.0, abs=1e-12)
+    assert [last[at(v)] for v in ("V@mixed~n[H2O]", "drum~x[flow_vapor]")] == [0.0, 0.0]
+
+
+# -- against IDAS ----------------------------------------------------------------------------------
+
+BREAKS, FEEDS, T_END = [5.0, 60.0], [100.0, 200.0, 40.0], 180.0
+
+
+def _reference() -> Reference:
+    return Loop(0.2, DUTY).run(PRESSURE, 0.5, BREAKS, FEEDS, T_END)
+
+
+def _errors(h: float, order: int, reference: Reference) -> np.ndarray:
+    """Three event instants and P, the level and r at the end, against the reference."""
+    found = drum(0.2, [feed(BREAKS, FEEDS)], T_END)
+    problem, result = drum_run(found, StepSettings(h, integrator=bdf(order)))
+    assert result.end is None
+    events = [(r.t, r.changes[0][3]) for r in result.groups if r.changes]
+    names = {"high": "saturated_high", "low": "saturated_low", "tracking": "tracking"}
+    assert [name for _, name in events] == [names[name] for _, name in reference.events]
+    x = result.rows[-1].x[
+        [problem.variable_ids.index(v) for v in ("drum~x[p]", "drum~x[level]", INTEGRAL)]
+    ]
+    # the closed valve; exactly 0 is the note's, and what is left is rounding (FINDING F7-WO6b-D)
+    assert abs(result.rows[-1].x[problem.variable_ids.index("L@mixed~n[H2O]")]) <= 1e-40
+    pressure, level, output, integral = reference.end
+    assert output == 0.0
+    ends = [x[0] / pressure - 1.0, x[1] - level, x[2] - integral]
+    return np.array([t - e for (t, _), (e, _) in zip(events, reference.events, strict=True)] + ends)
+
+
+@pytest.mark.parametrize(("order", "low", "high"), [(1, 1.9, 2.5), (2, 3.3, 4.4)])
+def test_the_events_and_the_end_converge_to_idas(order: int, low: float, high: float) -> None:
+    reference = _reference()
+    coarse, fine = (_errors(h, order, reference) for h in (2.0, 1.0))
+    ratios = coarse / fine
+    assert np.all((low < ratios) & (ratios < high)), ratios
+
+
+@long_run
+@pytest.mark.parametrize(("order", "low", "high"), [(1, 1.9, 2.5), (2, 3.3, 4.7)])
+def test_the_convergence_over_three_halvings(order: int, low: float, high: float) -> None:
+    """At the last halving of order 1 the valve closes with its flow on the bound at the event."""
+    reference = _reference()
+    found = [_errors(h, order, reference) for h in (2.0, 1.0, 0.5, 0.25)]
+    ratios = np.array([a / b for a, b in zip(found, found[1:], strict=False)])
+    assert np.all((low < ratios) & (ratios < high)), ratios
+    assert np.all(np.abs(found[-1][:3]) < (0.3 if order == 1 else 1e-3))
