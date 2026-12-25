@@ -39,6 +39,8 @@ _ERROR: Final = 1e-2
 _SETTLED: Final = 1e-10
 _LEAST: Final = 1e-6
 _STEPS: Final = 400
+#: Below this part of the slope's largest entry a growth or a singular value is rounding.
+_SINGULAR: Final = 1e-9
 #: How a march ends that found a steady state. The others: `exhausted`, `domain`, `steps`.
 STEADY: Final = "steady"
 
@@ -153,7 +155,14 @@ def settled(rates: Rates, extents: Sequence[float], total: float) -> End:
 
 
 def _at_rest(f: Array, slope: Array, total: float) -> bool:
-    """Whether the state is stable and Newton's step from it is below `_SETTLED` of the feed."""
-    if _growth(slope) >= 0.0:
+    """Whether no perturbation grows and Newton's step from the state is below `_SETTLED` of the
+    feed. Reactions that stop together leave a line of rest states, along which `slope` is singular
+    and its eigenvalue rounding of either sign: hence the bound on the growth and the least-squares
+    step. What of f no step removes has to be as small, else the state still moves."""
+    size = float(np.abs(slope).max())
+    if _growth(slope) > _SINGULAR * size:
         return False
-    return float(np.abs(np.linalg.solve(slope, f)).max()) <= _SETTLED * total
+    move = np.linalg.lstsq(slope, f, rcond=_SINGULAR)[0]
+    left = float(np.abs(f - slope @ move).max())
+    small = _SETTLED * total
+    return float(np.abs(move).max()) <= small and left <= small * size

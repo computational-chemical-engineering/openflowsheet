@@ -179,7 +179,10 @@ class _March:
         x = np.tile(guess, (STAGES, 1))
         found = self._residual(element, before, x, heats)
         for _ in range(_ITERATIONS):
-            move = -np.linalg.solve(found[1], found[0]).reshape(x.shape)
+            try:
+                move = -np.linalg.solve(found[1], found[0]).reshape(x.shape)
+            except np.linalg.LinAlgError:
+                break
             off = float(np.abs(found[0]).max())
             stepped = self._stepped(element, before, x, heats, move, off)
             if stepped is None:

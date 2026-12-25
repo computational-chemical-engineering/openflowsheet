@@ -32,6 +32,7 @@ from unit_support import (
 from openflowsheet.application import v2_compiled_run, v2_plug_flow_start, v2_reactor_start
 from openflowsheet.application.v2_start_march import STEADY, ExhaustedError, settled
 from openflowsheet.compile.spec import DomainError
+from openflowsheet.verify import plug_flow_check
 
 CASES = json.loads((ROOT / "docs/derivations/scripts/x13_ignition.json").read_text("utf-8"))
 FLOW, KELVIN = 3.1e-8, 1e-4
@@ -201,6 +202,19 @@ def test_the_march_ends_at_the_first_root() -> None:
         assert end.reason == STEADY and end.extents[0] == pytest.approx(root, abs=1e-9)
 
 
+def test_a_line_of_rest_states_is_an_end() -> None:
+    """f = (1 - ξ1 - ξ2) (a, b): the march ends on ξ1 + ξ2 = 1, where the slope is singular."""
+    for a, b in ((1.0, 1.0), (0.3, 0.7), (1e3, 1e-2)):
+        k = np.array([a, b])
+
+        def rates(xi: Any, k: Any = k) -> tuple[Any, Any]:
+            return (1.0 - xi.sum()) * k, -np.outer(k, np.ones(2))
+
+        end = settled(rates, [0.0, 0.0], 1.0)
+        assert end.reason == STEADY and end.extents.sum() == pytest.approx(1.0, abs=1e-9)
+        assert end.extents[0] / end.extents[1] == pytest.approx(a / b, rel=1e-6)
+
+
 def test_the_ends_of_a_march_without_a_steady_state() -> None:
     def blocked(error: type[Exception]) -> Any:
         def rates(xi: Any) -> Any:
@@ -293,13 +307,16 @@ def test_an_ignited_tank_with_a_preheated_feed_in_a_recycle() -> None:
 # -- an element of the plug-flow reactor -----------------------------------------------------------
 
 
-def pf6(elements: int) -> dict[str, Any]:
+def pf6(elements: int, parts: int = 1, reversible: bool = True) -> dict[str, Any]:
+    """PF6, its reaction declared `parts` times with an equal share of the rate."""
     case = CASES["PF6"]
     k_ref, e_a, t_ref = case["law"]
+    law = rate(k_ref / parts, t_ref, e_a, case["orders"], reversible)
+    laws = {f"r{k}": law for k in range(1, parts + 1)}
     return document(
         "std.pfr", tuple(SHIFT), [(case["feed"], case["T_in"])], case["P"],
-        reactions={"r1": SHIFT},
-        kinetics=power_law({"r1": rate(k_ref, t_ref, e_a, case["orders"], True)}, "fugacity"),
+        reactions=dict.fromkeys(laws, SHIFT),
+        kinetics=power_law(laws, "fugacity"),
         parameters={
             "volume": quantity("volume", "m3", case["V_m3"]),
             "elements": quantity("dimensionless", "1", elements),
@@ -320,3 +337,29 @@ def test_a46_control_without_the_element_s_second_start(monkeypatch: Any) -> Non
     monkeypatch.setattr(v2_plug_flow_start._March, "_spent", lambda *_: None)
     unresolved = ("discretisation_unresolved", {"instance": UNIT, "elements": 8})
     assert refusals(pf6(8)) == [unresolved]
+
+
+def test_two_reactions_that_stop_together_ignite_inside_an_element() -> None:
+    """M2 of the review: the far states of an element are a line, where the slope is singular."""
+    found = verified(pf6(8, parts=2))
+    assert outlet(found)["CO2"] == pytest.approx(float(CASES["PF6"]["extent"]), rel=0, abs=FLOW)
+
+
+def test_two_irreversible_reactions_of_one_feed_are_refused_as_one_is() -> None:
+    unresolved = ("discretisation_unresolved", {"instance": UNIT, "elements": 8})
+    for parts in (1, 2):
+        assert refusals(pf6(8, parts, reversible=False)) == [unresolved]
+
+
+def test_a_singular_element_is_no_solution_in_either_march(monkeypatch: Any) -> None:
+    """Newton's step in an element does not exist: the start and the verifier say so, typed."""
+    singular = np.ones(3), np.zeros((3, 3))
+    start = object.__new__(v2_plug_flow_start._March)
+    monkeypatch.setattr(v2_plug_flow_start._March, "_residual", lambda *_: singular)
+    assert start._newton(0, np.zeros(1), np.zeros(1), [0.0] * 3) is None
+    check: Any = object.__new__(plug_flow_check._March)
+    check.scale = 1.0
+    monkeypatch.setattr(plug_flow_check._March, "_slope", lambda *_: np.zeros((6, 6)))
+    monkeypatch.setattr(plug_flow_check._March, "_off", lambda *_: np.ones((3, 2)))
+    with pytest.raises(plug_flow_check.MarchError, match="singular"):
+        check._newton(np.zeros((3, 2)), np.zeros(1), np.zeros(3), 1.0)

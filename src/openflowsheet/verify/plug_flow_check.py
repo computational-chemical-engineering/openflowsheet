@@ -254,7 +254,10 @@ class _March:
         last, slope = math.inf, self._slope(y, step)
         off = self._off(y, before, z, step)
         for _ in range(_ITERATIONS):
-            move = -np.linalg.solve(slope, off.ravel()).reshape(y.shape)
+            try:
+                move = -np.linalg.solve(slope, off.ravel()).reshape(y.shape)
+            except np.linalg.LinAlgError as error:
+                raise MarchError("an element's equations are singular") from error
             y, off = self._moved(y, move, before, z, step)
             size = float(np.abs(move / weight).max())
             if size <= _STEP or (size <= _ROUNDING and size >= 0.5 * last):
