@@ -1472,17 +1472,18 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
     the dispatch and the approval of the upload stay the user's (§9.2 step 8).
   - **(d) After the release** the branch is merged into `main` with a merge commit, never squashed, and is not deleted
     before that. The merge follows without delay, because the README on PyPI links to `main`'s changelog. `main` keeps
-    its own version, its working envelope (`envelope_id`, `release`, `ENVELOPE_ID`), its README status and its own copy
-    of every record that §7.1 re-takes, the five G10 records first. §7.4's version step and re-takes are not repeated:
-    `main` did them after the line's last release. `main` takes the changes of the release, the notes, the line file, the
-    harvest rows and `HARVEST_EXCLUDED` (`evidence/<pkg>/`), the pin pairs of §7.2, the evidence and the RC records, and
-    `RELEASED` gains the version with its tag's commit.
+    its own version, its working envelope (`envelope_id`, `release`, `ENVELOPE_ID`) and its own copy of every record
+    that §7.1 re-takes, the five G10 records first. §7.4's version step and re-takes are not repeated: `main` did them
+    after the line's last release. `main` takes the changes of the release, the notes, the README status (it names the
+    newest release, `tests/test_readme_current.py`), the line file, the harvest rows and `HARVEST_EXCLUDED`
+    (`evidence/<pkg>/`), the pin pairs of §7.2, the evidence and the RC records, and `RELEASED` gains the version with
+    its tag's commit.
 
   *Controls.* (i) At K3, `git merge-base --is-ancestor v<M.m.(Z-1)> K3` holds, and `git diff v<M.m.(Z-1)> K3 -- src`
   shows the approved changes and the version only. (ii) The commit of the dry run (output `commit` of its `gate`
   job) equals `v<version>^{commit}`. (iii) The push run of `ci.yml` at the gated commit is green before the dispatch;
   `main`'s own push run cannot judge this tree. A pushed tag starts no run, so the branch is pushed first. (iv) After the
-  merge, F0 passes on `main` and `tests/test_v02_main_version.py` passes there.
+  merge, F0, `tests/test_v02_main_version.py` and `tests/test_readme_current.py` pass on `main`.
 
   *Unchanged.* Everything else: K3, J and C and what may lie between them; the preconditions of §5.3; the RC job; the
   verdicts, the acceptances and their dates; the harvest rule; the order after C up to H3; the gate and its scripts;

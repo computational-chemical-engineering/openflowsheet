@@ -148,7 +148,7 @@ Release procedure §17.9 (amendment A-16, R-1200). When `main` already declares 
 
    A run dispatched from the branch cannot upload: the environment `pypi` admits `main` and tags `v*` only.
 4. Then merge the branch into `main` with a merge commit, without delay: the README on PyPI links to `main`'s changelog.
-   `main` keeps its own version, working envelope, README status and re-taken records.
+   `main` keeps its own version, working envelope and re-taken records, and takes the README status.
 
 ## Pre-releases
 
