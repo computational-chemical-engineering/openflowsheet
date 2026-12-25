@@ -99,7 +99,6 @@ REFUSED: dict[str, tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]] = {
         document(EQUILIBRIUM, SHIFT_SET, SHIFT_FEED, 1e5, reactions=GROWING),
         [("reactions_not_conservative", {"instance": UNIT})],
     ),
-    # nu = (1, 1, 1) of A16 does not reach the binding: ADR 0065's rule on every reaction is first
     "a reaction with products only": (
         document(EQUILIBRIUM, SHIFT_SET, SHIFT_FEED, 1e5,
                  reactions={"a": {"CO": 1, "H2O": 1, "CO2": 1}}),
