@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import Array
-from openflowsheet.phase.trials import k_values
+from openflowsheet.methods.wilson_k import wilson_k
 from openflowsheet.reaction.conserved import ConservedAmounts, log_total
 from openflowsheet.reaction.controls import (
     WITNESS_TM,
@@ -68,9 +68,8 @@ def _opening_trials(point: GibbsPoint, state: SlotState) -> tuple[Array, NDArray
     x = state.ln - np.log(state.total)[:, None]
     starts, owners = [], []
     assert point.evaluator is not None
+    k = wilson_k(point.evaluator, point.temperature, point.pressure)
     for slot in range(state.slots):
-        full = point.widened(np.exp(x[slot])[None])[0]
-        k, _ = k_values(point.evaluator, point.temperature, point.pressure, full)
         if k is not None:
             ln_k = np.log(k[point.species])
             starts += [x[slot] + ln_k, x[slot] - ln_k]

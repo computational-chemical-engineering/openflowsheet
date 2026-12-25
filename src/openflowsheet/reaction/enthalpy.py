@@ -19,7 +19,9 @@ a kink of Ḣ(T) Newton can jump from side to side. A T at rest whose Ḣ is not
 the (h, P) system. A T at which the solve ends typed moves the search on, six times at most.
 
 Ḣ outside the range of `domain`, like a bracket closed without an accepted state, is the typed
-failure `enthalpy`.
+failure `enthalpy`; the first is its subclass `EnthalpyOutsideDomainError`.
+
+`from_slots` is the (h, P) system alone, from the slots of a state nearby: the solve at a fixed set.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from openflowsheet.reaction.conserved import ConservedAmounts, log_total
 from openflowsheet.reaction.controls import (
     CONTROLS,
     Controls,
+    EnthalpyOutsideDomainError,
     ReactionEquilibriumNotConvergedError,
 )
 from openflowsheet.reaction.descent import Entry, Landing
@@ -83,6 +86,24 @@ def equilibrium_at_enthalpy(
     `pressure`, its temperature inside `domain` (K). `start`: the first temperature, K; it does not
     change the state."""
     amounts = ConservedAmounts(system, inlets, controls)
+    return search_enthalpy(
+        amounts, enthalpy_flow, pressure, datum, evaluator,
+        domain=domain, start=start, controls=controls,
+    )  # fmt: skip
+
+
+def search_enthalpy(
+    amounts: ConservedAmounts,
+    enthalpy_flow: float,
+    pressure: float,
+    datum: FormationDatum,
+    evaluator: PhaseModelEvaluator | None,
+    *,
+    domain: tuple[float, float],
+    start: float | None = None,
+    controls: Controls = CONTROLS,
+) -> EnthalpyState:
+    """`equilibrium_at_enthalpy` of amounts that are already summed."""
     search = _Search(amounts, enthalpy_flow, pressure, datum, evaluator, controls)
     return search.run(domain, math.sqrt(domain[0] * domain[1]) if start is None else start)
 
@@ -181,6 +202,9 @@ class _Rest:
         return at_rest and size.accuracy <= controls.joint_floor
 
 
+type Landed = tuple[GibbsPoint, Landing, list[Entry]]
+
+
 @dataclass(slots=True)
 class _Search:
     amounts: ConservedAmounts
@@ -209,6 +233,10 @@ class _Search:
                 break
             else:
                 t = bracket.away_from(t)
+        if bracket.above is None and bracket.below is not None:
+            raise EnthalpyOutsideDomainError("above", domain)
+        if bracket.below is None and bracket.above is not None:
+            raise EnthalpyOutsideDomainError("below", domain)
         raise ReactionEquilibriumNotConvergedError("enthalpy")
 
     def _newton(self, bracket: _Bracket, t: float) -> tuple[EnthalpyState | None, float]:
@@ -262,6 +290,17 @@ class _Search:
             return math.inf
         return -end.gap * slope.temperature_level
 
+    def from_slots(self, near: EquilibriumState, domain: tuple[float, float]) -> Landed | None:
+        """The (h, P) system from the slots of `near`; None when it gives up or ends at a slot
+        that is not convex. No stability test: the set is given."""
+        point = self._point(near.temperature)
+        high = evaluated(point, self.datum, near).high
+        ln = np.array([phase.ln_amounts for phase in near.phases])
+        found = self._joint(_Mixture(ln, high, near.temperature), *domain)
+        if found is None or stiffness(found[1].state) is None:
+            return None
+        return found
+
     # -- between two ends --------------------------------------------------------------------
 
     def _between(self, above: _End | None, below: _End | None) -> EnthalpyState | None:
@@ -289,9 +328,7 @@ class _Search:
         state = result(point, self.amounts, landing, log)
         return EnthalpyState(state, self._solves, joint=True)
 
-    def _joint(
-        self, start: _Mixture, lo: float, hi: float
-    ) -> tuple[GibbsPoint, Landing, list[Entry]] | None:
+    def _joint(self, start: _Mixture, lo: float, hi: float) -> Landed | None:
         """Newton in (ln n, T) on system (2.5), every slot on its branch; None when it gives up."""
         controls, t, ln = self.controls, start.temperature, start.ln
         log: list[Entry] = []
@@ -332,6 +369,26 @@ class _Search:
         if not (np.isfinite(relative).all() and np.isfinite(theta).all()):
             return None
         return relative[:, :, 0], -t * float(theta[0])
+
+
+def from_slots(
+    amounts: ConservedAmounts,
+    near: EquilibriumState,
+    enthalpy_flow: float,
+    pressure: float,
+    datum: FormationDatum,
+    evaluator: PhaseModelEvaluator | None,
+    domain: tuple[float, float],
+    controls: Controls = CONTROLS,
+) -> EquilibriumState | None:
+    """The state with the enthalpy flow `enthalpy_flow` at the slots of `near`, a state over the
+    same S+; None where the (h, P) system gives none at that number of slots."""
+    search = _Search(amounts, enthalpy_flow, pressure, datum, evaluator, controls)
+    found = search.from_slots(near, domain)
+    if found is None:
+        return None
+    point, landing, log = found
+    return result(point, amounts, landing, log)
 
 
 def _mixture(above: _End, below: _End, controls: Controls, add: bool) -> _Mixture:

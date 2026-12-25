@@ -5,12 +5,15 @@ introduced by package X13.
 the inner solve, `state` the property calls, `steps` the two step directions, `descent` the
 iteration at a fixed number of slots, `slots` the stability test and the opening and closing of
 slots, `equilibrium` the algorithm over them and the entry at (T, P), `response` the derivatives,
-`enthalpy` the entry at (h, P).
+`enthalpy` the entry at (h, P), `fixed` the solve at a given number of slots.
 """
 
 from __future__ import annotations
 
-from openflowsheet.reaction.controls import ReactionEquilibriumNotConvergedError
+from openflowsheet.reaction.controls import (
+    EnthalpyOutsideDomainError,
+    ReactionEquilibriumNotConvergedError,
+)
 from openflowsheet.reaction.enthalpy import EnthalpyState, equilibrium_at_enthalpy
 from openflowsheet.reaction.equilibrium import (
     EquilibriumState,
@@ -18,6 +21,7 @@ from openflowsheet.reaction.equilibrium import (
     equilibrium,
     standard_potentials,
 )
+from openflowsheet.reaction.fixed import SlotLimitError, at_slots
 from openflowsheet.reaction.response import (
     EquilibriumDerivatives,
     EquilibriumDerivativeSingularError,
@@ -27,6 +31,7 @@ from openflowsheet.reaction.response import (
 from openflowsheet.reaction.structure import ReactingSystem, conservative
 
 __all__ = [
+    "EnthalpyOutsideDomainError",
     "EnthalpyState",
     "EquilibriumDerivativeSingularError",
     "EquilibriumDerivatives",
@@ -35,6 +40,8 @@ __all__ = [
     "PhaseAmounts",
     "ReactingSystem",
     "ReactionEquilibriumNotConvergedError",
+    "SlotLimitError",
+    "at_slots",
     "conservative",
     "derivatives",
     "equilibrium",

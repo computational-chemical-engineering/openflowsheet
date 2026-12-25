@@ -22,7 +22,7 @@ once per solve, that slot is opened again at its own size; otherwise the exit is
 A slot that is below τ_β after two steps is no phase. It leaves, its witness is **left unopened**
 while G stays what it was, and the state without it is the result, marked `near_threshold`.
 
-Nothing imports this package yet: units, services and schemas follow in later work orders.
+The phase service answers a point with a conserved basis by it (`phase/reactive.py`).
 """
 
 from __future__ import annotations

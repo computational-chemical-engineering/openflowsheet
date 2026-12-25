@@ -95,3 +95,13 @@ class ReactionEquilibriumNotConvergedError(ArithmeticError):
     def __init__(self, stage: Stage) -> None:
         super().__init__(f"reaction_equilibrium_not_converged({stage})")
         self.stage: Stage = stage
+
+
+class EnthalpyOutsideDomainError(ReactionEquilibriumNotConvergedError):
+    """The stage `enthalpy` where the wanted enthalpy flow lies outside the range of `domain`: the
+    states of its whole range are on one side of it."""
+
+    def __init__(self, side: Literal["below", "above"], domain: tuple[float, float]) -> None:
+        super().__init__("enthalpy")
+        self.side = side
+        self.domain = domain
