@@ -16,7 +16,7 @@ Commits: `git log 170e08a4a.. --grep=X13-UNITS`. Decisions: `docs/X13_DECISIONS.
 | U9 | **open** | see "Whole" |
 
 **Whole.** Not run at the last commit: the wide run and `scripts/prepush.py --base f3915d768` (held by the orchestrator for a release run). Run both on a clean tree; if something fails, repair and repeat: U9 is met by a run at the final commit only.
-Run at f482f1bd7 on one core, `generator_checks.py --affected f3915d768` (40 checks, F0 among them): all pass but `t07_reference` (GC-19 `fit_record`, open item D08-T07-GC19, red on main), `x10g_reference` (repaired in b5aa8f0bb, X13-UNITS-X10G) and two UNMET (`cantera`, the W27 archive). The first `prepush.py` was stopped in its generator step; its failures (registry digest, generator list, schema registry) are repaired, and its surface tests passed.
+Run at f482f1bd7 on one core, `generator_checks.py --affected f3915d768` (39 checks, F0 among them; 35 pass). The others: `t07_reference` (GC-19 `fit_record`, open item D08-T07-GC19, red on main), `x10g_reference` (repaired in b5aa8f0bb, X13-UNITS-X10G) and two UNMET (`cantera`, the W27 archive). The first `prepush.py` was stopped in its generator step; its failures (registry digest, generator list, schema registry) are repaired, and its surface tests passed.
 
 **Time (X13-Q6).** PF2 at N = 32 (96 points, 206 variables): one iteration 0.85 s (residual and Jacobian), 8 to 9 ms per node, linear in N; the start is the solution, so no iteration is needed. The whole run takes 80 s, of which one opening costs about 0.55 s per node.
 
