@@ -302,3 +302,23 @@ steps and held solves here either have it at 0 with a zero step, or all componen
 `check_steady_start`; the second needs a state, so call it at the steady solution, and at the last state when that solve fails as singular.
 **For WO6a:** start a held solve at `held_start`; a step row's rounding floor is about 1e-16 a |x_c|, which passes the row's 1e-9 mol/s at h below about 1 ms
 for 1e4 mol.
+
+## D08-F7-ABSENT (the column of an absent component), 2026-12-25, base 6d46a0eb1, design lane
+
+Authority: `docs/derivations/F7-absent.md` (R-1149); values `docs/derivations/scripts/f7_absent.py` (29 claims, `--check`). No production code.
+
+- **FINDING F7-WO2b-1, ruled; it is wider than written.** At (h, P) not only the entering component's volume is missing: dT/dN_c and the shift of the present components
+  between the phases are wrong too (with H fixed 0 instead of -15 K/mol at A2). And with outlets that read phase amounts (`std.flash.dynamic`, WO6b) the block of an absent
+  component is zero, so A-6 refuses a regular steady start `initial_state_undetermined`; a full recycle of a component that one phase keeps would pass as regular.
+- **RULING.** The one-sided derivative exists at fixed (T, P), (P, H), (U, V) and (T, V), not at (P, S). `implicit_rows(entering=True)` gives it with one more right-hand side.
+  The switch is `MaterialModel.entering`, set by `compile_units` for every point of a dynamic problem and by no steady one; `PointEvaluation.no_derivative` names the columns that
+  are not the derivative. D7's matching does not change. Regular rows are right from the smallest normal double up.
+- **FINDING D08-F7-ABSENT-1.** `DelegatedFace.call` fills dh/dn and d ln phi/dn of a zero-amount component with +0.0 because it always asks for `s` as well; without `s` the
+  delegate answers them (`wilson-ig-v2`: -7448.24 J/mol2). Right for steady problems by F6GAP 3; F7-WO2c changes it with the switch on.
+- **FINDING D08-F7-ABSENT-2.** The regular rows fail for an amount of 4e-309 mol or less (not finite, or shares that sum to 0), and a washout gets there in 296 steps at h = 10 tau. Rule 6 of section 3.
+- **FINDING D08-F7-ABSENT-3.** With 1e-12 mol/s of a new component in the feed every row of the step is within its tolerance at N_c = +0.0. Rule 4 of section 3: one more Newton step.
+- **New work order F7-WO2c,** before WO5 (section 7 of the document). For WO6a: rules 2, 4, 6. For WO6b: F7.AB8. This branch has no check-command manifest: register
+  `f7_absent.py --check` in INFRA-1's when the branches meet.
+
+**Measured with a scratch prototype** (not committed): against the JSON at four states, worst 2.0e-10; `ProbeTank`'s Jacobian, every column, worst 7.0e-7 (today 0.079 to 0.73); first step
+after a new component enters: 3 to 5 iterations instead of 4 to 7, 18 of 18 cases, same solution to 5e-14.
