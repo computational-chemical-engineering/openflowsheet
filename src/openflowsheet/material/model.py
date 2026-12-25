@@ -95,16 +95,17 @@ from openflowsheet.material.opening import (
 from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
     EvaluatingMethod,
-    Partials,
     chained,
     component_output,
     entering_partials,
     evaluate_state,
     extensive,
+    input_row,
     items_read,
     one_phase_sensitivities,
     one_phase_temperature,
     output_partials,
+    pooled,
     spec_target,
 )
 from openflowsheet.material.point_solve import PointSolveError
@@ -179,6 +180,7 @@ __all__ = [
     "ClaimNotRenderedError",
     "Composition",
     "EntryRead",
+    "Extent",
     "MaterialModel",
     "Openings",
     "OutputRequest",
@@ -358,6 +360,14 @@ class Composition:
     @property
     def key(self) -> str:
         return composition_key(self.substream, self.method_set)
+
+    def lacks(self, needs: Sequence[str]) -> tuple[str, ...]:
+        """Those of `needs`, capability tokens, that the registered method does not provide."""
+        from openflowsheet.registry import default_registry  # noqa: PLC0415
+        from openflowsheet.registry.tokens import satisfied  # noqa: PLC0415
+
+        provided = default_registry().resolve("property_method", self.method).provides
+        return tuple(need for need in needs if not satisfied(need, provided, lambda _: True))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1549,7 +1559,7 @@ class MaterialModel:
         for output, total in acc.sums.items():
             values[output] = (total[0], tuple(total[1:]))
         for family, by_output in acc.pooled.items():
-            values.update(_pooled(f"{family}.n", by_output, width))
+            values.update(pooled(f"{family}.n", by_output, width))
         if incipient is not None:
             column = count + names.index("beta")
             state = (t, pressure, z, by_name["beta"])
@@ -1735,7 +1745,7 @@ class MaterialModel:
         ]
         d_t = one_phase_sensitivities(point.form, provider, found, n, spec, kinds, point.masses)
         values = tuple(p[0] for p in partials)
-        rows = tuple(_total(p, d_t, point.spec) for p in partials)
+        rows = tuple(input_row(p, d_t, point.spec) for p in partials)
         return PointEvaluation(values, rows, temperature, iterations, residual, scaled)
 
     def evaluate_many(
@@ -1846,7 +1856,7 @@ class MaterialModel:
         )
         return PointEvaluation(
             tuple(q[0] for q in partials),
-            tuple(_total(q, d_t, p.spec) for q in partials),
+            tuple(input_row(q, d_t, p.spec) for q in partials),
             t,
             int(call.iterations[k]),
             residual,
@@ -2424,7 +2434,7 @@ def _incipient_rows(
 ) -> None:
     """W3 rulings §17.4 item 3: a served edge's incipient as a member of its family with amount
     +0.0 and amount row s n W in the β column (s = +1 at β_b = 0, −1 at 1; n = Σ z; `state` is
-    (T, P, z, β_b)), `_pooled`'s
+    (T, P, z, β_b)), `pooled`'s
     algebra with n_k = 0, so that the family's Σ n_p h_p has the one-sided β column: `<family>.n`
     += s n ΣW, an intensive `<family>.o` += s n ΣW (o_inc − o_f) / n_f, a mixture output += s n
     y(W), the incipient's values on the convention at (T, P, W, its root). Values unchanged.
@@ -2692,45 +2702,3 @@ def _delegate(composition: Composition) -> Delegate:
     from openflowsheet.registry import default_registry  # noqa: PLC0415
 
     return _factory(default_registry().resolve("property_method", composition.method))
-
-
-def _pooled(
-    amount: str, found: Mapping[str, list[tuple[float, tuple[float, ...]]]], width: int
-) -> dict[str, tuple[float, tuple[float, ...]]]:
-    """A family's pooled outputs over its k >= 2 members (module docstring; LINE07-X08 round 2,
-    ruling 1): from `found`, each output's member values and rows in signature order, `amount`
-    (`<family>.n`) among them. Every sum starts from +0.0 and runs in signature order."""
-    amounts = found[amount]
-    n_f = 0.0
-    r_n = [0.0] * width
-    for n_k, row in amounts:
-        n_f += n_k
-        for j in range(width):
-            r_n[j] += row[j]
-    pooled = {amount: (n_f, tuple(r_n))}
-    for output, members in found.items():
-        if output == amount:
-            continue
-        a = 0.0
-        r_a = [0.0] * width
-        for (o_k, r_o), (n_k, r_k) in zip(members, amounts, strict=True):
-            a += n_k * o_k
-            for j in range(width):
-                r_a[j] += o_k * r_k[j] + n_k * r_o[j]
-        o_f = a / n_f
-        pooled[output] = (o_f, tuple((r_a[j] - o_f * r_n[j]) / n_f for j in range(width)))
-    return pooled
-
-
-def _total(
-    partials: Partials,
-    sensitivities: tuple[tuple[float, ...], float, float],
-    spec: tuple[tuple[str, str], tuple[str, str]],
-) -> tuple[float, ...]:
-    """One output's row over the point's inputs (amounts, then the spec values in spec order)."""
-    _, y_t, y_p, y_n = partials
-    t_n, t_value, t_p = sensitivities
-    row = [a + y_t * b for a, b in zip(y_n, t_n, strict=True)]
-    for name, _ in spec:
-        row.append(y_p + y_t * t_p if name == "P" else y_t * t_value)
-    return tuple(row)

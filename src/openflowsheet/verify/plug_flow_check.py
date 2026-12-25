@@ -189,6 +189,18 @@ class _March:
             found[:, -1] = (np.array([h for _, h in read]) - aims) / (100.0 * sum(one.feed))
         return found
 
+    def _shifted(self, row: Array, m: int) -> tuple[float, Array, float]:
+        """`stage` of the state `row` with its entry `m` moved, and by how much: upwards, or
+        downwards where that leaves a negative amount."""
+        size = 1e-7 * (self.scale if m < len(row) - 1 else row[-1])
+        moved = row.copy()
+        moved[m] += size
+        try:
+            return (size, *self.stage(moved))
+        except MarchError:
+            moved[m] = row[m] - size
+            return (-size, *self.stage(moved))
+
     def _slope(self, y: Array, step: float) -> Array:
         """d(residuals)/dy by differences at each stage, on the side with positive amounts."""
         a = _collocation()[1] if len(y) == 3 else np.ones((1, 1))
@@ -197,14 +209,7 @@ class _March:
         for j, row in enumerate(y):
             rates, h = self.stage(row)
             for m in range(width):
-                size = 1e-7 * (self.scale if m < width - 1 else row[-1])
-                moved = row.copy()
-                moved[m] += size
-                try:
-                    up, h_up = self.stage(moved)
-                except MarchError:
-                    size, moved[m] = -size, row[m] - size
-                    up, h_up = self.stage(moved)
+                size, up, h_up = self._shifted(row, m)
                 at = j * width + m
                 for i in range(stages):
                     found[i * width : (i + 1) * width - 1, at] -= (

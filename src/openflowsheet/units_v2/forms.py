@@ -157,15 +157,15 @@ def _field(layout: ConnectionLayout, field: str) -> tuple[str, str]:
 
 
 def _owned_labels(
-    instance: str,
-    form: str,
+    key: tuple[str, str],
     swap: str,
     label: Label,
     declared: Sequence[str],
     owned: Mapping[str, str],
 ) -> list[LabelRow]:
-    """The rows of a label on an owned variable, one per member of `swap` (module docstring);
-    `owned` holds the kinds of the variables by id."""
+    """The rows of a label of the form `key` on an owned variable, one per member of `swap` (module
+    docstring); `owned` holds the kinds of the variables by id."""
+    instance, form = key
     members = [row for row in declared if row == swap or row.startswith(f"{swap}[")]
     if not members or label.variable is None or label.label != "zero":
         raise ValueError(f"{instance}:{form}: swap {swap!r} -> label {label}")
@@ -177,9 +177,25 @@ def _owned_labels(
         if target not in owned:
             raise ValueError(f"{instance}:{form}: no variable {target!r} for {row!r}")
         name, swapped = f"{instance}.{label.row}{index}", f"{instance}.{row}"
-        key = (instance, form)
         found.append(LabelRow(name, key, swapped, False, target, None, owned[target]))
     return found
+
+
+def _written(outlets: Sequence[ConnectionLayout], field: str) -> tuple[str, str]:
+    """The one outlet's variable of `field` and its kind."""
+    (outlet,) = outlets
+    return _field(outlet, field)
+
+
+def _label_source(
+    where: str, inlets: Sequence[ConnectionLayout], field: str, label: str
+) -> str | None:
+    """The variable a label reads: the first inlet's `field`, or none for a zero label."""
+    if label != "first_inlet":
+        return None
+    if not inlets:
+        raise ValueError(f"{where}: a first_inlet label and no inlet")
+    return _field(inlets[0], field)[0]
 
 
 def label_rows(
@@ -211,21 +227,12 @@ def label_rows(
             freed = swap
             continue
         if field in _OWNED:
-            found.extend(_owned_labels(instance, form.id, swap, entry, declared, owned))
+            found.extend(_owned_labels((instance, form.id), swap, entry, declared, owned))
             continue
         if swap not in declared or row in declared or field not in _FIELDS:
             raise ValueError(f"{instance}:{form.id}: swap {swap!r} -> label row {row!r} ({field})")
-        if target is None:
-            (outlet,) = outlets
-            written, kind = _field(outlet, field)
-        else:
-            written, kind = target
-        if label == "first_inlet":
-            if not inlets:
-                raise ValueError(f"{instance}:{form.id}: a first_inlet label and no inlet")
-            source: str | None = _field(inlets[0], field)[0]
-        else:
-            source = None
+        written, kind = _written(outlets, field) if target is None else target
+        source = _label_source(f"{instance}:{form.id}", inlets, field, label)
         pinned = pins.get(written)
         found.append(
             LabelRow(

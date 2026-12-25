@@ -155,22 +155,27 @@ EQUILIBRIUM_DESCRIPTOR: Final = descriptor(
 )
 
 
+def _weights(names: Sequence[str], row: Sequence[Fraction]) -> dict[str, float]:
+    """The non-zero entries of `row` by component."""
+    return {c: float(a) for c, a in zip(names, row, strict=True) if a}
+
+
+def _dot(u: Sequence[Fraction], v: Sequence[Fraction]) -> Fraction:
+    return sum((a * b for a, b in zip(u, v, strict=True)), Fraction(0))
+
+
 def left_inverse(columns: Sequence[Sequence[Fraction]]) -> list[list[Fraction]]:
     """(NᵀN)⁻¹Nᵀ of the matrix N with the given independent columns, exactly."""
     size = len(columns)
-    rows = [
-        [sum((a * b for a, b in zip(u, v, strict=True)), Fraction(0)) for v in columns] + list(u)
-        for u in columns
-    ]
+    rows = [[_dot(u, v) for v in columns] + list(u) for u in columns]
     for i in range(size):
         at = next((j for j in range(i, size) if rows[j][i]), None)
         if at is None:
             raise ValueError("the reactions are dependent")
         rows[i], rows[at] = rows[at], rows[i]
         rows[i] = [a / rows[i][i] for a in rows[i]]
-        for j in range(size):
-            if j != i and rows[j][i]:
-                rows[j] = [a - rows[j][i] * b for a, b in zip(rows[j], rows[i], strict=True)]
+        for j in (*range(i), *range(i + 1, size)):
+            rows[j] = [a - rows[j][i] * b for a, b in zip(rows[j], rows[i], strict=True)]
     return [row[size:] for row in rows]
 
 
@@ -251,9 +256,7 @@ class EquilibriumReactor(GibbsReactor):
             inverse = left_inverse(columns)
         except ValueError:  # refused typed where the point is bound (`units_v2.reacting`)
             inverse = [[Fraction(0)] * len(names) for _ in nu]
-        self._inverse = tuple(
-            {c: float(a) for c, a in zip(names, row, strict=True) if a} for row in inverse
-        )
+        self._inverse = tuple(_weights(names, row) for row in inverse)
         return self._declared(binding, [r.id for r in binding.reactions])
 
     def _extent_rows(self, side: ReactorSide, extents: Sequence[str]) -> list[RowSpecV2]:

@@ -117,9 +117,7 @@ def _echelon(rows: Sequence[Row], order: Sequence[int]) -> tuple[list[Row], list
         pivot = left.pop(at)
         pivot = [a / pivot[j] for a in pivot]
         for row in (*left, *done):
-            factor = row[j]
-            if factor:
-                row[:] = [a - factor * b for a, b in zip(row, pivot, strict=True)]
+            row[:] = [a - row[j] * b for a, b in zip(row, pivot, strict=True)]
         done.append(pivot)
         pivots.append(j)
     return [tuple(row) for row in done], pivots
@@ -135,6 +133,13 @@ def _null(rows: Sequence[Row], order: Sequence[int]) -> dict[int, dict[int, Frac
     }
 
 
+def _element_law(components: tuple[str, ...], held: Sequence[Mapping[str, int]]) -> ConservedLaw:
+    """The element matrix, `held` the atoms of each component."""
+    elements = tuple(sorted({e for each in held for e in each}))
+    rows = tuple(tuple(Fraction(each.get(e, 0)) for each in held) for e in elements)
+    return ConservedLaw(components, rows, elements)
+
+
 def conserved_law(
     basis: Literal["elements", "references"],
     records: Records,
@@ -144,10 +149,7 @@ def conserved_law(
     `reactions` conserve, in integers."""
     components = tuple(c for c, _ in records)
     if basis == "elements":
-        held = [record["elements"] for _, record in records]
-        elements = tuple(sorted({e for each in held for e in each}))
-        rows = tuple(tuple(Fraction(each.get(e, 0)) for each in held) for e in elements)
-        return ConservedLaw(components, rows, elements)
+        return _element_law(components, [record["elements"] for _, record in records])
     nu = [tuple(r.get(c, Fraction(0)) for c in components) for r in reactions]
     found: list[Row] = []
     names = []

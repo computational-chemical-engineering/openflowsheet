@@ -151,6 +151,7 @@ from openflowsheet.application.v2_instances import (
     referenced_rates,
     referenced_reactions,
     references_refusals,
+    unit_ports,
 )
 from openflowsheet.application.v2_method_sets import (
     admit_boundaries,
@@ -605,7 +606,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     registered = registry.resolve("unit_model", model_id, instance["model"]["version"])
     payload = registered.document["payload"]
     reactions = referenced_reactions(document, instance)
-    ports, inlets, outlets = _unit_ports(document, instance["id"], layouts)
+    ports, inlets, outlets = unit_ports(document, instance["id"], layouts)
     streams = [layouts[c] for c in inlets + outlets]
     invalid, order = _instance_refusals(document, instance, payload, reactions, streams)
     if invalid:
@@ -790,24 +791,6 @@ def _unserved(
                 refusals.append(multicomponent_refusal)
             return True
     return False
-
-
-def _unit_ports(
-    document: Mapping[str, Any], instance: str, layouts: Mapping[str, ConnectionLayout]
-) -> tuple[dict[str, list[ConnectionLayout]], list[str], list[str]]:
-    """The instance's material connections by port (document order), its inlet and its outlet
-    connection ids."""
-    ports: dict[str, list[ConnectionLayout]] = {}
-    inlets: list[str] = []
-    outlets: list[str] = []
-    for connection in document["connections"]:
-        if connection["kind"] != "material":
-            continue
-        for end in ("from", "to"):
-            if connection[end].get("instance") == instance:
-                ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
-                (outlets if end == "from" else inlets).append(connection["id"])
-    return ports, inlets, outlets
 
 
 def _instance_refusals(

@@ -101,6 +101,8 @@ from openflowsheet.compile.structure_v2 import (
 )
 from openflowsheet.material.layout import ConnectionLayout, SubstreamLayout
 from openflowsheet.material.model import (
+    Composition,
+    Extent,
     MaterialModel,
     MethodBlock,
     OutputRequest,
@@ -109,7 +111,6 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
     composition_key,
 )
-from openflowsheet.material.reacted import Extent
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, dimension_of
@@ -321,6 +322,18 @@ def _spec_entry(quantity: str, kind: str) -> tuple[str, str]:
     return (quantity, found)
 
 
+def _owned_input(
+    instance: str, name: str, owned: Mapping[str, str], node: int | None
+) -> tuple[str, str]:
+    """The id and quantity kind of the unit-owned `x[<name>]`; at `node` k its member k where it
+    has the index."""
+    vid = VariableId(tuple(instance.split("/")), "x", (name,)).render()
+    vid = vid if node is None or f"{vid}[{node}]" not in owned else f"{vid}[{node}]"
+    if vid not in owned:
+        raise ValueError(f"{instance}: the point input {vid!r} is not an owned variable")
+    return vid, owned[vid]
+
+
 def _spec_input(
     instance: str,
     source: PointInput,
@@ -340,11 +353,7 @@ def _spec_input(
             raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}")])
         vid, found = slots[quantity]
     else:
-        vid = VariableId(tuple(instance.split("/")), "x", (source[1],)).render()
-        vid = vid if node is None or f"{vid}[{node}]" not in owned else f"{vid}[{node}]"
-        if vid not in owned:
-            raise ValueError(f"{instance}: the point input {vid!r} is not an owned variable")
-        found = owned[vid]
+        vid, found = _owned_input(instance, source[1], owned, node)
     if found != expected:
         raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}/{kind}")])
     return vid
@@ -368,6 +377,22 @@ def _extents(
         )
         for reaction in binding.reactions
     )
+
+
+def _feeding(
+    request: StatePointRequest, wiring: WiringV2, port: str
+) -> tuple[tuple[ConnectionLayout, ...], str]:
+    """The connections of `port` whose amounts `request` takes, and their one substream."""
+    if request.basis is None and request.amounts[0] == "port":
+        connections: tuple[ConnectionLayout, ...] = (_one_connection(wiring, port),)
+    else:  # every inlet: the point forms their sum (ADR 0082 D1, D3)
+        connections = tuple(wiring.material.get(port, ()))
+    if not connections or any(len(c.substreams) != 1 for c in connections):
+        raise CompileRefusedError([_unavailable("state_point_substreams")])
+    substream, *others = (c.substreams[0].substream for c in connections)
+    if any(other != substream for other in others):
+        raise CompileRefusedError([_unavailable("state_point_substreams")])
+    return connections, substream
 
 
 def _point_inputs(
@@ -395,15 +420,7 @@ def _point_inputs(
     if request.amounts[0] not in ("port", "reacted"):
         raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
     port = str(request.amounts[1])
-    if request.basis is None and request.amounts[0] == "port":
-        connections: tuple[ConnectionLayout, ...] = (_one_connection(wiring, port),)
-    else:  # every inlet: the point forms their sum (ADR 0082 D1, D3)
-        connections = tuple(wiring.material.get(port, ()))
-    if not connections or any(len(c.substreams) != 1 for c in connections):
-        raise CompileRefusedError([_unavailable("state_point_substreams")])
-    substream, *others = (c.substreams[0].substream for c in connections)
-    if any(other != substream for other in others):
-        raise CompileRefusedError([_unavailable("state_point_substreams")])
+    connections, substream = _feeding(request, wiring, port)
     inlets = tuple(
         tuple(c.variable_id(c.slots[i]) for i in c.substreams[0].carried) for c in connections
     )
@@ -440,6 +457,13 @@ def _reacting(
     return found
 
 
+def _admit_rates(unit: UnitToCompile, records: Records, composed: Composition) -> None:
+    """Refuse a unit whose reaction rates its method or records cannot serve (`rates_refused`)."""
+    refused = rates_refused(unit.model.model_id, unit.binding, records, composed)
+    if refused:
+        raise CompileRefusedError([Coded(code, params) for code, params in refused])
+
+
 def _bind_point(
     unit: UnitToCompile,
     request: StatePointRequest,
@@ -463,9 +487,7 @@ def _bind_point(
         policy = PhasePolicy(active)
     methods = composition_key(substream, unit.binding.method_sets[request.side])
     records = material.components(methods)
-    method = material.composition(methods).method
-    if refused_rates := rates_refused(unit.model.model_id, unit.binding, records, method):
-        raise CompileRefusedError([Coded(code, params) for code, params in refused_rates])
+    _admit_rates(unit, records, material.composition(methods))
     try:
         symbols = material.state_point(
             point_id(instance, request.id),
@@ -642,6 +664,24 @@ class _DerivedInputs:
 _ROUTED_SPEC: Final = (("h", "specific_enthalpy"), ("P", "pressure"))
 
 
+def _routed_input(
+    unit: UnitToCompile, bound: BoundPoint | None, request: StatePointRequest | None
+) -> _DerivedInputs | None:
+    """A routed outlet's point inputs, where the point is PH on one port's amounts."""
+    if (
+        bound is None
+        or request is None
+        or request.amounts[0] != "port"
+        or _material_spec(request) != _ROUTED_SPEC
+    ):
+        return None
+    (substream, *rest) = _one_connection(unit.wiring, request.amounts[1]).substreams
+    if rest:
+        return None
+    h, pressure = bound.spec_inputs
+    return _DerivedInputs(bound.amounts, substream, h, pressure)
+
+
 def _routed_inputs(
     staged: Sequence[
         tuple[UnitToCompile, UnitDeclaration, ContributionV2, Mapping[str, BoundPoint]]
@@ -657,17 +697,7 @@ def _routed_inputs(
             bound, request = local.get(routing.point), requests.get(routing.point)
             if request is not None and request.basis is not None:
                 continue  # its amounts are the inlets': the outlet's own slots (ADR 0082 D1)
-            inputs = None
-            if (
-                bound is not None
-                and request is not None
-                and request.amounts[0] == "port"
-                and _material_spec(request) == _ROUTED_SPEC
-            ):
-                (substream, *rest) = _one_connection(unit.wiring, request.amounts[1]).substreams
-                if not rest:
-                    h, pressure = bound.spec_inputs
-                    inputs = _DerivedInputs(bound.amounts, substream, h, pressure)
+            inputs = _routed_input(unit, bound, request)
             for port in routing.ports:
                 found.update((c.connection, inputs) for c in unit.wiring.material.get(port, ()))
     return found
@@ -965,6 +995,11 @@ def _own_sources(
     ]
 
 
+def _from_zero(binding: UnitBinding) -> bool:
+    """Whether amounts of the unit start at 0 and enter: a holdup's, a kinetic extent's."""
+    return binding.mode == "dynamic" or is_kinetic(binding)
+
+
 def compile_units(
     units: Sequence[UnitToCompile],
     connections: Sequence[ConnectionLayout],
@@ -1003,7 +1038,7 @@ def compile_units(
     refusals: list[Coded] = []
     staged: list[tuple[UnitToCompile, UnitDeclaration, ContributionV2, dict[str, BoundPoint]]]
     staged = []
-    material.entering |= any(u.binding.mode == "dynamic" or is_kinetic(u.binding) for u in units)
+    material.entering |= any(_from_zero(u.binding) for u in units)
 
     for unit in units:
         instance = unit.binding.instance

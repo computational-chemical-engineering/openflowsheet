@@ -17,7 +17,7 @@ from unit_support import SHIFT, UNIT, document, failing, run
 
 from openflowsheet.reaction import response
 from openflowsheet.reaction.state import GibbsPoint
-from openflowsheet.verify import rate_check, reaction_check
+from openflowsheet.verify import plug_flow_check, rate_check, reaction_check
 from openflowsheet.verify.reaction_check import ConservedLaw, conserved_law, formable
 from openflowsheet.verify.v2_certificate import certify
 
@@ -61,6 +61,20 @@ def test_the_rate_check_imports_nothing_of_the_solver() -> None:
     assert {m for m in used if m.rpartition(".")[0] not in own} <= own
     for other in sorted(path.parent.glob("*.py")):
         assert not [m for m in _imports(other) if m.endswith("rate_law") or "units_v2.rates" in m]
+
+
+def test_the_plug_flow_check_imports_nothing_of_the_solver() -> None:
+    """V7's coefficients, rates and march are the verifier's own (X13-spec 3.3, section 4); it takes
+    a phase's properties as `verify/phase_check.py` does."""
+    assert plug_flow_check.__file__ is not None
+    path = Path(plug_flow_check.__file__)
+    used = {m for m in _imports(path) if m.startswith("openflowsheet")}
+    read = "openflowsheet.material.point_eval"
+    properties = {read, f"{read}.evaluate_state", f"{read}.extensive"}
+    assert {m.split(".")[1] for m in used - properties} == {"compiled", "verify"}
+    solver = ("openflowsheet.std", "openflowsheet.units_v2.nodes", "openflowsheet.material.reacted")
+    for other in sorted(path.parent.glob("*.py")):
+        assert not {m for m in _imports(other) if m.startswith(solver)}, other.name
 
 
 def _heated(**changes: Any) -> dict[str, Any]:

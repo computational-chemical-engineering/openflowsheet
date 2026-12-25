@@ -7,7 +7,8 @@ phase service (`phase/fixed_set.py`) evaluates a phase and solves π = 1 by the 
 partials), `spec_target` (the spec row's target) and `one_phase_temperature`, the π = 1 solve:
 `material.point_solve` seeded and bracketed by the phase and the method's declared box only
 (the seed is the box's upper end for VAPOR, its lower end for LIQUID, else its midpoint).
-`entering_partials` and `chained` take an opened point's slot output to its row over the inputs.
+`entering_partials`, `chained` and `input_row` take an opened point's slot output to its row over
+the inputs, `pooled` a family's members to their mean.
 """
 
 from __future__ import annotations
@@ -41,8 +42,10 @@ __all__ = [
     "one_phase_sensitivities",
     "one_phase_temperature",
     "component_output",
+    "input_row",
     "items_read",
     "output_partials",
+    "pooled",
     "spec_target",
 ]
 
@@ -148,6 +151,20 @@ def extensive(provider: DescribedMethod, item: str, result: Any, n: tuple[float,
     return value, shifted["T"], shifted["P"], tuple(shifted[f"n_{c}"] for c in components)
 
 
+def _per_mole(flow: Partials, n: tuple[float, ...]) -> Partials:
+    """An extensive value per mole of the amounts `n`."""
+    value, d_t, d_p, d_n = flow
+    total = 0.0
+    for amount in n:
+        total += amount
+    return (
+        value / total,
+        d_t / total,
+        d_p / total,
+        tuple((d - value / total) / total for d in d_n),
+    )
+
+
 def output_partials(
     provider: DescribedMethod,
     output: str,
@@ -170,16 +187,7 @@ def output_partials(
     if item.startswith(G_IDEAL):
         return _ideal_potential(provider, item.removeprefix(G_IDEAL), temperature)
     if item in ("h", "s"):
-        value, d_t, d_p, d_n = extensive(provider, item, result, n)
-        total = 0.0
-        for amount in n:
-            total += amount
-        return (
-            value / total,
-            d_t / total,
-            d_p / total,
-            tuple((d - value / total) / total for d in d_n),
-        )
+        return _per_mole(extensive(provider, item, result, n), n)
     d = result.derivatives[item]
     return (
         result.values[item],
@@ -294,3 +302,45 @@ def entering_partials(
     dropped = {c for c in absent if entropy or d_n[c][c] == 0.0}
     y, y_t, y_p, y_n = partials
     return y, y_t, y_p, tuple(0.0 if c in dropped else d for c, d in enumerate(y_n))
+
+
+def pooled(
+    amount: str, found: Mapping[str, list[tuple[float, tuple[float, ...]]]], width: int
+) -> dict[str, tuple[float, tuple[float, ...]]]:
+    """A family's pooled outputs over its k >= 2 members (`material.model`'s docstring; LINE07-X08
+    round 2, ruling 1): from `found`, each output's member values and rows in signature order,
+    `amount` (`<family>.n`) among them. Every sum starts from +0.0 and runs in signature order."""
+    amounts = found[amount]
+    n_f = 0.0
+    r_n = [0.0] * width
+    for n_k, row in amounts:
+        n_f += n_k
+        for j in range(width):
+            r_n[j] += row[j]
+    mean = {amount: (n_f, tuple(r_n))}
+    for output, members in found.items():
+        if output == amount:
+            continue
+        a = 0.0
+        r_a = [0.0] * width
+        for (o_k, r_o), (n_k, r_k) in zip(members, amounts, strict=True):
+            a += n_k * o_k
+            for j in range(width):
+                r_a[j] += o_k * r_k[j] + n_k * r_o[j]
+        o_f = a / n_f
+        mean[output] = (o_f, tuple((r_a[j] - o_f * r_n[j]) / n_f for j in range(width)))
+    return mean
+
+
+def input_row(
+    partials: Partials,
+    sensitivities: tuple[tuple[float, ...], float, float],
+    spec: tuple[tuple[str, str], tuple[str, str]],
+) -> tuple[float, ...]:
+    """One output's row over the point's inputs (amounts, then the spec values in spec order)."""
+    _, y_t, y_p, y_n = partials
+    t_n, t_value, t_p = sensitivities
+    row = [a + y_t * b for a, b in zip(y_n, t_n, strict=True)]
+    for name, _ in spec:
+        row.append(y_p + y_t * t_p if name == "P" else y_t * t_value)
+    return tuple(row)

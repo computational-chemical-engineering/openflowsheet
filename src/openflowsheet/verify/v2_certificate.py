@@ -1683,14 +1683,13 @@ class _Verifier:
             composition = model.composition(self.e.solver_model.point_composition(point).key)
             provider = composition.provider
             context = EvaluationContext(composition.method, provider.describe().data_sha256)
+            records = model.components(composition.key)
             law = self.reactor_law(point, model)
             if law is not None:  # phase equilibrium is judged at the amounts the reactions leave
-                feeds, records = inlets_of(law, values[:count]), model.components(composition.key)
-                left = tuple(map(math.fsum, zip(*state.compositions, strict=True)))
-                state = replace(state, n=left)
+                state = replace(state, n=_leaving(state))
                 mixture = claimed_mixture(getattr(provider, "face", None), records, claim)
+                feeds = inlets_of(law, values[:count])
                 found += equilibrium_checks(point.partition("#")[0], law, feeds, mixture)
-            records = model.components(composition.key)
             found += self._rate_rows(point, provider, records, claim)
             found += self._path_rows(point, composition, records, claim)
             found += phase_check(provider, state, entry, context)
@@ -2193,6 +2192,11 @@ class _Verifier:
                 )
             )
         return found
+
+
+def _leaving(state: PhasePoint) -> tuple[float, ...]:
+    """The amounts of all phases of `state`."""
+    return tuple(map(math.fsum, zip(*state.compositions, strict=True)))
 
 
 def _reconciled(

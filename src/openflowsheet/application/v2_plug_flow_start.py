@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -207,7 +208,7 @@ def plug_flow_start(
     feed, first_h = _fed(unit, states, terms.parameters["p_spec"])
     q = fixed.get(duty, values.get(duty, 0.0))
     if not any(n > 0.0 for n in feed.total):
-        values.update(dict.fromkeys((*(v for xis in extents for v in xis), *heat), 0.0))
+        values.update(dict.fromkeys((*chain.from_iterable(extents), *heat), 0.0))
         values.update({v: fixed[v] for v in heat if v in fixed})
         values[duty] = q
         return {outlet.connection: (*feed.total, first_h, feed.pressure)}
@@ -222,13 +223,7 @@ def plug_flow_start(
         values[heat[0]] = t
         q = q if duty in fixed else flow - feed.enthalpy
     else:
-        sweeps = 1 if duty in fixed or aim is None else _SWEEPS
-        for left in reversed(range(sweeps)):
-            heats = [feed.enthalpy + z * q for z in _positions(model.elements)]
-            found = march.profile(heats)
-            if left:
-                out = march.leaving(found[-1])
-                q = _detached(problem, unit, _TP, out, aim, feed.pressure)[1] - feed.enthalpy
+        found, heats, q = _heated(problem, unit, march, q, None if duty in fixed else aim)
         flow = feed.enthalpy + q
         values.update(zip(heat, heats, strict=True))
     for r, ids in enumerate(extents):
@@ -236,6 +231,21 @@ def plug_flow_start(
     values[duty] = q
     amounts = march.leaving(found[-1])
     return {outlet.connection: (*amounts, flow / _mass(outlet, amounts), feed.pressure)}
+
+
+def _heated(
+    problem: Any, unit: UnitToCompile, march: _March, q: float, aim: float | None
+) -> tuple[Array, list[float], float]:
+    """The extents and enthalpy flows along the reactor at the duty `q`, or at the duty that gives
+    the outlet the temperature `aim`; and that duty."""
+    feed, model = march.feed, march.unit
+    for left in reversed(range(1 if aim is None else _SWEEPS)):
+        heats = [feed.enthalpy + z * q for z in _positions(model.elements)]
+        found = march.profile(heats)
+        if left:
+            out = march.leaving(found[-1])
+            q = _detached(problem, unit, _TP, out, aim, feed.pressure)[1] - feed.enthalpy
+    return found, heats, q
 
 
 def _positions(elements: int) -> list[float]:

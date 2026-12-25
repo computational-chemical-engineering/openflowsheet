@@ -9,6 +9,7 @@ rendered `[<k>]` and `[<r>][<k>]` with k fastest; a point `<point>` with the ind
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
+from itertools import chain
 from typing import Any, Final
 
 __all__ = ["index_parts", "node_ids", "nodes_problem", "point_node"]
@@ -56,18 +57,23 @@ def _indexed(manifest: Mapping[str, Any]) -> list[tuple[str, Mapping[str, Any]]]
     ]
 
 
-def _entry_problems(manifest: Mapping[str, Any]) -> Iterator[str]:
-    """The pointers of the entries that break a rule of a variable or a point."""
+def _variable_problems(manifest: Mapping[str, Any]) -> Iterator[str]:
+    """The pointers of the variables whose index with `node` is not one of `_FIELDS`."""
+    for i, variable in enumerate(manifest["internal_variables"]):
+        parts = index_parts(variable)
+        if "node" in parts and parts not in _FIELDS.get(variable["field"], ()):
+            yield f"/internal_variables/{i}/index"
+
+
+def _point_problems(manifest: Mapping[str, Any]) -> Iterator[str]:
+    """The pointers of the `reacted` amounts that name no inlet port or no extent of the point's
+    index."""
     variables = {v["name"]: v for v in manifest["internal_variables"]}
     inlets = {
         p["name"]
         for p in manifest["ports"]
         if p["kind"] == "material" and p["direction"] == "inlet"
     }
-    for i, variable in enumerate(manifest["internal_variables"]):
-        parts = index_parts(variable)
-        if "node" in parts and parts not in _FIELDS.get(variable["field"], ()):
-            yield f"/internal_variables/{i}/index"
     for i, point in enumerate(manifest["state_points"]):
         reacted = point["amounts"].get("reacted")
         if reacted is None:
@@ -91,4 +97,4 @@ def nodes_problem(manifest: Mapping[str, Any]) -> str | None:
             return "/nodes"
     elif indexed:
         return f"{indexed[0][0]}/index"
-    return next(_entry_problems(manifest), None)
+    return next(chain(_variable_problems(manifest), _point_problems(manifest)), None)

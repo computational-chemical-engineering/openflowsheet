@@ -13,10 +13,14 @@ point is bound (ADR 0082 D6; X13-spec 3.1, section 5):
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from openflowsheet.methods.convention import ConventionRefusedError, check_reaction
 from openflowsheet.units_v2.reacting import Records, Refusal
 from openflowsheet.units_v2.types import BoundReaction, UnitBinding
+
+if TYPE_CHECKING:
+    from openflowsheet.material.model import Composition
 
 __all__ = ["is_kinetic", "rates_refused", "single_phase_refusals"]
 
@@ -35,23 +39,11 @@ def _needs(reactions: Sequence[BoundReaction]) -> tuple[str, ...]:
     return tuple(token for token, used in wanted.items() if used)
 
 
-def _unserved(model_id: str, needs: Sequence[str], method: str) -> list[Refusal]:
-    from openflowsheet.registry import default_registry
-    from openflowsheet.registry.tokens import satisfied
-
-    provided = default_registry().resolve("property_method", method).provides
-    return [
-        ("capability_missing", {"unit": model_id, "method": method, "capability": need})
-        for need in needs
-        if not satisfied(need, provided, lambda _: True)
-    ]
-
-
 def rates_refused(
-    model_id: str, binding: UnitBinding, records: Records, method: str
+    model_id: str, binding: UnitBinding, records: Records, composed: Composition
 ) -> list[Refusal]:
-    """The refusals of the module docstring for `binding`, an instance of `model_id`, on
-    `method` and the side's `records`."""
+    """The refusals of the module docstring for `binding`, an instance of `model_id`, on the
+    method `composed` and the side's `records`."""
     if not is_kinetic(binding):
         return []
     instance = binding.instance
@@ -60,11 +52,11 @@ def rates_refused(
         for c, record in records
         if record.get("charge", 0) != 0
     ]
-    return (
-        charged
-        or _unserved(model_id, _needs(binding.reactions), method)
-        or _inconsistent(binding.reactions, records)
-    )
+    unserved: list[Refusal] = [
+        ("capability_missing", {"unit": model_id, "method": composed.method, "capability": need})
+        for need in composed.lacks(_needs(binding.reactions))
+    ]
+    return charged or unserved or _inconsistent(binding.reactions, records)
 
 
 def _inconsistent(reactions: Sequence[BoundReaction], records: Records) -> list[Refusal]:

@@ -318,22 +318,27 @@ def _set_unbuilt(
     return None
 
 
+def _sets_unbuilt(document: Mapping[str, Any], reacting: Mapping[str, bool]) -> list[Coded]:
+    """`_set_unbuilt` of every reaction set, with the instances of `reacting` that refer to it."""
+    referenced: dict[str, set[bool]] = {}
+    for instance in document["instances"]:
+        if instance["id"] in reacting:
+            for name in instance.get("references", ()):
+                referenced.setdefault(name, set()).add(reacting[instance["id"]])
+    return [
+        refused
+        for reaction_set in document.get("reaction_sets", [])
+        if (refused := _set_unbuilt(reaction_set, referenced)) is not None
+    ]
+
+
 def _unbuilt(
     document: Mapping[str, Any], reacting: Mapping[str, bool] = MappingProxyType({})
 ) -> list[Coded]:
     """The constructs the route does not build (module docstring); `reacting` is `_reacting`'s:
     the `references` of its instances are admitted, and the reaction sets `_set_unbuilt` does not
     refuse."""
-    referenced: dict[str, set[bool]] = {}
-    for instance in document["instances"]:
-        if instance["id"] in reacting:
-            for name in instance.get("references", ()):
-                referenced.setdefault(name, set()).add(reacting[instance["id"]])
-    found = [
-        refused
-        for reaction_set in document.get("reaction_sets", [])
-        if (refused := _set_unbuilt(reaction_set, referenced)) is not None
-    ]
+    found = _sets_unbuilt(document, reacting)
     for instance in document["instances"]:
         if "template" in instance:
             sha = instance["template"]["revision"]

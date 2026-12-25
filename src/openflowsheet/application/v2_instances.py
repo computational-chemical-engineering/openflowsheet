@@ -14,6 +14,7 @@
 - `parameter_value`, `parameter_refusals`: a parameter's value as the unit's factory takes it, and
   the instance's parameters against its manifest.
 - `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
+- `unit_ports`: the instance's material connections, by port and as inlets and outlets.
 - `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
 - `heat_intervals`: `verify.v2_certificate.UnitTerms.heat_ports` (D11), the manifest's `heat_ports`
   on the instance's connections and points;
@@ -32,6 +33,7 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.application.v2_kinetics import bound_rate, required_rates
+from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
@@ -62,6 +64,7 @@ __all__ = [
     "referenced_reactions",
     "references_refusals",
     "referenced_rates",
+    "unit_ports",
 ]
 
 #: `references_invalid`'s reasons in 9-1's order, then ADR 0082 D6's: a unit that computes rates
@@ -431,3 +434,21 @@ def reaction_heat_notices(
         for instance, c in pairs
         if not _formation_datum(records[c], convention)
     )
+
+
+def unit_ports(
+    document: Mapping[str, Any], instance: str, layouts: Mapping[str, ConnectionLayout]
+) -> tuple[dict[str, list[ConnectionLayout]], list[str], list[str]]:
+    """The instance's material connections by port (document order), its inlet and its outlet
+    connection ids."""
+    ports: dict[str, list[ConnectionLayout]] = {}
+    inlets: list[str] = []
+    outlets: list[str] = []
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end in ("from", "to"):
+            if connection[end].get("instance") == instance:
+                ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
+                (outlets if end == "from" else inlets).append(connection["id"])
+    return ports, inlets, outlets

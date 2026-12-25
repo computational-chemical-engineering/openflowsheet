@@ -273,20 +273,29 @@ def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
             if "port" not in point["amounts"]:
                 return where
             continue
-        for j, (source, (quantity, kind)) in enumerate(
-            zip(point["inputs"], point["spec"], strict=True)
-        ):
-            if "port" in source:
-                if sides.get(source["port"]) != point["side"]:
-                    return f"{where}/inputs/{j}/port"
-                if quantity not in _PORT_QUANTITIES:
-                    return f"{where}/inputs/{j}"
-            # its own node's variable, or one of the unit (ADR 0082 D3)
-            elif _INPUT_KINDS.get((quantity, kind), "") not in (
-                owned.get((source["variable"], index)) for index in (index_parts(point), ())
-            ):
-                return f"{where}/inputs/{j}/variable"
+        for j, (source, entry) in enumerate(zip(point["inputs"], point["spec"], strict=True)):
+            wrong = _source_problem(point, source, entry, sides, owned)
+            if wrong is not None:
+                return f"{where}/inputs/{j}{wrong}"
     return None
+
+
+def _source_problem(
+    point: Mapping[str, Any],
+    source: Mapping[str, Any],
+    entry: Sequence[str],
+    sides: Mapping[str, str],
+    owned: Mapping[tuple[str, tuple[str, ...]], str],
+) -> str | None:
+    """The pointer within one of `point`'s `inputs` where it breaks a rule for its spec `entry`."""
+    quantity, kind = entry
+    if "port" in source:
+        if sides.get(source["port"]) != point["side"]:
+            return "/port"
+        return None if quantity in _PORT_QUANTITIES else ""
+    # its own node's variable, or one of the unit (ADR 0082 D3)
+    kinds = (owned.get((source["variable"], index)) for index in (index_parts(point), ()))
+    return None if _INPUT_KINDS.get((quantity, kind), "") in kinds else "/variable"
 
 
 #: The specs a point with a `basis` takes (ADR 0082 D1): (T, P) and (h `specific`, P).
@@ -454,16 +463,19 @@ def _owned_labels(manifest: Mapping[str, Any]) -> str | None:
     index of the row it is swapped for (ADR 0082 D4); any other label names none."""
     fields = {v["name"]: (v["field"], v.get("index")) for v in manifest["internal_variables"]}
     indices = {row["id"]: row.get("index") for row in manifest["rows"]}
-    for i, form in enumerate(manifest["zero_flow_forms"]):
-        for j, (swap, label) in enumerate(zip(form["swap"], form["labels"], strict=False)):
-            where = f"/zero_flow_forms/{i}/labels/{j}"
-            if label["field"] in ("h", "T"):
-                if "variable" in label:
-                    return f"{where}/variable"
-            elif label["label"] != "zero":
-                return f"{where}/label"
-            elif fields.get(label.get("variable")) != (label["field"], indices.get(swap)):
+    paired = [
+        (f"/zero_flow_forms/{i}/labels/{j}", swap, label)
+        for i, form in enumerate(manifest["zero_flow_forms"])
+        for j, (swap, label) in enumerate(zip(form["swap"], form["labels"], strict=False))
+    ]
+    for where, swap, label in paired:
+        if label["field"] in ("h", "T"):
+            if "variable" in label:
                 return f"{where}/variable"
+        elif label["label"] != "zero":
+            return f"{where}/label"
+        elif fields.get(label.get("variable")) != (label["field"], indices.get(swap)):
+            return f"{where}/variable"
     return None
 
 
