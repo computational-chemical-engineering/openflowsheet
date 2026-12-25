@@ -11,7 +11,8 @@ import pytest
 from loop_support import SpecProblem, bdf, loop_problem, opened
 from vessel_runs import VesselRun
 
-from openflowsheet.dynamic import corrector
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.corrector import SMALLEST
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 
 HCL = 4
@@ -51,7 +52,7 @@ def test_a_component_enters_however_little_it_is() -> None:
     assert 0.0 < case.problem.residual(result.rows[0].x)[row] <= 1e-9
 
 
-def test_a_component_is_washed_out(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_component_is_washed_out() -> None:
     """h = 10 tau from 1 mol: below the smallest normal double after 296 steps. (The outlet
     amount is N_c / tau and gets there first, which costs a few halved steps.)"""
     vessel = VesselRun("C3", 1)
@@ -62,9 +63,16 @@ def test_a_component_is_washed_out(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.end is None and result.steps >= 400
     assert np.all(held[:291] > 0.0) and held[-1] == 0.0 and not np.signbit(held[-1])
     assert [u.column for u in result.underflows] == [case.amounts[HCL]]
-    monkeypatch.setattr(corrector, "SMALLEST", 0.0)  # without rule 6
-    _, without = _vessel(20, 10.0 * tau, held=1e-300)
-    assert without.end is not None
+    # the control: the Jacobian at the smallest normal double, and below it, where rule 6 never goes
+    x = result.rows[0].x.copy()
+    finite = []
+    for amount in (SMALLEST, 4e-310):
+        x[case.problem.variable_ids.index(case.amounts[HCL])] = amount
+        try:
+            finite.append(bool(np.all(np.isfinite(case.problem.jacobian(x).data))))
+        except (DomainError, RuntimeError):
+            finite.append(False)
+    assert finite == [True, False]
 
 
 def test_a_second_order_step_below_zero_is_repeated_at_first_order() -> None:

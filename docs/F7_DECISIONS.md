@@ -464,6 +464,6 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 - **Not verified either:** the bisection on "the step can be solved" on `composed.iapws95-v1`; a regime, routing or form event on a compiled problem; a seeded slot that is rejected, and so the loop's part of W21 (its test covers the memory only).
 - **Measured.** Tank: 1.8 to 2.2 per halving. Drained vessel: within 1e-9 relative, 8 solves. Vessel C = 5 at order 1, 2, 3: appears in 6 to 7 solves, leaves in 6 to 9, closure at most 6e-16 of the throughput, also at tolerance 1e-6 within 1e-12.
   **Miss:** the bubble of F7-WO4-3 takes 36 solves over three steps, against 12. C = 1 on the cubic: 31 (bisection).
-- **AB12:** 297 steps to +0.0 instead of 296: the first step, from one row, is halved once.
+- **AB12:** 297 steps to +0.0 instead of 296: the first step, from one row, is halved once. Its control is the Jacobian at 4e-310 mol, not finite: a run without rule 6 does not evaluate one there and passes.
 - **Health:** debt 0 -> 33 in the touched files: `regroup` 15, `search` 9, `watch` 4, `location` 3, `corrector` 1, `reader` 1. Not paid down: the budget. For the reviewer.
 - **For WO6b:** `run_problem(binding)` gives the loop's problem. `StepSettings.h` is the only step setting. A row is handed out per accepted state; `interval` is not read here (WO8).
