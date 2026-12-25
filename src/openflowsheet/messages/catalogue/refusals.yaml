@@ -2312,16 +2312,19 @@ entries:
     family: refusal
     kind: input
     complete: true
-    title: A specification's kind does not match its target
-    args: [specification]
+    title: A quantity kind does not match its target
+    args: [specification, event, target]
     params:
-      specification: {type: text, label: specification}
-    summary: "The kind of specification {specification!raw} does not match the quantity kind of its target."
+      specification: {type: text, optional: true, label: specification}
+      event: {type: text, optional: true, label: event}
+      target: {type: text, optional: true, label: target}
+    summary: "[The kind of specification {specification!raw} does not match the quantity kind of its target.][The value that event {event!raw} gives {target!raw} is of another quantity kind than that target.]"
     why: "A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units."
-    action: "Change the kind of {specification!raw} to the target's, or point it at a target of the kind it states."
+    action: "[Change the kind of {specification!raw} to the target's, or point it at a target of the kind it states.][Let the event {event!raw} take its value from an output of the target's kind, or give a number.]"
     see_also: [amount_basis_mismatch, signal_kind_mismatch]
     examples:
       - params: {specification: SP1}
+      - params: {event: trip, target: "specification:q_drum"}
   # X06 (ADR 0078 D1.5 (b)): MCP over streamable HTTP refuses a request a browser sent from a
   # page of another origin (`forbidden`, before the credential is read).
   - code: origin_refused
@@ -3170,7 +3173,7 @@ entries:
       unit: {type: text, label: unit}
       port: {type: text, label: outlet}
     summary: "The flow through the outlet {port!raw} of {unit!raw} would run back into the vessel."
-    why: "The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the last state before this, and its results are kept."
+    why: "The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the moment the flow turns round, and its results are kept."
     action: "Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment."
     gap: {limitation: null, capability: "flow back through an outlet, or a check valve"}
     examples:

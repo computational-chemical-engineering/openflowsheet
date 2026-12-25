@@ -7,7 +7,8 @@ instances bound in dynamic mode. Beside that it binds:
 
 - the time inputs and the events to parameters: a parameter bound twice, by a signal, a time input
   or an event's `set`, is `parameter_binding_conflict`;
-- the event functions, each of a kind that has a floor in the policy document;
+- the event functions, each of a kind that has a floor in the policy document, and the events'
+  values: one from an output of another kind than its target's is `quantity_kind_mismatch`;
 - a `specified` start: every held variable has one value, of `values` or of a fill. A fill is the
   unrestricted flash of its composition at (T, P), scaled to the volume. One component whose other
   phase is as stable there, within the policy's `stability_floor`, has no unique one:
@@ -253,7 +254,7 @@ def bind_dynamic(
         compiled, solver[0], topology, solve, timed=tuple(dict.fromkeys((*timed.ids, *real)))
     )
     problem.set_values({g.target: g.value(0, given["t0"]) for g in timed.inputs})
-    binder = _Events(given, timed, {s.id for s in states}, policy)
+    binder = _Events(given, timed, {s.id: s.quantity_kind for s in states}, policy)
     binder.scenario(programs, expressions, _parameter_kinds(run, units, problem), problem)
     binder.units(contributed)
     if binder.refusals:
@@ -409,7 +410,10 @@ def _parameter_kinds(run: Effective, registry: Registry, problem: TimedProblem) 
         ]
         owner = tuple(instance["id"].split("/"))
         for p in manifest["parameters"]:
-            kinds[VariableId(owner, "p", (p["name"],)).render()] = p["quantity_kind"]
+            kind, given = p["quantity_kind"], instance["parameters"].get(p["name"])
+            if kind == "from_port" and isinstance(given, Mapping):
+                kind = given["kind"]
+            kinds[VariableId(owner, "p", (p["name"],)).render()] = kind
     return {name: kind for name, kind in kinds.items() if name in problem.compiled.spec.parameters}
 
 
@@ -441,10 +445,12 @@ class _Events:
         self,
         scenario: Mapping[str, Any],
         timed: _TimedTargets,
-        states: set[str],
+        states: Mapping[str, str],
         policy: DynamicPolicy,
     ) -> None:
         self._scenario, self._timed, self._states = scenario, timed, states
+        #: The kinds of the parameters that a program reads or an action sets (`scenario`).
+        self._parameters: Mapping[str, str] = {}
         self._policy = policy
         self.events: list[Event] = []
         self.outputs: dict[str, FunctionalOutput] = {}
@@ -458,6 +464,7 @@ class _Events:
         problem: TimedProblem,
     ) -> None:
         known = _program_outputs(programs, expressions, parameters, problem)
+        self._parameters = parameters
         seen: set[str] = set()
         for at, event in enumerate(self._scenario["events"]):
             pointer = f"/events/{at}"
@@ -482,6 +489,7 @@ class _Events:
             for k, action in enumerate(event["actions"])
         ]
         self._once(event, actions, pointer)
+        self._of_kind(event, actions, pointer)
         made = tuple(a for a in actions if a is not None)
         self.events.append(
             Event(event["id"], function or "", event["direction"], event["priority"], made)
@@ -500,6 +508,19 @@ class _Events:
                 params = {"event": event["id"], "target": target}
                 self._refuse("event_target_duplicate", params, f"{pointer}/actions/{k}")
             seen.add(made.target)
+
+    def _of_kind(
+        self, event: Mapping[str, Any], actions: Sequence[EventAction | None], pointer: str
+    ) -> None:
+        """A value that an output gives is of its target's kind; a number is in that kind."""
+        for k, (action, made) in enumerate(zip(event["actions"], actions, strict=True)):
+            if made is None or not isinstance(made.value, str):
+                continue
+            kinds = self._parameters if made.kind == "set" else self._states
+            if self.outputs[made.value].quantity_kind != kinds[made.target]:
+                target = target_name(action["set"]) if "set" in action else made.target
+                params = {"event": event["id"], "target": target}
+                self._refuse("quantity_kind_mismatch", params, f"{pointer}/actions/{k}/value")
 
     def units(self, contributed: Mapping[str, ContributionV2]) -> None:
         """The units' own events, each id prefixed by its instance."""

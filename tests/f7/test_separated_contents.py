@@ -16,14 +16,18 @@ from cubic_drum import (
     RATE,
     SHARES,
     documents,
+    duty,
     filled,
     molar_volume,
+    opened,
     outlet_pressures,
 )
 from document_support import open_points
-from drum_runs import at_rest, drum
+from drum_runs import at_rest, drum, example
+from loop_support import bdf, over_limit
 
 from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.stepper import StepSettings, run
 
 POINT: Final = "drum#contents"
 VOID: Final = (f"{DRUM}/vapor_outlet", "valve_void")
@@ -179,3 +183,71 @@ def test_rows_of_another_set_are_refused() -> None:
         problem.residual(warmer)
     problem.open_routing("drum", problem.phase_routing("drum", warmer).assignment)
     assert np.all(np.isfinite(problem.residual(warmer)))
+
+
+# -- runs ------------------------------------------------------------------------------------------
+
+
+def _line(target: str, times: Any, values: Any) -> dict[str, Any]:
+    trajectory = {"kind": "piecewise_linear", "times": list(times), "values": list(values)}
+    return {"target": {"specification": target}, "trajectory": trajectory}
+
+
+def _cubic_run(inputs: Any, t_end: float, h: float) -> tuple[Any, Any]:
+    """The prototype's vessel with the liquid valve shut, no duty but what `inputs` give."""
+    revision = outlet_pressures(documents([VOLUME]), P_OUT)
+    given, opening = opened(filled(revision, inputs, t_end))
+    return given.problem, run(given, opening, StepSettings(h))
+
+
+def _closes(result: Any) -> bool:
+    entries = result.ledger_document()["balances"]
+    return all(abs(e["closure"]) <= 1e-13 * e["throughput"] for e in entries)
+
+
+def test_a_reversal_with_five_components() -> None:
+    """The pressure behind the vapour's valve rises past the vessel's: every component's outlet
+    amount is one of the run's outlets, and the run ends where the flow is 0."""
+    inputs = [duty([1.0], [0.0, 0.0]), _line("p_vap", (5.0, 25.0), (P_OUT, 5.0e6))]
+    ends = []
+    for h in (4.0, 2.0, 1.0):
+        problem, result = _cubic_run(inputs, 60.0, h)
+        assert dict(result.end.params) == {"unit": "drum", "port": "vapor"}
+        assert result.end.code == "outlet_flow_reversal" and _closes(result)
+        last = dict(zip(problem.variable_ids, result.rows[-1].x, strict=True))
+        assert abs(last["drum~x[flow_vapor]"]) <= 1e-9 * RATE
+        assert last["drum~x[p]"] == pytest.approx(last["V~P"], rel=1e-9)
+        ends.append(result.rows[-1].t)
+    assert ends == pytest.approx([14.955421, 14.698701, 14.543220], abs=1e-5)
+
+
+def test_a_small_feed_that_ramps_to_nothing_ends_typed() -> None:
+    """FINDING F7-WO6e-B, a limit and not a wish: at the breakpoint 1e-10 of a feed of 0.5 mol/s
+    per component is within its specification's tolerance, so the held solve keeps it, and the next step has no
+    feed in the rows of one that flows. A step to nothing runs."""
+    names = list(zip(COMPONENTS, SHARES, strict=True))
+    cooling = duty([5.0], [0.0, -1.0e4])
+    ramp = [_line(f"n_{c}", (5.0, 10.0), (RATE * s, 0.0)) for c, s in names]
+    _, result = _cubic_run([*ramp, cooling], 20.0, 1.0)
+    assert (result.end.code, dict(result.end.params)) == (
+        "time_step_refused",
+        {"reason": "singular", "time": "10"},
+    )
+    assert _closes(result)
+    step = [
+        duty([5.0], [RATE * s, 0.0]) | {"target": {"specification": f"n_{c}"}} for c, s in names
+    ]
+    _, result = _cubic_run([*step, cooling], 20.0, 2.0)
+    assert result.end is None and result.rows[-1].t == 20.0 and _closes(result)
+
+
+def test_a_step_that_floods_the_drum_at_second_order() -> None:
+    """The level loop from its documents, 200 mol/s from 60 s on: the orchestrator's own solution
+    has the valve at its limit at 250.6946 s and the drum full at 776.2649 s."""
+    _, _, result = example({60.0: 200.0}, 800.0, StepSettings(5.0, integrator=bdf(2)))
+    assert result.end is None and over_limit(result, 5.0) == []
+    limit, full = [r for r in result.groups if r.changes]
+    assert limit.t == pytest.approx(250.6946, abs=1e-4)
+    assert limit.changes[0][2:] == ("tracking", "saturated_high")
+    assert full.t == pytest.approx(776.2649, abs=1e-4)
+    assert full.changes[1][2:] == ("vapor=VAPOR;liquid=LIQUID", "vapor=-;liquid=LIQUID")

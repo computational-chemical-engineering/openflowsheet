@@ -316,13 +316,15 @@ class DiscreteState:
     """An assigned state (ADR 0066 D5, A-4): constant between events, changed only by an event's
     action. With `values` it is integer-valued, a `discrete_state` coordinate of the signature;
     `adjacent` are the changes (from, to) its owner allows, `None` for any. With `values` `None` it
-    is real-valued: the parameter of the problem whose id is `id` (`z[<name>]`, ADR 0065 D4)."""
+    is real-valued: the parameter of the problem whose id is `id` (`z[<name>]`, ADR 0065 D4), of
+    the kind `quantity_kind`."""
 
     id: str
     owner: str
     values: tuple[int, ...] | None
     initial: float
     adjacent: tuple[tuple[int, int], ...] | None = None
+    quantity_kind: str = "dimensionless"
 
     def __post_init__(self) -> None:
         if self.values is not None and self.initial not in self.values:

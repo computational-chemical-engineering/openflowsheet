@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import subprocess
@@ -301,6 +302,7 @@ EVENT = {
     "priority": 1,
     "actions": [{"set": {"specification": "q_drum"}, "value": 0.0}],
 }
+_OPENING = {"instance": "drum", "parameter": "vapor_opening"}
 WITH_EVENT = {**SCENARIO, "events": [EVENT]}
 
 
@@ -336,6 +338,71 @@ def test_one_event_sets_one_target_once(target: dict[str, str], name: str) -> No
         {"event": "trip", "target": name},
     )
     assert found.pointer == "/events/0/actions/1"
+
+
+def _reading(kind: str) -> dict[str, Any]:
+    form = "openflowsheet-expression-v1"
+    return {"expression_format": form, "quantity_kind": kind, "body": {"v": "v"}}
+
+
+def _gauge(kind: str, variable: str) -> dict[str, Any]:
+    """The refusals' program with an output `gauge` of `kind` that reads `variable`."""
+    program: dict[str, Any] = copy.deepcopy(REFUSALS["program"])
+    program["names"]["variables"] = {"v": variable}
+    reading = document_sha256(_reading(kind))
+    program["outputs"].append(
+        {"id": "gauge", "role": "event", "quantity_kind": kind, "expression": reading}
+    )
+    return program
+
+
+@pytest.mark.parametrize(
+    ("kind", "variable", "target", "name"),
+    [
+        ("heat_rate", "drum~Q[duty]", {"specification": "q_drum"}, None),
+        ("pressure", "drum~x[p]", {"specification": "q_drum"}, "specification:q_drum"),
+        ("dimensionless", "drum~x[level]", _OPENING, None),
+        ("pressure", "drum~x[p]", _OPENING, "drum.vapor_opening"),
+    ],
+)
+def test_an_events_value_is_of_its_targets_kind(
+    kind: str, variable: str, target: dict[str, str], name: str | None
+) -> None:
+    program = _gauge(kind, variable)
+    own = {"program": document_sha256(program), "output": "clock"}
+    value = {**own, "output": "gauge"}
+    event = {**EVENT, "function": own, "actions": [{"set": target, "value": value}]}
+    scenario = {**SCENARIO, "events": [event]}
+    if name is None:
+        (made,) = bound(
+            scenario=scenario, programs=[program], expressions=[_reading(kind)]
+        ).spec.events
+        assert made.actions[0].value == f"{document_sha256(program)}:gauge"
+        return
+    with pytest.raises(DynamicRefusedError) as refused:
+        bound(scenario=scenario, programs=[program], expressions=[_reading(kind)])
+    (found,) = refused.value.refusals
+    assert (found.coded.code, dict(found.coded.params), found.document, found.pointer) == (
+        "quantity_kind_mismatch",
+        {"event": "trip", "target": name},
+        "scenario",
+        "/events/0/actions/0/value",
+    )
+
+
+def test_a_parameter_left_out_takes_the_one_its_default_names() -> None:
+    """A-11: tau_t is tau_i where the document has none; it is a parameter like any other else."""
+    where = "/instances/2/parameters"
+    assert "tau_t" not in REVISION["instances"][2]["parameters"]
+    left_out = bound().problem.parameters
+    assert left_out["lic~p[tau_t]"] == left_out["lic~p[tau_i]"] == 200.0
+    entry = {**REVISION["instances"][2]["parameters"]["tau_i"], "value": 50.0}
+    given = bound(changed(REVISION, [(f"{where}/tau_t", entry)])).problem.parameters
+    assert (given["lic~p[tau_t]"], given["lic~p[tau_i]"]) == (50.0, 200.0)
+    with pytest.raises(DynamicRefusedError) as refused:
+        bound(changed(REVISION, [(f"{where}/tau_i", None)]))
+    (found,) = refused.value.refusals
+    assert found.coded.code == "parameter_missing" and found.coded.params["parameter"] == "tau_i"
 
 
 def test_two_events_may_set_one_target() -> None:
