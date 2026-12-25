@@ -145,7 +145,7 @@ checks:
     env: {}
     requires: []
     outputs: [docs/derivations/scripts/f7_absent.json]
-    inputs: []
+    inputs: [docs/derivations/scripts/f7_absent.py]
     cost_s: 33
     expect: 0
   - id: f7_rulings
