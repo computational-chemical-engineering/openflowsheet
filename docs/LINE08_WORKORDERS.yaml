@@ -672,10 +672,24 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['run-kind and route registries']
     lane: Sonnet
-    status: running
+    status: judged-miss
     order: 180
     branch: 'wp/F7-WO7a'
     brief: 'docs/briefs/LINE08-F7-WO7a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:145'
+    merge: null
+    note: ''
+    closed_by: ['F7-WO7a2']
+  - id: 'F7-WO7a2'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, F7-WO7a-PIN'
+    closes: ['pins, layer entry and closing run of F7-WO7a']
+    lane: Sonnet
+    status: running
+    order: 181
+    branch: 'wp/F7-WO7a'
+    brief: 'docs/briefs/LINE08-F7-WO7a2.md'
     judgment: null
     merge: null
     note: ''
