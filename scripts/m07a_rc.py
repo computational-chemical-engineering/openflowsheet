@@ -179,6 +179,11 @@ function, a registered digest and Frank's carry extended to name it):
   `tests/f7_runs_schema_support.py`'s `without_f7_runs`; `D_23` = `682d3e81…`
   (`tests/test_t08_w2_surface_digest.py`'s `F7_RUNS_SERVED_SHA256`), onto F7-WO1's c_22. It adds no
   tool and changes no description text, so item 4 is unchanged by it.
+- c_24, R-1314 (ADR 0066 D11, D12, ADR 0019 Amendment 11; F7-WO7b): the tool `submit_run`, the
+  progress members `time_s`, `time_end_s` and `segment`, and the `run` body's description without
+  its last sentence, stripped by `tests/f7_submit_schema_support.py`'s `without_f7_submit`; `D_24`
+  = `558eb7c8…` (`tests/test_t08_w2_surface_digest.py`'s `F7_SUBMIT_SERVED_SHA256`), onto c_23.
+  Its one new file is pinned at its own hash (`F7_SUBMIT_FILE_SHA256`); it changes no existing text.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -284,6 +289,10 @@ X06_FILE_SHA256: Final = {
 #: `REVIEW.json`.
 X11_FILE_SHA256: Final = {
     "fit_record": "ca6f9fde86862bcb860774b5746df5c5b3266506ade60eecd2031eaff2095cfc",
+}
+#: F7-WO7b (R-1314): the new operation's description file.
+F7_SUBMIT_FILE_SHA256: Final = {
+    "submit_run": "9cc5b1627e7e3a50301dc54dd3d68f3a0bc4e011cd9c0b0484121aaabeb529ea"
 }
 #: The two changed files as R-133 carried them: their reviewed hashes in `REVIEW.json` as v0.1.0
 #: released it (`PUBLIC_ROOT`).
@@ -556,6 +565,17 @@ def strip_f7_runs(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f7_submit(tools: Tools) -> Tools:
+    """s_24 (R-1314): `tools` without `submit_run` and the progress of a run in time
+    (`f7_submit_schema_support.without_f7_submit`)."""
+    t08_rc._tests_on_path()
+    from f7_submit_schema_support import without_f7_submit  # noqa: PLC0415
+
+    stripped = without_f7_submit(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -706,6 +726,12 @@ LINKS: Final = (
         strip_f7_runs,
         "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a",
     ),
+    Link(
+        "c_24",
+        "R-1314",
+        strip_f7_submit,
+        "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332",
+    ),
 )
 
 
@@ -799,7 +825,7 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22 and c_23 changed no file
-    and added none)."""
+    and added none; F7's c_24 added `submit_run.md`)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415
@@ -822,8 +848,8 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
     """§5.3 item 4 on `texts` (operation name -> description file): one line per failure. The
     tools are `v17-c2`'s 17, MSG's `explain` (c_4), ST's `get_stream_table` (c_7), F1's
     `list_capabilities` and `check_admission` (c_9), F3's five `Records` tools (c_10) and X06's
-    nine tools (c_12: `Branches`, `SolvePolicies`, `Administration`) and X11's `fit_record`
-    (c_18), each file at its pinned hash."""
+    nine tools (c_12: `Branches`, `SolvePolicies`, `Administration`), X11's `fit_record`
+    (c_18) and F7's `submit_run` (c_24), each file at its pinned hash."""
     problems: list[str] = []
     pinned = {
         **V17_C2_FILE_SHA256,
@@ -833,12 +859,14 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
         **F3_FILE_SHA256,
         **X06_FILE_SHA256,
         **X11_FILE_SHA256,
+        **F7_SUBMIT_FILE_SHA256,
     }
     if sorted(texts) != sorted(pinned):
         problems.append(
             f"tools {sorted(texts)} are not v17-c2's 17, MSG's explain, ST's get_stream_table, "
             "F1's list_capabilities and check_admission, F3's five Records tools and X06's three "
-            "Branches, two SolvePolicies and four Administration tools and X11's fit_record"
+            "Branches, two SolvePolicies and four Administration tools, X11's fit_record and "
+            "F7's submit_run"
         )
     for name in sorted(set(texts) & set(pinned)):
         if name in CHANGED:
@@ -855,6 +883,8 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
             expected, source = X06_FILE_SHA256[name], "X06's"
         elif name in X11_FILE_SHA256:
             expected, source = X11_FILE_SHA256[name], "X11's"
+        elif name in F7_SUBMIT_FILE_SHA256:
+            expected, source = F7_SUBMIT_FILE_SHA256[name], "F7's"
         else:
             expected, source = V17_C2_FILE_SHA256[name], "v17-c2's"
         found = hashlib.sha256(texts[name].encode("utf-8")).hexdigest()
