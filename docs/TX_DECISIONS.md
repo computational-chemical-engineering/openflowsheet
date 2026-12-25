@@ -91,3 +91,34 @@ note"). Each `DECISION` is revertible on its own.
 - **DECISION TX-WO1b-7.** The registered scale of B in TX-6 is 3.65e-5; `tests/tx/cases.py` had 4e-5 and is corrected. No band of WO1a's tests moved.
 - **DECISION TX-WO1b-8.** `step_too_short` and `step_limit` are reasons of `time_step_refused`. The catalogue's text for that code speaks of halving
   only; its variants for the two reasons go with WO3's codes.
+- **MEASURED TX-WO1b-9 (part B, A1, A5, A6, A7).** `tests/tx/test_small_cases.py`; band: E/rtol 100, steps 5 times IDAS's and 1.5 times the probe's:
+
+| Case | rtol | Steps (probe, IDAS) | E/rtol (probe) | Closure, worst | Steps at order 4, 5 | Smallest h/s_0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| TX-1, break at 400 s | 1e-4 | 48 (54, 62) | 2.24 (1.12) | 5.7e-13 | 13, 1 | 9.7e-2 |
+| | 1e-6 | 92 (99, 212) | 1.23 (0.43) | 3.4e-14 | 11, 39 | 4.1e-2 |
+| | 1e-8 | 172 (171, 292) | 2.20 (3.54) | 1.3e-14 | 12, 99 | 1.6e-2 |
+| TX-3 | 1e-4 | 34 (33, 35) | 4.81 (4.70) | 4.3e-14 | 5, 0 | 1.2e-2 |
+| | 1e-6 | 64 (64, 74) | 7.45 (7.36) | 4.2e-15 | 26, 14 | 1.4e-2 |
+| | 1e-8 | 121 (123, 220) | 5.78 (5.23) | 9.6e-14 | 7, 83 | 3.1e-3 |
+
+  TX-6 is in TX-WO1b-1. The probe ran TX-1 without the algebraic start slope of 2.5, the loop has it.
+- **MEASURED TX-WO1b-10 (controls that must fail, at rtol 1e-6).** Signed rule with the corrector of 2.3: 1670 steps and `step_too_short` at 2.4e10 s.
+  psi from x and no row test: closure 8.0e-8 (8.1e-6 at 1e-4). No doubling rule at 1e-4: 1.5e-9. k3 1 % low: E = 2.285e-3 (registered 2.286e-3).
+- **MEASURED TX-WO1b-11 (M1).** Chain with k_2 = 1e7, k_1 from 1 to 10 at 1 s, rtol 1e-10: ends in 1220 steps, closure 7.5e-13, first step after
+  the jump 3.6e-18 s. With s going on from 1 s in the rows: `step_too_short` at t = 1 s.
+- **MEASURED TX-WO1b-12 (M3).** TX-1 at 1e-6: 92 steps alone, the same 92 instants with 1000 quiet columns as a second block, 64 as one block.
+- **MEASURED TX-WO1b-13 (the shortest step).** The smallest h/s_0 of any attempt in all runs that ended is 3.1e-3 (TX-3 at 1e-8), 9e11 times 2^-48.
+  The bound was met only by the two controls above. Events (WO2) will make shorter steps.
+- **DECISION TX-WO1b-14.** The blocks stand in `WeightedNorm.blocks`, beside `atol`, since both are one number per column and come from the same maker;
+  `weights.blocks_of(columns, owner_of, leaves)` makes them from `units_v2.binding.owner_of`. Nothing in the product calls it yet: WO3 makes
+  the weights of a run. Alternative: a member of `RunProblem`, which nobody would read before then.
+- **DECISION TX-WO1b-15.** The count of 10 refusals `balance_row_not_closed` is per row over the whole run, not set back at a restart, and the refusal that
+  completes it ends the run. An attempt that ends from its second start point is no refusal.
+- **FINDING TX-WO1b-16 (noise in a balance row).** Section 3's table has "step limit" at noise 1e-10 in the chain with k_2 = 1e6. The built loop ends that run: 198
+  steps, 2 refusals, closure 9.2e-12, inside TX-A7. Its corrector starts a second time and so draws other noise. The typed end that names the
+  row comes at 3e-10 (t = 2.6e-5 s), 1e-9 and 3e-9, and at 1e-8 at the start. The test holds 1e-9. The rules of section 3 are unchanged.
+- **FINDING TX-WO1b-17 (P1).** The signed rule fails with a corrector that stops at 0.1 weights, not with F7's (a Jacobian per iteration, 1e-13): that one makes
+  TX-6 at 1e-6 in the same 436 steps, closure 8.9e-14, at its higher cost per step. So P1's "at every corrector tolerance" is what is false.
+- **MEASURED TX-WO1b-18 (faults in the code, scratch copy).** Each is caught by `test_control.py`: accept test 100 times too lax (8 tests), order at most 3 (6), sigma without
+  its factor j (10), M without alpha_{k+1} (8), a raise one step early (1), a doubling one step early (3). The registered cases alone miss four of the six.

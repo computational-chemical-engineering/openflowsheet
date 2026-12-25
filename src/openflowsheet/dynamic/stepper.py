@@ -158,14 +158,7 @@ class _Loop:
 
     def advance(self) -> None:
         """One attempt at a step, and what happens at its end when it is accepted."""
-        stop = self.state.s_stop
-        left = stop - self.state.history[0].s
-        ahead = self._ahead(left)
-        h, end = ahead.h, None
-        if left <= h * (1.0 + _JOIN):
-            h, end = left, stop
-        self.state.lay_slope(h)
-        found = self.search.step(h, end, ahead.order, ahead.smallest)
+        found = self._attempted()
         self.result.solves += found.solves
         if found.trial is None:
             if found.reopen is not None:  # the opening at t was not the step's: a further group
@@ -178,6 +171,22 @@ class _Loop:
         if found.hits or at_break:
             self.regroup.at(found.hits, at_break, found.near_threshold)
 
+    def _attempted(self) -> Found:
+        stop = self.state.s_stop
+        left = stop - self.state.history[0].s
+        try:
+            ahead = self._ahead(left)
+            h, end = ahead.h, None
+            if left <= h * (1.0 + _JOIN):
+                h, end = left, stop
+            self.state.lay_slope(h)
+            return self.search.step(h, end, ahead.order, ahead.smallest)
+        except NoStepError as error:
+            params = {"reason": error.reason, "time": f"{self.state.t:.9g}"}
+            if error.row is not None:
+                params["row"] = error.row
+            raise RunEndError(Coded("time_step_refused", params)) from None
+
     def _ahead(self, left: float) -> Proposal:
         """The control's next attempt, `left` before the next stop; the first one after a restart
         gets the slope there."""
@@ -188,11 +197,7 @@ class _Loop:
                 state.problem, state.spec.differential_map, self.result.ledger, state.x, state.rates
             )
             control.restarted(state.history[0], state.slope, left)
-        try:
-            return control.ahead(state.history[0].s, left)
-        except NoStepError as error:
-            params = {"reason": error.reason, "time": f"{state.t:.9g}"}
-            raise RunEndError(Coded("time_step_refused", params)) from None
+        return control.ahead(state.history[0].s, left)
 
     def _accept(self, trial: Trial, found: Found) -> None:
         state, solved = self.state, trial.solved

@@ -8,6 +8,7 @@ the step earlier.
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -38,11 +39,12 @@ __all__ = [
 
 
 class NoStepError(Exception):
-    """The control has no further step: `step_too_short` or `step_limit`."""
+    """The control has no further step: `step_too_short`, `step_limit`, or `balance_row_not_closed`
+    with the `row`."""
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, row: str | None = None) -> None:
         super().__init__(reason)
-        self.reason = reason
+        self.reason, self.row = reason, row
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,7 +73,8 @@ class StepControl(Protocol):
         attempt is another one."""
 
     def refused(self, why: StepRefusedError) -> bool:
-        """Whether the control has another attempt for a step that has no solution."""
+        """Whether the control has another attempt for a step that has no solution. Raises
+        `NoStepError`."""
 
     def accepted(self, trial: Trial, past: Sequence[HistoryRow]) -> None:
         """`trial` is the step that was made over the rows `past`."""
@@ -137,6 +140,10 @@ _REFUSED: Final = 2.0**-30
 _QUARTER: Final = 0.25
 #: Test failures of one step from which on the order is 1.
 _FAILURES: Final = 3
+#: A balance row that did not close this often, and in more than this part of the accepted steps,
+#: ends the run: noise in the row does not go away with shorter steps.
+_OPEN: Final = 10
+_OPEN_PART: Final = 1.0 / 20.0
 #: From this order on a doubling waits for order + 1 steps after the last one (section 3,
 #: "Rounding").
 _WAITS: Final = 3
@@ -254,6 +261,8 @@ class ErrorControl:
     steps: int = 0
     rejected: int = 0
     unsolved: int = 0
+    #: Refusals `balance_row_not_closed` by row.
+    open_rows: Counter[str] = field(default_factory=Counter)
     #: The smallest h/s of any attempt with s > 0.
     shortest: float = math.inf
     _judged: tuple[Trial, Estimates] | None = field(default=None, repr=False)
@@ -308,6 +317,11 @@ class ErrorControl:
         """A step whose corrector does not end is tried at a quarter of its length, at its order. A
         refused evaluation is the search's: it may hold an event."""
         assert self._first is not None
+        if why.reason == "balance_row_not_closed":
+            self.open_rows[why.message] += 1
+            count = self.open_rows[why.message]
+            if count >= _OPEN and count > _OPEN_PART * self.steps:
+                raise NoStepError(why.reason, why.message)
         shorter = _QUARTER * self.h
         if why.reason in ("domain", "below_bound") or shorter < _REFUSED * self._first:
             return False

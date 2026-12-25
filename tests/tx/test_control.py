@@ -226,6 +226,22 @@ def test_a_step_without_a_solution_keeps_its_order(monkeypatch: pytest.MonkeyPat
     assert control.h == 8.0 * 2.0**-30
 
 
+@pytest.mark.parametrize(("steps", "refusals"), [(0, 10), (199, 10), (200, 11), (400, 21)])
+def test_a_row_that_stays_open_ends_the_run(steps: int, refusals: int) -> None:
+    """Ten refusals of one row, and more than one in twenty accepted steps."""
+    control = ErrorControl(ControlSettings(_norm(1.0)), h=8.0, steps=steps)
+    for count in range(1, refusals + 1):
+        control._first = control.h = 8.0
+        control.refused(StepRefusedError("balance_row_not_closed", "other")) if count < 9 else None
+        control._first = control.h = 8.0
+        if count < refusals:
+            assert control.refused(StepRefusedError("balance_row_not_closed", "row"))
+            continue
+        with pytest.raises(NoStepError) as end:
+            control.refused(StepRefusedError("balance_row_not_closed", "row"))
+        assert (end.value.reason, end.value.row) == ("balance_row_not_closed", "row")
+
+
 @pytest.mark.parametrize(
     ("order", "steps"), [(1, 1), (2, 1), (3, 4), (4, 5), (5, 6)], ids="order {}".format
 )

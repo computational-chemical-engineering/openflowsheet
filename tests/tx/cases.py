@@ -37,7 +37,7 @@ from openflowsheet.dynamic.formula import (  # noqa: E402
     combined,
     extrapolation,
 )
-from openflowsheet.dynamic.inputs import TimeInput  # noqa: E402
+from openflowsheet.dynamic.inputs import TimeInput, input_values, segments_at  # noqa: E402
 from openflowsheet.dynamic.ledger import Balance  # noqa: E402
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings  # noqa: E402
 from openflowsheet.dynamic.run_state import RunEndError  # noqa: E402
@@ -57,6 +57,7 @@ class Case:
     #: The fluxes of each balance row at a state, one by one: a closure is small against their
     #: sizes.
     fluxes: Callable[[Any], Any]
+    inputs: tuple[TimeInput, ...] = ()
 
     def settings(self, rtol: float, **numbers: Any) -> RowCorrectorSettings:
         """The registration's weights: atol_q = rtol s_q."""
@@ -100,6 +101,49 @@ def tank(made: type[SpecProblem] = SpecProblem) -> Case:
     return Case(problem, {"m": MASS, "F_out": RATE * MASS}, scales, lambda x: [(FEED, -x[1])])
 
 
+# TX-1, whole: the energy and an inflow that steps at 400 s ----------------------------------------
+
+STEP = TimeInput("F_in", "piecewise_constant", (400.0,), (FEED, 3.0))
+HEAT, WARM, WARMTH, COLD = 4000.0, 350.0, 40000.0, 300.0
+
+
+def heated(quiet: int = 0) -> Case:
+    """With `quiet` columns that stay at 1 beside it."""
+    still = [f"quiet_{k}" for k in range(quiet)]
+    scales = {"m": 1500.0, "U": 3e8, "F_out": 3.0, "T": 100.0} | dict.fromkeys(still, 1.0)
+
+    def fixed(name: str) -> Any:
+        return lambda x, p: x[name] - 1.0
+
+    problem = SpecProblem(
+        list(scales),
+        [
+            ("mass", lambda x, p: p["F_in"] - x["F_out"], "m"),
+            (
+                "energy",
+                lambda x, p: (
+                    p["F_in"] * HEAT * (WARM - COLD) - x["F_out"] * HEAT * (x["T"] - COLD) + WARMTH
+                ),
+                "U",
+            ),
+            ("outflow", lambda x, p: x["F_out"] - p["k"] * x["m"], None),
+            ("content", lambda x, p: (x["U"] - x["m"] * HEAT * (x["T"] - COLD)) / 3e8, None),
+            *((f"row_{name}", fixed(name), None) for name in still),
+        ],
+        {"F_in": FEED, "k": RATE},
+        lower={"m": 0.0},
+        scales=scales,
+    )
+
+    def fluxes(x: Any) -> list[tuple[float, ...]]:
+        inflow = problem.parameters["F_in"]
+        leaving = -x[2] * HEAT * (x[3] - COLD)
+        return [(inflow, -x[2]), (inflow * HEAT * (WARM - COLD), leaving, WARMTH)]
+
+    start = {"m": 400.0, "U": 3.2e7, "F_out": 0.8, "T": 320.0} | dict.fromkeys(still, 1.0)
+    return Case(problem, start, scales, fluxes, (STEP,))
+
+
 # TX-3, index 1 with an algebraic loop ------------------------------------------------------------
 
 
@@ -122,7 +166,7 @@ def dimer() -> Case:
 # TX-6, Robertson ---------------------------------------------------------------------------------
 
 
-def robertson(problem: type[SpecProblem] = SpecProblem) -> Case:
+def robertson(problem: type[SpecProblem] = SpecProblem, k3: float = 1e4) -> Case:
     scales = {"A": 1.0, "B": 3.65e-5, "C": 1.0}
     rows = [
         ("a_hold", lambda x, p: p["k3"] * x["B"] * x["C"] - p["k1"] * x["A"], "A"),
@@ -136,16 +180,42 @@ def robertson(problem: type[SpecProblem] = SpecProblem) -> Case:
     made = problem(
         ["A", "B", "C"],
         rows,
-        {"k1": 0.04, "k2": 3e7, "k3": 1e4},
+        {"k1": 0.04, "k2": 3e7, "k3": k3},
         lower=dict.fromkeys("ABC", 0.0),
         scales=scales,
     )
 
     def fluxes(x: Any) -> list[tuple[float, ...]]:
-        r1, r2, r3 = 0.04 * x[0], 3e7 * x[1] ** 2, 1e4 * x[1] * x[2]
+        r1, r2, r3 = 0.04 * x[0], 3e7 * x[1] ** 2, k3 * x[1] * x[2]
         return [(-r1, r3), (r1, -r2, -r3), (r2,)]
 
     return Case(made, {"A": 1.0, "B": 0.0, "C": 0.0}, scales, fluxes)
+
+
+# a chain A, B, C with a fast second step ----------------------------------------------------------
+
+
+def chain(k2: float, k1: TimeInput | None = None, problem: type[SpecProblem] = SpecProblem) -> Case:
+    scales = {"A": 1.0, "B": 1.0 / k2, "C": 1.0}
+    rows = [
+        ("a_hold", lambda x, p: -p["k1"] * x["A"], "A"),
+        ("b_hold", lambda x, p: p["k1"] * x["A"] - p["k2"] * x["B"], "B"),
+        ("c_hold", lambda x, p: p["k2"] * x["B"], "C"),
+    ]
+    made = problem(
+        ["A", "B", "C"],
+        rows,
+        {"k1": 1.0, "k2": k2},
+        lower=dict.fromkeys("ABC", 0.0),
+        scales=scales,
+    )
+
+    def fluxes(x: Any) -> list[tuple[float, ...]]:
+        first, second = made.parameters["k1"] * x[0], k2 * x[1]
+        return [(-first,), (first, -second), (second,)]
+
+    inputs = () if k1 is None else (k1,)
+    return Case(made, {"A": 1.0, "B": 0.0, "C": 0.0}, scales, fluxes, inputs)
 
 
 # the loop with its own steps ----------------------------------------------------------------------
@@ -201,6 +271,8 @@ class Chosen:
         for old, new in itertools.pairwise(rows):
             if not new.order:
                 continue
+            inputs = self.case.inputs
+            self.case.problem.set_values(input_values(inputs, segments_at(inputs, old.t), new.t))
             through = through + (new.s - old.s) * np.array(self.case.passing(new.x))
             held, start = new.x[places], first.x[places]
             missed = np.abs(held - start - (new.q - first.q).sum(axis=0))
@@ -219,13 +291,14 @@ def chosen(
     rtol: float,
     *,
     corrector: Any = None,
-    inputs: Sequence[TimeInput] = (),
+    blocks: Any = None,
     **numbers: Any,
 ) -> Chosen:
-    """The run to `t_end` at `rtol`; `numbers` are of `ControlSettings`."""
-    given = loop_problem(case.problem, t_end, balances=case.balances, inputs=inputs)
-    corrector = corrector or case.settings(rtol)
-    control = ErrorControl(ControlSettings(case.settings(rtol).norm, **numbers))
+    """The run to `t_end` at `rtol`; `blocks` are of its norm, `numbers` of `ControlSettings`."""
+    given = loop_problem(case.problem, t_end, balances=case.balances, inputs=case.inputs)
+    norm = dataclasses.replace(case.settings(rtol).norm, blocks=blocks)
+    corrector = corrector or RowCorrectorSettings(norm)
+    control = ErrorControl(ControlSettings(norm, **numbers))
     settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
     loop = _Loop(given, opened(case.problem, case.start), settings, lambda row: None, control)
     try:
