@@ -309,6 +309,27 @@ parameter or result field changes, and nothing a v1 document is read, stored, ha
   `scripts/m07a_rc.py`, R-1072; `F2_SERVED_SHA256` in `tests/test_t08_w2_surface_digest.py`; `9a4b4eb3…` before
   F2-WO8); with F2's additions removed (`tests/f2_schema_support.py`) it is F3's `f7ec3c94…` exactly.
 
+## Amendment 11 (follows from ADR 0066, Accepted 2026-12-24 with its Amendment 1; F7) — pointer to ADR 0066
+
+This text is what ADR 0066 D11, D12 and Amendment 1 A-7, A-9 fix (Accepted by the user, Decision Desk
+`ofs-08-f7-adr-0066`, 2026-12-24); it decides nothing of its own. Additive; no `required` list changes, and every
+stored request keeps its SHA:
+
+- **`JobControl.submit_run`** (right `execute`, all four transports: `POST /v1/runs`, MCP tool `submit_run`). Request
+  `{run_kind: {id, version?}, documents: {<role>: {revision_id} | {artifact_id} | {sha256}}, policy_id, options,
+  resume_from: <artifact_ref> | null, idempotency_key}`; response the `Job`. The kind's `inputs` judge the documents.
+- **Dispatch by `job_operation: "solve" | "optimize" | "run"`.** `simulation` makes exactly the job of
+  `submit_job({operation: "solve"})`, `optimization` exactly that of `optimize`; every other kind makes a job with the
+  operation `run`. A declared kind is `ApiError unsupported` with `detail.code = run_kind_unavailable`, no job made.
+- **`job.schema.json`.** `operation` gains `run`; `job_request` the branch `run_body` (the request above less its key);
+  `job_result` gains `run_kind: [id, version]`, `result: <artifact_ref> | null` and `verification_status | null`,
+  present iff the operation is `run`; `progress` gains the optional, nullable `time_s`, `time_end_s` and `segment`.
+- **`validation-report.schema.json`.** `task` gains `transient`, `synthesis`, `batch`, `analysis`, `status` the four
+  `READY_FOR_*` of them. `validate` for a task whose kinds are all unbuilt is refused `run_kind_unavailable`.
+- **`resume_from`** on a kind without checkpoints is refused `checkpoint_unsupported(<kind>)`, `simulation` always.
+
+Built by F7-WO7a and F7-WO7b (`docs/F7_DECISIONS.md`); the served MCP tool list moves by the links c_23 and c_24.
+
 ## Amendment 12 (Accepted 2026-11-27 by the user, with ADR 0067; Proposed 2026-11-27; F8) — pointer to ADR 0067
 
 Amendment 12 is decided in ADR 0067 D2, D5; this paragraph points at it. Additive; nothing a v1 manifest, bundle or

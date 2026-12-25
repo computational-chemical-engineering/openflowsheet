@@ -141,3 +141,5 @@ ADR 0001 D5's reference convention `SYN-001-ref-v1` also carries ADR 0011 D2's d
 
 **F7, ADR 0066 Amendment 1 (Accepted 2026-12-24, card `ofs-08-f7-adr-0066` A, signed 2026-12-24T14:27:40Z).** ADR 0001 D1.3 gains four quantity kinds, `volume` (m3), `time` (s), `amount` (mol) and `energy` (J), without a lower bound: an additive enum
 widening of `quantity.schema.json` and `units.json`, made by F7-WO1. Every existing document stays valid.
+
+**F7, ADR 0066 D11 and Amendment 1 A-7, A-9 (Accepted 2026-12-24), as ADR 0019 Amendment 11.** Additive. `JobControl` gains `submit_run(*, run_kind, documents, idempotency_key, policy_id="default", options=None, resume_from=None) -> Job` on all four transports (route `POST /v1/runs`, MCP tool `submit_run`), right `execute`. The job operation `run`, its request branch and its three job-result members, and the three optional progress members of D12, join `job.schema.json`. The served MCP tool list moves by the links c_23 and c_24 (`without_f7_runs`, `without_f7_submit`).
