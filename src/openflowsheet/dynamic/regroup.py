@@ -10,7 +10,11 @@ and what fires is a further group at the same instant.
 
 **A slot that appears** has amount 0 at the instant itself, so the re-initialisation holds the set
 before, and the new one opens after it, with the slot at the policy's seed. `Reopen` takes back or
-replaces such an opening when the first step does not bear it out.
+replaces such an opening when the first step does not bear it out. A group that holds only phases
+that appear, each located, changes nothing at the instant itself: the end of the step satisfies
+every row in the set before, and its state is kept without a held solve (R-1265). In a rigid volume
+full of liquid that solve may have no answer: past the band the stability test refuses the old set,
+and the vapour of the new one is less than the least phase fraction.
 
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
 `slide_firings` firings in a row, each within `slide_steps` accepted steps of the last, are too
@@ -63,7 +67,7 @@ _DISTANCES: Final = (1.0, 10.0, 100.0, 1000.0)
 class GroupRecord:
     """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
     (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
-    `solves`: of each location, by the event's or the
+    `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
     coordinate's name. `recorded`: the events had no action and nothing was re-initialised."""
 
     t: float
@@ -148,8 +152,12 @@ class Regroup:
             raise RunEndError(Coded("holdup_dormancy_unsupported", {"unit": volumes[emptied[0]]}))
         self._assign(result.after, at_break)
         before = dict(state.held)
-        attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
-        further = self._remembered(hits)
+        if not at_break and all(_appears(hit) for hit in hits):
+            attempts = 0
+            further = self._kept(hits)
+        else:
+            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
+            further = self._remembered(hits)
         self._seeded(hits, before)
         changes = tuple(
             self._change(subject[0], subject[1], value)
@@ -240,6 +248,19 @@ class Regroup:
             self._opened(point, state.past[point])
         return len(result.attempts)
 
+    def _kept(self, hits: Sequence[Hit]) -> Sequence[Hit]:
+        """The group of `hits` that are all phases that appear: the state is that of the step's end,
+        and a point opens past it as after a held solve. Gives the other functions that fire; one
+        of `hits` that fired from its band is still past it."""
+        state = self._state
+        self._restarted(state.x)
+        self._readings = state.reader.readings(state.x)
+        for hit in hits:
+            state.unproven.add(hit.key[1])
+            self._opened_past(hit)
+        fired = {hit.key for hit in hits}
+        return [hit for hit in self._remembered(hits) if hit.key not in fired]
+
     def _as_declared(self) -> None:
         """The declared rows in every place. The contract tells a problem only of the regimes and
         forms that differ from these, where a solve starts; here one problem has all the solves of
@@ -268,9 +289,9 @@ class Regroup:
 
     def _far_enough(self, hit: Hit, beyond: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """`beyond`, or further on the line from the event through it, up to a step's length, where
-        the kernel first answers the set without the slot that left: near its boundary a method may
-        still find two phases (FINDING F7-WO6c-B), and in a large volume 1e-3 of a step moves the
-        contents by less than that. `beyond` itself where no such state is found."""
+        the kernel first answers the set without the slot that left: in a large volume 1e-3 of a
+        step moves the contents by less than the error of the line there (R-1263). `beyond` itself
+        where no such state is found."""
         state, point, wanted = self._state, hit.key[1], self._prescribed(hit)
         if wanted is None:
             return beyond
@@ -340,9 +361,9 @@ class Regroup:
         return Hit(key, 0.0, state.t, 0.0, 0, past)
 
     def _seeded(self, hits: Sequence[Hit], before: Mapping[tuple[str, str], Any]) -> None:
-        """Opens the slots that appeared, for the next step. Not where the re-initialisation found
+        """Opens the slots that appeared, for the next step. Not where a held solve found
         the new set itself: an event from the band is past the band, and there the closure's
-        stability test already refuses the set `before`."""
+        stability test already refuses the set `before` (a group with other events, R-1213)."""
         state = self._state
         for hit in hits:
             coordinate, point, name = hit.key
@@ -376,6 +397,12 @@ class Regroup:
     def _change(self, coordinate: str, subject: str, before: Any) -> tuple[str, str, str, str]:
         after = self._state.held[coordinate, subject]
         return coordinate, subject, _rendered(coordinate, before), _rendered(coordinate, after)
+
+
+def _appears(hit: Hit) -> bool:
+    """A phase set's event that a step located, other than a slot that leaves."""
+    coordinate, _, name = hit.key
+    return coordinate == "phase_set" and not name.startswith("-") and hit.solves > 0
 
 
 def _off_bounds(

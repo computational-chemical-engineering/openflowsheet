@@ -38,7 +38,8 @@ def test_a_phase_appears_and_leaves(h: float, order: int, tolerance: float) -> N
     assert born.changes == (("phase_set", "V1#cv", "FLUID", "FLUID+FLUID.2"),)
     assert gone.changes == (("phase_set", "V1#cv", "FLUID+FLUID.2", "FLUID"),)
     assert [solves for r in (born, gone) for _, solves in r.solves if solves > 12] == []
-    assert born.attempts == gone.attempts == 1
+    # a phase that appears alone keeps the state at the end of the step: no held solve (R-1265)
+    assert (born.attempts, gone.attempts) == (0, 1)
     for entry in result.ledger_document()["balances"]:
         assert abs(entry["closure"]) <= 1e-12 * max(entry["throughput"], 1e-300)
 

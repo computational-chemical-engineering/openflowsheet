@@ -83,6 +83,24 @@ def test_a_drum_that_floods_keeps_its_liquid() -> None:
     assert [last[at(v)] for v in ("V@mixed~n[H2O]", "drum~x[flow_vapor]")] == [0.0, 0.0]
 
 
+def test_vapour_comes_back_in_a_flooded_drum() -> None:
+    """R-1265. At the instant itself no set passes both tests of a held solve: the liquid is 1e-9 of
+    the latent heat past saturation, and the vapour that belongs there is 8e-14 of the contents. The
+    step after it judges the new set."""
+    found = drum(0.5, [feed([5.0], [100.0, 200.0])], 240.0)
+    problem, result = drum_run(found, StepSettings(10.0))
+    assert result.end is None and result.rows[-1].t == 240.0
+    phases = [r for r in result.groups if r.changes and r.changes[0][0] == "phase_set"]
+    assert [r.changes[0][3] for r in phases] == ["LIQUID", "VAPOR+LIQUID"]
+    left, back = phases
+    assert left.t == pytest.approx(185.036, abs=0.1) and back.t == pytest.approx(218.83, abs=0.1)
+    assert left.attempts > 0 and back.attempts == 0
+    level = problem.variable_ids.index("drum~x[level]")
+    assert all((row.x[level] < 1.0) == (row.t > back.t) for row in result.rows if row.t > left.t)
+    for entry in result.ledger_document()["balances"]:
+        assert abs(entry["closure"]) <= 1e-13 * entry["throughput"]
+
+
 def test_a_controller_is_read_without_the_point_that_opened_past_the_event() -> None:
     """After a group the water may be open at a set that refuses the event's own state. The point's
     functions then have no value; the controller's is the one from before (R-1222)."""

@@ -53,8 +53,9 @@ def test_a_phase_change_where_the_other_set_refuses(
     start: Any, duty: Any, t_end: float, alone: str
 ) -> None:
     """Both events are at saturation: the contents have the enthalpy of the one phase that is left,
-    on IAPWS-95 at the event's pressure. FINDING F7-WO6c-B: the one-phase temperature solve gives up
-    a little before the boundary, so a phase appears early by up to 5.1e-6 of the latent heat."""
+    on IAPWS-95 at the event's pressure. A phase appears early by up to 5.1e-6 of the latent
+    heat: near the boundary an iterate of the step passes it, the method refuses that iterate, and
+    the bisection takes the trial for one that has no solution (FINDING F7-WO6d-A)."""
     case, result = _water(start, duty, t_end)
     assert result.end is None and result.rows[-1].t == t_end
     born, gone = [r for r in result.groups if r.changes]

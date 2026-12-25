@@ -64,10 +64,10 @@ def test_liquid_appears_and_leaves(order: int, h: float, appears: Any, leaves: A
     born, gone = _changes(result)
     assert born.changes == (("phase_set", POINT, "FLUID", "FLUID+FLUID.2"),)
     assert gone.changes == (("phase_set", POINT, "FLUID+FLUID.2", "FLUID"),)
-    for event, (t, solves) in ((born, appears), (gone, leaves)):
+    for event, (t, solves), attempts in ((born, appears, 0), (gone, leaves, 1)):
         assert event.t == pytest.approx(t, abs=6e-6)
         assert dict(event.solves)[POINT] == solves
-        assert event.attempts == 1
+        assert event.attempts == attempts  # no held solve for a phase that appears (R-1265)
     for entry in result.ledger_document()["balances"]:
         assert abs(entry["closure"]) <= 1e-14 * entry["throughput"]
     at = problem.variable_ids.index

@@ -180,14 +180,15 @@ def test_a_phase_that_goes_at_once_is_taken_back() -> None:
 
 def test_a_phase_that_was_taken_back_appears_from_the_band() -> None:
     """W21 in the loop: refused, the function counts as in its band. Cooled again after 2e-8 s,
-    before it is above the band, it fires where it leaves the band; the re-initialisation finds the
-    two phases there itself, and no third one is seeded."""
+    before it is above the band, it fires where it leaves the band, and is seeded there like any
+    other, without a held solve (R-1265)."""
     result = _flipped(_born(), 2e-8)
     assert result.end is None and result.rows[-1].t == 1.0
     changes = [r.changes[0][2:] for r in result.groups if r.changes]
     assert changes == [(ONE, TWO), (TWO, ONE), (ONE, TWO)]
     again = result.groups[-1]
     assert 0.0 < again.t - _born() - 2e-8 < 1e-6
+    assert again.attempts == 0
 
 
 def test_a_phase_that_no_step_holds_ends_typed(monkeypatch: pytest.MonkeyPatch) -> None:
