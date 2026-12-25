@@ -322,3 +322,59 @@ Authority: `docs/derivations/F7-absent.md` (R-1149); values `docs/derivations/sc
 
 **Measured with a scratch prototype** (not committed): against the JSON at four states, worst 2.0e-10; `ProbeTank`'s Jacobian, every column, worst 7.0e-7 (today 0.079 to 0.73); first step
 after a new component enters: 3 to 5 iterations instead of 4 to 7, 18 of 18 cases, same solution to 5e-14.
+
+## F7-WO2c (the column of an absent component in dynamic problems), 2026-12-25, base e032d5f12
+
+Authority: `docs/derivations/F7-absent.md` sections 1, 2, 4, 6, 7, 10 (R-1149). Code 884d16f62; pins 4b17db731.
+
+**Premise check.** The four files are in `COMPILER_MODULES` and in no implementation set of the registry: 63 of its 106 entries declare modules
+(the methods, `std.*` units, roles and kinds), none of them one of the four, nor `compile/structure_v2.py` or `material/point_eval.py`. The
+single-file hashes of the legacy providers are `thermo/*`'s. So only `compiler_sha256` moves, and items 1 to 5 were built in full, item 3 included.
+
+- **DECISION F7-WO2c-1: the formulas are in a new module, `phase/entering.py`,** not beside `_implicit_spec`. In `multiphase.py` they took it from
+  1998 to 2062 lines, past `codehealth`'s 2000. Now 2010, for the call, the keyword and the record. Alternative: in `multiphase.py`. Reversible by: moving the module back.
+- **DECISION F7-WO2c-2: `no_derivative` is filled at every point, not only at a face's.** Section 2 says `_evaluate_face` alone reads the switch, and that an empty
+  list means every column is the derivative; a point without a face solution would then be silent. `MaterialModel._named` names there: all absent components in two
+  phases, those the one phase does not hold, and all where the entropy enters. Reversible by: that method.
+- **DECISION F7-WO2c-3: +0.0 where the table says "+0.0, as today" and today is not +0.0.** Today's columns there hold -dY/dN_c at a given h, N_c's
+  own amount in a phase that does not hold it (`pr-c1-v1`: 1.0), and the total's part at a C = 1 split. The table's value is taken; the columns are named either way.
+- **DECISION F7-WO2c-4: a point with no amount at all** (sheet C4, dormant) names every amount: its rows are +0.0 by rule, not derivatives.
+- **DECISION F7-WO2c-5: with the switch on, a zero-amount column the delegate does not answer is NaN on the face, not +0.0.** So `entering_columns` sees it, gives
+  +0.0 and names it. A native face's non-finite column is treated in the same way. Alternative: +0.0, a wrong column with an empty list.
+- **DECISION F7-WO2c-6: the delegate's call without `s` is one more,** beside today's calls, whose answers for the present components are kept to the bit. Only points with an
+  absent component and `s` among the items (each `DelegatedFace.evaluate`) pay it, and only for the rows, not in the flash or the set's Newton.
+- **FINDING F7-WO2c-1.** No shipped method opens two phases of one present component beside absent ones: `pr-c1-v1` over NH3 is refused ("changes sign across a label
+  change without coexistence", 2 to 30 bar) and `wilson-ig-v2` over CH3OH is refused at (T, P) (`unknown_property: v`). That row of section 2 is tested on an evaluation made by hand.
+  So a (h, P) point of a delegated method over one boiling component beside absent ones is refused, with or without the switch. Not touched.
+- **FINDING F7-WO2c-2.** `MaterialModel.entering` is not in the exact cache's key. It must be set before a point is evaluated, as `compile_units` does.
+- **Confirmed** (section 7, item 5): nothing outside `phase/flash.py` reads `EquilibriumResult.temperature_row` or `amount_rows`; the reads in `material/model.py` are of `FixedSetSolution`.
+
+**F7-WO2c-PIN.** Cause: `compiler_sha256` alone.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | fdb84c4b | fbd0293b |
+| PERF-2 F1 cold and replay | 3b3cee6c | 59d553ba |
+| PERF-2 F5D | ad48145b | a23cb881 |
+| PERF-2 F4, FB-04 `BASE_MODEL_VERSION` | | unmoved |
+
+Under the base's source hashes and module set the four samples keep their certificates; `x_sha256` is equal on all four as built.
+
+**Acceptance.**
+- AB1: 28 columns of A1 to A4 at (T, P), (P, H), (T, V), worst 6.4e-11 (1e-8); without `entering` off by 1. One term less, A2 HCl at (P, H): 1/n_p 1.5, d ln phi 0.11,
+  dh 0.073, phi 4.1. The (U, V) columns of the JSON are not tested one by one: `implicit_rows` has no such form; AB2 reaches them through the tank's columns.
+- AB2: every column of `ProbeTank`, six cases, 2.2e-8 to 7.0e-7 (1e-5); switch off 0.079 to 0.73. The pinned test of the wrong column is replaced.
+- AB3: 17 of 17 v2 cases equal the base in every member under its source hashes; as built only the `compiler` source moves (0 of 17 `data_lock`, 0 of 76 `unit`). In them 75 calls
+  of `implicit_rows` and 1102 evaluations, none with the switch, all `no_derivative` (). Control: the switch forced on changes the absent columns of a point and no bit of the others.
+- AB4: `wilson-ig-v2`, 6.2e-8 (1e-5); a two-phase (h, P) point 2.3e-9, without the switch 1.8. AB5, AB6, AB9: exact. AB7: 0.0571996, `None`; `None`, 0.25.
+- AB10: worst 8.4e-11 (1e-10; A1 at (P, H), close to the tolerance) at x = 1e-300 to 1e-16, and 2.8e-10 (1e-8) against `traces`. AB14: `--check` passes.
+- Property calls of one implicit Euler step of 1 s, one component entering at 10 % of the feed (calls of the cubic face; off, then on; one and two phases):
+  C5 31 to 19, 82 to 49; C3 21 to 16, 82 to 50; C1 21 to 16, 84 to 50. Iterations 5 or 6, then 4. Same solution to 1.8e-13. Delegated (`wilson-ig-v2`): 30 instead of 29 calls per evaluation.
+- Wide run at 4b17db731 (`f7wo2c-wide`: `tests/f7`, `f5`, `f6`, `w3`, package imports, X01, PERF-2, PERF-5): 2771 passed, 9 skipped, 22 xfailed, 0 failed; F0 PASS on M1 to M9; ruff
+  and mypy clean. The full suite was not run.
+- **`codehealth diff` against e032d5f12: FAIL**, debt 227.50 -> 231.60. `phase/entering.py` +2.0 (new); `implicit_rows` +1.0 (its 11th parameter); `compile_units` +1.1 (one statement).
+  `multiphase.py` crosses 2000 lines, 1998 -> 2010, and gets `huge_file`. A split of that file is a refactor of its own. For the reviewer.
+
+**For WO5.** `compile_units` sets the switch from `binding.mode`; nothing to bind. Call `check_steady_start` on a problem compiled so: its Jacobian has the entries of
+absent components. Report `PointEvaluation.no_derivative` (input positions, amounts first) per point in the opening record, and beside a rank refusal. A dynamic
+isentropic point names every absent component. **For the merge with X13:** `material/model.py`, about 100 lines, mostly new functions; `compile.py`, one statement.
