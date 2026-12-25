@@ -10,10 +10,10 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-24; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 53 (merged 5, judged-pass 19, running 5, briefed 0, open 20, moved 0, dropped 0, judged-miss 4); exits 14 (met 4, partly 2, open 8, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 54 (merged 5, judged-pass 19, running 5, briefed 0, open 20, moved 0, dropped 0, judged-miss 5); exits 14 (met 5, partly 2, open 7, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
-- Register: the trial from R-1162, F7-WO5b from R-1170, D08-X13-A32 from R-1175; the trial also R-1180 to R-1189; F7-WO6a R-1190 to R-1199; REL071 R-1200 to R-1209; next free R-1210 (R-1144 to R-1148 on wp/X13, R-1149 on wp/F7). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
+- Register: the trial from R-1162, F7-WO5b from R-1170, D08-X13-A32 from R-1175; the trial also R-1180 to R-1189; F7-WO6a R-1190 to R-1199; REL071 R-1200 to R-1209; F7-WO6c R-1210 to R-1219; next free R-1220 (R-1144 to R-1148 on wp/X13, R-1149 on wp/F7). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
   lands on main together with the first 0.8 package, one CI run for both; a new package branch merges it in first.
 - Worktrees: d08x13 (wp/D08-X13), d08f7c (wp/D08-F7-CHECK), f7 (wp/F7), x13 (wp/X13), scaleb (wp/SCALE-B), k0, k1p, codex-review-20261212.
 
@@ -22,7 +22,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round; **3 allowed from 12-25 07:03 until hub says otherwise**, only where the work splits), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Running:** (a) the signed trial X13-UNITS (X13-WO4 to WO6, worktree x13, `docs/briefs/LINE08-X13-UNITS.md`, checkpoint `docs/X13_UNITS_CHECKPOINT.md`): engineer 1 ended at 9c39ca4d3 (equilibrium units done, 299k tokens, 2 h 09), engineer 2 works on WO5, then WO6; at its end a fresh engineer continues or one judgment follows. (b) D08-X13-A32 PASS (wp/D08-X13 672def357); engineer 2 merges it into wp/X13 with 859da7ce9; then W3-VCKEY. (c) F7-WO6a (`opus-engineer`, worktree f7, from e599c2b00, `docs/briefs/LINE08-F7-WO6a.md`).
+1. **Running:** (a) the signed trial X13-UNITS (X13-WO4 to WO6, worktree x13, `docs/briefs/LINE08-X13-UNITS.md`, checkpoint `docs/X13_UNITS_CHECKPOINT.md`): engineer 1 ended at 9c39ca4d3 (equilibrium units done, 299k tokens, 2 h 09), engineer 2 works on WO5, then WO6; at its end a fresh engineer continues or one judgment follows. (b) D08-X13-A32 PASS (wp/D08-X13 672def357); engineer 2 merges it into wp/X13 with 859da7ce9; then W3-VCKEY. (c) F7-WO6c (`opus-engineer`, worktree f7, `docs/briefs/LINE08-F7-WO6c.md`): closes what WO6a (fd73c743b) missed; then F7-WO6b (drum).
    (d) **0.7.1** (card `ofs-08-patch-071` A, VERIFIED, executed at the start; it covers up to the RC and its checks): wp/REL071, worktree rel071, from v0.7.0; REL071-K3 (`opus-engineer`, `docs/briefs/LINE08-REL071-K3.md`), then J, RC, `verdict`, H. Released from the tag v0.7.1, not from main (RP A-16).
    One card after the verdict: V14 (b) (its row lapses with any `src/` change, and the answer must be dated after the verdict), the tag and the dispatch; PyPI is the user's approval on GitHub. No billed run expected (surface unchanged). REAL needs 8 cores for about 40 min: ask hub first.
    F7-WO5b PASS (wp/F7 e599c2b00).

@@ -497,10 +497,24 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-14', 'E-F7-5 (b)']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 150
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:109'
+    merge: null
+    note: ''
+    closed_by: ['F7-WO6c']
+  - id: 'F7-WO6c'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/F7-refresh.md 4'
+    closes: ['misses of F7-WO6a: tests that notice a fault, paths never run, solve counts, code health']
+    lane: Opus
+    status: running
+    order: 155
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-WO6c.md'
     judgment: null
     merge: null
     note: ''
@@ -780,8 +794,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-14
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/LINE08_DECISIONS.md:109'
     by: ['F7-WO6a']
     moved_by: null
     note: ''
