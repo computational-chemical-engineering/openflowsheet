@@ -337,3 +337,34 @@ No digest of a case, a manifest or another profile moved: the index changes in i
 
 **For the engineer on `wp/X13`.** At a merge take these files from here and run `x13_records.py --check`, `x13_records_vetting.py --check`, `records_legacy_index.py --check` and `t07_schema_fixtures.py`. A digest of an X13
 record that was written after 9c39ca4d3 is to be renewed.
+
+## X13-WO7: the second start of the kinetic reactors and the verifier's root (2026-12-25; rows W1 to W3 of X13-rulings section 9; base 062c9e4c3)
+
+- **X13-WO7-READER** (R-1240). `verify/claimed_phase.py` reads ln φ and v for V2, V6 and V7. It takes the row by `methods.phase_model.held_root`, the function under `audit.on_branches`: `on_branches` returns a branch, and a value needs the row. The callers hand the values to `reaction_check` and `rate_check`, which so import nothing new. Composition is not renormalised, so that every other certificate keeps its bytes. An unread phase gives `rate.<unit>` or `reaction_equilibrium.<unit>` `unsupported` with the reason.
+- **X13-WO7-ONE-PASS** (R-1241). The march runs inside the pass of `v2_repropagation`, one second solve for tears and tanks together. A tank whose march stops takes its ordinary start in that pass, and the solve is still tried: a tear or another tank can cure the run. The outlet of a tank that is itself a declared tear takes the marched state in this pass, else ξ and the outlet would disagree.
+- **X13-WO7-NOTICE** (R-1242). `steady_state_not_found` names the tanks whose march stopped, each with its reason; only when none stopped does every marched tank get `flowsheet`. A dormant tank gets none. The notice needs a first failure of `RETRY`: any other outcome has no second start.
+- **X13-WO7-HELD** (R-1243). The march evaluates its point in the phases it was opened with and opens it anew only where they have no answer: 3.9 s against 10.5 s for KC6 (1.7 s before, failed). The held phases answer beyond the records' range, so each evaluation checks T against the method's domain, and the end is opened once: two phases or no opening there is `domain`. Without the check an irreversible KC6 fed at 800 K was `flowsheet`, which is false.
+- **X13-WO7-SLOPE** (R-1244). `application/v2_start_march.py::PointRates` holds the rates and slopes that `std.pfr` had, for both marches. Where a reaction can move neither way (A to B to C fed with A alone) its column is 0; the reference `settle` stops there as `exhausted`. The step control and the end rest on f itself. KC7 fed with CO 1 and H2O 1.9 alone is VERIFIED (ξ 0.732590, 0.005212).
+- **X13-WO7-SPENT** (R-1245). The march of an element of `std.pfr` runs at the enthalpy flow of the element's end.
+
+### Measured (TR09, one core; 36 cases against 062c9e4c3)
+
+| Cases | Before | Now |
+| --- | --- | --- |
+| 25 cases, among them each one that converged with a certificate A47 does not name (KC1 to KC5, A19's two starts, KC6 at 0.42 and 1.5, PF1 to PF4, three equilibrium units) | | state, attempts, counters, calls of the material model and certificate equal, bitwise |
+| A47: 489.6 and 495 K | FAILED, `rate.R.r1` NaN | VERIFIED, 1.8e-13 and 5.8e-13 mol/s; state bitwise |
+| KC4's reaction on `composed.pr-c1-v1`, fugacity and concentration | `rate.R` unsupported | `rate.R.r1` pass, 2.8e-13 and 3.4e-15; state bitwise |
+| KC6 at k_ref 2 | STAGNATION | VERIFIED, `initializer_repropagated` |
+| KC6 at k_ref 3, 4.2, 42 | BOUND_BLOCKED | VERIFIED at the registered states |
+| KC7; KC8 | | VERIFIED; `exhausted` |
+| PF6, N = 8 | refused `discretisation_unresolved(R, 8)` | VERIFIED |
+| PF5, N = 4 and 8 | refused `discretisation_unresolved(R, N)` | `LINE_SEARCH_FAILED`, FAILED (open item 1) |
+
+In series: two tanks as KC6 are VERIFIED at k_ref 2, 3, 4.2 and 42 (ξ of the second 0.092, 0.058 at k_ref 2 and 3, 0.0039 at 42) and fed at 560 and 600 K. In a recycle: VERIFIED for a feed at 600 K (recycle 0.2) and 640 K (0.2 and 0.5), and with a preheater from 500 K; the failures are open item 2.
+Controls, in a scratch copy with the root read as the row, no march and no second start of an element: 15 of 25 new tests fail, those of A42 (k_ref 3 and more), A43, A44, A46 and A47 on the face among them.
+tests/x13 and three neighbours: 536 passed, 1 skipped, 2 xfailed. `x13_ignition.py --check` 46 claims, `x13_reference.py --check` 385. `codehealth diff --base 062c9e4c3`: PASS, debt 48.00 -> 48.00.
+
+### Open (design lane)
+
+1. **X13-WO7-PF5.** PF5 through the service (N = 4 and 8) was refused `discretisation_unresolved(R, N)`. Its last element now has the ignited solution, as the spec has it, and the run ends `LINE_SEARCH_FAILED`, certificate FAILED, with no code for the cause. The start is solved to rounding of the element's own equations, and the rows `colloc` stand at 4.1e-8 mol/s there, against a tolerance of 1e-9: at 930 K the rate constant of 300 kJ/mol is so large that the last digit of ĥ moves the row. It is KC2's limit (ruling 2) on another unit. Proposal: `rate_beyond_resolution` for `std.pfr` too (W5 has it for `std.cstr` only).
+2. **X13-WO7-RECYCLE.** A tank with a part of its outlet returned to its inlet has the state of the tank alone. KC6 fed at 560 K (recycle 0.2 and 0.5, cold and hot hints) and at 600 K (recycle 0.5, hint at 600 K) ends unconverged with `steady_state_not_found(R, flowsheet)`; alone both converge from the march (ξ 0.633018, 0.668871). In the second pass the tear still holds the split of the unmarched outlet. Proposal, not tried: one more propagation from the marched outlet before the solve.

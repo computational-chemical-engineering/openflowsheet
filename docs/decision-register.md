@@ -22010,3 +22010,51 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** Of 110 random adiabatic tanks 51 failed from ξ = 0, each with exactly one steady state; from the end of the march all 51 converged. It holds for several reactions, ends at the least converted state for one, and leaves each run that converges now unchanged.
 
 **Rejected.** Continuation in V: folds, and a flowsheet solve per step. A bracketed search: one reaction only. The equilibrium state as second start: it can end at the most converted of several states. The march as first start: it would change results that converge now.
+
+## R-1240: one reader of ln φ and v for V2, V6 and V7, by `held_root` on a face and by the provider without one (X13-WO7-READER) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** `on_branches` returns the branch, a value needs the row, and `held_root` is the function under both. An unread phase is `unsupported`.
+
+**Rejected.** Indexing by `on_branches`' result: a lone vapour root has branch 2 and row 0, the defect of ruling 8a.
+
+## R-1241: tears and tanks share one second pass and one second solve (X13-WO7-ONE-PASS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** A stopped tank takes its ordinary start and the solve is still tried, so a run that a tear alone cures is still cured.
+
+**Rejected.** Three solves (tears first, then tanks): more time on each failed run. No solve after a stopped march: it takes away what D08-SCALE 5.1 gives.
+
+## R-1242: `steady_state_not_found` names the stopped tanks; `flowsheet` only when none stopped (X13-WO7-NOTICE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** The stopped tank is the cause to look at.
+
+**Rejected.** `flowsheet` for every tank beside it: noise.
+
+## R-1243: the start-up march keeps its phases, checks T against the method's domain and opens its end (X13-WO7-HELD) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** 3.9 s against 10.5 s for KC6; the reason `domain` stays true.
+
+**Rejected.** Opening at each step: a phase search per step that the march does not use. No check of T: `flowsheet` where the tank left the range.
+
+## R-1244: the rates and slopes of a point are one class for `std.cstr` and `std.pfr`; a reaction that can move neither way has slope 0 (X13-WO7-SLOPE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** Reactions in series start with an absent intermediate; the step control rests on f, not on the slope.
+
+**Rejected.** A stop as `exhausted`, as the reference script has it: nothing is used up there.
+
+## R-1245: the second start of an element of `std.pfr` marches at the enthalpy flow of the element's end (X13-WO7-SPENT) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** The last stage is the element's end.
+
+**Rejected.** One march per stage: three times the cost for a Newton start.

@@ -110,8 +110,9 @@ def test_a42_control_without_the_second_start(k_ref: float, monkeypatch: Any) ->
     assert (found.result.outcome, found.start_source) == ("BOUND_BLOCKED", "initializer")
 
 
-def test_a43_kc7_marches_on_two_extents() -> None:
-    case = CASES["KC7"]
+def kc7(feed: Mapping[str, float]) -> tuple[Any, list[float]]:
+    """The verified run of KC7 with this `feed`, and its extents."""
+    case = {**CASES["KC7"], "feed": feed}
     laws = {
         name: rate(law["law"][0], law["law"][2], law["law"][1], law["orders"], True)
         for name, law in case["reactions"].items()
@@ -119,7 +120,19 @@ def test_a43_kc7_marches_on_two_extents() -> None:
     found = verified(
         tank(case, laws, tuple(case["species"]), reactions={"r1": SHIFT, "r2": METHANATION})
     )
-    extents = [found.state()[f"{UNIT}~xi[{r}]"] for r in ("r1", "r2")]
+    return found, [found.state()[f"{UNIT}~xi[{r}]"] for r in ("r1", "r2")]
+
+
+def test_reactions_in_series_start_without_the_intermediate() -> None:
+    """KC7 fed with CO and water alone: at the start methanation can move neither way."""
+    found, extents = kc7({"CO": 1.0, "H2O": 1.9})
+    assert found.start_source == "initializer_repropagated"
+    assert extents[0] > 0.5 and extents[1] > 1e-3
+
+
+def test_a43_kc7_marches_on_two_extents() -> None:
+    case = CASES["KC7"]
+    found, extents = kc7(case["feed"])
     assert extents == pytest.approx([float(x) for x in case["extents"]], rel=0, abs=FLOW)
     assert temperature(found) == pytest.approx(float(case["temperature_K"]), rel=0, abs=KELVIN)
 

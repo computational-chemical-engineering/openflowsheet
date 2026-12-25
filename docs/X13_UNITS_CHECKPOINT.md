@@ -1,7 +1,21 @@
-# X13-UNITS checkpoint (brief `docs/briefs/LINE08-X13-UNITS.md`; start 170e08a4a)
+# X13-UNITS checkpoint (briefs `docs/briefs/LINE08-X13-UNITS.md`, `docs/briefs/LINE08-X13-WO7.md`)
 
-Written by engineer 4, 2026-12-25. All four units, the verifier's V1, V2, V6, V7, the open cases, the inventories, the pins and the decisions are done. Open: `prepush.py`, the wide run (U9), then the judgment.
-Commits: `git log 170e08a4a.. --grep=X13-UNITS`. Decisions: `docs/X13_DECISIONS.md` "X13-UNITS". Register: used to R-1184; next free R-1185.
+Rewritten by engineer 5, 2026-12-25, after X13-WO7. Done: the four units, the verifier's V1, V2, V6, V7, the inventories, the pins, the second start (rows W1 to W3 of `docs/derivations/X13-rulings.md` section 9). **Next: W4 to W6 (another order), then `prepush.py --base f3915d768` and the wide run once at the final commit (U9), then the judgment.**
+Commits: `git log 170e08a4a.. --grep=X13-`. Decisions: `docs/X13_DECISIONS.md` "X13-UNITS" and "X13-WO7". Register: used to R-1184, R-1230 to R-1236 (rulings), R-1240 to R-1245 (WO7); free R-1246 to R-1249.
+
+## X13-WO7
+
+| Row | State | Number |
+| --- | --- | --- |
+| W1 | done, 76f8d7ec5 | A47: 489.6 and 495 K FAILED -> VERIFIED; `rate.R.r1` passes on `composed.pr-c1-v1` |
+| W2 | done, 99bf38d6e, 054bfdd61 | A42 to A45: KC6, KC7 VERIFIED, KC8 `exhausted`; 25 of 36 cases bitwise equal to 062c9e4c3, the other 11 as the rows ask or PF5 |
+| W3 | done, 23218684e | A46: PF6 VERIFIED; PF5 through the service changes its failure (question 1) |
+| Gates | tests/x13 pass; both `--check` pass; code health 48.00 -> 48.00 | not run: `prepush.py`, generator checks, the wide run |
+
+No pin moved: `compiler_sha256` 0c438136 and `registry_sha256` f7965f91 as before; no module of either set is touched.
+New files: `verify/claimed_phase.py` (the one reader), `application/v2_start_march.py` (march, rates at a point); tests `test_x13_claimed_phase.py`, `test_x13_second_start.py`. Work folder with the reference and the scripts: `~/.cache/line07/x13wo7/` (`ref.py`, `cmp.py`, `base.json`, `all.sh`).
+
+## X13-UNITS (engineers 1 to 4)
 
 | # | State | Number |
 | --- | --- | --- |
@@ -22,18 +36,12 @@ Run at f482f1bd7 on one core, `generator_checks.py --affected f3915d768` (39 che
 
 **Defects found and repaired by engineer 4.** The manifest of `std.pfr` failed its own schema (names `H`, `T_R`; now `h_node`, `t_reactor`). `schemas/registry.json` had no line for the kinetics schema, so an installed package lacked it. Four scripts with `--check` had no entry in `scripts/generator_checks.yaml` (INFRA-1's test came in with 6a1443c4b). The registry digest was stale after the split (now f7965f91).
 
-**Finding, kept.** The start uses plain Newton steps: an element that holds an ignition point can end in `discretisation_unresolved` where the verifier's march, which restarts from the state far downstream, finds the ignited solution.
-
 **Where things are.** Units `std/{equilibrium_units,cstr,pfr}.py`, rows `std/reactor_rows.py`; what a rate needs of the method and records `units_v2/rates.py` and `material.model.Composition.lacks`; index `node` `units_v2/nodes.py`, `material/reacted.py`; kinetics binding `application/v2_kinetics.py`; starts `application/v2_{reactor,plug_flow}_start.py`; verifier `verify/{reaction_check,rate_check,plug_flow_check}.py`, told of the unit by `v2_instances.{conserved_terms,kinetic_terms,plug_path}`; notices `v2_run_report.{trace_notices,kinetic_notices}`. Test documents: `tests/x13/unit_support.py`.
 
 **A change of `src/` after this point needs:** `registry_builtin.py --write` (the new descriptors hash their modules), the compiler pin and PERF-2 (`X13-UNITS-PIN3`). Method: `~/.cache/line07/x13e4.OJmv/pins.sh` (certificates as they are, under the base's hashes, U1), results `certA.log`, `certB.log`, `u1/cmp.log`. Tests that import from `scripts/` need `PYTHONPATH=src:.:scripts`, else they skip. Do not edit `methods/compose.py`.
 
-**Open questions (design lane).**
-1. X13-UNITS-CODES (a): the code of A16's nu = (1, 1, 1).
-2. X13-UNITS-KC2-LIMIT: must A18 be VERIFIED at V = 1e6 m3?
-3. V6 on `composed.pr-c1-v1`, which has no face: fugacity and concentration rates solve and stay UNVERIFIED.
-4. X13-UNITS-VOID-LABEL (R-1180): the void zero-flow label on T_R.
-5. X13-UNITS-PATTERNS: is E-F6-9 to be read on the dormancy patterns a mole balance allows? On those there is no failure on the four units. With only the outlet dormant the points of the equilibrium units and of `std.pfr` are evaluated with a label input (3, 6, 18 evaluations); with only the feed dormant the isothermal `std.pfr` block is singular.
-6. X13-UNITS-X10G: do the four units join X10G's projection, or stay held to its rule beside the 0.7.0 set (as now)?
+**Questions.** The six of engineer 4 are answered by X13-rulings 1 to 6 (R-1230 to R-1235). Open for the design lane, both in `docs/X13_DECISIONS.md` "X13-WO7", Open:
+1. X13-WO7-PF5: PF5 through the service was refused `discretisation_unresolved`; it now fails `LINE_SEARCH_FAILED` without a code, its rows `colloc` at 4.1e-8 mol/s against 1e-9 by rounding of ĥ. `rate_beyond_resolution` for `std.pfr` too?
+2. X13-WO7-RECYCLE: an ignited tank with a recycle fails from some crude hints (typed `flowsheet`) where the tank alone converges. One more propagation from the marched outlet?
 
 **Code health.** `codehealth diff --base 170e08a4a`: PASS, debt 416.20 -> 405.40 over 38 touched files (482.40 before the split), no new layer violation, no new file smell. The split is bit-equal on 16 reactor documents (state, residual, Jacobian, certificate).
