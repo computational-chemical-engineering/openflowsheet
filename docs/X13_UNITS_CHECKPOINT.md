@@ -16,7 +16,7 @@ Taken in: wp/D08-X13 at 672def357 (merge 26221a1cc; record digests of the new ex
 | U8 | three of four | `examples/{gibbs,equilibrium,stirred-tank}-reactor.changeset.json`, CLI: VERIFIED |
 | U9 | see "Whole" below | |
 
-**Whole.** The wide run at this commit is running; its result is not entered yet.
+**Whole.** At 311232532: F0 PASS (M1 to M9); wide run (298 files, `wide.sh x13units-e2`) 1 failed, 7319 passed. The failure was `test_x04_shell_and_docs.py::test_a40_every_reference_row_is_named_on_the_page`: 9d4acd987 added a display unit without its row in `docs-site/guide/display-units.md`. Fixed in the commit after it and re-run alone with the documentation tests; the wide run was not repeated. `f6_parity`, `f6_equivalence`, registry, pages, legacy index, legacy-adaptable, anchors, x10 inventory and zero-flow `--check`: PASS. ruff, mypy: clean. `wo_ledger.py --check` fails on merge 92b7cace of another branch.
 
 **Next step.** WO6 (X13-spec 3.3, section 7 from A20): the index `node`, `std.pfr` (Radau IIA collocation; structural `elements` and `thermal`; rows `colloc`, `node_h`, `iso`; ids `xi[<r>][<k>]`, `#<point>.<k>`), V7 `discretisation.<unit>` with a_ij of its own, A20 to A23, A30, A36, the time per iteration at N = 32, the example. The rates come from `std/rate_law.py`; V6's own law is in `verify/rate_check.py` (`RateTerms`).
 

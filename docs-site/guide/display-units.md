@@ -79,6 +79,7 @@ and is not listed.
 | `dimensionless` | `%` | 1/100 | 0 | input and output |
 | `mole_fraction` | `%` | 1/100 | 0 | input and output |
 | `mass_fraction` | `%` | 1/100 | 0 | output |
+| `volumetric_reaction_rate` | `kmol/(m3 h)` | 5/18 | 0 | input and output |
 
 ## Gauge pressure and the ambient pressure
 
@@ -110,6 +111,7 @@ these units, converted to SI when it is validated. Gauge pressures are **not** a
 | `heat_rate`, `power` | `kW`, `MW` |
 | `molar_flow` | `kmol/s`, `mmol/s`, `mol/h`, `kmol/h`; and the mass-basis `kg/s`, `g/s`, `kg/h` |
 | `dimensionless`, `mole_fraction` | `%` (fractions only) |
+| `volumetric_reaction_rate` | `kmol/(m3 h)` |
 
 ## What stays SI
 
