@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from drum_reference import Loop, Reference
 from drum_runs import DUTY, INTEGRAL, PRESSURE, at_rest, drum, drum_run, example, feed
-from loop_support import bdf
+from loop_support import bdf, over_limit
 from test_drum_phases import long_run
 
 from openflowsheet.application.v2_dynamic_run import run_problem
@@ -76,6 +76,7 @@ def test_a_drum_that_floods_keeps_its_liquid() -> None:
     found = drum(1.0, [feed([5.0], [100.0, 200.0])], 400.0)
     problem, result = drum_run(found, StepSettings(10.0))
     assert result.end is None and result.rows[-1].t == 400.0
+    assert over_limit(result, 10.0) == []
     full, flooded = [r for r in result.groups if r.changes]
     assert full.changes[0][2:] == ("tracking", "saturated_high")
     assert flooded.changes == (("phase_set", "drum#contents", "VAPOR+LIQUID", "LIQUID"),)
@@ -92,6 +93,7 @@ def test_vapour_comes_back_in_a_flooded_drum() -> None:
     found = drum(0.5, [feed([5.0], [100.0, 200.0])], 240.0)
     problem, result = drum_run(found, StepSettings(10.0))
     assert result.end is None and result.rows[-1].t == 240.0
+    assert over_limit(result, 10.0) == []
     phases = [r for r in result.groups if r.changes and r.changes[0][0] == "phase_set"]
     assert [r.changes[0][3] for r in phases] == ["LIQUID", "VAPOR+LIQUID"]
     left, back = phases

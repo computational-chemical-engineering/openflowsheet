@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from drum_runs import AMOUNT, ENERGY, INTEGRAL, drum, drum_run, feed
-from loop_support import output
+from loop_support import output, over_limit
 from method_runs import state_at
 from routed_runs import warmed
 from tank_support import composed
@@ -41,6 +41,7 @@ def test_a_controller_reaches_its_limits_and_leaves_one() -> None:
         ("tracking", "saturated_low"),
     ]
     assert all(solves <= 12 for *_, ((_, solves),) in changes)
+    assert over_limit(result, 2.0) == []
     out = problem.variable_ids.index("LV~s")
     high, back, low = (t for t, *_ in changes)
     for row in result.rows:

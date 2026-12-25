@@ -7,7 +7,7 @@ import functools
 from typing import Any
 
 import pytest
-from loop_support import bdf
+from loop_support import bdf, over_limit
 from vessel_runs import VesselRun
 
 from openflowsheet.dynamic.corrector import CorrectorSettings
@@ -81,7 +81,7 @@ def test_a_vapour_leaves_a_vessel_full_of_liquid() -> None:
     assert gone.changes == (("phase_set", "V1#cv", "FLUID+FLUID.2", "FLUID"),)
     assert gone.attempts == 1
     # 20 over the three steps that bring the point's opening to the boundary, 8 at most in one
-    assert gone.solves[0][1] <= 24
+    assert gone.solves[0][1] <= 24 and over_limit(result, 2.0) == []
     assert result.rows[-1].x[case.problem.variable_ids.index(case.p)] > 5e6  # liquid is stiff
 
 
@@ -92,7 +92,7 @@ def test_one_component_is_located_by_bisection_on_the_stability_test() -> None:
     assert result.end is None
     (born,) = phase_changes(result)
     assert born.changes == (("phase_set", "V1#cv", "FLUID", "FLUID+FLUID.2"),)
-    assert born.solves[0][1] <= 12 + 34
+    assert born.solves[0][1] > 12 and over_limit(result, 2.0) == []
 
 
 def test_a_pressure_below_zero_ends_typed() -> None:

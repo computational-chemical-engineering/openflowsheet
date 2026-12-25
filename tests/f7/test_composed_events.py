@@ -9,6 +9,7 @@ import functools
 from typing import Any
 
 import pytest
+from loop_support import over_limit
 from method_runs import MethodRun, state_at
 from probe_units import SUBSTREAM
 from tank_support import composed
@@ -58,6 +59,7 @@ def test_a_phase_change_where_the_other_set_refuses(
     the bisection takes the trial for one that has no solution (FINDING F7-WO6d-A)."""
     case, result = _water(start, duty, t_end)
     assert result.end is None and result.rows[-1].t == t_end
+    assert over_limit(result, 1.0) == []
     born, gone = [r for r in result.groups if r.changes]
     assert born.changes == (("phase_set", "V1#cv", alone, "VAPOR+LIQUID"),)
     assert gone.changes == (("phase_set", "V1#cv", "VAPOR+LIQUID", alone),)

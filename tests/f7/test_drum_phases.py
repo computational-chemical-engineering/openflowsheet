@@ -27,7 +27,7 @@ from cubic_drum import (
 )
 from drum_problem import separated
 from drum_runs import at_rest, drum, feed
-from loop_support import bdf
+from loop_support import bdf, over_limit
 
 from openflowsheet.dynamic.opening import OpeningRefusedError, open_run
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
@@ -61,6 +61,7 @@ TABLE = [
 def test_liquid_appears_and_leaves(order: int, h: float, appears: Any, leaves: Any) -> None:
     problem, result = _run(order, h)
     assert result.end is None and result.rows[-1].t == 80.0
+    assert over_limit(result, h) == []
     born, gone = _changes(result)
     assert born.changes == (("phase_set", POINT, "FLUID", "FLUID+FLUID.2"),)
     assert gone.changes == (("phase_set", POINT, "FLUID+FLUID.2", "FLUID"),)

@@ -8,6 +8,7 @@ material point, as `phase.contract` and `dynamic.stepper` read a problem.
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -23,7 +24,7 @@ from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.opening import Opening, OpeningRecord
 from openflowsheet.dynamic.reader import Volume
 from openflowsheet.dynamic.spec import DynamicSpec, Horizon, InitialCondition
-from openflowsheet.dynamic.stepper import RunProblem
+from openflowsheet.dynamic.stepper import RunProblem, RunResult
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1, DynamicPolicy
 from openflowsheet.units_v2.types import DiscreteState
@@ -148,6 +149,18 @@ def loop_problem(
 def opened(problem: Any, state: Mapping[str, float]) -> Opening:
     x = np.array([state[v] for v in problem.variable_ids], dtype=np.float64)
     return Opening(x, OpeningRecord("specified", "CONVERGED", (), ()))
+
+
+def over_limit(result: RunResult, h: float) -> list[tuple[float, str, int]]:
+    """The located events that took more than 12 + ceil(log2(h / tau_loc)) solves (R-1262), with
+    tau_loc of an algebraic function in a step of the normal length `h`."""
+    part = F7_DYNAMIC_V1.locator.c_loc_algebraic
+    return [
+        (group.t, name, solves)
+        for group in result.groups
+        for name, solves in group.solves
+        if solves > 12 + math.ceil(math.log2(h / (part * (group.t + h))))
+    ]
 
 
 def with_band(policy: DynamicPolicy, band: float, c_loc: float) -> DynamicPolicy:
