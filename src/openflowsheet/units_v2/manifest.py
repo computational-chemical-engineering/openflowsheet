@@ -34,7 +34,13 @@ state, in the ADR's order:
 - a `domain.values_from` parameter is structural, not manipulable, dimensionless, without
   `values`, `min` or `max` (Amendment 9-2), and the manifest's `reactions` has multiplicity 1;
 - an `index: carried` parameter is not structural, not manipulable, on a unit with a material
-  port (Amendment 9-3).
+  port (Amendment 9-3);
+- a parameter's `default_from` names a parameter of the manifest of the same quantity kind that
+  has no `default_from` itself, both quantities without an index, on a unit without a steady mode
+  (the binder of a dynamic document fills it; `docs/design/F7-rulings-R3.md` section 7);
+- `separated_contents` (section 2 there) names a point over a control volume with one
+  `phase_routing` entry, whose ports are its `outlets`, and parameters, `x` variables and rows of
+  the kinds the law reads.
 
 The D16 `coverage` block (Amendment 8 (2)) is the schema's alone: its optional `min_components`
 (an integer >= 1; absent, `registry.capability.MIN_COMPONENTS_DEFAULT`, 1) is what admission step
@@ -67,6 +73,7 @@ __all__ = [
     "SEEDED_HOLDUP_KINDS",
     "SEMANTIC_ROLES",
     "SEMANTIC_ROLE_DESCRIPTIONS",
+    "SEPARATION_LAWS",
     "ManifestContext",
     "descriptor_digest",
     "implementation_digest",
@@ -430,6 +437,89 @@ def _carried_form(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _quantity(parameter: Mapping[str, Any] | None) -> str | None:
+    """The kind of a parameter that is one quantity, else `None`."""
+    if parameter is None or parameter["structural"] or "index" in parameter:
+        return None
+    return str(parameter["quantity_kind"])
+
+
+def _defaults_from(manifest: Mapping[str, Any]) -> str | None:
+    declared = {parameter["name"]: parameter for parameter in manifest["parameters"]}
+    for index, parameter in enumerate(manifest["parameters"]):
+        if "default_from" not in parameter:
+            continue
+        source, kind = declared.get(parameter["default_from"]), _quantity(parameter)
+        if (
+            "steady" in manifest["modes"]
+            or kind is None
+            or _quantity(source) != kind
+            or "default_from" in (source or {})
+        ):
+            return f"/parameters/{index}/default_from"
+    return None
+
+
+#: The laws of a separated volume's outlet (`application.v2_separation`).
+SEPARATION_LAWS: Final = frozenset({"valve", "valve_void", "pump"})
+#: The kinds of what `separated_contents` names: by member (section, member there).
+_SEPARATED_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {
+        ("parameter", "volume"): "volume",
+        ("parameter", "dp_nominal"): "pressure",
+        ("column", "pressure"): "pressure",
+    }
+)
+_LEVEL_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {("column", "column"): "dimensionless", ("row", "row"): "dimensionless"}
+)
+_OUTLET_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {
+        ("parameter", "capacity"): "molar_flow",
+        ("parameter", "opening"): "dimensionless",
+        ("column", "flow"): "molar_flow",
+        ("row", "flow_row"): "molar_flow",
+        ("row", "enthalpy_row"): "specific_enthalpy",
+    }
+)
+
+
+def _separation(manifest: Mapping[str, Any]) -> str | None:
+    entry = manifest.get("separated_contents")
+    if entry is None:
+        return None
+    where = "/separated_contents"
+    held = {point["id"] for point in manifest["state_points"] if "holdup" in point["amounts"]}
+    routed = [r for r in manifest["phase_routing"] if r["point"] == entry["point"]]
+    if entry["point"] not in held or len(routed) != 1:
+        return f"{where}/point"
+    (routing,) = routed
+    ports = [routing["vapor"], *routing["light_to_heavy"], routing["solids"]]
+    if set(entry["outlets"]) != {port for port in ports if port is not None}:
+        return f"{where}/outlets"
+    kinds = {
+        "parameter": {p["name"]: _quantity(p) for p in manifest["parameters"]},
+        "column": {
+            f"x[{v['name']}]": v["quantity_kind"]
+            for v in manifest["internal_variables"]
+            if v["field"] == "x" and "index" not in v
+        },
+        "row": {r["id"]: r["quantity_kind"] for r in manifest["rows"] if "index" not in r},
+    }
+    laws = {p["name"]: set(p["domain"].get("values", ())) for p in manifest["parameters"]}
+    parts = [(where, entry, _SEPARATED_KINDS), (f"{where}/level", entry["level"], _LEVEL_KINDS)]
+    for port, outlet in entry["outlets"].items():
+        at = f"{where}/outlets/{port}"
+        if not laws.get(outlet["law"]) or not laws[outlet["law"]] <= SEPARATION_LAWS:
+            return f"{at}/law"
+        parts.append((at, outlet, _OUTLET_KINDS))
+    for at, named, expected in parts:
+        for (section, member), kind in expected.items():
+            if kinds[section].get(named[member]) != kind:
+                return f"{at}/{member}"
+    return None
+
+
 def manifest_problem(
     manifest: Mapping[str, Any], context: ManifestContext | None = None
 ) -> str | None:
@@ -462,6 +552,8 @@ def manifest_problem(
         _values_from_form(manifest),
         _values_from_multiplicity(manifest),
         _carried_form(manifest),
+        _defaults_from(manifest),
+        _separation(manifest),
     ):
         if found is not None:
             return found

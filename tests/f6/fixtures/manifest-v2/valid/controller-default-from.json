@@ -1,0 +1,190 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "dynamic"
+  ],
+  "variant_of": "std.pid",
+  "parameters": [
+    {
+      "name": "sp",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "integer": false
+      },
+      "manipulable": true
+    },
+    {
+      "name": "out_min",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "out_max",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "action",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "direct",
+          "reverse"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "law",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "p",
+          "pi"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "gain",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "tau_i",
+      "quantity_kind": "time",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "tau_t",
+      "quantity_kind": "time",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false,
+      "default_from": "tau_i"
+    },
+    {
+      "name": "pv_span",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "out_bias",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "integer": false
+      },
+      "manipulable": false
+    }
+  ],
+  "internal_variables": [],
+  "state_points": [],
+  "control_volumes": [],
+  "rows": [
+    {
+      "id": "pid",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "dimensionless",
+      "dimension": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "note 3.7"
+    }
+  ],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [],
+  "reactivation": {},
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "validity": {
+    "domain": {},
+    "limitations": []
+  },
+  "ports": [
+    {
+      "name": "pv",
+      "kind": "signal",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "quantity_kind": "from_port"
+    },
+    {
+      "name": "out",
+      "kind": "signal",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "quantity_kind": "from_port"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "none: a test manifest"
+  },
+  "causal_evaluation": false,
+  "semantic_roles": [
+    "controller"
+  ],
+  "coverage": {
+    "parameters": {},
+    "specifications": []
+  }
+}

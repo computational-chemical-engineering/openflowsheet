@@ -1,0 +1,11 @@
+{
+  "rule": "every name of separated_contents exists and has its kind",
+  "base": "drum-separated-contents",
+  "set": {
+    "/separated_contents/level/row": "level"
+  },
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/separated_contents/level/row"
+  }
+}

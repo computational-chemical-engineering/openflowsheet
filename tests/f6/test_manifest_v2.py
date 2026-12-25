@@ -72,6 +72,13 @@ RULES = {
     "a point with amounts holdup declares inputs",
     "every holdup_balance row has a variable of its kind's field",
     "every state_rate row names an r variable of its state's kind",
+    # `docs/design/F7-rulings-R3.md` sections 2 and 7 (F7-WO6e).
+    "a default_from names a parameter of the same kind without a default of its own",
+    "no default_from on a unit that runs steady",
+    "separated_contents names a routed point over a volume",
+    "separated_contents has the outlets of the routing",
+    "an outlet's law is a choice of the known laws",
+    "every name of separated_contents exists and has its kind",
 }
 
 
@@ -123,6 +130,8 @@ def test_one_valid_fixture_per_d2_shape() -> None:
         "drum-holdup-dynamic",
         "controller-signals",
         "cosimulation-variant",
+        "drum-separated-contents",
+        "controller-default-from",
     }
 
 

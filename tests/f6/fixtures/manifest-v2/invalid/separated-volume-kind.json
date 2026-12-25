@@ -1,0 +1,11 @@
+{
+  "rule": "every name of separated_contents exists and has its kind",
+  "base": "drum-separated-contents",
+  "set": {
+    "/separated_contents/volume": "dp_nominal"
+  },
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/separated_contents/volume"
+  }
+}

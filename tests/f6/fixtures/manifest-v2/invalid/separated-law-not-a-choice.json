@@ -1,0 +1,11 @@
+{
+  "rule": "an outlet's law is a choice of the known laws",
+  "base": "drum-separated-contents",
+  "set": {
+    "/separated_contents/outlets/vapor/law": "shape"
+  },
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/separated_contents/outlets/vapor/law"
+  }
+}
