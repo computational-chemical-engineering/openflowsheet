@@ -24,8 +24,13 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.corrector import Corrector, CorrectorSettings, Solved
-from openflowsheet.dynamic.formula import BDF_FIXED1, ROWS_KEPT, HistoryRow, Integrator
-from openflowsheet.dynamic.inputs import breakpoints
+from openflowsheet.dynamic.formula import (
+    BDF_FIXED1,
+    ROWS_KEPT,
+    HistoryRow,
+    Integrator,
+    TrajectoryRow,
+)
 from openflowsheet.dynamic.ledger import Balance, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
 from openflowsheet.dynamic.regroup import GroupRecord, Regroup
@@ -83,7 +88,7 @@ class Underflow:
 
 @dataclass
 class RunResult:
-    rows: list[HistoryRow]
+    rows: list[TrajectoryRow]
     groups: list[GroupRecord]
     ledger: Ledger
     end: Coded | None = None
@@ -101,7 +106,7 @@ def run(
     given: RunProblem,
     opening: Opening,
     settings: StepSettings,
-    on_row: Callable[[HistoryRow], None] | None = None,
+    on_row: Callable[[TrajectoryRow], None] | None = None,
 ) -> RunResult:
     """The run from `opening` (`opening.open_run`) to the horizon or its typed
     end. `on_row` sees each row when it is accepted."""
@@ -121,11 +126,10 @@ class _Loop:
         given: RunProblem,
         opening: Opening,
         settings: StepSettings,
-        on_row: Callable[[HistoryRow], None],
+        on_row: Callable[[TrajectoryRow], None],
     ) -> None:
         problem, spec, start = given.problem, given.spec, opening.x
-        self._settings, self._horizon, self._on_row = settings, spec.horizon, on_row
-        self._stops = breakpoints(spec.time_inputs)
+        self._settings, self._on_row = settings, on_row
         t0 = spec.horizon.t0
         tolerance = settings.corrector.tolerance
         reader = WatchReader(problem, spec, given.policy, given.volumes, tolerance, (start, t0))
@@ -133,22 +137,21 @@ class _Loop:
         ledger = Ledger(given.balances, problem.variable_ids, rows)
         corrector = Corrector(problem, spec.differential_map, settings.corrector)
         self._columns = corrector.columns
-        first = HistoryRow(t0, 0, start, start[self._columns], ledger.zero())
+        first = HistoryRow(0.0, 0, start, start[self._columns], ledger.zero())
         entries = opening.record.signature
         self.state = RunState(given, reader, first, entries)
-        self.result = RunResult([first], [], ledger)
-        on_row(first)
+        self.result = RunResult([], [], ledger)
+        self._recorded(first)
         self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
         self.search = StepSearch(self.state, corrector, settings.integrator, given.policy.locator)
 
     def advance(self) -> None:
         """One accepted step and what happens at its end."""
-        t = self.state.t
-        stop = min((s for s in self._stops if s > t), default=self._horizon.t_end)
-        stop = min(stop, self._horizon.t_end)
+        stop = self.state.s_stop
+        left = stop - self.state.history[0].s
         h, end = self._settings.h, None
-        if stop - t <= h * (1.0 + _JOIN):
-            h, end = stop - t, stop
+        if left <= h * (1.0 + _JOIN):
+            h, end = left, stop
         found = self.search.step(h, end, self._settings.h, self._settings.smallest)
         self.result.solves += found.solves
         if found.trial is None:  # the opening at t was not the step's: a further group there
@@ -158,7 +161,7 @@ class _Loop:
         self._accept(found.trial, found)
         if found.turned is not None:
             raise self.state.reversal(found.turned)
-        at_break = found.trial.t in self._stops
+        at_break = self.state.at_break(found.trial.t)
         if found.hits or at_break:
             self.regroup.at(found.hits, at_break, found.near_threshold)
 
@@ -167,13 +170,12 @@ class _Loop:
         self._check_direction(solved)
         ledger = self.result.ledger
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
-        ledger.passed(trial.h, solved.x, solved.rates)
-        row = HistoryRow(trial.t, trial.formula.order, solved.x, solved.own, q)
+        ledger.passed(trial.formula.h, solved.x, solved.rates)
+        row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
         state.history = [row, *state.history][:ROWS_KEPT]
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
-        self.result.rows.append(row)
-        self._on_row(row)
+        self._recorded(row)
         self.regroup.recorded(found.recorded)
         state.stepped(trial.watches, {hit.key for hit in (*found.hits, *found.recorded)})
         self.result.touched += state.touches(trial.t)
@@ -193,7 +195,12 @@ class _Loop:
 
     def _restarted(self, x: npt.NDArray[np.float64]) -> None:
         """A re-initialised state at the present instant: the history is that one row."""
-        row = HistoryRow(self.state.t, 0, x, x[self._columns], self.state.history[0].q)
-        self.state.history = [row]
-        self.result.rows.append(row)
-        self._on_row(row)
+        row = HistoryRow(0.0, 0, x, x[self._columns], self.state.history[0].q)
+        self.state.restart(row)
+        self._recorded(row)
+
+    def _recorded(self, row: HistoryRow) -> None:
+        """The newest row of the state, in the trajectory."""
+        found = TrajectoryRow.of(self.state.t, row)
+        self.result.rows.append(found)
+        self._on_row(found)

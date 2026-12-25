@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
-__all__ = ["BDF_FIXED1", "ROWS_KEPT", "HistoryRow", "Integrator", "StepFormula"]
+__all__ = ["BDF_FIXED1", "ROWS_KEPT", "HistoryRow", "Integrator", "StepFormula", "TrajectoryRow"]
 
 #: The rows that the loop keeps: order 5 and the test for order 6 read k + 2 = 7.
 ROWS_KEPT: Final = 7
@@ -41,16 +41,33 @@ class StepFormula:
 
 @dataclass(frozen=True, slots=True)
 class HistoryRow:
-    """An accepted state and the ledger's running integrals there (`ledger.Ledger`). `order` is that
+    """An accepted state and the ledger's running integrals there (`ledger.Ledger`), at `s`, the
+    time since the last restart (`RunState.t_r`): a step can be shorter than one ulp of the global
+    time, so every length and age is formed from `s` (TX-design 2.1). `order` is that
     of the step that ends here, 0 for an initial or re-initialised state. `own`: the balance rows'
     own values X of the differential columns, in the map's order; only psi reads them
     (`docs/design/TX-design.md` section 3)."""
 
-    t: float
+    s: float
     order: int
     x: npt.NDArray[np.float64]
     own: npt.NDArray[np.float64]
     q: npt.NDArray[np.float64]
+
+
+@dataclass(frozen=True, slots=True)
+class TrajectoryRow:
+    """What a run hands out of an accepted state: the global time `t` beside `s`."""
+
+    t: float
+    s: float
+    order: int
+    x: npt.NDArray[np.float64]
+    q: npt.NDArray[np.float64]
+
+    @classmethod
+    def of(cls, t: float, row: HistoryRow) -> TrajectoryRow:
+        return cls(t, row.s, row.order, row.x, row.q)
 
 
 @dataclass(frozen=True, slots=True)

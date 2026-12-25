@@ -2,6 +2,10 @@
 checkpoint members: history, signature, assigned states, input segments, event states, slide
 counters).
 
+The rows hold s, the time since the last restart, and `t_r` the global time of that restart. The
+global time is formed from the two for each use, and serves inputs, stops, events and output only
+(`docs/design/TX-design.md` 2.1).
+
 `RunState` is changed by the loop only at accepted states and at groups; a trial step reads it.
 """
 
@@ -11,7 +15,7 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from openflowsheet.dynamic.events import Assigned
-from openflowsheet.dynamic.inputs import input_values, segments_at
+from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
@@ -49,13 +53,16 @@ class RunState:
         self.outlets = given.outlets
         spec = given.spec
         self.history = [first]
+        self.stops = breakpoints(spec.time_inputs)
+        self.t_r = spec.horizon.t0
+        self.stop = self._stop_after(self.t_r)
         states = spec.discrete_states
         self.assigned = Assigned(
             {s.id: int(s.initial) for s in states if s.values is not None},
             {s.id: float(s.initial) for s in states if s.values is None},
         )
-        self.segments = segments_at(spec.time_inputs, first.t)
-        self.write_inputs(first.t)
+        self.segments = segments_at(spec.time_inputs, self.t_r)
+        self.write_inputs(self.t_r)
         #: The held signature by (coordinate, subject), as `contract.solve` takes an opening.
         self.held: dict[tuple[str, str], Any] = self.signature(first.x, entries)
         self.watches: Mapping[Key, Watch] = {}
@@ -76,9 +83,34 @@ class RunState:
         self._touching: set[Key] = set()
         self._touched: list[Key] = []
 
+    def _stop_after(self, t: float) -> float:
+        """The first breakpoint after `t`, or the horizon."""
+        end = self.spec.horizon.t_end
+        return min(end, min((stop for stop in self.stops if stop > t), default=end))
+
+    def restart(self, row: HistoryRow) -> None:
+        """The history is `row` alone, at s = 0 of the present instant."""
+        self.t_r = self.t
+        self.stop, self.history = self._stop_after(self.t_r), [row]
+
+    @property
+    def s_stop(self) -> float:
+        """The s of the next stop."""
+        return self.stop - self.t_r
+
+    def time(self, s: float) -> float:
+        """The global time at `s`. The stop is met at its own s and has its own time; an instant
+        before it whose rounded time is not below the stop is at the stop."""
+        return self.stop if s >= self.s_stop else min(self.t_r + s, self.stop)
+
+    def at_break(self, t: float) -> bool:
+        """Whether a step that ends at `t` ends at a breakpoint. After a restart there `t` may still
+        round to the breakpoint that is past."""
+        return t == self.stop and t in self.stops
+
     @property
     def t(self) -> float:
-        return self.history[0].t
+        return self.time(self.history[0].s)
 
     @property
     def x(self) -> npt.NDArray[np.float64]:

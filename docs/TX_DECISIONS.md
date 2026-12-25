@@ -1,0 +1,24 @@
+# TX build decisions (append-only)
+
+Build-lane choices and measurements of package TX. Authority: ADR 0083 (Proposed) and `docs/design/TX-design.md` ("the
+note"). Each `DECISION` is revertible on its own.
+
+## TX-WO1a (one step of `bdf.variable` with imposed lengths and orders), 2026-12-25, base 2b44c7bc3
+
+- **MEASURED TX-WO1a-1 (item 1, bit-equal).** Every `stepper.run` that `tests/f7` makes was recorded before and after `own`
+  and the 7 rows: 120 runs in 96 tests, among them the drum cases and the level loop. All 120 are equal to the last bit
+  (times, states, ledger integrals, throughput, groups, step and solve counts).
+- **MEASURED TX-WO1a-2 (item 2, s for t).** The same 120 runs: 73 bit-equal; `tests/f7` passes unedited and no pin moved.
+  Differences, each column over its largest value in the run:
+  - 45 runs keep every step. States differ by at most 3e-11 on the way and 1.5e-12 at the end; instants by at most 6.4e-9 s
+    (`test_a_step_that_floods_the_drum_at_second_order`, after 60 s; most are below 1e-12 s). One exception:
+    `test_a_pressure_below_zero_ends_typed`, 1.7e-10 at the end: the run stops where P goes to 0 and T is steep in t.
+  - 2 runs take other steps, because a refusal there hangs on the last digit. `test_a_component_is_washed_out`: one halved
+    step is step 36 and not a quartered step 21 (402 steps both; end 6.3e-16).
+    `test_a_pressure_does_not_go_below_zero`: the step that ends exactly at P = 0 is refused, so 4 steps for 3.
+  - Causes: h is s_new - s_0 as stored, and t is t_r + s and no running sum.
+- **DECISION TX-WO1a-3.** The rows handed out (`RunResult.rows`, `on_row`) are a new `TrajectoryRow(t, s, order, x, q)`; the
+  note has t and s in a trajectory row and only s in a history row. X is not handed out. Reversible: one class.
+- **DECISION TX-WO1a-4.** `RunState.time(s)` gives the stop's own time at the stop's s, and for any earlier s whose rounded
+  t is not below the stop. A step ends at a breakpoint only when that is the *next* stop: after a restart t may still
+  round to the breakpoint that is past, and the loop would else restart there again (found by `tests/tx/test_restart_time.py`).

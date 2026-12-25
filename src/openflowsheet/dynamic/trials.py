@@ -28,9 +28,11 @@ __all__ = ["Trial", "Trials"]
 
 @dataclass(frozen=True)
 class Trial:
-    """The step of length `h` from the last accepted state to `t`."""
+    """The step of length `h` from the last accepted state to `s` after the restart, the global
+    time `t`. `formula.h` is the length between the two rows as they are stored."""
 
     h: float
+    s: float
     t: float
     formula: StepFormula
     solved: Solved
@@ -39,12 +41,13 @@ class Trial:
 
 @dataclass
 class Trials:
-    """`inputs(t)` writes the values that the time inputs have at t on their present segments;
-    `read(x, t)` gives the watch functions."""
+    """`time(s)` is the global time at `s`; `inputs(t)` writes the values that the time inputs have
+    at t on their present segments; `read(x, t)` gives the watch functions."""
 
     corrector: Corrector
     integrator: Integrator
     history: Sequence[HistoryRow]
+    time: Callable[[float], float]
     inputs: Callable[[float], None]
     read: Callable[[Any, float], Mapping[Key, Watch]]
     order: int
@@ -55,14 +58,14 @@ class Trials:
     _found: dict[float, Trial] = field(default_factory=dict)
 
     def solve(self, h: float, end: float | None = None) -> Trial:
-        """The trial of length `h`, which ends at `end` (default t + h). Raises
+        """The trial of length `h`, which ends at `end` (an s; default s + h). Raises
         `StepRefusedError`."""
         if h in self._found:
             return self._found[h]
         if h in self.refused:
             raise self.refused[h]
         try:
-            self._found[h] = self._solved(h, self.history[0].t + h if end is None else end)
+            self._found[h] = self._solved(h, self.history[0].s + h if end is None else end)
         except StepRefusedError as error:
             self.refused[h] = error
             raise
@@ -80,22 +83,23 @@ class Trials:
         shorter = [h for h in self._found if h <= last.h - apart]
         return self._found[max(shorter)] if shorter else None
 
-    def _solved(self, h: float, t: float) -> Trial:
+    def _solved(self, asked: float, s: float) -> Trial:
         self.solves += 1
         rows = self.history[: min(self.order, len(self.history))]
         newest = rows[0]
-        formula = self.integrator.formula(h, [newest.t - row.t for row in rows])
+        h, t = s - newest.s, self.time(s)
+        formula = self.integrator.formula(h, [newest.s - row.s for row in rows])
         psi = formula.past([row.own for row in rows])
         self.inputs(t)
         guesses = [newest.x]
         if len(self.history) > 1:
             other = self.history[1]
-            slope = (newest.x - other.x) / (newest.t - other.t)
+            slope = (newest.x - other.x) / (newest.s - other.s)
             guesses.insert(0, newest.x + h * slope)
         elif self.beyond is not None:
             guesses.insert(0, self.beyond)
         solved = self._corrected(formula.a, psi, guesses)
-        return Trial(h, t, formula, solved, self._watched(solved.x, t))
+        return Trial(asked, s, t, formula, solved, self._watched(solved.x, t))
 
     def _watched(self, x: npt.NDArray[np.float64], t: float) -> Mapping[Key, Watch]:
         try:

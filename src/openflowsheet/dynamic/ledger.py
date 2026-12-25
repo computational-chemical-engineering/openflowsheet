@@ -22,7 +22,7 @@ import numpy as np
 if TYPE_CHECKING:
     import numpy.typing as npt
 
-    from openflowsheet.dynamic.formula import HistoryRow, StepFormula
+    from openflowsheet.dynamic.formula import HistoryRow, StepFormula, TrajectoryRow
 
 __all__ = ["LEDGER_FORMAT", "Balance", "ConnectionTerm", "Ledger"]
 
@@ -95,7 +95,7 @@ class Ledger:
             source = float(rates[self._rates[k]]) - sum(terms)
             self.throughput[k] += h * (sum(abs(term) for term in terms) + abs(source))
 
-    def document(self, start: HistoryRow, end: HistoryRow) -> dict[str, Any]:
+    def document(self, start: TrajectoryRow, end: TrajectoryRow) -> dict[str, Any]:
         """The ledger from `start` to `end` (`schemas/balance-ledger.schema.json`)."""
         return {
             "ledger_format": LEDGER_FORMAT,
@@ -104,7 +104,7 @@ class Ledger:
             "balances": [self._entry(k, start, end) for k in range(len(self.balances))],
         }
 
-    def _entry(self, k: int, start: HistoryRow, end: HistoryRow) -> Mapping[str, Any]:
+    def _entry(self, k: int, start: TrajectoryRow, end: TrajectoryRow) -> Mapping[str, Any]:
         balance = self.balances[k]
         before, after = (float(row.x[self._at[balance.column]]) for row in (start, end))
         net, sources = (float(end.q[i, k] - start.q[i, k]) for i in (0, 1))

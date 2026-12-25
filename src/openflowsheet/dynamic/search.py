@@ -110,7 +110,8 @@ class StepSearch:
         self._before = 0
 
     def step(self, h: float, end: float | None, normal: float, smallest: float) -> Found:
-        """The step of length at most `h`; one of exactly `h` ends at `end` when that is given."""
+        """The step of length at most `h`; one of exactly `h` ends at `end`, an s, when that is
+        given."""
         order, solves = self._integrator.order, 0
         ahead, self._next = self._next, None
         if ahead is not None and ahead[0] < h:
@@ -171,6 +172,7 @@ class StepSearch:
             self._corrector,
             self._integrator,
             state.history,
+            state.time,
             state.write_inputs,
             state.read,
             order,
@@ -315,7 +317,7 @@ class StepSearch:
         state, history = self._state, self._state.history
         if len(history) < 2:
             return
-        apart = history[0].t - history[1].t
+        apart = history[0].s - history[1].s
         for volume in state.reader.volumes:
             now, before = (state.reader.mass(volume, row.x) for row in history[:2])
             key = ("empty", volume.id, "")
