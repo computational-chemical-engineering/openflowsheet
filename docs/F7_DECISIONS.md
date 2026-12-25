@@ -555,3 +555,9 @@ only: a phase event has no independent IDAS solution here; those are held agains
 
 **Mutations.** Each repair taken out alone, in a detached worktree: F7-WO6b-1 (rate row), 2, 5 (the emptied volume) and 6 each fail a test. F7-WO6b-3 did not (none of the flooding runs tried needs it at these steps), so it has a direct test of the reader now. F7-WO6b-4 is
 covered by the long convergence run only.
+
+- **Final gate** at db383f146, clean tree: `wide.sh f7wo6b` 3926 passed, 13 skipped, 25 xfailed, 0 failed; F0 PASS. Its selection left out two files of WO6c's, `test_evidence_manifests.py` and `test_generator_checks.py`, run apart at the same commit: 974 passed, 19 skipped.
+  An earlier start of the wide run was stopped at 16 min, when `prepush.py` had shown the catalogue digest in two `application_results` fixtures to be stale (re-taken, as in WO5b and WO6a). Whole-tree ruff and mypy pass; `codehealth diff --base 3aa2e6e24` PASS, debt 6 -> 6.
+- **`scripts/prepush.py --base 3aa2e6e24` exits 1**, run at efb345264 and not again as a whole. Besides those fixtures (since repaired) it fails on two things that are not this branch's: `wo_ledger` (the merges d657e5c8 and e5e24069 have their rows in `main`'s ledger only) and `t07_reference`
+  (GC-19 `fit_record`, LINE08-CHECKS-RED). 29 of the 31 generator checks due pass.
+- **Long tests** (`OPENFLOWSHEET_F7_LONG=1`): the 4 pass: slide and settling at 054769613, the two convergence runs at a2eb4bd8f. The new default tests take about 2 min 15 s on one core.
