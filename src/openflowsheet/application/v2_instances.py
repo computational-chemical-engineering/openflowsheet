@@ -375,7 +375,7 @@ def plug_path(
         for reaction in reactions
     )
     isothermal = parameters.get("thermal") == "isothermal"
-    temperature = VariableId(owner, "x", ("T_R",)).render() if isothermal else None
+    temperature = VariableId(owner, "x", ("t_reactor",)).render() if isothermal else None
     return PlugPath(int(parameters["elements"]), extents, temperature)
 
 

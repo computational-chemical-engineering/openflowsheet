@@ -3344,12 +3344,12 @@
         {
           "field": "x",
           "index": "node",
-          "name": "H",
+          "name": "h_node",
           "quantity_kind": "enthalpy_flow"
         },
         {
           "field": "x",
-          "name": "T_R",
+          "name": "t_reactor",
           "quantity_kind": "temperature"
         }
       ],
@@ -3573,7 +3573,7 @@
           "index": "node",
           "inputs": [
             {
-              "variable": "H"
+              "variable": "h_node"
             },
             {
               "port": "outlet"
@@ -3607,7 +3607,7 @@
           "index": "node",
           "inputs": [
             {
-              "variable": "T_R"
+              "variable": "t_reactor"
             },
             {
               "port": "outlet"
@@ -3657,7 +3657,7 @@
               "field": "x",
               "label": "zero",
               "row": "t_label",
-              "variable": "T_R"
+              "variable": "t_reactor"
             },
             {
               "field": "h",

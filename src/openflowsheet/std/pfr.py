@@ -93,7 +93,7 @@ def _point(name: str, spec: Sequence[str], variable: str) -> dict[str, Any]:
 
 
 _XI_LABEL: Final = {"row": "xi_label", "field": "xi", "label": "zero", "variable": "extent"}
-_T_LABEL: Final = {"row": "t_label", "field": "x", "label": "zero", "variable": "T_R"}
+_T_LABEL: Final = {"row": "t_label", "field": "x", "label": "zero", "variable": "t_reactor"}
 MANIFEST: Final = common_manifest(
     ports=PORTS,
     parameters=[
@@ -129,14 +129,14 @@ MANIFEST: Final = common_manifest(
             "quantity_kind": "molar_flow",
             "index": ["reaction", "node"],
         },
-        {"name": "H", "field": "x", "quantity_kind": "enthalpy_flow", "index": "node"},
-        {"name": "T_R", "field": "x", "quantity_kind": "temperature"},
+        {"name": "h_node", "field": "x", "quantity_kind": "enthalpy_flow", "index": "node"},
+        {"name": "t_reactor", "field": "x", "quantity_kind": "temperature"},
     ],
     # `node` with `uniform_flux`, `node_t` with `isothermal`; beside T, the outputs the reactions'
     # rates read (`rate_law.rate_outputs`)
     state_points=[
-        _point("node", ("h", "extensive"), "H"),
-        _point("node_t", ("T", "specific"), "T_R"),
+        _point("node", ("h", "extensive"), "h_node"),
+        _point("node_t", ("T", "specific"), "t_reactor"),
     ],
     rows=[
         {
@@ -256,7 +256,7 @@ class Pfr:
         )
         found = declaration(self, binding, self._declared(), rows)
         extents = (i for r in reactions for i in node_ids(owned_id(instance, "xi", r), self.nodes))
-        heat = owned_id(instance, "x", "T_R" if self.isothermal else "H")
+        heat = owned_id(instance, "x", "t_reactor" if self.isothermal else "h_node")
         states = (heat,) if self.isothermal else node_ids(heat, self.nodes)
         return replace(
             found,
@@ -295,9 +295,9 @@ class Pfr:
     def _requests(self) -> tuple[StatePointRequest, ...]:
         """One request per node; an isothermal one also asks for the enthalpy flow (`iso`)."""
         outputs = rate_outputs(self._reactions)
-        spec, source = ("h", "extensive"), "H"
+        spec, source = ("h", "extensive"), "h_node"
         if self.isothermal:
-            outputs, spec, source = (*outputs, "enthalpy_flow"), ("T", "specific"), "T_R"
+            outputs, spec, source = (*outputs, "enthalpy_flow"), ("T", "specific"), "t_reactor"
         return tuple(
             StatePointRequest(
                 point_node(self.point, k),
@@ -316,7 +316,7 @@ class Pfr:
 
 
 def _dormant_form(isothermal: bool) -> ZeroFlowFormInstance:
-    middle = [("iso", Label("t_label", "x", "zero", "T_R"))] if isothermal else []
+    middle = [("iso", Label("t_label", "x", "zero", "t_reactor"))] if isothermal else []
     pairs = [
         ("colloc", Label("xi_label", "xi", "zero", "extent")),
         *middle,

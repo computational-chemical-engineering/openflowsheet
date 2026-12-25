@@ -54,18 +54,19 @@ def test_d4_the_label_needs_the_index_of_the_swapped_row() -> None:
 def _rows(owned: dict[str, str]) -> Any:
     form = ZeroFlowFormInstance(
         "reactor_dormant", ("port", "outlet"), ("rate", "iso"),
-        (Label("xi_label", "xi", "zero", "extent"), Label("t_label", "x", "zero", "T_R")),
+        (Label("xi_label", "xi", "zero", "extent"), Label("t_label", "x", "zero", "t_reactor")),
     )  # fmt: skip
     return label_rows("U", form, [], [], ("rate[a.1]", "rate[b]", "rate_b", "iso"), {}, None, owned)
 
 
 def test_d4_each_member_is_swapped_for_its_own_label() -> None:
-    owned = dict.fromkeys(("U~xi[a.1]", "U~xi[b]"), "molar_flow") | {"U~x[T_R]": "temperature"}
+    owned = dict.fromkeys(("U~xi[a.1]", "U~xi[b]"), "molar_flow")
+    owned["U~x[t_reactor]"] = "temperature"
     rows = _rows(owned)
     assert [(r.row, r.swapped, r.target, r.source, r.kind) for r in rows] == [
         ("U.xi_label[a.1]", "U.rate[a.1]", "U~xi[a.1]", None, "molar_flow"),
         ("U.xi_label[b]", "U.rate[b]", "U~xi[b]", None, "molar_flow"),
-        ("U.t_label", "U.iso", "U~x[T_R]", None, "temperature"),
+        ("U.t_label", "U.iso", "U~x[t_reactor]", None, "temperature"),
     ]
     assert {r.report for r in rows} == {("not_applicable", "zero_flow")}
     assert rows[0].value({"U~xi[a.1]": 0.25}) == 0.25
@@ -76,4 +77,4 @@ def test_d4_each_member_is_swapped_for_its_own_label() -> None:
 
 def test_d4_a_member_without_its_variable_is_an_error() -> None:
     with pytest.raises(ValueError, match=r"no variable 'U~xi\[b\]'"):
-        _rows({"U~xi[a.1]": "molar_flow", "U~x[T_R]": "temperature"})
+        _rows({"U~xi[a.1]": "molar_flow", "U~x[t_reactor]": "temperature"})

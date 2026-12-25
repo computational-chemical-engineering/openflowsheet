@@ -113,6 +113,13 @@ def test_a21_a22_pf2_at_16_elements_is_the_scheme_s_value_and_verified() -> None
     assert "steady_state_not_unique_checked" in told(found)
 
 
+def test_a23_a_long_reactor_is_the_gibbs_reactor() -> None:
+    found = run(pf2(40, volume=5.0))
+    assert (found.certificate.verification_status, failing(found)) == ("VERIFIED", [])
+    equilibrium = REFERENCE["adiabatic"]["AD1"]["n"][2]
+    assert outlet(found)["CO2"] == pytest.approx(float(equilibrium), abs=FLOW, rel=0)
+
+
 def test_a22_pf2_at_4_elements_fails_the_check_with_its_estimate() -> None:
     found = run(pf2(4))
     row = check(found)
@@ -210,7 +217,7 @@ def test_a24_a29_a_reaction_at_rest_returns_the_feed_and_says_so(thermal: str) -
 def pinned(revision: dict[str, Any]) -> dict[str, Any]:
     """The duty's specification replaced by one of T_R."""
     q = next(s for s in revision["specifications"] if s["id"] == "q")
-    q.update(target={"variable": f"{UNIT}~x[T_R]"}, kind="temperature", unit="K", value=700.0)
+    q.update(target={"variable": f"{UNIT}~x[t_reactor]"}, kind="temperature", unit="K", value=700.0)
     return revision
 
 
