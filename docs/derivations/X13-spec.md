@@ -773,7 +773,7 @@ leaves a factor above 1000 to this floor.
 | X13.A38 | T08.A32 with `benchmarks/x13/components.yaml` in `VETTED_RECORD_FILES` finds no problem. Controls on X13's records, each failing its clause alone: an unregistered id (i); CO without `inchikey` (ii); an empty provenance (iii); H2's b_2 one ulp off (v′). Stating `PR-C1-ref-v1` for the file: (v) | exact |
 | X13.A39 | `x13_records_vetting.py --check`: 0 with Cantera 3.2.0's `nasa_gas.yaml`, 2 without it, never 0 without it | byte for byte |
 | X13.A40 | The 14 equalities of 13.5 hold on the 9 records, and each of the 14 controls turns exactly its own equality on each record. The literals read from Cantera's file equal those typed in `x13_kernel.py` | exact: every expectation is one correctly rounded binary64 number, the same on every machine, and the smallest error worth catching is the ulp this section removes. No h or s lies within 5e-4 J/mol or 5e-6 J/(mol K) of a rounding boundary, 40 decades above the 50-digit evaluation |
-| X13.A41 | b_0 to b_4 equal bitwise those of `m01` (5 records), `l01` (7) and `s10` (1). Control: the products of the two rounded factors differ for H2, N2, CO, CO2, H2O, CH4 | exact |
+| X13.A41 | b_0 to b_4 equal bitwise those of `m01` (5 records), `l01` (7) and `s10` (1). Control: the product of the rounded a_(k+1) and 1000^k differs for H2, N2, CO, CO2, H2O, CH4 | exact |
 
 ### 7.1 Cross-check already made
 
@@ -933,14 +933,14 @@ clauses (i) to (vi) do not change. No clause is relaxed.
 `benchmarks/x13/records-vetting.json` and the predicate `_x13_vetted`. It is not a provider-identity file (clause (vi)), because its records hold data.
 It states **no** `reference_convention`, and must not:
 - `PR-C1-ref-v1` is M01's and L01's datum: Δf h° from ATcT. Here Δf h° is the value of the NASA-7 polynomial at 298.15 K (for CH4 −74599.57 J/mol).
-- `ELEMENTAL-ref-v1` is the convention the method is composed on. It takes its constants from the records and is never a file's own (`methods/convention.py`).
+- `ELEMENTAL-ref-v1` is the convention the method is composed on. It takes its constants from the records and is never taken as native (`methods/convention.py`).
 - A new name would be an entry of `docs/interfaces-frozen.md` section 3 for a file that no provider reads natively.
 
 A file that states none is compared with M01, L01 and S10 by (v′): name, composition and every shared parameter but Δf h°, which is convention data.
 `benchmarks/w3/components.yaml` states none either; the two files share no id, and if they ever did, (v) would compare whole records, the stricter rule.
 `standard_entropy` is **not** added to the convention data: s° is on one scale (third law, 1 bar) in every file, so a second file that states it is compared.
 
-**2. b_k are the exact decimals (R-1176).** `x13_kernel.record` multiplied two numbers already rounded to 53 bits, a_(k+1) and 1000^k, so 10 of
+**2. b_k are the exact decimals (R-1176).** `x13_kernel.record` rounded a_(k+1) to 53 bits, multiplied by 1000^k and rounded again, so 10 of
 the 45 b_k were one ulp off a_(k+1)·1000^k, in six substances (CO too, which no other file holds). The generator now forms the product exactly and
 rounds once. Rejected: a tolerance of one ulp in (v′), because a second arithmetic for one source is what (v′) exists to find; and correcting the record file alone,
 because the reference and the records must hold one number. Effect on the registered values, old file against new, every number of each:

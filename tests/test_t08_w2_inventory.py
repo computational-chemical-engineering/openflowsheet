@@ -1309,7 +1309,7 @@ def test_a32_x13_vetting_predicate_refuses_each_defect() -> None:
 
 def test_a32_x13_records_each_clause_has_a_control() -> None:
     """X13 spec §13.5: each clause fails alone on its defect in X13's records. The third is the
-    defect that was there: H2's b_2 as a product of two rounded numbers, one ulp off (v')."""
+    defect that was there: H2's b_2 rounded before and after the product, one ulp off (v')."""
     records, conventions = _component_records(), _vetted_conventions()
     assert conventions[X13_RECORDS] is None
     assert _a32_problems(records, conventions)[0] == []

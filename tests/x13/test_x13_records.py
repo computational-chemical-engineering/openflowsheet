@@ -199,8 +199,8 @@ def test_a40_the_equalities_and_their_controls() -> None:
 
 @pytest.mark.parametrize("name", ["m01", "l01", "s10"])
 def test_a41_b_k_are_bitwise_those_of_the_other_record_files(name: str) -> None:
-    """X13.A41: one source, one binary64 number. The products of two rounded numbers, as the
-    reference had them, differ in the last place for six of the nine substances."""
+    """X13.A41: one source, one binary64 number. The products of the rounded literal and 1000^k,
+    as the reference had them, differ in the last place for six of the nine substances."""
     path = {"s10": "benchmarks/s10/records.yaml"}.get(name, f"benchmarks/{name}/components.yaml")
     others = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))["components"]
     shared = [r for r in others if r["id"] in REFERENCE["records"]]
