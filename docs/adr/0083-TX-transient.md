@@ -1,6 +1,6 @@
 # ADR 0083: TX, the transient integrator, the run kind `transient` and co-simulation
 
-**Status:** Proposed, 2026-12-25 (LINE08-D08-TX, design lane, `architect`). Needs the user's card: D3 amends a signed clause, D5 a registered criterion, D8 revises ADR 0008 D2.3. Not reviewed.
+**Status:** Proposed, 2026-12-25 (LINE08-D08-TX, D3 rewritten by LINE08-D08-TX-R2; design lane, `architect`). Needs the user's card: D3 amends a signed clause, D5 a registered criterion, D8 revises ADR 0008 D2.3. Not reviewed.
 **Design:** `docs/design/TX-design.md` ("the note"), with the measurements, the work orders and what was not verified. **Judged by:** `docs/derivations/TX-registration.md`.
 **Amends:** ADR 0066 A-8 (D3 below); ADR 0008 D2.3 and Amendment 2 X11 (D8); `TX-registration.md` TX-A3 and line 318 (D5). **Builds on:** ADR 0066 with Amendments 1 and 2, ADR 0065 D10 and D14, ADR 0067 D8 and D10, R-923.
 **Register:** R-1297 to R-1309.
@@ -13,17 +13,23 @@ is not derived here. A probe of 200 lines met the registered band on all nine ca
 ## Decisions
 
 **D1. Integrator `bdf.variable` version 1.** Owned; BDF of order 1 to 5 with fixed leading coefficient, variable step and order (Brenan, Campbell and Petzold 1996; the selection rules of DASSL and IDA, Hindmarsh and others 2005). All coefficients, error estimates and the predictor are computed from the stored rows
-`(t, x, q)`, at most 7. The rows, the order, the next length and two counters are the whole memory. The Jacobian is evaluated and factorized once per attempted step and never kept for the next.
+`(t, x, X, q)` (X: D3), at most 7. The rows, the order, the next length and the counters are the whole memory. At order 3 and above the length is doubled only after k + 1 steps since the last doubling, because rounding in the ledger grows by 3.9 to 33 per doubling otherwise. The Jacobian is evaluated and factorized once per attempted step and never kept for the next.
 *Consequence:* a resumed run is bitwise equal to the uninterrupted one on the same build and platform, with nothing forced at a checkpoint beyond ADR 0066 A-9.
 
-**D2. Restart.** Every breakpoint, exchange and event with an action restarts at order 1. The history then has two rows: the state, and a row one step earlier on the tangent through it. The second is part of a checkpoint and never of a trajectory. "One row after a restart" (F7-refresh 3.6) is replaced.
+**D2. Restart.** Every breakpoint, exchange and event with an action restarts at order 1, with `X_c := x_c`. The history then has two rows: the state, and a row one step earlier on the tangent through it. The second is part of a checkpoint and never of a trajectory. "One row after a restart" (F7-refresh 3.6) is replaced.
 
-**D3. Amendment of ADR 0066 A-8.** The sentences from "The accepted holdup is taken from its own row" to "at every corrector tolerance" are replaced by:
+**D3. Amendment of ADR 0066 A-8.** These two sentences are replaced:
 
-> A step is accepted only when every differential row holds: `|F_r(x) - (a x_c + psi_r)| / a <= 1e-13 (|x_c| + G_r / a)`, with G_r the sum of |dF_r/dx_j x_j|. The accepted holdup is then taken from its own row, `x_c := (F_r(x) - psi_r) / a`, where `G_r / a <= 1e6 |x_c|` or the column is at its bound; elsewhere the
-> corrector's value stands. The two integrals add up to the change of the column to roundoff in the first case and to the row test in the second, at every order.
+> The accepted holdup is taken from its own row, `x_c := (F_r(x_new) - psi_r) / a`. The two integrals then add up to the change of the column to roundoff, at every order and at every corrector tolerance.
 
-*Reason:* the own-row value has the error of the other columns times the stiffness of the row over a. On TX-6 (Robertson) the signed rule gives a closure of 0.13 and twice IDAS's steps; the amended one 6.4e-15 and 0.75 times IDAS's (rtol = 1e-6). F7's results do not change: `bdf.fixed1` keeps the signed rule.
+by:
+
+> The accepted holdup `x_c` is the corrector's value. Beside it every history row keeps the own value of the balance row, `X_c := (F_r(x_new) - psi_r) / a`, where `psi_r` combines the past values of `X_c`; nothing else reads `X_c`. A step is accepted only when `|x_c - X_c| <= 1e-11 (|x_c| + (|psi_r| + G_r) / a)`, with G_r the sum of
+> |dF_r/dx_j x_j|. A restart sets `X_c := x_c`. The change of the column then differs from the sum of the two integrals by `x_c - X_c` of the present step, by one such difference for each restart passed, and by roundoff, at every order. This closure is checked at every accepted step against 1e-10 of gross.
+
+*Reason:* the own value has the error of the other columns times the stiffness of the row over a. Where a holdup is far smaller than what passes through it in one step, that error is larger than the holdup: on TX-6 (Robertson, rtol = 1e-6) the signed rule needs 1732 steps or does not end, IDAS 586, the new rule 444. The signed rule does not lose the closure; it loses the holdup.
+With two values the own value serves the balance only, and the closure is a real measurement: 3.7e-12 at worst over all steps of the registered cases. *Consequence:* a flux that a kernel or a user expression computes is a column with its own row, not a term inside a balance row; a balance row that cannot close is refused by name. No noise is declared in 0.8.
+F7's results do not change: `bdf.fixed1` keeps the signed rule, where the two values are the same.
 
 **D4. Tolerances and options.** The kind's option document has `rtol` (default 1e-6, 1e-10 to 1e-3), `atol` per quantity kind, `atol_columns` per variable, `max_order`, `h_max`, `h_initial`, `max_steps`, `checkpoint_every`. An absolute tolerance not given is rtol times the nominal of the kind in the policy. There is no scalar abstol.
 The algebraic columns are in the error norm. The numbers of the corrector are in the policy document `TX-dynamic-v1` and so in the run's identity.
@@ -44,7 +50,7 @@ global time error is not bounded. No cold restart in 0.8. Decision records and `
 X11 gains the form (c) "co-simulation" and loses its last exclusion. Exchange: at t_0 + n H, H given in the scenario member `exchanges`; child first; zero-order hold both ways; flows as means over the interval, so the energy that crosses the interface is the same on both sides to roundoff. The child advances once per interval. One such unit per run; the child
 is an object in the run's process. The certificate names the unit, H and the hold, and says that the interior was not checked and that the splitting error is not controlled; it is never a clean `VERIFIED`.
 
-**D9. Codes** (ADR 0058 C3): `cosimulation_state_not_exported(<unit>)` (notice while running, refusal at `resume_from`; closes TXR-F5), `exchange_step_missing(<instance>)`, `tolerance_target_unknown(<name>)` (refusals), `splitting_error_uncontrolled(<unit>, <step>, <hold>)` (limitation). The step limit is `time_step_refused(step_limit)`.
+**D9. Codes** (ADR 0058 C3): `cosimulation_state_not_exported(<unit>)` (notice while running, refusal at `resume_from`; closes TXR-F5), `exchange_step_missing(<instance>)`, `tolerance_target_unknown(<name>)` (refusals), `splitting_error_uncontrolled(<unit>, <step>, <hold>)` (limitation). The step limit is `time_step_refused(step_limit)`; a balance row that does not close ends the run `time_step_refused(balance_row_not_closed, <row>)`.
 
 ## Alternatives rejected
 
@@ -54,7 +60,11 @@ is an object in the run's process. The certificate names the unit, H and the hol
 - *A Jacobian kept across steps.* It would have to be stored or dropped at checkpoints. Open again if Jacobians and factorizations take more than half of a run.
 - *A one-step method (Radau IIA, SDIRK).* Better after a restart, but several coupled solves per step, and each solve of a flowsheet is property calls. The registration's table and the ledger's recurrence are BDF's.
 - *D3 by booking the row's defect as a source.* The closure would be 0 by construction and show nothing.
-- *D3 by the corrector's value everywhere.* Closes as well; gives up the relative accuracy of traces that F7-absent needs.
+- *D3 by the corrector's value everywhere, one value per row.* The defects of all steps add up through the formula: 1.4e-9 of gross in one starting phase with defects of 1e-13, against 5.3e-12.
+- *D3 by the own value where it is harmless* (up to a stiffness of 1e6, or up to 0.01 rtol). The first stops runs at rtol = 1e-8 and below; both have two regimes and add up defects.
+- *D3 with X carried through a restart.* The error test then sees the old difference at every length: TX-6 with idle breakpoints collapses at rtol = 1e-10.
+- *D3 with X computed from the integrals.* An error in the booking would steer the state.
+- *No limit on doublings.* TX-6 at rtol = 1e-4 has a closure of 1.6e-9 at t = 0.005 s.
 - *One scalar abstol.* Cannot serve mol, J, Pa and a fraction together (TXR-F3).
 - *Keeping TX-A3's first text and locating on an interpolant.* A one-sided event has no state beyond it, and the step would then end at a state that satisfies no row.
 - *Extrapolated or iterated exchange.* Second order or implicit, but it needs a child that can go back. No registered case needs it.
@@ -63,9 +73,9 @@ is an object in the run's process. The certificate names the unit, H and the hol
 
 - **E-TX-1** TX-A4 at 1e-12, orders 1 to 5; a variable leading coefficient fails.
 - **E-TX-2** TX-A1, A2, A3 (D5), A5 to A11, A16, A17 on the nine cases at rtol = 1e-6 and 1e-8; every mutation of the registration's section 7 that 0.8 can state fails A1.
-- **E-TX-3** TX-6: closure <= 1e-10 at the three rtol; with the signed A-8 rule the test fails.
+- **E-TX-3** TX-6: closure <= 1e-10 of gross at every accepted step at rtol = 1e-4, 1e-6 and 1e-8, and at most 880 steps at 1e-6. Controls: the signed A-8 rule needs more than 880 steps; one value per row without the row test gives a closure of 5e-8; without the doubling rule the closure at rtol = 1e-4 exceeds 1e-10 near t = 0.005 s.
 - **E-TX-4** TX-9B and TX-4 as documents of `std.*` units through `submit_run`: the same bands; four events in order; no `saturated_low`.
-- **E-TX-5** TX-A12 at its four places; one history row less changes a digit.
+- **E-TX-5** TX-A12 at its four places; one history row less, or X replaced by x, changes a digit.
 - **E-TX-6** TX-8: TX-A14 and TX-A15; splitting errors 1.396e-3, 6.917e-4, 3.442e-4 at H, H/2, H/4, each within C rtol.
 - **E-TX-7** `forced_replay` of TX-9B on the same platform: equal; with one altered step, `forced_replay_divergence`.
 - **E-TX-8** A trajectory with one holdup altered by 1e-6 relative is not certified. Each refusal of D4, D8 and D9 has a fixture.
@@ -73,12 +83,13 @@ is an object in the run's process. The certificate names the unit, H and the hol
 
 ## Migration
 
-Nothing released changes. The kind `transient` was `declared` and refused; `std.*.dynamic` were in tests only. New schemas: `transient-options`, `transient-result`, `decision-record`. New optional members: `exchanges` in the scenario, `interfaces` in the balance ledger, both absent where unused. The registry digest and the served
+Nothing released changes. The kind `transient` was `declared` and refused; `std.*.dynamic` were in tests only. New schemas: `transient-options`, `transient-result`, `decision-record`. New optional members: `exchanges` in the scenario, `interfaces` and `closure_worst` in the balance ledger, all absent where unused. The registry digest and the served
 surface move; their pins are re-taken in commits of their own. Option and checkpoint-body schemas are preview until the 0.9 rehearsal.
 
 ## Defaults on the card (the user's to change)
 
-1. The ledger rule changes as in D3. If refused, TX-6 and any fast kinetics are outside the integrator's promise.
+1. The ledger rule changes (D3). "The rule you signed keeps the balance exact, but it can spoil the amount of a substance of which very little is present while much passes through, and then the run crawls or stops. New rule: the amount is the one the solver finds. The result of the balance itself is kept beside it and is used only to carry the balance to the next step.
+   A step counts only when the two agree to 1e-11 of what is held plus what flows through. The ledger is then no longer exact by construction: it shows the real mismatch, and every step is checked against 1e-10 of all that was held or passed." If refused, fast chemistry (TX-6) is outside the integrator's promise.
 2. TX-A3 reads as in D5. If refused, it is recorded as not met.
 3. The co-simulated child runs in the same process in 0.8; a separate process comes with its first user.
 4. The default accuracy is 1e-6.

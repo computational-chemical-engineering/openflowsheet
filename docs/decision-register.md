@@ -22158,7 +22158,7 @@ The end is typed and pinned by a test.
 
 ## R-1297: the transient integrator is a BDF of order 1 to 5 computed from stored rows (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `bdf.variable` 1: fixed leading coefficient, order and step rules of DASSL and IDA, at most 7 rows `(t, x, q)`; no difference table is carried, so the rows are the memory and a restart is bitwise (note 2). Probe: nine registered cases within E = 16 rtol, band 100, with 0.4 to 1.05 times IDAS's steps.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `bdf.variable` 1: fixed leading coefficient, order and step rules of DASSL and IDA, at most 7 rows `(t, x, X, q)` (X: R-1299); no difference table is carried, so the rows are the memory and a restart is bitwise (note 2). At order 3 and above h is doubled only after k + 1 steps since the last doubling (worst closure of TX-6 at rtol 1e-4: 3.7e-12, 1.6e-9 without). Newton is refused for a slow rate only above its tolerance 0.1. Probe: nine registered cases within E = 11.4 rtol, band 100, with 0.47 to 1.05 times IDAS's steps.
 
 **Rejected.** A wrapped package; a variable coefficient; a one-step method; a carried table.
 
@@ -22172,17 +22172,18 @@ The end is typed and pinned by a test.
 
 **What would reopen it.** WO2's log: Jacobian and factorization above half of a run.
 
-## R-1299: the own-row value of a holdup is conditional, and every balance row has a residual test (**amends ADR 0066 A-8**) (2026-12-25)
+## R-1299: a history row holds two values of a holdup, the solver's and the balance row's own (**amends ADR 0066 A-8**) (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) `abs(rho_r)/a <= 1e-13 (abs(x_c) + G_r/a)`; own-row value where `G_r/a <= 1e6 abs(x_c)` or at the bound (note 3; ADR 0083 D3). The signed rule fails on TX-6: 1158 steps, closure 0.13 at rtol 1e-6; amended: 437 steps, 6.4e-15. Needs a derivation check before WO1 and the user's card.
+(2026-12-25; LINE08-D08-TX-R2, replacing the first text after `docs/reviews/LINE08-D08-TX-check.md`; design lane; `docs/design/TX-design.md` 3, ADR 0083 D3 Proposed.) The state is the corrector's `x_c`; the own value `X_c = (F_r - psi_r)/a` is read only in psi_r. Row test `abs(x_c - X_c) <= 1e-11 (abs(x_c) + (abs(psi_r) + G_r)/a)`; X := x at a restart; closure judged at every accepted step, 1e-10 of gross. A computed flux is a column of its own; a balance row that cannot close is refused by name.
+The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 steps or does not end; the new rule 444, closure 3.4e-12. Needs the user's card.
 
-**Rejected.** Booking the defect as a source (closure 0 by construction); the corrector's value everywhere (loses F7-absent's trace rules); a tighter corrector (measured, fails).
+**Rejected.** The own value up to a stiffness of 1e6 (stops at rtol 1e-8 and below); the own value up to 0.01 rtol (two regimes, defects add up); one value per row (1.4e-9 in a starting phase); X carried through a restart (collapse at rtol 1e-10); X from the integrals (the ledger would steer the state); the defect as a source (closure 0 by construction); a declared noise.
 
-**What would reopen it.** The derivation check, or a flowsheet where a column fails the condition.
+**What would reopen it.** A real balance row whose test ratio comes near 1e-11 (WO1 and WO5 log it), or a closure above 1e-11 in a registered case.
 
 ## R-1300: a restart has a second row on the tangent (2026-12-25)
 
-(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The history after a restart is the state and a row one step earlier on its tangent, algebraic slopes by one solve with the held operator (note 2.5). Rejected steps on the drums fall from 10 to 13 down to 1 to 3 per run.
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Proposed.) The history after a restart is the state (X = x) and a row one step earlier on its tangent, algebraic slopes by one solve with the held operator (note 2.5). Rejected steps on the drums fall from 10 to 13 down to 1 to 3 per run.
 
 **Rejected.** Slope 0 for algebraic columns; one row and a special first step.
 

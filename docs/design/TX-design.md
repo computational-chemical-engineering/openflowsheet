@@ -1,6 +1,6 @@
 # TX: the transient integrator, the dynamic units, co-simulation and the run kind `transient`
 
-**Status:** design, 2026-12-25, work order LINE08-D08-TX (`architect`). Base: `wp/F7` at 4d70df1fa. **Not reviewed; Proposed with ADR 0083.**
+**Status:** design, 2026-12-25, work order LINE08-D08-TX (`architect`); section 3 in its second version (LINE08-D08-TX-R2) after `docs/reviews/LINE08-D08-TX-check.md`. Base: `wp/F7` at 4d70df1fa. **Not reviewed; Proposed with ADR 0083.**
 **Judged by** `docs/derivations/TX-registration.md` ("the registration": cases TX-1 to TX-9B, TX-A1 to A18, C = 100). **Stands on** ADR 0066 with Amendments 1 and 2,
 ADR 0065 D10, ADR 0067 D8 and D10, `F7-refresh.md` ("the note") section 3, `F7-rulings.md` R1 to R3, `F7-rulings-R3.md` ("R3"). Register R-1297 to R-1309. Work orders: section 9.
 
@@ -16,34 +16,35 @@ and not to be copied: TX takes its rows from the registration). It holds no prop
 
 | # | Premise | Finding |
 | --- | --- | --- |
-| **P1** | ADR 0066 A-8 (`0066:467-472`): "The accepted holdup is taken from its own row ... to roundoff, at every order and at every corrector tolerance". Built at `corrector.py:171`, `:243` | **Fails.** `x_c := (F_r(x) - psi_r)/a` multiplies the error of the other columns by abs(dF_r/dx)/a, about h times the row's rate. On TX-6 (h up to 1e10 s) the run breaks up, whatever the corrector tolerance: 1158 steps and closure 0.13 at rtol = 1e-6 against IDAS's 586 steps; without the rule 429 steps, but closure 5.0e-8, above the band of 1e-10. Section 3 has the repair. A-8 is signed, so the repair is an amendment (ADR 0083 D3) and **WO1 waits for its derivation check** |
+| **P1** | ADR 0066 A-8 (`0066:467-472`): "The accepted holdup is taken from its own row ... to roundoff, at every order and at every corrector tolerance". Built at `corrector.py:171`, `:243` | **Fails, on the holdup and not on the closure.** `x_c := (F_r(x) - psi_r)/a` multiplies the error of the other columns by abs(dF_r/dx)/a, about h times the row's rate. On TX-6 (h up to 1e10 s) the radical B is lost and the run crawls or stops: 1732 steps at rtol = 1e-6 in the checker's integrator, no end after 2070 steps in the probe, against IDAS's 586. The closure of the runs that end stays below 3e-13 (the 0.13 of this note's first version could not be reproduced). With the corrector's value alone: 429 steps, but closure 5.0e-8, above the band of 1e-10. Section 3 has the repair. A-8 is signed, so the repair is an amendment (ADR 0083 D3) |
 | **P2** | TX-A3 (`TX-registration.md:300`) judges location at tau_loc = 1e-14 (abs(t) + abs(h)) "on the step's own interpolant". Built: the step is solved again at the trial length (A-10, `0066:482`) and `c_loc_algebraic` = 1e-10 (`dynamic_policy.py:59`) | **Contradiction.** The registration itself says that a P solved again breaks this band (`:72`). Probe at 1e-14: abs(g) is 1 to 21 times abs(dg/dt) tau_loc, band 10; at 1e-10 it is 0.27 times. ADR 0083 D5 restates TX-A3 with the locator's own tau_loc. Error in time then 4e-7 s at most, against a band of 2e-3 s in TX-A2 at rtol = 1e-8 |
 | P3 | "Q1.A11, A12 and A13 are re-run on TX's integrator" (`TX-registration.md:318`) | A-5 (`0066:454`) moved Q1.A11 (a), (c) and the wall of Q1.A12 to X26. TX runs Q1.A11 (b) and Q1.A13 |
 | P4 | A formula of order k reads k rows (`formula.py:53`, `trials.py:85`, `stepper.py:171`) | A fixed leading coefficient reads k + 1 rows from order 2 on, and order selection k + 2. Interfaces change, no schema: the note already allows 7 rows (`F7-refresh.md:405`) |
 | P5 | TX-A7's gross is "sum of the integral of each flux" | `Ledger.throughput` (`ledger.py:96`) adds the net of all terms that are no connection. For TX-6 the test integrates the registered fluxes itself. The product's ledger does not change |
 | P6 | Co-simulation is "consistent with ADR 0008 Amendment 1" | Amendment 2 X11 excludes it (`0008:788`). The user reversed that (R-923) and left the revision of D2.3 to TX's ADR: ADR 0083 D8 |
 
-**What the probe gives with section 2 and 3** (E/rtol; accepted steps; IDAS's steps from the registration; band 100):
+**What the probe gives with sections 2 and 3** (second version; `~/.cache/line07/txr2.95P6/p3.py`; E/rtol; accepted steps; IDAS's steps from the registration; band 100; closure: the worst over all accepted steps):
 
 | Case | rtol 1e-4 | 1e-6 | 1e-8 | IDAS steps | Closure, worst |
 | --- | --- | --- | --- | --- | --- |
-| TX-1 | 1.11; 51 | 0.43; 98 | 2.33; 166 | 62, 212, 292 | 7.7e-15 |
-| TX-2 | 2.01; 66 | 3.16; 122 | 10.8; 221 | 77, 153, 233 | |
-| TX-3 | 4.88; 30 | 1.99; 63 | 7.87; 114 | 35, 74, 220 | |
-| TX-4 | 2.76; 143 | 5.54; 283 | 10.6; 532 | 174, 411, 752 | 7.0e-14 |
-| TX-5 | 1.05; 21 | 3.76; 38 | 4.02; 66 | 42, 60, 104 | 0 |
-| TX-6 | 0.77; 254 | 2.29; 437 | 3.28; 865 | 257, 586, 1144 | 1.2e-12 |
-| TX-7B | 1.89; 116 | 2.63; 209 | 4.46; 353 | 117, 207, 382 | |
-| TX-8, with 100 restarts | 0.004; 1000 | 0.30; 1262 | 12.0; 2186 | 1100, 1362, 2105 | |
-| TX-9B | 4.89; 161 | 8.64; 323 | 15.6; 601 | 179, 418, 854 | 1.0e-13 |
+| TX-1 | 1.12; 54 | 0.43; 99 | 3.54; 171 | 62, 212, 292 | 1.2e-13 |
+| TX-2 | 1.92; 66 | 2.03; 126 | 10.8; 225 | 77, 153, 233 | |
+| TX-3 | 4.70; 33 | 7.36; 64 | 5.23; 123 | 35, 74, 220 | |
+| TX-4 | 2.64; 149 | 5.54; 290 | 11.4; 534 | 174, 411, 752 | 8.3e-13 |
+| TX-5 | 1.03; 22 | 3.76; 38 | 3.98; 67 | 42, 60, 104 | 0 |
+| TX-6 | 1.56; 267 | 1.35; 444 | 3.19; 869 | 257, 586, 1144 | 3.7e-12 |
+| TX-7B | 1.61; 119 | 1.11; 217 | 8.04; 363 | 117, 207, 382 | |
+| TX-8, with 100 restarts | 0.004; 1000 | 0.30; 1262 | 5.61; 2135 | 1100, 1362, 2105 | |
+| TX-9B | 5.36; 168 | 4.47; 332 | 7.29; 624 | 179, 418, 854 | 2.8e-13 |
 
-TX-1, 2, 5, 7B and 8 were run without the algebraic start slope of 2.5, the others with it. The order table (TX-A4) is met at 6e-14 or better in all 15 entries, band 1e-12. Event times: at most 4.1 rtol tau_e, band 100.
+At rtol = 1e-10: TX-4 31.6 with 1011 steps, TX-6 7.61 with 1798, TX-9B 31.1 with 1110; closure at most 7.8e-13.
+TX-1, 2, 5, 7B and 8 were run without the algebraic start slope of 2.5, the others with it. The order table (TX-A4) is met at 6e-14 or better in all 15 entries, band 1e-12. Event times: at most 1.7 rtol tau_e, 7.6 at rtol = 1e-10, band 100.
 So **C = 100 stands** (O-TX2) and TX-A4's band stands (O-TX4). What the probe does not show: the noise of property kernels, phase sets by kernel, documents.
 
 ## 2. The integrator, `bdf.variable` version 1
 
 Method: the fixed-leading-coefficient BDF of Brenan, Campbell and Petzold (1996, chapter 5) with the order and step rules of DASSL and IDA (Hindmarsh and others 2005). Cited, not derived.
-What is ours is the form: **everything is computed from the stored rows `(t, x, q)`**, never from a carried difference table. So the rows are the whole memory, and a restart from them is bitwise.
+What is ours is the form: **everything is computed from the stored rows `(t, x, X, q)`** (X: section 3), never from a carried difference table. So the rows are the whole memory, and a restart from them is bitwise.
 Cost: a few combinations of at most 7 vectors per step, nothing beside a property evaluation.
 
 ### 2.1 Formula and predictor
@@ -55,7 +56,7 @@ Let l_j be the Lagrange polynomials over the newest k + 1 rows.
     a = gamma_k / h,   gamma_k = sum_{j=1..k} 1/j
     w_j = l_j'(t_new) - a l_j(t_new),  j = 0..k;       at k = 1 exactly w = (-1/h), one row
 
-These are the `a` and `w` of `StepFormula`, `a + sum w = 0`; the ledger uses them unchanged. `HistoryRow` and `StepFormula` stay. `Integrator.formula(h, ages)` is given up to `rows` rows, a new member of `Integrator`: 1 for `bdf.fixed1`, 7 here.
+These are the `a` and `w` of `StepFormula`, `a + sum w = 0`; the ledger uses them unchanged. `StepFormula` stays; `HistoryRow` gains `own` (X, one value per differential column). `Integrator.formula(h, ages)` is given up to `rows` rows, a new member of `Integrator`: 1 for `bdf.fixed1`, 7 here.
 The loop keeps at most 7 rows. The formula of a step of any length c reads the same rows, as event location needs.
 
 ### 2.2 Weights and norm
@@ -66,8 +67,9 @@ The loop keeps at most 7 rows. The formula of a step of any length c reads the s
 
 1. Start at x^P, clipped to the lower bounds (as today); after an event beyond which only the new set evaluates, at `RunState.beyond`. If it fails there, once more from the last accepted state (as today).
 2. The step operator's Jacobian is evaluated **once per attempt**, at the start, and factorized once (ADR 0004 options). Newton uses that factor for the attempt. **No matrix is kept across attempts or steps.**
-3. Iterate at most 4 times. `d_m` = norm of update m, `rho = d_m/d_{m-1}`. Converged when `d_m min(1, rho/(1-rho)) <= 0.1`, or `d_m <= 1e-5` at the first update, **and** the row test of section 3 holds. `rho > 0.9` with d_m > 1e-4: not converged.
-   Not converged after 4: one new Jacobian at the present iterate and 4 more iterations; then the refusal `not_converged`.
+3. Iterate at most 4 times. `d_m` = norm of update m, `rho = d_m/d_{m-1}`. Converged when `d_m min(1, rho/(1-rho)) <= 0.1` (from the second update; the factor is 1 for rho >= 0.5), or `d_m <= 1e-5` at the first update, **and** the row test of section 3 holds. `rho > 0.9` with d_m > 0.1: not converged.
+   Not converged after 4: one new Jacobian at the present iterate and 4 more iterations; then the refusal `not_converged`, or `balance_row_not_closed` when only the row test failed at the last iterate.
+   *The limit 0.1, not 1e-4:* an update between the two that no longer shrinks is rounding. With 1e-4 the first steps after an event at rtol = 1e-10 (1e-10 s at t = 2400 s, row residuals 1e-17) were refused until the length collapsed: that, and no ledger rule, stopped TX-9B at t = 2417.9 s and TX-4 at 2490.8 s. With 0.1 both end.
 4. Bounds, blocked columns, flushed traces and `held_back` stay as built (`_moved`, `_closed`, `_flushed`, `_held_back`): a step that was shortened at a bound is never the last one.
 
 *Why no matrix across steps.* TX-A12 asks a bitwise resume. A kept matrix would have to be stored, or dropped in the running job at every checkpoint, so that the checkpoint cadence would move the trajectory more than it does now. The probe needs 1.0 to 1.4 Jacobians
@@ -86,6 +88,7 @@ With D_m = x_new - (polynomial through the newest m past rows at t_new), so D_{k
 *Test failed:* first time at this step: the lower order if indicated, h times clamp(0.9 (2 e + 1e-4)^(-1/(k+1)), 0.25, 0.9), e = T(k)/(k+1) at the order taken; second time h/4; from the third on order 1 and h/4. A refusal `not_converged` or `singular`: h/4, same order.
 *After an accepted step.* Starting phase (after every restart, until the first failure, lowering, or k = 5): order + 1 and 2 h each step. Else: lower if indicated; raise only when k < 5, the last k + 1 steps had this k and h, and k + 2 past rows exist:
 at k = 1 if T(2) < T(1)/2; else lower if T(k-1) <= min(T(k), T(k+1)), raise if T(k+1) < T(k). Then with e = T(j)/(j+1) at the new order j and r = (2 e + 1e-4)^(-1/(j+1)): r >= 2 gives 2 h, r <= 1 gives h clamp(r, 0.5, 0.9), else h stays.
+*Doubling rule.* At a new order j >= 3, r >= 2 gives 2 h only when at least j + 1 steps were accepted since the last doubling; else h stays. The starting phase is exempt (its growth, 7e3 times rounding, comes once per restart). Reason: section 3, "Rounding".
 *Limits.* `h <= h_max`. A stop (breakpoint, exchange, horizon) nearer than h is met exactly; nearer than 2 h, h is half the way. The smallest length stays 2^-30 of the attempted one.
 More than `max_steps` accepted steps end the run `time_step_refused(step_limit)`.
 
@@ -100,7 +103,7 @@ A restart follows t_0, a breakpoint, an exchange and every group with an action.
    Probe: with it 1 to 3 rejected steps per run of TX-4 and TX-9B, without it 10 to 13.
 3. `h_0 = 1e-3 (next stop - t)`, or `0.5/norm(slope)` if that is less, or the option `h_initial`.
 4. The history is two rows: x_0, and the **slope row** `(t_0 - h_0, x_0 - h_0 x', q_0 - h_0 q')`, q' the two ledger rates. Order 1. If the first step is refused the slope row is made again with the new h_0.
-   The row enters the formula from order 2 on. It satisfies the ledger's invariant (x - q is the same in every row), so closure is not touched. It is in a checkpoint like any row and never in the trajectory.
+   Both rows have X = x (section 3, rule 5). The row enters the formula from order 2 on. It satisfies the ledger's invariant (x - q is the same in every row), so closure is not touched. It is in a checkpoint like any row and never in the trajectory.
 
 This removes the special case "one row". `StepSearch._check_empty`, which reads the line through two rows, gets the true slope.
 **First step out of an empty volume (TXR-F4)** does not occur in 0.8, since the run ends at the drain (A-5). For X26: the T row's pivot is the content, so step 2 gives 0 and halving makes it worse; X26 passes `h_initial` at that restart so that the inflow brings more than `leaving_fraction` of
@@ -110,9 +113,9 @@ the smallest content the kernel accepts. A component that enters an existing vol
 
 | Module | Verdict |
 | --- | --- |
-| `formula.py` | `Integrator` gains `rows`; `BDF_VARIABLE` beside `BDF_FIXED1`, which stays as the harness of F7's tests, with the same bits |
-| new `control.py` | `StepControl`: order, h, the counters (steps at this k and h, starting flag, failures); `judge(trial)` gives accepted or not and the next (k, h). `ImposedControl` takes a list of (h, k) from a decision record. `FixedControl` is F7's normal length |
-| `corrector.py` | sections 2.3 and 3; bounds and refusals stay. The per-iteration Jacobian stays reachable for `bdf.fixed1` as a setting, so that F7's pinned numbers do not move |
+| `formula.py` | `Integrator` gains `rows`, `HistoryRow` gains `own`; `BDF_VARIABLE` beside `BDF_FIXED1`, which stays as the harness of F7's tests, with the same bits |
+| new `control.py` | `StepControl`: order, h, the counters (steps at this k and h, steps since the last doubling, starting flag, failures); `judge(trial)` gives accepted or not and the next (k, h). `ImposedControl` takes a list of (h, k) from a decision record. `FixedControl` is F7's normal length |
+| `corrector.py` | sections 2.3 and 3; bounds and refusals stay; psi is formed from `own`. `bdf.fixed1` keeps x_c = X_c, the signed rule. The per-iteration Jacobian stays reachable for `bdf.fixed1` as a setting, so that F7's pinned numbers do not move |
 | `trials.py` | rows by `Integrator.rows`; the guess is the predictor; a trial carries x^P |
 | `stepper.py` | `StepSettings.h` becomes a control; `_restarted` builds the slope row; a rejected step loops without a row |
 | `search.py` | asks the control before the events; `below_bound` at order > 1 repeats at order 1 as built; the rest stays |
@@ -124,15 +127,56 @@ TX-5 at rtol = 1e-4 reaches 21 % of 29 solves, which is noted and needs nothing.
 
 ## 3. Holdups and ledger under a variable step and order
 
-The two quadratures use the step's own `a` and `w`, as built. Closure is a linear invariant if each accepted differential row holds. With rho_r = F_r(x) - (a x_c + psi_r) at the last iterate and G_r = sum_j abs(dF_r/dx_j x_j) from the Jacobian of the attempt (without -a M):
+**The rule.** Every history row holds two values of a differential column c with balance row r: `x_c`, the corrector's value, and `X_c`, the row's own value. With a and w of the step (2.1), F_r at the last iterate x, G_r = sum_j abs(dF_r/dx_j x_j) from the attempt's Jacobian (without -a M):
 
-- **Row test,** part of convergence: `abs(rho_r)/a <= 1e-13 (abs(x_c) + G_r/a)` for every differential row. The floor is a few 1e-16 of the same measure. Cost in the probe: none on the drum; on TX-6 1.4, 0.3 and 0 updates per step at the three rtol.
-- **Own-row value,** `x_c := (F_r(x) - psi_r)/a`, only where `G_r/a <= 1e6 abs(x_c)` or x_c is at its bound. Else the corrector's value stays.
+    psi_r = sum_i w_i X_c,i                       the only place where X is read
+    rho_r = F_r(x) - a x_c - psi_r
+    X_c   = (F_r(x) - psi_r) / a + 0.0            so x_c - X_c = -rho_r / a
+    q_new = (f - psi^q) / a                       both quadratures, from the same x (`Ledger.booked`, unchanged)
 
-*Why this way.* The own-row value has the rounding error u G_r/a. Where a holdup is far below what flows through it in one step (a radical in fast equilibrium) that is more than the holdup itself: TX-6's B is 1e-13 and G_r/a is 10. Elsewhere it is the better value, and the rules on absent components
-(`F7-absent.md` section 3, rule 4) need it: a trace that is washed out keeps its relative accuracy and an exact 0 stays 0. In a flowsheet of 0.8 no column is expected to fail the first condition; WO2 counts them.
-*Measured (probe):* closure of TX-6 1.2e-12, 6.4e-15 and 1.5e-14 at the three rtol; the drum at most 1.0e-13.
-*Rejected:* the row test alone, without own values (closes as well, 1.4e-12, but gives up the trace rules); booking the row's defect as a source (closure would be 0 by construction and would check nothing); a tighter corrector tolerance with the own row everywhere (fails, P1).
+1. **State.** x_c is the last iterate and is not changed after it. The state, the predictor, D_m, the weights, the other rows, the watch functions, the output and the ledger's `end` use x_c. Algebraic columns have no X.
+2. **At the bound first.** x_c on its lower bound: with the update still pointing below and rho_r not 0, the step is refused `below_bound` (repeated at order 1); with rho_r not exactly 0.0 otherwise, one more iteration; with rho_r = 0.0, X_c = +0.0. This is `F7-absent.md` section 3 rule 4 as built. X_c < 0 beside x_c > 0 is no refusal.
+3. **Row test,** part of convergence: `abs(rho_r)/a <= 1e-11 (abs(x_c) + (abs(psi_r) + G_r)/a)` for every differential row.
+4. **Underflow.** When an amount is assigned +0.0 (`amount_underflow`), x_c and X_c of that column become +0.0 in every history row. Else a formula of order 2 reads 1e-307 from an older row and asks for an amount that cannot be held (measured: stop).
+5. **Restart** (2.5: t_0, breakpoint, exchange, event with an action): X_c := x_c in both rows, whatever the event did to the columns; q goes on. A lowering of order or length is no restart and leaves X alone.
+6. **Checkpoint:** X is stored for every row, as x is. An omitted X changes a digit.
+
+*Why it closes.* `a X_new + sum w_i X_i = F_r` and, summed over its parts, `a q_new + sum w_i q_i = F_r`. So X - x(0) - q obeys the formula's recurrence for y' = 0 and only rounding feeds it. Hence
+
+    closure = x_c - x_c(0) - q = (x_c - X_c of this step) + (one such difference per restart passed) + rounding.
+
+No defect is carried through the formula. For a row that is linear in flux columns, or in products of two of them (m h), abs(psi_r)/a <= abs(x_c) + abs(F_r)/a and G_r/a is at most twice what passes in the step, so the bracket of rule 3 is at most about 3 gross
+and one difference is at most 3e-11 of gross. That is the reason for **1e-11**: the largest power of ten that keeps one step inside the band of 1e-10; the floor of the test is a few 1e-16, so rows with noise up to 1e-12 pass. The bound is per restart: 100 restarts with the worst defect of one sign would miss the band, so closure stays a check of the run
+(measured with 100 restarts, a Jacobian 3 % off or noise 1e-12: at most 6.5e-12).
+
+*Why x_c is right.* X_c may be off by more than x_c, even negative (TX-6: X_B/x_B down to -2.7e3 in 5 steps of 420): it enters the next step through psi_r only, where a stiff row divides it by 1 + abs(J_cc)/a. For a trace G_r is proportional to x_c, so rule 3 is a relative test: a trace washed out at order 2 from 1e-6 to 2.5e-308 mol kept X_c = x_c to the last bit there, and an exact 0 stayed 0.
+
+*Why X does not pass a restart.* As h goes to 0 the new step starts from X_c and the predictor from x_c, so the error test sees abs(X_c - x_c)/w_c at every length. Measured, TX-6 with breakpoints at 1e2, 1e4, .., 1e10 s, rtol = 1e-10, Jacobian 3 % off or noise 1e-12: with X carried over, the length collapses at 1e4 s; with rule 5, 1845 and 1847 steps.
+In a running history the same did not occur (k2 or k3 changed 100 to 10000 times within 1e-6 to 1e-2 s, rtol down to 1e-10).
+
+**Rounding.** The recurrence for y' = 0 with a fixed leading coefficient is not stable under repeated doubling: growth per doubling 3.9, 12, 33 at order 3, 4, 5; with j + 1 equal steps between two doublings 0.19, 0.49, 1.62. The error test does not see it, since X and q carry the same error. Worst closure over the steps of TX-6 at rtol = 1e-4: **1.6e-9 without the doubling rule of 2.4 (at t = 0.005 s, step 36), 3.7e-12 with it.**
+Its price: TX-6 267 against 242 steps at rtol 1e-4, 444 against 432 at 1e-6, 869 against 859 at 1e-8; TX-4 and TX-9B 3 to 4 % at 1e-4 and 1e-6. One equal step between doublings costs less and closes as well there (8.3e-12, in a second integrator), but grows 6 and 25 per doubling at order 4 and 5.
+**TX-A7 is therefore judged at every accepted step,** at 1e-10 of gross up to that step, not at the end only, where gross has grown and hides it. The loop keeps the largest value per column in the run state; it is in the checkpoint and is written as the new ledger member `closure_worst` (WO6; absent for `bdf.fixed1`). The certificate judges it and the end value.
+
+**Noise and differences: a flux has a column.** A balance row is linear in the columns that carry its fluxes, or a product of two (m h). What a kernel or a user expression computes (a rate, a valve flow, a heat duty) is an algebraic column with a row of its own; it does not stand inside the balance row. Two failures follow otherwise, both measured (chain A, B, C with k2 = 1e6; two volumes exchanging K (x1 - x2)):
+
+| | in the balance row | as a column |
+| --- | --- | --- |
+| rate with noise 1e-12, 1e-10, 1e-8 | 194 steps; step limit; no start | 198, 203, 209 steps; closure at most 2.4e-13 |
+| exchange K = 1e6, 1e8 per s, h to 1e2 s | closure 2.8e-11, **2.3e-9** | 7.2e-14, 6.9e-13 |
+
+The connections and duties of 0.8's units are columns already. There is **no declared noise** in 0.8: a row that cannot close refuses with `balance_row_not_closed(<row>)` and h/4. When a run has at least 10 such refusals of one row, and more than one per 20 accepted steps, it ends `time_step_refused(balance_row_not_closed, <row>)`, and the message says that the row's fluxes need columns.
+(Measured: 13 and 47 per 100 steps at noise 1e-10, 1 in 183 at 1e-12.) Both counts are in the checkpoint.
+
+*Rejected.*
+- The signed rule (P1).
+- The first version of this section (row test at 1e-13, own value where G_r/a <= 1e6 abs(x_c)): the defects add up through the formula; the switch stops runs at rtol = 1e-8 and below when the Jacobian is 3 % off (776 steps against 360; no end at 1e-10); its reason, that traces need own values, was not true.
+- The checker's rule (own value where it moves x_c by at most 0.01 rtol, else row test): the same step counts, but two regimes and still a sum of defects.
+- The corrector's value with the row test and psi from x: closes without noise; defects of 1e-13 give 1.4e-9 in one starting phase, against 5.3e-12 here.
+- X_c computed as x_c(0) + q, which needs no memory: an error in the booking would then steer the state, and the closure would show one step of it only. The ledger never feeds the state.
+- Changes since the start instead of values, which removes most of the rounding: a washed-out trace loses its digits.
+- The row's defect booked as a source: closure 0 by construction, which checks nothing.
+
 What TX-A7 then shows is that the balance rows were solved and booked with one formula. It does not show that a term is missing from a row; TX-A1's mutations do.
 
 ## 4. Tolerances and options
@@ -149,8 +193,8 @@ The run option document of kind `transient` (`schemas/transient-options.schema.j
 | `max_steps` | 100000 | >= 1 | |
 | `checkpoint_every` | 100 | >= 1 | accepted steps |
 
-*Default 1e-6:* the probe's worst E is 5.5e-6 to 8.6e-6 of a scale on the drum there, at half the steps of 1e-8. At 1e-4 the registration calls the band blind.
-Refusals: a value out of range or an unknown member is `schema_invalid`; an `atol` kind no column of the problem has, or an unknown column, is the new `tolerance_target_unknown(<name>)`. The corrector's 0.1, the row test's 1e-13 and 1e6, and the 4 iterations are no options: they stand in the policy document
+*Default 1e-6:* the probe's worst E is 4.5e-6 to 5.5e-6 of a scale on the drum there, at half the steps of 1e-8. At 1e-4 the registration calls the band blind.
+Refusals: a value out of range or an unknown member is `schema_invalid`; an `atol` kind no column of the problem has, or an unknown column, is the new `tolerance_target_unknown(<name>)`. The corrector's 0.1, the row test's 1e-11, the doubling rule, the limits 10 and 1/20 on refused rows and the 4 iterations are no options: they stand in the policy document
 `TX-dynamic-v1`, which is `F7-dynamic-v1` plus the member `integrator`, so they are in the run's identity. **Test problems** without policy scales give `atol_q = rtol s_q` with the registered s_q.
 
 ## 5. Dynamic units
@@ -216,29 +260,29 @@ closure, <= 1e-10 of gross; the holdup differences against the ledger. Limitatio
 
 1. Not a dynamic unit in 0.8: a steady reactor in a dynamic revision is quasi-steady and is reported so; its closures go through the same step operator as any algebraic row.
 2. A holdup per node will need `N` and `U` with a node index (ADR 0082, "Beside F7"). Nothing in TX may count the columns of a volume: weights, row test and ledger work per column, by kind.
-3. Fast kinetics will make holdups like TX-6's B. That is why section 3 decides per column, and why TX-6 stays in every regression.
+3. Fast kinetics will make holdups like TX-6's B, so TX-6 stays in every regression. **A reactor with holdup needs its rates (or extents) as columns** (section 3, "a flux has a column"): inside the balance row, noise of 1e-10 stops the run and a fast reversible rate breaks the closure.
 4. A long bed means 1e3 to 1e4 columns: the Jacobian stays sparse throughout, `control.py` and `formula.py` use vector operations only, and no dense matrix appears.
 5. `{reacted: ..}` points and `{holdup: ..}` points are both evaluated inside a step; the anchor call of the loop must go through the model's interface for either.
 
 ## 9. Work orders (branch `wp/TX`, from `wp/F7` after WO8)
 
-**First: WO1, the smallest piece that can fail.** The formula, the control and the changed corrector on problems without material points. **Deciding number: TX-6 at rtol = 1e-6: closure <= 1e-10 with at most 2930 steps and E <= 1e-4.** The built rule gives 0.13; the probe gives 6.4e-15 with 437 steps. If the built loop misses it, sections 2 and 3 come back here.
+**First: WO1, the smallest piece that can fail.** The formula, the control and the changed corrector on problems without material points. **Deciding number: TX-6 at rtol = 1e-6: at most 880 steps (1.5 times IDAS's), closure <= 1e-10 of gross at every accepted step, E <= 1e-4.** The signed rule needs 1732 steps or does not end; the probe gives 444 steps and 3.4e-12. If the built loop misses it, sections 2 and 3 come back here.
 
 | Id | Content | Files | Exit ids | Tests, with a control that must fail | Size | Needs |
 | --- | --- | --- | --- | --- | --- | --- |
-| **WO1** Opus | Sections 2.1 to 2.4 and 3, without events; `bdf.fixed1` bit-equal; the registration's rows written anew as `SpecProblem` cases | `dynamic/{formula,control,corrector,trials}.py`, `tests/tx/{cases,test_order_table,test_control,test_row_test}.py` | A4; A1, A5, A6 on TX-1, 3, 6; A7 on TX-6; A8 (TX-3) | variable leading coefficient at order 2: 7.6e-5, fails A4; own row everywhere: TX-6 fails A7; k3 1 % low: 2.3e-3; one row less in the history fails A4; F7's suite unchanged | 250k | the derivation check of section 3; may start before WO7b and WO8 |
-| **WO2** Opus | Restart, events, inputs with variable steps; all problem-level cases; comparison with IDAS; the log of Jacobian and location shares; Q1.A11 (b), Q1.A13 | `dynamic/{stepper,search,run_state,regroup}.py`, `tests/tx/test_registered.py`, `tests/tx/test_idas.py` | A1, A2, A3, A5 to A11, A16, A17, A18 on TX-1 to 7B, 7S, 9B | the 13 mutations of registration section 7 without TX-8's and the refill's; an `h_initial` of 100 s on TX-4 gives rejections and the same events; the cubic drum of F7 at rtol 1e-4, 1e-6 against its own 1e-8 run, E <= 100 rtol | 300k | WO1 |
+| **WO1** Opus | Sections 2.1 to 2.4 and 3, without events; `bdf.fixed1` bit-equal; the registration's rows written anew as `SpecProblem` cases | `dynamic/{formula,control,corrector,trials}.py`, `tests/tx/{cases,test_order_table,test_control,test_row_test}.py` | A4; A1, A5, A6 on TX-1, 3, 6; A7 on TX-6; A8 (TX-3) | variable leading coefficient at order 2: 7.6e-5, fails A4; the signed rule on TX-6 at 1e-6: more than 880 steps; psi from x and no row test: closure 5e-8, fails A7; no doubling rule, TX-6 at 1e-4: closure over 1e-10 near t = 0.005 s; a rate with noise 1e-10 in its balance row ends typed and names the row; k3 1 % low: 2.3e-3; one row less in the history fails A4; F7's suite unchanged | 250k | section 3 (its rule is checked by two integrators); may start before WO7b and WO8 |
+| **WO2** Opus | Restart, events, inputs with variable steps; all problem-level cases; comparison with IDAS; the log of Jacobian and location shares; Q1.A11 (b), Q1.A13 | `dynamic/{stepper,search,run_state,regroup}.py`, `tests/tx/test_registered.py`, `tests/tx/test_idas.py` | A1, A2, A3, A5 to A11, A16, A17, A18 on TX-1 to 7B, 7S, 9B | the 13 mutations of registration section 7 without TX-8's and the refill's; an `h_initial` of 100 s on TX-4 gives rejections and the same events; TX-6 with idle breakpoints at 1e2, 1e4, .., 1e10 s at rtol 1e-10 and a Jacobian 3 % off ends, and collapses at 1e4 s when X is carried over; TX-4 and TX-9B end at rtol 1e-10; a trace washed out below 2.2e-308 mol at order 2; the cubic drum of F7 at rtol 1e-4, 1e-6 against its own 1e-8 run, E <= 100 rtol | 300k | WO1 |
 | **WO3** Opus | Section 4: options, policy `TX-dynamic-v1`, codes | `orchestrator/dynamic_policy.py`, new `dynamic/options.py`, schema, catalogue | TXR-F3 | a scalar atol of 1e-6 on TX-4 (mol, J, Pa alike) changes the step count by more than 2 or misses A1; each refusal; F7's policy bytes equal | 130k | WO1 |
-| **WO4** Opus | Section 5: the two units in `std/`, manifests, docs, pins | `std/{flash_dynamic,pid_dynamic,__init__}.py`, `tests/f7/drum_units.py`, registry pins | F7's numbers on the drum; steady documents byte-equal | example of the note 3.7: 9.81284 bar, 0.679875, 0.493377 at 1800 s with `bdf.fixed1`; frozen integral variant fails A10 | 170k | wp/F7; the signature on R1 for the merge |
+| **WO4** Opus | Section 5: the two units in `std/`, manifests, docs, pins | `std/{flash_dynamic,pid_dynamic,__init__}.py`, `tests/f7/drum_units.py`, registry pins | F7's numbers on the drum; steady documents byte-equal | example of the note 3.7: 9.81284 bar, 0.679875, 0.493377 at 1800 s with `bdf.fixed1`; frozen integral variant fails A10 | 170k | wp/F7. No signature is missing: ADR 0066 with A-11 (R1's controller law) is Accepted, 2026-12-24 |
 | **WO5** Opus | The acceptance flowsheet: the synthetic method, TX-4 and TX-9B as documents | `tests/tx/{synthetic_method,documents,test_flowsheet}.py`; repairs in `dynamic/` only with a logged cause | A1, A2, A6, A7, A17 on both, as flowsheets; O-TX5 | U closed as an enthalpy: 6.5e-3; frozen integral: 4.1e-1; first check: point values against the registration's grid states to 1e-10 | 280k | WO2, WO3, WO4 |
 | **WO6** Opus | Section 7: route `dae-bdf`, result, certificate, validation task, cancel and progress; Python, CLI, HTTP and MCP through `submit_run` | new `runs/transient.py`, `verify/trajectory.py`, schemas, surface pins | registration run through `submit_run` equals the direct run bit for bit | a trajectory with one holdup altered by 1e-6 relative fails the certificate; a typed end is a completed job; the kind stays `declared` | 280k | WO7b, WO8, WO3 |
-| **WO7** Opus | Checkpoint names, resume, decision records, `forced_replay` | `dynamic/{checkpoint,control}.py`, new `dynamic/decisions.py`, replay modules | A12 (four places), ADR 0067 D8 | dropping one history row, the counter, or `starting` changes a digit; a record with one step altered gives `forced_replay_divergence` | 260k | WO2, WO8 |
+| **WO7** Opus | Checkpoint names, resume, decision records, `forced_replay` | `dynamic/{checkpoint,control}.py`, new `dynamic/decisions.py`, replay modules | A12 (four places), ADR 0067 D8 | dropping one history row, X (resume with X = x), a counter, or `starting` changes a digit; a record with one step altered gives `forced_replay_divergence` | 260k | WO2, WO8 |
 | **WO8a** Opus | Co-simulation in the loop: exchange, interface ledger, child protocol | new `dynamic/exchange.py`, `dynamic/ledger.py` (new member), `tests/tx/test_exchange.py` | A1, A5's exception, A6, A14 on TX-8; H, H/2, H/4: 1.396e-3, 6.917e-4, 3.442e-4 | flux sampled at the start of the interval: 2.4e-3 and A14 at 1.2e-2; a child called again in a rejected step is caught by its call count (100) | 180k | WO2 |
 | **WO8b** Opus | Co-simulation as a unit: class admitted, scenario member, certificate words, R3, cache bypass, state export, exchange record | `units_v2/manifest.py`, `application/v2_dynamic.py`, scenario schema, `runs/transient.py`, catalogue | A15; A12 at a TX-8 exchange | a child without export: the code, no checkpoint, resume refused; a clean `VERIFIED` fails | 220k | WO6, WO7, WO8a |
 | **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all; then one `reviewer` pass |
 
 **Side by side** (two at a time): WO1 beside WO4 or F7-WO7b; WO3 beside WO2; WO8a beside WO5; WO6 beside WO7 only if WO7 leaves `runs/` alone. WO5 and WO2 share `dynamic/` and never run together. Critical path: WO1, WO2, WO5, WO6, WO8b, WO9.
-**Riskiest: WO5.** Deciding number: **E <= 1e-6 at rtol = 1e-8 for TX-9B as a flowsheet**, with its four events in order (the problem-level probe has 1.56e-7). There the noise of the kernel's solves (in the flooded drum a relative error of n is 1e4 times larger in P) meets the error test for the first time.
+**Riskiest: WO5.** Deciding number: **E <= 1e-6 at rtol = 1e-8 for TX-9B as a flowsheet**, with its four events in order (the problem-level probe has 7.3e-8). There the noise of the kernel's solves (in the flooded drum a relative error of n is 1e4 times larger in P) meets the error test for the first time.
 WO2's cubic drum is the early warning: if its E at rtol = 1e-6 is above 100 rtol, WO5 does not start and the cause comes here.
 
 ## 10. Verification gates
@@ -251,11 +295,13 @@ Steady results: F0 and the compiled pins unchanged in every order; only pins tha
 
 | Question | Needs | Default |
 | --- | --- | --- |
-| Amend ADR 0066 A-8 as in section 3 (P1) | derivation check, then **the user** (the clause is signed) | build on it as Proposed after the check |
+| Amend ADR 0066 A-8 as in section 3 (P1) | **the user** (the clause is signed) | build on it as Proposed |
 | Restate TX-A3 with the locator's tau_loc (P2) | **the user**, on ADR 0083's card, since it changes a registered criterion | as ADR 0083 D5; until then WO2 reports both numbers and the first text as not met |
 | Default rtol 1e-6 | the user's taste; a fact: WO5's wall time | 1e-6 |
 | Is the child in-process enough for "a co-simulated unit"? | **the user** (scope) | yes; the process adapter comes with its first user |
-| The thresholds 1e-13 and 1e6 of section 3 | fact: WO1 logs the smallest rho_r and the count of kept columns | as written |
+| The row test's 1e-11 and the limits 10 and 1/20 | fact: WO1 and WO5 log the largest abs(rho_r)/a over its bracket, per row, and the refusals | as written |
+| The doubling rule at j + 1 steps | fact: WO2's steps with and without it at rtol 1e-6; the worst closure over the steps | as written; one equal step if it costs more than 5 % and closure stays below 1e-11 |
+| X13's rates as columns | a ruling in X13's ADR, before a reactor with holdup | columns |
 | Keep the Jacobian across steps | fact: WO2's share, G5 | no, below a share of one half |
 | Search for excursions inside a step (Q-S0-1) | fact: WO2 at rtol = 1e-4 | no |
 | R-1289, a small feed that ramps to 0 ends `singular` | a ruling, not TX's | typed end stays |
@@ -263,4 +309,5 @@ Steady results: F0 and the compiled pins unchanged in every order; only pins tha
 ## 12. Not verified
 
 No OpenFlowsheet code was run. The probe has dense matrices, no bounds, no phase kernel, bands of zero width in its events, and reads the same rows as the references. TX-7S, the counterexamples, the decision record, resume, and rows of more than 8 columns were not run.
-The claim that no flowsheet of 0.8 fails the own-row condition is an estimate from the rows' form.
+Of section 3: no property kernel, so no measured noise of a real row; that the rows of 0.8's units are linear in flux columns or products m h is read from `ConnectionTerm`, not from every unit. The restart rule was tried with breakpoints on TX-6, 100 restarts of the chain and TX-8, not with an event that moves amounts between columns.
+The bound "3 gross" is derived for a flux that keeps its size over a step. Growth 1.62 per doubling at order 5 is not bounded; no run came near it. The checkpoint with X was not run.
