@@ -326,6 +326,17 @@ def test_next_lists_open_in_order(tree, clean, tmp_path):
     assert out == ["0 F5-WO0 Opus running -", "1 F5-WO1 Opus open E-F5-1"]
 
 
+def test_merges_after_the_end_tag_belong_to_the_next_line(tree, clean, tmp_path):
+    led = {**clean, "non_wo_merges": []}
+    missing = f"merge without ledger row: {tree[1]['B'][:8]} Merge wp/B: the B work"
+    assert missing in _problems(tree, led, tmp_path)
+    _git(tree[0], "tag", "v0.7.0", tree[1]["A"])
+    try:
+        assert _problems(tree, led, tmp_path) == []
+    finally:
+        _git(tree[0], "tag", "-d", "v0.7.0")
+
+
 @pytest.mark.skipif(
     not (REPO / "docs/LINE07_WORKORDERS.yaml").is_file(), reason="no live ledger in this tree"
 )

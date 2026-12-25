@@ -1493,8 +1493,9 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   Why: 0.7.1 is the first patch release after `main` had moved (`0.8.0.dev0`, 2026-12-25). Rejected: a release from `main`
   (it would ship unreleased work); setting `main` back to the line's tree for the cut (it stops all other work, and the
   history would say that `main` was 0.7.1); admitting `wp/*` or `rel/*` in the environment `pypi` (a wider door to the
-  upload, for no gain). Affected: REL071; `docs/RELEASING.md` "Patch releases after `main` has moved on". No check in
-  `scripts/` or `tests/` reads the branch, so none changes: the gate reads commits, and the only job bound to `main` is
-  the documentation site's. Evidence: the environment's two rules, read through the GitHub API on 2026-12-25 (`main`,
+  upload, for no gain). Affected: REL071; `docs/RELEASING.md` "Patch releases after `main` has moved on". One check
+  read `main` as if it were the release's branch: `scripts/wo_ledger.py` judged the 0.7 line's ledger against every merge
+  into `main`, the next line's included. It now ends at `v0.7.0`, as on `main` already. The gate reads commits, and the
+  only job bound to `main` is the documentation site's. Evidence: the environment's two rules, read through the GitHub API on 2026-12-25 (`main`,
   branch; `v*`, tag); `tests/test_release_workflows.py` `test_the_version_step` (a tag on the commit passes, a tag on
   another commit is refused).

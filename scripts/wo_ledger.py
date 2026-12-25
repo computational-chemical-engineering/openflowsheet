@@ -47,6 +47,8 @@ BRIEF_GLOB = "LINE07-*.md"
 BRIEF_DIR = "docs/briefs"
 BASE_TAG = "v0.6.0"
 MAIN = "main"
+#: The line's release: a merge into main after it belongs to the next line (RP amendment A-16).
+END_TAG = "v0.7.0"
 
 WO_STATUS = (
     "merged",
@@ -167,9 +169,11 @@ class Git:
         return resolved
 
     def wp_merges(self) -> list[tuple[str, str]]:
-        """(sha, subject) of merges since BASE_TAG naming a wp/ branch, but not main into it."""
+        """(sha, subject) of the line's merges naming a wp/ branch, but not main into it: from
+        BASE_TAG to END_TAG, or to main while that tag does not exist."""
+        end = END_TAG if self.resolve([f"{END_TAG}^{{commit}}"]).popitem()[1] else MAIN
         log = _git(
-            self.root, "log", "--merges", "--format=%H %P%x09%s", f"{BASE_TAG}..{MAIN}"
+            self.root, "log", "--merges", "--format=%H %P%x09%s", f"{BASE_TAG}..{end}"
         ).splitlines()
         out: list[tuple[str, str]] = []
         for line in log:
