@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from openflowsheet.units_v2.routing import Assignment
 
 __all__ = [
+    "Direction",
     "Watch",
     "band",
     "empty_watch",
@@ -70,6 +71,17 @@ class Watch:
     total: float | None = None
     #: A declared crossing (R2), not a state condition.
     crossing: bool = False
+    #: A leaving slot's part of its point's volume, where the point has volumes.
+    volume_fraction: float | None = None
+
+    @property
+    def fraction(self) -> float:
+        """What the one-sided location brings to nothing: the value over `total`, or the volume
+        fraction when that is larger. A slot of little matter can hold much of a volume, and a
+        volume row then sees it go (FINDING F7-WO4-3)."""
+        if self.value is None or not self.total:
+            raise ValueError(f"{self.coordinate} {self.subject}: no total")
+        return max(self.value / self.total, self.volume_fraction or 0.0)
 
     @property
     def state(self) -> str:
@@ -116,10 +128,22 @@ def phase_watches(
         # the face's test ran in full: its witness, when it has one, is the only iota
         watches.append(Watch("phase_set", point, "+", "bisection", holds=not found.iota))
     if len(signature) > 1:
-        amounts = model.evaluate(point, inputs).amounts
+        at = model.evaluate(point, inputs)
+        volumes = [n * v for n, v in zip(at.amounts, at.phase_volumes, strict=False)]
+        parts: list[float | None] = [v / sum(volumes) for v in volumes]
+        parts = parts or [None] * len(at.amounts)
         watches += [
-            Watch("phase_set", point, f"-{name}", "one_sided", float(n), n > 0.0, total=total)
-            for name, n in zip(signature, amounts, strict=True)
+            Watch(
+                "phase_set",
+                point,
+                f"-{name}",
+                "one_sided",
+                float(n),
+                n > 0.0,
+                total=total,
+                volume_fraction=part,
+            )
+            for name, n, part in zip(signature, at.amounts, parts, strict=True)
         ]
     return tuple(watches)
 
