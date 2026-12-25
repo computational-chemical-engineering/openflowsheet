@@ -180,12 +180,18 @@ Reasons, measurements and the engineer's work: `docs/derivations/X13-rulings.md`
   (ADR 0065 Amendment 14 note 14-1): T_R is reported at the specified value, `iso` serves the label of ĥ_O, and `rx_energy` gives Q = 0.
 - **1-2** (D4; R-1234). `std.pfr` has two forms, by ADR 0065 Amendment 7-1: `reactor_at_rest`, trigger the inlet, swaps `colloc` for the labels on ξ and, `isothermal`, `iso` for the
   label on T_R; `reactor_dormant`, trigger the outlet, swaps `rx_energy` for the label on ĥ_O. `std.cstr` and the equilibrium units keep one form.
-  A row freed by a void label passes to the unit's next label in declaration order, also when that label stands in the unit's next form, and whichever forms are selected, because a
-  specification is there in every pattern (**Proposed**; DECISION LINE08-X13-FREED-ROW, R-1255): with T_R specified, `iso` serves the label of ĥ_O and `rx_energy` gives Q.
+  A row freed by a void label passes to the unit's next label in declaration order, also when that label stands in the unit's next form, and whichever forms are selected
+  (**Proposed**; DECISION LINE08-X13-FREED-ROW, R-1255): with T_R specified, `iso` serves the label of ĥ_O and `rx_energy` gives Q. This is right for `std.pfr` by its rows: with T_R fixed
+  `iso` determines ĥ_O, the variable of the next label, and `rx_energy` then determines Q. It does not follow from the declaration order for another unit: E-F6-9's generator must judge
+  every unit with a label on `x` in a specification set that fixes the variable.
 - **1-3** (D8; R-1231, R-1236). Two more codes, both notices: `rate_beyond_resolution(<instance>, <r>)` and `steady_state_not_found(<instance>, <reason>)`, the reason one of `exhausted`, `domain`,
   `steps`, `flowsheet`. Fifteen new codes in all.
-- **1-4** (D3, D6; R-1236). `std.cstr` has a second start after a failed solve, and an element of `std.pfr` a second start of its Newton iteration (spec 3.2, 3.3). `start_source` keeps its two values.
+- **1-4** (D3, D6; R-1236). `std.cstr` has a second start after a first solve that ended in `STAGNATION`, `LINE_SEARCH_FAILED`, `BOUND_BLOCKED` or `BUDGET_EXHAUSTED`
+  (`v2_repropagation.RETRY`; not after `EVALUATION_ERROR` or a failure of the phase decisions), and an element of `std.pfr` a second start of its Newton iteration (spec 3.2, 3.3).
+  `start_source` keeps its two values.
 - **1-5** (exit test E-X13-7; R-1234). Read "E-F6-9's generator over all dormancy patterns" with ADR 0065 note 14-2: the one registered exception is the outlet-only pattern of the equilibrium units.
 - **1-6** (exit tests; R-1236). **E-X13-13:** X13.A42 to A47.
 - **1-7** (D8; R-1250, R-1251; D08-X13-R6). `rate_beyond_resolution` is also `std.pfr`'s, by the reverse flow of one element, on converged and on failed runs. No new code.
 - **1-8** (D6; R-1252; D08-X13-R6). A flowsheet with a `std.cstr` and a declared tear has a third start after a failed second one, with the tears empty (spec 3.2). `start_source` keeps its two values. **E-X13-14:** X13.A48 to A51.
+- **1-9** (D8, check ids; R-1290; X13-REVIEW M1). One more check: `isothermal.<unit>` for an `isothermal` `std.pfr`. It passes iff |H(ξ_N, T_R) − (Ḣ_I + Q)| is within the unit's energy tolerance, H from
+  the verifier's own march. V7 takes T_R from the state and the energy balance closes for any T_R, because Q is free; without this row nothing ties T_R to the outlet.

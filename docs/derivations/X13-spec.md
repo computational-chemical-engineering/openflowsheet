@@ -390,7 +390,7 @@ composition, at a spinodal, and at (T, P) where B n_1 ∥ B n_2 (a reactive azeo
 **Zero columns.** Only a component j ∉ S+ has the zero column. A product absent from the feed is in S+ and has the column of (2.4) like any other:
 AD1, adding CO2 at 600 K, ∂n_CO2/∂n_I,CO2 = 0.95113366 and ∂T/∂n_I,CO2 = −82.168694 K s/mol. For j ∉ S+ the zero is a convention for a
 frozen S+: a real amount of j changes S+ (an absent inert would come out with derivative 1). The zero pattern of n_I is compared at closure; if it
-changed, the point is reopened and the reopening recorded. The columns of `rx` in n_I have rank E at fixed (T, P): that is correct, not a defect.
+changed, the point is reopened. The columns of `rx` in n_I have rank E at fixed (T, P): that is correct, not a defect.
 
 ### 2.6 Phases
 
@@ -478,7 +478,8 @@ converges at the first solve is unchanged to the bit.
   of ∂f/∂ξ, while μ > 0: a longer step can jump over a root.
 - Error e = (σ/2) max|f(ξ + δ) − f(ξ)|/n_tot. For e > 1e-2: repeat with σ·max(0.1, 0.9 √(1e-2/e)); else accept, and σ·min(10, 0.9 √(1e-2/e)).
 - A trial with a negative amount or T outside the method: σ/4. When the move is then below 1e-6 n_tot: stop, `exhausted` or `domain`.
-- End: μ < 0 and max|(∂f/∂ξ)⁻¹ f| ≤ 1e-10 n_tot. After 400 accepted steps: stop, `steps`. The registered cases take 17 and 18 steps.
+- End: μ ≤ 1e-9 J, J the largest entry of |∂f/∂ξ|, and Newton's step δ_N ≤ 1e-10 n_tot. Reactions that stop together have a line of rest states: ∂f/∂ξ is singular there and its largest
+  eigenvalue rounding of either sign. So δ_N is the least-squares step without the singular values below 1e-9 of the largest, and the part of f that it leaves has to be ≤ 1e-10 n_tot J (R-1291). After 400 accepted steps: stop, `steps`. The registered cases take 17 and 18 steps.
 
 **Third start, for a tank in a recycle** (D08-X13-R6, ruling 12). When the second start gave no converged result, the flowsheet has a `std.cstr` and the first
 start discarded the state of a tear, there is one propagation more with those tears empty: amounts 0, ĥ and P as discarded. The tanks march as above, now on
@@ -556,7 +557,8 @@ and ν and element matrices read from the revision and records, never from the u
   where the product counts as 0 if r_r is exactly 0; if both terms of r_r are exactly 0, the notice `reaction_at_rest` must be present.
   ln φ and v are read on the branch that holds the claimed root, by the reader of the phase check (`audit.on_branches`), and on a method without a
   phase face from the fresh provider's own evaluation at the claimed phase (D08-X13-R5, rulings 3 and 8). An unreadable root is no pass.
-- **V7 Discretisation** (`std.pfr`): section 3.3, the unclipped order included.
+- **V7 Discretisation** (`std.pfr`): section 3.3, the unclipped order included. For `isothermal` also `isothermal.<unit>`: |H(ξ_N, T_R) − (Ḣ_I + Q)|, H from the check's own march at the
+  claimed T_R, within the unit's energy tolerance τ_E. The marches take T_R from the state, and Q is free, so no other check ties T_R to the outlet (ADR 0082 Amendment 1-9, Proposed; R-1290).
 - **V8 Outlet amounts** ≥ 0: check (7), as it is.
 
 ## 5. Refusals and notices
@@ -1068,3 +1070,8 @@ the document asked for a residual below its own rounding.
 
 3.2: a third start for a tank in a recycle. Section 5: `rate_beyond_resolution` for `std.pfr`, by the reverse flow of one element. 6.4: PF7, RC1, KC6 at 560 and 600 K. A36 says where it is tested; A48 to A51 added.
 No tolerance changed.
+
+### 13.8 After the review of the units (`docs/reviews/LINE08-X13-review.md`; brief `LINE08-X13-WO11`; R-1290 to R-1294)
+
+2.5: a changed S+ is reopened; the words on a record of it are struck, none was built (DECISION LINE08-X13-S4). 3.2: the end of the march where reactions stop together.
+Section 4 V7: the row `isothermal.<unit>`. No tolerance changed.

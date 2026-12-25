@@ -1239,8 +1239,9 @@ exit tests). It changes no result of an existing unit.
 
 **Status: Proposed** by the design lane; the user's acceptance of Amendment 14 does not cover these notes.
 
-- **14-1** (D7; R-1233). A label determines a variable that dormancy leaves undetermined. A variable that a specification fixes is determined, so its label is void in that specification set,
-  and the row that the label would have replaced serves the next label of the form whose own row is still needed. This holds for the label `zero` on `x` as for a label on `h` or `T`.
+- **14-1** (D7; R-1233, R-1255). A label determines a variable that dormancy leaves undetermined. A label `zero` on an owned variable `x` that a specification fixes is void in that
+  specification set: the specification stays, and the row that the label would have replaced serves the unit's next label in declaration order, also in its next form. A label on `h` or `T`
+  follows the rule C5 of D7 unchanged: there the specification's row leaves, and the unit's own row stays.
 - **14-2** (E-F6-9; R-1234). Every pattern stays judged (7-2). A failure may stand only as a **registered exception**: named by unit, pattern, specification set and failing clause in the coverage test,
   which asserts exactly that failure; admitted only if (a) the unit's mole rows exclude the pattern at every solution, (b) the failing evaluation follows from 7-1 itself, so that no choice of
   trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`

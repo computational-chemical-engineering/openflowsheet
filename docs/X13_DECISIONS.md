@@ -416,3 +416,37 @@ tests/x13 and three neighbours: 536 passed, 1 skipped, 2 xfailed. `x13_ignition.
 
 
 **The nine generator checks that ended UNMET in X13-WO9** (`--affected 170e08a4a`; nothing was installed). Eight are not checks of this package: `c2_openidaes450_facts_v2`, `m06_w27_facts` (no `w27_archive`), `m06_w27_acquire` (no `w27_archive_file`), `m03_ipopt_inventory`, `m05_trsp_inventory` (no `nlp_env`), `s05_crosscheck` (no `iapws`), `s10_records_vetting` (no `cantera`), `x17_oracle` (no `chemicals`). The ninth, `x13_records_vetting` (no `cantera`), **is** a check of this package (X13.A38 to A40) and was not run here; `benchmarks/x13/{components.yaml,records-vetting.json}`, its two other record files and its script are unchanged since 7014f4f86, the commit that wrote its output.
+
+## X13-WO11: the fixes of the review (2026-12-25; base ae85421c8)
+
+Source: `docs/reviews/LINE08-X13-review.md`. Every finding held when built. Faults were put into a scratch clone or by a patch in the test.
+
+- **M1** (R-1290, 0e587afdd). The row `isothermal.<unit>` of every isothermal `std.pfr`, with T or with the duty specified. Q is read as the outlet's enthalpy flow less the inlets', as V7 reads it; check (4) ties it to `Q[duty]`.
+- **M2** (R-1291, fd2635572). As the reviewer proposed, with one condition more. DECISION X13-WO11-REST: the part of f that the least-squares step leaves has to be small too. Without it a constant rate (slope 0) counts as a rest, and `test_the_ends_of_a_march_without_a_steady_state` fails (`steady` for `exhausted`).
+- **S1** (ee54ab873), **S2** (a0a12cb57): tests only. A foreign species in a claim is stopped by the binding (`state_point.R#rx`, cause `support`) before V3; the test puts it into the phase that V3 reads.
+- **M3, S3, N6, S4** (R-1292, R-1293): text. DECISION LINE08-X13-S4: the words on a recorded reopening are struck, not built, since no reader needs the record.
+- **Pins:** none moved. compiler 0584013d; PERF-2 F1 18f3bdbe, F5D a684656c, under the base's hashes f491d608 and 7a4eb1f9 as at 170e08a4a; registry ed27ac2e.
+
+| Item | With the fix | Without |
+| --- | --- | --- |
+| M1, PF1, `iso` reads node 1, N = 4; 16 | FAILED by `isothermal.R` alone, 7680.3 W; 7744.8 W | VERIFIED |
+| M1, PF1 right, N = 4; 16 | row passes, 5.8e-11 W, tolerance 5.5e-4 W | no row |
+| M2, PF6 split in two at half k_ref, N = 8 | VERIFIED, PF6's extent to 3.1e-8 mol/s | `LinAlgError` |
+| M2, two parallel irreversible reactions, N = 8 | `discretisation_unresolved(R, 8)`, as one gives | `LinAlgError` |
+| M2, singular element, both `_newton` | `None`; `MarchError` | `LinAlgError` |
+| S1, EQ3 without CO in S+ | the test asks that `reaction_support.R` alone fails | test fails when V3 ignores missing species |
+| S1, argon 1e-9 mol/s in V3's phase | `reaction_support.R` and `conserved_balance.R.Ar` fail | test fails when V3 ignores foreign species |
+| S2, one tank without the step cap | `steady` | `steps` |
+
+**No state moved.** 36 reactor cases (method of X13-WO7) and the 81 runs that the tests of `std.cstr`, `std.pfr`, the second start, the claimed phase and the recycles (A17 to A51) make at both commits: state, outcome, counters, start, notices and checks equal to 9a934cc8a, bitwise, but for the new row, which passes in all.
+
+**The fault class of M1 at the other three units** (T of the outlet specified, feed at 700 K, the point `rx` reads ĥ of the inlet; R-1294). They have no row `iso`; the outlet's T is a derived specification on S.
+
+| Unit | T specified | Result | Failing checks |
+| --- | --- | --- | --- |
+| `std.gibbs_reactor` (EQ3) | 1000 K | CONVERGED, FAILED | `specification.t_out` (off by 300 K), `stream_point.S` (65 kW) |
+| `std.equilibrium_reactor` (shift, CO 1, H2O 2) | 1000 K | CONVERGED, FAILED | `specification.t_out`, `stream_point.S` |
+| `std.cstr` (KC1's law, V 0.003 m³, hint at its solution) | 800 K | CONVERGED, FAILED | `stream_point.S` |
+| `std.cstr`, V 0.3 m³, rates taken at T + 5 K | 800 K | CONVERGED, FAILED | `rate.R.r1` |
+
+With V 0.3 m³ the first fault does not converge at `std.cstr`. No unit but `std.pfr` has the gap: its nodes are not the source of S.

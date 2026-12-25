@@ -22146,3 +22146,43 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** ADR 0082 D3: k is a decimal from 1 to K without leading zeros. `vid.py` checked the number of indices only, so `U1~x[a][b]` rendered, against ADR 0065 D4's test.
 
 **Rejected.** Loosening the test. Checking k <= K in `vid.py`: K is not known there.
+
+## R-1290: `isothermal.<unit>` ties T_R of an isothermal `std.pfr` to its outlet (LINE08-X13-REVIEW M1) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO11; the reviewer's finding.) Text: ADR 0082 Amendment 1-9 (Proposed); X13-spec section 4, V7; `verify/plug_flow_check.py::isothermal_check`.
+
+**Why.** V7 marches at the T_R of the state, the row `iso` was judged by the unit's own code alone, and Q is free. With `iso` reading node 1, PF1 (N = 4) was VERIFIED at T_R 589.9 K beside an outlet of 700 K. The row gives 7680 W there, 6e-11 W for the right unit.
+
+**Rejected.** The same row at the other three units: their point `rx` is the producer of the outlet's stream point, and `stream_point.<S>` fails for the same fault (R-1294).
+
+## R-1291: a march ends on a line of rest states; what no Newton step removes has to be small too (LINE08-X13-REVIEW M2) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO11; the reviewer's finding.) Text: X13-spec 3.2, "End"; `application/v2_start_march.py::_at_rest`.
+
+**Why.** Reactions that stop together have a singular slope at rest, and `np.linalg.solve` raised. The reviewer's fix (growth bound 1e-9 of the slope's largest entry, least squares) alone takes a constant rate, slope 0, for a rest: least squares leaves f and gives the step 0. So the part of f that the step leaves has to be within the same bound.
+
+**Rejected.** The least-squares step without that condition: `test_the_ends_of_a_march_without_a_steady_state` fails.
+
+## R-1292: a label on `h` or `T` keeps C5; only a label on `x` is void where a specification fixes the variable (LINE08-X13-REVIEW M3, S3) (2026-12-25)
+
+(2026-12-25; X13; text only, LINE08-X13-WO11.) Text: ADR 0065 note 14-1, ADR 0082 Amendment 1-2 and 1-4 (all Proposed); `units_v2/forms.py::without_void`, `label_rows`.
+
+**Why.** Note 14-1 said that the void label holds for `h` and `T` too; the code and D7's C5 let the specification's row leave there. Amendment 1-2 gave a reason that does not carry its rule: that `iso` can serve the label of the outlet's enthalpy is a property of `std.pfr`'s rows.
+
+**Rejected.** Changing the code to the old text: C5 is accepted and other units rest on it.
+
+## R-1293: a changed S+ reopens the point, without a record (LINE08-X13-S4) (2026-12-25)
+
+(2026-12-25; X13; orchestrator's decision, LINE08-X13-WO11.) Text: X13-spec 2.5.
+
+**Why.** The specification asked for a record of the reopening; none was built, and no reader needs it.
+
+**Rejected.** Building the record.
+
+## R-1294: for a T specified at the outlet, `stream_point` holds the outlet and the point `rx` of the other three reactors together (LINE08-X13-REVIEW M1) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO11.) Numbers: `docs/X13_DECISIONS.md` "X13-WO11".
+
+**Why.** The fault class of R-1290 put into `std.gibbs_reactor`, `std.equilibrium_reactor` and `std.cstr` (`rx` reads the enthalpy of the inlet) gives FAILED at each, by `stream_point.S`, at the first two by `specification.t_out` as well. No row is added.
+
+**Rejected.** A row for symmetry: it would repeat a check that fails already.
