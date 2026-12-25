@@ -35,6 +35,7 @@ from urllib.parse import quote
 import pytest
 from conftest import REPO_ROOT
 from f3_schema_support import records_requests, user_record_sha256
+from f7_submit_support import as_run
 from msg_support import machine_detail
 from t07_corpus import CORPUS
 from x06_schema_support import (
@@ -328,6 +329,7 @@ def _scenario(call: Call, raw: Callable[[str, bytes], tuple[int, Any]]) -> list[
     solve = {"operation": "solve", "idempotency_key": "s", "body": {"revision_id": revision}}
     job_id = step("submit_job", solve)["job"]["job_id"]
     step("submit_job", solve)  # replayed
+    step("submit_run", as_run(solve))  # replayed by its run kind (ADR 0066 D11)
     step("get_job", {"job_id": job_id})
     step("list_jobs", {"limit": 1})
     step("list_job_events", {"job_id": job_id, "after_sequence": 0, "limit": 3})
@@ -423,7 +425,8 @@ def test_g14_every_http_operation_equals_dispatch_as_the_same_principal(
         # ADR 0068's `get_stream_table`, 23 with ADR 0060 D11's two, 28 with ADR 0061 D13's five,
         # 31 with ADR 0078 D2.5's three, 33 with D4.5's two, 37 with D5.2's four,
         # 38 with X11's `fit_record`.
-        assert len(served_names) == 38
+        # 39 with ADR 0066 D11's `submit_run`.
+        assert len(served_names) == 39
         for index, ((status, document), (want_status, want)) in enumerate(
             zip(got, expected, strict=True)
         ):

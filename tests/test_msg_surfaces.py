@@ -59,6 +59,7 @@ EXPECTED_LOCATIONS: dict[str, tuple[tuple[str, ...], ...]] = {
     "commit_change": (("error",),),
     "solve": (("error",),),
     "submit_job": (("job", "error"),),
+    "submit_run": (("error",),),
     "get_job": (("error",),),
     "list_jobs": (("items", ANY, "error"),),
     "list_job_events": (("items", ANY, "error"),),

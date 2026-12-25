@@ -498,6 +498,34 @@ class LocalApplication:
         the existing one with `replayed = true`."""
         return self._jobs.submit_job(request)
 
+    def submit_run(
+        self,
+        *,
+        run_kind: Mapping[str, Any],
+        documents: Mapping[str, Mapping[str, str]],
+        idempotency_key: str,
+        policy_id: str = "default",
+        options: Mapping[str, Any] | None = None,
+        resume_from: Mapping[str, Any] | None = None,
+    ) -> Job:
+        """ADR 0066 D11 (ADR 0019 Amendment 11): the job of the run kind `run_kind` (`{id,
+        version?}`) on `documents` (role -> `{revision_id}`, `{artifact_id}` or `{sha256}`), as
+        `submit_job` accepts it. `simulation` and `optimization` make exactly `submit_job`'s
+        `solve` and `optimize` jobs, with `options` the other members of those bodies; any other
+        kind makes a `run` job. A kind this build does not run is `unsupported`,
+        `run_kind_unavailable`. The key is shared with `submit_job`: a repeated request returns
+        the existing job. A refusal's pointer is one into this request."""
+        return self._jobs.submit_run(
+            {
+                "run_kind": run_kind,
+                "documents": documents,
+                "policy_id": policy_id,
+                "options": {} if options is None else options,
+                "resume_from": resume_from,
+                "idempotency_key": idempotency_key,
+            }
+        )
+
     def get_job(self, job_id: str) -> Job:
         """§4.2: any job of the project (`read` covers every principal's jobs)."""
         return self._jobs.get_job(job_id)

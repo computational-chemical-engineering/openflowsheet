@@ -121,9 +121,21 @@ class Projection:
 
 
 class JobControl(Protocol):
-    """§4.1, new under ADR 0019: jobs — submit, read, list, wait, cancel, result."""
+    """§4.1, new under ADR 0019: jobs — submit, read, list, wait, cancel, result. `submit_run`
+    (ADR 0066 D11, Amendment 11) submits by run kind and returns the job."""
 
     def submit_job(self, request: JobRequest) -> SubmitResult: ...
+
+    def submit_run(
+        self,
+        *,
+        run_kind: Mapping[str, Any],
+        documents: Mapping[str, Mapping[str, str]],
+        idempotency_key: str,
+        policy_id: str = "default",
+        options: Mapping[str, Any] | None = None,
+        resume_from: Mapping[str, Any] | None = None,
+    ) -> Job: ...
 
     def get_job(self, job_id: str) -> Job: ...
 

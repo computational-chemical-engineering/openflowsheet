@@ -43,6 +43,7 @@ import pytest
 import yaml
 from conftest import REPO_ROOT
 from f3_schema_support import records_requests, user_record_sha256
+from f7_submit_support import as_run
 from msg_support import machine_detail
 from t07_corpus import CORPUS
 from t07_jobs_support import lifecycle_violations
@@ -404,6 +405,16 @@ def scenario(revision_id: str, job_id: str, bundle: Path) -> list[tuple[str, dic
                 "idempotency_key": "seed-solve",
                 "body": {"revision_id": revision_id},
             },
+        ),
+        (
+            "submit_run",  # ADR 0066 D11: the same job, by its run kind
+            as_run(
+                {
+                    "operation": "solve",
+                    "idempotency_key": "seed-solve",
+                    "body": {"revision_id": revision_id},
+                }
+            ),
         ),
         ("get_job", {"job_id": job_id}),
         ("list_jobs", {"limit": 1}),

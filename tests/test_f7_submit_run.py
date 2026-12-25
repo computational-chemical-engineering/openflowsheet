@@ -3,12 +3,21 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import REPO_ROOT
+from f7_submit_support import as_run
+from t07_corpus import CORPUS
+from t07_jobs_support import commit
 
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_requests import JobRequest
+from openflowsheet.application.local import LocalApplication
+from openflowsheet.application.operations import dispatch
 from openflowsheet.registry import default_registry, usage
 from openflowsheet.runs.submit import job_request, request_pointer
 from openflowsheet.schema_check import DocumentSchemaError
@@ -60,7 +69,7 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
         JobRequest.from_document(job_request(_request("simulation"))).request_sha256
         == JobRequest.from_document(bare).request_sha256
     )
-    study = {"any": "request"}  # judged by the optimize body's own schema
+    study = json.loads((REPO_ROOT / "benchmarks/opt/requests/OPT-A2.json").read_text("utf-8"))
     made = job_request(_request("optimization", options={"request": study}))
     body = {"revision_id": "r-1", "request": study}
     assert made == {"operation": "optimize", "idempotency_key": "k-1", "body": body}
@@ -109,3 +118,112 @@ def test_a_pointer_into_the_job_request_is_one_into_the_run_request() -> None:
     assert request_pointer("/body/check_tolerances/x", "solve") == "/options/check_tolerances/x"
     assert request_pointer("/body/documents/scenario", "run") == "/documents/scenario"
     assert request_pointer("/idempotency_key", "solve") == "/idempotency_key"
+
+
+# ---------------------------------------------------------------------- E-F7-8, through the service
+
+#: Ten corpus revisions over its families.
+TEN = [
+    "SYN-001-A02-340-two-phase-guess",
+    "SYN-001-A02-360-no-guess",
+    "SYN-001-T06-NET03",
+    "SYN-001-T06-REF03",
+    "SYN-001-T06-STA04",
+    "SYN-001-UL-C1",
+    "SYN-001-all-liquid-310K",
+    "SYN-001-once-through",
+    "SYN-001-nominal",
+    "T05b:SC-1",
+]
+
+
+@pytest.fixture
+def app(tmp_path: Path) -> Iterator[LocalApplication]:
+    with LocalApplication.create(tmp_path / "project", project_id="f7-wo7b") as application:
+        yield application
+
+
+@pytest.mark.parametrize("kind", sorted(DECLARED))
+def test_the_service_refuses_a_declared_kind_and_makes_no_job(
+    app: LocalApplication, kind: str
+) -> None:
+    with pytest.raises(ApplicationError) as refused:
+        dispatch(app, "submit_run", _request(kind))
+    assert refused.value.error.code == "unsupported"
+    assert refused.value.error.detail["code"] == "run_kind_unavailable"
+    assert app.list_jobs().items == ()
+    row = app.list_audit().items[-1]
+    assert (row.operation, row.outcome, row.code) == ("submit_run", "refused", "unsupported")
+
+
+def _bundle(app: LocalApplication, job_id: str) -> tuple[str, dict[str, bytes]]:
+    """The bundle's `r0_sha256` (its manifest's) and its files' bytes, without the manifest, which
+    states the run's own id and times."""
+    root = app.files_root / f"jobs/{job_id}/bundle"
+    files = {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*.json")}
+    return json.loads(files.pop("run-manifest.json"))["artifact_r0_sha256"], files
+
+
+@pytest.mark.parametrize("name", TEN)
+def test_a_simulation_run_is_the_solve(app: LocalApplication, name: str) -> None:
+    revision = commit(app, CORPUS[name](), "c-1")
+    solve = {"operation": "solve", "idempotency_key": "a", "body": {"revision_id": revision}}
+    direct = dispatch(app, "submit_job", solve)["job"]
+    run = dispatch(app, "submit_run", as_run({**solve, "idempotency_key": "b"}))
+    assert run["job_id"] != direct["job_id"]
+    assert (run["operation"], run["request"]["body"]) == ("solve", direct["request"]["body"])
+    (r0, one), (r0_run, two) = (_bundle(app, job["job_id"]) for job in (direct, run))
+    assert len(r0) == 64 and r0_run == r0
+    state = "artifacts/solution-state.json"
+    if state in one:
+        assert "artifacts/solution-certificate.json" in one
+        assert json.loads(two[state])["state_sha256"] == json.loads(one[state])["state_sha256"]
+    else:
+        assert "artifacts/failure-bundle.json" in one
+    assert two == one
+
+
+def test_a_repeated_run_returns_the_job_and_shares_submit_jobs_keys(app: LocalApplication) -> None:
+    revision = commit(app, CORPUS["SYN-001-nominal"](), "c-1")
+    solve = {"operation": "solve", "idempotency_key": "a", "body": {"revision_id": revision}}
+    job = dispatch(app, "submit_run", as_run(solve))
+    assert dispatch(app, "submit_run", as_run(solve)) == job
+    replay = dispatch(app, "submit_job", solve)
+    assert replay == {"job": job, "replayed": True}
+    with pytest.raises(ApplicationError) as reused:
+        dispatch(app, "submit_run", {**as_run(solve), "policy_id": "T06-revision-v2"})
+    assert reused.value.error.code == "idempotency_key_reused"
+
+
+@pytest.mark.parametrize(
+    ("changed", "code", "pointer"),
+    [
+        (
+            {"options": {"check_tolerances": {"molar_flow": 1.0}}},
+            "verification_weakening_refused",
+            None,
+        ),
+        ({"options": {"surprise": 1}}, "invalid_request", "/options"),
+        (
+            {"options": {"max_property_calls": "x"}},
+            "invalid_request",
+            "/options/max_property_calls",
+        ),
+        ({"policy_id": 3}, "invalid_request", "/policy_id"),
+        ({"documents": {"revision": {"revision_id": "absent"}}}, "not_found", None),
+        ({"idempotency_key": "auto:x"}, "invalid_request", "/idempotency_key"),
+    ],
+)
+def test_a_refusal_points_into_the_run_request(
+    app: LocalApplication, changed: dict[str, Any], code: str, pointer: str | None
+) -> None:
+    revision = commit(app, CORPUS["SYN-001-nominal"](), "c-1")
+    request = {**_request("simulation", {"revision": {"revision_id": revision}}), **changed}
+    with pytest.raises(ApplicationError) as refused:
+        dispatch(app, "submit_run", request)
+    error = refused.value.error
+    assert error.code == code
+    assert "/body" not in str(error.detail.get("pointer"))
+    if pointer is not None:
+        assert error.detail["pointer"].startswith(pointer)
+    assert app.list_jobs().items == ()

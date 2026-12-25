@@ -4,10 +4,10 @@
 `job_request` document `submit_job` would take. A kind whose `job_operation` is `solve` or
 `optimize` gives exactly that operation's request, so the job, its SHA and its artifacts are the
 ones `submit_job` makes: `documents.revision` is the body's `revision_id`, `policy_id` its
-`policy_id`, and `options` are the body's other members (the body's own schema judges them, in
-`JobRequest.from_document`). Every other kind gives the operation `run`, whose body is the request
-less `idempotency_key`, with the kind's version filled in: the stored job then names the version
-that was admitted, whatever is registered later.
+`policy_id`, and `options` are the body's other members, judged by the body's own schema. Every
+other kind gives the operation `run`, whose body is the request less `idempotency_key`, with the
+kind's version filled in: the stored job then names the version that was admitted, whatever is
+registered later.
 
 `run_kind_of(body)` is the same judgement on a `run` body, which `submit_job` reaches too.
 """
@@ -21,10 +21,15 @@ from openflowsheet.application.errors import ApplicationError, api_error
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.descriptor import Registered
 from openflowsheet.runs.registry import run_kind
-from openflowsheet.schema_check import validate_document
+from openflowsheet.schema_check import DocumentSchemaError, validate_document
 
 RUN_BODY_SCHEMA: Final[str] = "job.schema.json#/$defs/run_body"
-#: The operations whose body names one stored revision, and the role that gives it.
+#: The body schema of the other operations a run kind may name.
+_BODY_SCHEMAS: Final[Mapping[str, str]] = {
+    "solve": "job.schema.json#/$defs/solve_body",
+    "optimize": "optimization-request.schema.json#/$defs/optimize_body",
+}
+#: The role that gives the one stored revision of those bodies.
 REVISION_ROLE: Final[str] = "revision"
 #: The members of those bodies that `submit_run` states outside `options`, and where.
 _STATED: Final[Mapping[str, str]] = {
@@ -71,7 +76,7 @@ def run_kind_of(body: Mapping[str, Any], *, registry: Registry | None = None) ->
 
 def request_pointer(pointer: str, operation: str) -> str:
     """A pointer into the job request of `job_request` as one into the `submit_run` request."""
-    if not pointer.startswith("/body/"):
+    if pointer != "/body" and not pointer.startswith("/body/"):
         return pointer
     inner = pointer.removeprefix("/body")
     if operation == "run":
@@ -96,7 +101,14 @@ def _revision_body(entry: Registered, body: Mapping[str, Any]) -> dict[str, Any]
                 f"/documents/{role}", f"the run kind {entry.id} takes a stored revision_id"
             )
     stated = {"policy_id": body["policy_id"]} if "policy_id" in body else {}
-    return {"revision_id": body["documents"][REVISION_ROLE]["revision_id"], **stated, **options}
+    made = {"revision_id": body["documents"][REVISION_ROLE]["revision_id"], **stated, **options}
+    operation = entry.payload["job_operation"]
+    try:
+        validate_document(_BODY_SCHEMAS[operation], made)
+    except DocumentSchemaError as error:
+        pointer = request_pointer(f"/body{error.pointer}", operation)
+        raise DocumentSchemaError(error.schema, pointer, error.message) from None
+    return made
 
 
 def _invalid(pointer: str, message: str) -> ApplicationError:

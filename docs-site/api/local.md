@@ -13,6 +13,7 @@
         - solve
         - reproduce
         - submit_job
+        - submit_run
         - get_job
         - list_jobs
         - list_job_events
