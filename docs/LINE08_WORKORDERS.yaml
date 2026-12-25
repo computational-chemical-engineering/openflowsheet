@@ -354,7 +354,7 @@ workorders:
     source: 'docs/briefs/LINE08-X13-WO3b.md'
     closes: ['vetting of the X13 records, T08.A32']
     lane: specifier
-    status: briefed
+    status: running
     order: 112
     branch: 'wp/D08-X13'
     brief: 'docs/briefs/LINE08-D08-X13-A32.md'
