@@ -512,11 +512,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['misses of F7-WO6a: tests that notice a fault, paths never run, solve counts, code health']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 155
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6c.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:117'
     merge: null
     note: ''
   - id: 'F7-WO6b'
@@ -525,10 +525,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['the separating drum and the level loop']
     lane: Opus
-    status: open
+    status: running
     order: 160
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO6b.md'
     judgment: null
     merge: null
     note: ''
