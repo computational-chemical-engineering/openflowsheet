@@ -22,7 +22,11 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
-from openflowsheet.application.v2_instances import parameter_refusals, referenced_reactions
+from openflowsheet.application.v2_instances import (
+    parameter_refusals,
+    referenced_reactions,
+    with_defaults,
+)
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, content_hash
@@ -249,7 +253,10 @@ def effective(revision: RevisionV2, scenario: Mapping[str, Any], registry: Regis
         if entry is None:
             continue
         dynamic.add(document["instances"][at]["id"])
-        found += _parameter_refusals(document, at, _manifest(entry), variants.given)
+        refusals = _parameter_refusals(document, at, _manifest(entry), variants.given)
+        if not refusals:
+            document["instances"][at] = with_defaults(_manifest(entry), document["instances"][at])
+        found += refusals
     if found or variants.refusals:
         raise DynamicRefusedError([*variants.refusals, *found])
     if not dynamic:

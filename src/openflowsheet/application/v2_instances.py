@@ -51,6 +51,7 @@ __all__ = [
     "reaction_terms",
     "referenced_reactions",
     "references_refusals",
+    "with_defaults",
 ]
 
 #: `references_invalid`'s reasons in 9-1's order.
@@ -223,7 +224,8 @@ def parameter_refusals(
     not declare is `admit`'s `parameter_unsupported`). A quantity, and each member of a map, is of
     the parameter's declared `quantity_kind` and that kind's registered dimension
     (FINDING LINE08-KIND), else the same code (`<name>[<c>]` for a member). Then each manifest
-    parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
+    parameter the instance omits is `parameter_missing` (D2: every parameter is required, but for
+    one with a `default_from`, which only a unit without a steady mode has: `with_defaults`). The
     map's members against the unit's carried index are `carried_refusals`'."""
     declared = {p["name"]: p for p in manifest.get("parameters") or ()}
     refusals: list[Coded] = []
@@ -236,10 +238,22 @@ def parameter_refusals(
         )
     refusals.extend(
         Coded("parameter_missing", {"instance": instance["id"], "parameter": name})
-        for name in declared
-        if name not in instance["parameters"]
+        for name, parameter in declared.items()
+        if name not in instance["parameters"] and "default_from" not in parameter
     )
     return refusals
+
+
+def with_defaults(manifest: Mapping[str, Any], instance: Mapping[str, Any]) -> dict[str, Any]:
+    """`instance`, admitted by `parameter_refusals`, with the value of the parameter that its
+    `default_from` names for each one it leaves out (`docs/design/F7-rulings-R3.md` section 7)."""
+    given = instance["parameters"]
+    taken = {
+        p["name"]: given[p["default_from"]]
+        for p in manifest["parameters"]
+        if "default_from" in p and p["name"] not in given
+    }
+    return {**instance, "parameters": {**given, **taken}} if taken else dict(instance)
 
 
 def carried_refusals(
