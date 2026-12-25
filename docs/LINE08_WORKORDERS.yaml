@@ -379,10 +379,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: open
+    status: running
     order: 130
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO5.md'
     judgment: null
     merge: null
     note: ''
