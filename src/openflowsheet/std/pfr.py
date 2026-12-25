@@ -12,8 +12,9 @@ is stage i of element e, at z = (e - 1 + c_i)/N; the last is the outlet. Rows:
     rx_p, rx_energy:   P_O = p_spec; Q + Ḣ_I = ṁ_O ĥ_O
 
 Each node is a point of the flowsheet's system: `node.<k>` at (H_k, P_O), or `node_t.<k>` at
-(T_R, P_O). At a dormant outlet the form `reactor_dormant` swaps `colloc` for ξ = 0, `iso` for
-T_R = 0 (unless a specification fixes T_R) and an energy row for ĥ_O of the first inlet.
+(T_R, P_O). At a dormant inlet the form `reactor_at_rest` swaps `colloc` for ξ = 0 and `iso` for
+T_R = 0; at a dormant outlet `reactor_dormant` swaps `rx_energy` for ĥ_O of the first inlet, or
+`iso` where a specification fixes T_R (ADR 0082 Amendment 1-2).
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from openflowsheet.std import (
 from openflowsheet.std.rate_law import RateState, mean_output, quotient, rate_of, rate_outputs
 from openflowsheet.std.reactor_rows import (
     DORMANT,
+    DORMANT_FORM,
     ENERGY_ROWS,
     P_SPEC,
     PORTS,
@@ -153,10 +155,12 @@ MANIFEST: Final = common_manifest(
     ],
     zero_flow_forms=[
         {
-            **DORMANT,
-            "swap": ["colloc", "iso", "rx_energy"],
-            "labels": [_XI_LABEL, _T_LABEL, *DORMANT["labels"]],
-        }
+            "id": "reactor_at_rest",
+            "trigger": {"port": "inlet"},
+            "swap": ["colloc", "iso"],
+            "labels": [_XI_LABEL, _T_LABEL],
+        },
+        DORMANT,
     ],
     reactivation={"outlet": {"kind": "unit_code"}},
     t_seed={"specification": True},
@@ -289,7 +293,7 @@ class Pfr:
             ),
             parameters=((decl.parameters[0], self.volume), (decl.parameters[1], self.p_spec)),
             state_points=self._requests(),
-            forms=(_dormant_form(self.isothermal),),
+            forms=(_at_rest_form(self.isothermal), DORMANT_FORM),
         )
 
     def _requests(self) -> tuple[StatePointRequest, ...]:
@@ -315,15 +319,11 @@ class Pfr:
         return outlet_enthalpy(decl.owned_variables[-1], opening)
 
 
-def _dormant_form(isothermal: bool) -> ZeroFlowFormInstance:
+def _at_rest_form(isothermal: bool) -> ZeroFlowFormInstance:
     middle = [("iso", Label("t_label", "x", "zero", "t_reactor"))] if isothermal else []
-    pairs = [
-        ("colloc", Label("xi_label", "xi", "zero", "extent")),
-        *middle,
-        ("rx_energy", Label("h_label", "h", "first_inlet")),
-    ]
+    pairs = [("colloc", Label("xi_label", "xi", "zero", "extent")), *middle]
     swap, labels = zip(*pairs, strict=True)
-    return ZeroFlowFormInstance("reactor_dormant", ("port", "outlet"), swap, labels)
+    return ZeroFlowFormInstance("reactor_at_rest", ("port", "inlet"), swap, labels)
 
 
 class _Rows:

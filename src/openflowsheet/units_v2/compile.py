@@ -1090,7 +1090,7 @@ def compile_units(
     routed: dict[str, RoutedPoint] = {}
     for unit, decl, contribution, local in staged:
         instance = decl.instance
-        for form in contribution.forms:
+        for form in zero_flow.without_void(instance, contribution.forms, pins):
             written = _label_target(unit, form, layouts, kinds)
             if written is None:
                 if values[(instance, form.id)] == zero_flow.PRESENT:

@@ -22106,3 +22106,11 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** The tear of the second pass holds the whole outlet, since the start of `std.splitter` copies its inlet; the tank then marches on 2.2 times its feed and stays cold. With empty recycles it marches on its feed. All six failures with the tear on the recycle become VERIFIED; no run that converges now changes.
 
 **Rejected.** One more pass from the marched outlet: 560 K still fails. The splits in the splitter's start: moves other flowsheets and does not cure 560 K. The empty recycle as second start: changes runs that converge now.
+
+## R-1255: a row freed by a void label passes to the unit's next label, also in its next form (LINE08-X13-FREED-ROW) (2026-12-25)
+
+(2026-12-25; X13; orchestrator's decision for the reviewer, built by LINE08-X13-WO9.) Text: ADR 0082 Amendment 1-2 (Proposed); `units_v2/forms.py::without_void`; `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** `std.pfr` has two forms (R-1234), so `iso`, freed by a specified T_R, and the label on ĥ_O stand in different forms. With T_R specified, `iso` is H(T_R) = ĥ_O: if the label replaced `rx_energy`, ĥ_O would have two rows and Q none. The rule is resolved over all forms at compile, not per selection: the specification is there in every pattern.
+
+**Rejected.** A case for `std.pfr` alone: the rule is the form's, not the unit's. Passing the row only when the freeing form is selected: at an outlet-only pattern the block would be singular.

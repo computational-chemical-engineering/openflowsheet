@@ -180,6 +180,8 @@ Reasons, measurements and the engineer's work: `docs/derivations/X13-rulings.md`
   (ADR 0065 Amendment 14 note 14-1): T_R is reported at the specified value, `iso` serves the label of ĥ_O, and `rx_energy` gives Q = 0.
 - **1-2** (D4; R-1234). `std.pfr` has two forms, by ADR 0065 Amendment 7-1: `reactor_at_rest`, trigger the inlet, swaps `colloc` for the labels on ξ and, `isothermal`, `iso` for the
   label on T_R; `reactor_dormant`, trigger the outlet, swaps `rx_energy` for the label on ĥ_O. `std.cstr` and the equilibrium units keep one form.
+  A row freed by a void label passes to the unit's next label in declaration order, also when that label stands in the unit's next form, and whichever forms are selected, because a
+  specification is there in every pattern (**Proposed**; DECISION LINE08-X13-FREED-ROW, R-1255): with T_R specified, `iso` serves the label of ĥ_O and `rx_energy` gives Q.
 - **1-3** (D8; R-1231, R-1236). Two more codes, both notices: `rate_beyond_resolution(<instance>, <r>)` and `steady_state_not_found(<instance>, <reason>)`, the reason one of `exhausted`, `domain`,
   `steps`, `flowsheet`. Fifteen new codes in all.
 - **1-4** (D3, D6; R-1236). `std.cstr` has a second start after a failed solve, and an element of `std.pfr` a second start of its Newton iteration (spec 3.2, 3.3). `start_source` keeps its two values.

@@ -29,14 +29,18 @@ an opening.
 its label is `"zero"`: `<variable> - 0 = 0`. An indexed swap row, declared as `<swap>[<r>]...`, is
 swapped member by member, each for the label of the variable with the same index. The swapped rows
 are not tested at closure (`not_applicable`, `zero_flow`): a rate at a dormant point is undefined.
-A label on an unindexed variable that a specification fixes is void: the specification stays, and
-the next label takes the row the void one would have replaced (DECISION X13-UNITS-VOID-LABEL).
+
+**Void labels** (`without_void`). A label on an unindexed owned variable that a specification fixes
+is void: the specification stays, and the unit's next label in declaration order takes the row the
+void one would have replaced, also when that label stands in the unit's next form (DECISIONS
+X13-UNITS-VOID-LABEL, LINE08-X13-FREED-ROW). This does not depend on the forms selected, because a
+specification is there in every pattern; a row that no label takes stays.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Final, Literal
 
@@ -56,6 +60,7 @@ __all__ = [
     "port_dormant",
     "selected",
     "signature_entries",
+    "without_void",
 ]
 
 #: The F1 `discrete_coordinate` this module computes (registered in `registry/builtin/units.json`).
@@ -198,6 +203,30 @@ def _label_source(
     return _field(inlets[0], field)[0]
 
 
+def without_void(
+    instance: str, forms: Sequence[ZeroFlowFormInstance], pins: Mapping[str, str]
+) -> tuple[ZeroFlowFormInstance, ...]:
+    """All of a unit's `forms` in declaration order without their void labels (module docstring);
+    `pins` as for `label_rows`. A form that neither has a void label nor takes a freed row is
+    returned as it is."""
+    freed: str | None = None
+    found = []
+    for form in forms:
+        if len(form.swap) != len(form.labels):
+            raise ValueError(f"{instance}:{form.id}: swap and labels do not pair")
+        swap, labels = [], []
+        for declared, label in zip(form.swap, (Label(*e) for e in form.labels), strict=True):
+            row, freed = freed or declared, None
+            if label.field == "x" and f"{instance}~x[{label.variable}]" in pins:
+                freed = row
+                continue
+            swap.append(row)
+            labels.append(label)
+        same = tuple(swap) == tuple(form.swap) and len(labels) == len(form.labels)
+        found.append(form if same else replace(form, swap=tuple(swap), labels=tuple(labels)))
+    return tuple(found)
+
+
 def label_rows(
     instance: str,
     form: ZeroFlowFormInstance,
@@ -208,24 +237,17 @@ def label_rows(
     target: tuple[str, str] | None = None,
     owned: Mapping[str, str] = MappingProxyType({}),
 ) -> tuple[LabelRow, ...]:
-    """`form`'s label rows (module docstring): `inlets` and `outlets` are the unit's material
-    connections in the revision's `connections` order, `declared` its declared row ids, `pins`
-    the specification row id by the variable it pins. Raises `ValueError` for a form whose swap
-    and labels do not pair, whose swap row is not declared, whose label row id is a declared row,
-    or whose label has no outlet or no inlet to read; one outlet connection is the caller's
-    precondition (`compile_units` refuses any other count typed). `target` (id, kind), when
-    given, is the labels' unit-owned target in place of the outlet's field (DECISION
+    """The label rows of `form`, one of `without_void` (module docstring): `inlets` and `outlets`
+    are the unit's material connections in the revision's `connections` order, `declared` its
+    declared row ids, `pins` the specification row id by the variable it pins. Raises `ValueError`
+    for a form whose swap and labels do not pair, whose swap row is not declared, whose label row
+    id is a declared row, or whose label has no outlet or no inlet to read; one outlet connection
+    is the caller's precondition (`compile_units` refuses any other count typed). `target` (id,
+    kind), when given, is the labels' unit-owned target in place of the outlet's field (DECISION
     F6-W5b4a-3); `owned` holds the kinds of the variables a label on `xi` or `x` may write."""
-    if len(form.swap) != len(form.labels):
-        raise ValueError(f"{instance}:{form.id}: swap and labels do not pair")
     found: list[LabelRow] = []
-    freed: str | None = None
-    for declared_swap, entry in zip(form.swap, (Label(*e) for e in form.labels), strict=True):
-        row, field, label, variable = entry
-        swap, freed = freed or declared_swap, None
-        if field == "x" and f"{instance}~x[{variable}]" in pins:
-            freed = swap
-            continue
+    for swap, entry in zip(form.swap, (Label(*e) for e in form.labels), strict=True):
+        row, field, label, _ = entry
         if field in _OWNED:
             found.extend(_owned_labels((instance, form.id), swap, entry, declared, owned))
             continue

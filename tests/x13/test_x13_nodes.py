@@ -236,7 +236,10 @@ def _case(name: str) -> generator.Case:
         columns = tuple(
             v for v in compiled.spec.variable_ids if v.startswith(("S@", "S~", f"{UNIT}~"))
         )
-        return generator.Built(compiled, x, UNIT, columns, {"reactor_dormant": "S"}, model)
+        triggers = {"reactor_dormant": "S"}
+        if name.startswith("std.pfr"):
+            triggers = {"reactor_at_rest": ("F1",), **triggers}
+        return generator.Built(compiled, x, UNIT, columns, triggers, model)
 
     return generator.Case(name, ("F1", "S"), sets, build)
 
@@ -263,23 +266,9 @@ def test_e_x13_7_a_flowing_and_a_dormant_reactor_are_regular(name: str) -> None:
 def test_e_x13_7_the_patterns_that_no_balance_allows(name: str) -> None:
     """One of feed and outlet dormant: the mole rows fail, so no solution has these patterns, and
     E-F6-9 judges them all the same. The equilibrium units fail only at the registered exception
-    of ADR 0065 note 14-2 (`generator.REGISTERED_EXCEPTIONS`). The points of `std.pfr` follow the
-    feed and the form follows the outlet, which leaves the failures named here
-    (X13-WO8-PFR-FORMS, for the design lane)."""
-    sets = CASES[name][1]
-    found = _failures(name, ("F1",), ("S",))
-    if not name.startswith("std.pfr"):
-        assert found == {}
-        return
-    # a point at the feed with a label for h or ξ: evaluated, and read by no row that is active
-    read = {key: text for key, text in found.items() if key[0] == ("S",)}
-    assert set(read) == {(("S",), closed) for closed in sets}
-    assert all("evaluations with a label input" in t and ";" not in t for t in read.values())
-    # nodes at rest and an outlet that flows: `iso` does not read T_R
-    singular = {key: text for key, text in found.items() if key[0] == ("F1",)}
-    wanted = {(("F1",), "Q"), (("F1",), "T")} if name.endswith("isothermal") else set()
-    assert set(singular) == wanted
-    assert all("zero_flow_form_missing(R, iso)" in text for text in singular.values())
+    of ADR 0065 note 14-2 (`generator.REGISTERED_EXCEPTIONS`); `std.pfr` has none: its form
+    `reactor_at_rest` follows the feed, `reactor_dormant` the outlet (ADR 0082 Amendment 1-2)."""
+    assert _failures(name, ("F1",), ("S",)) == {}
 
 
 @pytest.mark.parametrize("name", ["std.gibbs_reactor", "std.equilibrium_reactor"])
@@ -320,14 +309,14 @@ def test_note_14_2_a_run_presented_with_the_pattern_is_not_verified(name: str, c
 
 
 def test_e_x13_7_control_without_the_label_on_t_r_the_block_is_singular(monkeypatch: Any) -> None:
-    whole = unit._dormant_form
+    whole = unit._at_rest_form
 
     def without(isothermal: bool) -> Any:
         assert isothermal
         return whole(False)
 
     case = _case("std.pfr isothermal")
-    monkeypatch.setattr(unit, "_dormant_form", without)
+    monkeypatch.setattr(unit, "_at_rest_form", without)
     report = generator.Report()
     generator.judge(case, frozenset({"F1", "S"}), "Q", report)
     (failure,) = report.failures

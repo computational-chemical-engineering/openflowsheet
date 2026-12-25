@@ -4,12 +4,21 @@ indexed swap gives."""
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from typing import Any
 
 import pytest
+from test_x13_pfr import pf2, pinned
+from unit_support import run
 
 from openflowsheet.std.equilibrium_units import EQUILIBRIUM_MANIFEST
-from openflowsheet.units_v2.forms import PRESENT, label_rows, opened_rows
+from openflowsheet.units_v2.forms import (
+    ABSENT,
+    PRESENT,
+    label_rows,
+    opened_rows,
+    without_void,
+)
 from openflowsheet.units_v2.manifest import manifest_problem
 from openflowsheet.units_v2.types import Label, ZeroFlowFormInstance
 
@@ -78,3 +87,82 @@ def test_d4_each_member_is_swapped_for_its_own_label() -> None:
 def test_d4_a_member_without_its_variable_is_an_error() -> None:
     with pytest.raises(ValueError, match=r"no variable 'U~xi\[b\]'"):
         _rows({"U~xi[a.1]": "molar_flow", "U~x[t_reactor]": "temperature"})
+
+
+# --- a void label frees its row for the unit's next label (R-1233; DECISION LINE08-X13-FREED-ROW)
+
+T_LABEL = Label("t_label", "x", "zero", "t_reactor")
+AT_REST = ZeroFlowFormInstance(
+    "at_rest", ("port", "inlet"), ("rate", "iso"),
+    (Label("xi_label", "xi", "zero", "extent"), T_LABEL),
+)  # fmt: skip
+LEAVING = ZeroFlowFormInstance(
+    "leaving", ("port", "outlet"), ("energy", "routed"),
+    (("h_label", "h", "zero"), ("t_out", "T", "zero")),
+)  # fmt: skip
+PIN = {"U~x[t_reactor]": "spec.t"}
+
+
+def _pairs(*forms: ZeroFlowFormInstance, pins: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
+    return {
+        form.id: [
+            (swap, Label(*label).row) for swap, label in zip(form.swap, form.labels, strict=False)
+        ]
+        for form in without_void("U", forms, pins)
+    }
+
+
+def test_without_a_void_label_every_form_is_as_declared() -> None:
+    for pins in ({}, {"S~h": "spec.h"}, {"V~x[t_reactor]": "spec.other"}):
+        found = without_void("U", (AT_REST, LEAVING), pins)
+        assert found[0] is AT_REST and found[1] is LEAVING
+
+
+def test_a_freed_row_passes_to_the_next_label_of_the_next_form_once() -> None:
+    assert _pairs(AT_REST, LEAVING, pins=PIN) == {
+        "at_rest": [("rate", "xi_label")],
+        "leaving": [("iso", "h_label"), ("routed", "t_out")],
+    }
+
+
+def test_a_freed_row_passes_within_its_form_and_no_further() -> None:
+    one = replace(
+        AT_REST, swap=(*AT_REST.swap, "energy"), labels=(*AT_REST.labels, ("h_in", "h", "zero"))
+    )
+    assert _pairs(one, LEAVING, pins=PIN) == {
+        "at_rest": [("rate", "xi_label"), ("iso", "h_in")],
+        "leaving": [("energy", "h_label"), ("routed", "t_out")],
+    }
+
+
+def test_two_void_labels_free_one_row_and_the_last_form_may_free_a_row_for_none() -> None:
+    twice = replace(LEAVING, swap=("other", *LEAVING.swap), labels=(T_LABEL, *LEAVING.labels))
+    assert _pairs(AT_REST, twice, pins=PIN)["leaving"] == [("iso", "h_label"), ("routed", "t_out")]
+    assert _pairs(LEAVING, AT_REST, pins=PIN) == {
+        "leaving": [("energy", "h_label"), ("routed", "t_out")],
+        "at_rest": [("rate", "xi_label")],
+    }
+
+
+@pytest.mark.parametrize("thermal", ["uniform_flux", "isothermal"])
+@pytest.mark.parametrize("closed", ["duty", "T_R"])
+def test_the_rows_that_leave_in_each_pattern_of_std_pfr(thermal: str, closed: str) -> None:
+    """The opened row set of the compiled unit for every pair of selected forms: square, and
+    each row leaves at most once."""
+    if (thermal, closed) == ("uniform_flux", "T_R"):
+        pytest.skip("no T_R")
+    given = pf2(1, 0.1, thermal=thermal)
+    compiled = run(pinned(given) if closed == "T_R" else given).problem.compiled
+    rest, dormant = ("R", "reactor_at_rest"), ("R", "reactor_dormant")
+    assert set(compiled.labels) >= {rest, dormant}
+    rates = {f"R.colloc[r1][{k}]" for k in (1, 2, 3)}
+    leaves = {
+        rest: rates | ({"R.iso"} if (thermal, closed) == ("isothermal", "duty") else set()),
+        dormant: {"R.iso" if closed == "T_R" else "R.rx_energy"},
+    }
+    declared = compiled.spec.equation_ids
+    for chosen in ((), (rest,), (dormant,), (rest, dormant)):
+        values = {key: PRESENT if key in chosen else ABSENT for key in (rest, dormant)}
+        opened = opened_rows(declared, compiled.labels, values)
+        assert len(set(opened)) == len(declared)
+        assert set(declared) - set(opened) == set().union(*(leaves[key] for key in chosen))
