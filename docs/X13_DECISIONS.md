@@ -450,3 +450,8 @@ Source: `docs/reviews/LINE08-X13-review.md`. Every finding held when built. Faul
 | `std.cstr`, V 0.3 m³, rates taken at T + 5 K | 800 K | CONVERGED, FAILED | `rate.R.r1` |
 
 With V 0.3 m³ the first fault does not converge at `std.cstr`. No unit but `std.pfr` has the gap: its nodes are not the source of S.
+
+## X13-CLOSE: the close of the package (2026-12-25; base 24447c857)
+
+- **Merge.** `main` (75d96e9a9) was already an ancestor of 24447c857. `wp/D08-T07` (2c9760235) merged; the one conflict was `docs/decision-register.md`, both sides kept in number order. No conflict in `src/`.
+- **Pins moved by the merge: none.** The merge changes no file of `src/`. `t07_reference.py --check` exits 0, and the 12 generator checks due since 24447c857 pass (`scripts/generator_checks.py --affected 24447c857`).
