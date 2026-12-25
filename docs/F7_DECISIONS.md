@@ -378,3 +378,42 @@ Under the base's source hashes and module set the four samples keep their certif
 **For WO5.** `compile_units` sets the switch from `binding.mode`; nothing to bind. Call `check_steady_start` on a problem compiled so: its Jacobian has the entries of
 absent components. Report `PointEvaluation.no_derivative` (input positions, amounts first) per point in the opening record, and beside a rank refusal. A dynamic
 isentropic point names every absent component. **For the merge with X13:** `material/model.py`, about 100 lines, mostly new functions; `compile.py`, one statement.
+
+## F7-WO5 (policy, schemas, binder, opening), 2026-12-25, base d01955c13
+
+Authority: ADR 0066 D3 to D7, D9 with Amendment 1 (A-3b, A-4, A-6); note F7-refresh 3.2, 3.5, 3.7. Register R-1156 to R-1158.
+
+- **DECISION F7-WO5-1: `F7-dynamic-v1` is a document of its own** (`orchestrator/dynamic_policy.py`), with every entry of `F6_COMPILED_V1` unchanged under `solve`. It is not in
+  `APPLICATION_POLICIES`: no run kind takes it before WO7. Reversible by: listing it.
+- **DECISION F7-WO5-2: the nominal of `number_flow` is 1e9 1/s** (design lane to confirm). ADR 0066 gives none. A held number has the kind `integral(number_flow)`; an event floor is the
+  kind's absolute row tolerance (1e-10 of its nominal); the stability floor is 1e-9. Reversible by: one entry of the table.
+- **DECISION F7-WO5-3: a functional program has a member `names`,** the variable and parameter ids behind the names its expressions read, since D9's expressions have no ids. The value of
+  an event action is a number or `{program, output}`. Alternative: ids in the expressions. Reversible by: the schema, before a release has it.
+- **DECISION F7-WO5-4: a piecewise linear input is constant outside its breakpoints; a piecewise constant one has one value more than breakpoints,** and its value is asked by (segment, t),
+  so both sides of a breakpoint have one. Reversible by: `dynamic/inputs.py`.
+- **DECISION F7-WO5-5: an integer state of a unit is refused `construct_unavailable(discrete_state:<id>, X26)`;** real ones bind as timed parameters. An assignment that skips a state has the
+  new code `discrete_state_not_adjacent`. Reversible by: `units_v2/holdups.py`.
+- **DECISION F7-WO5-6: the binder is in `application/`** (`v2_scenario.py` documents, `v2_dynamic.py` compile, `v2_dynamic_units.py` what a dynamic unit adds). It calls the steady route's
+  steps and changes none of their results. The last part was first in `units_v2/`, where it broke the layer order.
+- **DECISION F7-WO5-7: `HoldupDecl.volume`, the parameter id of the volume (optional).** Only a unit knows which parameter it is; without it a `fill` is refused `schema_invalid`.
+- **DECISION F7-WO5-8: codes the note does not name:** `scenario_revision_mismatch`, `parameter_unknown`, `time_input_at_start`, `fill_undetermined`, `dynamic_variant_ambiguous`,
+  `functional_program_invalid`, and the notices `quasi_steady_unit` and `variant_parameter_unused`. `mode_unsupported` has an optional `instance`.
+- **DECISION F7-WO5-9: `fill_undetermined` follows the method.** One component is refused where its method calls the (T, P) flash degenerate (IAPWS-95: refused within 1e-6 K, accepted at
+  1e-3 K, at 1 MPa), where the flash gives two phases, or where the other phase is within the stability floor. Outside the domain: `state_outside_domain`.
+- **DECISION F7-WO5-10: the opening checks before it reports a failed solve.** `dynamic/opening.py` calls `check_structure` and, for a steady start, `check_steady_start` at the state where the
+  solve ends, converged or not, so an undetermined start is named by its cause. The record lists (point, component) from `no_derivative`, and a refusal carries the record.
+
+**FINDING F7-WO5-A (design lane, WO6b): note 3.7's point `cv` cannot be.** A manifest's volume ids and point ids are disjoint (`extension_invalid`), and `drum#cv` is the volume's id. The test
+drum calls its point `contents`. The note, or the rule, needs a change before `std.flash.dynamic` is registered.
+
+**FINDING F7-WO5-B (WO6b): `Loops`, `loop_refusals` and `controller_refusals` know only `std.pid`.** `std.pid.dynamic` binds, but its loop is not in the loop checks or the loop report.
+
+**FINDING F7-WO5-C (WO6a): a lower bound on an owned variable (F7-WO2b-4).** The amounts `~N` already have 0 from `_lower_bounds`, by their kind. A unit's own pressure or level needs an optional
+`lower_bound` on `OwnedVariable`, read there. It would be additive and move no steady document. Not built: nothing here needs it.
+
+**FINDING F7-WO5-D (design lane, WO6a): the rank test after a failed solve can name the wrong cause.** The tank with a valve has a steady start, but from a guess of P = -1 Pa its solve ends
+`LINEAR_SOLVE_FAILED` at a singular state and the opening answers `initial_state_undetermined`. The structural check does not have this: it reads the pattern. The message and the record give
+the solve's outcome, so the two cases can be told apart; the code alone cannot. Proposed: after a failed solve, a code of its own that names the columns as a possible cause.
+
+**For WO6a.** `bind_dynamic(...)` gives `problem` (`TimedProblem`: `set_values` changes inputs and real states without a compile), `spec` (`DynamicSpec`) and `policy`; `open_run(problem, pairs,
+policy.solve, start, held)` gives the state at t0. `held=None` is a steady start. `DynamicBinding.guess` holds h and p of a fill. Refusals during a run are not here.

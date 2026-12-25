@@ -21689,3 +21689,33 @@ An accepted +0.0 means absent with nothing coming in; an amount below the smalle
 quantised state on an exact path, diverges at fixed entropy); no change (Newton converges, but the rank tests judge wrongly); a threshold below which a component counts as absent; clipping a negative amount to 0.
 
 **What would reopen it.** The derivation check of section 1, a steady problem in which an absent component enters, or a dynamic case that needs the column at a point `no_derivative` lists.
+
+## R-1156: `F7-dynamic-v1` is a policy document of its own, with an event floor per quantity kind (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO5; `number_flow` waits for the design lane.) Authority: ADR 0066 D5; `docs/F7_DECISIONS.md` F7-WO5-1, -2.
+
+**Why.** The hash of `F6-compiled-v1` may not move, and a kind without a floor must be refused, not guessed.
+
+**Rejected.** New members in `F6-compiled-v1`; one floor for all kinds.
+
+**What would reopen it.** A measured event that its kind's floor misses, or another nominal for `number_flow`.
+
+## R-1157: a scenario is bound in `application/`, on the steady route's own steps, and names its revision by hash (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO5.) Authority: ADR 0066 A-3b, A-4; `docs/F7_DECISIONS.md` F7-WO5-3 to -9.
+
+**Why.** One compile route keeps steady and dynamic residuals the same function; the targets of a scenario mean nothing on another flowsheet.
+
+**Rejected.** A second binder in `dynamic/`; a scenario without the hash; a default choice between two dynamic variants.
+
+**What would reopen it.** The run kinds of WO7, or the point and volume ids of `std.flash.dynamic` (FINDING F7-WO5-A).
+
+## R-1158: the opening of a run judges the index and the steady start before it reports a failed solve (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO5.) Authority: ADR 0066 D7, A-6; `docs/F7_DECISIONS.md` F7-WO5-10.
+
+**Why.** A problem without a determined start makes the solve fail for a reason the solve cannot name.
+
+**Rejected.** The checks only after convergence; a rank refusal without the list of columns that are not derivatives.
+
+**What would reopen it.** A start that is refused at the last state of a failed solve and has a regular solution elsewhere.
