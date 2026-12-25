@@ -363,7 +363,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> a77655f2 (X13-WO3b to WO3e: `reaction/*.py`, `phase/reactive.py`, `methods/wilson_k.py` and
 #: `units_v2/reacting.py` join the set at the merge of wp/F7; no computed bit moves without a
 #: conserved basis; old fbd0293b; `docs/X13_DECISIONS.md` "X13-WO3e-PIN").
-COMPILER_SHA256_PIN = "a77655f2248372c46f561447d3f5681fc43911b9dc3aba2e7fb37a580e4628ae"
+#: -> a8be83c1 (X13-UNITS: `phase/{reactive,flash}.py`, `material/model.py` (claims at a conserved
+#: basis), `units_v2/compile.py` (derived T there), docstrings of `reaction/`; the module set is
+#: the same and no computed bit moves without a conserved basis; old a77655f2;
+#: `docs/X13_DECISIONS.md` "X13-UNITS-PIN").
+COMPILER_SHA256_PIN = "a8be83c13ea21333c01cf14056324ad0682efdf1959dce17fa49edfc48446a96"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

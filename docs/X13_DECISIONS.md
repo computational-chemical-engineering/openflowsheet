@@ -258,6 +258,16 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 - **X13-UNITS-START.** The start solves the unit's own equilibrium on a detached model: at the given outlet T, else at the inlets' enthalpy plus the duty (`application/v2_reactor_start.py`). R-1163.
 - **X13-UNITS-CODES.** Two answers differ from the words of A16, both from rules that exist and apply to every unit. (a) ν = (1, 1, 1) is `references_invalid(<instance>, one_sided)` (ADR 0065, a reaction without both signs), refused before the binding; `reactions_not_conservative` answers two-sided sets (CO = CO2 with CO2 = 2 CO). (b) `component_not_reaction_consistent` is given for every reacting component that lacks data, in component order, not for the first only. R-1165.
 
+**X13-UNITS-PIN.** Cause: the source hashes in `compiler_sha256`, and the two new descriptors. With the source hashes of 170e08a4a all four PERF-2 samples give the old certificates and `x_sha256`, and 17 of 17 v2 cases and 14 of 14 older `std.*` units are equal (E-X13-2, E-X13-12). `registry_sha256` moved in e6b7eff92, with the table it is the digest of.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | a77655f2 | a8be83c1 |
+| PERF-2 F1 cold and replay | f491d608 | 00171f33 |
+| PERF-2 F5D | 7a4eb1f9 | 97fd1e37 |
+| PERF-2 F4 | | unmoved |
+| `registry_sha256` | 5660c6b0 | f20b9f89 |
+
 ### Open (design lane)
 
 X13-UNITS-CODES (a): is A16's example to read "two-sided and not conservative", or is `one_sided` to give way for `std.equilibrium_reactor`? As built: the first; `tests/x13/test_x13_unit_refusals.py` holds both answers.
