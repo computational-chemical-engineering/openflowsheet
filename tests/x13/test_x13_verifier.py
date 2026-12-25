@@ -14,10 +14,11 @@ from typing import Any
 import numpy as np
 import pytest
 from unit_support import SHIFT, UNIT, document, failing, run
+from x13_support import REFERENCE
 
-from openflowsheet.reaction import response
+from openflowsheet.reaction import conserved, response
 from openflowsheet.reaction.state import GibbsPoint
-from openflowsheet.verify import plug_flow_check, rate_check, reaction_check
+from openflowsheet.verify import plug_flow_check, rate_check, reaction_check, v2_certificate
 from openflowsheet.verify.reaction_check import ConservedLaw, conserved_law, formable
 from openflowsheet.verify.v2_certificate import certify
 
@@ -114,6 +115,23 @@ def test_a_fugacity_defect_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(GibbsPoint, "_on", wrong)
     assert f"reaction_equilibrium.{UNIT}.1" in _failed(_heated())
+
+
+def test_a_formable_species_the_solver_leaves_out_is_caught(monkeypatch: Any) -> None:
+    """S1 of the review: EQ3 without CO in the solver's S+ is an equilibrium of the other four, so
+    V3 alone fails."""
+    case = REFERENCE["equilibrium"]["EQ3"]
+    exact, species = conserved.reachable, case["species"]
+
+    def without_co(rows: Any, support: frozenset[int], width: int) -> tuple[int, ...]:
+        return tuple(i for i in exact(rows, support, width) if i != species.index("CO"))
+
+    monkeypatch.setattr(conserved, "reachable", without_co)
+    feed = dict(zip(species, case["feed"], strict=True))
+    given = document(
+        "std.gibbs_reactor", species, [(feed, case["T"])], case["P"], temperature=case["T"]
+    )
+    assert _failed(given) == {f"reaction_support.{UNIT}"}
 
 
 def _law(basis: Any, reactions: Any = ()) -> ConservedLaw:
@@ -219,3 +237,20 @@ def test_a_component_nothing_can_form_is_unbound(shifted: Any) -> None:
     """Argon is in no inlet: D1.1's cause `support`, so nothing of the claim is judged."""
     failed = _judged_at(shifted, {"Ar": 1e-9})
     assert f"state_point.{UNIT}#rx" in failed
+
+
+def test_a_foreign_component_fails_v3(shifted: Any, monkeypatch: Any) -> None:
+    """V3's other half, behind that binding: argon in the phase it judges, 1e-9 mol/s."""
+    exact = v2_certificate.equilibrium_checks
+
+    def with_argon(unit: str, law: Any, feeds: Any, mixture: Any) -> Any:
+        (phase,) = mixture.phases
+        amounts = tuple(
+            n + 1e-9 * (c == "Ar") for c, n in zip(law.components, phase.amounts, strict=True)
+        )
+        moved = dataclasses.replace(phase, amounts=amounts)
+        return exact(unit, law, feeds, dataclasses.replace(mixture, phases=(moved,)))
+
+    monkeypatch.setattr(v2_certificate, "equilibrium_checks", with_argon)
+    failed = _judged_at(shifted, {})
+    assert failed == {f"conserved_balance.{UNIT}.Ar", f"reaction_support.{UNIT}"}
