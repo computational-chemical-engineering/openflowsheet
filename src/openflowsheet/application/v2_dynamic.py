@@ -339,6 +339,24 @@ def _parameter_kinds(run: Effective, registry: Registry, problem: TimedProblem) 
 # -- events ----------------------------------------------------------------------------------------
 
 
+def _program_outputs(
+    programs: Sequence[Any],
+    expressions: Sequence[Any],
+    parameters: Mapping[str, str],
+    problem: TimedProblem,
+) -> dict[str, FunctionalOutput]:
+    """The outputs of the scenario's functional programs, by output id."""
+    by_sha = {document_sha256(e): e for e in expressions}
+    known: dict[str, FunctionalOutput] = {}
+    for program in programs:
+        try:
+            found = program_outputs(program, by_sha, problem.topology.kinds, parameters)
+        except (FunctionalRefusedError, ExpressionRefusedError) as error:
+            raise DynamicRefusedError([Refusal(error.coded, "scenario", "/events")]) from error
+        known.update((output.id, output) for output in found)
+    return known
+
+
 class _Events:
     """The events of the scenario and of the units, with the functional outputs they name."""
 
@@ -362,32 +380,35 @@ class _Events:
         parameters: Mapping[str, str],
         problem: TimedProblem,
     ) -> None:
-        by_sha = {document_sha256(e): e for e in expressions}
-        known: dict[str, FunctionalOutput] = {}
-        for program in programs:
-            try:
-                found = program_outputs(program, by_sha, problem.topology.kinds, parameters)
-            except (FunctionalRefusedError, ExpressionRefusedError) as error:
-                raise DynamicRefusedError([Refusal(error.coded, "scenario", "/events")]) from error
-            known.update((output.id, output) for output in found)
+        known = _program_outputs(programs, expressions, parameters, problem)
         seen: set[str] = set()
         for at, event in enumerate(self._scenario["events"]):
             pointer = f"/events/{at}"
             if event["id"] in seen:
                 self._refuse("schema_invalid", {"pointer": f"{pointer}/id"}, f"{pointer}/id")
             seen.add(event["id"])
-            function = self._output(event["function"], known, f"{pointer}/function")
-            if function is not None:
-                self._floor(self.outputs[function].quantity_kind, f"{pointer}/function")
-            actions = [
-                self._action((at, k), action, known, f"{pointer}/actions/{k}")
-                for k, action in enumerate(event["actions"])
-            ]
-            self._once(event, actions, pointer)
-            made = tuple(a for a in actions if a is not None)
-            self.events.append(
-                Event(event["id"], function or "", event["direction"], event["priority"], made)
-            )
+            self._event(at, event, known, pointer)
+
+    def _event(
+        self,
+        at: int,
+        event: Mapping[str, Any],
+        known: Mapping[str, FunctionalOutput],
+        pointer: str,
+    ) -> None:
+        """Event `at` of the scenario, at `pointer`."""
+        function = self._output(event["function"], known, f"{pointer}/function")
+        if function is not None:
+            self._floor(self.outputs[function].quantity_kind, f"{pointer}/function")
+        actions = [
+            self._action((at, k), action, known, f"{pointer}/actions/{k}")
+            for k, action in enumerate(event["actions"])
+        ]
+        self._once(event, actions, pointer)
+        made = tuple(a for a in actions if a is not None)
+        self.events.append(
+            Event(event["id"], function or "", event["direction"], event["priority"], made)
+        )
 
     def _once(
         self, event: Mapping[str, Any], actions: Sequence[EventAction | None], pointer: str
@@ -547,14 +568,10 @@ def _filled(
 ) -> _Filled | Refusal:
     """The contents of `fill` (module docstring), on a material model of its own: the problem's
     points are not opened here."""
-    if fill.instance not in contributed:
-        params = {"instance": fill.instance}
-        return refused("instance_missing", params, "scenario", f"{pointer}/instance")
+    volume = _volume(fill, contributed, pointer)
+    if isinstance(volume, Refusal):
+        return volume
     contribution = contributed[fill.instance]
-    volume = next((v for v in contribution.holdups if v.cv == fill.cv), None)
-    if volume is None or volume.volume is None:
-        at = f"{pointer}/cv"
-        return refused("schema_invalid", {"pointer": at}, "scenario", at)
     model = material.fresh()[0]
     unit = next(u for u in problem.units if u.binding.instance == fill.instance)
     methods = composition_key(volume.substream, unit.binding.method_sets[volume.side])
@@ -578,6 +595,21 @@ def _filled(
     return _scaled(
         fill, volume, contribution, problem, fractions, found, model.molar_masses(methods)
     )
+
+
+def _volume(
+    fill: Fill, contributed: Mapping[str, ContributionV2], pointer: str
+) -> HoldupDecl | Refusal:
+    """The control volume, of a given size, that `fill` names."""
+    if fill.instance not in contributed:
+        params = {"instance": fill.instance}
+        return refused("instance_missing", params, "scenario", f"{pointer}/instance")
+    holdups = contributed[fill.instance].holdups
+    volume = next((v for v in holdups if v.cv == fill.cv), None)
+    if volume is None or volume.volume is None:
+        at = f"{pointer}/cv"
+        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+    return volume
 
 
 def _flashed(model: Any, methods: str, n: Sequence[float], fill: Fill) -> tuple[float, Any]:

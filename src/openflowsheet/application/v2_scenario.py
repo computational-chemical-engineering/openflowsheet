@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -125,16 +125,27 @@ def trajectories(
         times, values = (tuple(float(v) for v in given[name]) for name in ("times", "values"))
         made = TimeInput(target, given["kind"], times, values)
         pointer = f"/inputs/{at}/trajectory"
-        if (member := made.problem()) is not None:
-            found.append(_schema(f"{pointer}/{member}"))
-        elif times and times[0] <= scenario["t0"]:
-            params = {"target": target_name(entry["target"])}
-            found.append(refused("time_input_at_start", params, "scenario", f"{pointer}/times/0"))
-        elif times and times[-1] >= scenario["t_end"]:
-            late = next(i for i, t in enumerate(times) if t >= scenario["t_end"])
-            found.append(_schema(f"{pointer}/times/{late}"))
+        refusal = _trajectory_refusal(made, entry["target"], scenario, pointer)
+        if refusal is not None:
+            found.append(refusal)
         inputs.append(made)
     return tuple(inputs), found
+
+
+def _trajectory_refusal(
+    made: TimeInput, target: Mapping[str, str], scenario: Mapping[str, Any], pointer: str
+) -> Refusal | None:
+    """The first rule `made`, at `pointer`, breaks."""
+    if (member := made.problem()) is not None:
+        return _schema(f"{pointer}/{member}")
+    times = made.times
+    if times and times[0] <= scenario["t0"]:
+        params = {"target": target_name(target)}
+        return refused("time_input_at_start", params, "scenario", f"{pointer}/times/0")
+    if times and times[-1] >= scenario["t_end"]:
+        late = next(i for i, t in enumerate(times) if t >= scenario["t_end"])
+        return _schema(f"{pointer}/times/{late}")
+    return None
 
 
 # -- the revision a run in time sees ---------------------------------------------------------------
@@ -233,24 +244,11 @@ def effective(revision: RevisionV2, scenario: Mapping[str, Any], registry: Regis
     variants.known([i["id"] for i in document["instances"]])
     dynamic: set[str] = set()
     found: list[Refusal] = []
-    for at, instance in enumerate(document["instances"]):
-        name, model = instance["id"], instance["model"]
-        entry = variants.units.get((model["id"], model["version"]))
+    for at in range(len(document["instances"])):
+        entry = _in_dynamic_mode(document, at, variants, found)
         if entry is None:
-            continue  # the validation's refusal
-        if "steady" in _manifest(entry)["modes"]:
-            chosen = variants.chosen(name, model["id"])
-            if chosen is None:
-                variants.notices += _stays_steady(name, entry)
-                continue
-            document["instances"][at] = instance = variants.replaced(instance, chosen)
-            entry = chosen
-        elif name in variants.steady or name in variants.named or name in variants.given:
-            member = "quasi_steady" if name in variants.steady else "variants"
-            params = {"mode": "steady", "instance": name}
-            found.append(refused("mode_unsupported", params, "scenario", f"/{member}"))
             continue
-        dynamic.add(name)
+        dynamic.add(document["instances"][at]["id"])
         found += _parameter_refusals(document, at, _manifest(entry), variants.given)
     if found or variants.refusals:
         raise DynamicRefusedError([*variants.refusals, *found])
@@ -259,6 +257,31 @@ def effective(revision: RevisionV2, scenario: Mapping[str, Any], registry: Regis
             [refused("mode_unsupported", {"mode": "dynamic"}, "revision", "/instances")]
         )
     return Effective(parse(document), frozenset(dynamic), variants.notices)
+
+
+def _in_dynamic_mode(
+    document: dict[str, Any], at: int, variants: _Variants, found: list[Refusal]
+) -> Registered | None:
+    """The model instance `at` of `document` runs in dynamic mode, its variant written into
+    `document` when it has one; `None` when it stays steady or is refused."""
+    instance = document["instances"][at]
+    name, model = instance["id"], instance["model"]
+    entry = variants.units.get((model["id"], model["version"]))
+    if entry is None:
+        return None  # the validation's refusal
+    if "steady" in _manifest(entry)["modes"]:
+        chosen = variants.chosen(name, model["id"])
+        if chosen is None:
+            variants.notices += _stays_steady(name, entry)
+            return None
+        document["instances"][at] = variants.replaced(instance, chosen)
+        return chosen
+    if name in variants.steady or name in variants.named or name in variants.given:
+        member = "quasi_steady" if name in variants.steady else "variants"
+        params = {"mode": "steady", "instance": name}
+        found.append(refused("mode_unsupported", params, "scenario", f"/{member}"))
+        return None
+    return entry
 
 
 def _stays_steady(name: str, entry: Registered) -> list[Coded]:
@@ -296,6 +319,14 @@ def _parameter_refusals(
     reactions = referenced_reactions(document, instance)
     coded = parameter_refusals(manifest, {**instance, "parameters": judged}, reactions)
     found += [Refusal(c, *place(c.params["parameter"])) for c in coded]
+    return found + _unit_refusals(judged, place)
+
+
+def _unit_refusals(
+    judged: Mapping[str, Any], place: Callable[[str], tuple[Source, str]]
+) -> list[Refusal]:
+    """Each quantity of `judged` in a unit that is not one of its kind's."""
+    found = []
     for parameter, value in judged.items():
         if isinstance(value, Mapping) and "unit" in value and not _convertible(value):
             source, pointer = place(parameter)
@@ -318,17 +349,29 @@ def _convertible(value: Mapping[str, Any]) -> bool:
 
 def located(coded: Coded, revision: RevisionV2) -> Refusal:
     """`coded`, of the validation or the compiler, at the member of the revision it names."""
-    params, document = coded.params, revision.document
+    params = coded.params
+    named = _named(revision.document, params)
+    if named is None:
+        return Refusal(coded, "revision", params.get("pointer", ""))
+    pointer, entry = named
+    if params.get("parameter") in entry.get("parameters", {}):
+        pointer += f"/parameters/{params['parameter']}"
+    return Refusal(coded, "revision", pointer)
+
+
+def _named(
+    document: Mapping[str, Any], params: Mapping[str, str]
+) -> tuple[str, Mapping[str, Any]] | None:
+    """The pointer and the entry of the first member of the revision that `params` names."""
     for member, param in (
         ("connections", "connection"),
         ("specifications", "specification"),
         ("connections", "specification"),  # a probe is judged as a specification of its id
         ("instances", "instance"),
     ):
+        if param not in params:
+            continue
         for at, entry in enumerate(document[member]):
-            if param in params and entry["id"] == params[param]:
-                pointer = f"/{member}/{at}"
-                if params.get("parameter") in entry.get("parameters", {}):
-                    pointer += f"/parameters/{params['parameter']}"
-                return Refusal(coded, "revision", pointer)
-    return Refusal(coded, "revision", params.get("pointer", ""))
+            if entry["id"] == params[param]:
+                return f"/{member}/{at}", entry
+    return None
