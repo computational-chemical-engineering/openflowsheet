@@ -458,7 +458,8 @@ def test_x10g_m3_admit_without_step_0a_fails_the_check(
     # `min_components` either: its two single-component rows are admitted and miss as well.
     assert "C4 disagreement(std.conversion_reactor, composed.iapws95-v1, mat-v1)" in summary
     # The mutation's own five miss; the separator's four delegating rows left the admitted set
-    # (`limitation` on `flash:PBETA`, W3 rulings §21): 5. X13-UNITS: `std.cstr` on the two one-component methods: 7.
+    # (`limitation` on `flash:PBETA`, W3 rulings §21): 5.
+    # X13-UNITS: `std.cstr` on the two one-component methods: 7.
     assert "7 admitted cases not VERIFIED" in summary
 
 

@@ -367,7 +367,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: basis), `units_v2/compile.py` (derived T there), docstrings of `reaction/`; the module set is
 #: the same and no computed bit moves without a conserved basis; old a77655f2;
 #: `docs/X13_DECISIONS.md` "X13-UNITS-PIN").
-COMPILER_SHA256_PIN = "a8be83c13ea21333c01cf14056324ad0682efdf1959dce17fa49edfc48446a96"
+#: -> 004d78b0 (X13-UNITS part 2: `units_v2/rates.py` joins the set; `units_v2/compile.py`,
+#: `material/{model,point_eval}.py`, `methods/native.py` and others for the units with rates; no
+#: computed bit moves without one; old a8be83c1; `docs/X13_DECISIONS.md` "X13-UNITS-PIN2").
+COMPILER_SHA256_PIN = "004d78b09dcf6d1f3629216f819a50987f525c49f085ff60a42cf7641076ef31"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

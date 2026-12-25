@@ -275,6 +275,15 @@ Merge ab008d8e9 (wp/F7 at d35d9593a); code health e880e6927; tests `tests/x13/te
 | PERF-2 F4 | | unmoved |
 | `registry_sha256` | 5660c6b0 | f20b9f89 |
 
+**X13-UNITS-PIN2.** Cause: the source hashes in `compiler_sha256`, and `units_v2/rates.py` in its module set. With the source hashes and the module set of 170e08a4a all four PERF-2 samples give the certificates of 170e08a4a (f491d608, F5D 7a4eb1f9) and the same `x_sha256`.
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `compiler_sha256` | a8be83c1 | 004d78b0 |
+| PERF-2 F1 cold and replay | 00171f33 | 2b99d15c |
+| PERF-2 F5D | 97fd1e37 | 353f6768 |
+| PERF-2 F4 | | unmoved |
+
 ### Open (design lane)
 
 X13-UNITS-CODES (a): is A16's example to read "two-sided and not conservative", or is `one_sided` to give way for `std.equilibrium_reactor`? As built: the first; `tests/x13/test_x13_unit_refusals.py` holds both answers.
