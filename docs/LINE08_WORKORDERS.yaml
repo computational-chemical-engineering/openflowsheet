@@ -117,10 +117,10 @@ workorders:
     source: 'docs/LINE08_INFRA_DECISIONS.md (wp/INFRA-1)'
     closes: ['T07 GC-19 and GC-20 judged again; the six JSON comparisons run']
     lane: specifier
-    status: open
+    status: running
     order: 94
     branch: 'wp/INFRA-1'
-    brief: null
+    brief: 'docs/briefs/LINE08-D08-T07-GC19.md'
     judgment: null
     merge: null
     note: 'FINDING LINE08-CHECKS-RED'
@@ -768,6 +768,19 @@ workorders:
     order: 210
     branch: 'wp/F7'
     brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'D08-TX'
+    aliases: []
+    package: 'TX'
+    source: 'docs/derivations/TX-registration.md; docs/design/F7-refresh.md 668'
+    closes: ['TX design note, ADR 0083 (Proposed), the split of TX into work orders']
+    lane: architect
+    status: running
+    order: 215
+    branch: 'wp/D08-TX'
+    brief: 'docs/briefs/LINE08-D08-TX.md'
     judgment: null
     merge: null
     note: ''
