@@ -381,11 +381,11 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: re-takes, journey, C']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 102
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-J.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:126'
     merge: null
     note: ''
   - id: 'REL071-RC'
@@ -394,10 +394,10 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: RC job, records, lapse report']
     lane: Sonnet
-    status: open
+    status: running
     order: 103
     branch: 'wp/REL071'
-    brief: null
+    brief: 'docs/briefs/LINE08-REL071-RC.md'
     judgment: null
     merge: null
     note: ''
