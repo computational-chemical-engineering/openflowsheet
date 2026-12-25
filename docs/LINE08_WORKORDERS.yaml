@@ -784,6 +784,32 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:169'
     merge: null
     note: ''
+  - id: 'X13-CLOSE2'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-F7-review-A.md'
+    closes: ['A1: the steady manifest check; pins; manifest re-taken']
+    lane: Sonnet
+    status: open
+    order: 182
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-CLOSE; gates the merge of X13'
+  - id: 'F7-FIX-A'
+    aliases: []
+    package: 'F7'
+    source: 'docs/reviews/LINE08-F7-review-A.md; FINDING F7-WO6e-B'
+    closes: ['A2, A3, A4, A5, A7, A8; the ramp to 0 of a small feed']
+    lane: Opus
+    status: open
+    order: 195
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'before TX-WO6'
   - id: 'D08-TX-CHECK'
     aliases: []
     package: 'TX'
@@ -816,11 +842,11 @@ workorders:
     source: 'DECISION LINE08-X13-F7PART'
     closes: ['review of F7 up to d35d9593a; gates the merge of X13']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 178
     branch: 'wp/F7-REVA'
     brief: 'docs/briefs/LINE08-F7-REVIEW-A.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:177'
     merge: null
     note: ''
   - id: 'X13-CLOSE'
