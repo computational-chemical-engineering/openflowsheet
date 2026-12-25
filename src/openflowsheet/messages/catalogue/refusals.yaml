@@ -3131,6 +3131,79 @@ entries:
       - params: {outcome: LINEAR_SOLVE_FAILED, columns: "V1@main~N[H2O]#cv"}
       - params: {outcome: MAX_ITERATIONS}
 
+  # LINE08-F7-WO6a (ADR 0066 Amendment 1, A-5, A-12): the typed ends of a run in time (`dynamic/stepper.py`).
+  - code: event_location_failed
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The moment of an event could not be found
+    args: [event]
+    params:
+      event: {type: text, label: event}
+    summary: "The moment at which {event!raw} happens could not be found."
+    why: "A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept."
+    action: "Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero."
+    examples:
+      - params: {event: "phase_set:V1#cv"}
+
+  - code: event_chattering
+    family: refusal
+    kind: numerical
+    complete: true
+    title: An event happens again and again
+    args: [event]
+    params:
+      event: {type: text, label: event}
+    summary: "The event {event!raw} happens again and again within a very short time."
+    why: "An event that undoes its own condition, or a phase that disappears as fast as it forms, has no next step of a useful length. OpenFlowsheet stops the run there and keeps the results up to that moment."
+    action: "Give the event a dead band: switch back at another value than the one that switches it on. For a phase or a controller limit, check the outlets and the feed at that moment."
+    examples:
+      - params: {event: switch_on}
+
+  - code: holdup_dormancy_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A vessel became empty
+    args: [unit]
+    params:
+      unit: {type: text, label: unit}
+    summary: "The unit {unit!raw} became empty, and this version cannot continue a run with an empty vessel."
+    why: "The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept."
+    action: "End the run before this moment, or change the feed or the outlet so that something stays in the vessel."
+    examples:
+      - params: {unit: V1}
+
+  - code: reinitialisation_failed
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The state after an event could not be solved
+    args: [outcome, time]
+    params:
+      outcome: {type: code, label: solve outcome}
+      time: {type: text, label: time}
+    summary: "The state just after the event at {time!raw} s was not found: the solve ended {outcome!raw}."
+    why: "After an event the contents keep their values and everything else is solved again. That solve did not succeed. The results up to the event are kept."
+    action: "Check what the event changes: a value far from the one before it can leave no solution. Make the change smaller, or spread it over time."
+    examples:
+      - params: {outcome: LINE_SEARCH_FAILED, time: "12.5"}
+
+  - code: time_step_refused
+    family: refusal
+    kind: numerical
+    complete: true
+    title: No time step could be solved
+    args: [reason, time]
+    params:
+      reason: {type: code, label: reason}
+      time: {type: text, label: time}
+    summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw})."
+    why: "A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept."
+    action: "Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
+    examples:
+      - params: {reason: domain, time: "35.2"}
+
   # ADR 0066 D5 (F7-WO5): `orchestrator/dynamic_policy.py`.
   - code: event_floor_unregistered
     family: refusal

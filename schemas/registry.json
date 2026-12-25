@@ -4,6 +4,7 @@
   "assessment-report.schema.json",
   "assessment.schema.json",
   "attempt-context.schema.json",
+  "balance-ledger.schema.json",
   "bundle-v2.schema.json",
   "capability-reference.schema.json",
   "change-set.schema.json",

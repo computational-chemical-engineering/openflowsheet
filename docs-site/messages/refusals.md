@@ -1811,6 +1811,28 @@ The energy balance of unit 'X1' (external.coupled) is not given: the solution's 
 
 - **Summary:** Refused: energy reads undeclared.
 
+<a id="event_chattering"></a>
+
+## `event_chattering`: An event happens again and again
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The event &lt;event&gt; happens again and again within a very short time.
+- **Why:** An event that undoes its own condition, or a phase that disappears as fast as it forms, has no next step of a useful length. OpenFlowsheet stops the run there and keeps the results up to that moment.
+- **Do:** Give the event a dead band: switch back at another value than the one that switches it on. For a phase or a controller limit, check the outlets and the feed at that moment.
+- **Parameters:** `event` (text)
+
+Example:
+
+```text
+The event switch_on happens again and again within a very short time.
+  Why:     An event that undoes its own condition, or a phase that disappears as fast as it forms, has no next step of a useful length. OpenFlowsheet stops the run there and keeps the results up to that moment.
+  Do:      Give the event a dead band: switch back at another value than the one that switches it on. For a phase or a controller limit, check the outlets and the feed at that moment.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    event_chattering (openflowsheet explain event_chattering)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_chattering
+```
+
 <a id="event_floor_unregistered"></a>
 
 ## `event_floor_unregistered`: An event function has a quantity kind without a registered floor
@@ -1832,6 +1854,28 @@ An event cannot be located on a quantity of kind diffusivity: no smallest meanin
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    event_floor_unregistered (openflowsheet explain event_floor_unregistered)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_floor_unregistered
+```
+
+<a id="event_location_failed"></a>
+
+## `event_location_failed`: The moment of an event could not be found
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The moment at which &lt;event&gt; happens could not be found.
+- **Why:** A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
+- **Do:** Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
+- **Parameters:** `event` (text)
+
+Example:
+
+```text
+The moment at which phase_set:V1#cv happens could not be found.
+  Why:     A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
+  Do:      Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    event_location_failed (openflowsheet explain event_location_failed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_location_failed
 ```
 
 <a id="event_target_duplicate"></a>
@@ -2355,6 +2399,28 @@ The amount of group TOTAL_C of substream liquid on connection C1 is negative.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    group_amount_negative (openflowsheet explain group_amount_negative)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#group_amount_negative
+```
+
+<a id="holdup_dormancy_unsupported"></a>
+
+## `holdup_dormancy_unsupported`: A vessel became empty
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The unit &lt;unit&gt; became empty, and this version cannot continue a run with an empty vessel.
+- **Why:** The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept.
+- **Do:** End the run before this moment, or change the feed or the outlet so that something stays in the vessel.
+- **Parameters:** `unit` (text)
+
+Example:
+
+```text
+The unit V1 became empty, and this version cannot continue a run with an empty vessel.
+  Why:     The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept.
+  Do:      End the run before this moment, or change the feed or the outlet so that something stays in the vessel.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    holdup_dormancy_unsupported (openflowsheet explain holdup_dormancy_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#holdup_dormancy_unsupported
 ```
 
 <a id="holdup_kind_builtin_only"></a>
@@ -4208,6 +4274,28 @@ An extension was registered after the registry was built and closed.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#registry_closed
 ```
 
+<a id="reinitialisation_failed"></a>
+
+## `reinitialisation_failed`: The state after an event could not be solved
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The state just after the event at &lt;time&gt; s was not found: the solve ended &lt;outcome&gt;.
+- **Why:** After an event the contents keep their values and everything else is solved again. That solve did not succeed. The results up to the event are kept.
+- **Do:** Check what the event changes: a value far from the one before it can leave no solution. Make the change smaller, or spread it over time.
+- **Parameters:** `outcome` (code), `time` (text)
+
+Example:
+
+```text
+The state just after the event at 12.5 s was not found: the solve ended LINE_SEARCH_FAILED.
+  Why:     After an event the contents keep their values and everything else is solved again. That solve did not succeed. The results up to the event are kept.
+  Do:      Check what the event changes: a value far from the one before it can leave no solution. Make the change smaller, or spread it over time.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reinitialisation_failed (openflowsheet explain reinitialisation_failed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reinitialisation_failed
+```
+
 <a id="request_invalid"></a>
 
 ## `request_invalid`: An optimisation request that breaks its schema or rules
@@ -5382,6 +5470,28 @@ The input of specification:n_feed has a breakpoint at or before the start of the
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    time_input_at_start (openflowsheet explain time_input_at_start)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_input_at_start
+```
+
+<a id="time_step_refused"></a>
+
+## `time_step_refused`: No time step could be solved
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;).
+- **Why:** A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
+- **Do:** Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
+- **Parameters:** `reason` (code), `time` (text)
+
+Example:
+
+```text
+The run stopped at 35.2 s: no further time step could be solved (domain).
+  Why:     A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
+  Do:      Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
 ```
 
 <a id="too_few_components"></a>

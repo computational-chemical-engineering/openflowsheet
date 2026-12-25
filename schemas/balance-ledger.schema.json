@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/balance-ledger.schema.json",
+  "title": "BalanceLedger",
+  "description": "ADR 0066 D15 and Amendment 1 (A-8): the balance ledger of a run in time (`dynamic/ledger.py`). One entry per conserved holdup column, SI units of the column. `net_inflow` is the signed sum of what the connections of the column's volume carried, `sources` the rest of its row, both booked by the step formula of the column; `closure` = (end - start) - (net_inflow + sources); `throughput` is the sum over the accepted steps of h times the size of every term. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ledger_format",
+    "t0",
+    "t_end",
+    "balances"
+  ],
+  "properties": {
+    "ledger_format": {
+      "const": "openflowsheet-balance-ledger-v1"
+    },
+    "t0": {
+      "type": "number"
+    },
+    "t_end": {
+      "type": "number"
+    },
+    "balances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "column",
+          "row",
+          "holdup_kind",
+          "start",
+          "end",
+          "net_inflow",
+          "sources",
+          "closure",
+          "throughput"
+        ],
+        "properties": {
+          "column": {
+            "type": "string",
+            "minLength": 1
+          },
+          "row": {
+            "type": "string",
+            "minLength": 1
+          },
+          "holdup_kind": {
+            "enum": [
+              "amount",
+              "internal_energy"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "net_inflow": {
+            "type": "number"
+          },
+          "sources": {
+            "type": "number"
+          },
+          "closure": {
+            "type": "number"
+          },
+          "throughput": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

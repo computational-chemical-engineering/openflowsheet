@@ -24,6 +24,7 @@ from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
 from openflowsheet.dynamic.reader import Volume
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
+from openflowsheet.schema_check import validate_document
 from openflowsheet.units_v2.types import DiscreteState, EventAction
 
 # -- the linear tank: dN/dt = F - k N, N(t) = F/k + (N0 - F/k) exp(-k t) --------------------------
@@ -67,7 +68,9 @@ def test_one_step_is_the_implicit_euler_step() -> None:
 def test_the_ledger_closes(order: int, tolerance: float) -> None:
     corrector = CorrectorSettings(tolerance=tolerance)
     result = linear_tank(0.5, bdf(order), corrector=corrector)
-    (entry,) = result.ledger_document()["balances"]
+    document = result.ledger_document()
+    validate_document("balance-ledger.schema.json", document)
+    (entry,) = document["balances"]
     assert max(row.order for row in result.rows) == order
     assert abs(entry["closure"]) <= 1e-12 * entry["throughput"]
     # the split: the outlet is the connection, the feed parameter is not
