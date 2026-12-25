@@ -3338,7 +3338,7 @@ The solve stopped: no step along its search direction reduced the error.
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
 - **Summary:** The flow through the outlet &lt;port&gt; of &lt;unit&gt; would run back into the vessel.
-- **Why:** The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the last state before this, and its results are kept.
+- **Why:** The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the moment the flow turns round, and its results are kept.
 - **Do:** Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment.
 - **Parameters:** `unit` (text), `port` (text)
 - **Not supported:** missing capability: flow back through an outlet, or a check valve
@@ -3347,7 +3347,7 @@ Example:
 
 ```text
 The flow through the outlet vapor of drum would run back into the vessel.
-  Why:     The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the last state before this, and its results are kept.
+  Why:     The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the moment the flow turns round, and its results are kept.
   Do:      Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    outlet_flow_reversal (openflowsheet explain outlet_flow_reversal)
@@ -4020,14 +4020,14 @@ The provenance of the value at /molar_mass has no origin, or names a source the 
 
 <a id="quantity_kind_mismatch"></a>
 
-## `quantity_kind_mismatch`: A specification's kind does not match its target
+## `quantity_kind_mismatch`: A quantity kind does not match its target
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-- **Summary:** The kind of specification &lt;specification&gt; does not match the quantity kind of its target.
+- **Summary:** The kind of specification &lt;specification&gt; does not match the quantity kind of its target.The value that event &lt;event&gt; gives &lt;target&gt; is of another quantity kind than that target.
 - **Why:** A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units.
-- **Do:** Change the kind of &lt;specification&gt; to the target's, or point it at a target of the kind it states.
-- **Parameters:** `specification` (text)
+- **Do:** Change the kind of &lt;specification&gt; to the target's, or point it at a target of the kind it states.Let the event &lt;event&gt; take its value from an output of the target's kind, or give a number.
+- **Parameters:** `specification` (text, optional), `event` (text, optional), `target` (text, optional)
 - **See also:** [`amount_basis_mismatch`](#amount_basis_mismatch), [`signal_kind_mismatch`](#signal_kind_mismatch)
 
 Example:
@@ -4036,6 +4036,17 @@ Example:
 The kind of specification SP1 does not match the quantity kind of its target.
   Why:     A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units.
   Do:      Change the kind of SP1 to the target's, or point it at a target of the kind it states.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    quantity_kind_mismatch (openflowsheet explain quantity_kind_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#quantity_kind_mismatch
+```
+
+Example:
+
+```text
+The value that event trip gives specification:q_drum is of another quantity kind than that target.
+  Why:     A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units.
+  Do:      Let the event trip take its value from an output of the target's kind, or give a number.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    quantity_kind_mismatch (openflowsheet explain quantity_kind_mismatch)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#quantity_kind_mismatch
