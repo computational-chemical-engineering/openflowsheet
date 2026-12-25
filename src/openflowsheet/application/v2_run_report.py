@@ -204,10 +204,11 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
         return None
     entries = []
     for point_id, report in result.closure:
-        if problem.model.opened_dormant(point_id):
+        if problem.model.opened_dormant(point_id) or report.reason == "zero_flow":
             # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
             # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
-            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3)
+            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3). A point opened flowing can close dormant
+            # (X13-rulings 8b)
             continue
         families = problem.model.signature(point_id) or ()
         labels = tuple(label(f).render() for f in families)

@@ -7,7 +7,7 @@ import math
 from typing import Any
 
 import pytest
-from unit_support import SHIFT, UNIT, document, failing, outlet, run
+from unit_support import SHIFT, UNIT, document, failing, outlet, quantity, run
 from x13_support import REFERENCE
 
 GIBBS, EQUILIBRIUM = "std.gibbs_reactor", "std.equilibrium_reactor"
@@ -142,3 +142,25 @@ def test_underflow_is_told() -> None:
     assert [(n.code, dict(n.params)) for n in found.notices] == [
         ("trace_underflow", {"instance": UNIT, "component": "CH4"})
     ]
+
+
+@pytest.mark.parametrize("model", ["std.heater", GIBBS])
+def test_a_flowing_hint_on_a_dormant_outlet_leaves_the_point_out_of_the_report(model: str) -> None:
+    """X13-rulings 8b: a point opened flowing that closes dormant has no entry; T is specified."""
+    revision = document(model, ["CO", "H2O", "CO2", "H2"], [({}, 600.0)], 1e5, temperature=700.0)
+    if model == "std.heater":
+        unit = next(i for i in revision["instances"] if i["id"] == UNIT)
+        unit["semantic_role"] = "heater"
+        unit["parameters"] = {"pressure_drop": quantity("pressure", "Pa", 0.0)}
+    stream = next(c for c in revision["connections"] if c["id"] == "S")
+    flowing = {"CO": 1.0, "H2O": 1.0, "CO2": 0.0, "H2": 0.0}
+    stream["initialization_hint"] = {
+        **{f"S@fluid~n[{c}]": quantity("molar_flow", "mol/s", n) for c, n in flowing.items()},
+        "S~T": quantity("temperature", "K", 700.0),
+        "S~P": quantity("pressure", "Pa", 1e5),
+    }
+    found = _verified(revision)
+    resting = {p for p, report in found.result.closure if report.reason == "zero_flow"}
+    assert resting
+    entries = {p["point_id"] for p in _points(found.artifacts["solution-certificate.json"])}
+    assert not entries & resting

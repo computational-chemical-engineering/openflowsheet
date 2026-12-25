@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed (also in 0.7.0): a run with a zero feed, a specified outlet temperature and a flowing outlet hint no longer ends in `ValueError: phase_report: stable reason 'zero_flow'`.
+
 ## v0.7.0 — released 2026-12-24
 
 *Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set
