@@ -497,3 +497,58 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 - **For WO6b:** `tests/f7/drum_runs.py` runs the level loop from a steady state at 10 bar. Its `_Regimes` is what `Loops` lacks for `std.pid.dynamic` (FINDING F7-WO5-B): the reading with `unclamped = out - row`, and the coordinate.
 - **Final gate** at 3a5d95773, clean tree: `wide.sh f7wo6c` 4865 passed, 28 skipped, 25 xfailed, 0 failed; F0 PASS; no pin moved. Whole-tree ruff and mypy pass. `codehealth diff --base 2836a3270` FAILs on debt 0 -> 4 (item 4). `scripts/prepush.py` found
   `f7_absent.py --check` missing from `scripts/generator_checks.yaml`; added.
+
+## F7-WO6b (the separating drum, the level loop, the reference, the measurements), 2026-12-25, base 76f5c27ec
+
+Tests: `tests/f7/{drum_units,drum_problem,cubic_drum,drum_runs,drum_reference}.py` (support), `test_{dynamic_loop,drum_phases,drum_level}.py`. The repository has no slow marker: runs of more than a
+minute are skipped unless `OPENFLOWSHEET_F7_LONG=1`.
+
+- **DECISION F7-WO6b-1 (R-1220), item 1, FINDING F7-WO5-B closed.** `Loops`, `loop_refusals`, `controller_refusals`, `saturated_rows` and `setpoint_target` know `std.pid.dynamic`; `_Regimes` is gone. In a saturated regime `TimedProblem` writes the
+  integral's rate row too (R1), under its own id, since the differential map names it. **`_Regimes` had not done that:** in WO6c's runs the integral kept winding up in saturation. The eight registered states S1 to S8 hold to 1e-15, with tau_t = 10 s and 40 s.
+- **DECISION F7-WO6b-2 (R-1221).** After a slot left, the kernel is asked for the set without it at 1, 10, 100 and 1000 times 1e-3 of the step past the event. In 1 m3 of water the vapour leaves so slowly that at 1e-3 of a step the method still answers both phases
+  (F7-WO6c-B): the drum that floods at 365.698 s ended `event_chattering`.
+- **DECISION F7-WO6b-3 (R-1222).** The controllers' readings after a group are those of the re-initialised state, taken before a point opens past it. Otherwise: an untyped `DomainError` (level loop, step to 170 mol/s, drum flooding).
+- **DECISION F7-WO6b-4 (R-1223).** A re-initialisation that ends `BOUND_BLOCKED` is repeated once with the columns on their bound 1e-9 of a scale above it. Found at h = 0.25 s: the valve closed at 167.21 s with its flow on the bound, and a direction of pure rounding ended the run.
+- **DECISION F7-WO6b-5 (R-1224), items 5 and 6.** Where no step length is valid: a slot gone at the end of the shortest step is taken back and its function fires again, so that the slide guard ends the run; contents that a line through the last two rows takes to nothing within
+  tau_loc are `holdup_dormancy_unsupported`. Both ended `time_step_refused(domain)`; WO6c's test of a phase that no step holds expected that code and now expects `event_chattering`.
+- **DECISION F7-WO6b-6 (R-1225), item 6: a wrong result repaired.** An outlet amount held on its bound 0 while its law asked for less was accepted: with P under the back pressure the drum took in 24.8 mol/s of vapour with no enthalpy. Such a state now only shows that an event is past. As
+  an accepted step it ends the run with the new code `outlet_flow_reversal(unit, port)`, or `time_step_refused(below_bound)` for another column. The run ends at the last step before the reversal, **not at the reversal**: note 3.2's location of it is not built.
+
+**Numbers.**
+
+| Item | Result |
+| --- | --- |
+| 2, cubic drum of 3.2 (C = 5), order 1, h = 2 s | appears 11.35218 s (6 solves), leaves 62.15253 s (9): the prototype's row to its last digit; closure at most 1.3e-16 |
+| 2, order 2, h = 2 s | 11.15192 (6), 62.24489 (9): the same |
+| 3, start | 9.97058 bar, valve 0.504933, r = -0.493251 s |
+| 3, order 2, h = 10 s, at 1800 s | 9.81284 bar, valve 0.679875, level 0.493377 (registered 9.81284, 0.679889, 0.493398); level 0.48611 to 0.54356; no event |
+| 3, at 6000 s | 9.81104 bar, valve 0.70575, level 0.500007, r = -20.574 s |
+| 3, second scenario: step to 138 mol/s, order 1, h = 10 s | high at 623.91 s, tracking at 1205.92 s, 6 solves each |
+| 4, order 1, h = 2, 1, 0.5, 0.25 s, three regime events | 0.465, 0.234, 0.117, 0.0588 s; -0.416 to -0.0528 s; 1.87 to 0.236 s: ratios 1.99 to 2.00; P, level and r at the end 1.98 to 2.41 |
+| 4, order 2 | 0.0485, 0.0121, 0.00303, 0.00076 s; ratios 3.9 to 4.1 for the events, 3.4 to 4.6 at the end |
+| 5, liquid valve open under `valve` | `event_chattering(phase_set:drum#contents)` at the fifth firing, 4.2e-7 s after the first; control `valve_void`: no slide |
+| 6, AB8 | C2H4 and Cl2 absent: steady start accepted, rcond1 3.0e-4 (F) and 7.0e-3 (block); switch off: `initial_state_undetermined` naming both |
+| 6, ends | pumped empty at 51 s: `holdup_dormancy_unsupported(drum)` within 1.6e-9 s; cooled below 5 bar: `outlet_flow_reversal(drum, vapor)` |
+
+**A criterion that is not met as written.** "Level back at 0.5 within 1e-3" does not hold at 1800 s, in the run (6.6e-3) or in the registered table (0.493398, 6.6e-3). 9.811 bar and 0.706 are the steady state, not the state at 1800 s. At 6000 s it holds.
+
+**Reference (item 4).** IDAS through `casadi.integrator`, own rows, CoolProp's saturation line as a callback, rtol 1e-11. Two Jacobians (differences, analytic) agree within 6e-9 s in the events. IDAS gives up at some first step lengths, so several are tried. It covers regime events
+only: a phase event has no independent IDAS solution here; those are held against the prototype.
+
+**Measurements (item 7).**
+
+- **Q-4.** rcond1 of the scaled algebraic block at theta = 1, 100, 1e4 s: water 3.3e-6, 1.6e-4, 2.6e-5; cubic 3.2e-4, 2.3e-3, 4.3e-5. 100 s stays.
+- **Q-6.** Full stability tests: 0.04 to 0.24 per accepted step, 0.1 % (water) to 1.2 % (cubic) of the time. The tracked indicators: 2.2 to 2.8 per step, 1.3 to 4.9 % (water), 23.6 % (cubic).
+- **Q-8.** Solves per event: regimes 6; cubic 6 (appears), 9 (leaves), 13 under `valve_void`; water in 1 to 2 m3: leaves 10 to 19, appears 27 to 28. So the proposed 12 for one-sided functions is exceeded under `valve_void` and in the large water drum. The numbers of the locator were not varied.
+- **Wall time per step**, one core: water 44 to 57 ms, of which property points 59 to 72 %, factorisation 1.2 to 1.7 %, the rest 22 to 37 % (rows, scaling, Python). Cubic 393 ms: points 34 %, indicators 24 %, flashes 7.5 %, factorisation 0.3 %; of the rest a part is `DrumProblem`'s.
+
+**Findings.**
+
+- **F7-WO6b-A (design lane, before WO7a).** Note 3.7's outlet rows cannot be written by a unit for C > 1: a unit reads per phase only the total amount, and on a method with one family (`FLUID`) not even which phase is which. Proposal: the route writes them, as it writes the steady flash's routed rows.
+  `tests/f7/drum_problem.py` is that, in the test only; for one component it gives the compiled rows bit for bit.
+- **F7-WO6b-B (open).** A flooded water drum whose vapour comes back ends `reinitialisation_failed(ACTIVE_SET_CYCLING)` in some runs (step to 160 mol/s: 2853.2 s; 170: 2207.3 s; 200: 1241.1 s), after passing the same event in others (1719.8 s, 914.0 s). Typed; cause not found.
+- **F7-WO6b-C (open).** `tau_t` cannot be declared optional: every manifest parameter is required. `Loops` takes any tau_t; the test unit has tau_t = tau_i.
+- **F7-WO6b-D (open).** Behind a valve closed by a controller the flow is 3.7e-53 mol/s, not the +0.0 of `F7-rulings.md` 3.1: the step-0 rule (R-1193) covers a row with one entry, and this row has two.
+- **F7-WO6b-E (open).** The cubic vessel cooled with 30 kW without feed did not finish a step from 28.9 s (11.6 bar) within 7 minutes: the refused trials are slow. Not analysed.
+- **F7-WO6b-F (open).** A jump of the pressure behind the outlet above the vessel's ends `reinitialisation_failed(BOUND_BLOCKED)`, not `outlet_flow_reversal`.
+- **F7-WO6c-A's test:** the ramp to 0 now takes one more step (5.5 s in place of 5 s) before it ends `singular`; the test drum's rows changed, and the feed left at the end of the ramp is 6.5e-27 mol/s. The test allows one step.

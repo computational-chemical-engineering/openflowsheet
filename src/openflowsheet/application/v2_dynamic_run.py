@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from openflowsheet.units_v2.compile import UnitToCompile
     from openflowsheet.units_v2.types import HoldupDecl
 
-__all__ = ["LedgerRefusedError", "balances_of", "run_problem", "volumes_of"]
+__all__ = ["LedgerRefusedError", "balances_of", "outlets_of", "run_problem", "volumes_of"]
 
 
 class LedgerRefusedError(Exception):
@@ -46,7 +46,26 @@ def run_problem(binding: DynamicBinding) -> RunProblem:
         binding.policy,
         volumes_of(problem, holdups),
         balances_of(problem, holdups, pairs),
+        outlets_of(problem),
     )
+
+
+def outlets_of(problem: Any) -> dict[str, tuple[str, str]]:
+    """The (unit, port) that each carried amount of an outlet connection leaves by."""
+    layouts = problem.topology.layouts
+    return {
+        layouts[name].variable_id(layouts[name].slots[i]): (unit.binding.instance, port)
+        for unit in problem.topology.units
+        for name, port in _outlet_ports(unit).items()
+        for sub in layouts[name].substreams
+        for i in sub.carried
+    }
+
+
+def _outlet_ports(unit: UnitToCompile) -> dict[str, str]:
+    """The port of each outlet connection."""
+    ports = {c.connection: port for port, found in unit.wiring.material.items() for c in found}
+    return {name: ports[name] for name in unit.outlets if name in ports}
 
 
 def volumes_of(problem: Any, holdups: Mapping[str, Sequence[HoldupDecl]]) -> tuple[Volume, ...]:

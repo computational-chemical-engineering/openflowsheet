@@ -3160,6 +3160,22 @@ entries:
     examples:
       - params: {event: switch_on}
 
+  - code: outlet_flow_reversal
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: An outlet flow turned round
+    args: [unit, port]
+    params:
+      unit: {type: text, label: unit}
+      port: {type: text, label: outlet}
+    summary: "The flow through the outlet {port!raw} of {unit!raw} would run back into the vessel."
+    why: "The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the last state before this, and its results are kept."
+    action: "Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment."
+    gap: {limitation: null, capability: "flow back through an outlet, or a check valve"}
+    examples:
+      - params: {unit: drum, port: vapor}
+
   - code: holdup_dormancy_unsupported
     family: refusal
     kind: not_supported

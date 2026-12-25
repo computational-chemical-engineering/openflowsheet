@@ -125,3 +125,21 @@ def test_the_convergence_over_three_halvings(order: int, low: float, high: float
     ratios = np.array([a / b for a, b in zip(found, found[1:], strict=False)])
     assert np.all((low < ratios) & (ratios < high)), ratios
     assert np.all(np.abs(found[-1][:3]) < (0.3 if order == 1 else 1e-3))
+
+
+def test_a_flow_that_turns_round_ends_the_run() -> None:
+    """The duty becomes a cooling of 1 MW: P falls through the 5 bar behind the open valves. The
+    last state is before that, with every flow outward and equal to what its port carries."""
+    cooling = {
+        "target": {"specification": "q_drum"},
+        "trajectory": {"kind": "piecewise_constant", "times": [5.0], "values": [DUTY, -1.0e6]},
+    }
+    problem, result = drum_run(drum(0.2, [cooling], 60.0), StepSettings(1.0))
+    assert result.end is not None and result.end.code == "outlet_flow_reversal"
+    assert result.end.params["unit"] == "drum" and result.end.params["port"] in ("vapor", "liquid")
+    at = problem.variable_ids.index
+    for row in result.rows:
+        x = row.x
+        assert x[at("drum~x[p]")] >= 5.0e5
+        for flow, port in (("flow_vapor", "V"), ("flow_liquid", "L")):
+            assert x[at(f"drum~x[{flow}]")] == pytest.approx(x[at(f"{port}@mixed~n[H2O]")])

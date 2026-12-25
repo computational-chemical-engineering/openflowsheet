@@ -192,6 +192,8 @@ def test_a_phase_that_was_taken_back_appears_from_the_band() -> None:
 
 
 def test_a_phase_that_no_step_holds_ends_typed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A slot that is gone at the end of every step is a slide (F7-WO6b-5): its function fires until
+    the guard ends the run."""
     solve = Corrector.solve
 
     def refusing(self: Corrector, *given: Any) -> Any:
@@ -201,7 +203,7 @@ def test_a_phase_that_no_step_holds_ends_typed(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(Corrector, "solve", refusing)
     result = _flipped(0.9)
-    assert result.end is not None and result.end.code == "time_step_refused"
+    assert result.end is not None and result.end.code == "event_chattering"
     changes = [r.changes[0][2:] for r in result.groups if r.changes]
-    assert changes == [(ONE, TWO), (TWO, ONE), (ONE, TWO)]
+    assert changes == [(ONE, TWO), (TWO, ONE)] * 4
     assert result.groups[0].t < result.groups[2].t < result.groups[0].t + 1e-6

@@ -11,18 +11,19 @@ the memory of the watch functions and the ledger, and ends the run.
 **Every end is typed.** `RunResult.end` is `None` at the horizon, else one of
 `event_location_failed`, `event_chattering`, `simultaneous_event_conflict`,
 `discrete_state_not_adjacent`, `holdup_dormancy_unsupported`, `reinitialisation_failed`,
-`time_step_refused` or `construct_unavailable`. What was accepted before it is kept.
+`time_step_refused`, `outlet_flow_reversal`
+or `construct_unavailable`. What was accepted before it is kept.
 
 A row per accepted state is handed out; a scenario's record interval is the trajectory's (F7-WO8).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
-from openflowsheet.dynamic.corrector import Corrector, CorrectorSettings
+from openflowsheet.dynamic.corrector import Corrector, CorrectorSettings, Solved
 from openflowsheet.dynamic.formula import BDF_FIXED1, HistoryRow, Integrator
 from openflowsheet.dynamic.inputs import breakpoints
 from openflowsheet.dynamic.ledger import Balance, Ledger
@@ -46,6 +47,9 @@ __all__ = ["RunProblem", "RunResult", "StepSettings", "Underflow", "run"]
 
 #: A step that would leave less than this part of itself before a stop goes to the stop.
 _JOIN: Final = 1e-9
+#: A flow held on its bound against its row by more than this, scaled, has turned round. At the
+#: event that closes a valve it is what tau_loc leaves.
+_REVERSED: Final = 1e-6
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,8 @@ class RunProblem:
     policy: DynamicPolicy
     volumes: tuple[Volume, ...] = ()
     balances: tuple[Balance, ...] = ()
+    #: The (unit, port) that each outlet amount leaves by.
+    outlets: Mapping[str, tuple[str, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +128,7 @@ class _Loop:
     ) -> None:
         problem, spec, start = given.problem, given.spec, opening.x
         self._settings, self._horizon, self._on_row = settings, spec.horizon, on_row
+        self._outlets = given.outlets
         self._stops = breakpoints(spec.time_inputs)
         t0 = spec.horizon.t0
         tolerance = settings.corrector.tolerance
@@ -157,6 +164,7 @@ class _Loop:
 
     def _accept(self, trial: Trial, found: Found) -> None:
         state, solved = self.state, trial.solved
+        self._check_direction(solved)
         ledger = self.result.ledger
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.h, solved.x, solved.rates)
@@ -171,6 +179,18 @@ class _Loop:
         state.stepped(trial.watches, {hit.key for hit in (*found.hits, *found.recorded)})
         self.result.touched += state.touches(trial.t)
         state.anchor()
+
+    def _check_direction(self, solved: Solved) -> None:
+        """A flow kept at 0 against its law has a row that does not hold: such a step is not
+        accepted and the run ends at the state before it."""
+        back = [name for name, size in solved.held_back if size > _REVERSED]
+        if not back:
+            return
+        if back[0] in self._outlets:
+            unit, port = self._outlets[back[0]]
+            raise RunEndError(Coded("outlet_flow_reversal", {"unit": unit, "port": port}))
+        params = {"reason": "below_bound", "time": f"{self.state.t:.9g}"}
+        raise RunEndError(Coded("time_step_refused", params))
 
     def _restarted(self, x: npt.NDArray[np.float64]) -> None:
         """A re-initialised state at the present instant: the history is that one row."""

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal
 
 import numpy as np
@@ -69,12 +69,15 @@ class StepRefusedError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Solved:
-    """`rates` are F_r at the solution, in the differential map's order."""
+    """`rates` are F_r at the solution, in the differential map's order. `held_back`: the algebraic
+    columns that stay on their bound while their row asks for less, with how much, scaled. Their
+    rows do not hold: such a state shows that an event is past, and is never accepted."""
 
     x: npt.NDArray[np.float64]
     rates: npt.NDArray[np.float64]
     iterations: int
     underflow: tuple[str, ...]
+    held_back: tuple[tuple[str, float], ...] = ()
 
 
 class Corrector:
@@ -157,10 +160,17 @@ class Corrector:
                 self._reached = x
                 rates = self._rates(x)
                 if self._closed(x, rates - psi, blocked, old):
-                    return self._accepted(
-                        x, rates, np.asarray((rates - psi) / a, dtype=np.float64), iteration, old
-                    )
+                    own = np.asarray((rates - psi) / a, dtype=np.float64)
+                    found = self._accepted(x, rates, own, iteration, old)
+                    return replace(found, held_back=self._held_back(blocked, step))
         raise StepRefusedError("not_converged", f"the last scaled update is {last:.3g}")
+
+    def _held_back(
+        self, blocked: npt.NDArray[np.bool_], step: npt.NDArray[np.float64]
+    ) -> tuple[tuple[str, float], ...]:
+        kept = {pair.column for pair in self.pairs}
+        names = enumerate(self.problem.variable_ids)
+        return tuple((n, -float(step[k])) for k, n in names if blocked[k] and n not in kept)
 
     def _rates(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         found = dict(zip(self.problem.row_ids, self.problem.residual(x), strict=True))

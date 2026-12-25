@@ -21889,3 +21889,63 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** A seed after every appearance; no record of the way back.
 
 **What would reopen it.** A seeding rule of the design lane for events from the band.
+
+## R-1220: a saturated `std.pid.dynamic` changes its integral's rate row, under the row's own id (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6b.) Authority: brief LINE08-F7-WO6b; `docs/F7_DECISIONS.md` F7-WO6b-1.
+
+**Why.** R1 gives the saturated rate row a term that the tracking row has not; the differential map names the row, so its id stays.
+
+**Rejected.** One rate row for all regimes (not bitwise the steady row, R1); a frozen integral.
+
+**What would reopen it.** A dynamic controller with another law.
+
+## R-1221: a set without the slot that left is looked for up to a step past the event (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6b.) Authority: brief LINE08-F7-WO6b; `docs/F7_DECISIONS.md` F7-WO6b-2.
+
+**Why.** In a large volume 1e-3 of a step moves the contents by less than the 5e-6 of the latent heat within which IAPWS-95 still answers both phases, and the run chattered.
+
+**Rejected.** A larger fixed distance: it is too far where the contents move fast.
+
+**What would reopen it.** A repair of F7-WO6c-B in `material/point_solve.py`.
+
+## R-1222: the controllers' readings after a group are taken before a point opens past it (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6b.) Authority: brief LINE08-F7-WO6b; `docs/F7_DECISIONS.md` F7-WO6b-3.
+
+**Why.** A reading comes with every row, and the new set of a point need not evaluate at the event itself.
+
+**Rejected.** The reading at the state past the event; no reading there (the memory of its function would be lost).
+
+**What would reopen it.** A reading of a controller that evaluates no point.
+
+## R-1223: a re-initialisation blocked on a bound is repeated once from just above it (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6b.) Authority: brief LINE08-F7-WO6b; `docs/F7_DECISIONS.md` F7-WO6b-4.
+
+**Why.** A valve that closes at the event has its flow on the bound, and the first direction there is rounding.
+
+**Rejected.** A tolerance in the steady solver's bound test: it would touch every steady solve.
+
+**What would reopen it.** A start that puts the exact zeros of a closed valve in place.
+
+## R-1224: where no step is valid, a slot that is gone goes back, and contents that are gone end the run by name (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6b.) Authority: brief LINE08-F7-WO6b; `docs/F7_DECISIONS.md` F7-WO6b-5.
+
+**Why.** Both ended `time_step_refused(domain)`, which names no cause; the note asks for `event_chattering` and `holdup_dormancy_unsupported`.
+
+**Rejected.** A lower limit of the step for the test; a larger leaving fraction.
+
+**What would reopen it.** Dormant holdups (X26).
+
+## R-1225: a state with an outlet amount held on its bound against its law is not accepted (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6b.) Authority: brief LINE08-F7-WO6b; `docs/F7_DECISIONS.md` F7-WO6b-6.
+
+**Why.** Such a state broke its own row and gave a wrong balance without a word when the pressure fell below the back pressure. As a trial it still shows that an event is past.
+
+**Rejected.** Refusing the trial: the location of a closing valve's event needs it.
+
+**What would reopen it.** A located reversal as a watch function (note 3.2), or a check valve (X26).
