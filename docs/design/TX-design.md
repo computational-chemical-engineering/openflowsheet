@@ -70,8 +70,8 @@ The loop keeps at most 7 rows. The formula of a step of any length c reads the s
    Not converged after 4: one new Jacobian at the present iterate and 4 more iterations; then the refusal `not_converged`.
 4. Bounds, blocked columns, flushed traces and `held_back` stay as built (`_moved`, `_closed`, `_flushed`, `_held_back`): a step that was shortened at a bound is never the last one.
 
-*Why no matrix across steps.* TX-A12 asks a bitwise resume. A kept matrix would have to be stored, or dropped in the running job at every checkpoint, so that the checkpoint cadence would move the trajectory more than it does now. The probe needs 1.02 to 1.20 Jacobians
-and 2.0 updates per step, against at least 3 Jacobians per step of the built corrector. *Rejected:* IDA's rule (keep until a changes by 25 %). It can come later as version 2 of the integrator, if a profile shows that Jacobian plus factorization
+*Why no matrix across steps.* TX-A12 asks a bitwise resume. A kept matrix would have to be stored, or dropped in the running job at every checkpoint, so that the checkpoint cadence would move the trajectory more than it does now. The probe needs 1.0 to 1.4 Jacobians
+and about 2 updates per step, against at least 3 Jacobians per step of the built corrector. *Rejected:* IDA's rule (keep until a changes by 25 %). It can come later as version 2 of the integrator, if a profile shows that Jacobian plus factorization
 take more than half of a run; WO2 logs that share. *Rejected:* a new Jacobian per iteration (today): twice the cost for no digit.
 
 ### 2.4 Error test, order and step
@@ -97,7 +97,7 @@ A restart follows t_0, a breakpoint, an exchange and every group with an action.
 
 1. Slope of the differential columns: `F_r(x_0)`. If the rows do not evaluate (a set that opened at this instant), the rates of the step that ended there.
 2. Slope of the algebraic columns: one solve with the *held* operator's Jacobian, right side the slopes on the differential rows and 0 elsewhere. Refused or singular: 0. It serves the predictor only, so an input's own rate is left out.
-   Probe: with it 0 to 3 rejected steps per run of TX-4 and TX-9B, without it 10 to 13.
+   Probe: with it 1 to 3 rejected steps per run of TX-4 and TX-9B, without it 10 to 13.
 3. `h_0 = 1e-3 (next stop - t)`, or `0.5/norm(slope)` if that is less, or the option `h_initial`.
 4. The history is two rows: x_0, and the **slope row** `(t_0 - h_0, x_0 - h_0 x', q_0 - h_0 q')`, q' the two ledger rates. Order 1. If the first step is refused the slope row is made again with the new h_0.
    The row enters the formula from order 2 on. It satisfies the ledger's invariant (x - q is the same in every row), so closure is not touched. It is in a checkpoint like any row and never in the trajectory.
@@ -126,7 +126,7 @@ TX-5 at rtol = 1e-4 reaches 21 % of 29 solves, which is noted and needs nothing.
 
 The two quadratures use the step's own `a` and `w`, as built. Closure is a linear invariant if each accepted differential row holds. With rho_r = F_r(x) - (a x_c + psi_r) at the last iterate and G_r = sum_j abs(dF_r/dx_j x_j) from the Jacobian of the attempt (without -a M):
 
-- **Row test,** part of convergence: `abs(rho_r)/a <= 1e-13 (abs(x_c) + G_r/a)` for every differential row. The floor is a few 1e-16 of the same measure. Cost in the probe: none on the drum, 0.3 updates per step on TX-6.
+- **Row test,** part of convergence: `abs(rho_r)/a <= 1e-13 (abs(x_c) + G_r/a)` for every differential row. The floor is a few 1e-16 of the same measure. Cost in the probe: none on the drum; on TX-6 1.4, 0.3 and 0 updates per step at the three rtol.
 - **Own-row value,** `x_c := (F_r(x) - psi_r)/a`, only where `G_r/a <= 1e6 abs(x_c)` or x_c is at its bound. Else the corrector's value stays.
 
 *Why this way.* The own-row value has the rounding error u G_r/a. Where a holdup is far below what flows through it in one step (a radical in fast equilibrium) that is more than the holdup itself: TX-6's B is 1e-13 and G_r/a is 10. Elsewhere it is the better value, and the rules on absent components
@@ -227,7 +227,7 @@ closure, <= 1e-10 of gross; the holdup differences against the ledger. Limitatio
 | Id | Content | Files | Exit ids | Tests, with a control that must fail | Size | Needs |
 | --- | --- | --- | --- | --- | --- | --- |
 | **WO1** Opus | Sections 2.1 to 2.4 and 3, without events; `bdf.fixed1` bit-equal; the registration's rows written anew as `SpecProblem` cases | `dynamic/{formula,control,corrector,trials}.py`, `tests/tx/{cases,test_order_table,test_control,test_row_test}.py` | A4; A1, A5, A6 on TX-1, 3, 6; A7 on TX-6; A8 (TX-3) | variable leading coefficient at order 2: 7.6e-5, fails A4; own row everywhere: TX-6 fails A7; k3 1 % low: 2.3e-3; one row less in the history fails A4; F7's suite unchanged | 250k | the derivation check of section 3; may start before WO7b and WO8 |
-| **WO2** Opus | Restart, events, inputs with variable steps; all problem-level cases; comparison with IDAS; the log of Jacobian and location shares; Q1.A11 (b), Q1.A13 | `dynamic/{stepper,search,run_state,regroup}.py`, `tests/tx/test_registered.py`, `tests/tx/test_idas.py` | A1, A2, A3, A5 to A11, A16, A17, A18 on TX-1 to 7B, 7S, 9B | the 14 mutations of registration section 7 without TX-8's; h_0 doubled 40 times gives a rejection, no wrong event; the cubic drum of F7 at rtol 1e-4, 1e-6 against its own 1e-8 run, E <= 100 rtol | 300k | WO1 |
+| **WO2** Opus | Restart, events, inputs with variable steps; all problem-level cases; comparison with IDAS; the log of Jacobian and location shares; Q1.A11 (b), Q1.A13 | `dynamic/{stepper,search,run_state,regroup}.py`, `tests/tx/test_registered.py`, `tests/tx/test_idas.py` | A1, A2, A3, A5 to A11, A16, A17, A18 on TX-1 to 7B, 7S, 9B | the 13 mutations of registration section 7 without TX-8's and the refill's; an `h_initial` of 100 s on TX-4 gives rejections and the same events; the cubic drum of F7 at rtol 1e-4, 1e-6 against its own 1e-8 run, E <= 100 rtol | 300k | WO1 |
 | **WO3** Opus | Section 4: options, policy `TX-dynamic-v1`, codes | `orchestrator/dynamic_policy.py`, new `dynamic/options.py`, schema, catalogue | TXR-F3 | a scalar atol of 1e-6 on TX-4 (mol, J, Pa alike) changes the step count by more than 2 or misses A1; each refusal; F7's policy bytes equal | 130k | WO1 |
 | **WO4** Opus | Section 5: the two units in `std/`, manifests, docs, pins | `std/{flash_dynamic,pid_dynamic,__init__}.py`, `tests/f7/drum_units.py`, registry pins | F7's numbers on the drum; steady documents byte-equal | example of the note 3.7: 9.81284 bar, 0.679875, 0.493377 at 1800 s with `bdf.fixed1`; frozen integral variant fails A10 | 170k | wp/F7; the signature on R1 for the merge |
 | **WO5** Opus | The acceptance flowsheet: the synthetic method, TX-4 and TX-9B as documents | `tests/tx/{synthetic_method,documents,test_flowsheet}.py`; repairs in `dynamic/` only with a logged cause | A1, A2, A6, A7, A17 on both, as flowsheets; O-TX5 | U closed as an enthalpy: 6.5e-3; frozen integral: 4.1e-1; first check: point values against the registration's grid states to 1e-10 | 280k | WO2, WO3, WO4 |
@@ -238,7 +238,7 @@ closure, <= 1e-10 of gross; the holdup differences against the ledger. Limitatio
 | **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all; then one `reviewer` pass |
 
 **Side by side** (two at a time): WO1 beside WO4 or F7-WO7b; WO3 beside WO2; WO8a beside WO5; WO6 beside WO7 only if WO7 leaves `runs/` alone. WO5 and WO2 share `dynamic/` and never run together. Critical path: WO1, WO2, WO5, WO6, WO8b, WO9.
-**Riskiest: WO5.** Deciding number: **E <= 1e-6 at rtol = 1e-8 for TX-9B as a flowsheet**, with its four events in order (the problem-level probe has 1.56e-7). There the noise of the kernel's solves (the flooded drum turns 1e-12 of n into 1e-7 of P) meets the error test for the first time.
+**Riskiest: WO5.** Deciding number: **E <= 1e-6 at rtol = 1e-8 for TX-9B as a flowsheet**, with its four events in order (the problem-level probe has 1.56e-7). There the noise of the kernel's solves (in the flooded drum a relative error of n is 1e4 times larger in P) meets the error test for the first time.
 WO2's cubic drum is the early warning: if its E at rtol = 1e-6 is above 100 rtol, WO5 does not start and the cause comes here.
 
 ## 10. Verification gates
