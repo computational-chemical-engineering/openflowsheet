@@ -551,26 +551,53 @@ workorders:
     source: 'docs/derivations/X13-rulings.md 9'
     closes: ['W1 to W3: the second start of the kinetic reactors, V6 and V2 on the claimed root; X13.A42 to A47']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 172
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO7.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:129'
     merge: null
     note: 'part of the trial X13-UNITS'
+    closed_by: ['X13-WO9']
   - id: 'X13-WO8'
     aliases: []
     package: 'X13'
     source: 'docs/derivations/X13-rulings.md 9'
     closes: ['W4 to W6: two zero-flow forms of std.pfr, the notice rate_beyond_resolution, the phase report at zero feed']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 173
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO8.md'
     judgment: null
     merge: null
-    note: 'after X13-WO7; then U9'
+    note: 'part of the trial X13-UNITS'
+  - id: 'D08-X13-R6'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md X13-WO7, Open'
+    closes: ['two rulings: what PF5 reports, the ignited tank with recycle']
+    lane: specifier
+    status: running
+    order: 174
+    branch: 'wp/D08-X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R6.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X13-WO9'
+    aliases: []
+    package: 'X13'
+    source: 'D08-X13-R6 (W7, W8); U9 of the outcome brief X13-UNITS'
+    closes: ['the work of D08-X13-R6; pins, generator checks, prepush, the wide run']
+    lane: Opus
+    status: open
+    order: 176
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-WO8 and D08-X13-R6; part of the trial X13-UNITS'
   - id: 'X13-WO6'
     aliases: []
     package: 'X13'
