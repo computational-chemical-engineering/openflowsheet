@@ -97,9 +97,12 @@ def resting_reactions(problem: V2Problem, x: Sequence[float]) -> frozenset[tuple
     return frozenset(found)
 
 
-def kinetic_notices(problem: V2Problem, resting: frozenset[tuple[str, str]]) -> tuple[Coded, ...]:
+def kinetic_notices(
+    problem: V2Problem, resting: frozenset[tuple[str, str]], settling: Mapping[str, str]
+) -> tuple[Coded, ...]:
     """Of each unit with rates `steady_state_not_unique_checked(<instance>)`, and
-    `reaction_at_rest(<instance>, <r>)` of each of the `resting` reactions."""
+    `reaction_at_rest(<instance>, <r>)` of each of the `resting` reactions. `settling` says of a run
+    that failed from both starts how the march of each `std.cstr` ended (`V2Problem.settling`)."""
     kinetic = [u.binding.instance for u in problem.units if is_kinetic(u.binding)]
     return (
         *(Coded("steady_state_not_unique_checked", {"instance": name}) for name in kinetic),
@@ -107,15 +110,13 @@ def kinetic_notices(problem: V2Problem, resting: frozenset[tuple[str, str]]) -> 
             Coded("reaction_at_rest", {"instance": name, "reaction": r})
             for name, r in sorted(resting)
         ),
+        *_unsettled(settling),
     )
 
 
-def unsettled_notices(settling: Mapping[str, str], converged: bool) -> tuple[Coded, ...]:
-    """`steady_state_not_found(<instance>, <reason>)` of a run that failed from both starts, by how
-    the march of each `std.cstr` ended (`V2Problem.settling`): of those that found no steady state,
-    or, where every tank has one, `flowsheet` of each."""
-    if converged:
-        return ()
+def _unsettled(settling: Mapping[str, str]) -> tuple[Coded, ...]:
+    """`steady_state_not_found(<instance>, <reason>)` of the tanks whose march found no steady
+    state, or, where every tank has one, `flowsheet` of each."""
     stopped = {name: reason for name, reason in settling.items() if reason != STEADY}
     return tuple(
         Coded("steady_state_not_found", {"instance": name, "reason": reason})

@@ -164,7 +164,7 @@ from openflowsheet.application.v2_method_sets import (
 )
 from openflowsheet.application.v2_plug_flow_start import plug_flow_start
 from openflowsheet.application.v2_reactor_start import (
-    Tank,
+    TankInlet,
     equilibrium_start,
     settled_extents,
     start_extents,
@@ -178,7 +178,6 @@ from openflowsheet.application.v2_run_report import (
     kinetic_notices,
     resting_reactions,
     trace_notices,
-    unsettled_notices,
 )
 from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.application.v2_tear_seeds import TearSeed, hint_seeds
@@ -2051,15 +2050,11 @@ def _reactor_start(
             totals[c] = totals.get(c, 0.0) + n
         enthalpy_in = enthalpy_in + _mass(layouts[connection], amounts) * h
     carried = carried_index(layouts[outlet])
-    hinted = states.get(outlet)
-    extents = start_extents(
-        unit, terms, totals, None if hinted is None else dict(zip(carried, hinted, strict=False))
-    )
+    extents = start_extents(unit, terms, totals, states.get(outlet))
     p, q = terms.parameters["p_spec"], fixed.get(duty, values.get(duty, 0.0))  # type: ignore[index]
     if problem.settling is not None and terms.model_id == CSTR:
-        fed = tuple(totals.get(c, 0.0) for c in carried)
-        tank = Tank(fed, p, *_tank_closure(problem, outlet, fed, enthalpy_in + q, duty in fixed))
-        extents = settled_extents(problem, unit, tank, extents)
+        inlet = TankInlet(totals, p, enthalpy_in + q, duty in fixed)
+        extents = settled_extents(problem, unit, inlet, extents)
     left = dict(totals)
     for (_, nu), extent in zip(terms.reactions, extents, strict=True):
         left.update((c, left.get(c, 0.0) + a * extent) for c, a in nu.items())
@@ -2077,18 +2072,6 @@ def _reactor_start(
         h_out = (enthalpy_in + q) / mass
     values.update({**dict(zip(owned, extents, strict=True)), duty: q})
     return {outlet: (*out, h_out, p)}
-
-
-def _tank_closure(
-    problem: V2Problem, outlet: str, amounts: tuple[float, ...], flow: float, held: bool
-) -> tuple[tuple[tuple[str, str], tuple[str, str]], float]:
-    """What a tank's outlet state is fixed by during its start-up, a D2 spec and its value: the
-    derived specification on `outlet` where the duty is not `held`, else ĥ = `flow`/ṁ."""
-    target = None if held else _outlet_target(problem, outlet)
-    if target is not None:
-        return material_spec(target[1]), target[0].value
-    mass = _mass(problem.topology.layouts[outlet], amounts)
-    return _PH, flow / mass if mass > 0.0 else 0.0
 
 
 def _duty_target(
@@ -2492,13 +2475,15 @@ class V2Compilation:
     boundary_keys: Mapping[str, tuple[str, str]]
     boundaries: tuple[BoundaryReport, ...]
 
-    def again(self) -> V2Compilation:
-        """This compilation on another fresh composition: the second start's (`repropagated`)."""
+    def again(self, settling: dict[str, str]) -> tuple[V2Compilation, V2Problem]:
+        """This compilation on another fresh composition with its problem: the second start's
+        (`repropagated`), which tells `settling` how each tank's start-up ends."""
         made = self.material.fresh()
         lock_sha = self.data_lock_sha256
         compiled = _compile(self.parsed, self.topology, made, lock_sha, self.templates)
         problem = V2Problem(compiled, made[0], self.topology, self.policy)
-        return replace(self, provider=made[1], problem=problem)
+        problem.settling = settling
+        return replace(self, provider=made[1], problem=problem), problem
 
 
 def compile_v2(
@@ -2611,12 +2596,6 @@ def run_v2_compiled(
     flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
     compilation = compile_v2(revision, store, policy)
     settling: dict[str, str] = {}  # a second start's, by tank (`V2Problem.settling`)
-
-    def composed() -> tuple[V2Compilation, V2Problem]:
-        made = compilation.again()
-        made.problem.settling = settling
-        return made, made.problem
-
     parsed, material = compilation.parsed, compilation.material
     problem, topology = compilation.problem, compilation.topology
     try:
@@ -2634,7 +2613,7 @@ def run_v2_compiled(
     else:
         again = repropagated(
             (start, result, problem.discarded),
-            composed,
+            lambda: compilation.again(settling),
             _start,
             _solved_from,
             any(terms.model_id == CSTR for terms in topology.terms),
@@ -2671,8 +2650,7 @@ def run_v2_compiled(
     notices = _notices(parsed, material, compilation.provider, boundaries)
     notices += regime_notices(result.outcome, evidence.claimed)
     notices += trace_notices(problem, result)
-    notices += kinetic_notices(problem, evidence.resting)
-    notices += unsettled_notices(settling, result.converged)
+    notices += kinetic_notices(problem, evidence.resting, {} if result.converged else settling)
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, boundaries
     )

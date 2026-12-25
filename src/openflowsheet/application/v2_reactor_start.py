@@ -36,7 +36,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.std.rate_law import rate_outputs
-from openflowsheet.units_v2.compile import point_id, unit_methods
+from openflowsheet.units_v2.compile import material_spec, point_id, unit_methods
 from openflowsheet.units_v2.reacting import reacting_system
 
 if TYPE_CHECKING:
@@ -45,8 +45,9 @@ if TYPE_CHECKING:
     from openflowsheet.units_v2.compile import UnitToCompile
     from openflowsheet.units_v2.types import UnitDeclaration
 
-__all__ = ["Tank", "equilibrium_start", "settled_extents", "start_extents"]
+__all__ = ["TankInlet", "equilibrium_start", "settled_extents", "start_extents"]
 
+_PH: Final = (("h", "specific_enthalpy"), ("P", "pressure"))
 _TP: Final = (("T", "temperature"), ("P", "pressure"))
 
 
@@ -90,52 +91,82 @@ def equilibrium_start(
 
 
 def start_extents(
-    unit: UnitToCompile, terms: Any, fed: Mapping[str, float], hinted: Mapping[str, float] | None
+    unit: UnitToCompile, terms: Any, fed: Mapping[str, float], hinted: Sequence[float] | None
 ) -> list[float]:
     """The extents a reactor with declared reactions starts at, `fed` its inlet amounts:
     `std.conversion_reactor`'s X n_I,key/(-ν_key); of a unit with rates 0, or, where the outlet has
-    an `initialization_hint` with the amounts `hinted`, the least-squares ξ of its change."""
+    an `initialization_hint` with the state `hinted`, the least-squares ξ of its change."""
     reactions = [nu for _, nu in terms.reactions]
     if not terms.rates:
         key: str = unit.model.key  # type: ignore[attr-defined]
         return [terms.parameters["conversion"] * fed[key] / -nu[key] for nu in reactions]
     if hinted is None:
         return [0.0] * len(reactions)
-    matrix = np.array([[nu.get(c, 0.0) for nu in reactions] for c in hinted])
-    change = np.array([n - fed.get(c, 0.0) for c, n in hinted.items()])
+    names = unit.binding.ports["outlet"][0].carried
+    matrix = np.array([[nu.get(c, 0.0) for nu in reactions] for c in names])
+    change = np.array([n - fed.get(c, 0.0) for c, n in zip(names, hinted, strict=False)])
     return [float(e) for e in np.linalg.lstsq(matrix, change, rcond=None)[0]]
 
 
 @dataclass(frozen=True)
-class Tank:
+class TankInlet:
+    """The inlets of a `std.cstr`: their amounts by component, the pressure of the outlet, and
+    their enthalpy flow with the duty, which is specified where `held`."""
+
+    amounts: Mapping[str, float]
+    pressure: float
+    flow: float
+    held: bool
+
+
+type _Spec = tuple[tuple[str, str], tuple[str, str]]
+
+
+@dataclass(frozen=True)
+class _Tank:
     """What fixes the outlet of a `std.cstr` beside its extents: the inlets' `amounts` by component
     in the outlet's order, the pressure, and `value` of the state `spec` (ĥ, or the specified T)."""
 
     amounts: tuple[float, ...]
     pressure: float
-    spec: tuple[tuple[str, str], tuple[str, str]]
+    spec: _Spec
     value: float
 
 
 def settled_extents(
-    problem: Any, unit: UnitToCompile, tank: Tank, extents: Sequence[float]
+    problem: Any, unit: UnitToCompile, inlet: TankInlet, extents: Sequence[float]
 ) -> list[float]:
     """The second start of a `std.cstr` (X13-spec 3.2): the end of the tank's own start-up from
     `extents`, on a point of a detached model (never compiled), or `extents` where the march finds
     no steady state. How it ended goes to `problem.settling`, by instance."""
-    if not any(tank.amounts):  # a dormant tank has no rate
+    amounts = tuple(inlet.amounts.get(c, 0.0) for c in unit.binding.ports["outlet"][0].carried)
+    if not any(amounts):  # a dormant tank has no rate
         return list(extents)
+    tank = _Tank(amounts, inlet.pressure, *_closure(problem, unit, amounts, inlet))
     start_up = _StartUp(problem.model.detached(), unit, tank)
-    end = settled(start_up.rates, extents, sum(tank.amounts))
+    end = settled(start_up.rates, extents, sum(amounts))
     reason = "domain" if end.reason == STEADY and not start_up.opens(end.extents) else end.reason
     problem.settling[unit.binding.instance] = reason
     return list(map(float, end.extents)) if reason == STEADY else list(extents)
 
 
+def _closure(
+    problem: Any, unit: UnitToCompile, amounts: tuple[float, ...], inlet: TankInlet
+) -> tuple[_Spec, float]:
+    """What fixes the outlet's state during the start-up, a D2 spec and its value: the derived
+    specification on the outlet where the duty is not specified, else ĥ."""
+    (outlet,) = unit.wiring.material["outlet"]
+    for s in () if inlet.held else problem.topology.specifications:
+        spec = problem.compiled.derived.get(point_id(s.id, "xp"))
+        if spec is not None and s.derived[1] == outlet.connection:
+            return material_spec(spec), s.value
+    return _PH, inlet.flow / _mass(outlet, amounts)
+
+
 class _StartUp:
     """f(ξ) = V r(ξ) - ξ and df/dξ of `tank` at a point of `model`."""
 
-    def __init__(self, model: MaterialModel, unit: UnitToCompile, tank: Tank) -> None:
+    def __init__(self, model: MaterialModel, unit: UnitToCompile, tank: _Tank) -> None:
         (outlet,), reactions = unit.wiring.material["outlet"], unit.binding.reactions
         self.model, self.tank = model, tank
         self.volume: float = unit.model.volume  # type: ignore[attr-defined]
