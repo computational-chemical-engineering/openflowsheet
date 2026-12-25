@@ -374,7 +374,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `material/{model,point_eval,vid}.py`, `units_v2/{compile,forms,manifest,types}.py` and others for
 #: the index `node`, and functions split without a computed bit; old 004d78b0;
 #: `docs/X13_DECISIONS.md` "X13-UNITS-PIN3").
-COMPILER_SHA256_PIN = "0c438136ea63795493d91a4a5cec0eb397febafe00461248d9da24990f516ad2"
+#: -> d44d603b (X13-WO9: `units_v2/{compile,forms}.py`, a row freed by a void label passes to the
+#: unit's next label also in its next form; no other unit's label row moves; old 0c438136;
+#: `docs/X13_DECISIONS.md` "X13-WO9-PIN").
+COMPILER_SHA256_PIN = "d44d603b089cb0fe0fd55e29dbeb417f89633fc53ee7b8e69e9c95f204cb39a8"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
