@@ -725,11 +725,11 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO7a-PIN'
     closes: ['pins, layer entry and closing run of F7-WO7a']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 181
     branch: 'wp/F7-WO7a'
     brief: 'docs/briefs/LINE08-F7-WO7a2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:189'
     merge: null
     note: ''
   - id: 'F7-WO7b'
@@ -907,11 +907,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['start, control, loop; deciding number TX-6']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 221
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO1b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:190'
     merge: null
     note: 'needs WO1a'
   - id: 'TX-WO2'
