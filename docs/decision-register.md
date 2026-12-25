@@ -21849,3 +21849,43 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** Removing the name as given (ends in `reinitialisation_failed`).
 
 **What would reopen it.** Slot names that stay with a phase through a run.
+
+## R-1210: a refused one-sided trial is repeated at ten times its margin (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6c.) Authority: brief LINE08-F7-WO6c; `docs/F7_DECISIONS.md` F7-WO6c-1.
+
+**Why.** A midpoint after each refusal leaves half of the slot; the retry leaves a tenth. With the step after a stop at 1.5 times the distance left, the C = 3 bubble takes 8 + 7 + 5 = 20 solves for 36.
+
+**Rejected.** The midpoint of design note F7-refresh 3.2 (36 solves). A larger first margin (the C = 5 locations do not need it).
+
+**What would reopen it.** A corrector that solves nearer to the boundary from a far opening.
+
+## R-1211: a set that refuses the event's own state opens just past it (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6c.) Authority: brief LINE08-F7-WO6c; `docs/F7_DECISIONS.md` F7-WO6c-2.
+
+**Why.** A method that answers stable states only has no state that both sets evaluate. The old set is solved at the event, the new one opens at a state 1e-3 (else 1e-2, 1e-1) of the step further, and the next step's iteration starts there. The history keeps the event's state.
+
+**Rejected.** Opening at the event's state (untyped `DomainError`, or the same event until the step is too small). A line over the whole step (its curvature is larger than the vapour that is left).
+
+**What would reopen it.** A method contract with metastable states for `composed.iapws95-v1`.
+
+## R-1212: a run puts the declared rows back before each re-initialisation (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6c.) Authority: brief LINE08-F7-WO6c; `docs/F7_DECISIONS.md` F7-WO6c-3.
+
+**Why.** The attempt contract tells a problem only of regimes and forms that differ from a fresh solve's. A run has one problem for all its solves, so the row of a saturated regime or of a zero-flow form stayed after it was left.
+
+**Rejected.** An edit of `phase/contract.py` (shared with every steady solve).
+
+**What would reopen it.** A contract that tells every regime and form at each opening.
+
+## R-1213: a set that the held solve finds itself gets no seed, and a slot taken back is recorded (2026-12-25)
+
+(2026-12-25; F7; build lane, LINE08-F7-WO6c.) Authority: brief LINE08-F7-WO6c; `docs/F7_DECISIONS.md` F7-WO6c-4.
+
+**Why.** An event from the band is past the band, where the closure's stability test already gives the new set: a seed there was a third phase. The record of a slot taken back is a group with the change back.
+
+**Rejected.** A seed after every appearance; no record of the way back.
+
+**What would reopen it.** A seeding rule of the design lane for events from the band.

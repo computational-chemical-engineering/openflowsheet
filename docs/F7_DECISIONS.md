@@ -470,3 +470,26 @@ Code: `dynamic/{formula,corrector,ledger,location,reader,run_state,trials,search
 - **For WO6b:** `run_problem(binding)` gives the loop's problem. `StepSettings.h` is the only step setting. A row is handed out per accepted state; `interval` is not read here (WO8).
 - **Final gate** at 90cb581d7, clean tree: `wide.sh f7wo6a` 3753 passed, 9 skipped, 25 xfailed, 0 failed; F0 PASS. No pin moved. A first run was stopped on an own error: `holdup_dormancy_unsupported` had no `gap`, and the catalogue did not load.
 - **Stopping point.** Open for a next work order: the items under "not verified", the controls of F7.AB11 and AB12 (they show the reason for the rule on the residual and the Jacobian; neither is a run of the loop without its rule that fails, as the brief asks), the slide guard on a compiled problem, the miss on the bubble's solve count, and the debt in `regroup` and `search`.
+
+## F7-WO6c (tests that notice a fault, the paths never run, solve counts, health), 2026-12-25, base 191041cc7
+
+- **Item 1.** Four faults, each now noticed: rule 4 off (`test_corrector.py`, a component made at second order from another: its row is 0 at the first iterate and 7.5e-29 after an update of 5e-15); the check P <= 0 off (same file, P = 3 (N - 1)
+  from a constant drain); the outlets' sign and the energy's weights (`test_vessel_events.py`: `sources` is 0 within 1e-14 of the throughput for the amounts, the duty's integral within 1e-13 for the energy, orders 1 to 3). Rule 4 stays: nothing else covers it.
+- **Item 2: five faults, repaired in `dynamic/`** (every run of WO6a's four test files stayed bit-equal: rows, groups, ledgers).
+  1. A regime or zero-flow form that was left kept its row (**R-1212**): the level loop's valve stayed at 1 after `saturated_high -> tracking`. **WO6b would have met this.**
+  2. `composed.iapws95-v1`: `DomainError` after steam's first liquid, and an endless repeat where the vapour leaves water (**R-1211**).
+  3. One component on a method with a closed iota (NH3 on `composed.pr-c1-v1`): a positive iota was read as a witness, `event_chattering` at t0.
+  4. Q-AB-4: the step after the entry started from the state without the component and was refused at every length.
+  5. An event from the band seeded a third phase; the entry test evaluated a set that refuses the present state (untyped); a slot taken back left no record (**R-1213**).
+- **Q-AB-4 as measured**, 1 m3 (3.17e4 mol) of liquid NH3 at 300 K and 30 bar, 1 mol/s through it, steps of 1 s: N2 at 1e-15, 1e-13, 1e-12 and 1e-8 mol/s end `time_step_refused(domain, 0)`; at 1e-7 and 1e-6 a vapour opens at t0 and the run passes, N2 held within 2e-5 of the closed form.
+- **Item 2 (b):** steam that condenses and dries, liquid that boils and collapses: each event at IAPWS-95 saturation within 1e-5 (appears) and 1e-7 (leaves) of the latent heat.
+- **Item 2 (c):** regime: three events of the level loop, 6 solves each, u at its limit within 1e-7. Routing: the exchange of X08's PR-INV at the registered 327.68689559106283 K within 1.0e-9 s. Form: at a breakpoint and by bisection.
+- **Item 2 (d), W21:** a slot that goes at once is taken back. The rule's five firings do not occur in the loop: the second is at the end of the band, where the held solve finds the new set itself (tested).
+- **DECISION F7-WO6c-1 (R-1210).** Bubble 36 -> 20 solves (8, 7, 5), the run 61 -> 45. This departs from the note's "replaced by its midpoint"; own commit.
+- **Proposed limits for the design lane.** One-sided: 12 per accepted step of the location (now at most 8), its steps counted together in `GroupRecord.solves`. Yes/no functions: 12 + ceil(log2(h / tau_loc)), FR-7's own bound: 42 for C = 1 (31 used) and 46 for water (40 used). Bisection from 2 s to 3e-9 s needs 30.
+- **FINDING F7-WO6c-A (open, design lane).** A ramp that reaches a flow of exactly 0 ends `time_step_refused(singular)`: the step that ends there has the form of its start, whose enthalpy row is `M n (h - h_spec)`. A ramp that starts at 0 ends `time_step_refused(domain)`
+  when the feed is a liquid: a point without material has the first candidate's set (`VAPOR`). Jumps to and from 0 work, and a ramp from 0 of a superheated feed. Proposal: solve such a step with the forms and sets of its end. The note's table has no row for it.
+- **FINDING F7-WO6c-B (open).** On `composed.iapws95-v1` the one-phase temperature solve gives up up to 5.1e-6 of the latent heat before saturation, so a phase appears early by that (9e-5 s in the test). The cause is in `material/point_solve.py`.
+- **Not covered:** a declared event or breakpoint that turns the trajectory back at the very instant of an R-1211 event: the new set is then refused and the run ends typed, where a seeded slot would be taken back.
+- **Item 4.** Debt of the six files 33 -> 4: `two_sided` 2 (Illinois) and its six arguments 1, `WatchReader.__init__`'s six arguments 1.
+- **For WO6b:** `tests/f7/drum_runs.py` runs the level loop from a steady state at 10 bar. Its `_Regimes` is what `Loops` lacks for `std.pid.dynamic` (FINDING F7-WO5-B): the reading with `unclamped = out - row`, and the coordinate.
