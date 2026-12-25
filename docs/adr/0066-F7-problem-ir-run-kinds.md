@@ -467,9 +467,9 @@ refused, until TX's integrator of order 1 to 5 passes TX's registration.
 **A-8. Ledger (D15).** The booked integral of a row obeys the same recurrence as its column. Per holdup column the
 integrator carries two quadratures, `net_inflow` (the signed sum of the volume's connection amounts, for the energy holdup
 of `m h`) and `sources` (the rest of the row). For each, with f its part of the row, `q_new = (f(x_new) - psi^q) / a`,
-where `psi^q` combines the past values of q with the column's own weights. The accepted holdup is taken from its own row,
-`x_c := (F_r(x_new) - psi_r) / a`. The two integrals then add up to the change of the column to roundoff, at every order
-and at every corrector tolerance. At order 1 the booking is `h F_r(x_new)`; at higher order that expression is wrong.
+where `psi^q` combines the past values of q with the column's own weights. The accepted holdup `x_c` is the corrector's value. Beside it every history row keeps the own value of the balance row, `X_c := (F_r(x_new) - psi_r) / a`, where `psi_r` combines the past values of `X_c`; nothing else reads `X_c`. A step is accepted only when `|x_c - X_c| <= 1e-11 (|x_c| + (|psi_r| + G_r) / a)`, with G_r the sum of |dF_r/dx_j x_j|. A restart sets `X_c := x_c`. The change of the column then differs from the sum of the two integrals by `x_c - X_c` of the present step, by one such difference for each restart passed, and by roundoff, at every order. This closure is checked at every accepted step against 1e-10 of gross, which is abs(start) + abs(end) + `throughput` of the column's ledger entry. *(Two sentences replaced by ADR 0083 D3, accepted 2026-12-25, card `ofs-08-tx-integrator`; `bdf.fixed1` keeps the first text's rule,
+`x_c := (F_r(x_new) - psi_r) / a`.)*
+At order 1 the booking is `h F_r(x_new)`; at higher order that expression is wrong.
 
 **A-9. Checkpoints and resume (D14; ADR 0078 Q1).** Note §3.4: a checkpoint holds canonical inputs, never caches; the
 running job re-opens at each checkpoint, so a resumed run and an uninterrupted one agree bitwise. A checkpoint closes its
@@ -482,7 +482,8 @@ any public route. It is a harness, not the 0.8 integrator. Event location: an ev
 it is solved again at the trial length (note §3.2); D16's "linear interpolant" is withdrawn. A function that is zero, within
 its band, at an opening: `docs/derivations/F7-rulings.md` R2; its event is where it leaves the band. Two clauses of Q1.R10 and
 Q1.A13 (e) are amended with the texts of that document's section 4. A trajectory row has the
-fields `t, order, x` (`xdot` optional); `order` is 0 for an initial or re-initialised state.
+fields `t, s, order, x` (`xdot` optional), with s the time since the last restart (added by ADR 0083 D7, accepted 2026-12-25, card `ofs-08-tx-integrator`);
+`order` is 0 for an initial or re-initialised state.
 
 **A-11. PI controllers (D2 (b)).** `docs/derivations/F7-rulings.md` R1. §9.6 of the target architecture ("integration
 frozen while saturated") is replaced by back-calculation with tracking time tau_t, default tau_i; Q5.R9 is
