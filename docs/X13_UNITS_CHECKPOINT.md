@@ -1,7 +1,21 @@
 # X13-UNITS checkpoint (briefs `docs/briefs/LINE08-X13-UNITS.md`, `LINE08-X13-WO7.md` to `LINE08-X13-WO9.md`)
 
-Rewritten by the engineer of X13-WO9, 2026-12-26. Rows W1 to W8 of `docs/derivations/X13-rulings.md` are built. **U9 is not met:** one test of the wide run fails, open item 1. **Next: the answer to open item 1, then the judgment and the `reviewer`.** ADR 0082 Amendment 1 is Proposed; the merge waits for it.
-Decisions: `docs/X13_DECISIONS.md` "X13-UNITS", "X13-WO7" to "X13-WO9". Register: used to R-1258 (R-1249 and R-1259 free).
+Rewritten by the engineer of X13-WO10, 2026-12-25. Rows W1 to W8 of `docs/derivations/X13-rulings.md` are built. **U9 is met** (X13-WO10). **Next: the judgment and the `reviewer`.** ADR 0082 Amendment 1 is Proposed; the merge waits for it.
+Decisions: `docs/X13_DECISIONS.md` "X13-UNITS", "X13-WO7" to "X13-WO10". Register: used to R-1259 (R-1249 free).
+
+## X13-WO10: U9 (2026-12-25)
+
+| Item | Number |
+| --- | --- |
+| X13-WO9-VID, open item 1 of X13-WO9 | closed, 42a4f71a9: the second index of `x` and `xi` is `[1-9][0-9]*`; the 4 refused ids fail the test without it |
+| Pins, e150de867 | compiler d44d603b -> 0584013d; PERF-2 F1 18f3bdbe, F5D a684656c (under the base's hashes f491d608, 7a4eb1f9 as at 170e08a4a); registry ed27ac2e unmoved, `--check` clean |
+| U1 | 17 of 17 cases; 14 of 14 older units |
+| Wide run `x13units-e6`, at e150de867, the 306 files of `x13units-e5` | 7508 passed, 0 failed, 39 skipped, 27 xfailed; F0 PASS |
+| `prepush.py --base origin/main`, at e150de867, clean worktree | 15 of 16 steps pass; FAIL `generators`: `t07_reference` alone (GC-19, 72 of 73); UNMET `m06_w27_facts`, `x13_records_vetting` |
+| ruff check, ruff format, mypy | pass |
+| `codehealth diff --base 170e08a4a` | PASS, 416.20 -> 405.40 |
+
+**Not run here:** `x13_records_vetting` (no `cantera`), a check of this package; its inputs and script are unchanged since 7014f4f86.
 
 ## X13-WO9 (2026-12-25)
 
@@ -17,7 +31,7 @@ Decisions: `docs/X13_DECISIONS.md` "X13-UNITS", "X13-WO7" to "X13-WO9". Register
 | Wide run `x13units-e5` | at 194e8c20b, 306 files | F0 PASS; 7501 passed, 2 failed: the catalogue hash (repaired, passes), and open item 1 |
 | Code health | `diff --base 170e08a4a` | PASS, 416.20 -> 405.40 |
 
-**Open item 1, X13-WO9-VID.** `tests/f6/test_vid_unit_fields.py::test_d4_text_no_variable_renders_as_does_not_parse[U1~x[a][b]]` fails since e9b7f174e (the index `node`), also at e1a5d3f87; no wide run was made between. The test says `x` takes exactly one index; ADR 0082 D3 gives `x` and `xi` a second one, "a decimal from 1 to K without leading zeros". `vid.py` checks the count of the indices, not that the second is a number. Not changed here: a test is not loosened, and it is no pin. Proposal: refuse a second index of `x` and `xi` that is not such a decimal. The test then holds as it stands. It changes `material/vid.py`, so the compiler pin and PERF-2 move once more.
+Open item 1 of X13-WO9 (X13-WO9-VID) is closed by X13-WO10.
 
 ## X13-WO8 (rows W4 to W6; 2026-12-25)
 
@@ -55,7 +69,7 @@ New files: `verify/claimed_phase.py` (the one reader), `application/v2_start_mar
 | U6 | done | `reaction_at_rest`, `steady_state_not_unique_checked`, `trace_underflow`, `reaction_equilibrium` |
 | U7 | done | `reaction_check`, `rate_check`, `plug_flow_check` in the import test |
 | U8 | done, four of four | `examples/{gibbs,equilibrium,stirred-tank,plug-flow}-reactor.changeset.json`, CLI: VERIFIED |
-| U9 | **open** | see X13-WO9 above |
+| U9 | done | see X13-WO10 above |
 
 **Time (X13-Q6).** PF2 at N = 32 (96 points, 206 variables): one iteration 0.85 s (residual and Jacobian), 8 to 9 ms per node, linear in N; the start is the solution, so no iteration is needed. The whole run takes 80 s, of which one opening costs about 0.55 s per node.
 
