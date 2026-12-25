@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
+from openflowsheet.reaction.structure import ReactingSystem
 from openflowsheet.registry.tokens import Coded
 
 __all__ = [
@@ -27,6 +28,7 @@ __all__ = [
     "FlashRefusedError",
     "Incipient",
     "PhaseOutlet",
+    "ReactionRecord",
     "Spec",
     "StabilityReport",
     "spec_form",
@@ -75,9 +77,12 @@ class FlashError(Exception):
 @dataclass(frozen=True, slots=True)
 class FlashBasis:
     """The amounts' basis: component amounts (the slice's one basis) and each component's molar
-    mass in kg/mol, which the `specific_*` kinds read."""
+    mass in kg/mol, which the `specific_*` kinds read. With `reacting` the point conserves that
+    system's rows instead of the components (ADR 0082 D2, `phase/reactive.py`): it is at chemical
+    equilibrium, and its inputs may hold several inlets' amounts."""
 
     molar_masses: tuple[float, ...]
+    reacting: ReactingSystem | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +143,18 @@ class StabilityReport:
 
 
 @dataclass(frozen=True, slots=True)
+class ReactionRecord:
+    """The kernel's evidence at a point with a conserved basis (ADR 0082): the basis species, σ of
+    X13-spec 2.4, whether G left the number of phases to the stability test (not the stability
+    report's `near_threshold`, which speaks of tm), and the species whose amount underflowed."""
+
+    basis_species: tuple[str, ...]
+    accuracy: float
+    near_threshold: bool
+    underflowed: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class EquilibriumResult:
     """The flash's answer (D1): the active phases in signature order, the signature, the
     stability report and the records; the solved T with dT/d(inputs) and each active phase's
@@ -154,6 +171,8 @@ class EquilibriumResult:
     residual: float
     iterations: int
     route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"]
+    #: At a point with a conserved basis; `None` at any other.
+    reaction: ReactionRecord | None = None
 
     def fraction(self, phase: PhaseId) -> float:
         """n_p/n of `phase` (+0.0 when it is not active)."""

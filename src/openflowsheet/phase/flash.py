@@ -52,6 +52,9 @@ given. β is checked before any provider call (−0.0 is +0.0; not finite or out
 refused `invalid_spec`, DECISION F6GAP-5) and a family of amount +0.0 is evaluated at the whole
 amount (edge rule E1); its outlet keeps the +0.0 amount.
 
+**A point with a conserved basis** (`FlashBasis.reacting`; ADR 0082 D2) is at chemical equilibrium:
+`reactive_flash`, TP and PH only (`phase/reactive.py`).
+
 **A claimed state** (ADR 0081 D2, `claimed_flash`) is read on the face without a flash; at a βP
 edge of a `single` face the opening completes the claim with the incipient slot, which the rows
 need and the claim does not carry (W3 rulings §20).
@@ -62,7 +65,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -80,6 +83,7 @@ from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import (
     TAU_BETA,
     FaceFlash,
+    FaceRows,
     Form,
     Opening,
     Slot,
@@ -89,6 +93,12 @@ from openflowsheet.phase.multiphase import (
     next_slot,
 )
 from openflowsheet.phase.order import TAU_COMP, canonical
+from openflowsheet.phase.reactive import (
+    ReactiveFace,
+    implicit_rows_at,
+    reactive_point,
+    solve,
+)
 from openflowsheet.phase.reuse import provider_face
 from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.trials import (
@@ -125,6 +135,7 @@ __all__ = [
     "native_report",
     "native_target",
     "provider_opening",
+    "reactive_flash",
     "saturated_beta",
     "saturated_pair",
 ]
@@ -206,6 +217,8 @@ def flash(
 ) -> EquilibriumResult:
     """The point at `inputs` (amounts in the method's component order, then the spec values in
     spec order). Raises `FlashRefusedError` (typed, not built) or `FlashError` (this state)."""
+    if basis.reacting is not None:
+        return reactive_flash(inputs, spec, candidates, method, basis)[0]
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
     if form is None or (
@@ -321,6 +334,37 @@ def native_flash(
     return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
 
 
+def reactive_flash(
+    inputs: Sequence[float],
+    spec: Spec,
+    candidates: Sequence[PhaseId] | Literal["method"],
+    method: ComposedProvider | NativeProvider,
+    basis: FlashBasis,
+    *,
+    point: str = "point",
+) -> tuple[EquilibriumResult, ReactiveFace]:
+    """The point at chemical equilibrium (`basis.reacting`; ADR 0082 D2, `phase/reactive.py`) and
+    the face's answer it was read from. Raises as `native_flash`."""
+    at = reactive_point(cast(FaceProvider, method), inputs, spec, basis, point)
+    if candidates != "method" and canonical(candidates) != candidates_of(method):
+        raise _refusal("flash_candidates:subset", "design-lane")
+    found = solve(at)
+    rows, record = implicit_rows_at(at, found)
+    count = len(basis.molar_masses)
+    order = [
+        *(j % count for j in range(len(inputs) - 2)),
+        *(count if name != "P" else count + 1 for name, _ in spec),
+    ]
+    route: Literal["tp_flash", "one_phase", "fixed_set"] = (
+        "tp_flash"
+        if at.temperature is not None
+        else "one_phase"
+        if len(found.slots) == 1
+        else "fixed_set"
+    )
+    return replace(_result(found, rows, order, basis, route), reaction=record), found
+
+
 def beta_phase(face: PhaseModelEvaluator) -> str | None:
     """The phase β names on `face` (W3 rulings §17.4 item 1): `VAPOR` on a face with a VAPOR
     model, `vapour_like` on a `single` face of the one model FLUID (DECISION X09-WO2-1), else
@@ -370,21 +414,6 @@ def _equilibrium(
     rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target,
                          phase=phase, incipient=found.incipient)  # fmt: skip
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
-    masses = np.asarray(basis.molar_masses, dtype=float)
-    outlets = []
-    for slot, v, character, q in zip(found.slots, found.v, found.characters, found.pi, strict=True):
-        x = np.asarray(slot.n) / sum(slot.n)
-        outlets.append(
-            PhaseOutlet(
-                slot.phase,
-                slot.n,
-                found.temperature,
-                pressure,
-                v / float(x @ masses),
-                character,
-                q if character is not None else None,
-            )
-        )
     route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"] = (
         "tp_flash"
         if form == "TP"
@@ -394,7 +423,33 @@ def _equilibrium(
         if len(found.slots) == 1
         else "fixed_set"
     )
-    result = EquilibriumResult(
+    return _result(found, rows, order, basis, route)
+
+
+def _result(
+    found: FaceFlash,
+    rows: FaceRows,
+    order: Sequence[int],
+    basis: FlashBasis,
+    route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"],
+) -> EquilibriumResult:
+    """The service's answer from the face's: `order` is the column of `rows` for each input."""
+    masses = np.asarray(basis.molar_masses, dtype=float)
+    outlets = []
+    for slot, v, character, q in zip(found.slots, found.v, found.characters, found.pi, strict=True):
+        x = np.asarray(slot.n) / sum(slot.n)
+        outlets.append(
+            PhaseOutlet(
+                slot.phase,
+                slot.n,
+                found.temperature,
+                found.pressure,
+                v / float(x @ masses),
+                character,
+                q if character is not None else None,
+            )
+        )
+    return EquilibriumResult(
         tuple(outlets),
         found.signature,
         native_report(found.stability, found.slots, found.residual),
@@ -409,7 +464,6 @@ def _equilibrium(
         found.iterations,
         route,
     )
-    return result
 
 
 def claimed_flash(
