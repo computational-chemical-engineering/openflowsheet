@@ -8,7 +8,7 @@ import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 import pytest
@@ -151,6 +151,12 @@ STEADY = changed(
 )
 
 
+#: A quantity of another kind than the drum's `volume` (FINDING LINE08-KIND).
+WRONG_KIND: Final = {**DRUM["parameters"]["volume"], "kind": "temperature", "unit": "K"} | {
+    "dimension": [0, 0, 0, 1, 0, 0, 0]
+}
+
+
 def _variant(**members: Any) -> dict[str, Any]:
     given = {"variant_parameters": {"drum": DRUM["parameters"]}, **members}
     return {**SCENARIO, **given}
@@ -182,6 +188,11 @@ def test_a_steady_revision_takes_the_variant() -> None:
             "/variant_parameters/drum/pressure_drop",
         ),
         ({"variants": {"drum": "std.valve"}}, "mode_unsupported", "/variants/drum"),
+        (
+            {"variant_parameters": {"drum": {**DRUM["parameters"], "volume": WRONG_KIND}}},
+            "parameter_quantity_invalid",
+            "/variant_parameters/drum/volume",
+        ),
         (
             {"variant_parameters": {}, "quasi_steady": ["drum"]},
             "mode_unsupported",
