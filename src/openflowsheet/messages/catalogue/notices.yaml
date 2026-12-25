@@ -310,3 +310,32 @@ entries:
     see_also: [dae_index_unsupported]
     examples:
       - params: {rcond: 3.000e-09}
+
+  # ADR 0066 A-3, A-3b (F7-WO5). Emitter: `application/v2_scenario.py`.
+  - code: quasi_steady_unit
+    family: notice
+    kind: notice
+    complete: true
+    title: A unit holds nothing in the run in time
+    args: [instance]
+    params: {instance: {type: text, label: unit}}
+    summary: "Unit {instance!raw} is computed as steady at every moment: it holds no material or energy."
+    why: "The scenario keeps this unit steady, or no dynamic variant of its model is registered. Its outlets then follow its inlets without delay. That is a good approximation when the unit is small, so that material passes through it much faster than the inlets change."
+    action: "Nothing is needed for a small unit such as a valve or a mixer. For a vessel whose contents matter, use a model with a dynamic variant."
+    examples:
+      - params: {instance: V1}
+
+  - code: variant_parameter_unused
+    family: notice
+    kind: notice
+    complete: true
+    title: The dynamic variant does not use a parameter of the steady unit
+    args: [instance, parameter]
+    params:
+      instance: {type: text, label: unit}
+      parameter: {type: text, label: parameter}
+    summary: "The run in time does not use parameter {parameter!raw} of {instance!raw}."
+    why: "The dynamic variant of a unit can compute what the steady model is given. A pressure drop, for example, follows from the flow through a valve. The parameter stays in the flowsheet for steady runs and has no effect here."
+    action: "Nothing is needed if the variant's own parameters describe the same equipment. Check that they do."
+    examples:
+      - params: {instance: drum, parameter: pressure_drop}

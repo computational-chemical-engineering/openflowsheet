@@ -45,6 +45,7 @@ __all__ = [
     "ACTIONS",
     "COORDINATE",
     "MODEL",
+    "MODELS",
     "NOTICE",
     "REGIMES",
     "SATURATED_HIGH",
@@ -62,6 +63,8 @@ __all__ = [
 
 #: The unit whose coordinate this is.
 MODEL: Final = "std.pid"
+#: With its dynamic variant (ADR 0066 A-3b; note F7-refresh 3.7).
+MODELS: Final = (MODEL, f"{MODEL}.dynamic")
 #: The F1 `discrete_coordinate` this module computes.
 COORDINATE: Final = "controller_regime"
 TRACKING: Final = "tracking"

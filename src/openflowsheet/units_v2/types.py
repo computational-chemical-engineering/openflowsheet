@@ -289,13 +289,15 @@ class SpecificationRow:
 class HoldupDecl:
     """A control volume of the instance in dynamic mode (ADR 0066 D4, from the manifest's
     `control_volumes`): its id, the side whose method set its contents use, their substream, its
-    `~N` variable ids in the carried order, and its zero-holdup form's id or `None`."""
+    `~N` variable ids in the carried order, its zero-holdup form's id or `None`, and the id of the
+    parameter that is its volume, in m3 (`None`: the volume takes no `fills` start)."""
 
     cv: str
     side: str
     substream: str
     amounts: tuple[str, ...]
     zero_holdup_form: str | None = None
+    volume: str | None = None
 
 
 @dataclass(frozen=True)

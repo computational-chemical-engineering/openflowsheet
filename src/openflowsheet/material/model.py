@@ -706,6 +706,10 @@ class MaterialModel:
             if component in refused:
                 raise StatePointRefusedError(refused[component])
 
+    def molar_masses(self, methods: str) -> tuple[float, ...]:
+        """kg/mol, in the component order of the composition `methods`."""
+        return self._masses(self.composition(methods))
+
     def _masses(self, composition: Composition) -> tuple[float, ...]:
         """Each component record's `molar_mass` (kg/mol): ṁ and ĥ follow the record. An
         `identity` delegate's record carries the kernel's own M exactly (D2, ADR 0063 Amendment

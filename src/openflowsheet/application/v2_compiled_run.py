@@ -129,6 +129,7 @@ from openflowsheet.application.v2_controllers import (
     signal_ports,
     sink_start,
 )
+from openflowsheet.application.v2_dynamic_units import DynamicUnit, inlets_by_side, layout_refusal
 from openflowsheet.application.v2_fresh_compile import (
     connection_documents,
     fresh_record,
@@ -265,6 +266,7 @@ from openflowsheet.units_v2.templates import TemplateRefusedError
 from openflowsheet.units_v2.types import (
     BoundConnection,
     ContributionV2,
+    Mode,
     OpeningView,
     ParameterValue,
     RawRead,
@@ -487,7 +489,7 @@ class _Topology:
 
 
 def _builder(
-    registry: Registry, model_id: str, version: str
+    registry: Registry, model_id: str, version: str, mode: Mode = "steady"
 ) -> Callable[[Mapping[str, ParameterValue]], Any] | Coded:
     """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
     ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory is
@@ -496,14 +498,15 @@ def _builder(
     (`admit` skips it, DECISION F8-SL18b-6), so it raises `AssertionError`, kept under `-O`
     (review F6F8-slice ruling 6, SL18c-2). Before the factory (ADR 0065 D14, D18; E-F6-13,
     DECISION F6-W5b6b-3): a `cape_open` unit is `construct_unavailable(cape_open, X15)`, a unit
-    whose manifest `modes` lacks `steady` (a `cosimulation` unit's are `[dynamic]`)
-    `mode_unsupported(steady)`: the route's runs are steady."""
+    whose manifest `modes` lacks the run's `mode` (a `cosimulation` unit's are `[dynamic]`)
+    `mode_unsupported(<mode>)`: the route's runs are steady, a dynamic document's binder
+    (`v2_dynamic`) asks for each instance's own mode."""
     try:
         manifest = registry.resolve("unit_model", model_id, version).document["payload"]
         if manifest["execution"]["class"] == "cape_open":
             return _unavailable("cape_open", "X15")
-        if "steady" not in manifest["modes"]:
-            return Coded("mode_unsupported", {"mode": "steady"})
+        if mode not in manifest["modes"]:
+            return Coded("mode_unsupported", {"mode": mode})
         found = registry.factory("unit_model", model_id, version)
     except (KeyError, ValueError) as unheld:
         raise AssertionError(
@@ -577,6 +580,21 @@ class _Building:
     forms: dict[tuple[str, str], ZeroFlowFormInstance]
     kinds: dict[str, str]
     energies: tuple[EnergyConnection, ...] = ()
+    #: The instances bound in dynamic mode (`v2_dynamic`); none on the steady route.
+    dynamic: frozenset[str] = frozenset()
+
+    def mode(self, instance: str) -> Mode:
+        return "dynamic" if instance in self.dynamic else "steady"
+
+
+def _instance_builder(
+    registry: Registry, instance: Mapping[str, Any], mode: Mode
+) -> Callable[..., Any] | Coded:
+    """`_builder` of an instance: `mode_unsupported` names it (ADR 0066 A-3b)."""
+    found = _builder(registry, instance["model"]["id"], instance["model"]["version"], mode)
+    if isinstance(found, Coded) and found.code == "mode_unsupported":
+        return Coded(found.code, {**found.params, "instance": instance["id"]})
+    return found
 
 
 def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
@@ -586,7 +604,8 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     refusals, units, terms = building.refusals, building.units, building.terms
     forms, kinds = building.forms, building.kinds
     model_id = instance["model"]["id"]
-    builder = _builder(registry, model_id, instance["model"]["version"])
+    mode = building.mode(instance["id"])
+    builder = _instance_builder(registry, instance, mode)
     if isinstance(builder, Coded):
         refusals.append(builder)
         return
@@ -603,6 +622,8 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
         n: _in_order(parameter_value(n, e), order) for n, e in instance["parameters"].items()
     }
     unit = builder(parameters)
+    if mode == "dynamic":
+        unit = DynamicUnit(unit, payload)
     signals = signal_ports(document, instance["id"])
     binding = _unit_binding(building, instance, ports, reactions, order)
     binding = replace(binding, ports={**binding.ports, **signals.bound})
@@ -613,9 +634,13 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     refusals.extend(misdeclared(registered, declaration))
     # a connected energy port owns no variable (L07-SPEC1 S1-R2)
     contribution = connected(
-        unit.contribute(declaration, wiring, None, "steady"),
+        unit.contribute(declaration, wiring, None, mode),
         port_reads(building.energies, instance["id"]),
     )
+    misfit = layout_refusal(instance["id"], contribution, inlets_by_side(payload, ports))
+    if misfit is not None:
+        refusals.append(misfit)
+        return
     if _unserved(building, declaration, contribution):
         return
     units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
@@ -638,10 +663,17 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     )
 
 
-def _topology(revision: RevisionV2, material: _Material) -> _Topology:
+def _topology(
+    revision: RevisionV2,
+    material: _Material,
+    registry: Registry | None = None,
+    dynamic: frozenset[str] = frozenset(),
+) -> _Topology:
+    """The units, layouts and rows of `revision`; the instances of `dynamic` are bound in dynamic
+    mode (`v2_dynamic`), none on the steady route."""
     document = revision.document
     facts = _facts(revision, material.lock)
-    registry = default_registry()
+    registry = registry or default_registry()
     layouts = _layouts(revision, registry, facts)
     # At C > 1 a routed outlet whose contribution does not route it (no per-phase amounts the
     # point serves) stays refused typed (DECISION F8-SL18e-7); an unrouted unit builds one row
@@ -671,6 +703,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         forms,
         kinds,
         energies,
+        dynamic,
     )
     kinds.update((e.variable, e.kind) for e in energies)
     for instance in document["instances"]:
@@ -735,7 +768,7 @@ def _unit_binding(
     order: Sequence[str],
 ) -> UnitBinding:
     """The instance's binding: its ports' connections with their carried indices, the
-    material's method set, steady mode, its reactions in the unit's carried order."""
+    material's method set, its mode, its reactions in the unit's carried order."""
     carried, material = building.carried, building.material
     return UnitBinding(
         instance["id"],
@@ -748,7 +781,7 @@ def _unit_binding(
             for p, found in ports.items()
         },
         {"main": material.method_set_sha256_of(instance["id"])},
-        "steady",
+        building.mode(instance["id"]),
         bound_reactions(reactions, order),
     )
 

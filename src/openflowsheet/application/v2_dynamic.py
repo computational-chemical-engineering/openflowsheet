@@ -1,0 +1,606 @@
+"""The binder of a dynamic document (ADR 0066 D4, D5, Amendment 1; design note F7-refresh 3.7).
+
+`bind_dynamic` takes a v2 revision, a scenario and the functional programs it names, and gives the
+compiled problem and its `DynamicSpec`, or raises `DynamicRefusedError`. The compile is the steady
+route's (`v2_compiled_run`) on the revision `v2_scenario.effective` makes, with the dynamic
+instances bound in dynamic mode. Beside that it binds:
+
+- the time inputs and the events to parameters: a parameter bound twice, by a signal, a time input
+  or an event's `set`, is `parameter_binding_conflict`;
+- the event functions, each of a kind that has a floor in the policy document;
+- a `specified` start: every held variable has one value, of `values` or of a fill. A fill is the
+  unrestricted flash of its composition at (T, P), scaled to the volume. One component whose other
+  phase is as stable there, within the policy's `stability_floor`, has no unique one:
+  `fill_undetermined(<instance>)`.
+
+`TimedProblem` is `V2Problem` with the parameters that change in time as arguments: the parametric
+twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Final
+
+import numpy as np
+
+from openflowsheet.application import v2_compiled_run as route
+from openflowsheet.application.v2_controllers import loop_refusals
+from openflowsheet.application.v2_scenario import (
+    DynamicRefusedError,
+    Refusal,
+    effective,
+    located,
+    parsed_scenario,
+    refused,
+    target_name,
+    trajectories,
+)
+from openflowsheet.application.v2_templates import flattened
+from openflowsheet.application.validation import compiled_errors
+from openflowsheet.canonical import document_sha256
+from openflowsheet.compile.casadi_backend import TwinEvaluationError, compile_parametric_twin
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.events import Event
+from openflowsheet.dynamic.functional import (
+    FunctionalOutput,
+    FunctionalRefusedError,
+    program_outputs,
+)
+from openflowsheet.dynamic.spec import DynamicSpec, Fill, Horizon, InitialCondition
+from openflowsheet.expressions.grammar import ExpressionRefusedError
+from openflowsheet.material.model import (
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+    StatePointRefusedError,
+    composition_key,
+)
+from openflowsheet.material.scales import energy_scales
+from openflowsheet.material.vid import VariableId
+from openflowsheet.methods.compose import CompositionRefusedError
+from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1, DynamicPolicy, EventFloorError
+from openflowsheet.records.lock import data_lock_sha256
+from openflowsheet.registry import default_registry
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.revision_v2.parse import parse
+from openflowsheet.units_v2.binding import admit, owner_of, signal_rows, v2_units
+from openflowsheet.units_v2.compile import specification_value_id
+from openflowsheet.units_v2.holdups import DYNAMIC_FOUNDATION
+from openflowsheet.units_v2.templates import TemplateRefusedError
+from openflowsheet.units_v2.types import EventAction
+
+if TYPE_CHECKING:
+    import numpy.typing as npt
+
+    from openflowsheet.application.v2_scenario import Effective
+    from openflowsheet.numerics.solve_record import SolvePolicy
+    from openflowsheet.records.stack import StoreStack
+    from openflowsheet.registry import Registry
+    from openflowsheet.revision_v2 import RevisionV2
+    from openflowsheet.units_v2.types import ContributionV2, HoldupDecl
+
+__all__ = ["DynamicBinding", "TimedProblem", "bind_dynamic"]
+
+#: How `thermo`'s methods name a (T, P) flash of a pure fluid at saturation.
+_DEGENERATE: Final = "tp_flash_degenerate"
+_TP: Final = (("T", "temperature"), ("P", "pressure"))
+
+
+class TimedProblem(route.V2Problem):
+    """`V2Problem` whose parameters `timed` are arguments: `values` holds theirs, at first the
+    compiled ones. Without any it is `V2Problem` on the pinned backend."""
+
+    def __init__(self, *args: Any, timed: Sequence[str] = ()) -> None:
+        super().__init__(*args)
+        spec = self.compiled.spec
+        self.timed = tuple(timed)
+        self.values = {name: spec.parameters[name] for name in self.timed}
+        self._twin = compile_parametric_twin(spec, self.timed) if self.timed else None
+
+    def set_values(self, values: Mapping[str, float]) -> None:
+        """New values of some of the timed parameters; the points' openings stay."""
+        unknown = values.keys() - self.values.keys()
+        if unknown:
+            raise ValueError(f"{sorted(unknown)} do not change in time")
+        self.values.update((name, float(value)) for name, value in values.items())
+
+    @property
+    def parameters(self) -> dict[str, float]:
+        """The full parameter vector now."""
+        return {**self.compiled.spec.parameters, **self.values}
+
+    def _declared_residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+        if self._twin is None:
+            return super()._declared_residual(x)
+        try:
+            return self._twin.residual(np.asarray(x, dtype=np.float64), self.values)
+        except TwinEvaluationError as error:
+            raise DomainError(str(error)) from error
+
+    def _csc(self, x: npt.NDArray[np.float64]) -> Any:
+        if self._twin is None:
+            return super()._csc(x)
+        try:
+            return self._twin.jacobian_x(np.asarray(x, dtype=np.float64), self.values)
+        except TwinEvaluationError as error:
+            raise DomainError(str(error)) from error
+
+
+@dataclass(frozen=True)
+class DynamicBinding:
+    #: The revision as compiled: with the variants in place.
+    revision: RevisionV2
+    spec: DynamicSpec
+    problem: TimedProblem
+    policy: DynamicPolicy
+    notices: tuple[Coded, ...]
+    data_lock_sha256: str
+    #: Start values that a fill gives beside the held ones: `x[h]` and `x[p]` of its contents.
+    guess: Mapping[str, float]
+
+
+def bind_dynamic(
+    revision: RevisionV2 | Mapping[str, Any],
+    scenario: Any,
+    store: StoreStack,
+    *,
+    programs: Sequence[Any] = (),
+    expressions: Sequence[Any] = (),
+    policy: DynamicPolicy = F7_DYNAMIC_V1,
+    registry: Registry | None = None,
+) -> DynamicBinding:
+    """Bind and compile (module docstring). `programs` and `expressions` are the documents the
+    scenario names by SHA-256."""
+    units = registry or default_registry()
+    authored = parse(revision) if isinstance(revision, Mapping) else revision
+    given = parsed_scenario(scenario, authored)
+    try:
+        flat, templates = flattened(authored, store)
+    except TemplateRefusedError as error:
+        raise DynamicRefusedError([located(c, authored) for c in error.refusals]) from error
+    run = effective(flat, given, units)
+    _admitted(run, store, units)
+    timed = _TimedTargets(run, given, units)
+    solve = policy.solve
+    material, topology, solver, lock, compiled = _compiled(run, store, units, solve, templates)
+    contributed = {
+        unit.binding.instance: unit.model.contribute(decl, unit.wiring, solver[0], decl.mode)
+        for unit, decl in zip(topology.units, compiled.contributed, strict=True)
+    }
+    states = tuple(s for found in contributed.values() for s in found.discrete_states)
+    real = [s.id for s in states if s.values is None]
+    problem = TimedProblem(
+        compiled, solver[0], topology, solve, timed=tuple(dict.fromkeys((*timed.ids, *real)))
+    )
+    problem.set_values({g.target: g.value(0, given["t0"]) for g in timed.inputs})
+    binder = _Events(given, timed, {s.id for s in states}, policy)
+    binder.scenario(programs, expressions, _parameter_kinds(run, units, problem), problem)
+    binder.units(contributed)
+    if binder.refusals:
+        raise DynamicRefusedError(binder.refusals)
+    start, guess = _start(given, contributed, problem, material, policy.stability_floor)
+    horizon = Horizon(
+        float(given["t0"]),
+        float(given["t_end"]),
+        None if given["record"] == "every_step" else float(given["record"]["interval_s"]),
+    )
+    spec = DynamicSpec(
+        problem=compiled.spec,
+        differential_map=compiled.spec.differential_map or (),
+        discrete_states=states,
+        events=tuple(binder.events),
+        functionals=tuple(binder.outputs.values()),
+        time_inputs=timed.inputs,
+        initial_condition=start,
+        holdups={name: found.holdups for name, found in contributed.items() if found.holdups},
+        horizon=horizon,
+    )
+    return DynamicBinding(run.revision, spec, problem, policy, tuple(run.notices), lock, guess)
+
+
+def _compiled(
+    run: Effective, store: StoreStack, units: Registry, solve: SolvePolicy, templates: Any
+) -> tuple[Any, Any, Any, str, Any]:
+    """The steady route's steps up to the compiled problem: the material, the topology, the
+    solver's material model, the hash of the data lock and the problem."""
+    try:
+        material = route._material(run.revision, store, energy_scales(solve.as_document()))
+        topology = route._topology(run.revision, material, units, run.dynamic)
+        solver = material.fresh()
+        lock = data_lock_sha256(material.lock.document)
+        compiled = route._compile(run.revision, topology, solver, lock, templates)
+    except route.V2RunRefusedError as error:
+        raise DynamicRefusedError([located(c, run.revision) for c in error.refusals]) from error
+    except CompositionRefusedError as error:
+        raise DynamicRefusedError([located(error.coded, run.revision)]) from error
+    return material, topology, solver, lock, compiled
+
+
+def _admitted(run: Effective, store: StoreStack, registry: Registry) -> None:
+    """The steady route's admission of the revision, but for the targets and probes of a dynamic
+    unit's own variables: only its binding knows what it holds, so the compiler judges them."""
+    revision = run.revision
+    names = _own_targets(run)
+    found = {
+        coded.sort_key(): coded
+        for coded in (
+            *compiled_errors(revision, store, registry),
+            *admit(revision, registry),
+            *loop_refusals(revision.document),
+        )
+        if not (
+            coded.code == "specification_target_unknown" and coded.params["specification"] in names
+        )
+    }
+    if found:
+        raise DynamicRefusedError([located(found[key], revision) for key in sorted(found)])
+
+
+def _own_targets(run: Effective) -> set[str]:
+    """The specifications and probes whose variable is one of a dynamic instance's."""
+    document = run.revision.document
+    targets = [(s["id"], s["target"]) for s in document["specifications"]]
+    targets += [(c["id"], c["from"].get("probe", {})) for c in document["connections"]]
+    return {name for name, target in targets if owner_of(target.get("variable", "")) in run.dynamic}
+
+
+# -- what changes in time --------------------------------------------------------------------------
+
+
+class _TimedTargets:
+    """The parameter ids of the time inputs and of the events' `set` actions."""
+
+    def __init__(self, run: Effective, scenario: Mapping[str, Any], registry: Registry) -> None:
+        document = run.revision.document
+        units = v2_units(registry)
+        self._manipulable = {
+            i["id"]: {
+                p["name"]: p["manipulable"]
+                for p in units[(i["model"]["id"], i["model"]["version"])].document["payload"][
+                    "parameters"
+                ]
+            }
+            for i in document["instances"]
+        }
+        self._specifications = {s["id"] for s in document["specifications"]}
+        self._refusals: list[Refusal] = []
+        #: What a signal or an earlier time input gives.
+        self._bound = {row.sink for row in signal_rows(run.revision)[0] if row.sink is not None}
+        targets = []
+        for at, entry in enumerate(scenario["inputs"]):
+            targets.append(self._free(entry["target"], f"/inputs/{at}/target"))
+            self._bound.add(targets[-1])
+        self.inputs, late = trajectories(scenario, targets)
+        #: Of the events' actions, by (event, action) position.
+        self.actions = {
+            (at, k): self._free(action["set"], f"/events/{at}/actions/{k}/set")
+            for at, event in enumerate(scenario["events"])
+            for k, action in enumerate(event["actions"])
+            if "set" in action
+        }
+        if self._refusals or late:
+            raise DynamicRefusedError([*self._refusals, *late])
+        self.ids = tuple(dict.fromkeys((*targets, *self.actions.values())))
+
+    def _free(self, target: Mapping[str, str], pointer: str) -> str:
+        """`parameter`, refused where something else gives it; "" stands for a refused one."""
+        found = self.parameter(target, pointer)
+        if not isinstance(found, Refusal) and found in self._bound:
+            found = _conflict(target, pointer)
+        if isinstance(found, Refusal):
+            self._refusals.append(found)
+            return ""
+        return found
+
+    def parameter(self, target: Mapping[str, str], pointer: str) -> str | Refusal:
+        """The compiled parameter id of a scenario's target."""
+        if "specification" in target:
+            name = target["specification"]
+            if name in self._specifications:
+                return specification_value_id(name)
+            params = {"specification": name}
+            return refused("specification_target_unknown", params, "scenario", pointer)
+        name, parameter = target["instance"], target["parameter"]
+        if name not in self._manipulable:
+            return refused("instance_missing", {"instance": name}, "scenario", pointer)
+        params = {"instance": name, "parameter": parameter}
+        if parameter not in self._manipulable[name]:
+            return refused("parameter_unknown", params, "scenario", pointer)
+        if not self._manipulable[name][parameter]:
+            return refused("parameter_not_manipulable", params, "scenario", pointer)
+        return VariableId(tuple(name.split("/")), "p", (parameter,)).render()
+
+
+def _conflict(target: Mapping[str, str], pointer: str) -> Refusal:
+    params = {"target": target_name(target)}
+    return refused("parameter_binding_conflict", params, "scenario", pointer)
+
+
+def _parameter_kinds(run: Effective, registry: Registry, problem: TimedProblem) -> dict[str, str]:
+    """The quantity kind of each parameter of the problem a program may read: a unit's quantity
+    and a specification's value."""
+    units = v2_units(registry)
+    kinds = {
+        specification_value_id(s["id"]): s["kind"] for s in run.revision.document["specifications"]
+    }
+    for instance in run.revision.document["instances"]:
+        manifest = units[(instance["model"]["id"], instance["model"]["version"])].document[
+            "payload"
+        ]
+        owner = tuple(instance["id"].split("/"))
+        for p in manifest["parameters"]:
+            kinds[VariableId(owner, "p", (p["name"],)).render()] = p["quantity_kind"]
+    return {name: kind for name, kind in kinds.items() if name in problem.compiled.spec.parameters}
+
+
+# -- events ----------------------------------------------------------------------------------------
+
+
+class _Events:
+    """The events of the scenario and of the units, with the functional outputs they name."""
+
+    def __init__(
+        self,
+        scenario: Mapping[str, Any],
+        timed: _TimedTargets,
+        states: set[str],
+        policy: DynamicPolicy,
+    ) -> None:
+        self._scenario, self._timed, self._states = scenario, timed, states
+        self._policy = policy
+        self.events: list[Event] = []
+        self.outputs: dict[str, FunctionalOutput] = {}
+        self.refusals: list[Refusal] = []
+
+    def scenario(
+        self,
+        programs: Sequence[Any],
+        expressions: Sequence[Any],
+        parameters: Mapping[str, str],
+        problem: TimedProblem,
+    ) -> None:
+        by_sha = {document_sha256(e): e for e in expressions}
+        known: dict[str, FunctionalOutput] = {}
+        for program in programs:
+            try:
+                found = program_outputs(program, by_sha, problem.topology.kinds, parameters)
+            except (FunctionalRefusedError, ExpressionRefusedError) as error:
+                raise DynamicRefusedError([Refusal(error.coded, "scenario", "/events")]) from error
+            known.update((output.id, output) for output in found)
+        seen: set[str] = set()
+        for at, event in enumerate(self._scenario["events"]):
+            pointer = f"/events/{at}"
+            if event["id"] in seen:
+                self._refuse("schema_invalid", {"pointer": f"{pointer}/id"}, f"{pointer}/id")
+            seen.add(event["id"])
+            function = self._output(event["function"], known, f"{pointer}/function")
+            if function is not None:
+                self._floor(self.outputs[function].quantity_kind, f"{pointer}/function")
+            actions = [
+                self._action((at, k), action, known, f"{pointer}/actions/{k}")
+                for k, action in enumerate(event["actions"])
+            ]
+            made = tuple(a for a in actions if a is not None)
+            self.events.append(
+                Event(event["id"], function or "", event["direction"], event["priority"], made)
+            )
+
+    def units(self, contributed: Mapping[str, ContributionV2]) -> None:
+        """The units' own events, each id prefixed by its instance."""
+        for instance, found in contributed.items():
+            for own in found.event_functionals:
+                name = f"{instance}.{own.id}"
+                self.outputs[name] = FunctionalOutput(name, "event", own.quantity_kind, own.build)
+                self.events.append(Event(name, name, own.direction, own.priority, own.actions))
+                try:
+                    self._policy.event_floor(own.quantity_kind)
+                except EventFloorError as error:
+                    self.refusals.append(Refusal(error.coded, "revision", f"/instances/{instance}"))
+
+    def _refuse(self, code: str, params: Mapping[str, str], pointer: str) -> None:
+        self.refusals.append(refused(code, params, "scenario", pointer))
+
+    def _floor(self, kind: str, pointer: str) -> None:
+        try:
+            self._policy.event_floor(kind)
+        except EventFloorError as error:
+            self.refusals.append(Refusal(error.coded, "scenario", pointer))
+
+    def _output(
+        self, named: Mapping[str, str], known: Mapping[str, FunctionalOutput], pointer: str
+    ) -> str | None:
+        key = f"{named['program']}:{named['output']}"
+        if key not in known:
+            self._refuse("functional_program_invalid", {"pointer": pointer}, pointer)
+            return None
+        self.outputs[key] = known[key]
+        return key
+
+    def _action(
+        self,
+        place: tuple[int, int],
+        action: Mapping[str, Any],
+        known: Mapping[str, FunctionalOutput],
+        pointer: str,
+    ) -> EventAction | None:
+        if "empty" in action:
+            params = {"construct": "event_action:empty", "foundation": DYNAMIC_FOUNDATION}
+            self._refuse("construct_unavailable", params, f"{pointer}/empty")
+            return None
+        value = action["value"]
+        if isinstance(value, Mapping):
+            value = self._output(value, known, f"{pointer}/value")
+            if value is None:
+                return None
+        else:
+            value = float(value)
+        if "set" in action:
+            return EventAction("set", self._timed.actions[place], value)
+        if action["assign"] not in self._states:
+            at = f"{pointer}/assign"
+            self._refuse("schema_invalid", {"pointer": at}, at)
+            return None
+        return EventAction("assign", action["assign"], value)
+
+
+# -- a specified start -----------------------------------------------------------------------------
+
+
+def _start(
+    scenario: Mapping[str, Any],
+    contributed: Mapping[str, ContributionV2],
+    problem: TimedProblem,
+    material: Any,
+    floor: float,
+) -> tuple[InitialCondition, dict[str, float]]:
+    """The initial condition with a value for every held variable, and the guesses of the fills."""
+    given = scenario["initial_condition"]
+    if given["kind"] == "steady_at_t0":
+        return InitialCondition("steady_at_t0", {}), {}
+    held = {pair.column for pair in problem.compiled.spec.differential_map or ()}
+    start = _Start(held)
+    for at, entry in enumerate(given.get("values", ())):
+        start.give(entry["vid"], float(entry["value"]), f"/initial_condition/values/{at}/vid")
+    guess: dict[str, float] = {}
+    fills = []
+    for at, entry in enumerate(given.get("fills", ())):
+        pointer = f"/initial_condition/fills/{at}"
+        fill = Fill(
+            entry["instance"],
+            entry["cv"],
+            float(entry["T"]),
+            float(entry["P"]),
+            {c: float(z) for c, z in entry["composition"].items()},
+        )
+        found = _filled(fill, contributed, problem, material, floor, pointer)
+        if isinstance(found, Refusal):
+            start.refusals.append(found)
+            continue
+        fills.append(fill)
+        guess.update(found.guess)
+        for column, value in found.held.items():
+            start.give(column, value, pointer)
+    values = start.complete(problem.variable_ids)
+    return InitialCondition("specified", values, tuple(fills)), guess
+
+
+class _Start:
+    """The values of the held variables, each given once."""
+
+    def __init__(self, held: set[str]) -> None:
+        self._held = held
+        self._values: dict[str, float] = {}
+        self.refusals: list[Refusal] = []
+
+    def _refuse(self, code: str, params: Mapping[str, str], pointer: str) -> None:
+        self.refusals.append(refused(code, params, "scenario", pointer))
+
+    def give(self, column: str, value: float, pointer: str) -> None:
+        if column not in self._held:
+            self._refuse("schema_invalid", {"pointer": pointer}, pointer)
+        elif column in self._values:
+            self._refuse("parameter_binding_conflict", {"target": column}, pointer)
+        self._values[column] = value
+
+    def complete(self, order: Sequence[str]) -> dict[str, float]:
+        """The values, when every held variable has one; else `DynamicRefusedError`."""
+        missing = [c for c in order if c in self._held and c not in self._values]
+        if missing and not self.refusals:
+            params = {"columns": ", ".join(missing)}
+            self._refuse("initial_state_undetermined", params, "/initial_condition")
+        if self.refusals:
+            raise DynamicRefusedError(self.refusals)
+        return self._values
+
+
+@dataclass(frozen=True, slots=True)
+class _Filled:
+    held: dict[str, float]
+    guess: dict[str, float]
+
+
+def _filled(
+    fill: Fill,
+    contributed: Mapping[str, ContributionV2],
+    problem: TimedProblem,
+    material: Any,
+    floor: float,
+    pointer: str,
+) -> _Filled | Refusal:
+    """The contents of `fill` (module docstring), on a material model of its own: the problem's
+    points are not opened here."""
+    if fill.instance not in contributed:
+        params = {"instance": fill.instance}
+        return refused("instance_missing", params, "scenario", f"{pointer}/instance")
+    contribution = contributed[fill.instance]
+    volume = next((v for v in contribution.holdups if v.cv == fill.cv), None)
+    if volume is None or volume.volume is None:
+        at = f"{pointer}/cv"
+        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+    model = material.fresh()[0]
+    unit = next(u for u in problem.units if u.binding.instance == fill.instance)
+    methods = composition_key(volume.substream, unit.binding.method_sets[volume.side])
+    components = model.composition(methods).provider.describe().components
+    total = sum(fill.composition.values())
+    if not set(fill.composition) <= set(components) or total <= 0.0:
+        at = f"{pointer}/composition"
+        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+    fractions = [fill.composition.get(c, 0.0) / total for c in components]
+    single = sum(1 for z in fractions if z) == 1
+    try:
+        margin, found = _flashed(model, methods, fractions, fill)
+    except StatePointRefusedError as error:
+        return Refusal(error.coded, "scenario", pointer)
+    except DomainError as error:
+        code = "fill_undetermined" if _DEGENERATE in str(error) else "state_outside_domain"
+        return refused(code, {"instance": fill.instance}, "scenario", pointer)
+    if single and (len(found.phase_amounts) > 1 or margin <= floor):
+        params = {"instance": fill.instance}
+        return refused("fill_undetermined", params, "scenario", pointer)
+    return _scaled(
+        fill, volume, contribution, problem, fractions, found, model.molar_masses(methods)
+    )
+
+
+def _flashed(model: Any, methods: str, n: Sequence[float], fill: Fill) -> tuple[float, Any]:
+    """The unrestricted flash of 1 mol of `n` at the fill's (T, P): how far the closest trial phase
+    is from stable (|tm|, infinite without one), and the evaluation."""
+    names = tuple(f"n{k}" for k in range(len(n)))
+    outputs = OutputRequest(mixture=("enthalpy_flow",), volumes=True)
+    policy = PhasePolicy("method", "equilibrium")
+    model.state_point("fill", StateInputs(names, ("T", "P")), _TP, methods, policy, outputs)
+    inputs = (*n, fill.temperature, fill.pressure)
+    margin = model.open("fill", inputs).stability.tm_min
+    return math.inf if margin is None else abs(margin), model.evaluate("fill", inputs)
+
+
+def _scaled(
+    fill: Fill,
+    volume: HoldupDecl,
+    contribution: ContributionV2,
+    problem: TimedProblem,
+    fractions: Sequence[float],
+    found: Any,
+    masses: Sequence[float],
+) -> _Filled:
+    """`found`, of 1 mol, scaled to the control volume."""
+    totals = [sum(slot) for slot in found.phase_amounts]
+    molar_volume = sum(n * v for n, v in zip(totals, found.phase_volumes, strict=True))
+    enthalpy = sum(n * h for n, h in zip(totals, found.phase_enthalpies, strict=True))
+    assert volume.volume is not None
+    space = problem.compiled.spec.parameters[volume.volume]
+    amount = space / molar_volume
+    held = {column: amount * z for column, z in zip(volume.amounts, fractions, strict=True)}
+    owner = tuple(fill.instance.split("/"))
+    energy = VariableId(owner, "U", (), point=fill.cv).render()
+    if any(p.column == energy for p in contribution.differential_pairs):
+        held[energy] = amount * enthalpy - fill.pressure * space
+    mass = sum(z * m for z, m in zip(fractions, masses, strict=True))
+    guess = {
+        VariableId(owner, "x", ("h",)).render(): enthalpy / mass,
+        VariableId(owner, "x", ("p",)).render(): fill.pressure,
+    }
+    return _Filled(held, {v: a for v, a in guess.items() if v in problem.variable_ids})

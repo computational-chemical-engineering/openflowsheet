@@ -2520,12 +2520,14 @@ entries:
     kind: not_supported
     complete: true
     title: A unit does not run in this mode
-    args: [mode, reason]
+    args: [mode, reason, instance]
     params:
       mode: {type: text, label: mode}
+      # F7-WO5 (ADR 0066 A-3b): the unit that does not run in the mode, when it is one
+      instance: {type: text, optional: true, label: unit}
       # F6-WO7b (ruling Q-F6-WO7b-C): why the unit cannot run in the mode, when it is the unit's
       reason: {type: text, optional: true, label: reason}
-    summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})]."
+    summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})][; unit: {instance!raw}]."
     why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
     action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}. For a controller refused as `proportional_only`, set `law: pi`."
     variants:
@@ -3171,3 +3173,76 @@ entries:
     see_also: [expression_invalid]
     examples:
       - params: {pointer: /outputs/0/expression}
+
+  # ADR 0066 D5, A-3b, A-4 (F7-WO5): `application/{v2_scenario,v2_dynamic}.py`.
+  - code: scenario_revision_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: The scenario is written for another revision
+    args: [expected, found]
+    params:
+      expected: {type: text, label: hash of the revision given}
+      found: {type: text, label: hash named in the scenario}
+    summary: "The scenario names the revision {found!raw}, but the revision given is {expected!raw}."
+    why: "A scenario holds the start, the inputs and the events of a run in time. It names its flowsheet by the hash of the content, because its targets are that flowsheet's units and specifications. Any change of the flowsheet gives another hash."
+    action: "Give the revision the scenario names. If the change of the flowsheet is intended, write its hash in the scenario after checking that every target is still the one meant."
+    examples:
+      - params: {expected: 3f1c, found: 9ab0}
+
+  - code: parameter_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit does not have this parameter
+    args: [instance, parameter]
+    params:
+      instance: {type: text, label: unit}
+      parameter: {type: text, label: parameter}
+    summary: "Unit {instance!raw} takes no parameter {parameter!raw} here."
+    why: "In a run in time a unit can be replaced by its dynamic variant, which has parameters of its own. The scenario gives only those the steady model does not have; the others stay in the flowsheet. The parameter named is declared by neither model, or the flowsheet already gives it."
+    action: "Correct the name, or remove the parameter. A value the steady model also has is changed in the flowsheet, not in the scenario."
+    see_also: [parameter_missing]
+    examples:
+      - params: {instance: drum, parameter: area}
+
+  - code: time_input_at_start
+    family: refusal
+    kind: input
+    complete: true
+    title: An input changes at the start of the run or before it
+    args: [target]
+    params: {target: {type: text, label: target}}
+    summary: "The input of {target!raw} has a breakpoint at or before the start of the run."
+    why: "The first value of an input holds from the start, and the start state is computed with it. A change at that same moment would leave open which of the two values the start belongs to."
+    action: "Give the value that holds from the start as the first value, and let every breakpoint lie after the start."
+    examples:
+      - params: {target: "specification:n_feed"}
+
+  - code: fill_undetermined
+    family: refusal
+    kind: input
+    complete: true
+    title: The start contents are not determined by temperature and pressure
+    args: [instance]
+    params: {instance: {type: text, label: unit}}
+    summary: "The start contents of {instance!raw} are not determined: one component is at its boiling point at the temperature and pressure given."
+    why: "At its boiling point a pure component can be all liquid, all vapour or any mixture of the two. Temperature and pressure then do not say how much of each the vessel holds."
+    action: "Give a temperature or a pressure away from the boiling point, or give the amount and the energy held as start values instead of a fill."
+    examples:
+      - params: {instance: drum}
+
+  - code: dynamic_variant_ambiguous
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit has more than one dynamic variant
+    args: [instance, variants]
+    params:
+      instance: {type: text, label: unit}
+      variants: {type: text, label: variants}
+    summary: "Unit {instance!raw} has more than one dynamic variant: {variants!raw}."
+    why: "A run in time replaces a steady unit by the variant that holds material or energy. Several models are registered as a variant of this unit's model, and they can describe different equipment, so none is chosen."
+    action: "Name the variant of {instance!raw} in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady."
+    examples:
+      - params: {instance: drum, variants: "std.flash.dynamic, my.flash.dynamic"}

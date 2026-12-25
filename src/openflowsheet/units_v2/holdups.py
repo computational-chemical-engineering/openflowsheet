@@ -16,16 +16,12 @@ Besides `serialize.differential_map_problem`'s reasons:
 - `unpaired_row`: a differential row of a dynamic unit has no pair;
 - `holdup_kind`: a pair names an unregistered kind, or its column is of another quantity kind;
 - `dimension`: the row's dimension is not the column's per time;
-- `discrete_state`: a real-valued state is not a parameter of the unit, or not at its initial value;
-- `holdup_layout` (`layout_problem`, Q1.R7; the binder's check): a volume does not hold what the
-  inlet's substream carries.
+- `discrete_state`: a real-valued state is not a parameter of the unit, or not at its initial value.
 
 Refused `construct_unavailable(<construct>, X26)` (A-5): `transfers:<instance>`,
 `zero_holdup_form:<instance>:<cv>`, a pair of a non-material kind, `holdup_kind:<kind>`, and an
 integer-valued state, `discrete_state:<id>`: no row of the compiler is selected by one yet
 (DECISION F7-WO5-5).
-
-`with_manifest_forms` gives each volume the `zero_holdup_form` its unit's manifest declares.
 """
 
 from __future__ import annotations
@@ -33,9 +29,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
-from openflowsheet.material.vid import VariableId
 from openflowsheet.units_v2.types import (
     ContributionV2,
     HoldupDecl,
@@ -46,20 +41,17 @@ from openflowsheet.units_v2.types import (
 
 if TYPE_CHECKING:
     from openflowsheet.compiled import DifferentialPair
-    from openflowsheet.material.layout import ConnectionLayout, Slot
 
 __all__ = [
     "DYNAMIC_FOUNDATION",
     "HOLDUP_COLUMN_KINDS",
     "NON_MATERIAL_KINDS",
     "contents",
-    "layout_problem",
     "lowered_map",
     "mass_entries",
     "state_dimension",
     "unavailable",
     "unit_problem",
-    "with_manifest_forms",
 ]
 
 #: The package that builds what A-5 leaves out.
@@ -163,47 +155,6 @@ def unit_problem(
     owned = {variable.vid: variable.quantity_kind for variable in contribution.owned_variables}
     problems = (_pair_problem(p, rows, owned, kinds) for p in contribution.differential_pairs)
     return next(filter(None, problems), None)
-
-
-def with_manifest_forms(
-    contribution: ContributionV2, manifest: Mapping[str, Any]
-) -> ContributionV2:
-    """`contribution` with the `zero_holdup_form` of each of the manifest's `control_volumes` in the
-    volume of its id."""
-    forms = {volume["id"]: volume["zero_holdup_form"] for volume in manifest["control_volumes"]}
-    if not any(forms.values()):
-        return contribution
-    return replace(
-        contribution,
-        holdups=tuple(replace(v, zero_holdup_form=forms.get(v.cv)) for v in contribution.holdups),
-    )
-
-
-def layout_problem(
-    instance: str, contribution: ContributionV2, inlets: Mapping[str, Sequence[ConnectionLayout]]
-) -> str | None:
-    """`holdup_layout` when a control volume does not hold exactly what its substream of each inlet
-    on its side carries: one `~N` per carried amount in the carried order, one `~A` per attribute
-    amount (Q1.R7: a parent and its classes, or a species and its groups, are never both held).
-    `inlets` are the inlet connections by side."""
-    owner = tuple(instance.split("/"))
-    held = {p.column for p in contribution.differential_pairs if p.holdup_kind == "attribute"}
-
-    def column(volume: HoldupDecl, slot: Slot, field: str) -> str:
-        index = tuple(str(part) for part in slot.index)
-        return VariableId(owner, field, index, slot.substream, point=volume.cv).render()
-
-    expected: set[str] = set()
-    for volume in contribution.holdups:
-        for layout in inlets.get(volume.side, ()):
-            for sub in layout.substreams:
-                if sub.substream != volume.substream:
-                    continue
-                amounts = tuple(column(volume, layout.slots[i], "N") for i in sub.carried)
-                if amounts != volume.amounts:
-                    return "holdup_layout"
-                expected |= {column(volume, layout.slots[i], "A") for i in sub.attributes}
-    return None if held == expected else "holdup_layout"
 
 
 def lowered_map(

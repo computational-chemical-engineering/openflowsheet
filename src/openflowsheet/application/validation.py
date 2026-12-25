@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from openflowsheet.graph.trace import Declaration
     from openflowsheet.models.revision_flowsheet import RevisionError
     from openflowsheet.records.stack import StoreStack
+    from openflowsheet.registry import Registry
     from openflowsheet.registry.tokens import Coded
     from openflowsheet.revision_v2 import RevisionV2, ValidationContext
     from openflowsheet.studies.nlp.closure import ReadinessCode
@@ -591,6 +592,7 @@ def _compiled_findings(
     context: ValidationContext,
     records: StoreStack | None,
     found: tuple[tuple[Coded, ...], tuple[Coded, ...]],
+    registry: Registry | None = None,
 ) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
     """F2's `(errors, notices)` on the compiled branch (`v2_admission`): `found`, or F2's again
     against `context` widened from `records`, without the targets `admit` judges."""
@@ -605,8 +607,22 @@ def _compiled_findings(
         )
         if widened is not context:
             errors, notices = v2_validate(revision, widened)
-    judged = unit_field_targets(revision)
+    judged = unit_field_targets(revision, registry)
     return tuple(coded for coded in errors if not _judged_target(coded, judged)), notices
+
+
+def compiled_errors(
+    revision: RevisionV2, records: StoreStack, registry: Registry
+) -> tuple[Coded, ...]:
+    """F2's refusals of a flattened `revision` that the compiled route keeps, against the units of
+    `registry` (the binder of a dynamic document, `v2_dynamic`)."""
+    from openflowsheet.revision_v2 import validate as v2_validate
+    from openflowsheet.units_v2.binding import validation_context
+
+    context = validation_context(revision, registry)
+    found = v2_validate(revision, context)
+    errors, _ = _compiled_findings(revision, context, records, found, registry)
+    return tuple(coded for coded in errors if not _f4_preview(coded))
 
 
 def _lowering(revision: RevisionV2) -> Mapping[str, Any] | None:

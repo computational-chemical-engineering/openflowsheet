@@ -1,0 +1,33 @@
+{
+ "scenario_format": "openflowsheet-dynamic-scenario-v1",
+ "revision": "da551de7dbc4057f1b0cbad0846d57221ac1aab1c13b6f204b203c11086ccaf0",
+ "t0": 0.0,
+ "t_end": 1800.0,
+ "record": {
+  "interval_s": 10.0
+ },
+ "initial_condition": {
+  "kind": "steady_at_t0"
+ },
+ "inputs": [
+  {
+   "target": {
+    "specification": "n_feed"
+   },
+   "trajectory": {
+    "kind": "piecewise_constant",
+    "times": [
+     60.0
+    ],
+    "values": [
+     100.0,
+     120.0
+    ]
+   }
+  }
+ ],
+ "events": [],
+ "quasi_steady": [],
+ "variants": {},
+ "variant_parameters": {}
+}

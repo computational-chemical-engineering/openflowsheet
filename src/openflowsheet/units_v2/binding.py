@@ -111,7 +111,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
-from openflowsheet.units_v2.controller import MODEL as CONTROLLER
+from openflowsheet.units_v2.controller import MODELS as CONTROLLERS
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
@@ -129,6 +129,7 @@ __all__ = [
     "admit",
     "record_component_facts",
     "energy_connections",
+    "owner_of",
     "signal_rows",
     "specification_rows",
     "v2_units",
@@ -492,9 +493,9 @@ def _models(document: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> bool:
-    """A signal connection with a port end on a unit other than `std.pid`."""
+    """A signal connection with a port end on a unit other than `std.pid` or its dynamic variant."""
     ends = (connection["from"], connection["to"])
-    return any("port" in e and models.get(e.get("instance")) != CONTROLLER for e in ends)
+    return any("port" in e and models.get(e.get("instance")) not in CONTROLLERS for e in ends)
 
 
 def _probe(
@@ -620,7 +621,7 @@ def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow
     return found
 
 
-def _owner(vid: str) -> str:
+def owner_of(vid: str) -> str:
     """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
     or `~` (`material.vid`'s grammar; none of the three is in an id)."""
     return vid.split("~", 1)[0].split("@", 1)[0].split("#", 1)[0]
@@ -705,7 +706,7 @@ def unit_field_targets(
     judged: dict[str, Coded | None] = {}
     for spec in document["specifications"]:
         vid = spec["target"].get("variable")
-        instance = instances.get(_owner(vid)) if isinstance(vid, str) else None
+        instance = instances.get(owner_of(vid)) if isinstance(vid, str) else None
         if instance is None:
             continue
         if instance["id"] not in owned:
