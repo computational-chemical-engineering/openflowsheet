@@ -841,6 +841,15 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for F7-WO7a (`docs/F7_DECISIONS.md` "F7-WO7a-PIN"): `model_version` follows
+#: `compiler_sha256` (9c4954a2 -> 1bde9fd1) and the `implementation_sha256` of the `composed.*`
+#: rows, both through `registry/descriptor.py`; nothing else: with 35499b0a3's hash of that file
+#: forced every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO7A_MOVED: Final = {
+    "F1-cold-1": "6f0d92cf5e8ba9f3915907da32e83c163741ec19f7d9f276788354c6a732ae3c",
+    "F1-replay-1": "6f0d92cf5e8ba9f3915907da32e83c163741ec19f7d9f276788354c6a732ae3c",
+    "F5D-cold-1": "5c6067781d05a44776095f8acdb62a03f55aa2275a934c027b209f1d0e8ff3ab",
+}
 #: Re-taken for F7-WO5 (`docs/F7_DECISIONS.md` "F7-WO5-PIN"): `model_version` follows
 #: `compiler_sha256` (fbd0293b -> 9c4954a2), nothing else: with the old compiler digest forced every
 #: sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
@@ -960,6 +969,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F7_WO7A_MOVED,
     F7_WO5_MOVED,
     F7_WO2C_MOVED,
     F7_WO4_MOVED,

@@ -593,3 +593,9 @@ tests fail: `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned`,
 `…@d1346d5bf090…`) and `tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
 (its moved-certificate table). **Default, if accepted:** re-take the three as F7-WO1 did, one commit. The registry
 pin of the same file is re-taken (the registry digest moves by design).
+
+**F7-WO7a-PIN (taken, F7-WO7a2; the default accepted by the orchestrator).** `compiler_sha256` 9c4954a2 -> 1bde9fd1;
+FB-04 `BASE_MODEL_VERSION` b3f97698 -> d1346d5b; PERF-2 F1 cold and replay 2459af1a -> 6f0d92cf, F5D 4b260a2e ->
+5c606778, F4 de76bd51 unmoved. Proof: with 35499b0a3's hash of `registry/descriptor.py` (the only changed file of
+`COMPILER_MODULES`) forced into `selfhash.file_sha` for the run and its sample processes, the compiler digest is
+9c4954a2 again, FB-04 and the PERF-2 certificate test pass at the old pins (certificates and `x_sha256`, four samples).

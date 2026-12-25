@@ -362,7 +362,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F7_DECISIONS.md` "F7-WO2c-PIN").
 #: -> 9c4954a2 (F7-WO5: `units_v2/{types,holdups}.py` and `material/model.py`; no computed bit
 #: moves; old fbd0293b; `docs/F7_DECISIONS.md` "F7-WO5-PIN").
-COMPILER_SHA256_PIN = "9c4954a2fee6655506b1527bf444f0e9e207dca0e52c3139ddc41f3d69d3ca3d"
+#: -> 1bde9fd1 (F7-WO7a: `registry/descriptor.py` gains the run-kind payload definitions; no
+#: compiler code is edited; old 9c4954a2; `docs/F7_DECISIONS.md` "F7-WO7a-PIN").
+COMPILER_SHA256_PIN = "1bde9fd18ee9807720f68134fc90415b7c9dff2d9b2744ef2016bbc2fc7e4bc5"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
