@@ -1,6 +1,6 @@
 # ADR 0033 — External-model execution and experiment records: a pinned out-of-process child per attempt, a three-layer kill chain, process-level experiment identity, an exact cache of deterministic outcomes
 
-**Status:** **Accepted, 2026-10-16** (design lane, V02 alpha verdicts finding B6; register R-381). Proposed 2026-10-08.
+**Status:** **Accepted, 2026-10-16** (design lane, V02 alpha verdicts finding B6; register R-381). Proposed 2026-10-08. Amendment 1 (Windows, and what admits a platform): **Accepted, 2026-12-26**.
 The condition it was accepted on: M02's evidence manifest is `tested` (design note gates G1–G6, G10, G11) and the
 design-lane review of WO-3/WO-4 is recorded. Met by `evidence/M02/ba90619…/manifest.json` (`tested`; M02.G1–G6, G10,
 G11 `pass`) and by the design lane's as-built round on WO-1a–WO-4 (`docs/design/M02-pymrm-adapter.md` §14, 2026-10-08,
@@ -126,3 +126,21 @@ documents against 0.1 schemas would reject the new operation and artifact kinds 
 
 Design note G1 (schemas, fixtures from real runs), G3 (kill chain, with stated time bounds), G4 (records and cache),
 G5 (experiment job), G6 (b) (variant pins), G10 (M01.A41–A48 adapter halves), G11 (coverage and timing).
+
+## Amendment 1 (Accepted, 2026-12-26): `external-subprocess-v1` on Windows, and what admits a platform
+
+(The user; Decision Desk card `ofs-08-c1-windows`, choice A; register R-1344 and R-1345; design note `docs/design/X07b-c1-windows.md`.)
+
+*Reason.* The user asks for features on every platform (R-1343). Windows Job Objects, in use since X07a, give the guarantee of D2's L2 without process groups.
+
+*D2 is amended.* (a) On Windows L1 is `TerminateJobObject` on a kill-on-close job of the attempt, without a grace step, exit code 137. L2 is the worker's kill-on-close job. L3 is the closing of these jobs, with the stdin lifeline as second line.
+(b) On Windows the child runs unchanged under the bootstrap `adapters/external/windows_child.py`, which moves standard input to a private descriptor, and with `-B -X utf8`. (c) The sentence "Linux is registered; macOS best effort; Windows is refused before spawn" becomes: "a platform is registered when gates K1 to K5 of
+`docs/design/X07b-c1-windows.md` pass on it at the merge head; an unregistered Windows is refused before spawn, an unregistered macOS is best effort."
+
+*D4 is amended.* On Windows and macOS the environment allowlist carries `OFS_CPU_FEATURES`, on Windows also `OFS_BOOTSTRAP_SHA256`; they enter the fingerprint and so the experiment key. On Linux nothing changes.
+
+*Claims.* `c1.reactor` is measured on a platform when gates E1, E2 and R1 to R4 pass there; the Linux x86-64 records stay the reference, at 1e-6 relative (M01.A47 (b)).
+
+*Affected requirements.* W21; blueprint 11.3 (profiles state their real guarantees: section 3.3 of the note). *Migration.* None for stores, revisions, variants and Linux experiment keys; macOS experiments are computed again. *Acceptance evidence.* The gate records of order X07B-9.
+
+*Rejected.* An edited child, a separate Windows variant, a console break event, a container.

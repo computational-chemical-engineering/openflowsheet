@@ -21687,6 +21687,23 @@ A design for running `c1.reactor` on Windows in 0.8 is written.
 
 **What would reopen it.** The design, when it is ready: whether it is built is a decision of its own.
 
+## R-1344: the external child runs on Windows in kill-on-close Job Objects, unchanged, under a bootstrap (2026-12-26)
+
+(2026-12-26; the user; Decision Desk card `ofs-08-c1-windows`, choice A; ADR 0033 Amendment 1; `docs/design/X07b-c1-windows.md` section 3.) The external child runs on Windows in kill-on-close Job Objects, unchanged, under a bootstrap that frees standard input; there is no grace step.
+Windows stays refused until gates K1 to K5 pass there. The work stops after three test runs of order X07B-7 on Windows if they are not green.
+
+**Rejected.** A changed child; `CTRL_BREAK_EVENT`; a new dependency.
+
+**What would reopen it.** K1 or K4 failing with its fallback.
+
+## R-1345: a platform is measured for `c1.reactor` by ten points within 1e-6 of the Linux record (2026-12-26)
+
+(2026-12-26; the user; card `ofs-08-c1-windows`, choice A; ADR 0033 Amendment 1; `docs/design/X07b-c1-windows.md` section 5.) A platform is measured for `c1.reactor` by ten points within 1e-6 relative of the stored Linux x86-64 record on a CI runner; no reference per platform is stored.
+
+**Rejected.** A bitwise baseline per platform; admission by installation alone.
+
+**What would reopen it.** R3 above 1e-7 anywhere.
+
 ## R-1349: an optimisation runs only in an environment made from the packaged locks, and its report carries that environment's record (2026-12-26)
 
 (2026-12-26; X07B-3a; build lane.) Authority: `docs/design/X07b-environments.md` 4.3 and 4.4; numbers: `docs/X07b_DECISIONS.md`, part X07B-3a. `audited_solver()` also needs `share/openflowsheet/environment.json` under `sys.prefix` to name the packaged locks. `optimization-report.schema.json` gains the optional member `solver.environment.environment_record`; no stored report becomes invalid.
