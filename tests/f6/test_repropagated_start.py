@@ -297,3 +297,58 @@ def test_a_second_start_that_fails_reports_the_first(error: Exception) -> None:
 def test_a_pass_that_moves_nothing_is_not_solved() -> None:
     unreached = _raising(AssertionError("solved"))
     assert _again(start=lambda *_: X.copy(), second=unreached)[0] is None
+
+
+# --- the third start, from empty tears (X13-rulings 12) ---
+
+
+def _thrice(
+    second: Callable[..., Any], third: Callable[..., Any], tears: Any = TEAR
+) -> tuple[Any, list[Any]]:
+    """`repropagated` for a flowsheet with a unit that settles: the solve of the second start is
+    `second`, of the third `third`; and the tears that each pass was given."""
+    given: list[Any] = []
+
+    def passed(by: float) -> Callable[..., Any]:
+        return lambda _, states: given.append(states) or X + by
+
+    def solved(_: Any, x: Any) -> Any:
+        return (second if x[0] == 2.0 else third)()
+
+    found = repropagated((X, FIRST, tears), lambda: (None, None), passed(1.0), solved, passed(2.0))
+    return found, given
+
+
+FAILED: Final = replace(SECOND, outcome="STAGNATION")
+NEVER_OPENED: Final = replace(FAILED, attempts=(), nearest=None)
+
+
+def test_a_third_start_has_empty_tears_and_the_attempts_of_all_three() -> None:
+    found, given = _thrice(lambda: FAILED, lambda: SECOND)
+    assert given == [TEAR, {"v": (0.0, 2.0, 3.0)}]
+    result = found[2]
+    assert [a.attempt for a in result.attempts] == [0, 1, 2, 3, 4, 5]
+    assert [a.opening_source for a in result.attempts].count(REPROPAGATED) == 2
+    assert result.counters == Counters(21, 42, 63, 84, 105, 126)
+    assert result.nearest.attempt == 5
+    assert start_source(result) == REPROPAGATED
+
+
+def test_a_third_start_follows_a_second_that_was_refused_or_never_opened() -> None:
+    found, _ = _thrice(_raising(DomainError("x")), lambda: SECOND)
+    assert len(found[2].attempts) == 4
+    found, _ = _thrice(lambda: NEVER_OPENED, lambda: SECOND)
+    assert [a.attempt for a in found[2].attempts] == [0, 1, 2, 3]
+
+
+def test_no_third_start_after_a_converged_second_or_without_a_tear() -> None:
+    unreached = _raising(AssertionError("a third solve"))
+    found, given = _thrice(lambda: SECOND, unreached)
+    assert found[2].converged and len(given) == 1
+    assert _thrice(lambda: FAILED, unreached, {}) == (None, [{}])
+
+
+@pytest.mark.parametrize("third", [_raising(DomainError("x")), lambda: FAILED])
+def test_a_third_start_that_fails_reports_the_first(third: Callable[..., Any]) -> None:
+    found, given = _thrice(lambda: FAILED, third)
+    assert found is None and len(given) == 2

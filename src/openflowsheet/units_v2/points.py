@@ -62,6 +62,8 @@ class BoundPoint:
     discovered: bool = False
     #: The variable ids of the two spec inputs, in spec order.
     spec_inputs: tuple[str, ...] = ()
+    #: The inlets whose amounts `amounts` holds, one after the other (ADR 0082 D1).
+    inlets: int = 1
 
 
 class PointOutputs(Mapping[str, Expr]):

@@ -198,9 +198,31 @@
               "const": "many"
             }
           ]
+        },
+        "kinetics": {
+          "const": "required",
+          "description": "ADR 0082 D6: the unit computes the rates of its reactions, so each set it references states kinetics of a registered kind. Omitted = a set with kinetics is refused."
         }
       },
       "description": "ADR 0065 Amendment 9-1: the unit takes its reactions from the reaction sets its instance's `references` name; declared iff an internal variable or a row has `index: reaction` (a validation rule)."
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "per"
+      ],
+      "properties": {
+        "parameter": {
+          "$ref": "#/$defs/name"
+        },
+        "per": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "ADR 0082 D3: the length of the index `node` is `per` times the value of the structural integer `parameter`; declared iff an entry has the index."
     },
     "internal_variables": {
       "type": "array",
@@ -231,10 +253,29 @@
             "$ref": "#/$defs/quantity_kind"
           },
           "index": {
-            "enum": [
-              "carried",
-              "reaction",
-              "holdup_kind"
+            "oneOf": [
+              {
+                "enum": [
+                  "carried",
+                  "reaction",
+                  "holdup_kind",
+                  "node"
+                ]
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "const": "reaction"
+                  },
+                  {
+                    "const": "node"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
             ]
           }
         }
@@ -305,6 +346,32 @@
                   }
                 },
                 "description": "ADR 0065 Amendment 13 (D2): the contents of a control volume, its `~N` columns in carried order; extensive outputs are contents (J, m3), not flows."
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reacted"
+                ],
+                "properties": {
+                  "reacted": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "port",
+                      "extent"
+                    ],
+                    "properties": {
+                      "port": {
+                        "$ref": "#/$defs/name"
+                      },
+                      "extent": {
+                        "$ref": "#/$defs/name"
+                      }
+                    }
+                  }
+                },
+                "description": "ADR 0082 D3: what the instance's reactions leave of the port's inlets, n = sum of the inlets + sum of nu xi, with the extents at the point's own node."
               }
             ]
           },
@@ -383,8 +450,18 @@
             },
             "uniqueItems": true
           },
+          "basis": {
+            "enum": [
+              "elements",
+              "references"
+            ],
+            "description": "ADR 0082 D1: the point is at chemical equilibrium and conserves the elements, or what the instance's reactions conserve; `amounts` is then an inlet port, all its connections in order, `inputs` are explicit, and `spec` is (T, P) or (h specific, P). Omitted = the components."
+          },
           "formulation": {
             "const": "procedural"
+          },
+          "index": {
+            "const": "node"
           }
         }
       }
@@ -472,10 +549,29 @@
             "$ref": "#/$defs/name"
           },
           "index": {
-            "enum": [
-              "carried",
-              "port",
-              "reaction"
+            "oneOf": [
+              {
+                "enum": [
+                  "carried",
+                  "port",
+                  "reaction",
+                  "node"
+                ]
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "const": "reaction"
+                  },
+                  {
+                    "const": "node"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
             ]
           },
           "accumulation": {
@@ -575,8 +671,13 @@
                 "field": {
                   "enum": [
                     "h",
-                    "T"
+                    "T",
+                    "xi",
+                    "x"
                   ]
+                },
+                "variable": {
+                  "$ref": "#/$defs/name"
                 },
                 "label": {
                   "enum": [
@@ -589,7 +690,7 @@
           }
         }
       },
-      "description": "ADR 0065 D7."
+      "description": "ADR 0065 D7. A label on `xi` or `x` is `zero` and names its internal `variable`, whose index is the swapped row's (ADR 0082 D4)."
     },
     "zero_holdup_forms": {
       "type": "array",

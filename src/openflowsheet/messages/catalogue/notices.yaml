@@ -311,6 +311,98 @@ entries:
     examples:
       - params: {rcond: 3.000e-09}
 
+  # ADR 0082 D8 (X13; X13-spec section 5): the limitations of a reactor's result. Emitter of
+  # `trace_underflow`: `application/v2_run_report.py`.
+  - code: trace_underflow
+    family: notice
+    kind: notice
+    complete: true
+    title: An amount too small to represent is reported as zero
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "In unit {instance!raw} the equilibrium amount of {component!raw} is below the smallest normal number (about 2e-308 mol/s) and is reported as zero."
+    why: "At equilibrium every component that the reactions can form is present, some in amounts far below anything measurable. Below the smallest number that keeps full precision, the amount is set to zero."
+    action: "Nothing is needed. Read the amount as extremely small, not as an absence for chemical reasons."
+    examples:
+      - params: {instance: "R-101", component: "O2"}
+
+  - code: reaction_at_rest
+    family: notice
+    kind: notice
+    complete: true
+    title: A reversible reaction does not run although it is not at equilibrium
+    args: [instance, reaction]
+    params:
+      instance: {type: text, label: unit}
+      reaction: {type: text, label: reaction}
+    summary: "In unit {instance!raw} both the forward and the reverse rate of reaction {reaction!raw} are exactly zero."
+    why: "The rate law multiplies powers of the amounts of components. Where a component with a positive order is absent on both sides, both rates are zero and the reaction never starts, however large the reactor. The rate law says so; it does not mean that the mixture is at equilibrium."
+    action: "If the reaction should run, feed a small amount of the missing component or use a rate law with other orders."
+    examples:
+      - params: {instance: "R-101", reaction: "r1"}
+
+  - code: rate_beyond_resolution
+    family: notice
+    kind: notice
+    complete: true
+    title: A reaction is too fast for its rate equation to be resolved
+    args: [instance, reaction]
+    params:
+      instance: {type: text, label: unit}
+      reaction: {type: text, label: reaction}
+    summary: "In unit {instance!raw} the reverse rate of reaction {reaction!raw} times the volume (in std.pfr: the volume of one element) is so large that rounding alone can decide whether the rate equation is met."
+    why: "The rate equation is a difference of the forward and the reverse rate, two large and nearly equal numbers. Rounding of the enthalpy and of the equilibrium constant moves their difference by a fifth of its tolerance or more. The reactor, or that element of it, is then at the equilibrium of the reaction for every practical purpose, and a run can fail or stay unverified for this reason alone."
+    action: "For std.cstr use std.equilibrium_reactor, or give a smaller rate constant k_ref or a smaller volume. For std.pfr give more 'elements' first: the volume of one element falls, and the reaction may ignite closer to the outlet than the present elements can tell. Where the outlet is at equilibrium with more elements too, use std.equilibrium_reactor."
+    examples:
+      - params: {instance: "R-101", reaction: "r1"}
+
+  - code: steady_state_not_found
+    family: notice
+    kind: notice
+    complete: true
+    title: No steady state of a stirred reactor was found
+    args: [instance, reason]
+    params:
+      instance: {type: text, label: unit}
+      reason: {type: text, label: reason}
+    summary: "The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor {instance!raw} ({reason!raw})."
+    why: "A reactor that heats itself faster than its flow cools it runs far from its inlet state, where the usual start is. The second start therefore follows the start-up of the reactor in time, from the inlet state to a steady state."
+    action: "Give an 'initialization_hint' on the outlet of the reactor: a state close to the one expected, with the amounts, T and P."
+    variants:
+      - when: {equals: {reason: exhausted}}
+        why: "During the start-up a component is used up while its rate law still gives a positive rate. On this path the rate law never balances the flow while every amount is positive, as with a rate that does not depend on that component."
+        action: "Give the component a positive order in the rate law, feed more of it, or make the reactor smaller. If a steady state is known, give it as the 'initialization_hint' of the outlet."
+      - when: {equals: {reason: domain}}
+        why: "During the start-up the reactor leaves the range in which the property method has a state with one phase, for example because it becomes hotter than the method allows."
+        action: "Check the feed temperature, the heat duty and the heat of reaction, or remove heat from the reactor. If a steady state inside the range is known, give it as the 'initialization_hint' of the outlet."
+      - when: {equals: {reason: steps}}
+        why: "The start-up did not settle within the number of steps allowed. The reactor can approach its steady state very slowly, or keep oscillating."
+      - when: {equals: {reason: flowsheet}}
+        why: "The reactor by itself has a steady state for the feed it gets at the start, but the flowsheet did not converge from there. A recycle or another unit can change the feed of the reactor."
+        action: "Improve the start of the other units, for example with an 'initialization_hint' on a recycle stream, or solve the reactor alone first."
+    see_also: [steady_state_not_unique_checked]
+    examples:
+      - params: {instance: "R-101", reason: exhausted}
+      - params: {instance: "R-101", reason: domain}
+      - params: {instance: "R-101", reason: steps}
+      - params: {instance: "R-101", reason: flowsheet}
+
+  - code: steady_state_not_unique_checked
+    family: notice
+    kind: notice
+    complete: true
+    title: Other steady states of the reactor were not searched for
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "Unit {instance!raw} has reaction rates; the result is one steady state, and it was not checked whether others exist."
+    why: "A reactor with a rate that rises strongly with temperature can have several steady states for the same feed and heat duty, for example one cold with little conversion and one hot with high conversion. Which one is found depends on the starting values. Whether the state is stable in time is not tested either."
+    action: "For an exothermic reaction, solve again from a start with high conversion and compare. An initial estimate for the unit selects the start."
+    examples:
+      - params: {instance: "R-101"}
+
   # ADR 0066 A-3, A-3b (F7-WO5). Emitter: `application/v2_scenario.py`.
   - code: quasi_steady_unit
     family: notice

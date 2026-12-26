@@ -57,7 +57,8 @@ def test_a_every_legacy_record_is_byte_equal_before_and_after(
     shas = _index_shas()
     # 153 at E0 (ec107bab) + 5: W3-WO5 step 1 (67f6775f), legacy profile `w3`
     # (`benchmarks/w3/components.yaml`, five component records; W3-CI1 A).
-    assert len(shas) == 158
+    # + 9: X13-WO1, legacy profile `x13` (`benchmarks/x13/components.yaml`).
+    assert len(shas) == 167
     with monkeypatch.context() as patched:
         patched.setattr(legacy, "yaml_load", _python_load)
         legacy.profiles.cache_clear()
@@ -160,7 +161,7 @@ def test_b_a_read_imports_only_its_file_and_a_listing_imports_all(
     assert store.record(x08[0]["sha256"]) is not None
     assert store.object_bytes(x08[1]["sha256"]) is not None
     assert imported == ["benchmarks/x08/components.yaml"]
-    assert len(store.objects()) == 158  # 153 + W3-WO5's profile `w3` (+5), as test a
+    assert len(store.objects()) == 167  # 153 + `w3` (+5) + `x13` (+9), as test a
     assert sorted(imported) == sorted(files)
 
 

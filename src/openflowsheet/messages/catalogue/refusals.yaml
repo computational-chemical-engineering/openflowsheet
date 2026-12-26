@@ -2714,7 +2714,7 @@ entries:
       instance: {type: text, label: unit}
       reason:   {type: text, label: reason}
     summary: "The reactions referenced by unit {instance!raw} cannot be used ({reason!raw})."
-    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided)."
+    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics)."
     action: "Correct the references of {instance!raw}, or the reaction sets they name, so that reason {reason!raw} no longer holds."
     examples:
       - params: {instance: R1, reason: count}
@@ -3115,6 +3115,197 @@ entries:
     examples:
       - params: {columns: "V1@main~N[H2O]#cv"}
       - params: {}
+
+  # ADR 0082 D8 (X13; X13-spec section 5): the refusals of the reactor units. Emitters:
+  # `units_v2/reacting.py` and `application/v2_kinetics.py` (binding), `phase/reactive.py` (the point),
+  # `reaction/` (the kernel's typed exits), `verify/` (the discretisation check).
+  - code: elements_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A reactor needs the elemental composition of a component that has none
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Unit {instance!raw} cannot be set up: the record of component {component!raw} does not state its elements."
+    why: "An equilibrium reactor conserves the atoms of every element, or measures its reactions per atom. Without the elemental composition of a component this balance cannot be written, and treating the component as inert would be a guess."
+    action: "Use a record of the component that states its elements, or take the component out of the reactor."
+    see_also: [component_not_reaction_consistent]
+    examples:
+      - params: {instance: "R-101", component: "X1"}
+
+  - code: charged_reaction_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A reactor with a charged component is not supported
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Unit {instance!raw} cannot be set up: component {component!raw} carries an electric charge."
+    why: "With ions present, the reaction equilibrium also needs a charge balance and activities of ions in solution. This version has neither, so it does not compute such a reactor."
+    action: "Describe the system with neutral components, or remove {component!raw} from the reactor."
+    gap: {limitation: null, capability: "reactors with charged components"}
+    examples:
+      - params: {instance: "R-101", component: "Na+"}
+
+  - code: reactions_dependent
+    family: refusal
+    kind: input
+    complete: true
+    title: The reactions of an equilibrium reactor are not independent
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "The reactions of unit {instance!raw} are not independent: at least one is a combination of the others."
+    why: "At equilibrium only the outlet composition is determined. When one reaction is a sum of others, the same composition follows from many sets of extents, so no single extent per reaction exists."
+    action: "Remove a reaction that is a combination of the others. The outlet composition does not change."
+    see_also: [reactions_not_conservative]
+    examples:
+      - params: {instance: "R-101"}
+
+  - code: reactions_not_conservative
+    family: refusal
+    kind: input
+    complete: true
+    title: The reactions of an equilibrium reactor do not conserve matter
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "The reactions of unit {instance!raw} do not conserve matter: together they can make matter out of nothing or let it vanish."
+    why: "Every real reaction conserves mass, so some positive weight per component stays constant in all reactions. No such weights exist for these coefficients. The amounts could then grow without limit, and an equilibrium need not exist."
+    action: "Check the signs and values of the stoichiometric coefficients: reactants are negative and products positive."
+    see_also: [reactions_dependent]
+    examples:
+      - params: {instance: "R-101"}
+
+  - code: condensed_phase_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A reacting component is a pure solid
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Unit {instance!raw} cannot be set up: the reacting component {component!raw} is described as a solid."
+    why: "The equilibrium calculation lets every reacting component dissolve in each fluid phase. A pure solid is either there or not there, by a separate condition that this version does not solve. The result could hold a solid that does not form."
+    action: "Leave {component!raw} out of the reactor and judge the formation of the solid separately, or use a record of the component as a gas or liquid."
+    gap: {limitation: null, capability: "reaction equilibrium with the pure solid {component!raw}"}
+    examples:
+      - params: {instance: "R-101", component: "C"}
+
+  - code: rate_order_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A reaction order between zero and one, or below zero, is not supported
+    args: [set, reaction, component]
+    params:
+      set: {type: text, label: reaction set}
+      reaction: {type: text, label: reaction}
+      component: {type: text, label: component}
+    summary: "Reaction {reaction!raw} of set {set!raw} has an unsupported order in component {component!raw}: an order, and for a reversible reaction also the order of the reverse rate, must be 0 or at least 1."
+    why: "With an order between 0 and 1 the rate changes infinitely fast where the component is absent, and with a negative order the rate itself is infinite there. The equations then have no usable derivative at a feed without that component. For a reversible reaction the reverse order is the forward order plus the stoichiometric coefficient."
+    action: "Use orders of 0 or of 1 and above. For a reversible reaction, also check that each order plus the coefficient of that component meets the rule."
+    gap: {limitation: null, capability: "reaction orders below zero or between zero and one"}
+    see_also: [rate_equilibrium_inconsistent]
+    examples:
+      - params: {set: "rx", reaction: "r1", component: "CO"}
+
+  - code: rate_equilibrium_inconsistent
+    family: refusal
+    kind: input
+    complete: true
+    title: A reversible rate must be driven by fugacities
+    args: [set, reaction]
+    params:
+      set: {type: text, label: reaction set}
+      reaction: {type: text, label: reaction}
+    summary: "Reaction {reaction!raw} of set {set!raw} is reversible, but its rate is not written in fugacities."
+    why: "The equilibrium constant follows from the property method, whose equilibrium is a condition on fugacities. A reversible rate in partial pressures or concentrations becomes zero at another composition, so a very long reactor would not reach the equilibrium of the method."
+    action: "Set the driving force of the reaction set to fugacity, or make the reaction irreversible."
+    see_also: [rate_order_unsupported]
+    examples:
+      - params: {set: "rx", reaction: "r1"}
+
+  - code: reaction_phase_ambiguous
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: Two phases in a reactor with reaction rates
+    args: [instance, signature]
+    params:
+      instance: {type: text, label: unit}
+      signature: {type: text, label: phases}
+    summary: "The contents of unit {instance!raw} split into more than one phase ({signature!raw}), and the model does not say in which phase the reactions run."
+    why: "A reaction rate is given per volume of reacting fluid. With a vapour and a liquid present, the result depends on which phase reacts and on the volume it fills. Neither is part of this model."
+    action: "Change the temperature, the pressure or the feed so that one phase remains, or separate the phases before the reactor."
+    gap: {limitation: null, capability: "reaction rates in a reactor with more than one phase"}
+    examples:
+      - params: {instance: "R-101", signature: "liquid_like+vapour_like"}
+
+  - code: discretisation_unresolved
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The tubular reactor needs more elements
+    args: [instance, elements]
+    params:
+      instance: {type: text, label: unit}
+      elements: {type: text, label: number of elements}
+    summary: "Unit {instance!raw} is not resolved with {elements!raw} elements along its length."
+    why: "The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets."
+    action: "Increase the number of elements of the unit, for example by a factor of two to four, and solve again."
+    examples:
+      - params: {instance: "R-101", elements: "8"}
+
+  - code: reaction_equilibrium_not_converged
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The reaction equilibrium of a reactor was not found
+    args: [instance, stage]
+    params:
+      instance: {type: text, label: unit}
+      stage: {type: text, label: stage}
+    summary: "The reaction equilibrium in unit {instance!raw} was not found (the calculation stopped in stage {stage!raw})."
+    why: "The composition, the phases and, for a given heat duty, the temperature are found by steps that lower the Gibbs energy. The steps ended without a state that meets the tolerances. No unfinished state is returned."
+    action: "Change the temperature, the pressure or the feed slightly. A state extremely close to a phase boundary or to a critical point can cause this."
+    examples:
+      - params: {instance: "R-101", stage: "steps"}
+
+  - code: reaction_rows
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The derivatives of a reaction equilibrium do not exist
+    args: [point]
+    params:
+      point: {type: text, label: state point}
+    summary: "At {point!raw} the reaction equilibrium has no derivatives."
+    why: "The solution of the flowsheet needs to know how the equilibrium changes with its inputs. At this state the equations of the equilibrium are singular, as at the limit of stability of a phase or where a mixture reacts and boils at constant composition."
+    action: "Move the pressure or the temperature of the reactor slightly, or give its heat duty instead of its temperature."
+    see_also: [reaction_equilibrium_not_converged]
+    examples:
+      - params: {point: "R-101#rx"}
+
+  - code: reaction_slot_limit
+    family: refusal
+    kind: numerical
+    complete: true
+    title: More phases than a reaction equilibrium can have
+    args: [count]
+    params:
+      count: {type: text, label: phases and limit}
+    summary: "A reaction equilibrium was asked for with more phases than it can have ({count!raw})."
+    why: "By the phase rule, each independent reaction lowers the number of phases that can exist together at a given temperature and pressure. A state with more phases than that is not an equilibrium state."
+    action: "Solve again from the start. If the message returns, report the case."
+    see_also: [reaction_equilibrium_not_converged]
+    examples:
+      - params: {count: "3 > 2"}
 
   # LINE08-F7-WO5b (FINDING F7-WO5-D): `dynamic/opening.py`.
   - code: initial_solve_not_converged

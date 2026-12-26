@@ -88,7 +88,7 @@ def state_at(
     model = medium.model()
     model.state_point(
         "start",
-        StateInputs(tuple(f"n{c}" for c in range(len(amounts))), ("T", "P")),
+        StateInputs((tuple(f"n{c}" for c in range(len(amounts))),), ("T", "P")),
         material_spec((("T", "specific"), ("P", "specific"))),
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

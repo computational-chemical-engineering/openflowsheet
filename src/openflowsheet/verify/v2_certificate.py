@@ -57,6 +57,10 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    verifier's `<unit>#in` holds LIQUID); then per unit with reactions
    `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min) over its outlets'
    carried amounts, within K04's flow tolerance;
+   At a point with a `basis` (ADR 0082 D1; X13-spec section 4) `verify/reaction_check.py` adds
+   `conserved_balance.<unit>.*`, `reaction_equilibrium.<unit>.*` and `reaction_support.<unit>`,
+   check (5) takes the amounts its reactions leave, and check (3) of a unit that conserves the
+   elements only is per element;
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
 
@@ -159,12 +163,38 @@ from openflowsheet.verify import (
     unsupported,
 )
 from openflowsheet.verify.audit import on_branches, rediscovery_check, state_of, stream_check
+from openflowsheet.verify.claimed_phase import LN_PHI, read_claim
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.method_assignment import MethodAssignment, mismatch
 from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
 from openflowsheet.verify.phase_check_saturated import _saturated_pair
 from openflowsheet.verify.phase_report import PhaseReport
+from openflowsheet.verify.plug_flow_check import (
+    PlugPath,
+    PlugUnit,
+    discretisation_check,
+    isothermal_check,
+    node_inputs,
+    outlet_extents,
+)
+from openflowsheet.verify.rate_check import (
+    KineticUnit,
+    RateTerms,
+    rate_checks,
+    rest_checks,
+    wanted,
+)
+from openflowsheet.verify.reaction_check import (
+    Conserved,
+    ConservedLaw,
+    Records,
+    claimed_mixture,
+    conserved_law,
+    equilibrium_checks,
+    formable,
+    inlets_of,
+)
 from openflowsheet.verify.regularity import RegularityEvidence, screen
 from openflowsheet.verify.specification_check import (
     Jacobian,
@@ -248,6 +278,12 @@ class UnitTerms:
     choices: Mapping[str, str] = field(default_factory=dict)
     #: ADR 0065 D11: each heat port's temperature interval, by port (its manifest's `heat_ports`).
     heat_ports: Mapping[str, HeatInterval] = field(default_factory=dict)
+    #: ADR 0082 D1: what its points at chemical equilibrium conserve; `None` without one.
+    conserved: Conserved | None = None
+    #: ADR 0082 D6: its reactions' rates (V6), judged at its point `rx`; `()` without them.
+    rates: tuple[RateTerms, ...] = ()
+    #: ADR 0082 D3: a plug-flow reactor's nodes (V7); `None` for any other unit.
+    path: PlugPath | None = None
 
     @property
     def balanced(self) -> bool:
@@ -310,6 +346,8 @@ class V2Evidence:
     connections: Sequence[Mapping[str, Any]]
     #: The revision document's signal connections as written (ADR 0065 D10): a specification sink
     #: makes the specification's target its signal's `<c>~s`.
+    #: ADR 0082 D6: each (instance, reaction) the run gives the notice `reaction_at_rest`.
+    resting: frozenset[tuple[str, str]] = frozenset()
     signals: Sequence[Mapping[str, Any]] = ()
     #: The revision's energy connections as written (D10; `verify.v2_energy`).
     energies: Sequence[Mapping[str, Any]] = ()
@@ -537,7 +575,11 @@ class _Verifier:
         )
 
     def inputs(self, point: str) -> tuple[float, ...]:
-        return tuple(self.at[v] for v in self.e.points[point][1])
+        values = tuple(self.at[v] for v in self.e.points[point][1])
+        unit = next((u for u in self.e.units if u.instance == point.partition("#")[0]), None)
+        if unit is None or unit.path is None:
+            return values
+        return node_inputs(unit.rates, self.streams[unit.inlets[0]].components, values)
 
     # -- ADR 0081 D1, D1.1: the claim --
 
@@ -617,7 +659,7 @@ class _Verifier:
         cause = self._bound_temperature(claim, values, names, provider)
         if cause is not None:
             return cause
-        cause = self._bound_support(claim, values)
+        cause = self._bound_support(claim, values, self.reactor_law(point, model))
         if cause is not None:
             return cause
         face = model.phase_face(point)
@@ -648,11 +690,30 @@ class _Verifier:
                 return "T"
         return None
 
-    def _bound_support(self, claim: ClaimedState, values: tuple[float, ...]) -> str | None:
-        """D1.1 cause 4: every slot has x's component count, no amount off x's support and a
-        positive total; `support` when not, else `None`."""
+    def reactor_law(self, point: str, model: MaterialModel) -> ConservedLaw | None:
+        """What the point conserves, from the records of the point's own composition on `model` and
+        the revision's reactions; `None` for a point without a `basis` (ADR 0082 D1)."""
+        unit, _, local = point.partition("#")
+        conserved = next((u.conserved for u in self.e.units if u.instance == unit), None)
+        if conserved is None or local not in conserved.points:
+            return None
+        records = model.components(self.e.solver_model.point_composition(point).key)
+        return conserved_law(conserved.points[local], records, conserved.reactions)
+
+    def _bound_support(
+        self, claim: ClaimedState, values: tuple[float, ...], law: ConservedLaw | None
+    ) -> str | None:
+        """D1.1 cause 4: every slot has x's component count, no amount off x's support (at a point
+        that conserves `law`: off what it can form from the inlets) and a positive total;
+        `support` when not, else `None`."""
         count = len(values) - 2
         support = [amount > 0.0 for amount in values[:count]]
+        if law is not None:
+            feeds = inlets_of(law, values[:count])
+            fed = frozenset(i for feed in feeds for i, a in enumerate(feed) if a > 0.0)
+            count = len(law.components)
+            reachable = formable(law, fed)
+            support = [i in reachable for i in range(count)]
         for slot in claim.slots:
             if len(slot.n) != count or any(
                 a != 0.0 for a, held in zip(slot.n, support, strict=True) if not held
@@ -1437,6 +1498,8 @@ class _Verifier:
         inlets = [self.streams[c] for c in unit.inlets]
         outlets = [self.streams[c] for c in unit.outlets]
         name = unit.instance
+        if unit.conserved is not None and "elements" in unit.conserved.points.values():
+            return self._element_balances(unit, inlets, outlets)
         absent = next((xi for xi, _ in unit.reactions if xi not in self.at), None)
         if absent is not None:
             return [
@@ -1465,6 +1528,31 @@ class _Verifier:
                 )
             )
         return found
+
+    def _element_balances(
+        self, unit: UnitTerms, inlets: Sequence[StreamSlots], outlets: Sequence[StreamSlots]
+    ) -> list[CheckResult]:
+        """Check (3) of a unit that conserves elements only: per element Σ_out - Σ_in of its
+        amounts in the slots, within the flow tolerance (X13-spec section 4, V1)."""
+        model = self.e.fresh_material()[0]
+        point = f"{unit.instance}#{next(iter(unit.conserved.points))}"  # type: ignore[union-attr]
+        law = self.reactor_law(point, model)
+        assert law is not None
+        return [
+            evaluated(
+                id=f"material_balance.{unit.instance}.{name}",
+                category="material_balance",
+                subject=unit.instance,
+                value=math.fsum(
+                    sign * float(a) * self.at[s.amounts[i]]
+                    for sign, streams in ((1.0, outlets), (-1.0, inlets))
+                    for s in streams
+                    for i, a in enumerate(row)
+                ),
+                tolerance=KIND_TOLERANCE["molar_flow"],
+            )
+            for name, row in zip(law.names, law.rows, strict=True)
+        ]
 
     def heats(self, unit: UnitTerms) -> tuple[float, ...]:
         """The heat into `unit` (ADR 0001 D4.1) per energy port, the unconnected ones first."""
@@ -1603,10 +1691,94 @@ class _Verifier:
             composition = model.composition(self.e.solver_model.point_composition(point).key)
             provider = composition.provider
             context = EvaluationContext(composition.method, provider.describe().data_sha256)
+            records = model.components(composition.key)
+            law = self.reactor_law(point, model)
+            if law is not None:  # phase equilibrium is judged at the amounts the reactions leave
+                state = replace(state, n=_leaving(state))
+                reads = read_claim(provider, context, claim, {LN_PHI})
+                mixture = claimed_mixture(getattr(provider, "face", None), records, claim, reads)
+                feeds = inlets_of(law, values[:count])
+                found += equilibrium_checks(point.partition("#")[0], law, feeds, mixture)
+            found += self._rate_rows(point, provider, context, records, claim)
+            found += self._path_rows(point, composition, records, claim)
             found += phase_check(provider, state, entry, context)
         if self.e.phase_report is not None:
             found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
         return found, self._stream_rows(found, model)
+
+    def _rate_rows(
+        self,
+        point: str,
+        provider: Any,
+        context: EvaluationContext,
+        records: Records,
+        claim: ClaimedState,
+    ) -> list[CheckResult]:
+        """V6 at a unit's point `rx` (`verify/rate_check.py`); none for a unit without rates."""
+        name, _, local = point.partition("#")
+        unit = next((u for u in self.e.units if u.instance == name and u.rates), None)
+        if unit is None or local != "rx":
+            return []
+        kinetic = KineticUnit(
+            name,
+            unit.parameter("volume", self.at),
+            unit.rates,
+            {rate.extent: self.at[rate.extent] for rate in unit.rates},
+            KIND_TOLERANCE["molar_flow"],
+            frozenset(r for held, r in self.e.resting if held == name),
+        )
+        reads = read_claim(provider, context, claim, wanted(unit.rates))
+        return rate_checks(
+            kinetic, claimed_mixture(getattr(provider, "face", None), records, claim, reads)
+        )
+
+    def _path_rows(
+        self, point: str, composition: Any, records: Records, claim: ClaimedState
+    ) -> list[CheckResult]:
+        """V7 at the last node of a plug-flow reactor (`verify/plug_flow_check.py`), with
+        `rate_at_rest` at its outlet and, for an isothermal one, `isothermal`."""
+        name, _, local = point.partition("#")
+        unit = next((u for u in self.e.units if u.instance == name), None)
+        if unit is None or unit.path is None:
+            return []
+        if local.rpartition(".")[2] != str(len(unit.path.extents[0])):
+            return []
+        fed = [self.streams[c] for c in unit.inlets]
+        out = self.streams[unit.outlets[0]]
+        feed = tuple(sum(self.at[s.amounts[k]] for s in fed) for k in range(len(out.amounts)))
+        enthalpy = math.fsum(self.mass_flow(s) * self.at[s.h] for s in fed)
+        held = unit.path.temperature
+        plug = PlugUnit(
+            name,
+            unit.path.elements,
+            unit.parameter("volume", self.at),
+            unit.rates,
+            feed,
+            enthalpy,
+            self.mass_flow(out) * self.at[out.h] - enthalpy,
+            claim.pressure,
+            None if held is None else self.at[held],
+            claim.temperature,
+            outlet_extents(unit.path, self.at),
+        )
+        total = math.fsum(self.at[n] for n in out.amounts)
+        fractions = {
+            c: self.at[n] / total for c, n in zip(out.components, out.amounts, strict=True)
+        }
+        resting = frozenset(r for held_by, r in self.e.resting if held_by == name)
+        kinetic = KineticUnit(name, plug.volume, unit.rates, {}, 0.0, resting)
+        phase = claim.signature[0].partition(".")[0]
+        method = (composition.provider, records, phase, composition.method)
+        held_at = (
+            []
+            if plug.temperature is None
+            else [isothermal_check(plug, *method, self.unit_tolerance(name))]
+        )
+        return [
+            discretisation_check(plug, *method),
+            *held_at,
+            *rest_checks(kinetic, fractions, claim.pressure),
+        ]
 
     def _stream_rows(self, phase: list[CheckResult], model: MaterialModel) -> list[CheckResult]:
         """Check (6)'s row per connection, from check (5)'s rows `phase` (ADR 0081 D5), each
@@ -1642,7 +1814,12 @@ class _Verifier:
         quantity, kind = spec[0]
         flow, tolerance = None, None
         if quantity in ("h", "s"):
-            masses = self._masses(variables[:count])
+            width = len(claim.slots[0].n)  # below `count` where a reactor has several inlets
+            masses = [
+                mass
+                for k in range(0, count, width)
+                for mass in self._masses(variables[k : min(k + width, count)])
+            ]
             factor = {
                 "specific": math.fsum(m * n for m, n in zip(masses, values[:count], strict=True)),
                 "molar": math.fsum(values[:count]),
@@ -2037,6 +2214,11 @@ class _Verifier:
                 )
             )
         return found
+
+
+def _leaving(state: PhasePoint) -> tuple[float, ...]:
+    """The amounts of all phases of `state`."""
+    return tuple(map(math.fsum, zip(*state.compositions, strict=True)))
 
 
 def _reconciled(

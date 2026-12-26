@@ -74,7 +74,7 @@ def _opened(
     count = len(inputs) - 2
     symbols = model.state_point(
         POINT,
-        StateInputs(tuple(f"n{c}" for c in range(count)), ("a", "b")),
+        StateInputs((tuple(f"n{c}" for c in range(count)),), ("a", "b")),
         spec,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

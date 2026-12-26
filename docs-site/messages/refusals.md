@@ -797,28 +797,6 @@ Attribute psd of substream solid in definition slurry is declared more than once
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#attribute_redundant
 ```
 
-<a id="balance_source_unexplained"></a>
-
-## `balance_source_unexplained`: A held amount changed without a cause
-
-**Kind:** Internal error in OpenFlowsheet: please report it.
-
-- **Summary:** The amount &lt;column&gt; changed by more than its connections carried.
-- **Why:** The unit has no reactions, so only the streams that enter and leave it can change what it holds. In this run the balance equation of the unit and its declared connections disagree. That is a fault in the unit model, not in the flowsheet. OpenFlowsheet stops the run and keeps the results up to that moment.
-- **Do:** Report the fault with the flowsheet and the scenario. Do not use the results of this unit.
-- **Parameters:** `column` (text)
-
-Example:
-
-```text
-The amount drum@mixed#cv~N[H2O] changed by more than its connections carried.
-  Why:     The unit has no reactions, so only the streams that enter and leave it can change what it holds. In this run the balance equation of the unit and its declared connections disagree. That is a fault in the unit model, not in the flowsheet. OpenFlowsheet stops the run and keeps the results up to that moment.
-  Do:      Report the fault with the flowsheet and the scenario. Do not use the results of this unit.
-  Kind:    Internal error in OpenFlowsheet: please report it.
-  Code:    balance_source_unexplained (openflowsheet explain balance_source_unexplained)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#balance_source_unexplained
-```
-
 <a id="basis_mismatch"></a>
 
 ## `basis_mismatch`: Basis mismatch
@@ -1091,52 +1069,38 @@ The capability flash:PH is not known, so the extension that declares it is not l
 
 - **Summary:** Refused: certificate unmapped.
 
-<a id="checkpoint_incompatible"></a>
+<a id="charged_reaction_unsupported"></a>
 
-## `checkpoint_incompatible`: The checkpoint belongs to another run
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** This run cannot continue from the checkpoint: "&lt;field&gt;" differs.
-- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
-- **Do:** Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
-- **Parameters:** `field` (text)
-- **See also:** [`checkpoint_unsupported`](#checkpoint_unsupported)
-
-Example:
-
-```text
-This run cannot continue from the checkpoint: "inputs_sha256" differs.
-  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
-  Do:      Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    checkpoint_incompatible (openflowsheet explain checkpoint_incompatible)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#checkpoint_incompatible
-```
-
-<a id="checkpoint_unsupported"></a>
-
-## `checkpoint_unsupported`: This run kind cannot continue from a checkpoint
+## `charged_reaction_unsupported`: A reactor with a charged component is not supported
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run kind "&lt;kind&gt;" cannot resume from a checkpoint.
-- **Why:** resume_from continues a run from a checkpoint that an earlier run wrote. This run kind writes no checkpoints in this version, so there is no state it could continue from.
-- **Do:** Submit the run without resume_from: it starts from the beginning.
-- **Parameters:** `kind` (text)
-- **Not supported:** missing capability: resuming this run kind
-- **See also:** [`run_kind_unavailable`](#run_kind_unavailable), [`checkpoint_incompatible`](#checkpoint_incompatible)
+- **Summary:** Unit &lt;instance&gt; cannot be set up: component &lt;component&gt; carries an electric charge.
+- **Why:** With ions present, the reaction equilibrium also needs a charge balance and activities of ions in solution. This version has neither, so it does not compute such a reactor.
+- **Do:** Describe the system with neutral components, or remove &lt;component&gt; from the reactor.
+- **Parameters:** `instance` (text), `component` (text)
+- **Not supported:** missing capability: reactors with charged components
 
 Example:
 
 ```text
-The run kind "simulation" cannot resume from a checkpoint.
-  Why:     resume_from continues a run from a checkpoint that an earlier run wrote. This run kind writes no checkpoints in this version, so there is no state it could continue from.
-  Do:      Submit the run without resume_from: it starts from the beginning.
+Unit R-101 cannot be set up: component Na+ carries an electric charge.
+  Why:     With ions present, the reaction equilibrium also needs a charge balance and activities of ions in solution. This version has neither, so it does not compute such a reactor.
+  Do:      Describe the system with neutral components, or remove Na+ from the reactor.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    checkpoint_unsupported (openflowsheet explain checkpoint_unsupported)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#checkpoint_unsupported
+  Code:    charged_reaction_unsupported (openflowsheet explain charged_reaction_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#charged_reaction_unsupported
 ```
+
+<a id="checkpoint_incompatible"></a>
+
+## `checkpoint_incompatible`: Checkpoint incompatible
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: checkpoint incompatible.
 
 <a id="claim_absent"></a>
 
@@ -1331,6 +1295,29 @@ Component H2O cannot take part in this reaction: its record gives no formation d
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: components unsupported.
+
+<a id="condensed_phase_unsupported"></a>
+
+## `condensed_phase_unsupported`: A reacting component is a pure solid
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit &lt;instance&gt; cannot be set up: the reacting component &lt;component&gt; is described as a solid.
+- **Why:** The equilibrium calculation lets every reacting component dissolve in each fluid phase. A pure solid is either there or not there, by a separate condition that this version does not solve. The result could hold a solid that does not form.
+- **Do:** Leave &lt;component&gt; out of the reactor and judge the formation of the solid separately, or use a record of the component as a gas or liquid.
+- **Parameters:** `instance` (text), `component` (text)
+- **Not supported:** missing capability: reaction equilibrium with the pure solid {component!raw}
+
+Example:
+
+```text
+Unit R-101 cannot be set up: the reacting component C is described as a solid.
+  Why:     The equilibrium calculation lets every reacting component dissolve in each fluid phase. A pure solid is either there or not there, by a separate condition that this version does not solve. The result could hold a solid that does not form.
+  Do:      Leave C out of the reactor and judge the formation of the solid separately, or use a record of the component as a gas or liquid.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    condensed_phase_unsupported (openflowsheet explain condensed_phase_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#condensed_phase_unsupported
+```
 
 <a id="connection_kind_unsupported"></a>
 
@@ -1540,28 +1527,17 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-- **Summary:** The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own: &lt;rows&gt;.
-- **Why:** At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+- **Summary:** The run in time is not possible: with the amounts and energies held given, the equations &lt;rows&gt; have no variable left to determine.
+- **Why:** At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
 - **Do:** Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
-- **Parameters:** `rows` (text, optional)
+- **Parameters:** `rows` (text)
 - **See also:** [`dae_index_near_singular`](notices.md#dae_index_near_singular), [`initial_state_undetermined`](#initial_state_undetermined)
 
 Example:
 
 ```text
-The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own: V1.volume_state.
-  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
-  Do:      Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    dae_index_unsupported (openflowsheet explain dae_index_unsupported)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#dae_index_unsupported
-```
-
-Example:
-
-```text
-The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own.
-  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+The run in time is not possible: with the amounts and energies held given, the equations V1.volume_state have no variable left to determine.
+  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
   Do:      Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    dae_index_unsupported (openflowsheet explain dae_index_unsupported)
@@ -1649,43 +1625,21 @@ The extension lca needs the optional dependencies of the extra lca, which are no
 
 <a id="differential_map_invalid"></a>
 
-## `differential_map_invalid`: A unit's map of its rates to its held amounts is wrong
+## `differential_map_invalid`: The differential map of a compiled problem is inconsistent
 
 **Kind:** Internal error in OpenFlowsheet: please report it.
 
-- **Summary:** The differential map of unit &lt;instance&gt; is not valid (&lt;reason&gt;, equation &lt;row&gt;).
-- **Why:** In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
-- **Do:** If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
-- **Parameters:** `reason` (text), `instance` (text, optional), `row` (text, optional)
+- **Summary:** The compiled problem's differential map is not valid (&lt;reason&gt;).
+- **Why:** In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one.
+- **Do:** Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it.
+- **Parameters:** `reason` (text)
 
 Example:
 
 ```text
-The differential map of unit V-101 is not valid (column_role, equation level_rate).
-  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
-  Do:      If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
-  Kind:    Internal error in OpenFlowsheet: please report it.
-  Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
-```
-
-Example:
-
-```text
-The differential map of unit V-101 is not valid (holdup_layout).
-  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
-  Do:      If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
-  Kind:    Internal error in OpenFlowsheet: please report it.
-  Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
-```
-
-Example:
-
-```text
-The differential map is not valid (repeated_column).
-  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
-  Do:      If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
+The compiled problem's differential map is not valid (repeated_column).
+  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one.
+  Do:      Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it.
   Kind:    Internal error in OpenFlowsheet: please report it.
   Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
@@ -1713,26 +1667,26 @@ Directory 'notes' is not empty and does not hold a project; a project needs a ne
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#directory_not_empty
 ```
 
-<a id="discrete_state_not_adjacent"></a>
+<a id="discretisation_unresolved"></a>
 
-## `discrete_state_not_adjacent`: An event sets a state to a value it cannot go to
+## `discretisation_unresolved`: The tubular reactor needs more elements
 
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
 
-- **Summary:** An event sets &lt;state&gt; to &lt;value&gt;, which is not possible from its value before the event.
-- **Why:** A discrete state has a fixed list of values, and its unit can allow only some changes between them. For example, the steps of a recipe follow one another. The value here is not in the list, or the change to it is not allowed.
-- **Do:** Correct the value the event sets, or let the event happen only when the state has a value from which the change is allowed.
-- **Parameters:** `state` (text), `value` (text)
+- **Summary:** Unit &lt;instance&gt; is not resolved with &lt;elements&gt; elements along its length.
+- **Why:** The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets.
+- **Do:** Increase the number of elements of the unit, for example by a factor of two to four, and solve again.
+- **Parameters:** `instance` (text), `elements` (text)
 
 Example:
 
 ```text
-An event sets R1~x[segment] to 3, which is not possible from its value before the event.
-  Why:     A discrete state has a fixed list of values, and its unit can allow only some changes between them. For example, the steps of a recipe follow one another. The value here is not in the list, or the change to it is not allowed.
-  Do:      Correct the value the event sets, or let the event happen only when the state has a value from which the change is allowed.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    discrete_state_not_adjacent (openflowsheet explain discrete_state_not_adjacent)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#discrete_state_not_adjacent
+Unit R-101 is not resolved with 8 elements along its length.
+  Why:     The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets.
+  Do:      Increase the number of elements of the unit, for example by a factor of two to four, and solve again.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    discretisation_unresolved (openflowsheet explain discretisation_unresolved)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#discretisation_unresolved
 ```
 
 <a id="display_unit_unsupported"></a>
@@ -1826,28 +1780,6 @@ The display units preference was not read: item 1.000 (eng) is not a preset or a
 
 - **Summary:** Refused: dormancy form disagrees.
 
-<a id="dynamic_variant_ambiguous"></a>
-
-## `dynamic_variant_ambiguous`: A unit has more than one dynamic variant
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** Unit &lt;instance&gt; has more than one dynamic variant: &lt;variants&gt;.
-- **Why:** A run in time replaces a steady unit by the variant that holds material or energy. Several models are registered as a variant of this unit's model, and they can describe different equipment, so none is chosen.
-- **Do:** Name the variant of &lt;instance&gt; in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady.
-- **Parameters:** `instance` (text), `variants` (text)
-
-Example:
-
-```text
-Unit drum has more than one dynamic variant: std.flash.dynamic, my.flash.dynamic.
-  Why:     A run in time replaces a steady unit by the variant that holds material or energy. Several models are registered as a variant of this unit's model, and they can describe different equipment, so none is chosen.
-  Do:      Name the variant of drum in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    dynamic_variant_ambiguous (openflowsheet explain dynamic_variant_ambiguous)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#dynamic_variant_ambiguous
-```
-
 <a id="efficiency_outside_interval"></a>
 
 ## `efficiency_outside_interval`: Efficiency outside interval
@@ -1857,6 +1789,29 @@ Unit drum has more than one dynamic variant: std.flash.dynamic, my.flash.dynamic
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: efficiency outside interval.
+
+<a id="elements_unknown"></a>
+
+## `elements_unknown`: A reactor needs the elemental composition of a component that has none
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Unit &lt;instance&gt; cannot be set up: the record of component &lt;component&gt; does not state its elements.
+- **Why:** An equilibrium reactor conserves the atoms of every element, or measures its reactions per atom. Without the elemental composition of a component this balance cannot be written, and treating the component as inert would be a guess.
+- **Do:** Use a record of the component that states its elements, or take the component out of the reactor.
+- **Parameters:** `instance` (text), `component` (text)
+- **See also:** [`component_not_reaction_consistent`](#component_not_reaction_consistent)
+
+Example:
+
+```text
+Unit R-101 cannot be set up: the record of component X1 does not state its elements.
+  Why:     An equilibrium reactor conserves the atoms of every element, or measures its reactions per atom. Without the elemental composition of a component this balance cannot be written, and treating the component as inert would be a guess.
+  Do:      Use a record of the component that states its elements, or take the component out of the reactor.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    elements_unknown (openflowsheet explain elements_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#elements_unknown
+```
 
 <a id="endpoint_missing"></a>
 
@@ -1902,95 +1857,6 @@ The energy balance of unit 'X1' (external.coupled) is not given: the solution's 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: energy reads undeclared.
-
-<a id="event_chattering"></a>
-
-## `event_chattering`: An event happens again and again
-
-**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-
-- **Summary:** The event &lt;event&gt; happens again and again within a very short time.
-- **Why:** An event that undoes its own condition, or a phase that disappears as fast as it forms, has no next step of a useful length. OpenFlowsheet stops the run there and keeps the results up to that moment.
-- **Do:** Give the event a dead band: switch back at another value than the one that switches it on. For a phase or a controller limit, check the outlets and the feed at that moment.
-- **Parameters:** `event` (text)
-
-Example:
-
-```text
-The event switch_on happens again and again within a very short time.
-  Why:     An event that undoes its own condition, or a phase that disappears as fast as it forms, has no next step of a useful length. OpenFlowsheet stops the run there and keeps the results up to that moment.
-  Do:      Give the event a dead band: switch back at another value than the one that switches it on. For a phase or a controller limit, check the outlets and the feed at that moment.
-  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-  Code:    event_chattering (openflowsheet explain event_chattering)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_chattering
-```
-
-<a id="event_floor_unregistered"></a>
-
-## `event_floor_unregistered`: An event function has a quantity kind without a registered floor
-
-**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-
-- **Summary:** An event cannot be located on a quantity of kind &lt;quantity_kind&gt;: no smallest meaningful value is registered for it.
-- **Why:** An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event.
-- **Do:** Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio.
-- **Parameters:** `quantity_kind` (text)
-- **Not supported:** missing capability: an event on a quantity of this kind
-
-Example:
-
-```text
-An event cannot be located on a quantity of kind diffusivity: no smallest meaningful value is registered for it.
-  Why:     An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event.
-  Do:      Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio.
-  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    event_floor_unregistered (openflowsheet explain event_floor_unregistered)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_floor_unregistered
-```
-
-<a id="event_location_failed"></a>
-
-## `event_location_failed`: The moment of an event could not be found
-
-**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-
-- **Summary:** The moment at which &lt;event&gt; happens could not be found.
-- **Why:** A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
-- **Do:** Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
-- **Parameters:** `event` (text)
-
-Example:
-
-```text
-The moment at which phase_set:V1#cv happens could not be found.
-  Why:     A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
-  Do:      Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
-  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-  Code:    event_location_failed (openflowsheet explain event_location_failed)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_location_failed
-```
-
-<a id="event_target_duplicate"></a>
-
-## `event_target_duplicate`: One event sets one quantity twice
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The event &lt;event&gt; has two actions on &lt;target&gt;.
-- **Why:** The actions of one event happen together. With two actions on one quantity it is not defined which value holds afterwards. OpenFlowsheet does not choose one, even when both values are equal.
-- **Do:** Keep one of the two actions on &lt;target&gt;. To change it twice, use two events, ordered by their priority.
-- **Parameters:** `event` (text), `target` (text)
-
-Example:
-
-```text
-The event trip has two actions on specification:q_drum.
-  Why:     The actions of one event happen together. With two actions on one quantity it is not defined which value holds afterwards. OpenFlowsheet does not choose one, even when both values are equal.
-  Do:      Keep one of the two actions on specification:q_drum. To change it twice, use two events, ordered by their priority.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    event_target_duplicate (openflowsheet explain event_target_duplicate)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_target_duplicate
-```
 
 <a id="exchanger_specification"></a>
 
@@ -2280,28 +2146,6 @@ The feed of substream liquid on connection C1 is not electroneutral.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#feed_not_electroneutral
 ```
 
-<a id="fill_undetermined"></a>
-
-## `fill_undetermined`: The start contents are not determined by temperature and pressure
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The start contents of &lt;instance&gt; are not determined: one component is at its boiling point at the temperature and pressure given.
-- **Why:** At its boiling point a pure component can be all liquid, all vapour or any mixture of the two. Temperature and pressure then do not say how much of each the vessel holds.
-- **Do:** Give a temperature or a pressure away from the boiling point, or give the amount and the energy held as start values instead of a fill.
-- **Parameters:** `instance` (text)
-
-Example:
-
-```text
-The start contents of drum are not determined: one component is at its boiling point at the temperature and pressure given.
-  Why:     At its boiling point a pure component can be all liquid, all vapour or any mixture of the two. Temperature and pressure then do not say how much of each the vessel holds.
-  Do:      Give a temperature or a pressure away from the boiling point, or give the amount and the energy held as start values instead of a fill.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    fill_undetermined (openflowsheet explain fill_undetermined)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fill_undetermined
-```
-
 <a id="fit_data_insufficient"></a>
 
 ## `fit_data_insufficient`: A table has too few distinct temperatures to fit
@@ -2426,29 +2270,6 @@ The formula of component CH3OH does not match its elemental composition.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#formula_elements_invalid
 ```
 
-<a id="functional_program_invalid"></a>
-
-## `functional_program_invalid`: A functional program is not valid
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The functional program is not valid at &lt;pointer&gt;.
-- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
-- **Do:** Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
-- **Parameters:** `pointer` (text)
-- **See also:** [`expression_invalid`](#expression_invalid)
-
-Example:
-
-```text
-The functional program is not valid at /outputs/0/expression.
-  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
-  Do:      Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    functional_program_invalid (openflowsheet explain functional_program_invalid)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#functional_program_invalid
-```
-
 <a id="grant_exceeds_caller"></a>
 
 ## `grant_exceeds_caller`: A grant beyond the caller's own
@@ -2491,29 +2312,6 @@ The amount of group TOTAL_C of substream liquid on connection C1 is negative.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    group_amount_negative (openflowsheet explain group_amount_negative)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#group_amount_negative
-```
-
-<a id="holdup_dormancy_unsupported"></a>
-
-## `holdup_dormancy_unsupported`: A vessel became empty
-
-**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-
-- **Summary:** The unit &lt;unit&gt; became empty, and this version cannot continue a run with an empty vessel.
-- **Why:** The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept.
-- **Do:** End the run before this moment, or change the feed or the outlet so that something stays in the vessel.
-- **Parameters:** `unit` (text)
-- **Not supported:** missing capability: a run that goes on with an empty vessel
-
-Example:
-
-```text
-The unit V1 became empty, and this version cannot continue a run with an empty vessel.
-  Why:     The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept.
-  Do:      End the run before this moment, or change the feed or the outlet so that something stays in the vessel.
-  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    holdup_dormancy_unsupported (openflowsheet explain holdup_dormancy_unsupported)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#holdup_dormancy_unsupported
 ```
 
 <a id="holdup_kind_builtin_only"></a>
@@ -2651,40 +2449,6 @@ Row U1.energy reads an output of phase LIQUID directly, and that phase is not pr
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: a column specification asks for more than the column can deliver at these conditions (for example more product than the feed holds).
-
-<a id="initial_solve_not_converged"></a>
-
-## `initial_solve_not_converged`: The solve for the steady start did not converge
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The steady state asked for as the start was not found: the solve ended &lt;outcome&gt;; possibly not determined: &lt;columns&gt;.
-- **Why:** The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this.
-- **Do:** Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller.
-- **Parameters:** `outcome` (code), `columns` (text, optional)
-- **See also:** [`initial_state_undetermined`](#initial_state_undetermined)
-
-Example:
-
-```text
-The steady state asked for as the start was not found: the solve ended LINEAR_SOLVE_FAILED; possibly not determined: V1@main~N[H2O]#cv.
-  Why:     The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this.
-  Do:      Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    initial_solve_not_converged (openflowsheet explain initial_solve_not_converged)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initial_solve_not_converged
-```
-
-Example:
-
-```text
-The steady state asked for as the start was not found: the solve ended MAX_ITERATIONS.
-  Why:     The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this.
-  Do:      Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    initial_solve_not_converged (openflowsheet explain initial_solve_not_converged)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initial_solve_not_converged
-```
 
 <a id="initial_state_incomplete"></a>
 
@@ -3139,10 +2903,10 @@ The state was computed with the property method cubic.pr-v1, but the revision as
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;); unit: &lt;instance&gt;.
+- **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;).
 - **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
 - **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;. For a controller refused as `proportional_only`, set `law: pi`.
-- **Parameters:** `mode` (text), `instance` (text, optional), `reason` (text, optional)
+- **Parameters:** `mode` (text), `reason` (text, optional)
 - **Not supported:** missing capability: unit models and runs in mode {mode!raw}
 - **See also:** [`construct_unavailable`](#construct_unavailable)
 
@@ -3423,29 +3187,6 @@ The solve stopped: no step along its search direction reduced the error.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#out_of_domain
 ```
 
-<a id="outlet_flow_reversal"></a>
-
-## `outlet_flow_reversal`: An outlet flow turned round
-
-**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-
-- **Summary:** The flow through the outlet &lt;port&gt; of &lt;unit&gt; would run back into the vessel.
-- **Why:** The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the moment the flow turns round, and its results are kept.
-- **Do:** Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment.
-- **Parameters:** `unit` (text), `port` (text)
-- **Not supported:** missing capability: flow back through an outlet, or a check valve
-
-Example:
-
-```text
-The flow through the outlet vapor of drum would run back into the vessel.
-  Why:     The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the moment the flow turns round, and its results are kept.
-  Do:      Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment.
-  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    outlet_flow_reversal (openflowsheet explain outlet_flow_reversal)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#outlet_flow_reversal
-```
-
 <a id="parameter_binding_conflict"></a>
 
 ## `parameter_binding_conflict`: A parameter is bound more than once
@@ -3553,29 +3294,6 @@ The parameter set S10-wilson-ig-real-v1 has the component CH3OH, which matches n
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: parameter unit unsupported.
-
-<a id="parameter_unknown"></a>
-
-## `parameter_unknown`: A unit does not have this parameter
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** Unit &lt;instance&gt; takes no parameter &lt;parameter&gt; here.
-- **Why:** In a run in time a unit can be replaced by its dynamic variant, which has parameters of its own. The scenario gives only those the steady model does not have; the others stay in the flowsheet. The parameter named is declared by neither model, or the flowsheet already gives it.
-- **Do:** Correct the name, or remove the parameter. A value the steady model also has is changed in the flowsheet, not in the scenario.
-- **Parameters:** `instance` (text), `parameter` (text)
-- **See also:** [`parameter_missing`](#parameter_missing)
-
-Example:
-
-```text
-Unit drum takes no parameter area here.
-  Why:     In a run in time a unit can be replaced by its dynamic variant, which has parameters of its own. The scenario gives only those the steady model does not have; the others stay in the flowsheet. The parameter named is declared by neither model, or the flowsheet already gives it.
-  Do:      Correct the name, or remove the parameter. A value the steady model also has is changed in the flowsheet, not in the scenario.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    parameter_unknown (openflowsheet explain parameter_unknown)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#parameter_unknown
-```
 
 <a id="parameter_unreadable"></a>
 
@@ -4112,14 +3830,14 @@ The provenance of the value at /molar_mass has no origin, or names a source the 
 
 <a id="quantity_kind_mismatch"></a>
 
-## `quantity_kind_mismatch`: A quantity kind does not match its target
+## `quantity_kind_mismatch`: A specification's kind does not match its target
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-- **Summary:** The kind of specification &lt;specification&gt; does not match the quantity kind of its target.The value that event &lt;event&gt; gives &lt;target&gt; is of another quantity kind than that target.
+- **Summary:** The kind of specification &lt;specification&gt; does not match the quantity kind of its target.
 - **Why:** A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units.
-- **Do:** Change the kind of &lt;specification&gt; to the target's, or point it at a target of the kind it states.Let the event &lt;event&gt; take its value from an output of the target's kind, or give a number.
-- **Parameters:** `specification` (text, optional), `event` (text, optional), `target` (text, optional)
+- **Do:** Change the kind of &lt;specification&gt; to the target's, or point it at a target of the kind it states.
+- **Parameters:** `specification` (text)
 - **See also:** [`amount_basis_mismatch`](#amount_basis_mismatch), [`signal_kind_mismatch`](#signal_kind_mismatch)
 
 Example:
@@ -4133,15 +3851,27 @@ The kind of specification SP1 does not match the quantity kind of its target.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#quantity_kind_mismatch
 ```
 
+<a id="rate_equilibrium_inconsistent"></a>
+
+## `rate_equilibrium_inconsistent`: A reversible rate must be driven by fugacities
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Reaction &lt;reaction&gt; of set &lt;set&gt; is reversible, but its rate is not written in fugacities.
+- **Why:** The equilibrium constant follows from the property method, whose equilibrium is a condition on fugacities. A reversible rate in partial pressures or concentrations becomes zero at another composition, so a very long reactor would not reach the equilibrium of the method.
+- **Do:** Set the driving force of the reaction set to fugacity, or make the reaction irreversible.
+- **Parameters:** `set` (text), `reaction` (text)
+- **See also:** [`rate_order_unsupported`](#rate_order_unsupported)
+
 Example:
 
 ```text
-The value that event trip gives specification:q_drum is of another quantity kind than that target.
-  Why:     A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units.
-  Do:      Let the event trip take its value from an output of the target's kind, or give a number.
+Reaction r1 of set rx is reversible, but its rate is not written in fugacities.
+  Why:     The equilibrium constant follows from the property method, whose equilibrium is a condition on fugacities. A reversible rate in partial pressures or concentrations becomes zero at another composition, so a very long reactor would not reach the equilibrium of the method.
+  Do:      Set the driving force of the reaction set to fugacity, or make the reaction irreversible.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    quantity_kind_mismatch (openflowsheet explain quantity_kind_mismatch)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#quantity_kind_mismatch
+  Code:    rate_equilibrium_inconsistent (openflowsheet explain rate_equilibrium_inconsistent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#rate_equilibrium_inconsistent
 ```
 
 <a id="rate_not_finite"></a>
@@ -4153,6 +3883,30 @@ The value that event trip gives specification:q_drum is of another quantity kind
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: rate not finite.
+
+<a id="rate_order_unsupported"></a>
+
+## `rate_order_unsupported`: A reaction order between zero and one, or below zero, is not supported
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Reaction &lt;reaction&gt; of set &lt;set&gt; has an unsupported order in component &lt;component&gt;: an order, and for a reversible reaction also the order of the reverse rate, must be 0 or at least 1.
+- **Why:** With an order between 0 and 1 the rate changes infinitely fast where the component is absent, and with a negative order the rate itself is infinite there. The equations then have no usable derivative at a feed without that component. For a reversible reaction the reverse order is the forward order plus the stoichiometric coefficient.
+- **Do:** Use orders of 0 or of 1 and above. For a reversible reaction, also check that each order plus the coefficient of that component meets the rule.
+- **Parameters:** `set` (text), `reaction` (text), `component` (text)
+- **Not supported:** missing capability: reaction orders below zero or between zero and one
+- **See also:** [`rate_equilibrium_inconsistent`](#rate_equilibrium_inconsistent)
+
+Example:
+
+```text
+Reaction r1 of set rx has an unsupported order in component CO: an order, and for a reversible reaction also the order of the reverse rate, must be 0 or at least 1.
+  Why:     With an order between 0 and 1 the rate changes infinitely fast where the component is absent, and with a negative order the rate itself is infinite there. The equations then have no usable derivative at a feed without that component. For a reversible reaction the reverse order is the forward order plus the stoichiometric coefficient.
+  Do:      Use orders of 0 or of 1 and above. For a reversible reaction, also check that each order plus the coefficient of that component meets the rule.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    rate_order_unsupported (openflowsheet explain rate_order_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#rate_order_unsupported
+```
 
 <a id="reactant_exhausted"></a>
 
@@ -4206,6 +3960,143 @@ Reaction ammonia_synthesis does not conserve H: its stoichiometric coefficients 
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    reaction_element_imbalance (openflowsheet explain reaction_element_imbalance)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_element_imbalance
+```
+
+<a id="reaction_equilibrium_not_converged"></a>
+
+## `reaction_equilibrium_not_converged`: The reaction equilibrium of a reactor was not found
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The reaction equilibrium in unit &lt;instance&gt; was not found (the calculation stopped in stage &lt;stage&gt;).
+- **Why:** The composition, the phases and, for a given heat duty, the temperature are found by steps that lower the Gibbs energy. The steps ended without a state that meets the tolerances. No unfinished state is returned.
+- **Do:** Change the temperature, the pressure or the feed slightly. A state extremely close to a phase boundary or to a critical point can cause this.
+- **Parameters:** `instance` (text), `stage` (text)
+
+Example:
+
+```text
+The reaction equilibrium in unit R-101 was not found (the calculation stopped in stage steps).
+  Why:     The composition, the phases and, for a given heat duty, the temperature are found by steps that lower the Gibbs energy. The steps ended without a state that meets the tolerances. No unfinished state is returned.
+  Do:      Change the temperature, the pressure or the feed slightly. A state extremely close to a phase boundary or to a critical point can cause this.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reaction_equilibrium_not_converged (openflowsheet explain reaction_equilibrium_not_converged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_equilibrium_not_converged
+```
+
+<a id="reaction_phase_ambiguous"></a>
+
+## `reaction_phase_ambiguous`: Two phases in a reactor with reaction rates
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The contents of unit &lt;instance&gt; split into more than one phase (&lt;signature&gt;), and the model does not say in which phase the reactions run.
+- **Why:** A reaction rate is given per volume of reacting fluid. With a vapour and a liquid present, the result depends on which phase reacts and on the volume it fills. Neither is part of this model.
+- **Do:** Change the temperature, the pressure or the feed so that one phase remains, or separate the phases before the reactor.
+- **Parameters:** `instance` (text), `signature` (text)
+- **Not supported:** missing capability: reaction rates in a reactor with more than one phase
+
+Example:
+
+```text
+The contents of unit R-101 split into more than one phase (liquid_like+vapour_like), and the model does not say in which phase the reactions run.
+  Why:     A reaction rate is given per volume of reacting fluid. With a vapour and a liquid present, the result depends on which phase reacts and on the volume it fills. Neither is part of this model.
+  Do:      Change the temperature, the pressure or the feed so that one phase remains, or separate the phases before the reactor.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    reaction_phase_ambiguous (openflowsheet explain reaction_phase_ambiguous)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_phase_ambiguous
+```
+
+<a id="reaction_rows"></a>
+
+## `reaction_rows`: The derivatives of a reaction equilibrium do not exist
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the reaction equilibrium has no derivatives.
+- **Why:** The solution of the flowsheet needs to know how the equilibrium changes with its inputs. At this state the equations of the equilibrium are singular, as at the limit of stability of a phase or where a mixture reacts and boils at constant composition.
+- **Do:** Move the pressure or the temperature of the reactor slightly, or give its heat duty instead of its temperature.
+- **Parameters:** `point` (text)
+- **See also:** [`reaction_equilibrium_not_converged`](#reaction_equilibrium_not_converged)
+
+Example:
+
+```text
+At R-101#rx the reaction equilibrium has no derivatives.
+  Why:     The solution of the flowsheet needs to know how the equilibrium changes with its inputs. At this state the equations of the equilibrium are singular, as at the limit of stability of a phase or where a mixture reacts and boils at constant composition.
+  Do:      Move the pressure or the temperature of the reactor slightly, or give its heat duty instead of its temperature.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reaction_rows (openflowsheet explain reaction_rows)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_rows
+```
+
+<a id="reaction_slot_limit"></a>
+
+## `reaction_slot_limit`: More phases than a reaction equilibrium can have
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** A reaction equilibrium was asked for with more phases than it can have (&lt;count&gt;).
+- **Why:** By the phase rule, each independent reaction lowers the number of phases that can exist together at a given temperature and pressure. A state with more phases than that is not an equilibrium state.
+- **Do:** Solve again from the start. If the message returns, report the case.
+- **Parameters:** `count` (text)
+- **See also:** [`reaction_equilibrium_not_converged`](#reaction_equilibrium_not_converged)
+
+Example:
+
+```text
+A reaction equilibrium was asked for with more phases than it can have (3 > 2).
+  Why:     By the phase rule, each independent reaction lowers the number of phases that can exist together at a given temperature and pressure. A state with more phases than that is not an equilibrium state.
+  Do:      Solve again from the start. If the message returns, report the case.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    reaction_slot_limit (openflowsheet explain reaction_slot_limit)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_slot_limit
+```
+
+<a id="reactions_dependent"></a>
+
+## `reactions_dependent`: The reactions of an equilibrium reactor are not independent
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The reactions of unit &lt;instance&gt; are not independent: at least one is a combination of the others.
+- **Why:** At equilibrium only the outlet composition is determined. When one reaction is a sum of others, the same composition follows from many sets of extents, so no single extent per reaction exists.
+- **Do:** Remove a reaction that is a combination of the others. The outlet composition does not change.
+- **Parameters:** `instance` (text)
+- **See also:** [`reactions_not_conservative`](#reactions_not_conservative)
+
+Example:
+
+```text
+The reactions of unit R-101 are not independent: at least one is a combination of the others.
+  Why:     At equilibrium only the outlet composition is determined. When one reaction is a sum of others, the same composition follows from many sets of extents, so no single extent per reaction exists.
+  Do:      Remove a reaction that is a combination of the others. The outlet composition does not change.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    reactions_dependent (openflowsheet explain reactions_dependent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reactions_dependent
+```
+
+<a id="reactions_not_conservative"></a>
+
+## `reactions_not_conservative`: The reactions of an equilibrium reactor do not conserve matter
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The reactions of unit &lt;instance&gt; do not conserve matter: together they can make matter out of nothing or let it vanish.
+- **Why:** Every real reaction conserves mass, so some positive weight per component stays constant in all reactions. No such weights exist for these coefficients. The amounts could then grow without limit, and an equilibrium need not exist.
+- **Do:** Check the signs and values of the stoichiometric coefficients: reactants are negative and products positive.
+- **Parameters:** `instance` (text)
+- **See also:** [`reactions_dependent`](#reactions_dependent)
+
+Example:
+
+```text
+The reactions of unit R-101 do not conserve matter: together they can make matter out of nothing or let it vanish.
+  Why:     Every real reaction conserves mass, so some positive weight per component stays constant in all reactions. No such weights exist for these coefficients. The amounts could then grow without limit, and an equilibrium need not exist.
+  Do:      Check the signs and values of the stoichiometric coefficients: reactants are negative and products positive.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    reactions_not_conservative (openflowsheet explain reactions_not_conservative)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reactions_not_conservative
 ```
 
 <a id="reactivation_seed_unavailable"></a>
@@ -4365,7 +4256,7 @@ The property method composed.pr-c1-v1 cannot be composed on substream mixed: its
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The reactions referenced by unit &lt;instance&gt; cannot be used (&lt;reason&gt;).
-- **Why:** A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+- **Why:** A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics).
 - **Do:** Correct the references of &lt;instance&gt;, or the reaction sets they name, so that reason &lt;reason&gt; no longer holds.
 - **Parameters:** `instance` (text), `reason` (text)
 
@@ -4373,7 +4264,7 @@ Example:
 
 ```text
 The reactions referenced by unit R1 cannot be used (count).
-  Why:     A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided).
+  Why:     A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics).
   Do:      Correct the references of R1, or the reaction sets they name, so that reason count no longer holds.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    references_invalid (openflowsheet explain references_invalid)
@@ -4399,28 +4290,6 @@ An extension was registered after the registry was built and closed.
   Kind:    Internal error in OpenFlowsheet: please report it.
   Code:    registry_closed (openflowsheet explain registry_closed)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#registry_closed
-```
-
-<a id="reinitialisation_failed"></a>
-
-## `reinitialisation_failed`: The state after an event could not be solved
-
-**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-
-- **Summary:** The state just after the event at &lt;time&gt; s was not found: the solve ended &lt;outcome&gt;.
-- **Why:** After an event the contents keep their values and everything else is solved again. That solve did not succeed. The results up to the event are kept.
-- **Do:** Check what the event changes: a value far from the one before it can leave no solution. Make the change smaller, or spread it over time.
-- **Parameters:** `outcome` (code), `time` (text)
-
-Example:
-
-```text
-The state just after the event at 12.5 s was not found: the solve ended LINE_SEARCH_FAILED.
-  Why:     After an event the contents keep their values and everything else is solved again. That solve did not succeed. The results up to the event are kept.
-  Do:      Check what the event changes: a value far from the one before it can leave no solution. Make the change smaller, or spread it over time.
-  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-  Code:    reinitialisation_failed (openflowsheet explain reinitialisation_failed)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reinitialisation_failed
 ```
 
 <a id="request_invalid"></a>
@@ -4574,30 +4443,6 @@ The grant to revoke holds a right this credential does not hold.
 
 - **Summary:** Refused: routing order changed.
 
-<a id="run_kind_unavailable"></a>
-
-## `run_kind_unavailable`: This version lists the run kind but does not run it
-
-**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-
-- **Summary:** The run kind "&lt;kind&gt;" is not available in this version.
-- **Why:** OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package &lt;package&gt;.
-- **Do:** Choose a built run kind: the list_capabilities operation gives each one's status.
-- **Parameters:** `kind` (text), `package` (text)
-- **Not supported:** missing capability: this run kind
-- **See also:** [`model_unsupported`](#model_unsupported)
-
-Example:
-
-```text
-The run kind "transient" is not available in this version.
-  Why:     OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package TX.
-  Do:      Choose a built run kind: the list_capabilities operation gives each one's status.
-  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    run_kind_unavailable (openflowsheet explain run_kind_unavailable)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#run_kind_unavailable
-```
-
 <a id="saturation_absent"></a>
 
 ## `saturation_absent`: The pure component has no saturation at the given pressure or temperature
@@ -4642,28 +4487,6 @@ The audit cannot decide the phase set of connection V: it lies at saturation and
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    saturation_ambiguous (openflowsheet explain saturation_ambiguous)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#saturation_ambiguous
-```
-
-<a id="scenario_revision_mismatch"></a>
-
-## `scenario_revision_mismatch`: The scenario is written for another revision
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The scenario names the revision &lt;found&gt;, but the revision given is &lt;expected&gt;.
-- **Why:** A scenario holds the start, the inputs and the events of a run in time. It names its flowsheet by the hash of the content, because its targets are that flowsheet's units and specifications. Any change of the flowsheet gives another hash.
-- **Do:** Give the revision the scenario names. If the change of the flowsheet is intended, write its hash in the scenario after checking that every target is still the one meant.
-- **Parameters:** `expected` (text), `found` (text)
-
-Example:
-
-```text
-The scenario names the revision 9ab0, but the revision given is 3f1c.
-  Why:     A scenario holds the start, the inputs and the events of a run in time. It names its flowsheet by the hash of the content, because its targets are that flowsheet's units and specifications. Any change of the flowsheet gives another hash.
-  Do:      Give the revision the scenario names. If the change of the flowsheet is intended, write its hash in the scenario after checking that every target is still the one meant.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    scenario_revision_mismatch (openflowsheet explain scenario_revision_mismatch)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#scenario_revision_mismatch
 ```
 
 <a id="schema_invalid"></a>
@@ -4741,28 +4564,6 @@ The quantity kind of signal S1 does not match the quantity at one of its ends.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    signal_kind_mismatch (openflowsheet explain signal_kind_mismatch)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#signal_kind_mismatch
-```
-
-<a id="simultaneous_event_conflict"></a>
-
-## `simultaneous_event_conflict`: Two events at one moment set one quantity to different values
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The events &lt;first&gt; and &lt;second&gt; happen at the same moment and set &lt;target&gt; to different values.
-- **Why:** Events that happen at one moment act together, on the state just before it. If two of them give one quantity different values, the state after them is not defined. OpenFlowsheet does not choose one of the two.
-- **Do:** Let only one of the events set &lt;target&gt;, give both the same value, or change a condition so that they do not happen together.
-- **Parameters:** `target` (text), `first` (text), `second` (text)
-
-Example:
-
-```text
-The events open and close happen at the same moment and set V1~p[opening] to different values.
-  Why:     Events that happen at one moment act together, on the state just before it. If two of them give one quantity different values, the state after them is not defined. OpenFlowsheet does not choose one of the two.
-  Do:      Let only one of the events set V1~p[opening], give both the same value, or change a condition so that they do not happen together.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    simultaneous_event_conflict (openflowsheet explain simultaneous_event_conflict)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#simultaneous_event_conflict
 ```
 
 <a id="single_phase_admissible"></a>
@@ -4915,30 +4716,6 @@ This project has registered no solve policy.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    solve_policy_not_found, in not_found (openflowsheet explain solve_policy_not_found)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#solve_policy_not_found
-```
-
-<a id="solver_route_unavailable"></a>
-
-## `solver_route_unavailable`: This version lists the solver route but does not run it
-
-**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-
-- **Summary:** The solver route "&lt;route&gt;" is not available in this version.
-- **Why:** OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package &lt;package&gt;.
-- **Do:** Choose a built solver route: the list_capabilities operation gives each one's status.
-- **Parameters:** `route` (text), `package` (text)
-- **Not supported:** missing capability: this solver route
-- **See also:** [`model_unsupported`](#model_unsupported)
-
-Example:
-
-```text
-The solver route "transient" is not available in this version.
-  Why:     OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package TX.
-  Do:      Choose a built solver route: the list_capabilities operation gives each one's status.
-  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
-  Code:    solver_route_unavailable (openflowsheet explain solver_route_unavailable)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#solver_route_unavailable
 ```
 
 <a id="source_conflict"></a>
@@ -5625,50 +5402,6 @@ Definition aqueous uses a thermal coordinate that differs from the one the docum
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#thermal_coordinate_mismatch
 ```
 
-<a id="time_input_at_start"></a>
-
-## `time_input_at_start`: An input changes at the start of the run or before it
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** The input of &lt;target&gt; has a breakpoint at or before the start of the run.
-- **Why:** The first value of an input holds from the start, and the start state is computed with it. A change at that same moment would leave open which of the two values the start belongs to.
-- **Do:** Give the value that holds from the start as the first value, and let every breakpoint lie after the start.
-- **Parameters:** `target` (text)
-
-Example:
-
-```text
-The input of specification:n_feed has a breakpoint at or before the start of the run.
-  Why:     The first value of an input holds from the start, and the start state is computed with it. A change at that same moment would leave open which of the two values the start belongs to.
-  Do:      Give the value that holds from the start as the first value, and let every breakpoint lie after the start.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    time_input_at_start (openflowsheet explain time_input_at_start)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_input_at_start
-```
-
-<a id="time_step_refused"></a>
-
-## `time_step_refused`: No time step could be solved
-
-**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-
-- **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;).
-- **Why:** A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
-- **Do:** Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
-- **Parameters:** `reason` (code), `time` (text)
-
-Example:
-
-```text
-The run stopped at 35.2 s: no further time step could be solved (domain).
-  Why:     A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
-  Do:      Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
-  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
-  Code:    time_step_refused (openflowsheet explain time_step_refused)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
-```
-
 <a id="too_few_components"></a>
 
 ## `too_few_components`: The unit model needs more components than the property method represents
@@ -5735,52 +5468,6 @@ The verifier's stability search did not converge in job ideal_vapour, so stabili
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    tpd_unconverged (openflowsheet explain tpd_unconverged)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tpd_unconverged
-```
-
-<a id="trajectory_chunk_corrupt"></a>
-
-## `trajectory_chunk_corrupt`: A part of the trajectory is damaged
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** Chunk &lt;index&gt; of the trajectory is not the file that the run wrote.
-- **Why:** The manifest of a trajectory holds the size and the SHA-256 of each chunk. This file does not have them, so its numbers cannot be trusted and none are returned.
-- **Do:** Restore the file from a copy, or run the job again.
-- **Parameters:** `index` (text)
-- **See also:** [`trajectory_incomplete`](#trajectory_incomplete)
-
-Example:
-
-```text
-Chunk 3 of the trajectory is not the file that the run wrote.
-  Why:     The manifest of a trajectory holds the size and the SHA-256 of each chunk. This file does not have them, so its numbers cannot be trusted and none are returned.
-  Do:      Restore the file from a copy, or run the job again.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    trajectory_chunk_corrupt (openflowsheet explain trajectory_chunk_corrupt)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trajectory_chunk_corrupt
-```
-
-<a id="trajectory_incomplete"></a>
-
-## `trajectory_incomplete`: A part of the trajectory is missing
-
-**Kind:** Input problem: something in the flowsheet or the request needs to change.
-
-- **Summary:** Chunk &lt;index&gt; of the trajectory is missing.
-- **Why:** The chunks of a trajectory follow each other in time. Without this one the result has a gap, and none of its numbers are returned.
-- **Do:** Restore the file from a copy, or run the job again.
-- **Parameters:** `index` (text)
-- **See also:** [`trajectory_chunk_corrupt`](#trajectory_chunk_corrupt)
-
-Example:
-
-```text
-Chunk 3 of the trajectory is missing.
-  Why:     The chunks of a trajectory follow each other in time. Without this one the result has a gap, and none of its numbers are returned.
-  Do:      Restore the file from a copy, or run the job again.
-  Kind:    Input problem: something in the flowsheet or the request needs to change.
-  Code:    trajectory_incomplete (openflowsheet explain trajectory_incomplete)
-  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trajectory_incomplete
 ```
 
 <a id="transport_component_unsupported"></a>

@@ -59,7 +59,7 @@ def one_phase_points(run: Any) -> tuple[dict[str, float], int]:
         pid = f"f6cp:{name}"
         model.state_point(
             pid,
-            StateInputs(amounts, (f"{pid}:h", f"{pid}:P")),
+            StateInputs((amounts,), (f"{pid}:h", f"{pid}:P")),
             fe._SPEC_HP,
             layout.substreams[0].substream,
             PhasePolicy("method", "equilibrium"),

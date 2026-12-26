@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol
 
 from openflowsheet.canonical import document_sha256
 from openflowsheet.units_v2.routing import Routing
@@ -31,10 +31,12 @@ if TYPE_CHECKING:
 __all__ = [
     "DECLARATION_FORMAT",
     "BoundConnection",
+    "BoundRate",
     "BoundReaction",
     "CausalUnitModelV2",
     "ContributionV2",
     "HoldupDecl",
+    "Label",
     "Mode",
     "OpeningView",
     "OwnedVariable",
@@ -92,13 +94,29 @@ type ParameterValue = float | str | Mapping[str, float]
 
 
 @dataclass(frozen=True)
+class BoundRate:
+    """The `power_law` rate of one reaction (ADR 0082 D6), in SI: r = k a^orders, or reversible k
+    (a^orders - a^(orders + ν)/K), k = k_ref exp(-(E_a/R)(1/T - 1/T_ref)), per reactor volume;
+    `orders` holds the non-zero ones in the binding's carried order."""
+
+    driving: Literal["partial_pressure", "fugacity", "concentration"]
+    k_ref: float
+    t_ref: float
+    e_a: float
+    orders: tuple[tuple[str, float], ...]
+    reversible: bool
+
+
+@dataclass(frozen=True)
 class BoundReaction:
     """One of an instance's reactions (Amendment 9-1): its id and, for each non-zero coefficient
     in the binding's carried order, (component, p, q): the coefficient is the rational p / q (ADR
-    0062 D11), used in a row or a check as the double nearest it (`p / q` on Python ints)."""
+    0062 D11), used in a row or a check as the double nearest it (`p / q` on Python ints).
+    `kinetics` is its rate, for a unit whose manifest requires one."""
 
     id: str
     stoichiometry: tuple[tuple[str, int, int], ...]
+    kinetics: BoundRate | None = None
 
 
 @dataclass(frozen=True)
@@ -126,27 +144,48 @@ class StatePointRequest:
     <port>)`, `("rows", (<row id>, ...))` or, in dynamic mode, `("holdup", <control volume>)`: the
     volume's contents, whose extensive outputs are J or m3, not flows), spec and outputs;
     candidates are the method's. `inputs[i]` supplies `spec[i]`; `None` (the manifest omits
-    `inputs`) is the amounts port twice."""
+    `inputs`) is the amounts port twice. `basis` (ADR 0082 D1; `None`: the components) puts the
+    point at chemical equilibrium: it conserves the elements, or what the instance's reactions
+    conserve; its amounts are then those of every connection of the port. `("reacted", <port>,
+    <extent>)` (ADR 0082 D3) is what the instance's reactions leave of every connection of the port;
+    with a `node` k the point is member k of its index, its id `<point>.<k>`, and the extents and an
+    input `("variable", ...)` with the index are read at k."""
 
     id: str
     side: str
-    amounts: tuple[Literal["port", "holdup"], str] | tuple[Literal["rows"], tuple[str, ...]]
+    amounts: (
+        tuple[Literal["port", "holdup"], str]
+        | tuple[Literal["rows"], tuple[str, ...]]
+        | tuple[Literal["reacted"], str, str]
+    )
     spec: PointSpec
     outputs: tuple[str, ...]
     candidates: Literal["method"] = "method"
     inputs: tuple[PointInput, PointInput] | None = None
+    basis: Literal["elements", "references"] | None = None
+    node: int | None = None
+
+
+class Label(NamedTuple):
+    """A label row of a zero-flow form (D7): its id, the field it writes and its value. `variable`
+    is the internal variable a label on `xi` or `x` writes (ADR 0082 D4)."""
+
+    row: str
+    field: Literal["h", "T", "xi", "x"]
+    label: Literal["first_inlet", "zero"]
+    variable: str | None = None
 
 
 @dataclass(frozen=True)
 class ZeroFlowFormInstance:
     """A declared zero-flow form for this instance (D7): its trigger (`("port", <port>)` or
-    `("phase_inactive", <point>, <slot>)`), the rows it swaps and its label rows `(row, field,
-    label)`."""
+    `("phase_inactive", <point>, <slot>)`), the rows it swaps and its label rows, each a `Label`
+    or its members `(row, field, label)`."""
 
     id: str
     trigger: tuple[str, ...]
     swap: tuple[str, ...]
-    labels: tuple[tuple[str, Literal["h", "T"], Literal["first_inlet", "zero"]], ...]
+    labels: tuple[Label | tuple[str, str, str], ...]
 
 
 @dataclass(frozen=True)

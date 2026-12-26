@@ -186,7 +186,7 @@ def _evaluated(
     (composition,) = model._compositions
     model.state_point(
         "p",
-        StateInputs(tuple(f"n{c}" for c in range(len(inputs) - 2)), ("a", "b")),
+        StateInputs((tuple(f"n{c}" for c in range(len(inputs) - 2)),), ("a", "b")),
         SPECS[form],
         composition,
         phases,

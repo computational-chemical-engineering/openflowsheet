@@ -29,7 +29,9 @@ def _saturated(p: float) -> dict[str, float]:
     medium = composed(WATER)
     model = medium.model()
     model.state_point(
-        "s", StateInputs(("n",), ("h", "P")), material_spec((("h", "specific"), ("P", "specific"))),
+        "s",
+        StateInputs((("n",),), ("h", "P")),
+        material_spec((("h", "specific"), ("P", "specific"))),
         SUBSTREAM, PhasePolicy("method", "equilibrium"), OutputRequest(per_phase=("h",)),
     )  # fmt: skip
     model.open("s", (1.0, -8.5e5, p))

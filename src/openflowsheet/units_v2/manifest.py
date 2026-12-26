@@ -19,6 +19,10 @@ state, in the ADR's order:
   `h`; a `{variable}` source names an internal variable with `field: x` and no `index` whose
   `quantity_kind` is the spec entry's (`v` and `beta` take none);
 - every `reactivation` key is an outlet material port;
+- a state point with a `basis` (ADR 0082 D1) takes the amounts of an inlet port, declares its
+  `inputs`, and has the spec (T, P) or (h `specific`, P); `"references"` needs `reactions`;
+- the index `node` keeps the rules of ADR 0082 D3 (`units_v2.nodes`); a `{variable}` input of a
+  point with it names a variable with it, read at the point's own node, or one without;
 - every `phase_routing` port is an outlet of its point's side (and the point is declared);
 - every `heat_ports` entry (D11) names an energy port, each at most once, and a declared side; its
   `from` is `inlet` (the side has an inlet port) or a point of the side, its `to` `outlet` or a
@@ -67,6 +71,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 from openflowsheet.serialize import HOLDUP_KINDS
 from openflowsheet.units_v2.manifest_holdups import differential_problem
+from openflowsheet.units_v2.nodes import index_parts, nodes_problem
 
 __all__ = [
     "MANIFEST_FORMAT",
@@ -217,10 +222,12 @@ def _row_indices_resolvable(manifest: Mapping[str, Any]) -> str | None:
     provided = set()
     if any(port["kind"] == "material" for port in manifest["ports"]):
         provided |= {"carried", "port"}
-    if any(var.get("index") == "reaction" for var in manifest["internal_variables"]):
+    if any("reaction" in index_parts(var) for var in manifest["internal_variables"]):
         provided.add("reaction")
+    if "nodes" in manifest:
+        provided.add("node")
     for index, row in enumerate(manifest["rows"]):
-        if "index" in row and row["index"] not in provided:
+        if not provided.issuperset(index_parts(row)):
             return f"/rows/{index}/index"
     return None
 
@@ -258,9 +265,9 @@ def _point_volumes(manifest: Mapping[str, Any]) -> str | None:
 def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
     sides = material_sides(manifest)
     owned = {
-        var["name"]: var["quantity_kind"]
+        (var["name"], parts): var["quantity_kind"]
         for var in manifest["internal_variables"]
-        if var["field"] == "x" and "index" not in var
+        if var["field"] == "x" and (parts := index_parts(var)) in ((), ("node",))
     }
     for index, point in enumerate(manifest["state_points"]):
         where = f"/state_points/{index}"
@@ -268,17 +275,69 @@ def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
             if "port" not in point["amounts"]:
                 return where
             continue
-        for j, (source, (quantity, kind)) in enumerate(
-            zip(point["inputs"], point["spec"], strict=True)
-        ):
-            if "port" in source:
-                if sides.get(source["port"]) != point["side"]:
-                    return f"{where}/inputs/{j}/port"
-                if quantity not in _PORT_QUANTITIES:
-                    return f"{where}/inputs/{j}"
-            elif owned.get(source["variable"]) != _INPUT_KINDS.get((quantity, kind), ""):
-                return f"{where}/inputs/{j}/variable"
+        for j, (source, entry) in enumerate(zip(point["inputs"], point["spec"], strict=True)):
+            wrong = _source_problem(point, source, entry, sides, owned)
+            if wrong is not None:
+                return f"{where}/inputs/{j}{wrong}"
     return None
+
+
+def _source_problem(
+    point: Mapping[str, Any],
+    source: Mapping[str, Any],
+    entry: Sequence[str],
+    sides: Mapping[str, str],
+    owned: Mapping[tuple[str, tuple[str, ...]], str],
+) -> str | None:
+    """The pointer within one of `point`'s `inputs` where it breaks a rule for its spec `entry`."""
+    quantity, kind = entry
+    if "port" in source:
+        if sides.get(source["port"]) != point["side"]:
+            return "/port"
+        return None if quantity in _PORT_QUANTITIES else ""
+    # its own node's variable, or one of the unit (ADR 0082 D3)
+    kinds = (owned.get((source["variable"], index)) for index in (index_parts(point), ()))
+    return None if _INPUT_KINDS.get((quantity, kind), "") in kinds else "/variable"
+
+
+#: The specs a point with a `basis` takes (ADR 0082 D1): (T, P) and (h `specific`, P).
+_BASIS_SPECS: Final = frozenset({("T", "P"), ("h", "P")})
+
+
+def _point_basis(manifest: Mapping[str, Any]) -> str | None:
+    """The rules of a point with a `basis`, each with its own pointer: the amounts of an inlet port
+    of the point's side, explicit `inputs`, the spec, and `reactions` for `"references"`. Its
+    `candidates` are `"method"` by the schema."""
+    sides = material_sides(manifest)
+    inlets = {
+        port["name"]: sides.get(port["name"])
+        for port in manifest["ports"]
+        if port["kind"] == "material" and port["direction"] == "inlet"
+    }
+    for index, point in enumerate(manifest["state_points"]):
+        member = _basis_member(point, inlets, "reactions" in manifest)
+        if member is not None:
+            return f"/state_points/{index}/{member}"
+    return None
+
+
+def _basis_member(
+    point: Mapping[str, Any], inlets: Mapping[str, str | None], reactions: bool
+) -> str | None:
+    """The first member of `point` that breaks a rule of a point with a `basis`; None without."""
+    if "basis" not in point:
+        return None
+    amounts, spec = point["amounts"], point["spec"]
+    quantities = tuple(quantity for quantity, _ in spec)
+    specific = quantities[0] != "h" or spec[0][1] == "specific"
+    rules = (
+        ("amounts", "port" in amounts),
+        ("amounts/port", inlets.get(amounts.get("port")) == point["side"]),
+        ("inputs", "inputs" in point),
+        ("spec", quantities in _BASIS_SPECS and specific),
+        ("basis", point["basis"] != "references" or reactions),
+    )
+    return next((member for member, holds in rules if not holds), None)
 
 
 def _outlets(manifest: Mapping[str, Any]) -> dict[str, str]:
@@ -374,11 +433,32 @@ def _reactions_declared(manifest: Mapping[str, Any]) -> str | None:
         f"/{member}/{index}/index"
         for member in ("internal_variables", "rows")
         for index, entry in enumerate(manifest[member])
-        if entry.get("index") == "reaction"
+        if "reaction" in index_parts(entry)
     ]
     if "reactions" in manifest:
         return None if indexed else "/reactions"
     return indexed[0] if indexed else None
+
+
+def _owned_labels(manifest: Mapping[str, Any]) -> str | None:
+    """A label on `xi` or `x` is `"zero"` and names an internal variable of that field with the
+    index of the row it is swapped for (ADR 0082 D4); any other label names none."""
+    fields = {v["name"]: (v["field"], v.get("index")) for v in manifest["internal_variables"]}
+    indices = {row["id"]: row.get("index") for row in manifest["rows"]}
+    paired = [
+        (f"/zero_flow_forms/{i}/labels/{j}", swap, label)
+        for i, form in enumerate(manifest["zero_flow_forms"])
+        for j, (swap, label) in enumerate(zip(form["swap"], form["labels"], strict=False))
+    ]
+    for where, swap, label in paired:
+        if label["field"] in ("h", "T"):
+            if "variable" in label:
+                return f"{where}/variable"
+        elif label["label"] != "zero":
+            return f"{where}/label"
+        elif fields.get(label.get("variable")) != (label["field"], indices.get(swap)):
+            return f"{where}/variable"
+    return None
 
 
 def _values_from_form(manifest: Mapping[str, Any]) -> str | None:
@@ -520,6 +600,8 @@ def manifest_problem(
         _holdup_kinds_registered(manifest, context),
         _point_sides_declared(manifest),
         _point_volumes(manifest),
+        _point_basis(manifest),
+        nodes_problem(manifest),
         _point_inputs(manifest),
         _reactivation_outlets(manifest),
         _routing_outlets(manifest),
@@ -530,6 +612,7 @@ def manifest_problem(
         differential_problem(manifest),
         _volume_point_ids_disjoint(manifest),
         _reactions_declared(manifest),
+        _owned_labels(manifest),
         _values_from_form(manifest),
         _values_from_multiplicity(manifest),
         _carried_form(manifest),

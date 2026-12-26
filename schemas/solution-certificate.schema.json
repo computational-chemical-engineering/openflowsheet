@@ -496,6 +496,17 @@
                   "minLength": 1
                 }
               },
+              "reaction_equilibrium": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "ADR 0082: a point with a conserved basis only. `accuracy` is sigma of X13-spec 2.4; `near_threshold` says that G did not decide the number of phases, and is not that of `phase_stability`, which speaks of tm.",
+                "required": ["basis_species", "accuracy", "near_threshold"],
+                "properties": {
+                  "basis_species": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+                  "accuracy": {"type": "number", "minimum": 0},
+                  "near_threshold": {"type": "boolean"}
+                }
+              },
               "phase_stability": {
                 "type": "object",
                 "additionalProperties": false,

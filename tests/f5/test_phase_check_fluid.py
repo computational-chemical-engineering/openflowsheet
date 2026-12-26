@@ -77,7 +77,7 @@ def _model() -> MaterialModel:
     for point, spec in (("tp", TP), ("ph", PH)):
         NAMES[point] = model.state_point(
             point,
-            StateInputs((f"{point}_n",), (f"{point}_a", f"{point}_b")),
+            StateInputs(((f"{point}_n",),), (f"{point}_a", f"{point}_b")),
             spec,
             SUBSTREAM,
             PhasePolicy("method", "equilibrium"),

@@ -1,0 +1,13 @@
+# LINE08-D08-TX-CHECK4: check of D08-TX-R3's rulings 1 to 4
+
+`derivation-checker`. Read-only on every tree: worktree `.claude/worktrees/d08tx`, branch `wp/D08-TX3` (09bc9693b); trial code in your own folder (`mktemp -d -p ~/.cache/line07`), on a scratch copy of the tree if you need one. **Budget: 120k tokens planned, 200k hard stop.** At most 2 cores.
+
+**The claims** (`docs/design/TX-design.md`; what changed: `git diff 0a0444f50 09bc9693b`):
+1. **Start step** (2.5): where the open set differs from the one x_0 was solved in, one step of order 1 and length delta = 1e-3 h_a is solved, and its algebraic columns and slope are taken with x_0's differential columns, X and q. Claims: the balance and the ledger are not touched; the algebraic columns are late by at most 1e-3 x 0.5 weights; the order and the error test of the steps after it are as at a normal restart; nothing real is hidden but a jump of h or P, which `state_jump` names.
+2. **The scale of the global error** (2.2): S_q = s_q + the largest |y*_q| so far follows from what the weights control. It replaces a scale on which the drum **missed** the band (191 rtol against 100). Judge above all whether it is derived or chosen to pass: is there a column or a fault for which E_S <= 100 rtol accepts a result that a user would call wrong, beyond what the text says itself? Look at offsets (an enthalpy with a reference far away, a pressure at 1 bar with small differences that drive a flow).
+3. **S_g** (2.6): phi = event_noise S_g. Is S_g invariant under a change of the function's scale and of a constant offset, is it bounded for a function that is not linear in x (its second member is g(x) - sum c_j x_j at the opening state), and can it make a band so wide that a real event is missed or two events become one?
+4. **Floor of gross** (section 3): gross not below atol_q/rtol; the smallest defect let through is 1e-10 atol_q/rtol, never more than atol_q. Does a repeated defect below the floor, one per step over 1e5 steps, stay below it?
+
+**For each:** derive it yourself, look for a counterexample, run the cheapest numerical falsifier (`tests/tx` has the cases). Say what you ran and what you only read. Statements of this design are to be what its source says: `docs/TX_DECISIONS.md` "## TX-WO2b" for the drum's numbers.
+Runs: `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH`, `PYTHONPATH=src:tests/tx:tests/f7:tests`, OPENBLAS, OMP and MKL threads 1. Stop only your own processes, by id. No commits.
+**Report (at most 350 words):** per claim correct / correct with a change (give the sentence) / wrong, with the number or case; then what a build must not start without.

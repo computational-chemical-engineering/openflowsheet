@@ -737,7 +737,7 @@ def _flashed(model: Any, methods: str, n: Sequence[float], fill: Fill) -> tuple[
     names = tuple(f"n{k}" for k in range(len(n)))
     outputs = OutputRequest(mixture=("enthalpy_flow",), volumes=True)
     policy = PhasePolicy("method", "equilibrium")
-    model.state_point("fill", StateInputs(names, ("T", "P")), _TP, methods, policy, outputs)
+    model.state_point("fill", StateInputs((names,), ("T", "P")), _TP, methods, policy, outputs)
     inputs = (*n, fill.temperature, fill.pressure)
     margin = model.open("fill", inputs).stability.tm_min
     return math.inf if margin is None else abs(margin), model.evaluate("fill", inputs)

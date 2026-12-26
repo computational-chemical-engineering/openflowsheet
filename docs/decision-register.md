@@ -21678,6 +21678,58 @@ digest and no acceptance fingerprint moves.
 
 **What would reopen it.** X26's scope, or a case that needs reverse flow.
 
+## R-1144: a reactor's inlets reach its equilibrium point one by one and are summed exactly; no sum row (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 D1, D2; `docs/derivations/X13-spec.md`.
+
+**Why.** A sum in binary64 loses the small excess that decides which species can be present (cases ST9 and ST10 of the specification).
+
+**Rejected.** A sum row per component before the point, as a mixer writes it; a reaction service beside `phase.flash`, which would make two routes for signature, closure and evidence.
+
+**What would reopen it.** A point form that carries exact sums through a connection.
+
+## R-1145: a node index has a declared length, `per` times a structural integer parameter, ids `[<k>]` and `#<point>.<k>`; a node's amounts are inlets plus stoichiometry times extents, not owned variables (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 D3; `docs/derivations/X13-spec.md`.
+
+**Why.** The map is linear with constant coefficients, so value and derivative come from one function without extra rows.
+
+**Rejected.** Owned amounts at every node with tie rows (864 rows at 96 nodes and 9 components); the plug flow as one opaque block; a separator inside one index, which is not injective.
+
+**What would reopen it.** TX or X22 needing holdups per node in a form the index cannot carry.
+
+## R-1146: kinetics bodies are closed by a schema per registered kind; a unit that does not declare kinetics refuses a set that has them (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 D6; `docs/derivations/X13-spec.md`.
+
+**Why.** An open body enters the content hash with its misspellings, and ignored kinetics would be a silent change of the model.
+
+**Rejected.** Free bodies checked in code only.
+
+**What would reopen it.** Orders between 0 and 1, which need a rule for absent species first (X13-Q3), or `expression` bodies.
+
+## R-1147: the unresolved full Newton step of the equilibrium kernel passes by halving or by the share test (X13-spec 2.4, X13-WO2-SHRINK) (ADR 0082, Accepted) (2026-12-24)
+
+(2026-12-24; X13; the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z.) Authority: ADR 0082 spec 2.4; `docs/derivations/X13-spec.md`.
+
+**Why.** Halving alone refuses a sequence that converges quadratically when a slot shrinks by more than a share of 0.644 on a phase boundary (set S7).
+
+**Rejected.** The typed failure; returning the state with fewer phases, which is unstable there (tm* = -2e-6).
+
+**What would reopen it.** A state where the test's constant 0.9 leads to a wrong or a failed result; the bound is (2.6) of the specification, and it does not hold near a critical point.
+
+## R-1148: a phase that would hold less than 1e-12 of all matter is left unopened and the state without it is marked; the (h, P) system stops on sigma (X13-spec 2.4 and 2.5, D08-X13-R4) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R4, judged PASS by the orchestrator.) Authority: `docs/derivations/X13-spec.md` 2.4 step 5, 2.5 step 2 and 13.4. Built in LINE08-X13-WO3c.
+
+**Why.** A witness is a trial with tm* < -1e-9, a slot below tau_beta = 1e-12 n_tot is no phase, and near a boundary both can hold: the slot was opened and dropped until the typed `phases`. It now takes two steps; if it is then below tau_beta, the state without it is the result, with
+`near_threshold`. The (h, P) system asked for max |d ln n| <= 1e-8, which rounding forbids for a slot of share 1e-10; sigma weighs a slot's own scale s_p by its share of all matter, compositions count in full.
+
+**Rejected.** A bound on tm* (row D1 is right at tm* = -7.2e-7, share 2.2e-13). Weighing the whole of Delta ln n by the slot's share (a composition error of 100 % would pass). A longer wait after a restoration (2000 steps do not end; the Newton step is cut instead of refused).
+A slack of the bracket of 1e-9 T (row N3 needs 2.8e-7 T; it is 1e-5 T).
+
+**What would reopen it.** A returned state whose missing phase holds 1e-12 or more of all matter, or a state of the (h, P) system off by more than the tolerances of set S8.
+
 ## R-1149: a dynamic problem's points give the one-sided derivative in the column of an absent component, by a switch that steady problems never set (`docs/derivations/F7-absent.md`) (2026-12-25)
 
 (2026-12-25; F7; design lane, LINE08-D08-F7-ABSENT.) Authority: `docs/derivations/F7-absent.md`, assertions F7.AB1 to F7.AB14; steady problems keep `F6GAP-rulings.md` section 3.
@@ -21689,6 +21741,558 @@ An accepted +0.0 means absent with nothing coming in; an amount below the smalle
 quantised state on an exact path, diverges at fixed entropy); no change (Newton converges, but the rank tests judge wrongly); a threshold below which a component counts as absent; clipping a negative amount to 0.
 
 **What would reopen it.** The derivation check of section 1, a steady problem in which an absent component enters, or a dynamic case that needs the column at a point `no_derivative` lists.
+
+## R-1150: an opened reactive point at other inputs is solved at its number of phases from the opening's state; a record that S+ changed is not built (X13-WO3b-FIXED) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3b, open for the `reviewer`.) Text: `docs/X13_DECISIONS.md`, X13-WO3b-FIXED. Code: `reaction/fixed.py`, `phase/reactive.py` `solve_at`.
+
+**Decision.** Where the fixed solve (2.4's descent or system 2.5, untested) gives no state, or S+ is another, the unrestricted solve answers if it has as many phases, else `SetChangedError`. A new S+ at closure: `settle` replaces the opening by the flash there.
+"Reopening recorded" (spec 2.5) is **not** built: no record says that S+ changed.
+
+**Rejected.** The full kernel at every evaluation (about 0.1 s each).
+
+**What would reopen it.** A reader that needs to know that S+ changed. Reversible by: `reactive.solve_at`.
+
+## R-1151: a witness of F5's test at a state the kernel marks `near_threshold` is no witness (X13-WO3b-UNOPENED) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3b.) Text: `docs/X13_DECISIONS.md`, X13-WO3b-UNOPENED; reason `within_tau_beta`. Follows R-1148.
+
+**Why.** Without it the closure would refuse S8's states with an unopened phase.
+
+**What would reopen it.** A change of R-1148, or a returned state whose missing phase holds 1e-12 or more of all matter.
+
+## R-1152: the Wilson K lives in `methods/wilson_k.py`, read by the reaction slots and the phase trials (X13-WO3b-WILSON) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3b.) Text: `docs/X13_DECISIONS.md`, X13-WO3b-WILSON.
+
+**Why.** `reaction/slots.py` imported `phase.trials` and `phase` imports `reaction`: a cycle. The expression is the same.
+
+**Rejected.** Leaving it in `phase/trials.py` (the cycle). A second copy was not made.
+
+## R-1153: a reactive point names a component that no reaction can form from its inlets in `no_derivative` (X13-WO3e-UNFORMED) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3e.) Text: `docs/X13_DECISIONS.md`, X13-WO3e-UNFORMED.
+
+**Why.** S+ is held in the derivatives of the equilibrium, so such a component has no column of its own: against one-sided differences it is wrong by 1.0 to 3.0 of the row's largest entry. Every other absent component's column is right to 8.9e-8.
+
+**Rejected.** An empty list at every reactive point (a wrong column, not named). F7-absent's column for an inert only (a second rule, and none for a component that enlarges S+).
+
+**What would reopen it.** A derivation of the one-sided column where S+ grows.
+
+## R-1154: the phase and unit modules of a reactive point take their target and their codes from the caller (X13-WO3e-TARGET, X13-WO3e-CODES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO3e.) Text: `docs/X13_DECISIONS.md`, X13-WO3e-TARGET and X13-WO3e-CODES.
+
+**Why.** `phase.reactive` and `units_v2.reacting` each added an import that `repo-layers` forbids. `phase.flash` forms the point and `units_v2.compile` raises the codes; both had these imports before.
+
+**Rejected.** An exception in `.codehealth/config.toml`.
+
+## R-1159: `standard_entropy` is read by one import mapping, and formation h and s carry no pinned input (X13-WO1-MAP, X13-WO1-PROV) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO1.) Text: `docs/X13_DECISIONS.md`, X13-WO1.
+
+**Why.** ADR 0082 D7 reads the parameter for profile `x13` only. h and s are generated from coefficients held in `x13_reference.json`, which other work rewrites.
+
+**Rejected.** A branch on the profile's name; a SHA-256 pin of the reference JSON as the input.
+
+## R-1160: the rights row of `legacy.x13` is permitted with the condition to cite NASA TM-4513 (X13-WO1-RIGHTS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO1.) Text: `docs/X13_DECISIONS.md`, X13-WO1-RIGHTS.
+
+**Why.** S10-RC-01 rules TM-4513 that way, and the work order follows that row.
+
+**Rejected.** The m01/l01 text without a condition.
+
+## R-1161: the x13 record file states no reference convention, is not package data, and gives CO no InChI (X13-WO1-FILE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO1.) Text: `docs/X13_DECISIONS.md`, X13-WO1-FILE.
+
+**Why.** The composition on `ELEMENTAL-ref-v1` does not read the convention; packaging was not ordered; no number or identifier was looked up.
+
+**Rejected.** `PR-C1-ref-v1` (the ATcT datum); an InChIKey from outside the repository.
+
+## R-1162: the equilibrium reactors require `s_ig` and `lnphi`; stated limitations on the composed mixture methods (X13-UNITS-REQUIRES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-REQUIRES; `benchmarks/f6/coverage-limitations.yaml`.
+
+**Why.** ADR 0082 D2 refuses a method without `h_ig`, `s_ig` or `lnphi`; one clause that every method without entropy misses gives one refusal the user can act on.
+
+**Rejected.** Requiring `h_ig` too (two refusals for one cause); a `not_meaningful` coverage class (the units are meaningful on those mixtures).
+
+## R-1163: claims, routing, derived T and start of a point with a conserved basis (X13-UNITS-CLAIM, -ROUTE, -DERIVED, -START) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`.
+
+**Why.** The verifier needs the claimed state without a solve; the framework's routing rows are already the unit's component rows; the outlet's slots hold the amounts a derived T needs.
+
+**Rejected.** Rows `mole[<c>]` in the unit beside a point output per component (a second path for one equation); building `open_at` with a changed phase set now (no steady solve calls it: package TX).
+
+## R-1164: the verifier's checks of a reactor at chemical equilibrium are its own code (X13-UNITS-VERIFIER) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-VERIFIER; `src/openflowsheet/verify/reaction_check.py`.
+
+**Why.** X13-spec section 4 and A25: a defect of the solver's reaction code must not be shared. A different algorithm for S+ is a stronger check than a second copy of the simplex.
+
+**Rejected.** Importing `reaction.structure` for the element matrix and S+; judging check (3) of the Gibbs unit per component (it has no ξ).
+
+## R-1165: general refusals come before the reactor's (X13-UNITS-CODES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; open question to the design lane in the text.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-CODES.
+
+**Why.** ADR 0065's `one_sided` and the rule that every refusal that applies is given hold for every unit.
+
+**Rejected.** An exception for one unit without a design-lane decision.
+
+## R-1166: the kind `volumetric_reaction_rate` is a row of the input and display tables beside ADR 0016's, and link c_23 of the served surface (X13-UNITS-KIND) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; ADR 0082 D5.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-KIND; `units.LATER_CONVERSION_ROWS`.
+
+**Why.** ADR 0016's table is registered in `benchmarks/t06` and in the 0.1 support envelope, whose axis is the pins of `list_models`; no pin has the new kind, so both stay as registered and the later row is named. Served digest e55970a0…; without the kind and its sentence it is F7's becc5077….
+
+**Rejected.** Adding the row to the registered table of ADR 0016; a conversion outside `CONVERSION_ROWS`.
+
+## R-1167: the body of `power_law` is refused by pointer at validation and at admission; `references_invalid` gains the reason `kinetics` (X13-UNITS-POWER-LAW) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; ADR 0082 D6.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-POWER-LAW; `src/openflowsheet/revision_v2/kinetics.py`, `application/v2_kinetics.py`.
+
+**Why.** A misspelled member must not enter `content_hash`, and the compiled route does not run `validate` first, so both read one rule.
+
+**Rejected.** A reference from the revision schema (ADR 0082 does not name that schema as moving); a new code for a missing `kinetics`.
+
+## R-1168: a row swapped for a label on an owned variable is not tested at closure (X13-UNITS-LABELS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; ADR 0082 D4.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-LABELS; `src/openflowsheet/units_v2/forms.py`.
+
+**Why.** ADR 0012 D4 (c) tests the swapped row at closure because it then reads 0 = 0; the rate at a dormant point has no temperature or composition, so there is nothing to test.
+
+**Rejected.** A value of the rate at a dormant point.
+
+## R-1169: a problem with a unit that has reaction rates gives the one-sided derivative in the column of an absent component, as a dynamic one does (X13-UNITS-ENTERING) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS; widens R-1149.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-ENTERING; `units_v2/compile.py::compile_units`.
+
+**Why.** The default start has extents 0, so the products are absent there. With their columns 0, Newton's first direction for KC1 and KC2 made a product negative and the solve ended `BOUND_BLOCKED`.
+
+**Rejected.** The switch for every steady problem: it would change the numerics of existing cases. A start with a small extent: the result would depend on an invented number.
+
+## R-1175: T08.A32 admits `benchmarks/x13/components.yaml`, vetted by its own script, without a reference convention (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32.) Text: `docs/derivations/X13-spec.md` 13.5, item 1 and "The vetting"; assertions X13.A38 to A40; `docs/derivations/scripts/x13_records_vetting.py`.
+
+**Why.** ADR 0082 D7 orders the file and names no vetting. Its datum is the NASA-7 polynomial's, not ATcT's, and no provider reads the file natively, so it states no convention and (v') compares it.
+
+**Rejected.** `PR-C1-ref-v1` (a false datum); `ELEMENTAL-ref-v1` (never a file's own); a new convention name (a frozen-interface entry nothing reads); the provider-identity registry (its records hold no data).
+
+## R-1176: b_k of the X13 reference are the exact decimals of their source, rounded once (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32.) Text: `docs/derivations/X13-spec.md` 13.5, item 2; assertion X13.A41.
+
+**Why.** M01, L01 and S10 hold that form, and T08.A32 (v') asks one number for one source. Every registered value stays within its tolerance (largest change 4.7e-15 relative; the sweeps' file does not change).
+
+**Rejected.** A tolerance of one ulp in (v'); correcting the record file and not the reference.
+
+## R-1177: CO's InChI and InChIKey come from the NIST Chemistry WebBook, and the key is computed (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32. Supersedes R-1161's part on CO.) Text: `docs/derivations/X13-spec.md` 13.5, item 3.
+
+**Why.** T08.A32 (ii) requires them; the WebBook page of CO, PubChem CID 281 and CoolProp 8.0.0 agree, and the key follows from the InChI.
+
+**Rejected.** An `identity-without-identifiers` entry (S10's (ii')): that rule exists because S10 carries no CAS RN, and the other eight records carry all three.
+
+## R-1178: the rights line of the X13 records covers the TM-4513 values only; the rest is the reading of `legacy.m01` and `legacy.l01` (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-A32. Narrows R-1160.) Text: `docs/derivations/X13-spec.md` 13.5, item 4; X13-Q9.
+
+**Why.** S10-RC-01 rules a report that holds no critical constants. L01's RC-01, RC-02, RC-07 and RC-08 leave the terms of the others unresolved, and the records' notes must say so.
+
+**Rejected.** `unresolved: ...` for the file: the same constants are `permitted` in `legacy.m01` and `legacy.l01`, and one constant cannot have two assessments; a line per record (the importer takes one per file).
+
+## R-1179: the InChIKey of W3's `VC` record is wrong; reported, not changed here (D08-X13-A32) (2026-12-25)
+
+(2026-12-25; W3; design lane, D08-X13-A32.) Text: `docs/derivations/X13-spec.md` 13.5, last paragraph; `docs/X13_DECISIONS.md`, X13-A32-W3KEY.
+
+**Why.** The key does not follow from the record's InChI and differs from the NIST Chemistry WebBook's. The correction moves W3's record digests, which is outside this order.
+
+**Rejected.** Changing it here.
+
+## R-1180: a zero-flow label on a variable that a specification fixes is void, and the next label takes its row (X13-UNITS-VOID-LABEL) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-VOID-LABEL; `units_v2/forms.py::label_rows`.
+
+**Why.** With T_R of a dormant isothermal `std.pfr` specified, the specification determines T_R, `iso` reads 0 = 0, and `rx_energy` must stay for Q.
+
+**Rejected.** The rule for labels on an outlet's field (the specification leaves, the declared row stays): Q would be undetermined.
+
+## R-1181: `std.pfr` declares one indexed point per value of `thermal`, and its variables are `h_node` and `t_reactor` (X13-UNITS-NODE-POINTS, X13-UNITS-NODE-NAMES) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-NODE-POINTS and X13-UNITS-NODE-NAMES; `std/pfr.py`.
+
+**Why.** A point has one spec, and the two values of `thermal` need two. The first names, `H` and `T_R`, failed the manifest schema's name pattern.
+
+**Rejected.** Two units; a wider name pattern in the frozen schema for two names.
+
+## R-1182: a node's enthalpy flow is scaled with the policy's nominal of `heat_rate` (X13-UNITS-SCALE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-SCALE; `application/v2_run_report.py`, `_SCALED_AS`.
+
+**Why.** Both are W, and the policy document has no nominal for `enthalpy_flow`.
+
+**Rejected.** A new kind in the policy: it moves the policy's digest and with it every certificate.
+
+## R-1183: a plug-flow reactor is judged by V7 and `rate_at_rest`, without rows of V6 (X13-UNITS-PATH-CHECKS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-PATH-CHECKS; `verify/plug_flow_check.py`.
+
+**Why.** ξ_r = V r_r holds for a stirred tank only. V7 integrates the verifier's own rate, so an error in the solver's rate appears there.
+
+**Rejected.** A V6 row per node: it would repeat the solver's collocation equations with the solver's grid.
+
+## R-1184: `reaction_phase_ambiguous` is given once per instance and signature (X13-UNITS-AMBIGUOUS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-UNITS.) Text: `docs/X13_DECISIONS.md`, X13-UNITS-AMBIGUOUS; `units_v2/rates.py::single_phase_refusals`.
+
+**Why.** A plug flow with N elements has 3N points, and the code's parameters name no point.
+
+**Rejected.** One refusal per point: up to 768 equal ones.
+
+## R-1230: a one-sided reaction is `references_invalid(<instance>, one_sided)` on every unit (X13-UNITS-A16) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 1; X13-spec section 5, A16.
+
+**Why.** ADR 0065 Amendment 9-1 gives this answer for every unit, before binding, and it names the fault: ν = (1, 1, 1) has no reactant. `reactions_not_conservative` stays for two-sided sets such as {CO = CO2, CO2 = 2 CO}.
+
+**Rejected.** `reactions_not_conservative` for both: two answers for one fault, by unit; the message would speak of a mass balance where a reactant is missing.
+
+## R-1231: KC2 at 1e6 m³ need not be VERIFIED; `rate_beyond_resolution` says why (X13-UNITS-A18) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 2; X13-spec 5, A18; ADR 0082 Amendment 1-3.
+
+**Why.** One ulp of ĥ moves the row by 3.1e-9 mol/s there, its tolerance is 1e-9, and the screen's relative number falls as 1/V. The extent is right to 3.1e-8. The certificate reports that the row cannot be judged, which is the truth.
+
+**Rejected.** A wider tolerance: it would pass wrong states of small tanks. The row divided by 1 + V r_b/ṅ: it changes Newton's path of runs that converge. A tolerance that follows the state: shared solver code, no case needs it yet.
+
+## R-1232: V6 and V7 on a method without a phase face read the fresh provider's own ln φ and v (X13-UNITS-PRC1) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 3; X13-spec section 4 V6, A47.
+
+**Why.** The verifier can evaluate `composed.pr-c1-v1` at the claimed phase, as V7 does for ĥ; a prototype passes `rate.R.r1` for fugacity and concentration. Such runs stay UNVERIFIED for the method's own reasons, on every unit.
+
+**Rejected.** Refusing the pair at binding: KC4 is a registered case and right to 3e-13. Leaving `unsupported`: a check that could be made is not.
+
+## R-1233: a zero-flow label on a variable that a specification fixes is void (X13-UNITS-VOID; affirms R-1180) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 4; ADR 0082 Amendment 1-1; ADR 0065 note 14-1; X13-spec A24.
+
+**Why.** A label exists to determine what dormancy leaves undetermined. With both, the block has two rows for T_R and none for ĥ_O.
+
+**Rejected.** Refusing a specified T_R at zero flow: a flowsheet would lose its result when a feed is closed. The label over the specification: the user's value would be replaced by 0 K.
+
+## R-1234: E-F6-9 judges every dormancy pattern; `std.pfr` gets two forms; one registered exception (X13-UNITS-PATTERNS) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 5; ADR 0082 Amendment 1-2, 1-5; ADR 0065 note 14-2.
+
+**Why.** Amendment 7-2 decided it, and an `initialization_hint` on the outlet presents the unbalanced patterns to a solve today. Labels on ξ and T_R belong to the port whose amounts the nodes have, the inlet (7-1). The equilibrium units' failure follows from 7-1 itself and ends in a failed certificate.
+
+**Rejected.** Only the patterns a balance allows: it withdraws 7-2. An owned enthalpy for the equilibrium point: a new variable for a state that no solution has.
+
+## R-1235: the four reactors stay outside X10G's projection (X13-UNITS-X10G) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` ruling 6; `docs/derivations/scripts/x10g_reference.py`, `LATER_UNITS`.
+
+**Why.** The registration is a dated statement about 0.7.0 with pinned counts (156 rows). Its rule is applied to later units and held by the check, 48 of 48 rows, with controls.
+
+**Rejected.** Rows added to the registration: a record of 0.7.0 would change with every later unit.
+
+## R-1236: second start of `std.cstr` along the tank's own start-up, only after a failed solve (X13-IGNITED-START) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R5.) Text: `docs/derivations/X13-rulings.md` rulings 7 and 8; X13-spec 3.2, 3.3, 6.4, A42 to A47; `docs/derivations/scripts/x13_ignition.py`.
+
+**Why.** Of 110 random adiabatic tanks 51 failed from ξ = 0, each with exactly one steady state; from the end of the march all 51 converged. It holds for several reactions, ends at the least converted state for one, and leaves each run that converges now unchanged.
+
+**Rejected.** Continuation in V: folds, and a flowsheet solve per step. A bracketed search: one reaction only. The equilibrium state as second start: it can end at the most converted of several states. The march as first start: it would change results that converge now.
+
+## R-1240: one reader of ln φ and v for V2, V6 and V7, by `held_root` on a face and by the provider without one (X13-WO7-READER) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** `on_branches` returns the branch, a value needs the row, and `held_root` is the function under both. An unread phase is `unsupported`.
+
+**Rejected.** Indexing by `on_branches`' result: a lone vapour root has branch 2 and row 0, the defect of ruling 8a.
+
+## R-1241: tears and tanks share one second pass and one second solve (X13-WO7-ONE-PASS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** A stopped tank takes its ordinary start and the solve is still tried, so a run that a tear alone cures is still cured.
+
+**Rejected.** Three solves (tears first, then tanks): more time on each failed run. No solve after a stopped march: it takes away what D08-SCALE 5.1 gives.
+
+## R-1242: `steady_state_not_found` names the stopped tanks; `flowsheet` only when none stopped (X13-WO7-NOTICE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** The stopped tank is the cause to look at.
+
+**Rejected.** `flowsheet` for every tank beside it: noise.
+
+## R-1243: the start-up march keeps its phases, checks T against the method's domain and opens its end (X13-WO7-HELD) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** 3.9 s against 10.5 s for KC6; the reason `domain` stays true.
+
+**Rejected.** Opening at each step: a phase search per step that the march does not use. No check of T: `flowsheet` where the tank left the range.
+
+## R-1244: the rates and slopes of a point are one class for `std.cstr` and `std.pfr`; a reaction that can move neither way has slope 0 (X13-WO7-SLOPE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** Reactions in series start with an absent intermediate; the step control rests on f, not on the slope.
+
+**Rejected.** A stop as `exhausted`, as the reference script has it: nothing is used up there.
+
+## R-1245: the second start of an element of `std.pfr` marches at the enthalpy flow of the element's end (X13-WO7-SPENT) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO7.) Text: `docs/X13_DECISIONS.md` "X13-WO7".
+
+**Why.** The last stage is the element's end.
+
+**Rejected.** One march per stage: three times the cost for a Newton start.
+
+## R-1246: the reverse term of `rate_beyond_resolution` is the rate without it less the rate, at the run's last state (X13-WO8-REVERSE) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO8.) Text: `docs/X13_DECISIONS.md` "X13-WO8".
+
+**Why.** A function in `std/rate_law.py` moves the descriptor hashes of both kinetic units.
+
+**Rejected.** A function in `std/rate_law.py`.
+
+## R-1247: a point has no phase report entry when opened dormant or closed with `zero_flow` (X13-WO8-RESTING) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO8.) Text: `docs/X13_DECISIONS.md` "X13-WO8".
+
+**Why.** A point opened flowing can close dormant (X13-rulings 8b).
+
+**Rejected.** The closure reason alone: it would change the rule for points opened dormant.
+
+## R-1248: the registered zero-flow exception lives in the coverage gate and is applied per judged pair (X13-WO8-EXCEPTION) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO8.) Text: `docs/X13_DECISIONS.md` "X13-WO8".
+
+**Why.** ADR 0065 note 14-2: the failure stands only as a named one, asserted exactly.
+
+**Rejected.** A list in one test file: the gate would not read it.
+
+## R-1250: `rate_beyond_resolution` for `std.pfr`, by the reverse flow of one element (X13-WO7-PF5) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R6.) Text: `docs/derivations/X13-rulings.md` ruling 11; X13-spec section 5, A48; ADR 0082 Amendment 1-7; `docs/derivations/scripts/x13_ignition.py`.
+
+**Why.** PF5's three ignited rows stand at 1e-9 to 4e-8 mol/s because rounding of ĥ and of the exponent of 1/K moves them so. The same reactor 33 to 1000 times smaller converges. The measure is (V/N) max Σ_j |a_ij| r_b, the threshold 2e13 row tolerances as for the tank, from a measurement of its own (2.7e13).
+
+**Rejected.** The old refusal `discretisation_unresolved`: at the start it cannot tell PF5 from PF6, which is right. A wider tolerance or a scaled row (R-1231).
+
+## R-1251: the order rule of V7 is held twice, on the check alone (A36) and through the service (A49) (X13-WO7-PF5) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R6.) Text: `docs/derivations/X13-rulings.md` ruling 11; X13-spec 6.4 (PF7), A36, A49.
+
+**Why.** At 1 mol/s rounding stops the solve before the false outlet reaches V7. At 0.001 mol/s it converges, ε passes, and only the order (−0.967) fails it.
+
+**Rejected.** A36 alone: it shows that the rule is right, not that a run reaches it.
+
+## R-1252: a third start with the recycles empty, for a flowsheet with a `std.cstr` and a tear, only after a failed second start (X13-WO7-RECYCLE) (2026-12-25)
+
+(2026-12-25; X13; design lane, D08-X13-R6.) Text: `docs/derivations/X13-rulings.md` ruling 12; X13-spec 3.2, A50, A51; ADR 0082 Amendment 1-8.
+
+**Why.** The tear of the second pass holds the whole outlet, since the start of `std.splitter` copies its inlet; the tank then marches on 2.2 times its feed and stays cold. With empty recycles it marches on its feed. All six failures with the tear on the recycle become VERIFIED; no run that converges now changes.
+
+**Rejected.** One more pass from the marched outlet: 560 K still fails. The splits in the splitter's start: moves other flowsheets and does not cure 560 K. The empty recycle as second start: changes runs that converge now.
+
+## R-1255: a row freed by a void label passes to the unit's next label, also in its next form (LINE08-X13-FREED-ROW) (2026-12-25)
+
+(2026-12-25; X13; orchestrator's decision for the reviewer, built by LINE08-X13-WO9.) Text: ADR 0082 Amendment 1-2 (Accepted 2026-12-25); `units_v2/forms.py::without_void`; `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** `std.pfr` has two forms (R-1234), so `iso`, freed by a specified T_R, and the label on ĥ_O stand in different forms. With T_R specified, `iso` is H(T_R) = ĥ_O: if the label replaced `rx_energy`, ĥ_O would have two rows and Q none. The rule is resolved over all forms at compile, not per selection: the specification is there in every pattern.
+
+**Rejected.** A case for `std.pfr` alone: the rule is the form's, not the unit's. Passing the row only when the freeing form is selected: at an outlet-only pattern the block would be singular.
+
+## R-1256: one reader of the reverse flow for `std.cstr` and `std.pfr`; a node's amounts are the inlets' plus N ξ (X13-WO9-FLOWS) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO9.) Text: `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** The two units share the constant (R-1250). The outlet's amounts equal the last node's only where the mole rows hold, and the notice is for failed runs too.
+
+**Rejected.** A second function beside the tank's: two readers of one term. The verifier's march as reader: the two stay independent.
+
+## R-1257: the third start runs after any second start without a converged result, refused ones included (X13-WO9-THIRD) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO9.) Text: `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** X13-rulings 12, rule 1: "gave no converged result". The ruling did not run the refused case; stand-in tests hold it.
+
+**Rejected.** A third start only after a second solve: the empty pass does not depend on what refused the second.
+
+## R-1258: an empty tear that is the tank's whole outlet gives no extents (X13-WO9-EMPTY) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO9.) Text: `docs/X13_DECISIONS.md` "X13-WO9".
+
+**Why.** `start_extents` reads the outlet's hint as a composition. An empty one would mean that all feed has reacted, and the march would start there, possibly beyond the first root.
+
+**Rejected.** The same rule in the first and the second start: it would move runs with a zero hint that converge now (X13-rulings 5, table).
+
+## R-1259: the node number of an `x` or `xi` id is checked for its form, not its bound (X13-WO10-VID) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO10.) Text: `docs/X13_DECISIONS.md` "X13-WO10".
+
+**Why.** ADR 0082 D3: k is a decimal from 1 to K without leading zeros. `vid.py` checked the number of indices only, so `U1~x[a][b]` rendered, against ADR 0065 D4's test.
+
+**Rejected.** Loosening the test. Checking k <= K in `vid.py`: K is not known there.
+
+## R-1290: `isothermal.<unit>` ties T_R of an isothermal `std.pfr` to its outlet (LINE08-X13-REVIEW M1) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO11; the reviewer's finding.) Text: ADR 0082 Amendment 1-9 (Accepted 2026-12-25); X13-spec section 4, V7; `verify/plug_flow_check.py::isothermal_check`.
+
+**Why.** V7 marches at the T_R of the state, the row `iso` was judged by the unit's own code alone, and Q is free. With `iso` reading node 1, PF1 (N = 4) was VERIFIED at T_R 589.9 K beside an outlet of 700 K. The row gives 7680 W there, 6e-11 W for the right unit.
+
+**Rejected.** The same row at the other three units: their point `rx` is the producer of the outlet's stream point, and `stream_point.<S>` fails for the same fault (R-1294).
+
+## R-1291: a march ends on a line of rest states; what no Newton step removes has to be small too (LINE08-X13-REVIEW M2) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO11; the reviewer's finding.) Text: X13-spec 3.2, "End"; `application/v2_start_march.py::_at_rest`.
+
+**Why.** Reactions that stop together have a singular slope at rest, and `np.linalg.solve` raised. The reviewer's fix (growth bound 1e-9 of the slope's largest entry, least squares) alone takes a constant rate, slope 0, for a rest: least squares leaves f and gives the step 0. So the part of f that the step leaves has to be within the same bound.
+
+**Rejected.** The least-squares step without that condition: `test_the_ends_of_a_march_without_a_steady_state` fails.
+
+## R-1292: a label on `h` or `T` keeps C5; only a label on `x` is void where a specification fixes the variable (LINE08-X13-REVIEW M3, S3) (2026-12-25)
+
+(2026-12-25; X13; text only, LINE08-X13-WO11.) Text: ADR 0065 note 14-1, ADR 0082 Amendment 1-2 and 1-4 (all Accepted 2026-12-25); `units_v2/forms.py::without_void`, `label_rows`.
+
+**Why.** Note 14-1 said that the void label holds for `h` and `T` too; the code and D7's C5 let the specification's row leave there. Amendment 1-2 gave a reason that does not carry its rule: that `iso` can serve the label of the outlet's enthalpy is a property of `std.pfr`'s rows.
+
+**Rejected.** Changing the code to the old text: C5 is accepted and other units rest on it.
+
+## R-1293: a changed S+ reopens the point, without a record (LINE08-X13-S4) (2026-12-25)
+
+(2026-12-25; X13; orchestrator's decision, LINE08-X13-WO11.) Text: X13-spec 2.5.
+
+**Why.** The specification asked for a record of the reopening; none was built, and no reader needs it.
+
+**Rejected.** Building the record.
+
+## R-1294: for a T specified at the outlet, `stream_point` holds the outlet and the point `rx` of the other three reactors together (LINE08-X13-REVIEW M1) (2026-12-25)
+
+(2026-12-25; X13; build lane, LINE08-X13-WO11.) Numbers: `docs/X13_DECISIONS.md` "X13-WO11".
+
+**Why.** The fault class of R-1290 put into `std.gibbs_reactor`, `std.equilibrium_reactor` and `std.cstr` (`rx` reads the enthalpy of the inlet) gives FAILED at each, by `stream_point.S`, at the first two by `specification.t_out` as well. No row is added.
+
+**Rejected.** A row for symmetry: it would repeat a check that fails already.
+
+## R-1295: operations added after the `v17-c3` registration stand in a list in `t07_reference.py`, and assertion V17C3.A8 compares the live table with the registration plus that list (2026-12-25)
+
+(2026-12-25; design lane `specifier`, D08-T07-GC19; text: `docs/derivations/T07-v17-tasks-spec.md` Note A8-1; generator `docs/derivations/scripts/t07_reference.py --check`, GC-19 and GC-21.)
+
+**Chosen.** `OPERATIONS_SINCE_C3` holds each non-`read` operation added since, with its right, commit, chain link and register entry; `fit_record` (R-1109) is the first. The package that adds an operation adds the row. The script and `tests/test_t07_v17_c3.py` read this one list; it replaces the test's own `POST_C3_WRITES` (X11-FIX-4), which had been extended while the script had not.
+
+**Why.** The registration and its reference document keep their bytes, an unlisted operation fails, and the comparison needs no history, which a CI clone lacks.
+
+**Rejected.** Comparing with `operations.py` at the campaign's commit (no history in CI, and it could never fail again); a new reference document in F8-1's form (no expected value changes); dropping the comparison with the live file.
+
+**What would reopen it.** The next campaign registration, which takes the listed operations into its own `effect_classes`; or a registered operation removed, renamed or given another right.
+
+## R-1336: A36, A48 and A49 name the eight ends of a false ignition, not one order; KC2's notice needs no failed solve (LINE08-D08-X13-R7) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R7.) Text: `docs/derivations/X13-rulings.md` ruling 13; X13-spec 3.3, A36, A48, A49; `x13_ignition.py::false_outlets`.
+
+**Why.** An ignited element of `std.pfr` has two solutions, and rounding decides which one a march takes. Two outlets on three grids give eight pairs (ε, order), all with ε below its limit and the order below 1 for PF5 and PF7; CI met two of them.
+
+**Rejected.** A wider interval of the order (−3.1 to 1 would accept a clipped order); the order below 1 alone (accepts any wrong number); the size of the rounding as the bound (it moves the order by less than 1e-5).
+
+**Open: X13-V7-TWO-OUTLETS.** At 260 kJ/mol one of the eight ends passes V7 (order 1.044). It was not met in a run. Default: a build-lane work order that makes the verifier's march take the all-hot solution.
+
+## R-1337: A50 asserts where the tank's march ends and the two ends of a run, not which solve converges (LINE08-D08-X13-R7) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R7.) Text: `docs/derivations/X13-rulings.md` ruling 13; X13-spec A50; `docs-site/guide/generic-units.md`, "Recycles".
+
+**Why.** A solve from a cold tank converges or not by rounding. The empty tear acts on the march: 0.633018 with it, 0.067951 without, on every kernel and hint tried. With the tear on the mixed inlet the third start has nothing to march on; the run ends VERIFIED at the one steady state, or failed with the notice.
+
+**Rejected.** The failure as the registered end of the mixed inlet (red on four CI legs); no assertion on it (the notice would go unchecked); another case for the old control (any case that must fail from a cold start is of the same kind).
+
+## R-1338: the third start gives each branch of a splitter its part of the inlet (X13-THIRD-START-SINGULAR; LINE08-D08-X13-R7) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R7; not yet built: W9.) Text: `docs/derivations/X13-rulings.md` ruling 14; X13-spec 3.2, A52. Amends R-1252.
+
+**Why.** Two VERIFIED cases of A50 end in STAGNATION on Windows. The splitter's start copies the tank's whole outlet into the recycle; the energy row then does not hold ĥ, Newton's matrix has rank n − 1, and rounding picks the first step. With the parts the first step is exact for a loop that returns the tank's own outlet.
+
+**Rejected.** The split in every start (moves the start of every flowsheet with a splitter); an empty recycle in the solve (dormant points); a change of Newton's step for singular matrices; a weaker assertion.
+
+## R-1342: W9 is built, and a rehearsal of other platforms finds three tests that rounding decides (LINE08-X13-WO12) (2026-12-26)
+
+(2026-12-26; X13; build lane.) Text and numbers: `docs/X13_DECISIONS.md`, part X13-WO12. Builds R-1338.
+
+**What.** The third start gives each branch of `std.splitter` its part (`v2_repropagation.parted_states`); the start is marked on its problem (`V2Problem.refilling`), not passed as an argument. `scripts/platform_rehearsal.py` runs pytest with `exp` and `log` moved by one unit in the last place in one result of four, fixed by the result and a seed.
+
+**Measured.** Third solves that fail, of 41 variants: 11 to 14 before, 0 after, on three cases and two OpenBLAS kernels. Every run of `tests/x13` that ends at the first or the second start is bitwise unchanged.
+
+**Open.** A18 and A25 at 1e6 m³ (the solve does not always converge) and A34 (a tolerance of 0 can be met): assertions unchanged, for the design lane.
+
+**Rejected.** `refill` as an argument down to the copy (raises the debt of `v2_compiled_run.py`); changing the three assertions in the build lane.
+
+## R-1346: A18, A25 and A34 assert what holds whether a run converges by rounding or not (LINE08-D08-X13-R8) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R8.) Text and numbers: `docs/derivations/X13-rulings.md` ruling 15; X13-spec A18, A25, A34 and 13.10. Answers what R-1342 left open; amends R-1231 and R-1337 in what they say of these tests.
+
+**What.** A18 at 1e6 m³: converged or LINE_SEARCH_FAILED; in both ends the extent within 3.1e-8, the notice, never VERIFIED, and nothing beyond a tolerance but the two rows of the rate, each at most 3.1e-7. V6 is given for a converged run only. The solver with a K 1 % off (A18's control, A25) is judged at 1e3 m³, where every run converges and V6 alone fails. A34: limits of −1 instead of 0; the exit is `newton`, or `steps` if and only if the last two Newton steps are exactly 0.
+
+**Why.** One unit in the last place of the enthalpy moves the rate's row at 1e6 m³ by three times its tolerance: of 134 runs 10 did not converge, 52 converged FAILED, 72 UNVERIFIED, all with the right extent. A limit of 0 is met where potentials round to equality.
+
+**Rejected.** "V6 passes" at 1e6 m³ (its row comes to within 1.5 of its tolerance by rounding); A25 at 1e4 m³ (a margin of 5, not 50); a negative limit with `newton` as the only exit (26 of 756 solves end in `steps`); "either exit" (passes a kernel that never counts a miss); any change of a tolerance of the program.
+
+**Open: X13-A48-CONVERGES and X13-J2-BY-LUCK.** Two more tests that rounding decides, found by running the other rows of ruling 13 (2 and 1 of 42 runs); each has a default statement in ruling 15. Not repaired: the order's token limit.
+
+**Open: X13-TWO-NOTICES.** A failed run of such a tank also gives `steady_state_not_found(R, flowsheet)`, whose advice does not fit. Default: a small build-lane order; 0.8.0's X13 stays.
+
+## R-1200: a patch release after `main` has moved on is cut, gated and dispatched from its own branch and tag (RP amendment A-16) (2026-12-25)
+
+| | |
+| --- | --- |
+| Date | 2026-12-25 |
+| Decided by | the user, that 0.7.1 is prepared from v0.7.0 with the quantity-kind repair (Decision Desk card `ofs-08-patch-071`, choice A); the orchestrator, the route (`docs/briefs/LINE08-REL071-K3.md`, task 1) |
+| Normative text | `docs/derivations/release-procedure.md` §17.9 (A-16), pointers in §5.1 and §7.4; `docs/RELEASING.md` "Patch releases after `main` has moved on" |
+| Evidence | `docs/REL071_DECISIONS.md` |
+| Affected packages | REL071 (0.7.1); every later patch release of a line that `main` has left |
+
+**Decision.** The release branch starts at the tag of the line's last release and plays `main`'s part in RP §5.1. The dry
+run is dispatched from the branch. The tag is set on the same commit and the release workflow is dispatched from the tag.
+After the release the branch is merged into `main`, which keeps its version, its working envelope and its re-taken records.
+
+**Why.** `main` declares `0.8.0.dev0` since 0.7.0's release, so C cannot be merged into it before the dispatch, and it
+cannot stop taking D2.4 changes. The environment `pypi` admits `main` and tags `v*` only.
+
+**Rejected.** Releasing from `main` (ships unreleased work); setting `main` back for the cut; admitting release branches in
+the environment `pypi`.
+
+**What would reopen it.** A change to the environment's rules, or a workflow that starts on a pushed tag.
+
+## R-1201: 0.7.1 is a patch release on the 0.7 line with evidence package REL071; `packages` is unchanged (REL071) (2026-12-25)
+
+(2026-12-25; REL071; decided by the user that 0.7.1 is prepared, card `ofs-08-patch-071` A, and by the orchestrator for the
+line file, `docs/briefs/LINE08-REL071-K3.md` task 2. Normative text: `release/lines/0.7.json`. Evidence:
+`docs/REL071_DECISIONS.md`.)
+
+**Decision.** `covers` admits 0.7.1 and its b and rc forms besides 0.7.0's. `evidence_package`, `verdict_document` and
+`rc_record` are REL071's (RP.L11 as amended by A-14, R-1069). The envelope is `v0.7-envelope-2`, because its content differs
+from 0.7.0's. `packages`, `required_adrs`, the claim set, the clause, the gates, `rc_items` and the registered phrases are
+0.7.0's unchanged.
+
+**Why `packages` is unchanged.** The repair (a parameter's quantity is of its declared kind and dimension) is two commits and
+no work package, so it has no manifest of its own. Its evidence is `tests/f6/test_line08_kind.py`, the full suite at the
+cut, and the release manifest at C.
+
+**Rejected.** *A package with its own manifest for the repair*: RP asks for none, and X32's precedent (0.5.1) was a package
+that existed already. *Keep REL070*: RP.S22 fails, because `evidence/REL070/` holds 0.7.0's records.
+
+**What would reopen it.** A second change in 0.7.1.
+
 
 ## R-1156: `F7-dynamic-v1` is a policy document of its own, with an event floor per quantity kind (2026-12-25)
 
@@ -22071,6 +22675,8 @@ new lookups are `openflowsheet.runs.registry`. Served digest `682d3e81…`, stri
 
 **What would reopen it.** WO7b's dispatch needing another layout.
 
+**After the merge with X13 (F7-MRG):** X13's R-1166 is link c_23, so this link is c_24 (it was c_23) and its digest is the one in `scripts/m07a_rc.py`.
+
 ## R-1281: a payload value ADR 0066 does not state is seeded null (2026-12-25)
 
 (2026-12-25; F7-WO7a; build lane; **open**, `docs/F7_DECISIONS.md` F7-WO7a.) The payload schemas allow null for
@@ -22204,6 +22810,8 @@ The two reviews of `submit_run.md` are pending; `test_every_description_is_revie
 
 **What would reopen it.** An edit of the description after its review.
 
+**After the merge with X13 (F7-MRG):** X13's R-1166 is link c_23, so this link is c_25 (it was c_24) and its digest is the one in `scripts/m07a_rc.py`.
+
 ## R-1315: a refused trial does not leave the CasADi callback as an exception (2026-12-25)
 
 (2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) CasADi prints the traceback of every exception that leaves a callback. The callback now records a `DomainError` and returns NaN, no block is called after
@@ -22295,6 +22903,8 @@ specification's row, the start of the held solve gets the input's value on the n
 
 **What would reopen it.** A second optional member with the same need.
 
+**After the merge with X13 (F7-MRG):** X13's R-1166 is link c_23, so this link is c_26 (it was c_25) and its digest is the one in `scripts/m07a_rc.py`.
+
 ## R-1339: an algebraic block with a condition estimate below 1e-15 is refused at the opening (2026-12-26)
 
 (2026-12-26; F7-FIX-B, ruling D08-TX-R3; `docs/F7_DECISIONS.md` "F7-FIX-B".) `dae_index_unsupported`, as for a block without an estimate (R-1318). The limit is `dynamic/index.py` `SINGULAR`, with its reason: singular blocks after rounding give at most 3.1e-17, sound starts at least 1.0e-10. Between it and 1e-8 the notice stays. Closes F7-FIX-A-5.
@@ -22327,6 +22937,8 @@ specification's row, the start of the held solve gets the input's value on the n
 
 **What would reopen it.** A need to resume across an upgrade that changes no result.
 
+**After the merge with X13 (F7-MRG):** X13's R-1166 is link c_23, so this link is c_27 (it was c_26) and its digest is the one in `scripts/m07a_rc.py`.
+
 ## R-1354: ADR 0066 Amendment 2, the step loop as built (2026-12-26)
 
 (2026-12-26; the user, Decision Desk `ofs-08-f7-amendment-2`, choice A; ADR 0066 Amendment 2.) B-1 linear inputs near 0, B-2 openings without the contract, B-3 routed contents, B-4 a unit's integer states wait for X26, B-5 a run's document is named by `revision_id` or `artifact_id` only (c_27: `bd1aa458d1b73086891cee745f591e281484bd58f2ed395b6a70ffaedc209e0e`).
@@ -22334,6 +22946,8 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** Keeping `{sha256}` as a refused form: removing it after a release is a break, adding it is not.
 
 **What would reopen it.** B-4: X26. B-5: a store that finds documents by their hash.
+
+**After the merge with X13 (F7-MRG):** X13's R-1166 is link c_23, so this link is c_28 (it was c_27) and its digest is the one in `scripts/m07a_rc.py`.
 
 ## R-1355: the index guard judges a singular block in the block's own scales, the notice in the fixed ones (2026-12-26)
 

@@ -29,7 +29,7 @@ def _open(n: tuple[float, ...], t: float, p: float = 1.0e5, refusal: Coded | Non
     model, _ = fresh()
     model.state_point(
         "s#xp",
-        StateInputs(("a", "b", "c"), ("t", "p")),
+        StateInputs((("a", "b", "c"),), ("t", "p")),
         TP,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),
@@ -68,7 +68,7 @@ def test_only_an_equilibrium_tp_point_takes_the_check() -> None:
     with pytest.raises(ValueError, match="degeneracy"):
         model.state_point(
             "s#xp",
-            StateInputs(("a", "b", "c"), ("h", "p")),
+            StateInputs((("a", "b", "c"),), ("h", "p")),
             (("h", "specific_enthalpy"), ("P", "pressure")),
             SUBSTREAM,
             PhasePolicy("method", "equilibrium"),

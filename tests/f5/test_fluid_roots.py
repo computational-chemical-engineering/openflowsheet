@@ -85,7 +85,7 @@ def _model() -> tuple[MaterialModel, NativeProvider]:
     model = MaterialModel(lock, [composition], energy_scales(POLICY))
     model.state_point(
         POINT,
-        StateInputs((f"{POINT}_n",), (f"{POINT}_T", f"{POINT}_P")),
+        StateInputs(((f"{POINT}_n",),), (f"{POINT}_T", f"{POINT}_P")),
         TP,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

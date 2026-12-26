@@ -173,27 +173,31 @@ function, a registered digest and Frank's carry extended to name it):
   `tests/f7_schema_support.py`'s `without_f7`; `D_22` = `becc5077…`
   (`tests/test_t08_w2_surface_digest.py`'s `F7_SERVED_SHA256`), onto F6-SATB's c_21. It adds no
   tool and changes no description text, so item 4 is unchanged by it.
-- c_23, R-1280 (ADR 0066 D11; F7-WO7a): the job operation `run` with its body, the job result's
+- c_23, R-1166 (ADR 0082 D5; X13): the quantity kind `volumetric_reaction_rate` and one sentence in
+  `list_models`' output schema, stripped by `tests/x13_schema_support.py`'s `without_x13`; `D_23` =
+  `e55970a0…` (`tests/test_t08_w2_surface_digest.py`'s `X13_SERVED_SHA256`), onto F7's c_22. It
+  adds no tool and changes no description text, so item 4 is unchanged by it.
+- c_24, R-1280 (ADR 0066 D11; F7-WO7a): the job operation `run` with its body, the job result's
   `run_kind`, `result` and `verification_status`, and the validation tasks `transient`,
   `synthesis`, `batch` and `analysis` with their statuses, stripped by
-  `tests/f7_runs_schema_support.py`'s `without_f7_runs`; `D_23` = `682d3e81…`
-  (`tests/test_t08_w2_surface_digest.py`'s `F7_RUNS_SERVED_SHA256`), onto F7-WO1's c_22. It adds no
+  `tests/f7_runs_schema_support.py`'s `without_f7_runs`; `D_24` = `682d3e81…`
+  (`tests/test_t08_w2_surface_digest.py`'s `F7_RUNS_SERVED_SHA256`), onto X13's c_23. It adds no
   tool and changes no description text, so item 4 is unchanged by it.
-- c_24, R-1314 (ADR 0066 D11, D12, ADR 0019 Amendment 11; F7-WO7b): the tool `submit_run`, the
+- c_25, R-1314 (ADR 0066 D11, D12, ADR 0019 Amendment 11; F7-WO7b): the tool `submit_run`, the
   progress members `time_s`, `time_end_s` and `segment`, and the `run` body's description without
-  its last sentence, stripped by `tests/f7_submit_schema_support.py`'s `without_f7_submit`; `D_24`
-  = `558eb7c8…` (`tests/test_t08_w2_surface_digest.py`'s `F7_SUBMIT_SERVED_SHA256`), onto c_23.
+  its last sentence, stripped by `tests/f7_submit_schema_support.py`'s `without_f7_submit`; `D_25`
+  = `558eb7c8…` (`tests/test_t08_w2_surface_digest.py`'s `F7_SUBMIT_SERVED_SHA256`), onto c_24.
   Its one new file is pinned at its own hash (`F7_SUBMIT_FILE_SHA256`); it changes no existing text.
-- c_25, R-1326 (ADR 0066 D12, D14, Amendment 1 A-9; F7-WO8): the seven artifact kinds of D12 and the
+- c_26, R-1326 (ADR 0066 D12, D14, Amendment 1 A-9; F7-WO8): the seven artifact kinds of D12 and the
   `optimize` body's `resume_from`, stripped by `tests/f7_checkpoint_schema_support.py`'s
-  `without_f7_checkpoint`; `D_25` = `d4ae6609…` (`tests/test_t08_w2_surface_digest.py`'s
-  `F7_CHECKPOINT_SERVED_SHA256`), onto c_24. It adds no tool and changes no description text.
-- c_26, R-1353 (F7-FIX-D; docs/reviews/LINE08-F7-review-C.md, C-2): the reviewed text of
-  `submit_run`, restored by `tests/f7_fixd_schema_support.py`'s `without_f7_text`; `D_26` =
-  `836c922c…` (`tests/test_t08_w2_surface_digest.py`'s `F7_TEXT_SERVED_SHA256`), onto c_25.
-- c_27, R-1354 (ADR 0066 Amendment 2, B-5; F7-FIX-D): a run's document is no longer named by
-  `{sha256}`, put back by `tests/f7_fixd_schema_support.py`'s `with_document_sha256`; `D_27` =
-  `bd1aa458…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_26. It changes no description text.
+  `without_f7_checkpoint`; `D_26` = `d4ae6609…` (`tests/test_t08_w2_surface_digest.py`'s
+  `F7_CHECKPOINT_SERVED_SHA256`), onto c_25. It adds no tool and changes no description text.
+- c_27, R-1353 (F7-FIX-D; docs/reviews/LINE08-F7-review-C.md, C-2): the reviewed text of
+  `submit_run`, restored by `tests/f7_fixd_schema_support.py`'s `without_f7_text`; `D_27` =
+  `836c922c…` (`tests/test_t08_w2_surface_digest.py`'s `F7_TEXT_SERVED_SHA256`), onto c_26.
+- c_28, R-1354 (ADR 0066 Amendment 2, B-5; F7-FIX-D): a run's document is no longer named by
+  `{sha256}`, put back by `tests/f7_fixd_schema_support.py`'s `with_document_sha256`; `D_28` =
+  `bd1aa458…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_27. It changes no description text.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -564,8 +568,19 @@ def strip_f7(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_x13(tools: Tools) -> Tools:
+    """s_23 (R-1166): `tools` without the kind of a reaction rate and its sentence
+    (`x13_schema_support.without_x13`)."""
+    t08_rc._tests_on_path()
+    from x13_schema_support import without_x13  # noqa: PLC0415
+
+    stripped = without_x13(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def strip_f7_runs(tools: Tools) -> Tools:
-    """s_23 (R-1280): `tools` without the job operation `run`, its job-result members and the
+    """s_24 (R-1280): `tools` without the job operation `run`, its job-result members and the
     four validation tasks and statuses (`f7_runs_schema_support.without_f7_runs`)."""
     t08_rc._tests_on_path()
     from f7_runs_schema_support import without_f7_runs  # noqa: PLC0415
@@ -576,7 +591,7 @@ def strip_f7_runs(tools: Tools) -> Tools:
 
 
 def strip_f7_submit(tools: Tools) -> Tools:
-    """s_24 (R-1314): `tools` without `submit_run` and the progress of a run in time
+    """s_25 (R-1314): `tools` without `submit_run` and the progress of a run in time
     (`f7_submit_schema_support.without_f7_submit`)."""
     t08_rc._tests_on_path()
     from f7_submit_schema_support import without_f7_submit  # noqa: PLC0415
@@ -587,7 +602,7 @@ def strip_f7_submit(tools: Tools) -> Tools:
 
 
 def strip_f7_checkpoint(tools: Tools) -> Tools:
-    """s_25 (R-1326): `without_f7_checkpoint` on a copy."""
+    """s_26 (R-1326): `without_f7_checkpoint` on a copy."""
     t08_rc._tests_on_path()
     from f7_checkpoint_schema_support import without_f7_checkpoint  # noqa: PLC0415
 
@@ -597,7 +612,7 @@ def strip_f7_checkpoint(tools: Tools) -> Tools:
 
 
 def strip_f7_text(tools: Tools) -> Tools:
-    """s_26 (R-1353): `without_f7_text` on a copy."""
+    """s_27 (R-1353): `without_f7_text` on a copy."""
     t08_rc._tests_on_path()
     from f7_fixd_schema_support import without_f7_text  # noqa: PLC0415
 
@@ -605,7 +620,7 @@ def strip_f7_text(tools: Tools) -> Tools:
 
 
 def strip_f7_documents(tools: Tools) -> Tools:
-    """s_27 (R-1354): `with_document_sha256`."""
+    """s_28 (R-1354): `with_document_sha256`."""
     t08_rc._tests_on_path()
     from f7_fixd_schema_support import with_document_sha256  # noqa: PLC0415
 
@@ -760,30 +775,36 @@ LINKS: Final = (
     ),
     Link(
         "c_23",
+        "R-1166",
+        strip_x13,
+        "e55970a09674ba09fe369c301d1f99871a91a2afb7bfe2078eded16a3139f5c3",
+    ),
+    Link(
+        "c_24",
         "R-1280",
         strip_f7_runs,
         "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a",
     ),
     Link(
-        "c_24",
+        "c_25",
         "R-1314",
         strip_f7_submit,
         "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332",
     ),
     Link(
-        "c_25",
+        "c_26",
         "R-1326",
         strip_f7_checkpoint,
         "d4ae660946ca493636a642ca5dfcac3ecec1594d478aa9fa7f6618628a220fbd",
     ),
     Link(
-        "c_26",
+        "c_27",
         "R-1353",
         strip_f7_text,
         "836c922cbf376bcdb5cb0ea4107745e3ab231ea0769da77c11b00355abee698d",
     ),
     Link(
-        "c_27",
+        "c_28",
         "R-1354",
         strip_f7_documents,
         "bd1aa458d1b73086891cee745f591e281484bd58f2ed395b6a70ffaedc209e0e",
@@ -876,13 +897,13 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     """`texts` (operation name -> description file) with every link's description change undone:
     c_6's two files (OPT) in their pre-OPT form, c_8's two (X04) in their pre-X04 form, c_11's
     one (F2, `check_admission.md`) in its pre-F2 form, c_12's two (X06) in their pre-X06 form
-    and c_26's one (F7-FIX-D, `submit_run.md`) in F7-WO7b's.
+    and c_27's one (F7-FIX-D, `submit_run.md`) in F7-WO7b's.
     The other links changed no existing text (MSG's c_4 added `explain.md`, ST's c_7
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22 and c_23 changed no file
-    and added none; F7's c_24 added `submit_run.md`, which c_26 changed)."""
+    c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22, X13's c_23 and F7's
+    c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415
@@ -909,7 +930,7 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
     tools are `v17-c2`'s 17, MSG's `explain` (c_4), ST's `get_stream_table` (c_7), F1's
     `list_capabilities` and `check_admission` (c_9), F3's five `Records` tools (c_10) and X06's
     nine tools (c_12: `Branches`, `SolvePolicies`, `Administration`), X11's `fit_record`
-    (c_18) and F7's `submit_run` (c_24), each file at its pinned hash."""
+    (c_18) and F7's `submit_run` (c_25), each file at its pinned hash."""
     problems: list[str] = []
     pinned = {
         **V17_C2_FILE_SHA256,

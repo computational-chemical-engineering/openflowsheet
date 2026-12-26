@@ -142,6 +142,31 @@ class PhaseStabilityEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class ReactionEquilibriumEntry:
+    """The kernel's evidence at a point with a `basis` (ADR 0082): the basis species, the accuracy
+    σ, and whether G left the number of phases to the stability test (X13-spec 2.4)."""
+
+    basis_species: tuple[str, ...]
+    accuracy: float
+    near_threshold: bool
+
+    def as_document(self) -> dict[str, Any]:
+        return {
+            "basis_species": list(self.basis_species),
+            "accuracy": _finite(self.accuracy, "accuracy"),
+            "near_threshold": self.near_threshold,
+        }
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> ReactionEquilibriumEntry:
+        return cls(
+            tuple(str(c) for c in document["basis_species"]),
+            float(document["accuracy"]),
+            bool(document["near_threshold"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class PointPhaseReport:
     """One discovered point's entry."""
 
@@ -150,6 +175,8 @@ class PointPhaseReport:
     labels: tuple[str, ...]
     relabels: tuple[str, ...]
     phase_stability: PhaseStabilityEntry
+    #: A point with a `basis` only; the member is absent at any other.
+    reaction_equilibrium: ReactionEquilibriumEntry | None = None
 
     def __post_init__(self) -> None:
         if self.signature != "+".join(self.labels):
@@ -158,13 +185,16 @@ class PointPhaseReport:
             )
 
     def as_document(self) -> dict[str, Any]:
-        return {
+        document = {
             "point_id": self.point_id,
             "signature": self.signature,
             "labels": list(self.labels),
             "relabels": list(self.relabels),
             "phase_stability": self.phase_stability.as_document(),
         }
+        if self.reaction_equilibrium is not None:
+            document["reaction_equilibrium"] = self.reaction_equilibrium.as_document()
+        return document
 
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> PointPhaseReport:
@@ -174,6 +204,11 @@ class PointPhaseReport:
             labels=tuple(str(label) for label in document["labels"]),
             relabels=tuple(str(record) for record in document["relabels"]),
             phase_stability=PhaseStabilityEntry.from_document(document["phase_stability"]),
+            reaction_equilibrium=ReactionEquilibriumEntry.from_document(
+                document["reaction_equilibrium"]
+            )
+            if "reaction_equilibrium" in document
+            else None,
         )
 
 

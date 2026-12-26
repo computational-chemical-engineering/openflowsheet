@@ -240,6 +240,12 @@
       "si_unit": "J",
       "lower_bound_exclusive": null,
       "notes": "An internal energy held in a control volume, on the datum of its reference convention (ADR 0066 Amendment 1, A-3b; F7-WO1)."
+    },
+    "volumetric_reaction_rate": {
+      "dimension": [-3, 0, -1, 0, 1, 0, 0],
+      "si_unit": "mol/(m3 s)",
+      "lower_bound_exclusive": null,
+      "notes": "A reaction's rate per reactor volume, and the constant of a rate law whose driving forces are dimensionless (ADR 0082 D5; X13)."
     }
   }
 }

@@ -175,7 +175,7 @@ def test_sat_a10_a_beta_p_point_keeps_its_pair(beta: float) -> None:
     model = model_of("composed.iapws95-v1")
     model.state_point(
         "xp",
-        mm.StateInputs(("n0",), ("beta", "P")),
+        mm.StateInputs((("n0",),), ("beta", "P")),
         XP,
         SUBSTREAM,
         mm.PhasePolicy("method", "equilibrium"),

@@ -14,6 +14,7 @@
 - `parameter_value`, `parameter_refusals`: a parameter's value as the unit's factory takes it, and
   the instance's parameters against its manifest.
 - `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
+- `unit_ports`: the instance's material connections, by port and as inlets and outlets.
 - `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
 - `heat_intervals`: `verify.v2_certificate.UnitTerms.heat_ports` (D11), the manifest's `heat_ports`
   on the instance's connections and points;
@@ -26,8 +27,13 @@ A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); i
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import fields
+from fractions import Fraction
+from types import MappingProxyType
 from typing import Any, Final
 
+from openflowsheet.application.v2_kinetics import bound_rate, required_rates
+from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
@@ -35,27 +41,37 @@ from openflowsheet.revision_v2.validate import FROM_PORT
 from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units import KINDS, convert_input_value
 from openflowsheet.units_v2.manifest import material_sides
-from openflowsheet.units_v2.types import BoundReaction, ParameterValue
+from openflowsheet.units_v2.types import BoundRate, BoundReaction, ParameterValue
+from openflowsheet.verify.plug_flow_check import PlugPath
+from openflowsheet.verify.rate_check import RateTerms
+from openflowsheet.verify.reaction_check import Conserved
 from openflowsheet.verify.v2_heat import HeatEnd, HeatInterval
 
 __all__ = [
     "REASONS",
     "bound_reactions",
     "carried_refusals",
+    "conserved_terms",
+    "kinetic_terms",
     "heat_intervals",
     "indexed",
     "key_admitted",
     "parameter_refusals",
     "parameter_value",
     "reaction_heat_notices",
+    "node_count",
+    "plug_path",
     "reaction_terms",
     "referenced_reactions",
     "references_refusals",
+    "referenced_rates",
+    "unit_ports",
     "with_defaults",
 ]
 
-#: `references_invalid`'s reasons in 9-1's order.
-REASONS: Final = ("unknown", "count", "duplicate", "not_carried", "one_sided")
+#: `references_invalid`'s reasons in 9-1's order, then ADR 0082 D6's: a unit that computes rates
+#: and a set without them.
+REASONS: Final = ("unknown", "count", "duplicate", "not_carried", "one_sided", "kinetics")
 
 
 def _sign(coefficient: Sequence[int]) -> int:
@@ -111,10 +127,18 @@ def references_refusals(
         ),
         "one_sided": any(not ({-1, 1} <= {sign for _, sign in terms}) for terms in involved),
     }
+    refused: list[Coded] = []
+    if declared.get("kinetics") == "required":
+        used = [sets[name] for name in instance.get("references", ()) if name in sets]
+        reasons, refused = required_rates(used, carried)
+        broken.update(dict.fromkeys(reasons, True))
     return [
-        Coded("references_invalid", {"instance": instance["id"], "reason": reason})
-        for reason in REASONS
-        if broken[reason]
+        *(
+            Coded("references_invalid", {"instance": instance["id"], "reason": reason})
+            for reason in REASONS
+            if broken.get(reason)
+        ),
+        *refused,
     ]
 
 
@@ -297,8 +321,23 @@ def carried_refusals(
     return found
 
 
+def referenced_rates(
+    document: Mapping[str, Any], instance: Mapping[str, Any], order: Sequence[str]
+) -> dict[str, BoundRate | None]:
+    """The rate of each reaction of the instance's sets (ADR 0082 D6); `None` without kinetics."""
+    sets = _sets(document)
+    return {
+        reaction["id"]: bound_rate(sets[name].get("kinetics"), reaction["id"], order)
+        for name in instance.get("references", ())
+        if name in sets
+        for reaction in sets[name]["reactions"]
+    }
+
+
 def bound_reactions(
-    reactions: Sequence[Mapping[str, Any]], order: Sequence[str]
+    reactions: Sequence[Mapping[str, Any]],
+    order: Sequence[str],
+    rates: Mapping[str, BoundRate | None] = MappingProxyType({}),
 ) -> tuple[BoundReaction, ...]:
     """9-1's `UnitBinding.reactions`: (component, p, q) of each coefficient (none is zero) in
     `order` (a component outside `order` is left out: `references_invalid(not_carried)` refuses
@@ -309,24 +348,87 @@ def bound_reactions(
             tuple(
                 (c, *reaction["stoichiometry"][c]) for c in order if c in reaction["stoichiometry"]
             ),
+            rates.get(reaction["id"]),
         )
         for reaction in reactions
     )
 
 
 def reaction_terms(
-    instance: str, reactions: Sequence[Mapping[str, Any]]
+    instance: str, reactions: Sequence[Mapping[str, Any]], nodes: int = 0
 ) -> tuple[tuple[str, Mapping[str, float]], ...]:
     """9-5: per reaction of `instance` its extent's id `<instance>~xi[<r>]` (D4) and ν by
     component, the double nearest p / q of each coefficient, in the stoichiometry's order (read
-    from the revision, never from the unit's declaration)."""
+    from the revision, never from the unit's declaration). Of a unit with `nodes` the extents are
+    those of the last node, its outlet."""
+    last = (str(nodes),) if nodes else ()
     return tuple(
         (
-            VariableId(tuple(instance.split("/")), "xi", (reaction["id"],)).render(),
+            VariableId(tuple(instance.split("/")), "xi", (reaction["id"], *last)).render(),
             {c: p / q for c, (p, q) in reaction["stoichiometry"].items()},
         )
         for reaction in reactions
     )
+
+
+def conserved_terms(
+    manifest: Mapping[str, Any], reactions: Sequence[Mapping[str, Any]]
+) -> Conserved | None:
+    """What the verifier is told of a unit whose points declare a `basis` (ADR 0082 D1): the basis
+    by point and the exact ν of the revision's reactions; `None` for any other unit."""
+    points = {p["id"]: p["basis"] for p in manifest["state_points"] if "basis" in p}
+    if not points:
+        return None
+    nu = [{c: Fraction(p, q) for c, (p, q) in r["stoichiometry"].items()} for r in reactions]
+    return Conserved(points, tuple(nu))
+
+
+def kinetic_terms(
+    manifest: Mapping[str, Any],
+    instance: str,
+    reactions: Sequence[Mapping[str, Any]],
+    rates: Mapping[str, BoundRate | None],
+    nodes: int = 0,
+) -> tuple[RateTerms, ...]:
+    """What the verifier is told of the rates of a unit that requires kinetics (ADR 0082 D6): the
+    revision's constants in SI, ν and the orders; `()` for any other unit."""
+    if (manifest.get("reactions") or {}).get("kinetics") != "required":
+        return ()
+    found = []
+    for reaction, (extent, nu) in zip(
+        reactions, reaction_terms(instance, reactions, nodes), strict=True
+    ):
+        rate = rates[reaction["id"]]
+        if rate is None:
+            raise ValueError(f"{instance}: reaction {reaction['id']!r} has no rate")
+        members = {f.name: getattr(rate, f.name) for f in fields(rate) if f.name != "orders"}
+        orders = dict(rate.orders)
+        found.append(RateTerms(reaction["id"], extent, nu, orders=orders, **members))
+    return tuple(found)
+
+
+def node_count(manifest: Mapping[str, Any], parameters: Mapping[str, Any]) -> int:
+    """The length of the instance's index `node` (ADR 0082 D3); 0 without one."""
+    nodes = manifest.get("nodes")
+    return 0 if nodes is None else int(nodes["per"] * parameters[nodes["parameter"]])
+
+
+def plug_path(
+    instance: str, reactions: Sequence[Mapping[str, Any]], nodes: int, parameters: Mapping[str, Any]
+) -> PlugPath | None:
+    """What the verifier is told of a unit with `nodes`: N, the extents by node and T_R."""
+    if not nodes:
+        return None
+    owner = tuple(instance.split("/"))
+    extents = tuple(
+        tuple(
+            VariableId(owner, "xi", (reaction["id"], str(k))).render() for k in range(1, nodes + 1)
+        )
+        for reaction in reactions
+    )
+    isothermal = parameters.get("thermal") == "isothermal"
+    temperature = VariableId(owner, "x", ("t_reactor",)).render() if isothermal else None
+    return PlugPath(int(parameters["elements"]), extents, temperature)
 
 
 def heat_intervals(
@@ -381,3 +483,21 @@ def reaction_heat_notices(
         for instance, c in pairs
         if not _formation_datum(records[c], convention)
     )
+
+
+def unit_ports(
+    document: Mapping[str, Any], instance: str, layouts: Mapping[str, ConnectionLayout]
+) -> tuple[dict[str, list[ConnectionLayout]], list[str], list[str]]:
+    """The instance's material connections by port (document order), its inlet and its outlet
+    connection ids."""
+    ports: dict[str, list[ConnectionLayout]] = {}
+    inlets: list[str] = []
+    outlets: list[str] = []
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end in ("from", "to"):
+            if connection[end].get("instance") == instance:
+                ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
+                (outlets if end == "from" else inlets).append(connection["id"])
+    return ports, inlets, outlets

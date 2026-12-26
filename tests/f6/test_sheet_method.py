@@ -36,7 +36,7 @@ def _tp(name: str, t: float, p: float) -> tuple[tuple[str, ...], float, float, f
     model = material()
     model.state_point(
         name,
-        StateInputs(("n",) * len(N), ("T", "P")),
+        StateInputs((("n",) * len(N),), ("T", "P")),
         (("T", "temperature"), ("P", "pressure")),
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

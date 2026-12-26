@@ -856,8 +856,12 @@ STD_UNITS: Final = (
     ("openflowsheet.std.flash", "DESCRIPTOR"),
     ("openflowsheet.std.decanter", "DESCRIPTOR"),
     ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
+    ("openflowsheet.std.cstr", "DESCRIPTOR"),
     ("openflowsheet.std.component_separator", "DESCRIPTOR"),
     ("openflowsheet.std.pid", "DESCRIPTOR"),
+    ("openflowsheet.std.pfr", "DESCRIPTOR"),
+    ("openflowsheet.std.equilibrium_units", "GIBBS_DESCRIPTOR"),
+    ("openflowsheet.std.equilibrium_units", "EQUILIBRIUM_DESCRIPTOR"),
 )
 
 
@@ -1118,9 +1122,27 @@ def records_table() -> list[dict[str, Any]]:
     return _sorted(records())
 
 
+def kinetics() -> list[dict[str, Any]]:
+    """The kinetics kind `power_law` (ADR 0062 D5; ADR 0082 D6). Its body is closed by
+    `schemas/kinetics-power-law-v1.schema.json`; the kind has no modules."""
+    return [
+        _descriptor(
+            "kinetics_kind",
+            "power_law",
+            "Kinetics kind power_law (powers of partial pressure, fugacity or concentration)",
+            requires=[],
+            provides=["kinetics:power_law"],
+            modules=[],
+            factory=None,
+            payload={"writes": "source_terms", "indices": "any_carried"},
+            status=MATERIAL_STATUS,
+        )
+    ]
+
+
 def material_table() -> list[dict[str, Any]]:
     """The material table (`material.json`), sorted by (kind, id)."""
-    return _sorted(material())
+    return _sorted([*material(), *kinetics()])
 
 
 def phase_table() -> list[dict[str, Any]]:

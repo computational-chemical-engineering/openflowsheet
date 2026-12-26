@@ -77,6 +77,7 @@ TOP_LEVEL: Final = ("envelope_id", "release", "axes", "unsupported", "limitation
 #: returned to `v0.2-envelope-dev` by the first D2.4 change after the tag (RP §7.4, R-460).
 #: Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1` (release procedure §7.1);
 #: returned to `v0.2-envelope-dev` by the first D2.4 change after the tag (RP §7.4, R-460).
+#: 0.7.1 pinned `v0.7-envelope-2` on its own branch (R-1201); `main` kept this one (A-16 (d)).
 ENVELOPE_ID: Final = "v0.2-envelope-dev"
 #: The CI runners and the architecture each is (`.github/workflows/ci.yml`'s matrix).
 RUNNER_ARCHITECTURE: Final[Mapping[str, str]] = {
@@ -171,7 +172,7 @@ def code_facts() -> dict[str, Any]:
     from openflowsheet.application.revision_binding import SELECTABLE_BASES
     from openflowsheet.orchestrator.policies import APPLICATION_POLICIES
     from openflowsheet.thermo.syn001 import Syn001Provider
-    from openflowsheet.units import CONVERSION_ROWS
+    from openflowsheet.units import CONVERSION_ROWS, LATER_CONVERSION_ROWS
 
     described = Syn001Provider().describe()
     pythons, architectures = _ci()
@@ -180,7 +181,9 @@ def code_facts() -> dict[str, Any]:
         "models": sorted(MODEL_BUILDERS),
         "synthetic_models": _synthetic_models(variants, MODEL_BUILDERS),
         "policies": sorted(APPLICATION_POLICIES),
-        "unit_spellings": sorted([kind, unit] for kind, unit in CONVERSION_ROWS),
+        "unit_spellings": sorted(
+            [kind, unit] for kind, unit in CONVERSION_ROWS.keys() - LATER_CONVERSION_ROWS
+        ),
         "adr_0016_spellings": _adr_0016_spellings(),
         "providers": sorted({basis.provider_id for basis in SELECTABLE_BASES}),
         "scanned_providers": _scanned_providers(),
@@ -525,8 +528,9 @@ def text_sha256(item: str | Mapping[str, Any]) -> str:
 #: release line's own package (RP §5.2): 0.4.0 excluded `evidence/REL040/`, 0.5.0 harvests it and
 #: excludes `evidence/REL050/`; 0.5.1 (REL051, R-1069) harvests REL050's and excludes
 #: `evidence/REL051/`; 0.6.0 (REL060, R-1070) harvests REL051's and excludes `evidence/REL060/`;
-#: 0.7.0 (REL070) harvests REL060's and excludes `evidence/REL070/`.
-HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL070/",)
+#: 0.7.0 (REL070) harvests REL060's and excludes `evidence/REL070/`; 0.7.1 (REL071, R-1201)
+#: harvests REL070's and excludes `evidence/REL071/`.
+HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL071/",)
 
 
 def harvest_items(
