@@ -21718,6 +21718,24 @@ termination residual. It is compared where both candidates are the same start. I
 
 **What would reopen it.** A change of the optimiser that re-takes its records anyway: the stable choice then costs nothing extra.
 
+## R-1380: the compiler libraries in casadi 3.8.0's Windows and macOS wheels are accepted for the `nlp` environment, on their projects' own texts (2026-12-26)
+
+(2026-12-26; LINE08-X07B-13; build lane.) Authority: the user, card `ofs-08-casadi-runtime`, choice A, signed 2026-12-26T18:58:04Z: "Accept for the optional nlp environment the GCC runtime libraries and libwinpthread in CasADi's Windows wheel, libc++ in its macOS wheel, and
+numpy's bundled msvcp140 on Windows, with licence texts taken from the upstream projects and committed; libwinpthread only if its text is permissive." Nothing beyond these files is accepted. The texts, byte for byte, are in `benchmarks/m03/notices/casadi-*`, each folder with its `SOURCE`:
+
+| File of the wheel | What it is | Text |
+| --- | --- | --- |
+| `casadi/libgcc_s_seh-1.dll`, `casadi/libstdc++-6.dll` | GCC 11.2.0 | that release's `COPYING3` (GPL-3.0) and `COPYING.RUNTIME` (GCC Runtime Library Exception 3.1) |
+| `casadi/libwinpthread-1.dll` | mingw-w64 9.0.0, winpthreads | that release's `winpthreads/COPYING` (MIT, and BSD with three conditions) and `DISCLAIMER` (Zope Public License 2.1): permissive, so the card's condition is met (FINDING X07B-13-1) |
+| `casadi/libc++.1.0.dylib` | LLVM's libc++ 16.0.6 | that release's `libcxx/LICENSE.TXT` (Apache-2.0 with LLVM exceptions; older parts NCSA or MIT) |
+| `numpy.libs/msvcp140-<hash>.dll` | Microsoft's C++ runtime | none: class `microsoft`, by name, as R-1343 already had it |
+
+**Rule.** `UPSTREAM_TEXTS` in `scripts/environment_inventory.py`: a text is applied only where distribution, version and file all match, and only as committed. Anything else stays `unresolved` and fails.
+
+**Rejected.** A rule by name for any version of casadi (another wheel can hold other files); the text of a newer release (the files tell which release they are of); reading the wheel's silence as the licence of casadi (the four files are not casadi's).
+
+**What would reopen it.** Another version of casadi in the lock, a wheel that ships these texts itself, or an environment that this project distributes: this is about what a user's own installation downloads.
+
 ## R-1382: the name of the least margin in Q-F2 is judged in its own report; elsewhere neither its start nor its quantity is compared with the record (2026-12-26)
 
 (2026-12-26; LINE08-X07B-R2; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 10, which replaces the point on `q_f2.closest.start` in its section 5. `closest` in `benchmarks/m03/nlp-measurements.json` names the start and the quantity with the least ratio of tolerance to

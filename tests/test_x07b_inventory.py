@@ -6,6 +6,7 @@ The inventory of a real environment is `scripts/m03_nlp_check.sh`'s.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import subprocess
@@ -280,6 +281,116 @@ def test_microsofts_runtime_in_a_wheel_is_accepted_on_windows_only() -> None:
     assert _vendored("numpy", runtime, [], NUMPY, WINDOWS) == "microsoft"
     assert _vendored("numpy", runtime, [], NUMPY, LINUX) == "unresolved"
     assert _vendored("numpy", "numpy.libs/other-1.dll", [], NUMPY, WINDOWS) == "unresolved"
+
+
+# -- the compiler libraries in casadi's wheels (R-1380) -------------------------------------------
+
+CASADI = {"manager": "pypi", "name": "casadi", "version": "3.8.0"}
+COMPILER_LIBRARIES = [
+    (WINDOWS, "casadi/libgcc_s_seh-1.dll", "gpl-with-gcc-runtime-exception"),
+    (WINDOWS, "casadi/libstdc++-6.dll", "gpl-with-gcc-runtime-exception"),
+    (WINDOWS, "casadi/libwinpthread-1.dll", "identified"),
+    (MACOS, "casadi/libc++.1.0.dylib", "identified"),
+]
+
+
+def _in_a_wheel(platform_id: str, relative: str, owner: Any) -> Any:
+    """The row of a library whose wheel says nothing of it, as `inventory` makes it."""
+    library = {"path": f"$ENV/{SITE[platform_id]}/{relative}", "owner": owner}
+    notice = {"notice": "x", "keys": ["casadi"], "licence": "LGPL-3.0", "restrictive": False}
+    sources = {owner["name"]: ([], [notice], None)}
+    return library | inventory._own_licence(library, sources, SITE[platform_id])
+
+
+def _class_of(platform_id: str, row: Any) -> Any:
+    own = {name: row[name] for name in ("licence", "notices") if name in row}
+    record = _judged(platform_id, _package("python"), row["path"], row["owner"], **own)
+    return record["loaded_libraries"][0]["licence_class"]
+
+
+@pytest.mark.parametrize(("platform_id", "relative", "expected"), COMPILER_LIBRARIES)
+def test_casadis_compiler_libraries_are_judged_by_the_committed_texts(
+    platform_id: str, relative: str, expected: str
+) -> None:
+    row = _in_a_wheel(platform_id, relative, CASADI)
+    assert row["licence"]["source"] == "none"
+    assert _class_of(platform_id, row) == expected
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        {"owner": CASADI | {"version": "3.8.1"}},
+        {"owner": CASADI | {"name": "numpy"}},
+        {"owner": _owner("casadi", "3.8.0")},
+        {"file": "libgomp-1.dll"},
+        {"file": "libgfortran.5.dylib"},
+        {"file": "sub/{name}"},
+    ],
+    ids=["version", "distribution", "manager", "another dll", "another dylib", "folder"],
+)
+@pytest.mark.parametrize(("platform_id", "relative", "_expected"), COMPILER_LIBRARIES)
+def test_the_committed_texts_hold_for_no_other_library(
+    platform_id: str, relative: str, _expected: str, fault: Any
+) -> None:
+    """Neither when the row is made, nor when a record that already holds the texts is judged."""
+    good = _in_a_wheel(platform_id, relative, CASADI)
+    name = fault.get("file", "{name}").format(name=Path(relative).name)
+    owner = fault.get("owner", CASADI)
+    if owner["manager"] == "pypi":
+        made = _in_a_wheel(platform_id, f"casadi/{name}", owner)
+        assert "notices" not in made
+        assert _class_of(platform_id, made) == "unresolved"
+    path = f"$ENV/{SITE[platform_id]}/casadi/{name}"
+    package = _package("casadi", None, version="3.8.0")
+    own = {"licence": good["licence"], "notices": good["notices"]}
+    record = _judged(platform_id, package, path, owner, **own)
+    assert record["failures"] == [f"{path}: licence of a loaded library: unresolved"]
+
+
+@pytest.mark.parametrize(("platform_id", "relative", "_expected"), COMPILER_LIBRARIES)
+def test_a_text_other_than_the_committed_one_is_unresolved(
+    platform_id: str, relative: str, _expected: str
+) -> None:
+    row = _in_a_wheel(platform_id, relative, CASADI)
+    first, *others = row["notices"]
+    edited = [[], others, [first | {"sha256": "0" * 64}, *others], [MIT]]
+    assert {_class_of(platform_id, row | {"notices": notices}) for notices in edited} == {
+        "unresolved"
+    }
+
+
+def test_the_committed_texts_are_the_projects_own() -> None:
+    """Byte for byte: the SHA-256 of each member of the archive its `SOURCE` names."""
+    folder = REPO_ROOT / "benchmarks/m03/notices"
+    texts = [
+        (
+            "casadi-gcc-runtime/COPYING3",
+            "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        ),
+        (
+            "casadi-gcc-runtime/COPYING.RUNTIME",
+            "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        ),
+        (
+            "casadi-libcxx/LICENSE.TXT",
+            "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+        ),
+        (
+            "casadi-libwinpthread/COPYING",
+            "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        ),
+        (
+            "casadi-libwinpthread/DISCLAIMER",
+            "039ed6b4f31bb7fb97e733170b58cc435335352e4745734fcfd113877fdaf340",
+        ),
+    ]
+    found = {
+        path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in folder.glob("casadi-*/*")
+        if path.name != "SOURCE"
+    }
+    assert found == dict(texts)
 
 
 # -- the names that are refused ------------------------------------------------------------------

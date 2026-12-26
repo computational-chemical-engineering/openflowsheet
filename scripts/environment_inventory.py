@@ -10,8 +10,9 @@ too and stays beside this one; the notices are read by its functions.
 
 `judged` holds the rules. The inventory fails on a loaded library that no package owns, outside the
 operating system's directories; on a loaded library under the GPL without GCC's exception, or under
-a licence that `ACCEPTED`, `ACCEPTED_AS` or `ACCEPTED_ON_WINDOWS` does not hold; on a package named
-`mkl` or `intel*`; on a loaded METIS other than conda-forge's `metis` 5.1.0; and on any HSL name.
+a licence that `ACCEPTED`, `ACCEPTED_AS`, `ACCEPTED_ON_WINDOWS` or `UPSTREAM_TEXTS` does not hold;
+on a package named `mkl` or `intel*`; on a loaded METIS other than conda-forge's `metis` 5.1.0; and
+on any HSL name.
 METIS, MKL and HSL are known here by file and package names only.
 
 Usage (with this checkout's `src` importable; the cache the environment was built with must still
@@ -90,7 +91,7 @@ ACCEPTED_ON_WINDOWS: Final[Mapping[str, str]] = {
     "vcomp14": "LicenseRef-MicrosoftVisualCpp2015-2022Runtime",
 }
 #: Microsoft's C++ runtime inside a wheel, which declares nothing for it (numpy's for Windows holds
-#: `numpy.libs/msvcp140-<hash>.dll`); accepted on Windows by the same signature.
+#: `numpy.libs/msvcp140-<hash>.dll`); accepted on Windows by the same signature, and by R-1380.
 MICROSOFT_RUNTIME: Final = re.compile(r"\A(msvcp|vcruntime|concrt|vcomp)\d+[-_.]", re.IGNORECASE)
 #: The declared licences of the pip distributions' libraries: the default install's own
 #: (ADR 0006; T08.A30), by distribution.
@@ -124,6 +125,16 @@ SUBSTITUTED: Final = (
     ("libuuid", re.compile(r"\Alibuuid[.]", re.IGNORECASE), "libuuid"),
     ("mumps-seq", re.compile(r"\A(lib)?pord", re.IGNORECASE), "libpord"),
 )
+#: The compiler libraries in casadi's wheels, which hold no text for them: distribution, version and
+#: file under `site-packages`, all three, to the folder of `benchmarks/m03/notices` with the text of
+#: the project and the release that file comes from (the user's signature, R-1380). Another version
+#: of casadi can bring other files: it needs its own rows, after its files are read.
+UPSTREAM_TEXTS: Final[Mapping[tuple[str, str, str], str]] = {
+    ("casadi", "3.8.0", "casadi/libgcc_s_seh-1.dll"): "casadi-gcc-runtime",
+    ("casadi", "3.8.0", "casadi/libstdc++-6.dll"): "casadi-gcc-runtime",
+    ("casadi", "3.8.0", "casadi/libwinpthread-1.dll"): "casadi-libwinpthread",
+    ("casadi", "3.8.0", "casadi/libc++.1.0.dylib"): "casadi-libcxx",
+}
 
 FORBIDDEN_PACKAGE: Final = re.compile(r"\A(mkl|intel|onemkl)|hsl", re.IGNORECASE)
 MKL_LIBRARY: Final = re.compile(r"\A(lib)?mkl_", re.IGNORECASE)
@@ -216,8 +227,19 @@ def _conda_class(library: Row, package: Row, platform_id: str) -> str:
     return category if accepted else "unresolved"
 
 
+def _upstream_notices(library: Row) -> list[Row] | None:
+    """The committed texts `UPSTREAM_TEXTS` gives a pip distribution's library, if any."""
+    owner = library["owner"]
+    relative = library["path"].partition("/site-packages/")[2]
+    folder = UPSTREAM_TEXTS.get((owner["name"], owner["version"], relative))
+    return None if folder is None else M03.recipe_notices(folder)
+
+
 def _pip_class(library: Row, platform_id: str) -> str:
     licence, name = library["licence"], library["owner"]["name"]
+    if "notices" in library:
+        ours = library["notices"] == _upstream_notices(library)
+        return str(M03.judge(None, library["notices"])) if ours else "unresolved"
     if (
         platform_id.startswith("windows-")
         and licence["source"] == "none"
@@ -318,11 +340,13 @@ def _files(distribution: importlib.metadata.Distribution, site: str) -> list[str
 
 def _own_licence(library: Row, sources: Mapping[str, Any], site: str) -> Row:
     """The licence facts a library has of its own, beside its conda package's: a substituted
-    notice, or what its pip distribution says of it."""
+    notice, or what its pip distribution says of it with, for `UPSTREAM_TEXTS`, the text."""
     owner, path = library["owner"] or {}, library["path"]
     if owner.get("manager") == "pypi":
         relative = path.removeprefix(f"$ENV/{site}/")
-        return {"licence": P03.attribute_object(relative, *sources[owner["name"]])}
+        licence = P03.attribute_object(relative, *sources[owner["name"]])
+        notices = _upstream_notices(library)
+        return {"licence": licence} | ({} if notices is None else {"notices": notices})
     for package, name, folder in SUBSTITUTED:
         if package == owner.get("name") and name.match(PurePosixPath(path).name):
             return {"notices": M03.recipe_notices(folder)}

@@ -650,3 +650,39 @@ and `barrier.c`. What was read in that release's archive (1929b94b...):
 
 One thing in the file disagrees with its text: its version resource says `Licence: ZPL`, while the source of that same resource, `version.rc`, has the MIT text at its top. Both are permissive, so the answer does not depend on it. For both reasons the ZPL
 text (`DISCLAIMER`) is committed beside winpthreads' `COPYING`. GCC's own start-up objects are linked in, as in every program GCC makes; the runtime exception allows that under any terms. Not verified: MXE's own patches to these sources.
+
+**Item 1, which version is it.** SHA-256 and size are of the file in the wheel; what identifies it stands in the file.
+
+| File | SHA-256, bytes | What the file says | Version |
+| --- | --- | --- | --- |
+| `libgcc_s_seh-1.dll` | c55dcb8d..., 657651 | 124 compiler stamps `GCC: (GNU) 11.2.0`; build paths `/usr/src/mxe/tmp-gcc-x86_64-w64-mingw32.shared.posix/gcc-11.2.0/libgcc`, and `mingw-w64-v9.0.0/mingw-w64-crt/crt` for its start-up code | GCC 11.2.0 |
+| `libstdc++-6.dll` | b107fe0a..., 1909454 | build paths `.../gcc-11.2.0/libstdc++-v3/src/c++11` and `c++17` | GCC 11.2.0 |
+| `libwinpthread-1.dll` | 00bb38ed..., 84862 | build paths `.../mingw-w64-v9.0.0/mingw-w64-libraries/winpthreads/src`; the version resource says only 1.0.0.0 | mingw-w64 9.0.0 |
+| `libc++.1.0.dylib` | 6d4d130b..., 1073376 | **not known from the file.** Searched: its strings for a version, LLVM, clang or a path; its load commands (library version 1.0.0, source version 0, linker 711) | 16.0.6, by comparison, below |
+
+The three DLLs were built with MXE, a cross-compiler, on 2023-01-08 (time stamps).
+
+**FINDING X07B-13-2: casadi's `libc++.1.0.dylib` is conda-forge's libcxx 16.0.6.** It has the UUID of the file in the package `libcxx-16.0.6-he144fb7_2` (237f8965..., the linker's name for one build) and the same code section, bit for bit (491880 bytes); only the names in its load commands differ. Of 19 conda-forge
+packages compared (14.0.6 to 21.1.8), only builds 1 and 2 of 16.0.6 have that code. So the text of LLVM 16.0.6 is the text of this file's release.
+
+**FINDING X07B-13-3: parts of the GCC libraries carry other terms than the two texts.** In libstdc++ the Ryu sources (`src/c++17/ryu`: Apache-2.0 with LLVM exceptions, or Boost, by its authors' choice of two) and in libgcc the soft-fp sources (LGPL-2.1 or later, with leave to link the compiled form without
+limits). 
+
+**DECISION X07B-13-4: a text is applied by distribution, version and path under `site-packages`, compared letter by letter** (`UPSTREAM_TEXTS`). Used twice: when the row is made, and when a record is judged, where the row's texts must also be equal to the committed ones, hash by hash. So a record edited to another version or another library is refused although
+it still holds the texts. The row keeps what the wheel says of the file (nothing) in `licence`, and gets the text in `notices`, as the three libraries of section 6.5 have it. Reversible by: the table.
+
+**MEASURED X07B-13-5 (Linux x86-64, 2026-12-26).**
+
+| Check | Result |
+| --- | --- |
+| the new tests before the rule | 32 of 33 fail (the 33rd compares the committed texts with their hashes) |
+| after it, `test_x07b_inventory.py` | 142 passed |
+| the rule made wrong: version ignored; distribution ignored; file name ignored; any text accepted | 4, 4, 14 and 24 failures |
+| the records of dispatch 3 judged again, with the texts that the rule gives | macOS: 486 libraries, failures 1 to 0, `libc++.1.0.dylib` becomes `identified`. Windows: 150 libraries, failures 3 to 0, the two GCC files become `gpl-with-gcc-runtime-exception`, `libwinpthread-1.dll` `identified`. No other class moves; `recorded_problems` empty for both |
+| the committed records of x86-64 and aarch64 | pass, unchanged; aarch64 of dispatch 3: 150 libraries, no class moves |
+
+**What the next dispatch must print for the two records to be committed (item 5).** They are made there, by the step `inventory`, not by hand; `AUDITED_PLATFORMS` stays.
+
+- In `logs/inventory.log`, macOS: `macos-arm64: 486 loaded libraries, wrote nlp-inventory-macos-arm64.json`. Windows: `windows-x86_64: 150 loaded libraries, wrote nlp-inventory-windows-x86_64.json`. Neither prints a line `licence of a loaded library` or `no package owns`.
+  The step itself still fails there, with `inventory_record_missing`, until the record is committed. The count includes the operating system's own libraries, so an update of the runner can move it: then the libraries under `$ENV` must be the same.
+- In the record: `failures` is empty, and against dispatch 3 only the four rows above change: they gain `notices`, and their `licence_class` is as in the table. numpy's `msvcp140-<hash>.dll` stays `microsoft`.

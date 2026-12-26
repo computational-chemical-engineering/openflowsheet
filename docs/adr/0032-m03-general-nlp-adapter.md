@@ -88,6 +88,8 @@ model by hand.
 aarch64, Windows x86-64 and macOS arm64. A platform is supported only when, at the merge head, its leg of the `environments` CI job is green and its licence record passes; until then it is
 refused with today's typed answer. Linux x86-64 is the only admitted platform now. Intel MKL is excluded, so the Windows lock pins the MUMPS build that does not need it. D5's gate is
 otherwise unchanged: METIS 5 or newer if any, no HSL, no object of CasADi's METIS 4.0 closure.
+Accepted by the user for this environment (card `ofs-08-casadi-runtime`, 2026-12-26; R-1380), on the projects' own texts in `benchmarks/m03/notices`: in casadi 3.8.0's Windows wheel the GCC
+runtime (`libgcc_s_seh-1.dll`, `libstdc++-6.dll`) and `libwinpthread-1.dll`, in its macOS wheel `libc++.1.0.dylib`, and numpy's `msvcp140` on Windows. This accepts those files and admits no platform.
 
 **(c) What a result may claim.**
 
