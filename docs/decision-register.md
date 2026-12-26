@@ -23170,3 +23170,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** `StepSettings.h`: under error control it is a number that nothing else reads.
 
 **What would reopen it.** A slide under error control that ends by `max_steps`.
+
+## R-1389: `std.flash.dynamic` and `std.pid.dynamic` are built-in units with every row in the manifest; a steady admission names each unit without a steady mode (2026-12-27)
+
+(2026-12-27; TX-WO4; build lane; ADR 0066 A-3b, A-11; F7-refresh 3.3 and 3.7; TX-design section 5; `docs/TX_DECISIONS.md` "TX-WO4".) The two units of the F7 tests are `std/flash_dynamic.py` and `std/pid_dynamic.py`. Their manifests list the differential rows with their holdups, the columns N, U and r, and the kinds of the controller's ports. The drum has the coverage feed of `std.flash`, so it is admitted on the same methods. The public `validate` and `solve` answer `mode_unsupported(steady, <unit>)` for a flowsheet with such a unit and nothing else. In a run in time a quantity outside its parameter's `domain` is `parameter_quantity_invalid`, and so is a volume or a nominal drop of 0. A unit without a steady mode has no coverage case (`no_steady_case`).
+
+**Rejected.** `specification_target_unknown` for the drum's own variables beside the mode: they exist, only a steady binding does not know them. A drum without a coverage feed: it would be admitted on `composed.pr-c1-v1`, which `std.flash` is refused on for its liquid. The integral's kind as `integral(from_port)` in the manifest: `units_v2/manifest_holdups.py` is a compiler module, so the rule would move every `model_version`.
+
+**What would reopen it.** TX-WO6, whose `validate(revision, transient)` must not take the steady answer; a method for which a drum of gas alone is wanted where a liquid is refused.
+
+## R-1390: `inlet_pressure: vessel` gives the drum the row `p_inlet`, and the drum's duty is taken up at the contents' temperature (2026-12-27)
+
+(2026-12-27; TX-WO4; build lane; F7-refresh 3.7; `docs/TX_DECISIONS.md` "TX-WO4".) The tests' drum asserted `upstream`. The note's table has `P_in - P = 0` for `vessel`, so the built-in unit has it, as its last row and only then: a document with `upstream` has the rows it had. The manifest's `heat_ports` entry of the duty runs from the contents to the contents, since they have one temperature; there is no `heat_curve`.
+
+**Rejected.** A refusal of `vessel`: an accepted choice of the parameter. The interval from the inlet to the contents, as `std.flash`: the feed is not what the duty heats.
+
+**What would reopen it.** A certificate of a run in time that judges the direction of the heat.

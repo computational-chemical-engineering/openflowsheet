@@ -498,3 +498,49 @@ FINDING TX-MRG-B: codehealth against 246a392d4: debt 6.00 -> 7.00, all in `stepp
 
 `tests/f7` 33 files and `tests/tx` 15 files pass (`test_policy.py` and `test_registered.py` after e50ab8601). mypy (662 files) and ruff clean. F0 PASS, M1 to M9. The checks of the registry, the message catalogue and the pages are clean.
 The surface files (messages, T08, T07, X13, F7's jobs, schemas, pages; 207 files): 6296 passed, 62 skipped, none failed. Not run there, by their marks: `test_f7_optimize_resume_nlp.py` (1 test) and `test_m05_projection.py` (68). `scripts/generator_checks.py --affected 246a392d4`: 31 of 31 pass.
+
+## TX-WO4 (`std.flash.dynamic` and `std.pid.dynamic` built in), 2026-12-27, branch wp/TX-WO4, base a36d3565c
+
+Modules `std/flash_dynamic.py`, `std/pid_dynamic.py`; the rows and pairs of a unit that holds something `units_v2/differential.py` (not a compiler module, so no `model_version` moves). Scripts, hashes and logs: `~/.cache/line07/txwo4`. Registers R-1389, R-1390.
+
+**What the tests' units left open, and what stands.** No row and no default of the example changed.
+
+- *Rows.* The drum's manifest has all rows of note 3.7 with their statements, the differential ones with their holdups, and the columns N and U; without the volume, the energy balance or the column N it is refused at registration. The controller's has `integral` and the state r.
+- *Kinds.* `sp`, `pv_span`, `out_min`, `out_max` and `out_bias` have their port's kind, as 3.3 says; the test unit had `dimensionless` in the manifest and in its rows. The state is of `integral(<pv's kind>)`. A pressure loop runs.
+- *Bounds.* The `domain` of a quantity was read by nobody. In a run in time a value outside it is `parameter_quantity_invalid` at its member; a `volume` or `dp_nominal` of 0 too, since the rows divide by them. The steady units are not judged so (FINDING C).
+- *`requires`.* The controller has none, as `std.pid`; the test unit asked for `conn:mat-v1`.
+
+DECISION TX-WO4-1: `inlet_pressure: vessel` gives the row `p_inlet` of 3.7's table; the test unit asserted `upstream`. Own commit. Alternative: refuse the choice. Reversible: that commit.
+DECISION TX-WO4-2: the drum's coverage feed is `std.flash`'s (`liquid`), so `composed.pr-c1-v1` refuses both (`liquid_components_excluded`). Alternative: no feed, and the drum is admitted there. Reversible: one member.
+DECISION TX-WO4-3: the coverage matrix gives a unit without a steady mode the status `no_steady_case`, and the zero-flow check lists it as not generated; its row of forms is still held. Alternative: leave such units out of the table. Reversible: one status.
+DECISION TX-WO4-4: the integral's kind in the manifest is `integral(dimensionless)`, with the row's kind `from_port`: the rule for `state_rate` rows knows no kind of a port, and it is in a compiler module. Alternative: extend the rule, and take every pin with `compiler_sha256` again. Reversible: two members.
+DECISION TX-WO4-5: `heat_ports` of the duty from the contents to the contents, no `heat_curve`. Alternative: from the inlet, as `std.flash`. Reversible: one member.
+DECISION TX-WO4-6: the example documents are `examples/level-loop-revision.json` and `-scenario.json`, the bytes of the F7 fixtures, which are gone; the F7 tests read them there.
+
+**The steady solve.** Note 3.7 has `mode_unsupported(steady, drum)` before anything is compiled. The route did so; the public `validate` and `solve` did not: they said `specification_target_unknown(LT); specification_target_unknown(q_drum)`, since only a run in time binds what the drum owns. `units_v2.binding.steady_refusals`, read first by `v2_admission`, repairs it: `mode_unsupported(steady, drum); mode_unsupported(steady, lic)`.
+
+**`tests/f7/drum_units.py` is deleted.** Its three users read `std` and the built-in registry, without an edited number.
+
+**For TX-WO5.** Its flowsheet needs `composed`-like admission of `tx.synthetic-drum`: `mat-v1`, a liquid feed (DECISION 2). `drum_units.registry` is gone: a registry with the method comes from `discovery.builtin_tables()`, as in `test_two_variants_need_a_choice`.
+**For TX-WO6.** `validate(revision, transient)` must not pass `v2_admission`, which now refuses such a revision for its mode at once; `v2_dynamic._admitted` does not. To lift when the run kind opens: the last two sentences of `why` of `mode_unsupported` that say the run is not offered; `run_kind_unavailable`'s example (`transient`, TX); the guide's "Units that run in time" and "What is not available"; `examples/README.md`; CHANGELOG. The run kind is as it was: `declared`.
+
+FINDING TX-WO4-A: the acceptance numbers 9.81284 bar, 0.679875 and 0.493377 are not of `bdf.fixed1`, as TX-design section 9 and the brief have it. F7-WO6b took them at **order 2**, h = 10 s (the table of F7-WO6b, line "3"), and `bdf.fixed1` is order 1. See MEASURED.
+FINDING TX-WO4-B: `codehealth diff` against a36d3565c FAILs on five `repo-layers` lines: `std` and `units_v2` have no layer (F8 CI1-1's question), so each import of a new module there counts, as in F7's review. The new modules are at 9.8, 9.8 and 10.0.
+FINDING TX-WO4-C: no steady route judges a quantity against its `domain`: `pressure_drop: -1 Pa` of `std.flash` is outside `min: 0`. Read from the code, not run. Steady results may not move, so not changed.
+
+**MEASURED** (one thread; `tests/tx/test_dynamic_units.py`, 24 passed with the root environment and 24 with `default-venv`).
+
+| what | value |
+| --- | --- |
+| example at 1800 s, order 2, h = 10 s | 9.81284 bar, valve 0.679875, level 0.493377: the recorded digits |
+| the same, `bdf.fixed1`, h = 10 s | 9.81263 bar, 0.682514, 0.493458 |
+| `bdf.fixed1`, h = 5 s and 2.5 s | 9.81273 and 9.81279 bar; valve 0.681229 and 0.680566; level 0.493426 and 0.493412 |
+| units named directly against `variants` | every row, group and ledger entry equal bit for bit; one notice, `variant_parameter_unused(drum, pressure_drop)` |
+| frozen integral, the step at the limit | the unit within 1e-12 of its closed form; frozen, over 1e-3 off |
+| frozen integral, TX-A10's case at rtol 1e-6 | level at the return 591.10665 against 591.10669 (allowed 0.1); frozen, 655.956: 64.8 off |
+| closed drum, 100 kW for 10 s | U rises by the heat within 1e-8; with H in place of U it is over 10 % off |
+| two drums, `inlet_pressure: vessel` | the stream between them has the second drum's pressure to 1e-12; closures within 1e-12 of the throughput |
+
+**Pins that moved.** `tables.sha256`, `builtin-sha256.txt` (two descriptors, 127 to 129), `coverage-matrix.json` (24 rows added, none changed or removed), the counts and unit lists of the tests on both, and the message catalogue's digest (59db6bd4 to 5f742516, the `why` of `mode_unsupported`). No compiler module is edited.
+
+The hash runs of `tests/f7` and `tests/tx` against the base, the touched suites, `generator_checks.py --affected a36d3565c` and F0 ran after this commit; their verdicts are in the work order's report. Commit 41946092f alone was not hashed, only the head.
