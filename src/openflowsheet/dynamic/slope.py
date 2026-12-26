@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.ledger import Ledger
     from openflowsheet.phase.compiled_problem import CompiledProblem
 
-__all__ = ["Slope", "slope_at"]
+__all__ = ["Slope", "rates_at", "slope_at"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,22 +47,25 @@ class Slope:
         )
 
 
+def rates_at(
+    problem: CompiledProblem, pairs: Sequence[DifferentialPair], x: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64] | None:
+    """The balance rows' rates at the state `x`; `None` where the rows do not evaluate."""
+    try:
+        found = dict(zip(problem.row_ids, problem.residual(x), strict=True))
+    except (DomainError, FlashError):
+        return None
+    return np.array([found[pair.row] for pair in pairs], dtype=np.float64)
+
+
 def slope_at(
     problem: CompiledProblem,
     pairs: Sequence[DifferentialPair],
     ledger: Ledger,
     x: npt.NDArray[np.float64],
-    before: npt.NDArray[np.float64] | None = None,
+    rates: npt.NDArray[np.float64],
 ) -> Slope:
-    """The slope at the state `x`. `before`: the balance rows' rates at the end of the last step,
-    which stand in where the rows do not evaluate at `x` (a set that opened at this instant)."""
-    try:
-        found = dict(zip(problem.row_ids, problem.residual(x), strict=True))
-        rates = np.array([found[pair.row] for pair in pairs], dtype=np.float64)
-    except (DomainError, FlashError):
-        if before is None:
-            raise
-        rates = before
+    """The slope at the state `x`, where the balance rows have the `rates`."""
     columns = [problem.variable_ids.index(pair.column) for pair in pairs]
     slope = _algebraic(problem, pairs, x, rates)
     slope[columns] = rates

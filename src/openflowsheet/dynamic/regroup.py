@@ -24,7 +24,7 @@ many: `event_chattering(<event>)`.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -74,6 +74,8 @@ class GroupRecord:
     (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
     `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
     coordinate's name. `recorded`: the events had no action and nothing was re-initialised.
+    `jump`: (point, weights) after a start step, of each point whose set changed at the instant: how
+    far h and P of the restart state are from the state before (TX-design 2.5).
     `algebraic`: the condition of the algebraic block at the state after the group (Q5.R11), in the
     set in which that was solved; `None` where the rows do not evaluate there."""
 
@@ -86,6 +88,7 @@ class GroupRecord:
     recorded: bool = False
     attempts: int = 0
     algebraic: BlockCondition | None = None
+    jump: tuple[tuple[str, float], ...] = ()
 
 
 class Regroup:
@@ -115,6 +118,10 @@ class Regroup:
         for hit in sorted(hits, key=lambda hit: (hit.t, hit.key)):
             events, solves = ((hit.key[1], ()),), ((hit.key[1], hit.solves),)
             self._records.append(GroupRecord(hit.t, events, solves=solves, recorded=True))
+
+    def jumped(self, jump: tuple[tuple[str, float], ...]) -> None:
+        """The first step from the last group's state is accepted."""
+        self._records[-1] = replace(self._records[-1], jump=jump)
 
     def reopened(self, change: Reopen) -> None:
         """A further group at the present instant: the step's first set was not right."""

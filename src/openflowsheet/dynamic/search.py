@@ -42,6 +42,7 @@ from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.trials import Trial, Trials
 from openflowsheet.phase.types import FlashError
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import controller
 
 if TYPE_CHECKING:
     import numpy as np
@@ -53,11 +54,14 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.watch import Watch
     from openflowsheet.orchestrator.dynamic_policy import Locator
 
-__all__ = ["Found", "Hit", "Reopen", "StepSearch"]
+__all__ = ["Found", "Hit", "Reopen", "StepSearch", "Unlocated"]
 
 
 #: "Just past" a boundary: this part of the step further on.
 _FURTHER: Final = 1e-3
+#: The functions whose zero is an event by itself; an implied set ends where a solve is refused
+#: (FINDING F7-WO6d-A).
+_DECLARED: Final = ("event", controller.COORDINATE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +78,18 @@ class Hit:
     solves: int
     past: tuple[float, ...] | None = None
     beyond: tuple[float, ...] | None = None
+    #: Not where the steps just short of it have no solution: it may have been anywhere before.
+    located: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class Unlocated:
+    """An event of which only this is known: it is between two times, the last solved state before
+    it and the first past it. Directly after a restart the shortest steps may have no solution."""
+
+    key: Key
+    after: float
+    until: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +114,8 @@ class Found:
     hits: tuple[Hit, ...] = ()
     #: Located events without an action: recorded, and the step stands.
     recorded: tuple[Hit, ...] = ()
+    #: Those of them that have no instant.
+    unlocated: tuple[Unlocated, ...] = ()
     near_threshold: bool = False
     reopen: Reopen | None = None
     #: The outlet amount whose flow turns round at the end of `trial`.
@@ -129,7 +147,7 @@ class StepSearch:
             h, end = ahead[0], None
         self._before = ahead[1] if ahead is not None else 0
         while True:
-            trials = self._trials(order)
+            trials = self.trials(order)
             try:
                 full = trials.solve(h, end)
                 if self._control.judge(full, trials.history):
@@ -180,7 +198,8 @@ class StepSearch:
             raise _failed(("outlet_flow_reversal", *self._state.outlets[name])) from None
         return trials.solve(length)
 
-    def _trials(self, order: int) -> Trials:
+    def trials(self, order: int) -> Trials:
+        """The steps of `order` from the present history."""
         state = self._state
         return Trials(
             self._corrector,
@@ -191,6 +210,7 @@ class StepSearch:
             state.read,
             order,
             state.beyond,
+            None if state.start is None else state.start.x,
         )
 
     # -- events at the end of a step that is solved ------------------------------------------------
@@ -199,16 +219,33 @@ class StepSearch:
         """The step to the earliest of the events up to the end of `trial`, `known` among them."""
         hits = [*known, *(self._locate(trials, key, trial) for key in self._past(trial, known))]
         while True:
-            acting = [hit for hit in hits if self._acts(hit.key)]
+            acting = [hit for hit in hits if self._acts(hit.key) and hit.located]
             at, group = self._earliest(trials, trial, acting)
+            self._all_located(hits, at)
             taken = [*group, *(hit for hit in hits if not self._acts(hit.key))]
             missed = [key for key in self._past(at, taken)]
             if not missed or not group:
                 break
             hits += [self._locate(trials, key, at) for key in missed]
         near = bool(group) and self._near(acting, min(group, key=_length))
-        recorded = tuple(h for h in hits if not self._acts(h.key) and h.length <= at.h)
-        return Found(at, trials.solves, tuple(group), recorded, near)
+        noted = [h for h in hits if not self._acts(h.key) and h.length <= at.h]
+        recorded = tuple(h for h in noted if h.located)
+        unlocated = tuple(self._between(trials, h.key) for h in noted if not h.located)
+        return Found(at, trials.solves, tuple(group), recorded, unlocated, near)
+
+    def _all_located(self, hits: Sequence[Hit], at: Trial) -> None:
+        """Ends the run where an event that acts is past at the end of the step `at` and has no
+        instant."""
+        for hit in hits:
+            if self._acts(hit.key) and not hit.located and self._is_past(at, hit.key):
+                raise _failed(hit.key)
+
+    def _between(self, trials: Trials, key: Key) -> Unlocated:
+        """Two events with the same shortest solved step past them have the same bracket."""
+        state = self._state
+        after, until = trials.bracket(lambda trial: self._is_past(trial, key))
+        s = state.history[0].s
+        return Unlocated(key, state.time(s + after), state.time(s + until))
 
     def _earliest(
         self, trials: Trials, trial: Trial, hits: Sequence[Hit]
@@ -235,16 +272,17 @@ class StepSearch:
     def _past(self, trial: Trial, hits: Sequence[Hit]) -> list[Key]:
         """The functions past their band at `trial` whose event is not one of `hits`."""
         known = {hit.key for hit in hits}
-        found = []
-        for key, w in trial.watches.items():
-            if key in known or w.location == "one_sided":
-                continue
-            if w.band is None or w.value is None:
-                if not w.holds:
-                    found.append(key)
-            elif self._memory(key, w).past(w.value):
-                found.append(key)
-        return found
+        return [
+            key
+            for key, w in trial.watches.items()
+            if key not in known and w.location != "one_sided" and self._is_past(trial, key)
+        ]
+
+    def _is_past(self, trial: Trial, key: Key) -> bool:
+        w = trial.watches[key]
+        if w.band is None or w.value is None:
+            return not w.holds
+        return self._memory(key, w).past(w.value)
 
     def _memory(self, key: Key, w: Watch) -> Memory:
         """A function without a value at the opening counts as in its band there."""
@@ -276,7 +314,8 @@ class StepSearch:
         past = None
         if key[0] == "phase_set" and not banded:
             past = self._state.problem.point_inputs(key[1], at.solved.x)
-        return Hit(key, length, at.t, tau, solves + 1, past)
+        located = key[0] not in _DECLARED or not trials.refused_below(length)
+        return Hit(key, length, at.t, tau, solves + 1, past, located=located)
 
     # -- a refused step ----------------------------------------------------------------------------
 
@@ -292,13 +331,22 @@ class StepSearch:
             if c < smallest:
                 return self._no_step(trials, refused, h)
             at = trials.tried(c)
+        self._relaid(trials, c)
         if not self._control.judge(at, trials.history):
             return Found(None, trials.solves)
         end, known = self._held_event(trials, h, at, c, refused)
-        if end is not at and not self._control.judge(end, trials.history):
-            self._next = None
-            return Found(None, trials.solves)
+        if end is not at:
+            self._relaid(trials, end.h)
+            if not self._control.judge(end, trials.history):
+                self._next = None
+                return Found(None, trials.solves)
         return self._with_events(trials, end, known)
+
+    def _relaid(self, trials: Trials, c: float) -> None:
+        """A first step that became `c` long has the slope row of that length. Its solution stands:
+        the row is on the same line, and no formula of order 1 reads it."""
+        self._state.lay_slope(c)
+        trials.history = self._state.history
 
     def _held_event(
         self, trials: Trials, h: float, at: Trial, c: float, refused: StepRefusedError

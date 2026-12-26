@@ -22,7 +22,7 @@ from openflowsheet.dynamic.control import (
 from openflowsheet.dynamic.corrector import Solved, StepRefusedError
 from openflowsheet.dynamic.formula import BDF_VARIABLE, HistoryRow
 from openflowsheet.dynamic.ledger import Balance, Ledger
-from openflowsheet.dynamic.slope import Slope, slope_at
+from openflowsheet.dynamic.slope import Slope, rates_at, slope_at
 from openflowsheet.dynamic.trials import Trial
 from openflowsheet.dynamic.weights import WeightedNorm
 
@@ -341,8 +341,10 @@ def test_the_slope_of_the_algebraic_columns() -> None:
     case = dimer()
     ledger = Ledger([Balance("n", "monomer_units", "amount", ())], "nxy", ["monomer_units"])
     x = np.array([2.1, 0.3, 0.9])
-    slope = slope_at(case.problem, case.problem.pairs, ledger, x)
     rate = -0.1 * 0.3
+    rates = rates_at(case.problem, case.problem.pairs, x)
+    assert rates is not None and rates == pytest.approx([rate], rel=1e-15)
+    slope = slope_at(case.problem, case.problem.pairs, ledger, x, rates)
     assert slope.x == pytest.approx([rate, rate / 13.0, 6.0 * rate / 13.0], rel=1e-14)
     row = slope.row(HistoryRow(0.0, 0, x, x[:1], np.array([[0.0], [5.0]])), 2.0)
     assert (row.s, row.x[0], row.own[0]) == (-2.0, 2.1 - 2.0 * rate, 2.1 - 2.0 * rate)

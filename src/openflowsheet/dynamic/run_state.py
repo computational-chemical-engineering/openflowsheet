@@ -12,7 +12,7 @@ global time is formed from the two for each use, and serves inputs, stops, event
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
@@ -20,6 +20,7 @@ from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.formula import ROWS_KEPT, HistoryRow
 from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
 from openflowsheet.dynamic.location import Memory
+from openflowsheet.dynamic.start import Origin, Start
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
 
@@ -32,6 +33,9 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.watch import Watch
 
 __all__ = ["RunEndError", "RunState"]
+
+#: The coordinates whose groups may keep the state that was solved in the set before.
+_SETS: Final = ("phase_set", "phase_routing")
 
 
 class RunEndError(Exception):
@@ -55,12 +59,12 @@ class RunState:
         self.outlets = given.outlets
         spec = given.spec
         self.history = [first]
-        #: The slope at a restart, until the first step from there is accepted, and the balance
-        #: rows' rates at the end of the last step.
+        #: The slope at a restart and the start step behind its state, until the first step from
+        #: there is accepted.
         self.slope: Slope | None = None
-        self.rates: npt.NDArray[np.float64] | None = None
+        self.start: Start | None = None
         #: The largest closure of each balance over the accepted steps (`Ledger.closures`).
-        self.start = first.x
+        self.opened = first.x
         self.closure: npt.NDArray[np.float64] = np.zeros(len(given.balances))
         self.stops = breakpoints(spec.time_inputs)
         self.t_r = spec.horizon.t0
@@ -74,6 +78,8 @@ class RunState:
         self.write_inputs(self.t_r)
         #: The held signature by (coordinate, subject), as `contract.solve` takes an opening.
         self.held: dict[tuple[str, str], Any] = self.signature(first.x, entries)
+        #: The state at the last restart as it was solved.
+        self.origin = Origin(first, self.sets())
         self.watches: Mapping[Key, Watch] = {}
         self.memory: dict[Key, Memory] = {}
         #: A point's slot that opened at the seed and has not been in an accepted step.
@@ -97,17 +103,26 @@ class RunState:
         end = self.spec.horizon.t_end
         return min(end, min((stop for stop in self.stops if stop > t), default=end))
 
+    def sets(self) -> dict[tuple[str, str], Any]:
+        """The phase sets and the routings that are open."""
+        return {key: held for key, held in self.held.items() if key[0] in _SETS}
+
     def restart(self, row: HistoryRow) -> None:
-        """The history is `row` alone, at s = 0 of the present instant."""
+        """The history is `row` alone, at s = 0 of the present instant, solved in the present
+        sets."""
         self.t_r = self.t
         self.stop, self.history = self._stop_after(self.t_r), [row]
-        self.slope = None
+        self.slope, self.start = None, None
+        self.origin = Origin(row, self.sets())
 
     def drop_slope(self) -> None:
-        """After a further group before the first step: the slope was made in the set that is left,
-        so it and its row are made again (TX-design 2.5)."""
+        """Before a further group and the first step: the slope and a start step were made in the
+        set that is left. The state is the origin's again, and they are made anew (TX-design
+        2.5)."""
+        if self.start is not None:
+            self.beyond = self.start.beyond
         if self.slope is not None:
-            self.slope, self.history = None, self.history[:1]
+            self.slope, self.start, self.history = None, None, [self.origin.row]
 
     def lay_slope(self, h: float) -> None:
         """Puts the slope row of a first step of length `h` in the history, in place of that of an
@@ -120,7 +135,7 @@ class RunState:
         row: a formula of order 2 would read 1e-307 from an older one and ask for an amount that
         cannot be held (TX-design section 3, rule 4)."""
         self.history = [row, *self.history][:ROWS_KEPT]
-        self.slope = None
+        self.slope, self.start = None, None
         if lost:
             pairs = self.spec.differential_map
             places = [k for k, pair in enumerate(pairs) if pair.column in lost]

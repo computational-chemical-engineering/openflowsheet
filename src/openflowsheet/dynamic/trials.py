@@ -56,6 +56,8 @@ class Trials:
     order: int
     #: Where the iteration starts after an event beyond which only the new set evaluates.
     beyond: npt.NDArray[np.float64] | None = None
+    #: Where it starts the second time; without one at the last state.
+    second: npt.NDArray[np.float64] | None = None
     solves: int = 0
     refused: dict[float, StepRefusedError] = field(default_factory=dict)
     _found: dict[float, Trial] = field(default_factory=dict)
@@ -80,6 +82,17 @@ class Trials:
             return self.solve(h)
         except StepRefusedError:
             return None
+
+    def refused_below(self, h: float) -> bool:
+        """Whether the longest length below `h` that was tried has no solution."""
+        solved = max((c for c in self._found if c < h), default=0.0)
+        return any(solved < c < h for c in self.refused)
+
+    def bracket(self, past: Callable[[Trial], bool]) -> tuple[float, float]:
+        """The shortest solved length at which `past` holds, and the longest solved one below it,
+        0 without one."""
+        high = min(c for c, trial in self._found.items() if past(trial))
+        return max((c for c in self._found if c < high), default=0.0), high
 
     def before(self, last: Trial, apart: float) -> Trial | None:
         """The longest valid trial that is at least `apart` shorter than `last`."""
@@ -107,7 +120,8 @@ class Trials:
         elif len(self.history) > 1:
             other = self.history[1]
             start = newest.x + h * ((newest.x - other.x) / (newest.s - other.s))
-        guesses = [newest.x] if start is None else [start, newest.x]
+        last = newest.x if self.second is None else self.second
+        guesses = [last] if start is None else [start, last]
         solved = self._corrected(formula.a, psi, guesses)
         return Trial(asked, s, t, formula, solved, self._watched(solved.x, t), predicted)
 
@@ -120,7 +134,7 @@ class Trials:
     def _corrected(
         self, a: float, psi: npt.NDArray[np.float64], guesses: Sequence[npt.NDArray[np.float64]]
     ) -> Solved:
-        """From the predicted state or `beyond`, then once more from the last one."""
+        """From the predicted state or `beyond`, then once more from `second` or the last one."""
         old = self.history[0].x
         for guess in guesses[:-1]:
             try:

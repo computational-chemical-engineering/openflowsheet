@@ -21,12 +21,18 @@ A row per accepted state is handed out; a scenario's record interval is the traj
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
-from openflowsheet.dynamic.control import FixedControl, NoStepError, Proposal, StepControl
+from openflowsheet.dynamic.control import (
+    ErrorControl,
+    FixedControl,
+    NoStepError,
+    Proposal,
+    StepControl,
+)
 from openflowsheet.dynamic.corrector import CorrectorSettings, Solved
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
@@ -40,14 +46,15 @@ from openflowsheet.dynamic.regroup import GroupRecord, Regroup
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import StepSearch
-from openflowsheet.dynamic.slope import slope_at
+from openflowsheet.dynamic.slope import rates_at
+from openflowsheet.dynamic.start import Restart, StartRow, StartSettings
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.dynamic.opening import Opening
-    from openflowsheet.dynamic.search import Found
+    from openflowsheet.dynamic.search import Found, Unlocated
     from openflowsheet.dynamic.spec import DynamicSpec
     from openflowsheet.dynamic.trials import Trial
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
@@ -81,6 +88,8 @@ class StepSettings:
     smallest: float = 2.0**-30
     corrector: CorrectorSettings | RowCorrectorSettings = CorrectorSettings()
     integrator: Integrator = BDF_FIXED1
+    #: Only a run with error control has start steps.
+    start: StartSettings = StartSettings()
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +109,10 @@ class RunResult:
     underflows: list[Underflow] = field(default_factory=list)
     #: Functions that touched zero from above without an event, with the time (R2, "Touch").
     touched: list[tuple[float, Key]] = field(default_factory=list)
+    #: Start steps, each with its place in `rows`.
+    starts: list[StartRow] = field(default_factory=list)
+    #: Events without an action whose instant is not known.
+    unlocated: list[Unlocated] = field(default_factory=list)
     steps: int = 0
     solves: int = 0
 
@@ -155,6 +168,10 @@ class _Loop:
         self.search = StepSearch(
             self.state, corrector, settings.integrator, given.policy.locator, control
         )
+        self._restart: Restart | None = None
+        if isinstance(control, ErrorControl):
+            self._restart = Restart(self.state, ledger, control, self.search.trials, settings.start)
+            self._rated()
 
     def advance(self) -> None:
         """One attempt at a step, and what happens at its end when it is accepted."""
@@ -162,8 +179,8 @@ class _Loop:
         self.result.solves += found.solves
         if found.trial is None:
             if found.reopen is not None:  # the opening at t was not the step's: a further group
-                self.regroup.reopened(found.reopen)
                 self.state.drop_slope()
+                self.regroup.reopened(found.reopen)
             return
         self._accept(found.trial, found)
         if found.turned is not None:
@@ -189,35 +206,49 @@ class _Loop:
             raise RunEndError(Coded("time_step_refused", params)) from None
 
     def _ahead(self, left: float) -> Proposal:
-        """The control's next attempt, `left` before the next stop; the first one after a restart
-        gets the slope there."""
-        state, control = self.state, self._control
-        if control.sloped and state.slope is None and len(state.history) == 1:
-            state.write_inputs(state.t)
-            state.slope = slope_at(
-                state.problem, state.spec.differential_map, self.result.ledger, state.x, state.rates
-            )
-            control.restarted(state.history[0], state.slope, left)
-        return control.ahead(state.history[0].s, left)
+        """The control's next attempt, `left` before the next stop."""
+        if self._restart is None:
+            return self._control.ahead(self.state.history[0].s, left)
+        before = self._restart.solves
+        try:
+            return self._restart.ahead(left)
+        finally:
+            self.result.solves += self._restart.solves - before
 
     def _accept(self, trial: Trial, found: Found) -> None:
         state, solved = self.state, trial.solved
         self._check_direction(solved)
+        self._started(trial)
         ledger = self.result.ledger
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.formula.h, solved.x, solved.rates)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
         self._control.accepted(trial, state.history)
         state.accept(row, solved.underflow)
-        state.rates = solved.rates
-        state.closure = np.maximum(state.closure, ledger.closures(state.start, state.history[0]))
+        state.closure = np.maximum(state.closure, ledger.closures(state.opened, state.history[0]))
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         self._recorded(row)
         self.regroup.recorded(found.recorded)
-        state.stepped(trial.watches, {hit.key for hit in (*found.hits, *found.recorded)})
+        self.result.unlocated += found.unlocated
+        fired = {hit.key for hit in (*found.hits, *found.recorded)}
+        state.stepped(trial.watches, fired | {event.key for event in found.unlocated})
         self.result.touched += state.touches(trial.t)
         state.anchor()
+
+    def _started(self, trial: Trial) -> None:
+        """The first step from a start step's state is accepted: the group before it gets the jump,
+        and the start step its row, where it is shorter than the step."""
+        state = self.state
+        if self._restart is None or state.start is None:
+            return
+        self.regroup.jumped(self._restart.jumps())
+        first, slope = state.history[:2]
+        s = first.s + state.start.delta
+        if trial.s > s:
+            at, length = len(self.result.rows), first.s - slope.s
+            row = StartRow(at, state.time(s), s, state.start.x, length)
+            self.result.starts.append(row)
 
     def _check_direction(self, solved: Solved) -> None:
         """A flow kept at 0 against its law has a row that does not hold: such a step is not
@@ -235,7 +266,15 @@ class _Loop:
         """A re-initialised state at the present instant: the history is that one row."""
         row = HistoryRow(0.0, 0, x, x[self._columns], self.state.history[0].q)
         self.state.restart(row)
+        if self._restart is not None:
+            self._rated()
         self._recorded(row)
+
+    def _rated(self) -> None:
+        """The balance rows' rates at a restart, kept from the set in which it was solved."""
+        state = self.state
+        rates = rates_at(state.problem, state.spec.differential_map, state.x)
+        state.origin = replace(state.origin, rates=rates)
 
     def _recorded(self, row: HistoryRow) -> None:
         """The newest row of the state, in the trajectory."""

@@ -59,12 +59,6 @@ class Proposal:
 class StepControl(Protocol):
     """It belongs to one run."""
 
-    #: Whether the history after a restart starts with a slope row (2.5).
-    sloped: bool
-
-    def restarted(self, first: HistoryRow, slope: Slope, left: float) -> None:
-        """Only of a `sloped` control: the run starts at `first`, `left` before its next stop."""
-
     def ahead(self, s: float, left: float) -> Proposal:
         """The next attempt from `s`, `left` before the next stop. Raises `NoStepError`."""
 
@@ -82,11 +76,6 @@ class StepControl(Protocol):
 
 class _Unjudged:
     """A control that takes every step that is solved."""
-
-    sloped = False
-
-    def restarted(self, first: HistoryRow, slope: Slope, left: float) -> None:
-        pass
 
     def judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
         return True
@@ -267,18 +256,19 @@ class ErrorControl:
     shortest: float = math.inf
     _judged: tuple[Trial, Estimates] | None = field(default=None, repr=False)
 
-    sloped = True
-
-    def restarted(self, first: HistoryRow, slope: Slope, left: float) -> None:
+    def restarted(self, first: HistoryRow, slope: Slope, left: float, least: float = 0.0) -> float:
+        """The run starts at `first`, `left` before its next stop. Gives the first length, which is
+        at least `least`."""
         norm = self.settings.norm
         size = norm.size(slope.x, norm.weights(first.x))
         own = _FIRST_PART * left
         if size * own > _FIRST_ERROR:
             own = _FIRST_ERROR / size
-        self.h = min(self.settings.h_initial or own, self.settings.h_max)
+        self.h = max(min(self.settings.h_initial or own, self.settings.h_max), least)
         self.order, self.starting = 1, True
         self.equal, self._last, self.undoubled = 0, (0, 0.0), _HIGHEST
         self.failures, self._first = 0, None
+        return self.h
 
     def ahead(self, s: float, left: float) -> Proposal:
         """A stop within the length is met; one within twice the length is met in two steps."""
