@@ -18,8 +18,8 @@ and the vapour of the new one is less than the least phase fraction.
 
 **The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
 signature it ended with, the rank of the algebraic block at its state. A deficient block ends the
-run `dae_index_unsupported`, also where the solve failed on the singular matrix itself; after another
-failure the state is not one to judge the rank at. It does not end the run while a further group
+run `dae_index_unsupported`, also where the solve failed on the singular matrix itself; after
+another failure the state is not one to judge the rank at. It does not end the run while a further group
 follows at the instant: a feed that has just stopped is still in the form of a flow, whose energy
 row is then empty, and the next group opens the other form. `GroupRecord.limitation` has the notice
 of a block that is nearly singular.
