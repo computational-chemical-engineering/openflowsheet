@@ -2,7 +2,9 @@
 
 `WatchReader.read` evaluates every function of `watch.py` that the problem has at an accepted or a
 trial state: of each opened point, routing and controller, of each control volume, and of the
-declared events. It holds the bands and the location tolerances, which do not change during a run.
+declared events. It holds the location tolerances and the bands. The band of an event that is linear
+in the algebraic columns it reads follows their size at the state that is read (TX-design 2.6,
+"Band"); every other one does not change during a run.
 """
 
 from __future__ import annotations
@@ -42,6 +44,22 @@ class Volume:
     unit: str
     amounts: tuple[str, ...]
     masses: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _EventBand:
+    """R2's delta of a declared event. `floor` is its kind's; `scale` its function's and `noise`
+    what a state is known to over it. `parts`, of a linear one: each algebraic column that it reads,
+    its abs(slope) and its nominal."""
+
+    floor: float
+    scale: float
+    noise: float
+    parts: tuple[tuple[int, float, float], ...] = ()
+
+    def at(self, x: npt.NDArray[np.float64]) -> float:
+        size = sum(slope * (abs(float(x[k])) + nominal) for k, slope, nominal in self.parts)
+        return watch.band(self.floor, max(self.scale, size), (self.noise,))
 
 
 class WatchReader:
@@ -84,13 +102,20 @@ class WatchReader:
             if slopes and all(c is not None and math.isfinite(c) for c in slopes.values())
         )
 
-    def _event_band(self, event: Event) -> float:
+    def follow(self, nominals: Mapping[str, float]) -> None:
+        """From now on the band of each linear event follows the columns that it reads."""
+        sizes = [float(nominals[name]) for name in self._problem.variable_ids]
+        for event in self.linear:
+            slopes = self._slopes[event].items()
+            parts = tuple((k, abs(c), sizes[k]) for k, c in slopes if c)
+            self._event_bands[event] = replace(self._event_bands[event], parts=parts)
+
+    def _event_band(self, event: Event) -> _EventBand:
         kind = self.functional.kinds[event.function]
         floor = self._policy.event_floor(kind)
-        if not self._slopes[event.id]:
-            return watch.band(floor)
-        scale = self._policy.solve.scales.get(kind, 0.0)
-        return watch.band(floor, scale, (self._event_noise,))
+        read = bool(self._slopes[event.id])
+        scale = self._policy.solve.scales.get(kind, 0.0) if read else 0.0
+        return _EventBand(floor, scale, self._event_noise)
 
     def location_tolerance(self, key: Key, t: float, h: float) -> float:
         """tau_loc of a function in a step from `t` of length `h`."""
@@ -130,7 +155,7 @@ class WatchReader:
         values = self.outputs(x, t)
         for event in self.events.values():
             direction: watch.Direction = "both" if event.direction == "either" else event.direction
-            delta = self._event_bands[event.id]
+            delta = self._event_bands[event.id].at(x)
             found += watch.event_watches(event.id, values[event.function], direction, delta)
         return {(w.coordinate, w.subject, w.name): w for w in found}
 

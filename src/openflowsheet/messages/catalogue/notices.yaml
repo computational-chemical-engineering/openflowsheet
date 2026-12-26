@@ -339,3 +339,17 @@ entries:
     action: "Nothing is needed if the variant's own parameters describe the same equipment. Check that they do."
     examples:
       - params: {instance: drum, parameter: pressure_drop}
+
+  # TX-design 2.6, "Band" (TX-WO2d). Emitter: `dynamic/run_state.py`.
+  - code: event_in_band
+    family: notice
+    kind: notice
+    complete: true
+    title: An event ended too close to its condition to decide
+    args: [event]
+    params: {event: {type: text, label: event}}
+    summary: "The condition of event {event!raw} ended within the accuracy to which it is known. Whether the event happened cannot be said."
+    why: "A computed pressure, temperature or level is known to a small part of its size. At the end of the run the condition of this event was closer to zero than that, on neither side of it for certain. A condition that is multiplied by a very small number is always this close."
+    action: "Give the condition a threshold that the quantity clearly passes, or write it in the quantity itself, for example P - 24.5 bar, without a small factor."
+    examples:
+      - params: {event: relief_opens}

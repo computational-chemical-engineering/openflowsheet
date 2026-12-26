@@ -113,6 +113,8 @@ class RunResult:
     starts: list[StartRow] = field(default_factory=list)
     #: Events without an action whose instant is not known.
     unlocated: list[Unlocated] = field(default_factory=list)
+    #: What the run could not decide: `event_in_band` for an event whose function ends in its band.
+    notices: list[Coded] = field(default_factory=list)
     steps: int = 0
     solves: int = 0
 
@@ -138,6 +140,7 @@ def run(
             loop.advance()
     except RunEndError as error:
         loop.result.end = error.coded
+    loop.result.notices += loop.state.in_band()
     return loop.result
 
 
@@ -155,6 +158,8 @@ class _Loop:
         t0 = spec.horizon.t0
         noise = settings.corrector.event_noise
         reader = WatchReader(problem, spec, given.policy, given.volumes, noise, (start, t0))
+        if isinstance(settings.corrector, RowCorrectorSettings):
+            reader.follow(problem.scaling.column)
         rows = [pair.row for pair in spec.differential_map]
         ledger = Ledger(given.balances, problem.variable_ids, rows, settings.corrector.usual_sizes)
         pairs, read = spec.differential_map, reader.reads_algebraic

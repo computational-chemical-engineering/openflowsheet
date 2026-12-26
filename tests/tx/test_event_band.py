@@ -135,3 +135,75 @@ def test_a_slope_that_is_not_finite_at_the_opening_concerns_nobody() -> None:
     assert made.state.reader.linear == {"level_event"}
     fired = {event[0]: g.t for g in made.result.groups for event in g.events}
     assert abs(fired["root_event"] - fired["level_event"]) < 1e-7
+
+
+# -- the band of a linear event follows the size of what it reads (2.6, "Band", R5) ----------------
+
+BAR = 1e5
+
+
+def _declared(case: Any, **built: Callable[[Any, Any], Any]) -> tuple[Any, Any]:
+    """TX-3 with events on its algebraic columns x and y, and its opening."""
+    case = with_events(case, [Crossing(name, build, "falling") for name, build in built.items()])
+    return case, opened(case.problem, case.start).x
+
+
+def test_the_band_of_a_linear_event_is_read_at_the_state() -> None:
+    """The others keep the nominal of their kind, 1 for a pure number."""
+    make, _ = CASES["TX-3"]
+    case, start = _declared(
+        make(),
+        line=lambda x, p: 5.0 * x["x"] - 2.0 * x["y"],
+        square=lambda x, p: 5.0 * x["x"] ** 2 - 1.0,
+        small=lambda x, p: 1e-3 * x["y"],
+    )
+    problem, noise = case.problem, 1e-11
+    sizes = problem.scaling.column
+    reader = WatchReader(problem, case.posed(1.0).spec, BARE, (), noise, (start, 0.0))
+    reader.follow(sizes)
+    for factor in (1.0, 1e3):
+        x = factor * start
+        found = {k[1]: w.band for k, w in reader.read(x, 0.0, {}).items() if k[0] == "event"}
+        size = 5.0 * (x[1] + sizes["x"]) + 2.0 * (x[2] + sizes["y"])
+        assert found["line"] == pytest.approx(10.0 * noise * size, rel=1e-14)
+        assert found["square"] == found["small"] == pytest.approx(10.0 * noise, rel=1e-14)
+
+
+def _pressure(build: Callable[[Any], Any]) -> Callable[[Any], Any]:
+    return lambda x: build(x["drum~x[p]"])
+
+
+@pytest.mark.parametrize("rtol", [1e-4, 1e-6])
+def test_each_crossing_of_the_drum_s_rows_is_one_event(rtol: float) -> None:
+    """The liquid appears at 11.08 s; log10(level + 1e-12) + 4 has a slope that runs over ten
+    decades, and keeps the band of its kind."""
+    declared = [
+        ("P", _pressure(lambda p: p - 24.5 * BAR), "pressure", "falling", None),
+        ("many", _pressure(lambda p: 1e6 * (p - 24.5 * BAR)), "pressure", "falling", None),
+        ("cube", _pressure(lambda p: ((p / BAR) - 24.5) ** 3), "dimensionless", "falling", None),
+        ("low", _level(lambda v: v - 1e-4), "dimensionless", "rising", None),
+        ("log", _level(lambda v: ca.log10(v + 1e-12) + 4.0), "dimensionless", "rising", None),
+        ("tiny", _pressure(lambda p: 1e-12 * (p / BAR - 24.5)), "dimensionless", "falling", None),
+    ]
+    made = cubic(rtol, declared=declared, t_end=13.0)
+    assert made.state.reader.linear == {"P_event", "many_event", "low_event", "tiny_event"}
+    at: dict[str, list[float]] = {}
+    for g in made.result.groups:
+        for event in g.events:
+            at.setdefault(event[0], []).append(g.t)
+    assert set(at) == {f"{name}_event" for name in ("P", "many", "cube", "low", "log")}
+    assert all(len(times) == 1 for times in at.values())
+    same = {"P": ("many", "cube"), "low": ("log",)}
+    for name, others in same.items():
+        for other in others:
+            assert abs(at[f"{other}_event"][0] - at[f"{name}_event"][0]) <= 1e-7
+    names = made.case.problem.variable_ids
+    p, level = (names.index(f"drum~x[{of}]") for of in ("p", "level"))
+    for name, column, passed in (("P", p, 24.5 * BAR), ("low", level, 1e-4)):
+        (t,) = at[f"{name}_event"]
+        sides = [(row.x[column] > passed) != (name == "low") for row in made.result.rows]
+        after = sides.index(False)
+        assert not any(sides[after:])
+        assert made.result.rows[after - 1].t <= t <= made.result.rows[after].t
+    # the last one is below what its kind can show, and that is said
+    assert [notice.params["event"] for notice in made.state.in_band()] == ["tiny_event"]

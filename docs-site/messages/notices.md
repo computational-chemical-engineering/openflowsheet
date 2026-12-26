@@ -248,6 +248,28 @@ The run read the estimated entry cp_ig:ig of water.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#estimated_data_read
 ```
 
+<a id="event_in_band"></a>
+
+## `event_in_band`: An event ended too close to its condition to decide
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The condition of event &lt;event&gt; ended within the accuracy to which it is known. Whether the event happened cannot be said.
+- **Why:** A computed pressure, temperature or level is known to a small part of its size. At the end of the run the condition of this event was closer to zero than that, on neither side of it for certain. A condition that is multiplied by a very small number is always this close.
+- **Do:** Give the condition a threshold that the quantity clearly passes, or write it in the quantity itself, for example P - 24.5 bar, without a small factor.
+- **Parameters:** `event` (text)
+
+Example:
+
+```text
+The condition of event relief_opens ended within the accuracy to which it is known. Whether the event happened cannot be said.
+  Why:     A computed pressure, temperature or level is known to a small part of its size. At the end of the run the condition of this event was closer to zero than that, on neither side of it for certain. A condition that is multiplied by a very small number is always this close.
+  Do:      Give the condition a threshold that the quantity clearly passes, or write it in the quantity itself, for example P - 24.5 bar, without a small factor.
+  Kind:    Notice: not a failure.
+  Code:    event_in_band (openflowsheet explain event_in_band)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#event_in_band
+```
+
 <a id="extension_unreviewed"></a>
 
 ## `extension_unreviewed`: A result used an extension nobody has reviewed

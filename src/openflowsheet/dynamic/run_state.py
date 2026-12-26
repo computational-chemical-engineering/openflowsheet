@@ -222,6 +222,14 @@ class RunState:
         found, self._touched = [(t, key) for key in self._touched], []
         return found
 
+    def in_band(self) -> list[Coded]:
+        """`event_in_band` of each declared event whose function is within its band at the present
+        state: whether it happened cannot be said."""
+        kept = {key[1] for key, memory in self.memory.items() if memory.state == "in_band"}
+        return [
+            Coded("event_in_band", {"event": name}) for name in self.reader.events if name in kept
+        ]
+
     def anchor(self) -> None:
         """Every opened point's opening at the accepted state (`MaterialModel.anchor`)."""
         for coordinate, subject in self.held:
