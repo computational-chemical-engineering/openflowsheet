@@ -1050,13 +1050,91 @@ workorders:
     source: 'docs/roadmap/roadmap.md (0.8)'
     closes: ['specification of the environments']
     lane: architect
-    status: running
+    status: judged-pass
     order: 196
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-SPEC.md'
+    judgment: 'docs/LINE08_DECISIONS.md:203'
+    merge: null
+    note: ''
+  - id: 'X07B-1'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['the direct cyipopt adapter in place of PyNumero; G1, G2']
+    lane: Opus
+    status: running
+    order: 241
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-1.md'
     judgment: null
     merge: null
     note: ''
+  - id: 'X07B-2'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['openflowsheet.environments: locks, build, verify; G3']
+    lane: Opus
+    status: open
+    order: 242
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'X07B-3'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['the environment record, environment_inventory.py; G4']
+    lane: Opus
+    status: open
+    order: 243
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs X07B-1, X07B-2'
+  - id: 'X07B-4'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['the environments CI job, three legs; G5, G6']
+    lane: Opus
+    status: open
+    order: 244
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs X07B-3; Windows needs card ofs-08-x07b-platforms'
+  - id: 'X07B-5'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['CoolProp and LCA on three OSes; G7']
+    lane: Sonnet
+    status: open
+    order: 245
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs X07B-4'
+  - id: 'X07B-6'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['docs, support envelope, manifest']
+    lane: Sonnet
+    status: open
+    order: 246
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs X07B-5'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
@@ -1064,12 +1142,12 @@ workorders:
     closes: ['optimisation and reactor environments on three OSes']
     lane: Opus
     status: open
-    order: 230
+    order: 247
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'needs a specification of the environments first'
+    note: 'the package close: reviewer pass, ADR 0032 Amendment 2 card, CI, merge; needs X07B-1 to X07B-6'
   - id: 'SCALE-B'
     aliases: []
     package: 'F6'
