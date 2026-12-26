@@ -61,11 +61,18 @@ class Ledger:
         self.balances = tuple(balances)
         self._at = {name: at for at, name in enumerate(variable_ids)}
         self._rates = [list(rows).index(balance.row) for balance in self.balances]
+        #: The number of columns of a state, and the balances' own.
+        self.width = len(variable_ids)
+        self.columns = [self._at[balance.column] for balance in self.balances]
         #: The sum of |f| h over the accepted steps: what a closure is small against.
         self.throughput = np.zeros(len(self.balances))
 
     def zero(self) -> npt.NDArray[np.float64]:
         return np.zeros((2, len(self.balances)))
+
+    def contents(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """The balances' columns at `x`."""
+        return x[self.columns]
 
     def _carried(self, x: npt.NDArray[np.float64]) -> list[list[float]]:
         at = self._at

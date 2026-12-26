@@ -180,14 +180,16 @@ class TrajectoryReader:
         """The times in [`start`, `end`] and the values of `variable` there. Only the chunks that
         overlap are read. An event has two rows at its time, before and after it."""
         at = self._fields["x"] + self._position[variable]
-        parts = [np.empty((0, 2))]
+        times: list[float] = []
+        values: list[float] = []
         for entry in self._chunks:
             if entry["t_last"] < start or entry["t_first"] > end:
                 continue
             found = self._decoded(entry)[:, [self._fields["t"], at]]
-            parts.append(found[(found[:, 0] >= start) & (found[:, 0] <= end)])
-        both = np.concatenate(parts)
-        return both[:, 0], both[:, 1]
+            kept = found[(found[:, 0] >= start) & (found[:, 0] <= end)]
+            times.extend(float(t) for t in kept[:, 0])
+            values.extend(float(value) for value in kept[:, 1])
+        return np.array(times), np.array(values)
 
     def _decoded(self, entry: Mapping[str, Any]) -> npt.NDArray[np.float64]:
         index = entry["index"]

@@ -73,7 +73,8 @@ class RunState:
         self.slides: dict[tuple[str, str], tuple[int, int]] = {}
         #: Firings by (coordinate, subject) at the present instant.
         self.fired: dict[tuple[str, str], int] = {}
-        self._touching: set[Key] = set()
+        #: Armed functions that are in their band since: a touch or an event will follow.
+        self.touching: set[Key] = set()
         self._touched: list[Key] = []
 
     @property
@@ -88,6 +89,13 @@ class RunState:
         values = input_values(self.spec.time_inputs, self.segments, t)
         if values:
             self.problem.set_values(values)
+
+    def write_assigned(self) -> None:
+        """The parameters that are real-valued states, at their assigned values."""
+        real = {s.id for s in self.spec.discrete_states if s.values is None}
+        written = {k: v for k, v in self.assigned.parameters.items() if k in real}
+        if written:
+            self.problem.set_values(written)
 
     def reversal(self, column: str) -> RunEndError:
         """The end of the run where the flow of the outlet amount `column` turns round."""
@@ -131,9 +139,9 @@ class RunState:
 
     def _note_touch(self, key: Key, old: str, new: str) -> None:
         if (old, new) == ("armed", "in_band"):
-            self._touching.add(key)
-        elif new != "in_band" and key in self._touching:
-            self._touching.remove(key)
+            self.touching.add(key)
+        elif new != "in_band" and key in self.touching:
+            self.touching.remove(key)
             if new == "armed":
                 self._touched.append(key)
 

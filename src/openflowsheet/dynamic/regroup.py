@@ -36,13 +36,14 @@ from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResu
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
+from openflowsheet.dynamic.reopening import as_declared, rendered
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
 from openflowsheet.dynamic.zero_crossing import with_the_inputs
-from openflowsheet.material.phase_id import PhaseId, phase_set, render_phase_set
+from openflowsheet.material.phase_id import PhaseId, phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
 from openflowsheet.numerics.solve_record import Trace
-from openflowsheet.phase.contract import ZERO_FLOW_FORM, solve
+from openflowsheet.phase.contract import solve
 from openflowsheet.phase.labels import label
 from openflowsheet.phase.types import FlashError
 from openflowsheet.registry.tokens import Coded
@@ -201,10 +202,7 @@ class Regroup:
         """The parameters that the events wrote and the inputs on their segments after the group."""
         state = self._state
         state.assigned = after
-        real = {s.id for s in state.spec.discrete_states if s.values is None}
-        written = {k: v for k, v in after.parameters.items() if k in real}
-        if written:
-            state.problem.set_values(written)
+        state.write_assigned()
         if at_break:
             state.segments = advanced(state.spec.time_inputs, state.segments, state.t)
         state.write_inputs(state.t)
@@ -272,7 +270,7 @@ class Regroup:
         """The state `x` solved with its differential columns held, from `opening`; raises the end
         of the run where that has no answer."""
         state, problem = self._state, self._state.problem
-        self._as_declared()
+        as_declared(problem)
         pairs = state.spec.differential_map
         at = problem.variable_ids.index
         held = {pair.column: float(x[at(pair.column)]) for pair in pairs}
@@ -280,7 +278,7 @@ class Regroup:
         start = held_start(problem, x, held)
         result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if result.outcome == "BOUND_BLOCKED":
-            self._as_declared()
+            as_declared(problem)
             start = _off_bounds(problem, start, set(held))
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
@@ -317,17 +315,6 @@ class Regroup:
             self._opened_past(hit)
         fired = {hit.key for hit in hits}
         return [hit for hit in self._remembered(hits) if hit.key not in fired]
-
-    def _as_declared(self) -> None:
-        """The declared rows in every place. The contract tells a problem only of the regimes and
-        forms that differ from these, where a solve starts; here one problem has all the solves of
-        a run, and the rows of a regime or a form that was left would stay."""
-        problem = self._state.problem
-        if any(coordinate == ZERO_FLOW_FORM for coordinate, _ in problem.coordinates):
-            problem.open_forms(frozenset())
-        for coordinate, subject in problem.coordinates:
-            if coordinate == controller.COORDINATE:
-                problem.open_regime(subject, controller.TRACKING)
 
     def _opened_past(self, hit: Hit) -> None:
         """The boundary itself is still in the old set, which was solved there: the point opens at
@@ -477,7 +464,7 @@ class Regroup:
 
     def _change(self, coordinate: str, subject: str, before: Any) -> tuple[str, str, str, str]:
         after = self._state.held[coordinate, subject]
-        return coordinate, subject, _rendered(coordinate, before), _rendered(coordinate, after)
+        return coordinate, subject, rendered(coordinate, before), rendered(coordinate, after)
 
 
 def _appears(hit: Hit) -> bool:
@@ -508,12 +495,6 @@ def _recalled(old: Memory | None, value: float, band: float, crossing: bool) -> 
         return first, not crossing and first.state == "below"
     after, fires = old.grouped(value)
     return (old.fired(value) if fires and crossing else after), fires
-
-
-def _rendered(coordinate: str, value: Any) -> str:
-    if coordinate == "phase_set":
-        return render_phase_set(value) if value else ""
-    return str(value.render()) if coordinate == "phase_routing" else str(value)
 
 
 def _without(held: tuple[PhaseId, ...], gone: str) -> tuple[PhaseId, ...]:
