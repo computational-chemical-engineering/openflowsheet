@@ -392,3 +392,56 @@ Measured in a trial copy, `~/.cache/line07/txwo2f.W6JC` (scripts `t/`, logs `log
 - **MEASURED TX-WO2f-7 (bits).** The 16 runs without such an event have the hash of the unchanged head, in every mode. Each case of the cost table gives one hash of all rows in its three runs. The second judgement refused no refined state in any run.
 - **What the rule would change in `dynamic/`** (for the choice, not built): `reader.py` g, slopes and S of the event functions with algebraic columns; `row_corrector.py` the update with a new matrix, judged again; `trials.py` the time of the solve handed to the corrector; `stepper.py` the wiring.
 - **NOT VERIFIED.** A smaller T (it would refine fewer states; not run, the brief fixes T). A real flowsheet with two vessels. Events with an action under the rule; the state after a group; a run in which the property method refuses the refinement that the rule asks for; `tests/tx` and `tests/f7` with it.
+
+## TX-WO2d (the band of an event, with the kept iteration), 2026-12-26, base 8ee76ecd5
+
+Commits in the order (1), (2), (4), (3). Scripts and logs in `~/.cache/line07/txwo2d` (`t/`, `logs/`, `plug/bitlog.py`).
+
+- **DECISION TX-WO2d-1 (the structure).** `ParametricTwin.structure_x` gives the stored entries of J and whether each depends on nothing; `entries_x` their raw values, finite or not; `FunctionalProblem.slopes` the columns that each output reads, with the constant or `None`. `WatchReader.linear` is the set of linear events. The constants are read at the reader's `start`, whose place in the signature stays.
+- **DECISION TX-WO2d-2 (one edit in `tests/f7`).** `Memory` has no band any more (design 2.6), and `test_watch_events.py`, W21, builds one by hand: three lines follow the signature in commit (2), the assertion is the same. `tests/f7` is not touched after that. Alternative: a band that nobody reads in `Memory`. Reversible with commit (2).
+- **DECISION TX-WO2d-3 (a further update that fails).** Where it is cut short by a bound, refused (`DomainError` and `FlashError` included, which the trial of WO2e let pass on) or does not pass its judgement, the settled state before it stands.
+- **DECISION TX-WO2d-4 (the notice).** `RunResult.notices` takes `event_in_band(<event>)`, once per event, for every declared event whose memory is `in_band` at the last state. It is in the catalogue; WO5 brings it to the user with `unlocated` and `state_jump`. The guide had no page on events: `docs-site/guide/events.md` is new and has the words of 2.6.
+- **MEASURED TX-WO2d-5 (bits, criterion (c)).** Every loop that `tests/tx` and `tests/f7` run (349; hash of all rows, groups, end, steps, solves) against the base. Commits (1) and (2): none moved. After (4), and after (3): the 45 under `bdf.variable` with an event on an algebraic column moved; none of the other 183, and none of the 121 under `bdf.fixed1`, one of them with such an event. The 16 runs of TX-WO2e-7 are bit-equal too.
+- **MEASURED TX-WO2d-6 (the emulated pair, criterion (a): met).** 0 events at all nine tolerances in both vessels, 3e-5 among them. With commit (4) and the signed band: one false event at 3e-5 (2.384 s, water). Largest noise over the size, and over phi:
+
+  | rtol | phi | water | over phi | drum | over phi |
+  | --- | --- | --- | --- | --- | --- |
+  | 1e-6 | 1e-11 | 8.2e-15 | 8.2e-4 | 7.4e-16 | 7.4e-5 |
+  | 3e-6 | 1e-11 | 6.4e-15 | 6.4e-4 | 5.7e-16 | 5.7e-5 |
+  | 1e-5 | 1e-11 | 4.7e-15 | 4.7e-4 | 7.5e-16 | 7.5e-5 |
+  | 2e-5 | 1e-11 | 4.4e-15 | 4.4e-4 | 6.7e-16 | 6.7e-5 |
+  | **3e-5** | 1e-11 | **9.2e-11** | **9.2** | 2.4e-14 | 2.4e-3 |
+  | 6e-5 | 2.2e-11 | 7.7e-15 | 3.6e-4 | 2.9e-13 | 0.013 |
+  | 1e-4 | 6e-11 | 3.4e-14 | 5.7e-4 | 2.4e-15 | 4.0e-5 |
+  | 3e-4 | 5.4e-10 | 8.1e-12 | 0.015 | 1.1e-12 | 2.0e-3 |
+  | 1e-3 | 6e-9 | 1.0e-12 | 1.7e-4 | 2.0e-15 | 3.3e-7 |
+
+  At 3e-5 the noise is over phi and under the band by a factor 1.09 only. The margin of R2 is used up there; nothing bounds it at a tolerance that was not run.
+- **MEASURED TX-WO2d-7 (R5's table, criterion (b): one run of four misses 1e-7 s).** All events are found, none is false; the two functions below the floor of their kind are as R5 says; the group "linear" is that of 2.6. Three runs agree with the table to 9e-9 s. **Falling at 1e-4 does not:** 98.655980 for 98.660842 s (4.9e-3 s), level - 1e-4 5.2e-5 s, level - 1e-6 and 1e12 (level - 1e-8) 5.3e-5 s, P less the feed's 5.5e-6 s. The cause is the iteration, not the band: with it switched off the same code gives the table's digits, all of them, in 78 steps for 75. The two runs differ by the integration error at that tolerance.
+- **MEASURED TX-WO2d-8 (24 thresholds with an action).** 94 to 137 bar, falling and rising, the water vessel to 18 s: 48 events, each once, at 1e-4 (S_g and signed band) and at 3e-5. The action writes a parameter's own value, so it restarts the run and changes nothing. *To 14 s, the length of the other runs, the pressure comes back to 126 bar only, and the 6 highest are not reached.*
+- **MEASURED TX-WO2d-9 (controls).** S_g with the slopes at the state for every function, falling at 1e-4: log10(level + 1e-12) + 4 has false events at 11.0699 and 83.7863 s and misses its own, sqrt(level) - 0.01 one false. Rising shows nothing. In the tests: a function that is not linear with S_g, and a band kept from the opening, both fail `test_the_band_of_a_linear_event_is_read_at_the_state`; abs(P1 - P2) and the larger of two are "other" although their second derivatives are 0. **The design's control "signed band, 1e-4, 1 false event" shows nothing any more:** with the iteration it has none there; the one at 3e-5 takes its place.
+- **MEASURED TX-WO2d-10 (cost, criterion (d)).** Against the base, seven cases at 1e-4 and 1e-6; least of 3, one process, on a shared machine, where one version's three times scatter by up to 24 %.
+
+  | | (4) | (4) and (3) |
+  | --- | --- | --- |
+  | solves; Jacobians | -2.4 to +1.4 % | the same |
+  | evaluations of the rows | +27.6 to +35.5 % | the same |
+  | time, drums (7 to 58 s) | +8.9 to +23.1 % | +6.5 to +20.9 % |
+  | time, tanks (0.1 to 2.2 s) | -7.7 to +12.5 % | -7.9 to +12.3 % |
+
+  (3) gives the hashes of (4) in all 14 runs; its own cost is below the scatter. Largest closure 6.6e-14, before 9.3e-13.
+- **FINDING TX-WO2d-11 (an event before delta gets its instant).** N2 at 1e-7 mol/s with 1 kW, P0 + 300 Pa: TX-WO2c has a bracket (0 to 1.25 s) and, with an action, `event_location_failed`. With (4) the solve at 0.284 s, refused before (`not_converged`), has a solution, and the event is at 0.28099 s, inside the 0.278 to 0.289 s in which it is due. P0 + 3000 Pa keeps a bracket. Why a solve that never reached the further update now converges was not looked into; the trials before it leave another state behind.
+  *DECISION:* the two tests of TX-WO2c for refused solves switch the further update off and keep their assertions; a new test has the instant. So the row of WO2c "an event before delta gives its bracket, with an action a typed end" no longer describes this case. Reversible with commit (4).
+- **MEASURED TX-WO2d-12 (the last bubble of the boiling water, (e)).** No declared event is in it: the collapse is a phase set, found at 1e-6 by the kernel's yes or no (TX-WO2c-3), so not a linear function and without a band, and the four commits leave the run as it was, bit for bit. "On": with an event on P that never fires, so that the iteration runs.
+
+  | rtol | collapse, s | on, s | jump of P, weights | next row's P less that at 1e-8, Pa | end |
+  | --- | --- | --- | --- | --- | --- |
+  | 1e-5 | 7.4714168 | 7.4714176 | 272 | 1.47e3 | 15 s |
+  | 1e-6 | **7.4735416** | 7.4735416 | 1.88e4 | 1.01e4 | 15 s |
+  | 1e-7 | 7.4710513 | 7.4710517 | none | on: 0.9 | `reinitialisation_failed` (`ACTIVE_SET_CYCLING`); on: 15 s |
+  | 1e-8 | 7.4710510 | 7.4710510 | none | | `time_step_refused` after 483 rejections |
+
+  **It is the location, not the integration.** At the event the energy at 1e-6 is 1.99e4 J above that at 1e-8, and the duty of 8 MW gives that in 2.49 ms, the whole difference; the amounts differ by 2.5e-4 of 51067 mol. So the runs are on one trajectory, and at 1e-5 and 1e-6 the step ends 0.37 and 2.49 ms past the collapse, where the old set still had a solution (34 solves of location, against 6 and 7). The jump is the pressure that the liquid alone has built up in that time: 4.0e6 Pa/s in both. It does not shrink with rtol. Why the old set solves past the collapse is not known. Nothing was changed for it.
+- **What Amendment 1 of ADR 0083 must say about the iteration.** (i) Where a declared event reads an algebraic column, each settled state of `bdf.variable` gets one more update with the matrix it has, and is judged again; it is the state that is stored, booked and read; if the update fails, the settled state stands. (ii) So declaring such an event moves the digits of the run, within its tolerance (4.9e-3 s in one event time at 1e-4). (iii) It lowers the noise and bounds nothing: 9.2e-11 of the size at 3e-5, 1.09 times under S_g's band. (iv) The cost: about a third more evaluations, up to 23 % more time. (v) Runs without such an event, and `bdf.fixed1`, keep their bits. (vi) Some solves that were refused have a solution with it (TX-WO2d-11).
+- **FINDING TX-WO2d-13 (not repaired).** `test_cubic_drum.py`, `test_start_step.py` (`tests/tx`) and `test_held_bases.py` (`tests/f7`) do not import when run alone: `cubic_drum` is found only after another file has put its folder on the path. In a run of the whole folder they pass.
+- **NOT VERIFIED.** A real flowsheet with two vessels; tolerances other than the nine; the noise of the state after a group; a vessel without vapour near 1 bar, where S_g does not cover the rounding (R5); `mkdocs build` (not installed here).
