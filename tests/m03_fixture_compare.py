@@ -202,6 +202,7 @@ def of_this_platform(
     if isinstance(theirs, dict) and isinstance(mine, dict):
         if "environment" in theirs.get("solver", {}) and "environment" in mine.get("solver", {}):
             _expect_environment(mine["solver"], theirs["solver"], platform_id)
+        _leave_out_the_closest_start(mine.get("q_f2", {}), theirs.get("q_f2", {}))
     return mine, theirs
 
 
@@ -219,6 +220,18 @@ def _leave_out_counts(mine: Any, theirs: Any) -> None:
                 mine[name] = theirs[name] = _checked("not compared between platforms")
     for key in mine.keys() & theirs.keys():
         _leave_out_counts(mine[key], theirs[key])
+
+
+def _leave_out_the_closest_start(mine: Any, theirs: Any) -> None:
+    """Q-F2's `closest` is the smallest margin over the starts. Where the two documents have the
+    same smallest margin within the policy, the start that has it is not compared: Ipopt's final
+    infeasibility is a few units of the last digit, and which start ends with the most is roundoff.
+    The quantity stays compared."""
+    left, right = mine.get("closest"), theirs.get("closest")
+    if not (left and right and _real(left["ratio"]) and _real(right["ratio"])):
+        return
+    if math.isclose(left["ratio"], right["ratio"], rel_tol=1e-9, abs_tol=0.0):
+        left["start"] = right["start"] = _checked("not compared between platforms")
 
 
 def _expect_environment(mine: Any, theirs: Any, platform_id: str | None) -> None:
