@@ -1161,6 +1161,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:268'
     merge: null
     note: 'before the card of ADR 0083 Proposed Amendment 1'
+  - id: 'D08-TX-CHECK6'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_DECISIONS.md, LINE08-TX-S_G-LAST'
+    closes: ['an independent check of the scale in the band of an event (D08-TX-R5)']
+    lane: derivation-checker
+    status: briefed
+    order: 203
+    branch: null
+    brief: 'docs/briefs/LINE08-D08-TX-CHECK6.md'
+    judgment: null
+    merge: null
+    note: 'the first free slot; before TX-WO2d is judged'
   - id: 'TX-WO2d'
     aliases: []
     package: 'TX'
