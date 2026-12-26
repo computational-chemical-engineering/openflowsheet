@@ -224,6 +224,17 @@
   "cyipopt": "1.7.0",
   "detail": "audited by docs/m03-ipopt-audit.md (G-A10)",
   "environment": {
+   "environment_record": {
+    "environment": "nlp",
+    "format": "openflowsheet-environment-v1",
+    "locks": {
+     "nlp-linux-x86_64.conda.txt": "d2f20f2de8bcfca1d512c252e7b1e3edf3976d10c77037283ed15adb43afc70a",
+     "nlp.pip.lock": "1fc7ccada0ba67beb66c5df6ad8492e1b4e6d3d44b5edcff59067a339a08c063",
+     "trust-region.pip.lock": "f3ebe3baee324211a379b5f2622cb26042bfe237095f1c00a447ce41ed16b3f9"
+    },
+    "platform": "linux-x86_64",
+    "project": "none"
+   },
    "openmp": [
     {
      "library": "libomp.so",
@@ -359,7 +370,7 @@
     "U-FLASH.T_spec": 360.0,
     "U-SPLIT.split_fraction": 0.6
    },
-   "wall_time_s": 0.09142505005002022
+   "wall_time_s": 0.10384409502148628
   },
   {
    "checks": [
@@ -457,7 +468,7 @@
     "U-FLASH.T_spec": 357.0,
     "U-SPLIT.split_fraction": 0.85
    },
-   "wall_time_s": 0.07398359477519989
+   "wall_time_s": 0.07858629524707794
   },
   {
    "checks": [
@@ -555,7 +566,7 @@
     "U-FLASH.T_spec": 365.0,
     "U-SPLIT.split_fraction": 0.55
    },
-   "wall_time_s": 0.07688221707940102
+   "wall_time_s": 0.08302455395460129
   }
  ],
  "status": "KKT_POINT_VERIFIED"

@@ -1,5 +1,5 @@
 {
  "code": "NLP_SOLVER_UNAVAILABLE",
- "detail": "the optional `nlp` extra is not installed (cyipopt absent) \u2014 see docs/m03-ipopt-audit.md (G-A10: PASS)",
+ "detail": "the optional `nlp` extra is not installed (cyipopt absent); no environment record (share/openflowsheet/environment.json): build the environment with `python -m openflowsheet.environments build nlp --prefix <directory>` \u2014 see docs/m03-ipopt-audit.md (G-A10: PASS)",
  "subject": "docs/m03-ipopt-audit.md"
 }
