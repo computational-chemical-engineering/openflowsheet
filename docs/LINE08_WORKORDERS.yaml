@@ -842,10 +842,10 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-FIX-C-2, -3, -4, -8, -9 (wp/F7)'
     closes: ['the scaling of the index guard; the optional members of a checkpoint']
     lane: specifier
-    status: open
+    status: running
     order: 215
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-R4.md'
     judgment: null
     merge: null
     note: 'before the merge of wp/F7'
@@ -1167,10 +1167,10 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
     closes: ['the band of an event as D08-TX-R5 rules']
     lane: Opus
-    status: open
+    status: running
     order: 204
-    branch: null
-    brief: null
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO2d.md'
     judgment: null
     merge: null
     note: 'S_g with the kept iteration (TX-WO2f missed); needs a brief'
@@ -1401,10 +1401,10 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, FINDING X07B-7-10'
     closes: ['a worker on Windows ends when its server dies; the killed-server test judges off Linux']
     lane: Opus
-    status: open
+    status: running
     order: 257
-    branch: 'wp/X07b'
-    brief: null
+    branch: 'wp/X07B-11'
+    brief: 'docs/briefs/LINE08-X07B-11.md'
     judgment: null
     merge: null
     note: 'for 0.8.0'
@@ -1427,10 +1427,10 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['environment_inventory.py passes on Linux x86-64 beside the old audit']
     lane: Opus
-    status: open
+    status: running
     order: 243
     branch: 'wp/X07b'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-3b.md'
     judgment: null
     merge: null
     note: 'needs X07B-3a; split from X07B-3'
