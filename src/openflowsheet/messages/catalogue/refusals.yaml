@@ -3275,7 +3275,7 @@ entries:
         summary: "The option atol gives a tolerance for the quantity kind {name!raw}, which no variable of this flowsheet has."
         action: "Use the kind of a variable of this flowsheet, for example amount, energy, pressure or temperature; the integral of a controller has the kind integral(<kind>). For one variable, use atol_columns with its id. Or remove {name!raw}: a kind without a tolerance of its own gets one from rtol."
       - when: {equals: {member: atol_columns}}
-        summary: "The option atol_columns gives a tolerance for {name!raw}, which is not a variable of this flowsheet."
+        summary: "The run's options give a tolerance for the variable {name!raw}, which this flowsheet does not have."
         action: "Use the id of a variable exactly as the results show it, with its capital and small letters. For all variables of one quantity kind, use atol with the kind. Or remove {name!raw}: a variable without a tolerance of its own gets one from rtol."
     examples:
       - params: {name: "pressures", member: atol}
