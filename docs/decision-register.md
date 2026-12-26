@@ -21760,3 +21760,19 @@ no schema and no recorded file changes.
 **Rejected.** Null as an allowed kind: the producer gives a variable id, or `""` where every difference is exactly zero, and never null. Leaving the name out at every difference: above the threshold V2 fails, and its name then says what failed.
 
 **What would reopen it.** A producer that can give null, or V2 judged at another threshold than `TAU_GROSS`.
+
+## R-1387: CoolProp 8.0.0 is locked for macOS arm64; its Windows wheel is stopped for the Microsoft runtime it bundles (X07B-5)
+
+**Chosen (2026-12-27).** `requirements-coolprop.lock` gains the macOS arm64 wheel's hash; the licence record gains that wheel, through its generator. The wheel bundles no library and its `LICENSE` is Linux's.
+
+**Not chosen.** The Windows x86-64 wheel: it bundles `msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll` (Microsoft C runtime 14.40.33810.0) and says nothing of its terms. Linux's wheels bundle nothing. It waits for a ruling, and may need the user.
+
+**Evidence.** `docs/X07b_DECISIONS.md`, X07B-5.
+
+## R-1388: the `coolprop` step runs whole modules and leaves out, by name, the tests that skip for another reason (X07B-5)
+
+**Chosen (2026-12-27).** Every module that skips without CoolProp, two processes at a time; `coolprop_selection` names what is left out per platform. A skip then fails the step.
+
+**Rejected.** Node ids of the CoolProp tests alone (a long list that new tests would silently miss); allowing skips by their reason text.
+
+**Evidence.** `docs/X07b_DECISIONS.md`, X07B-5.
