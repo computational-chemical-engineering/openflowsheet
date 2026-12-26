@@ -1557,13 +1557,26 @@ workorders:
     source: 'docs/X07b_DECISIONS.md, X07B-12-6 (wp/X07b)'
     closes: ['the rule for a named least or greatest entry between machines; the miss of X07B-12']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:326'
     merge: null
     note: 'built by X07B-13, item 7'
+  - id: 'X07B-14'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/derivations/X07b-ruling-1.md 10.4, FINDING X07B-R2-1 (wp/X07b)'
+    closes: ['replay of an optimisation record: the name of the worst variable is no false mismatch; OPT 4.9 amended']
+    lane: Opus
+    status: open
+    order: 244
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X07B-13; the amendment is design lane'
   - id: 'X07B-13'
     aliases: []
     package: 'X07b'
