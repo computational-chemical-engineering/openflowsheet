@@ -59,6 +59,9 @@ class Proposal:
 class StepControl(Protocol):
     """It belongs to one run."""
 
+    #: Whether its first lengths are short beside what the user would call a step.
+    looks_ahead: bool
+
     def ahead(self, s: float, left: float) -> Proposal:
         """The next attempt from `s`, `left` before the next stop. Raises `NoStepError`."""
 
@@ -76,6 +79,8 @@ class StepControl(Protocol):
 
 class _Unjudged:
     """A control that takes every step that is solved."""
+
+    looks_ahead = False
 
     def judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
         return True
@@ -255,6 +260,8 @@ class ErrorControl:
     #: The smallest h/s of any attempt with s > 0.
     shortest: float = math.inf
     _judged: tuple[Trial, Estimates] | None = field(default=None, repr=False)
+
+    looks_ahead = True
 
     def restarted(self, first: HistoryRow, slope: Slope, left: float, least: float = 0.0) -> float:
         """The run starts at `first`, `left` before its next stop. Gives the first length, which is

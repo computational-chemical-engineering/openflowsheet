@@ -1,0 +1,248 @@
+"""The start step after a change of the open set (`docs/design/TX-design.md` 2.5; the check
+D08-TX-CHECK5 for events before its end)."""
+
+from __future__ import annotations
+
+import functools
+import itertools
+from typing import Any
+
+import drum_runs  # type: ignore[import-not-found]
+import numpy as np
+import pytest
+import test_drum_downstream  # type: ignore[import-not-found]
+from flow_cases import (  # type: ignore[import-not-found]
+    as_controlled,
+    controlled,
+    cubic,
+    gas_into_liquid,
+)
+from method_runs import MethodRun  # type: ignore[import-not-found]
+from tank_support import composed  # type: ignore[import-not-found]
+
+from openflowsheet.dynamic.control import ErrorControl, Estimates
+from openflowsheet.dynamic.start import Restart, StartSettings
+from openflowsheet.dynamic.stepper import StepSettings
+
+RTOL = 1e-6
+VESSEL, DRUM = "V1#cv", "drum#contents"
+#: Pa: the vessel of `gas_into_liquid` at t = 0.
+P_START = 3e6
+
+
+@functools.cache
+def _gas(feed: float, heat: float) -> Any:
+    return gas_into_liquid(feed, heat)
+
+
+def _late(made: Any) -> float:
+    """How far the start step's own solution is from the state before it, in weights of P."""
+    x, start = made.result.rows[0].x, made.result.starts[0].x
+    p = made.case.problem.variable_ids.index("V1~x[p]")
+    return float(abs(start[p] - x[p]) / made.control.settings.norm.weights(x)[p])
+
+
+@pytest.mark.parametrize(("feed", "heat"), [(1e-6, 0.0), (1e-6, 1e3), (1e-6, 1e5), (1e-7, 1e3)])
+def test_a_gas_that_enters_a_liquid(feed: float, heat: float) -> None:
+    """The bubble's first steps have no solution up to 0.01 to 0.3 s. The run starts from the state
+    at the instant all the same."""
+    made = _gas(feed, heat)
+    result = made.result
+    assert result.end is None and result.rows[-1].t == 5.0
+    (born,), (start,) = result.groups, result.starts
+    assert born.t == 0.0 and [point for point, _ in born.jump] == [VESSEL]
+    assert born.jump[0][1] <= 0.01
+    first = result.rows[start.before]
+    assert first.order == 1 and first.s >= 2.0 * start.s > 0.0
+    assert start.slope_length == first.s and start.t == start.s
+    assert made.state.closure.max() <= 1e-13
+
+
+def test_the_pressure_with_a_duty_is_that_of_fixed_steps() -> None:
+    row = _gas(1e-6, 1e3).result.rows[-1]
+    p = _gas(1e-6, 1e3).case.problem.variable_ids.index("V1~x[p]")
+    assert row.x[p] - P_START == pytest.approx(5187.0, rel=0.01)  # `bdf.fixed1` at 1 s
+
+
+def test_the_start_step_itself_is_no_restart_state() -> None:
+    """Control: at delta the pressure is over 10 weights further."""
+    assert _late(_gas(1e-6, 1e3)) > 10.0
+    assert _late(_gas(1e-7, 1e3)) > 100.0
+
+
+def test_a_first_step_as_long_as_delta_would_show_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Control: the differential columns of a first step of length delta are on the line by
+    construction, so the first step is at least twice as long."""
+    seen: list[Any] = []
+    judge = ErrorControl.judge
+
+    def kept(self: ErrorControl, trial: Any, past: Any) -> bool:
+        if past[0].s == 0.0 and not seen:
+            found = Estimates(trial, past, self.settings.norm)
+            seen.append(np.abs(found.difference(2)) / self.settings.norm.weights(past[0].x))
+        return judge(self, trial, past)
+
+    monkeypatch.setattr(ErrorControl, "judge", kept)
+    made = gas_into_liquid(1e-6, 1e5)
+    columns = [
+        made.case.problem.variable_ids.index(p.column) for p in made.case.spec.differential_map
+    ]
+    honest = seen.pop()[columns].max()
+    begin = Restart.__init__
+
+    def as_long(self: Restart, *given: Any) -> None:
+        begin(self, *given[:-1], StartSettings(least=1.0))
+
+    monkeypatch.setattr(Restart, "__init__", as_long)
+    gas_into_liquid(1e-6, 1e5)
+    assert seen.pop()[columns].max() < 1e-6 * honest
+
+
+def test_too_little_gas_ends_typed() -> None:
+    end = gas_into_liquid(1e-8, 0.0).result.end
+    assert end is not None and end.code == "reinitialisation_failed"
+
+
+# -- events before the end of the start step -------------------------------------------------------
+
+
+def _above(name: str, more: float, write: Any = None) -> Any:
+    return name, lambda x: x["V1~x[p]"] - (P_START + more), "pressure", "rising", write
+
+
+def _due(name: str, made: Any, more: float) -> None:
+    """The one bracket of the event holds the time at which P, whose slope with 1 kW is 1038 to
+    1080 Pa/s, passes `more`."""
+    (found,) = [event for event in made.result.unlocated if event.key[1] == f"{name}_event"]
+    assert found.after < more / 1038.0 and more / 1080.0 < found.until
+
+
+def test_an_event_in_steps_without_a_solution_has_a_bracket_only() -> None:
+    """P passes 300 Pa more at 0.29 s, where no step from t = 0 has a solution. In the step that
+    passes 3000 Pa more, at 2.9 s, the solves are refused here and there too."""
+    made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0), _above("many", 3000.0)])
+    assert made.result.end is None and not any(g.events for g in made.result.groups)
+    _due("few", made, 300.0)
+    _due("many", made, 3000.0)
+    few, many = made.result.unlocated
+    assert few.after == 0.0 and few.until <= made.result.rows[1].t <= many.after
+
+
+def test_two_events_there_have_one_bracket() -> None:
+    made = gas_into_liquid(1e-6, 1e3, declared=[_above("b", 5.0), _above("a", 20.0)])
+    assert made.result.end is None and not any(g.events for g in made.result.groups)
+    _due("b", made, 5.0)
+    _due("a", made, 20.0)
+    first, second = made.result.unlocated
+    assert (first.after, first.until) == (second.after, second.until)
+
+
+def test_such_an_event_with_an_action_ends_the_run() -> None:
+    probe = _gas(1e-7, 1e3).case.problem
+    (duty,) = [name for name in probe.parameters if "duty" in name.lower()]
+    made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0, (duty, 0.0))])
+    end = made.result.end
+    assert end is not None and end.code == "event_location_failed"
+    assert dict(end.params) == {"event": "few_event"} and made.result.steps == 0
+
+
+# -- phases that appear and leave ------------------------------------------------------------------
+
+
+def _water() -> Any:
+    """A vessel full of water boils from 0.03 s on, and the bubble collapses at 7.47 s."""
+    vessel = MethodRun(composed("composed.iapws95-v1"), [1.0], 420.0, 5e5)
+    _, given, opening = vessel.given(((5.0,), (-4e6, 8e6)), 15.0)
+    return controlled(given, opening, RTOL)
+
+
+def _flooded(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """The vapour of a drum of 1 m3 leaves at 361.5 s; its outlet's flow jumps."""
+    made = as_controlled(monkeypatch, drum_runs, RTOL)
+    fed = drum_runs.feed([5.0], [100.0, 200.0])
+    drum_runs.drum_run(drum_runs.drum(1.0, [fed], 400.0), StepSettings(1.0))
+    return made[0]
+
+
+def _limit(made: Any, point: str) -> float:
+    problem, blocks = made.case.problem, made.control.settings.norm.blocks
+    column = problem.variable_ids.index(problem.compiled.points[point].spec_inputs[-1])
+    width = len(problem.variable_ids) if blocks is None else int(np.sum(blocks == blocks[column]))
+    return StartSettings().jump_limit(width)
+
+
+def test_water_boils_and_the_bubble_collapses() -> None:
+    """The last bubble goes with a real jump of P: the event is found while some of it is there."""
+    made = _water()
+    assert made.result.end is None and made.result.rows[-1].t == 15.0
+    assert made.control.rejected == 0
+    born, gone = [g for g in made.result.groups if g.changes]
+    limit = _limit(made, VESSEL)
+    assert dict(born.jump)[VESSEL] < 0.1 and limit < 30.0 < dict(gone.jump)[VESSEL]
+
+
+def test_a_drum_floods(monkeypatch: pytest.MonkeyPatch) -> None:
+    made = _flooded(monkeypatch)
+    assert made.result.end is None and made.result.rows[-1].t == 400.0
+    assert made.state.closure.max() <= 1e-10
+    jumps = [weights for g in made.result.groups for _, weights in g.jump]
+    assert jumps and max(jumps) < 1.0 < _limit(made, DRUM)
+
+
+def test_a_heater_behind_a_liquid_that_appears(monkeypatch: pytest.MonkeyPatch) -> None:
+    made = as_controlled(monkeypatch, test_drum_downstream, RTOL)
+    test_drum_downstream._run(0.0, 6.0, 1.0)
+    assert made[0].result.end is None and made[0].result.rows[-1].t == 6.0
+
+
+def test_a_new_phase_alone_is_no_criterion(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Control: with a start step only where a phase is new, the run ends where one leaves."""
+    make = Restart._made
+
+    def where_new(self: Restart, h: float, longest: float) -> bool:
+        state = self._state
+        before = [len(v) for k, v in state.origin.sets.items() if k[0] == "phase_set"]
+        now = [len(v) for k, v in state.sets().items() if k[0] == "phase_set"]
+        return any(n > b for n, b in zip(now, before, strict=True)) and make(self, h, longest)
+
+    monkeypatch.setattr(Restart, "_made", where_new)
+    made = _water()
+    assert made.result.end is not None
+    assert made.result.rows[-1].t == pytest.approx(7.4735, rel=1e-4)
+
+
+# -- events at the instant of an appearance --------------------------------------------------------
+
+
+def _times(made: Any) -> list[tuple[float, float]]:
+    return [(row.t, row.s) for row in made.result.rows]
+
+
+def test_an_event_on_the_column_that_jumps() -> None:
+    """The enthalpy of the liquid's outlet falls below 0 as the liquid appears, long before delta:
+    the step ends there and shows no start row."""
+    write = ("q_drum~p", -1.3e4)
+    made = cubic(
+        1e-6, (), [("h_L", lambda x: x["L~h"], "specific_enthalpy", "falling", write)], 12.0
+    )
+    assert made.result.end is None and made.control.rejected == 0
+    born, acted = made.result.groups
+    assert born.changes and acted.events[0][0] == "h_L_event"
+    assert 0.0 < acted.t - born.t < 1e-8
+    assert made.result.starts == [] and dict(born.jump)[DRUM] < 1.0
+    assert all(b[0] >= a[0] for a, b in itertools.pairwise(_times(made)))
+
+
+def test_an_event_with_an_action_at_the_appearance() -> None:
+    """One group: the held solve in the set before, the seed, the start step."""
+    plain = cubic(1e-6, t_end=12.0)
+    (born,) = plain.result.groups
+    p = plain.at(born.t)[plain.case.problem.variable_ids.index("drum~x[p]")]
+    write = ("q_drum~p", -1.3e4)
+    declared = [("low", lambda x: x["drum~x[p]"] - p, "pressure", "falling", write)]
+    made = cubic(1e-6, (), declared, 12.0)
+    assert made.result.end is None and made.control.rejected == 0
+    (both,) = made.result.groups
+    assert both.changes and both.events[0][0] == "low_event" and both.attempts == 1
+    (start,) = made.result.starts
+    assert made.result.rows[start.before].s >= 2.0 * start.s

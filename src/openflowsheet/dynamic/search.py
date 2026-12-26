@@ -25,7 +25,7 @@ where that flow turns round (R-1264); the run ends there.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -39,6 +39,8 @@ from openflowsheet.dynamic.location import (
     zero_ahead,
 )
 from openflowsheet.dynamic.run_state import RunEndError, RunState
+from openflowsheet.dynamic.slope import rates_at
+from openflowsheet.dynamic.start import entered
 from openflowsheet.dynamic.trials import Trial, Trials
 from openflowsheet.phase.types import FlashError
 from openflowsheet.registry.tokens import Coded
@@ -59,6 +61,8 @@ __all__ = ["Found", "Hit", "Reopen", "StepSearch", "Unlocated"]
 
 #: "Just past" a boundary: this part of the step further on.
 _FURTHER: Final = 1e-3
+#: From one length at which the kernel is asked for what enters to the next.
+_LONGER: Final = 10.0
 #: The functions whose zero is an event by itself; an implied set ends where a solve is refused
 #: (FINDING F7-WO6d-A).
 _DECLARED: Final = ("event", controller.COORDINATE)
@@ -483,34 +487,42 @@ class StepSearch:
 
     def _entering(self, h: float) -> Reopen | None:
         """Q-AB-4: the points over held amounts that a component absent from them enters, where the
-        flash with that amount answers another set than the held one."""
-        state, pairs = self._state, self._corrector.pairs
+        flash with that amount answers another set than the held one. A step under error control
+        may be so short that what enters is below the flash's reach: the kernel is then asked
+        further on too, up to the next stop."""
+        state = self._state
         if state.fired.get(("phase_set", "entering")):
             return None
-        try:
-            residual = state.problem.residual(state.x)
-        except DomainError:  # a set that opened at this instant need not evaluate at its state
+        pairs = state.spec.differential_map
+        rates = rates_at(state.problem, pairs, state.x)
+        if rates is None:  # a set that opened at this instant need not evaluate at its state
             return None
-        rates = dict(zip(state.problem.row_ids, residual, strict=True))
-        ahead = state.x.copy()
-        entered = set()
-        for pair, column in zip(pairs, self._corrector.columns, strict=True):
-            if pair.holdup_kind == "amount" and ahead[column] == 0.0 and rates[pair.row] > 0.0:
-                ahead[column] = h * rates[pair.row]
-                entered.add(pair.column)
-        points = {}
+        longest = state.s_stop - state.history[0].s if self._control.looks_ahead else h
+        while True:
+            ahead, names = entered(state, rates, h)
+            points = self._other_sets(names, ahead)
+            if points:
+                state.fired["phase_set", "entering"] = 1
+                return Reopen("kernel", points, tuple(map(float, ahead)))
+            if not names or h >= longest:
+                return None
+            h = min(_LONGER * h, longest)
+
+    def _other_sets(
+        self, names: Collection[str], ahead: npt.NDArray[np.float64]
+    ) -> dict[str, tuple[float, ...]]:
+        """The points over one of the amounts `names` whose flash at `ahead` answers another set
+        than the held one, with their inputs there."""
+        state, points = self._state, {}
         for (coordinate, subject), held in state.held.items():
             if coordinate != "phase_set":
                 continue
-            if not entered & set(state.problem.compiled.points[subject].amounts):
+            if set(names).isdisjoint(state.problem.compiled.points[subject].amounts):
                 continue
             inputs = state.problem.point_inputs(subject, ahead)
             if self._kernel(subject, inputs) not in (None, held):
                 points[subject] = inputs
-        if not points:
-            return None
-        state.fired["phase_set", "entering"] = 1
-        return Reopen("kernel", points, tuple(map(float, ahead)))
+        return points
 
     def _rejected(self, refused: StepRefusedError) -> Reopen | None:
         born = self._state.newborn
