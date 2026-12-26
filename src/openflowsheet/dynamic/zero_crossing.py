@@ -28,6 +28,9 @@ def with_the_inputs(
     """The present state with the flows that the inputs take to or from 0 at their values on the
     new segment, and in `opening` the zero-flow forms of that state. Where the solve sees every
     such change, or no form changes, state and `opening` are left as they are."""
+    keys = [key for key in opening if key[0] == ZERO_FLOW_FORM]
+    if not keys:
+        return state.x
     problem = state.problem
     crossing, hidden = {}, False
     given = input_values(state.spec.time_inputs, state.segments, state.t)
@@ -39,7 +42,6 @@ def with_the_inputs(
     if not hidden:
         return state.x
     x = held_start(problem, state.x, crossing)
-    keys = [key for key in opening if key[0] == ZERO_FLOW_FORM]
     forms = {key: problem.zero_flow_form(key[1], x) for key in keys}
     if all(opening[key] == form for key, form in forms.items()):
         return state.x
