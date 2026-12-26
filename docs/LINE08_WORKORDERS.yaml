@@ -1024,7 +1024,7 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
     closes: ['the band of an event, last round']
     lane: architect
-    status: briefed
+    status: running
     order: 203
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R5.md'
@@ -1050,10 +1050,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
     closes: ['singular block below 1e-15; the exact zero passed on; exchanged attributes refused']
     lane: Opus
-    status: open
+    status: briefed
     order: 201
-    branch: null
-    brief: null
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-B.md'
     judgment: null
     merge: null
     note: 'needs F7-WO8; before the closing review of F7'
