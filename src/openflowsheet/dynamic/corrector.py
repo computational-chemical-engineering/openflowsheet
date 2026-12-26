@@ -15,6 +15,8 @@ leave the bound. What the step then accepts:
   and 2). Nothing is clipped;
 - an amount below the smallest normal double is read as +0.0 (rule 6). It is accepted there, with
   its column in `Solved.underflow`, only if the amount lost is below 1e3 times that number (Q-AB-3).
+
+The rates and the ledger are those of the state with the exact zeros passed on (`zero_passing`).
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ import scipy.sparse as sp
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.operators import step_operator
+from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.material.model import SetChangedError
 from openflowsheet.numerics.linear import LinearSolveFailedError, solve_linear
 from openflowsheet.phase.types import FlashError
@@ -165,7 +168,7 @@ class Corrector:
             floor = float(np.max(np.abs(residual))) <= self.settings.residual and size >= last
             last = size
             if whole and (small or floor):
-                self._reached = x
+                self._reached = x = zeros_passed(self.problem, x)
                 rates = self._rates(x)
                 if self._closed(x, rates - psi, blocked, old):
                     own = np.asarray((rates - psi) / a, dtype=np.float64)

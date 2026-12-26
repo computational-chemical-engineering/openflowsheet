@@ -17,7 +17,8 @@ instances bound in dynamic mode. Beside that it binds:
 `TimedProblem` is `V2Problem` with the parameters that change in time as arguments: the parametric
 twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing. It also writes
 the rate row of a saturated controller's integral (`v2_controllers.RateRow`) and the outlets'
-rows of a volume whose phases leave apart (`v2_separation.Separation`).
+rows of a volume whose phases leave apart (`v2_separation.Separation`), and it names the units
+that pass an exact zero on (`dynamic.zero_passing`).
 """
 
 from __future__ import annotations
@@ -55,6 +56,7 @@ from openflowsheet.dynamic.functional import (
     program_outputs,
 )
 from openflowsheet.dynamic.spec import DynamicSpec, Fill, Horizon, InitialCondition
+from openflowsheet.dynamic.zero_passing import Passage, passages
 from openflowsheet.expressions.grammar import ExpressionRefusedError
 from openflowsheet.material.model import (
     OutputRequest,
@@ -111,6 +113,9 @@ class TimedProblem(route.V2Problem):
         self._route_rows = {
             at: row for at, row in self._route_rows.items() if row[0] not in self._separations
         }
+        self._passages = passages(self)
+        #: The passages of the units whose zero-flow form is open (`zero_passing.zeros_passed`).
+        self.without_flow: tuple[Passage, ...] = ()
 
     def set_values(self, values: Mapping[str, float]) -> None:
         """New values of some of the timed parameters; the points' openings stay."""
@@ -134,6 +139,11 @@ class TimedProblem(route.V2Problem):
                 tolerance = self.row_tolerance[specification_row_id(row.id)]
                 found[row.target] = values[name], tolerance
         return found
+
+    def open_forms(self, present: frozenset[str]) -> None:
+        super().open_forms(present)
+        units = {subject.split(":")[0] for subject in present}
+        self.without_flow = tuple(p for p in self._passages if p.unit in units)
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
         own = self._separations.get(instance)

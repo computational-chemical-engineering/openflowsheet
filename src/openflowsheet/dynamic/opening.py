@@ -20,11 +20,12 @@ refusal carries the record, so a rank answer at such a state is read with that l
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol
 
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.operators import held_operator, held_start
+from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import solve
 from openflowsheet.registry.tokens import Coded
@@ -127,6 +128,8 @@ def open_run(
     else:
         operator: CompiledProblem = held_operator(problem, pairs, held)
         result = solve(operator, held_start(problem, start, held), policy, trace=Trace())
+        if result.converged:
+            result = replace(result, x=zeros_passed(problem, result.x))
     kind = "steady_at_t0" if held is None else "specified"
     x, signature = result.x, result.signature
     if not signature:  # no point was opened: there is no state to check
