@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
-from openflowsheet.canonical import canonical_json
+from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope
 from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.resume import DEFAULT_EVERY, Checkpoints
@@ -28,6 +29,8 @@ __all__ = ["MANIFEST", "TimeFiles"]
 
 #: The complete trajectory's manifest.
 MANIFEST: Final = "trajectory/manifest.json"
+#: The role in a checkpoint's inputs of what `TimeFiles` is given beside the envelope.
+TIME_FILES: Final = "time_files"
 
 
 def _beside(chunk: int) -> str:
@@ -45,12 +48,15 @@ class TimeFiles:
         optional: Sequence[str] = (),
     ) -> None:
         """`every` is the cadence (`Checkpoints`), `optional` the integrator's own trajectory
-        fields (`TrajectoryWriter`). Raises `CheckpointError` when the job resumes from a
-        checkpoint of another run."""
-        self._host, self._envelope = host, envelope
+        fields (`TrajectoryWriter`). The three decide what the files hold, so they are an input of
+        the run beside those of `envelope`, by the role `TIME_FILES`. Raises `CheckpointError` when
+        the job resumes from a checkpoint of another run."""
+        own = {"every": every, "policy": policy.as_document(), "optional": list(optional)}
+        inputs = {**envelope.inputs, TIME_FILES: document_sha256(own)}
+        self._host, self._envelope = host, replace(envelope, inputs=inputs)
         found = host.checkpoint()
         #: The body to resume from; `None` in a job that starts at the beginning.
-        self.body = None if found is None else envelope.body_of(found)
+        self.body = None if found is None else self._envelope.body_of(found)
         earlier = [] if found is None else self._chunks(found["trajectory_upto_chunk"])
         self._writer = TrajectoryWriter(
             self._chunk, host.job_id, envelope.model_version, variable_ids, optional, earlier

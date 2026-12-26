@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +47,9 @@ def _tank_route(host: RunHost) -> None:
         options.get("extensions", []),
         "transient-checkpoint.schema.json",
     )
-    files = TimeFiles(host, envelope, given.problem.variable_ids, given.policy, every=9)
+    policy = replace(given.policy, **options.get("policy", {}))
+    every, optional = options.get("every", 9), options.get("optional", ())
+    files = TimeFiles(host, envelope, given.problem.variable_ids, policy, every, optional)
     settings = StepSettings(0.25)
 
     def on_row(state: Any) -> None:
@@ -136,6 +139,9 @@ def test_chunks_and_checkpoints_are_events_and_another_job_goes_on(app: LocalApp
     ("change", "field"),
     [
         ({"revision": "s"}, "inputs_sha256"),
+        ({"every": 23}, "inputs_sha256"),  # F7-REVIEW-C, C-6: these three are TimeFiles' own
+        ({"policy": {"theta": 0.25}}, "inputs_sha256"),
+        ({"optional": ["xdot"]}, "inputs_sha256"),
         ({"model": "m-2"}, "model_version"),
         ({"extensions": [["unit", "x", "1.0.0"]]}, "extensions_used_sha256"),
     ],
