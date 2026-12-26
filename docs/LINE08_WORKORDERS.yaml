@@ -170,10 +170,23 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 14 (W9)'
     closes: ['X13.A52; the third start of a recycle; rehearsal of other platforms']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 173
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO12.md'
+    judgment: 'docs/LINE08_DECISIONS.md:244'
+    merge: null
+    note: 'before the next push of wp/X13'
+  - id: 'D08-X13-R8'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md, X13-WO12-KC2 and -A34'
+    closes: ['A18, A25 and A34 hold on every platform']
+    lane: specifier
+    status: briefed
+    order: 174
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R8.md'
     judgment: null
     merge: null
     note: 'before the next push of wp/X13'
