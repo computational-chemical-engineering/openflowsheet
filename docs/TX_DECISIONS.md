@@ -317,3 +317,44 @@ Row WO2c of the design without the band of 2.6 (TX-WO2d), with the changes of D0
 
 TX-WO2c's first length keeps its lower bound and reads its two numbers from the policy. `tests/tx/flow_cases.py` takes its settings from the options, as `cases.py` does.
 **Open for TX-WO6:** the five numbers of `StartSettings` (`dynamic/start.py`) stand in the code, not in `TX-dynamic-v1`; R-1327 wants every number of `bdf.variable` in the policy document.
+
+## TX-WO2e (one more iteration of the corrector in place of S_g), 2026-12-26, base caab9f4ac
+
+Measured in a trial copy, `~/.cache/line07/txwo2e.hi7s` (scripts `t/`, logs `logs/`); nothing of it is in `src/`. The rule: where a declared event reads an algebraic column, every solve of the step corrector gets one more update with the matrix it has ("kept"). For comparison only, the same with a new matrix at the settled state ("fresh"): that is what R5's 9.3e-15 was measured with (`z5.py` makes a new `_Newton` for it), not the matrix the corrector has.
+
+- **FINDING TX-WO2e-1 (the criterion is not met: (a) and (b) fail at rtol = 3e-5).** (a) One false event in the emulated pair at 3e-5 (2.384 s); none at the other eight tolerances, and none false or missed in the table of functions but R5's two below the floor. (b) At 3e-5 the noise in the water vessel is 9.2e-11 of the size against a phi of 1e-11, 9 times over, in 2 of 65 rows and 17 of 109 states read; it holds in the other 17 runs. (c) At most 1.4 % more solves: met, if a solve is `RunResult.solves` (see TX-WO2e-5). By the brief's rule S_g is built as TX-WO2d says.
+- **MEASURED TX-WO2e-2 (noise of the pressure over its size, largest of all states that the corrector gave; phi over the size; false events of the emulated pair with the signed band).** The cubic drum has no false event in any mode.
+
+  | rtol | phi | water: before, kept, fresh | false events: before, kept, fresh | drum: before, kept, fresh |
+  | --- | --- | --- | --- | --- |
+  | 1e-6 | 1e-11 | 1.3e-14, 8.2e-15, 8.2e-15 | 0, 0, 0 | 7.4e-16, 7.4e-16, 7.4e-16 |
+  | 3e-6 | 1e-11 | 6.6e-15, 6.4e-15, 6.4e-15 | 0, 0, 0 | 7.4e-16, 5.7e-16, 5.7e-16 |
+  | 1e-5 | 1e-11 | 1.8e-13, 4.7e-15, 4.7e-15 | 0, 0, 0 | 4.4e-15, 7.5e-16, 7.5e-16 |
+  | 2e-5 | 1e-11 | 3.0e-13, 4.4e-15, 4.4e-15 | 0, 0, 0 | 9.3e-14, 6.7e-16, 6.7e-16 |
+  | **3e-5** | 1e-11 | 2.1e-8, **9.2e-11**, 5.0e-15 | 2, **1**, 0 | 1.0e-12, 2.4e-14, 2.9e-15 |
+  | 6e-5 | 2.2e-11 | 1.4e-11, 7.7e-15, 6.4e-15 | 1, 0, 0 | **4.4e-10**, 2.9e-13, 1.3e-15 |
+  | 1e-4 | 6e-11 | 5.3e-11, 3.4e-14, 4.1e-15 | 1, 0, 0 | 6.1e-12, 2.4e-15, 1.3e-15 |
+  | 3e-4 | 5.4e-10 | **3.4e-9**, 8.1e-12, 3.0e-15 | 3, 0, 0 | 7.7e-11, 1.1e-12, 8.4e-16 |
+  | 1e-3 | 6e-9 | 7.3e-10, 1.0e-12, 3.8e-15 | 1, 0, 0 | 2.0e-12, 2.0e-15, 5.2e-16 |
+
+  The reference (four further updates, each with a new matrix) is good to 8.2e-15. Over all algebraic columns the kept iteration is over phi nowhere but at 3e-5 in the water vessel, by the pressure itself. Before it the drum is over with the flow of EDC in the vapour: 2.5e-9 at 6e-5, 1.4e-11 at 3e-5. Two solves of the drum before (3e-4 and 6e-5, one each) have no reference and are left out.
+  *Without the iteration* the noise is over phi at 3e-4 in the water vessel and at 6e-5 in the drum too, tolerances that R5 did not run there.
+- **FINDING TX-WO2e-3 (why).** With the kept matrix an update leaves a part of the error, about 1/230 at the state that fails (2.1e-8 to 9.2e-11). What is left still depends on the last gain, so no bound in rtol follows from this rule either. A new matrix takes it to rounding at every tolerance run.
+- **MEASURED TX-WO2e-4 (R5's table: 17 functions, 1e-4 and 1e-6, rising and falling).** Counted against the crossings of the stored rows: 15 functions agree in all four runs, before, kept and fresh. The two that differ are R5's below the floor of their kind: level - 1e-8 and 1e-12 (P - 24.5 bar)/bar. Times move by at most 8e-9 s, but for the falling run at 1e-4: 5.3e-3 s, where the steps are others (75 for 77).
+  The table needs the readers taken from the structure (TX-WO2d, commit 1), patched in the script: as built, sqrt(level) - 0.01 still ends the run at its opening with `TwinEvaluationError`.
+- **MEASURED TX-WO2e-5 (cost, event declared; ranges over seven cases at 1e-4 and 1e-6).** Cubic drum, two flooding drums, TX-4, TX-9B, TX-7B with their own events, TX-3 with one on y. The flooding drums' event is read and does not fire.
+
+  | | kept | fresh |
+  | --- | --- | --- |
+  | solves (`RunResult.solves`) | -2.4 to +1.4 % | -2.4 to +2.7 % |
+  | solves with the factorized matrix | +44 to +54 % | +44 to +54 % |
+  | evaluations of the rows | +28 to +36 % | +28 to +36 % |
+  | Jacobians and factorizations | -2.4 to +1.4 % | +77 to +102 % |
+  | time (least of 3, host shared) | +5 to +24 % | +11 to +67 % |
+
+  "Solves" is read as the design reads it (2.6, "Cost limits": a trial is one solve). Were it the back-substitutions, (c) would fail as well; the verdict does not depend on it.
+- **MEASURED TX-WO2e-6 (the state and the ledger).** The iteration was put in `RowCorrector`, before `Solved` is made, and the further state is judged again (bounds, underflow, row test). So the state stored, booked and read is one and the same. The second judgement refused none, in any run. The largest closure with it is 6.6e-14 (limit 1e-10), without it 9.3e-13.
+- **MEASURED TX-WO2e-7 (no such event, same bits).** Cubic drum, both flooding drums, TX-1, TX-2, TX-3, TX-5, TX-6 (its event reads a differential column) at 1e-4 and 1e-6: the hash of all rows (t, s, order, x, q) is that of the unchanged head in all 16.
+- **For the orchestrator, not decided here.** S_g alone does not cure 3e-5 either: R5 has one false event there with it (2.0e-8 bar of band against 2.9e-6 bar of noise). Three ways: S_g as the brief says, with that known miss; the fresh iteration with the signed band, which meets (a) and (b) here but is not the rule under trial and costs a Jacobian per solve; S_g with the kept iteration, where 9.2e-11 of the size is just inside a band of 1e-10 (arithmetic, not run).
+- **Known limit, not measured again.** A vessel without vapour near 1 bar: 4e-10 bar of rounding of its contents (R5), over the signed band; no iteration takes that away.
+- **NOT VERIFIED.** The noise of the state after a group (it comes from the re-initialisation, not from this corrector). A real flowsheet with two vessels. Other tolerances than these nine; events with an action under the rule; `tests/tx` and `tests/f7` with it.
