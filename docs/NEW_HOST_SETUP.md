@@ -13,8 +13,8 @@ cd /home/eajfpeters/Code/OpenFlowsheet
 python3.13 --version                      # the project needs >= 3.13 (pyproject.toml:14); the lock is from 3.13.5 (requirements.lock:2)
 python3.13 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements.lock     # CI's route (.github/workflows/ci.yml:103-104)
-.venv/bin/python -m pip install -e .                      # ci.yml:113
+.venv/bin/python -m pip install -r requirements.lock     # CI's route (.github/workflows/ci.yml:110-111)
+.venv/bin/python -m pip install -e .                      # ci.yml:120
 .venv/bin/python -m pip install -e '.[dev,server]'        # what `make venv` does (Makefile:7-10); dev = pytest, mypy, ruff, stubs
 ```
 
@@ -24,9 +24,9 @@ python3.13 -m venv .venv
   small targeted test works). Not a documented smoke command; ask if a canonical one is wanted.
 - `.venv/` and `.venv-*/` are git-ignored (`.gitignore:5,8`); so are `.reference-downloads/` (`:10`),
   `evidence/**/artifacts/` (`:20`) and `.cache/` (`:34`).
-- Node >= 22 is needed by the gate (`scripts/check.sh:36-40`); CI uses Node 22 (`ci.yml:129`).
+- Node >= 22 is needed by the gate (`scripts/check.sh:36-40`); CI uses Node 22 (`ci.yml:136`).
   Without it set `OPENFLOWSHEET_SKIP_WEB_TESTS=1` (`check.sh:31-34`). A headless Chromium is only needed for the
-  `browser` marker (`pyproject.toml:220`); `OPENFLOWSHEET_REQUIRE_BROWSER=1` makes its absence a failure (`ci.yml:145`).
+  `browser` marker (`pyproject.toml:220`); `OPENFLOWSHEET_REQUIRE_BROWSER=1` makes its absence a failure (`ci.yml:152`).
   How to install Node or Chromium on TR09: not documented; ask.
 - No sudo is assumed in the repo's builds (`docs/reference-environments.md:26`); TR09's privileges: not documented; ask.
 
@@ -36,7 +36,7 @@ All are git-ignored and rebuildable from committed locks. "Needs" says which tes
 
 | Env | Purpose | Build | Lock | Size | Needs |
 | --- | --- | --- | --- | --- | --- |
-| CoolProp extra (in a venv) | optional CoolProp provider (`pyproject.toml:61`) | after the base install: `.venv/bin/python -m pip install --no-deps --require-hashes -r requirements-coolprop.lock` (`requirements-coolprop.lock:3`, `ci.yml:109-110`) | `requirements-coolprop.lock` | small, not stated | the CoolProp tests (skipped without it, `docs/V03_DECISIONS.md:243`); RC step 17 builds its own `cpvenv` (`release_rc_local.py:1411-1416`) |
+| CoolProp extra (in a venv) | optional CoolProp provider (`pyproject.toml:61`) | after the base install: `.venv/bin/python -m pip install --no-deps --require-hashes -r requirements-coolprop.lock` (`requirements-coolprop.lock:3`, `ci.yml:116-117`) | `requirements-coolprop.lock` | small, not stated | the CoolProp tests (skipped without it, `docs/V03_DECISIONS.md:243`); RC step 17 builds its own `cpvenv` (`release_rc_local.py:1411-1416`) |
 | docs tools | mkdocs site | `pip install --no-deps --require-hashes -r requirements-docs.txt` (`requirements-docs.txt:5`) | `requirements-docs.txt` | not stated (TRS2 `~/.cache/doc-venv` 887M) | doc-site build only |
 | `.venv-testmap` | test-impact selection (S16), an inner-loop aid; never a merge gate | the base install by CI's route, then `--no-deps --require-hashes -r requirements-coolprop.lock`, `--no-deps -e .`, `--no-deps --require-hashes -r requirements-testmap.lock` (`docs/test-impact.md`, "Install") | `requirements-testmap.lock` | venv as the main one plus about 10 MB; a map is 25 MB in `~/.cache/openflowsheet/testmap/<sha>/` (a9e733e4, `docs/S16_DECISIONS.md`) | `scripts/test_impact.py build`, `select`, `run` |
 | `.venv-nlp` | the audited Ipopt/cyipopt env for the `nlp` extra | `PYTHONPATH=src .venv/bin/python -m openflowsheet.environments build nlp --prefix .venv-nlp --cache .reference-downloads/m03-ipopt --project none`; check with `.venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp --check` (`reference-environments.md` section 8) | `src/openflowsheet/environments/locks/` (`nlp-linux-x86_64.conda.txt`, `nlp.pip.lock`, `trust-region.pip.lock`) | 841M (TRS2, m05 worktree); about 25 s per build with a warm package cache (`reference-environments.md` section 8) | `pytest -m nlp` (`scripts/m03_nlp_check.sh`); `scripts/m05_wo9_real.py` (REAL M05 record); RC steps 14, 15 and the `nlp` items (`release_rc_local.py:902,1265,1366`) |

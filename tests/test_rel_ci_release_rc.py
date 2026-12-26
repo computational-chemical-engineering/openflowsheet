@@ -25,7 +25,10 @@ import release_rc  # noqa: E402
 CI = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 WORKFLOW = yaml.safe_load(CI.read_text(encoding="utf-8"))
 JOBS: dict[str, Any] = WORKFLOW["jobs"]
-CHECK_IF = "${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}"
+CHECK_IF = (
+    "${{ !(github.event_name == 'workflow_dispatch' && "
+    "(inputs.release_rc || inputs.reactor != 'none')) }}"
+)
 #: RP §6.10: the jobs a `release_rc` dispatch runs (with `ptc-r1` while the PTC-R1 item stands).
 RELEASE_RC_JOBS = {
     "rc-steps",
@@ -41,10 +44,12 @@ RELEASE_RC_JOBS = {
 
 def _truth(expression: str, event: str, inputs: set[str]) -> bool:
     """A job's `if`, evaluated for `event` with exactly `inputs` set (`always()` is true, and
-    `cancelled()` false: the run is not cancelled)."""
+    `cancelled()` false: the run is not cancelled). `reactor` is a choice, set to `all` or left at
+    its default `none`; every other input is a boolean."""
     text = expression.strip().removeprefix("${{").removesuffix("}}")
     text = text.replace("github.event_name", repr(event)).replace("always()", "True")
     text = text.replace("cancelled()", "False")
+    text = text.replace("inputs.reactor", "'all'" if "reactor" in inputs else "'none'")
     text = re.sub(r"inputs\.([a-z0-9_]+)", lambda m: str(m.group(1) in inputs), text)
     text = text.replace("&&", " and ").replace("||", " or ")
     text = re.sub(r"!(?!=)", " not ", text)
@@ -92,6 +97,15 @@ def test_a17_a_push_runs_check_and_no_rc_job() -> None:
     assert _runs("workflow_dispatch", {"rc_alpha"}) - {"check", "identity", "default-install"} == (
         RELEASE_RC_JOBS - {"ptc-r1"}
     )
+
+
+def test_x07b_the_reactor_dispatch_runs_its_job_alone() -> None:
+    entry = WORKFLOW[True]["workflow_dispatch"]["inputs"]["reactor"]
+    assert (entry["type"], entry["default"]) == ("choice", "none")
+    assert entry["options"] == ["none", "windows", "all"]
+    assert _runs("workflow_dispatch", {"reactor"}) == {"reactor"}
+    for event in ("push", "pull_request"):
+        assert "reactor" not in _runs(event, set())
 
 
 def test_a17_the_junit_uploads() -> None:

@@ -58,12 +58,19 @@ on:
         description: "ADR 0055: the standing RC jobs (RP §6.10) at this commit; never re-runs check"
         type: boolean
         default: false
+      # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md section 7): the job `reactor`
+      # alone. `windows` runs its Windows leg, `all` also macOS arm64 and Linux aarch64.
+      reactor:
+        description: "X07b: the external child's gates K1 to K5 (no other job runs)"
+        type: choice
+        options: [none, windows, all]
+        default: none
 
 jobs:
   check:
     # ADR 0055 D4.2 (RP §6.10): a `release_rc` dispatch never re-runs the suite; step 1 reads the
     # push run at C. Every other event runs it as before.
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.reactor != 'none')) }}
     # Plan §4.2 K05: the two structural-hash platforms are one Linux x86-64 and one of
     # {Linux aarch64, macOS arm64}. Linux aarch64 chosen (Frank, 2026-09-22); it is the
     # registered option, so no ADR is needed, and it varies the instruction set rather than
@@ -283,7 +290,7 @@ jobs:
     # suite: `openflowsheet` imports and every test that does not need the extra passes, and
     # those that do skip. One architecture suffices; the extra is a pure-Python question here.
     # Not part of a `release_rc` dispatch (RP §6.10: the RC jobs only).
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.reactor != 'none')) }}
     runs-on: ubuntu-latest
     env:
       OPENBLAS_NUM_THREADS: "1"
@@ -321,7 +328,7 @@ jobs:
     # X07a: it runs when a `check` leg failed too (not on a `release_rc` dispatch, which runs no
     # `check`), and compares the legs that emitted their identity, at least two.
     needs: check
-    if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}
+    if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.reactor != 'none')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1177,4 +1184,91 @@ jobs:
         with:
           name: rc-ensemble-ubuntu-24.04-arm
           path: ${{ runner.temp }}/rc-ensemble/
+          if-no-files-found: error
+
+  reactor:
+    # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md sections 5 and 7), order X07B-7:
+    # the external child's kill chain, gates K1 to K5. The module's three runs in a row are K5's.
+    # Every step runs whatever the others did, and every number goes into the artifact, because
+    # the stop rule allows three runs on Windows. The reactor itself (E and R) is X07B-9's.
+    if: github.event_name == 'workflow_dispatch' && inputs.reactor != 'none'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.reactor == 'all' && '["windows-latest", "macos-latest", "ubuntu-24.04-arm"]' || '["windows-latest"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONUTF8: "1"
+      PYTEST_ADDOPTS: -rsfE
+    steps:
+      - name: Check out without line-ending conversion
+        if: ${{ runner.os == 'Windows' }}
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13.5"
+
+      - name: Install the Windows lock
+        if: ${{ runner.os == 'Windows' }}
+        run: python -m pip install --no-deps --require-hashes -r requirements-windows.lock
+
+      - name: Install locked dependencies and the project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock
+          python -m pip install -e .
+          mkdir -p reactor-record
+
+      - name: Measurements beside the gates (judges nothing)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          PYTHONPATH: tests
+        run: python tests/support/reactor_probe.py reactor-record/probe.json
+
+      - name: K1 to K5, first run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-1.json
+        run: python -m pytest -q --junitxml reactor-record/kill-chain-1.xml tests/test_m02_kill_chain.py
+
+      - name: K1 to K5, second run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-2.json
+        run: python -m pytest -q --junitxml reactor-record/kill-chain-2.xml tests/test_m02_kill_chain.py
+
+      - name: K1 to K5, third run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-3.json
+        run: python -m pytest -q --junitxml reactor-record/kill-chain-3.xml tests/test_m02_kill_chain.py
+
+      - name: The platform calls and the lost workers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          python -m pytest -q --junitxml reactor-record/workers.xml tests/test_x07a_platform.py \
+            tests/test_t07_w4c_process_executor.py::test_a_killed_worker_ends_its_job_worker_lost \
+            tests/test_t07_w4c_process_executor.py::test_a_retried_ending_appends_the_worker_log_once \
+            tests/test_t07_w4e_error_mapping.py::test_retryable_table_a_worker_that_exited_with_a_code
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: reactor-${{ runner.os }}-${{ runner.arch }}
+          path: reactor-record/
           if-no-files-found: error
