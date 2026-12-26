@@ -1518,13 +1518,26 @@ workorders:
     source: 'docs/X07b_DECISIONS.md, X07B-4-1 and X07B-4-6 (wp/X07b)'
     closes: ['what NLP-INF and NLP-1 must show on another platform']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:317'
     merge: null
     note: 'before any platform is admitted'
+  - id: 'X07B-12'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/derivations/X07b-ruling-1.md section 8 (wp/X07b)'
+    closes: ['ruling 1 built; Linux aarch64 prepared for admission']
+    lane: Opus
+    status: running
+    order: 244
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-12.md'
+    judgment: null
+    merge: null
+    note: 'before X07B-5'
   - id: 'X07B-5'
     aliases: []
     package: 'X07b'
