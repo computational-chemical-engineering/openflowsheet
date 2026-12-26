@@ -329,3 +329,58 @@ Beside the gates: the polling fallback answers 20 of 20 and is not needed; the `
 
 **FINDING X07B-7-10 (confirms X07B-7-2 (b)): on Windows a process does not see its parent end.** `os.getppid()` was 5640 before and after. It is the only sign by which a worker learns that its server died (`application/jobs/worker.py:148`), so an
 orphaned worker runs on to the end of its job there. Work order X07B-11.
+
+## X07B-8: the reactor environment on every platform
+
+Design section 4. **Nothing of this order has run on Windows, macOS or aarch64.** The command is `python -m openflowsheet.adapters.pymrm.env build --variant <id>`; there is no `openflowsheet env build`.
+
+| Item | Built |
+| --- | --- |
+| 1 Paths | `backends.environment_python` (used by `pinned_program` and `env.py`) and `env._site_packages` ask `environments.layout`; the stage is `.partial-<random>` |
+| 2 Export | `git -c core.autocrlf=false` on `clone`, `checkout`, `status`, `archive`, and also on `rev-parse`, where it changes nothing |
+| 3 Bytecode | `-B` on Windows at each start of the environment's Python, listed below; Linux's command lines are unchanged |
+| 4 Install | `--only-binary=:all:` |
+| 5 Rename | `_platform.replace_file` |
+| 6 Overlay | `adapters/pymrm/reactor-overlay.json`, in the package data and `SHIPPED_DATA`; it is the default of `build` and `verify` |
+| 7 Variables, identity | X07B-7 built all of section 4's two paragraphs (`child_process.windows_variables`, `launcher.scrubbed_environment`, `_platform.cpu_features`, macOS included); nothing was missing. The refusal stays |
+
+**Where the environment's Python is started:** the child, handshake and evaluation (`launcher.child_command`, `-B` since X07B-7); `env._python_version`, `env._freeze` (both in `build` and in `verify`) and `pip install`, all three through
+`env._run_python`. Not among them: `python -m venv` is the caller's interpreter, and its `ensurepip` runs inside the new venv before anything is hashed or read-only. `pip install` under `-B` still compiles what it installs (attrs: 19 `.pyc`, run on
+Linux), so the children do not compile the libraries at each start.
+
+**DECISION X07B-8-1: the caller's `PYTHON*` variables stay out of `env build` and `env verify`** (commit 1c6f1a6a8, alone in it). FINDING: with a wheel's directory on `PYTHONPATH`, the first build listed `openflowsheet` among the environment's packages, and
+`verify` from another caller then failed (`packages`). pip takes a distribution on that path for an installed one, so a pin of the same version there could also be skipped by the install (inferred, not run). Older than this order, on every platform. The command lines do not
+change; the children were never affected (`-I`). Alternative: `-I`, which changes the command lines on Linux. Reversible by: reverting the commit.
+
+**DECISION X07B-8-2: `environments/layout.py` is not edited.** The reactor passes its own name, and every name but `nlp` gets `venv`'s layout. Its docstring still says "`venv`'s for `lca`"; X07B-4 owns that package at the moment.
+
+**MEASURED X07B-8-3: the 85 pins against the lock's hashes and PyPI (2026-12-26).** Each pin has a wheel whose hash is in the lock, for CPython 3.13 on Linux x86-64, Windows x86-64, macOS arm64 (judged for macOS 14) and Linux aarch64 (manylinux up to 2.39).
+None missing, none yanked. Metadata only: no wheel was installed for another platform.
+
+**FINDING X07B-8-4: on Windows the lock lacks two declared requirements,** `tzdata` (pandas) and `colorama` (ipython, pytest, sphinx); on macOS `appnope` (ipykernel). `--no-deps` installs without them and does not complain. Run on Linux with these three blocked and no
+time-zone files: pandas 3.0.6, numba, pymrm, `reactor` and the five `reactor.paper` modules the child uses import; `colorama` is asked for and its absence tolerated; ipython, pytest, sphinx and ipykernel are not loaded. So the imports are not expected to stop X07B-9
+on these; `vcomp140.dll` stays open.
+
+**MEASURED X07B-8-5: acceptance, Linux x86-64, 2026-12-26.**
+
+| Check | Result |
+| --- | --- |
+| fresh build from an unpacked wheel, outside a checkout, without `--overlay`, cloned from the public repository | exit 0, 29 s with pip's cache |
+| the four hashes of section 2 | equal: `c51b4734`, `74cb058c`, `795d48d7`, `032a050c` |
+| `env verify` before and after the runs | exit 0, exit 0 |
+| `pytest -m pymrm tests/test_m02_pymrm_env.py` in that environment | 1 passed, 1 skipped. The skip is the bitwise nominal point: the record's platform string is not this host's; it is skipped in the user's environment too |
+| the skipped comparison made by a script, v3, in the new environment | the five flows and T_out equal the record bitwise |
+| before (094a6263e) and after, in the user's environment: command, variables in their order, fingerprint of v4's handshake | the two dumps are the same bytes; fingerprint `00c7ca35...` |
+| the new environment's fingerprint against the user's | equal but for `env_allowlist` (`NUMBA_CACHE_DIR` holds the external root) |
+| `child.py`, `child_cont.py`, `reactor-env.lock`, variants, stored results | no diff |
+| the surface suites (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_m07a_harvest`), the touched tests and the suites that name a changed file, at 1c6f1a6a8 | 93 files, 3908 passed, 30 skipped, none failed; `test_m03_nlp_greybox.py` has only deselected `nlp` tests |
+| `test_m02_*`, `test_x07*` (with `test_x07a_platform.py`), the wheel, `test_f1_*` and ledger tests, at 4655b8b56 | 48 files, 1270 passed; one failure, `test_wo_ledger.py::test_live_ledger_passes`: merges of other branches without a row in this branch's older ledger |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| ruff; mypy for linux, win32 and darwin | clean; 585 files, no issue each |
+| `codehealth diff --base 094a6263e` | PASS, debt 7.10 -> 6.90, 0 failure(s) |
+
+The tests of `tests/test_x07b_reactor_env.py` run on every CI leg. One builds a small environment with real git under `autocrlf=true`, a real venv, the read-only bits and the rename, with only pip's commands replaced; the export test has its control
+(without the option LF becomes CRLF), and so has the bytecode test (without `-B` the tree hash moves).
+
+**Not known after this order: whether it builds on Windows.** X07B-9's first dispatch must print: the exit code and the whole error of `env build`; the four hashes; the longest path under the stage; `env verify` before and after the handshakes, with its
+differences; the handshake's status, its message and the child's stderr (a missing module or DLL shows there); the fingerprints of two handshakes; the time of the build and of each handshake.
