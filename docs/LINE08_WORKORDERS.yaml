@@ -894,11 +894,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['one step: rows, formula, predictor, corrector, row test']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 220
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO1a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:207'
     merge: null
     note: 'TX-A4; TX-A8 on TX-3'
   - id: 'TX-WO1b'
@@ -920,11 +920,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['events with variable steps, all cases, IDAS']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 222
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:208'
     merge: null
     note: 'needs WO1b'
   - id: 'TX-WO2b'
@@ -933,10 +933,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the cubic drum under variable steps; Q1.A11 (b), Q1.A13']
     lane: Opus
-    status: open
+    status: running
     order: 223
-    branch: null
-    brief: null
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO2b.md'
     judgment: null
     merge: null
     note: 'needs WO2; beside WO3'
