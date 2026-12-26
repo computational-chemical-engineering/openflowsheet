@@ -8,14 +8,15 @@ from typing import Any
 import numpy as np
 import pytest
 from document_support import REVISION, SCENARIO, bound, changed
-from drum_reference import Loop, Reference
 from drum_runs import (
     AMOUNT,
     DUTY,
     ENERGY,
     FEED,
+    IDAS,
     INTEGRAL,
     PRESSURE,
+    Reference,
     at_rest,
     drum,
     drum_run,
@@ -148,8 +149,15 @@ def test_a_controller_is_read_without_the_point_that_opened_past_the_event() -> 
 BREAKS, FEEDS, T_END = [5.0, 60.0], [100.0, 200.0, 40.0], 180.0
 
 
-def _reference() -> Reference:
-    return Loop(0.2, DUTY).run(PRESSURE, 0.5, BREAKS, FEEDS, T_END)
+def test_the_reference_is_what_idas_gives() -> None:
+    """`IDAS` computed again. The bounds are below the least error the convergence reads."""
+    pytest.importorskip("CoolProp")
+    from drum_reference import Loop
+
+    again = Loop(0.2, DUTY).run(PRESSURE, 0.5, BREAKS, FEEDS, T_END)
+    assert [name for _, name in again.events] == [name for _, name in IDAS.events]
+    assert [t for t, _ in again.events] == pytest.approx([t for t, _ in IDAS.events], abs=1e-7)
+    assert again.end == pytest.approx(IDAS.end, rel=1e-9, abs=1e-9)
 
 
 def _errors(h: float, order: int, reference: Reference) -> np.ndarray:
@@ -173,8 +181,7 @@ def _errors(h: float, order: int, reference: Reference) -> np.ndarray:
 
 @pytest.mark.parametrize(("order", "low", "high"), [(1, 1.9, 2.5), (2, 3.3, 4.4)])
 def test_the_events_and_the_end_converge_to_idas(order: int, low: float, high: float) -> None:
-    reference = _reference()
-    coarse, fine = (_errors(h, order, reference) for h in (2.0, 1.0))
+    coarse, fine = (_errors(h, order, IDAS) for h in (2.0, 1.0))
     ratios = coarse / fine
     assert np.all((low < ratios) & (ratios < high)), ratios
 
@@ -183,8 +190,7 @@ def test_the_events_and_the_end_converge_to_idas(order: int, low: float, high: f
 @pytest.mark.parametrize(("order", "low", "high"), [(1, 1.9, 2.5), (2, 3.3, 4.7)])
 def test_the_convergence_over_three_halvings(order: int, low: float, high: float) -> None:
     """At the last halving of order 1 the valve closes with its flow on the bound at the event."""
-    reference = _reference()
-    found = [_errors(h, order, reference) for h in (2.0, 1.0, 0.5, 0.25)]
+    found = [_errors(h, order, IDAS) for h in (2.0, 1.0, 0.5, 0.25)]
     ratios = np.array([a / b for a, b in zip(found, found[1:], strict=False)])
     assert np.all((low < ratios) & (ratios < high)), ratios
     assert np.all(np.abs(found[-1][:3]) < (0.3 if order == 1 else 1e-3))
