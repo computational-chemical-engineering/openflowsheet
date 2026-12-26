@@ -11,7 +11,7 @@ the memory of the watch functions and the ledger, and ends the run.
 **Every end is typed.** `RunResult.end` is `None` at the horizon, else one of
 `event_location_failed`, `event_chattering`, `simultaneous_event_conflict`,
 `discrete_state_not_adjacent`, `holdup_dormancy_unsupported`, `reinitialisation_failed`,
-`time_step_refused`, `outlet_flow_reversal`
+`time_step_refused`, `outlet_flow_reversal`, `dae_index_unsupported`
 or `construct_unavailable`. What was accepted before it is kept.
 
 Every accepted state is handed out (`on_row`): `record.Recorder` makes the scenario's record of
@@ -100,10 +100,20 @@ class RunResult:
     #: Of a resumed run: its first row (`run_rows.first_row`) and the groups before the checkpoint.
     start: HistoryRow | None = None
     groups_before: int = 0
+    #: `dae_index_near_singular` of the opening; that of a re-initialisation is in its group.
+    opened_near_singular: Coded | None = None
 
     @property
     def first(self) -> HistoryRow:
         return self.rows[0] if self.start is None else self.start
+
+    @property
+    def limitations(self) -> list[tuple[float, Coded]]:
+        """The notices of the run with their times, those of a resumed run from its checkpoint
+        on."""
+        opened = self.opened_near_singular
+        start = [] if opened is None else [(self.first.t, opened)]
+        return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
     def ledger_document(self) -> dict[str, Any]:
         return self.ledger.document(self.first, self.rows[-1])
@@ -120,6 +130,8 @@ def run(
     end. `on_row` sees the state at each accepted row, its `history[0]`."""
     first = HistoryRow(given.spec.horizon.t0, 0, opening.x, np.zeros((2, len(given.balances))))
     loop = _Loop(given, first, opening.record.signature, settings, on_row, checkpoints)
+    if opening.record.algebraic is not None:
+        loop.result.opened_near_singular = opening.record.algebraic.limitation
     loop.on_row(loop.state)
     return loop.run(loop.regroup.at_start)
 

@@ -16,6 +16,12 @@ every row in the set before, and its state is kept without a held solve (R-1265)
 full of liquid that solve may have no answer: past the band the stability test refuses the old set,
 and the vapour of the new one is less than the least phase fraction.
 
+**The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
+signature it ended with, the rank of the algebraic block at its state. A deficient block ends the run
+`dae_index_unsupported` there, also where the solve failed on the singular matrix itself; after
+another failure the state is not one to judge the rank at. `GroupRecord.limitation` has the notice
+of a block that is nearly singular.
+
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
 `slide_firings` firings in a row are too many: `event_chattering(<event>)`. In a row: within
 `slide_steps` accepted steps of the last one, and so soon after it that no event is told apart from
@@ -35,6 +41,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
+from openflowsheet.dynamic.index import IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
@@ -77,7 +84,8 @@ class GroupRecord:
     """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
     (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
     `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
-    coordinate's name. `recorded`: the events had no action and nothing was re-initialised."""
+    coordinate's name. `recorded`: the events had no action and nothing was re-initialised. `limitation`:
+    `dae_index_near_singular` where the held solve's state has it."""
 
     t: float
     events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]
@@ -87,6 +95,7 @@ class GroupRecord:
     solves: tuple[tuple[str, int], ...] = ()
     recorded: bool = False
     attempts: int = 0
+    limitation: Coded | None = None
 
 
 class Regroup:
@@ -104,6 +113,9 @@ class Regroup:
         self._normal, self._smallest = lengths
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
+        self._index = IndexGuard(state.problem, state.spec.differential_map)
+        #: Of the last held solve.
+        self._limitation: Coded | None = None
 
     def at_start(self) -> None:
         """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
@@ -177,7 +189,7 @@ class Regroup:
         self._assign(result.after, at_break)
         before = dict(state.held)
         if not at_break and all(_appears(hit) for hit in hits):
-            attempts = 0
+            attempts, self._limitation = 0, None
             further = self._kept(hits)
         else:
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
@@ -186,7 +198,14 @@ class Regroup:
         changes = self._changes(before)
         self._records.append(
             GroupRecord(
-                state.t, result.sequence, changes, at_break, near, solves, attempts=attempts
+                state.t,
+                result.sequence,
+                changes,
+                at_break,
+                near,
+                solves,
+                attempts=attempts,
+                limitation=self._limitation,
             )
         )
         return further
@@ -299,11 +318,30 @@ class Regroup:
             start = _off_bounds(problem, start, set(held))
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
+            self._judged(result, result.x)
             turned = (
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
-        return replace(result, x=settled(problem, result.x))
+        x = settled(problem, result.x)
+        self._limitation = self._judged(result, x)
+        return replace(result, x=x)
+
+    def _judged(self, result: ContractResult, x: npt.NDArray[np.float64]) -> Coded | None:
+        """The index at the end `x` of a held solve, with its notice; raises the end of the run
+        where the algebraic block is deficient."""
+        singular = result.outcome == "LINEAR_SOLVE_FAILED"
+        try:
+            if result.signature or result.converged:  # else no point is open
+                self._index.check_structure(result.signature)
+            if result.converged or singular:
+                return self._index.check_algebraic(x).limitation
+        except IndexRefusedError as error:
+            raise RunEndError(error.coded) from error
+        except (DomainError, FlashError):  # the end of a failed solve need not evaluate
+            if result.converged:
+                raise
+        return None
 
     def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
         """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:

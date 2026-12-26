@@ -296,6 +296,57 @@ def test_a_cycle_of_two_events_is_not_a_slide_at_any_step(h: float) -> None:
     assert [record.t for record in result.groups] == pytest.approx([k + 0.5 for k in range(40)])
 
 
+def _tied(row: Any, k: float) -> RunResult:
+    """x' = 1, y = x and `row` for z; an event writes k at x = 0.3."""
+    problem = SpecProblem(
+        ["x", "y", "z"],
+        [
+            ("rx", lambda x, p: 1.0 + 0.0 * x["x"], "x"),
+            ("same", lambda x, p: x["y"] - x["x"], None),
+            ("tie", row, None),
+        ],
+        {"k": 1.0},
+    )
+    writes = Event("a", "g_a", "rising", 0, (EventAction("assign", "k", k),))
+    given = loop_problem(
+        problem,
+        1.0,
+        events=[writes],
+        outputs=[output("g_a", lambda x, p: x["x"] - 0.3)],
+        states=[real("k", 1.0)],
+    )
+    return run(given, opened(problem, {"x": 0.0, "y": 0.0, "z": 0.0}), StepSettings(0.25))
+
+
+@pytest.mark.parametrize(
+    ("row", "named"),
+    [
+        (lambda x, p: p["k"] * (x["z"] - x["y"]), "tie"),
+        (lambda x, p: p["k"] * x["z"] - x["y"], "same, tie"),
+    ],
+    ids=["holds", "fails"],
+)
+def test_a_block_that_an_event_makes_singular_ends_the_run_by_its_cause(
+    row: Any, named: str
+) -> None:
+    """F7-REVIEW-B, B3. With k = 0 the first row holds for every z, so the held solve converges; the
+    second for none, so the solve fails on the singular matrix."""
+    result = _tied(row, 0.0)
+    assert result.end is not None
+    assert (result.end.code, dict(result.end.params)) == ("dae_index_unsupported", {"rows": named})
+    assert result.rows[-1].t == pytest.approx(0.3, abs=1e-6)
+
+
+def test_a_block_that_an_event_makes_nearly_singular_is_noted() -> None:
+    result = _tied(lambda x, p: p["k"] * (x["z"] - x["y"]), 3e-9)
+    assert result.end is None
+    ((at, notice),) = result.limitations
+    assert result.groups[0].limitation == notice and at == result.groups[0].t
+    assert notice.code == "dae_index_near_singular"
+    assert 1e-9 < float(notice.params["rcond"]) < 1e-8
+    assert _tied(lambda x, p: p["k"] * (x["z"] - x["y"]), 0.5).limitations == []
+
+
 # -- inputs ----------------------------------------------------------------------------------------
 
 
