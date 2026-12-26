@@ -1570,10 +1570,10 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md 10.4, FINDING X07B-R2-1 (wp/X07b)'
     closes: ['replay of an optimisation record: the name of the worst variable is no false mismatch; OPT 4.9 amended']
     lane: Opus
-    status: open
+    status: briefed
     order: 244
     branch: 'wp/X07b'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-14.md'
     judgment: null
     merge: null
     note: 'after X07B-13; the amendment is design lane'
@@ -1583,11 +1583,11 @@ workorders:
     source: 'card ofs-08-casadi-runtime A (docs/briefs/LINE08-X07B-CASADI-CARD.md)'
     closes: ['licence texts of the compiler libraries in the Windows and macOS wheels of CasADi']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 239
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-13.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:328'
     merge: null
     note: 'also builds X07B-R2'
   - id: 'X07B-5'
@@ -1596,10 +1596,10 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['CoolProp and LCA on three OSes; G7']
     lane: Sonnet
-    status: open
+    status: briefed
     order: 245
     branch: 'wp/X07b'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-5.md'
     judgment: null
     merge: null
     note: 'needs X07B-4'
