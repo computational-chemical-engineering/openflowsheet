@@ -1063,11 +1063,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['options, policy TX-dynamic-v1, codes']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 224
     branch: 'wp/TX-WO3'
     brief: 'docs/briefs/LINE08-TX-WO3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:227'
     merge: null
     note: 'needs WO1b'
   - id: 'TX-WO4'
