@@ -1570,7 +1570,7 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md 10.4, FINDING X07B-R2-1 (wp/X07b)'
     closes: ['replay of an optimisation record: the name of the worst variable is no false mismatch; OPT 4.9 amended']
     lane: Opus
-    status: briefed
+    status: running
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-14.md'
@@ -1596,7 +1596,7 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['CoolProp and LCA on three OSes; G7']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 245
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-5.md'
