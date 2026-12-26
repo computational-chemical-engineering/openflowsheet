@@ -72,6 +72,7 @@ from pyomo.contrib.pynumero.interfaces.external_grey_box import (
 from pyomo.contrib.pynumero.interfaces.pyomo_grey_box_nlp import PyomoNLPWithGreyBoxBlocks
 
 from openflowsheet._platform import LOADED_LIBRARY_MODE
+from openflowsheet.assessment.quantities import ASSESSMENT_PREFIX
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
 from openflowsheet.models.syn001.flowsheet import Syn001Flowsheet
 from openflowsheet.studies.nlp.closure import (
@@ -297,6 +298,249 @@ def build_model(nlp: FullSpaceNlp, box: FullSpaceGreyBox) -> Any:
     return model
 
 
+# -- the direct problem ---------------------------------------------------------------------------
+
+#: What Ipopt takes for an infinite bound: beyond its `nlp_{lower,upper}_bound_inf` of -/+1e19.
+INFINITE_BOUND: Final = 2.0e19
+
+
+class _Functional:
+    """A declared expression over Ipopt's vector `(z, y)`: `columns` are its variables' places."""
+
+    def __init__(self, expression: QuadraticExpression, columns: Mapping[str, int]) -> None:
+        self._expression = expression
+        self._columns = {name: columns[name] for name in expression.variables}
+        self.columns = np.array(list(self._columns.values()), dtype=np.int64)
+
+    def _state(self, vector: npt.NDArray[np.float64]) -> dict[str, float]:
+        return {name: float(vector[column]) for name, column in self._columns.items()}
+
+    def value(self, vector: npt.NDArray[np.float64]) -> float:
+        return self._expression.value(self._state(vector))
+
+    def gradient(self, vector: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """The entries at `columns`, in that order."""
+        entries = self._expression.gradient(self._state(vector))
+        return np.array([entries[name] for name in self._columns], dtype=np.float64)
+
+
+class IpoptProblem:
+    """`FullSpaceNlp` as the problem object `cyipopt.Problem` calls (X07b design §4.4).
+
+    Variables: `nlp.primal_ids` (z), then `nlp.output_ids` (y, empty without an output block).
+    Rows, in this order:
+
+    - `equality_residual(z) = 0`, in `equality_ids` order;
+    - `output_values(z) - y = 0`, in `output_ids` order;
+    - the declared inequalities, in the formulation's order, with their bounds;
+    - each output block's admissibility rows `y_j >= 0`, in block order.
+
+    There is no Hessian method. A twin evaluation error is counted and re-raised as
+    `cyipopt.CyIpoptEvaluationError`, which Ipopt sees as a failed evaluation; any other exception
+    propagates. The Jacobian's coordinate structure is taken once, here, at the initial point."""
+
+    def __init__(self, nlp: FullSpaceNlp) -> None:
+        self.nlp = nlp
+        self.evaluation_errors: list[str] = []
+        self._n = len(nlp.primal_ids)
+        z = nlp.initial_point()
+        outputs = nlp.output_values(z) if nlp.output_ids else np.zeros(0)
+        self.start = np.concatenate([z, outputs])
+
+        columns = {name: index for index, name in enumerate(nlp.primal_ids)}
+        output_column = {name: self._n + index for index, name in enumerate(nlp.output_ids)}
+        columns |= {f"{ASSESSMENT_PREFIX}{name}": at for name, at in output_column.items()}
+        formulation = nlp.formulation
+        self._objective = _Functional(formulation.objective, columns)
+        self._inequalities = [
+            _Functional(item.expression, columns) for item in formulation.constraints
+        ]
+        self._admissible = np.array(
+            [output_column[name] for block in nlp.output_blocks for name in block.admissibility],
+            dtype=np.int64,
+        )
+
+        self._equality = _same_pattern(None, nlp.equality_jacobian(z).tocoo(), "")
+        self._output = (
+            _same_pattern(None, nlp.output_jacobian(z).tocoo(), "") if nlp.output_ids else None
+        )
+        self._structure = self._coordinates()
+        self._problem: Any = None
+        self._iterations: _Iterations | None = None
+
+    # -- the layout --------------------------------------------------------------------------------
+
+    def _coordinates(self) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+        """The Jacobian's `(rows, columns)`, in the order `jacobian` fills them."""
+        row, m = len(self.nlp.equality_ids), len(self.nlp.output_ids)
+        rows, columns = [self._equality[0]], [self._equality[1]]
+        if self._output is not None:
+            rows.extend([row + self._output[0], row + np.arange(m)])
+            columns.extend([self._output[1], self._n + np.arange(m)])
+        row += m
+        for functional in self._inequalities:
+            rows.append(np.full(functional.columns.size, row))
+            columns.append(functional.columns)
+            row += 1
+        rows.append(row + np.arange(self._admissible.size))
+        columns.append(self._admissible)
+        return np.concatenate(rows).astype(np.int64), np.concatenate(columns).astype(np.int64)
+
+    def variable_bounds(self) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+        lower, upper = self.nlp.bound_arrays()
+        free = np.full(len(self.nlp.output_ids), math.inf)
+        return _ipopt_bounds(np.concatenate([lower, -free]), np.concatenate([upper, free]))
+
+    def row_bounds(self) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+        zeros = np.zeros(len(self.nlp.equality_ids) + len(self.nlp.output_ids))
+        declared = self.nlp.formulation.constraints
+        lower = [-math.inf if item.lower is None else item.lower for item in declared]
+        upper = [math.inf if item.upper is None else item.upper for item in declared]
+        admissible = self._admissible.size
+        return _ipopt_bounds(
+            np.concatenate([zeros, lower, np.zeros(admissible)]),
+            np.concatenate([zeros, upper, np.full(admissible, math.inf)]),
+        )
+
+    def scaling(self) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+        """The user scaling of the variables and of the rows; the objective's is 1, as is every
+        declared inequality's and admissibility row's."""
+        outputs = self.nlp.output_scaling()
+        ones = np.ones(len(self._inequalities) + self._admissible.size)
+        return (
+            np.concatenate([self.nlp.primal_scaling(), outputs]),
+            np.concatenate([self.nlp.equality_scaling(), outputs, ones]),
+        )
+
+    # -- the callbacks -----------------------------------------------------------------------------
+
+    def objective(self, vector: npt.NDArray[np.float64]) -> float:
+        return self._objective.value(vector)
+
+    def gradient(self, vector: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        dense = np.zeros(self.start.size)
+        dense[self._objective.columns] = self._objective.gradient(vector)
+        return dense
+
+    def constraints(self, vector: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        z = np.array(vector[: self._n], dtype=np.float64)
+        parts = [self._twin("residual", self.nlp.equality_residual, z)]
+        if self.nlp.output_ids:
+            outputs = self._twin("assessment output", self.nlp.output_values, z)
+            parts.append(outputs - vector[self._n :])
+        parts.append(np.array([item.value(vector) for item in self._inequalities]))
+        parts.append(vector[self._admissible])
+        return np.concatenate(parts)
+
+    def jacobianstructure(self) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+        return self._structure
+
+    def jacobian(self, vector: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        z = np.array(vector[: self._n], dtype=np.float64)
+        equality = self._twin("jacobian", self.nlp.equality_jacobian, z).tocoo()
+        _same_pattern(self._equality, equality, "the twin's Jacobian")
+        parts = [equality.data]
+        if self._output is not None:
+            output = self._twin("assessment jacobian", self.nlp.output_jacobian, z).tocoo()
+            _same_pattern(self._output, output, "the assessment twin's Jacobian")
+            parts.extend([output.data, np.full(len(self.nlp.output_ids), -1.0)])
+        parts.extend(item.gradient(vector) for item in self._inequalities)
+        parts.append(np.ones(self._admissible.size))
+        return np.concatenate(parts)
+
+    def _twin(
+        self,
+        what: str,
+        evaluate: Callable[[npt.NDArray[np.float64]], Any],
+        z: npt.NDArray[np.float64],
+    ) -> Any:
+        try:
+            return evaluate(z)
+        except TwinEvaluationError as error:
+            self.evaluation_errors.append(f"{what}: {error}")
+            raise cyipopt.CyIpoptEvaluationError(
+                f"twin {what} evaluation failed: {error}"
+            ) from error
+
+    def intermediate(self, *state: Any) -> bool:
+        assert self._iterations is not None
+        return self._iterations(self.nlp, self._problem, *state)
+
+    # -- the solve ---------------------------------------------------------------------------------
+
+    def solve(
+        self, options: Mapping[str, int | float | str], iterations: _Iterations
+    ) -> tuple[npt.NDArray[np.float64], dict[str, Any]]:
+        """Ipopt from the initial point: the final primal in `nlp.primal_ids` order and
+        cyipopt's `info`."""
+        lower, upper = self.variable_bounds()
+        row_lower, row_upper = self.row_bounds()
+        problem = cyipopt.Problem(
+            n=self.start.size,
+            m=row_lower.size,
+            problem_obj=self,
+            lb=lower,
+            ub=upper,
+            cl=row_lower,
+            cu=row_upper,
+        )
+        try:
+            problem.set_problem_scaling(1.0, *self.scaling())
+            for name, value in options.items():
+                problem.add_option(name, value)
+            self._problem, self._iterations = problem, iterations
+            vector, info = problem.solve(self.start)
+        finally:
+            self._problem = self._iterations = None  # no reference cycle outlives the solve
+            problem.close()  # Ipopt's data and its log file, now rather than at collection
+        return np.array(vector[: self._n], dtype=np.float64), info
+
+
+def _ipopt_bounds(
+    lower: npt.NDArray[np.float64], upper: npt.NDArray[np.float64]
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    return np.maximum(lower, -INFINITE_BOUND), np.minimum(upper, INFINITE_BOUND)
+
+
+# -- the PyNumero problem -------------------------------------------------------------------------
+
+
+class PyNumeroProblem:
+    """The same problem through Pyomo's PyNumero, with `IpoptProblem`'s interface."""
+
+    def __init__(self, nlp: FullSpaceNlp) -> None:
+        self.nlp = nlp
+        self.box = FullSpaceGreyBox(nlp)
+        self.evaluation_errors = self.box.evaluation_errors
+        self.model = build_model(nlp, self.box)
+        with _quiet_unexported_scaling():
+            self.pynumero = PyomoNLPWithGreyBoxBlocks(self.model)
+
+    def solve(
+        self, options: Mapping[str, int | float | str], iterations: _Iterations
+    ) -> tuple[npt.NDArray[np.float64], dict[str, Any]]:
+        pynumero = self.pynumero
+        # Explicit, not Pyomo's version-dependent default: an evaluation error is reported to
+        # Ipopt (which rejects a trial point), never re-raised to end the run (spec §14 Q-F4).
+        problem = CyIpoptNLP(
+            pynumero, intermediate_callback=iterations, halt_on_evaluation_error=False
+        )
+        objective_scaling, primal_scaling, constraint_scaling = problem.scaling_factors()
+        problem.set_problem_scaling(
+            1.0 if objective_scaling is None else objective_scaling,
+            np.ones(pynumero.n_primals()) if primal_scaling is None else primal_scaling,
+            np.ones(pynumero.n_constraints()) if constraint_scaling is None else constraint_scaling,
+        )
+        for name, value in options.items():
+            problem.add_option(name, value)
+        primal, info = problem.solve(problem.x_init())
+        return _by_primal_id(self.model, pynumero, self.nlp, np.asarray(primal)), info
+
+
+#: The problem class `solve_start` solves with. `scripts/x07b_g1_compare.py` runs both.
+PROBLEM: type[PyNumeroProblem] | type[IpoptProblem] = PyNumeroProblem
+
+
 class _UnexportedScaling(logging.Filter):
     """Drops the NL writer's note that the gray box's input scaling is not in the NL file: the
     NL file carries only the Pyomo part, and `PyomoNLPWithGreyBoxBlocks` reads the inputs' scaling
@@ -498,31 +742,15 @@ def solve_start(
     if readiness.state is None or readiness.regimes is None or readiness.point is None:
         raise ValueError(f"start {index} is not a verified start; readiness should have refused")
     nlp: FullSpaceNlp | None = None
-    box: FullSpaceGreyBox | None = None
+    problem: PyNumeroProblem | IpoptProblem | None = None
     try:
         nlp = FullSpaceNlp(host, formulation, readiness.point, readiness.start)
-        box = FullSpaceGreyBox(nlp)
-        model = build_model(nlp, box)
-        with _quiet_unexported_scaling():
-            pynumero = PyomoNLPWithGreyBoxBlocks(model)
+        problem = PROBLEM(nlp)
         iterations = _Iterations(interrupt=interrupt, interruptions=interruptions)
-        # Explicit, not Pyomo's version-dependent default: an evaluation error is reported to
-        # Ipopt (which rejects a trial point), never re-raised to end the run (spec §14 Q-F4).
-        problem = CyIpoptNLP(
-            pynumero, intermediate_callback=iterations, halt_on_evaluation_error=False
-        )
-        objective_scaling, primal_scaling, constraint_scaling = problem.scaling_factors()
-        problem.set_problem_scaling(
-            1.0 if objective_scaling is None else objective_scaling,
-            np.ones(pynumero.n_primals()) if primal_scaling is None else primal_scaling,
-            np.ones(pynumero.n_constraints()) if constraint_scaling is None else constraint_scaling,
-        )
         run.options = _typed_options(options)
-        for name, value in run.options.items():
-            problem.add_option(name, value)
         began = time.perf_counter()
         try:
-            primal, info = problem.solve(problem.x_init())
+            primal, info = problem.solve(run.options, iterations)
         finally:
             run.wall_time_s = time.perf_counter() - began
         if iterations.stopped is not None:
@@ -533,17 +761,17 @@ def solve_start(
         run.iterations = iterations.count if iterations.count is not None else 0
         run.ipopt_final = iterations.final
         run.iteration_rows = iterations.rows
-        run.final_primal = _by_primal_id(model, pynumero, nlp, np.asarray(primal))
+        run.final_primal = primal
         run.primal_ids = nlp.primal_ids
     except Exception as error:  # noqa: BLE001 - spec §8.5 rule 4: an adapter exception is a result
         run.note(f"adapter exception {type(error).__name__}: {_first_line(error)}")
     finally:
-        if nlp is not None and box is not None:
-            run.evaluations = _evaluations(nlp, box)
-    if box is not None and box.evaluation_errors:
+        if nlp is not None and problem is not None:
+            run.evaluations = _evaluations(nlp, problem.evaluation_errors)
+    if problem is not None and problem.evaluation_errors:
         run.note(
-            f"{len(box.evaluation_errors)} twin evaluation error(s) reported to Ipopt; first: "
-            f"{box.evaluation_errors[0][:300]}"
+            f"{len(problem.evaluation_errors)} twin evaluation error(s) reported to Ipopt; first: "
+            f"{problem.evaluation_errors[0][:300]}"
         )
     if nlp is None or run.final_primal is None:
         return run
@@ -588,7 +816,7 @@ def _by_primal_id(
     )
 
 
-def _evaluations(nlp: FullSpaceNlp, box: FullSpaceGreyBox) -> dict[str, int]:
+def _evaluations(nlp: FullSpaceNlp, errors: Sequence[str]) -> dict[str, int]:
     """Spec §8.6's counters since the start's twin was built: full-space residuals and
     Jacobians, property-block callbacks (value and Jacobian), and failed evaluations."""
     property_calls = nlp.property_calls() + nlp.assessment_property_calls()
@@ -596,7 +824,7 @@ def _evaluations(nlp: FullSpaceNlp, box: FullSpaceGreyBox) -> dict[str, int]:
         "residual_calls": nlp.counters["residual_calls"],
         "jacobian_calls": nlp.counters["jacobian_calls"],
         "property_calls": property_calls,
-        "evaluation_errors": len(box.evaluation_errors),
+        "evaluation_errors": len(errors),
     }
 
 
