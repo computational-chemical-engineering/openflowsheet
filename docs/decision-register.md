@@ -22146,7 +22146,7 @@ by default. The code's `specification` is optional now, and `event` and `target`
 
 **What would reopen it.** Values with stated units in the scenario.
 
-## R-1289: a small feed that ramps to 0 may end `singular` (**open**) (2026-12-25)
+## R-1289: a small feed that ramps to 0 may end `singular` (**closed by R-1317**) (2026-12-25)
 
 (2026-12-25; F7-WO6e; build lane; `docs/F7_DECISIONS.md` "F7-WO6e".) Finding F7-WO6e-B: 1e-10 of a small feed (R-1260) is within its specification's tolerance, so the zero form
 does not open at the breakpoint. 0.01 mol/s at C = 1 and 0.5 mol/s per component at C = 5 end `time_step_refused(singular)`.
@@ -22213,3 +22213,20 @@ leaves the callback and is printed. 25,533 accepted and 225 refused evaluations 
 **Rejected.** Redirecting stderr during a run (hides real errors); a repair for the dynamic problem only.
 
 **What would reopen it.** A CasADi version that evaluates callbacks in parallel, or one that does not print.
+
+## R-1317: at a breakpoint a feed's zero-flow form opens from its input's value where the solve would not see the change (2026-12-26)
+
+(2026-12-26; F7-FIX-A, DECISION LINE08-F7-ZERO; `docs/F7_DECISIONS.md` "F7-FIX-A".) A line to or from 0 keeps 1e-10 of its other end (R-1260). Where that is within the tolerance of the
+specification's row, the start of the held solve gets the input's value on the new segment, and the zero-flow forms are read there. Closes R-1289: ramps of 10 to 1e-4 mol/s change form at the breakpoint.
+
+**Rejected.** Doing so at every crossing: it moved the last digits of runs that were right.
+
+**What would reopen it.** The form of a unit downstream, which still comes from the solved state (FINDING F7-FIX-A-8).
+
+## R-1318: an algebraic block without a condition estimate is refused at the opening (2026-12-26)
+
+(2026-12-26; F7-FIX-A, DECISION LINE08-F7-A5; `docs/F7_DECISIONS.md` "F7-FIX-A".) `dae_index_unsupported`, with the rows of the left null direction, when the solve converged. A number below 1e-8 keeps the notice `dae_index_near_singular`.
+
+**Rejected.** The notice for both: an index above 1 then runs.
+
+**What would reopen it.** FINDING F7-FIX-A-5: rounding mostly leaves a singular block an estimate of 1e-18 to 1e-20.

@@ -702,3 +702,41 @@ As built the 17 differ only in the `compiler` source and `model_version`; `x_sha
 **When the branches meet.** `docs/derivations/scripts/t07_reference.py` on `wp/D08-T07` lists the later operations: `submit_run` needs its line there.
 
 **Closing run `f7wo7b`** at aecac7de7, 315 files: 7,744 passed, 6 failed, F0 PASS. Two failures came from F7-WO7a and are repaired in 3250c8f0e (`test_t07_q26.py`, `test_k01_backend_dependency.py`). Three were lists of later operations without `submit_run` (`test_m02_schemas.py`, `test_m04_study_job.py`, `test_t07_v17_c3.py`): repaired after the run and run again alone. The sixth is the pending review of `submit_run.md`. Prepush: 13 of 16 pass; `surface-tests` and `changed-tests` fail on these tests, `generators` on `t07_reference` (known).
+
+## F7-FIX-A (the findings of F7-REVIEW-A), 2026-12-26, base f67f37698
+
+- **A2, repaired.** `units_v2/manifest_holdups.py`, called by `validate_manifest`. The review's 12 documents are refused fixtures (each was accepted at the base). Every built-in manifest and valid fixture passes; five valid fixtures had wrong dimensions, corrected. The 18 `std` manifests of `wp/X13` show nothing in the new check.
+- **DECISION F7-FIX-A-1.** Two more invalid fixtures than the review's: an unregistered state kind, and a rate state without its row.
+- **A3, repaired.** Reasons `column_role` (the column's `OwnedVariable.role` is the pair's `kind`, `holdup` or `rate_state`) and `volume_amounts`.
+- **DECISION F7-FIX-A-2.** The review's rule "a column of the kind amount is never an attribute" is not taken: it refuses valid attribute amounts (`ProbeCarried`). In its place each volume's `amounts` must be the columns of its `amount` pairs in row order. Alternative: a role `attribute`. Reversible by the two reasons in `holdups.py`.
+- **DECISION F7-FIX-A-3.** The role of an integral's column is `rate_state`, the pair's own word; the test units said `integral`.
+- **FINDING F7-FIX-A-4, open.** Two attributes exchanged with each other in the pairs have equal dimensions, kinds and roles. Nothing refuses them.
+- **A4, repaired.** `serialize.differential_map_problem`: `holdup_kind`, `unpaired_row` (`state_rate` only; also in a document without a map).
+- **A5, repaired** (DECISION LINE08-F7-A5, R-1318). `IndexGuard.check_algebraic`, called by the opening when the solve converged; `dae_index_unsupported`, whose `rows` are optional now.
+  Cases logged, every estimate of a run of `tests/f7` (83): the steady starts of the valve tank, the drum, the level loop and the drum with absent components (`test_opening.py`, `test_drum_phases.py`, `test_drum_level.py`), the runs with absent components and those from nothing (`test_absent_steps.py`, `test_entering.py`), the composed and separated volumes. No algebraic block had no estimate. Four estimates were `None`: two steady matrices F, which `initial_state_undetermined` or the solve's end covers as before, and two matrices made for a test.
+- **FINDING F7-FIX-A-5, open.** A block that is singular in exact arithmetic mostly has an estimate of 1e-18 to 1e-20 after rounding (two steady matrices: 7.4e-21 and 2.6e-18). The decision catches only `None`, so such a block keeps the notice. A limit of the order of the unit roundoff would catch it. For the design lane.
+- **A7, A8, tests.** `test_a_prescribed_routing_is_not_routed_again` (one assignment that the state does not give), and the tolerance of a held row in `test_operators.py`.
+- **FINDING F7-WO6e-B, repaired** (DECISION LINE08-F7-ZERO, R-1317, closes R-1289). `dynamic/zero_crossing.py`, called at a breakpoint before the held solve.
+- **DECISION F7-FIX-A-6.** The input's value opens the state and the form only where the solve would not see the change, |flow - value| within the tolerance of the specification's row. Taken for every crossing, it moved the last digits of the 100 and 50 mol/s ramps (one attempt in place of two), a stop of the brief. Alternative: always, with those numbers re-taken.
+- **DECISION F7-FIX-A-7.** The same holds for a feed that starts: at the base a line from 0 to 1 mol/s or less ended `time_step_refused(domain)` at its first breakpoint. Not in the finding, the same cause and the same lines.
+
+| Ramp, C = 1, h = 1 s | Base | Now |
+| --- | --- | --- |
+| 100 mol/s to 0 at 5 s | form at 5 s | the same bits |
+| 10 / 1 / 0.1 to 0 | form at 6.45286 / 5.18710 / 5.00048 s | 5 s, 12 steps in 12 solves |
+| 0.01, 1e-4 to 0 | `singular` at 5 s | 5 s, 12 in 12 |
+| 0 to 50 from 1 s | form at 1 s | the same bits |
+| 0 to 1, 0.01, 1e-4 | `domain` at 1 s | form at 1 s, 12 in 12 |
+| steps to 0, to 0 and back, 100 to 1e-6 | no error | the same bits |
+
+- C = 5, 0.5 mol/s per component to 0 at 10 s: runs to 20 s, form at 10 s, ledger closed to 1e-13.
+- **FINDING F7-FIX-A-8, open.** The form of a unit downstream still comes from the solved state. Feed, `std.heater`, drum: after the ramp of 100 mol/s to 0 at 5 s the heater's form goes back at 11.0 s, at the base too. At 0.01 mol/s (`singular` at the base) it turns at 5.62 s and back at 9.95 s. The runs end normally and the feed is exactly 0. Outside the decision, not repaired.
+- **A6 note 1, repaired.** `differential_map_invalid` has `instance` and `row` (optional) and a text that says what the user can do. The repeats and the accumulation are judged per unit, so that each names its row.
+- **DECISION F7-FIX-A-9.** `HOLDUP_KINDS` is in `serialize.py`. In `compiled.py`, a file of `composed.iapws95-v1`'s implementation set, it moved that method's digest and FB-04's model version.
+
+**F7-FIX-A-PIN (taken).** `compiler_sha256` 97cd71c4 -> aaf8915b; PERF-2 F1 cold and replay 82e4e207 -> d2fbaf54, F5D 2bb4524d -> a8646ba0; F4 and `BASE_MODEL_VERSION` unmoved. The base was red already: A1 (f67f37698) had moved the digest to c4d88972 without the pin.
+Proof: with the hashes before A1 of the changed files of `COMPILER_MODULES` forced, and the new module left out, the three tests pass at the old pins; `x_sha256` is equal on all four samples. The catalogue's digest e735a03c -> f07a9834 (two `application_results` fixtures).
+
+**Tests seen to fail (scratch copy), one fault at a time.** The manifest's check (18), the role (1), the amounts (4), `unpaired_row` (1), `holdup_kind` (1), the guard's refusal (1), its call in the opening (0, then 1 with the test added), the opening of a prescribed routing (1), the held tolerance (6), the input's zero (9), the names of unit and row (17).
+
+**codehealth** against f67f37698: debt 119.60 -> 119.60. FAIL on four `repo-layers` lines: `units_v2` has no layer (F8 CI1-1's question), so each import by `holdups.py`, `manifest.py` and `manifest_holdups.py` of `registry.tokens`, `serialize` or `units` counts as one. `units_v2/points.py`, `manifest.py` and `compile.py` have such imports at the base.
