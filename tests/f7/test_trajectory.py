@@ -148,3 +148,12 @@ def test_a_complete_manifest_needs_every_chunk_closed() -> None:
     assert writer.manifest(False)["chunks"] == []
     with pytest.raises(ValueError, match="still open"):
         writer.manifest(True)
+
+
+def test_a_row_of_order_0_may_have_s_above_0() -> None:
+    """A start step after a restart (TX design, section 7, ruling R3)."""
+    x = np.array([1.0, -2.0, 3.0])
+    given = [TrajectoryRow(5.0, 0, x, 0.0, 0.25), TrajectoryRow(5.125, 0, 2 * x, 0.125, 0.0)]
+    writer, files = written(given, optional=("s", "slope_length"))
+    read = TrajectoryReader(writer.manifest(True), IDS, files.get).rows()
+    assert [bits(row) for row in read] == [bits(row) for row in given]

@@ -5,7 +5,8 @@ holds rows in the order they were recorded, each row its manifest's `fields` in 
 an `ieee754-be-v1` double (ADR 0002; signed zeros as +0.0):
 
 - `t`, s; `s`, the time since the last restart, for an integrator that keeps one;
-- `order`, that of the step that ends here, 0 for an initial or re-initialised state;
+- `order`, that of the step that ends here, 0 for an initial or re-initialised state and for a start
+  step, whose `s` is above 0 (TX design, section 7);
 - `slope_length`, s, for an integrator that starts on a slope: read at order 0 only, 0.0 elsewhere;
 - `x`, every column in the problem's variable order.
 
