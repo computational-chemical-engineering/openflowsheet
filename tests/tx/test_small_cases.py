@@ -8,6 +8,7 @@ import dataclasses
 import zlib
 from typing import Any
 
+import cases  # type: ignore[import-not-found]
 import numpy as np
 import pytest
 from cases import (  # type: ignore[import-not-found]
@@ -19,7 +20,6 @@ from cases import (  # type: ignore[import-not-found]
 from loop_support import SpecProblem  # type: ignore[import-not-found]
 from registered import registered  # type: ignore[import-not-found]
 
-from openflowsheet.dynamic import control
 from openflowsheet.dynamic.corrector import Solved, StepRefusedError
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.row_corrector import RowCorrector
@@ -46,7 +46,9 @@ def test_robertson_at_the_default_tolerance() -> None:
 def test_doubling_without_a_wait_loses_the_closure(monkeypatch: pytest.MonkeyPatch) -> None:
     """Control: the growth of rounding under repeated doubling at orders 3 to 5."""
     assert chosen(robertson(), 1.0, 1e-4).closure() <= 0.1 * GROSS
-    monkeypatch.setattr(control, "_WAITS", 9)
+    built = cases.POLICY.integrator
+    late = dataclasses.replace(built, steps=dataclasses.replace(built.steps, waiting_order=9))
+    monkeypatch.setattr(cases, "POLICY", dataclasses.replace(cases.POLICY, integrator=late))
     assert chosen(robertson(), 1.0, 1e-4).closure() > 10.0 * GROSS
 
 

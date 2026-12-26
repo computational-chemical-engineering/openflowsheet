@@ -1,9 +1,9 @@
-"""The registered policy of a run in time, `F7-dynamic-v1` (ADR 0066 D5, Amendment 1; design note
-F7-refresh 3.2 and 3.5).
+"""The registered policies of a run in time: `F7-dynamic-v1` (ADR 0066 D5, Amendment 1; design note
+F7-refresh 3.2 and 3.5) and, built on it, `TX-dynamic-v1`.
 
-It is a document of its own, beside `F6-compiled-v1`, whose hash is in every steady run. Its
-`solve` member is the solve policy of the corrector, of the re-initialisation and of a steady
-start: `F6_COMPILED_V1` with every entry unchanged, and entries for the kinds only a dynamic
+`F7-dynamic-v1` is a document of its own, beside `F6-compiled-v1`, whose hash is in every steady
+run. Its `solve` member is the solve policy of the corrector, of the re-initialisation and of a
+steady start: `F6_COMPILED_V1` with every entry unchanged, and entries for the kinds only a dynamic
 problem has:
 
 - `amount` and `energy`: the nominals of `molar_flow` and `heat_rate` times theta;
@@ -18,6 +18,10 @@ threshold its own quantity registers, which is the kind's absolute row tolerance
 registers none, has `heat_rate`'s). A kind without one is refused `event_floor_unregistered`.
 `stability_floor` is that of a trial phase's stability function iota. `locator` has the numbers of
 the note's section 3.2.
+
+`TX-dynamic-v1` is `F7-dynamic-v1` plus the members `integrator`, `event_noise` and `certificate`:
+the numbers of `bdf.variable` that are no options of a run (`docs/design/TX-design.md` section 4).
+They stand here only; `dynamic.options` hands them to the loop.
 """
 
 from __future__ import annotations
@@ -31,7 +35,19 @@ from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.registry.tokens import Coded
 
-__all__ = ["F7_DYNAMIC_V1", "DynamicPolicy", "EventFloorError", "Locator"]
+__all__ = [
+    "F7_DYNAMIC_V1",
+    "TX_DYNAMIC_V1",
+    "CertificateNumbers",
+    "CorrectorNumbers",
+    "DynamicPolicy",
+    "EventFloorError",
+    "EventNoise",
+    "IntegratorNumbers",
+    "Locator",
+    "StepNumbers",
+    "TransientPolicy",
+]
 
 DYNAMIC_POLICY_FORMAT: Final = "openflowsheet-dynamic-policy-v1"
 #: s: the one time that turns a flow's nominal into that of its holdup (note 3.5).
@@ -105,6 +121,92 @@ class DynamicPolicy:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class CorrectorNumbers:
+    """The corrector of `bdf.variable` (`docs/design/TX-design.md` 2.3 and section 3)."""
+
+    #: Of the norm of what is left after an update, and of the first update, which has no rate.
+    limit: float = 0.1
+    first: float = 1e-5
+    #: An update larger than this part of the one before does not converge.
+    diverging: float = 0.9
+    #: Per Jacobian, of which an attempt has `jacobians`.
+    iterations: int = 4
+    jacobians: int = 2
+    #: A balance row's defect over what is held and what passes.
+    row_test: float = 1e-11
+
+
+@dataclass(frozen=True, slots=True)
+class StepNumbers:
+    """The choice of steps of `bdf.variable` (2.4, 2.5). The factors of its error estimates and of
+    the change of a length are the method's: its id and version stand for them."""
+
+    #: The first step: this part of the way to the next stop, or an error of this size.
+    first_part: float = 1e-3
+    first_error: float = 0.5
+    #: A length below this part of s, or below the smallest one, s, is not attempted.
+    smallest_part: float = 2.0**-48
+    smallest: float = 1e-300
+    #: Refusals shorten a step down to this part of its first attempt, by this factor each.
+    refused_part: float = 2.0**-30
+    shortening: float = 0.25
+    #: Test failures of one step from which on the order is 1.
+    failures: int = 3
+    #: A balance row that did not close this often, and in more than this part of the accepted
+    #: steps, ends the run: noise in the row does not go away with shorter steps.
+    open_refusals: int = 10
+    open_part: float = 1.0 / 20.0
+    #: From this order on a doubling waits for order + 1 steps after the last one (section 3,
+    #: "Rounding").
+    waiting_order: int = 3
+
+
+@dataclass(frozen=True, slots=True)
+class IntegratorNumbers:
+    id: str = "bdf.variable"
+    version: str = "1"
+    corrector: CorrectorNumbers = CorrectorNumbers()
+    steps: StepNumbers = StepNumbers()
+
+
+@dataclass(frozen=True, slots=True)
+class EventNoise:
+    """The number behind the band of an event that reads algebraic columns: the noise of its
+    function over its scale, max(`least`, `per_rtol_squared` rtol^2), measured on the registered
+    drums (2.6, "Band"). A state is known to the corrector's limit of its weights only, but the
+    noise is far below that."""
+
+    least: float = 1e-11
+    per_rtol_squared: float = 6e-3
+
+    def at(self, rtol: float) -> float:
+        return max(self.least, self.per_rtol_squared * rtol**2)
+
+
+@dataclass(frozen=True, slots=True)
+class CertificateNumbers:
+    """`balance_row`: the defect of a balance row that is computed again at an accepted step, over
+    what is held and what passes (section 7, item 4)."""
+
+    balance_row: float = 1e-9
+
+
+@dataclass(frozen=True)
+class TransientPolicy(DynamicPolicy):
+    integrator: IntegratorNumbers
+    event_noise: EventNoise
+    certificate: CertificateNumbers
+
+    def as_document(self) -> dict[str, Any]:
+        return {
+            **super().as_document(),
+            "integrator": asdict(self.integrator),
+            "event_noise": asdict(self.event_noise),
+            "certificate": asdict(self.certificate),
+        }
+
+
 def _dynamic_nominals(steady: Mapping[str, float]) -> dict[str, float]:
     rates = {**steady, "number_flow": _NUMBER_FLOW}
     return {
@@ -142,3 +244,19 @@ def _registered(steady: SolvePolicy) -> DynamicPolicy:
 
 
 F7_DYNAMIC_V1: Final[DynamicPolicy] = _registered(F6_COMPILED_V1)
+
+
+def _transient(base: DynamicPolicy) -> TransientPolicy:
+    return TransientPolicy(
+        solve=replace(base.solve, policy_id="TX-dynamic-v1"),
+        theta=base.theta,
+        event_floors=base.event_floors,
+        stability_floor=base.stability_floor,
+        locator=base.locator,
+        integrator=IntegratorNumbers(),
+        event_noise=EventNoise(),
+        certificate=CertificateNumbers(),
+    )
+
+
+TX_DYNAMIC_V1: Final[TransientPolicy] = _transient(F7_DYNAMIC_V1)

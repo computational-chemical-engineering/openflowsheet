@@ -17,7 +17,12 @@ from typing import Any
 
 import numpy as np
 import pytest
-from cases import Chosen, finished  # type: ignore[import-not-found]
+from cases import (  # type: ignore[import-not-found]
+    Chosen,
+    control_settings,
+    corrector_settings,
+    finished,
+)
 from cubic_drum import (  # type: ignore[import-not-found]
     DRUM,
     P_OUT,
@@ -30,8 +35,7 @@ from cubic_drum import (  # type: ignore[import-not-found]
 )
 
 from openflowsheet.dynamic import stepper
-from openflowsheet.dynamic.control import ControlSettings, ErrorControl
-from openflowsheet.dynamic.row_corrector import RowCorrectorSettings
+from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.search import StepSearch
 from openflowsheet.dynamic.weights import WeightedNorm, blocks_of
 from openflowsheet.units_v2.binding import owner_of
@@ -72,8 +76,8 @@ def _run(rtol: float, changes: Sequence[tuple[str, Any]] = ()) -> Chosen:
     leaves = {c["id"]: c["from"]["instance"] for c in revision["connections"]}
     atol = rtol * np.array([problem.scaling.column[v] for v in problem.variable_ids])
     norm = WeightedNorm(rtol, atol, blocks_of(problem.variable_ids, owner_of, leaves))
-    control = ErrorControl(ControlSettings(norm))
-    loop = finished(given, opening, RowCorrectorSettings(norm), control)
+    control = ErrorControl(control_settings(norm))
+    loop = finished(given, opening, corrector_settings(norm), control)
     return Chosen(given, loop.result, control, loop.state)
 
 

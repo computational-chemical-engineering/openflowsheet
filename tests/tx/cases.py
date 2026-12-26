@@ -47,10 +47,25 @@ from openflowsheet.dynamic.run_state import RunEndError  # noqa: E402
 from openflowsheet.dynamic.spec import Horizon  # noqa: E402
 from openflowsheet.dynamic.stepper import RunProblem, StepSettings, _Loop  # noqa: E402
 from openflowsheet.dynamic.weights import WeightedNorm  # noqa: E402
+from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1  # noqa: E402
 from openflowsheet.units_v2.types import DiscreteState  # noqa: E402
 
 SCRIPTS = Path(__file__).parents[2] / "docs" / "derivations" / "scripts"
 REFERENCE = json.loads((SCRIPTS / "tx_reference.json").read_text(encoding="utf-8"))
+
+
+POLICY = TX_DYNAMIC_V1
+
+
+def corrector_settings(norm: WeightedNorm, **numbers: Any) -> RowCorrectorSettings:
+    changed = dataclasses.replace(POLICY.integrator.corrector, **numbers)
+    return RowCorrectorSettings(norm, changed, POLICY.event_noise.at(norm.rtol))
+
+
+def control_settings(norm: WeightedNorm, **options: Any) -> ControlSettings:
+    return ControlSettings(
+        norm, POLICY.integrator.steps, **{"max_order": 5, "max_steps": 100_000} | options
+    )
 
 
 @dataclasses.dataclass(frozen=True)
@@ -68,9 +83,9 @@ class Case:
     volumes: tuple[Volume, ...] = ()
 
     def settings(self, rtol: float, **numbers: Any) -> RowCorrectorSettings:
-        """The registration's weights: atol_q = rtol s_q."""
+        """The registration's weights: atol_q = rtol s_q. `numbers` in place of the policy's."""
         atol = rtol * np.array([self.scales[v] for v in self.problem.variable_ids])
-        return RowCorrectorSettings(WeightedNorm(rtol, atol), **numbers)
+        return corrector_settings(WeightedNorm(rtol, atol), **numbers)
 
     @property
     def balances(self) -> list[Balance]:
@@ -381,8 +396,8 @@ def chosen(
     """The run to `t_end` at `rtol`; `blocks` are of its norm, `numbers` of `ControlSettings`."""
     given = case.posed(t_end)
     norm = dataclasses.replace(case.settings(rtol).norm, blocks=blocks)
-    corrector = corrector or RowCorrectorSettings(norm)
-    control = ErrorControl(ControlSettings(norm, **numbers))
+    corrector = corrector or corrector_settings(norm)
+    control = ErrorControl(control_settings(norm, **numbers))
     loop = finished(given, opened(case.problem, case.start), corrector, control)
     return Chosen(case, loop.result, control, loop.state)
 

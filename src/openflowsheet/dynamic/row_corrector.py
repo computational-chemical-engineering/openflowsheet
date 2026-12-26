@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
     from openflowsheet.compiled import DifferentialPair
     from openflowsheet.dynamic.weights import WeightedNorm
+    from openflowsheet.orchestrator.dynamic_policy import CorrectorNumbers
     from openflowsheet.phase.compiled_problem import CompiledProblem
 
 __all__ = ["RowCorrector", "RowCorrectorSettings", "corrector_for", "settled"]
@@ -48,32 +49,21 @@ __all__ = ["RowCorrector", "RowCorrectorSettings", "corrector_for", "settled"]
 
 @dataclass(frozen=True, slots=True)
 class RowCorrectorSettings:
-    """`limit`: of the norm of what is left after an update; `first`: of the first update itself,
-    which has no rate; `iterations`: per Jacobian, of which an attempt has `jacobians`."""
+    """`numbers` are the policy's. `event_noise`: the number behind the band of an event that reads
+    algebraic columns, the policy's at the norm's rtol."""
 
     norm: WeightedNorm
-    limit: float = 0.1
-    first: float = 1e-5
-    diverging: float = 0.9
-    iterations: int = 4
-    jacobians: int = 2
-    row_test: float = 1e-11
-
-    @property
-    def event_noise(self) -> float:
-        """The number behind the band of an event that reads algebraic columns: the noise of its
-        function over its scale, measured on the registered drums (TX-design 2.6, "Band"). A state
-        is known to `limit` of its weights only, but the noise is far below that."""
-        return max(1e-11, 6e-3 * self.norm.rtol**2)
+    numbers: CorrectorNumbers
+    event_noise: float
 
 
-def settled(size: float, last: float | None, settings: RowCorrectorSettings) -> bool:
+def settled(size: float, last: float | None, numbers: CorrectorNumbers) -> bool:
     """Whether an update of norm `size` after one of norm `last` is the last one."""
     if last is None:
-        return size <= settings.first
+        return size <= numbers.first
     rate = size / last if last > 0.0 else math.inf
     left = rate / (1.0 - rate) if rate < 0.5 else 1.0  # noqa: PLR2004 - 1 from there on
-    return size * left <= settings.limit
+    return size * left <= numbers.limit
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,7 +138,7 @@ class RowCorrector(Corrector):
         settings: RowCorrectorSettings,
     ) -> None:
         super().__init__(problem, pairs, CorrectorSettings())
-        self._numbers = settings
+        self._norm, self._numbers = settings.norm, settings.numbers
 
     def _solve(
         self,
@@ -159,7 +149,7 @@ class RowCorrector(Corrector):
     ) -> Solved:
         row = {name: at for at, name in enumerate(self.problem.row_ids)}
         places = np.array([row[pair.row] for pair in self.pairs], dtype=np.int64)
-        step = _Step(a, psi, places, old, self._numbers.norm.weights(old))
+        step = _Step(a, psi, places, old, self._norm.weights(old))
         point = self._point(step, self._flushed(np.maximum(guess, self._lower)))
         made, open_row = 0, None
         for _ in range(self._numbers.jacobians):
@@ -199,7 +189,7 @@ class RowCorrector(Corrector):
         x, blocked, whole = self._moved(point.x, wanted)
         if np.any(x[self._pressures] <= 0.0):
             raise StepRefusedError("domain", "a pressure is not positive")
-        size = self._numbers.norm.size(np.where(blocked, 0.0, wanted), step.weights)
+        size = self._norm.size(np.where(blocked, 0.0, wanted), step.weights)
         return self._point(step, x), _Update(wanted / newton.columns, blocked, whole, size)
 
     def _judged(

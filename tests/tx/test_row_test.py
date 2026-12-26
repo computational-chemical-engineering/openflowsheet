@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 from cases import (  # type: ignore[import-not-found]
+    POLICY,
     Case,
     Leaning,
     dimer,
@@ -233,7 +234,7 @@ def test_an_amount_that_would_go_below_zero_is_refused() -> None:
     ],
 )
 def test_when_an_update_is_the_last(size: float, last: float | None, enough: bool) -> None:
-    assert settled(size, last, tank().settings(1e-6)) == enough
+    assert settled(size, last, POLICY.integrator.corrector) == enough
 
 
 class _Counting(SpecProblem):  # type: ignore[misc]
