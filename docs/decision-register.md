@@ -22224,3 +22224,15 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Why.** Two VERIFIED cases of A50 end in STAGNATION on Windows. The splitter's start copies the tank's whole outlet into the recycle; the energy row then does not hold ĥ, Newton's matrix has rank n − 1, and rounding picks the first step. With the parts the first step is exact for a loop that returns the tank's own outlet.
 
 **Rejected.** The split in every start (moves the start of every flowsheet with a splitter); an empty recycle in the solve (dormant points); a change of Newton's step for singular matrices; a weaker assertion.
+
+## R-1342: W9 is built, and a rehearsal of other platforms finds three tests that rounding decides (LINE08-X13-WO12) (2026-12-26)
+
+(2026-12-26; X13; build lane.) Text and numbers: `docs/X13_DECISIONS.md`, part X13-WO12. Builds R-1338.
+
+**What.** The third start gives each branch of `std.splitter` its part (`v2_repropagation.parted_states`); the start is marked on its problem (`V2Problem.refilling`), not passed as an argument. `scripts/platform_rehearsal.py` runs pytest with `exp` and `log` moved by one unit in the last place in one result of four, fixed by the result and a seed.
+
+**Measured.** Third solves that fail, of 41 variants: 11 to 14 before, 0 after, on three cases and two OpenBLAS kernels. Every run of `tests/x13` that ends at the first or the second start is bitwise unchanged.
+
+**Open.** A18 and A25 at 1e6 m³ (the solve does not always converge) and A34 (a tolerance of 0 can be met): assertions unchanged, for the design lane.
+
+**Rejected.** `refill` as an argument down to the copy (raises the debt of `v2_compiled_run.py`); changing the three assertions in the build lane.

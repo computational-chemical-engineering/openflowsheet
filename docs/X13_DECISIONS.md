@@ -460,3 +460,41 @@ With V 0.3 m³ the first fault does not converge at `std.cstr`. No unit but `std
 ## X13-CLOSE2-PIN (2026-12-26)
 
 - Cause: the source hash of `units_v2/manifest.py` in `compiler_sha256` (0584013d -> 3af63d52), changed by e5c4f1535 (F7-REVIEW-A, A1). The commit missed the two pins; the prepush at 9d52bdc7f found them. At a71357ffa, whose `src/` and `schemas/` differ in that one file only, both pins held. PERF-2: F1 27f83535, F5D 132d9c7f; `x_sha256` equal on all four samples, F4 unmoved.
+
+## X13-WO12: the splitter's part in the third start (W9), and the rehearsal of other platforms (2026-12-26; base 7a745f5cb; R-1342)
+
+**W9** (X13-rulings 14). `v2_repropagation.parted_states`: in the third start, and only there, a splitter gives each branch φ of its inlet's amounts, at the inlet's ĥ and P.
+
+- FINDING, other units whose start copies one inlet to several outlets: none. Read from the 18 `std` manifests and from the start's branches: `copy_inlet` is `std.valve`'s (one outlet) and `std.splitter`'s; `std.flash` and `std.decanter` start from their routed phases, `std.component_separator` from its split rows; every other unit has at most one outlet.
+- DECISION X13-WO12-STATE: the third start is a state of its problem (`V2Problem.refilling`, set by `_refilled`), as `settling` is, not an argument through three functions as the ruling sketched: that argument raised the file's debt from 31 to 35. The copy branch stays as it was. Reversible: commit 580ce02a0.
+- `compiler_sha256` does not cover the two files. No pin moved.
+
+MEASURED, the third solve alone, unperturbed and under 40 seeds of the rehearsal's library; solves that fail, of 41:
+
+| Kernel, start | 560 K, 0.2 | 560 K, 0.5 | 600 K, 0.5 |
+| --- | --- | --- | --- |
+| Haswell, whole outlet copied | 13 | 14 | 11 |
+| Nehalem, whole outlet copied | 14 | 13 | 11 |
+| Haswell and Nehalem, parts (W9) | 0 | 0 | 0 |
+
+With the parts every one of the 246 solves takes 1 iteration; without them up to 15. Least singular value at the start (rows, then columns, scaled to largest entry 1): 2.1e-17, 1.1e-16 and 6.8e-17 with the whole outlet, 2.8e-8 at 560 K, 0.5 and at 600 K with the parts. The counts differ from ruling 14's (8, 9, 10; 7, 8, 10), which used another choice of the moved results.
+
+MEASURED, identity: the 143 runs that `tests/x13` made through `run_v2_compiled` at 7a745f5cb, against the same at 580ce02a0: x, outcome, counters, certificate and state documents and notices are bitwise equal in 139, among them A42, A50 (c), (d) and its control, A51 and all runs that end at the first or the second start. The 4 others are the third starts of A50 (a) (three) and (b): VERIFIED before and after.
+
+**The rehearsal**, `scripts/platform_rehearsal.py --seed n -- <pytest arguments>`.
+
+- DECISION X13-WO12-REHEARSAL: 0, 1, infinities, nan and subnormal results stay, since every library gives exp(0) = 1 and log(1) = 0 exactly. A `bitwise_baseline` node is left out, as on a platform where its bits were not recorded (X07a ruling P2); `tests/x13` and `tests/f7` have none.
+- Reached: `exp` and `log` of `math` and `numpy`, from Python in the test process. Not reached: other functions (`expm1`, `log1p`, `log10`, `pow`), CasADi's compiled functions, the C++ kernels, CoolProp, SciPy, OpenBLAS (its kernel is chosen by `OPENBLAS_CORETYPE`), and processes that a test starts.
+
+| Run | `tests/x13` passed, failed | `tests/f7` passed, failed | Failed |
+| --- | --- | --- | --- |
+| seed 1, Haswell | 515, 1 | 324, 0 | A25's control [0.99] |
+| seed 2, Haswell | 516, 0 | 324, 0 | |
+| seed 3, Haswell | 515, 1 | 324, 0 | A34 |
+| seed 1, Nehalem | 515, 1 | 324, 0 | A18 [1e6 m³] |
+
+No failure is an exact pin of the reference platform, so nothing was repaired. The three are open, and their assertions are unchanged:
+
+- FINDING X13-WO12-KC2 (a run that does not converge). KC2 at 1e6 m³, `test_a18_kc2_tends_to_the_equilibrium[1000000.0]` and `test_a25_a_solver_with_a_wrong_equilibrium_constant_fails_v6`, assert CONVERGED. Of 20 seeds, LINE_SEARCH_FAILED in: A18 0 on Haswell and 2 on Nehalem; A25 [1.01] 0 and 1; A25 [0.99] 1 and 0. The largest residual left is 1.35e-9 to 2.81e-9 against the rate row's 1e-9 (one ulp of ĥ moves that row by 3.1e-9, ruling 2); in A18 the extent is right to 1.3e-15 mol/s. Ruling 13 read A18 as "stay" from 20 values of k_ref on Haswell. *Proposed default:* as at 1e7 m³, assert the extent, the notice and "not VERIFIED", and take the outcome from CONVERGED or LINE_SEARCH_FAILED; A25 at a smaller volume.
+- FINDING X13-WO12-A34 (a registered number that rounding decides). `test_a34_accuracy_and_the_floor_of_the_split` expects the exit `newton` at a stopping tolerance of 0. A state whose potentials round to exact equality meets 0 and is returned: under 21 of 41 seeds (0 to 40) one of VL2, VL3, VL4 does (accuracy 0 to 6.3e-16), EQ5 and TP3 under none. The test already leaves EQ3 and VL1 out for this reason. Ruling 13 read it as "a limit that nothing can meet"; 0 is met. *Proposed default:* a negative tolerance, which no state meets, if the controls admit it.
+- FINDING X13-WO12-HELD-BASES (not of rounding). `tests/f7/test_held_bases.py` does not import when it runs alone: `probe_units` is in `tests/f6`, which the file does not put on the path; it passes in one process with files that do. Its row above is with `tests/f6` on the path. Left to F7's branch, which works on these files.
