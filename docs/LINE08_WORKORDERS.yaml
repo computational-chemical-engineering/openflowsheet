@@ -862,6 +862,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:305'
     merge: null
     note: 'before the merge of wp/F7'
+  - id: 'F7-FIX-F'
+    aliases: []
+    package: 'F7'
+    source: 'CI run 52001246823; ~/.cache/line07/f7fixf'
+    closes: ['a trace gas that enters a full liquid vessel: the opening of the bubble hangs on rounding']
+    lane: Opus
+    status: running
+    order: 202
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-F.md'
+    judgment: null
+    merge: null
+    note: 'before the merge of wp/F7'
   - id: 'F7-MRG'
     aliases: []
     package: 'F7'
