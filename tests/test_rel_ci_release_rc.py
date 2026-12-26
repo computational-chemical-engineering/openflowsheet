@@ -25,7 +25,10 @@ import release_rc  # noqa: E402
 CI = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 WORKFLOW = yaml.safe_load(CI.read_text(encoding="utf-8"))
 JOBS: dict[str, Any] = WORKFLOW["jobs"]
-CHECK_IF = "${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}"
+CHECK_IF = (
+    "${{ !(github.event_name == 'workflow_dispatch' && "
+    "(inputs.release_rc || inputs.environments)) }}"
+)
 #: RP §6.10: the jobs a `release_rc` dispatch runs (with `ptc-r1` while the PTC-R1 item stands).
 RELEASE_RC_JOBS = {
     "rc-steps",
@@ -36,6 +39,7 @@ RELEASE_RC_JOBS = {
     "bundle-set",
     "bundle-replay",
     "ptc-r1",
+    "environments",  # X07b design section 7
 }
 
 
@@ -90,8 +94,36 @@ def test_a17_a_push_runs_check_and_no_rc_job() -> None:
         assert not runs & RELEASE_RC_JOBS
     assert "check" in _runs("workflow_dispatch", {"rc_alpha"})  # the legacy dispatches unchanged
     assert _runs("workflow_dispatch", {"rc_alpha"}) - {"check", "identity", "default-install"} == (
-        RELEASE_RC_JOBS - {"ptc-r1"}
+        RELEASE_RC_JOBS - {"ptc-r1", "environments"}
     )
+
+
+#: What each event and each dispatch input ran before the job `environments` (X07b), beside the
+#: suite's three jobs.
+SUITE = {"check", "identity", "default-install"}
+DISTRIBUTION = {"dist", "clean-install", "bundle-set", "bundle-replay"}
+OTHER_INPUTS: dict[str, set[str]] = {
+    "ensemble": {"ensemble", "ensemble-compare"},
+    "ptc_r1": {"ptc-r1"},
+    "a30_inventory": {"a30-inventory"},
+    "a89_repeats": {"a89-repeats"},
+    "rc_distribution": DISTRIBUTION,
+    "rc": DISTRIBUTION | {"rc-steps", "rc-coolprop", "rc-ensemble"},
+    "rc_alpha": DISTRIBUTION | {"rc-steps", "rc-coolprop", "rc-ensemble"},
+}
+
+
+def test_x07b_the_environments_dispatch_runs_its_job_alone_and_moves_no_other() -> None:
+    entries = WORKFLOW[True]["workflow_dispatch"]["inputs"]
+    entry = entries["environments"]
+    assert (entry["type"], entry["default"]) == ("boolean", False)
+    assert _runs("workflow_dispatch", {"environments"}) == {"environments"}
+    for event in ("push", "pull_request"):
+        assert _runs(event, set()) == SUITE | {"codehealth"}
+    assert _runs("workflow_dispatch", set()) == SUITE
+    assert entries.keys() == OTHER_INPUTS.keys() | {"release_rc", "environments"}
+    for name, jobs in OTHER_INPUTS.items():
+        assert _runs("workflow_dispatch", {name}) == SUITE | jobs, name
 
 
 def test_a17_the_junit_uploads() -> None:

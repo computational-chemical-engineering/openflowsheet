@@ -49,10 +49,16 @@ on:
         description: "M07a WO-5: the 0.2.0a1 release-candidate job, steps 1-10 (V02 alpha release spec §8.2), with the alpha's step 8; includes rc_distribution"
         type: boolean
         default: false
+      # X07b (docs/design/X07b-environments.md section 7): the job `environments` alone. It is also
+      # one of the `release_rc` jobs.
+      environments:
+        description: "X07b: build the nlp environment on Linux aarch64, Windows and macOS, and run its tests, G5 and the licence inventory (no other job runs)"
+        type: boolean
+        default: false
       # ADR 0055 D4.2, RP §6.10: the standing release procedure's RC jobs at this commit, and only
       # those: `rc-steps` (step 8 as the alpha's surface chain), `rc-coolprop` (item S07-F8),
       # `rc-ensemble` (step 6's aarch64 leg), `dist`, `clean-install`, `bundle-set`,
-      # `bundle-replay`, and `ptc-r1` while the line's PTC-R1 item stands (N-2). `check` (and so
+      # `bundle-replay`, `environments` (X07b), and `ptc-r1` while the line's PTC-R1 item stands (N-2). `check` (and so
       # `identity`) and `default-install` do not run: step 1 is the push run at C (RP §6.2).
       release_rc:
         description: "ADR 0055: the standing RC jobs (RP §6.10) at this commit; never re-runs check"
@@ -63,7 +69,7 @@ jobs:
   check:
     # ADR 0055 D4.2 (RP §6.10): a `release_rc` dispatch never re-runs the suite; step 1 reads the
     # push run at C. Every other event runs it as before.
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments)) }}
     # Plan §4.2 K05: the two structural-hash platforms are one Linux x86-64 and one of
     # {Linux aarch64, macOS arm64}. Linux aarch64 chosen (Frank, 2026-09-22); it is the
     # registered option, so no ADR is needed, and it varies the instruction set rather than
@@ -283,7 +289,7 @@ jobs:
     # suite: `openflowsheet` imports and every test that does not need the extra passes, and
     # those that do skip. One architecture suffices; the extra is a pure-Python question here.
     # Not part of a `release_rc` dispatch (RP §6.10: the RC jobs only).
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments)) }}
     runs-on: ubuntu-latest
     env:
       OPENBLAS_NUM_THREADS: "1"
@@ -321,7 +327,7 @@ jobs:
     # X07a: it runs when a `check` leg failed too (not on a `release_rc` dispatch, which runs no
     # `check`), and compares the legs that emitted their identity, at least two.
     needs: check
-    if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}
+    if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments)) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -678,6 +684,88 @@ jobs:
         with:
           name: a89-repeats-ubuntu-24.04-arm
           path: ${{ runner.temp }}/a89/
+          if-no-files-found: error
+
+  environments:
+    # X07b (docs/design/X07b-environments.md sections 5 to 7), order X07B-4: the optional `nlp`
+    # environment built and judged on the three platforms the RC's local steps do not cover. Never
+    # on a push. Every step is one call of `scripts/environments_leg.py`, whose text says what each
+    # judges (`all` runs them on any machine), and runs whatever the others did: the job is red if
+    # one failed, and one run then holds all there is to repair. The solver is refused on a platform
+    # that is not in `AUDITED_PLATFORMS`; the script lets it run here, and only here, by
+    # `scripts/unadmitted`, and each report made so says it. On a platform without a committed
+    # licence record `inventory` fails by design, with the record to review in the artifact.
+    if: github.event_name == 'workflow_dispatch' && (inputs.environments || inputs.release_rc)
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Check out without line-ending conversion
+        if: ${{ runner.os == 'Windows' }}
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the Windows lock
+        if: ${{ runner.os == 'Windows' }}
+        run: python -m pip install --no-deps --require-hashes -r requirements-windows.lock
+
+      # For the hand models (mpmath) that one of the modules runs outside the environment.
+      - name: Install locked dependencies
+        timeout-minutes: 6
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock
+
+      - name: Build the environment
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python scripts/environments_leg.py build --work "$RUNNER_TEMP/e" --report environments-report
+
+      - name: Verify it against its locks
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: python scripts/environments_leg.py verify --work "$RUNNER_TEMP/e" --report environments-report
+
+      - name: Probe its imports and libraries
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: python scripts/environments_leg.py probe --work "$RUNNER_TEMP/e" --report environments-report
+
+      - name: Run the nlp tests
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: python scripts/environments_leg.py tests --work "$RUNNER_TEMP/e" --report environments-report
+
+      - name: Solve NLP-1 four times (G5)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: python scripts/environments_leg.py runs --work "$RUNNER_TEMP/e" --report environments-report
+
+      - name: Take the licence inventory (G6)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: python scripts/environments_leg.py inventory --work "$RUNNER_TEMP/e" --report environments-report
+
+      # X07B-5 (gate G7) goes here: CoolProp and its modules, then the `lca` environment and its test.
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: environments-${{ runner.os }}-${{ runner.arch }}
+          path: environments-report/
           if-no-files-found: error
 
   dist:
