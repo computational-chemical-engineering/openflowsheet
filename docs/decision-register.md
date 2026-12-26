@@ -22334,3 +22334,19 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** Keeping `{sha256}` as a refused form: removing it after a release is a break, adding it is not.
 
 **What would reopen it.** B-4: X26. B-5: a store that finds documents by their hash.
+
+## R-1355: the index guard judges a singular block in the block's own scales, the notice in the fixed ones (2026-12-26)
+
+(2026-12-26; F7-R4; `docs/design/F7-rulings-R4.md` section 1.) At t0 and after every held solve `dae_index_unsupported` is decided on the algebraic block scaled by powers of 2 from the matching with the largest product, with R-1339's limit 1e-15. MEASURED: singular blocks at most 5.9e-17 (3600 blocks), sound ones at least 3.8e-3, whatever the flow. `dae_index_near_singular` and `check_steady_start` keep the fixed scales and 1e-8: a stream of 1e-9 mol/s converges with its enthalpy wrong by 7e-5, and a steady start washed by 1e-12 stays at its guess. Amends R-1339; closes F7-FIX-C-8 and -9.
+
+**Rejected.** Rows and columns to their largest entry: where the temperature changes the estimate still falls with the flow, and a sound start below 2e-14 is refused. The notice in the block's own scales: E-F7-4 (c) and (d) would lose it.
+
+**What would reopen it.** A sound block below 1e-13 in its own scales, a dependent one above 1e-15, or a unit with a row of rounding only: that one gets the notice, not the refusal.
+
+## R-1356: a transient checkpoint has the largest flows and the notices, and no slides (2026-12-26)
+
+(2026-12-26; F7-R4; `docs/design/F7-rulings-R4.md` section 2.) `largest` and `events.notices` are required members, written and read by F7 now; `events.slides`, always empty, leaves the body and the schema; `ledger.closure` stays optional until TX writes it, then it is required. A body without a required member is `checkpoint_incompatible(body)`; no release wrote one. MEASURED: with the largest flows forgotten, a vessel behind a back pressure 4e-7 above it ends `outlet_flow_reversal` at 40 s with a checkpoint every 10 steps and runs on to 150 s without. Replaces F7-FIX-C-3 and -4; closes F7-FIX-C-2.
+
+**Rejected.** Optional members with a meaning for their absence: a run that differs silently. The time of the last firing: no checkpoint is written while a slide is open, which delays it by some 16 steps at most.
+
+**What would reopen it.** An integrator that must stop inside a slide, or notices so many that the body is large.
