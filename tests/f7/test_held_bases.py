@@ -20,6 +20,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.append(str(Path(__file__).resolve().parents[1]))
+sys.path.append(str(Path(__file__).resolve().parents[1] / "f6"))
 
 from f2.probes import DEFINITION, FACTS  # type: ignore[import-not-found]  # noqa: E402
 from probe_units import binding, material, wiring  # type: ignore[import-not-found]  # noqa: E402
