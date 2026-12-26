@@ -312,3 +312,5 @@ Reversible by: reverting the commit.
 
 **DECISION X07B-7-8 (the orchestrator, after the report): the test of R-1063 names two jobs.** `test_ci_installs_the_windows_lock_on_the_windows_leg_only` allowed one installing step in the whole workflow; the job `reactor` has a Windows
 leg and needs the lock too. The test now asks it of `check` and `reactor`, each with the same guard, options and order. Reversible by: reverting the commit.
+
+**X07B-7, run 1 of 3 on Windows** (the orchestrator, 2026-12-26 12:54Z): dispatched at the commit of this line, `reactor=windows`. The push itself is marked to skip the full CI, which this branch does not need yet. Results follow here.
