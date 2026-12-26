@@ -186,6 +186,7 @@ from f6_cycle_schema_support import (
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
 from f7_runs_schema_support import without_f7_runs
 from f7_schema_support import F7_KIND_NOTE, F7_KINDS, F7_MOVED_TOOLS, without_f7
+from f7_submit_schema_support import F7_SUBMIT_OPERATIONS, without_f7_submit
 from f8_route_schema_support import F8_ROUTE, F8_ROUTE_SENTENCE, PRE_F8_ROUTES, without_f8_route
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
 from m02_schema_support import without_m02
@@ -215,6 +216,7 @@ PRE_MSG_MCP_OPERATIONS = sorted(
     - F3_OPERATIONS
     - X06_OPERATIONS
     - X11_OPERATIONS
+    - F7_SUBMIT_OPERATIONS
 )
 
 #: R-133: the served descriptions' digest after N1 and N2 (`harness.tool_descriptions_sha256`).
@@ -336,6 +338,14 @@ F7_RUNS_MOVED_TOOLS = {
     "validate_revision": {"inputSchema", "outputSchema"},
     "wait_job": {"outputSchema"},
 }
+#: F7-WO7b (ADR 0066 D11, D12): the served digest with `submit_run` and the progress of a run in
+#: time (`scripts/m07a_rc.py`'s `D_24`). Without them it is `F7_RUNS_SERVED_SHA256`.
+F7_SUBMIT_SERVED_SHA256 = "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332"
+#: The tools F7-WO7b moved, each with its moved members; `submit_run` is new.
+F7_SUBMIT_MOVED_TOOLS = {
+    name: {"outputSchema"}
+    for name in ("cancel_job", "get_job", "list_job_events", "list_jobs", "wait_job")
+} | {"submit_job": {"inputSchema", "outputSchema"}}
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -371,9 +381,16 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f7_submit(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F7-WO7b's additions (`without_f7_submit`), F7-WO7a's list."""
+    stripped = without_f7_submit(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f7_runs(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F7-WO7a's additions (`without_f7_runs`), F7-WO1's list."""
-    stripped = without_f7_runs(_tools(mcp))
+    """`_before_f7_submit` without F7-WO7a's additions (`without_f7_runs`), F7-WO1's list."""
+    stripped = without_f7_runs(_before_f7_submit(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1155,7 +1172,7 @@ def test_f7_runs_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
     """F7-WO7a (ADR 0066 D11): the served list is `F7_RUNS_SERVED_SHA256`; without the `run`
     operation, its job-result members and the new tasks and statuses it is F7-WO1's (c_23 onto
     c_22). Schemas only: no tool is added and no description moves."""
-    served = _tools(mcp)
+    served = _before_f7_submit(mcp)  # WO7b's c_24 postdates F7-WO7a
     stripped = _before_f7_runs(mcp)
     assert _digest(served) == F7_RUNS_SERVED_SHA256
     assert _digest(stripped) == F7_SERVED_SHA256
@@ -1164,6 +1181,24 @@ def test_f7_runs_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
         name: {key for key in tool if tool[key] != before[key]}
         for name, (tool, before) in moved.items()
     } == F7_RUNS_MOVED_TOOLS
+
+
+def test_f7_submits_surface_move_decomposes_onto_f7_runs(mcp: ModuleType) -> None:
+    """F7-WO7b (ADR 0066 D11, D12): the served list is `F7_SUBMIT_SERVED_SHA256`; without
+    `submit_run`, the three progress members and the `run` body's changed sentence it is F7-WO7a's
+    (c_24 onto c_23). One tool is added, after `submit_job`; no other description moves."""
+    served = _tools(mcp)
+    stripped = _before_f7_submit(mcp)
+    assert _digest(served) == F7_SUBMIT_SERVED_SHA256
+    assert _digest(stripped) == F7_RUNS_SERVED_SHA256
+    names = [t["name"] for t in served]
+    assert names.index("submit_run") == names.index("submit_job") + 1
+    kept = [t for t in served if t["name"] != "submit_run"]
+    moved = {t["name"]: (t, u) for t, u in zip(kept, stripped, strict=True) if t != u}
+    assert {
+        name: {key for key in tool if tool[key] != before[key]}
+        for name, (tool, before) in moved.items()
+    } == F7_SUBMIT_MOVED_TOOLS
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

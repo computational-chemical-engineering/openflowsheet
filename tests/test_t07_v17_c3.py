@@ -50,8 +50,9 @@ EFFECT_RIGHTS: dict[str, str] = {
     "submit_job": "execute",
 }
 #: Write operations added after c3's registration. The next V17 reference document carries each row;
-#: X11 (R-1109): fit_record -> {"right": "draft", "class": "register_record"}.
-POST_C3_WRITES: dict[str, str] = {"fit_record": "draft"}
+#: X11 (R-1109): fit_record -> {"right": "draft", "class": "register_record"};
+#: F7-WO7b (R-1311): submit_run -> {"right": "execute", "class": "submit_job"}.
+POST_C3_WRITES: dict[str, str] = {"fit_record": "draft", "submit_run": "execute"}
 
 
 # ---------------------------------------------------------------------------------- helpers

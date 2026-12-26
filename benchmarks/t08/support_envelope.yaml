@@ -304,9 +304,10 @@ axes:
     title: Interfaces
     statement: >-
       Python (`LocalApplication`), CLI, HTTP (`/v1`), and MCP over stdio and over streamable HTTP at
-      `/mcp` of `serve-http` (ADR 0078 D1); the forty operations
+      `/mcp` of `serve-http` (ADR 0078 D1); the forty-one operations
       of `OPERATIONS`, each on the transports listed (`explain`, ADR 0058 D7, reads the message catalogue
-      only; `get_stream_table`, ADR 0068, computes a finished run's stream table from its bundle and
+      only; `submit_run`, ADR 0066 D11, submits a job by its run kind and refuses a kind this build does not
+      run; `get_stream_table`, ADR 0068, computes a finished run's stream table from its bundle and
       stores nothing; `list_capabilities` and `check_admission`, ADR 0060 D11, read the extension
       registry only; the protocol `Records`, ADR 0061 D13 and X11 (`fit_record`), reads and writes the project's record
       store and rights register over the read-only legacy store; the protocol `Branches`, ADR 0078
@@ -357,6 +358,7 @@ axes:
       set_ambient_pressure: [python, cli, http, mcp]
       solve: [python, cli]
       submit_job: [python, cli, http, mcp]
+      submit_run: [python, cli, http, mcp]
       validate: [python, cli, http, mcp]
       validate_record: [python, cli, http, mcp]
       wait_job: [python, cli, http, mcp]

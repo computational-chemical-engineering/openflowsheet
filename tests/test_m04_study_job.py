@@ -27,6 +27,7 @@ from f1_schema_support import F1_OPERATIONS
 from f2_schema_support import without_f2
 from f3_schema_support import F3_OPERATIONS
 from f7_schema_support import without_f7
+from f7_submit_schema_support import F7_SUBMIT_OPERATIONS
 from f8_route_schema_support import without_f8_route
 from f8_schema_support import without_f8
 from m04_schema_support import without_m04
@@ -306,6 +307,7 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
             | F3_OPERATIONS
             | X06_OPERATIONS
             | X11_OPERATIONS
+            | F7_SUBMIT_OPERATIONS  # `submit_run`, ADR 0019 Amendment 11
         ):
             continue
         # MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062

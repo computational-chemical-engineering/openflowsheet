@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 #: `experiment` is ADR 0033 D9's (ADR 0019 Amendment 4, part 1; M02 design note §3.5);
 #: `surrogate_study` is ADR 0037 D6's (ADR 0019 Amendment 5; M04 spec §10.3); `optimize` is
 #: ADR 0071's (ADR 0019 Amendment 16; OPT design §4.10). `run` is ADR 0066 D11's (ADR 0019
-#: Amendment 11): the schema has it, and `JobRequest` refuses it until its body is built.
+#: Amendment 11).
 JobOperation = Literal["solve", "reproduce", "experiment", "surrogate_study", "optimize", "run"]
 JobStatus = Literal["queued", "running", "completed", "failed", "cancelled", "timed_out"]
 TerminalStatus = Literal["completed", "failed", "cancelled", "timed_out"]

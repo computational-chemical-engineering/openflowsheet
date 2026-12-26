@@ -381,6 +381,26 @@
         }
       ]
     },
+    "submit_run": {
+      "tool": "submit_run",
+      "file": "submit_run.md",
+      "sha256": "9cc5b1627e7e3a50301dc54dd3d68f3a0bc4e011cd9c0b0484121aaabeb529ea",
+      "characters": 1351,
+      "reviews": [
+        {
+          "review_kind": "design-lane",
+          "status": "pending_design_review",
+          "reviewed_by": null,
+          "reviewed_at": null
+        },
+        {
+          "review_kind": "human",
+          "status": "pending",
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      ]
+    },
     "validate": {
       "tool": "validate_revision",
       "file": "validate.md",

@@ -140,15 +140,20 @@ RUN_REQUEST: dict[str, Any] = {
 }
 
 
-def test_the_run_branch_is_in_the_schema_and_no_build_runs_it() -> None:
+def test_the_run_branch_is_in_the_schema_and_is_a_job_request() -> None:
     reference = "job.schema.json#/$defs/job_request"
     validate_document(reference, RUN_REQUEST)
     two = {"revision_id": "r", "sha256": "0" * 64}
     broken = {**RUN_REQUEST, "body": {**RUN_REQUEST["body"], "documents": {"revision": two}}}
     with pytest.raises(DocumentSchemaError):
         validate_document(reference, broken)
-    with pytest.raises(DocumentSchemaError, match="not executable"):
-        JobRequest.from_document(RUN_REQUEST)
+    # F7-WO7b runs it; a request keeps its document, the version as it was stated.
+    assert JobRequest.from_document(RUN_REQUEST).as_document()["body"] == {
+        **RUN_REQUEST["body"],
+        "policy_id": "default",
+        "options": {},
+        "resume_from": None,
+    }
 
 
 def test_the_job_result_of_a_run_has_its_members() -> None:
