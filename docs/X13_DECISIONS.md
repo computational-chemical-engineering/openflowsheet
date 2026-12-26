@@ -456,3 +456,7 @@ With V 0.3 m³ the first fault does not converge at `std.cstr`. No unit but `std
 - **Merge.** `main` (75d96e9a9) was already an ancestor of 24447c857. `wp/D08-T07` (2c9760235) merged; the one conflict was `docs/decision-register.md`, both sides kept in number order. No conflict in `src/`.
 - **Pins moved by the merge: none.** The merge changes no file of `src/`. `t07_reference.py --check` exits 0, and the 12 generator checks due since 24447c857 pass (`scripts/generator_checks.py --affected 24447c857`).
 - **Pins the support rows moved.** The four rows L-X13-1 to L-X13-4 need catalogue entries: `msg_catalogue.py sync-limitations` and `doc_pages.py` (four stubs, `complete: false`), which moves the catalogue's sha256 (ed3ac737 -> f3b89d8d) in two `message_entry` fixtures, re-taken by `t07_schema_fixtures.py --write`.
+
+## X13-CLOSE2-PIN (2026-12-26)
+
+- Cause: the source hash of `units_v2/manifest.py` in `compiler_sha256` (0584013d -> 3af63d52), changed by e5c4f1535 (F7-REVIEW-A, A1). The commit missed the two pins; the prepush at 9d52bdc7f found them. At a71357ffa, whose `src/` and `schemas/` differ in that one file only, both pins held. PERF-2: F1 27f83535, F5D 132d9c7f; `x_sha256` equal on all four samples, F4 unmoved.

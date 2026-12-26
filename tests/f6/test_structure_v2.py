@@ -380,7 +380,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 0584013d (X13-WO10: `material/vid.py` refuses a node of `x` or `xi` that is not a decimal
 #: without leading zeros; no rendered id changes; old d44d603b; `docs/X13_DECISIONS.md`
 #: "X13-WO10-PIN").
-COMPILER_SHA256_PIN = "0584013d7e1773397d2d09ed22baed12fb64d035ffe0d31050b574e0d0573efb"
+#: -> 3af63d52 (X13-CLOSE2: `units_v2/manifest.py` accepts a steady unit's `holdup_balance` row
+#: without a holdup column, as 0.7.1 did; old 0584013d; `docs/X13_DECISIONS.md` "X13-CLOSE2-PIN").
+COMPILER_SHA256_PIN = "3af63d521962f51c01af557adeaa256c28e0febd1c19bb0ae114ab9de02eb0ba"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
