@@ -497,3 +497,4 @@ FINDING TX-MRG-B: codehealth against 246a392d4: debt 6.00 -> 7.00, all in `stepp
 **MEASURED, the margin of `balance_source_unexplained`** (limit 1e-12 of the throughput) under error control: 0 on the cubic drum at 1e-4 and 1e-6 (5 closed balances) and in the boiling water, 4.1e-17 on the flooded drum.
 
 `tests/f7` 33 files and `tests/tx` 15 files pass (`test_policy.py` and `test_registered.py` after e50ab8601). mypy (662 files) and ruff clean. F0 PASS, M1 to M9. The checks of the registry, the message catalogue and the pages are clean.
+The surface files (messages, T08, T07, X13, F7's jobs, schemas, pages; 207 files): 6296 passed, 62 skipped, none failed. Not run there, by their marks: `test_f7_optimize_resume_nlp.py` (1 test) and `test_m05_projection.py` (68). `scripts/generator_checks.py --affected 246a392d4`: 31 of 31 pass.
