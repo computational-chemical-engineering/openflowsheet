@@ -22230,3 +22230,67 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** The notice for both: an index above 1 then runs.
 
 **What would reopen it.** FINDING F7-FIX-A-5: rounding mostly leaves a singular block an estimate of 1e-18 to 1e-20.
+
+## R-1319: a trajectory row holds the fields its integrator needs (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) The writer takes the names of optional fields; `order` is a double like the rest, `s` and `slope_length` are absent without a control of arc length. `rows_per_chunk` follows from the width of the row, where D13 has `1 + n k`.
+
+**Rejected.** Fixed columns, half of them empty for most runs.
+
+**What would reopen it.** An integrator that needs a field of another type.
+
+## R-1320: what a checkpoint of a run in time stores (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) Canonical inputs only: the state, the past rows, the signature, the re-arm state of each watch, the counters, the ledger's partial sums. Every point is opened again from them, in the running job too, so that both go on from the same state (note 3.4, option B).
+
+**Rejected.** Storing solver objects or iterates: they do not come back bitwise in another process.
+
+**What would reopen it.** The re-opening's cost (FINDING F7-WO8-4).
+
+## R-1321: where no checkpoint is written (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) Not at the horizon, not at a step that ends in a group, and not while an event is approached from one side: it waits for the next accepted step.
+
+**Rejected.** Storing the search's own state as well.
+
+**What would reopen it.** A run that approaches an event for more steps than its cadence.
+
+## R-1322: the loop gives `on_row` its state, and the recorder makes the interval rows (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) `dynamic/record.py` interpolates between accepted steps and never changes a step. It also records the rows of order 0, of a checkpoint and of the end. A checkpoint's rows are the same whether or not the run is resumed there.
+
+**Rejected.** Steps cut to the record's times: the record would change the result.
+
+**What would reopen it.** TX's `run_rows.py`.
+
+## R-1323: the output names of a run in time (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) `run/trajectory/chunk-<k>.bin`, `run/trajectory/manifest-<k>.json` beside each checkpoint, `run/trajectory/manifest.json` at the end, `run/checkpoints/checkpoint-<k>.json`. A resumed job writes only its own chunks; its manifests name the earlier ones too, which stay with the jobs that wrote them.
+
+**Rejected.** One manifest that is overwritten: an artifact's SHA-256 is fixed when it is announced.
+
+**What would reopen it.** An archive of a job without the jobs it resumed.
+
+## R-1324: `resume_from` is checked at admission and again in the job (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) Existence, kind, SHA-256 and a path inside the project, at `/resume_from`. The envelope is compared in the job, where the model is compiled: `failed` with `unsupported`, `checkpoint_incompatible(<field>)`. `job_sequence` is recorded, not compared.
+
+**Rejected.** Compiling the model at admission.
+
+**What would reopen it.** A client that needs the field before the job runs.
+
+## R-1325: a resumed optimisation repeats the production solves, not the optimiser (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) A completed start's files are checked by their directory hash (`bundle_sha256`) and Ipopt's answer is read from `optimizer.json`. The solves at the start and at the candidate are made again: the report reads their certificates and held systems, which no file holds.
+
+**Rejected.** Restoring certificates from the bundles: a second way to make a certificate.
+
+**What would reopen it.** Production solves that cost more than the optimiser.
+
+## R-1326: `optimize` has an optional `resume_from`; the served list is link c_25, `d4ae6609…` (2026-12-26)
+
+(2026-12-26; F7-WO8; build lane; `docs/F7_DECISIONS.md` "F7-WO8".) Absent from the canonical bytes when it is null, so stored requests keep their SHA-256. Its checkpoints are `<job_id>:checkpoints/<start>.json`, outside the record, whose manifest and identity do not move. With it and D12's artifact kinds the served tool list moves; without them it is c_24's `558eb7c8…` again.
+
+**Rejected.** A checkpoint as a member of the record.
+
+**What would reopen it.** A second optional member with the same need.

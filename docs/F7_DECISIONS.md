@@ -742,3 +742,31 @@ Proof: with the hashes before A1 of the changed files of `COMPILER_MODULES` forc
 **codehealth** against f67f37698: debt 119.60 -> 119.60. FAIL on four `repo-layers` lines: `units_v2` has no layer (F8 CI1-1's question), so each import by `holdups.py`, `manifest.py` and `manifest_holdups.py` of `registry.tokens`, `serialize` or `units` counts as one. `units_v2/points.py`, `manifest.py` and `compile.py` have such imports at the base.
 
 **Closing run** at 03516bdae, the brief's suites with PERF-2, FB-04 and the `application_results` test: 1,170 passed, 3 failed, 12 skipped, 3 xfailed. One is the known red `test_t08_w2_description_reviews` (`submit_run`). Two cases of `test_stepper.py` were a fault of item 6, repaired in c954f159b: a problem without zero-flow forms was asked for its specifications. `tests/f7` and `test_structure_v2.py` run again there: 586 passed, 4 skipped (the long runs).
+
+## F7-WO8 (trajectory, checkpoint, resume), 2026-12-26, base e8ef3e1a9
+
+New: `dynamic/trajectory.py`, `checkpoint.py`, `resume.py`, `reopening.py`, `run_rows.py`, `record.py`, `runs/time_files.py`, `studies/nlp/resume.py`; five schemas. Register: R-1319 to R-1326.
+
+**MEASURED F7-WO8-1, the deciding check.** A run and its resumption in a new process; chunks, later checkpoints, manifests, ledger and end record compared as bytes (`tests/f7/test_resume.py`, three checkpoints per case; the table is a script's, over all of them, run before `record.py` stood between the loop and the writer).
+
+| Case | Order | Checkpoints equal |
+| --- | --- | --- |
+| tank (no property kernel), h = 0.25 s, every 9 steps | 1 | 12 of 12 |
+| same | 2 | 12 of 12 |
+| drum (cubic), h = 2 s, every 10 steps | 1 | 5 of 5 |
+| same | 2 | 5 of 5 |
+
+The drum's first checkpoint is one step after liquid appears (11.352 s at order 1, 11.152 s at order 2), its last one step after it leaves (62.153 s, order 1).
+
+**Tests seen to fail.** History rows dropped, a watch's re-arm state dropped, a counter dropped: each gives other bytes (`test_what_is_dropped_from_the_body_is_seen`). The re-opening left out in the running job, in a script: 15 files of the drum differ. The tank then shows no difference: it carries nothing beside its inputs, so only the drum tests the re-opening.
+
+- **FINDING F7-WO8-2.** At order 2 the third past row is stored and read by nothing in F7's step formula. Its loss alone is not seen.
+- **DECISION F7-WO8-3.** A resumed `RunResult` lists what follows the checkpoint; `groups_before` counts the groups before it. The earlier job has their records. TX-WO6 must join them for its result.
+- **FINDING F7-WO8-4 (Q-7).** Checkpoints take 11.6 % of the running time at the default cadence of 100: drum, h = 0.2 s, 402 steps in 96.9 s, 5 checkpoints in 11.2 s. One costs 2.24 s, as much as about 10 steps, nearly all of it the re-opening. Above the 5 % of Q-7, so the default should rise, to about 250 on this case. Not changed here.
+- **MEASURED F7-WO8-5, `run` job.** With the probe kind: chunks, manifests and checkpoints are output events before the end; a run lost twice and resumed twice has the uninterrupted run's chunks byte for byte, and its manifest but for `run_id`. Another input, model or extension set: refused by field name.
+- **MEASURED F7-WO8-6, `optimize`.** OPT-A2 with 4 starts, killed after 2: Ipopt runs from starts 2 and 3 only, and the report is equal but for `wall_time_s`. A changed file of a completed start: `checkpoint_incompatible(bundle_sha256)`, nothing runs. The last checkpoint of a finished job: no start runs, the same report.
+- **DECISION F7-WO8-7.** `transient` has its `checkpoint_schema` and `partial_artifacts` and stays `declared`; its route's `factory` stays empty until TX has one.
+- `scripts/t08_b50_surface_fixture.py` cannot run in this clone: commit c7bbc98 is not in it. Its fixture is of that commit and does not depend on this work.
+- **DECISION F7-WO8-8.** A row of order 0 may have `s` above 0, the start step of D08-TX-R3 (TX design, section 7). Schema, writer and reader never required 0; a test holds it. Without a slope length such a row is written, and read back, with 0.0.
+- **F7-WO8-PIN (taken).** Served list 558eb7c8 -> d4ae6609 (c_25), nine response snapshots, the registry's digest (the `checkpoint_schema` and `partial_artifacts` of two run kinds), the catalogue's digest f07a9834 -> 7f76994f (one text completed, two added). Proof: with the seven kinds and `resume_from` taken out, the served list is 558eb7c8 again and every response its earlier snapshot. `compiler_sha256` does not move: no file of `COMPILER_MODULES` changed.
+- **DECISION F7-WO8-9.** The new schemas' digest names are in an addendum of their own, `benchmarks/f7/numerical_policy_external.yaml`, as F6's are; policy v2 keeps its bytes.
