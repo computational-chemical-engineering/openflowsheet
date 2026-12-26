@@ -1180,13 +1180,26 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-S_G-LAST'
     closes: ['an independent check of the scale in the band of an event (D08-TX-R5)']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 203
     branch: null
     brief: 'docs/briefs/LINE08-D08-TX-CHECK6.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:296'
     merge: null
     note: 'the first free slot; before TX-WO2d is judged'
+  - id: 'D08-TX-R6'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-check6.md'
+    closes: ['the text of the band and of ADR 0083 Amendment 1, corrected; a card draft']
+    lane: specifier
+    status: running
+    order: 205
+    branch: 'wp/D08-TX4'
+    brief: 'docs/briefs/LINE08-D08-TX-R6.md'
+    judgment: null
+    merge: null
+    note: 'before the card for Amendment 1'
   - id: 'TX-WO2d'
     aliases: []
     package: 'TX'
