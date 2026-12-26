@@ -1,5 +1,5 @@
-"""X07b (design section 4.4, "Schema"; R-1349): the decomposition function of the surface move of the
-report's optional member `environment_record`. Not collected.
+"""X07b (design section 4.4, "Schema"; R-1349): the decomposition function of the surface move of
+the report's optional member `environment_record`. Not collected.
 
 X07B-3a adds `environment_record` to `solver.environment` in `optimization-report.schema.json`. A
 job's result embeds that report, so the served MCP tool list carries the member in

@@ -225,3 +225,46 @@ exists, and 0.4's to 0.7's name this one for item `E01-G5-lca`. The line files a
 `OPENBLAS_NUM_THREADS` set gave 1 failure: the fixture records them as unset). In the new `lca`: `test_e01_b_brightway.py` 4 passed, the three others of item `E01-G5-lca` 40 passed.
 `t08_dist.py`: PASS, eight lock files in the wheel. The wheel in a bare venv outside the checkout: `build nlp --project <wheel>` 0, `verify` 0, also from the built environment itself, where
 `audited_solver()` is available. Not run: `release_rc_local.py` step 17.
+
+## X07B-3a: the environment record decides whether the optimiser is available
+
+**DECISION X07B-3a-1: the record's problem is named whenever there is one, also where the extra is absent.** So a default install's detail text now ends with the command that builds the environment, and the five fixtures
+that carry the text are re-taken. The record is compared with the machine's own platform id, not with the one a test gives `audited_solver`. Alternative: only where the extra is present, as the platform's
+clause (OPT review M6); then the text a user without the environment reads has no command. The text names no platform, so it is the same on the four. Reversible by: one condition in `audited_solver`.
+
+**DECISION X07B-3a-2: the judgement of the loaded libraries is a module of its own, `studies/nlp/loaded_stack.py`.** `greybox` imports cyipopt, so nothing in it can be tested in the default suite; the new module
+imports neither cyipopt nor CasADi, and its functions take lists of paths, so all four legs test all three systems' file names. `greybox` keeps `environment_problems` and `openmp_runtimes` as imported names.
+Reversible by: moving the functions back.
+
+**DECISION X07B-3a-3: small readings of section 4.4.** `mkl_*` includes `libmkl_*`, its name on Linux and macOS. Library names are matched without regard to case. Loaded paths are resolved first: a loader reports
+the path it was asked for, with `..` in it. `m03_nlp_check.sh` runs `verify` on its prefix first and exits 2 when that fails; it took the prefix as an argument already.
+
+**FINDING X07B-3a-4: `.venv-nlp` of the root checkout is refused once this lands on `main`** (it has no record; tried: exit 2, nothing written to it). Whoever holds it then removes it and builds it again, from `main`:
+`PYTHONPATH=src .venv/bin/python -m openflowsheet.environments build nlp --prefix .venv-nlp --cache .reference-downloads/m03-ipopt --project none`. Branches without this change can use the new one too: its
+packages are the same (X07B-2-5). `scripts/generator_checks.yaml` keeps that path; its `common_inputs` has `pyproject.toml`, so both inventories were due by themselves.
+
+**FINDING X07B-3a-5: the standing acceptance M03 N1 lapses at the next release candidate.** Its scope includes `extract:pyproject_extra:nlp`, which is now `["cyipopt==1.7.0"]`, and the audit document and inventory.
+No package was added. `release/acceptances.md` is not edited: the user accepts again at the release.
+
+**FINDING X07B-3a-6: a changed `nlp` lock now needs the two solved fixtures re-taken**, because they carry the lock hashes. Public text on Pyomo in `docs-site` and the message catalogue stays with X07B-6 (X07B-1-7).
+
+**DECISION X07B-3a-7: the served surface moves, `01991c15` to `123fb2a8`, link c_22 (R-1349).** A job's result embeds the report, so the optional member shows in `get_job_result`'s output schema and in the six
+responses that embed a job; without the member all are the earlier digests exactly. `wp/F7` and the branches from it have a c_22 of their own (F7-A1): whichever merges second renumbers its link and re-takes
+its digest. Alternative: serve the job schema without the member, which would make a result differ from its schema. Reversible by: the schema and the link's commit together.
+
+**MEASURED X07B-3a-8 (Linux x86-64, 2026-12-26; an environment built for this order, `verify` 0).**
+
+| Check | Result |
+| --- | --- |
+| G4: no extra, no record, another lock hash | each `NLP_SOLVER_UNAVAILABLE` with its own text; neither the adapter nor cyipopt imported, so no Ipopt call; `tests/test_x07b_availability.py`, default suite |
+| `m03_nlp_check.sh` on the `mark.nlp` modules | 217 passed, 225 deselected in 208.93s (0:03:28), both inventories reproduced, exit 0 |
+| reports before and after, one environment, wall times blanked, floats by `repr` | `opt_m03_dump.py --nlp` 4651 values, the eight requests of `benchmarks/opt/requests` 2445: ten differences, each the new `environment_record` (NLP-1, NLP-INF, E01-TAC, seven OPT reports; OPT-C0 is `UNSUPPORTED` before and after, without a solve) |
+| default suite, 157 files | 4325 passed; the four files that failed failed on the served digest (X07B-3a-7) and pass with the link: 207 passed with `test_x06_mcp_http.py` |
+| `corpus_identity.py --check`; mypy; ruff | PASS; 583 files, no issue; clean |
+| `codehealth diff` against 4fea93fd3 | PASS, debt 30.20 to 30.20 |
+
+Run without a module list, `m03_nlp_check.sh` stops at collection: twelve modules import mpmath, which that environment does not have. The release procedure gives it the `mark.nlp` modules, as here.
+Not run: Windows, macOS and aarch64 (their file names are tested on lists only); `release_rc_local.py`. `codehealth diff` names line references into `pyproject.toml`, the envelope and `greybox.py` in past specifications that moved by a few lines; not edited.
+
+Re-taken documents: the five fixtures with the refusal text; `nlp_1_solved.json` and `nlp_inf_solved.json` (the new member, and wall times); both Ipopt inventories (gate G6 lists the shorter extra);
+`docs/support-matrix.md` (U05 names an environment without the record).
