@@ -22377,3 +22377,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A smaller floor; leaving small columns out (section 3).
 
 **What would reopen it.** The user's answer on the amendment's card.
+
+## R-1367: the band of a linear event: the class is defined by the function, and what the band cannot decide is accepted and said (2026-12-26)
+
+(2026-12-26; LINE08-D08-TX-R6 after D08-TX-CHECK6; Proposed Amendment 1 of ADR 0083, A1-2; `docs/design/TX-design.md` 2.6; `docs/reviews/LINE08-TX-check6.md`.) A linear event is a sum of constants times algebraic columns plus a part that reads none. The structure cannot see a jump in a unit's own Python function; that is a stated limit, without code, since no unit has one and the band can only get wider by it. One event of a function that opens in its band, and the order of two events within the time their functions need to cross their bands, are accepted, with an action too. `event_in_band` is given only where the memory is `in_band` at the last state.
+
+**Rejected.** Leaving out functions by the operations in their graph, or refusing them: code for a case that does not exist, and neither band is right at a jump. The notice for every function that ends inside its band: it doubts events that are recorded. A message at the opening for an event with an action: it would come in the common, sound case.
+
+**What would reopen it.** A unit whose event function has a comparison, sign, floor or fmod; a flowsheet in which the order of two near events decides the outcome; the user's answer on the amendment's card.
+
+## R-1368: the further update of a settled state is part of Amendment 1 and no promise in rtol (2026-12-26)
+
+(2026-12-26; LINE08-D08-TX-R6; Proposed Amendment 1 of ADR 0083, A1-6; `docs/design/TX-design.md` 2.6; `docs/TX_DECISIONS.md`, TX-WO2e and TX-WO2f; built in 9525e0168.) Where a declared event reads an algebraic column, the state after one more update with the matrix at hand is stored, booked and read. A run with such an event so has other digits than the same run without it. At rtol = 3e-5 it leaves 9.2e-11 of the size of a pressure where `event_noise` says 1e-11.
+
+**Rejected.** A new matrix at every state, or only near zero of an event: the cost (TX-WO2e-5, TX-WO2f-1). A larger `event_noise`: the noise between the measured tolerances has no bound from which to take it.
+
+**What would reopen it.** A false linear event at a tolerance of TX-WO2d's table; a flowsheet with an event on the pressure of a full, cold vessel near 1 bar (section 11 of the note has the way).
