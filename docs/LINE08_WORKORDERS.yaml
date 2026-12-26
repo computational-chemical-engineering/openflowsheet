@@ -183,11 +183,11 @@ workorders:
     source: 'docs/X13_DECISIONS.md, X13-WO12-KC2 and -A34'
     closes: ['A18, A25 and A34 hold on every platform']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 174
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-D08-X13-R8.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:266'
     merge: null
     note: 'before the next push of wp/X13'
   - id: 'X13-WO13'
@@ -868,11 +868,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['close-out; E-F7-5 (a), (c) and E-F7-6 to X26']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 210
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:269'
     merge: null
     note: ''
   - id: 'D08-TX'
@@ -1141,11 +1141,11 @@ workorders:
     source: 'docs/design/TX-design.md section 11 (R5)'
     closes: ['decides whether TX-WO2d builds S_g']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 193
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2f.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:268'
     merge: null
     note: 'before the card of ADR 0083 Proposed Amendment 1'
   - id: 'TX-WO2d'
@@ -1160,7 +1160,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'needs D08-TX-R5 and TX-WO2c'
+    note: 'S_g with the kept iteration (TX-WO2f missed); needs a brief'
   - id: 'F7-FIX-B'
     aliases: []
     package: 'F7'
