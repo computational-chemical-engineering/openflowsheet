@@ -358,3 +358,37 @@ Measured in a trial copy, `~/.cache/line07/txwo2e.hi7s` (scripts `t/`, logs `log
 - **For the orchestrator, not decided here.** S_g alone does not cure 3e-5 either: R5 has one false event there with it (2.0e-8 bar of band against 2.9e-6 bar of noise). Three ways: S_g as the brief says, with that known miss; the fresh iteration with the signed band, which meets (a) and (b) here but is not the rule under trial and costs a Jacobian per solve; S_g with the kept iteration, where 9.2e-11 of the size is just inside a band of 1e-10 (arithmetic, not run).
 - **Known limit, not measured again.** A vessel without vapour near 1 bar: 4e-10 bar of rounding of its contents (R5), over the signed band; no iteration takes that away.
 - **NOT VERIFIED.** The noise of the state after a group (it comes from the re-initialisation, not from this corrector). A real flowsheet with two vessels. Other tolerances than these nine; events with an action under the rule; `tests/tx` and `tests/f7` with it.
+
+## TX-WO2f (a new matrix only where an event is close to zero), 2026-12-26, base a210253d5
+
+Measured in a trial copy, `~/.cache/line07/txwo2f.W6JC` (scripts `t/`, logs `logs/` and `logs1/`); nothing of it is in `src/`. The rule ("near"): after the corrector has settled, an event function g that has algebraic columns and has |g| <= T = 0.1 rtol S asks for one update with a new matrix at that state, which is judged again, and stored, booked and read. S = sum_j |dg/dx_j| (|x_j| + s_j) at the settled state.
+
+- **FINDING TX-WO2f-1 (the criterion is not met: (a) and (b) hold, (c) fails).** (c) fails on both numbers: TX-9B at 1e-4 has 10.6 % more Jacobians (209 for 189, limit 10 %), and three of the four small tank cases take 5.3 to 13.4 % more time (limit 5 %; TX-4 4.4 %). By the brief's rule TX-WO2d builds S_g together with the kept iteration, and the miss at 3e-5 is judged on it. T was 0.1 rtol S throughout; no number forced another.
+- **MEASURED TX-WO2f-2 (events, criterion (a)).** The emulated pair has no false event at any of the nine tolerances, in the water vessel and in the drum. Its g is zero to the rule, so every state is refined: this run is "fresh" again and does not test the threshold T. R5's table (1e-4 and 1e-6, rising and falling): 15 of 17 functions agree with the crossings of the stored rows in all four runs; the two that differ are R5's below the floor of their kind (level - 1e-8, 1e-12 P). Added here, because it does test T: 24 thresholds on the pressure, each falling and rising, at the nine tolerances in both vessels: 38 events a run in the water vessel, 27 to 29 in the drum, none false or missed against the rows.
+- **MEASURED TX-WO2f-3 (noise, criterion (b)).** 22 runs (18 with thresholds, 4 of the table), 6390 states, 3458 refined. The kept state is compared with up to five updates with new matrices, the settled state with one.
+
+  | | inside T | outside T |
+  | --- | --- | --- |
+  | functions read | 8378 | 134339 |
+  | worst | noise 7.6e-15 of the size (phi 1e-11; water, 1e-5) | no sign differs, of g or of g plus or minus the band |
+  | margin | over phi nowhere | error of g at most 1.0e-4 of abs(g) (water, 3e-5) |
+
+  In the emulated pair the noise is at most 8.2e-15 (water, 1e-6). **Not decided: 4 states**, one each in the drum with thresholds at 3e-4, 1e-4, 6e-5 and 3e-5: the property method refuses the update with a new matrix there (`DomainError`, a phase of amount fraction 1e-13 to 1e-14 is removed). The rule did not ask for it at these states (no refinement raised in a rerun of the four). With infinite slopes, 502 readings of sqrt(level) more: no sign differs.
+- **MEASURED TX-WO2f-4 (cost, criterion (c); near against before, "fired" the number of refined states).** Time is the least of 3, one process, on a shared machine; the ranges of the drums are from the first batch, those of the tanks from the second, where the slopes of a linear function are evaluated once.
+
+  | case | Jacobians 1e-4, 1e-6 | evaluations | time | fired of solves |
+  | --- | --- | --- | --- | --- |
+  | cubic drum | +8.2, +1.7 % | +3.6, +0.9 % | +0.1, -0.3 % | 5 of 74, 2 of 120 |
+  | flooding drum | 0, 0 | 0, 0 | +0.7, -0.3 % | 0, 0 |
+  | flooding drum, vapour back | 0, 0 | 0, 0 | 0.0, +0.1 % | 0, 0 |
+  | TX-4 | +6.9, +3.9 % | +2.3, +1.3 % | +3.6, +4.4 % | 11 of 159, 12 of 304 |
+  | TX-9B | **+10.6**, +6.1 % | +3.5, +3.3 % | **+5.3, +6.2 %** | 20 of 189, 18 of 362 |
+  | TX-7B | +7.3, +3.2 % | +2.5, +1.1 % | **+13.4, +10.5 %** | 9 of 124, 7 of 216 |
+  | TX-3, event on y | +7.1, +4.2 % | +2.4, +1.5 % | **+10.5, +7.6 %** | 3 of 42, 3 of 71 |
+
+  The tank runs last 0.1 to 2.2 s, so 13.4 % is 0.04 s. Their first batch, with the slopes evaluated at every state, gave +4.2 to +20.8 %. The drums, whose property evaluations cost, show no change over 0.7 %.
+- **MEASURED TX-WO2f-5 (the worst case).** The cubic drum with an event that stays within T for the whole run (the sum of the vapour's component flows less its total flow, less 0.05 rtol mol/s) is refined at 63 of 68 and 114 of 115 solves: +95.5 and +99.1 % Jacobians, +32.5 and +34.5 % evaluations, +12.6 and +11.0 % time, the cost of "fresh". No event fires.
+- **FINDING TX-WO2f-6 (functions that are not linear).** S is large where a slope is: with log10(level + 1e-12), level / (level + 1e-6) and sqrt(level) declared, 200 to 303 of the 273 to 443 states of a table run are refined. For sqrt(level) at level 0 the slope is infinite; the trial counts that as close to zero (49 to 201 states a run). `WatchReader` cannot evaluate it: `FunctionalProblem.gradients` raises `TwinEvaluationError` there, so the trial reads the entries directly.
+- **MEASURED TX-WO2f-7 (bits).** The 16 runs without such an event have the hash of the unchanged head, in every mode. Each case of the cost table gives one hash of all rows in its three runs. The second judgement refused no refined state in any run.
+- **What the rule would change in `dynamic/`** (for the choice, not built): `reader.py` g, slopes and S of the event functions with algebraic columns; `row_corrector.py` the update with a new matrix, judged again; `trials.py` the time of the solve handed to the corrector; `stepper.py` the wiring.
+- **NOT VERIFIED.** A smaller T (it would refine fewer states; not run, the brief fixes T). A real flowsheet with two vessels. Events with an action under the rule; the state after a group; a run in which the property method refuses the refinement that the rule asks for; `tests/tx` and `tests/f7` with it.
