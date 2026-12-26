@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/trajectory-manifest.schema.json",
+  "title": "TrajectoryManifest",
+  "description": "ADR 0066 D13 and Amendment 1 (A-10): the manifest of a run in time's trajectory (`dynamic/trajectory.py`). Chunk `index` is the file `trajectory/chunk-<index, 6 digits>.bin`: `rows` rows, each the `fields` in order, `x` being the `variable_count` columns in the problem's variable order, every number a big-endian binary64 double with signed zeros as +0.0. `order` is 0 for an initial or re-initialised state. `s` is the time since the last restart, `slope_length` the length of the slope row at order 0 (0.0 in the other rows); both are absent for an integrator that has none. A reader checks the size and the SHA-256 of a chunk before it decodes it. `complete` is false in a manifest written beside a checkpoint. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "trajectory_format",
+    "run_id",
+    "model_version",
+    "variable_ids_sha256",
+    "variable_count",
+    "fields",
+    "encoding",
+    "rows_per_chunk",
+    "chunks",
+    "complete"
+  ],
+  "properties": {
+    "trajectory_format": {
+      "const": "openflowsheet-trajectory-v1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "variable_ids_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The document SHA-256 of the list of the variable ids, in order."
+    },
+    "variable_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fields": {
+      "enum": [
+        [
+          "t",
+          "order",
+          "x"
+        ],
+        [
+          "t",
+          "s",
+          "order",
+          "x"
+        ],
+        [
+          "t",
+          "order",
+          "slope_length",
+          "x"
+        ],
+        [
+          "t",
+          "s",
+          "order",
+          "slope_length",
+          "x"
+        ]
+      ]
+    },
+    "encoding": {
+      "const": "ieee754-be-v1"
+    },
+    "rows_per_chunk": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The most rows of a chunk; a checkpoint and the end of the run close one early."
+    },
+    "chunks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "t_first",
+          "t_last",
+          "rows",
+          "sha256",
+          "size_bytes"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "t_first": {
+            "type": "number"
+          },
+          "t_last": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  }
+}
