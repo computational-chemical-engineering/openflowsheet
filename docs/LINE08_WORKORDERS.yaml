@@ -959,13 +959,26 @@ workorders:
     source: 'docs/design/TX-design.md section 13 (wp/D08-TX3)'
     closes: ['check of rulings 1 to 4 of D08-TX-R3']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 198
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:219'
     merge: null
     note: 'before TX-WO2c'
+  - id: 'D08-TX-R4'
+    aliases: []
+    package: 'TX'
+    source: 'docs/briefs/LINE08-D08-TX-R4.md'
+    closes: ['rulings 1 and 3 of D08-TX-R3 again: start step, its row, scale of the band']
+    lane: architect
+    status: running
+    order: 198
+    branch: 'wp/D08-TX3'
+    brief: 'docs/briefs/LINE08-D08-TX-R4.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO2c and the card'
   - id: 'TX-WO2c'
     aliases: []
     package: 'TX'
@@ -978,7 +991,7 @@ workorders:
     brief: 'docs/briefs/LINE08-TX-WO2c.md'
     judgment: null
     merge: null
-    note: 'needs D08-TX-CHECK4; before TX-WO5'
+    note: 'needs D08-TX-R4; before TX-WO5'
   - id: 'F7-FIX-B'
     aliases: []
     package: 'F7'
