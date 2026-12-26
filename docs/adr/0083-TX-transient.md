@@ -98,6 +98,17 @@ is an object in the run's process, **so 0.8 cannot connect an FMU or another ext
 Nothing released changes. The kind `transient` was `declared` and refused; `std.*.dynamic` were in tests only. New schemas: `transient-options`, `transient-result`, `decision-record`. New optional members: `exchanges` in the scenario, `interfaces` and `closure_worst` in the balance ledger, all absent where unused. The registry digest and the served
 surface move; their pins are re-taken in commits of their own. Option and checkpoint-body schemas are preview until the 0.9 rehearsal.
 
+## Proposed Amendment 1 (2026-12-26, LINE08-D08-TX-R3; not accepted, waits for the user)
+
+The first run with a property kernel (TX-WO2b) ended where the liquid appears. Reasons, numbers and rejected alternatives: `docs/design/TX-design.md` 2.5, 2.6, section 3 ("Floor of gross"), 7 and 13. The accepted text above is unchanged.
+
+- **A1-1, added to D2.** Where the phase set or the routing of the next step is not the one in which the state was solved, one step of order 1 and of 1e-3 of the first length (longer, tenfold, when refused) is solved from that state in the new set. The restart keeps the differential columns, X_c and the ledger's integrals of the state and takes the algebraic columns and the slope from that step, which is then dropped.
+- **A1-2, in D4,** "of the function's scale" reads: of the largest of the function's nominal, its threshold (the part of it that is no column), and the sum of abs(derivative) (abs(value) + nominal) over the algebraic columns it reads, all at the opening state.
+- **A1-3, added to D3 and D7.** Gross is not taken below atol_q/rtol of the column, nor the certificate's bracket below that times a. The certificate names the columns that were judged so. What can pass unseen is 1e-10 atol_q/rtol, never more than atol_q.
+- **A1-4, added to D7.** A row of order 0 with s > 0 is the step of A1-1; the certificate checks it as a solved state and as a step. The notice `state_jump(<point>)` is given where the enthalpy or the pressure of a point moved by more than 10 weights in it. A checkpoint is not written between a group and the next accepted step.
+
+*Exit test:* order WO2c of the note, section 9.
+
 ## Defaults on the card (the user's to change)
 
 1. The ledger rule changes (D3). "The rule you signed keeps the balance exact, but it can spoil the amount of a substance of which very little is present while much passes through, and then the run crawls or stops. New rule: the amount is the one the solver finds. The result of the balance itself is kept beside it and is used only to carry the balance to the next step.
