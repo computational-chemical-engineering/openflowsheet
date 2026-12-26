@@ -22318,3 +22318,36 @@ leaves the callback and is printed. 25,533 accepted and 225 refused evaluations 
 **Rejected.** Redirecting stderr during a run (hides real errors); a repair for the dynamic problem only.
 
 **What would reopen it.** A CasADi version that evaluates callbacks in parallel, or one that does not print.
+
+## R-1327: the numbers of `bdf.variable` stand in the policy document `TX-dynamic-v1` only (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; ADR 0083 D4; `docs/TX_DECISIONS.md` "TX-WO3".) `TX-dynamic-v1` is `F7-dynamic-v1` plus the members `integrator`, `event_noise` and `certificate`. `ControlSettings` and
+`RowCorrectorSettings` have no defaults for them. `F7-dynamic-v1` keeps its bytes. The factors of the error estimates and of the change of a length (2.4) are the method's, named by `integrator.id` and `version`.
+
+**Rejected.** Defaults in the settings classes beside the document: two places that can differ, and a run whose identity does not say what ran.
+
+**What would reopen it.** A ruling of D08-TX-R3 that moves a number or a rule; the document's hash is registered nowhere yet.
+
+## R-1328: the defaults and ranges of a transient run's options stand in the schema, and the code reads them there (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; ADR 0083 D4; `docs/TX_DECISIONS.md` "TX-WO3".) `schemas/transient-options.schema.json` is closed and preview. `dynamic/options.py` fills in its `default` members and adds one rule that JSON Schema cannot state: every number is finite.
+
+**Rejected.** Defaults in a dataclass and again in the schema.
+
+**What would reopen it.** A default that depends on the problem.
+
+## R-1329: `atol_columns` before `atol` before rtol times the column's nominal (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; TXR-F3; `docs/TX_DECISIONS.md` "TX-WO3".) `options.norm_of`; the default is one function, `options.default_atol`. The nominal is the column's scale in the compiled problem, which is the policy's nominal of its kind.
+
+**Rejected.** One scalar for all columns: TX-4 at 1e-6 for mol, J and Pa alike (numbers in the log).
+
+**What would reopen it.** D08-TX-R3 on the scale of a kind whose nominal is far from the value.
+
+## R-1330: `tolerance_target_unknown(<name>)` is raised for every wrong name at once, against the compiled problem (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; ADR 0083 D9; `docs/TX_DECISIONS.md` "TX-WO3".) A name in `atol` that is no column's kind, or in `atol_columns` that is no column, each with its pointer and the optional parameter `member`, which chooses the text. A kind that is registered but that no column has is refused too.
+
+**Rejected.** Ignoring a kind without a column (a misspelt tolerance would pass unseen); refusing at the first one.
+
+**What would reopen it.** Options shared by several flowsheets.
