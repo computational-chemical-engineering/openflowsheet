@@ -331,6 +331,12 @@ def _is_library(path: str) -> bool:
     return not sys.platform.startswith("linux") or bool(M03.is_elf(Path(path)))
 
 
+def activated_path(prefix: Path, rest: str) -> str:
+    """PATH on Windows as conda's activation makes it: the folders of the packages' DLLs, `rest`."""
+    folders = ("", "Library/mingw-w64/bin", "Library/usr/bin", "Library/bin", "Scripts", "bin")
+    return ";".join([*(str(prefix / folder) for folder in folders), rest])
+
+
 def child_environment(prefix: Path, platform_id: str) -> dict[str, str]:
     """The variables of the interpreter that solves NLP-1: the older audit's, and on Windows the
     folders conda's activation puts on PATH, which hold the packages' DLLs."""
@@ -338,9 +344,8 @@ def child_environment(prefix: Path, platform_id: str) -> dict[str, str]:
     if platform_id.startswith("windows-"):
         kept = ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE")
         environ |= {name: os.environ[name] for name in kept if name in os.environ}
-        folders = ("", "Library/mingw-w64/bin", "Library/usr/bin", "Library/bin", "Scripts", "bin")
         system = str(PureWindowsPath(environ.get("SYSTEMROOT", r"C:\Windows")) / "System32")
-        environ["PATH"] = ";".join([*(str(prefix / folder) for folder in folders), system])
+        environ["PATH"] = activated_path(prefix, system)
     return environ
 
 
