@@ -24,7 +24,7 @@ from x13_support import (
 )
 
 from openflowsheet.methods.convention import P_STD
-from openflowsheet.reaction import EquilibriumState, ReactionEquilibriumNotConvergedError
+from openflowsheet.reaction import EquilibriumState, ReactionEquilibriumNotConvergedError, descent
 from openflowsheet.reaction import equilibrium as solve_equilibrium
 from openflowsheet.reaction.conserved import ConservedAmounts
 from openflowsheet.reaction.controls import CONTROLS, Controls
@@ -257,14 +257,28 @@ def test_a31_controls(monkeypatch: pytest.MonkeyPatch) -> None:
         assert stage_of(vl4, replace(CONTROLS, stretch=0.0)) == "steps"
 
 
-def test_a34_accuracy_and_the_floor_of_the_split() -> None:
-    cases = [EQ["EQ3"], EQ["EQ4"], *VL.values(), CHANGES["VL4"], CHANGES["TP3"], CHANGES["IS1"]]
+def test_a34_accuracy_and_the_floor_of_the_split(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No state meets the limits of -1, as M and |mu - B'lambda| are not negative; 0 is met where
+    rounding makes them 0 (X13-rulings 15). So no state is returned: the fourth step that does not
+    contract is the exit `newton`. Only a step of exactly 0 after one of 0 contracts (0 <= 0/2) and
+    is repeated until the exit `steps`."""
+    cases = [*(EQ[name] for name in ("EQ3", "EQ4", "EQ5")), *VL.values()]
+    cases += [CHANGES[name] for name in ("VL4", "TP3", "IS1")]
     for case in cases:
         assert 0.0 <= solve(case).accuracy <= 1e-5
-    never = replace(CONTROLS, newton_stop=0.0, affinity=0.0)
-    # states whose μ̄ round to exact equality (EQ3, VL1) satisfy even a tolerance of 0
-    for case in (EQ["EQ5"], VL["VL2"], VL["VL3"], CHANGES["TP3"], CHANGES["VL4"]):
-        assert stage_of(case, never) == "newton"
+    pairs: list[tuple[float, float]] = []
+    contracted = descent.contracted
+
+    def told(size: float, last: float) -> bool:
+        pairs.append((size, last))
+        return contracted(size, last)
+
+    monkeypatch.setattr(descent, "contracted", told)
+    never = replace(CONTROLS, newton_stop=-1.0, affinity=-1.0)
+    for case in cases:
+        pairs.clear()
+        stage = stage_of(case, never)
+        assert stage == ("steps" if pairs[-1] == (0.0, 0.0) else "newton")
 
 
 def test_a_restored_slot_is_moved_by_cut_newton_steps() -> None:

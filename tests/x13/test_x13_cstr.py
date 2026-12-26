@@ -109,38 +109,72 @@ def test_a17_kc4_changes_the_moles(given: dict[str, Any]) -> None:
     assert extent(found) == pytest.approx(float(case["extent"]), rel=0, abs=FLOW)
 
 
-#: The certificate's own row of the rate at V = 1e6 m3 is not decided by the arithmetic: one unit in
-#: the last place of the outlet's h moves V r by 3.1e-9 mol/s, and the row's tolerance is 1e-9.
-ROUNDING = (f"residual.{UNIT}.rate[r1]", "")
 UNRESOLVED = ("rate_beyond_resolution", {"instance": UNIT, "reaction": "r1"})
+#: V6's two checks of KC2, and the solver's own row of the same rate.
+V6 = (f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1")
+RATE_ROW = f"residual.{UNIT}.rate[r1]"
+#: What rounding can make of the two rows of the rate at V = 1e6 m3, mol/s: 100 units in the last
+#: place of the outlet's h, each 3.1e-9. Measured 2.0e-8; a K 1 % off makes it 3.2e3.
+ROUNDED = 3.1e-7
+
+
+def kc2_at(volume: float) -> dict[str, Any]:
+    return cstr(CASES["KC2"], volume, FORWARD, reversible=True, driving="fugacity")
 
 
 def kc2(volume: float) -> Any:
-    return run(cstr(CASES["KC2"], volume, FORWARD, reversible=True, driving="fugacity"))
+    return run(kc2_at(volume))
 
 
-@pytest.mark.parametrize("volume", ["0.1", "10.0", "1000000.0"])
+def at_the_registered_extent(found: Any, volume: str) -> None:
+    expected = float(CASES["KC2"]["extent_by_V_m3"][volume])
+    assert extent(found) == pytest.approx(expected, rel=0, abs=FLOW)
+
+
+@pytest.mark.parametrize("volume", ["0.1", "10.0"])
 def test_a18_kc2_tends_to_the_equilibrium(volume: str) -> None:
-    large = volume == "1000000.0"
-    found = kc2(float(volume))
-    assert found.result.outcome == "CONVERGED"
-    left = failing(found)
-    assert left == [] or (large and left == [ROUNDING])
-    assert extent(found) == pytest.approx(
-        float(CASES["KC2"]["extent_by_V_m3"][volume]), rel=0, abs=FLOW
-    )
-    assert AT_REST not in notices(found)
-    assert (UNRESOLVED in notices(found)) == large
-    status = found.certificate.verification_status
-    if not large:
-        assert status == "VERIFIED"
-        return
-    assert status != "VERIFIED"
-    regularity = found.certificate.regularity
+    found = verified(kc2_at(float(volume)))
+    at_the_registered_extent(found, volume)
+    assert AT_REST not in notices(found) and UNRESOLVED not in notices(found)
+
+
+@pytest.mark.parametrize("failed", [False, True], ids=["as served", "failed by hand"])
+def test_a18_kc2_where_rounding_decides_the_end_of_the_run(failed: bool, monkeypatch: Any) -> None:
+    """V = 1e6 m3 (X13-rulings 15): rounding moves the row of the rate beyond its tolerance, and so
+    the run converges or not by rounding. In both ends the extent is right, the notice is there, the
+    run is not VERIFIED, and what is beyond a tolerance is the rate alone, by rounding alone. V6
+    judges a converged run; a failed one has no V6."""
+    if failed:
+        failed_solves(monkeypatch, 3)
+    found = kc2(1e6)
+    at_the_registered_extent(found, "1000000.0")
+    assert UNRESOLVED in notices(found) and AT_REST not in notices(found)
+    certificate = found.certificate
+    assert certificate.verification_status != "VERIFIED"
+    regularity = certificate.regularity
     assert regularity is not None
     assert (regularity.status, regularity.ill_conditioned_reason) == ("ILL_CONDITIONED", "relative")
-    checks = {c.id: c.result for c in found.certificate.checks}
-    assert checks[f"rate.{UNIT}.r1"] == checks[f"rate_direction.{UNIT}.r1"] == "pass"
+    checks = {c.id: c for c in certificate.checks}
+    assert {name for name, c in checks.items() if c.result == "fail"} <= {RATE_ROW, V6[0]}
+    assert abs(checks[RATE_ROW].value) <= ROUNDED
+    if found.result.converged:
+        assert abs(checks[V6[0]].value) <= ROUNDED and checks[V6[1]].result == "pass"
+        assert {name for name, _ in failing(found)} <= {RATE_ROW, V6[0]}
+    else:
+        assert found.result.outcome == ("STAGNATION" if failed else "LINE_SEARCH_FAILED")
+        assert not checks.keys() & set(V6)
+
+
+#: Where a solver whose K is 1 % off is judged, m3: its row resolves the rate (one unit in the last
+#: place of h moves it by 3.1e-12) and the tank is near enough to equilibrium for the sign test.
+JUDGED_AT = 1e3
+
+
+def v6_alone_fails(found: Any, factor: float) -> None:
+    """The run converges, and V6 is all that fails: by the row, and by the sign if K is too high."""
+    assert found.result.outcome == "CONVERGED"
+    assert {name for name, _ in failing(found)} == set(V6 if factor > 1.0 else V6[:1])
+    assert found.certificate.verification_status == "FAILED"
 
 
 @pytest.mark.parametrize("factor", [1.01, 0.99])
@@ -157,8 +191,7 @@ def test_a18_control_a_solver_k_one_percent_off_fails_v6(
         return exact(reaction, replace(state, mean=mean), a)
 
     monkeypatch.setattr(unit, "rate_of", wrong)
-    failed = {c for c, _ in failing(kc2(1e6))}
-    assert failed & {f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1"}
+    v6_alone_fails(kc2(JUDGED_AT), factor)
 
 
 def test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too(monkeypatch: Any) -> None:
@@ -174,7 +207,9 @@ def test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too(monkeypa
 
 
 def test_a_resolved_rate_has_no_notice() -> None:
-    """KC2 at 1e4 m3; KC1 at 1e6 m3, which has no reverse term."""
+    """KC2 at 1e4 m3, and where V6 is tried, with the right K; KC1 at 1e6 m3, which has no reverse
+    term."""
+    assert UNRESOLVED not in notices(verified(kc2_at(JUDGED_AT)))
     assert UNRESOLVED not in notices(kc2(1e4))
     case = CASES["KC1"]
     assert UNRESOLVED not in notices(run(cstr(case, 1e6, {"CO": 1})))
@@ -260,8 +295,7 @@ def test_dependent_reactions_have_their_own_extents() -> None:
 def test_a25_a_solver_with_a_wrong_equilibrium_constant_fails_v6(
     factor: float, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A18's control: the solver's K 1 % off at V = 1e6 m3, by its g° of CO; the verifier has its
-    own."""
+    """The solver's K 1 % off by its g° of CO; the verifier has its own."""
     honest = point_eval._ideal_potential
 
     def wrong(provider: Any, component: str, temperature: float) -> Any:
@@ -269,12 +303,7 @@ def test_a25_a_solver_with_a_wrong_equilibrium_constant_fails_v6(
         return (value + math.log(factor) * (component == "CO"), *rest)
 
     monkeypatch.setattr(point_eval, "_ideal_potential", wrong)
-    found = run(cstr(CASES["KC2"], 1e6, FORWARD, reversible=True, driving="fugacity"))
-    assert found.result.outcome == "CONVERGED"
-    failed = {name for name, _ in failing(found)} - {ROUNDING[0]}
-    row, direction = f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1"
-    assert failed == ({row, direction} if factor > 1.0 else {row})
-    assert found.certificate.verification_status == "FAILED"
+    v6_alone_fails(kc2(JUDGED_AT), factor)
 
 
 # -- A16: the kinetic codes ------------------------------------------------------------------------
