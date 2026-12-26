@@ -920,10 +920,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['events with variable steps, all cases, IDAS']
     lane: Opus
-    status: open
+    status: running
     order: 222
-    branch: null
-    brief: null
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO2.md'
     judgment: null
     merge: null
     note: 'needs WO1b'
