@@ -418,3 +418,5 @@ unverified starts or a count of a verified one. Windows and macOS: `inventory` a
 | code health (trial configuration, as X07B-3b) | the leg 9.6; the child, the admission and the tests 10.0; `m03_fixture_compare.py` 2.8 as before (debt 182 to 183) |
 
 Not run: `actionlint` (not on this machine); Windows, macOS and aarch64; `m03_nlp_check.sh` as a whole (M05's modules are not touched).
+
+**RULED X07B-4a-3 (the orchestrator, 2026-12-26): accepted.** The environment block says which environment made a document, so on another platform it is compared with what that platform's locks must give. No value, status, classification or band is touched. X07B-4a-1, -2, -4 and -5 are accepted too.
