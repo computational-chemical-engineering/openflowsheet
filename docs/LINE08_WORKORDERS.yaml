@@ -803,10 +803,10 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-A.md; FINDING F7-WO6e-B'
     closes: ['A2, A3, A4, A5, A7, A8; the ramp to 0 of a small feed']
     lane: Opus
-    status: open
+    status: running
     order: 195
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-FIX-A.md'
     judgment: null
     merge: null
     note: 'before TX-WO6'
@@ -1044,6 +1044,19 @@ workorders:
     judgment: null
     merge: null
     note: 'needs all; then one reviewer pass'
+  - id: 'X07B-SPEC'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/roadmap/roadmap.md (0.8)'
+    closes: ['specification of the environments']
+    lane: architect
+    status: running
+    order: 196
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-SPEC.md'
+    judgment: null
+    merge: null
+    note: ''
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
