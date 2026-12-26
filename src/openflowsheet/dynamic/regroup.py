@@ -18,7 +18,9 @@ and the vapour of the new one is less than the least phase fraction.
 
 **The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
 signature it ended with, the rank of the algebraic block at its state. A deficient block ends the
-run `dae_index_unsupported` there, also where the solve failed on the singular matrix itself; after
+run `dae_index_unsupported` there, but not while a further group follows at the instant: a feed that has
+just stopped is still in the form of a flow, whose energy row is then empty, and the next group
+opens the other form. It also ends where the solve failed on the singular matrix itself; after
 another failure the state is not one to judge the rank at. `GroupRecord.limitation` has the
 notice of a block that is nearly singular.
 
@@ -114,8 +116,9 @@ class Regroup:
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
         self._index = IndexGuard(state.problem, state.spec.differential_map)
-        #: Of the last held solve.
+        #: Of the last held solve: the notice, and the end of the run if no group follows.
         self._limitation: Coded | None = None
+        self._deficient: RunEndError | None = None
 
     def at_start(self) -> None:
         """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
@@ -189,11 +192,13 @@ class Regroup:
         self._assign(result.after, at_break)
         before = dict(state.held)
         if not at_break and all(_appears(hit) for hit in hits):
-            attempts, self._limitation = 0, None
+            attempts, self._limitation, self._deficient = 0, None, None
             further = self._kept(hits)
         else:
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
             further = self._remembered(hits)
+        if self._deficient is not None and not further:
+            raise self._deficient
         self._seeded(hits, before)
         changes = self._changes(before)
         self._records.append(
@@ -205,7 +210,7 @@ class Regroup:
                 near,
                 solves,
                 attempts=attempts,
-                limitation=self._limitation,
+                limitation=None if further else self._limitation,
             )
         )
         return further
@@ -318,30 +323,32 @@ class Regroup:
             start = _off_bounds(problem, start, set(held))
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
-            self._judged(result, result.x)
+            self._judge(result, result.x)
+            if self._deficient is not None:
+                raise self._deficient
             turned = (
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
         x = settled(problem, result.x)
-        self._limitation = self._judged(result, x)
+        self._judge(result, x)
         return replace(result, x=x)
 
-    def _judged(self, result: ContractResult, x: npt.NDArray[np.float64]) -> Coded | None:
-        """The index at the end `x` of a held solve, with its notice; raises the end of the run
-        where the algebraic block is deficient."""
+    def _judge(self, result: ContractResult, x: npt.NDArray[np.float64]) -> None:
+        """The index at the end `x` of a held solve: its notice, or the end of the run where the
+        algebraic block is deficient."""
+        self._limitation = self._deficient = None
         singular = result.outcome == "LINEAR_SOLVE_FAILED"
         try:
             if result.signature or result.converged:  # else no point is open
                 self._index.check_structure(result.signature)
             if result.converged or singular:
-                return self._index.check_algebraic(x).limitation
+                self._limitation = self._index.check_algebraic(x).limitation
         except IndexRefusedError as error:
-            raise RunEndError(error.coded) from error
+            self._deficient = RunEndError(error.coded)
         except (DomainError, FlashError):  # the end of a failed solve need not evaluate
             if result.converged:
                 raise
-        return None
 
     def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
         """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:
