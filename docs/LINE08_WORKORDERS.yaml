@@ -1037,11 +1037,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
     closes: ['the start step, the entering component, the floor of gross; the cubic drum as built']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 199
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2c.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:235'
     merge: null
     note: 'before TX-WO5'
   - id: 'D08-TX-R5'
