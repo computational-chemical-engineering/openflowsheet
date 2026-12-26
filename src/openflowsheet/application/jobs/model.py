@@ -181,6 +181,15 @@ ARTIFACT_FILE_NAMES: Final[Mapping[str, str | None]] = {
     "run_evidence": "run-evidence.json",
     "decision_record": None,
     "exchange_record": None,
+    #: ADR 0066 D12: a `run` job's outputs, `<job_id>:run/<path>`, named by its route
+    #: (`runs.time_files` for those of a trajectory); an `optimize` job's checkpoints.
+    "run_result": None,
+    "dynamic_scenario": None,
+    "trajectory_manifest": None,
+    "trajectory_chunk": None,
+    "run_checkpoint": None,
+    "conservation_ledger": None,
+    "incumbent": None,
 }
 
 

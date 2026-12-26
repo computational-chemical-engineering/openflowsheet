@@ -138,7 +138,7 @@
     "kind": "run_kind",
     "limitations": [],
     "payload": {
-      "checkpoint_schema": null,
+      "checkpoint_schema": "https://github.com/frankp/process-runtime/schemas/optimization-checkpoint.schema.json",
       "inputs": [
         {
           "document_kind": null,
@@ -153,7 +153,9 @@
       ],
       "job_operation": "optimize",
       "package": "OPT",
-      "partial_artifacts": null,
+      "partial_artifacts": [
+        "run_checkpoint"
+      ],
       "problem_form": "nlp",
       "reproducibility_class": null,
       "result_schema": "https://github.com/frankp/process-runtime/schemas/optimization-report.schema.json",
@@ -306,7 +308,7 @@
     "kind": "run_kind",
     "limitations": [],
     "payload": {
-      "checkpoint_schema": null,
+      "checkpoint_schema": "https://github.com/frankp/process-runtime/schemas/transient-checkpoint.schema.json",
       "inputs": [
         {
           "document_kind": null,
@@ -321,7 +323,11 @@
       ],
       "job_operation": "run",
       "package": "TX",
-      "partial_artifacts": null,
+      "partial_artifacts": [
+        "trajectory_chunk",
+        "trajectory_manifest",
+        "run_checkpoint"
+      ],
       "problem_form": "dynamic",
       "reproducibility_class": null,
       "result_schema": null,

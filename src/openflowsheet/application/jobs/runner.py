@@ -119,7 +119,11 @@ from openflowsheet.application.jobs.model import (
     ARTIFACT_FILE_NAMES,
     EndingReason,
 )
-from openflowsheet.application.jobs.run_host import JobRunHost
+from openflowsheet.application.jobs.run_host import (
+    CheckpointReferenceError,
+    JobRunHost,
+    checkpoint_refusal,
+)
 from openflowsheet.application.jobs.worker_result import (
     WorkerResult,
     interrupted_result,
@@ -147,6 +151,7 @@ from openflowsheet.application.store_records import ArtifactRow, ArtifactTableSi
 from openflowsheet.application.v2_templates import stored_revision
 from openflowsheet.canonical import canonical_json, file_sha256
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.dynamic.checkpoint import CheckpointError
 from openflowsheet.models.lifted import AdmissibilityRefusal
 from openflowsheet.models.revision_flowsheet import lowered_document
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
@@ -1256,6 +1261,8 @@ class _Body:
             return interrupted_result(interrupted, None)
         except ApplicationError as refused:
             return _failed(refused.error, None)
+        except (CheckpointError, CheckpointReferenceError) as error:
+            return _failed(checkpoint_refusal(error), None)
         except FactoryRefusedError as refused:
             detail = {"code": refused.reason.code, **refused.reason.params}
             return _failed(ApiError("unsupported", refused.reason.code, False, detail), None)

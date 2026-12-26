@@ -1231,6 +1231,8 @@ def _run_kind(
     job_operation: str = "run",
     result_schema: str | None = None,
     reproducibility_class: str | None = None,
+    checkpoint_schema: str | None = None,
+    partial_artifacts: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     return {
         "problem_form": problem_form,
@@ -1240,8 +1242,8 @@ def _run_kind(
         "reproducibility_class": reproducibility_class,
         "validation_task": task,
         "job_operation": job_operation,
-        "partial_artifacts": None,
-        "checkpoint_schema": None,
+        "partial_artifacts": None if partial_artifacts is None else list(partial_artifacts),
+        "checkpoint_schema": None if checkpoint_schema is None else _schema_id(checkpoint_schema),
         "package": package,
     }
 
@@ -1281,6 +1283,8 @@ def run_kinds() -> list[dict[str, Any]]:
                 "OPT",
                 job_operation="optimize",
                 result_schema="optimization-report",
+                checkpoint_schema="optimization-checkpoint",
+                partial_artifacts=("run_checkpoint",),
             ),
         ),
         "transient": (
@@ -1291,6 +1295,8 @@ def run_kinds() -> list[dict[str, Any]]:
                 ("dae-bdf",),
                 "transient",
                 "TX",
+                checkpoint_schema="transient-checkpoint",
+                partial_artifacts=("trajectory_chunk", "trajectory_manifest", "run_checkpoint"),
             ),
         ),
         "synthesis": (

@@ -724,6 +724,11 @@ class ProjectStore:
 
     # ------------------------------------------------------------ running a job (§6.2, §9.3)
 
+    def event_count(self, job_id: str) -> int:
+        """How many events the job has: the next one's sequence (J6: dense from 0)."""
+        with self.reading() as connection:
+            return self._next_sequence(connection, job_id)
+
     def append_job_event(
         self,
         job_id: str,
