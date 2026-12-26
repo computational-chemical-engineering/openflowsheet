@@ -209,3 +209,7 @@ built from these three locks.** They are newer than the x86-64 one, which keeps 
 
 **FINDING X07B-2-7: `urllib` needs the system's certificates.** python.org's macOS Python has none until its `Install Certificates` command is run; the fetch of micromamba then ends as
 `environment_download_failed`. conda's, Homebrew's and the runners' Pythons have them. For X07B-6's install page.
+
+**FINDING X07B-2-8: what `codehealth diff` says about this work.** It judges the head with the base's layer table, which does not know `openflowsheet.environments`, so it reports the package's imports of
+`_platform` and `_files` as violations; `codehealth arch` on the head has none for the package. It also names three paths in `docs/derivations/S07-spec.md` and `V03-release-spec.md`, specifications of past
+packages that say where a lock or a script was then; not edited.

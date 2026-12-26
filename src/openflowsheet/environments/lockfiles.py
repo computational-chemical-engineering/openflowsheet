@@ -73,18 +73,21 @@ def parse_pip(text: str, lock: str, *, hashed: bool = True) -> dict[str, PipPin]
     """The pins of a pip lock, by normalized name. `hashed=False` reads `requirements.lock`, which
     carries no hashes (as in CI)."""
     pins: dict[str, PipPin] = {}
-    for line in text.replace("\\\n", " ").splitlines():
-        words = line.split("#", 1)[0].split()
-        if not words:
-            continue
-        pin = _PIN.fullmatch(words[0])
-        hashes = [_HASH.fullmatch(word) for word in words[1:]]
-        if pin is None or None in hashes:
-            _refuse(lock, f"not a pinned distribution with SHA-256 hashes: {line.strip()!r}")
-        if hashed and not hashes:
-            _refuse(lock, f"{pin['name']} has no hash")
-        name = normalized(pin["name"])
-        if name in pins:
-            _refuse(lock, f"{name} is named twice")
-        pins[name] = PipPin(name, pin["version"], tuple(match[1] for match in hashes if match))
+    lines = [line.split("#", 1)[0] for line in text.replace("\\\n", " ").splitlines()]
+    for line in filter(str.strip, lines):
+        pin = _pip_pin(line, lock)
+        if hashed and not pin.hashes:
+            _refuse(lock, f"{pin.name} has no hash")
+        if pin.name in pins:
+            _refuse(lock, f"{pin.name} is named twice")
+        pins[pin.name] = pin
     return pins
+
+
+def _pip_pin(line: str, lock: str) -> PipPin:
+    first, *others = line.split()
+    pin = _PIN.fullmatch(first)
+    hashes = [match[1] for match in map(_HASH.fullmatch, others) if match]
+    if pin is None or len(hashes) != len(others):
+        _refuse(lock, f"not a pinned distribution with SHA-256 hashes: {line.strip()!r}")
+    return PipPin(normalized(pin["name"]), pin["version"], tuple(hashes))
