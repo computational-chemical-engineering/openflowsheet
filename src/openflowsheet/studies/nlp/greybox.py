@@ -580,8 +580,12 @@ def resumed_start(
     nlp = FullSpaceNlp(host, formulation, readiness.point, readiness.start)
     run.primal_ids = nlp.primal_ids
     run.final_primal = np.array([float(stored["final_primal"][name]) for name in run.primal_ids])
+    run.detail = None
     found = _verified(run, nlp, host, formulation, readiness, before_verification)
-    found.detail = stored["detail"]  # it has the verification's notes already
+    # the stored detail has the first verification's notes already
+    again, found.detail = found.detail, stored["detail"]
+    if again is not None and again not in (found.detail or ""):
+        found.note(again)
     return found
 
 

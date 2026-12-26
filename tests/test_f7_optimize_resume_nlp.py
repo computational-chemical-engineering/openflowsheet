@@ -55,11 +55,17 @@ def _four_starts() -> dict[str, Any]:
     return request
 
 
-def _submit(app: LocalApplication, revision: str, key: str, **more: Any) -> Job:
+def _submit(
+    app: LocalApplication, revision: str, key: str, max_iter: int | None = None, **more: Any
+) -> Job:
+    """`max_iter` in place of the request's own."""
+    asked = _four_starts()
+    if max_iter is not None:
+        asked["options"] = {**asked.get("options", {}), "max_iter": max_iter}
     request = {
         "run_kind": {"id": "optimization"},
         "documents": {"revision": {"revision_id": revision}},
-        "options": {"request": _four_starts()},
+        "options": {"request": asked},
         "idempotency_key": key,
         **more,
     }
@@ -123,6 +129,16 @@ def test_killed_after_two_starts_it_computes_the_other_two(
     assert solved == []
     assert _masked(_output(app, repeated, "optimization-report.json")) == _masked(report)
 
+    # the verification of a completed start raises in the resumed job (F7-REVIEW-C, C-7)
+    def broken(*_: Any, **__: Any) -> Any:
+        raise OSError("no such library")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(greybox, "verify_candidate", broken)
+        unread = _submit(app, revision, "unread", resume_from=last.as_document())
+    told = json.dumps(_output(app, unread, "optimization-report.json"))
+    assert told.count("verification raised OSError: no such library") == 4
+
     # another program or another Ipopt wrote the checkpoint (F7-REVIEW-C, C-1)
     solved.clear()
     for place, name in ((revision_module, "program_sha256"), (greybox, "ipopt_version")):
@@ -130,6 +146,13 @@ def test_killed_after_two_starts_it_computes_the_other_two(
             patch.setattr(place, name, lambda: "another")
             other = _submit(app, revision, name, resume_from=last.as_document())
         assert (other.status, solved) == ("failed", []), name
+        assert other.error is not None
+        assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
+
+    # another request or another policy (F7-REVIEW-C, C-3)
+    for key, change in (("iterations", {"max_iter": 77}), ("policy", {"policy_id": "T08-ptc-v1"})):
+        other = _submit(app, revision, key, resume_from=last.as_document(), **change)
+        assert (other.status, solved) == ("failed", []), key
         assert other.error is not None
         assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
 
