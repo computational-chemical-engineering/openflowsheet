@@ -19,7 +19,7 @@ only, and the CoolProp and LCA extras are checked on Linux only.
 oracle of the release cross-check (`release_rc_local.py` `XCHECK_PINS`) and an input of two generator checks. There is nothing to port. The older reactor unit uses PyMRM, not
 Cantera. X13's `std.gibbs_reactor`, `std.equilibrium_reactor`, `std.cstr` and `std.pfr` need the base install only, so 0.8 has reactors on every OS without an environment.
 
-**In scope:** `nlp`, `coolprop` and `lca` on four platforms; one builder; locks; the licence record; one CI workflow. **Out of scope:** a second optimiser; the trust-region study
+**In scope:** `nlp`, `coolprop` and `lca` on four platforms; one builder; locks; the licence record; one CI job. **Out of scope:** a second optimiser; the trust-region study
 off Linux x86-64; Windows external execution (section 3.4); Intel Macs and Windows on ARM; Python other than 3.13; the browser smoke test's Windows driver (stays with M06).
 **Left over from X07a:** the CoolProp wheel audit (its D-9), the `nlp` and `pymrm` marked tests, the Windows launcher refusal, the kill-chain test off Linux. **From F8 (ADR
 0067):** nothing chooses an environment; D7 gives the per-platform reference record and `run/platform_refs.py` the platform ids. This note uses both and changes neither.
@@ -44,7 +44,7 @@ off Linux x86-64; Windows external execution (section 3.4); Intel Macs and Windo
 | `lca` | supported | supported (*) | supported (*) | supported (*) |
 | reactor `c1.reactor` | supported (measured) | best effort | refused, `external_execution_unsupported_platform` | best effort |
 
-(*) **Admission rule.** The platform is supported only when, at the merge head, its leg of the `environments` workflow is green and its licence record (section 4.5) passes. For
+(*) **Admission rule.** The platform is supported only when, at the merge head, its leg of the `environments` CI job is green and its licence record (section 4.5) passes. For
 `nlp` that adds the platform to `AUDITED_PLATFORMS`. A platform that misses the rule is refused in 0.8 with today's typed answer, and the release does not wait for it.
 
 **Availability at the source (index, 2026-12-26).**
@@ -204,15 +204,15 @@ changed status, classification or active set is a stop, not a band.
 Today a push costs 831 runner minutes (run 51849464563, 2026-12-25): Windows 187, x86-64 126, macOS 149, aarch64 167, `default-install` 201, `codehealth` 1. No job builds an
 environment. **The push jobs do not change.**
 
-New `.github/workflows/environments.yml`, `workflow_dispatch` only, three legs (`ubuntu-24.04-arm`, `windows-latest`, `macos-latest`), timeout 45 min each: build `nlp` with
-`--project none`, the nine modules, the inventory; install CoolProp and run its modules; build `lca` and run its test. Linux x86-64 has the same checks in the RC's local steps.
+New job `environments` in `ci.yml`, on dispatch only, `if: inputs.environments || inputs.release_rc`, with a new boolean input; `check`, `default-install` and `identity` skip when
+that input is set. It is not a workflow file of its own: GitHub dispatches a new file only once it is on the default branch, and WO-4 must run it on `wp/X07b`. Three legs
+(`ubuntu-24.04-arm`, `windows-latest`, `macos-latest`), timeout 45 min each: build `nlp` with `--project none`, the nine modules, the inventory; install CoolProp and run its modules; build `lca` and run its test. Linux x86-64 has the same checks in the RC's local steps.
 It is dispatched by WO-4 and WO-5 and once per release candidate, as a row of the release procedure's CI steps. **Estimate:** 15 to 20 min a leg, 45 to 60 runner minutes per
 dispatch, 0 per push. The repository is public, so standard runners are not billed.
 
 **What is lost:** a change that breaks optimisation on Windows or macOS is seen at the release candidate, not at the push; the RC then waits for the fix or the platform is
 withdrawn by the admission rule. Rejected: a job at every push (at least 45 min more on each push); a weekly schedule (52 runs a year of a frozen lock and a slowly changing
 module).
-
 ## 8. Work orders
 Order (WO-n is X07B-n): WO-1 and WO-2 in parallel, then WO-3, WO-4, WO-5, WO-6, one `reviewer` pass, merge. Decisions go to `docs/X07b_DECISIONS.md`.
 
@@ -221,7 +221,7 @@ Order (WO-n is X07B-n): WO-1 and WO-2 in parallel, then WO-3, WO-4, WO-5, WO-6, 
 | X07B-1 | The direct adapter (4.4 without the record). Commit 1 adds it beside PyNumero with the G1 comparison; commit 2 removes PyNumero, `libpynumero_ASL` and its hash; commit 3 re-takes the optimisation fixtures with the reason | Opus, 150k | G1, G2 |
 | X07B-2 | `openflowsheet.environments`: ids, locks, `build`, `verify`, `lock`; the two bash scripts removed and their callers (`m03_nlp_check.sh`, `release_rc_local.py`, `generator_checks.yaml`, docs) moved | Opus, 150k | G3 on Linux x86-64; unit tests of lock parsing and platform choice in the default suite, no network |
 | X07B-3 | The record in `audited_solver`, `environment_problems` over `loaded_libraries`, schema member, `environment_inventory.py` | Opus, 150k | G4; inventory passes on Linux x86-64 beside the old audit, with the same package set |
-| X07B-4 | `environments.yml`; the three legs to green; `AUDITED_PLATFORMS`; three licence records | Opus, 200k, and 2 to 5 CI rounds | G5, G6 per admitted platform |
+| X07B-4 | the `environments` job; the three legs to green; `AUDITED_PLATFORMS`; three licence records | Opus, 200k, and 2 to 5 CI rounds | G5, G6 per admitted platform |
 | X07B-5 | CoolProp's Windows and macOS hashes in lock, `test_s07_packaging.py` and `docs/s07-coolprop-licences.json`; `lca` on the legs | Sonnet, 100k | G7; the push jobs still install the Linux wheel only |
 | X07B-6 | Install page, optimisation and limitations pages, message `nlp_solver_unavailable`, support envelope with harvest, release-procedure row, manifest `evidence/X07b/` | Sonnet, 120k | generators' `--check`; `tests/test_t08_w2_*.py`, `tests/test_m07a_harvest.py` |
 
@@ -245,5 +245,5 @@ D5, four locks, the admission rule and MKL excluded; (c) section 5's claims. ADR
 | conda-forge withdraws a pinned file | the next `build` | the lock is re-made for that platform and its inventory re-taken |
 | the trust-region study runs without `libpynumero_ASL` (read: it uses the NL writer and the executable) | G2, `tests/test_m05_*` | if not, WO-1 stops and reports |
 
-Not checked: the licence files inside the Windows and macOS packages (declared licences only); CI minutes of the new workflow; the exact list of digit comparisons in the nine
+Not checked: the licence files inside the Windows and macOS packages (declared licences only); CI minutes of the new job; the exact list of digit comparisons in the nine
 modules beyond section 5's table.
