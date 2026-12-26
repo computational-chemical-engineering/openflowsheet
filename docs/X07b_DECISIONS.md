@@ -168,3 +168,44 @@ Not in the tables: counts, wall times, each measurement's `ratio` (its tolerance
 | `q_f2.starts[2].measured.objective_error.value` | 9.08984e-12 | 9.09028e-12 |
 | `q_f2.starts[2].measured.stationarity_residual.value` | 8.21679e-10 | 8.21682e-10 |
 | `q_f2.starts[2].measured.v2_scaled_difference.value` | 1.06581e-14 | 1.53951e-14 |
+
+## X07B-2: `openflowsheet.environments`, the locks and the callers
+
+**DECISION X07B-2-1: the environment is made in its final place and deleted on any failure, on every platform** (the fallback of design section 4.3, step 6). Measured on Linux x86-64
+with micromamba 2.9.0: `--relocate-prefix` itself works (the 41 packages carry the final path, only `conda-meta/history` names the other), but pip then writes the `.partial` interpreter
+into the console scripts of its wheels (`f2py`, `numpy-config`, `jsonschema`, `pyomo`), and `venv` into `pyvenv.cfg`, so the renamed prefix holds broken scripts. A build that is killed
+leaves a prefix without a record: `verify` gives 1, and the next `build` refuses the prefix. Alternative: rename, then rewrite the scripts by hand. Reversible by: `build.py` alone.
+
+**DECISION X07B-2-2: the three recipe-named notices are committed, `benchmarks/m03/notices/`** (seven files, 4.4 KB, copied from the root checkout's `.venv-nlp`), and the inventory reads them there. The old script
+fetched them from sqlite.org, GitHub and mumps-solver.org into each environment; section 4.3 has no such step, and the environment then holds its locks and its record only.
+Alternative: fetch them in `build`. Reversible by: `RECIPE_NOTICES` in `scripts/m03_ipopt_inventory.py`.
+
+**DECISION X07B-2-3: `nlp.pip.lock` names one wheel per platform**, the one pip takes there (computed with `packaging.tags`: glibc platforms, `win_amd64`, macOS 14 arm64, as the conda solve's
+`CONDA_OVERRIDE_OSX=14.0`). So on macOS numpy and scipy are the `macosx_14_0` wheels, which the default install takes too, and macOS 13 is not served. Alternative: every wheel's hash,
+which leaves the choice to pip. Reversible by: adding hashes.
+
+**DECISION X07B-2-4: small choices.** `lock` prints the new lock and overwrites nothing. Without `--cache` the downloads are removed at the end; the inventory needs the cache kept
+(it reads the packages' own notices there). `build lca` runs no `pip check` (on Windows `requirements.lock` lacks the Windows-only dependencies); `verify` compares every version. The
+`.pth` line to the checkout is gone: `release_rc.py` sets `PYTHONPATH=src` for its items. pip's own version is not compared in `lca`: `venv` brings it.
+
+**MEASURED X07B-2-5 (gate G3, Linux x86-64, 2026-12-26).**
+
+| Check | Result |
+| --- | --- |
+| two builds of `nlp`, two prefixes, one cache | exit 0, 0; `verify` 0, 0; records byte-equal |
+| conda sets (name, SHA-256) | 41 = 41, equal, and equal to the root checkout's `.venv-nlp` |
+| pip sets (name, version) | 12 = 12, equal, and equal to `.venv-nlp` |
+| one byte flipped in `nlp.pip.lock`; one in the conda lock (a scratch copy of the package) | `verify` 1; 1 |
+| `build` with the flipped conda lock | exit 1 (micromamba: incorrect downloads), no prefix left |
+| scipy uninstalled; then conda's tzdata removed too | `verify` 1; 1, each package named |
+| `build lca` from `/usr/bin/python3`, then `verify` | 0; 0 |
+| both Ipopt inventories re-taken in the first build | only `locks` and the notices' paths move; G1 to G6 PASS |
+
+**MEASURED X07B-2-6 (the three other platforms: solved, not built).** `lock nlp` on this machine, conda-forge of 2026-12-26: Linux aarch64 41 packages, Windows 27, macOS arm64 33 (numpy left out). Every one
+of the 142 conda lines of the four locks is in conda-forge's index with that SHA-256 and answers HEAD with 200; all 521 pip hashes of `nlp`, `trust-region` and `lca` are on PyPI and not
+yanked. Windows: `mumps-seq` 5.8.2 `flang`, no MKL and no Intel package. Declared licences that Linux x86-64 does not have: Windows `ucrt`, `vc14_runtime`, `vcomp14` (Microsoft's terms, the open card), `vc` (BSD-3-Clause);
+macOS `libcxx` (Apache-2.0 with LLVM exception); aarch64 none (its `ld_impl_linux-aarch64` is GPL-3.0-only, as `ld_impl_linux-64` is here; a linker, not loaded). Section 4.5 covers all of them. **No environment was
+built from these three locks.** They are newer than the x86-64 one, which keeps the packages of October (a new solve there would move 23 of them).
+
+**FINDING X07B-2-7: `urllib` needs the system's certificates.** python.org's macOS Python has none until its `Install Certificates` command is run; the fetch of micromamba then ends as
+`environment_download_failed`. conda's, Homebrew's and the runners' Pythons have them. For X07B-6's install page.

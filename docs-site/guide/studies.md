@@ -30,8 +30,8 @@ Studies emit `Study` and `OptimizationReport` documents with their schemas.
 ## The `nlp` extra
 
 The NLP bridge needs Pyomo, cyipopt and Ipopt with `libpynumero_ASL`. PyPI has no cyipopt wheel for
-CPython 3.13, so the extra installs only into a conda-forge environment; the repository's
-`scripts/build-m03-ipopt-env.sh` builds the audited one, whose binaries and licences are
+CPython 3.13, so the extra installs only into a conda-forge environment;
+`python -m openflowsheet.environments build nlp --prefix ./ofs-nlp` builds the audited one, whose binaries and licences are
 inventoried in [`docs/m03-ipopt-audit.md`](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/docs/m03-ipopt-audit.md). Tests that need it are
 marked `nlp` and deselected by default.
 

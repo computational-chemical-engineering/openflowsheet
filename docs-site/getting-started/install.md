@@ -41,8 +41,14 @@ SciPy, PyYAML, jsonschema and [CasADi](https://web.casadi.org/), all pinned to e
 | `dev` | `pip install -e ".[dev]"` | The test and lint tools, for working on OpenFlowsheet itself | — |
 
 The `nlp` extra cannot be installed from PyPI alone: PyPI has no cyipopt wheel for CPython 3.13. It
-installs into a conda-forge environment that provides cyipopt and the Ipopt libraries; the
-repository's `scripts/build-m03-ipopt-env.sh` builds exactly the audited one.
+installs into a conda-forge environment that provides cyipopt and the Ipopt libraries. The
+package builds exactly the audited one, on Linux x86-64, from hash-pinned locks it carries, with no
+compiler and no administrator's right:
+
+```bash
+python -m openflowsheet.environments build nlp --prefix ./ofs-nlp
+python -m openflowsheet.environments verify ./ofs-nlp
+```
 
 ## From source
 

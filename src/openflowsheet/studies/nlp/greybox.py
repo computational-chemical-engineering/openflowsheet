@@ -3,7 +3,7 @@ directly (M03 spec §8; ADR 0032 D1-D5 and Amendment 2; X07b design §4.4).
 
 This is the one `openflowsheet` module that imports cyipopt. It exists only with the optional `nlp`
 extra in the audited environment of `docs/m03-ipopt-audit.md` (built by
-`scripts/build-m03-ipopt-env.sh`); `closure.optimize` imports it only after
+`python -m openflowsheet.environments build nlp`); `closure.optimize` imports it only after
 `optimization_readiness` returned `READY_FOR_OPTIMIZATION`, and the default gate never imports it
 (gate G6).
 

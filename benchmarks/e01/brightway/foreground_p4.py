@@ -1,7 +1,7 @@
 """E01 WO-B4 (design §5.3, §4.8.4-§4.8.5; A25): Brightway's score of P4's foreground.
 
-Runs in the audited `lca` environment (`scripts/build-lca-env.sh`; bw2calc and bw_processing
-at the versions of `lca-pip.lock`). It uses neither `openflowsheet` nor bw2data: the synthetic
+Runs in the audited `lca` environment (`openflowsheet.environments`; bw2calc and bw_processing
+at the versions of `lca.pip.lock`). It uses neither `openflowsheet` nor bw2data: the synthetic
 background `test-background-v1` is written here from the design note's description (§4.8.5) as
 float64 bw_processing vectors, so Brightway's engine (bw2calc's `LCA`: technosphere solve,
 inventory, characterisation) computes the score on matrices this script built itself. That keeps

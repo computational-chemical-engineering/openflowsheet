@@ -12,7 +12,7 @@ left with PyNumero, X07B-1.)
 
 Each mapped ELF object is recorded with its SHA-256, size, SONAME and `DT_NEEDED` list, the package
 that owns it, and its licence: read from a notice file the package ships (or, where a package ships
-none, from the upstream source its own recipe names and hashes — the build script fetches it), or
+none, from the upstream source its own recipe names and hashes, `benchmarks/m03/notices/`), or
 recorded `unresolved`. As in `scripts/p03_binary_inventory.py`, whose helpers this reuses, a
 measured fact, a declared licence and an inferred attribution are kept apart, and a licence is never
 filled in from knowledge of the upstream project.
@@ -36,10 +36,11 @@ Usage (any Python 3.13 with the standard library; needs objdump, nm and dpkg-que
     python scripts/m03_ipopt_inventory.py --env .venv-nlp --check    # regenerates and compares
     python scripts/m03_ipopt_inventory.py --env .venv-nlp --workload trsp-exe [--check]
 
-The environment is built by `scripts/build-m03-ipopt-env.sh`. `--check` exits 0 iff the regenerated
-record equals the committed one; objects of the host platform (glibc, owned by a dpkg package) are
-compared by path and package only, and a changed hash there is printed as drift, not a failure: the
-platform is not part of the route. Exit status of a write is 0 iff G1–G6 all pass.
+The environment is built by `python -m openflowsheet.environments build nlp --cache <dir>`; the
+cache, which holds the packages' own notices, must still be there. `--check` exits 0 iff the
+regenerated record equals the committed one; objects of the host platform (glibc, owned by a dpkg
+package) are compared by path and package only, and a changed hash there is printed as drift, not a
+failure: the platform is not part of the route. Exit status of a write is 0 iff G1–G6 all pass.
 
 `--check` sets aside `host.libc`, which is the host's.
 """
@@ -68,9 +69,11 @@ FORMAT = "m03-ipopt-inventory-v1"
 FORMAT_TRSP = "m05-trsp-inventory-v1"
 DEFAULT_OUT = ROOT / "benchmarks" / "m03" / "ipopt-inventory-x86_64.json"
 DEFAULT_OUT_TRSP = ROOT / "benchmarks" / "m05" / "trsp-inventory-x86_64.json"
+_LOCKS = ROOT / "src" / "openflowsheet" / "environments" / "locks"
 LOCKS = {
-    "conda": ROOT / "benchmarks" / "m03" / "nlp-conda-explicit.txt",
-    "pip": ROOT / "benchmarks" / "m03" / "nlp-pip.lock",
+    "conda": _LOCKS / "nlp-linux-x86_64.conda.txt",
+    "pip": _LOCKS / "nlp.pip.lock",
+    "trust-region": _LOCKS / "trust-region.pip.lock",
 }
 A30_SUMMARY = ROOT / "docs" / "t08-a30" / "t08-a30-x86_64.json"
 SITE = "lib/python3.13/site-packages"
@@ -78,7 +81,9 @@ SITE = "lib/python3.13/site-packages"
 #: `trsp-exe` (M05 WO-1) does not use the NLP path at all: it runs the ipopt executable.
 WORKLOADS = ("nlp-1", "trsp-exe")
 TRF_MODULES = ("TRF.py", "interface.py", "filter.py", "funnel.py", "util.py")
-RECIPE_NOTICES = "share/m03-ipopt-notices"
+#: Notices read once from the upstream sources that a package's own recipe names and hashes (each
+#: directory's SOURCE says which), committed here.
+RECIPE_NOTICES = ROOT / "benchmarks" / "m03" / "notices"
 
 # Specification §9 G2: what a mapped path under the CasADi package may not name.
 G2_FORBIDDEN = re.compile(r"ipopt|mumps|metis|coinmumps|coinmetis", re.IGNORECASE)
@@ -428,8 +433,7 @@ def _read_notice(path: Path, label: str) -> dict[str, Any]:
 
 
 def conda_notices(env: Path, record: dict[str, Any]) -> list[dict[str, Any]]:
-    """Notices a conda package ships (`info/licenses`, and licence files among its own files), and
-    those read from an upstream source its recipe names and hashes (fetched by the build script)."""
+    """Notices a conda package ships: `info/licenses`, and licence files among its own files."""
     notices = []
     extracted = Path(record.get("extracted_package_dir") or "")
     licenses = extracted / "info" / "licenses"
@@ -448,7 +452,7 @@ def conda_notices(env: Path, record: dict[str, Any]) -> list[dict[str, Any]]:
 
 # Objects whose own notice the package does not ship correctly, so that the package-level notices
 # would attribute the wrong text (or none) to them. Each is read instead from the upstream source
-# the package's recipe names and hashes, fetched by the build script into RECIPE_NOTICES/<key>.
+# the package's recipe names and hashes: RECIPE_NOTICES/<key>.
 OBJECT_NOTICES: tuple[tuple[str, str, str], ...] = (
     ("libsqlite3", r"^libsqlite3\.so", "libsqlite ships no notice"),
     (
@@ -465,17 +469,17 @@ OBJECT_NOTICES: tuple[tuple[str, str, str], ...] = (
 )
 
 
-def object_notices(env: Path, name: str) -> tuple[list[dict[str, Any]], str] | None:
+def object_notices(name: str) -> tuple[list[dict[str, Any]], str] | None:
     for key, pattern, reason in OBJECT_NOTICES:
         if re.match(pattern, name):
-            directory = env / RECIPE_NOTICES / key
+            directory = RECIPE_NOTICES / key
             if not directory.is_dir():
                 return [], reason
             source = (directory / "SOURCE").read_text(encoding="utf-8").strip()
             rows = []
             files = (p for p in directory.iterdir() if p.is_file() and p.name != "SOURCE")
             for path in sorted(files):
-                row = _read_notice(path, f"$ENV/{path.relative_to(env)}")
+                row = _read_notice(path, path.relative_to(ROOT).as_posix())
                 row["source"] = source
                 rows.append(row)
             return rows, reason
@@ -732,7 +736,7 @@ def build_record(env: Path, workload: str) -> dict[str, Any]:
                 "source": "conda package notices (package-level: applied to each of its objects)",
                 "notices": notices,
             }
-            override = object_notices(env, Path(real).name)
+            override = object_notices(Path(real).name)
             if override is not None:
                 row["licence"]["package_notices"] = [notice["path"] for notice in notices]
                 notices, reason = override
@@ -1030,7 +1034,9 @@ def main() -> int:
     )
     arguments = parser.parse_args()
     if not (arguments.env / "bin" / "python").exists():
-        print(f"no environment at {arguments.env}; build it with scripts/build-m03-ipopt-env.sh")
+        print(
+            f"no environment at {arguments.env}; `python -m openflowsheet.environments build nlp`"
+        )
         return 2
     if arguments.out is None:
         arguments.out = DEFAULT_OUT_TRSP if arguments.workload == "trsp-exe" else DEFAULT_OUT

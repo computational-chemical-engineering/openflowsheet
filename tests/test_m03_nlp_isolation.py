@@ -39,9 +39,11 @@ SERVER_BINDINGS = tuple(
 AUDIT = REPO_ROOT / "docs" / "m03-ipopt-audit.md"
 INVENTORY = REPO_ROOT / "benchmarks" / "m03" / "ipopt-inventory-x86_64.json"
 MEASUREMENTS = REPO_ROOT / "benchmarks" / "m03" / "nlp-measurements.json"
+_LOCKS = REPO_ROOT / "src" / "openflowsheet" / "environments" / "locks"
 LOCKS = {
-    "conda": REPO_ROOT / "benchmarks" / "m03" / "nlp-conda-explicit.txt",
-    "pip": REPO_ROOT / "benchmarks" / "m03" / "nlp-pip.lock",
+    "conda": _LOCKS / "nlp-linux-x86_64.conda.txt",
+    "pip": _LOCKS / "nlp.pip.lock",
+    "trust-region": _LOCKS / "trust-region.pip.lock",
 }
 
 
@@ -118,7 +120,7 @@ def test_no_pynumero_library_is_on_the_solve_path() -> None:
     name no toolchain to compile one."""
     record = json.loads(INVENTORY.read_text(encoding="utf-8"))
     assert [o["path"] for o in record["objects"] if "pynumero" in o["path"].lower()] == []
-    assert set(record["locks"]) == {"conda", "pip"}
+    assert set(record["locks"]) == {"conda", "pip", "trust-region"}
 
 
 def test_the_inventory_was_taken_on_nlp_1() -> None:

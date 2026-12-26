@@ -41,7 +41,7 @@ requires:
     what: iapws 1.5.5 (GPL-3, run as a comparison), in a scratch environment only
     module: iapws
   nlp_env:
-    what: the audited NLP environment (scripts/build-m03-ipopt-env.sh)
+    what: the audited NLP environment (python -m openflowsheet.environments build nlp)
     path: .venv-nlp/bin/python
   w27_archive:
     what: the extracted OpenIDAES-450 archive (scripts/m06_w27_acquire.py)
@@ -992,7 +992,7 @@ checks:
       - assessment/index/frb-g5a-annual-v1.json
       - assessment/lca/gwp100-ipcc-ar6-v1.json
       - assessment/lca/test-background-v1.json
-      - benchmarks/e01/brightway/lca-pip.lock
+      - src/openflowsheet/environments/locks/lca.pip.lock
       - pyproject.toml
       - src/openflowsheet/_data/assessment/**
     cost_s: 0.1

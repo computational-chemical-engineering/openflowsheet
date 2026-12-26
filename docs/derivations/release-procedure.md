@@ -595,7 +595,7 @@ or writes a `summary.json` fails (d) and stops the RC (§12).
     then the package with `--no-deps -e`;
   - `reactor`: built from C's lock, as step 12's;
   - `nlp`: the audited nlp environment that `scripts/m03_nlp_check.sh` uses;
-  - `lca`: `scripts/build-lca-env.sh`.
+  - `lca`: `python -m openflowsheet.environments build lca`, from C's locks (until 0.7, `scripts/build-lca-env.sh`).
 
   `python` as `argv[0]` is that environment's interpreter. An argv element `$NAME` is replaced by the runner's value
   for `C` (C's full id), `RC_OUT` (the RC output directory), `NLP_PREFIX` or `NLP_CACHE`. An unset name makes the item

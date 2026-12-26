@@ -210,8 +210,9 @@ scores of the activities used. Every such impact therefore carries the limitatio
 pip install "openflowsheet[lca]"
 ```
 
-The extra installs Brightway's `bw2data` and `bw2calc`; the repository's
-`scripts/build-lca-env.sh` builds the audited environment. It adds an offline adapter,
+The extra installs Brightway's `bw2data` and `bw2calc`; to build the
+audited environment instead, from hash-pinned locks, run
+`python -m openflowsheet.environments build lca --prefix ./ofs-lca`. The extra adds an offline adapter,
 `openflowsheet.assessment.lca.brightway`:
 
 - `build_unit_score_table(project, activities, categories, rights, table_id=...)` computes the

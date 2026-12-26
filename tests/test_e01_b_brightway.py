@@ -1,8 +1,8 @@
 """E01 WO-B1: the Brightway adapter against the synthetic background (design §4.8.4, §4.8.5; A24).
 
-Runs only where the optional extra `lca` is installed (`scripts/build-lca-env.sh`, `.venv-lca`):
-elsewhere the module is skipped, which is `not run` for gate G5, never a pass. Brightway keeps its
-projects in a temporary `BRIGHTWAY2_DIR`, set before bw2data is first imported.
+Runs only where the optional extra `lca` is installed (`python -m openflowsheet.environments build
+lca`): elsewhere the module is skipped, which is `not run` for gate G5, never a pass. Brightway
+keeps its projects in a temporary `BRIGHTWAY2_DIR`, set before bw2data is first imported.
 
 The expectation is the design's exact hand solution `q = (16.965625, 5.8625, 27.9578125)/31`
 (§4.8.5), independent of the shipped table and of Brightway.

@@ -10,13 +10,15 @@ helpers the inventory script reuses.
 **Extended by §11 (M05 WO-1, 2026-10-09, branch `wp/M05-audit`)** to the Ipopt *executable*
 (`bin/ipopt`) that M05's trust-region subproblems run through Pyomo's `SolverFactory('ipopt')`.
 **Superseded in part by §12 (X07B-1, 2026-12-26):** the solve path no longer loads PyNumero's library.
+**And by §13 (X07B-2, 2026-12-26):** the build script and the two locks of §3 and §8 moved into the package.
 
 This document is the inventory and the gate verdict. It is not a legal opinion, and it does not
 accept the licences: that is Frank's N1 (§7). Every number and hash quoted here is read from
 `benchmarks/m03/ipopt-inventory-x86_64.json`, which the script writes and checks:
 
 ```bash
-scripts/build-m03-ipopt-env.sh [prefix] [cache]          # default .venv-nlp, .reference-downloads/m03-ipopt
+PYTHONPATH=src .venv/bin/python -m openflowsheet.environments build nlp --prefix .venv-nlp \
+    --cache .reference-downloads/m03-ipopt --project none
 .venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp            # write the inventory
 .venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp --check    # reproduce it (NLP-1, §9)
 ```
@@ -580,3 +582,17 @@ hash. Both inventories were re-taken in the existing environment: the NLP-1 work
 181 less that one and the `libasl.so` it needed (the Ipopt executable of §11 still maps `libasl.so`); both records' `locks` name the conda and pip locks only, and G1 to G6 stay PASS. The licence list of §7 loses
 the use of Pyomo's sources as a compiled object; Pyomo itself stays in the environment for the trust-region study.
 `PYOMO_CONFIG_DIR` is still set, so that Pyomo does not read the account's `~/.pyomo`. Not measured: a new build.
+
+## 13. The builder and the locks moved into the package (X07B-2, 2026-12-26)
+
+`python -m openflowsheet.environments build nlp` replaces `scripts/build-m03-ipopt-env.sh`. The locks are now
+`src/openflowsheet/environments/locks/`: `nlp-linux-x86_64.conda.txt` (the 41 packages of
+`benchmarks/m03/nlp-conda-explicit.txt`, each by the SHA-256 this inventory recorded for it in place of its MD5; not solved
+again), `nlp.pip.lock` (ten of the 12 wheels) and `trust-region.pip.lock` (pyomo and packaging). The Linux x86-64
+package set is the same: two new builds and the environment of §12 hold equal conda and pip sets (measured).
+
+The three notices of §6.5 are no longer fetched into the environment at each build: they are committed at
+`benchmarks/m03/notices/`, copied from the environment of §12, each with its `SOURCE` (URL, SHA-256 of the archive and
+member), and the inventory reads them there. Both inventories were re-taken in a new build: besides the
+paths of those notices only `locks` moved, and G1 to G6 stay PASS. The locks of the three other platforms
+are outside this audit: nothing has been built from them.

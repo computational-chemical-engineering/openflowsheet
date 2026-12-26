@@ -12,7 +12,7 @@ or when a tracked source, test, script, schema or derivation file differs from i
 1. **The tests**, in three environments (`pytest --junitxml`): run A in the locked environment over
    `tests/test_e01_*.py` and the tests E01 amends or names (§8.3; A43's M04, M02 and ADR 0025
    tests; the T08 inventory, W4 package-data and S05 envelope tests; the identity tests); run L,
-   the LCA files in the `lca` extra's environment (`--lca-python`, `scripts/build-lca-env.sh`),
+   the LCA files in the `lca` extra's environment (`--lca-python`, `openflowsheet.environments`),
    for A24 and A25, which skip without Brightway; run N, every `nlp`-marked test through
    `scripts/m03_nlp_check.sh` in the audited NLP environment (`--nlp-prefix`, `--nlp-cache`; its
    inventory re-takes included), for A33–A36 and M03's own NLP tests. A node's outcome is the
@@ -635,7 +635,7 @@ def found_limitations(entries: Sequence[Mapping[str, Any]], a33: Mapping[str, An
         "the allocation ratios (§4.7.5 erratum); N2 (layering, deferred by the review until "
         "numerics/ opens); N3 (the platform piece's provenance in the shipped set).",
         "Environments: run A is the locked environment; run L (A24, A25) is the lca extra's "
-        "environment built by scripts/build-lca-env.sh in a scratch directory, outside "
+        "environment built by `openflowsheet.environments` in a scratch directory, outside "
         "requirements.lock; run N (A33–A36, M03 and M05 nlp tests, A3's dumps and "
         "m03_schema_fixtures.py --nlp) is the audited NLP environment of docs/m03-ipopt-audit.md "
         "from a sibling worktree, with scripts/m03_nlp_check.sh's two inventory re-takes.",

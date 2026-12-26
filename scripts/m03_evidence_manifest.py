@@ -61,10 +61,12 @@ SPEC = ROOT / "docs" / "derivations" / "M03-studies-spec.md"
 M03 = ROOT / "benchmarks" / "m03"
 REFERENCE = M03 / "reference_values.json"
 INVENTORY = M03 / "ipopt-inventory-x86_64.json"
+ENVIRONMENT_LOCKS = ROOT / "src" / "openflowsheet" / "environments" / "locks"
 NLP_LOCKS = (
-    "nlp-conda-explicit.txt",
-    "nlp-pip.lock",
-    "nlp-test.lock",
+    ENVIRONMENT_LOCKS / "nlp-linux-x86_64.conda.txt",
+    ENVIRONMENT_LOCKS / "nlp.pip.lock",
+    ENVIRONMENT_LOCKS / "trust-region.pip.lock",
+    M03 / "nlp-test.lock",
 )
 SOLVED_FIXTURES = (
     "tests/fixtures/schemas/optimization_report/valid/nlp_1_solved.json",
@@ -380,7 +382,7 @@ def nlp_fingerprint(prefix: Path) -> dict[str, Any]:
     return {
         "interpreter": "PREFIX/bin/python, the audited environment (docs/m03-ipopt-audit.md)",
         "prefix_name": prefix.name,
-        "locks_sha256": {name: _sha256(M03 / name) for name in NLP_LOCKS},
+        "locks_sha256": {path.name: _sha256(path) for path in NLP_LOCKS},
         "inventory_sha256": _sha256(INVENTORY),
         "inventory_host": inventory.get("host"),
         "inventory_pass_g1_to_g6": inventory.get("pass_g1_to_g6"),

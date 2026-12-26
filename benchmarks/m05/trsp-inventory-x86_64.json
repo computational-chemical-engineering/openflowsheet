@@ -472,8 +472,9 @@
   "machine": "x86_64"
  },
  "locks": {
-  "conda": "bacf060e1dafa92f1332086c2210cebc6ac248a18708a4a940026647184af2d1",
-  "pip": "591bfa6003577c05c9e8269c325815d31750960d456496d524fa3ced5b5cf154"
+  "conda": "d2f20f2de8bcfca1d512c252e7b1e3edf3976d10c77037283ed15adb43afc70a",
+  "pip": "1fc7ccada0ba67beb66c5df6ad8492e1b4e6d3d44b5edcff59067a339a08c063",
+  "trust-region": "f3ebe3baee324211a379b5f2622cb26042bfe237095f1c00a447ce41ed16b3f9"
  },
  "objects": [
   {
@@ -1230,7 +1231,7 @@
       "identifiers": [
        "public-domain"
       ],
-      "path": "$ENV/share/m03-ipopt-notices/libpord/README",
+      "path": "benchmarks/m03/notices/libpord/README",
       "restrictive_clauses": [],
       "sha256": "42ee4bd932cba9c607fe85d06119c369180e15b2380d47ed6aa39f17191d2b52",
       "source": "https://mumps-solver.org/MUMPS_5.8.2.tar.gz sha256:eb515aa688e6dbab414bb6e889ff4c8b23f1691a843c68da5230a33ac4db7039 members MUMPS_5.8.2/PORD/README (pinned by mumps-seq's recipe)"

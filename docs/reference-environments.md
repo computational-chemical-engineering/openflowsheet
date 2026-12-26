@@ -287,35 +287,52 @@ Open for T06's `specifier`/`verdict`, with the evidence above:
   synthetic conversion-reactor case, once T05 fixes this project's valve, pump and reactor
   contracts.
 
-## 8. The M03 optional general-NLP environment (Ipopt, cyipopt)
+## 8. The optional environments the package builds itself: `nlp` (Ipopt, cyipopt) and `lca` (Brightway)
 
-**Package:** M03 WO-6 (specification `docs/derivations/M03-studies-spec.md` §9 G7, §14 N3).
-**Recorded:** 2026-10-08, branch `wp/M03-audit`. Not a T06 reference tool: the environment the
-optional `nlp` extra (ADR 0032 D5) runs in. Its [A10] audit and verdict are `docs/m03-ipopt-audit.md`.
+**Package:** M03 WO-6 and E01 WO-B1; the builder is X07b's (`docs/design/X07b-environments.md`
+section 4). Not T06 reference tools: the environments the optional extras `nlp` (ADR 0032 D5) and `lca`
+(ADR 0052 D7) run in. The [A10] audit and verdict of `nlp` are `docs/m03-ipopt-audit.md`.
 
 ```bash
-scripts/build-m03-ipopt-env.sh [prefix] [cache]   # default .venv-nlp and .reference-downloads/m03-ipopt
+export PYTHONPATH=src    # in a checkout; an installed package needs neither this nor --project none
+.venv/bin/python -m openflowsheet.environments build nlp --prefix .venv-nlp \
+    --cache .reference-downloads/m03-ipopt --project none
+.venv/bin/python -m openflowsheet.environments build lca --prefix .venv-lca --project none
+.venv/bin/python -m openflowsheet.environments verify .venv-nlp     # 0: exactly the packaged locks
 .venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp --check
 ```
 
+`--project` installs openflowsheet itself: `pypi` (the default: the running version), a wheel file, or
+`none`. A development version is not on PyPI, so it needs a wheel or `none`. A prefix that exists is
+refused, never overwritten; a build that fails removes what it made. Without `--cache` the downloads
+are removed at the end; the inventory reads the packages' own notices from the cache, so the audited
+environment keeps it.
+
 | Produced | Contents |
 | --- | --- |
-| `<prefix>/` | conda-forge packages of `benchmarks/m03/nlp-conda-explicit.txt` (CPython 3.13.5, Ipopt 3.14.20, MUMPS 5.8.2 sequential, METIS 5.1.0, cyipopt 1.7.0, ampl-asl 1.0.0, OpenBLAS 0.3.34 …), created by micromamba 2.9.0 from the explicit lock with no solve |
-| `<prefix>/lib/python3.13/site-packages` | plus the PyPI wheels of `benchmarks/m03/nlp-pip.lock` (`--no-deps --require-hashes`): the default runtime closure at `requirements.lock`'s versions, pyomo 6.10.1, packaging 26.3 |
-| `<prefix>/share/m03-ipopt-notices/` | three notices read from recipe-pinned upstream sources (audit §6.5) |
-| `<cache>/` | micromamba, its package cache, the build log (git-ignored) |
+| `<nlp prefix>/` | the conda-forge packages of `src/openflowsheet/environments/locks/nlp-<platform id>.conda.txt` (CPython 3.13.5, Ipopt 3.14.20, MUMPS 5.8.2 sequential, cyipopt 1.7.0, OpenBLAS), installed by micromamba 2.9.0 from the explicit lock with no solve |
+| its `site-packages` | plus the PyPI wheels of `nlp.pip.lock` (`--no-deps --require-hashes`), the default runtime closure at `requirements.lock`'s versions; on Linux x86-64 also `trust-region.pip.lock` (pyomo 6.10.1, packaging 26.3) |
+| `<lca prefix>/` | a venv of the interpreter that ran the build, with `requirements.lock` and `lca.pip.lock` (bw2data 4.7, bw2calc 2.5.0 and their increment; no MKL) |
+| `<prefix>/share/openflowsheet/environment.json` | the record: environment, platform, SHA-256 of each lock, project mode |
+| `<cache>/` | micromamba and its package cache (git-ignored) |
 
-No root, no system package, nothing written outside the two directories; the project `.venv` is
+The `nlp` environment is built and audited on Linux x86-64. The locks for Linux aarch64, Windows and
+macOS arm64 are solved and their files checked at the source, but no environment has been built from
+them yet, and the solver refuses there. `python -m openflowsheet.environments lock nlp --platform <id>`
+solves a new conda lock and prints it; committing one means a new licence record.
+
+No root, no system package, nothing written outside the prefix, the cache and the temporary directory; the project `.venv` is
 not touched. Using the environment needs `PYTHONNOUSERSITE=1` (conda-forge's CPython enables the
 user site); `scripts/m03_nlp_check.sh` also sets `PYOMO_CONFIG_DIR=<prefix>/share/pyomo`, so that the
 trust-region study's Pyomo does not read `~/.pyomo`. Until 2026-12-26 the build also compiled PyNumero's
 `libpynumero_ASL.so`; the adapter no longer uses it (X07B-1, audit §12).
 
-**Reproducibility, measured 2026-10-08:** two builds at different prefixes and cache paths, the
+**Reproducibility, measured 2026-10-08 with the first build script:** two builds at different prefixes and cache paths, the
 second from a cold download cache, gave the same conda fingerprint (`51a33c8d…537790b1`), the same
 `pip freeze` fingerprint (`621262d4…565907a5`) and the same `libpynumero_ASL.so`; the inventory
 written from the first is reproduced by `--check` on the second. About 25 s per build with a warm
-package cache.
+package cache. The builder above gives the same 41 conda packages and 12 distributions (measured
+2026-12-26, `docs/X07b_DECISIONS.md` X07B-2).
 
 ## 9. The S09 third column reference: BioSTEAM 2.54.0
 

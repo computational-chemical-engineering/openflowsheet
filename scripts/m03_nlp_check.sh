@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # M03 WO-8 (ADR 0032 C2): run the `nlp`-marked tests in the audited NLP environment of
-# docs/m03-ipopt-audit.md, which scripts/build-m03-ipopt-env.sh builds. The default gate
+# docs/m03-ipopt-audit.md, which `python -m openflowsheet.environments build nlp` makes from the
+# packaged locks (`--project none`: this script runs the checkout). The default gate
 # (scripts/check.sh) deselects these tests; this script is the only place they run.
 #
 # The environment is used as audit §9 requires and WO-8 measured:
@@ -17,7 +18,8 @@
 # is the Ipopt executable's (`--workload trsp-exe`, M05 WO-1, audit §11).
 #
 # Usage: scripts/m03_nlp_check.sh [--no-inventory] [prefix] [cache] [-- pytest arguments]
-#        defaults: .venv-nlp and .reference-downloads/m03-ipopt (the build script's)
+#        defaults: .venv-nlp and .reference-downloads/m03-ipopt ; the cache is the one
+#        the environment was built with (`--cache`), whose packages the inventory reads
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -33,7 +35,9 @@ shift $(($# > 2 ? 2 : $#))
 [ "${1:-}" = "--" ] && shift
 
 if [ ! -x "$PREFIX/bin/python" ]; then
-    echo "no audited NLP environment at $PREFIX; build it with scripts/build-m03-ipopt-env.sh"
+    echo "no audited NLP environment at $PREFIX; build it with"
+    echo "  PYTHONPATH=src .venv/bin/python -m openflowsheet.environments build nlp \\"
+    echo "    --prefix $PREFIX --cache $CACHE --project none"
     exit 2
 fi
 
