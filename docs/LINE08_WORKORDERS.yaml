@@ -842,10 +842,23 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
     closes: ['review of jobs, stored files, public interface']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 212
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-REVIEW-C.md'
+    judgment: 'docs/LINE08_DECISIONS.md:262'
+    merge: null
+    note: 'before the merge of wp/F7'
+  - id: 'F7-FIX-D'
+    aliases: []
+    package: 'F7'
+    source: 'docs/reviews/LINE08-F7-review-C.md (wp/F7)'
+    closes: ['C-1 to C-12, C-14, C-15 of F7-REVIEW-C; ADR 0066 Amendment 2 as Proposed']
+    lane: Opus
+    status: briefed
+    order: 214
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-D.md'
     judgment: null
     merge: null
     note: 'before the merge of wp/F7'
@@ -1671,6 +1684,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD2.md
   - docs/briefs/LINE08-TX-CARD.md
   - docs/briefs/LINE08-X07B-C1-CARD.md
+  - docs/briefs/LINE08-F7-CARDS.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
