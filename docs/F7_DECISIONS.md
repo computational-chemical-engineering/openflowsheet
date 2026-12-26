@@ -893,3 +893,40 @@ FINDING F7-FIX-C-9: so the notice is given at each start of a feed from 0, where
 **Closing runs.** `tests/f7` 679 passed, 4 skipped, and the three new tests of `test_stepper.py`; the long slide test passed (`OPENFLOWSHEET_F7_LONG=1`); `tests/test_f7_*.py` 85 passed (`test_f7_optimize_resume_nlp.py`: its one test is deselected here); message, schema, doc-page, PERF-2 and identity tests passed; mypy and ruff clean; `codehealth diff` debt 1.00 -> 1.00; F0 PASS (M1 to M9). No pin was re-taken; `generator_checks.py --affected` was not run to its end (left to the wide run).
 
 **The merge of F7-FIX-C and F7-FIX-D** (the orchestrator, 2026-12-26): both sections kept; the manifest's hashes of this log re-taken in the commit after it. The hook was skipped as above: this branch gets the ledger's rows with main.
+
+## F7-FIX-E (F7 rulings R4: the index guard, the checkpoint), 2026-12-26, base 2d8c52468
+
+Authority: `docs/design/F7-rulings-R4.md` with its amendment; R-1355, R-1356. Two commits, 19a294177 (1) and bcfd497ec (2).
+
+- **(1)** `dynamic/own_scales.py` (1.1, the weights on the grid of 2^-20) and `dynamic/index.py`. It closes DECISION F7-FIX-C-8 and FINDING F7-FIX-C-9.
+  - **DECISION F7-FIX-E-1.** A block without a perfect matching of its nonzero entries has no scales of its own, so the ruling's `_free_columns` has no matrix. Its rows are those that some maximum matching leaves out, as in `check_structure`. Alternative: the free rows in the fixed scales, as before; they name sound rows at a small flow. Reversible in `_dependent`.
+  - **DECISION F7-FIX-E-2.** A sound block for which the fixed scales give no estimate (the inverse is beyond the largest double) has the notice with rcond `0.000e+00`. No run or test block has it.
+  - **DECISION F7-FIX-E-3.** The test that unrounded weights hang runs on Linux only, since it depends on the last bit of log2. It computes them with `math.log2`, not numpy's, whose bits depend on the processor.
+- **(2)** `largest` and `events.notices` are required, `events.slides` and `RunState.checkpointed` are gone. It replaces DECISIONS F7-FIX-C-3 and -4 and closes FINDING F7-FIX-C-2.
+
+**MEASURED, the tests of R4.** "Before": the base, or the wrong variant named.
+
+| Test | Now | Before |
+|---|---|---|
+| R4-1 | accepted at 1e-6 to 1e-200; own estimates 3.2e-2 to 4.3e-2; at 1e-6 5.43e-8 and no notice | base refuses 1e-14 and 1e-200; largest entries give 5.2e-16 and 5.2e-202 there |
+| R4-2 | 80 blocks refused at t0 and at a restart, rows exact; estimates at most 3.3e-17, and 2.7e-17 with the row times 1e-12 | base accepts 37 of 40 at a restart |
+| R4-3 | 12, 13, 16 | base names 11 rows |
+| R4-4 | 60 of 60 not refused, each with the notice | notice by the own scales: 60 of 60 silent |
+| R4-5 | entries at most 2, matched at least 1/2, digits kept, 85 blocks | largest entries: a matched one of 4e-200 |
+| R4-6 | rcond 8.742e-16, 8.788e-13, 8.788e-10; closure at most 5.4e-15 | base refuses 1e-12; own scales give the steady case 0.91 |
+| R4-7 | 4e-7: 150 s at all three cadences; 1e-5: 112.0 s at all three | base: 150, 40.0000001 and 40.5 s; 112.0, 40.0 and 40.5 s |
+| R4-8 | equal bit for bit, bytes equal | `checkpointed` kept: 0.6706 for 0.7500; the notices before the checkpoint left out: 0 for 2; `largest` not restored: three tests fail |
+| R4-9 | refused `body`, four cases | without the comparison of the names: not refused |
+| R4-11 | six blocks refused, own estimates at most 2.9e-18 | unrounded weights: none of the six returns in 1.5 s |
+
+`own_scales` against the orchestrator's `e.py` on 8000 other blocks: no entry differs; dependent at most 4.4e-17 (41 of 4000 without a matching), sound at least 9.9e-4.
+
+**R4-10.** `tests/f7` at the base, after (1) and after (2), hashed: runs with their groups, ends, ledgers and notices, every solve and refusal of the corrector, every judgement. 10,748 records are equal, and (2) moves none that (1) has. **No run moved, and none with checkpoints and a closed outlet is among the old tests.** Two tests differ in a judgement:
+`test_an_exactly_singular_block_is_refused` asks one more, and in `test_three_heaters_behind_a_feed_that_stops[1e-06-False]` the first held solve at 5 s names `feed.feed_h, n_feed#spec` instead of eight rows (F7-FIX-E-1). A further group follows it, so its run does not show it and is equal. A resumption in a process of its own is not in the hashes; its test compares bytes.
+
+**Cost per held solve,** the drum, median of 40: 2.36 -> 3.55 ms (the feed's steps), 2.53 -> 3.72 ms (a feed of 1e-9 mol/s). The run of 17 steps with 3 of them: 1.109 -> 1.115 s.
+
+**Closing runs** at bcfd497ec: `tests/f7` 727 passed, 4 skipped; `tests/test_f7_*` 90 passed (the Ipopt one is deselected here); messages, `test_schemas_p01.py`, `test_doc_pages.py` 298 passed, 3 xfailed; the surface, `test_t08_w2_*` and `test_x06*` suites 355 passed, 1 failed; `test_t07_*` 2368 passed, 28 skipped, 1 failed. F0 PASS. mypy (622 files) and ruff clean. codehealth against 2d8c52468: PASS, debt 1.00 -> 1.00.
+
+**FINDING F7-FIX-E-4, not of this order.** The two failures are pins of the base that this work does not touch. `test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest` misses c_26 and c_27; `wp/F7-X06FIX` 21e502550 repairs it.
+`test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`: F7-FIX-C's catalogue text and F7-FIX-D's re-take met in merge 6a7bba708, so the fixtures have catalogue 9256d27a and the code gives 8e33cd0a. To be re-taken.
