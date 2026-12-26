@@ -19,10 +19,10 @@ and the vapour of the new one is less than the least phase fraction.
 **The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
 signature it ended with, the rank of the algebraic block at its state. A deficient block ends the
 run `dae_index_unsupported`, also where the solve failed on the singular matrix itself; after
-another failure the state is not one to judge the rank at. It does not end the run while a further group
-follows at the instant: a feed that has just stopped is still in the form of a flow, whose energy
-row is then empty, and the next group opens the other form. `GroupRecord.limitation` has the notice
-of a block that is nearly singular.
+another failure the state is not one to judge the rank at. It does not end the run while a further
+group follows at the instant: a feed that has just stopped is still in the form of a flow, whose
+energy row is then empty, and the next group opens the other form. `GroupRecord.limitation` has the
+notice of a block that is nearly singular.
 
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
 `slide_firings` firings in a row are too many: `event_chattering(<event>)`. In a row: within
@@ -197,8 +197,7 @@ class Regroup:
         else:
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
             further = self._remembered(hits)
-        if self._deficient is not None and not further:
-            raise self._deficient
+        limitation = None if further else self._at_the_end()
         self._seeded(hits, before)
         changes = self._changes(before)
         self._records.append(
@@ -210,7 +209,7 @@ class Regroup:
                 near,
                 solves,
                 attempts=attempts,
-                limitation=None if further else self._limitation,
+                limitation=limitation,
             )
         )
         return further
@@ -324,8 +323,7 @@ class Regroup:
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
             self._judge(result, result.x)
-            if self._deficient is not None:
-                raise self._deficient
+            self._at_the_end()
             turned = (
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
@@ -351,6 +349,12 @@ class Regroup:
         except (DomainError, FlashError):  # the end of a failed solve need not evaluate
             if result.converged:
                 raise
+
+    def _at_the_end(self) -> Coded | None:
+        """The notice of the last held solve; raises the end of the run that it asks for."""
+        if self._deficient is not None:
+            raise self._deficient
+        return self._limitation
 
     def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
         """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:
