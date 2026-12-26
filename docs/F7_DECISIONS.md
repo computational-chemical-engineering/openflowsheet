@@ -811,3 +811,35 @@ Proof: with the base's source hashes forced in a copy of the head the certificat
 
 **Closing run** at 14dc2be9a: `tests/f7` 652 passed, 4 skipped; the brief's other files 323 passed, 8 skipped, 3 xfailed. ruff, mypy and `doc_pages.py --check` clean.
 **codehealth** against 8f8f7bf05: debt 5.00 -> 5.00, pass.
+
+## F7-WO9 (close-out: exits, pins, support matrix, evidence), 2026-12-26, base 7f8842924
+
+Exits of ADR 0066 ("Exit tests") as amended by Amendment 1. The cited test files were run at e30931345: 456 passed in 16 files.
+`T7` stands for `tests/f7/`, `Tt` for `tests/`; the commit is the one that added the cited test.
+
+| Exit | What it asks, after Amendment 1 | Status | Shown by | Commit |
+| --- | --- | --- | --- | --- |
+| E-F7-1 | Q1.A10: probe tank on MEA, CO2, H2O, three group and one energy holdup, classes, moments | partly | `T7 test_held_bases.py` (declarations and map on the three bases, through the v2 compiler). Open: no registered method evaluates a group basis, so no such tank is solved (`energy_state`, `volume_state` on it) | f4cb3d7f0 |
+| E-F7-2 | dynamic residual at `x' = +0.0` equals the steady variant's on every shared row, bitwise | met | `T7 test_probe_tank.py` (0 differing bits, C = 1, 2, 3 present, one and two phases) | c53f9cacc |
+| E-F7-3 | a PI integral is a `state_rate` column; M is 1.0 on the map and 0 elsewhere; absent from the ledger; no PTC mass entry | met | `T7 test_dynamic_compile.py::test_the_integral_is_a_state_rate_column_and_the_map_is_in_row_order`, `::test_m_is_one_on_the_map_and_zero_elsewhere`, `::test_pseudo_time_stepping_gives_the_integral_no_mass`; absent from the ledger: `T7 test_compiled_events.py::test_a_controller_reaches_its_limits_and_leaves_one` (a PI level loop whose ledger has exactly the amount and the energy balance) | 8845f6ed5, b24dccce7 |
+| E-F7-4 | index-1 accepted, Q5.A13 (a) to (f) | met | `T7 test_index.py::test_the_registered_vessels`, `::test_a_vessel_of_fixed_density_is_refused` | 5e05f2bd6 |
+| E-F7-5 | Q1.A11 (b) up to the drain event, on the step loop (A-10); O-10 logged (defect, T error, margins). (a), (c): X26 | partly | `T7 test_stepper.py::test_a_drained_vessel_ends_at_its_event`; O-10 below. Open: (i) Q1.A11's mutation control (without the event the step below m = 0 is an invalid trial) has no test on this vessel; (ii) "no state point reads a label" has no counting test. The `drain_defect` entry and the clauses after the event are X26's with the `empty` action (A-5): the defect here is the mass left at the end | b7d78b0eb |
+| E-F7-6 | Q1.A12 and its mutation control | moved to X26 | A-5 | |
+| E-F7-7 | U1/U1b: v1 assertions unchanged; a v2 `holdup_balance` of an unregistered or enthalpy kind is refused | met | `Tt test_adr_0008_transient_readiness.py::test_u1_v2_every_holdup_row_names_a_registered_kind`, `::test_u1b_v2_an_enthalpy_or_unregistered_kind_is_refused`; the file's diff against 75d96e9a9 is 60 added lines, none removed | 3b9964a07 |
+| E-F7-8 | run kinds refused at `submit_run` and `validate`; ten revisions equal to `solve`; J1 to J3, J5; old client | met | `Tt test_f7_submit_run.py`, `test_f7_run_job.py`, `test_f7_run_kinds.py` | 47c3921f6 |
+| E-F7-9 | chunks round-trip bitwise; flipped byte refused; chunks are output events before the end | met | `T7 test_trajectory.py`, `Tt test_f7_resume_job.py::test_chunks_and_checkpoints_are_events_and_another_job_goes_on` | 7e316f833 |
+| E-F7-10 | checkpoint round-trip; changed input, model, extension set refused | met | `T7 test_resume.py::test_the_envelope_comes_back`, `::test_another_run_refuses_the_checkpoint_by_field` | c7825edb4 |
+| E-F7-11 | events in (priority, id) order; integer discrete states in the attempt signature; `model_version` constant; a time input changes `constants_sha256` per segment with no recompile | partly | `T7 test_events_inputs_functionals.py::test_simultaneous_events_apply_in_priority_then_id_order`, `T7 test_dynamic_document.py::test_the_twin_is_the_pinned_problem_and_compiles_once`, `::test_an_event_is_bound_and_leaves_the_problem_alone`. Open: (i) an integer state of a unit is refused `construct_unavailable(discrete_state:<id>, X26)` (DECISION F7-WO5-5), so none is in a signature; (ii) no test or caller reads the twin's `constants_sha256` per segment. The orchestrator had judged this exit met; see the note below | b1fd9694e, 79143394e |
+| E-F7-12 | every corpus metadata document byte-identical; `differential_map` absent for every steady problem | met (measured) | v1 dumps over F0's runs: 76 documents, 0 differing in bytes (F7-WO1 and again F7-WO2a-PIN). Tests cover one probe and one fixture only (`T7 test_dynamic_compile.py::test_a_steady_problem_has_no_map`, `test_kinds_and_map.py::test_a_steady_document_has_no_map_member`); no test compares the corpus | 3b9964a07 |
+| E-F7-13 | an event program leaves `model_version` unchanged | met | `T7 test_events_inputs_functionals.py::test_a_program_does_not_move_the_problem`, `T7 test_dynamic_document.py::test_an_event_is_bound_and_leaves_the_problem_alone` | 79143394e |
+| E-F7-14 | Q1.A13, on the step loop at order 1 | met | `T7 test_stepper.py`, `test_two_events_at_one_instant_are_one_group` to `test_a_cascade_and_its_chattering` | b7d78b0eb |
+
+**O-10, measured at e30931345** on the vessel of `test_a_drained_vessel_ends_at_its_event` (step 7 s): `|t_d - 100 s| / 100 s` =
+2.5e-13 (bound 1e-9); mass left at the end 2.5e-13 kg (bound 1e-8 kg, margin 4e4); largest `|T - 300 K|` 2.3e-13 K, 7.6e-16
+relative (exit's 1e-10, margin 1e5); both ledger closures 0.0.
+
+**For the design lane or the orchestrator (not decided here).** E-F7-11's two open clauses: A-4 keeps integer states as F1
+`discrete_state` coordinates and A-5 does not list them among X26's, while the build refuses them as X26's (F7-WO5-5).
+
+**Pins.** `generator_checks.py --affected 75d96e9a9`: 37 PASS, 1 FAIL (`t07_reference`, known; repaired on wp/D08-T07), 1 UNMET
+(`m06_w27_facts`, no archive here). No pin is stale otherwise; none was re-taken.
