@@ -1375,11 +1375,11 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environment record in audited_solver; G4']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 242
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-3a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:261'
     merge: null
     note: 'needs X07B-1, X07B-2'
   - id: 'X07B-3b'
