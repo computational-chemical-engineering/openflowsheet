@@ -89,8 +89,9 @@ def test_liquid_appears_and_leaves(rtol: float) -> None:
 
 def test_a_set_that_is_taken_back_has_its_own_slope(monkeypatch: pytest.MonkeyPatch) -> None:
     """FINDING TX-WO2-15. The liquid valve is open, so the new liquid is gone in the shortest step
-    and the set before comes back, four times, until the guard ends the run. The slope is then
-    made in the set that came back (2.5), not kept from the other one."""
+    and the set before comes back, until the guard ends the run. The slope is then made in the set
+    that came back (2.5), not kept from the other one. Five times and not four: the second firing is
+    too long after the first to be one in a row with it (F7-FIX-C, B4)."""
     sets, slope_at = [], start.slope_at
 
     def seen(problem: Any, *given: Any) -> Any:
@@ -101,5 +102,5 @@ def test_a_set_that_is_taken_back_has_its_own_slope(monkeypatch: pytest.MonkeyPa
     made = cubic(1e-6, [(f"{DRUM}/liquid_opening/value", 1.0)])
     assert made.result.end.code == "event_chattering"
     taken_back = [g for g in made.result.groups if g.changes and g.changes[0][3] == ONE]
-    assert len(taken_back) == 4
-    assert sets == [ONE, *[TWO, ONE] * 4]
+    assert len(taken_back) == 5
+    assert sets == [ONE, *[TWO, ONE] * 5]
