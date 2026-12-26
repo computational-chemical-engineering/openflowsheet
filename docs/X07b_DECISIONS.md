@@ -790,3 +790,15 @@ Until it is decided the `coolprop` step on Windows ends at pip's hash check (by 
 **DECISION X07B-5-1: a mixed module runs whole, and the step leaves out by name the tests that skip for another reason.** `test_st_operation` G11 (it is the answer without CoolProp), `test_s07_registration` A29's build (needs `OFS_S07_BUILD_PYTHON`), its A31a off x86-64, and the bitwise module `f6/test_x08_r7_saturated_point.py` off the two Linux platforms. Alternative: node ids of the CoolProp tests alone. Reversible by: `COOLPROP_MODULES` and `coolprop_selection`.
 
 **`lca`.** Built by `openflowsheet.environments build lca --project none`; `tests/test_e01_b_brightway.py` runs in it under the same judgement. Its locks hold no CoolProp.
+
+**MEASURED X07B-14-3 (Linux x86-64, 2026-12-27, at 0c397db8e and e88dfc413, in a worktree of its own because X07B-5 edited the same tree).**
+
+| Check | Result |
+| --- | --- |
+| `tests/test_opt_*.py` and `tests/test_x07b_*.py`, default environment | 587 passed, 21 deselected |
+| `tests/test_opt_replay_nlp.py`, the nlp environment, `OPENBLAS_CORETYPE` unset; `Sandybridge` | 5 passed each |
+| the committed record, unchanged | replays to MATCH |
+| ruff; mypy | clean; 583 files, no issue |
+| `generator_checks.py --affected 9692d81a9` | 29 of 30 pass; `wo_ledger` fails on 810a7315 as in X07B-12-7 |
+
+Not run: macOS, Windows, aarch64.
