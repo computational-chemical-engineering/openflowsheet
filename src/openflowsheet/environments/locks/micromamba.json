@@ -1,0 +1,18 @@
+{
+  "linux-aarch64": {
+    "url": "https://conda.anaconda.org/conda-forge/linux-aarch64/micromamba-2.9.0-0.tar.bz2",
+    "sha256": "e705ffeed90ce0659eb546e4b1e1028c9eaf0bc9cc854867b19ac5ce0ba5852f"
+  },
+  "linux-x86_64": {
+    "url": "https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.9.0-0.tar.bz2",
+    "sha256": "8761c382127e6363bd9e0a2451aa3ef90d071a79133f736e2f759a3bf13040dd"
+  },
+  "macos-arm64": {
+    "url": "https://conda.anaconda.org/conda-forge/osx-arm64/micromamba-2.9.0-0.tar.bz2",
+    "sha256": "500f5074feb8d02c4296ef9921c3650ed2874171805a9fbb8fbb53896433646b"
+  },
+  "windows-x86_64": {
+    "url": "https://conda.anaconda.org/conda-forge/win-64/micromamba-2.9.0-0.tar.bz2",
+    "sha256": "97a336f4ab794bd96a6a4da5e6ed63e75a1d31830414a182419b23d3b36f3fe0"
+  }
+}

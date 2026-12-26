@@ -299,6 +299,8 @@ order = [
     "openflowsheet.compiled",
     "openflowsheet.canonical",
     "openflowsheet.resources",
+    # X07b section 4.2: the environments and their locks; `studies` may read the record.
+    "openflowsheet.environments",
     "openflowsheet._files",
     "openflowsheet._platform",
     "openflowsheet.ir",

@@ -60,7 +60,7 @@ server = [
 # base dependency: the default install is unchanged, and the provider imports CoolProp lazily.
 coolprop = ["CoolProp==8.0.0"]
 # M03 ADR 0032 D5: the optional general-NLP bridge. Installable only into the audited environment
-# of docs/m03-ipopt-audit.md (scripts/build-m03-ipopt-env.sh), which provides cyipopt 1.7.0 from
+# of docs/m03-ipopt-audit.md (`python -m openflowsheet.environments build nlp`), with cyipopt from
 # conda-forge; PyPI has no cyipopt wheel for CPython 3.13. Pyomo is the trust-region study's.
 nlp = [
     "pyomo==6.10.1",
@@ -70,7 +70,7 @@ nlp = [
 # E01 ADR 0052 D7 (design §4.8.4): the optional offline Brightway adapter that builds frozen LCA
 # unit-score tables. Never imported by a solve, an optimization or a replay; without it every
 # adapter call is `UNSUPPORTED(LCA_ENGINE_UNAVAILABLE)`. Not bw2io, not pypardiso (§7 Q11). The
-# audited environment is scripts/build-lca-env.sh (benchmarks/e01/brightway/lca-pip.lock); the
+# audited environment is `python -m openflowsheet.environments build lca` (its lca.pip.lock); the
 # closure's licences are docs/e01-lca-licences.json (scripts/e01_d04_inventory.py).
 lca = [
     "bw2data==4.7",
@@ -124,6 +124,8 @@ openflowsheet = [
 ]
 # The MCP tool descriptions and their review record are served text (T07 W6c, gate G15).
 "openflowsheet.application.bindings" = ["descriptions/*.md", "descriptions/REVIEW.json"]
+# X07b design section 4.2: the hash-pinned locks of the environments the package builds itself.
+"openflowsheet.environments" = ["locks/*.txt", "locks/*.lock", "locks/*.json"]
 # M02 design note §3.1, §2.4: the registered variants and their registry (append-only package
 # data), and the reactor environment's hash-pinned lock.
 "openflowsheet.adapters" = ["variants/*.json", "pymrm/reactor-env.lock"]
@@ -214,7 +216,7 @@ module = ["pyomo.*", "cyipopt.*"]
 ignore_missing_imports = true
 
 # E01 WO-B1: bw2data and bw2calc exist only in the audited `lca` environment
-# (scripts/build-lca-env.sh), are imported inside the adapter's calls, and ship no stubs;
+# (`openflowsheet.environments`), are imported inside the adapter's calls, and ship no stubs;
 # bw_processing (bw2calc's pinned dependency) builds the adapter's float64 datapackages.
 [[tool.mypy.overrides]]
 module = ["bw2data.*", "bw2calc.*", "bw_processing.*"]
