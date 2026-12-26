@@ -790,11 +790,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-9', 'E-F7-10']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 200
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO8.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:242'
     merge: null
     note: ''
   - id: 'F7-WO9'
