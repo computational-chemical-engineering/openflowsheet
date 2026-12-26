@@ -151,6 +151,19 @@ workorders:
     merge: null
     note: 'can start at once (X13-spec 9)'
     closed_by: ['D08-X13-A32']
+  - id: 'D08-X13-R7'
+    aliases: []
+    package: 'X13'
+    source: 'CI run 51882856708; docs/derivations/X13-spec.md A36, A50'
+    closes: ['three registered assertions that rounding decides (A36, A50 mixed inlet, control of A50)']
+    lane: specifier
+    status: running
+    order: 172
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-D08-X13-R7.md'
+    judgment: null
+    merge: null
+    note: 'before the next push of wp/X13'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
