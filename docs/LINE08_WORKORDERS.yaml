@@ -862,6 +862,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:305'
     merge: null
     note: 'before the merge of wp/F7'
+  - id: 'F7-MRG'
+    aliases: []
+    package: 'F7'
+    source: 'docs/LINE08_STATE.md, item 4'
+    closes: ['X13 taken into F7; pins and fixtures re-taken']
+    lane: Opus
+    status: running
+    order: 216
+    branch: 'wp/F7-X13'
+    brief: 'docs/briefs/LINE08-F7-MRG.md'
+    judgment: null
+    merge: null
+    note: 'wp/F7 takes it when the CI run of X13 is green'
   - id: 'F7-REVIEW-C'
     aliases: []
     package: 'F7'
