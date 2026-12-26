@@ -933,13 +933,26 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the cubic drum under variable steps; Q1.A11 (b), Q1.A13']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 223
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:215'
     merge: null
     note: 'needs WO2; beside WO3'
+  - id: 'D08-TX-R3'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md TX-WO2b-2 to -5 (wp/TX)'
+    closes: ['rulings: restart at a jump, scale of E, phi, closure floor, three F7 findings']
+    lane: architect
+    status: briefed
+    order: 197
+    branch: 'wp/D08-TX3'
+    brief: 'docs/briefs/LINE08-D08-TX-R3.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO5 and TX-WO6; a repair order follows'
   - id: 'TX-WO3'
     aliases: []
     package: 'TX'
