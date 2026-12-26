@@ -268,3 +268,40 @@ Not run: Windows, macOS and aarch64 (their file names are tested on lists only);
 
 Re-taken documents: the five fixtures with the refusal text; `nlp_1_solved.json` and `nlp_inf_solved.json` (the new member, and wall times); both Ipopt inventories (gate G6 lists the shorter extra);
 `docs/support-matrix.md` (U05 names an environment without the record).
+
+## X07B-7: the kill chain of `c1.reactor` on Windows
+
+Card `ofs-08-c1-windows` A; `docs/design/X07b-c1-windows.md` sections 3, 5 and 7; ADR 0033 Amendment 1; R-1344, R-1345. **Nothing here has run on Windows, macOS or aarch64:** gates K1 to K5 there are open until the
+orchestrator's dispatch. The refusal on Windows stays.
+
+**DECISION X07B-7-1: the started child is a class of its own, `adapters/external/child_process.py`.** With the job inside `launcher.py` that file's code-health debt rose from 9.2 to 14.0; split, it is 8.0. The POSIX calls, their
+arguments and their order are the earlier ones (`creationflags=0` is `Popen`'s default). Reversible by: moving the class back.
+
+**FINDING X07B-7-2: two gaps for an orphaned worker on Windows, both older than this order.** (a) `t07_process_support.gone` reads `/proc`, so off Linux it always says "gone", and
+`test_a_killed_server_leaves_owner_lost_and_its_worker_exits` proves nothing about the worker there. (b) A worker finds out that its server died by a change of `os.getppid()` (`application/jobs/worker.py`); on Windows that number is expected
+not to change (from memory, not run), so the worker would run on to its own end. Not changed here: outside the order. The probe's step `orphan_getppid` measures it. The kill-chain module uses `m02_child_support.ended`, which judges on every platform.
+
+**DECISION X07B-7-3: K1's 20 attempts, K2 and K4 start the child from a venv,** because the reactor's environment is one and its `python.exe` on Windows is a redirector. K3 runs the worker's own interpreter, as the test hook does.
+
+**DECISION X07B-7-4: the fallbacks are measured in every dispatch, not only after a failure** (`tests/support/reactor_probe.py`, `judged: false`): K1 without the bootstrap (once, for the record), the `PeekNamedPipe` bootstrap (20 attempts, up to
+the first failure), the `__PYVENV_LAUNCHER__` route, a kill of the redirector alone, and the ends by our job. So one run gives the next step whatever fails. A child whose import hangs writes every thread's stack after 20 s, and the record keeps it.
+
+**DECISION X07B-7-5: a `reactor` dispatch runs that job alone;** `check`, `default-install` and `identity` skip as they do for `release_rc`. Other dispatches and pushes run what they ran. On a push, the kill-chain module now also runs in the Windows and macOS legs of `check`.
+
+**MEASURED X07B-7-6 (Linux x86-64, 2026-12-26).**
+
+| Check | Result |
+| --- | --- |
+| kill-chain module, three runs in a row | 23 passed each, 26.4 to 27.0 s; no child alive after it |
+| K numbers there | K1 20 of 20, slowest 0.368 s; K2 1.004 s; K3 both gone 0.533 s after the cancel (grace 0.5 s), child gone 0.005 s after the worker; K4 0.029 s and, by the lifeline, 0.003 s |
+| before and after (448e7a326), command, variables in their order, and fingerprint, dumped and hashed | equal bytes, synthetic child and the real reactor's handshake (`child_cont.py`, v4's profile, fingerprint `00c7ca35...`): both dumps `7072d877...` |
+| `child.py`, `child_cont.py`, `reactor-env.lock`, variants | no diff |
+| touched tests with the workflow tests; the other `test_m02_*` and `test_x02_wo4_external.py` | 115 passed, 1 skipped (the Job Object test); 573 passed |
+| mypy for linux, win32 and darwin; ruff | 585 files, no issue each; clean |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| `codehealth diff` against `wp/X07b` | PASS, debt 12.20 to 11.00 |
+
+**Stopped here, at the order's hard stop, with one check open:** `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`, `tests/test_f1_builtin_identity.py` and `tests/test_wo_ledger.py` had not finished on one core
+when this was committed. They have to be run at the head before a merge.
+
+Line references to `ci.yml` in `docs/NEW_HOST_SETUP.md` moved by 7 lines. M07's specification names a line of `launcher.py` that moved; a past document, not edited.
