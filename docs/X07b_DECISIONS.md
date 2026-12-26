@@ -697,3 +697,17 @@ files the runs left: no problem in any. For the three workstation reports the te
 
 **MEASURED X07B-13-7 (Linux x86-64, 2026-12-26).** `test_x07b_environments_leg.py`: 170 passed. The 14 faults of section 10.3 on each of three reports and the tie on one, 43 variants: each refused by the assertion the ruling names. Passing: the nine reports, the record on both comparisons, and the
 primal infeasibility at one unit and at 0 on three reports (`stationarity_residual`, start 0). `Sandybridge`'s report judged as the recorded class is refused by the record alone. No report fails B13. The nlp module under three kernels, the whole check, mypy and the generators follow in X07B-13-8.
+
+**MEASURED X07B-13-8 (Linux x86-64, 2026-12-26, at 896dc4ac9 and ff9dc2bb1).**
+
+| Check | Result |
+| --- | --- |
+| the nlp module, `OPENBLAS_CORETYPE` unset; `Nehalem`; `Sandybridge` | 23 passed each; `recorded class`, `elsewhere`, `elsewhere` |
+| `m03_nlp_check.sh` over the marked modules | exit 0, 219 passed, `recorded class`; the three inventories reproduced |
+| `test_x07*`, `test_m03_*` and the files that name what changed | 1229 passed, 1 skipped |
+| ruff; mypy | clean; 583 files, no issue on `linux`, `win32` and `darwin`; the six touched files by name give 17 errors, all in lines not touched here |
+| `generator_checks.py --affected 964eb7ccc` | 15 of 17 pass. `wo_ledger` fails as in X07B-12-7. `t07_reference` fails on `GC-19.effect_classes.rows_equal_operations: ['fit_record']`; the same line fails at 964eb7ccc. It was due only because a file of `docs/derivations/` changed |
+
+**FINDING X07B-13-9: `m03_nlp_check.sh` needs its modules named.** Without names pytest also collects `tests/f5`, four of whose modules import `mpmath`, which the `nlp` environment does not hold, and the script fails there. Not repaired: it is not of this order. The run above names the 19 marked modules.
+
+Not run: macOS, Windows, aarch64. Their two records do not exist until the next dispatch.
