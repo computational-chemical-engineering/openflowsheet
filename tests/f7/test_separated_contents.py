@@ -248,8 +248,8 @@ def test_a_small_feed_that_ramps_to_nothing() -> None:
 
 
 def test_a_feed_of_which_the_solve_sees_a_part() -> None:
-    """One component's last flow is above the tolerance and the others' are below it: the solve
-    alone would leave the others, and the feed with four components."""
+    """One component's last flow is above the tolerance and the others' are below it. The flows are
+    set together, since one form holds for the five; a full step of the solve alone would do too."""
     tops = dict.fromkeys(COMPONENTS, 1.0) | {COMPONENTS[0]: 100.0}
     ramps = [
         _line(f"n_{c}", (5.0, 5.1, 5.2), (RATE * s, tops[c], 0.0))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -18,6 +19,7 @@ from test_entering import _at, _evaluated, _model  # type: ignore[import-not-fou
 from test_index import ValveTank  # type: ignore[import-not-found]  # noqa: E402
 from test_probe_tank import _rest, _tank  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.dynamic import index  # noqa: E402
 from openflowsheet.dynamic.opening import (  # noqa: E402
     OpeningFailedError,
     OpeningRecord,
@@ -159,6 +161,26 @@ def test_a_rank_at_a_bad_state_says_how_the_solve_ended() -> None:
     assert coded.params["outcome"] == "LINEAR_SOLVE_FAILED"
     assert set(coded.params["columns"].split(", ")) <= set(case.problem.variable_ids)
     assert refused.value.record.refusal == coded
+
+
+def test_a_start_with_an_exactly_singular_block_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """DECISION LINE08-F7-A5, at the opening. No start of these tanks has such a block, so the
+    estimate is replaced; that the estimate and the rows are right is `test_index.py`'s."""
+    case, start, state = _case(_tank(), "duty", "flow")
+    held = {pair.column: state[pair.column] for pair in _pairs(case)}
+    monkeypatch.setattr(index, "_condition", lambda block: index.BlockCondition(None))
+    with pytest.raises(OpeningRefusedError) as refused:
+        open_run(case.problem, _pairs(case), POLICY, start, held)
+    assert refused.value.coded.code == "dae_index_unsupported"
+    assert refused.value.record.outcome == "CONVERGED"
+    # the block that ends a solve has no such meaning
+    start[case.problem.variable_ids.index(case.p)] *= 1.5
+    once = replace(POLICY, max_iterations_per_attempt=1)
+    with pytest.raises(OpeningFailedError) as failed:
+        open_run(case.problem, _pairs(case), once, start, held)
+    assert failed.value.record.outcome != "CONVERGED"
 
 
 def test_a_refusal_shows_the_list() -> None:
