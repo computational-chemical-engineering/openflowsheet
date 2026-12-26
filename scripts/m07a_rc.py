@@ -188,6 +188,9 @@ function, a registered digest and Frank's carry extended to name it):
   `optimize` body's `resume_from`, stripped by `tests/f7_checkpoint_schema_support.py`'s
   `without_f7_checkpoint`; `D_25` = `d4ae6609…` (`tests/test_t08_w2_surface_digest.py`'s
   `F7_CHECKPOINT_SERVED_SHA256`), onto c_24. It adds no tool and changes no description text.
+- c_26, R-1353 (F7-FIX-D; docs/reviews/LINE08-F7-review-C.md, C-2): the reviewed text of
+  `submit_run`, restored by `tests/f7_fixd_schema_support.py`'s `without_f7_text`; `D_26` =
+  `836c922c…` (`tests/test_t08_w2_surface_digest.py`'s `F7_TEXT_SERVED_SHA256`), onto c_25.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -590,6 +593,14 @@ def strip_f7_checkpoint(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f7_text(tools: Tools) -> Tools:
+    """s_26 (R-1353): `without_f7_text` on a copy."""
+    t08_rc._tests_on_path()
+    from f7_fixd_schema_support import without_f7_text  # noqa: PLC0415
+
+    return without_f7_text(copy.deepcopy(tools))
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -752,6 +763,12 @@ LINKS: Final = (
         strip_f7_checkpoint,
         "d4ae660946ca493636a642ca5dfcac3ecec1594d478aa9fa7f6618628a220fbd",
     ),
+    Link(
+        "c_26",
+        "R-1353",
+        strip_f7_text,
+        "836c922cbf376bcdb5cb0ea4107745e3ab231ea0769da77c11b00355abee698d",
+    ),
 )
 
 
@@ -839,20 +856,24 @@ def description_texts() -> dict[str, str]:
 def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     """`texts` (operation name -> description file) with every link's description change undone:
     c_6's two files (OPT) in their pre-OPT form, c_8's two (X04) in their pre-X04 form, c_11's
-    one (F2, `check_admission.md`) in its pre-F2 form and c_12's two (X06) in their pre-X06 form.
+    one (F2, `check_admission.md`) in its pre-F2 form, c_12's two (X06) in their pre-X06 form
+    and c_26's one (F7-FIX-D, `submit_run.md`) in F7-WO7b's.
     The other links changed no existing text (MSG's c_4 added `explain.md`, ST's c_7
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22 and c_23 changed no file
-    and added none; F7's c_24 added `submit_run.md`)."""
+    and added none; F7's c_24 added `submit_run.md`, which c_26 changed)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
+    from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415
     from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text  # noqa: PLC0415
     from x06_schema_support import X06_DESCRIPTIONS, pre_x06_text  # noqa: PLC0415
 
     def before(name: str, text: str) -> str:
+        if name in FIXD_DESCRIPTIONS:
+            return pre_fixd_text(name)
         if name in X06_DESCRIPTIONS:
             return pre_x06_text(name)
         if name in F2_DESCRIPTIONS:
