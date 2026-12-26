@@ -213,3 +213,15 @@ built from these three locks.** They are newer than the x86-64 one, which keeps 
 **FINDING X07B-2-8: what `codehealth diff` says about this work.** It judges the head with the base's layer table, which does not know `openflowsheet.environments`, so it reports the package's imports of
 `_platform` and `_files` as violations; `codehealth arch` on the head has none for the package. It also names three paths in `docs/derivations/S07-spec.md` and `V03-release-spec.md`, specifications of past
 packages that say where a lock or a script was then; not edited.
+
+**DECISION X07B-2-9: `scripts/build-lca-env.sh` stays, as a call of the builder.** The release gate (RP.L08, `tests/test_rel_release_gate.py`) checks at the current commit that the script each committed line file names
+exists, and 0.4's to 0.7's name this one for item `E01-G5-lca`. The line files are history and are not edited. Unlike the old script it refuses an existing prefix. The 0.8 line can name
+`src/openflowsheet/environments/build.py`; then the file goes only if the gate stops reading the old lines at HEAD.
+
+**DECISION X07B-2-10: two closed lists of the default suite name the new package.** `test_package_imports.LAYERS` gains `environments`; `test_t08_w2_inventory.SHIPPED_DATA` (T08.A32) gains the eight files of
+`locks/`, under the reason it gives for `reactor-env.lock`: pin files of the project, no third-party content. For the reviewer.
+
+**MEASURED X07B-2-11 (Linux x86-64, 2026-12-26).** `m03_nlp_check.sh` with the nlp modules in the new build: 217 passed, both inventories reproduced, exit 0 (a first run with `MKL_NUM_THREADS` and
+`OPENBLAS_NUM_THREADS` set gave 1 failure: the fixture records them as unset). In the new `lca`: `test_e01_b_brightway.py` 4 passed, the three others of item `E01-G5-lca` 40 passed.
+`t08_dist.py`: PASS, eight lock files in the wheel. The wheel in a bare venv outside the checkout: `build nlp --project <wheel>` 0, `verify` 0, also from the built environment itself, where
+`audited_solver()` is available. Not run: `release_rc_local.py` step 17.

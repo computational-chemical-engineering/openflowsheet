@@ -93,6 +93,7 @@ def build(environment: str, prefix: Path, *, cache: Path | None = None, project:
         for lock in locks:
             lock.write_bytes(packaged_bytes(lock.name))
         packages = Path(scratch, "cache") if cache is None else cache.absolute()
+        complete = False
         try:
             python = _install(environment, platform_id, prefix, locks, packages)
             if requirement is not None:
@@ -100,9 +101,10 @@ def build(environment: str, prefix: Path, *, cache: Path | None = None, project:
             record = prefix / RECORD_PATH
             record.parent.mkdir(parents=True, exist_ok=True)
             atomic_write_bytes(record, record_bytes(new_record(environment, platform_id, mode)))
-        except BaseException:  # an interrupt too: no half-made prefix is left
-            shutil.rmtree(prefix, ignore_errors=True)
-            raise
+            complete = True
+        finally:
+            if not complete:  # an error or an interrupt: no half-made prefix is left
+                shutil.rmtree(prefix, ignore_errors=True)
     return python
 
 

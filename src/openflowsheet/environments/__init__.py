@@ -1,5 +1,6 @@
 """The optional environments the package builds for itself: which locks each has per platform, and
-the record a built one carries (X07b design section 4; ADR 0032 Amendment 2).
+the record a built one carries. Layer introduced by package X07b (design section 4; ADR 0032
+Amendment 2).
 
 `python -m openflowsheet.environments build nlp --prefix <dir>` makes the environment of the
 general-NLP path, or that of the offline LCA adapter (`lca`), from the hash-pinned locks in

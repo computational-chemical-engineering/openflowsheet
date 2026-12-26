@@ -379,6 +379,10 @@ SHIPPED_DATA = re.compile(
     # M02 design note §2.4: the reactor environment's lock — the project's own pin file (names,
     # versions and hashes of distributions it installs elsewhere; none of their content).
     r"|adapters/pymrm/reactor-env\.lock"
+    # X07b design section 4.2: the locks of the `nlp` and `lca` environments, the same kind of pin
+    # file (names, versions, URLs and hashes of what is installed elsewhere; none of its content).
+    r"|environments/locks/(nlp-[a-z0-9_-]+\.conda\.txt|(nlp|trust-region|lca)\.pip\.lock)"
+    r"|environments/locks/micromamba\.json"
     # X05 (ADR 0069 D1): the project's own `requirements.lock`, packaged so that `environment()`
     # verifies the runtime closure against it — names and versions only, as the reactor lock.
     r"|_data/requirements\.lock"

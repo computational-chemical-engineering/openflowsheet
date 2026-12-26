@@ -70,6 +70,9 @@ LAYERS = [
     # F6's `std.*` seed (ADR 0065 D16): imports only `units_v2`, `material`, `expressions` and the
     # standard library (E-F6-1).
     "std",
+    # X07b design section 4: the builder and the locks of the optional environments; imports only
+    # `_platform`, `_files` and the standard library.
+    "environments",
 ]
 
 
