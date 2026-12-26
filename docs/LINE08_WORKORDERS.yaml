@@ -1427,11 +1427,11 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, FINDING X07B-7-10'
     closes: ['a worker on Windows ends when its server dies; the killed-server test judges off Linux']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 257
     branch: 'wp/X07B-11'
     brief: 'docs/briefs/LINE08-X07B-11.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:293'
     merge: null
     note: 'for 0.8.0'
   - id: 'X07B-3a'
@@ -1460,6 +1460,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:290'
     merge: null
     note: 'needs X07B-3a; split from X07B-3'
+  - id: 'X07B-4a'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/LINE08_DECISIONS.md, LINE08-X07B-4-SPLIT'
+    closes: ['the environments CI job, rehearsed on Linux x86-64']
+    lane: Opus
+    status: running
+    order: 243
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-4a.md'
+    judgment: null
+    merge: null
+    note: 'the orchestrator pushes and dispatches'
   - id: 'X07B-4'
     aliases: []
     package: 'X07b'
