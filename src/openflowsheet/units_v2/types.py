@@ -259,7 +259,8 @@ def algebraic_row(
 
 @dataclass(frozen=True)
 class OwnedVariable:
-    """A variable the unit owns (D4's id), its quantity kind and its role."""
+    """A variable the unit owns (D4's id), its quantity kind and its role. A column of the
+    differential map (ADR 0066 D4) has its pair's kind as its role: `holdup` or `rate_state`."""
 
     vid: str
     quantity_kind: str

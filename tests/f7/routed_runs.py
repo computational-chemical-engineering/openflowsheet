@@ -61,7 +61,7 @@ class WarmedDrum(ProbeDrum):  # type: ignore[misc]
             rows=(*found.rows, clock, warmed),
             owned_variables=(
                 *found.owned_variables,
-                OwnedVariable(CLOCK, "integral(dimensionless)", "integral"),
+                OwnedVariable(CLOCK, "integral(dimensionless)", "rate_state"),
             ),
             differential_pairs=(DifferentialPair("clock", CLOCK, "rate_state", None),),
         )

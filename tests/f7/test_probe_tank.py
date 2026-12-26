@@ -8,7 +8,7 @@ from __future__ import annotations
 import functools
 import struct
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
@@ -21,9 +21,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from edge_states import POINT as FRESH  # type: ignore[import-not-found]  # noqa: E402
 from edge_states import edge, mass, model, w3  # noqa: E402
 from probes import ProbeSteadyTank, ProbeTank  # type: ignore[import-not-found]  # noqa: E402
-from tank_support import POINT, VOLUME, TankCase  # type: ignore[import-not-found]  # noqa: E402
+from tank_support import (  # type: ignore[import-not-found]  # noqa: E402
+    POINT,
+    VOLUME,
+    TankCase,
+    connection,
+    probe_units,
+)
 
+from openflowsheet.compiled import DifferentialPair  # noqa: E402
 from openflowsheet.phase import multiphase as mp  # noqa: E402
+from openflowsheet.units import KINDS  # noqa: E402
+from openflowsheet.units_v2.holdups import unit_problem  # noqa: E402
+from openflowsheet.units_v2.types import ContributionV2  # noqa: E402
 
 #: `C5` has three components present, `C3` two (FINDING F7-WO3-1), `C1` one.
 CASES: Final = [(name, phases) for name in ("C5", "C3", "C1") for phases in (1, 2)]
@@ -287,3 +297,69 @@ def test_the_closures_from_a_fresh_flash(name: str, phases: int) -> None:
     )
     print(f"\n{name}, {phases} phase(s): V {closures[0]:.1e}, U {closures[1]:.1e}")
     assert max(closures) <= 1e-10
+
+
+# -- the pairs of the map (F7-REVIEW-A, A3) --------------------------------------------------------
+
+
+def _columns(change: Callable[[tuple[str, ...]], tuple[str, ...]]) -> Any:
+    """The tank with the columns of its `amount` pairs changed by `change`, rows as they are."""
+
+    def changed(c: ContributionV2) -> ContributionV2:
+        *amounts, energy = c.differential_pairs
+        columns = change(tuple(p.column for p in amounts))
+        found = [replace(p, column=vid) for p, vid in zip(amounts, columns, strict=True)]
+        return replace(c, differential_pairs=(*found, energy))
+
+    return changed
+
+
+def _exchanged(vids: tuple[str, ...]) -> tuple[str, ...]:
+    first, second, *others = vids
+    return (second, first, *others)
+
+
+def _volume(change: Callable[[tuple[str, ...]], tuple[str, ...]]) -> Any:
+    def changed(c: ContributionV2) -> ContributionV2:
+        (volume,) = c.holdups
+        return replace(c, holdups=(replace(volume, amounts=change(volume.amounts)),))
+
+    return changed
+
+
+def _all_attributes(c: ContributionV2) -> ContributionV2:
+    pairs = tuple(replace(p, holdup_kind="attribute") for p in c.differential_pairs)
+    return replace(c, differential_pairs=pairs)
+
+
+def _rate_of_a_pressure(c: ContributionV2) -> ContributionV2:
+    """One more row, a `state_rate` in Pa/s paired with the algebraic `V1~x[p]`."""
+    (pressure,) = (v.vid for v in c.owned_variables if v.quantity_kind == "pressure")
+    row = replace(
+        c.rows[0],
+        equation=replace(c.rows[0].equation, equation_id="p_rate", accumulation="state_rate"),
+        dimension=(-1, 1, -3, 0, 0, 0, 0),
+    )
+    pair = DifferentialPair("p_rate", pressure, "rate_state", None)
+    return replace(c, rows=(*c.rows, row), differential_pairs=(*c.differential_pairs, pair))
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (_columns(_exchanged), "volume_amounts"),
+        (_volume(_exchanged), "volume_amounts"),
+        (_all_attributes, "volume_amounts"),
+        (_rate_of_a_pressure, "column_role"),
+        (_volume(lambda amounts: amounts[:-1]), "volume_amounts"),
+    ],
+    ids=["pairs exchanged", "amounts exchanged", "all attributes", "algebraic", "one not held"],
+)
+def test_a_pair_with_the_wrong_column_is_refused(change: Any, reason: str) -> None:
+    """Each of these has the right dimensions, so nothing else in the compiler sees it."""
+    layouts = [connection("S1"), connection("S2")]
+    unit = _tank()
+    decl = unit.declare(replace(probe_units.binding("V1", *layouts), parameters={}, mode="dynamic"))
+    contribution = unit.contribute(decl, probe_units.wiring(*layouts), None, "dynamic")
+    assert unit_problem(decl, contribution, KINDS) is None
+    assert unit_problem(decl, change(contribution), KINDS) == reason

@@ -255,6 +255,13 @@ def _owned_kind(vid: str, kind: str) -> Change:
     )
 
 
+def _rate_state_as_held(c: ContributionV2) -> ContributionV2:
+    """The integral declared a held attribute, by its pair and by its role; its row is a rate."""
+    found = _pairs((1, {"kind": "holdup", "holdup_kind": "attribute"}))(c)
+    owned = (replace(v, role="holdup") if v.vid == INTEGRAL else v for v in found.owned_variables)
+    return replace(found, owned_variables=tuple(owned))
+
+
 @pytest.mark.parametrize(
     ("change", "construct"),
     [
@@ -316,10 +323,8 @@ def test_what_x26_builds_is_refused(change: Change, construct: str) -> None:
             ),
             "repeated_column",
         ),
-        (
-            _pairs((0, {"kind": "rate_state", "holdup_kind": None})),
-            "accumulation",
-        ),
+        (_pairs((0, {"kind": "rate_state", "holdup_kind": None})), "column_role"),
+        (_rate_state_as_held, "accumulation"),
         (_owned_kind(INTEGRAL, "pressure"), "dimension"),
         (_owned_kind(INTEGRAL, "integral(nothing)"), "dimension"),
     ],

@@ -207,6 +207,10 @@ def _with(column: str, row: str, flows: tuple[str, ...]) -> Change:
             c,
             rows=(*c.rows, added),
             owned_variables=(*c.owned_variables, OwnedVariable(column, "amount", "holdup")),
+            holdups=tuple(
+                replace(v, amounts=(*v.amounts, column)) if f"@{v.substream}#" in column else v
+                for v in c.holdups
+            ),
             differential_pairs=(
                 *c.differential_pairs,
                 DifferentialPair(row, column, "holdup", "amount"),

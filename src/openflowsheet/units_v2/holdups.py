@@ -15,7 +15,11 @@ Besides `serialize.differential_map_problem`'s reasons:
   event;
 - `unpaired_row`: a differential row of a dynamic unit has no pair;
 - `holdup_kind`: a pair names an unregistered kind, or its column is of another quantity kind;
+- `column_role`: a pair's column has another role than the pair's kind (`holdup`, `rate_state`);
 - `dimension`: the row's dimension is not the column's per time;
+- `volume_amounts`: the columns of the `amount` pairs, in the order of the rows, are not the
+  `amounts` of the control volumes. A volume's `amounts` follow the carried order of its inlet
+  (`application.v2_dynamic_units.layout_refusal`), so the rows and their columns do too;
 - `discrete_state`: a real-valued state is not a parameter of the unit, or not at its initial value.
 
 Refused `construct_unavailable(<construct>, X26)` (A-5): `transfers:<instance>`,
@@ -26,7 +30,7 @@ integer-valued state, `discrete_state:<id>`: no row of the compiler is selected 
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
@@ -34,6 +38,7 @@ from typing import TYPE_CHECKING, Final
 from openflowsheet.units_v2.types import (
     ContributionV2,
     HoldupDecl,
+    OwnedVariable,
     RowSpecV2,
     StatePointRequest,
     UnitDeclaration,
@@ -119,19 +124,32 @@ def _holds(holdup_kind: str, quantity_kind: str) -> bool:
 def _pair_problem(
     pair: DifferentialPair,
     rows: Mapping[str, RowSpecV2],
-    owned: Mapping[str, str],
+    owned: Mapping[str, OwnedVariable],
     kinds: Mapping[str, tuple[int, ...]],
 ) -> str | None:
     if pair.row not in rows:
         return "unknown_row"
     if pair.column not in owned:
         return "unknown_column"
-    if pair.holdup_kind is not None and not _holds(pair.holdup_kind, owned[pair.column]):
+    variable = owned[pair.column]
+    if pair.holdup_kind is not None and not _holds(pair.holdup_kind, variable.quantity_kind):
         return "holdup_kind"
-    column = state_dimension(owned[pair.column], kinds)
+    if variable.role != pair.kind:
+        return "column_role"
+    column = state_dimension(variable.quantity_kind, kinds)
     if column is None or per_time(column, 1) != tuple(rows[pair.row].dimension):
         return "dimension"
     return None
+
+
+def _amounts_in_row_order(contribution: ContributionV2, rows: Iterable[str]) -> bool:
+    """Whether each volume's `amounts` are its `amount` pairs' columns in the order of `rows`,
+    and no such column is outside every volume."""
+    column = {p.row: p.column for p in contribution.differential_pairs if p.holdup_kind == "amount"}
+    found = [column[row] for row in rows if row in column]
+    declared = [volume.amounts for volume in contribution.holdups]
+    per_volume = [tuple(vid for vid in found if vid in amounts) for amounts in declared]
+    return per_volume == declared and len(found) == sum(map(len, declared))
 
 
 def unit_problem(
@@ -153,9 +171,12 @@ def unit_problem(
         s.values is None and parameters.get(s.id) != s.initial for s in contribution.discrete_states
     ):
         return "discrete_state"
-    owned = {variable.vid: variable.quantity_kind for variable in contribution.owned_variables}
+    owned = {variable.vid: variable for variable in contribution.owned_variables}
     problems = (_pair_problem(p, rows, owned, kinds) for p in contribution.differential_pairs)
-    return next(filter(None, problems), None)
+    reason = next(filter(None, problems), None)
+    if reason is None and not _amounts_in_row_order(contribution, rows):
+        return "volume_amounts"
+    return reason
 
 
 def lowered_map(
