@@ -157,13 +157,39 @@ workorders:
     source: 'CI run 51882856708; docs/derivations/X13-spec.md A36, A50'
     closes: ['three registered assertions that rounding decides (A36, A50 mixed inlet, control of A50)']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 172
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-D08-X13-R7.md'
+    judgment: 'docs/LINE08_DECISIONS.md:233'
+    merge: null
+    note: 'before the next push of wp/X13'
+  - id: 'X13-WO12'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md section 14 (W9)'
+    closes: ['X13.A52; the third start of a recycle; rehearsal of other platforms']
+    lane: Opus
+    status: running
+    order: 173
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-WO12.md'
     judgment: null
     merge: null
     note: 'before the next push of wp/X13'
+  - id: 'X13-WO13'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md section 13, X13-V7-TWO-OUTLETS'
+    closes: ['the march of V7 takes the all-hot solution, so that its order rule holds']
+    lane: Opus
+    status: open
+    order: 251
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after the merge of X13, before REL080'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
