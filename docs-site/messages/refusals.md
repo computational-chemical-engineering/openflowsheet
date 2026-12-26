@@ -1505,17 +1505,28 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-- **Summary:** The run in time is not possible: with the amounts and energies held given, the equations &lt;rows&gt; have no variable left to determine.
-- **Why:** At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+- **Summary:** The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own: &lt;rows&gt;.
+- **Why:** At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
 - **Do:** Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
-- **Parameters:** `rows` (text)
+- **Parameters:** `rows` (text, optional)
 - **See also:** [`dae_index_near_singular`](notices.md#dae_index_near_singular), [`initial_state_undetermined`](#initial_state_undetermined)
 
 Example:
 
 ```text
-The run in time is not possible: with the amounts and energies held given, the equations V1.volume_state have no variable left to determine.
-  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own: V1.volume_state.
+  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
+  Do:      Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    dae_index_unsupported (openflowsheet explain dae_index_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#dae_index_unsupported
+```
+
+Example:
+
+```text
+The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own.
+  Why:     At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1).
   Do:      Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    dae_index_unsupported (openflowsheet explain dae_index_unsupported)
@@ -1603,21 +1614,43 @@ The extension lca needs the optional dependencies of the extra lca, which are no
 
 <a id="differential_map_invalid"></a>
 
-## `differential_map_invalid`: The differential map of a compiled problem is inconsistent
+## `differential_map_invalid`: A unit's map of its rates to its held amounts is wrong
 
 **Kind:** Internal error in OpenFlowsheet: please report it.
 
-- **Summary:** The compiled problem's differential map is not valid (&lt;reason&gt;).
-- **Why:** In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one.
-- **Do:** Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it.
-- **Parameters:** `reason` (text)
+- **Summary:** The differential map of unit &lt;instance&gt; is not valid (&lt;reason&gt;, equation &lt;row&gt;).
+- **Why:** In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
+- **Do:** If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
+- **Parameters:** `reason` (text), `instance` (text, optional), `row` (text, optional)
 
 Example:
 
 ```text
-The compiled problem's differential map is not valid (repeated_column).
-  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one.
-  Do:      Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it.
+The differential map of unit V-101 is not valid (column_role, equation level_rate).
+  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
+  Do:      If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
+```
+
+Example:
+
+```text
+The differential map of unit V-101 is not valid (holdup_layout).
+  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
+  Do:      If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
+```
+
+Example:
+
+```text
+The differential map is not valid (repeated_column).
+  Why:     In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet.
+  Do:      If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does.
   Kind:    Internal error in OpenFlowsheet: please report it.
   Code:    differential_map_invalid (openflowsheet explain differential_map_invalid)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#differential_map_invalid
