@@ -985,11 +985,11 @@ workorders:
     source: 'docs/design/TX-design.md 2.5, 2.6 (wp/D08-TX3 04ace25d6)'
     closes: ['check of the two new rules of D08-TX-R4']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 198
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK5.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:225'
     merge: null
     note: 'before TX-WO2c'
   - id: 'D08-TX-R4'
@@ -998,26 +998,52 @@ workorders:
     source: 'docs/briefs/LINE08-D08-TX-R4.md'
     closes: ['rulings 1 and 3 of D08-TX-R3 again: start step, its row, scale of the band']
     lane: architect
-    status: running
+    status: judged-miss
     order: 196
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:225'
     merge: null
-    note: 'before TX-WO2c and the card'
+    note: 'the start step holds; the band to D08-TX-R5'
   - id: 'TX-WO2c'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
-    closes: ['the start step, the scale of the band, the floor of gross; the cubic drum as built']
+    closes: ['the start step, the entering component, the floor of gross; the cubic drum as built']
     lane: Opus
-    status: briefed
+    status: running
     order: 199
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2c.md'
     judgment: null
     merge: null
-    note: 'needs D08-TX-R4; before TX-WO5'
+    note: 'before TX-WO5'
+  - id: 'D08-TX-R5'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
+    closes: ['the band of an event, last round']
+    lane: architect
+    status: briefed
+    order: 203
+    branch: 'wp/D08-TX3'
+    brief: 'docs/briefs/LINE08-D08-TX-R5.md'
+    judgment: null
+    merge: null
+    note: 'before the card on ADR 0083 Amendment 1'
+  - id: 'TX-WO2d'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
+    closes: ['the band of an event as D08-TX-R5 rules']
+    lane: Opus
+    status: open
+    order: 204
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs D08-TX-R5 and TX-WO2c'
   - id: 'F7-FIX-B'
     aliases: []
     package: 'F7'

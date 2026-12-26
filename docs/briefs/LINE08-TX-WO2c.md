@@ -1,14 +1,21 @@
-# LINE08-TX-WO2c: the start step, the band's scale, the floor of gross
+# LINE08-TX-WO2c: the start step, the entering component, the floor of gross
 
 Build lane, `opus-engineer`. Worktree `.claude/worktrees/tx`, branch `wp/TX` (wp/D08-TX3 is merged in; start from its head and name it in the log). Other engineers work in other worktrees; touch none. Do not spawn sub-agents, do not push.
 **Budget: 200k tokens planned, 300k hard stop** (then commit what is complete, write where you stopped, end). Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`.
 
-**Task.** Row WO2c of `docs/design/TX-design.md` section 9, whole: its files, its pass, must-fail and no-change columns are the acceptance. It repairs what TX-WO2b missed.
-**Read:** the texts marked R3 in 2.2, 2.5, 2.6, section 3 and section 13; `docs/TX_DECISIONS.md` "## TX-WO2b"; `src/openflowsheet/dynamic/{stepper,run_state,slope,search,reader,ledger,regroup}.py`; `tests/tx/{test_cubic_drum,test_registered}.py`. The design's trial copy `~/.cache/line07/d08txr3.CLXU` shows one way; it is not to be merged.
-What the check of these rulings changed, if anything, is in the note already or at the end of this brief.
+**Task.** Row WO2c of `docs/design/TX-design.md` section 9 as D08-TX-R4 wrote it, **without the band of 2.6**: S_g, `Memory` without a band, `event_in_band` and the table of events in 2.6 failed their check and become TX-WO2d. The band stays as built (floor and nominal). The branch's head is 4c06cf2af.
+**Read:** the texts marked R3 and R4 in 2.2, 2.5, section 3 and 7 ("Trajectory row"); `docs/TX_DECISIONS.md` "## TX-WO2b"; `src/openflowsheet/dynamic/{stepper,run_state,slope,search,trials,ledger,regroup,location}.py`; `tests/tx/{test_cubic_drum,test_registered}.py`. R4's trial copy `~/.cache/line07/d08txr4.kg7b/t` shows one way; it is not to be merged.
 
-**Order of commits.** (1) the start step with `GroupRecord.jump`; (2) the longer look at an entering component; (3) S_g; (4) the floor in the loop and `closure_worst`; (5) the tests' own treatment and the two strict xfails go. After each, `tests/f7` under `bdf.fixed1` is unedited and bit-equal.
-**Not here:** the certificate's checks and notices (WO6), resume (WO7), the policy members: TX-WO3 builds the policy on `wp/TX-WO3` at this moment, so give the start step's 1e-3 and 10, `event_noise` and the 10 weights as settings in one place, and do not touch `orchestrator/`, `weights.py` or the schemas. F7-FIX-B's three items stay out.
+**Changes by the check (D08-TX-CHECK5), which hold over the note:**
+- **An event before delta.** The loop has no solved state between s = 0 and delta. As tried by R4, N2 at 1e-7 mol/s with 1 kW records P0 + 300 Pa at 1.25 s where it is due at 0.28 s, and at 1e-6 mol/s +20 Pa before +5 Pa. So: an event whose lower bracket is a refused trial is **not located**. Without an action it gets a notice with the bracket (its two times); with an action the run ends typed. Two events in one such bracket are reported with the same bracket and not in an order.
+- **A halved first step** lays the slope row anew at -c, c the new length. Read by the checker in `_refused`, not run: establish it by a run first.
+- The typed ends in the table of 2.5 (1e-7 mol/s without duty, with 100 kW) depend on which deltas are tried: a delta of 0.19 to 0.86 s is solvable for the first. They are **no pass criteria**; the rows that reach 5 s are. Log where they end.
+- A column with a kink inside delta has D_2 = 0 and a lag without a bound. Only the predictor reads it; write the sentence in the log for the note, build nothing.
+- Also to be tested: `h_initial` given (4 s ends typed at 1e-6 mol/s, 1 kW: is that right, or should delta be found from it?).
+
+**Order of commits.** (1) the start step with `GroupRecord.jump`, the two changes, and the start row as data (delta, x_d) for WO6; (2) the longer look at an entering component; (3) the floor in the loop and `closure_worst`; (4) the tests' own treatment and the two strict xfails go. After each, `tests/f7` under `bdf.fixed1` is unedited and bit-equal.
+**Acceptance:** the pass, must-fail and no-change columns of the row, less what concerns the band; E_S of the drum under this rule was not run by the design, so it is your first number.
+**Not here:** the certificate's checks and notices (WO6), resume (WO7), the policy members: TX-WO3 builds the policy on `wp/TX-WO3` at this moment, so give the start step's 1e-3 and factor 2 and the 10 + 2 sqrt(n) weights as settings in one place, and do not touch `orchestrator/`, `weights.py` or the schemas. F7-FIX-B's three items stay out.
 
 **Stops.** A pass line that fails: look for the cause for at most 60k tokens, write the numbers down and report. A registered number of G2 that moves by more than the event bands explain. A rule of the note that must change.
 **Checks.** `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH`, `PYTHONPATH=src:tests/tx:tests/f7:tests`, OPENBLAS, OMP and MKL threads 1; runs through `~/.cache/line07/light.sh`; tests that stay in the suite add at most about 3 minutes, the rest as measurements in the log; at the end `ruff check .`, `ruff format --check .`, `mypy`, `/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base <your start> --head HEAD`, `python scripts/doc_pages.py --check`, then `tests/tx`, `tests/f7` and `tests/test_msg_*.py` once on the clean tree. **The orchestrator does the wide run and the prepush.** Known red: `t07_reference`, `test_t08_w2_description_reviews`.
