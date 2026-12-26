@@ -124,3 +124,64 @@ note"). Each `DECISION` is revertible on its own.
   its factor j (10), M without alpha_{k+1} (8), a raise one step early (1), a doubling one step early (3). The registered cases alone miss four of the six.
 - **MEASURED TX-WO1b-19 (`bdf.fixed1`).** The 120 runs that `tests/f7` makes were recorded on the base 2941c68e4 and on 9752d722e: all bit-equal (times, states,
   integrals, throughput, groups, step and solve counts). `tests/f7` unedited: 556 passed, 4 skipped; `tests/tx`: 169 passed.
+
+## TX-WO2 (events with variable steps, all registered cases, IDAS), 2026-12-26, base 6acfbb98c
+
+- **MEASURED TX-WO2-1 (gate G2).** Every case of the set without TX-8, on rows written anew (`tests/tx/event_cases.py`). Bands: E/rtol 100; steps 1.5 times the
+  probe's and 5 times IDAS's; orders 4 and 5 used at 1e-8; closure 1e-10 at every step. All met.
+
+| Case | rtol | Steps (probe, IDAS) | E/rtol (probe) | Event time over rtol tau_e | Closure, worst | Steps at order 1 to 5 | Location, share of solves |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TX-1 | 1e-6 | 92 (99, 212) | 1.23 (0.43) | | 3.4e-14 | 2, 27, 13, 11, 39 | |
+| | 1e-8 | 172 (171, 292) | 2.20 (3.54) | | 1.3e-14 | 26, 20, 15, 12, 99 | |
+| TX-2 | 1e-6 | 122 (126, 153) | 3.46 (2.03) | | 3.2e-14 | 11, 21, 11, 13, 66 | |
+| | 1e-8 | 226 (225, 233) | 5.81 (10.8) | | 5.4e-14 | 12, 25, 17, 10, 162 | |
+| TX-3 | 1e-6 | 64 (64, 74) | 7.45 (7.36) | | 4.2e-15 | 1, 16, 7, 26, 14 | |
+| | 1e-8 | 121 (123, 220) | 5.78 (5.23) | | 9.6e-14 | 1, 20, 10, 7, 83 | |
+| TX-4 | 1e-6 | 294 (290, 411) | 7.97 (5.54) | 0.97 | 6.0e-14 | 34, 48, 33, 35, 144 | 3.3 % |
+| | 1e-8 | 542 (534, 752) | 14.7 (11.4) | 1.6 | 7.4e-14 | 52, 52, 48, 42, 348 | 1.8 % |
+| TX-5 | 1e-6 | 48 (38, 60) | 3.76 (3.76) | 2.1 | 3.2e-14 | 6, 23, 5, 7, 7 | one-sided |
+| | 1e-8 | 82 (67, 104) | 3.98 (3.98) | 2.9 | 1.2e-14 | 18, 21, 10, 14, 19 | one-sided |
+| TX-6 | 1e-6 | 436 (444, 586) | 1.35 (1.35) | 0.015 | 3.5e-12 | 30, 15, 35, 42, 314 | 1.4 % |
+| | 1e-8 | 869 (869, 1144) | 3.19 (3.19) | 0.013 | 1.7e-13 | 18, 16, 36, 47, 752 | 0.6 % |
+| TX-7B | 1e-6 | 205 (217, 207) | 2.26 (1.11) | 0.34 | | 23, 54, 31, 23, 74 | 5.1 % |
+| | 1e-8 | 369 (363, 382) | 3.36 (8.04) | 0.11 | | 63, 43, 43, 36, 184 | 2.4 % |
+| TX-9B | 1e-6 | 338 (332, 418) | 6.29 (4.47) | 0.69 | 3.7e-14 | 35, 75, 47, 50, 131 | 5.6 % |
+| | 1e-8 | 618 (624, 854) | 7.37 (7.29) | 1.6 | 3.5e-14 | 61, 82, 55, 56, 364 | 3.0 % |
+
+  The largest E/rtol over the probe's is 2.9 (TX-1 at 1e-6), the most steps over the probe's 1.26 (TX-5; 1.36 at 1e-4), so nothing needs an explanation. At 1e-4: E/rtol at most
+  5.4, closure at most 7.7e-12, event times at most 1.6. At 1e-10: TX-4 28.8 in 1002 steps, TX-9B 31.2 in 1106. TX-7S (A11): 6.08 and 19.7, two events.
+- **DECISION TX-WO2-2 (closes TX-WO1b-5).** Behind a refused step the control judges twice: the longest valid halving, before anything is located in it, and the trial that is made of it, when that is another one.
+  A rejected one gives the control's next attempt. *Measured on TX-5:* unjudged, the drain at 1e-6 is 0.056 s late, over its band of 0.025 s; now 5e-4 s. Without the first look the location runs in vain (75 solves for 63 at 1e-6);
+  without the second the drain at 1e-4 is 1.73 rtol tau_e late for 0.62. A full step that has passed is not judged again at an event in it. `bdf.fixed1` has no judge.
+- **DECISION TX-WO2-3 (S1).** `event_noise` is a property of both corrector settings: max(1e-11, 6e-3 rtol^2) for `RowCorrectorSettings`, the tolerance 1e-13 for `CorrectorSettings`. It replaces the property `tolerance` of the first. WO3 makes it the policy member.
+- **MEASURED TX-WO2-4 (noise of the event functions).** The function at the corrector's solution less that at the same step solved out, at worst over all trials of TX-4, TX-7B and TX-9B:
+
+| rtol | 1e-3 | 1e-4 | 1e-5 | 1e-6 | 1e-8 |
+| --- | --- | --- | --- | --- | --- |
+| noise | 4.6e-9 | 5.8e-11 | 1.9e-12 | 2.2e-12 | 3.8e-12 |
+| phi/s_g | 6.0e-9 | 6.0e-11 | 1e-11 | 1e-11 | 1e-11 |
+
+  So phi covers it at 1e-5 too, which was not measured before; at 1e-4 with 3 % to spare, under R2's factor 10. With the kinds of `F7-dynamic-v1` the floor of 1e-9 of `dimensionless` decides below rtol = 4e-4. No property kernel is in these runs.
+- **DECISION TX-WO2-5 (A17).** `GroupRecord.algebraic` holds the condition of the algebraic block after each group, in the set in which its state was solved, `None` where the rows do not evaluate. Before, only the opening's was kept, and Q5.R11 asks for both. The
+  smallest is 5.0e-5 (flooded drum; registered 6.3e-5). Alternative: WO6 computes it from the trajectory; then the registry of regimes has to be replayed.
+- **DECISION TX-WO2-6 (the cases).** A regime is a parameter that an event with an action writes; its other event is at +-1, the admissible side. In the drum the volume's row is divided by kappa s_P = 1e-4 with that as its nominal: with the
+  plain row a held solve may leave 0.1 Pa in a flooded drum, 1e-6 of s_P (row tolerance 1e-10; computed, not run).
+- **MEASURED TX-WO2-7 (A3).** The test has 1e-14 (`C_rises`) and 1e-10 (all others) as its own numbers and takes the located length, which is the stricter |h|. *Accepted text (ADR 0083 D5), band 10:* |g| is at most 0.57 |dg/dt| tau_loc over 18 locations at 1e-6 and 1e-8: **met**. The same step
+  100 tau_loc longer gives 100 to 101 and fails. *First text (1e-14 for all; read on the solved step, not on an interpolant):* 0.0022 to 5.7e3, over 10 in 7 of the 18: **not met**, as P2 expected.
+- **MEASURED TX-WO2-8 (A16).** IDAS at 1e-10 meets its references. Owned against IDAS, E/rtol at 1e-6 and 1e-8: TX-1 1.23, 2.12; TX-2 3.45, 5.54; TX-3 7.45, 5.69; TX-4 7.97, 14.7; TX-5 3.76, 3.97; TX-6 1.35, 3.08; TX-7B 2.26, 3.35; TX-9B 6.29, 7.22. Event times at most 2.9 rtol tau_e; ids and assignments equal.
+- **MEASURED TX-WO2-9 (controls).** The 13 mutations each miss A1 and give the registered E within 2 %. `h_initial` = 100 s on TX-4: 23 rejections for 0, the same events, E/rtol 18.8. TX-6 at 1e-10 with five idle breakpoints and a Jacobian 3 % off: 1939 steps, closure 1.7e-12, E/rtol 6.8;
+  with X carried over it ends `step_too_short` at 1e4 s. TX-9B at 1e-8 with 1000 constant columns: 7.37 as a second block, **125 as one block, fails** (the note: 110). A trace washed out with its own steps: +0.0 in every later row.
+- **MEASURED TX-WO2-10 (LINE08-TX-SWITCH).** The signed rule with F7's corrector on cases with events, at 1e-6: TX-4 299 steps, 805 Jacobians (new rule 294 and 314), closure 2.9e-14; TX-9B 358 and 1151 (338 and 375). Same E. The test is `test_the_signed_rule_on_a_case_with_events`.
+- **MEASURED TX-WO2-11 (for section 11 of the note).**
+  - *Jacobians:* 1.00 to 1.17 per step (TX-5, whose refused steps count, 1.35 to 2.0). Jacobian, scaling and factorization together take 19 to 22 % of a run on the drums and 41 to 46 % on the others, all under one half. These are small problems without kernels; WO5's flowsheet decides.
+  - *Location:* at most 10.6 % of the solves (TX-9B at 1e-4), 5 to 7 solves per event with the full step; TX-5's one-sided location 7 to 9.
+  - *Doubling rule:* without it 215 for 243 steps (TX-6), 144 for 149 (TX-4) and 162 for 168 (TX-9B) at 1e-4; 427 for 436, 294 for 294 and 328 for 338 at 1e-6. It costs at most 3 % at 1e-6. Without it TX-6 at 1e-4 closes to 1.5e-9; all others stay below 2e-12.
+  - *Row test:* the largest defect over its bracket is 9.5e-12 of the allowed 1e-11 (`a_hold` of TX-6 at 1e-4), 2.9e-12 on the drums. It asked for another iteration 84 times in TX-6 at 1e-4 and 46 times at 1e-6, never elsewhere; no refusal `balance_row_not_closed`.
+  - *Shortest step:* h/s_0 at least 1.4e-4 (TX-5 at 1e-8).
+- **MEASURED TX-WO2-12 (faults in the code, scratch copy, `test_registered.py`).** c_loc 1e-8 in the locator: A3 fails 5 times. A shortened step not judged: A9 fails at 1e-6 and 1e-8. Not caught: one c_loc of 1e-10 for every function (Illinois lands inside 10 tau_loc of 1e-14 anyway);
+  the order kept at a restart (equivalent, since two rows allow order 1 only).
+- **MEASURED TX-WO2-13 (`bdf.fixed1`).** The 120 runs of `tests/f7`, recorded on the base and with all changes in `src`: bit-equal (times, states, integrals, throughput, groups, step and solve counts). `tests/f7` unedited: 556 passed, 4 skipped.
+- **FINDING TX-WO2-14 (for WO6).** `Ledger.closures` of a rate state at rest is rounding over rounding: TX-7B's r before the pulse is 1e-15 with 1e-15 passed, and its closure 0.17, later 1.0. A7 does not ask for TX-7B, and a product's balances are of holdups. The same can happen to a holdup that starts at 0 and gets rounding only;
+  a certificate at 1e-10 of gross then refuses a sound run. Not repaired here: a floor on gross is a rule of the note's section 3.
+- **FINDING TX-WO2-15 (for WO2b, read in the code, not run).** `Regroup.reopened` changes the set after the slope row was laid, and nothing lays it anew: the first step's predictor and error test then read the slope of the set before. It costs rejected steps at most. No problem without material points gets there; the cubic drum does.
