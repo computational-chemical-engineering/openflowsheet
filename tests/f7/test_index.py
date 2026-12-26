@@ -121,6 +121,7 @@ def test_the_registered_vessels(case: str) -> None:
     if found.limitation is not None:
         assert found.limitation.code == "dae_index_near_singular"
         assert float(found.limitation.params["rcond"]) == pytest.approx(expected, rel=1e-3)
+    assert guard.check_algebraic(np.zeros(4)) == found  # none is refused
     if alpha == 0.0:  # the closed form
         exact = kappa * S_P / (1.0 + kappa * S_P * P0 * V0 / (CP * S_T))
         assert found.rcond_1 == pytest.approx(exact, rel=1e-9)
@@ -166,6 +167,35 @@ def test_a_nearly_singular_block_keeps_the_notice() -> None:
     assert found.rcond_1 is not None and 0.0 < found.rcond_1 < 1e-8
     assert found.limitation is not None
     assert found.limitation.code == "dae_index_near_singular"
+
+
+def test_a_dependent_row_is_refused_after_rounding() -> None:
+    """FINDING F7-FIX-A-5: a row that is a combination of others is no longer exactly so once it is
+    rounded, and most such blocks have an estimate; the smallest pivot is then only rounding."""
+    drawn = np.random.default_rng(20261226)
+    estimates = []
+    for size in (4, 9, 20, 37) * 10:
+        block = drawn.uniform(-1.0, 1.0, (size, size))
+        others = drawn.choice(size - 1, 3, replace=False)
+        block[-1] = drawn.uniform(-1.0, 1.0, 3) @ block[others]
+        names = [str(k) for k in range(size)]
+        guard = _guard(_linear(block, names, names), ())
+        guard.check_structure(())
+        estimates.append(guard.algebraic_condition(np.zeros(size)).rcond_1)
+        with pytest.raises(IndexRefusedError) as refused:
+            guard.check_algebraic(np.zeros(size))
+        assert refused.value.coded.code == "dae_index_unsupported" and refused.value.from_rank
+        rows = set(refused.value.coded.params["rows"].split(", "))
+        assert rows == {names[-1], *(names[k] for k in others)}
+    seen = [found for found in estimates if found is not None]
+    print(f"\n{len(seen)} of {len(estimates)} have an estimate, at most {max(seen):.1e}")
+    assert len(seen) > 5 and 0.0 < max(seen) < 1e-16
+
+
+def test_the_limit_of_a_singular_block() -> None:
+    at, below = BlockCondition(1e-15), BlockCondition(np.nextafter(1e-15, 0.0))
+    assert at.limitation is not None and not at.singular
+    assert below.singular and below.limitation is None and below.near_singular
 
 
 def test_the_threshold_and_the_ends_of_its_band() -> None:

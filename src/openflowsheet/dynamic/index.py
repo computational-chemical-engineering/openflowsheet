@@ -8,9 +8,9 @@ With the map's rows and columns removed, A is the algebraic rows and Z the algeb
   depend on the matching found).
 - **Rank** (`check_algebraic`): K04's reciprocal condition estimate of `S_g^-1 (dg/dz) S_z` at a
   consistent state. Below K04's 1e-8 the run carries `dae_index_near_singular` and goes on. A block
-  that is exactly singular there has no estimate, and is refused `dae_index_unsupported(<rows>)`:
-  the pattern of a state point is full whatever its values are, so the matching cannot see it
-  (DECISION LINE08-F7-A5). The rows are those that depend on each other.
+  that is singular there has no estimate, or one that is only rounding (`SINGULAR`), and is refused
+  `dae_index_unsupported(<rows>)`: the pattern of a state point is full whatever its values are, so
+  the matching cannot see it (DECISION LINE08-F7-A5). The rows are those that depend on each other.
 - **A steady start** (`check_steady_start`): F itself, all rows and columns, must have a perfect
   matching and an estimate of at least 1e-8. Otherwise `initial_state_undetermined(<columns>)`:
   no value of those columns is the steady one, and none is chosen.
@@ -51,6 +51,11 @@ __all__ = ["BlockCondition", "IndexGuard", "IndexRefusedError"]
 
 #: ADR 0007 D2.4: within a factor of ten of the threshold, on either side.
 _NEAR: Final = 10.0
+#: An estimate below this is that of a singular block after rounding (TX design, section 7, R3). In
+#: 1200 blocks of 4 to 37 rows with one row replaced by a rounded combination of others the largest
+#: estimate was 3.1e-17; it grows with the number of rows. The smallest of a sound start is 1.0e-10,
+#: in the registered vessels. The step's solves use the same scaling, so another one would not help.
+SINGULAR: Final = 1e-15
 
 
 class IndexRefusedError(Exception):
@@ -69,6 +74,11 @@ class BlockCondition:
     rcond_1: float | None
 
     @property
+    def singular(self) -> bool:
+        """Singular in exact arithmetic, as far as the estimate can tell."""
+        return self.rcond_1 is None or self.rcond_1 < SINGULAR
+
+    @property
     def near_singular(self) -> bool:
         return self.rcond_1 is None or self.rcond_1 < TAU_ILL
 
@@ -78,9 +88,9 @@ class BlockCondition:
 
     @property
     def limitation(self) -> Coded | None:
-        """What the trajectory certificate carries, beside the time, for an algebraic block. An
-        exactly singular one is refused instead (`IndexGuard.check_algebraic`)."""
-        if self.rcond_1 is None or not self.near_singular:
+        """What the trajectory certificate carries, beside the time, for an algebraic block. A
+        singular one is refused instead (`IndexGuard.check_algebraic`)."""
+        if self.rcond_1 is None or self.singular or not self.near_singular:
             return None
         return Coded("dae_index_near_singular", {"rcond": f"{self.rcond_1:.3e}"})
 
@@ -130,7 +140,7 @@ class IndexGuard:
         """Q5.R11 at the consistent state `x`. Raises `IndexRefusedError`."""
         block, rows = self._block(x)
         condition = _condition(block)
-        if condition.rcond_1 is None:
+        if condition.singular:
             found = ", ".join(rows[at] for at in _free_columns(block.T.tocsc()))
             coded = Coded("dae_index_unsupported", {"rows": found} if found else {})
             raise IndexRefusedError(coded, from_rank=True)
