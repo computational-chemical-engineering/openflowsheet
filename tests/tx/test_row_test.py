@@ -10,7 +10,15 @@ from typing import Any
 
 import numpy as np
 import pytest
-from cases import Case, dimer, imposed, robertson, tank  # type: ignore[import-not-found]
+from cases import (  # type: ignore[import-not-found]
+    Case,
+    Leaning,
+    dimer,
+    imposed,
+    robertson,
+    tank,
+    washed,
+)
 from loop_support import SpecProblem, loop_problem, opened  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic.control import ImposedControl
@@ -43,14 +51,6 @@ def test_the_start_of_the_dimer_from_the_registered_guess() -> None:
 # -- the two values --------------------------------------------------------------------------------
 
 
-class _Leaning(SpecProblem):  # type: ignore[misc]
-    """Its Jacobian is 3 % off in every entry of its own: the updates shrink by that and what the
-    weights allow to stay is left in the rows."""
-
-    def jacobian(self, x: Any) -> Any:
-        return 1.03 * super().jacobian(x)
-
-
 #: The starting phase of TX-6: the length doubles over the orders, then six steps at each length.
 START = [(1e-4, 1), (1e-4, 1), (2e-4, 2), (4e-4, 3), (4e-4, 3), (4e-4, 3), (4e-4, 3)] + [
     (4e-4 * 2.0**k, 4) for k in range(1, 26) for _ in range(6)
@@ -63,7 +63,7 @@ LONG = START + [(4e-4 * 2.0**k, 4) for k in range(26, 46) for _ in range(6)]
 
 def test_the_ledger_closes_to_the_present_defect() -> None:
     """TX-A7 at every step. X - x(0) - q is rounding; x - X is the defect of one step."""
-    case = robertson(_Leaning)
+    case = robertson(Leaning)
     made = imposed(case, LONG, case.settings(1e-4))
     assert made.result.end is None
     carried, own = made.closures()
@@ -75,7 +75,7 @@ def test_the_ledger_closes_to_the_present_defect() -> None:
 def test_a_radical_keeps_the_solvers_value() -> None:
     """B is far below what passes through it: its own value is off by many times B and is negative
     in some steps; the state is the quasi-steady one of dB/dt = 0."""
-    case = robertson(_Leaning)
+    case = robertson(Leaning)
     made = imposed(case, LONG, case.settings(1e-4))
     late = [row for row in made.rows if row.s > 1e3]
     ratio = [row.own[1] / row.x[1] for row in late]
@@ -87,7 +87,7 @@ def test_a_radical_keeps_the_solvers_value() -> None:
 
 def test_without_the_row_test_the_closure_is_lost() -> None:
     """Control: the weights alone let a defect of 1e-6 of gross pass."""
-    case = robertson(_Leaning)
+    case = robertson(Leaning)
     made = imposed(case, LONG, case.settings(1e-6, row_test=NO_TEST))
     _, own = made.closures()
     assert np.abs(own).max() > 1e4 * GROSS
@@ -112,7 +112,7 @@ def test_one_value_per_row_adds_the_defects_up(
         return solved, row
 
     monkeypatch.setattr(RowCorrector, "_judged", one_value)
-    case = robertson(_Leaning)
+    case = robertson(Leaning)
     carried, _ = imposed(case, LONG, case.settings(1e-6, **numbers)).closures()
     assert np.abs(carried).max() > least
 
@@ -150,26 +150,8 @@ def test_a_defect_of_1e_9_passes_without_the_row_test() -> None:
 # -- bounds, zeros and underflow -------------------------------------------------------------------
 
 
-def _washed(start: float) -> Case:
-    """A trace N beside a constant amount: N leaves with the flow of the whole."""
-    scales = {"N": 1e-6, "all": 1.0, "out": 1e-6}
-    problem = SpecProblem(
-        ["N", "all", "out"],
-        [
-            ("n_hold", lambda x, p: -x["out"], "N"),
-            ("whole", lambda x, p: x["all"] - p["rest"] - x["N"], None),
-            ("outlet", lambda x, p: x["out"] * x["all"] - p["flow"] * x["N"], None),
-        ],
-        {"rest": 1.0, "flow": 0.4},
-        lower=dict.fromkeys(("N", "all", "out"), 0.0),
-        scales=scales,
-    )
-    state = {"N": start, "all": 1.0 + start, "out": 0.4 * start / (1.0 + start)}
-    return Case(problem, state, scales, lambda x: [(-x[2],)])
-
-
 def test_an_exact_zero_stays_zero() -> None:
-    case = _washed(0.0)
+    case = washed(0.0)
     made = imposed(case, [(1.0, k) for k in (1, 2, 3, 4, 5, 5, 5, 5)], case.settings(1e-6))
     for row in made.rows:
         assert row.x[0] == row.own[0] == row.x[2] == 0.0
@@ -184,7 +166,7 @@ def _orders_after(made: Any, s: float) -> set[int]:
 
 
 def test_a_trace_is_washed_out_to_zero_at_order_2() -> None:
-    case = _washed(1e-6)
+    case = washed(1e-6)
     made = imposed(case, WASH, case.settings(1e-6))
     assert made.result.end is None
     (gone,) = made.result.underflows
@@ -200,7 +182,7 @@ def test_older_rows_that_keep_the_trace_lose_the_order(monkeypatch: pytest.Monke
     """Control: with the trace in the older row, order 2 asks for less than nothing and the step is
     refused `below_bound`; the loop has to repeat it at order 1."""
     monkeypatch.setattr(HistoryRow, "without", lambda self, columns, places: self)
-    case = _washed(1e-6)
+    case = washed(1e-6)
     made = imposed(case, WASH, case.settings(1e-6))
     (gone,) = made.result.underflows
     assert 1 in _orders_after(made, gone.t)

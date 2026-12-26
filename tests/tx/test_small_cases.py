@@ -1,26 +1,23 @@
-"""`bdf.variable` with its own steps on the registered cases without events
-(`docs/derivations/TX-registration.md` section 8; `docs/design/TX-design.md` section 9, WO1b)."""
+"""`bdf.variable` with its own steps: what TX-6, TX-1 and a chain show of the ledger, the start and
+the norm (`docs/design/TX-design.md` section 9, WO1b). The registered assertions on every case are
+in `test_registered.py`."""
 
 from __future__ import annotations
 
 import dataclasses
-import functools
-import json
 import zlib
 from typing import Any
 
 import numpy as np
 import pytest
 from cases import (  # type: ignore[import-not-found]
-    SCRIPTS,
-    Chosen,
     chain,
     chosen,
-    dimer,
     heated,
     robertson,
 )
 from loop_support import SpecProblem  # type: ignore[import-not-found]
+from registered import registered  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic import control
 from openflowsheet.dynamic.corrector import Solved, StepRefusedError
@@ -33,43 +30,6 @@ from openflowsheet.units_v2.binding import owner_of
 GROSS = 1e-10  # TX-A7
 ROBERTSON_END = 4e10
 NO_TEST = 1e300
-IDAS = json.loads((SCRIPTS / "tx_idas_probe.json").read_text(encoding="utf-8"))
-CASES = {"TX-1": (heated, 2000.0), "TX-3": (dimer, 200.0), "TX-6": (robertson, ROBERTSON_END)}
-#: Accepted steps of the design's probe (TX-design section 1).
-PROBE = {
-    "TX-1": {1e-4: 54, 1e-6: 99, 1e-8: 171},
-    "TX-3": {1e-4: 33, 1e-6: 64, 1e-8: 123},
-    "TX-6": {1e-4: 267, 1e-6: 444, 1e-8: 869},
-}
-
-
-@functools.cache
-def registered(case_id: str, rtol: float) -> Chosen:
-    case, t_end = CASES[case_id]
-    return chosen(case(), t_end, rtol)
-
-
-@pytest.mark.parametrize("rtol", [1e-4, 1e-6, 1e-8])
-@pytest.mark.parametrize("case_id", CASES)
-def test_a_registered_case(case_id: str, rtol: float) -> None:
-    """TX-A1 or A5 (the band), A6 (IDAS's steps), A7 on TX-1 and TX-6, and gate G2's check of the
-    control: the registered bands alone pass a wrong one."""
-    made = registered(case_id, rtol)
-    assert made.result.end is None
-    assert made.error(case_id) <= 100.0 * rtol
-    assert made.result.steps <= 5 * IDAS["cases"][case_id][f"{rtol:g}"]["steps"]
-    assert made.result.steps <= 1.5 * PROBE[case_id][rtol]
-    assert made.closure() <= GROSS
-    assert made.state.closure.max() <= GROSS
-    if rtol == 1e-8:
-        assert made.orders[4] > 0 and made.orders[5] > 0
-
-
-@pytest.mark.parametrize("case_id", CASES)
-def test_the_error_follows_the_tolerance(case_id: str) -> None:
-    """TX-A5."""
-    loose, tight = (registered(case_id, rtol).error(case_id) for rtol in (1e-4, 1e-8))
-    assert loose >= 100.0 * tight
 
 
 def test_robertson_at_the_default_tolerance() -> None:

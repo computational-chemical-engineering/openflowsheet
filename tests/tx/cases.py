@@ -30,6 +30,7 @@ from openflowsheet.dynamic.control import (  # noqa: E402
     ErrorControl,
     ImposedControl,
 )
+from openflowsheet.dynamic.events import Event  # noqa: E402
 from openflowsheet.dynamic.formula import (  # noqa: E402
     BDF_VARIABLE,
     HistoryRow,
@@ -37,13 +38,16 @@ from openflowsheet.dynamic.formula import (  # noqa: E402
     combined,
     extrapolation,
 )
+from openflowsheet.dynamic.functional import FunctionalOutput  # noqa: E402
 from openflowsheet.dynamic.inputs import TimeInput, input_values, segments_at  # noqa: E402
 from openflowsheet.dynamic.ledger import Balance  # noqa: E402
+from openflowsheet.dynamic.reader import Volume  # noqa: E402
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings  # noqa: E402
 from openflowsheet.dynamic.run_state import RunEndError  # noqa: E402
 from openflowsheet.dynamic.spec import Horizon  # noqa: E402
-from openflowsheet.dynamic.stepper import StepSettings, _Loop  # noqa: E402
+from openflowsheet.dynamic.stepper import RunProblem, StepSettings, _Loop  # noqa: E402
 from openflowsheet.dynamic.weights import WeightedNorm  # noqa: E402
+from openflowsheet.units_v2.types import DiscreteState  # noqa: E402
 
 SCRIPTS = Path(__file__).parents[2] / "docs" / "derivations" / "scripts"
 REFERENCE = json.loads((SCRIPTS / "tx_reference.json").read_text(encoding="utf-8"))
@@ -58,6 +62,10 @@ class Case:
     #: sizes.
     fluxes: Callable[[Any], Any]
     inputs: tuple[TimeInput, ...] = ()
+    events: tuple[Event, ...] = ()
+    outputs: tuple[FunctionalOutput, ...] = ()
+    states: tuple[DiscreteState, ...] = ()
+    volumes: tuple[Volume, ...] = ()
 
     def settings(self, rtol: float, **numbers: Any) -> RowCorrectorSettings:
         """The registration's weights: atol_q = rtol s_q."""
@@ -71,6 +79,12 @@ class Case:
             Balance(p.column, p.row, p.holdup_kind, (), lambda x, k=k: self.fluxes(x)[k])
             for k, p in enumerate(self.problem.pairs)
         ]
+
+    def posed(self, t_end: float) -> RunProblem:
+        """The run problem to `t_end`."""
+        given = {name: getattr(self, name) for name in ("events", "outputs", "states", "volumes")}
+        balances = self.balances
+        return loop_problem(self.problem, t_end, balances=balances, inputs=self.inputs, **given)
 
     def passing(self, x: Any) -> Any:
         """The sum of |flux| of each balance row."""
@@ -107,13 +121,22 @@ STEP = TimeInput("F_in", "piecewise_constant", (400.0,), (FEED, 3.0))
 HEAT, WARM, WARMTH, COLD = 4000.0, 350.0, 40000.0, 300.0
 
 
-def heated(quiet: int = 0) -> Case:
-    """With `quiet` columns that stay at 1 beside it."""
-    still = [f"quiet_{k}" for k in range(quiet)]
-    scales = {"m": 1500.0, "U": 3e8, "F_out": 3.0, "T": 100.0} | dict.fromkeys(still, 1.0)
+def quiet_columns(count: int) -> tuple[dict[str, float], list[Any]]:
+    """The scales, which are the values too, and the rows of `count` columns that stay at 1."""
 
     def fixed(name: str) -> Any:
         return lambda x, p: x[name] - 1.0
+
+    names = [f"quiet_{k}" for k in range(count)]
+    return dict.fromkeys(names, 1.0), [(f"row_{name}", fixed(name), None) for name in names]
+
+
+def heated(quiet: int = 0, late: float = 0.0, lost: float = 0.0) -> Case:
+    """With `quiet` columns beside it. Mutations: the inflow's step `late`, s; the part `lost` of
+    the enthalpy that leaves."""
+    still, fixed = quiet_columns(quiet)
+    scales = {"m": 1500.0, "U": 3e8, "F_out": 3.0, "T": 100.0} | still
+    leaves = (1.0 - lost) * HEAT
 
     problem = SpecProblem(
         list(scales),
@@ -122,13 +145,15 @@ def heated(quiet: int = 0) -> Case:
             (
                 "energy",
                 lambda x, p: (
-                    p["F_in"] * HEAT * (WARM - COLD) - x["F_out"] * HEAT * (x["T"] - COLD) + WARMTH
+                    p["F_in"] * HEAT * (WARM - COLD)
+                    - x["F_out"] * leaves * (x["T"] - COLD)
+                    + WARMTH
                 ),
                 "U",
             ),
             ("outflow", lambda x, p: x["F_out"] - p["k"] * x["m"], None),
             ("content", lambda x, p: (x["U"] - x["m"] * HEAT * (x["T"] - COLD)) / 3e8, None),
-            *((f"row_{name}", fixed(name), None) for name in still),
+            *fixed,
         ],
         {"F_in": FEED, "k": RATE},
         lower={"m": 0.0},
@@ -137,23 +162,25 @@ def heated(quiet: int = 0) -> Case:
 
     def fluxes(x: Any) -> list[tuple[float, ...]]:
         inflow = problem.parameters["F_in"]
-        leaving = -x[2] * HEAT * (x[3] - COLD)
+        leaving = -x[2] * leaves * (x[3] - COLD)
         return [(inflow, -x[2]), (inflow * HEAT * (WARM - COLD), leaving, WARMTH)]
 
-    start = {"m": 400.0, "U": 3.2e7, "F_out": 0.8, "T": 320.0} | dict.fromkeys(still, 1.0)
-    return Case(problem, start, scales, fluxes, (STEP,))
+    start = {"m": 400.0, "U": 3.2e7, "F_out": 0.8, "T": 320.0} | still
+    step = dataclasses.replace(STEP, times=(400.0 + late,))
+    return Case(problem, start, scales, fluxes, (step,))
 
 
 # TX-3, index 1 with an algebraic loop ------------------------------------------------------------
 
 
-def dimer() -> Case:
+def dimer(units: float = 2.0) -> Case:
+    """`units`: of the monomer in the dimer."""
     scales = {"n": 2.1, "x": 0.3, "y": 0.9}
     problem = SpecProblem(
         ["n", "x", "y"],
         [
             ("monomer_units", lambda x, p: -p["k"] * x["x"], "n"),
-            ("closure", lambda x, p: x["n"] - x["x"] - 2.0 * x["y"], None),
+            ("closure", lambda x, p: x["n"] - x["x"] - units * x["y"], None),
             ("equilibrium", lambda x, p: x["y"] - p["K"] * x["x"] ** 2, None),
         ],
         {"k": 0.1, "K": 10.0},
@@ -164,6 +191,14 @@ def dimer() -> Case:
 
 
 # TX-6, Robertson ---------------------------------------------------------------------------------
+
+
+class Leaning(SpecProblem):  # type: ignore[misc]
+    """Its Jacobian is 3 % off in every entry of its own: the updates shrink by that and what the
+    weights allow to stay is left in the rows."""
+
+    def jacobian(self, x: Any) -> Any:
+        return 1.03 * super().jacobian(x)
 
 
 def robertson(problem: type[SpecProblem] = SpecProblem, k3: float = 1e4) -> Case:
@@ -218,6 +253,27 @@ def chain(k2: float, k1: TimeInput | None = None, problem: type[SpecProblem] = S
     return Case(made, {"A": 1.0, "B": 0.0, "C": 0.0}, scales, fluxes, inputs)
 
 
+# a trace that a flow takes away -------------------------------------------------------------------
+
+
+def washed(start: float) -> Case:
+    """A trace N beside a constant amount: N leaves with the flow of the whole."""
+    scales = {"N": 1e-6, "all": 1.0, "out": 1e-6}
+    problem = SpecProblem(
+        ["N", "all", "out"],
+        [
+            ("n_hold", lambda x, p: -x["out"], "N"),
+            ("whole", lambda x, p: x["all"] - p["rest"] - x["N"], None),
+            ("outlet", lambda x, p: x["out"] * x["all"] - p["flow"] * x["N"], None),
+        ],
+        {"rest": 1.0, "flow": 0.4},
+        lower=dict.fromkeys(("N", "all", "out"), 0.0),
+        scales=scales,
+    )
+    state = {"N": start, "all": 1.0 + start, "out": 0.4 * start / (1.0 + start)}
+    return Case(problem, state, scales, lambda x: [(-x[2],)])
+
+
 # the loop with its own steps ----------------------------------------------------------------------
 
 
@@ -256,11 +312,26 @@ class Chosen:
     def error(self, case_id: str) -> float:
         """E of the registration, section 2."""
         reference = REFERENCE["cases"][case_id]
+        grid = reference.get("back_calculation", reference)["grid"]  # TX-7S has it apart
+        last = float(reference.get("scope", {}).get("TX", {}).get("grid_to", math.inf))
         found = 0.0
-        for t, values in reference["grid"].items():
+        for t, values in grid.items():
+            if float(t) > last:
+                break
             x = dict(zip(self.case.problem.variable_ids, self.at(float(t)), strict=True))
             for name, scale in reference["scales"].items():
                 found = max(found, abs(x[name] - float(values[name])) / float(scale))
+        return found
+
+    @property
+    def events(self) -> list[tuple[str, float, dict[str, float]]]:
+        """(id, time, discrete states after it) of every declared event."""
+        held = {state.id: state.initial for state in self.case.states}
+        found = []
+        for group in self.result.groups:
+            for name, writes in group.events:
+                held = held | dict(writes)
+                found.append((name, group.t, held))
         return found
 
     def closure(self) -> float:
@@ -295,13 +366,14 @@ def chosen(
     **numbers: Any,
 ) -> Chosen:
     """The run to `t_end` at `rtol`; `blocks` are of its norm, `numbers` of `ControlSettings`."""
-    given = loop_problem(case.problem, t_end, balances=case.balances, inputs=case.inputs)
+    given = case.posed(t_end)
     norm = dataclasses.replace(case.settings(rtol).norm, blocks=blocks)
     corrector = corrector or RowCorrectorSettings(norm)
     control = ErrorControl(ControlSettings(norm, **numbers))
     settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
     loop = _Loop(given, opened(case.problem, case.start), settings, lambda row: None, control)
     try:
+        loop.regroup.at_start()
         while loop.state.t < t_end:
             loop.advance()
     except RunEndError as error:
