@@ -1258,11 +1258,11 @@ workorders:
     source: 'docs/briefs/LINE08-TX-MRG.md'
     closes: ['wp/F7 with X13 taken into wp/TX; the two step loops joined']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 209
     branch: 'wp/TX-F7'
     brief: 'docs/briefs/LINE08-TX-MRG.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:333'
     merge: null
     note: 'before TX-WO4'
   - id: 'TX-WO4'
@@ -1271,10 +1271,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['std.flash.dynamic and std.pid.dynamic']
     lane: Opus
-    status: open
+    status: running
     order: 225
     branch: null
-    brief: null
+    brief: 'docs/briefs/LINE08-TX-WO4.md'
     judgment: null
     merge: null
     note: 'needs wp/F7'
