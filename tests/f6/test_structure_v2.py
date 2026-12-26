@@ -367,7 +367,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 97cd71c4 (F7-WO6e: `units_v2/manifest.py` checks `default_from` and `separated_contents`,
 #: `units_v2/types.py` gives a discrete state its kind; no computed bit moves; old 1bde9fd1;
 #: `docs/F7_DECISIONS.md` "F7-WO6e-PIN").
-COMPILER_SHA256_PIN = "97cd71c4050706d86c40e84610fb500d6a62dab98a09db1f2ceed664d66de8b3"
+#: -> aaf8915b (F7-FIX-A: the checks of the differential map: the new `units_v2/manifest_holdups.py`
+#: joins the set; `units_v2/{manifest,holdups,compile,types}.py`, `serialize.py` and
+#: `compile/structure_v2.py`; A1 in `units_v2/manifest.py`, f67f37698, moved it to c4d88972 before;
+#: no computed bit moves; old 97cd71c4; `docs/F7_DECISIONS.md` "F7-FIX-A-PIN").
+COMPILER_SHA256_PIN = "aaf8915b601a756b31522a9dee68eac02e46f99fc8691f2a269ef7089cb2fc11"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
