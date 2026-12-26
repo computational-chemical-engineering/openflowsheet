@@ -868,11 +868,11 @@ workorders:
     source: 'docs/LINE08_STATE.md, item 4'
     closes: ['X13 taken into F7; pins and fixtures re-taken']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 216
     branch: 'wp/F7-X13'
     brief: 'docs/briefs/LINE08-F7-MRG.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:322'
     merge: null
     note: 'wp/F7 takes it when the CI run of X13 is green'
   - id: 'F7-REVIEW-C'
