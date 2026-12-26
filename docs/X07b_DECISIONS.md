@@ -633,3 +633,20 @@ Linux x86-64.
 SciPy's OpenBLAS already differ between dispatch 2 (`armv8sve`) and 3 (`neoversen2`), so X07B-12-6 can turn a leg red by the runner alone.
 
 Not run: Windows, macOS, aarch64. Not admitted: Windows and macOS (card `ofs-08-casadi-runtime`).
+
+## X07B-13: the licence texts of the compiler libraries in CasADi's Windows and macOS wheels (R-1380)
+
+Authority: card `ofs-08-casadi-runtime`, choice A, signed 2026-12-26T18:58:04Z. Read from the locked wheels of casadi 3.8.0 (`...-win_amd64.whl` 8630f9c6..., `...-macosx_11_0_arm64.whl` 36e89b11..., both equal to `nlp.pip.lock`). No file was run.
+
+**FINDING X07B-13-1 (item 3): libwinpthread's text is permissive in every part that covers the library.** The file is of mingw-w64 v9.0.0: its strings name `/usr/src/mxe/.../gcc-11.2.0.build_/mingw-w64-v9.0.0/mingw-w64-libraries/winpthreads/src/rwlock.c`
+and `barrier.c`. What was read in that release's archive (1929b94b...):
+
+| Part | Terms |
+| --- | --- |
+| `winpthreads/COPYING`, read whole | the MIT licence (mingw-w64 project), then the BSD licence with three conditions for "parts of this library" (Lockless Inc., 2010). Nothing else |
+| the 12 C files and `version.rc` that `Makefile.am` puts in the library, and the headers beside them | each has the MIT text, but `clock.c` and `nanosleep.c`: Public Domain. `pthread.h` and `pthread_compat.h` have the Lockless text too |
+| the start-up code of `mingw-w64-crt` that every DLL links (the file holds the messages of `pseudo-reloc.c`) | in `crt/`, 43 of 45 C files say Public Domain; `cinitexe.c` and `dllmain.c` say nothing, so the project's own terms hold: the Zope Public License 2.1, five conditions of the BSD kind, no copyleft |
+| the GPL or the LGPL | not in the library: a search for their names finds only `winpthreads/tests_pthread` (tests, not built into it) and `mingw-w64-crt/profile` (the profiling library, not linked). The project's `COPYING` names the LGPL for "certain parts", Wine's headers |
+
+One thing in the file disagrees with its text: its version resource says `Licence: ZPL`, while the source of that same resource, `version.rc`, has the MIT text at its top. Both are permissive, so the answer does not depend on it. For both reasons the ZPL
+text (`DISCLAIMER`) is committed beside winpthreads' `COPYING`. GCC's own start-up objects are linked in, as in every program GCC makes; the runtime exception allows that under any terms. Not verified: MXE's own patches to these sources.
