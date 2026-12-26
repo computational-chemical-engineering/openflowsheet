@@ -21748,3 +21748,15 @@ with its old ratio passed.
 **Rejected.** The exception "where the two least ratios agree within 1e-9" (it holds by chance on Windows and not under `Sandybridge`); comparing the quantity everywhere (it can move for the same reason; B13 asks more and does not); a wider band; a platform-difference row.
 
 **What would reopen it.** A machine where B13 fails, or a change of Q-F2's quantities or of Ipopt's options. Open: the replay of an optimisation record compares V2's `worst_variable` exactly (X07B-R2-1), which is the program's behaviour and needs its own order.
+
+## R-1385: the replay of an optimisation record checks the name of V2's greatest difference for kind only where both differences are at most `TAU_GROSS` (2026-12-27)
+
+(2026-12-27; LINE08-X07B-14; build lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 10.4, end (FINDING X07B-R2-1); normative text: the amendment in `docs/design/OPT-revision-optimisation.md` 4.9, step 3. Built in `studies/nlp/replay.py` (`_roundoff_names_v2`), tests `test_x07b14_*` in
+`tests/test_opt_replay.py`. Where the recorded and the recomputed `scaled_difference_inf` of V2 are both at most `TAU_GROSS` (1e-6), `worst_variable` must be a string on both sides and is not compared further. Where either is above it, the name is compared exactly. The number is judged as before. No tolerance,
+no schema and no recorded file changes.
+
+**Why.** The name belongs to the greatest of many differences. In the committed record OPT-A2 it is `S1.P` at 1.46e-16, which is roundoff, and a machine that finds `S5.N` at 2.9e-16 had a sound record reported as a mismatch.
+
+**Rejected.** Null as an allowed kind: the producer gives a variable id, or `""` where every difference is exactly zero, and never null. Leaving the name out at every difference: above the threshold V2 fails, and its name then says what failed.
+
+**What would reopen it.** A producer that can give null, or V2 judged at another threshold than `TAU_GROSS`.

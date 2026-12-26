@@ -723,3 +723,44 @@ Known: the identifier list of `casadi-libwinpthread/COPYING` reads `BSD-2-Clause
 
 **Checks (Linux x86-64).** All four records pass `environment_inventory.py --check --recorded`. The 36 test files that name what changed: 1213 passed and 1 failed, `test_generated_paths.py`, on the 31 system libraries under `C:\Windows\System32\` in Windows's record; that folder is now allowed in that one file, any other
 path in it still fails. mypy and ruff clean. `generator_checks.py --affected 52a898a65`: 29 of 30, `wo_ledger` as in X07B-12-7.
+
+## X07B-14: replay of an optimisation record, the name of V2's worst variable (R-1385)
+
+**The rule as built** (ruled in `X07b-ruling-1.md` 10.4). `verification_differences` in `studies/nlp/replay.py`: where the recorded and the recomputed `scaled_difference_inf` of V2 are both at most `TAU_GROSS`, `worst_variable` must be a string on both sides and is not compared further
+(`_roundoff_names_v2`). Otherwise it is exact, as before. The number, the tolerances, the schemas and the records are unchanged. OPT design 4.9, step 3, has the amendment. Kind: `verification._gross` gives a variable id, or `""` where every difference is exactly 0.0; it never gives null, and a V2 that was
+`not_evaluated` has neither member. So null is refused.
+
+**Before and after.** `tests/test_opt_replay.py`, before the change: the committed record with `S5.N` at 2.9e-16 replayed end to end gives a mismatch, and the three cases of the rule fail (roundoff, exactly 1e-6, `""` at 0.0): 4 failed, 10 passed. After: 28 passed in the file.
+
+**Faults, each refused with exactly one difference, in both orders of the two documents:** another name with 1.2e-6 against 0.5e-6 and the reverse (the pair of numbers is inside its floor, so only the name is reported); both above (1.3e-6, 1.2e-6); null, a number, a list; the name missing; the number missing; the number moved by 2.1e-6
+with the name unchanged. With the number missing and another name, both are reported.
+
+**Item 4: every other word or index that steps 3 and 4 compare exactly and that a least or greatest number gives.** Read: `verification.py`, `boundary.py`, `closure.classify_starts`, `revision_host.regimes` and `certify`, `verify/regularity.py`, and the documents of OPT-A2 (committed) and OPT-A3 (written by the nlp test). Numbers from those two.
+
+| Member | Given by | Verdict |
+| --- | --- | --- |
+| V4 `splits[].regime`, `signature`, `regime_changed` | the side of the phase boundary, with the margin | OPT-A2: safe, margin 0.387. OPT-A3 sits on the boundary: margin 2.43e-11, about 1e5 times the roundoff of V2 (1.46e-16). Safe there; finding X07B-14-2 in general |
+| V1 `target_regularity.status`, `.ill_conditioned_reason`, `.escalation.rank` (phase-boundary basis only) | least singular value against `n eps` times the greatest | OPT-A3: safe, 2.91e-12 against 1.26e-14, 230 times. Finding X07B-14-2 in general |
+| V1 `boundary_form.regularity.status` | `rcond_1` against 1e-8 | safe: 0.0435 |
+| `licq` (V5, `kkt`) | least against greatest singular value, 1e-8 | safe: one active row in both, ratio 1. Dependent gradients give roundoff, far below 1e-8 |
+| `multipliers_nonnegative`, `second_order` | least multiplier against -1e-8 and 1e-8 | safe: 0.0090 and 0.374; a multiplier that is truly 0 lies inside both bounds. OPT-A2's `not_assessed` follows from the count, 1 row for 2 decisions |
+| V3 `outside_box`, `violated`, `active_set` | each slack against its own bound, in declaration order | no least or greatest. `outside_box` has no tolerance, but its numbers are the recorded decisions, not recomputed ones |
+| step 4: `status` | the first word in `STATUS_PRECEDENCE` | an order of words, not of numbers |
+| step 4: `reasons`, each `classification` | start order, V outcomes | no least or greatest; the report's own `detail` is fed back, not recomputed |
+
+`candidate` and `distinct_local_solutions` of the report, which a least objective and a distance give, are not compared by the replay at all. V1's `message` can hold a solver's text only where the re-solve did not converge; its texts that name a variable name the first one, not the greatest. Not searched: what step 2 compares inside the run bundles.
+
+**FINDING X07B-14-1: a sound record of OPT-A3 does not replay to a match under another OpenBLAS kernel.** It is a number, not a name, so outside this rule; nothing is built, because it needs a tolerance. The records of OPT-A3 written with `OPENBLAS_CORETYPE` unset and with `Sandybridge` hold
+`inverse_one_norm_estimate` 385348684086.948 and 385348641695.886, 1.1e-7 apart relative; policy v2 compares it at 1e-9 relative with no floor.
+
+| Record | Replayed with the kernel unset, `Haswell`, `Nehalem`, `Prescott` | `Sandybridge` |
+| --- | --- | --- |
+| OPT-A2, both records | MATCH | MATCH |
+| OPT-A3, written unset | MATCH | MISMATCH |
+| OPT-A3, written with `Sandybridge` | MISMATCH | MATCH |
+
+It fails in step 2 (`resolve`'s certificate) and in step 3 (V1's `target_regularity`), and only on this member. The cause: at an optimum on the phase boundary the matrix is nearly singular, and the estimate goes as the reciprocal of a slack of 2.4e-11, which roundoff moves in relative terms. The tests do not see it: the
+nlp module writes and replays on one machine, and OPT-A3's record is not committed. *What I would choose:* compare the reciprocal of `one_norm` times the estimate, which is `rcond_1` and is compared already with its floor, and check the estimate for kind where both `rcond_1` are below `tau_ill`. That amends ADR 0025's table, so it is a design question.
+
+**FINDING X07B-14-2: at an optimum on a phase boundary two words can in principle be given by roundoff** (the first two rows of the table). The distance is the optimiser's remaining slack, in OPT-A3 its last barrier parameter over the multiplier (9.1e-12 / 0.374 = 2.43e-11, my arithmetic). With a scaled multiplier some 200 times greater the
+least singular value would reach the rank tolerance. No such record is known. *What I would choose:* decide it together with X07B-14-1.
