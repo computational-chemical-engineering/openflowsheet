@@ -20,6 +20,8 @@ may; then resumed in a new process. Status `completed`, starts 2 and 3 run. Iter
 *Fix:* one more role in `inputs`, for example `program`: the SHA-256 of `[distribution version, self-hash of the package's modules]`
 (`registry/selfhash.py:self_sha256` exists; the version alone does not tell two development builds apart). No schema changes. One test: another
 value is refused `checkpoint_incompatible(inputs_sha256)`. After 0.8.0 is out this can no longer be repaired for its checkpoints.
+The role `solver` has the same gap: in the audited environment its versions are `{ipopt: None, cyipopt: 1.7.0, pyomo: 6.10.1}` (run), so another
+Ipopt is not seen; hash the versions with `greybox.ipopt_version()`.
 
 **C-2. `submit_run.md` tells an agent things that are refused, and leaves out what works.** See question 4: the replacement text and the entry.
 
