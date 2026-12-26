@@ -127,8 +127,8 @@
     }
    ],
    "pynumero_asl": {
-    "path": "/tmp/claude-1003/-home-frankp-Codes-OpenFlowsheet/4eb41cce-83fd-4812-8ebc-a76f78cb2117/scratchpad/m03-ipopt/nlp/share/pyomo/lib/libpynumero_ASL.so",
-    "sha256": "6646bbdd51332c3a5b306604fe0f6bd572d7cec352af994c76bfe1cdf550161c"
+    "path": null,
+    "sha256": null
    },
    "thread_variables": {
     "MKL_NUM_THREADS": null,
@@ -171,7 +171,7 @@
     {
      "check": "V2",
      "outcome": "fail",
-     "scaled_difference_inf": 0.8261559849451968,
+     "scaled_difference_inf": 0.9116634467915041,
      "threshold": 1e-06,
      "worst_variable": "S5.N"
     },
@@ -200,14 +200,14 @@
      "splits": [
       {
        "kind": "TP",
-       "margin": 0.27674853013544254,
+       "margin": 0.28297039463317597,
        "regime": "LIQUID",
        "streams": "S3",
        "unit_id": "U-HEAT"
       },
       {
        "kind": "TP",
-       "margin": 0.1065139405120783,
+       "margin": 0.09759387442917955,
        "regime": "TWO_PHASE",
        "streams": "S4/S5",
        "unit_id": "U-FLASH"
@@ -222,42 +222,42 @@
      "outcome": "fail",
      "second_order": "not_assessed",
      "sensitivity_status": "QUALIFIED",
-     "stationarity_residual_inf": 53.04955121463465,
+     "stationarity_residual_inf": 86.25303743553505,
      "tau_kkt": 1e-06
     },
     {
      "check": "V6",
      "constraint_values": {
-      "recovery_A": -0.06164841846357255
+      "recovery_A": -0.06164841846357244
      },
-     "objective": 1.3237563657478333,
+     "objective": 1.7550496899238472,
      "outcome": "pass"
     }
    ],
    "classification": "INFEASIBLE_REPORTED",
    "evaluations": {
     "evaluation_errors": 0,
-    "jacobian_calls": 174,
-    "property_calls": 8586,
-    "residual_calls": 606
+    "jacobian_calls": 188,
+    "property_calls": 9099,
+    "residual_calls": 635
    },
    "final_decisions": {
     "U-FLASH.T_spec": 365.9999999999986,
-    "U-SPLIT.split_fraction": 0.9327249261834033
+    "U-SPLIT.split_fraction": 0.9390348433220415
    },
    "ipopt_final": {
-    "complementarity": 14.930669010537827,
-    "dual_infeasibility": 5.674033475209638e-05,
-    "primal_infeasibility": 0.04479200703164077
+    "complementarity": 15.693782333352958,
+    "dual_infeasibility": 9.902166766420124e-05,
+    "primal_infeasibility": 0.04708134700008615
    },
    "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
    "ipopt_status": 2,
-   "iterations": 167,
+   "iterations": 181,
    "start": {
     "U-FLASH.T_spec": 360.0,
     "U-SPLIT.split_fraction": 0.6
    },
-   "wall_time_s": 0.8907731610015617
+   "wall_time_s": 1.2917415834963322
   },
   {
    "checks": [
@@ -271,7 +271,7 @@
     {
      "check": "V2",
      "outcome": "fail",
-     "scaled_difference_inf": 0.8284820098130101,
+     "scaled_difference_inf": 0.8262794487378914,
      "threshold": 1e-06,
      "worst_variable": "S5.N"
     },
@@ -300,14 +300,14 @@
      "splits": [
       {
        "kind": "TP",
-       "margin": 0.276932792367236,
+       "margin": 0.27675833366765046,
        "regime": "LIQUID",
        "streams": "S3",
        "unit_id": "U-HEAT"
       },
       {
        "kind": "TP",
-       "margin": 0.10624977029673888,
+       "margin": 0.10649988553624734,
        "regime": "TWO_PHASE",
        "streams": "S4/S5",
        "unit_id": "U-FLASH"
@@ -322,42 +322,42 @@
      "outcome": "fail",
      "second_order": "not_assessed",
      "sensitivity_status": "QUALIFIED",
-     "stationarity_residual_inf": 53.8351476050096,
+     "stationarity_residual_inf": 53.091091868806444,
      "tau_kkt": 1e-06
     },
     {
      "check": "V6",
      "constraint_values": {
-      "recovery_A": -0.06164841846357244
+      "recovery_A": -0.061648418463571775
      },
-     "objective": 1.3338503759239773,
+     "objective": 1.3242898460586365,
      "outcome": "pass"
     }
    ],
    "classification": "INFEASIBLE_REPORTED",
    "evaluations": {
     "evaluation_errors": 0,
-    "jacobian_calls": 325,
-    "property_calls": 20025,
-    "residual_calls": 1575
+    "jacobian_calls": 246,
+    "property_calls": 15327,
+    "residual_calls": 1211
    },
    "final_decisions": {
     "U-FLASH.T_spec": 365.9999999999986,
-    "U-SPLIT.split_fraction": 0.9329138059572867
+    "U-SPLIT.split_fraction": 0.9327349785124742
    },
    "ipopt_final": {
-    "complementarity": 14.748907829291632,
-    "dual_infeasibility": 5.866768175724322e-05,
-    "primal_infeasibility": 0.04424672348790182
+    "complementarity": 14.458489699461564,
+    "dual_infeasibility": 5.77653603945233e-05,
+    "primal_infeasibility": 0.04337546909841361
    },
    "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
    "ipopt_status": 2,
-   "iterations": 317,
+   "iterations": 239,
    "start": {
     "U-FLASH.T_spec": 357.0,
     "U-SPLIT.split_fraction": 0.85
    },
-   "wall_time_s": 1.9109123199959868
+   "wall_time_s": 1.931242611259222
   },
   {
    "checks": [
@@ -371,7 +371,7 @@
     {
      "check": "V2",
      "outcome": "fail",
-     "scaled_difference_inf": 0.8304606804024625,
+     "scaled_difference_inf": 0.8304730363676084,
      "threshold": 1e-06,
      "worst_variable": "S5.N"
     },
@@ -400,14 +400,14 @@
      "splits": [
       {
        "kind": "TP",
-       "margin": 0.27708882007233093,
+       "margin": 0.2770897923356247,
        "regime": "LIQUID",
        "streams": "S3",
        "unit_id": "U-HEAT"
       },
       {
        "kind": "TP",
-       "margin": 0.10602607891922378,
+       "margin": 0.1060246850198816,
        "regime": "TWO_PHASE",
        "streams": "S4/S5",
        "unit_id": "U-FLASH"
@@ -422,42 +422,42 @@
      "outcome": "fail",
      "second_order": "not_assessed",
      "sensitivity_status": "QUALIFIED",
-     "stationarity_residual_inf": 54.50839524497871,
+     "stationarity_residual_inf": 54.512613772720066,
      "tau_kkt": 1e-06
     },
     {
      "check": "V6",
      "constraint_values": {
-      "recovery_A": -0.06164841846357244
+      "recovery_A": -0.06164841846357233
      },
-     "objective": 1.3425091301578356,
+     "objective": 1.3425634087410308,
      "outcome": "pass"
     }
    ],
    "classification": "INFEASIBLE_REPORTED",
    "evaluations": {
     "evaluation_errors": 0,
-    "jacobian_calls": 121,
-    "property_calls": 4770,
-    "residual_calls": 288
+    "jacobian_calls": 111,
+    "property_calls": 4320,
+    "residual_calls": 258
    },
    "final_decisions": {
     "U-FLASH.T_spec": 365.9999999999986,
-    "U-SPLIT.split_fraction": 0.9330736467327039
+    "U-SPLIT.split_fraction": 0.9330746424780884
    },
    "ipopt_final": {
-    "complementarity": 16.408521349219814,
-    "dual_infeasibility": 6.005975247822066e-05,
-    "primal_infeasibility": 0.04922556404768707
+    "complementarity": 16.41299969892588,
+    "dual_infeasibility": 6.0063344849266985e-05,
+    "primal_infeasibility": 0.04923899909680495
    },
    "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
    "ipopt_status": 2,
-   "iterations": 113,
+   "iterations": 104,
    "start": {
     "U-FLASH.T_spec": 365.0,
     "U-SPLIT.split_fraction": 0.55
    },
-   "wall_time_s": 0.509775083999557
+   "wall_time_s": 0.6442707441747189
   }
  ],
  "status": "INFEASIBLE_REPORTED"

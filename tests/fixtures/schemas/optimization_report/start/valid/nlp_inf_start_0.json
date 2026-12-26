@@ -10,7 +10,7 @@
   {
    "check": "V2",
    "outcome": "fail",
-   "scaled_difference_inf": 0.8261559849451968,
+   "scaled_difference_inf": 0.9116634467915041,
    "threshold": 1e-06,
    "worst_variable": "S5.N"
   },
@@ -39,14 +39,14 @@
    "splits": [
     {
      "kind": "TP",
-     "margin": 0.27674853013544254,
+     "margin": 0.28297039463317597,
      "regime": "LIQUID",
      "streams": "S3",
      "unit_id": "U-HEAT"
     },
     {
      "kind": "TP",
-     "margin": 0.1065139405120783,
+     "margin": 0.09759387442917955,
      "regime": "TWO_PHASE",
      "streams": "S4/S5",
      "unit_id": "U-FLASH"
@@ -61,40 +61,40 @@
    "outcome": "fail",
    "second_order": "not_assessed",
    "sensitivity_status": "QUALIFIED",
-   "stationarity_residual_inf": 53.04955121463465,
+   "stationarity_residual_inf": 86.25303743553505,
    "tau_kkt": 1e-06
   },
   {
    "check": "V6",
    "constraint_values": {
-    "recovery_A": -0.06164841846357255
+    "recovery_A": -0.06164841846357244
    },
-   "objective": 1.3237563657478333,
+   "objective": 1.7550496899238472,
    "outcome": "pass"
   }
  ],
  "classification": "INFEASIBLE_REPORTED",
  "evaluations": {
   "evaluation_errors": 0,
-  "jacobian_calls": 174,
-  "property_calls": 8586,
-  "residual_calls": 606
+  "jacobian_calls": 188,
+  "property_calls": 9099,
+  "residual_calls": 635
  },
  "final_decisions": {
   "U-FLASH.T_spec": 365.9999999999986,
-  "U-SPLIT.split_fraction": 0.9327249261834033
+  "U-SPLIT.split_fraction": 0.9390348433220415
  },
  "ipopt_final": {
-  "complementarity": 14.930669010537827,
-  "dual_infeasibility": 5.674033475209638e-05,
-  "primal_infeasibility": 0.04479200703164077
+  "complementarity": 15.693782333352958,
+  "dual_infeasibility": 9.902166766420124e-05,
+  "primal_infeasibility": 0.04708134700008615
  },
  "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
  "ipopt_status": 2,
- "iterations": 167,
+ "iterations": 181,
  "start": {
   "U-FLASH.T_spec": 360.0,
   "U-SPLIT.split_fraction": 0.6
  },
- "wall_time_s": 0.8766485639971506
+ "wall_time_s": 1.2917415834963322
 }

@@ -5,7 +5,7 @@
     "kind": "constraint",
     "name": "recovery_A",
     "side": "lower",
-    "slack": 2.680078381445128e-12,
+    "slack": 2.6806890041086717e-12,
     "target": "recovery_A"
    }
   ],
@@ -21,9 +21,9 @@
    {
     "check": "V2",
     "outcome": "pass",
-    "scaled_difference_inf": 2.473825588822365e-15,
+    "scaled_difference_inf": 1.6579330501069005e-14,
     "threshold": 1e-06,
-    "worst_variable": "U-FLASH.Q"
+    "worst_variable": "S5.N"
    },
    {
     "active_set": [
@@ -48,14 +48,14 @@
     "splits": [
      {
       "kind": "TP",
-      "margin": 0.2030089116793401,
+      "margin": 0.2030089116794601,
       "regime": "LIQUID",
       "streams": "S3",
       "unit_id": "U-HEAT"
      },
      {
       "kind": "TP",
-      "margin": 0.08160527266773565,
+      "margin": 0.08160527266757955,
       "regime": "TWO_PHASE",
       "streams": "S4/S5",
       "unit_id": "U-FLASH"
@@ -70,55 +70,55 @@
     "outcome": "pass",
     "second_order": "not_assessed",
     "sensitivity_status": "QUALIFIED",
-    "stationarity_residual_inf": 1.3160128349882077e-09,
+    "stationarity_residual_inf": 1.4316631357357312e-09,
     "tau_kkt": 1e-06
    },
    {
     "check": "V6",
     "constraint_values": {
-     "recovery_A": 2.680078381445128e-12
+     "recovery_A": 2.6806890041086717e-12
     },
-    "objective": 0.6139625070047436,
+    "objective": 0.613962507004744,
     "outcome": "pass"
    }
   ],
   "constraint_values": {
-   "recovery_A": 2.680078381445128e-12
+   "recovery_A": 2.6806890041086717e-12
   },
   "decisions": {
    "U-FLASH.T_spec": 361.49964918667564,
-   "U-SPLIT.split_fraction": 0.8977866130139803
+   "U-SPLIT.split_fraction": 0.8977866130141959
   },
   "kkt": {
    "constraint_gradients_scaled": {
     "recovery_A": [
-     3.3306690738754696e-16,
-     1.0033869306981864
+     -8.881784197001252e-16,
+     1.0033869306981893
     ]
    },
    "licq": true,
    "licq_singular_values": [
-    1.0033869306981864
+    1.0033869306981893
    ],
    "multipliers": {
-    "recovery_A": 3.391154878720765
+    "recovery_A": 3.391154878739284
    },
    "multipliers_nonnegative": true,
    "objective_gradient_scaled": [
-    1.3160139644696756e-09,
-    3.402640485281809
+    1.43166012378515e-09,
+    3.4026404853004
    ],
    "second_order": "not_assessed",
-   "stationarity_residual_inf": 1.3160128349882077e-09,
+   "stationarity_residual_inf": 1.4316631357357312e-09,
    "tau_kkt": 1e-06
   },
-  "objective": 0.6139625070047436,
+  "objective": 0.613962507004744,
   "slacks": {
    "recovery_A": {
-    "lower": 2.680078381445128e-12
+    "lower": 2.6806890041086717e-12
    }
   },
-  "state_sha256": "8e24866e364ef7a35f0393cc0d2a23cc6437dfc5324efc63633c672d9cb1b859"
+  "state_sha256": "431c20fd00dcd4d35a54d579b65d4474781030efee2dc6bfffc0d379e74d2341"
  },
  "claims": {
   "global_optimality": false,
@@ -231,8 +231,8 @@
     }
    ],
    "pynumero_asl": {
-    "path": "/tmp/claude-1003/-home-frankp-Codes-OpenFlowsheet/4eb41cce-83fd-4812-8ebc-a76f78cb2117/scratchpad/m03-ipopt/nlp/share/pyomo/lib/libpynumero_ASL.so",
-    "sha256": "6646bbdd51332c3a5b306604fe0f6bd572d7cec352af994c76bfe1cdf550161c"
+    "path": null,
+    "sha256": null
    },
    "thread_variables": {
     "MKL_NUM_THREADS": null,
@@ -275,7 +275,7 @@
     {
      "check": "V2",
      "outcome": "pass",
-     "scaled_difference_inf": 2.5461114698070258e-14,
+     "scaled_difference_inf": 1.6579330501069005e-14,
      "threshold": 1e-06,
      "worst_variable": "S5.N"
     },
@@ -302,14 +302,14 @@
      "splits": [
       {
        "kind": "TP",
-       "margin": 0.20300891167946022,
+       "margin": 0.2030089116794601,
        "regime": "LIQUID",
        "streams": "S3",
        "unit_id": "U-HEAT"
       },
       {
        "kind": "TP",
-       "margin": 0.08160527266757933,
+       "margin": 0.08160527266757955,
        "regime": "TWO_PHASE",
        "streams": "S4/S5",
        "unit_id": "U-FLASH"
@@ -324,33 +324,33 @@
      "outcome": "pass",
      "second_order": "not_assessed",
      "sensitivity_status": "QUALIFIED",
-     "stationarity_residual_inf": 1.431709890855154e-09,
+     "stationarity_residual_inf": 1.4316631357357312e-09,
      "tau_kkt": 1e-06
     },
     {
      "check": "V6",
      "constraint_values": {
-      "recovery_A": 2.680522470654978e-12
+      "recovery_A": 2.6806890041086717e-12
      },
-     "objective": 0.6139625070047441,
+     "objective": 0.613962507004744,
      "outcome": "pass"
     }
    ],
    "classification": "KKT_POINT_VERIFIED",
    "evaluations": {
     "evaluation_errors": 0,
-    "jacobian_calls": 24,
-    "property_calls": 630,
+    "jacobian_calls": 23,
+    "property_calls": 612,
     "residual_calls": 22
    },
    "final_decisions": {
     "U-FLASH.T_spec": 361.49964918667564,
-    "U-SPLIT.split_fraction": 0.897786613014196
+    "U-SPLIT.split_fraction": 0.8977866130141959
    },
    "ipopt_final": {
-    "complementarity": 9.091008091482351e-12,
-    "dual_infeasibility": 1.9844397359658331e-13,
-    "primal_infeasibility": 3.637978807091713e-11
+    "complementarity": 9.091008091482326e-12,
+    "dual_infeasibility": 1.9824448039657027e-13,
+    "primal_infeasibility": 5.820766091346741e-11
    },
    "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
    "ipopt_status": 0,
@@ -359,7 +359,7 @@
     "U-FLASH.T_spec": 360.0,
     "U-SPLIT.split_fraction": 0.6
    },
-   "wall_time_s": 0.0778264050022699
+   "wall_time_s": 0.09142505005002022
   },
   {
    "checks": [
@@ -373,9 +373,9 @@
     {
      "check": "V2",
      "outcome": "pass",
-     "scaled_difference_inf": 2.473825588822365e-15,
+     "scaled_difference_inf": 1.3618735768735254e-14,
      "threshold": 1e-06,
-     "worst_variable": "U-FLASH.Q"
+     "worst_variable": "S5.N"
     },
     {
      "active_set": [
@@ -400,7 +400,7 @@
      "splits": [
       {
        "kind": "TP",
-       "margin": 0.2030089116793401,
+       "margin": 0.20300891167934,
        "regime": "LIQUID",
        "streams": "S3",
        "unit_id": "U-HEAT"
@@ -422,33 +422,33 @@
      "outcome": "pass",
      "second_order": "not_assessed",
      "sensitivity_status": "QUALIFIED",
-     "stationarity_residual_inf": 1.3160128349882077e-09,
+     "stationarity_residual_inf": 1.3160605262413225e-09,
      "tau_kkt": 1e-06
     },
     {
      "check": "V6",
      "constraint_values": {
-      "recovery_A": 2.680078381445128e-12
+      "recovery_A": 2.6804114483525154e-12
      },
-     "objective": 0.6139625070047436,
+     "objective": 0.6139625070047445,
      "outcome": "pass"
     }
    ],
    "classification": "KKT_POINT_VERIFIED",
    "evaluations": {
     "evaluation_errors": 0,
-    "jacobian_calls": 19,
-    "property_calls": 495,
+    "jacobian_calls": 18,
+    "property_calls": 477,
     "residual_calls": 17
    },
    "final_decisions": {
     "U-FLASH.T_spec": 361.49964918667564,
-    "U-SPLIT.split_fraction": 0.8977866130139803
+    "U-SPLIT.split_fraction": 0.8977866130139802
    },
    "ipopt_final": {
-    "complementarity": 9.090909090909137e-12,
-    "dual_infeasibility": 3.42370976391067e-13,
-    "primal_infeasibility": 9.458744898438454e-11
+    "complementarity": 9.09090909090914e-12,
+    "dual_infeasibility": 3.4244730422401146e-13,
+    "primal_infeasibility": 1.1641532182693481e-10
    },
    "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
    "ipopt_status": 0,
@@ -457,7 +457,7 @@
     "U-FLASH.T_spec": 357.0,
     "U-SPLIT.split_fraction": 0.85
    },
-   "wall_time_s": 0.056185306995757855
+   "wall_time_s": 0.07398359477519989
   },
   {
    "checks": [
@@ -471,7 +471,7 @@
     {
      "check": "V2",
      "outcome": "pass",
-     "scaled_difference_inf": 1.0658141036401503e-14,
+     "scaled_difference_inf": 1.5395092608135503e-14,
      "threshold": 1e-06,
      "worst_variable": "S3.L"
     },
@@ -520,33 +520,33 @@
      "outcome": "pass",
      "second_order": "not_assessed",
      "sensitivity_status": "QUALIFIED",
-     "stationarity_residual_inf": 8.216789954418864e-10,
+     "stationarity_residual_inf": 8.216819012801936e-10,
      "tau_kkt": 1e-06
     },
     {
      "check": "V6",
      "constraint_values": {
-      "recovery_A": 2.6806334929574405e-12
+      "recovery_A": 2.680744515259903e-12
      },
-     "objective": 0.6139625070047443,
+     "objective": 0.6139625070047448,
      "outcome": "pass"
     }
    ],
    "classification": "KKT_POINT_VERIFIED",
    "evaluations": {
     "evaluation_errors": 0,
-    "jacobian_calls": 20,
-    "property_calls": 522,
+    "jacobian_calls": 19,
+    "property_calls": 504,
     "residual_calls": 18
    },
    "final_decisions": {
     "U-FLASH.T_spec": 361.49964918667564,
-    "U-SPLIT.split_fraction": 0.8977866130130546
+    "U-SPLIT.split_fraction": 0.8977866130130547
    },
    "ipopt_final": {
-    "complementarity": 9.091384585023745e-12,
-    "dual_infeasibility": 2.5034285761027214e-12,
-    "primal_infeasibility": 4.3655745685100555e-11
+    "complementarity": 9.091384585023749e-12,
+    "dual_infeasibility": 2.503525720617376e-12,
+    "primal_infeasibility": 5.093170329928398e-11
    },
    "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
    "ipopt_status": 0,
@@ -555,7 +555,7 @@
     "U-FLASH.T_spec": 365.0,
     "U-SPLIT.split_fraction": 0.55
    },
-   "wall_time_s": 0.06310201899759704
+   "wall_time_s": 0.07688221707940102
   }
  ],
  "status": "KKT_POINT_VERIFIED"

@@ -59,3 +59,112 @@ studies and index pages. X07B-6 owns them; not touched here.
 
 **MEASURED X07B-1-8: evaluation counts.** Per start of NLP-1 the adapter makes one Jacobian call less than the PyNumero route (iterations + 2, not + 3), which test A40 now
 asserts. PyNumero skipped an evaluation at an unchanged point and the adapter does not: one residual call more on OPT-N1 (45 against 44).
+
+**DECISION X07B-1-9: `libasl.so` is now pinned as the Ipopt executable's own object.** The test on the trust-region inventory asserted two objects beyond NLP-1's; it now asserts three,
+each with its package. NLP-1 shared `libasl.so` only through `libpynumero_ASL`. The file and its SHA-256 are unchanged.
+
+**MEASURED X07B-1-10: the re-taken NLP records.** `nlp_1_solved.json`, `nlp_inf_solved.json`, the three start fixtures cut from their start 0, and `nlp-measurements.json`. No status,
+classification, check outcome or active-set member moved. Reason: the direct route adds the rows in another order and runs at the default x87 precision (X07B-1-3), so Ipopt stops at
+points that differ in the last digits on NLP-1, and takes another path on the infeasible NLP-INF, whose end points are not solutions.
+
+- **NLP-1's `candidate` is now start 0's point, not start 1's**, and its `state_sha256` moved with it. The three objectives tie to 1e-15 (old 0.6139625070047441, ...436, ...443; new
+  ...440, ...445, ...448) and the lowest is taken. Which start wins that tie is not a claim.
+- `closest.ratio`, the measurement record's margin, went from 105.7 to 85.9. Q-F2 asks at least 10. It is Ipopt's own primal infeasibility at start 1.
+- The two `pynumero_asl` members went from a path and a hash to null. `tests/fixtures/opt/replay/OPT-A2`, a record written through PyNumero, is not re-taken: it shows that old records
+  stay valid.
+
+Not in the tables: counts, wall times, each measurement's `ratio` (its tolerance over its value), and 29 values that moved by at most 1e-12 relative.
+
+`nlp_1_solved.json`:
+
+| Field | Old | New |
+| --- | --- | --- |
+| `candidate.active_set[0].slack` | 2.68008e-12 | 2.68069e-12 |
+| `candidate.checks[1].scaled_difference_inf` | 2.47383e-15 | 1.65793e-14 |
+| `candidate.checks[1].worst_variable` | U-FLASH.Q | S5.N |
+| `candidate.checks[3].splits[1].margin` | 0.0816052726677 | 0.0816052726676 |
+| `candidate.checks[4].stationarity_residual_inf` | 1.31601e-09 | 1.43166e-09 |
+| `candidate.checks[5].constraint_values.recovery_A` | 2.68008e-12 | 2.68069e-12 |
+| `candidate.constraint_values.recovery_A` | 2.68008e-12 | 2.68069e-12 |
+| `candidate.kkt.constraint_gradients_scaled.recovery_A[0]` | 3.33067e-16 | -8.88178e-16 |
+| `candidate.kkt.multipliers.recovery_A` | 3.39115487872 | 3.39115487874 |
+| `candidate.kkt.objective_gradient_scaled[0]` | 1.31601e-09 | 1.43166e-09 |
+| `candidate.kkt.objective_gradient_scaled[1]` | 3.40264048528 | 3.4026404853 |
+| `candidate.kkt.stationarity_residual_inf` | 1.31601e-09 | 1.43166e-09 |
+| `candidate.slacks.recovery_A.lower` | 2.68008e-12 | 2.68069e-12 |
+| `candidate.state_sha256` | 8e24866e364e | 431c20fd00dc |
+| `starts[0].checks[1].scaled_difference_inf` | 2.54611e-14 | 1.65793e-14 |
+| `starts[0].checks[4].stationarity_residual_inf` | 1.43171e-09 | 1.43166e-09 |
+| `starts[0].checks[5].constraint_values.recovery_A` | 2.68052e-12 | 2.68069e-12 |
+| `starts[0].ipopt_final.dual_infeasibility` | 1.98444e-13 | 1.98244e-13 |
+| `starts[0].ipopt_final.primal_infeasibility` | 3.63798e-11 | 5.82077e-11 |
+| `starts[1].checks[1].scaled_difference_inf` | 2.47383e-15 | 1.36187e-14 |
+| `starts[1].checks[1].worst_variable` | U-FLASH.Q | S5.N |
+| `starts[1].checks[4].stationarity_residual_inf` | 1.31601e-09 | 1.31606e-09 |
+| `starts[1].checks[5].constraint_values.recovery_A` | 2.68008e-12 | 2.68041e-12 |
+| `starts[1].ipopt_final.dual_infeasibility` | 3.42371e-13 | 3.42447e-13 |
+| `starts[1].ipopt_final.primal_infeasibility` | 9.45874e-11 | 1.16415e-10 |
+| `starts[2].checks[1].scaled_difference_inf` | 1.06581e-14 | 1.53951e-14 |
+| `starts[2].checks[4].stationarity_residual_inf` | 8.21679e-10 | 8.21682e-10 |
+| `starts[2].checks[5].constraint_values.recovery_A` | 2.68063e-12 | 2.68074e-12 |
+| `starts[2].ipopt_final.dual_infeasibility` | 2.50343e-12 | 2.50353e-12 |
+| `starts[2].ipopt_final.primal_infeasibility` | 4.36557e-11 | 5.09317e-11 |
+
+`nlp_inf_solved.json`:
+
+| Field | Old | New |
+| --- | --- | --- |
+| `starts[0].checks[1].scaled_difference_inf` | 0.826156 | 0.911663 |
+| `starts[0].checks[3].splits[0].margin` | 0.276749 | 0.28297 |
+| `starts[0].checks[3].splits[1].margin` | 0.106514 | 0.0975939 |
+| `starts[0].checks[4].stationarity_residual_inf` | 53.0496 | 86.253 |
+| `starts[0].checks[5].objective` | 1.32376 | 1.75505 |
+| `starts[0].final_decisions.U-SPLIT.split_fraction` | 0.932725 | 0.939035 |
+| `starts[0].ipopt_final.complementarity` | 14.9307 | 15.6938 |
+| `starts[0].ipopt_final.dual_infeasibility` | 5.67403e-05 | 9.90217e-05 |
+| `starts[0].ipopt_final.primal_infeasibility` | 0.044792 | 0.0470813 |
+| `starts[1].checks[1].scaled_difference_inf` | 0.828482 | 0.826279 |
+| `starts[1].checks[3].splits[0].margin` | 0.276933 | 0.276758 |
+| `starts[1].checks[3].splits[1].margin` | 0.10625 | 0.1065 |
+| `starts[1].checks[4].stationarity_residual_inf` | 53.8351 | 53.0911 |
+| `starts[1].checks[5].objective` | 1.33385 | 1.32429 |
+| `starts[1].final_decisions.U-SPLIT.split_fraction` | 0.932914 | 0.932735 |
+| `starts[1].ipopt_final.complementarity` | 14.7489 | 14.4585 |
+| `starts[1].ipopt_final.dual_infeasibility` | 5.86677e-05 | 5.77654e-05 |
+| `starts[1].ipopt_final.primal_infeasibility` | 0.0442467 | 0.0433755 |
+| `starts[2].checks[1].scaled_difference_inf` | 0.830461 | 0.830473 |
+| `starts[2].checks[3].splits[0].margin` | 0.277089 | 0.27709 |
+| `starts[2].checks[3].splits[1].margin` | 0.106026 | 0.106025 |
+| `starts[2].checks[4].stationarity_residual_inf` | 54.5084 | 54.5126 |
+| `starts[2].checks[5].objective` | 1.34251 | 1.34256 |
+| `starts[2].final_decisions.U-SPLIT.split_fraction` | 0.933074 | 0.933075 |
+| `starts[2].ipopt_final.complementarity` | 16.4085 | 16.413 |
+| `starts[2].ipopt_final.dual_infeasibility` | 6.00598e-05 | 6.00633e-05 |
+| `starts[2].ipopt_final.primal_infeasibility` | 0.0492256 | 0.049239 |
+
+`nlp-measurements.json`:
+
+| Field | Old | New |
+| --- | --- | --- |
+| `q_f2.closest.ratio` | 105.722 | 85.8993 |
+| `q_f2.starts[0].measured.constraint_abs.value` | 2.68052e-12 | 2.68069e-12 |
+| `q_f2.starts[0].measured.ipopt_dual_infeasibility.value` | 1.98444e-13 | 1.98244e-13 |
+| `q_f2.starts[0].measured.ipopt_primal_infeasibility.value` | 3.63798e-11 | 5.82077e-11 |
+| `q_f2.starts[0].measured.multiplier_relative_error.value` | 9.10263e-11 | 9.10248e-11 |
+| `q_f2.starts[0].measured.objective_error.value` | 9.08962e-12 | 9.08951e-12 |
+| `q_f2.starts[0].measured.stationarity_residual.value` | 1.43171e-09 | 1.43166e-09 |
+| `q_f2.starts[0].measured.v2_scaled_difference.value` | 2.54611e-14 | 1.65793e-14 |
+| `q_f2.starts[1].measured.constraint_abs.value` | 2.68008e-12 | 2.68041e-12 |
+| `q_f2.starts[1].measured.ipopt_dual_infeasibility.value` | 3.42371e-13 | 3.42447e-13 |
+| `q_f2.starts[1].measured.ipopt_primal_infeasibility.value` | 9.45874e-11 | 1.16415e-10 |
+| `q_f2.starts[1].measured.multiplier_relative_error.value` | 8.55639e-11 | 8.55668e-11 |
+| `q_f2.starts[1].measured.objective_error.value` | 9.08917e-12 | 9.09006e-12 |
+| `q_f2.starts[1].measured.stationarity_residual.value` | 1.31601e-09 | 1.31606e-09 |
+| `q_f2.starts[1].measured.v2_scaled_difference.value` | 2.47383e-15 | 1.36187e-14 |
+| `q_f2.starts[2].measured.constraint_abs.value` | 2.68063e-12 | 2.68074e-12 |
+| `q_f2.starts[2].measured.ipopt_dual_infeasibility.value` | 2.50343e-12 | 2.50353e-12 |
+| `q_f2.starts[2].measured.ipopt_primal_infeasibility.value` | 4.36557e-11 | 5.09317e-11 |
+| `q_f2.starts[2].measured.multiplier_relative_error.value` | 6.22254e-11 | 6.22248e-11 |
+| `q_f2.starts[2].measured.objective_error.value` | 9.08984e-12 | 9.09028e-12 |
+| `q_f2.starts[2].measured.stationarity_residual.value` | 8.21679e-10 | 8.21682e-10 |
+| `q_f2.starts[2].measured.v2_scaled_difference.value` | 1.06581e-14 | 1.53951e-14 |
