@@ -1,0 +1,38 @@
+{
+ "assertion": "get_stream_table(transport=True) on the installed wheel: a case whose record file the package carries answers as from C, with values present; a case whose record file it does not carry gives a table with the registered data_unavailable refusals, never an error (X17 review M1; WX-1 to WX-6 of docs/briefs/REL070-line-0.7.md)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python",
+    "scripts/wheel_data_check.py",
+    "--commit",
+    "2944a87e01bf57dda23bac44a46f7e89058be474",
+    "--x17"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "WHEEL-X17",
+   "output": "step17/WHEEL-X17.log",
+   "output_sha256": "9da5753954ab245bcb2308748d2e62044974748018d7990f564debcd69021043",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "2944a87e01bf57dda23bac44a46f7e89058be474",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "WHEEL-X17"
+}

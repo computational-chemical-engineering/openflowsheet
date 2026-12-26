@@ -599,8 +599,10 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
     if invalid:
         refusals.extend(r for r in invalid if r not in refusals)
         return
+    declared = {p["name"]: p["quantity_kind"] for p in payload.get("parameters") or ()}
     parameters = {
-        n: _in_order(parameter_value(n, e), order) for n, e in instance["parameters"].items()
+        n: _in_order(parameter_value(n, e, declared.get(n)), order)
+        for n, e in instance["parameters"].items()
     }
     unit = builder(parameters)
     signals = signal_ports(document, instance["id"])

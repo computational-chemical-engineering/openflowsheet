@@ -1,0 +1,37 @@
+{
+ "assertion": "X08.A25 at C: the three-phase decanter solves VERIFIED on the installed wheel and its v2 bundle replays bitwise in both directions (docs/briefs/REL070-line-0.7.md D-4)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python",
+    "scripts/slice_e2e.py",
+    "--case",
+    "x08-decanter"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "WHEEL-V2-DECANTER",
+   "output": "step17/WHEEL-V2-DECANTER.log",
+   "output_sha256": "27f42b21d3c54f27c4880302db92e70fcb785cc04d46082ee3c047ba1a2ba322",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "2944a87e01bf57dda23bac44a46f7e89058be474",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "WHEEL-V2-DECANTER"
+}
