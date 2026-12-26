@@ -61,7 +61,7 @@ server = [
 coolprop = ["CoolProp==8.0.0"]
 # M03 ADR 0032 D5: the optional general-NLP bridge. Installable only into the audited environment
 # of docs/m03-ipopt-audit.md (scripts/build-m03-ipopt-env.sh), which provides cyipopt 1.7.0 from
-# conda-forge and libpynumero_ASL; PyPI has no cyipopt wheel for CPython 3.13.
+# conda-forge; PyPI has no cyipopt wheel for CPython 3.13. Pyomo is the trust-region study's.
 nlp = [
     "pyomo==6.10.1",
     "cyipopt==1.7.0",

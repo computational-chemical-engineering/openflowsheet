@@ -63,7 +63,6 @@ REFERENCE = M03 / "reference_values.json"
 INVENTORY = M03 / "ipopt-inventory-x86_64.json"
 NLP_LOCKS = (
     "nlp-conda-explicit.txt",
-    "nlp-build-conda-explicit.txt",
     "nlp-pip.lock",
     "nlp-test.lock",
 )
@@ -79,7 +78,6 @@ A41_NODES = (
     "tests/test_m03_nlp_isolation.py::test_the_audit_records_every_gate_item_and_a_verdict",
     "tests/test_m03_nlp_isolation.py::test_the_inventory_was_taken_from_the_committed_locks",
     "tests/test_m03_nlp_isolation.py::test_the_inventory_was_taken_on_nlp_1",
-    "tests/test_m03_nlp_isolation.py::test_the_adapter_requires_the_audited_pynumero_asl_build",
 )
 #: The assertions only the audited environment can run (spec §11's "NLP with Ipopt").
 NLP_ASSERTIONS = ("A35", "A36", "A37", "A38", "A39", "A40")

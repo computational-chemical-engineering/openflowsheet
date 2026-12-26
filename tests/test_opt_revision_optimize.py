@@ -108,15 +108,12 @@ def test_an_unaudited_nlp_stack_is_unsupported_before_any_solve(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """D-44 (R-190, G-A10): an available solver whose loaded stack is not the audited one (here
-    PyNumero's ASL from `~/.pyomo/lib`, as `greybox.environment_problems` reports it) refuses the
-    optimisation as M03's `optimize` does — `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)` naming the
-    audit, the starts certified but no Ipopt call."""
+    a mapped HSL library, as `greybox.environment_problems` reports it) refuses the optimisation as
+    M03's `optimize` does — `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)` naming the audit, the starts
+    certified but no Ipopt call."""
     from openflowsheet.studies.nlp import revision
 
-    problem = (
-        "PyNumero loads /home/user/.pyomo/lib/libpynumero_ASL.so (sha256 00), not the audited "
-        "build; set PYOMO_CONFIG_DIR=<env>/share/pyomo"
-    )
+    problem = "objects the audit forbids are mapped: ['/home/user/lib/libhsl.so']"
 
     def solve_start(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Ipopt was called on an unaudited stack")

@@ -5,7 +5,7 @@
 #
 # The environment is used as audit §9 requires and WO-8 measured:
 #   PYTHONNOUSERSITE=1                 conda-forge's CPython enables the user site otherwise
-#   PYOMO_CONFIG_DIR=<env>/share/pyomo Pyomo finds an unaudited ~/.pyomo/lib build otherwise
+#   PYOMO_CONFIG_DIR=<env>/share/pyomo the trust-region study's Pyomo reads ~/.pyomo otherwise
 #   OMP_NUM_THREADS=1                  MUMPS/OpenBLAS under LLVM OpenMP are bitwise reproducible
 #                                      run to run only single-threaded
 # pytest and its two dependencies are not part of the audited environment. They are pure Python,

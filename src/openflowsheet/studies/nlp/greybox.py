@@ -1,58 +1,53 @@
-"""The general NLP gray-box adapter: `CompiledProblem`'s parametric twin as a PyNumero
-`ExternalGreyBoxModel`, solved by the audited cyipopt (M03 spec §8; ADR 0032 D1-D5; WO-8).
+"""The general NLP adapter: `CompiledProblem`'s parametric twin handed to the audited cyipopt
+directly (M03 spec §8; ADR 0032 D1-D5 and Amendment 2; X07b design §4.4).
 
-This is the one `openflowsheet` module that imports Pyomo and cyipopt. It exists only with the
-optional `nlp` extra in the audited environment of `docs/m03-ipopt-audit.md` (built by
+This is the one `openflowsheet` module that imports cyipopt. It exists only with the optional `nlp`
+extra in the audited environment of `docs/m03-ipopt-audit.md` (built by
 `scripts/build-m03-ipopt-env.sh`); `closure.optimize` imports it only after
 `optimization_readiness` returned `READY_FOR_OPTIMIZATION`, and the default gate never imports it
 (gate G6).
 
-**The model** (D1, spec §8.2). The gray box's inputs are the primal `z = (x, d)` of
-`FullSpaceNlp` — every state variable, then the decisions — and its equality constraints are the
-kept rows `F_K(x; d)`, evaluated by the parametric twin with the decisions symbolic; its Jacobian is
-the twin's exact `[F_x,K  F_p,K]`. Pyomo holds only the declared objective and inequality
-constraints (linear or quadratic in named variables, never a penalty term), the bounds and the user
-scaling. The initial point is the verified simulation state at the start.
+**The model** (D1, spec §8.2). Ipopt's variables are the primal `z = (x, d)` of `FullSpaceNlp` —
+every state variable, then the decisions — and, with an assessment or held phase rows, their
+outputs `y`. The equality constraints are the kept rows `F_K(x; d)`, evaluated by the parametric
+twin with the decisions symbolic, with the twin's exact Jacobian `[F_x,K  F_p,K]`. The declared
+objective and inequality constraints (linear or quadratic in named variables, never a penalty term)
+are evaluated by `QuadraticExpression`. The initial point is the verified simulation state at the
+start. `IpoptProblem` holds the layout.
 
-**The Hessian** (D2, spec §8.3) is absent: the gray box implements no Hessian method, Ipopt is
+**The Hessian** (D2, spec §8.3) is absent: the problem object has no Hessian method, Ipopt is
 configured with `hessian_approximation = limited-memory` (history 6) explicitly, and an exact
 Hessian request never reaches this module (`optimization_readiness` refuses it
 `HESSIAN_UNAVAILABLE`; `optimize` here refuses it again before any solver call).
 
 **Evaluation errors** (spec §8.2, §14 Q-F4). A property block's domain or block error inside the
-twin (`TwinEvaluationError`) is raised as PyNumero's `PyNumeroEvaluationError`, which
-`CyIpoptNLP` (Pyomo 6.10.1, cyipopt 1.7.0) turns into `cyipopt.CyIpoptEvaluationError`, which
-cyipopt reports to Ipopt as a failed evaluation: at a trial point Ipopt rejects it and cuts the
-step. Never a NaN, never a clipped value. Each start records how many evaluations failed.
+twin (`TwinEvaluationError`) is raised as `cyipopt.CyIpoptEvaluationError`, which cyipopt reports to
+Ipopt as a failed evaluation: at a trial point Ipopt rejects it and cuts the step. Never a NaN,
+never a clipped value. Each start records how many evaluations failed.
 
 **The verdict** (D3, spec §8.5 Amendment 1). Ipopt's integer `ApplicationReturnStatus` is read
 from `info["status"]`. V1-V6 run on the decisions every start returns, whatever Ipopt's status;
 `closure.classify_starts` classifies each start and gives the report's status. This module computes
 no status of its own.
 
-**The environment** ([A10], audit §9). Before any solve, `PyNumero`'s ASL library must be the
-audited build (its SHA-256 equals `closure.AUDITED_PYNUMERO_ASL_SHA256`; Pyomo otherwise finds an
-unaudited `~/.pyomo/lib` build unless `PYOMO_CONFIG_DIR` points at the environment), and no object
-of the CasADi wheel's METIS closure and no HSL object may be mapped. Otherwise the report is
+**The environment** ([A10], audit §9). Before any solve, no object of the CasADi wheel's METIS
+closure and no HSL object may be mapped. Otherwise the report is
 `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)` and nothing is solved. After the solves, the report's
-`solver.environment` records the thread variables, each mapped OpenMP runtime's effective
-`omp_get_max_threads()` and the ASL library actually loaded (M03 review F2). Nothing here sets the
-thread count: single-threading is recorded, not enforced (review ruling Q2).
+`solver.environment` records the thread variables and each mapped OpenMP runtime's effective
+`omp_get_max_threads()` (M03 review F2). Nothing here sets the thread count: single-threading is
+recorded, not enforced (review ruling Q2).
 """
 
 from __future__ import annotations
 
-import contextlib
 import ctypes
 import dataclasses
-import hashlib
 import importlib.util
-import logging
 import math
 import os
 import re
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
@@ -60,16 +55,7 @@ from typing import Any, Final
 import cyipopt
 import numpy as np
 import numpy.typing as npt
-import pyomo.environ as pyo
 import scipy.sparse as sp
-from pyomo.contrib.pynumero.asl import AmplInterface
-from pyomo.contrib.pynumero.exceptions import PyNumeroEvaluationError
-from pyomo.contrib.pynumero.interfaces.cyipopt_interface import CyIpoptNLP
-from pyomo.contrib.pynumero.interfaces.external_grey_box import (
-    ExternalGreyBoxBlock,
-    ExternalGreyBoxModel,
-)
-from pyomo.contrib.pynumero.interfaces.pyomo_grey_box_nlp import PyomoNLPWithGreyBoxBlocks
 
 from openflowsheet._platform import LOADED_LIBRARY_MODE
 from openflowsheet.assessment.quantities import ASSESSMENT_PREFIX
@@ -79,7 +65,6 @@ from openflowsheet.studies.nlp.closure import (
     AUDIT_DOCUMENT,
     AUDIT_GATE,
     AUDIT_VERDICT,
-    AUDITED_PYNUMERO_ASL_SHA256,
     OptimizationReport,
     Readiness,
     ReadinessReason,
@@ -100,8 +85,6 @@ from openflowsheet.studies.nlp.formulation import (
     FullSpaceNlp,
     NlpFormulation,
     QuadraticExpression,
-    assessment_names,
-    is_assessment_name,
 )
 from openflowsheet.studies.nlp.host import NlpHost, as_host
 from openflowsheet.studies.nlp.verification import CandidateVerification, verify_candidate
@@ -120,79 +103,7 @@ CASADI_METIS_CLOSURE: Final = re.compile(r"ipopt|mumps|metis|coinmumps|coinmetis
 HSL_OBJECT: Final = re.compile(r"hsl", re.IGNORECASE)
 
 
-# -- the gray box ---------------------------------------------------------------------------------
-
-
-class FullSpaceGreyBox(ExternalGreyBoxModel):  # type: ignore[misc]
-    """`FullSpaceNlp`'s equality rows and their exact Jacobian as PyNumero's gray box.
-
-    Inputs `primal_ids` (the state, then the decisions); equality constraints `equality_ids`;
-    outputs `nlp.output_ids` — none without an assessment, else the bound assessment outputs and
-    their admissibility rows (E01 §4.10.2); no objective, no Hessian. A twin evaluation error is
-    re-raised as `PyNumeroEvaluationError` and counted; any other exception propagates."""
-
-    def __init__(self, nlp: FullSpaceNlp) -> None:
-        self.nlp = nlp
-        self._z = nlp.initial_point()
-        self._pattern: tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]] | None = None
-        self._output_pattern: tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]] | None = None
-        self.evaluation_errors: list[str] = []
-
-    def input_names(self) -> list[str]:
-        return list(self.nlp.primal_ids)
-
-    def equality_constraint_names(self) -> list[str]:
-        return list(self.nlp.equality_ids)
-
-    def output_names(self) -> list[str]:
-        return list(self.nlp.output_ids)
-
-    def set_input_values(self, input_values: npt.NDArray[np.float64]) -> None:
-        self._z = np.array(input_values, dtype=np.float64)
-
-    def get_equality_constraint_scaling_factors(self) -> npt.NDArray[np.float64]:
-        return self.nlp.equality_scaling()
-
-    def evaluate_equality_constraints(self) -> npt.NDArray[np.float64]:
-        try:
-            return self.nlp.equality_residual(self._z)
-        except TwinEvaluationError as error:
-            raise self._failed("residual", error) from error
-
-    def evaluate_jacobian_equality_constraints(self) -> sp.coo_matrix:
-        try:
-            jacobian = self.nlp.equality_jacobian(self._z).tocoo()
-        except TwinEvaluationError as error:
-            raise self._failed("jacobian", error) from error
-        # Ipopt is handed the structure once; every later Jacobian must fill exactly that pattern.
-        # The twin's CSC is structural and canonical (`_csc_from_triplets`), so this holds by
-        # construction, and a violation is a bug, not an evaluation error.
-        self._pattern = _same_pattern(self._pattern, jacobian, "the twin's Jacobian")
-        return jacobian
-
-    def get_output_constraint_scaling_factors(self) -> npt.NDArray[np.float64]:
-        return self.nlp.output_scaling()
-
-    def evaluate_outputs(self) -> npt.NDArray[np.float64]:
-        try:
-            return self.nlp.output_values(self._z)
-        except TwinEvaluationError as error:
-            raise self._failed("assessment output", error) from error
-
-    def evaluate_jacobian_outputs(self) -> sp.coo_matrix:
-        try:
-            jacobian = self.nlp.output_jacobian(self._z).tocoo()
-        except TwinEvaluationError as error:
-            raise self._failed("assessment jacobian", error) from error
-        # The same guard as the equality Jacobian's (E01 §4.10.2, A34).
-        self._output_pattern = _same_pattern(
-            self._output_pattern, jacobian, "the assessment twin's Jacobian"
-        )
-        return jacobian
-
-    def _failed(self, what: str, error: TwinEvaluationError) -> PyNumeroEvaluationError:
-        self.evaluation_errors.append(f"{what}: {error}")
-        return PyNumeroEvaluationError(f"twin {what} evaluation failed: {error}")
+# -- the problem ----------------------------------------------------------------------------------
 
 
 def _same_pattern(
@@ -210,95 +121,6 @@ def _same_pattern(
         raise RuntimeError(f"{what} changed its sparsity pattern")
     return held
 
-
-class _Names:
-    """What a declared expression's names stand for in Pyomo: a state variable or decision is
-    the gray box's input, `assessment:<id>` its output `<id>` (E01 §4.10.2)."""
-
-    def __init__(self, inputs: Any, outputs: Any) -> None:
-        self._inputs, self._outputs = inputs, outputs
-
-    def __getitem__(self, name: str) -> Any:
-        if is_assessment_name(name):
-            return self._outputs[assessment_names((name,))[0]]
-        return self._inputs[name]
-
-
-def _expression(expression: QuadraticExpression, variables: Any) -> Any:
-    """A declared linear or quadratic expression over the gray box's input variables (and,
-    with an assessment, its outputs)."""
-    terms: list[Any] = [expression.constant]
-    terms.extend(coefficient * variables[name] for name, coefficient in expression.linear.items())
-    terms.extend(
-        coefficient * variables[first] * variables[second]
-        for (first, second), coefficient in expression.quadratic.items()
-    )
-    return sum(terms[1:], terms[0])
-
-
-def build_model(nlp: FullSpaceNlp, box: FullSpaceGreyBox) -> Any:
-    """The Pyomo model of spec §8.2: the gray box, its bounds and initial point, the declared
-    objective and inequality constraints, and the user scaling."""
-    formulation = nlp.formulation
-    model = pyo.ConcreteModel(name=formulation.problem_id)
-    model.greybox = ExternalGreyBoxBlock()
-    model.greybox.set_external_model(box)
-    inputs = model.greybox.inputs
-    lower, upper = nlp.bound_arrays()
-    for name, value, low, high in zip(
-        nlp.primal_ids, nlp.initial_point(), lower, upper, strict=True
-    ):
-        inputs[name].value = float(value)
-        inputs[name].setlb(None if math.isinf(low) else float(low))
-        inputs[name].setub(None if math.isinf(high) else float(high))
-    names = _Names(inputs, model.greybox.outputs) if nlp.output_ids else inputs
-    model.objective = pyo.Objective(
-        expr=_expression(formulation.objective, names), sense=pyo.minimize
-    )
-    ids = [constraint.constraint_id for constraint in formulation.constraints]
-    by_id = {constraint.constraint_id: constraint for constraint in formulation.constraints}
-    model.inequalities = pyo.Constraint(
-        ids,
-        rule=lambda _, name: (
-            by_id[name].lower,
-            _expression(by_id[name].expression, names),
-            by_id[name].upper,
-        ),
-    )
-    # OPT §4.4: each output block's admissibility rows are `row ≥ 0`, scaling 1, in a component
-    # of the block's own (E01 §4.10.2's `assessment_admissibility`; WO-5's phase rows).
-    for block in nlp.output_blocks:
-        model.add_component(
-            block.constraint,
-            pyo.Constraint(
-                list(block.admissibility),
-                rule=lambda _, name: model.greybox.outputs[name] >= 0.0,
-            ),
-        )
-    model.scaling_factor = pyo.Suffix(direction=pyo.Suffix.EXPORT)
-    for name, factor in zip(nlp.primal_ids, nlp.primal_scaling(), strict=True):
-        model.scaling_factor[inputs[name]] = float(factor)
-    model.scaling_factor[model.objective] = 1.0
-    for name in ids:
-        model.scaling_factor[model.inequalities[name]] = 1.0
-    if nlp.output_ids:
-        outputs = model.greybox.outputs
-        for name, value, factor in zip(
-            nlp.output_ids,
-            nlp.output_values(nlp.initial_point()),
-            nlp.output_scaling(),
-            strict=True,
-        ):
-            outputs[name].value = float(value)  # G(x₀)
-            model.scaling_factor[outputs[name]] = float(factor)
-        for block in nlp.output_blocks:
-            component = model.component(block.constraint)
-            for name in block.admissibility:
-                model.scaling_factor[component[name]] = 1.0
-    return model
-
-
-# -- the direct problem ---------------------------------------------------------------------------
 
 #: What Ipopt takes for an infinite bound: beyond its `nlp_{lower,upper}_bound_inf` of -/+1e19.
 INFINITE_BOUND: Final = 2.0e19
@@ -464,7 +286,7 @@ class IpoptProblem:
 
     def intermediate(self, *state: Any) -> bool:
         assert self._iterations is not None
-        return self._iterations(self.nlp, self._problem, *state)
+        return self._iterations(self._problem, *state)
 
     # -- the solve ---------------------------------------------------------------------------------
 
@@ -502,65 +324,6 @@ def _ipopt_bounds(
     return np.maximum(lower, -INFINITE_BOUND), np.minimum(upper, INFINITE_BOUND)
 
 
-# -- the PyNumero problem -------------------------------------------------------------------------
-
-
-class PyNumeroProblem:
-    """The same problem through Pyomo's PyNumero, with `IpoptProblem`'s interface."""
-
-    def __init__(self, nlp: FullSpaceNlp) -> None:
-        self.nlp = nlp
-        self.box = FullSpaceGreyBox(nlp)
-        self.evaluation_errors = self.box.evaluation_errors
-        self.model = build_model(nlp, self.box)
-        with _quiet_unexported_scaling():
-            self.pynumero = PyomoNLPWithGreyBoxBlocks(self.model)
-
-    def solve(
-        self, options: Mapping[str, int | float | str], iterations: _Iterations
-    ) -> tuple[npt.NDArray[np.float64], dict[str, Any]]:
-        pynumero = self.pynumero
-        # Explicit, not Pyomo's version-dependent default: an evaluation error is reported to
-        # Ipopt (which rejects a trial point), never re-raised to end the run (spec §14 Q-F4).
-        problem = CyIpoptNLP(
-            pynumero, intermediate_callback=iterations, halt_on_evaluation_error=False
-        )
-        objective_scaling, primal_scaling, constraint_scaling = problem.scaling_factors()
-        problem.set_problem_scaling(
-            1.0 if objective_scaling is None else objective_scaling,
-            np.ones(pynumero.n_primals()) if primal_scaling is None else primal_scaling,
-            np.ones(pynumero.n_constraints()) if constraint_scaling is None else constraint_scaling,
-        )
-        for name, value in options.items():
-            problem.add_option(name, value)
-        primal, info = problem.solve(problem.x_init())
-        return _by_primal_id(self.model, pynumero, self.nlp, np.asarray(primal)), info
-
-
-#: The problem class `solve_start` solves with. `scripts/x07b_g1_compare.py` runs both.
-PROBLEM: type[PyNumeroProblem] | type[IpoptProblem] = PyNumeroProblem
-
-
-class _UnexportedScaling(logging.Filter):
-    """Drops the NL writer's note that the gray box's input scaling is not in the NL file: the
-    NL file carries only the Pyomo part, and `PyomoNLPWithGreyBoxBlocks` reads the inputs' scaling
-    from the same suffix itself."""
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        return "not exported as part of the NL file" not in record.getMessage()
-
-
-@contextlib.contextmanager
-def _quiet_unexported_scaling() -> Iterator[None]:
-    logger = logging.getLogger("pyomo.repn.plugins.nl_writer")
-    note = _UnexportedScaling()
-    logger.addFilter(note)
-    try:
-        yield
-    finally:
-        logger.removeFilter(note)
-
-
 # -- one start ------------------------------------------------------------------------------------
 
 
@@ -584,7 +347,6 @@ class _Iterations:
 
     def __call__(
         self,
-        nlp: Any,
         problem: Any,
         alg_mod: int,
         iter_count: int,
@@ -742,10 +504,10 @@ def solve_start(
     if readiness.state is None or readiness.regimes is None or readiness.point is None:
         raise ValueError(f"start {index} is not a verified start; readiness should have refused")
     nlp: FullSpaceNlp | None = None
-    problem: PyNumeroProblem | IpoptProblem | None = None
+    problem: IpoptProblem | None = None
     try:
         nlp = FullSpaceNlp(host, formulation, readiness.point, readiness.start)
-        problem = PROBLEM(nlp)
+        problem = IpoptProblem(nlp)
         iterations = _Iterations(interrupt=interrupt, interruptions=interruptions)
         run.options = _typed_options(options)
         began = time.perf_counter()
@@ -804,18 +566,6 @@ def _first_line(error: BaseException) -> str:
     return (str(error).splitlines() or [""])[0][:300]
 
 
-def _by_primal_id(
-    model: Any, pynumero: Any, nlp: FullSpaceNlp, primal: npt.NDArray[np.float64]
-) -> npt.NDArray[np.float64]:
-    """Ipopt's primal, which PyNumero orders its own way, in `nlp.primal_ids` order."""
-    position = {name: index for index, name in enumerate(pynumero.primals_names())}
-    inputs = model.greybox.inputs
-    return np.array(
-        [primal[position[inputs[name].getname(fully_qualified=True)]] for name in nlp.primal_ids],
-        dtype=np.float64,
-    )
-
-
 def _evaluations(nlp: FullSpaceNlp, errors: Sequence[str]) -> dict[str, int]:
     """Spec §8.6's counters since the start's twin was built: full-space residuals and
     Jacobians, property-block callbacks (value and Jacobian), and failed evaluations."""
@@ -829,14 +579,6 @@ def _evaluations(nlp: FullSpaceNlp, errors: Sequence[str]) -> dict[str, int]:
 
 
 # -- the environment ------------------------------------------------------------------------------
-
-
-def pynumero_asl() -> tuple[str | None, str | None]:
-    """The ASL library PyNumero will load, and its SHA-256 (`None` when it finds none)."""
-    if not AmplInterface.available():
-        return None, None
-    path = Path(AmplInterface.libname)
-    return str(path), hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def forbidden_mapped_objects() -> list[str]:
@@ -862,20 +604,9 @@ def forbidden_mapped_objects() -> list[str]:
 
 
 def environment_problems() -> list[str]:
-    """Why the loaded NLP stack is not the audited one, or `[]` (audit §9 items 1, 2 and 4)."""
-    problems = []
-    library, digest = pynumero_asl()
-    if library is None:
-        problems.append("PyNumero finds no libpynumero_ASL")
-    elif digest != AUDITED_PYNUMERO_ASL_SHA256:
-        problems.append(
-            f"PyNumero loads {library} (sha256 {digest}), not the audited build "
-            f"{AUDITED_PYNUMERO_ASL_SHA256}; set PYOMO_CONFIG_DIR=<env>/share/pyomo"
-        )
+    """Why the loaded NLP stack is not the audited one, or `[]` (audit §9 items 1 and 4)."""
     forbidden = forbidden_mapped_objects()
-    if forbidden:
-        problems.append(f"objects the audit forbids are mapped: {forbidden}")
-    return problems
+    return [f"objects the audit forbids are mapped: {forbidden}"] if forbidden else []
 
 
 #: M03 review F2: the thread variables a BLAS or OpenMP runtime of the NLP stack reads.
@@ -913,13 +644,12 @@ def openmp_runtimes() -> list[dict[str, Any]]:
 
 def solver_environment() -> dict[str, Any]:
     """The report's `solver.environment` (M03 review F2; ADR 0007 D6): the thread variables as set
-    (`None` where unset), each mapped OpenMP runtime's effective thread count, and the path and
-    SHA-256 of the `libpynumero_ASL` PyNumero loads."""
-    library, digest = pynumero_asl()
+    (`None` where unset) and each mapped OpenMP runtime's effective thread count. The schema
+    requires `pynumero_asl`; the adapter loads no such library, so its members are `None`."""
     return {
         "thread_variables": {name: os.environ.get(name) for name in THREAD_VARIABLES},
         "openmp": openmp_runtimes(),
-        "pynumero_asl": {"path": library, "sha256": digest},
+        "pynumero_asl": {"path": None, "sha256": None},
     }
 
 
@@ -933,7 +663,7 @@ def ipopt_version() -> str:
 def optimize(
     formulation: NlpFormulation, flowsheet: NlpHost | Syn001Flowsheet, readiness: Readiness
 ) -> OptimizationReport:
-    """Multistart Ipopt over the full-space gray box and the report (spec §8.5-§8.6).
+    """Multistart Ipopt over the full-space problem and the report (spec §8.5-§8.6).
 
     Called by `closure.optimize` only with a `READY_FOR_OPTIMIZATION` readiness. Each registered
     start is solved, its returned decisions verified (V1-V6) whatever Ipopt's status, and

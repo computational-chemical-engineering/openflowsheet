@@ -15,7 +15,7 @@ library entry the job body calls (as `solve` calls `run_revision_session`):
    its per-start checks (`ASSESSMENT_REGIME_INADMISSIBLE`, `ASSESSMENT_OBJECTIVE_UNSCALED`) the
    start.
 3. **Solve and verify** each passing start with M03's gray box (`greybox.solve_start`, imported
-   only now, so the default install never loads Pyomo or cyipopt): Ipopt over the held system,
+   only now, so the default install never loads cyipopt): Ipopt over the held system,
    then V1–V6 on the cold re-solve at the returned decisions (V1's bundle written).
 4. **Report**: M03's `OptimizationReport` with the additive `revision` member and the start and
    candidate members of §4.13; the candidate carries a change-set (`change-set.schema.json`)
@@ -390,7 +390,7 @@ class _OptimizationRun:
             versions={**self.static.solver.versions, "ipopt": adapter.ipopt_version()},
         )
         # R-190, G-A10 (D-44): the loaded stack must be the audited one, as M03's `optimize`
-        # requires (`greybox.environment_problems`: PyNumero's ASL build, no forbidden object
+        # requires (`greybox.environment_problems`: no forbidden object
         # mapped) — else `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)` before any Ipopt call.
         problems = adapter.environment_problems()
         if problems:

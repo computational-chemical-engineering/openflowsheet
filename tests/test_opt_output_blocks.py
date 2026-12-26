@@ -28,7 +28,6 @@ def _shadow(first: OutputBlock, factor: float) -> OutputBlock:
     ids = tuple(f"phase.{name}" for name in first.ids)
     return OutputBlock(
         name="phase",
-        constraint="phase_admissibility",
         ids=ids,
         scales=MappingProxyType({name: 2.0 for name in ids}),
         admissibility=MappingProxyType({ids[-1]: 5.0}),
@@ -41,7 +40,6 @@ def test_an_assessment_is_one_block_and_the_concatenation_is_that_block() -> Non
     nlp = _nlp()
     assert [block.name for block in nlp.output_blocks] == ["assessment"]
     (block,) = nlp.output_blocks
-    assert block.constraint == "assessment_admissibility"
     assert block.ids == nlp.output_ids
     assert dict(block.scales) == nlp.output_scales
     assert dict(block.admissibility) == nlp.admissibility_nominals

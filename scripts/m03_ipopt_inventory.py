@@ -1,15 +1,14 @@
 """[A10] inventory of the optional general-NLP path's binaries (M03 WO-6; specification §9, G-A10).
 
 The M03 NLP path (ADR 0032) loads binary closures the default install does not: Ipopt with its
-linear solver, ordering libraries, BLAS/LAPACK and Fortran runtime; cyipopt's extension; and
-PyNumero's ASL library. This script records **every object a solve actually maps**, not what a
-package manager says it installed: a child interpreter of the audited environment imports every
-`openflowsheet` module and the NLP stack, solves NLP-1 (specification §8.1) through the gray-box
-adapter `openflowsheet.studies.nlp.greybox` and cyipopt, with `casadi.nlpsol` replaced by a function
-that raises, and reports `/proc/self/maps`. It does so in both import orders, because which copy of
-a shared runtime wins can depend on the order. WO-6 measured the audit on a two-variable stand-in
-gray box before the adapter existed (`--workload stand-in` reproduces that record); audit §9 item 1
-asked WO-8 to repeat it with NLP-1, which is the default.
+linear solver, ordering libraries, BLAS/LAPACK and Fortran runtime; and cyipopt's extension. This
+script records **every object a solve actually maps**, not what a package manager says it installed:
+a child interpreter of the audited environment imports every `openflowsheet` module and cyipopt,
+solves NLP-1 (specification §8.1) through the adapter `openflowsheet.studies.nlp.greybox`, with
+`casadi.nlpsol` replaced by a function that raises, and reports `/proc/self/maps`. It does so in
+both import orders, because which copy of a shared runtime wins can depend on the order. (WO-6
+measured the audit on a two-variable PyNumero stand-in before the adapter existed; that workload
+left with PyNumero, X07B-1.)
 
 Each mapped ELF object is recorded with its SHA-256, size, SONAME and `DT_NEEDED` list, the package
 that owns it, and its licence: read from a notice file the package ships (or, where a package ships
@@ -35,7 +34,6 @@ Usage (any Python 3.13 with the standard library; needs objdump, nm and dpkg-que
 
     python scripts/m03_ipopt_inventory.py --env .venv-nlp            # writes the inventory
     python scripts/m03_ipopt_inventory.py --env .venv-nlp --check    # regenerates and compares
-    python scripts/m03_ipopt_inventory.py --env .venv-nlp --workload stand-in --check
     python scripts/m03_ipopt_inventory.py --env .venv-nlp --workload trsp-exe [--check]
 
 The environment is built by `scripts/build-m03-ipopt-env.sh`. `--check` exits 0 iff the regenerated
@@ -43,13 +41,7 @@ record equals the committed one; objects of the host platform (glibc, owned by a
 compared by path and package only, and a changed hash there is printed as drift, not a failure: the
 platform is not part of the route. Exit status of a write is 0 iff G1–G6 all pass.
 
-`pynumero_asl_lookup_without_pyomo_config_dir` is host state (R-1020;
-`docs/reviews/HOSTMOVE-ruling.md` §6): the library Pyomo finds with `PYOMO_CONFIG_DIR` unset is a
-function of the account's `~/.pyomo/lib`, outside the audited environment's prefix and the
-repository. The route never takes that lookup: it sets `PYOMO_CONFIG_DIR`, its own lookup
-(`workload.<order>.pynumero_asl`) is compared, and the adapter refuses a library whose SHA-256 is
-not the audited one. The record keeps writing the member; `--check` sets it aside, as it sets aside
-`host.libc`, and prints it when it differs (`host state (not compared): ...`).
+`--check` sets aside `host.libc`, which is the host's.
 """
 
 from __future__ import annotations
@@ -79,14 +71,12 @@ DEFAULT_OUT_TRSP = ROOT / "benchmarks" / "m05" / "trsp-inventory-x86_64.json"
 LOCKS = {
     "conda": ROOT / "benchmarks" / "m03" / "nlp-conda-explicit.txt",
     "pip": ROOT / "benchmarks" / "m03" / "nlp-pip.lock",
-    "build": ROOT / "benchmarks" / "m03" / "nlp-build-conda-explicit.txt",
 }
 A30_SUMMARY = ROOT / "docs" / "t08-a30" / "t08-a30-x86_64.json"
 SITE = "lib/python3.13/site-packages"
-PYNUMERO_ASL = "share/pyomo/lib/libpynumero_ASL.so"
-#: The child's solve: spec §8.1's NLP-1 through the adapter (audit §9 item 1), or WO-6's stand-in.
+#: The child's solve: spec §8.1's NLP-1 through the adapter (audit §9 item 1).
 #: `trsp-exe` (M05 WO-1) does not use the NLP path at all: it runs the ipopt executable.
-WORKLOADS = ("nlp-1", "stand-in", "trsp-exe")
+WORKLOADS = ("nlp-1", "trsp-exe")
 TRF_MODULES = ("TRF.py", "interface.py", "filter.py", "funnel.py", "util.py")
 RECIPE_NOTICES = "share/m03-ipopt-notices"
 
@@ -123,12 +113,11 @@ EXTRA_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 # A child interpreter of the audited environment does what the NLP path does. argv: the project's
-# `src`, the import order, the Ipopt log path, the workload (`stand-in` or `nlp-1`). It prints one
-# JSON line.
+# `src`, the import order, the Ipopt log path, the project's `tests`. It prints one JSON line.
 _WORKLOAD = r"""
 import importlib, json, pkgutil, sys
 sys.path.insert(0, sys.argv[1])
-order, log, workload = sys.argv[2], sys.argv[3], sys.argv[4]
+order, log = sys.argv[2], sys.argv[3]
 # The three bindings of the `server` extra (M06 added `web`), which this environment does not
 # install.
 SERVER = tuple(f"openflowsheet.application.bindings.{name}" for name in ("http", "mcp", "web"))
@@ -143,7 +132,7 @@ def project():
                 raise
             skipped.append(module.name)
 def nlp():
-    import cyipopt, pyomo.environ  # noqa: F401
+    import cyipopt  # noqa: F401
 (nlp, project)[0 if order == "nlp-first" else 1]()
 (nlp, project)[1 if order == "nlp-first" else 0]()
 
@@ -154,46 +143,15 @@ def refuse(*args, **kwargs):
     raise RuntimeError("casadi.nlpsol is not on the NLP path (ADR 0006 D2.4)")
 casadi.nlpsol = refuse
 
-import numpy as np, scipy.sparse as sparse, pyomo.environ as pyo, cyipopt, pyomo.version
-from pyomo.contrib.pynumero.interfaces.external_grey_box import (
-    ExternalGreyBoxBlock, ExternalGreyBoxModel)
-from pyomo.contrib.pynumero.asl import AmplInterface
+import numpy as np, cyipopt
 
-def stand_in():
-    # min a + 2 b subject to a b = 1, a, b >= 0.1: the minimizer is (sqrt 2, 1/sqrt 2).
-    z = casadi.SX.sym("z", 2)
-    residual = casadi.Function("r", [z], [z[0] * z[1] - 1.0])
-    jacobian = casadi.Function("j", [z], [casadi.jacobian(z[0] * z[1] - 1.0, z)])
-    class Product(ExternalGreyBoxModel):
-        def input_names(self): return ["a", "b"]
-        def equality_constraint_names(self): return ["ab"]
-        def output_names(self): return []
-        def set_input_values(self, values): self._z = np.asarray(values, dtype=float)
-        def evaluate_equality_constraints(self): return np.asarray(residual(self._z)).ravel()
-        def evaluate_jacobian_equality_constraints(self):
-            return sparse.coo_matrix(
-                (np.asarray(jacobian(self._z)).ravel(), ([0, 0], [0, 1])), shape=(1, 2))
-    m = pyo.ConcreteModel()
-    m.box = ExternalGreyBoxBlock(external_model=Product())
-    for name in ("a", "b"):
-        m.box.inputs[name].value = 2.0
-        m.box.inputs[name].setlb(0.1)
-    m.objective = pyo.Objective(expr=m.box.inputs["a"] + 2.0 * m.box.inputs["b"])
-    options = {"linear_solver": "mumps", "hessian_approximation": "limited-memory",
-               "limited_memory_max_history": 6, "tol": 1e-10, "print_level": 0,
-               "output_file": log, "file_print_level": 5}
-    result = pyo.SolverFactory("cyipopt", options=options).solve(m)
-    a, b = pyo.value(m.box.inputs["a"]), pyo.value(m.box.inputs["b"])
-    return (str(result.solver.termination_condition),
-            max(abs(a - 2 ** 0.5), abs(b - 0.5 ** 0.5)),
-            options | {"output_file": "<log>"})
 def nlp_1():
     # Spec §8.1's NLP-1 through the adapter (WO-8), with §8.4's options. Only Ipopt's log file is
     # added, so that its banner shows the linear solver it ran (G4); print options change no
     # numerics. The error is the decisions' scaled distance from the reference optimum. The patch
     # forwards its arguments: `solve_start` passes a request's overrides (OPT §4.3), and a patch
     # that refused them failed every start before Ipopt ran (S-6 F-A).
-    sys.path.insert(0, sys.argv[5])
+    sys.path.insert(0, sys.argv[4])
     from m03_support import flowsheet, nlp_formulation, number, reference
     from openflowsheet.studies.nlp import closure, greybox
     typed = greybox._typed_options
@@ -213,10 +171,7 @@ def nlp_1():
     ]
     return report.status, max(errors), dict(closure.IPOPT_OPTIONS) | {"output_file": "<log>"}
 
-if workload == "nlp-1":
-    termination, max_error, options = nlp_1()
-else:
-    termination, max_error, options = stand_in()
+termination, max_error, options = nlp_1()
 banner = [line.strip() for line in open(log, encoding="utf-8") if "This is Ipopt version" in line]
 mapped = set()
 with open("/proc/self/maps", encoding="utf-8") as handle:
@@ -225,17 +180,15 @@ with open("/proc/self/maps", encoding="utf-8") as handle:
         if len(fields) == 6 and fields[5].startswith("/") and not fields[5].endswith(" (deleted)"):
             mapped.add(fields[5])
 print(json.dumps({
-    # The stand-in record predates this field, and stays byte-identical without it.
-    **({} if workload == "stand-in" else {"workload": workload}),
+    "workload": "nlp-1",
     "termination": termination,
     "max_error": max_error,
     "ipopt_banner": banner,
     "options": options,
-    "pynumero_asl": AmplInterface.libname,
     "nlpsol_calls": nlpsol_calls,
     "skipped_modules": skipped,
-    "versions": {"cyipopt": cyipopt.__version__, "pyomo": pyomo.version.version,
-                 "casadi": casadi.__version__, "numpy": np.__version__},
+    "versions": {"cyipopt": cyipopt.__version__, "casadi": casadi.__version__,
+                 "numpy": np.__version__},
     "mapped": sorted(mapped),
 }))
 """
@@ -315,12 +268,6 @@ print(json.dumps({
 }))
 """
 
-# Where Pyomo would look for libpynumero_ASL in this environment if PYOMO_CONFIG_DIR were not set.
-_DEFAULT_LOOKUP = r"""
-from pyomo.common.fileutils import find_library
-print(find_library("pynumero_ASL") or "")
-"""
-
 
 def _p03() -> Any:
     spec = importlib.util.spec_from_file_location(
@@ -335,8 +282,8 @@ def _p03() -> Any:
 P03 = _p03()
 
 
-def _child_environment(env: Path, *, pyomo_config: bool) -> dict[str, str]:
-    environment = {
+def _child_environment(env: Path) -> dict[str, str]:
+    return {
         "HOME": os.environ.get("HOME", "/nonexistent"),
         "PATH": f"{env}/bin:/usr/bin:/bin",
         "PYTHONNOUSERSITE": "1",
@@ -344,10 +291,9 @@ def _child_environment(env: Path, *, pyomo_config: bool) -> dict[str, str]:
         # MUMPS/OpenBLAS under LLVM OpenMP are bitwise reproducible run to run only single-
         # threaded (WO-8's measurement); the recorded `max_error` is compared bit for bit.
         "OMP_NUM_THREADS": "1",
+        # The trust-region study's Pyomo reads the account's ~/.pyomo otherwise.
+        "PYOMO_CONFIG_DIR": str(env / "share" / "pyomo"),
     }
-    if pyomo_config:
-        environment["PYOMO_CONFIG_DIR"] = str(env / "share" / "pyomo")
-    return environment
 
 
 _LD_INIT = re.compile(r"^\s*(\d+):\s+calling init: (/\S.*)$")
@@ -394,7 +340,7 @@ def run_trsp_workload(env: Path) -> dict[str, Any]:
     """The ipopt-executable workload: a fresh interpreter of `env` whose Pyomo spawns `bin/ipopt`;
     the objects the executable maps come from the loader's own log of each spawned process
     (`LD_DEBUG=files`), checked against `ldd`'s static closure of the same file."""
-    child_env = _child_environment(env, pyomo_config=True)
+    child_env = _child_environment(env)
     with tempfile.TemporaryDirectory() as scratch:
         completed = subprocess.run(
             [str(env / "bin" / "python"), "-I", "-c", _TRSP_WORKLOAD, f"{scratch}/ld", str(env),
@@ -440,28 +386,13 @@ def run_workload(env: Path, order: str, workload: str) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as scratch:
         completed = subprocess.run(
             [str(env / "bin" / "python"), "-I", "-c", _WORKLOAD, str(ROOT / "src"), order,
-             f"{scratch}/ipopt.log", workload, str(ROOT / "tests")],
+             f"{scratch}/ipopt.log", str(ROOT / "tests")],
             capture_output=True, text=True, check=False, cwd=scratch,
-            env=_child_environment(env, pyomo_config=True),
+            env=_child_environment(env),
         )  # fmt: skip
     if completed.returncode != 0:
         raise SystemExit(f"the NLP workload ({order}) failed:\n{completed.stderr[-3000:]}")
     return dict(json.loads(completed.stdout.strip().splitlines()[-1]))
-
-
-def default_lookup(env: Path) -> str:
-    """The libpynumero_ASL Pyomo finds when the route's PYOMO_CONFIG_DIR is not set."""
-    with tempfile.TemporaryDirectory() as scratch:
-        completed = subprocess.run(
-            [str(env / "bin" / "python"), "-I", "-c", _DEFAULT_LOOKUP],
-            capture_output=True, text=True, check=False, cwd=scratch,
-            env=_child_environment(env, pyomo_config=False),
-        )  # fmt: skip
-    found = completed.stdout.strip()
-    home = os.environ.get("HOME")
-    if home and found.startswith(home + "/"):
-        found = "~" + found[len(home) :]
-    return found.replace(str(env), "$ENV") or "(none)"
 
 
 # ---- ownership ---------------------------------------------------------------------------------
@@ -781,16 +712,6 @@ def build_record(env: Path, workload: str) -> dict[str, Any]:
             )
     pip_rows: dict[str, dict[str, Any]] = {}
 
-    built = json.loads((env / (PYNUMERO_ASL.removesuffix(".so") + ".build.json")).read_text())
-    pyomo = distributions["pyomo"]
-    metadata_file = next(e for e in pyomo.files or [] if str(e).endswith(".dist-info/METADATA"))
-    pyomo_dist_info = Path(str(pyomo.locate_file(metadata_file))).parent
-    pyomo_notices = [
-        _read_notice(path, f"$ENV/{path.relative_to(env)}")
-        for path in sorted(pyomo_dist_info.rglob("*"))
-        if path.is_file() and _NOTICE_NAME.search(path.name)
-    ]
-
     notices_cache: dict[str, list[dict[str, Any]]] = {}
     objects = []
     for path in elf_paths:
@@ -800,16 +721,7 @@ def build_record(env: Path, workload: str) -> dict[str, Any]:
         row: dict[str, Any] = {"path": _normalise(path, env), **facts}
         row["python_extension"] = any(name.startswith("PyInit_") for name in defined)
         row["loaded_in"] = sorted(order for order, paths in mapped_sets.items() if path in paths)
-        if real == str(env / PYNUMERO_ASL):
-            row["origin"] = "built: libpynumero_ASL (scripts/build-m03-ipopt-env.sh)"
-            row["licence"] = {
-                "declared": P03._declared_licence(pyomo),
-                "source": "the Pyomo sources it is compiled from (pyomo dist-info notice)",
-                "notices": pyomo_notices,
-                "category": judge(P03._declared_licence(pyomo), pyomo_notices),
-            }
-            row["build_record_sha256"] = built["sha256"]
-        elif real in conda_owner:
+        if real in conda_owner:
             record = conda_owner[real]
             if record["name"] not in notices_cache:
                 notices_cache[record["name"]] = conda_notices(env, record)
@@ -1059,9 +971,6 @@ def build_record(env: Path, workload: str) -> dict[str, Any]:
             }
         )
 
-    for run in runs.values():
-        if "pynumero_asl" in run:
-            run["pynumero_asl"] = _normalise(run["pynumero_asl"], env)
     if trsp:
         run = first
         for key in ("executable_pinned", "executable_resolved_on_path"):
@@ -1079,9 +988,7 @@ def build_record(env: Path, workload: str) -> dict[str, Any]:
             "libc": " ".join(platform.libc_ver()),
         },
         "locks": {name: P03.sha256_of(path) for name, path in sorted(LOCKS.items())},
-        **({} if trsp else {"pynumero_asl_build": built}),
         "workload": runs,
-        **({} if trsp else {"pynumero_asl_lookup_without_pyomo_config_dir": default_lookup(env)}),
         "conda_packages": conda_rows,
         "pip_distributions": pip_distributions,
         "objects": objects,
@@ -1090,22 +997,9 @@ def build_record(env: Path, workload: str) -> dict[str, Any]:
     }
 
 
-#: Members of the record that are host state, recorded and printed but not compared (R-1020).
-HOST_STATE = ("pynumero_asl_lookup_without_pyomo_config_dir",)
-
-
-def host_state_drift(committed: dict[str, Any], record: dict[str, Any]) -> list[str]:
-    """`--check`'s line for each `HOST_STATE` member whose value differs from the committed one."""
-    return [
-        f"host state (not compared): {key} {committed.get(key)!r} -> {record.get(key)!r}"
-        for key in HOST_STATE
-        if committed.get(key) != record.get(key)
-    ]
-
-
 def _comparable(record: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """The record with platform objects reduced to path and package, and those objects' drift;
-    `host.libc` and the `HOST_STATE` members are set aside."""
+    `host.libc` is set aside."""
     record = json.loads(json.dumps(record))
     platform_rows = {}
     for row in record["objects"]:
@@ -1119,8 +1013,6 @@ def _comparable(record: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]
             for notice in row["licence"]["notices"]:
                 notice.pop("sha256", None)
     record["host"].pop("libc", None)
-    for key in HOST_STATE:
-        record.pop(key, None)
     return record, platform_rows
 
 
@@ -1133,9 +1025,8 @@ def main() -> int:
         "--workload",
         choices=WORKLOADS,
         default="nlp-1",
-        help="what the child solves: spec §8.1's NLP-1 through the WO-8 adapter (the default), or "
-        "WO-6's two-variable stand-in, which the audit was first measured on, or M05 WO-1's "
-        "`trsp-exe`: Pyomo spawning the ipopt executable (writes benchmarks/m05/ by default)",
+        help="what the child solves: spec §8.1's NLP-1 through the adapter (the default), or "
+        "M05 WO-1's `trsp-exe`: Pyomo spawning the ipopt executable (writes benchmarks/m05/)",
     )
     arguments = parser.parse_args()
     if not (arguments.env / "bin" / "python").exists():
@@ -1155,8 +1046,6 @@ def main() -> int:
         for path in sorted(set(new_platform) | set(old_platform)):
             if new_platform.get(path) != old_platform.get(path):
                 print(f"platform drift (not compared): {path}")
-        for line in host_state_drift(committed, record):
-            print(line)
         if new != old:
             changed = sorted(key for key in set(new) | set(old) if new.get(key) != old.get(key))
             print(f"--check FAILED: {arguments.out} differs in {', '.join(changed)}")

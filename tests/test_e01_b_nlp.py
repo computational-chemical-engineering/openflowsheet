@@ -432,68 +432,68 @@ def test_output_scaling_is_one_over_the_binding_scale_and_one_for_admissibility(
     assert nlp.admissibility_nominals == {name: entries[name] for name in nlp.output_ids[1:]}
 
 
-# -- Pyomo (the audited nlp environment) -------------------------------------------------------
+# -- the Ipopt problem (the audited nlp environment) -------------------------------------------
 
 
 @pytest.mark.nlp
-def test_a35_without_an_assessment_the_model_is_m03s() -> None:
-    """A35: no outputs, and the component list and objective are what `main` builds (recorded
-    from `main`'s greybox.py at 9b214095, before E01 touched it)."""
+def test_a35_without_an_assessment_the_problem_is_m03s() -> None:
+    """A35: no outputs, so Ipopt's variables are the primal, its rows the kept rows and the one
+    declared constraint, and the objective is NLP-1's as declared."""
     from openflowsheet.studies.nlp import greybox
 
     nlp = full_space(nlp_formulation())
-    box = greybox.FullSpaceGreyBox(nlp)
-    assert box.output_names() == []
-    model = greybox.build_model(nlp, box)
-    components = [(c.name, type(c).__name__) for c in model.component_objects(descend_into=True)]
-    assert components == [
-        ("greybox", "ScalarExternalGreyBoxBlock"),
-        ("objective", "ScalarObjective"),
-        ("inequalities", "IndexedConstraint"),
-        ("scaling_factor", "Suffix"),
-    ]
-    assert str(model.objective.expr) == (
-        "1e-05*greybox.inputs['U-HEAT.Q'] + 1e-05*greybox.inputs['U-FLASH.Q'] + "
-        "1e-08*greybox.inputs['U-HEAT.Q']*greybox.inputs['U-HEAT.Q']"
-    )
+    problem = greybox.IpoptProblem(nlp)
+    z = nlp.initial_point()
+    assert np.array_equal(problem.start, z)
+    assert problem.row_bounds()[0].size == len(nlp.equality_ids) + 1
+    state = dict(zip(nlp.primal_ids, z.tolist(), strict=True))
+    heat, flash = state["U-HEAT.Q"], state["U-FLASH.Q"]
+    expected = 1e-05 * heat + 1e-05 * flash + 1e-08 * heat * heat
+    assert math.isclose(problem.objective(z), expected, rel_tol=1e-15)
 
 
 @pytest.mark.nlp
-def test_the_model_maps_assessment_names_to_outputs_and_adds_the_admissibility_rows() -> None:
-    from pyomo.contrib.pynumero.interfaces.pyomo_grey_box_nlp import PyomoNLPWithGreyBoxBlocks
-
+def test_the_problem_maps_assessment_names_to_outputs_and_adds_the_admissibility_rows() -> None:
     from openflowsheet.studies.nlp import greybox
 
     b = binding(("tac",))
     nlp = full_space(formulation(tac_objective(b.output_scales["tac"]), b))
-    box = greybox.FullSpaceGreyBox(nlp)
-    assert box.output_names() == list(nlp.output_ids)
-    model = greybox.build_model(nlp, box)
-    outputs = model.greybox.outputs
+    problem = greybox.IpoptProblem(nlp)
+    n, m, k = len(nlp.primal_ids), len(nlp.output_ids), len(nlp.equality_ids)
     z = nlp.initial_point()
     g0 = nlp.output_values(z)
-    assert [outputs[name].value for name in nlp.output_ids] == g0.tolist()
-    assert str(model.objective.expr) == f"{1.0 / b.output_scales['tac']!r}*greybox.outputs[tac]"
-    admissibility = list(nlp.admissibility_nominals)
-    assert list(model.assessment_admissibility) == admissibility
-    for name in admissibility:
-        constraint = model.assessment_admissibility[name]
-        assert constraint.lower == 0.0 and constraint.upper is None
-        assert model.scaling_factor[constraint] == 1.0
-    for name, factor in zip(nlp.output_ids, nlp.output_scaling(), strict=True):
-        assert model.scaling_factor[outputs[name]] == factor
+    # The outputs are free variables after the primal and start at y = G(x₀).
+    assert problem.start[n:].tolist() == g0.tolist()
+    lower, upper = problem.variable_bounds()
+    assert np.all(lower[n:] == -greybox.INFINITE_BOUND)
+    assert np.all(upper[n:] == greybox.INFINITE_BOUND)
+    # The objective reads the output `tac`, not the state.
+    tac = n + nlp.output_ids.index("tac")
+    assert math.isclose(problem.objective(problem.start), g0[0] / b.output_scales["tac"])
+    assert np.flatnonzero(problem.gradient(problem.start)).tolist() == [tac]
 
-    pynumero = PyomoNLPWithGreyBoxBlocks(model)
-    pynumero.set_primals(pynumero.init_primals())
-    rows = pynumero.constraint_names()
-    # The gray box's output rows `G(z) − y` vanish at the initial point, where y = G(x₀).
-    residual = pynumero.evaluate_constraints()
-    output_rows = [i for i, row in enumerate(rows) if row.startswith("greybox.output_constraints")]
-    assert len(output_rows) == len(nlp.output_ids)
-    assert np.array_equal(residual[output_rows], np.zeros(len(output_rows)))
-    scaling = pynumero.get_constraints_scaling()
-    assert scaling[output_rows].tolist() == nlp.output_scaling().tolist()
-    assert math.isclose(pynumero.evaluate_objective(), g0[0] / b.output_scales["tac"])
+    # Rows: the kept rows, `G(z) − y`, the one declared constraint, the admissibility rows `y ≥ 0`.
+    admissibility = [n + nlp.output_ids.index(name) for name in nlp.admissibility_nominals]
+    moved = problem.start.copy()
+    moved[n:] += np.arange(1.0, m + 1.0)
+    rows = problem.constraints(moved)
+    assert rows.size == k + m + 1 + len(admissibility)
+    assert np.array_equal(problem.constraints(problem.start)[k : k + m], np.zeros(m))
+    assert np.array_equal(rows[k : k + m], g0 - moved[n:])
+    assert np.array_equal(rows[k + m + 1 :], moved[admissibility])
+    row_lower, row_upper = problem.row_bounds()
+    assert np.all(row_lower[k + m + 1 :] == 0.0)
+    assert np.all(row_upper[k + m + 1 :] == greybox.INFINITE_BOUND)
+    variables, scaling = problem.scaling()
+    assert variables[n:].tolist() == scaling[k : k + m].tolist() == nlp.output_scaling().tolist()
+    assert np.all(scaling[k + m :] == 1.0)
+
+    # The Jacobian: G's own, −1 on y in the output rows, +1 on y_j in the admissibility rows.
+    jacobian = np.zeros((rows.size, n + m))
+    np.add.at(jacobian, problem.jacobianstructure(), problem.jacobian(moved))
+    assert np.array_equal(jacobian[k : k + m, :n], nlp.output_jacobian(z).toarray())
+    assert np.array_equal(jacobian[k : k + m, n:], -np.eye(m))
+    assert np.array_equal(jacobian[k + m + 1 :], np.eye(n + m)[admissibility])
 
 
 # -- verification at x_sim (§4.10.3) -------------------------------------------------------------

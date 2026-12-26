@@ -9,6 +9,7 @@ helpers the inventory script reuses.
 
 **Extended by §11 (M05 WO-1, 2026-10-09, branch `wp/M05-audit`)** to the Ipopt *executable*
 (`bin/ipopt`) that M05's trust-region subproblems run through Pyomo's `SolverFactory('ipopt')`.
+**Superseded in part by §12 (X07B-1, 2026-12-26):** the solve path no longer loads PyNumero's library.
 
 This document is the inventory and the gate verdict. It is not a legal opinion, and it does not
 accept the licences: that is Frank's N1 (§7). Every number and hash quoted here is read from
@@ -569,3 +570,13 @@ audit records that fact and makes no legal reading of it. `libiconv` remains LGP
   for an option this workload does not set (for example a different `linear_solver`) would not be
   in the record; the executable's `dlopen` path is only the `hsllib` loader, which is not asked.
 - aarch64 and any other `_openmp_mutex` build are not audited; mode B is not covered (§10).
+
+## 12. PyNumero's library removed (X07B-1, 2026-12-26)
+
+The adapter hands the problem to cyipopt directly (ADR 0032 Amendment 2, Proposed). What §4.3, §6.6, §8 and §9
+item 2 say about `libpynumero_ASL.so`, its toolchain lock, its SHA-256 and the `stand-in` workload is history: the build
+script no longer compiles it, `benchmarks/m03/nlp-build-conda-explicit.txt` is gone, and the adapter checks no such
+hash. Both inventories were re-taken in the existing environment: the NLP-1 workload maps 179 objects, the former
+181 less that one and the `libasl.so` it needed (the Ipopt executable of §11 still maps `libasl.so`); both records' `locks` name the conda and pip locks only, and G1 to G6 stay PASS. The licence list of §7 loses
+the use of Pyomo's sources as a compiled object; Pyomo itself stays in the environment for the trust-region study.
+`PYOMO_CONFIG_DIR` is still set, so that Pyomo does not read the account's `~/.pyomo`. Not measured: a new build.

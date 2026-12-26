@@ -63,8 +63,6 @@ from openflowsheet.numerics.scaling import REGISTERED_NOMINALS
 from openflowsheet.studies.sensitivity import SplitRegime
 from openflowsheet.thermo import PropertyProvider
 
-#: The Pyomo component that holds the rows (OPT §4.4's second output block).
-PHASE_COMPONENT: Final = "phase_admissibility"
 #: The functional program's label (ADR 0002 D2.7: each row id names its expression's form).
 PHASE_LABEL: Final = "OPT-PHASE-ROWS"
 #: The prefix a row's value carries in V3/V5's augmented state (as `assessment:` does).

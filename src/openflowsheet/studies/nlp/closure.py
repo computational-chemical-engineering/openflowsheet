@@ -27,7 +27,7 @@ comes from `classify_starts` (spec §8.5, Amendment 1): each start classified fr
 status and the V1-V5 outcomes on the re-solved simulation, the report taking the highest
 classification under `KKT_POINT_VERIFIED` > `NOT_VERIFIED` > `INFEASIBLE_REPORTED` >
 `SOLVER_FAILED`. Whether a solver is available is decided without importing one
-(`importlib.util.find_spec`), so the default install never loads Pyomo or cyipopt (gate G6).
+(`importlib.util.find_spec`), so the default install never loads cyipopt (gate G6).
 
 OPT (ADR 0071 D8, design §4.11) lifts R-129: `Application.validate(…, task="optimization")`
 takes an optimization request (`studies/nlp/request.py`) and runs its static readiness. The
@@ -79,11 +79,6 @@ SCHEMA_VERSION: Final = "optimization-report-v1"
 AUDIT_DOCUMENT: Final = "docs/m03-ipopt-audit.md"
 AUDIT_GATE: Final = "G-A10"
 AUDIT_VERDICT: Final = "PASS"
-#: The audited `libpynumero_ASL.so` (audit §4.3, the inventory's `$ENV/share/pyomo/lib` object):
-#: the adapter refuses to solve with any other build PyNumero finds (audit §9 item 2).
-AUDITED_PYNUMERO_ASL_SHA256: Final = (
-    "6646bbdd51332c3a5b306604fe0f6bd572d7cec352af994c76bfe1cdf550161c"
-)
 #: N1, Frank's answer on the licences of the `nlp` extra's stack (audit §7; ADR 0032 D5): accepted
 #: on 2026-10-16 (R-450). The capability needs both this acceptance and the extra
 #: (`pyproject.toml`): withdrawing it reverts the commit that sets this to True and the one that
@@ -92,9 +87,9 @@ AUDITED_PYNUMERO_ASL_SHA256: Final = (
 #: `audited_solver()` is unavailable, so `optimize()` reports `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)`
 #: and solves nothing, even in the audited environment (M03 review F4).
 NLP_LICENCES_ACCEPTED: Final = True
-#: The one module allowed to import Pyomo and cyipopt (WO-8), and the libraries it needs.
+#: The one module allowed to import cyipopt (WO-8), and the library it needs.
 ADAPTER_MODULE: Final = "openflowsheet.studies.nlp.greybox"
-NLP_LIBRARIES: Final = ("pyomo", "cyipopt")
+NLP_LIBRARIES: Final = ("cyipopt",)
 #: The platforms the [A10] `PASS` inventory covers (audit §1: linux x86-64; OPT design §2.7), as
 #: `running_platform()` spells them. Everywhere else the solver is unavailable, naming the platform.
 AUDITED_PLATFORMS: Final = ("linux-x86_64",)
@@ -1023,7 +1018,7 @@ def optimize(
     When ready, the gray-box adapter (WO-8, `ADAPTER_MODULE`) solves and assembles the report.
     It is imported only here and only then, so the default install never loads it; if it cannot
     be imported after all, the result is still a typed `UNSUPPORTED`, never an `ImportError`. Any
-    `Exception` raised while importing it counts (a Pyomo or cyipopt import can fail otherwise
+    `Exception` raised while importing it counts (a cyipopt import can fail otherwise
     than with `ImportError`; M03 review F8.1): §8.7's `optimize()` never raises for it.
 
     The signature is M03's; the SYN-001 NLP host (OPT §4.1) is built here, once, so readiness and

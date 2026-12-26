@@ -69,10 +69,9 @@ policy comparison, so nothing leaves the comparison unchecked.
    determined prediction.
 6. **`wall_time_s`** (the NLP start records) is a measured time. It is checked to be a positive
    finite number and is not compared (review ruling Q3.3).
-7. **The solver's environment record** (M03 review F2). The path of the loaded `libpynumero_ASL`
-   names a directory of the machine, so it is checked for kind only. Its SHA-256, the thread
-   variables and the effective OpenMP thread count are compared exactly: the NLP evidence holds
-   only under them (review ruling Q2).
+7. **The solver's environment record** (M03 review F2) has no rule of its own: the thread variables
+   and the effective OpenMP thread count are compared exactly, because the NLP evidence holds only
+   under them (review ruling Q2). (The path of PyNumero's library had one until X07B-1.)
 
 Every rule was found by regenerating every fixture with each linear back-solve's solution
 perturbed by k ulps with random signs (eight regenerations, k = 1, 2, 2, 2, 4, 8, 16, 64): each
@@ -216,7 +215,6 @@ def _prepass(mine: Any, theirs: Any, where: str, found: list[str]) -> None:
             if not (_real(value) and value > 0):
                 found.append(f"{where}.{VOLATILE}: {side} {value!r} is not a positive time")
         mine[VOLATILE] = theirs[VOLATILE] = _checked("a measured time")
-    _solver_environment(mine, theirs, where, found)
     for key in sorted(set(mine) & set(theirs)):
         _prepass(mine[key], theirs[key], f"{where}.{key}", found)
 
@@ -605,27 +603,6 @@ def _identifiability(
             "A27's null-direction tolerance",
             found,
         )
-
-
-def _solver_environment(
-    mine: dict[str, Any], theirs: dict[str, Any], where: str, found: list[str]
-) -> None:
-    """Rule 7: the loaded `libpynumero_ASL`'s path is the machine's; everything else is compared."""
-    solver, emitted = theirs.get("solver"), mine.get("solver")
-    if not (isinstance(solver, dict) and isinstance(emitted, dict)):
-        return
-    environment, emitted_environment = solver.get("environment"), emitted.get("environment")
-    if not (isinstance(environment, dict) and isinstance(emitted_environment, dict)):
-        return
-    library, emitted_library = (
-        environment.get("pynumero_asl"),
-        emitted_environment.get("pynumero_asl"),
-    )
-    if isinstance(library, dict) and isinstance(emitted_library, dict):
-        if "path" in library and "path" in emitted_library:
-            if not isinstance(emitted_library["path"], str) or not emitted_library["path"]:
-                found.append(f"{where}.solver.environment.pynumero_asl.path: not a path")
-            library["path"] = emitted_library["path"] = _checked("a path on this machine")
 
 
 def _registered_ranges(fit_id: Any) -> dict[str, tuple[float, float]]:

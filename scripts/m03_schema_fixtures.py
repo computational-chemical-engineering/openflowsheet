@@ -20,7 +20,7 @@ D2.1) and FIT-U's arbitrary final iterate (spec §7.4, Amendment 1).
 
 Usage:
     PYTHONPATH=src .venv/bin/python scripts/m03_schema_fixtures.py [--write]
-    OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1 PYOMO_CONFIG_DIR=<env>/share/pyomo PYTHONPATH=src \
+    OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1 PYTHONPATH=src \
         <env>/bin/python scripts/m03_schema_fixtures.py --nlp [--write]
 """
 

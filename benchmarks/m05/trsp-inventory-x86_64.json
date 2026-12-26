@@ -472,7 +472,6 @@
   "machine": "x86_64"
  },
  "locks": {
-  "build": "dd0b680cbaa069ff90a69cd27b2725ec68df9e15d745d9dca3de5b39f14b5269",
   "conda": "bacf060e1dafa92f1332086c2210cebc6ac248a18708a4a940026647184af2d1",
   "pip": "591bfa6003577c05c9e8269c325815d31750960d456496d524fa3ced5b5cf154"
  },
@@ -1570,10 +1569,10 @@
    "metis_exports": 0,
    "metis_imports": [],
    "needed": [],
-   "origin": "platform: libc6 2.41-12+deb13u5",
+   "origin": "platform: libc6 2.41-12+deb13u6",
    "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
    "python_extension": false,
-   "sha256": "8642358c60bdf4579911381070c69cc7b1a447809b73d483ce799c4421609d21",
+   "sha256": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5",
    "soname": "ld-linux-x86-64.so.2"
   },
   {
@@ -1610,10 +1609,10 @@
    "needed": [
     "ld-linux-x86-64.so.2"
    ],
-   "origin": "platform: libc6 2.41-12+deb13u5",
+   "origin": "platform: libc6 2.41-12+deb13u6",
    "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
    "python_extension": false,
-   "sha256": "cc7377e8816cefadbb4ee083f5387f67a4a883d90bc273160842a6ac075af662",
+   "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde",
    "soname": "libc.so.6"
   },
   {
@@ -1650,7 +1649,7 @@
    "needed": [
     "libc.so.6"
    ],
-   "origin": "platform: libc6 2.41-12+deb13u5",
+   "origin": "platform: libc6 2.41-12+deb13u6",
    "path": "/usr/lib/x86_64-linux-gnu/libdl.so.2",
    "python_extension": false,
    "sha256": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872",
@@ -1691,7 +1690,7 @@
     "libc.so.6",
     "ld-linux-x86-64.so.2"
    ],
-   "origin": "platform: libc6 2.41-12+deb13u5",
+   "origin": "platform: libc6 2.41-12+deb13u6",
    "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
    "python_extension": false,
    "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
@@ -1731,7 +1730,7 @@
    "needed": [
     "libc.so.6"
    ],
-   "origin": "platform: libc6 2.41-12+deb13u5",
+   "origin": "platform: libc6 2.41-12+deb13u6",
    "path": "/usr/lib/x86_64-linux-gnu/libpthread.so.0",
    "python_extension": false,
    "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
@@ -1771,7 +1770,7 @@
    "needed": [
     "libc.so.6"
    ],
-   "origin": "platform: libc6 2.41-12+deb13u5",
+   "origin": "platform: libc6 2.41-12+deb13u6",
    "path": "/usr/lib/x86_64-linux-gnu/librt.so.1",
    "python_extension": false,
    "sha256": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b",

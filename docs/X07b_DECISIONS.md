@@ -40,4 +40,22 @@ study does not need the library.
 precision) to 0x27f (53-bit) and leaves it. OpenBLAS's `dnrm2` uses the x87 unit: 35 of 100 norms of a random vector change in the last digit. So an NLP-INF solve took another path
 depending on whether PyNumero had been used before it in that process. Direct route: 132, 326, 106 iterations after PyNumero (the design's probe, and a first run of G1 that interleaved
 the two), 181, 239, 104 alone; setting 0x27f by hand gives the first set bit for bit. The direct adapter alone runs at the default 0x37f, and G1 above judges it there. All verified starts
-pass in both states; the first, interleaved run also passed on all 16 cases. Eight environments and heap layouts at 0x37f gave the same NLP-INF counts.
+pass in both states: the first, interleaved run also passed on all 16 cases. Eleven runs at 0x37f under other thread
+variables, imports and heap layouts gave the same NLP-INF counts.
+
+**DECISION X07B-1-4: what leaves with PyNumero, besides the two classes and the hash.** The build of `libpynumero_ASL` in `scripts/build-m03-ipopt-env.sh`, its toolchain lock
+`benchmarks/m03/nlp-build-conda-explicit.txt`, the inventory's `stand-in` workload (a PyNumero gray box) and its three PyNumero members, and `OutputBlock.constraint` with
+`PHASE_COMPONENT` (names of Pyomo components). Alternative: leave the toolchain lock to X07B-2, which would leave a lock nobody reads. Both inventories were re-taken in the
+existing `.venv-nlp`: `locks.build` gone, the NLP-1 workload maps 179 objects, not 181 (`libpynumero_ASL.so` and the `libasl.so` it needs), G1 to G6 PASS, and the host's
+`libc6` moved from deb13u5 to deb13u6 (compared by package name only). The file still lies in `.venv-nlp`, unused. Reversible by: reverting the commit.
+
+**DECISION X07B-1-5: `PYOMO_CONFIG_DIR` stays set** in `m03_nlp_check.sh` and the inventory: the trust-region study's Pyomo reads the account's `~/.pyomo` otherwise.
+
+**FINDING X07B-1-6: the `nlp` extra still names pyomo and packaging.** Section 4.4 makes it `["cyipopt==1.7.0"]` under "Availability", with the record. The trust-region study
+needs Pyomo from it until X07B-2's `trust-region.pip.lock` exists, so it is left to X07B-3.
+
+**FINDING X07B-1-7: public text that still says "through Pyomo and cyipopt".** `messages/catalogue/refusals.yaml` (`nlp_solver_unavailable`), `docs-site` install, optimisation,
+studies and index pages. X07B-6 owns them; not touched here.
+
+**MEASURED X07B-1-8: evaluation counts.** Per start of NLP-1 the adapter makes one Jacobian call less than the PyNumero route (iterations + 2, not + 3), which test A40 now
+asserts. PyNumero skipped an evaluation at an unchanged point and the adapter does not: one residual call more on OPT-N1 (45 against 44).

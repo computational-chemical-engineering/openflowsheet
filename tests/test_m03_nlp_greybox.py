@@ -3,8 +3,8 @@ the Q-F2 and Q-F4 measurements, and the start fixtures, in the audited environme
 
 Every test here is marked `nlp`: the default gate deselects them (`addopts` in pyproject.toml), and
 `scripts/m03_nlp_check.sh` runs them in the environment of `docs/m03-ipopt-audit.md` with
-`OMP_NUM_THREADS=1`, `PYTHONNOUSERSITE=1` and `PYOMO_CONFIG_DIR` set (audit §9). Nothing at module
-level imports Pyomo or cyipopt, so the default gate collects this module without them.
+`OMP_NUM_THREADS=1` and `PYTHONNOUSERSITE=1` set (audit §9). Nothing at module level imports
+cyipopt, so the default gate collects this module without them.
 
 Termination is not feasibility and stationarity is not optimality: every number asserted about a
 candidate is the re-solved, certified simulation's (V1-V6), not Ipopt's. Ipopt's own status is
@@ -29,7 +29,6 @@ from test_m03_schemas import FIXTURES, REPORT, report_violations
 
 from openflowsheet.schema_check import schema_errors
 from openflowsheet.studies.nlp.closure import (
-    AUDITED_PYNUMERO_ASL_SHA256,
     OptimizationReport,
     optimization_readiness,
     optimize,
@@ -64,10 +63,11 @@ class _Spy:
 @pytest.fixture(scope="module")
 def spy() -> Iterator[_Spy]:
     import casadi
-    from pyomo.contrib.pynumero.interfaces.cyipopt_interface import CyIpoptProblemInterface
+
+    from openflowsheet.studies.nlp.greybox import IpoptProblem
 
     record = _Spy()
-    solve = CyIpoptProblemInterface.solve
+    solve = IpoptProblem.solve
 
     def refuse(*args: Any, **kwargs: Any) -> Any:
         record.nlpsol_calls.append(str(args[:2]))
@@ -79,7 +79,7 @@ def spy() -> Iterator[_Spy]:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(casadi, "nlpsol", refuse)
-        patch.setattr(CyIpoptProblemInterface, "solve", counted)
+        patch.setattr(IpoptProblem, "solve", counted)
         yield record
 
 
@@ -102,11 +102,9 @@ def nlp_inf(spy: _Spy) -> OptimizationReport:
 
 
 def test_the_environment_is_the_audited_one() -> None:
-    """Audit §9 items 1-4: the audited ASL build, no forbidden object, single-threaded OpenMP."""
+    """Audit §9 items 1, 3 and 4: no forbidden object, single-threaded OpenMP."""
     from openflowsheet.studies.nlp import greybox
 
-    library, digest = greybox.pynumero_asl()
-    assert digest == AUDITED_PYNUMERO_ASL_SHA256, library
     assert greybox.environment_problems() == []
     assert os.environ.get("OMP_NUM_THREADS") == "1", "scripts/m03_nlp_check.sh sets it"
     assert os.environ.get("PYTHONNOUSERSITE") == "1"
@@ -116,21 +114,15 @@ def test_the_report_records_the_thread_configuration_it_was_produced_under(
     nlp_1: OptimizationReport, nlp_inf: OptimizationReport
 ) -> None:
     """M03 review F2 (ADR 0007 D6): `solver.environment` records the thread variables, the
-    effective `omp_get_max_threads()` of each mapped OpenMP runtime, and the ASL library actually
-    loaded. The evidence here is valid only single-threaded (review ruling Q2), so the recorded
-    effective count must be 1; the adapter itself enforces nothing."""
-    from openflowsheet.studies.nlp import greybox
-
-    library, _ = greybox.pynumero_asl()
+    effective `omp_get_max_threads()` of each mapped OpenMP runtime, and nulls for the PyNumero
+    library the schema still names. The evidence here is valid only single-threaded (review ruling
+    Q2), so the recorded effective count must be 1; the adapter itself enforces nothing."""
     for report in (nlp_1, nlp_inf):
         environment = report.as_document()["solver"]["environment"]
         assert environment["thread_variables"]["OMP_NUM_THREADS"] == "1"
         assert environment["openmp"], "no OpenMP runtime is mapped after the solves"
         assert all(runtime["max_threads"] == 1 for runtime in environment["openmp"])
-        assert environment["pynumero_asl"] == {
-            "path": library,
-            "sha256": AUDITED_PYNUMERO_ASL_SHA256,
-        }
+        assert environment["pynumero_asl"] == {"path": None, "sha256": None}
 
 
 # -- A35 and A36: NLP-1 ---------------------------------------------------------------------------
@@ -251,19 +243,12 @@ def test_a38_an_exact_hessian_is_refused_with_zero_ipopt_calls(spy: _Spy) -> Non
     assert spy.ipopt_solves == before
 
 
-def test_the_pynumero_problem_has_no_hessian_and_ipopt_approximates_it() -> None:
-    """Spec §8.3: no Hessian of any kind is supplied; the gray box implements none."""
-    from pyomo.contrib.pynumero.interfaces.cyipopt_interface import CyIpoptNLP
-    from pyomo.contrib.pynumero.interfaces.pyomo_grey_box_nlp import PyomoNLPWithGreyBoxBlocks
-
+def test_the_ipopt_problem_has_no_hessian_and_ipopt_approximates_it() -> None:
+    """Spec §8.3: no Hessian of any kind is supplied; the problem object has none."""
     from openflowsheet.studies.nlp import greybox
 
-    nlp, _ = _full_space()
-    box = greybox.FullSpaceGreyBox(nlp)
-    for method in ("evaluate_hessian_equality_constraints", "evaluate_hessian_outputs"):
-        assert not hasattr(box, method)
-    problem = CyIpoptNLP(PyomoNLPWithGreyBoxBlocks(greybox.build_model(nlp, box)))
-    assert problem._hessian_available is False
+    for method in ("hessian", "hessianstructure"):
+        assert not hasattr(greybox.IpoptProblem, method)
     assert greybox._typed_options()["hessian_approximation"] == "limited-memory"
     assert greybox._typed_options()["limited_memory_max_history"] == 6
 
@@ -363,10 +348,9 @@ def test_a40_every_start_records_status_iterations_counters_and_time_within_budg
             f"{problem} wall time over all starts", sum(s["wall_time_s"] for s in starts)
         )
     # D1: per Ipopt iteration at most one twin Jacobian; residuals beyond one per iteration are
-    # line-search trials. Two Jacobians are taken before the first iteration (PyNumero's and
-    # cyipopt's structure probes).
+    # line-search trials. One more is taken for the structure, one at the start point.
     for start in nlp_1.as_document()["starts"]:
-        assert start["evaluations"]["jacobian_calls"] <= start["iterations"] + 3
+        assert start["evaluations"]["jacobian_calls"] <= start["iterations"] + 2
 
 
 # -- the bridge itself ----------------------------------------------------------------------------
@@ -382,71 +366,111 @@ def _full_space() -> tuple[FullSpaceNlp, Any]:
     return FullSpaceNlp(pinned, formulation, start.state, start.start), ready
 
 
-def test_the_gray_box_hands_pynumero_the_twins_rows_and_jacobian_bitwise() -> None:
-    """D1: what Ipopt is given is `FullSpaceNlp`'s residual and Jacobian (A31's), in PyNumero's
-    primal order, and PyNumero's primal maps back onto `primal_ids` exactly."""
+def test_the_problem_hands_ipopt_the_twins_rows_and_jacobian_bitwise() -> None:
+    """D1: what Ipopt is given is `FullSpaceNlp`'s residual and Jacobian (A31's), its bounds and
+    its scaling, and one row more: the declared `recovery_A`, against its declaration."""
     import numpy as np
-    from pyomo.contrib.pynumero.interfaces.pyomo_grey_box_nlp import PyomoNLPWithGreyBoxBlocks
 
     from openflowsheet.studies.nlp import greybox
 
     nlp, _ = _full_space()
-    box = greybox.FullSpaceGreyBox(nlp)
-    model = greybox.build_model(nlp, box)
-    pynumero = PyomoNLPWithGreyBoxBlocks(model)
+    problem = greybox.IpoptProblem(nlp)
     z = nlp.initial_point()
-    primal = pynumero.init_primals()
-    assert np.array_equal(greybox._by_primal_id(model, pynumero, nlp, primal), z)
-    pynumero.set_primals(primal)
-    rows = pynumero.constraint_names()
-    residual = pynumero.evaluate_constraints()
-    expected = nlp.equality_residual(z)
-    positions = [rows.index(f"greybox.{name}") for name in nlp.equality_ids]
-    assert np.array_equal(residual[positions], expected)
-    # The one Pyomo constraint is `recovery_A`, the rest are the gray box's rows.
-    assert len(rows) == len(nlp.equality_ids) + 1
-    jacobian = pynumero.evaluate_jacobian().toarray()
-    columns = [
-        pynumero.primals_names().index(model.greybox.inputs[name].getname(fully_qualified=True))
-        for name in nlp.primal_ids
-    ]
-    assert np.array_equal(jacobian[np.ix_(positions, columns)], nlp.equality_jacobian(z).toarray())
+    k = len(nlp.equality_ids)
+    assert np.array_equal(problem.start, z)
+    (declared,) = nlp.formulation.constraints
+    state = dict(zip(nlp.primal_ids, z.tolist(), strict=True))
+    rows = problem.constraints(z)
+    assert np.array_equal(rows[:k], nlp.equality_residual(z))
+    assert rows[k:].tolist() == [declared.expression.value(state)]
+    jacobian = np.zeros((k + 1, z.size))
+    np.add.at(jacobian, problem.jacobianstructure(), problem.jacobian(z))
+    assert np.array_equal(jacobian[:k], nlp.equality_jacobian(z).toarray())
+    gradient = declared.expression.gradient(state)
+    assert jacobian[k].tolist() == [gradient.get(name, 0.0) for name in nlp.primal_ids]
+    limit = greybox.INFINITE_BOUND
     lower, upper = nlp.bound_arrays()
-    assert np.array_equal(pynumero.primals_lb()[columns], lower)
-    assert np.array_equal(pynumero.primals_ub()[columns], upper)
-    assert np.array_equal(pynumero.get_primals_scaling()[columns], nlp.primal_scaling())
-    assert np.array_equal(pynumero.get_constraints_scaling()[positions], nlp.equality_scaling())
+    assert np.array_equal(problem.variable_bounds()[0], np.maximum(lower, -limit))
+    assert np.array_equal(problem.variable_bounds()[1], np.minimum(upper, limit))
+    row_lower, row_upper = problem.row_bounds()
+    assert not np.any(row_lower[:k]) and not np.any(row_upper[:k])
+    assert row_lower[k] == (-limit if declared.lower is None else declared.lower)
+    assert row_upper[k] == (limit if declared.upper is None else declared.upper)
+    variables, scaling = problem.scaling()
+    assert np.array_equal(variables, nlp.primal_scaling())
+    assert np.array_equal(scaling, np.append(nlp.equality_scaling(), 1.0))
+
+
+def test_the_derivatives_are_the_functions_own() -> None:
+    """Central differences of the objective and of the declared row, over the variables they
+    name, at a point away from the start."""
+    import numpy as np
+
+    from openflowsheet.studies.nlp import greybox
+
+    nlp, _ = _full_space()
+    problem = greybox.IpoptProblem(nlp)
+    point = problem.start * (1.0 + 1e-3)
+    k = len(nlp.equality_ids)
+    jacobian = np.zeros((k + 1, point.size))
+    np.add.at(jacobian, problem.jacobianstructure(), problem.jacobian(point))
+    gradient = problem.gradient(point)
+    (declared,) = nlp.formulation.constraints
+    named = {*nlp.formulation.objective.variables, *declared.expression.variables}
+    for name in sorted(named):
+        column = nlp.primal_ids.index(name)
+        step = 1e-6 / nlp.primal_scaling()[column]
+        ahead, behind = point.copy(), point.copy()
+        ahead[column] += step
+        behind[column] -= step
+        width = ahead[column] - behind[column]
+        slope = (problem.objective(ahead) - problem.objective(behind)) / width
+        assert abs(slope - gradient[column]) * step <= 1e-12, name
+        slope = (problem.constraints(ahead)[k] - problem.constraints(behind)[k]) / width
+        assert abs(slope - jacobian[k, column]) * step <= 1e-12, name
+
+
+def test_a_changed_jacobian_pattern_is_an_error_not_an_evaluation_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from openflowsheet.studies.nlp import greybox
+
+    nlp, _ = _full_space()
+    problem = greybox.IpoptProblem(nlp)
+    whole = nlp.equality_jacobian(problem.start)
+    monkeypatch.setattr(nlp, "equality_jacobian", lambda z: whole[:-1])
+    with pytest.raises(RuntimeError, match="the twin's Jacobian changed its sparsity pattern"):
+        problem.jacobian(problem.start)
+    assert problem.evaluation_errors == []
 
 
 # -- Q-F4: evaluation errors ----------------------------------------------------------------------
 
 
-def test_q_f4_a_twin_evaluation_error_reaches_pynumero_as_an_evaluation_error() -> None:
-    """Never a NaN, never a clipped value: the gray box raises PyNumero's evaluation error and
+def test_q_f4_a_twin_evaluation_error_reaches_ipopt_as_an_evaluation_error() -> None:
+    """Never a NaN, never a clipped value: the problem raises cyipopt's evaluation error and
     counts it."""
+    import cyipopt
     import numpy as np
-    from pyomo.contrib.pynumero.exceptions import PyNumeroEvaluationError
 
     from openflowsheet.studies.nlp import greybox
 
     nlp, _ = _full_space()
-    box = greybox.FullSpaceGreyBox(nlp)
+    problem = greybox.IpoptProblem(nlp)
     z = nlp.initial_point()
     z[nlp.primal_ids.index("U-FLASH.T_spec")] = 500.0  # outside the provider's declared domain
     z[nlp.primal_ids.index("S4.T")] = 500.0
-    box.set_input_values(z)
-    with pytest.raises(PyNumeroEvaluationError, match="twin residual evaluation failed"):
-        box.evaluate_equality_constraints()
-    with pytest.raises(PyNumeroEvaluationError, match="twin jacobian evaluation failed"):
-        box.evaluate_jacobian_equality_constraints()
-    assert len(box.evaluation_errors) == 2
-    box.set_input_values(nlp.initial_point())
-    assert np.all(np.isfinite(box.evaluate_equality_constraints()))
+    with pytest.raises(cyipopt.CyIpoptEvaluationError, match="twin residual evaluation failed"):
+        problem.constraints(z)
+    with pytest.raises(cyipopt.CyIpoptEvaluationError, match="twin jacobian evaluation failed"):
+        problem.jacobian(z)
+    assert len(problem.evaluation_errors) == 2
+    assert np.all(np.isfinite(problem.constraints(nlp.initial_point())))
 
 
 @pytest.mark.parametrize("case", sorted(m03_nlp_measurements.QF4_CASES))
 def test_q_f4_injected_domain_errors(case: str) -> None:
-    """Spec §14 Q-F4 with the pinned Pyomo 6.10.1 and cyipopt 1.7.0: a residual evaluation error
+    """Spec §14 Q-F4 with the pinned cyipopt 1.7.0: a residual evaluation error
     at a trial point is a rejected step (the start still verifies); one at an accepted point's
     Jacobian or at the start ends Ipopt with `Invalid_Number_Detected`, and the start is
     `SOLVER_FAILED` (spec §8.5 rule 4) with V1-V6 run on what it returned."""
@@ -472,17 +496,17 @@ def test_q_f4_injected_domain_errors(case: str) -> None:
 # -- the refusals and failures of the adapter itself ----------------------------------------------
 
 
-def test_an_unaudited_asl_build_is_refused_before_any_solve(
+def test_a_forbidden_mapped_object_is_refused_before_any_solve(
     spy: _Spy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from openflowsheet.studies.nlp import greybox
 
-    monkeypatch.setattr(greybox, "AUDITED_PYNUMERO_ASL_SHA256", "0" * 64)
+    monkeypatch.setattr(greybox, "forbidden_mapped_objects", lambda: ["/opt/lib/libhsl.so"])
     before = spy.ipopt_solves
     report = optimize(nlp_formulation(), flowsheet({}))
     assert report.status == "UNSUPPORTED"
     assert report.reason_codes == ("NLP_SOLVER_UNAVAILABLE",)
-    assert "PYOMO_CONFIG_DIR" in report.reasons[0].detail
+    assert "/opt/lib/libhsl.so" in report.reasons[0].detail
     assert spy.ipopt_solves == before
     assert schema_errors(REPORT, report.as_document()) == []
 
@@ -497,7 +521,7 @@ def test_an_adapter_exception_is_a_solver_failed_start_never_a_raise(
     def broken(*args: Any, **kwargs: Any) -> Any:
         raise RuntimeError("injected adapter fault")
 
-    monkeypatch.setattr(greybox, "build_model", broken)
+    monkeypatch.setattr(greybox, "IpoptProblem", broken)
     report = optimize(nlp_formulation(), flowsheet({}))
     document = report.as_document()
     assert report.status == "SOLVER_FAILED" and report.candidate is None

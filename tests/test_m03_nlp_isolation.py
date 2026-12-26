@@ -42,7 +42,6 @@ MEASUREMENTS = REPO_ROOT / "benchmarks" / "m03" / "nlp-measurements.json"
 LOCKS = {
     "conda": REPO_ROOT / "benchmarks" / "m03" / "nlp-conda-explicit.txt",
     "pip": REPO_ROOT / "benchmarks" / "m03" / "nlp-pip.lock",
-    "build": REPO_ROOT / "benchmarks" / "m03" / "nlp-build-conda-explicit.txt",
 }
 
 
@@ -114,13 +113,12 @@ def test_the_inventory_was_taken_from_the_committed_locks() -> None:
 # -- WO-8: what the default gate can check of the audited path ----------------------------------
 
 
-def test_the_adapter_requires_the_audited_pynumero_asl_build() -> None:
-    """Audit §9 item 2: the SHA-256 the adapter checks before any solve is the inventory's."""
-    from openflowsheet.studies.nlp.closure import AUDITED_PYNUMERO_ASL_SHA256
-
+def test_no_pynumero_library_is_on_the_solve_path() -> None:
+    """ADR 0032 Amendment 2: NLP-1 solved by the adapter maps no `libpynumero_ASL`, and the locks
+    name no toolchain to compile one."""
     record = json.loads(INVENTORY.read_text(encoding="utf-8"))
-    (row,) = [o for o in record["objects"] if o["path"].endswith("/libpynumero_ASL.so")]
-    assert row["sha256"] == record["pynumero_asl_build"]["sha256"] == AUDITED_PYNUMERO_ASL_SHA256
+    assert [o["path"] for o in record["objects"] if "pynumero" in o["path"].lower()] == []
+    assert set(record["locks"]) == {"conda", "pip"}
 
 
 def test_the_inventory_was_taken_on_nlp_1() -> None:
@@ -177,8 +175,13 @@ def test_the_nlp_tests_are_deselected_not_skipped_in_the_default_gate() -> None:
 # -- M05 WO-1: the Ipopt executable's record (audit section 11) ---------------------------------
 
 TRSP_INVENTORY = REPO_ROOT / "benchmarks" / "m05" / "trsp-inventory-x86_64.json"
-#: The two objects the executable adds to M03's inventory; both are conda-forge ipopt-3.14.20 files.
-TRSP_NEW_OBJECTS = {"$ENV/bin/ipopt", "$ENV/lib/libipoptamplinterface.so.3.14.20"}
+#: The objects the executable adds to M03's inventory, with their packages. `libasl.so` was in M03's
+#: too while `libpynumero_ASL` loaded it.
+TRSP_NEW_OBJECTS = {
+    "$ENV/bin/ipopt": "conda-forge: ipopt-3.14.20-hec1326d_0",
+    "$ENV/lib/libipoptamplinterface.so.3.14.20": "conda-forge: ipopt-3.14.20-hec1326d_0",
+    "$ENV/lib/libasl.so": "conda-forge: ampl-asl-1.0.0-h5888daf_2",
+}
 
 
 def test_the_trsp_inventory_was_taken_from_the_committed_locks_and_passes_g1_to_g6() -> None:
@@ -223,21 +226,21 @@ def test_the_trsp_workload_ran_the_executable_and_the_loader_agrees_with_ldd() -
     assert all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in run["trf_modules"].values())
 
 
-def test_the_trsp_objects_are_m03s_plus_two_and_none_is_unresolved_or_forbidden() -> None:
-    """The executable adds exactly `bin/ipopt` and `libipoptamplinterface` to M03's inventory (the
-    rest are the same paths with the same SHA-256), each with owner and licence; `libgomp.so.1` is
-    the LLVM OpenMP object already inventoried; no CasADi METIS-closure, HSL or unresolved
-    object."""
+def test_the_trsp_objects_are_m03s_plus_three_and_none_is_unresolved_or_forbidden() -> None:
+    """The executable adds exactly `bin/ipopt`, `libipoptamplinterface` and `libasl` to M03's
+    inventory (the rest are the same paths with the same SHA-256), each with owner and licence;
+    `libgomp.so.1` is the LLVM OpenMP object already inventoried; no CasADi METIS-closure, HSL or
+    unresolved object."""
     record = json.loads(TRSP_INVENTORY.read_text(encoding="utf-8"))
     m03 = {o["path"]: o for o in json.loads(INVENTORY.read_text(encoding="utf-8"))["objects"]}
     objects = {o["path"]: o for o in record["objects"]}
-    assert set(objects) - set(m03) == TRSP_NEW_OBJECTS
+    assert set(objects) - set(m03) == set(TRSP_NEW_OBJECTS)
     for path in set(objects) & set(m03):
         assert objects[path]["sha256"] == m03[path]["sha256"], path
-    for path in TRSP_NEW_OBJECTS:
+    for path, origin in TRSP_NEW_OBJECTS.items():
         row = objects[path]
         assert re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) and row["bytes"] > 0
-        assert row["origin"] == "conda-forge: ipopt-3.14.20-hec1326d_0"
+        assert row["origin"] == origin
         assert row["licence"]["category"] == "identified"
         assert row["licence"]["notices"]
     run = record["workload"]["executable"]
