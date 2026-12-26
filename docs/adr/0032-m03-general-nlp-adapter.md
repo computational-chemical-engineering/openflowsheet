@@ -64,3 +64,35 @@ After the build of WO-7 and before WO-8 (specification §16). No decision is rev
 - **D3, V2.** V2 compares an optimizer's state with the re-solved simulation; without such a state it is `not_evaluated`, and the candidate is not `passed`. A32 judges the reference optimum on V1 and V3–V5 accordingly.
 - **D6, readiness.** `SIMULATION_NOT_READY` covers every way a start fails to be a qualified root: the flowsheet does not build; the decision values are refused before a solve (including a pressure specification moved alone, which SYN-001's single pressure field cannot represent); the start does not converge or certify; or Q3 cannot be evaluated because the start's sensitivity is refused at request level. The start record's `outcome`, `certificate_status` and `alias_residuals` determine which. Rejected: one code per sub-condition, because no consumer acts on them differently.
 
+## Amendment 2 (build lane from the design note `docs/design/X07b-environments.md`, 2026-12-26)
+
+**Status: Proposed.** Not accepted by the user yet; nothing built on it merges into `main` before that. It changes D1's route to Ipopt and D5's distribution. D2, D3, D4 and D6 stand.
+The evidence is in `docs/X07b_DECISIONS.md` (section X07B-1); the items marked *planned* are the note's and are not measured yet.
+
+**(a) The adapter calls cyipopt directly; PyNumero is removed.** This departs from blueprint [A06], which names a PyNumero `ExternalGreyBoxModel`, and adopts the alternative this ADR
+set aside ("cyipopt directly, without PyNumero"). What [A06] asks of the bridge is kept: the compiled residuals and exact sparse Jacobian, an explicit limited-memory Hessian, no second
+model by hand.
+
+- *Reason.* PyNumero needs `libpynumero_ASL`, which no index has for CPython 3.13, so each platform would need a compiler. Pyomo carried only the objective and the inequalities, linear
+  or quadratic, whose values and gradients `QuadraticExpression` has.
+- *Evidence, gate G1* (one environment, linux x86-64, one thread; 16 cases, 33 starts, assessment outputs, phase rows and admissibility rows among them). Equal report status, start
+  classification, Ipopt status and active set for every start. On the verified starts the decisions differ by at most 7.4e-10 scaled (band 1e-9; without that one start 5.5e-13) and the
+  objective by at most 2.3e-13 relative (band 1e-9). Iterations differ on two verified starts, by one (10 against 11, 8 against 9), and on the infeasible NLP-INF (181, 239, 104 against
+  167, 317, 113). The design's probe gave 132, 326, 106 for the direct route, because PyNumero had set the x87 unit of that process to 53-bit precision (X07B-1-3); the adapter alone
+  leaves that unit as it is.
+- *Consequences.* The report's `solver.environment.pynumero_asl` stays in the schema with null members; reports written before stay valid. Pyomo stays for the trust-region study
+  (ADR 0038) only, whose 169 tests in the audited environment pass without the library.
+- *Rejected.* Compiling the library on each OS; PyNumero on Linux and the direct route elsewhere (two numerical paths for one claim); shipping our own compiled library.
+
+**(b) Distribution: a lock per platform, an admission rule, no MKL** (*planned*, X07B-2 to X07B-4). The `nlp` environment gets one hash-pinned conda lock for each of linux x86-64, linux
+aarch64, Windows x86-64 and macOS arm64. A platform is supported only when, at the merge head, its leg of the `environments` CI job is green and its licence record passes; until then it is
+refused with today's typed answer. Linux x86-64 is the only admitted platform now. Intel MKL is excluded, so the Windows lock pins the MUMPS build that does not need it. D5's gate is
+otherwise unchanged: METIS 5 or newer if any, no HSL, no object of CasADi's METIS 4.0 closure.
+
+**(c) What a result may claim.**
+
+- On one platform identity: exact replay, as everywhere. An optimisation record replays without Ipopt.
+- Between platforms: `inspected_archived_results`, except between the two Linux platforms (ADR 0007 Amendment 3).
+- `KKT_POINT_VERIFIED` means the same on every platform, because the verifier is the base install's (D3).
+- Never claimed: equal iteration counts, equal evaluation counts, or equal last digits of an unverified start. Reproduction from run to run is claimed with `OMP_NUM_THREADS=1`; it is
+  measured on linux x86-64 only.
