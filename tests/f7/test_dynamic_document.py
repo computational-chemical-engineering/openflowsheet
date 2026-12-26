@@ -444,7 +444,7 @@ def test_a_volume_that_does_not_hold_what_the_inlet_carries(
         return replace(found, holdups=(replace(volume, amounts=volume.amounts * 2),))
 
     refusal = _unit_refusal(monkeypatch, twice)
-    assert refusal == ("differential_map_invalid", {"reason": "holdup_layout"})
+    assert refusal == ("differential_map_invalid", {"reason": "holdup_layout", "instance": "drum"})
 
 
 def test_the_states_a_unit_may_declare(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -460,7 +460,10 @@ def test_the_states_a_unit_may_declare(monkeypatch: pytest.MonkeyPatch) -> None:
         )
     with monkeypatch.context() as patch:
         refusal = _unit_refusal(patch, with_state(None, "drum~p[volume]", 3.0))
-        assert refusal == ("differential_map_invalid", {"reason": "discrete_state"})
+        assert refusal == (
+            "differential_map_invalid",
+            {"reason": "discrete_state", "instance": "drum"},
+        )
 
 
 def test_the_manifests_zero_holdup_form_reaches_the_volume() -> None:

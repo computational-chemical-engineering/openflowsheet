@@ -1104,13 +1104,13 @@ def compile_units(
 def _with_differential_map(
     spec: ProblemSpec, units: Sequence[tuple[UnitDeclaration, ContributionV2]]
 ) -> ProblemSpec:
-    """`spec`, holding its sources, with the units' differential map, or the map's refusal."""
-    reason = next(filter(None, (holdups.unit_problem(*unit, KINDS) for unit in units)), None)
-    if reason is None:
-        spec = replace(spec, differential_map=holdups.lowered_map(units, spec.equation_ids))
-        reason = spec.differential_map_problem()
-    if reason is not None:
-        raise CompileRefusedError([Coded("differential_map_invalid", {"reason": reason})])
+    """`spec`, holding its sources, with the units' differential map, or the refusal of the first
+    unit whose pairs are wrong."""
+    refusals = (holdups.unit_problem(*unit, KINDS) for unit in units)
+    refusal = next(filter(None, refusals), None)
+    if refusal is not None:
+        raise CompileRefusedError([refusal])
+    spec = replace(spec, differential_map=holdups.lowered_map(units, spec.equation_ids))
     if spec.differential_map is None and any(decl.mode == "dynamic" for decl, _ in units):
         raise CompileRefusedError([Coded("mode_unsupported", {"mode": "dynamic"})])
     return spec

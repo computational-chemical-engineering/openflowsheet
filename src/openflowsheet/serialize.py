@@ -265,7 +265,7 @@ def _check_model_version(document: Mapping[str, Any]) -> None:
 
 
 #: ADR 0066 D4: the accumulation of the row of a differential pair, by the pair's kind.
-_PAIR_ACCUMULATION: Final[Mapping[str, RowAccumulation]] = MappingProxyType(
+PAIR_ACCUMULATION: Final[Mapping[str, RowAccumulation]] = MappingProxyType(
     {"holdup": "holdup_balance", "rate_state": "state_rate"}
 )
 
@@ -292,7 +292,7 @@ def differential_map_problem(
         "repeated_row": len(set(rows)) != len(rows),
         "repeated_column": len(set(columns)) != len(columns),
         "order": rows != sorted(rows, key=lambda row: position.get(row, -1)),
-        "accumulation": found != [_PAIR_ACCUMULATION[pair.kind] for pair in pairs],
+        "accumulation": found != [PAIR_ACCUMULATION[pair.kind] for pair in pairs],
         "holdup_kind": not {p.holdup_kind for p in pairs if p.kind == "holdup"} <= HOLDUP_KINDS,
         "unpaired_row": _has_unpaired_rate(rows, row_accumulation),
     }

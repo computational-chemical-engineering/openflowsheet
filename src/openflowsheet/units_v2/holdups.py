@@ -8,8 +8,8 @@ gives the variables of a state point over a volume's contents. The mass matrix M
 residual G = F(x) - M x' is the selection `mass_entries`, built from the map alone. The module
 imports no compiler layer: the quantity kinds' dimensions are an argument (`kinds`).
 
-`differential_map_invalid(<reason>)` refuses a contribution that breaks D4, a defect of the unit.
-Besides `serialize.differential_map_problem`'s reasons:
+`differential_map_invalid(<reason>, <instance>, <row>)` refuses a contribution that breaks D4, a
+defect of the unit's code. Besides `serialize.differential_map_problem`'s reasons:
 
 - `steady_unit`: a unit bound in steady mode has a pair, a `state_rate` row, a discrete state or an
   event;
@@ -30,11 +30,13 @@ integer-valued state, `discrete_state:<id>`: no row of the compiler is selected 
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.serialize import PAIR_ACCUMULATION
 from openflowsheet.units_v2.types import (
     ContributionV2,
     HoldupDecl,
@@ -121,62 +123,103 @@ def _holds(holdup_kind: str, quantity_kind: str) -> bool:
     return HOLDUP_COLUMN_KINDS[holdup_kind] in (None, quantity_kind)
 
 
+type _Found = tuple[str, str | None]
+"""A reason of the module docstring and the row it holds for, where it is one row's."""
+
+
 def _pair_problem(
     pair: DifferentialPair,
-    rows: Mapping[str, RowSpecV2],
-    owned: Mapping[str, OwnedVariable],
+    row: RowSpecV2,
+    variable: OwnedVariable,
     kinds: Mapping[str, tuple[int, ...]],
 ) -> str | None:
-    if pair.row not in rows:
-        return "unknown_row"
-    if pair.column not in owned:
-        return "unknown_column"
-    variable = owned[pair.column]
     if pair.holdup_kind is not None and not _holds(pair.holdup_kind, variable.quantity_kind):
         return "holdup_kind"
-    if variable.role != pair.kind:
-        return "column_role"
     column = state_dimension(variable.quantity_kind, kinds)
-    if column is None or per_time(column, 1) != tuple(rows[pair.row].dimension):
+    if column is None or per_time(column, 1) != tuple(row.dimension):
         return "dimension"
-    return None
+    if row.equation.accumulation != PAIR_ACCUMULATION[pair.kind]:
+        return "accumulation"
+    return "column_role" if variable.role != pair.kind else None
 
 
-def _amounts_in_row_order(contribution: ContributionV2, rows: Iterable[str]) -> bool:
-    """Whether each volume's `amounts` are its `amount` pairs' columns in the order of `rows`,
-    and no such column is outside every volume."""
+def _pair_problems(
+    contribution: ContributionV2,
+    rows: Mapping[str, RowSpecV2],
+    kinds: Mapping[str, tuple[int, ...]],
+) -> Iterator[_Found]:
+    owned = {variable.vid: variable for variable in contribution.owned_variables}
+    named: set[str] = set()
+    for pair in contribution.differential_pairs:
+        if pair.row not in rows:
+            yield "unknown_row", pair.row
+        elif pair.column not in owned:
+            yield "unknown_column", pair.row
+        elif pair.row in named:
+            yield "repeated_row", pair.row
+        elif pair.column in named:
+            yield "repeated_column", pair.row
+        elif reason := _pair_problem(pair, rows[pair.row], owned[pair.column], kinds):
+            yield reason, pair.row
+        named |= {pair.row, pair.column}
+
+
+def _misplaced_amounts(contribution: ContributionV2, rows: Iterable[str]) -> Iterator[_Found]:
+    """The columns of the `amount` pairs, in the order of `rows`, against the volumes' `amounts`."""
     column = {p.row: p.column for p in contribution.differential_pairs if p.holdup_kind == "amount"}
-    found = [column[row] for row in rows if row in column]
-    declared = [volume.amounts for volume in contribution.holdups]
-    per_volume = [tuple(vid for vid in found if vid in amounts) for amounts in declared]
-    return per_volume == declared and len(found) == sum(map(len, declared))
+    left = [list(volume.amounts) for volume in contribution.holdups]
+    for row in rows:
+        if row not in column:
+            continue
+        of_volume = next((amounts for amounts in left if amounts[:1] == [column[row]]), None)
+        if of_volume is None:
+            yield "volume_amounts", row
+        else:
+            del of_volume[0]
+    if any(left):
+        yield "volume_amounts", None
+
+
+def _dynamic_problems(
+    contribution: ContributionV2, kinds: Mapping[str, tuple[int, ...]]
+) -> Iterator[_Found]:
+    rows = {row.equation.equation_id: row for row in contribution.rows}
+    paired = {pair.row for pair in contribution.differential_pairs}
+    for name, row in rows.items():
+        if row.equation.accumulation in _DIFFERENTIAL and name not in paired:
+            yield "unpaired_row", name
+    parameters = dict(contribution.parameters)
+    for state in contribution.discrete_states:
+        if state.values is None and parameters.get(state.id) != state.initial:
+            yield "discrete_state", None
+    yield from _pair_problems(contribution, rows, kinds)
+    yield from _misplaced_amounts(contribution, rows)
+
+
+def _steady_problems(contribution: ContributionV2) -> Iterator[_Found]:
+    """A steady unit's `holdup_balance` row stays algebraic (A-3)."""
+    for pair in contribution.differential_pairs:
+        yield "steady_unit", pair.row
+    for row in contribution.rows:
+        if row.equation.accumulation == "state_rate":
+            yield "steady_unit", row.equation.equation_id
+    if contribution.discrete_states or contribution.event_functionals:
+        yield "steady_unit", None
 
 
 def unit_problem(
     decl: UnitDeclaration, contribution: ContributionV2, kinds: Mapping[str, tuple[int, ...]]
-) -> str | None:
-    """The first of the module docstring's reasons that holds for one unit; `kinds` is the
-    dimension of each quantity kind."""
-    rows = {row.equation.equation_id: row for row in contribution.rows}
-    paired = {pair.row for pair in contribution.differential_pairs}
-    found = {name: row.equation.accumulation for name, row in rows.items()}
-    if decl.mode == "steady":
-        # A steady unit's `holdup_balance` row stays algebraic (A-3).
-        timed = contribution.discrete_states or contribution.event_functionals
-        return "steady_unit" if paired or timed or "state_rate" in found.values() else None
-    if {name for name, kind in found.items() if kind in _DIFFERENTIAL} - paired:
-        return "unpaired_row"
-    parameters = dict(contribution.parameters)
-    if any(
-        s.values is None and parameters.get(s.id) != s.initial for s in contribution.discrete_states
-    ):
-        return "discrete_state"
-    owned = {variable.vid: variable for variable in contribution.owned_variables}
-    problems = (_pair_problem(p, rows, owned, kinds) for p in contribution.differential_pairs)
-    reason = next(filter(None, problems), None)
-    if reason is None and not _amounts_in_row_order(contribution, rows):
-        return "volume_amounts"
-    return reason
+) -> Coded | None:
+    """`differential_map_invalid` with the first of the module docstring's reasons that holds for
+    one unit, its instance and its row; `kinds` is the dimension of each quantity kind."""
+    steady = decl.mode == "steady"
+    problems = _steady_problems(contribution) if steady else _dynamic_problems(contribution, kinds)
+    found = next(problems, None)
+    if found is None:
+        return None
+    reason, row = found
+    named = {} if row is None else {"row": row}
+    return Coded("differential_map_invalid", {"reason": reason, "instance": decl.instance, **named})
 
 
 def lowered_map(

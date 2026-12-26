@@ -66,6 +66,7 @@ from openflowsheet.units_v2.types import ContributionV2, HoldupDecl, TransferDec
 VAPOR = PointOpening(("VAPOR",), frozenset({"VAPOR"}))
 AMOUNT = "V1@mixed#cv~N[H2O]"
 INTEGRAL = "V1~r[integral]"
+HOLD = "n_hold[H2O]"
 MAP = (
     DifferentialPair("V1.rate", INTEGRAL, "rate_state", None),
     DifferentialPair("V1.n_hold[H2O]", AMOUNT, "holdup", "amount"),
@@ -255,13 +256,6 @@ def _owned_kind(vid: str, kind: str) -> Change:
     )
 
 
-def _rate_state_as_held(c: ContributionV2) -> ContributionV2:
-    """The integral declared a held attribute, by its pair and by its role; its row is a rate."""
-    found = _pairs((1, {"kind": "holdup", "holdup_kind": "attribute"}))(c)
-    owned = (replace(v, role="holdup") if v.vid == INTEGRAL else v for v in found.owned_variables)
-    return replace(found, owned_variables=tuple(owned))
-
-
 @pytest.mark.parametrize(
     ("change", "construct"),
     [
@@ -285,13 +279,13 @@ def test_what_x26_builds_is_refused(change: Change, construct: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("change", "reason"),
+    ("change", "reason", "row"),
     [
-        (lambda c: replace(c, differential_pairs=c.differential_pairs[:1]), "unpaired_row"),
-        (lambda c: replace(c, differential_pairs=c.differential_pairs[1:]), "unpaired_row"),
-        (_pairs((0, {"holdup_kind": "enthalpy"})), "holdup_kind"),
-        (_pairs((0, {"holdup_kind": "internal_energy"})), "holdup_kind"),
-        (_pairs((1, {"column": "S2~P"})), "unknown_column"),
+        (lambda c: replace(c, differential_pairs=c.differential_pairs[:1]), "unpaired_row", "rate"),
+        (lambda c: replace(c, differential_pairs=c.differential_pairs[1:]), "unpaired_row", HOLD),
+        (_pairs((0, {"holdup_kind": "enthalpy"})), "holdup_kind", HOLD),
+        (_pairs((0, {"holdup_kind": "internal_energy"})), "holdup_kind", HOLD),
+        (_pairs((1, {"column": "S2~P"})), "unknown_column", "rate"),
         (
             lambda c: replace(
                 c,
@@ -301,12 +295,14 @@ def test_what_x26_builds_is_refused(change: Change, construct: str) -> None:
                 ),
             ),
             "unknown_row",
+            "absent",
         ),
         (
             lambda c: replace(
                 c, differential_pairs=(*c.differential_pairs, c.differential_pairs[1])
             ),
             "repeated_row",
+            "rate",
         ),
         (
             lambda c: replace(
@@ -322,19 +318,19 @@ def test_what_x26_builds_is_refused(change: Change, construct: str) -> None:
                 ),
             ),
             "repeated_column",
+            "output",
         ),
-        (_pairs((0, {"kind": "rate_state", "holdup_kind": None})), "column_role"),
-        (_rate_state_as_held, "accumulation"),
-        (_owned_kind(INTEGRAL, "pressure"), "dimension"),
-        (_owned_kind(INTEGRAL, "integral(nothing)"), "dimension"),
+        (_pairs((0, {"kind": "rate_state", "holdup_kind": None})), "accumulation", HOLD),
+        (_owned_kind(INTEGRAL, "pressure"), "dimension", "rate"),
+        (_owned_kind(INTEGRAL, "integral(nothing)"), "dimension", "rate"),
     ],
 )
-def test_a_broken_map_is_refused(change: Change, reason: str) -> None:
-    assert _refused(change) == [f"differential_map_invalid({reason})"]
+def test_a_broken_map_is_refused(change: Change, reason: str, row: str) -> None:
+    assert _refused(change) == [f"differential_map_invalid({reason}, V1, {row})"]
 
 
 def test_a_steady_binding_with_a_differential_row_is_refused() -> None:
-    assert _refused(lambda c: c, "steady") == ["differential_map_invalid(steady_unit)"]
+    assert _refused(lambda c: c, "steady") == [f"differential_map_invalid(steady_unit, V1, {HOLD})"]
 
 
 def test_a_contents_point_names_its_volume_and_its_inputs() -> None:

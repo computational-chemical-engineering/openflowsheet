@@ -3077,13 +3077,19 @@ entries:
     family: refusal
     kind: bug
     complete: true
-    title: The differential map of a compiled problem is inconsistent
-    args: [reason]
-    params: {reason: {type: text, label: reason}}
-    summary: "The compiled problem's differential map is not valid ({reason!raw})."
-    why: "In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the pairs follow the order of the equations, and a pair's kind must match how its row accumulates. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. A steady problem has no map at all, not an empty one."
-    action: "Report it. OpenFlowsheet writes this map itself, so no input of yours can correct it."
+    title: A unit's map of its rates to its held amounts is wrong
+    args: [reason, instance, row]
+    params:
+      reason:   {type: text, label: reason}
+      # F7-FIX-A (F7-REVIEW-A, A6 note 1): the unit and its row, where one is known
+      instance: {type: text, optional: true, label: unit}
+      row:      {type: text, optional: true, label: equation of the unit}
+    summary: "The differential map[ of unit {instance!raw}] is not valid ({reason!raw}[, equation {row!raw}])."
+    why: "In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet."
+    action: "If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does."
     examples:
+      - params: {reason: column_role, instance: V-101, row: level_rate}
+      - params: {reason: holdup_layout, instance: V-101}
       - params: {reason: repeated_column}
 
   # ADR 0066 D7, A-6 (F7-WO3): `dynamic/index.py`.

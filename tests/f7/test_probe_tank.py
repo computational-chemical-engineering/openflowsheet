@@ -345,21 +345,28 @@ def _rate_of_a_pressure(c: ContributionV2) -> ContributionV2:
 
 
 @pytest.mark.parametrize(
-    ("change", "reason"),
+    ("change", "reason", "row"),
     [
-        (_columns(_exchanged), "volume_amounts"),
-        (_volume(_exchanged), "volume_amounts"),
-        (_all_attributes, "volume_amounts"),
-        (_rate_of_a_pressure, "column_role"),
-        (_volume(lambda amounts: amounts[:-1]), "volume_amounts"),
+        (_columns(_exchanged), "volume_amounts", 0),
+        (_volume(_exchanged), "volume_amounts", 0),
+        (_all_attributes, "volume_amounts", None),
+        (_rate_of_a_pressure, "column_role", "p_rate"),
+        (_volume(lambda amounts: amounts[:-1]), "volume_amounts", 4),
     ],
     ids=["pairs exchanged", "amounts exchanged", "all attributes", "algebraic", "one not held"],
 )
-def test_a_pair_with_the_wrong_column_is_refused(change: Any, reason: str) -> None:
-    """Each of these has the right dimensions, so nothing else in the compiler sees it."""
+def test_a_pair_with_the_wrong_column_is_refused(
+    change: Any, reason: str, row: int | str | None
+) -> None:
+    """Each of these has the right dimensions, so nothing else in the compiler sees it. `row` is a
+    row, or the place of an amount's."""
     layouts = [connection("S1"), connection("S2")]
     unit = _tank()
     decl = unit.declare(replace(probe_units.binding("V1", *layouts), parameters={}, mode="dynamic"))
     contribution = unit.contribute(decl, probe_units.wiring(*layouts), None, "dynamic")
     assert unit_problem(decl, contribution, KINDS) is None
-    assert unit_problem(decl, change(contribution), KINDS) == reason
+    named = contribution.differential_pairs[row].row if isinstance(row, int) else row
+    found = unit_problem(decl, change(contribution), KINDS)
+    assert found is not None and found.code == "differential_map_invalid"
+    params = {"reason": reason, "instance": "V1", "row": named}
+    assert dict(found.params) == {k: v for k, v in params.items() if v is not None}
