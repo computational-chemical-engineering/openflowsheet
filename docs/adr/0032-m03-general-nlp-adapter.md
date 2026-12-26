@@ -94,5 +94,6 @@ otherwise unchanged: METIS 5 or newer if any, no HSL, no object of CasADi's METI
 - On one platform identity: exact replay, as everywhere. An optimisation record replays without Ipopt.
 - Between platforms: `inspected_archived_results`, except between the two Linux platforms (ADR 0007 Amendment 3).
 - `KKT_POINT_VERIFIED` means the same on every platform, because the verifier is the base install's (D3).
-- Never claimed: equal iteration counts, equal evaluation counts, or equal last digits of an unverified start. Reproduction from run to run is claimed with `OMP_NUM_THREADS=1`; it is
-  measured on linux x86-64 only.
+- Never claimed: equal iteration counts, equal evaluation counts, or equal last digits of an unverified start. Nor, for a problem without a feasible point, whether a start ends by Ipopt's
+  infeasibility verdict or at its iteration limit. This holds between processors of one platform as between platforms. Reproduction from run to run is claimed with `OMP_NUM_THREADS=1`; it is
+  measured on all four platforms (four runs of NLP-1 each).
