@@ -90,7 +90,10 @@ def balances_of(
 ) -> tuple[Balance, ...]:
     """The balance of every conserved holdup column, in the differential map's order."""
     terms: dict[str, tuple[ConnectionTerm, ...]] = {}
+    closed: set[str] = set()
     for unit, decl in _declared(problem, holdups):
+        if not unit.binding.reactions:  # transfers are refused at compilation (A-5)
+            closed |= set(decl.amounts)
         connections = _connections(problem, unit)
         for k, column in enumerate(decl.amounts):
             terms[column] = tuple(_amount_terms(connections, decl.substream, k))
@@ -102,7 +105,8 @@ def balances_of(
         if pair.column not in terms:
             raise LedgerRefusedError(f"ledger_of_{pair.holdup_kind}")
     return tuple(
-        Balance(pair.column, pair.row, str(pair.holdup_kind), terms[pair.column]) for pair in held
+        Balance(p.column, p.row, str(p.holdup_kind), terms[p.column], p.column in closed)
+        for p in held
     )
 
 

@@ -11,8 +11,8 @@ the memory of the watch functions and the ledger, and ends the run.
 **Every end is typed.** `RunResult.end` is `None` at the horizon, else one of
 `event_location_failed`, `event_chattering`, `simultaneous_event_conflict`,
 `discrete_state_not_adjacent`, `holdup_dormancy_unsupported`, `reinitialisation_failed`,
-`time_step_refused`, `outlet_flow_reversal`, `dae_index_unsupported`
-or `construct_unavailable`. What was accepted before it is kept.
+`time_step_refused`, `outlet_flow_reversal`, `dae_index_unsupported`,
+`balance_source_unexplained` or `construct_unavailable`. What was accepted before it is kept.
 
 Every accepted state is handed out (`on_row`): `record.Recorder` makes the scenario's record of
 them.
@@ -244,6 +244,9 @@ class _Loop:
         ledger = self.result.ledger
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.h, solved.x, solved.rates)
+        column = ledger.unexplained(q)
+        if column is not None:
+            raise RunEndError(Coded("balance_source_unexplained", {"column": column}))
         row = HistoryRow(trial.t, trial.formula.order, solved.x, q)
         kept = self._settings.integrator.order + 1
         state.history = [row, *state.history][:kept]
