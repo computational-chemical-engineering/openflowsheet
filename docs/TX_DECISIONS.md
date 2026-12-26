@@ -197,7 +197,7 @@ The drum is F7's prototype (`tests/f7/cubic_drum.py`): five components, 26 bar, 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1e-4 | 57, 70 | 37.1 | 1.5 | 11.06991 | 62.29576 | 3.4e-14 | 9, 30, 18, 0, 0 |
 | 1e-5 | 79, 89 | 84.9 | 3.5 | 11.08161 | 62.28800 | 2.1e-14 | 11, 40, 22, 6, 0 |
-| 1e-6 | 106, 116 | **191** | 8.0 | 11.0817319 | 62.2882129 | 1.4e-14 | 12, 50, 26, 18, 0 |
+| 1e-6 | 106, 116 | **192** (191 against 1e-10) | 8.0 | 11.0817319 | 62.2882129 | 1.4e-14 | 12, 50, 26, 18, 0 |
 | 1e-8 | 177, 188 | (77 against 1e-10) | (3.2) | 11.0820874 | 62.2879890 | 1.5e-13 | 28, 52, 36, 28, 33 |
 | 1e-9 | 230, 241 | | | 11.0820877 | 62.2879887 | 1.8e-14 | 57, 40, 36, 29, 68 |
 | 1e-10 | 284, 295 | | | 11.0820883 | 62.2879883 | 3.0e-14 | 64, 41, 36, 39, 104 |
@@ -230,4 +230,4 @@ The drum is F7's prototype (`tests/f7/cubic_drum.py`): five components, 26 bar, 
 - **MEASURED TX-WO2b-9 (row test, refusals).** Largest defect over its bracket 2.2e-13 of the allowed 1e-11 (`drum.u_hold`, 1e-4); no `balance_row_not_closed`, no `not_converged`. With the proposal no step is rejected by the error test, and each run has one refused full step: `domain`, the liquid gone within it, at the last step before it leaves. It is halved (5 times at 1e-4, once at 1e-6) and located in 6 to 9 solves.
   Smallest h/s_0 0.026. FINDING TX-WO2-14 does not show: the two components that are absent stay at +0.0, and the worst closure is 1.5e-13.
 - **DECISION TX-WO2b-10.** `cases.finished` is the loop's run, taken out of `chosen`, so that the drum has the same one. Alternative: a copy.
-- **NOT VERIFIED.** TX-WO2b-1 to 9 but the first line of 1 rest on the proposal, not on the product. An open liquid outlet was run with `valve_void` (to 80 s, 118 steps, nothing rejected) but has no reference. A component that enters was not run.
+- **NOT VERIFIED.** The numbers of the drum past 11.08 s (TX-WO2b-1, 4, 5, 8 and 9) rest on the proposal, not on the product. An open liquid outlet was run with `valve_void` (to 80 s, 118 steps, nothing rejected) but has no reference. A component that enters was not run.
