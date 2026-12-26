@@ -22,6 +22,7 @@
   "jacobian-result.schema.json",
   "job-event.schema.json",
   "job.schema.json",
+  "kinetics-power-law-v1.schema.json",
   "message-catalogue.schema.json",
   "model-evidence.schema.json",
   "model-manifest-v2.schema.json",

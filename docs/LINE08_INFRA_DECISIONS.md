@@ -108,3 +108,26 @@ Measured (TR09, scratch clones, 2 workers):
 The three tried faults of M2 each select their check and FAIL (`corpus_identity` M7 1/52; `t08_support_matrix`;
 `e01_d04_inventory` "no D04 entry", for a new file under `src/openflowsheet/_data/assessment/`). `corpus_identity`,
 `t08_support_matrix`, `e01_d04_inventory` and `x10g_reference` pass. `s07_reference` (5595 s) was not run.
+
+## D08-T07-GC19 (2026-12-25): the T07 reference check judges again
+
+- **RULING (design lane, R-1295; T07 spec Note A8-1).** Option (b): the frozen `effect_classes` of `v17-c3` plus the list
+  `OPERATIONS_SINCE_C3` in `t07_reference.py` must equal the live non-`read` operations. Rejected: `operations.py` at the
+  campaign's commit (CI clones hold no history, and it could never fail again); a new reference document (no expected
+  value changes).
+- **DECISION T07-1.** One list. `tests/test_t07_v17_c3.py` reads it from the script's source and its own `POST_C3_WRITES`
+  is gone: X11-FIX extended that copy on 2026-12-17 and nobody saw that the script still failed. Alternative: two lists.
+  Reversible by: the literal in the test.
+- **DECISION T07-2.** The new claims are a group of their own, GC-21, counted in no document. A claim added to GC-19 or
+  GC-20 changes `generator_claims`, so the bytes of `t07_reference_c3.json` or `t07_reference_f8.json`.
+- **What had not run.** GC-20: 11 of 11. The six JSON files: all byte-identical, `t07_reference_c3.json` at `b839c85e...`
+  and `t07_reference_f8.json` at `2e1dccec...`. No second failure was hidden, and no reference value changed.
+- **Found: a missing input.** GC-20 reads `docs/decision-register.md`. The `inputs` of the row `t07_reference` were traced
+  on a run that stopped before GC-20, so they lacked it, and an edit of the register did not make the check due. Added.
+  `x10g_reference`, the other check that failed at that time, was traced again: its row is complete.
+- **Not in reach of the check.** A listed commit is checked for its form only. `_source_rows` sees rows written as
+  `_row("name", "right", ...)`; the test compares the imported `OPERATIONS`, so a row written another way fails there.
+
+Controls, tried: `operations.py` with an unlisted `execute` operation (one problem, named); the list with `fit_record`
+renamed and with its right changed (the test fails). GC-21 holds eight more in the script. The F7, TX, SCALE and X13 branches
+add no non-`read` operation today (15 on each, `fit_record` included).

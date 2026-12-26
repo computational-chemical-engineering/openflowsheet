@@ -180,7 +180,7 @@ def _fallback_value(model: MaterialModel, x: dict[str, float], inlet: str, outle
     sibling = model.detached()
     i, o = (ids(connection(c)) for c in (inlet, outlet))
     sibling.state_point(
-        "probe#ph", StateInputs((i["n"],), (i["h"], i["P"])),
+        "probe#ph", StateInputs(((i["n"],),), (i["h"], i["P"])),
         (("h", "specific_enthalpy"), ("P", "pressure")), SUBSTREAM,
         PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("T",)),
     )  # fmt: skip
@@ -188,7 +188,7 @@ def _fallback_value(model: MaterialModel, x: dict[str, float], inlet: str, outle
     sibling.open("probe#ph", ph)
     (t_seed,) = sibling.evaluate("probe#ph", ph).values
     sibling.state_point(
-        "probe#tp", StateInputs((o["n"],), ("T", o["P"])),
+        "probe#tp", StateInputs(((o["n"],),), ("T", o["P"])),
         (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
         PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
     )  # fmt: skip

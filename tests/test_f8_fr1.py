@@ -172,7 +172,11 @@ def _lowering_prefixes() -> list[str]:
 
 def _reaction_set(document: dict[str, Any]) -> None:
     document["reaction_sets"] = [
-        {"id": "rs", "reactions": [], "kinetics": {"kind": "power_law", "version": "1.0.0"}}
+        {
+            "id": "rs",
+            "reactions": [],
+            "kinetics": {"kind": "probe_unregistered", "version": "1.0.0"},
+        }
     ]
 
 

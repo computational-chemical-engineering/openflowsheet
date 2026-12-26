@@ -275,7 +275,7 @@ def register(
     count = len(model._compositions[substream].provider.describe().components)
     model.state_point(
         POINT,
-        StateInputs(tuple(f"n{c}" for c in range(count)), ("beta", "P")),
+        StateInputs((tuple(f"n{c}" for c in range(count)),), ("beta", "P")),
         XP_SPEC,
         substream,
         PhasePolicy("method", "equilibrium"),

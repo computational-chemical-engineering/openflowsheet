@@ -67,6 +67,11 @@ RULES = {
     "values_from form: structural, not manipulable, dimensionless, no values/min/max",
     "a values_from parameter needs reactions of multiplicity 1",
     "carried form: not structural, not manipulable, a material port",
+    # Amendment 13 and ADR 0066 D2 (F7-WO2a).
+    "a point's holdup amounts name a volume of its side",
+    "a point with amounts holdup declares inputs",
+    "every holdup_balance row has a variable of its kind's field",
+    "every state_rate row names an r variable of its state's kind",
 }
 
 
@@ -111,6 +116,7 @@ def test_the_schemas_are_draft_2020_12_registered_and_closed(name: str) -> None:
 def test_one_valid_fixture_per_d2_shape() -> None:
     assert {path.stem for path in VALID} == {
         "sink-minimal",
+        "drum-contents-point",
         "heater-energy-forms",
         "flash-point-routing",
         "exchanger-two-sides",
@@ -146,6 +152,21 @@ def test_every_d2_rule_has_an_invalid_fixture() -> None:
     rules = {_load(path)["rule"] for path in INVALID}
     assert rules >= RULES
     assert all(_load(path)["refusal"]["code"] == "extension_invalid" for path in INVALID)
+
+
+def test_a_steady_unit_needs_no_holdup_columns() -> None:
+    """ADR 0066 A-3: the holdup_balance row of a steady unit stays algebraic (it places PTC's mass
+    matrix, ADR 0008 D3), so its manifest declares no N or U; a dynamic one must."""
+    drum = _load(FIXTURES / "valid" / "drum-holdup-dynamic.json")
+    manifest = _load(FIXTURES / "valid" / "heater-energy-forms.json")
+    manifest["control_volumes"] = drum["control_volumes"]
+    for row, held in zip(manifest["rows"][:2], drum["rows"][:2], strict=True):
+        row["accumulation"] = held["accumulation"]
+    assert manifest["modes"] == ["steady"] and manifest["internal_variables"] == []
+    assert schema_errors("model-manifest-v2.schema.json", manifest) == []
+    assert manifest_problem(manifest) is None
+    manifest["modes"] = ["steady", "dynamic"]
+    assert manifest_problem(manifest) == "/rows/0/accumulation/holdup/kind"
 
 
 def test_the_variant_rule_reads_its_context_only() -> None:

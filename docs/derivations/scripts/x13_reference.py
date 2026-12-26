@@ -12,6 +12,7 @@ import json
 import math
 import random
 import sys
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,6 +20,7 @@ from types import SimpleNamespace
 import mpmath as mp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import x13_cases  # noqa: E402
 import x13_kernel as k  # noqa: E402
 from x13_kernel import (  # noqa: E402
     FL,
@@ -209,7 +211,7 @@ def starts(species, inlets, conserved, ideal):
 MEASURED: dict[str, dict] = {}
 
 
-def floor(name, species, feed, t, p, ideal, want, conserved=None, more=None):
+def floor(name, species, feed, t, p, ideal, want, conserved=None, more=None, limit=20):
     """The largest relative error of any amount in binary64 over every registered start; records the
     steps, and claims that every accepted step keeps G from rising above its rounding."""
     f, worst, rows = Face(species, ideal, FL), 0, {}
@@ -227,7 +229,7 @@ def floor(name, species, feed, t, p, ideal, want, conserved=None, more=None):
         )
     claim(f"{name}: binary64 from every start within 1e-12 relative", worst < 1e-12, str(worst))
     most = max(q["steps"] for q in rows.values())
-    claim(f"{name}: at most 20 steps from every start", most <= 20, str(rows))
+    claim(f"{name}: at most {limit} steps from every start", most <= limit, str(rows))
     MEASURED[name] = {
         "worst": float(worst),
         "steps": [min(q["steps"] for q in rows.values()), most],
@@ -1394,6 +1396,23 @@ def plug_flow():
     return out
 
 
+def record_claims():
+    """The records are M01's, L01's and S10's form of the same source (section 13.5)."""
+    claim(
+        "b_k of every record is a_(k+1) with its decimal exponent raised by 3k, rounded once",
+        all(
+            k.RECORDS[c]["b"]
+            == [float(Decimal(a).scaleb(3 * j)) for j, a in enumerate(d[5].split()[:5])]
+            for c, d in k.DATA.items()
+        ),
+    )
+    again = {c: k.record(c) for c in k.DATA}  # at 50 digits; k.RECORDS was made at 15
+    claim(
+        "h (2 decimals) and s (4 decimals) of every record are the polynomial's at 50 digits",
+        all(again[c][x] == k.RECORDS[c][x] for c in again for x in ("h", "s")),
+    )
+
+
 adiabatic_extent = None
 
 
@@ -1426,6 +1445,7 @@ def build():
             for c, d in k.DATA.items()
         },
     }
+    record_claims()
     doc["published"] = published()
     doc["structure"] = structure()
     doc["equilibrium"] = equilibria()
@@ -1439,6 +1459,30 @@ def build():
     doc["specified_enthalpy"] = specified_enthalpy(doc)
     doc["stirred_tank"] = stirred()
     doc["plug_flow"] = plug_flow()
+    lib = SimpleNamespace(claim=claim, s=s, kkt=kkt, floor=floor, measured=MEASURED)
+    doc["phase_changes"] = x13_cases.fixed(lib)
+    doc["joint"] = x13_cases.specified(lib)
+    x13_cases.controls(lib)
+    doc["plug_flow"]["PF5"] = x13_cases.ignition(lib, radau()[0])
+    doc["synthetic_records"] = {
+        c: dict(
+            zip(
+                (
+                    "elements",
+                    "molar_mass",
+                    "critical_temperature",
+                    "critical_pressure",
+                    "acentric_factor",
+                    "cp_b0_b4",
+                    "formation_ig_h",
+                    "formation_ig_s",
+                ),
+                v,
+                strict=True,
+            )
+        )
+        for c, v in k.SYNTHETIC.items()
+    }
     doc["claims"] = CLAIMS
     return json.dumps(doc, indent=1) + "\n"
 

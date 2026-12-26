@@ -315,7 +315,7 @@ def _stream_point(n: float, h: float, p: float) -> tuple[float, float, tuple[str
     model = material()
     model.state_point(
         "out",
-        StateInputs(("n",), ("h", "P")),
+        StateInputs((("n",),), ("h", "P")),
         (("h", "specific_enthalpy"), ("P", "pressure")),
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

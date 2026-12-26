@@ -167,6 +167,16 @@ function, a registered digest and Frank's carry extended to name it):
   `without_f6_cycle`; `D_21` = `01991c15…` (`tests/test_t08_w2_surface_digest.py`'s
   `F6_CYCLE_SERVED_SHA256`), onto X17's c_20 (`D_20` = `724a4809…`). It adds no tool and changes no
   description text, so item 4 is unchanged by it.
+- c_22, F7-A1 (ADR 0066 D3 and Amendment 1 A-3b; F7-WO1): the four quantity kinds `volume`, `time`,
+  `amount`, `energy` and one sentence in `list_models`' output schema, and the registry kind
+  `holdup_kind` in `list_capabilities`' and `get_job_result`'s schemas, stripped by
+  `tests/f7_schema_support.py`'s `without_f7`; `D_22` = `becc5077…`
+  (`tests/test_t08_w2_surface_digest.py`'s `F7_SERVED_SHA256`), onto F6-SATB's c_21. It adds no
+  tool and changes no description text, so item 4 is unchanged by it.
+- c_23, R-1166 (ADR 0082 D5; X13): the quantity kind `volumetric_reaction_rate` and one sentence in
+  `list_models`' output schema, stripped by `tests/x13_schema_support.py`'s `without_x13`; `D_23` =
+  `e55970a0…` (`tests/test_t08_w2_surface_digest.py`'s `X13_SERVED_SHA256`), onto F7's c_22. It
+  adds no tool and changes no description text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -522,6 +532,28 @@ def strip_f6_cycle(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f7(tools: Tools) -> Tools:
+    """s_22 (F7-A1): `tools` without the four dynamic quantity kinds, their sentence and the
+    registry kind `holdup_kind` (`f7_schema_support.without_f7`)."""
+    t08_rc._tests_on_path()
+    from f7_schema_support import without_f7  # noqa: PLC0415
+
+    stripped = without_f7(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
+def strip_x13(tools: Tools) -> Tools:
+    """s_23 (R-1166): `tools` without the kind of a reaction rate and its sentence
+    (`x13_schema_support.without_x13`)."""
+    t08_rc._tests_on_path()
+    from x13_schema_support import without_x13  # noqa: PLC0415
+
+    stripped = without_x13(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -660,6 +692,18 @@ LINKS: Final = (
         strip_f6_cycle,
         "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4",
     ),
+    Link(
+        "c_22",
+        "F7-A1",
+        strip_f7,
+        "becc507773bb7c736656b1e3cebc62c6f5d7a1c6323a2435263e30cb8c57b9b6",
+    ),
+    Link(
+        "c_23",
+        "R-1166",
+        strip_x13,
+        "e55970a09674ba09fe369c301d1f99871a91a2afb7bfe2078eded16a3139f5c3",
+    ),
 )
 
 
@@ -752,8 +796,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16, F8's c_17, PRISMA's c_19, X17's c_20 and F6-SATB's c_21 changed no file and added
-    none)."""
+    c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22 and X13's c_23
+    changed no file and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415

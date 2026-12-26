@@ -321,7 +321,7 @@ def test_refusals() -> None:
     """What SL-08 does not build is refused typed (I4); a solve outside the phase is a
     `DomainError` (an invalid trial state, never a silent extrapolation)."""
     model = model_of(WATER)
-    inputs = StateInputs(("n",), ("h", "P"))
+    inputs = StateInputs((("n",),), ("h", "P"))
     cases = (
         (PhasePolicy(("VAPOR", "LIQUID")), PH, "state_point_phases:discovery", "F5-WO1"),
         (PhasePolicy(("VAPOR",), "equilibrium"), PH, "state_point_phases:discovery", "F5-WO1"),

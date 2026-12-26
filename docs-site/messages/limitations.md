@@ -406,6 +406,46 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 - **Summary:** A number without a display kind or a display row stays SI under every preference: the stream table's `S_flow` (W/K), `V_flow` (m³/s), `rho` (kg/m³), `v` (m³/mol) and `molar_mass`, and every message number without a quantity kind.
 
+<a id="L-X13-1"></a>
+
+## `L-X13-1`: L-X13-1
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** `std.gibbs_reactor` and `std.equilibrium_reactor` (and reversible kinetics) need, for every reacting component, h with a formation enthalpy, s with an absolute entropy and ln φ from one method: the cubic `cubic.pr-v1`, on records that state s°. No shipped record states an absolute entropy, and the X13 records (`benchmarks/x13/components.yaml`) are a checkout file, not package data. The shipped records' ideal-gas heat capacities hold over 200–1000 K; heat capacities above 1000 K are not provided, so a state outside is refused by the method's domain (industrial reforming at 1100–1200 K included). No condensed solid and no equilibrium with ions: a reacting component anchored on a solid form is refused (`condensed_phase_unsupported`), a charged one too (`charged_reaction_unsupported`), and a Gibbs result for CH4 or CO without C(s) in the list can be metastable against carbon. No approach temperatures and no dynamics. No accuracy against plant or laboratory data is claimed; Peng–Robinson with k_ij = 0 is off by 4 % at 100 atm and 8 % at 200 atm for ammonia.
+
+<a id="L-X13-2"></a>
+
+## `L-X13-2`: L-X13-2
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** `std.equilibrium_reactor` takes declared, two-sided, independent reactions that conserve a positively weighted amount: dependent ones are refused (`reactions_dependent`), ones with no positive weights `reactions_not_conservative`, one with only products or only reactants `references_invalid(<instance>, one_sided)`. Its domain and phases are those of L-X13-1.
+
+<a id="L-X13-3"></a>
+
+## `L-X13-3`: L-X13-3
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** `std.cstr` has one rate law, `power_law` 1.0.0, per reactor volume, in one phase (a point with two phases is refused `reaction_phase_ambiguous`). Every order, and for a reversible reaction every reverse order, is 0 or at least 1: orders between 0 and 1 and negative orders are refused (`rate_order_unsupported`). `reversible` requires `driving: fugacity` and so the data of L-X13-1; an irreversible partial-pressure rate needs only h. No Langmuir–Hinshelwood or `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned, `relative`) with a right state. An irreversible reaction at almost full conversion is UNVERIFIED for that relative number alone, and no notice says why.
+
+<a id="L-X13-4"></a>
+
+## `L-X13-4`: L-X13-4
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`, and that check does not bound the error unless two doublings gain a factor of 4.
+
 <a id="L01"></a>
 
 ## `L01`: L01

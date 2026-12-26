@@ -257,6 +257,9 @@ order = [
     "openflowsheet.assessment",
     "openflowsheet.studies.nlp.tolerances",
     "openflowsheet.adapters",
+    # ADR 0066 (F7-WO3, DECISION F7-WO3-7): runs in time; reads `verify`'s rcond1 estimate (D7),
+    # `graph`'s matching and `registry`'s `Coded`; `application` starts it.
+    "openflowsheet.dynamic",
     "openflowsheet.verify",
     "openflowsheet.run",
     "openflowsheet.models.syn001.column_unit",
@@ -284,6 +287,8 @@ order = [
     "openflowsheet.units_v2.templates",
     # ADR 0062 D2 (F2-WO1): the provider-level state types, re-exported by `thermo`.
     "openflowsheet.material",
+    # ADR 0082 (X13): the reaction equilibrium kernel; reads `methods` only, and `phase` reads it.
+    "openflowsheet.reaction",
     "openflowsheet.graph",
     "openflowsheet.numerics",
     "openflowsheet.compile",

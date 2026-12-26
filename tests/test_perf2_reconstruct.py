@@ -67,6 +67,11 @@ PRIOR_REGISTRY_PIN: Final = "817b5dd0459fe217f2c39d563bbe3784a2c8d87e4802ad0e47e
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
 WITH_STAB1_REGISTRY_PIN: Final = "a83364357cf9600fdeba600d5a0be10c6b98dcb32929728f60e4096cb01b295b"
+#: The kinds F7-WO1 registered after PERF-2 (ADR 0066 D3, `units.json`), left out as W3's units are.
+F7_HOLDUP_KINDS: Final = frozenset(
+    ("holdup_kind", name, "1.0.0")
+    for name in ("amount", "angular_momentum", "attribute", "internal_energy", "wall_energy")
+)
 #: The unit W3-WO2b registered after PERF-2 (ADR 0065 Amendment 9-7, `std.json`), left out with
 #: STAB1's trial set: the pins above stay the registries without it.
 W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
@@ -78,6 +83,17 @@ F6_WO7B_REGISTERED: Final = frozenset(
     {("unit_model", "std.pid", "1.0.0"), ("discrete_coordinate", "controller_regime", "1.0.0")}
 )
 W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR}) | F6_WO7B_REGISTERED
+#: The reactors and the kinetics kind X13-UNITS registered after PERF-2 (ADR 0082), left out
+#: likewise.
+X13_UNITS: Final = frozenset(
+    {
+        ("unit_model", "std.gibbs_reactor", "1.0.0"),
+        ("unit_model", "std.equilibrium_reactor", "1.0.0"),
+        ("unit_model", "std.cstr", "1.0.0"),
+        ("unit_model", "std.pfr", "1.0.0"),
+        ("kinetics_kind", "power_law", "1.0.0"),
+    }
+)
 #: The `property_source`s X17-WO2 and X17-WO3 registered after PERF-2 (S-KG, S-CP; left out
 #: with STAB1's trial set and W3's units, so the pins above do not move for them).
 X17_SOURCES: Final = frozenset(
@@ -301,7 +317,9 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # `legacy-yaml` is (F6GAP rulings A3 §11.2 item 6). F6GAP GAP-1 added `flash:PBETA` to two
     # composed methods' `provides` (rulings §2.5): P0's lists are restored, named. X17-WO2 and
     # X17-WO3 registered the two transport sources after PERF-2: left out as W3's units are.
-    later = W3_UNITS | X17_SOURCES
+    # F7-WO1 registered the five holdup kinds after PERF-2 (ADR 0066 D3): left out likewise.
+    # X13-UNITS registered the two equilibrium reactors after PERF-2 (ADR 0082): left out too.
+    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS | X13_UNITS
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *later}), "PRISMA-WO2"
     # F6-WO7d filled three P0 units' heat ports (ADR 0065 D11): P0's payloads restored, named.
     moved_by: dict[str, Any] = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
@@ -808,6 +826,95 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for X13-CLOSE2 (`docs/X13_DECISIONS.md` "X13-CLOSE2-PIN"): `model_version` follows
+#: `compiler_sha256` (0584013d -> 3af63d52), nothing else: `units_v2/manifest.py` is the one source
+#: file that differs from a71357ffa, where every pin held; x_sha256 equal on all four. F4 unmoved.
+X13_CLOSE2_MOVED: Final = {
+    "F1-cold-1": "27f83535da70d885b2cfbb91287cb0cbb9538ddbe90785dc7a66972ed22d3852",
+    "F1-replay-1": "27f83535da70d885b2cfbb91287cb0cbb9538ddbe90785dc7a66972ed22d3852",
+    "F5D-cold-1": "132d9c7f6be1cc2c3fe0840d64baf5947a75137c960c0671551fed53df496454",
+}
+#: Re-taken for X13-WO10 (`docs/X13_DECISIONS.md` "X13-WO10-PIN"): `model_version` follows
+#: `compiler_sha256` (d44d603b -> 0584013d), nothing else: with the source hashes of 170e08a4a and
+#: its module set every sample keeps `X13_WO3E_MOVED`, x_sha256 equal on all four. F4 unmoved.
+X13_WO10_MOVED: Final = {
+    "F1-cold-1": "18f3bdbe936689f31abe76da4293120b629d767b1e7a78e7100a0572599c7057",
+    "F1-replay-1": "18f3bdbe936689f31abe76da4293120b629d767b1e7a78e7100a0572599c7057",
+    "F5D-cold-1": "a684656c628dd6cd66f1339747a2a764c17f795e521dd47ec894d6cd843b621c",
+}
+#: Re-taken for X13-WO9 (`docs/X13_DECISIONS.md` "X13-WO9-PIN"): `model_version` follows
+#: `compiler_sha256` (0c438136 -> d44d603b), nothing else: with the source hashes of 170e08a4a and
+#: its module set every sample keeps `X13_WO3E_MOVED`, x_sha256 equal on all four. F4 unmoved.
+X13_WO9_MOVED: Final = {
+    "F1-cold-1": "4f4af157e22d1a7b595097721f29c7a0c640e1182d7496e755029635d651bb92",
+    "F1-replay-1": "4f4af157e22d1a7b595097721f29c7a0c640e1182d7496e755029635d651bb92",
+    "F5D-cold-1": "66121ddcab7ad680c1776bb257590c1d766f365e634a712e9da8404c5e8e2afd",
+}
+#: Re-taken for X13-UNITS part 3 (`docs/X13_DECISIONS.md` "X13-UNITS-PIN3"): `model_version` follows
+#: `compiler_sha256` (004d78b0 -> 0c438136), nothing else: with the source hashes of 170e08a4a and
+#: its module set every sample keeps `X13_WO3E_MOVED`, x_sha256 equal on all four. F4 unmoved.
+X13_UNITS3_MOVED: Final = {
+    "F1-cold-1": "05ebe7f37a114f6bfd6bed71786991debef67befc3a9a3f37c6797af726e582d",
+    "F1-replay-1": "05ebe7f37a114f6bfd6bed71786991debef67befc3a9a3f37c6797af726e582d",
+    "F5D-cold-1": "0fafa7cc0fb22bd93a528f299c2460441fb7c45983f936ca312aae26d0a4876c",
+}
+#: Re-taken for X13-UNITS part 2 (`docs/X13_DECISIONS.md` "X13-UNITS-PIN2"): `model_version` follows
+#: `compiler_sha256` (a8be83c1 -> 004d78b0), nothing else: with the source hashes of 170e08a4a and
+#: its module set every sample keeps `X13_WO3E_MOVED`, x_sha256 equal on all four. F4 unmoved.
+X13_UNITS2_MOVED: Final = {
+    "F1-cold-1": "2b99d15c64e085a57a1c3afdc8f1786551f1c581de950f9ae3c517c3b06df4e7",
+    "F1-replay-1": "2b99d15c64e085a57a1c3afdc8f1786551f1c581de950f9ae3c517c3b06df4e7",
+    "F5D-cold-1": "353f676842ceebfbeaa90620c0645d99a285ca99027672eaca30d1643280dd3d",
+}
+#: Re-taken for X13-UNITS (`docs/X13_DECISIONS.md` "X13-UNITS-PIN"): `model_version` follows
+#: `compiler_sha256` (a77655f2 -> a8be83c1), nothing else: with the base tree's source hashes every
+#: sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+X13_UNITS_MOVED: Final = {
+    "F1-cold-1": "00171f33c477f59c0034882b3d3f0ce4ba9ab13c03f87594ee209c23c2068581",
+    "F1-replay-1": "00171f33c477f59c0034882b3d3f0ce4ba9ab13c03f87594ee209c23c2068581",
+    "F5D-cold-1": "97fd1e37b42ba4947cfce21cbadc6530f6dbbf3d458154ebfb15dce2743249e6",
+}
+#: Re-taken for X13-WO3e (`docs/X13_DECISIONS.md` "X13-WO3e-PIN"): `model_version` follows
+#: `compiler_sha256` (fbd0293b -> a77655f2), nothing else: with wp/F7's source hashes and module set
+#: every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+X13_WO3E_MOVED: Final = {
+    "F1-cold-1": "f491d60883628b57b91308d139832bb633e9bcb684412b2cc4844d98cdbc924f",
+    "F1-replay-1": "f491d60883628b57b91308d139832bb633e9bcb684412b2cc4844d98cdbc924f",
+    "F5D-cold-1": "7a4eb1f9c9b9512797b306fe1d53a4293cc428dd34a9fc0fd8468e8387902e56",
+}
+#: Re-taken for F7-WO2c (`docs/F7_DECISIONS.md` "F7-WO2c-PIN"): `model_version` follows
+#: `compiler_sha256` (fdb84c4b -> fbd0293b), nothing else: with the base tree's source hashes and
+#: module set every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO2C_MOVED: Final = {
+    "F1-cold-1": "59d553ba145bff6938317f8aea16d01221a474b9486a87b61c035e9bb4f2993d",
+    "F1-replay-1": "59d553ba145bff6938317f8aea16d01221a474b9486a87b61c035e9bb4f2993d",
+    "F5D-cold-1": "a23cb881f8e88018112c07d5f418377fccd7ec6046ec24d5a988d3c919a29e29",
+}
+#: Re-taken for F7-WO4 (`docs/F7_DECISIONS.md` "F7-WO4-PIN"): `model_version` follows
+#: `compiler_sha256` (e9f207f5 -> fdb84c4b), nothing else: with the base tree's source hashes and
+#: module set every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO4_MOVED: Final = {
+    "F1-cold-1": "3b3cee6cd0c95839a678d436e77a1759a586256af380a1798150f1a09e5989c4",
+    "F1-replay-1": "3b3cee6cd0c95839a678d436e77a1759a586256af380a1798150f1a09e5989c4",
+    "F5D-cold-1": "ad48145bd9a7eaa38a34433b774a247d907cb3f87ef970682b818620f29e8e7a",
+}
+#: Re-taken for F7-WO2a (`docs/F7_DECISIONS.md` "F7-WO2a-PIN"): `model_version` follows
+#: `compiler_sha256` (2a5ffb57 -> e9f207f5), nothing else: with the base tree's source hashes and
+#: module set every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO2A_MOVED: Final = {
+    "F1-cold-1": "0be2b7970248d5465b609ad5ca9292db6e6a1945fb88bc2a66493b69155da658",
+    "F1-replay-1": "0be2b7970248d5465b609ad5ca9292db6e6a1945fb88bc2a66493b69155da658",
+    "F5D-cold-1": "71371baef59a3758cacb45781cde28705221d7746b6f71dfe16dfa8a79803626",
+}
+#: Re-taken on wp/F7 (F7-WO1, `docs/F7_DECISIONS.md` "F7-WO1-PIN2"): `model_version` follows
+#: `compiler_sha256` (1d8b9be7 -> 2a5ffb57) and the `implementation_sha256` of the `composed.*`
+#: rows, whose sets hold `compiled.py` and `registry/descriptor.py`; nothing else: with the base
+#: tree's source hashes every sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
+F7_WO1_MOVED: Final = {
+    "F1-cold-1": "50705c43018a2800f593b2c6490c22410990fe12dee63eddd118c21fdec48bf9",
+    "F1-replay-1": "50705c43018a2800f593b2c6490c22410990fe12dee63eddd118c21fdec48bf9",
+    "F5D-cold-1": "f618066eefd32b8508aa8b9941357d2668e3f000b0f7e7365bd5561178d9d8fa",
+}
 #: Re-taken once at the merged F6 head (F6-INTEG3, `docs/F6_DECISIONS.md` "F6-INTEG3-PIN"): F4, F5
 #: and X17 merged into wp/F6-INT. `model_version` follows `compiler_sha256` (a5192e85 -> 1d8b9be7)
 #: and the method rows' `implementation_sha256` (`composed.iapws95-v1` ba6fd3dd -> eac2a284,
@@ -886,6 +993,17 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    X13_CLOSE2_MOVED,
+    X13_WO10_MOVED,
+    X13_WO9_MOVED,
+    X13_UNITS3_MOVED,
+    X13_UNITS2_MOVED,
+    X13_UNITS_MOVED,
+    X13_WO3E_MOVED,
+    F7_WO2C_MOVED,
+    F7_WO4_MOVED,
+    F7_WO2A_MOVED,
+    F7_WO1_MOVED,
     F6_INTEG3_MOVED,
     F6_SATB_MOVED,
     F6_WO9A_MOVED,

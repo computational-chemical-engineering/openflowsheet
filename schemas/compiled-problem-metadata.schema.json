@@ -72,6 +72,14 @@
     },
     "constants_sha256": {
       "$ref": "#/$defs/sha256"
+    },
+    "differential_map": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/differential_pair"
+      },
+      "description": "ADR 0066 D4: the differential rows of a dynamic problem, each with the column whose time derivative it gives, in `equation_ids` order. Absent for a steady problem, never empty. The rules relating it to the id lists and `row_accumulation` are `check_metadata_document`'s (`differential_map_invalid`)."
     }
   },
   "$defs": {
@@ -90,14 +98,70 @@
         "exclusiveMinimum": 0
       }
     },
+    "differential_pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "column",
+        "kind",
+        "holdup_kind"
+      ],
+      "properties": {
+        "row": {
+          "type": "string",
+          "minLength": 1
+        },
+        "column": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "holdup",
+            "rate_state"
+          ]
+        },
+        "holdup_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "holdup"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "holdup_kind": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "holdup_kind": {
+            "type": "null"
+          }
+        }
+      },
+      "description": "ADR 0066 D4: `holdup_kind` is the registered holdup kind of a `holdup` pair, and null for a `rate_state` pair."
+    },
     "accumulation": {
       "enum": [
         "algebraic",
         "zero_holdup_balance",
         "holdup_balance",
+        "state_rate",
         "absent"
       ],
-      "description": "ADR 0008 D3. `absent` is for a row whose accumulation genuinely cannot be known \u2014 one produced by an opaque evaluator. A row the compiler itself authors, such as a tear or a specification-promotion row, is `algebraic`, because the compiler wrote it and knows."
+      "description": "ADR 0008 D3. `absent` is for a row whose accumulation genuinely cannot be known \u2014 one produced by an opaque evaluator. A row the compiler itself authors, such as a tear or a specification-promotion row, is `algebraic`, because the compiler wrote it and knows. `state_rate` (ADR 0066 D3) is a differential row whose state is not conserved; no steady row carries it."
     },
     "capabilities": {
       "type": "object",

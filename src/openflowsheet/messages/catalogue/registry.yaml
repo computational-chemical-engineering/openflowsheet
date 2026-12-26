@@ -196,6 +196,20 @@ entries:
     examples:
       - params: {id: lca, extra: lca}
 
+  # ADR 0066 D3 (F7-WO1): an extension package holds a descriptor of kind `holdup_kind`.
+  - code: holdup_kind_builtin_only
+    family: refusal
+    kind: input
+    complete: true
+    title: An extension declares a holdup kind
+    args: [id]
+    params: {id: {type: text, label: holdup kind}}
+    summary: "Extension descriptor {id!raw} declares a holdup kind, so its package is not loaded."
+    why: "A holdup kind says which conserved quantity a control volume stores. The conservation ledger, the scales and the restart after an event all depend on it, so the kinds are the ones built into OpenFlowsheet: component amounts, attributes, internal energy, wall energy and angular momentum."
+    action: "Remove the descriptor and use one of the built-in holdup kinds. To store another conserved quantity, propose the new kind to the project."
+    examples:
+      - params: {id: acme.surface-charge}
+
   # D8: `register` on a closed registry, a programming error.
   - code: registry_closed
     family: refusal

@@ -94,7 +94,7 @@ class TurbineToy:
         self.model: MaterialModel = model_of(WATER)
         self.model.state_point(
             POINT,
-            StateInputs(("isen_n0",), ("isen_s", "isen_P")),
+            StateInputs((("isen_n0",),), ("isen_s", "isen_P")),
             PS,
             SUBSTREAM,
             PhasePolicy("method", "equilibrium"),

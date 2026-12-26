@@ -140,6 +140,14 @@ checks:
     inputs: [benchmarks/**, schemas/*, src/openflowsheet/**, tests/*]
     cost_s: 3.8
     expect: 0
+  - id: f7_absent
+    argv: [python, docs/derivations/scripts/f7_absent.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [docs/derivations/scripts/f7_absent.json]
+    inputs: [docs/derivations/scripts/f7_absent.py]
+    cost_s: 33
+    expect: 0
   - id: f7_rulings
     argv: [python, docs/derivations/scripts/f7_rulings.py, "--check"]
     env: {}
@@ -643,6 +651,7 @@ checks:
       - docs/derivations/scripts/t07_reference_f8.json
     inputs:
       - benchmarks/t07/**
+      - docs/decision-register.md
       - docs/derivations/*.md
       - docs/derivations/T07-v17-tasks-spec.md
       - docs/derivations/V17-c3-registration.md
@@ -899,6 +908,37 @@ checks:
     inputs: [benchmarks/x11/tables/*, src/openflowsheet/*]
     cost_s: 2.7
     expect: 0
+  - id: x13_ignition
+    argv: [python, docs/derivations/scripts/x13_ignition.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [docs/derivations/scripts/x13_ignition.json]
+    inputs: [docs/derivations/scripts/x13_kernel.py]
+    cost_s: 60
+    expect: 0
+  - id: x13_records
+    argv: [python, docs/derivations/scripts/x13_records.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x13/components.yaml]
+    inputs:
+      - benchmarks/l01/components.yaml
+      - benchmarks/m01/components.yaml
+      - benchmarks/s07/components.yaml
+      - docs/derivations/scripts/x13_reference.json
+    cost_s: 0.4
+    expect: 0
+  - id: x13_records_vetting
+    argv: [python, docs/derivations/scripts/x13_records_vetting.py, "--check"]
+    env: {}
+    requires: [cantera, coolprop]
+    outputs: [benchmarks/x13/records-vetting.json]
+    inputs:
+      - benchmarks/l01/components.yaml
+      - benchmarks/m01/components.yaml
+      - benchmarks/x13/components.yaml
+    cost_s: 2.7
+    expect: 0
   - id: x13_reference
     argv: [python, docs/derivations/scripts/x13_reference.py, "--check"]
     env: {}
@@ -906,6 +946,14 @@ checks:
     outputs: [docs/derivations/scripts/x13_reference.json]
     inputs: [docs/derivations/scripts/x13_kernel.py]
     cost_s: 118
+    expect: 0
+  - id: x13_shrink
+    argv: [python, docs/derivations/scripts/x13_shrink.py, "--check"]
+    env: {}
+    requires: []
+    outputs: []
+    inputs: [docs/derivations/scripts/x13_shrink.py]
+    cost_s: 0.6
     expect: 0
   - id: x17_oracle
     argv: [python, docs/derivations/scripts/x17_oracle.py, "--check"]

@@ -547,7 +547,7 @@ def _std_streams(
         pid = f"f6eq:{name}"
         model.state_point(
             pid,
-            StateInputs(amount_ids, (f"{pid}:h", f"{pid}:P")),
+            StateInputs((amount_ids,), (f"{pid}:h", f"{pid}:P")),
             _SPEC_HP,
             layout.substreams[0].substream,
             PhasePolicy("method", "equilibrium"),
@@ -575,11 +575,19 @@ def _amount_ids(run: Any) -> dict[str, tuple[str, ...]]:
     }
 
 
+def _stream_amounts(point: Any) -> tuple[str, ...]:
+    """The amount ids of a point that is at one stream; a point of several inlets is refused."""
+    if len(point.inputs.inlets) != 1:
+        raise ValueError(f"a point of {len(point.inputs.inlets)} inlets is at no one stream")
+    return point.inputs.inlets[0]
+
+
 def _at_connections(point: Any, amounts: Mapping[str, tuple[str, ...]]) -> list[str]:
     """The connections a run's own point is at (review S5; F6GAP rulings A4 §12.5): its amount
     variables are `c`'s and its P variable is `c~P`. Any other point is a content point."""
     p_id = point.inputs.spec[1]
-    return [c for c, n in amounts.items() if n == point.inputs.n and p_id == f"{c}~P"]
+    own = _stream_amounts(point)
+    return [c for c, n in amounts.items() if n == own and p_id == f"{c}~P"]
 
 
 def _own_pi(run: Any, siblings: Mapping[str, Stream]) -> tuple[dict[str, Stream], list[str]]:
@@ -604,7 +612,7 @@ def _own_pi(run: Any, siblings: Mapping[str, Stream]) -> tuple[dict[str, Stream]
         if not targets:
             continue
         evaluation = model.evaluate(
-            pid, tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+            pid, tuple(at[v] for v in (*point.inputs.amounts, *point.inputs.spec))
         )
         rendered = model.signature(pid)
         if rendered is None:
@@ -661,14 +669,14 @@ def _own_points(
             continue
         if content:
             mine = outlets.get(pid.partition("#")[0], [])
-            inlet = any(n == point.inputs.n for n in amounts.values())
+            inlet = any(n == _stream_amounts(point) for n in amounts.values())
             if not inlet or p_id not in {f"{c}~P" for c in mine}:
                 continue
             targets = [c for c in mine if not streams[c].dormant]
         if not targets:
             continue
         evaluation = model.evaluate(
-            pid, tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+            pid, tuple(at[v] for v in (*point.inputs.amounts, *point.inputs.spec))
         )
         rendered = model.signature(pid)
         if rendered is None:

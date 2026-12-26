@@ -183,11 +183,11 @@ workorders:
     source: 'docs/X13_DECISIONS.md, X13-WO12-KC2 and -A34'
     closes: ['A18, A25 and A34 hold on every platform']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 174
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-D08-X13-R8.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:266'
     merge: null
     note: 'before the next push of wp/X13'
   - id: 'X13-WO13'
@@ -816,10 +816,23 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
     closes: ['review of the step loop, events, ledger']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 211
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-REVIEW-B.md'
+    judgment: 'docs/LINE08_DECISIONS.md:259'
+    merge: null
+    note: 'before the merge of wp/F7'
+  - id: 'F7-FIX-C'
+    aliases: []
+    package: 'F7'
+    source: 'docs/reviews/LINE08-F7-review-B.md (wp/F7)'
+    closes: ['B1 to B6, B8 and the rulings of F7-REVIEW-B']
+    lane: Opus
+    status: briefed
+    order: 213
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-C.md'
     judgment: null
     merge: null
     note: 'before the merge of wp/F7'
@@ -829,10 +842,23 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
     closes: ['review of jobs, stored files, public interface']
     lane: reviewer
-    status: briefed
+    status: judged-pass
     order: 212
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-REVIEW-C.md'
+    judgment: 'docs/LINE08_DECISIONS.md:262'
+    merge: null
+    note: 'before the merge of wp/F7'
+  - id: 'F7-FIX-D'
+    aliases: []
+    package: 'F7'
+    source: 'docs/reviews/LINE08-F7-review-C.md (wp/F7)'
+    closes: ['C-1 to C-12, C-14, C-15 of F7-REVIEW-C; ADR 0066 Amendment 2 as Proposed']
+    lane: Opus
+    status: briefed
+    order: 214
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-D.md'
     judgment: null
     merge: null
     note: 'before the merge of wp/F7'
@@ -842,11 +868,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['close-out; E-F7-5 (a), (c) and E-F7-6 to X26']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 210
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:269'
     merge: null
     note: ''
   - id: 'D08-TX'
@@ -1102,11 +1128,24 @@ workorders:
     source: 'docs/design/TX-design.md section 11 (R5)'
     closes: ['decides whether TX-WO2d builds S_g']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 192
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2e.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:257'
+    merge: null
+    note: 'before the card of ADR 0083 Proposed Amendment 1'
+  - id: 'TX-WO2f'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 11 (R5)'
+    closes: ['decides whether TX-WO2d builds S_g']
+    lane: Opus
+    status: judged-miss
+    order: 193
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO2f.md'
+    judgment: 'docs/LINE08_DECISIONS.md:268'
     merge: null
     note: 'before the card of ADR 0083 Proposed Amendment 1'
   - id: 'TX-WO2d'
@@ -1121,7 +1160,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'needs D08-TX-R5 and TX-WO2c'
+    note: 'S_g with the kept iteration (TX-WO2f missed); needs a brief'
   - id: 'F7-FIX-B'
     aliases: []
     package: 'F7'
@@ -1291,17 +1330,69 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:249'
     merge: null
     note: 'then executed on the card; building it is a card of its own'
+  - id: 'X07B-7'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['the kill chain on Windows, K1 to K5']
+    lane: Opus
+    status: briefed
+    order: 253
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-7.md'
+    judgment: null
+    merge: null
+    note: 'at most three test runs on Windows, then stop'
+  - id: 'X07B-8'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['the reactor environment on every platform']
+    lane: Sonnet
+    status: open
+    order: 254
+    branch: 'wp/X07b-WIN'
+    brief: null
+    judgment: null
+    merge: null
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-9'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['admission: E1, E2, R1 to R4 per platform']
+    lane: Opus
+    status: open
+    order: 255
+    branch: 'wp/X07b-WIN'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs X07B-7, X07B-8, X07B-4; 0.8.0 does not wait for it'
+  - id: 'X07B-10'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['documents, envelope, evidence, then one review']
+    lane: Sonnet
+    status: open
+    order: 256
+    branch: 'wp/X07b-WIN'
+    brief: null
+    judgment: null
+    merge: null
+    note: '0.8.0 does not wait for it'
   - id: 'X07B-3a'
     aliases: []
     package: 'X07b'
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environment record in audited_solver; G4']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 242
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-3a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:261'
     merge: null
     note: 'needs X07B-1, X07B-2'
   - id: 'X07B-3b'
@@ -1593,6 +1684,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD2.md
   - docs/briefs/LINE08-TX-CARD.md
   - docs/briefs/LINE08-X07B-C1-CARD.md
+  - docs/briefs/LINE08-F7-CARDS.md
 
 non_wo_merges:
   - merge: '57ebf1aa'

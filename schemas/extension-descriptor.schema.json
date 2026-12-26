@@ -48,7 +48,8 @@
         "revision_section",
         "semantic_role",
         "equipment_class",
-        "message_entries"
+        "message_entries",
+        "holdup_kind"
       ]
     },
     "id": {
@@ -728,6 +729,46 @@
         "description": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "payload_holdup_kind": {
+      "description": "ADR 0066 D3 (F7-WO1): what a `holdup_balance` row holds. `material` is false for a holdup that no material connection carries (a wall, a rotor). `quantity_kind` is null where no registered quantity kind fits, `dimension` (SI exponents, ADR 0001 D1.2) where it is the held attribute's. `datum` says whose zero an energy is measured from: the material convention's or one the unit declares. Built-in only: an extension's descriptor of this kind is refused `holdup_kind_builtin_only`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "material",
+        "quantity_kind",
+        "dimension",
+        "datum"
+      ],
+      "properties": {
+        "material": {
+          "type": "boolean"
+        },
+        "quantity_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "dimension": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "datum": {
+          "enum": [
+            "convention",
+            "unit_local"
+          ]
         }
       }
     },

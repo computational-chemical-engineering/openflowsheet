@@ -172,7 +172,7 @@ def code_facts() -> dict[str, Any]:
     from openflowsheet.application.revision_binding import SELECTABLE_BASES
     from openflowsheet.orchestrator.policies import APPLICATION_POLICIES
     from openflowsheet.thermo.syn001 import Syn001Provider
-    from openflowsheet.units import CONVERSION_ROWS
+    from openflowsheet.units import CONVERSION_ROWS, LATER_CONVERSION_ROWS
 
     described = Syn001Provider().describe()
     pythons, architectures = _ci()
@@ -181,7 +181,9 @@ def code_facts() -> dict[str, Any]:
         "models": sorted(MODEL_BUILDERS),
         "synthetic_models": _synthetic_models(variants, MODEL_BUILDERS),
         "policies": sorted(APPLICATION_POLICIES),
-        "unit_spellings": sorted([kind, unit] for kind, unit in CONVERSION_ROWS),
+        "unit_spellings": sorted(
+            [kind, unit] for kind, unit in CONVERSION_ROWS.keys() - LATER_CONVERSION_ROWS
+        ),
         "adr_0016_spellings": _adr_0016_spellings(),
         "providers": sorted({basis.provider_id for basis in SELECTABLE_BASES}),
         "scanned_providers": _scanned_providers(),

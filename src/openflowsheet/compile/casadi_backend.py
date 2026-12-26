@@ -374,6 +374,7 @@ class CasadiCompiledProblem:
                 hessian="absent",
             ),
             constants_sha256=constants_sha256(spec.parameters, spec.parameter_ids),
+            differential_map=spec.differential_map,
         )
 
     # -- the frozen boundary ---------------------------------------------------------------

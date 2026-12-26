@@ -132,6 +132,8 @@ def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> N
         (VariableId(("T1", "U1"), "W", ("shaft",)), "T1/U1~W[shaft]"),
         (VariableId(("U1",), "x", ("eta",)), "U1~x[eta]"),
         (VariableId(("R1",), "xi", ("rx.1",)), "R1~xi[rx.1]"),
+        (VariableId(("U1",), "x", ("a", "1")), "U1~x[a][1]"),  # at node k (ADR 0082 D3)
+        (VariableId(("U1",), "xi", ("r1", "12")), "U1~xi[r1][12]"),
         (VariableId(("C1",), "r", ("integral",)), "C1~r[integral]"),
         (VariableId(("D1",), "N", ("water",), "mixed", "drum"), "D1@mixed#drum~N[water]"),
         (VariableId(("D1",), "N", ("CaCO3", "2"), "solid", "drum"), "D1@solid#drum~N[CaCO3][2]"),
@@ -157,6 +159,9 @@ def test_d4_examples_render_and_parse(vid: VariableId, text: str) -> None:
     [
         "U1~x",  # an internal variable takes its name
         "U1~x[a][b]",  # exactly one index
+        "U1~x[a][0]",  # a second index is the node k, from 1 (ADR 0082 D3)
+        "U1~x[a][01]",  # without leading zeros
+        "U1~xi[r][b]",
         "U1~Q[a][b]",  # a connection's `Q` takes none, a unit's one
         "U1@s~xi[r]",  # unit-owned fields are never on a substream
         "U1@s~p[eta]",

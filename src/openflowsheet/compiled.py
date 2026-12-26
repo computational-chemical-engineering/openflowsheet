@@ -32,7 +32,11 @@ PatternProvenance = Literal["backend-declared", "thresholded"]
 #: D4.4). `absent` is for a row whose accumulation genuinely cannot be known — one produced by an
 #: opaque evaluator. A row the compiler itself authors, such as a tear or a specification-promotion
 #: row, is *not* `absent`: K01 wrote it and must declare it `algebraic`.
-RowAccumulation = Literal["algebraic", "zero_holdup_balance", "holdup_balance", "absent"]
+#: `state_rate` (ADR 0066 D3) is a differential row whose state is not conserved (a controller
+#: integral, a filter); no steady row carries it.
+RowAccumulation = Literal[
+    "algebraic", "zero_holdup_balance", "holdup_balance", "state_rate", "absent"
+]
 
 
 @dataclass(frozen=True)
@@ -72,6 +76,26 @@ class Capabilities:
 
 
 @dataclass(frozen=True)
+class DifferentialPair:
+    """One differential row and the column whose time derivative it gives (ADR 0066 D4).
+
+    A `holdup` pair names its registered holdup kind; a `rate_state` pair has none.
+    """
+
+    row: str
+    column: str
+    kind: Literal["holdup", "rate_state"]
+    holdup_kind: str | None
+
+    def __post_init__(self) -> None:
+        if (self.holdup_kind is not None) != (self.kind == "holdup"):
+            raise ValueError(
+                f"pair ({self.row}, {self.column}) of kind {self.kind!r} has holdup_kind "
+                f"{self.holdup_kind!r}; a holdup kind is given for a holdup pair, and only then"
+            )
+
+
+@dataclass(frozen=True)
 class CompiledProblemMetadata:
     """Typed, immutable, serializable metadata. Executable objects stay runtime-local.
 
@@ -99,6 +123,17 @@ class CompiledProblemMetadata:
     row_accumulation: Mapping[str, RowAccumulation]
     capabilities: Capabilities
     constants_sha256: str
+    #: ADR 0066 D4: the differential rows of a dynamic problem, each with its column, in
+    #: `equation_ids` order. `None` means steady; it is the recorded exception to the no-default
+    #: rule above, so that no steady compiler or metadata document changes.
+    differential_map: tuple[DifferentialPair, ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.differential_map is not None and not self.differential_map:
+            raise ValueError(
+                "differential_map_invalid(empty): a problem without a differential row is steady, "
+                "and its map is None"
+            )
 
 
 @dataclass(frozen=True)

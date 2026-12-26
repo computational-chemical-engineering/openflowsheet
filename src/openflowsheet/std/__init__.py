@@ -243,7 +243,7 @@ def declaration(
 
 def point_requests(manifest: Mapping[str, Any]) -> tuple[StatePointRequest, ...]:
     """The manifest's state points as requests (D2: amounts a port, `inputs` explicit or
-    omitted)."""
+    omitted; ADR 0082 D1: `basis`)."""
     found = []
     for p in manifest["state_points"]:
         inputs = p.get("inputs")
@@ -260,6 +260,7 @@ def point_requests(manifest: Mapping[str, Any]) -> tuple[StatePointRequest, ...]
                     ("port", s["port"]) if "port" in s else ("variable", s["variable"])
                     for s in inputs
                 ),
+                basis=p.get("basis"),
             )
         )
     return tuple(found)

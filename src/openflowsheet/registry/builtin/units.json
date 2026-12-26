@@ -44,6 +44,168 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "amount",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "holdup_kind",
+    "limitations": [],
+    "payload": {
+      "datum": "convention",
+      "dimension": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "material": true,
+      "quantity_kind": "amount"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Holdup kind amount (component amounts)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "angular_momentum",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "holdup_kind",
+    "limitations": [],
+    "payload": {
+      "datum": "convention",
+      "dimension": [
+        2,
+        1,
+        -1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "material": false,
+      "quantity_kind": null
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Holdup kind angular_momentum (angular momentum of a rotor)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "attribute",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "holdup_kind",
+    "limitations": [],
+    "payload": {
+      "datum": "convention",
+      "dimension": null,
+      "material": true,
+      "quantity_kind": null
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Holdup kind attribute (an extensive attribute)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "internal_energy",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "holdup_kind",
+    "limitations": [],
+    "payload": {
+      "datum": "convention",
+      "dimension": [
+        2,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "material": true,
+      "quantity_kind": "energy"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Holdup kind internal_energy (internal energy of the contents)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "wall_energy",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "holdup_kind",
+    "limitations": [],
+    "payload": {
+      "datum": "unit_local",
+      "dimension": [
+        2,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "material": false,
+      "quantity_kind": "energy"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Holdup kind wall_energy (energy of a wall)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "compressor",
     "implementation": {
       "factory": null,

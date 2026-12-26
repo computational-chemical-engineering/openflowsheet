@@ -36,7 +36,16 @@ from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E
 CASE: Final = ROOT / "benchmarks" / "w3" / "revision.json"
 HEAD: Final = ROOT / "evidence" / "W3" / "wo4" / "start-digests-head.json"
 #: The units whose start W4-F3 sets; a harness case of any other unit keeps its bytes.
-NEW: Final = ("std.conversion_reactor", "std.component_separator", "std.heater")
+#: Units without a recorded digest, or with their own start since (X13-UNITS: the last two).
+NEW: Final = (
+    "std.conversion_reactor",
+    "std.component_separator",
+    "std.heater",
+    "std.gibbs_reactor",
+    "std.equilibrium_reactor",
+    "std.cstr",
+    "std.pfr",
+)
 ULPS: Final = 4
 
 

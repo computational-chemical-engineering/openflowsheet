@@ -50,3 +50,25 @@ limitations:
       beta edge on a split face (ADR 0064 D6 / Q5.R7, the incipient family inactive).
     owner: a later ADR 0064 amendment (not 0.7 scope)
     register: R-1122
+  - method: composed.pr-c1-v1
+    capability: vocab:s_ig:1
+    reason: >-
+      A reactor at chemical equilibrium (std.gibbs_reactor, std.equilibrium_reactor) on an ammonia
+      loop's gas is physically meaningful, but the equilibrium constant needs the ideal gas's
+      entropy and the delegate pr-c1-v1 provides no entropy (ADR 0082 D2).
+    remedy: >-
+      cubic.pr-v1 on records with a standard entropy (benchmarks/x13), which provides s_ig;
+      entropy for the composed method would be new science and is not planned.
+    owner: none planned (cubic.pr-v1 serves these units)
+    register: R-1162
+  - method: composed.wilson-ig-v2
+    capability: vocab:s_ig:1
+    reason: >-
+      A reactor at chemical equilibrium on a liquid mixture is physically meaningful, but the
+      equilibrium constant needs the ideal gas's entropy and the method provides none; the reactor's
+      equilibrium also uses one fluid model for every phase (ADR 0082 D2).
+    remedy: >-
+      A foundation for chemical equilibrium on split (activity-coefficient) methods, with entropy
+      from the records.
+    owner: a later ADR 0082 amendment (not 0.8 scope)
+    register: R-1162

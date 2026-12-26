@@ -22,6 +22,7 @@ from conftest import REPO_ROOT, load_json, load_yaml
 from f1_schema_support import F1_OPERATIONS
 from f2_schema_support import without_f2
 from f3_schema_support import F3_OPERATIONS
+from f7_schema_support import without_f7
 from f8_route_schema_support import without_f8_route
 from f8_schema_support import without_f8
 from jsonschema import Draft202012Validator
@@ -35,6 +36,7 @@ from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
 from x11_schema_support import X11_OPERATIONS
+from x13_schema_support import without_x13
 from x17_schema_support import without_x17
 
 from openflowsheet.application.documents import published_schemas
@@ -300,7 +302,11 @@ def test_g1c_without_m02s_additions_every_response_is_its_pre_m02_snapshot() -> 
                                     without_f8(
                                         without_f8_route(
                                             without_prisma(
-                                                without_x17(r4.resolved_response(operation))
+                                                without_x17(
+                                                    without_f7(
+                                                        without_x13(r4.resolved_response(operation))
+                                                    )
+                                                )
                                             )
                                         )
                                     )
