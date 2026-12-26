@@ -154,6 +154,11 @@ in `register_solve_policy`'s input schema and `get_solve_policy`'s output schema
 moves to `F6_CYCLE_SERVED_SHA256`. With it removed first (`without_f6_cycle`,
 `tests/f6_cycle_schema_support.py`) the list is X17's `724a4809…` exactly
 (`test_f6_satbs_surface_move_decomposes_onto_x17s`; c_21 onto c_20).
+
+**X07b (R-1349) widens it once more, additively**: the optional member `environment_record` of the
+optimization report, in `get_job_result`'s output schema; the served digest moves to
+`X07B_SERVED_SHA256`. With it removed first (`without_x07b`, `tests/x07b_schema_support.py`) the
+list is F6-SATB's `01991c15…` exactly (`test_x07bs_surface_move_decomposes_onto_f6_satbs`).
 """
 
 from __future__ import annotations
@@ -189,6 +194,7 @@ from st_schema_support import ST_OPERATIONS, without_st
 from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
 from x06_schema_support import X06_DESCRIPTIONS, X06_OPERATIONS, pre_x06_text, without_x06
+from x07b_schema_support import X07B_MEMBER, X07B_MOVED_TOOL, without_x07b
 from x11_schema_support import X11_OPERATIONS, without_x11
 from x17_schema_support import X17_KIND_NOTE, X17_KINDS, X17_VOCAB_ITEMS, without_x17
 
@@ -308,6 +314,9 @@ X17_SERVED_SHA256 = "724a4809ac579095f33f23275d36c8e914e79dc6f5e5d54c12a68462f4c
 #: second value (`scripts/m07a_rc.py`'s `D_21`). Without it, it is `X17_SERVED_SHA256` (c_21 onto
 #: c_20). The other F6 packages move nothing that is served.
 F6_CYCLE_SERVED_SHA256 = "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4"
+#: X07b (R-1349): the served digest with the report's optional `environment_record`
+#: (`scripts/m07a_rc.py`'s `D_22`). Without it, it is `F6_CYCLE_SERVED_SHA256` (c_22 onto c_21).
+X07B_SERVED_SHA256 = "123fb2a8a157373e8a38089fd656b87b428c9fbaa960320015e466574eec3d3a"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -343,9 +352,16 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_x07b(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without `environment_record` (`without_x07b`), F6-SATB's list."""
+    stripped = without_x07b(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f6_cycle(mcp: ModuleType) -> list[dict[str, Any]]:
     """The served tool list without `cycle_rule`'s second value (`without_f6_cycle`), X17's list."""
-    stripped = without_f6_cycle(_tools(mcp))
+    stripped = without_f6_cycle(_before_x07b(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1071,11 +1087,11 @@ def test_x17s_surface_move_decomposes_onto_prismas(mcp: ModuleType) -> None:
 
 
 def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
-    """F6-SATB (ADR 0064 Amendment 11): the served list is `F6_CYCLE_SERVED_SHA256`; with
+    """F6-SATB (ADR 0064 Amendment 11): F6-SATB's list is `F6_CYCLE_SERVED_SHA256`; with
     `cycle_rule` the one constant again it is X17's (`X17_SERVED_SHA256`; c_21 onto c_20). No tool
     and no name or description text moved; two tools moved, `register_solve_policy` in its input
     schema and `get_solve_policy` in its output schema, each in `cycle_rule` alone."""
-    served = _tools(mcp)
+    served = _before_x07b(mcp)  # X07b's c_22 postdates F6-SATB
     stripped = without_f6_cycle(served)
     assert _digest(served) == F6_CYCLE_SERVED_SHA256
     assert _digest(stripped) == X17_SERVED_SHA256
@@ -1088,6 +1104,21 @@ def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
         assert policy["cycle_rule"] == F6_CYCLE_RULES
         policy["cycle_rule"] = F6_CYCLE_BEFORE
         assert tool == before
+
+
+def test_x07bs_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
+    """X07b (R-1349): the served list is `X07B_SERVED_SHA256`; without the report's optional member
+    `environment_record` it is F6-SATB's (`F6_CYCLE_SERVED_SHA256`; c_22 onto c_21). One tool moved,
+    `get_job_result`, in its output schema alone, and no schema requires the member."""
+    served = _tools(mcp)
+    stripped = without_x07b(served)
+    assert _digest(served) == X07B_SERVED_SHA256
+    assert _digest(stripped) == F6_CYCLE_SERVED_SHA256
+    ((tool, before),) = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
+    assert tool["name"] == X07B_MOVED_TOOL
+    assert [key for key in tool if tool[key] != before[key]] == ["outputSchema"]
+    text = json.dumps(served)
+    assert text.count(f'"{X07B_MEMBER}"') == text.count(f'"{X07B_MEMBER}": {{') == 1
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

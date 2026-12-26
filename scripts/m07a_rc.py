@@ -167,6 +167,11 @@ function, a registered digest and Frank's carry extended to name it):
   `without_f6_cycle`; `D_21` = `01991c15…` (`tests/test_t08_w2_surface_digest.py`'s
   `F6_CYCLE_SERVED_SHA256`), onto X17's c_20 (`D_20` = `724a4809…`). It adds no tool and changes no
   description text, so item 4 is unchanged by it.
+- c_22, R-1349 (X07b design section 4.4; X07B-3a): the optional member `environment_record` of the
+  optimization report's `solver.environment`, served in `get_job_result`'s output schema, stripped
+  by `tests/x07b_schema_support.py`'s `without_x07b`; `D_22` = `123fb2a8…`
+  (`tests/test_t08_w2_surface_digest.py`'s `X07B_SERVED_SHA256`), onto F6-SATB's c_21. It adds no
+  tool and changes no description text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -522,6 +527,17 @@ def strip_f6_cycle(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_x07b(tools: Tools) -> Tools:
+    """s_22 (R-1349): `tools` without the report's member `environment_record`
+    (`x07b_schema_support.without_x07b`)."""
+    t08_rc._tests_on_path()
+    from x07b_schema_support import without_x07b  # noqa: PLC0415
+
+    stripped = without_x07b(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -660,6 +676,12 @@ LINKS: Final = (
         strip_f6_cycle,
         "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4",
     ),
+    Link(
+        "c_22",
+        "R-1349",
+        strip_x07b,
+        "123fb2a8a157373e8a38089fd656b87b428c9fbaa960320015e466574eec3d3a",
+    ),
 )
 
 
@@ -752,8 +774,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16, F8's c_17, PRISMA's c_19, X17's c_20 and F6-SATB's c_21 changed no file and added
-    none)."""
+    c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21 and X07b's c_22 changed no file
+    and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415

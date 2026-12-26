@@ -21686,3 +21686,13 @@ A design for running `c1.reactor` on Windows in 0.8 is written.
 **Rejected.** Leaving `c1.reactor` refused on Windows without a design (the recommended choice A); no Microsoft runtime (B).
 
 **What would reopen it.** The design, when it is ready: whether it is built is a decision of its own.
+
+## R-1349: an optimisation runs only in an environment made from the packaged locks, and its report carries that environment's record (2026-12-26)
+
+(2026-12-26; X07B-3a; build lane.) Authority: `docs/design/X07b-environments.md` 4.3 and 4.4; numbers: `docs/X07b_DECISIONS.md`, part X07B-3a. `audited_solver()` also needs `share/openflowsheet/environment.json` under `sys.prefix` to name the packaged locks. `optimization-report.schema.json` gains the optional member `solver.environment.environment_record`; no stored report becomes invalid.
+
+**The served surface.** A job's result embeds the report, so `get_job_result`'s output schema moves: served digest `01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a2af7baf6a4` to `123fb2a8a157373e8a38089fd656b87b428c9fbaa960320015e466574eec3d3a`, link c_22 of `scripts/m07a_rc.py`. The member is the whole move. No tool and no description text changes.
+
+**Rejected.** Trusting an installed cyipopt without a record: nothing then says which Ipopt, MUMPS and BLAS a result came from. Requiring the member: old reports would become invalid.
+
+**What would reopen it.** An environment that has to be admitted without being built by `openflowsheet.environments`.
