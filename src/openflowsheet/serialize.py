@@ -31,7 +31,6 @@ from typing import Any, Final
 
 from openflowsheet.canonical import split_model_version, structure_sha256
 from openflowsheet.compiled import (
-    HOLDUP_KINDS,
     Capabilities,
     CompiledProblemMetadata,
     DifferentialPair,
@@ -264,6 +263,12 @@ def _check_model_version(document: Mapping[str, Any]) -> None:
         )
 
 
+#: The registered holdup kinds (ADR 0066 D3; `registry/builtin/units.json`). Built-in only: a new
+#: one needs an amendment. None is an enthalpy. Here and not beside `DifferentialPair`:
+#: `compiled.py` is in the implementation set of the `composed.*` methods.
+HOLDUP_KINDS: Final = frozenset(
+    {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
+)
 #: ADR 0066 D4: the accumulation of the row of a differential pair, by the pair's kind.
 PAIR_ACCUMULATION: Final[Mapping[str, RowAccumulation]] = MappingProxyType(
     {"holdup": "holdup_balance", "rate_state": "state_rate"}

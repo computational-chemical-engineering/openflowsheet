@@ -63,9 +63,9 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.canonical import first_noncanonical
-from openflowsheet.compiled import HOLDUP_KINDS
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
+from openflowsheet.serialize import HOLDUP_KINDS
 from openflowsheet.units_v2.manifest_holdups import differential_problem
 
 __all__ = [
