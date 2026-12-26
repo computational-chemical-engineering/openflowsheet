@@ -1819,6 +1819,7 @@ def test_f7_control_c_22_left_in_place(served: list[dict[str, Any]]) -> None:
     links = (
         *m07a_rc.LINKS[:21],
         m07a_rc.Link("c_22", "F7-A1", lambda tools: tools, L21.digest),
+        L22,
         L23,
         L24,
         L25,

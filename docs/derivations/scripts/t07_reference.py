@@ -2913,6 +2913,12 @@ OPERATIONS_SINCE_C3: dict[str, dict[str, str]] = {
         "link": "c_18",
         "register": "R-1109",
     },
+    "submit_run": {
+        "right": "execute",
+        "commit": "47c3921f6c1d52bc3bf03dd5446542def2c4f7f5",
+        "link": "c_25",
+        "register": "R-1311",
+    },
 }
 #: Read as source text (never imported; GC-01 still holds): A8's operation table and A4's
 #: registered policy ids.

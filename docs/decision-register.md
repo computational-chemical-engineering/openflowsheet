@@ -22781,6 +22781,8 @@ audited as `submit_run`, and pointers are into the run request. D11 names no bud
 
 **What would reopen it.** A user who must state a wall-time limit on a run.
 
+**After the merge with X13 (F7-MRG):** chain link c_25 (R-1314). Its row stands in `OPERATIONS_SINCE_C3` of `docs/derivations/scripts/t07_reference.py` (R-1295).
+
 ## R-1312: a `run` job is dispatched to the factory of its kind's default route (`runs/route.py`) (2026-12-25)
 
 (2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) The worker loads the factory of the first route that the kind lists and calls it with a host: documents, check for
