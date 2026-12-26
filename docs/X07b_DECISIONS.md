@@ -268,3 +268,41 @@ Not run: Windows, macOS and aarch64 (their file names are tested on lists only);
 
 Re-taken documents: the five fixtures with the refusal text; `nlp_1_solved.json` and `nlp_inf_solved.json` (the new member, and wall times); both Ipopt inventories (gate G6 lists the shorter extra);
 `docs/support-matrix.md` (U05 names an environment without the record).
+
+## X07B-11: a worker on Windows ends when its server dies
+
+**DECISION X07B-11-1: on Windows the worker asks `multiprocessing.parent_process()`; POSIX keeps `os.getppid()`** (`jobs/worker.py`, `_owner_watch`). Read in CPython 3.13.5's source: on Windows `spawn_main` opens a handle on the parent
+(`OpenProcess(SYNCHRONIZE | PROCESS_DUP_HANDLE)`, by its number), copies the worker's pipe out of that same handle, and keeps it as the parent's sentinel; `is_alive()` waits on it with timeout 0. If the server dies before the open, there is
+no such process, or another one with its number that does not hold the pipe: the worker then fails before `main` and touches no job. If it dies after the open, the handle still names it, so the first check sees the death, however late.
+A later reuse of the number changes nothing. No Windows call of our own. Alternative: `OpenProcess` in `_platform`, which has the same race without the pipe as its proof. Reversible by: the code commit.
+
+**DECISION X07B-11-2: no watching thread; the check stays where the worker asks for a cancel.** These points are the same on every platform: each trace record, each stage boundary, each Ipopt iteration, and every 0.2 s while an external child
+runs. An orphan can write nothing into the store after recovery (§9.3's fence), so what a late check costs is processor time. There is no fixed bound: one linear solve or one stage without a trace record runs through, on POSIX as well.
+
+**MEASURED X07B-11-3 (Linux x86-64, one thread, inline, 47 corpus solves; the job body only, without a worker's start).** Longest time between two checks: 0.30 s (`SYN-001-T06-NET03`, between two stage boundaries), median over the jobs 0.12 s.
+Not measured: large flowsheets, studies, optimisation, and any of it on Windows.
+
+**DECISION X07B-11-4: `gone` calls `m02_child_support.ended`; that file is wp/X07b-WIN's, byte for byte** (at 094a6263e), so the two additions merge without a conflict. One conflict is left for that merge, in `t07_process_support.gone`: that
+branch notes in the docstring that `gone` judges on Linux only, which is no longer so. Resolution: this branch's text. Alternative: a second copy of the method in `t07_process_support`.
+
+**DECISION X07B-11-5: the killed-server test first sees its worker alive.** With a `gone` that is always true the old test passed. Now that fails at the first assertion, and a test shows it. No step needs a signal that Windows lacks:
+`Process.kill()` is `TerminateProcess` there. Nothing is skipped. The test ends a leftover worker on every path; before that, a worker that never exits kept pytest itself from ending (seen in the "no exit" row below).
+
+**FINDING X07B-11-6 (POSIX, not changed: the order keeps its behaviour).** The worker reads `os.getppid()` in `main`, after its imports. A server that dies between the worker's start and that line is not noticed: the number is the new
+parent's from the first read. `multiprocessing.parent_process()` would close it there too. From reading, not reproduced.
+
+**MEASURED X07B-11-7 (Linux).**
+
+| Check | Result |
+| --- | --- |
+| the seven files that import `t07_process_support`, with `test_x07a_platform.py` and the new `test_x07b_orphaned_worker.py` | 143 passed in 197.05 s |
+| old check in place of the Windows one | `test_the_windows_watch_follows_the_parents_sentinel` fails |
+| Windows watch in the real worker, on Linux (its sentinel is there a pipe) | the killed-server test passes; only the POSIX unit test fails, as it must |
+| no exit at all | the killed-server test and both watch tests fail |
+| mypy | 583 files, no issue; `--platform win32` and `darwin` on `worker.py` and `m02_child_support.py`: no issue. mypy's configured files exclude the tests: the touched older test files have errors of their own, none on a changed line; the new test file has none |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| `codehealth diff` against 448e7a326 | PASS, debt 3.00 to 3.00 |
+| surface suites | 66 files, 2536 passed, 28 skipped, none failed |
+
+**What CI judges.** On the Windows leg of `check`: `test_t07_w4c_process_executor.py::test_a_killed_server_leaves_owner_lost_and_its_worker_exits` (a real server, a real worker, the real handle), and
+`test_x07b_orphaned_worker.py::test_gone_for_a_live_an_unreaped_and_a_reaped_process` for its judge. On the macOS leg the same two. Not run on either here.
