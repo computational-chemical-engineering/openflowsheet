@@ -33,6 +33,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
+from openflowsheet.dynamic.index import BlockCondition, IndexGuard
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
@@ -72,7 +73,9 @@ class GroupRecord:
     """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
     (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
     `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
-    coordinate's name. `recorded`: the events had no action and nothing was re-initialised."""
+    coordinate's name. `recorded`: the events had no action and nothing was re-initialised.
+    `algebraic`: the condition of the algebraic block at the state after the group (Q5.R11), in the
+    set in which that was solved; `None` where the rows do not evaluate there."""
 
     t: float
     events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]
@@ -82,6 +85,7 @@ class GroupRecord:
     solves: tuple[tuple[str, int], ...] = ()
     recorded: bool = False
     attempts: int = 0
+    algebraic: BlockCondition | None = None
 
 
 class Regroup:
@@ -94,6 +98,7 @@ class Regroup:
     ) -> None:
         self._state, self._policy = state, policy
         self._restarted, self._records = restarted, records
+        self._index = IndexGuard(state.problem, state.spec.differential_map)
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
 
@@ -164,14 +169,26 @@ class Regroup:
         else:
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
             further = self._remembered(hits)
+        condition = self._condition()
         self._seeded(hits, before)
-        changes = self._changes(before)
-        self._records.append(
-            GroupRecord(
-                state.t, result.sequence, changes, at_break, near, solves, attempts=attempts
-            )
+        found = GroupRecord(
+            state.t,
+            result.sequence,
+            self._changes(before),
+            at_break,
+            near,
+            solves,
+            attempts=attempts,
+            algebraic=condition,
         )
+        self._records.append(found)
         return further
+
+    def _condition(self) -> BlockCondition | None:
+        try:
+            return self._index.algebraic_condition(self._state.x)
+        except (DomainError, FlashError):
+            return None
 
     def _changes(
         self, before: Mapping[tuple[str, str], Any]
