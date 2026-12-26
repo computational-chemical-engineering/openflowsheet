@@ -1252,6 +1252,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:227'
     merge: null
     note: 'needs WO1b'
+  - id: 'TX-MRG'
+    aliases: []
+    package: 'TX'
+    source: 'docs/briefs/LINE08-TX-MRG.md'
+    closes: ['wp/F7 with X13 taken into wp/TX; the two step loops joined']
+    lane: Opus
+    status: running
+    order: 209
+    branch: 'wp/TX-F7'
+    brief: 'docs/briefs/LINE08-TX-MRG.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO4'
   - id: 'TX-WO4'
     aliases: []
     package: 'TX'
