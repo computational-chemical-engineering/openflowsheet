@@ -22354,7 +22354,7 @@ leaves the callback and is printed. 25,533 accepted and 225 refused evaluations 
 
 ## R-1331: where the open set is not the one of the state's solve, the restart state comes from a short start step (2026-12-26)
 
-(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R4 and D08-TX-CHECK5; Proposed Amendment 1 of ADR 0083; `docs/design/TX-design.md` 2.5; `docs/TX_DECISIONS.md` "TX-WO2c"; `dynamic/start.py`.) Algebraic columns: the solution of a step of order 1
+(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R4 and D08-TX-CHECK5; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379); `docs/design/TX-design.md` 2.5; `docs/TX_DECISIONS.md` "TX-WO2c"; `dynamic/start.py`.) Algebraic columns: the solution of a step of order 1
 and length delta, less delta times the slope there. Differential columns, X and q: unchanged. The first step is at least 2 delta. A first step that is halved gets the slope row of its own length.
 
 **Rejected.** The solution at delta itself (P 14 weights late); a start step only where a phase is new (two water cases end where one leaves).
@@ -22372,7 +22372,7 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1333: a closure is judged against no less than atol/rtol of its column (2026-12-26)
 
-(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R3; Proposed Amendment 1 of ADR 0083; `docs/design/TX-design.md` section 3, "Floor of gross"; `dynamic/ledger.py`.) Only a run with error control has the floor.
+(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R3; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379); `docs/design/TX-design.md` section 3, "Floor of gross"; `dynamic/ledger.py`.) Only a run with error control has the floor.
 
 **Rejected.** A smaller floor; leaving small columns out (section 3).
 
@@ -22380,7 +22380,7 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1367: the band of a linear event: the class is defined by the function, and what the band cannot decide is accepted and said (2026-12-26)
 
-(2026-12-26; LINE08-D08-TX-R6 after D08-TX-CHECK6; Proposed Amendment 1 of ADR 0083, A1-2; `docs/design/TX-design.md` 2.6; `docs/reviews/LINE08-TX-check6.md`.) A linear event is a sum of constants times algebraic columns plus a part that reads none. The structure cannot see a jump in a unit's own Python function; that is a stated limit, without code, since no unit has one and the band can only get wider by it. One event of a function that opens in its band, and the order of two events within the time their functions need to cross their bands, are accepted, with an action too. `event_in_band` is given only where the memory is `in_band` at the last state.
+(2026-12-26; LINE08-D08-TX-R6 after D08-TX-CHECK6; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379), A1-2; `docs/design/TX-design.md` 2.6; `docs/reviews/LINE08-TX-check6.md`.) A linear event is a sum of constants times algebraic columns plus a part that reads none. The structure cannot see a jump in a unit's own Python function; that is a stated limit, without code, since no unit has one and the band can only get wider by it. One event of a function that opens in its band, and the order of two events within the time their functions need to cross their bands, are accepted, with an action too. `event_in_band` is given only where the memory is `in_band` at the last state.
 
 **Rejected.** Leaving out functions by the operations in their graph, or refusing them: code for a case that does not exist, and neither band is right at a jump. The notice for every function that ends inside its band: it doubts events that are recorded. A message at the opening for an event with an action: it would come in the common, sound case.
 
@@ -22388,8 +22388,16 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1368: the further update of a settled state is part of Amendment 1 and no promise in rtol (2026-12-26)
 
-(2026-12-26; LINE08-D08-TX-R6; Proposed Amendment 1 of ADR 0083, A1-6; `docs/design/TX-design.md` 2.6; `docs/TX_DECISIONS.md`, TX-WO2e and TX-WO2f; built in 5837c5941.) Where a declared event reads an algebraic column, the state after one more update with the matrix at hand is stored, booked and read. A run with such an event so has other digits than the same run without it. At rtol = 3e-5 it leaves 9.2e-11 of the size of a pressure where `event_noise` says 1e-11.
+(2026-12-26; LINE08-D08-TX-R6; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379), A1-6; `docs/design/TX-design.md` 2.6; `docs/TX_DECISIONS.md`, TX-WO2e and TX-WO2f; built in 5837c5941.) Where a declared event reads an algebraic column, the state after one more update with the matrix at hand is stored, booked and read. A run with such an event so has other digits than the same run without it. At rtol = 3e-5 it leaves 9.2e-11 of the size of a pressure where `event_noise` says 1e-11.
 
 **Rejected.** A new matrix at every state, or only near zero of an event: the cost (TX-WO2e-5, TX-WO2f-1). A larger `event_noise`: the noise between the measured tolerances has no bound from which to take it.
 
 **What would reopen it.** A false linear event at a tolerance of TX-WO2d's table; a flowsheet with an event on the pressure of a full, cold vessel near 1 bar (section 11 of the note has the way).
+
+## R-1379: Amendment 1 of ADR 0083 is accepted whole, A1-1 to A1-6 (2026-12-26)
+
+(2026-12-26; the user, card `ofs-08-tx-amendment-1` A, no note; the text of a9021940c; ADR 0083, Amendment 1; reasons and numbers in `docs/design/TX-design.md` 2.5, 2.6, 3, 7 and 13.) It adds to D2, D3, D4 and D7: the start step, the band of a linear event, the floor of gross, the rows and the notice of a start step, the measure of a run without registered scales, and the further update where a declared event reads an algebraic column.
+
+**Rejected.** The card's B: without A1-2 and A1-6, with commits 5837c5941 and d392b8e1f taken back. D: wp/TX stays out of main.
+
+**What would reopen it.** What R-1331, R-1333, R-1367 and R-1368 name.

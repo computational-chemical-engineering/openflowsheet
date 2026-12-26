@@ -1,6 +1,6 @@
 # ADR 0083: TX, the transient integrator, the run kind `transient` and co-simulation
 
-**Status:** Accepted, 2026-12-25 (the user, card `ofs-08-tx-integrator` A, text of 7e3b69fe5; proposed the same day by LINE08-D08-TX, D3 rewritten by LINE08-D08-TX-R2; design lane, `architect`). Reviewed the same day (`docs/reviews/LINE08-TX-review.md`); its findings are written in (LINE08-TX-FIX). The card (`docs/briefs/LINE08-TX-CARD.md`): D3 amends a signed clause, D5 a registered criterion, D8 revises ADR 0008 D2.3.
+**Status:** Accepted, 2026-12-25 (the user, card `ofs-08-tx-integrator` A, text of 7e3b69fe5; proposed the same day by LINE08-D08-TX, D3 rewritten by LINE08-D08-TX-R2; design lane, `architect`). Reviewed the same day (`docs/reviews/LINE08-TX-review.md`); its findings are written in (LINE08-TX-FIX). The card (`docs/briefs/LINE08-TX-CARD.md`): D3 amends a signed clause, D5 a registered criterion, D8 revises ADR 0008 D2.3. Amendment 1 Accepted, 2026-12-26 (below).
 **Design:** `docs/design/TX-design.md` ("the note"), with the measurements, the work orders and what was not verified. **Judged by:** `docs/derivations/TX-registration.md`.
 **Amends:** ADR 0066 A-8 (D3 below) and A-10 (a trajectory row gains a member, D7); ADR 0008 D2.3 and Amendment 2 X11 (D8); `TX-registration.md` TX-A3 and line 318 (D5). **Builds on:** ADR 0066 with Amendments 1 and 2, ADR 0065 D10 and D14, ADR 0067 D8 and D10, R-923.
 **Register:** R-1297 to R-1309.
@@ -98,7 +98,9 @@ is an object in the run's process, **so 0.8 cannot connect an FMU or another ext
 Nothing released changes. The kind `transient` was `declared` and refused; `std.*.dynamic` were in tests only. New schemas: `transient-options`, `transient-result`, `decision-record`. New optional members: `exchanges` in the scenario, `interfaces` and `closure_worst` in the balance ledger, all absent where unused. The registry digest and the served
 surface move; their pins are re-taken in commits of their own. Option and checkpoint-body schemas are preview until the 0.9 rehearsal.
 
-## Proposed Amendment 1 (2026-12-26, LINE08-D08-TX-R3, -R4, -R5 and -R6; not accepted, waits for the user)
+## Amendment 1 (2026-12-26, LINE08-D08-TX-R3, -R4, -R5 and -R6)
+
+**Status:** Accepted, 2026-12-26 (the user, card `ofs-08-tx-amendment-1` A, signed 2026-12-26T18:59:00Z, text of a9021940c). It adds to D2, D3, D4 and D7 what its items say.
 
 The first run with a property kernel (TX-WO2b) ended where the liquid appears. Reasons, numbers and rejected alternatives: `docs/design/TX-design.md` 2.5, 2.6, section 3 ("Floor of gross"), 7 and 13. The accepted text above is unchanged.
 
