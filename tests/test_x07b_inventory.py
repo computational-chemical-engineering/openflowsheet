@@ -298,7 +298,7 @@ def _in_a_wheel(platform_id: str, relative: str, owner: Any) -> Any:
     """The row of a library whose wheel says nothing of it, as `inventory` makes it."""
     library = {"path": f"$ENV/{SITE[platform_id]}/{relative}", "owner": owner}
     notice = {"notice": "x", "keys": ["casadi"], "licence": "LGPL-3.0", "restrictive": False}
-    sources = {owner["name"]: ([], [notice], None)}
+    sources: dict[str, Any] = {owner["name"]: ([], [notice], None)}
     return library | inventory._own_licence(library, sources, SITE[platform_id])
 
 
