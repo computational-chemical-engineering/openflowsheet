@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 from openflowsheet.application.v2_instances import (
     parameter_refusals,
+    parameter_value,
     referenced_reactions,
     with_defaults,
 )
@@ -326,7 +327,8 @@ def _parameter_refusals(
     reactions = referenced_reactions(document, instance)
     coded = parameter_refusals(manifest, {**instance, "parameters": judged}, reactions)
     found += [Refusal(c, *place(c.params["parameter"])) for c in coded]
-    return found + _unit_refusals(judged, place)
+    found += _unit_refusals(judged, place)
+    return found or _range_refusals(name, judged, manifest, place)
 
 
 def _unit_refusals(
@@ -339,6 +341,29 @@ def _unit_refusals(
             source, pointer = place(parameter)
             pointer = f"{pointer}/unit"
             found.append(refused("schema_invalid", {"pointer": pointer}, source, pointer))
+    return found
+
+
+def _range_refusals(
+    instance: str,
+    judged: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    place: Callable[[str], tuple[Source, str]],
+) -> list[Refusal]:
+    """Each quantity, of its parameter's kind, outside the parameter's `domain`. The rows of
+    `separated_contents` divide by its volume and its nominal drop, so these are not zero either."""
+    contents = manifest.get("separated_contents", {})
+    divisors = {contents.get("volume"), contents.get("dp_nominal")}
+    found = []
+    for name, domain in ((p["name"], p["domain"]) for p in manifest["parameters"]):
+        value = judged.get(name)
+        if not isinstance(value, Mapping):
+            continue
+        si = parameter_value(name, value, value["kind"])
+        inside = domain.get("min", -math.inf) <= si <= domain.get("max", math.inf)
+        if not inside or (name in divisors and si == 0.0):
+            params = {"instance": instance, "parameter": name}
+            found.append(refused("parameter_quantity_invalid", params, *place(name)))
     return found
 
 

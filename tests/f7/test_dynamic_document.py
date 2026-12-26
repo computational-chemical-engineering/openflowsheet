@@ -210,7 +210,7 @@ def test_the_variants_refusals(members: dict[str, Any], code: str, pointer: str)
 
 def test_two_variants_need_a_choice() -> None:
     other = drum_units.entries()[0]
-    registry = drum_units.registry_with([*drum_units.entries(), {**other, "id": "std.flash.rigid"}])
+    registry = drum_units.registry_with([{**other, "id": "std.flash.rigid"}])
     with pytest.raises(DynamicRefusedError) as refused:
         bound(STEADY, _variant(), registry=registry)
     (found,) = refused.value.refusals

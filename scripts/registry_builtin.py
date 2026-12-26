@@ -81,7 +81,8 @@ ADR 0066 D3's five `holdup_kind` descriptors (F7-WO1), from `HOLDUP_KINDS` below
 decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
 `std.splitter` (F6-W5b1b), `std.mixer`, `std.heater` (F6-W5b2), `std.pump`, `std.compressor`
 (F6-W5b3), `std.flash` (F6-W5b4a), `std.decanter` (X08-WO2), `std.conversion_reactor` (W3-WO2b),
-`std.component_separator` (W3-WO3b),
+`std.component_separator` (W3-WO3b), the dynamic `std.flash.dynamic` and `std.pid.dynamic`
+(TX-WO4),
 each read from its module's own descriptor constant (`STD_UNITS`), which the unit's declaration
 hashes, so the registered entry and the declaration's `model` cannot differ. Status `implemented`
 until F6's close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060
@@ -862,6 +863,8 @@ STD_UNITS: Final = (
     ("openflowsheet.std.pfr", "DESCRIPTOR"),
     ("openflowsheet.std.equilibrium_units", "GIBBS_DESCRIPTOR"),
     ("openflowsheet.std.equilibrium_units", "EQUILIBRIUM_DESCRIPTOR"),
+    ("openflowsheet.std.flash_dynamic", "DESCRIPTOR"),
+    ("openflowsheet.std.pid_dynamic", "DESCRIPTOR"),
 )
 
 

@@ -94,6 +94,22 @@ def _outlet_names(port: str) -> dict[str, str]:
     }
 
 
+def _outlet_rows(port: str) -> list[dict[str, Any]]:
+    """An outlet's rows, as the route writes them while a phase leaves by it."""
+    law = f"F - opening capacity f = 0, F the flow to {port}; f = (P - P_{port})/dp_nominal for "
+    law += f"valve, that times V_{port}/V for valve_void, 1 for pump"
+    enthalpy = f"h_{port} - sum_(p->{port}) H_p / sum_(p->{port}) m_p = 0"
+    return [
+        manifest_row(f"flow_{port}", "molar_flow", law),
+        manifest_row(f"h_{port}", "specific_enthalpy", enthalpy),
+    ]
+
+
+def _holdup(kind: str, index: str | None) -> dict[str, Any]:
+    held = {"cv": VOLUME, "kind": kind, "index": index}
+    return {"kind": "holdup_balance", "holdup": held}
+
+
 MANIFEST: Final = common_manifest(
     modes=["dynamic"],
     variant_of=STEADY_ID,
@@ -110,6 +126,8 @@ MANIFEST: Final = common_manifest(
         {"name": "p", "field": "x", "quantity_kind": "pressure"},
         {"name": "level", "field": "x", "quantity_kind": "dimensionless"},
         *({"name": f"flow_{q}", "field": "x", "quantity_kind": "molar_flow"} for q in PORTS),
+        {"name": "n", "field": "N", "quantity_kind": "amount", "index": "carried"},
+        {"name": "u", "field": "U", "quantity_kind": "energy"},
     ],
     state_points=[
         {
@@ -134,13 +152,26 @@ MANIFEST: Final = common_manifest(
         }
     ],
     rows=[
-        manifest_row("level_state", "dimensionless", "note 3.7"),
-        *(
-            manifest_row(f"{name}_{port}", kind, "note 3.7")
-            for port in PORTS
-            for name, kind in (("flow", "molar_flow"), ("h", "specific_enthalpy"))
+        manifest_row(
+            "n_hold",
+            "molar_flow",
+            "dN/dt = n_in - n_vapor - n_liquid",
+            _holdup("amount", "carried"),
+            index="carried",
         ),
+        manifest_row(
+            "u_hold",
+            "heat_rate",
+            "dU/dt = mdot_in h_in - mdot_vapor h_vapor - mdot_liquid h_liquid + Q",
+            _holdup("internal_energy", None),
+        ),
+        manifest_row("energy_state", "energy", "U - sum_p H_p + P V = 0"),
+        manifest_row("volume_state", "volume", "V - sum_p V_p = 0"),
+        manifest_row("level_state", "dimensionless", "level - V_liquid / V = 0"),
+        *(entry for port in PORTS for entry in _outlet_rows(port)),
     ],
+    # the duty goes into the contents, which have one temperature
+    heat_ports=[{"port": "duty", "side": "main", "from": POINT, "to": POINT}],
     phase_routing=[{**ROUTING, "point": POINT}],
     separated_contents={
         "point": POINT,
@@ -153,7 +184,8 @@ MANIFEST: Final = common_manifest(
     initialization={"strategy": "none", "notes": "The run's start gives the contents."},
     causal_evaluation=False,
     semantic_roles=["flash"],
-    coverage={"parameters": {}, "specifications": []},
+    # the feed as `std.flash`'s, whose methods it runs on; a unit without a steady mode has no case
+    coverage={"feed": STEADY["coverage"]["feed"], "parameters": {}, "specifications": []},
 )
 #: The declaration's manifest: a choice is no parameter id, and a held column has an id of its own.
 _DECLARED: Final = {

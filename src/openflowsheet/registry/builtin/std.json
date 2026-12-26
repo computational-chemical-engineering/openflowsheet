@@ -2568,6 +2568,536 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.flash.dynamic",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.flash.dynamic",
+        "module": "openflowsheet.std.flash_dynamic"
+      },
+      "modules": [
+        "openflowsheet/std/flash_dynamic.py",
+        "openflowsheet/std/flash.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [
+        {
+          "energy": true,
+          "holds": "side_definition",
+          "id": "cv",
+          "non_material": [],
+          "side": "main",
+          "zero_holdup_form": null
+        }
+      ],
+      "coverage": {
+        "feed": "liquid",
+        "parameters": {},
+        "specifications": []
+      },
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [
+        {
+          "from": "contents",
+          "port": "duty",
+          "side": "main",
+          "to": "contents"
+        }
+      ],
+      "initialization": {
+        "notes": "The run's start gives the contents.",
+        "strategy": "none"
+      },
+      "internal_variables": [
+        {
+          "field": "x",
+          "name": "h",
+          "quantity_kind": "specific_enthalpy"
+        },
+        {
+          "field": "x",
+          "name": "p",
+          "quantity_kind": "pressure"
+        },
+        {
+          "field": "x",
+          "name": "level",
+          "quantity_kind": "dimensionless"
+        },
+        {
+          "field": "x",
+          "name": "flow_vapor",
+          "quantity_kind": "molar_flow"
+        },
+        {
+          "field": "x",
+          "name": "flow_liquid",
+          "quantity_kind": "molar_flow"
+        },
+        {
+          "field": "N",
+          "index": "carried",
+          "name": "n",
+          "quantity_kind": "amount"
+        },
+        {
+          "field": "U",
+          "name": "u",
+          "quantity_kind": "energy"
+        }
+      ],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "dynamic"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "volume",
+          "quantity_kind": "volume",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "vertical"
+            ]
+          },
+          "manipulable": false,
+          "name": "shape",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "upstream",
+              "vessel"
+            ]
+          },
+          "manipulable": false,
+          "name": "inlet_pressure",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "valve",
+              "valve_void",
+              "pump"
+            ]
+          },
+          "manipulable": false,
+          "name": "vapor_outlet",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "vapor_capacity",
+          "quantity_kind": "molar_flow",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "max": 1,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "vapor_opening",
+          "quantity_kind": "dimensionless",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "valve",
+              "valve_void",
+              "pump"
+            ]
+          },
+          "manipulable": false,
+          "name": "liquid_outlet",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "liquid_capacity",
+          "quantity_kind": "molar_flow",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "max": 1,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "liquid_opening",
+          "quantity_kind": "dimensionless",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "dp_nominal",
+          "quantity_kind": "pressure",
+          "structural": false
+        }
+      ],
+      "phase_routing": [
+        {
+          "light_to_heavy": [
+            "liquid"
+          ],
+          "point": "contents",
+          "solids": null,
+          "vapor": "vapor"
+        }
+      ],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "vapor",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "liquid",
+          "subset_fill": false
+        },
+        {
+          "direction": "inlet",
+          "kind": "energy",
+          "multiplicity": 1,
+          "name": "duty",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {},
+      "rows": [
+        {
+          "accumulation": {
+            "holdup": {
+              "cv": "cv",
+              "index": "carried",
+              "kind": "amount"
+            },
+            "kind": "holdup_balance"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "n_hold",
+          "index": "carried",
+          "quantity_kind": "molar_flow",
+          "statement": "dN/dt = n_in - n_vapor - n_liquid"
+        },
+        {
+          "accumulation": {
+            "holdup": {
+              "cv": "cv",
+              "index": null,
+              "kind": "internal_energy"
+            },
+            "kind": "holdup_balance"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "u_hold",
+          "quantity_kind": "heat_rate",
+          "statement": "dU/dt = mdot_in h_in - mdot_vapor h_vapor - mdot_liquid h_liquid + Q"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "energy_state",
+          "quantity_kind": "energy",
+          "statement": "U - sum_p H_p + P V = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "volume_state",
+          "quantity_kind": "volume",
+          "statement": "V - sum_p V_p = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "level_state",
+          "quantity_kind": "dimensionless",
+          "statement": "level - V_liquid / V = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "flow_vapor",
+          "quantity_kind": "molar_flow",
+          "statement": "F - opening capacity f = 0, F the flow to vapor; f = (P - P_vapor)/dp_nominal for valve, that times V_vapor/V for valve_void, 1 for pump"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            0,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "h_vapor",
+          "quantity_kind": "specific_enthalpy",
+          "statement": "h_vapor - sum_(p->vapor) H_p / sum_(p->vapor) m_p = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "flow_liquid",
+          "quantity_kind": "molar_flow",
+          "statement": "F - opening capacity f = 0, F the flow to liquid; f = (P - P_liquid)/dp_nominal for valve, that times V_liquid/V for valve_void, 1 for pump"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            0,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "h_liquid",
+          "quantity_kind": "specific_enthalpy",
+          "statement": "h_liquid - sum_(p->liquid) H_p / sum_(p->liquid) m_p = 0"
+        }
+      ],
+      "semantic_roles": [
+        "flash"
+      ],
+      "separated_contents": {
+        "dp_nominal": "dp_nominal",
+        "level": {
+          "column": "x[level]",
+          "row": "level_state"
+        },
+        "outlets": {
+          "liquid": {
+            "capacity": "liquid_capacity",
+            "enthalpy_row": "h_liquid",
+            "flow": "x[flow_liquid]",
+            "flow_row": "flow_liquid",
+            "law": "liquid_outlet",
+            "opening": "liquid_opening"
+          },
+          "vapor": {
+            "capacity": "vapor_capacity",
+            "enthalpy_row": "h_vapor",
+            "flow": "x[flow_vapor]",
+            "flow_row": "flow_vapor",
+            "law": "vapor_outlet",
+            "opening": "vapor_opening"
+          }
+        },
+        "point": "contents",
+        "pressure": "x[p]",
+        "volume": "volume"
+      },
+      "state_points": [
+        {
+          "amounts": {
+            "holdup": "cv"
+          },
+          "candidates": "method",
+          "formulation": "procedural",
+          "id": "contents",
+          "inputs": [
+            {
+              "variable": "h"
+            },
+            {
+              "variable": "p"
+            }
+          ],
+          "outputs": [
+            "h",
+            "v"
+          ],
+          "side": "main",
+          "spec": [
+            [
+              "h",
+              "specific"
+            ],
+            [
+              "P",
+              "specific"
+            ]
+          ]
+        }
+      ],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": "std.flash",
+      "zero_flow_forms": [],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Drum with contents in time",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.gibbs_reactor",
     "implementation": {
       "factory": {
@@ -3875,6 +4405,260 @@
     "requires": [],
     "status": "implemented",
     "title": "Steady controller",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.pid.dynamic",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.pid.dynamic",
+        "module": "openflowsheet.std.pid_dynamic"
+      },
+      "modules": [
+        "openflowsheet/std/pid_dynamic.py",
+        "openflowsheet/std/pid.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "coverage": {
+        "parameters": {},
+        "specifications": []
+      },
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "The run's start gives the integral.",
+        "strategy": "none"
+      },
+      "internal_variables": [
+        {
+          "field": "r",
+          "name": "i",
+          "quantity_kind": "integral(dimensionless)"
+        }
+      ],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "dynamic"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": true,
+          "name": "sp",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": false,
+          "name": "out_min",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": false,
+          "name": "out_max",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "direct",
+              "reverse"
+            ]
+          },
+          "manipulable": false,
+          "name": "action",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "values": [
+              "p",
+              "pi"
+            ]
+          },
+          "manipulable": false,
+          "name": "law",
+          "quantity_kind": "dimensionless",
+          "structural": true
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "gain",
+          "quantity_kind": "dimensionless",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "tau_i",
+          "quantity_kind": "time",
+          "structural": false
+        },
+        {
+          "default_from": "tau_i",
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "tau_t",
+          "quantity_kind": "time",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": false,
+          "name": "pv_span",
+          "quantity_kind": "from_port",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false
+          },
+          "manipulable": false,
+          "name": "out_bias",
+          "quantity_kind": "from_port",
+          "structural": false
+        }
+      ],
+      "phase_routing": [],
+      "ports": [
+        {
+          "direction": "inlet",
+          "kind": "signal",
+          "multiplicity": 1,
+          "name": "pv",
+          "quantity_kind": "from_port",
+          "subset_fill": false
+        },
+        {
+          "direction": "outlet",
+          "kind": "signal",
+          "multiplicity": 1,
+          "name": "out",
+          "quantity_kind": "from_port",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {},
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "state_rate",
+            "state": {
+              "dimension": [
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              "quantity_kind": "integral(dimensionless)",
+              "symbol": "i"
+            }
+          },
+          "dimension": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "integral",
+          "quantity_kind": "from_port",
+          "statement": "law pi only; tracking: dr/dt = sp - pv; saturated: dr/dt = sp - pv + (tau_i/tau_t) (out_limit - u)/K"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "pid",
+          "quantity_kind": "from_port",
+          "statement": "tracking: out - u = 0, u = out_bias + K (sp - pv + r/tau_i), K = -+ gain (out_max - out_min)/pv_span (direct, reverse); saturated: out - out_min = 0 | out - out_max = 0"
+        }
+      ],
+      "semantic_roles": [
+        "controller"
+      ],
+      "state_points": [],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {},
+        "limitations": []
+      },
+      "variant_of": "std.pid",
+      "zero_flow_forms": [],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Controller with integral action in time",
     "version": "1.0.0"
   },
   {

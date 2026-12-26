@@ -31,6 +31,7 @@ from openflowsheet.std import (
     descriptor_sha256,
     self_sha256,
 )
+from openflowsheet.std.pid import FROM_PORT
 from openflowsheet.std.pid import MANIFEST as STEADY
 from openflowsheet.std.pid import MODEL_ID as STEADY_ID
 from openflowsheet.units_v2.controller import ACTIONS
@@ -63,23 +64,49 @@ def _choice(name: str, values: list[str]) -> dict[str, Any]:
     return {**_quantity(name, "dimensionless", values=values), "structural": True}
 
 
+#: A manifest has no kind for the integral of a port's kind: it is given as of a dimensionless
+#: signal. A loop's own column is of `integral(<pv's kind>)`.
+INTEGRAL: Final = "integral(dimensionless)"
+_STATE: Final = {"symbol": "i", "quantity_kind": INTEGRAL, "dimension": [0, 0, 1, 0, 0, 0, 0]}
+
+
+def _signal_row(name: str, statement: str, accumulation: Any = None) -> dict[str, Any]:
+    """A row of its port's kind; the dimension is bound per loop, as `std.pid`'s."""
+    entry = manifest_row(name, "dimensionless", statement, accumulation)
+    return {**entry, "quantity_kind": FROM_PORT}
+
+
 MANIFEST: Final = common_manifest(
     modes=["dynamic"],
     variant_of=STEADY_ID,
     ports=STEADY["ports"],
     parameters=[
-        _quantity("sp", "dimensionless", manipulable=True),
-        _quantity("out_min", "dimensionless"),
-        _quantity("out_max", "dimensionless"),
+        _quantity("sp", FROM_PORT, manipulable=True),
+        _quantity("out_min", FROM_PORT),
+        _quantity("out_max", FROM_PORT),
         _choice("action", sorted(ACTIONS)),
         _choice("law", ["p", "pi"]),
-        _quantity("gain", "dimensionless"),
+        _quantity("gain", "dimensionless", min=0),
         _quantity("tau_i", "time", min=0),
         {**_quantity("tau_t", "time", min=0), "default_from": "tau_i"},
-        _quantity("pv_span", "dimensionless", min=0),
-        _quantity("out_bias", "dimensionless"),
+        _quantity("pv_span", FROM_PORT, min=0),
+        _quantity("out_bias", FROM_PORT),
     ],
-    rows=[manifest_row("pid", "dimensionless", "note 3.7")],
+    internal_variables=[{"name": "i", "field": "r", "quantity_kind": INTEGRAL}],
+    rows=[
+        _signal_row(
+            "integral",
+            "law pi only; tracking: dr/dt = sp - pv; saturated: "
+            "dr/dt = sp - pv + (tau_i/tau_t) (out_limit - u)/K",
+            {"kind": "state_rate", "state": _STATE},
+        ),
+        _signal_row(
+            "pid",
+            "tracking: out - u = 0, u = out_bias + K (sp - pv + r/tau_i), "
+            "K = -+ gain (out_max - out_min)/pv_span (direct, reverse); "
+            "saturated: out - out_min = 0 | out - out_max = 0",
+        ),
+    ],
     initialization={"strategy": "none", "notes": "The run's start gives the integral."},
     causal_evaluation=False,
     semantic_roles=["controller"],
@@ -133,6 +160,7 @@ class PidDynamic:
     ) -> ContributionV2:
         (pv,), (out,) = wiring.variables["pv"], wiring.variables["out"]
         sp, low, high, gain, tau, _, span, bias = decl.parameters
+        pv_kind, out_kind = wiring.kinds[pv][0], wiring.kinds[out][0]
         sigma = float(self.sigma)
         integrals = decl.owned_variables[:-1]
 
@@ -141,12 +169,12 @@ class PidDynamic:
             error = p[sp] - x[pv]
             return x[out] - p[bias] - k * sum((x[r] / p[tau] for r in integrals), error)
 
-        error = rate("integral", lambda x, o, p, a: p[sp] - x[pv], "dimensionless")
+        error = rate("integral", lambda x, o, p, a: p[sp] - x[pv], pv_kind)
         return ContributionV2(
-            rows=(*(error for _ in integrals), closure("pid", tracking, "dimensionless")),
+            rows=(*(error for _ in integrals), closure("pid", tracking, out_kind)),
             owned_variables=(
-                *(OwnedVariable(r, "integral(dimensionless)", "rate_state") for r in integrals),
-                OwnedVariable(out, "dimensionless", "signal"),
+                *(OwnedVariable(r, f"integral({pv_kind})", "rate_state") for r in integrals),
+                OwnedVariable(out, out_kind, "signal"),
             ),
             parameters=tuple(
                 (vid, self.parameters[p["name"]])
