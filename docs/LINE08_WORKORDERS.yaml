@@ -1258,18 +1258,31 @@ workorders:
     source: 'card ofs-08-x07b-platforms, choice C (R-1343)'
     closes: ['the design for c1.reactor on Windows']
     lane: architect
-    status: running
+    status: judged-pass
     order: 252
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-D2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:249'
     merge: null
     note: 'then executed on the card; building it is a card of its own'
-  - id: 'X07B-3'
+  - id: 'X07B-3a'
     aliases: []
     package: 'X07b'
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
-    closes: ['the environment record, environment_inventory.py; G4']
+    closes: ['the environment record in audited_solver; G4']
+    lane: Opus
+    status: running
+    order: 242
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-3a.md'
+    judgment: null
+    merge: null
+    note: 'needs X07B-1, X07B-2'
+  - id: 'X07B-3b'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['environment_inventory.py passes on Linux x86-64 beside the old audit']
     lane: Opus
     status: open
     order: 243
@@ -1277,7 +1290,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'needs X07B-1, X07B-2'
+    note: 'needs X07B-3a; split from X07B-3'
   - id: 'X07B-4'
     aliases: []
     package: 'X07b'
@@ -1553,6 +1566,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-071-RELEASE-CARDS.md
   - docs/briefs/LINE08-X13-CARD2.md
   - docs/briefs/LINE08-TX-CARD.md
+  - docs/briefs/LINE08-X07B-C1-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
