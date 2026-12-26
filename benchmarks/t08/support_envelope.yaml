@@ -1390,7 +1390,7 @@ limitations:
       of a solve.
     evidence:
       - tests/test_f7_submit_run.py::test_a_kind_without_checkpoints_refuses_resume_from
-      - tests/test_f7_optimize_resume_nlp.py::test_killed_after_two_starts_it_computes_the_other_two
+      - tests/test_f7_run_job.py::test_resume_from_reaches_the_route_of_a_kind_with_checkpoints
       - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D14
 harvest:
 - manifest: evidence/K01/b44dea0e96eb61f42f34249eee69a20d1ddb6a8a/manifest.json
