@@ -23,8 +23,13 @@ from typing import Any
 
 import pytest
 from conftest import REPO_ROOT, load_json
-from m03_fixture_compare import Machine, measurement_differences, of_this_machine
-from m03_nlp_assertions import candidate_problems, fixture_problems, infeasible_problems
+from m03_fixture_compare import Machine
+from m03_nlp_assertions import (
+    candidate_problems,
+    fixture_problems,
+    infeasible_problems,
+    measurement_problems,
+)
 from m03_support import flowsheet, nlp_formulation, number, record_measurement, reference
 from test_m03_schemas import FIXTURES, REPORT, report_violations
 
@@ -598,11 +603,12 @@ def test_the_nlp_fixtures_are_what_the_adapter_emits_today(
 
 def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin(tmp_path: Path) -> None:
     """Spec §14 Q-F2: no measured value within 10x of its registered tolerance; and the committed
-    record is what the adapter measures now, for structure and margin (M03 review F1)."""
+    record is what the adapter measures now, for structure and margin (M03 review F1), with B12
+    and B13 of X07b ruling 1 on every machine."""
     measured = m03_nlp_measurements.measure()
     _leave(tmp_path, "nlp-measurements.json", m03_nlp_measurements.serialize(measured))
     assert measured["q_f2"]["within_margin_factor"] == []
     assert measured["q_f2"]["closest"]["ratio"] >= m03_nlp_measurements.MARGIN_FACTOR
     committed = json.loads(m03_nlp_measurements.OUT.read_text(encoding="utf-8"))
     fresh = json.loads(m03_nlp_measurements.serialize(measured))
-    assert measurement_differences(*of_this_machine(fresh, committed, Machine.this())) == []
+    assert measurement_problems(fresh, committed, Machine.this()) == []

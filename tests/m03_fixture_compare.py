@@ -82,9 +82,10 @@ A document of the audited environment was recorded on one class of machine: Linu
 OpenBLAS libraries all chose the kernel `Haswell` or `Zen` (X07b ruling 1, section 5). Elsewhere
 `of_this_machine` first takes out what cannot be equal there: the iteration and evaluation counts
 of a start that is not `KKT_POINT_VERIFIED`, which environment made it, the paths of NLP-INF that
-section 3 of the ruling names, and the slope of NLP-1's candidate where the two candidates are
-different starts. `m03_nlp_assertions` judges those by closed forms. Every rule and band above then
-holds unchanged; on the recorded class nothing is taken out.
+section 3 of the ruling names, the slope of NLP-1's candidate where the two candidates are
+different starts, and which start and quantity has Q-F2's least margin (section 10).
+`m03_nlp_assertions` judges those by closed forms, or within the report itself. Every rule and band
+above then holds unchanged; on the recorded class nothing is taken out.
 
 What this does not relax: every structural member, every status and outcome, every count the
 policy compares, and every class (i) value at 1e-9 relative. The `test_..._still_catches_...` test
@@ -262,7 +263,7 @@ def of_this_machine(
     solver, recorded = mine.get("solver", {}), theirs.get("solver", {})
     if machine.platform_id != RECORDED_ON and "environment" in solver and "environment" in recorded:
         _expect_environment(solver, recorded, machine.platform_id)
-    _leave_out_the_closest_start(mine.get("q_f2", {}), theirs.get("q_f2", {}))
+    _leave_out_the_closest_names(mine.get("q_f2", {}), theirs.get("q_f2", {}))
     if name == NLP_1:
         _leave_out_another_candidates_slope(mine, theirs)
     elif name == NLP_INF:
@@ -353,16 +354,13 @@ def _leave_out_another_candidates_slope(mine: Any, theirs: Any) -> None:
             side["candidate"]["kkt"]["objective_gradient_scaled"][0] = 0.0
 
 
-def _leave_out_the_closest_start(mine: Any, theirs: Any) -> None:
-    """Q-F2's `closest` is the smallest margin over the starts. Where the two documents have the
-    same smallest margin within the policy, the start that has it is not compared: Ipopt's final
-    infeasibility is a few units of the last digit, and which start ends with the most is roundoff.
-    The quantity stays compared."""
-    left, right = mine.get("closest"), theirs.get("closest")
-    if not (left and right and _real(left["ratio"]) and _real(right["ratio"])):
-        return
-    if math.isclose(left["ratio"], right["ratio"], rel_tol=1e-9, abs_tol=0.0):
-        left["start"] = right["start"] = _checked("not compared between machines")
+def _leave_out_the_closest_names(mine: Any, theirs: Any) -> None:
+    """Q-F2's `closest` names the start and the quantity of the least margin. Ipopt's final
+    infeasibility is a few units of the last digit, so which start ends with the most, and whether
+    it is the least margin at all, is roundoff (ruling 1, section 10). Neither name is compared
+    with the record: B12 judges both in their own report, and B13 the other quantities."""
+    for name in ("start", "quantity"):
+        _take_out(mine, theirs, ("closest", name))
 
 
 def _expect_environment(mine: Any, theirs: Any, platform_id: str | None) -> None:

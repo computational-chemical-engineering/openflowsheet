@@ -665,8 +665,8 @@ The three DLLs were built with MXE, a cross-compiler, on 2023-01-08 (time stamps
 **FINDING X07B-13-2: casadi's `libc++.1.0.dylib` is conda-forge's libcxx 16.0.6.** It has the UUID of the file in the package `libcxx-16.0.6-he144fb7_2` (237f8965..., the linker's name for one build) and the same code section, bit for bit (491880 bytes); only the names in its load commands differ. Of 19 conda-forge
 packages compared (14.0.6 to 21.1.8), only builds 1 and 2 of 16.0.6 have that code. So the text of LLVM 16.0.6 is the text of this file's release.
 
-**FINDING X07B-13-3: parts of the GCC libraries carry other terms than the two texts.** In libstdc++ the Ryu sources (`src/c++17/ryu`: Apache-2.0 with LLVM exceptions, or Boost, by its authors' choice of two) and in libgcc the soft-fp sources (LGPL-2.1 or later, with leave to link the compiled form without
-limits). 
+**FINDING X07B-13-3: parts of the GCC libraries carry other terms than the two texts.** In libstdc++ the Ryu sources (`src/c++17/ryu`: Apache-2.0 or Boost 1.0, at the user's choice) and in libgcc the soft-fp sources (LGPL-2.1 or later, with leave to link the compiled form without
+limits). They are part of GCC's own release, whose runtime the card accepts by name; the card and the brief ask for the two texts only. Recorded, nothing built. Not verified: every other file header of the two libraries.
 
 **DECISION X07B-13-4: a text is applied by distribution, version and path under `site-packages`, compared letter by letter** (`UPSTREAM_TEXTS`). Used twice: when the row is made, and when a record is judged, where the row's texts must also be equal to the committed ones, hash by hash. So a record edited to another version or another library is refused although
 it still holds the texts. The row keeps what the wheel says of the file (nothing) in `licence`, and gets the text in `notices`, as the three libraries of section 6.5 have it. Reversible by: the table.
@@ -686,3 +686,14 @@ it still holds the texts. The row keeps what the wheel says of the file (nothing
 - In `logs/inventory.log`, macOS: `macos-arm64: 486 loaded libraries, wrote nlp-inventory-macos-arm64.json`. Windows: `windows-x86_64: 150 loaded libraries, wrote nlp-inventory-windows-x86_64.json`. Neither prints a line `licence of a loaded library` or `no package owns`.
   The step itself still fails there, with `inventory_record_missing`, until the record is committed. The count includes the operating system's own libraries, so an update of the runner can move it: then the libraries under `$ENV` must be the same.
 - In the record: `failures` is empty, and against dispatch 3 only the four rows above change: they gain `notices`, and their `licence_class` is as in the table. numpy's `msvcp140-<hash>.dll` stays `microsoft`.
+
+## X07B-13, item 7: ruling X07B-R2 built (R-1382)
+
+**What is where.** B12 and B13: `margin_problems` in `tests/m03_nlp_assertions.py`; `measurement_problems` calls them on the report as it came, together with the comparison, and the nlp module's test of Q-F2 uses that. B12's quotients and least entry are computed there; `scripts/m03_nlp_measurements.py`
+is not called. The exception without a condition: `_leave_out_the_closest_names` in `tests/m03_fixture_compare.py` takes out the start and the quantity on every machine outside the recorded class. The faults and the reports that must pass: `tests/test_x07b_environments_leg.py`.
+
+**DECISION X07B-13-6: the tests hold Q-F2's member of all nine reports** (`tests/fixtures/x07b/q-f2-reports.json`, 63 kB: three kernels of the workstation, dispatches 2 and 3 on three platforms), as emitted; the rest of each document is taken from the record. The nine whole documents were judged once from the
+files the runs left: no problem in any. For the three workstation reports the test names the kernel that was asked for. Reversible by: the rows of the file.
+
+**MEASURED X07B-13-7 (Linux x86-64, 2026-12-26).** `test_x07b_environments_leg.py`: 170 passed. The 14 faults of section 10.3 on each of three reports and the tie on one, 43 variants: each refused by the assertion the ruling names. Passing: the nine reports, the record on both comparisons, and the
+primal infeasibility at one unit and at 0 on three reports (`stationarity_residual`, start 0). `Sandybridge`'s report judged as the recorded class is refused by the record alone. No report fails B13. The nlp module under three kernels, the whole check, mypy and the generators follow in X07B-13-8.

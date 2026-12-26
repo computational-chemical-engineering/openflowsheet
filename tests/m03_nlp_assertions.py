@@ -1,5 +1,6 @@
-"""What a report of NLP-INF and of NLP-1 must show on any machine: the assertions B1 to B10 of
-`docs/derivations/X07b-ruling-1.md`, section 6, beside the comparison with the record.
+"""What a report of NLP-INF, of NLP-1 and of Q-F2 must show on any machine: the assertions B1 to
+B10, B12 and B13 of `docs/derivations/X07b-ruling-1.md`, sections 6 and 10, beside the comparison
+with the record.
 
 A start of an infeasible problem ends where its path took it, and that moves with the last digit
 of the processor. So its last iterate is judged at its own decisions, by the closed forms of the
@@ -26,6 +27,7 @@ from m03_fixture_compare import (
     candidates_start,
     check_of,
     fixture_differences,
+    measurement_differences,
     of_this_machine,
 )
 from m03_support import number, reference
@@ -46,6 +48,8 @@ ENDINGS: Final = {
     ("SOLVER_FAILED", -1): "Maximum_Iterations_Exceeded",
 }
 TAU_ACTIVE, TAU_V2, MIN_MARGIN = 1e-6, 1e-6, 1e-3
+#: B13: the one quantity of Q-F2 whose ratio is roundoff.
+ROUNDOFF: Final = "ipopt_primal_infeasibility"
 
 
 def closed_forms(split: float, flash_t: float, recovery: float) -> tuple[float, float, float]:
@@ -194,3 +198,51 @@ def fixture_problems(name: str, emitted: Any, committed: Any, machine: Machine) 
     elif name == NLP_1:
         found = candidate_problems(emitted)
     return found + fixture_differences(*of_this_machine(emitted, committed, machine, name))
+
+
+def _quotient(item: Any) -> float | None:
+    """B12: the ratio that a measured value and its tolerance give."""
+    value, tolerance = item["value"], item["tolerance"]
+    if item["sense"] == "lower":
+        return float(value / tolerance)
+    return None if value == 0.0 else float(tolerance / value)
+
+
+def _least_margin(q_f2: Any, *without: str) -> tuple[float, str, int]:
+    """The first of the least ratio in the order ratio, quantity, start, each ratio made here."""
+    return min(
+        (ratio, quantity, index)
+        for index, start in enumerate(q_f2["starts"])
+        for quantity, item in start["measured"].items()
+        if quantity not in without and (ratio := _quotient(item)) is not None
+    )
+
+
+def margin_problems(q_f2: Any, recorded: Any) -> list[str]:
+    """B12 and B13 on Q-F2's report: its least margin within the report itself, and the least of
+    the quantities that roundoff does not decide against the record's."""
+    found = [
+        f"B12 start {index} {quantity}: ratio {item['ratio']!r} against {_quotient(item)!r}"
+        for index, start in enumerate(q_f2["starts"])
+        for quantity, item in start["measured"].items()
+        if item["ratio"] != _quotient(item)
+    ]
+    least = _least_margin(q_f2)
+    closest = tuple(q_f2["closest"][name] for name in ("ratio", "quantity", "start"))
+    if closest != least:
+        found.append(f"B12: closest is {closest}, the values give {least}")
+    if not least[0] >= recorded["margin_factor"]:
+        found.append(f"B12: {least} is inside the margin factor {recorded['margin_factor']!r}")
+    if q_f2["within_margin_factor"] != []:
+        found.append(f"B12: within_margin_factor is {q_f2['within_margin_factor']}")
+    other, expected = _least_margin(q_f2, ROUNDOFF), _least_margin(recorded, ROUNDOFF)
+    if other[1:] != expected[1:]:
+        found.append(f"B13: the least of the other margins is {other}, the record's {expected}")
+    return found
+
+
+def measurement_problems(emitted: Any, committed: Any, machine: Machine) -> list[str]:
+    """Everything the ruling asks of `benchmarks/m03/nlp-measurements.json` made on `machine`: B12
+    and B13 on the report as it came, and the comparison with the record that is made there."""
+    found = margin_problems(emitted["q_f2"], committed["q_f2"])
+    return found + measurement_differences(*of_this_machine(emitted, committed, machine))

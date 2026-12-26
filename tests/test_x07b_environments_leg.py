@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import os
 import re
 import subprocess
@@ -25,10 +26,9 @@ from m03_fixture_compare import (
     NLP_INF_START,
     Machine,
     fixture_differences,
-    measurement_differences,
     of_this_machine,
 )
-from m03_nlp_assertions import C_P, closed_forms, fixture_problems
+from m03_nlp_assertions import C_P, closed_forms, fixture_problems, measurement_problems
 from m03_support import number, reference
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -294,19 +294,144 @@ def test_a_changed_classification_is_seen_elsewhere(name: str) -> None:
     assert any("classification" in line for line in _found(emitted, committed))
 
 
-def _measured(ratio: float, start: int, machine: Machine = ELSEWHERE) -> list[str]:
-    committed = load_json(REPO_ROOT / "benchmarks" / "m03" / "nlp-measurements.json")
-    emitted = copy.deepcopy(committed)
-    emitted["q_f2"]["closest"] |= {"ratio": ratio, "start": start}
-    return measurement_differences(*of_this_machine(emitted, committed, machine))
+MEASUREMENTS = load_json(REPO_ROOT / "benchmarks" / "m03" / "nlp-measurements.json")
+#: Q-F2 as nine runs reported it: the workstation under three kernels, and dispatches 2 and 3.
+Q_F2_REPORTS = load_json(REPO_ROOT / "tests" / "fixtures" / "x07b" / "q-f2-reports.json")
+PRIMAL, UNIT = "ipopt_primal_infeasibility", 2.0**-37
+FAULTY = [
+    "linux-x86_64, OPENBLAS_CORETYPE Nehalem",
+    "linux-x86_64, OPENBLAS_CORETYPE Sandybridge",
+    "windows-x86_64, dispatch 2",
+]
 
 
-def test_the_closest_start_is_left_out_only_where_the_smallest_margins_agree() -> None:
-    recorded = 85.89934592
-    assert _measured(recorded, 2) == []
-    assert _measured(recorded, 2, OTHER_KERNEL) == []
-    assert _measured(recorded, 2, RECORDED) == ["<root>.q_f2.closest.start: 2 against 1"]
-    assert _measured(recorded * (1 + 1e-6), 2) == ["<root>.q_f2.closest.start: 2 against 1"]
+def _q_f2_problems(q_f2: Any, name: str) -> list[str]:
+    row = Q_F2_REPORTS[name]
+    machine = Machine(row["platform_id"], {"openblas": row["kernel"]})
+    return measurement_problems(MEASUREMENTS | {"q_f2": q_f2}, MEASUREMENTS, machine)
+
+
+def _set_margin(q_f2: Any, start: int, quantity: str, value: float) -> None:
+    """A measured value (of the sense `upper`) with the ratio that follows from it."""
+    item = q_f2["starts"][start]["measured"][quantity]
+    assert item["sense"] == "upper"
+    item |= {"value": value, "ratio": item["tolerance"] / value if value else None}
+
+
+def _close_again(q_f2: Any) -> None:
+    """`closest` made again from the ratios as they stand, as the measuring script makes it."""
+    ratio, quantity, start = min(
+        (item["ratio"], quantity, index)
+        for index, start in enumerate(q_f2["starts"])
+        for quantity, item in start["measured"].items()
+        if item["ratio"] is not None
+    )
+    q_f2["closest"] = {"ratio": ratio, "quantity": quantity, "start": start}
+
+
+def _consistent(*values: tuple[int, str, float]) -> Callable[[Any], None]:
+    def change(q_f2: Any) -> None:
+        for value in values:
+            _set_margin(q_f2, *value)
+        _close_again(q_f2)
+
+    return change
+
+
+def _the_old_ratio_kept(q_f2: Any) -> None:
+    q_f2["starts"][1]["measured"][PRIMAL]["value"] = 2e-9
+
+
+def _no_ratio(value: float | None) -> Callable[[Any], None]:
+    def change(q_f2: Any) -> None:
+        item = q_f2["starts"][1]["measured"][PRIMAL]
+        item |= {"ratio": None} | ({} if value is None else {"value": value})
+        _close_again(q_f2)
+
+    return change
+
+
+def _closest(**names: Any) -> Callable[[Any], None]:
+    return lambda q_f2: q_f2["closest"].update(names)
+
+
+def _one_bit(q_f2: Any) -> None:
+    q_f2["closest"]["ratio"] = math.nextafter(q_f2["closest"]["ratio"], math.inf)
+
+
+def _another_decision(q_f2: Any) -> None:
+    q_f2["starts"][0]["final_decisions"][0] *= 1 + 1e-6
+
+
+RECORD_SAYS = "<root>.q_f2."
+
+
+@pytest.mark.parametrize("name", FAULTY)
+@pytest.mark.parametrize(
+    ("change", "by"),
+    [
+        (_closest(start=0), "B12"),
+        (_one_bit, "B12"),
+        (_closest(ratio=698.0), "B12"),
+        (_closest(quantity="stationarity_residual"), "B12"),
+        (_consistent((1, PRIMAL, 2e-9)), "B12"),
+        (_the_old_ratio_kept, "B12"),
+        (_no_ratio(5e-9), "B12"),
+        (_no_ratio(None), "B12"),
+        (_consistent((2, "ipopt_complementarity", 5e-10)), "B13"),
+        (_consistent((2, "ipopt_complementarity", 2e-11)), "B13"),
+        (_consistent((0, "ipopt_dual_infeasibility", 5e-9)), "B13"),
+        (lambda q_f2: q_f2.update(within_margin_factor=["start 1: x"]), "B12"),
+        (_another_decision, RECORD_SAYS + "starts[0].final_decisions[0]"),
+        (lambda q_f2: q_f2["starts"].pop(), RECORD_SAYS + "starts"),
+    ],
+    ids=[
+        "a wrong start", "one bit of the ratio", "another entry's ratio", "a wrong quantity",
+        "under the factor", "its old ratio kept", "5e-9 without a ratio", "a value without a ratio",
+        "ratio 20 elsewhere", "ratio 500 elsewhere", "ratio 200 elsewhere", "one named within",
+        "another decision", "a start missing",
+    ],
+)  # fmt: skip
+def test_a_fault_in_q_f2s_margins_is_refused(name: str, change: Any, by: str) -> None:
+    q_f2 = copy.deepcopy(Q_F2_REPORTS[name]["q_f2"])
+    change(q_f2)
+    assert q_f2 != Q_F2_REPORTS[name]["q_f2"]
+    assert any(line.startswith(by) for line in _q_f2_problems(q_f2, name))
+
+
+def test_the_second_of_two_tied_starts_is_refused() -> None:
+    q_f2 = copy.deepcopy(Q_F2_REPORTS[FAULTY[0]]["q_f2"])
+    assert len({start["measured"][PRIMAL]["value"] for start in q_f2["starts"][1:]}) == 1
+    q_f2["closest"]["start"] = 2
+    assert [line[:4] for line in _q_f2_problems(q_f2, FAULTY[0])] == ["B12:"]
+
+
+@pytest.mark.parametrize("name", sorted(Q_F2_REPORTS))
+def test_every_report_of_q_f2_in_hand_passes(name: str) -> None:
+    assert _q_f2_problems(Q_F2_REPORTS[name]["q_f2"], name) == []
+
+
+@pytest.mark.parametrize("machine", [RECORDED, OTHER_KERNEL])
+def test_the_record_of_q_f2_passes_against_itself(machine: Machine) -> None:
+    assert measurement_problems(MEASUREMENTS, MEASUREMENTS, machine) == []
+
+
+@pytest.mark.parametrize("name", FAULTY)
+@pytest.mark.parametrize("value", [UNIT, 0.0])
+def test_q_f2_passes_where_the_infeasibility_is_not_the_least_margin(
+    name: str, value: float
+) -> None:
+    q_f2 = copy.deepcopy(Q_F2_REPORTS[name]["q_f2"])
+    _consistent(*((start, PRIMAL, value) for start in range(3)))(q_f2)
+    closest = q_f2["closest"]
+    assert (closest["quantity"], closest["start"]) == ("stationarity_residual", 0)
+    assert _q_f2_problems(q_f2, name) == []
+
+
+def test_on_the_recorded_class_the_names_are_the_records() -> None:
+    q_f2 = Q_F2_REPORTS[FAULTY[1]]["q_f2"]
+    found = measurement_problems(MEASUREMENTS | {"q_f2": q_f2}, MEASUREMENTS, RECORDED)
+    assert found == ["<root>.q_f2.closest.start: 2 against 1"]
 
 
 def test_a_module_that_replays_has_every_thread_variable_set(
