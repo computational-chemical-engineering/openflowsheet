@@ -18,11 +18,11 @@ and the vapour of the new one is less than the least phase fraction.
 
 **The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
 signature it ended with, the rank of the algebraic block at its state. A deficient block ends the
-run `dae_index_unsupported` there, but not while a further group follows at the instant: a feed that has
-just stopped is still in the form of a flow, whose energy row is then empty, and the next group
-opens the other form. It also ends where the solve failed on the singular matrix itself; after
-another failure the state is not one to judge the rank at. `GroupRecord.limitation` has the
-notice of a block that is nearly singular.
+run `dae_index_unsupported`, also where the solve failed on the singular matrix itself; after another
+failure the state is not one to judge the rank at. It does not end the run while a further group
+follows at the instant: a feed that has just stopped is still in the form of a flow, whose energy
+row is then empty, and the next group opens the other form. `GroupRecord.limitation` has the notice
+of a block that is nearly singular.
 
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
 `slide_firings` firings in a row are too many: `event_chattering(<event>)`. In a row: within
@@ -342,8 +342,10 @@ class Regroup:
         try:
             if result.signature or result.converged:  # else no point is open
                 self._index.check_structure(result.signature)
-            if result.converged or singular:
-                self._limitation = self._index.check_algebraic(x).limitation
+            if singular:
+                self._index.check_algebraic(x)
+            if result.converged:
+                self._limitation = self._index.check_restart(x)
         except IndexRefusedError as error:
             self._deficient = RunEndError(error.coded)
         except (DomainError, FlashError):  # the end of a failed solve need not evaluate

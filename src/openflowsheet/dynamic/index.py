@@ -90,7 +90,12 @@ class BlockCondition:
     def limitation(self) -> Coded | None:
         """What the trajectory certificate carries, beside the time, for an algebraic block. A
         singular one is refused instead (`IndexGuard.check_algebraic`)."""
-        if self.rcond_1 is None or self.singular or not self.near_singular:
+        return None if self.singular else self.notice
+
+    @property
+    def notice(self) -> Coded | None:
+        """The same with an estimate of any size."""
+        if self.rcond_1 is None or not self.near_singular:
             return None
         return Coded("dae_index_near_singular", {"rcond": f"{self.rcond_1:.3e}"})
 
@@ -145,6 +150,16 @@ class IndexGuard:
             coded = Coded("dae_index_unsupported", {"rows": found} if found else {})
             raise IndexRefusedError(coded, from_rank=True)
         return condition
+
+    def check_restart(self, x: npt.NDArray[np.float64]) -> Coded | None:
+        """The same where a held solve converged at `x`, with the notice: only an exactly singular
+        block is refused. A feed that begins to flow has 1e-12 mol/s there, and the rows and columns
+        of its stream are that small in the fixed scales: the estimate is below `SINGULAR` and the
+        block is sound."""
+        condition = self.algebraic_condition(x)
+        if condition.rcond_1 is None:
+            self.check_algebraic(x)
+        return condition.notice
 
     def _block(self, x: npt.NDArray[np.float64]) -> tuple[sp.csc_matrix, list[str]]:
         """The scaled algebraic block at `x` and its rows."""
