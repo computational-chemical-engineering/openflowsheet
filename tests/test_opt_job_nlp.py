@@ -272,7 +272,7 @@ def test_g14_a_deadline_inside_ipopt_ends_the_job_timed_out(
         assert state["fired"]
         assert (job.status, job.ending.reason) == ("timed_out", "wall_time_exhausted"), job
         assert state["after"] == 0
-        assert [ref.kind for ref in job.outputs] == ["run_checkpoint"]  # start 0 ended (F7-WO8)
+        assert list(job.outputs) == []
         record = _record(app, job.job_id)
         assert not (record / REPORT).exists() and not (record / MANIFEST).exists()
 
