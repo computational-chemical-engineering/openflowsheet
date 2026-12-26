@@ -19,6 +19,11 @@
 # After them the inventory of every platform (scripts/environment_inventory.py --check, X07b design
 # section 4.5) is compared with this platform's record.
 #
+# The fixtures' test says which comparison it made (X07b ruling 1, section 5 and B11). Here it must
+# be the whole record, `recorded class`: Linux x86-64 whose OpenBLAS kernels are Haswell or Zen. A
+# selection of modules without that test is told so and not judged by it; any other run without the
+# test's word fails.
+#
 # Usage: scripts/m03_nlp_check.sh [--no-inventory] [prefix] [cache] [-- pytest arguments]
 #        defaults: .venv-nlp and .reference-downloads/m03-ipopt ; the cache is the one
 #        the environment was built with (`--cache`), whose packages the inventory reads
@@ -67,6 +72,10 @@ export PYOMO_CONFIG_DIR="$PREFIX/share/pyomo"
 export OMP_NUM_THREADS=1
 export PYTHONPATH="$ROOT/src:$TOOLS"
 
+COMPARISON="$(mktemp)"
+trap 'rm -f "$COMPARISON"' EXIT
+export M03_NLP_COMPARISON="$COMPARISON"
+
 status=0
 echo "=== pytest -m nlp ($PREFIX) ==="
 if "$PREFIX/bin/python" -m pytest -q -p no:cacheprovider -m nlp "$@"; then
@@ -75,6 +84,28 @@ else
     echo "--- pytest -m nlp: exit $?"
     status=1
 fi
+echo "=== comparison of the nlp fixtures ==="
+case " $* " in
+*test_m03_nlp_greybox*) JUDGED=1 ;;
+*" tests/"* | *"/tests/"* | *" test_"*) JUDGED=0 ;;
+*) JUDGED=1 ;;
+esac
+MADE="$(cat "$COMPARISON")"
+case "$MADE" in
+"recorded class: "*) echo "--- comparison: $MADE" ;;
+"")
+    if [ "$JUDGED" -eq 1 ]; then
+        echo "--- comparison: FAILED, the fixtures' test did not say which one it made"
+        status=1
+    else
+        echo "--- comparison: none, tests/test_m03_nlp_greybox.py is not among the given modules"
+    fi
+    ;;
+*)
+    echo "--- comparison: FAILED, not the recorded class but $MADE"
+    status=1
+    ;;
+esac
 if [ "$INVENTORY" -eq 1 ]; then
     echo "=== inventory --check (NLP-1 workload) ==="
     if "$PREFIX/bin/python" -I scripts/m03_ipopt_inventory.py --env "$PREFIX" --check; then

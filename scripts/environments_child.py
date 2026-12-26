@@ -64,17 +64,19 @@ def _imports() -> dict[str, dict[str, Any]]:
     return found
 
 
-def _openblas_kernels(paths: list[str]) -> dict[str, str]:
-    """The processor kernel each loaded OpenBLAS chose: last digits can depend on it, and two
-    runners of one platform can have different processors."""
-    kernels = {}
-    for path in (path for path in paths if "openblas" in path.lower()):
+def _openblas_kernels(paths: list[str]) -> dict[str, str | None]:
+    """The processor kernel each loaded OpenBLAS chose, `None` for one that does not say: last
+    digits can depend on it, and two runners of one platform can have different processors."""
+    kernels: dict[str, str | None] = {}
+    for path in (path for path in paths if "openblas" in Path(path).name.lower()):
         library = ctypes.CDLL(path)
+        label = path if Path(path).name in kernels else Path(path).name
+        kernels[label] = None
         for name in ("openblas_get_corename", "scipy_openblas_get_corename"):
             for symbol in (name, f"{name}64_"):
                 if (ask := getattr(library, symbol, None)) is not None:
                     ask.restype = ctypes.c_char_p
-                    kernels[Path(path).name] = ask().decode("ascii")
+                    kernels[label] = ask().decode("ascii")
     return kernels
 
 

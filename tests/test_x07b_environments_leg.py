@@ -12,13 +12,24 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 from conftest import REPO_ROOT, load_json
-from m03_fixture_compare import fixture_differences, measurement_differences, of_this_platform
+from m03_fixture_compare import (
+    NLP_1,
+    NLP_INF,
+    NLP_INF_START,
+    Machine,
+    fixture_differences,
+    measurement_differences,
+    of_this_machine,
+)
+from m03_nlp_assertions import C_P, closed_forms, fixture_problems
+from m03_support import number, reference
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import environments_leg as leg_script  # noqa: E402
@@ -28,9 +39,12 @@ from openflowsheet.environments import new_record  # noqa: E402
 WORKFLOW = yaml.safe_load((REPO_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
 JOB: dict[str, Any] = WORKFLOW["jobs"]["environments"]
 UNADMITTED = REPO_ROOT / "scripts" / "unadmitted"
-REPORTS = REPO_ROOT / "tests" / "fixtures" / "schemas" / "optimization_report" / "valid"
+FIXTURES = REPO_ROOT / "tests" / "fixtures" / "schemas"
 NLP_MARK = re.compile(r"^(pytestmark = |@)pytest\.mark\.nlp", re.MULTILINE)
 WINDOWS, AARCH64 = "windows-x86_64", "linux-aarch64"
+ELSEWHERE = Machine(WINDOWS, {"openblas.dll": "Zen"})
+RECORDED = Machine("linux-x86_64", {"libopenblas.so": "Zen", "libscipy_openblas.so": "Haswell"})
+OTHER_KERNEL = Machine("linux-x86_64", {"libopenblas.so": "Nehalem"})
 
 
 @pytest.fixture
@@ -230,7 +244,7 @@ def test_nothing_in_the_package_or_another_workflow_names_the_folder() -> None:
 
 def _elsewhere(name: str) -> tuple[Any, Any]:
     """A committed report, and the same one as another platform's environment would write it."""
-    committed = load_json(REPORTS / name)
+    committed = load_json(FIXTURES / name)
     emitted = copy.deepcopy(committed)
     solver = emitted["solver"]
     solver["pyomo"] = None
@@ -242,45 +256,46 @@ def _elsewhere(name: str) -> tuple[Any, Any]:
     return emitted, committed
 
 
-def _found(emitted: Any, committed: Any, platform_id: str = WINDOWS) -> list[str]:
-    return fixture_differences(*of_this_platform(emitted, committed, platform_id))
+def _found(emitted: Any, committed: Any, machine: Machine = ELSEWHERE) -> list[str]:
+    return fixture_differences(*of_this_machine(emitted, committed, machine))
 
 
-def test_the_counts_of_an_unverified_start_are_not_compared_on_another_platform() -> None:
-    emitted, committed = _elsewhere("nlp_inf_solved.json")
+def test_the_counts_of_an_unverified_start_are_not_compared_elsewhere() -> None:
+    emitted, committed = _elsewhere(NLP_INF)
     emitted["starts"][0]["iterations"] += 7
     emitted["starts"][1]["evaluations"]["residual_calls"] += 40
     assert _found(emitted, committed) == []
-    assert _found(emitted, committed, "linux-x86_64") != []
+    assert _found(emitted, committed, RECORDED) != []
     emitted["starts"][0]["ipopt_final"]["primal_infeasibility"] *= 1.001
     assert _found(emitted, committed) != []
 
 
 def test_the_counts_of_a_verified_start_are_compared_everywhere() -> None:
-    emitted, committed = _elsewhere("nlp_1_solved.json")
+    emitted, committed = _elsewhere(NLP_1)
     assert _found(emitted, committed) == []
     emitted["starts"][0]["iterations"] += 1
     assert any("iterations" in line for line in _found(emitted, committed))
 
 
-@pytest.mark.parametrize("name", ["nlp_1_solved.json", "nlp_inf_solved.json"])
-def test_a_changed_classification_is_seen_on_another_platform(name: str) -> None:
+@pytest.mark.parametrize("name", [NLP_1, NLP_INF])
+def test_a_changed_classification_is_seen_elsewhere(name: str) -> None:
     emitted, committed = _elsewhere(name)
     emitted["starts"][0]["classification"] = "SOLVER_FAILED"
     assert any("classification" in line for line in _found(emitted, committed))
 
 
-def _measured(ratio: float, start: int, platform_id: str = WINDOWS) -> list[str]:
+def _measured(ratio: float, start: int, machine: Machine = ELSEWHERE) -> list[str]:
     committed = load_json(REPO_ROOT / "benchmarks" / "m03" / "nlp-measurements.json")
     emitted = copy.deepcopy(committed)
     emitted["q_f2"]["closest"] |= {"ratio": ratio, "start": start}
-    return measurement_differences(*of_this_platform(emitted, committed, platform_id))
+    return measurement_differences(*of_this_machine(emitted, committed, machine))
 
 
 def test_the_closest_start_is_left_out_only_where_the_smallest_margins_agree() -> None:
     recorded = 85.89934592
     assert _measured(recorded, 2) == []
-    assert _measured(recorded, 2, "linux-x86_64") == ["<root>.q_f2.closest.start: 2 against 1"]
+    assert _measured(recorded, 2, OTHER_KERNEL) == []
+    assert _measured(recorded, 2, RECORDED) == ["<root>.q_f2.closest.start: 2 against 1"]
     assert _measured(recorded * (1 + 1e-6), 2) == ["<root>.q_f2.closest.start: 2 against 1"]
 
 
@@ -336,15 +351,353 @@ def test_ipopts_log_may_change_nothing(
 
 
 def test_the_environment_of_another_platform_is_its_locks_on_one_thread() -> None:
-    emitted, committed = _elsewhere("nlp_1_solved.json")
+    emitted, committed = _elsewhere(NLP_1)
     emitted["solver"]["environment"]["openmp"][1]["max_threads"] = 4
     assert _found(emitted, committed) != []
-    emitted, committed = _elsewhere("nlp_1_solved.json")
+    emitted, committed = _elsewhere(NLP_1)
     emitted["solver"]["environment"]["environment_record"]["locks"]["nlp.pip.lock"] = "0" * 64
     assert _found(emitted, committed) != []
 
 
-def test_on_linux_x86_64_the_documents_are_compared_as_they_are() -> None:
-    emitted, committed = _elsewhere("nlp_1_solved.json")
-    mine, theirs = of_this_platform(emitted, committed, "linux-x86_64")
+def test_on_the_recorded_class_the_documents_are_compared_as_they_are() -> None:
+    emitted, committed = _elsewhere(NLP_1)
+    mine, theirs = of_this_machine(emitted, committed, RECORDED, NLP_1)
     assert mine is emitted and theirs is committed
+
+
+# -- X07b ruling 1: what a run elsewhere must show, on the reports of dispatch 2 ------------------
+
+DISPATCH: dict[str, Any] = load_json(
+    REPO_ROOT / "tests" / "fixtures" / "x07b" / "environments-run-51980807230.json"
+)["platforms"]
+
+
+def _judged(name: str, platform_id: str, change: Callable[[Any], Any] | None = None) -> list[str]:
+    """A report of that dispatch, changed, under the ruling. Its solver block is the committed
+    one's: what is compared of that is tested above."""
+    machine = Machine(platform_id, DISPATCH[platform_id]["openblas_kernels"])
+    documents = DISPATCH[platform_id]["documents"]
+    start = name == NLP_INF_START
+    emitted = copy.deepcopy(documents[NLP_INF]["starts"][0] if start else documents[name])
+    if not start:
+        emitted["solver"] = _elsewhere(name)[0]["solver"]
+        record = new_record("nlp", platform_id, "none")
+        emitted["solver"]["environment"]["environment_record"] = record
+    if change is not None:
+        change(emitted)
+    return fixture_problems(name, emitted, load_json(FIXTURES / name), machine)
+
+
+@pytest.mark.parametrize("platform_id", sorted(DISPATCH))
+@pytest.mark.parametrize("name", [NLP_1, NLP_INF, NLP_INF_START])
+def test_the_reports_of_the_other_platforms_pass(name: str, platform_id: str) -> None:
+    assert _judged(name, platform_id) == []
+
+
+@pytest.mark.parametrize("name", [NLP_1, NLP_INF, NLP_INF_START])
+def test_the_recorded_reports_pass_as_the_record_and_elsewhere(name: str) -> None:
+    committed = load_json(FIXTURES / name)
+    for machine in (RECORDED, OTHER_KERNEL):
+        assert fixture_problems(name, committed, committed, machine) == []
+
+
+def test_the_recorded_class_leaves_nothing_out() -> None:
+    committed = load_json(FIXTURES / NLP_INF)
+    emitted = copy.deepcopy(committed)
+    emitted["starts"][0]["ipopt_final"]["dual_infeasibility"] *= 2.0
+    emitted["starts"][1]["iterations"] += 1
+    found = fixture_problems(NLP_INF, emitted, committed, RECORDED)
+    assert len(found) == 2 and all(line.startswith("<root>.starts[") for line in found)
+    assert fixture_problems(NLP_INF, emitted, committed, OTHER_KERNEL) == []
+
+
+@pytest.mark.parametrize(
+    ("platform_id", "kernels", "recorded"),
+    [
+        ("linux-x86_64", {"a": "Haswell"}, True),
+        ("linux-x86_64", {"a": "Haswell", "b": "Zen"}, True),
+        ("linux-x86_64", {"a": "Haswell", "b": "SkylakeX"}, False),
+        ("linux-x86_64", {"a": "Haswell", "b": None}, False),
+        ("linux-x86_64", {}, False),
+        (WINDOWS, {"a": "Haswell", "b": "Zen"}, False),
+    ],
+)
+def test_the_recorded_class_is_the_platform_and_every_kernel(
+    platform_id: str, kernels: dict[str, str | None], recorded: bool
+) -> None:
+    expected = "recorded class" if recorded else "elsewhere"
+    assert Machine(platform_id, kernels).comparison == expected
+
+
+def test_an_openblas_that_names_no_kernel_is_not_passed_over(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    child = sys.modules["environments_child"]
+    monkeypatch.setattr(child.ctypes, "CDLL", lambda path: object())
+    paths = ["/a/libopenblas.so", "/b/libopenblas.so", "/openblas/libm.so"]
+    assert child._openblas_kernels(paths) == {"libopenblas.so": None, "/b/libopenblas.so": None}
+
+
+def test_the_closed_forms_are_the_references() -> None:
+    """The oracle's numbers against `m03_reference.py`'s, which are computed apart from it, and the
+    slope against a central difference. The largest value of NLP-INF's constraint is below zero."""
+    for start in reference()["nlp"]["NLP-1"]["starts"]:
+        split, flash_t = (
+            number(start[name]) for name in ("U-SPLIT.split_fraction", "U-FLASH.T_spec")
+        )
+        constraint, objective, slope = closed_forms(split, flash_t, 0.75)
+        assert constraint == pytest.approx(number(start["constraint_scaled"]), rel=0, abs=1e-15)
+        assert objective == pytest.approx(number(start["objective"]), rel=1e-13)
+        h = 1e-5
+        ends = [closed_forms(split + step, flash_t, 0.75)[1] for step in (h, -h)]
+        assert slope == pytest.approx(abs(ends[0] - ends[1]) / (2 * h), rel=1e-6)
+    assert C_P == 100.0
+    assert closed_forms(0.9, 366.0, 1.05)[0] == pytest.approx(-0.061648418463561272798, abs=1e-15)
+
+
+SPLIT, FLASH_T = "U-SPLIT.split_fraction", "U-FLASH.T_spec"
+
+
+def _set(*path: Any, to: Any = None, plus: float = 0.0, times: float = 1.0) -> Callable[[Any], Any]:
+    """A fault: the member at `path` set, or moved; a V check of a start is named by its name."""
+
+    def change(document: Any) -> None:
+        box = document
+        for key in path[:-1]:
+            if isinstance(key, str) and re.fullmatch(r"V\d", key):
+                box = next(check for check in box["checks"] if check["check"] == key)
+            else:
+                box = box[key]
+        box[path[-1]] = box[path[-1]] * times + plus if to is None else to
+
+    return change
+
+
+def _all(*changes: Callable[[Any], Any]) -> Callable[[Any], None]:
+    def change(document: Any) -> None:
+        for one in changes:
+            one(document)
+
+    return change
+
+
+def _ending(index: int, classification: str, status: int, iterations: int) -> Callable[[Any], None]:
+    start = ("starts", index)
+    return _all(
+        _set(*start, "classification", to=classification),
+        _set(*start, "ipopt_status", to=status),
+        _set(*start, "iterations", to=iterations),
+    )
+
+
+def _of_start_0(document: Any) -> None:
+    """Start 0 of Windows' NLP-1 is verified and has not the least objective."""
+    start = copy.deepcopy(document["starts"][0])
+    document["candidate"] |= {"decisions": start["final_decisions"], "checks": start["checks"]}
+
+
+RECOVERY = ("V6", "constraint_values", "recovery_A")
+GRADIENT = ("candidate", "kkt", "objective_gradient_scaled")
+#: The ruling's table: the fault, the fixture, and how the line that refuses it begins. Each is made
+#: in Windows' report, whose start 1 of NLP-INF ended at the limit.
+FAULTS: dict[str, tuple[str, str, Callable[[Any], Any]]] = {
+    "a verified start reported infeasible": (
+        NLP_1,
+        "<root>.starts[1].classification",
+        _ending(1, "INFEASIBLE_REPORTED", 2, 16),
+    ),
+    "a verified start at the limit": (
+        NLP_1,
+        "<root>.starts[0].classification",
+        _ending(0, "SOLVER_FAILED", -1, 500),
+    ),
+    "NLP-1 infeasible": (NLP_1, "<root>.status", _set("status", to="INFEASIBLE_REPORTED")),
+    "NLP-INF verified": (NLP_INF, "B1", _set("status", to="KKT_POINT_VERIFIED")),
+    "start 0 verified": (NLP_INF, "B2", _ending(0, "KKT_POINT_VERIFIED", 0, 145)),
+    "start 0 verified by its word": (
+        NLP_INF,
+        "B2",
+        _set("starts", 0, "classification", to="KKT_POINT_VERIFIED"),
+    ),
+    "start 1 verified": (
+        NLP_INF,
+        "B2",
+        _set("starts", 1, "classification", to="KKT_POINT_VERIFIED"),
+    ),
+    "a candidate of NLP-INF": (NLP_INF, "B1", _set("candidate", to={"decisions": {}})),
+    "a solution of NLP-INF": (NLP_INF, "B1", _set("distinct_local_solutions", to=1)),
+    "stationarity claimed": (NLP_INF, "B1", _set("claims", "local_stationarity", to=True)),
+    "V3 passes": (NLP_INF, "B3", _set("starts", 1, "V3", "outcome", to="pass")),
+    "the candidate's active set": (NLP_1, "B8", _set("starts", 1, "V3", "active_set", to=[])),
+    "the candidate's active set with a bound": (
+        NLP_1,
+        "B8",
+        _set("starts", 1, "V3", "active_set", to=["recovery_A", f"{FLASH_T}:upper"]),
+    ),
+    "a verified start's active set": (
+        NLP_1,
+        "<root>.starts[0].checks[2].active_set",
+        _set("starts", 0, "V3", "active_set", to=[]),
+    ),
+    "a verified start's recovery": (
+        NLP_1,
+        "<root>.starts[0].checks[5].constraint_values.recovery_A",
+        _set("starts", 0, *RECOVERY, plus=2e-8),
+    ),
+    "recovery off at start 0": (
+        NLP_INF,
+        "B5 recovery_A, start 0",
+        _set("starts", 0, *RECOVERY, plus=2e-8),
+    ),
+    "recovery off at start 1": (
+        NLP_INF,
+        "B5 recovery_A, start 1",
+        _set("starts", 1, *RECOVERY, plus=2e-8),
+    ),
+    "recovery with 0.75": (
+        NLP_INF,
+        "B5 recovery_A, start 1",
+        _set("starts", 1, *RECOVERY, plus=0.1),
+    ),
+    "T_spec 1 mK off": (
+        NLP_INF,
+        "B5 recovery_A, start 1",
+        _set("starts", 1, "final_decisions", FLASH_T, plus=1e-3),
+    ),
+    "the split fraction 1e-6 off": (
+        NLP_INF,
+        "B5 objective, start 0",
+        _set("starts", 0, "final_decisions", SPLIT, plus=1e-6),
+    ),
+    "the split fraction outside its box": (
+        NLP_INF,
+        "section 3, start 0",
+        _set("starts", 0, "final_decisions", SPLIT, to=0.98),
+    ),
+    "V5's residual 1e-6 off": (
+        NLP_INF,
+        "B6",
+        _set("starts", 1, "V5", "stationarity_residual_inf", times=1 + 1e-6),
+    ),
+    "the limit at 499": (NLP_INF, "B2", _set("starts", 1, "iterations", to=499)),
+    "the verdict at 500": (NLP_INF, "B2", _set("starts", 0, "iterations", to=500)),
+    "restoration failed": (NLP_INF, "B2", _set("starts", 1, "ipopt_status", to=-2)),
+    "Ipopt claims success": (NLP_INF, "B2", _ending(1, "NOT_VERIFIED", 0, 500)),
+    "infeasible with the limit's status": (
+        NLP_INF,
+        "B2",
+        _set("starts", 1, "classification", to="INFEASIBLE_REPORTED"),
+    ),
+    "all three at the limit": (
+        NLP_INF,
+        "B1",
+        _all(
+            _ending(0, "SOLVER_FAILED", -1, 500),
+            _ending(2, "SOLVER_FAILED", -1, 500),
+            _set("status", to="SOLVER_FAILED"),
+        ),
+    ),
+    "a reason against its start": (
+        NLP_INF,
+        "B3 start 1",
+        _set("reasons", 1, "code", to="INFEASIBLE_REPORTED"),
+    ),
+    "a reason with another check": (
+        NLP_INF,
+        "B3 start 1",
+        _set("reasons", 1, "detail", to="Ipopt Maximum_Iterations_Exceeded (-1); failing V2"),
+    ),
+    "the bound missing": (NLP_INF, "B4 start 0", _set("starts", 0, "V3", "active_set", to=[])),
+    "the bound at 361.8": (
+        NLP_INF,
+        "B4 start 1",
+        _set("starts", 1, "V3", "active_set", to=[f"{FLASH_T}:upper"]),
+    ),
+    "a violation of 1e-9": (
+        NLP_INF,
+        "B7 start 1",
+        _set("starts", 1, "ipopt_final", "primal_infeasibility", to=1e-9),
+    ),
+    "V2's difference inside its threshold": (
+        NLP_INF,
+        "B7 start 0",
+        _set("starts", 0, "V2", "scaled_difference_inf", to=1e-7),
+    ),
+    "a margin at the regime's edge": (
+        NLP_INF,
+        "B7 start 2",
+        _set("starts", 2, "V4", "splits", 0, "margin", to=1e-3),
+    ),
+    "a measure that is no number": (
+        NLP_INF,
+        "section 3, start 2",
+        _set("starts", 2, "ipopt_final", "complementarity", to=float("nan")),
+    ),
+    "the candidate's slope": (NLP_1, "B9", _set(*GRADIENT, 0, plus=2e-11)),
+    "the candidate's gradient": (NLP_1, "B9", _set(*GRADIENT, 1, plus=1e-8)),
+    "the candidate's residual": (
+        NLP_1,
+        "B9",
+        _set("candidate", "kkt", "stationarity_residual_inf", times=1 + 1e-12),
+    ),
+    "a start's residual": (
+        NLP_1,
+        "<root>.starts[2].checks.V5.stationarity_residual_inf",
+        _set("starts", 2, "V5", "stationarity_residual_inf", plus=2e-11),
+    ),
+    "a candidate that is no start": (
+        NLP_1,
+        "B8",
+        _set("candidate", "decisions", SPLIT, plus=1e-12),
+    ),
+    "a candidate not of least objective": (NLP_1, "B8", _of_start_0),
+}
+
+
+@pytest.mark.parametrize("fault", FAULTS)
+def test_an_injected_fault_is_refused_by_its_assertion(fault: str) -> None:
+    name, refusal, change = FAULTS[fault]
+    found = _judged(name, WINDOWS, change)
+    assert any(line.startswith(refusal) for line in found), found
+    if fault == "a start's residual":
+        assert "B10" in found[0]
+
+
+# -- B11: `scripts/m03_nlp_check.sh` ---------------------------------------------------------------
+
+_INTERPRETER = """#!/usr/bin/env bash
+case "$*" in
+*"-m pytest"*) [ -z "$SAID" ] || echo "$SAID" >"$M03_NLP_COMPARISON" ;;
+*"-m pip"*) mkdir -p "$TOOLS" ;;
+esac
+"""
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the script is for the release machine, Linux")
+@pytest.mark.parametrize(
+    ("said", "arguments", "status", "line"),
+    [
+        ('recorded class: linux-x86_64 {"a": "Zen"}', [], 0, "comparison: recorded class"),
+        ('elsewhere: linux-x86_64 {"a": "Nehalem"}', [], 1, "FAILED, not the recorded class"),
+        ("", [], 1, "FAILED, the fixtures' test did not say"),
+        ("", ["-k", "a35"], 1, "FAILED, the fixtures' test did not say"),
+        ("", ["tests/test_m03_nlp_greybox.py", "-k", "a35"], 1, "FAILED, the fixtures' test"),
+        ("", ["-m", "nlp or not nlp", "tests/test_e01_b_nlp.py"], 0, "comparison: none"),
+    ],
+)
+def test_the_release_check_fails_unless_the_whole_record_was_compared(
+    said: str, arguments: list[str], status: int, line: str, tmp_path: Path
+) -> None:
+    interpreter, cache = tmp_path / "env" / "bin" / "python", tmp_path / "cache"
+    interpreter.parent.mkdir(parents=True)
+    interpreter.write_text(_INTERPRETER, encoding="utf-8")
+    interpreter.chmod(0o755)
+    script = REPO_ROOT / "scripts" / "m03_nlp_check.sh"
+    done = subprocess.run(
+        ["bash", script, "--no-inventory", tmp_path / "env", cache, "--", *arguments],
+        env={**os.environ, "SAID": said, "TOOLS": str(cache / "nlp-test-tools")},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (done.returncode, line in done.stdout) == (status, True), done.stdout + done.stderr

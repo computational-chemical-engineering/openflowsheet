@@ -25,7 +25,8 @@ policy comparison, so nothing leaves the comparison unchecked.
      the record's top-level `scaled_residual_inf` (Q1's) takes Q1's threshold;
    - V2's `scaled_difference_inf` takes its `threshold`; its `worst_variable`, the argmax of a
      difference inside that floor, is then checked for kind only;
-   - V5's `stationarity_residual_inf` takes its `tau_kkt`;
+   - V5's `stationarity_residual_inf` takes its `tau_kkt`; a verified start's takes rule 1's
+     `τ_abs`, which is narrower (X07b ruling 1, section 4 and B10);
    - a constraint value or slack (scaled, spec §8.5 V3) takes V3's `τ_feas = 1e-8`;
    - Ipopt's final primal infeasibility, dual infeasibility and complementarity take their §8.4
      tolerances (`constr_viol_tol`, `dual_inf_tol`, `compl_inf_tol`).
@@ -77,10 +78,13 @@ Every rule was found by regenerating every fixture with each linear back-solve's
 perturbed by k ulps with random signs (eight regenerations, k = 1, 2, 2, 2, 4, 8, 16, 64): each
 compares clean under these rules, against a raw difference in 1 100 to 1 350 leaves.
 
-A document of the audited environment is recorded on Linux x86-64. On another platform
-`of_this_platform` first takes out what cannot be equal there (X07b design section 5): the
-iteration and evaluation counts of a start that is not `KKT_POINT_VERIFIED`, and which environment
-made it. Every rule and band above then holds unchanged; on Linux x86-64 it changes nothing.
+A document of the audited environment was recorded on one class of machine: Linux x86-64 whose
+OpenBLAS libraries all chose the kernel `Haswell` or `Zen` (X07b ruling 1, section 5). Elsewhere
+`of_this_machine` first takes out what cannot be equal there: the iteration and evaluation counts
+of a start that is not `KKT_POINT_VERIFIED`, which environment made it, the paths of NLP-INF that
+section 3 of the ruling names, and the slope of NLP-1's candidate where the two candidates are
+different starts. `m03_nlp_assertions` judges those by closed forms. Every rule and band above then
+holds unchanged; on the recorded class nothing is taken out.
 
 What this does not relax: every structural member, every status and outcome, every count the
 policy compares, and every class (i) value at 1e-9 relative. The `test_..._still_catches_...` test
@@ -91,18 +95,23 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any, Final
 
-from m03_support import number, reference
+from m03_support import REPO_ROOT, number, reference
 
 from openflowsheet import _platform
 from openflowsheet.environments import new_record
 from openflowsheet.run.compare import CURRENT_POLICY_ID, V2_RELATIVE_TOLERANCE, differences
-from openflowsheet.studies.nlp import closure
+from openflowsheet.studies.nlp import closure, loaded_stack
 from openflowsheet.studies.nlp.formulation import IPOPT_OPTIONS
 from openflowsheet.studies.nlp.tolerances import TAU_FEAS
 from openflowsheet.studies.sensitivity import TAU_CONSISTENCY_ABS
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import environments_child  # noqa: E402
 
 #: Spec §4.7: `τ_abs`, the registered-zero bound of a scaled sensitivity.
 TAU_ABS: Final = TAU_CONSISTENCY_ABS
@@ -134,9 +143,59 @@ PATH_COUNTERS: Final = {
 CONVERGED_STATUSES: Final = (1, 2, 3, 4)
 #: Rule 6.
 VOLATILE: Final = "wall_time_s"
-#: Where the audited environment's documents were recorded, and what a start counts.
+#: The recorded class: where the audited environment's documents were recorded, and the kernels of
+#: OpenBLAS that give the same bits there. Then what a start counts.
 RECORDED_ON: Final = "linux-x86_64"
+RECORDED_KERNELS: Final = frozenset({"Haswell", "Zen"})
 COUNTS: Final = ("iterations", "evaluations")
+VERIFIED: Final = "KKT_POINT_VERIFIED"
+#: The fixtures whose names X07b ruling 1 gives a rule of their own.
+NLP_1: Final = "optimization_report/valid/nlp_1_solved.json"
+NLP_INF: Final = "optimization_report/valid/nlp_inf_solved.json"
+NLP_INF_START: Final = "optimization_report/start/valid/nlp_inf_start_0.json"
+SPLIT, FLASH_T, RECOVERY = "U-SPLIT.split_fraction", "U-FLASH.T_spec", "recovery_A"
+#: Ruling 1, section 3: what is left out of a start of NLP-INF, a V check by its name, and what of
+#: a start that ended at the iteration limit besides.
+LEFT_OUT: Final = (
+    ("final_decisions", SPLIT),
+    ("ipopt_final", "primal_infeasibility"),
+    ("ipopt_final", "dual_infeasibility"),
+    ("ipopt_final", "complementarity"),
+    ("V2", "scaled_difference_inf"),
+    ("V2", "worst_variable"),
+    ("V4", "splits", "margin"),
+    ("V5", "stationarity_residual_inf"),
+    ("V6", "objective"),
+)
+LEFT_OUT_AT_THE_LIMIT: Final = (
+    ("classification",),
+    ("ipopt_status",),
+    ("ipopt_message",),
+    ("final_decisions", FLASH_T),
+    ("V3", "active_set"),
+    ("V6", "constraint_values", RECOVERY),
+)
+
+
+@dataclass(frozen=True)
+class Machine:
+    """What decides how a document of the audited environment is compared: the platform, and the
+    kernel each loaded OpenBLAS chose (`None`: it could not be read)."""
+
+    platform_id: str | None
+    kernels: Mapping[str, str | None]
+
+    @classmethod
+    def this(cls) -> Machine:
+        """This one, after a solve: a library that is not loaded yet has no kernel."""
+        kernels = environments_child._openblas_kernels(loaded_stack.loaded_paths())
+        return cls(_platform.platform_id(), kernels)
+
+    @property
+    def comparison(self) -> str:
+        """B11: the comparison made there, `recorded class` or `elsewhere`."""
+        known = bool(self.kernels) and set(self.kernels.values()) <= RECORDED_KERNELS
+        return "recorded class" if known and self.platform_id == RECORDED_ON else "elsewhere"
 
 
 def fixture_differences(emitted: Any, committed: Any) -> list[str]:
@@ -188,21 +247,28 @@ def measurement_differences(emitted: Any, committed: Any) -> list[str]:
     return found + fixture_differences(mine, theirs)
 
 
-def of_this_platform(
-    emitted: Any, committed: Any, platform_id: str | None = None
+def of_this_machine(
+    emitted: Any, committed: Any, machine: Machine, name: str = ""
 ) -> tuple[Any, Any]:
-    """The two documents of the audited environment, ready to compare on `platform_id` (default:
-    this one): as they are where the committed one was recorded, else what section 5 of the X07b
-    design compares."""
-    platform_id = platform_id or _platform.platform_id()
-    if platform_id == RECORDED_ON:
+    """The two documents of the audited environment, ready to compare on `machine`: as they are on
+    the recorded class, else what X07b ruling 1 compares elsewhere. `name` is the fixture's, for
+    the rules the ruling gives by name."""
+    if machine.comparison == "recorded class":
         return emitted, committed
     mine, theirs = copy.deepcopy(emitted), copy.deepcopy(committed)
     _leave_out_counts(mine, theirs)
-    if isinstance(theirs, dict) and isinstance(mine, dict):
-        if "environment" in theirs.get("solver", {}) and "environment" in mine.get("solver", {}):
-            _expect_environment(mine["solver"], theirs["solver"], platform_id)
-        _leave_out_the_closest_start(mine.get("q_f2", {}), theirs.get("q_f2", {}))
+    if not (isinstance(theirs, dict) and isinstance(mine, dict)):
+        return mine, theirs
+    solver, recorded = mine.get("solver", {}), theirs.get("solver", {})
+    if machine.platform_id != RECORDED_ON and "environment" in solver and "environment" in recorded:
+        _expect_environment(solver, recorded, machine.platform_id)
+    _leave_out_the_closest_start(mine.get("q_f2", {}), theirs.get("q_f2", {}))
+    if name == NLP_1:
+        _leave_out_another_candidates_slope(mine, theirs)
+    elif name == NLP_INF:
+        _leave_out_infeasible_paths(mine, theirs, emitted)
+    elif name == NLP_INF_START:
+        _leave_out_of_a_start(mine, theirs, emitted)
     return mine, theirs
 
 
@@ -213,13 +279,78 @@ def _leave_out_counts(mine: Any, theirs: Any) -> None:
             _leave_out_counts(left, right)
     if not (isinstance(theirs, dict) and isinstance(mine, dict)):
         return
-    classes = {side.get("classification", "KKT_POINT_VERIFIED") for side in (mine, theirs)}
-    if "KKT_POINT_VERIFIED" not in classes:
+    if VERIFIED not in {side.get("classification", VERIFIED) for side in (mine, theirs)}:
         for name in COUNTS:
-            if name in mine and name in theirs:
-                mine[name] = theirs[name] = _checked("not compared between platforms")
+            _take_out(mine, theirs, (name,))
     for key in mine.keys() & theirs.keys():
         _leave_out_counts(mine[key], theirs[key])
+
+
+def check_of(start: Any, name: str) -> Any:
+    """The V check `name` of a start or a candidate; empty if it has none."""
+    checks = start.get("checks")
+    listed = checks if isinstance(checks, list) else []
+    return next((check for check in listed if check.get("check") == name), {})
+
+
+def _take_out(mine: Any, theirs: Any, path: tuple[str, ...]) -> None:
+    """Take one path out of both sides, in every entry of a list on the way, a V check by its name.
+    What only one side has stays, for `differences` to find."""
+    if isinstance(mine, list) and isinstance(theirs, list):
+        for left, right in zip(mine, theirs, strict=False):
+            _take_out(left, right, path)
+        return
+    if not (isinstance(mine, dict) and isinstance(theirs, dict)):
+        return
+    key, *rest = path
+    if "checks" in theirs and key not in theirs:
+        _take_out(check_of(mine, key), check_of(theirs, key), tuple(rest))
+    elif key in mine and key in theirs and rest:
+        _take_out(mine[key], theirs[key], tuple(rest))
+    elif key in mine and key in theirs:
+        mine[key] = theirs[key] = _checked("not compared between machines")
+
+
+def at_the_limit(start: Any) -> bool:
+    """B2's second ending: a start that ended at Ipopt's iteration limit, and exactly there."""
+    ending = tuple(start.get(name) for name in ("classification", "ipopt_status", "iterations"))
+    return ending == ("SOLVER_FAILED", -1, IPOPT_OPTIONS["max_iter"])
+
+
+def _leave_out_of_a_start(mine: Any, theirs: Any, emitted: Any) -> None:
+    """Ruling 1, section 3, on one start of NLP-INF; `emitted` is `mine` as it came."""
+    for path in LEFT_OUT + (LEFT_OUT_AT_THE_LIMIT if at_the_limit(emitted) else ()):
+        _take_out(mine, theirs, path)
+
+
+def _leave_out_infeasible_paths(mine: Any, theirs: Any, emitted: Any) -> None:
+    """The same on every start of NLP-INF's report, with the reason of one at the limit."""
+    for index, start in enumerate(emitted["starts"][: len(theirs["starts"])]):
+        _leave_out_of_a_start(mine["starts"][index], theirs["starts"][index], start)
+        if at_the_limit(start):
+            for name in ("code", "detail"):
+                _take_out(mine["reasons"][index], theirs["reasons"][index], (name,))
+
+
+def candidates_start(report: Any) -> int | None:
+    """Which verified start the candidate is: the one with its decisions and its checks, bit for
+    bit; `None` if no start is."""
+    candidate = report["candidate"] or {}
+    for index, start in enumerate(report["starts"]):
+        same = start["final_decisions"] == candidate.get("decisions")
+        same = same and start["checks"] == candidate.get("checks")
+        if same and start["classification"] == VERIFIED:
+            return index
+    return None
+
+
+def _leave_out_another_candidates_slope(mine: Any, theirs: Any) -> None:
+    """Ruling 1, section 4: the slope of the objective in the split fraction is the residual of the
+    start the candidate came from, so it is compared only between equal starts."""
+    left, right = candidates_start(mine), candidates_start(theirs)
+    if left is not None and right is not None and left != right:
+        for side in (mine, theirs):
+            side["candidate"]["kkt"]["objective_gradient_scaled"][0] = 0.0
 
 
 def _leave_out_the_closest_start(mine: Any, theirs: Any) -> None:
@@ -231,7 +362,7 @@ def _leave_out_the_closest_start(mine: Any, theirs: Any) -> None:
     if not (left and right and _real(left["ratio"]) and _real(right["ratio"])):
         return
     if math.isclose(left["ratio"], right["ratio"], rel_tol=1e-9, abs_tol=0.0):
-        left["start"] = right["start"] = _checked("not compared between platforms")
+        left["start"] = right["start"] = _checked("not compared between machines")
 
 
 def _expect_environment(mine: Any, theirs: Any, platform_id: str | None) -> None:
@@ -250,9 +381,12 @@ def _expect_environment(mine: Any, theirs: Any, platform_id: str | None) -> None
 # -- the pre-pass ---------------------------------------------------------------------------------
 
 
+_CHECKED: Final = "<checked: "
+
+
 def _checked(rule: str) -> str:
     """What a value becomes on both sides once its own rule has judged it."""
-    return f"<checked: {rule}>"
+    return f"{_CHECKED}{rule}>"
 
 
 def _real(value: Any) -> bool:
@@ -275,6 +409,8 @@ def _prepass(mine: Any, theirs: Any, where: str, found: list[str]) -> None:
         _fit_path(mine, theirs, where, found)
         if theirs.get("status") == "UNIDENTIFIABLE":
             _unidentifiable(mine, theirs, where, found)
+    if theirs.get("classification") == VERIFIED:
+        _verified_residual(check_of(mine, "V5"), check_of(theirs, "V5"), where, found)
     _verification(mine, theirs, where, found)
     for name, registered in POLICY_NAMES.items():
         if name in theirs and name in mine and registered not in theirs:
@@ -292,8 +428,11 @@ def _prepass(mine: Any, theirs: Any, where: str, found: list[str]) -> None:
 def _floored(
     mine: Any, theirs: Any, key: Any, where: str, floor: float, source: str, found: list[str]
 ) -> None:
-    """One number (or `null`) under `V2_RELATIVE_TOLERANCE` and `floor`, then set aside."""
+    """One number (or `null`) under `V2_RELATIVE_TOLERANCE` and `floor`, then set aside; one that
+    a rule before this one set aside stays so."""
     left, right = mine[key], theirs[key]
+    if isinstance(right, str) and right.startswith(_CHECKED) and left == right:
+        return
     if left is None or right is None:
         if (left is None) != (right is None):
             found.append(f"{where}: {left!r} against {right!r}")
@@ -421,6 +560,14 @@ def _sensitivity(
                 f"Q1's threshold {q1_threshold:g}, ADR 0007 D2.2",
                 found,
             )
+
+
+def _verified_residual(mine: Any, theirs: Any, where: str, found: list[str]) -> None:
+    """B10: a verified start's V5 residual, floored at the bound of the gradients it is made of."""
+    name = "stationarity_residual_inf"
+    if name in mine and name in theirs:
+        source = "spec §4.7 tau_abs, X07b ruling 1 B10"
+        _floored(mine, theirs, name, f"{where}.checks.V5.{name}", TAU_ABS, source, found)
 
 
 def _verification(

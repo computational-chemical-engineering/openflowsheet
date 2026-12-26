@@ -22,8 +22,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import REPO_ROOT, load_json, platform_differences
-from m03_fixture_compare import fixture_differences, measurement_differences, of_this_platform
+from conftest import REPO_ROOT, load_json
+from m03_fixture_compare import Machine, measurement_differences, of_this_machine
+from m03_nlp_assertions import candidate_problems, fixture_problems, infeasible_problems
 from m03_support import flowsheet, nlp_formulation, number, record_measurement, reference
 from test_m03_schemas import FIXTURES, REPORT, report_violations
 
@@ -226,6 +227,20 @@ def test_a37_an_infeasible_problem_is_never_a_verified_point(nlp_inf: Optimizati
     ]
     assert schema_errors(REPORT, document) == []
     assert report_violations(document) == []
+
+
+def test_each_start_of_the_infeasible_problem_is_right_at_its_own_decisions(
+    nlp_inf: OptimizationReport,
+) -> None:
+    """X07b ruling 1, B1 to B7: beside A37, on every machine."""
+    assert infeasible_problems(json.loads(json.dumps(nlp_inf.as_document()))) == []
+
+
+def test_the_candidate_is_the_first_verified_start_of_least_objective(
+    nlp_1: OptimizationReport,
+) -> None:
+    """X07b ruling 1, B8 and B9, on every machine."""
+    assert candidate_problems(json.loads(json.dumps(nlp_1.as_document()))) == []
 
 
 # -- A38: the exact Hessian -----------------------------------------------------------------------
@@ -549,24 +564,36 @@ def _leave(folder: Path, name: str, text: str) -> None:
     target.write_text(text, encoding="utf-8", newline="\n")
 
 
+def _say_the_comparison(machine: Machine, record_property: Any) -> None:
+    """B11: the comparison made and the kernels, in this test's own report and, for
+    `scripts/m03_nlp_check.sh`, in the file it names."""
+    kernels = json.dumps(machine.kernels, sort_keys=True)
+    record_property("X07b.comparison", machine.comparison)
+    record_property("X07b.openblas_kernels", kernels)
+    if path := os.environ.get("M03_NLP_COMPARISON"):
+        line = f"{machine.comparison}: {machine.platform_id} {kernels}\n"
+        Path(path).write_text(line, encoding="utf-8", newline="\n")
+
+
 def test_the_nlp_fixtures_are_what_the_adapter_emits_today(
-    request: pytest.FixtureRequest, tmp_path: Path
+    tmp_path: Path, record_property: Any
 ) -> None:
     """R-015 for the audited environment's fixtures: regenerated, what the committed ones record
     under the numerical policy and M03's rules (`m03_fixture_compare`; M03 review F1 and ruling
-    Q3.3), with the measured wall times checked for kind only. On an unregistered platform the
-    paths beyond the policy are exactly its registered row (X07a ruling P3c)."""
+    Q3.3), with the measured wall times checked for kind only. On a machine that is not of the
+    recorded class, what X07b ruling 1 compares there; its assertions hold on every machine."""
     emitted = m03_schema_fixtures.nlp_documents()
     assert sorted(emitted) == sorted(m03_schema_fixtures.NLP_FIXTURES)
+    machine = Machine.this()
+    _say_the_comparison(machine, record_property)
     found = []
     for name, document in emitted.items():
         committed = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
         text = m03_schema_fixtures.serialize(document)
         _leave(tmp_path, Path(name).name, text)
-        differing = fixture_differences(*of_this_platform(json.loads(text), committed))
-        found += [f"{name}: {line}" for line in differing]
-    paths = {": ".join(line.split(": ", 2)[:2]) for line in found}
-    assert paths == platform_differences(request.node.nodeid), "\n".join(found)
+        problems = fixture_problems(name, json.loads(text), committed, machine)
+        found += [f"{name}: {line}" for line in problems]
+    assert found == [], "\n".join(found)
 
 
 def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin(tmp_path: Path) -> None:
@@ -578,4 +605,4 @@ def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin(tmp_path
     assert measured["q_f2"]["closest"]["ratio"] >= m03_nlp_measurements.MARGIN_FACTOR
     committed = json.loads(m03_nlp_measurements.OUT.read_text(encoding="utf-8"))
     fresh = json.loads(m03_nlp_measurements.serialize(measured))
-    assert measurement_differences(*of_this_platform(fresh, committed)) == []
+    assert measurement_differences(*of_this_machine(fresh, committed, Machine.this())) == []
