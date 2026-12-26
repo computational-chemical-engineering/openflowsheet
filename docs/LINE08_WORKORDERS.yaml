@@ -424,7 +424,7 @@ workorders:
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-K3.md'
     judgment: 'docs/LINE08_DECISIONS.md:115'
-    merge: null
+    merge: '73af83bb4'
     note: ''
     closed_by: ['REL071-J']
   - id: 'REL071-J'
@@ -433,12 +433,12 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: re-takes, journey, C']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 102
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-J.md'
     judgment: 'docs/LINE08_DECISIONS.md:126'
-    merge: null
+    merge: '73af83bb4'
     note: ''
   - id: 'REL071-RC'
     aliases: []
@@ -446,12 +446,12 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: RC job, records, lapse report']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 103
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-RC.md'
     judgment: 'docs/LINE08_DECISIONS.md:158'
-    merge: null
+    merge: '73af83bb4'
     note: ''
   - id: 'REL071-VERDICT'
     aliases: []
@@ -459,12 +459,12 @@ workorders:
     source: 'RP 9.2 step 3; card ofs-08-patch-071 A'
     closes: ['0.7.1: the verdicts at C']
     lane: verdict
-    status: judged-pass
+    status: merged
     order: 104
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-VERDICT.md'
     judgment: 'docs/LINE08_DECISIONS.md:159'
-    merge: null
+    merge: '73af83bb4'
     note: ''
   - id: 'REL071-H'
     aliases: []
@@ -472,12 +472,12 @@ workorders:
     source: 'RP 9.2'
     closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 105
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-H.md'
     judgment: 'docs/LINE08_DECISIONS.md:172'
-    merge: null
+    merge: '73af83bb4'
     note: 'tag, dispatch and V14 (b) on a card after the verdict'
   - id: 'W3-VCKEY'
     aliases: []
