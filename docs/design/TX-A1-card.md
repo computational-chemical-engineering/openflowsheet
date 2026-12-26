@@ -1,4 +1,4 @@
-# Decision request `ofs-08-tx-amendment-1` (draft by LINE08-D08-TX-R6, for the orchestrator to send): accept six additions to the design for runs in time?
+# Decision request `ofs-08-tx-amendment-1` (to hub; acting session OpenFlowsheet-TR09): accept six additions to the design for runs in time?
 
 **What it is.** On 2026-12-25 the user accepted the design for calculating a flowsheet in time (ADR 0083). The first runs with real phase equilibrium then showed cases that the accepted text does not cover: the test drum stopped at the moment when the first liquid appeared, after 11 s. Six additions repair this. They are built or ordered on the working branch; nothing of it is in a release.
 
@@ -33,9 +33,9 @@
 
 **Default without an answer:** the building goes on with all six on its own branch. Nothing of it goes into `main` or into a release before the user has answered.
 
-**Actions on signature** (COMMIT: the orchestrator writes the hash of the text, after the marked place in the note's 2.6 is filled)
+**Actions on signature**
 
-- A: "Set Proposed Amendment 1 of ADR 0083 (A1-1 to A1-6) to Accepted as it stands on wp/TX at COMMIT: it adds to D2, D3, D4 and D7 of ADR 0083 what its items say."
-- B: "Set A1-1, A1-3, A1-4 and A1-5 of Proposed Amendment 1 of ADR 0083 to Accepted as they stand on wp/TX at COMMIT; strike A1-2 and A1-6, and take commits 5837c5941 and d392b8e1f back on wp/TX before it merges into main."
+- A: "Set Proposed Amendment 1 of ADR 0083 (A1-1 to A1-6) to Accepted as it stands on wp/TX at a9021940c: it adds to D2, D3, D4 and D7 of ADR 0083 what its items say."
+- B: "Set A1-1, A1-3, A1-4 and A1-5 of Proposed Amendment 1 of ADR 0083 to Accepted as they stand on wp/TX at a9021940c; strike A1-2 and A1-6, and take commits 5837c5941 and d392b8e1f back on wp/TX before it merges into main."
 - C: "Change Proposed Amendment 1 of ADR 0083 as the user's note says and ask again; it stays Proposed until then."
 - D: "Leave Amendment 1 of ADR 0083 Proposed; the accepted text of 2026-12-25 stays as it is; wp/TX does not merge into main."
