@@ -133,6 +133,7 @@ __all__ = [
     "owner_of",
     "signal_rows",
     "specification_rows",
+    "steady_refusals",
     "v2_units",
     "validation_context",
     "with_record_components",
@@ -738,6 +739,19 @@ def unit_field_targets(
             unknown = Coded("specification_target_unknown", {"specification": spec["id"]})
             judged[spec["id"]] = None if vid in fields else unknown
     return judged
+
+
+def steady_refusals(document: Mapping[str, Any], registry: Registry | None = None) -> list[Coded]:
+    """`mode_unsupported(steady, <instance>)` for each instance of a v2 unit without a steady mode
+    (ADR 0066 A-3b; `docs/design/F7-refresh.md` 3.7), in document order."""
+    units = v2_units(_registry(registry))
+    found = []
+    for instance in document["instances"]:
+        unit = units.get((instance["model"]["id"], instance["model"]["version"]))
+        if unit is not None and "steady" not in unit.document["payload"]["modes"]:
+            params = {"mode": "steady", "instance": instance["id"]}
+            found.append(Coded("mode_unsupported", params))
+    return found
 
 
 def _method(method: Any, registry: Registry) -> Registered | None:

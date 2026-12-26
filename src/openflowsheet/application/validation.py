@@ -565,18 +565,25 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
 
     A revision with template instances is flattened first, from the revisions of `records`
     (`v2_templates.flattened`, ADR 0065 D13); what does not flatten is `refused`. Every step reads
-    the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12)."""
+    the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12).
+
+    A revision with a unit that has no steady mode is refused for that alone
+    (`units_v2.binding.steady_refusals`): what such a unit owns, only a run in time binds, so the
+    steady checks would call its variables unknown."""
     from openflowsheet.application.plugin_identity import selection_refusals
     from openflowsheet.application.v2_controllers import loop_refusals
     from openflowsheet.application.v2_templates import flattened
     from openflowsheet.revision_v2 import validate as v2_validate
-    from openflowsheet.units_v2.binding import admit, validation_context
+    from openflowsheet.units_v2.binding import admit, steady_refusals, validation_context
     from openflowsheet.units_v2.templates import TemplateRefusedError
 
     try:
         revision, templates = flattened(revision, records)
     except TemplateRefusedError as refused:
         return V2Admission("refused", None, refused.refusals, ())
+    unsteady = steady_refusals(revision.document)
+    if unsteady:
+        return V2Admission("refused", None, tuple(unsteady), ())
     context = validation_context(revision)
     errors, notices = v2_validate(revision, context)
     lowered = None if templates else _lowering(revision)
