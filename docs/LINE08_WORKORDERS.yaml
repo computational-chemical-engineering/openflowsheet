@@ -855,11 +855,11 @@ workorders:
     source: 'docs/design/F7-rulings-R4.md (wp/F7)'
     closes: ['the index guard in its own scales; the largest flows and the notices in the checkpoint']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 215
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-FIX-E.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:305'
     merge: null
     note: 'before the merge of wp/F7'
   - id: 'F7-REVIEW-C'
