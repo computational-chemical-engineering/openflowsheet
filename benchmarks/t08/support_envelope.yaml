@@ -467,9 +467,10 @@ unsupported:
     outcome: >-
       ADR 0071 lifts v0.1's refusal of every install (OPT design §4.11): with an audited NLP
       solver, `validate` given an optimization request returns its report (`READY_FOR_OPTIMIZATION`
-      possible) and `optimize` runs. Without one (the default install, an unaudited platform),
-      `validate` with `task: optimization` ends with ADR 0019's error `unsupported`, message
-      `nlp_solver_unavailable`, pointer `/task`, before the revision is read, and
+      possible) and `optimize` runs. Without one (the default install, an unaudited platform, an
+      environment without the record of the packaged locks), `validate` with `task: optimization`
+      ends with ADR 0019's error `unsupported`, message `nlp_solver_unavailable`, pointer `/task`,
+      before the revision is read, and
       `submit_job(optimize)` is refused the same way at `/operation` with no job created. A change
       with `task: optimization` (`commit_change`, `preview_change`) is still refused
       `task_unsupported(optimization)`, audited, with no revision written. The other studies have
