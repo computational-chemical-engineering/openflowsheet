@@ -25,8 +25,9 @@ In order, the worker:
    deadline is never earlier than the worker's;
 4. runs the operation body (`runner.execute`) inside `interruptible(...)`, whose check raises
    `JobInterrupted` once the cancel event is set (with the supervisor's reason) or the deadline
-   has passed — and, at every check, **exits at once if its parent changed**: the owner died,
-   and recovery will end the job `failed(owner_lost)` (§9.3);
+   has passed — and, at every check, **exits at once if its owner died** (`_owner_watch`: a changed
+   parent on POSIX, the parent's process handle on Windows); recovery will end the job
+   `failed(owner_lost)` (§9.3);
 5. writes its `worker_result` (§6.2), fenced; the supervisor turns it into `ended`. A fence that
    no longer holds (the job ended under another hand) makes every later write a no-op, and the
    worker exits.
@@ -50,6 +51,7 @@ In order, the worker:
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import os
 import signal
 import time
@@ -61,7 +63,7 @@ from typing import TYPE_CHECKING, Final
 
 # ADR 0076 I-14: importing the registry installs the catalogue's before-freeze hook.
 import openflowsheet.registry  # noqa: F401
-from openflowsheet._platform import isolate_process_tree
+from openflowsheet._platform import is_windows, isolate_process_tree
 
 if TYPE_CHECKING:
     from openflowsheet.application.jobs.interrupt import CancelReason
@@ -101,7 +103,7 @@ def main(
     job_directory.mkdir(parents=True, exist_ok=True)
     _redirect_output(job_directory / WORKER_LOG)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
-    signal_ = _WorkerSignal(cancel_event, cancel_reason, os.getppid())
+    signal_ = _WorkerSignal(cancel_event, cancel_reason, _owner_watch())
     hooks = _TestHooks.from_environment(job_directory, signal_) if test_hooks else None
     _run(Path(project_dir), job_id, owner_instance, signal_, started_event, hooks)
 
@@ -117,14 +119,32 @@ def _redirect_output(path: Path) -> None:
         os.close(handle)
 
 
+def _owner_watch() -> Callable[[], bool]:
+    """A function that tells whether the server that started this worker has died.
+
+    POSIX: `os.getppid()` changes when the parent dies and the worker is given to another process.
+    Windows never changes it, so there the worker asks `multiprocessing`'s parent process, whose
+    sentinel is a handle on the server. `spawn` opens it before it copies the worker's pipe out of
+    the same handle, so a worker that got its arguments holds the server's own handle, and an open
+    handle keeps naming that process after its death, whatever process gets its number."""
+    if is_windows():
+        owner = multiprocessing.parent_process()
+        assert owner is not None  # `ProcessExecutor` starts every worker with `spawn`
+        return lambda: not owner.is_alive()
+    parent = os.getppid()
+    return lambda: os.getppid() != parent
+
+
 class _WorkerSignal:
     """The worker's cancel token: the supervisor's cancel event, read with its reason, and the
     owner-liveness check §9.3 asks for at every cooperative checkpoint."""
 
-    def __init__(self, event: Event, reason: Synchronized[int], parent: int) -> None:
+    def __init__(
+        self, event: Event, reason: Synchronized[int], owner_gone: Callable[[], bool]
+    ) -> None:
         self.event = event
         self.reason_code = reason
-        self.parent = parent
+        self.owner_gone = owner_gone
 
     def is_set(self) -> bool:
         self.exit_if_orphaned()
@@ -145,7 +165,7 @@ class _WorkerSignal:
         self.event.set()
 
     def exit_if_orphaned(self) -> None:
-        if os.getppid() != self.parent:
+        if self.owner_gone():
             # The owner is dead: stop at once. Its jobs are recovery's (§9.3), and every write this
             # worker could still make is fenced out once recovery has ended the job.
             os._exit(EXIT_OWNER_GONE)
