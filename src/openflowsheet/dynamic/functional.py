@@ -169,12 +169,25 @@ class FunctionalProblem:
         found = self._twin.residual(x, {**parameters, TIME: t})
         return dict(zip(self.kinds, found, strict=True))
 
+    def slopes(
+        self, x: npt.NDArray[np.float64], t: float, parameters: Mapping[str, float]
+    ) -> dict[str, dict[int, float | None]]:
+        """By output, the columns it reads and d(output)/d(column) where that is a constant of the
+        problem, `None` where it depends on a column, a parameter or the time. Which is which comes
+        from the structure. The constants are read at (x, t), where a derivative that is no constant
+        may be infinite (TX-design 2.6, "Band")."""
+        found: dict[str, dict[int, float | None]] = {output.id: {} for output in self.outputs}
+        if self._twin is None:
+            return found
+        values = self._twin.entries_x(x, {**parameters, TIME: t})
+        for (row, column, constant), value in zip(self._twin.structure_x(), values, strict=True):
+            found[self.outputs[row].id][column] = value if constant else None
+        return found
+
     def gradients(
         self, x: npt.NDArray[np.float64], t: float, parameters: Mapping[str, float]
     ) -> tuple[TwinMatrix, TwinMatrix] | None:
-        """d(outputs)/dx and d(outputs)/dp, `t` the last parameter; `None` without outputs. The
-        pattern of the first says which columns an output reads: with differential ones only, its
-        event is located to c_loc_differential."""
+        """d(outputs)/dx and d(outputs)/dp, `t` the last parameter; `None` without outputs."""
         if self._twin is None:
             return None
         values = {**parameters, TIME: t}

@@ -7,9 +7,9 @@ declared events. It holds the bands and the location tolerances, which do not ch
 
 from __future__ import annotations
 
+import math
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import pairwise
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
@@ -55,37 +55,34 @@ class WatchReader:
         start: tuple[npt.NDArray[np.float64], float],
     ) -> None:
         """`event_noise`: what an event that reads algebraic columns is known to, over its scale.
-        `start`: a state and its time, at which the functions' derivatives have a value."""
+        `start`: a state and its time, at which the constant derivatives are read."""
         self._problem, self._policy, self.volumes = problem, policy, tuple(volumes)
         self._at = {name: k for k, name in enumerate(problem.variable_ids)}
         self._event_noise = event_noise
         self.functional = FunctionalProblem(spec.problem, spec.functionals)
         self.events = {event.id: event for event in spec.events}
         held = {self._at[pair.column] for pair in spec.differential_map}
-        algebraic = self._algebraic_readers(held, *start)
-        self._event_algebraic = {e.id: e.function in algebraic for e in spec.events}
+        slopes = self.functional.slopes(*start, problem.parameters)
+        self._slopes = {
+            event.id: {k: c for k, c in slopes[event.function].items() if k not in held}
+            for event in spec.events
+        }
         self._event_bands = {event.id: self._event_band(event) for event in spec.events}
 
-    def _algebraic_readers(
-        self, differential: set[int], x: npt.NDArray[np.float64], t: float
-    ) -> set[str]:
-        """The functional outputs that read an algebraic column."""
-        found = self.functional.gradients(x, t, self._problem.parameters)
-        if found is None:
-            return set()
-        matrix = found[0]
-        read = (
-            row
-            for column, (first, last) in enumerate(pairwise(matrix.indptr))
-            if column not in differential
-            for row in matrix.indices[first:last]
+    @property
+    def linear(self) -> frozenset[str]:
+        """The events that read algebraic columns and are linear in them: each derivative by such a
+        column is a finite constant of the problem."""
+        return frozenset(
+            event
+            for event, slopes in self._slopes.items()
+            if slopes and all(c is not None and math.isfinite(c) for c in slopes.values())
         )
-        return {self.functional.outputs[row].id for row in read}
 
     def _event_band(self, event: Event) -> float:
         kind = self.functional.kinds[event.function]
         floor = self._policy.event_floor(kind)
-        if not self._event_algebraic[event.id]:
+        if not self._slopes[event.id]:
             return watch.band(floor)
         scale = self._policy.solve.scales.get(kind, 0.0)
         return watch.band(floor, scale, (self._event_noise,))
@@ -93,7 +90,7 @@ class WatchReader:
     def location_tolerance(self, key: Key, t: float, h: float) -> float:
         """tau_loc of a function in a step from `t` of length `h`."""
         numbers = self._policy.locator
-        exact = key[0] == "event" and not self._event_algebraic[key[1]]
+        exact = key[0] == "event" and not self._slopes[key[1]]
         part = numbers.c_loc_differential if exact else numbers.c_loc_algebraic
         return part * (abs(t) + abs(h))
 
