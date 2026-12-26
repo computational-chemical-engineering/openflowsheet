@@ -183,7 +183,7 @@ workorders:
     source: 'docs/X13_DECISIONS.md, X13-WO12-KC2 and -A34'
     closes: ['A18, A25 and A34 hold on every platform']
     lane: specifier
-    status: briefed
+    status: running
     order: 174
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-D08-X13-R8.md'
@@ -1076,7 +1076,7 @@ workorders:
     source: 'docs/design/TX-design.md section 11 (R5)'
     closes: ['decides whether TX-WO2d builds S_g']
     lane: Opus
-    status: briefed
+    status: running
     order: 192
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2e.md'
@@ -1258,7 +1258,7 @@ workorders:
     source: 'card ofs-08-x07b-platforms, choice C (R-1343)'
     closes: ['the design for c1.reactor on Windows']
     lane: architect
-    status: briefed
+    status: running
     order: 252
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-D2.md'
