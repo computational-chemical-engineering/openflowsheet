@@ -1052,6 +1052,8 @@ class V2Problem:
         #: In a second start only: how the start-up of each `std.cstr` ended, by instance
         #: (`v2_reactor_start.settled_extents`).
         self.settling: dict[str, str] | None = None
+        #: Whether `_start` is the third start's propagation, from empty tears (`_refilled`).
+        self.refilling = False
         #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
         #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
         cyclic = _cyclic(topology.terms)
@@ -1527,11 +1529,11 @@ def _families(signature: tuple[str, ...] | None, slots: tuple[str, ...]) -> froz
 def _start(
     problem: V2Problem,
     given: Mapping[str, tuple[float, ...]] | None = None,
-    refill: bool = False,
 ) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring). A tear in `given` starts at its state there, as
-    it stands (no point), any other at its hint; with `refill` a splitter parts its inlet
-    (`parted_states`) and each tear ends at the state that its source gave in this propagation."""
+    it stands (no point), any other at its hint; where the problem is `refilling` a splitter
+    parts its inlet (`parted_states`) and each tear ends at the state that its source gave in this
+    propagation."""
     topology, compiled = problem.topology, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
     # D10: a `{signal: c}` specification fixes the target c probes as well
@@ -1554,8 +1556,8 @@ def _start(
         if found is None:
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
         at = found
-        _start_unit(problem, pending.pop(at), states, fixed, values, tears, refill)
-    if refill:
+        _start_unit(problem, pending.pop(at), states, fixed, values, tears)
+    if problem.refilling:
         states.update(problem.discarded)
     return _signal_start(problem, seeding, _filled(problem, states, values))
 
@@ -1564,7 +1566,8 @@ def _refilled(
     problem: V2Problem, tears: Mapping[str, tuple[float, ...]]
 ) -> npt.NDArray[np.float64]:
     """The third start's propagation, `tears` being empty (`v2_repropagation`)."""
-    return _start(problem, tears, refill=True)
+    problem.refilling = True
+    return _start(problem, tears)
 
 
 #: A PH point's D2 spec (`_signal_start`'s derived probe target).
@@ -1620,7 +1623,6 @@ def _start_unit(
     fixed: Mapping[str, float],
     values: dict[str, float],
     tears: frozenset[str],
-    refill: bool,
 ) -> None:
     """One ready unit of `_start`: its outlet states into `states` (a declared tear keeps its
     seed), then the unit's own `initialize` values into `values`. Its code reads and writes its
@@ -1636,10 +1638,7 @@ def _start_unit(
         for port, found in unit.wiring.material.items()
         if all(c.connection in terms.inlets for c in found)
     }
-    if refill and terms.model_id == SPLITTER:
-        new = parted_states(unit, states)
-    else:
-        new = _outlet_states(problem, item, states, fixed, values)
+    new = _outlet_states(problem, item, states, fixed, values)
     # a declared tear keeps its seed: its source unit's outlet state is discarded (W4-D1), kept
     # aside for a second start
     problem.discarded.update((c, state) for c, state in new.items() if c in tears)
@@ -1663,8 +1662,8 @@ def _outlet_states(
     values: dict[str, float],
 ) -> dict[str, tuple[float, ...]]:
     """One ready unit's outlet states in `_start` (module docstring), by the first branch that
-    holds: a feed, a pressure changer, a routed drum, a `_STARTS` unit, a copy port, else the
-    unit's own code."""
+    holds: a feed, a pressure changer, a routed drum, a `_STARTS` unit, a splitter in the third
+    start, a copy port, else the unit's own code."""
     unit, terms, decl = item
     new: dict[str, tuple[float, ...]] = {}  # this unit's outlet states
     if terms.model_id == "std.feed":
@@ -1678,6 +1677,8 @@ def _outlet_states(
         new = _own_start(problem, unit, terms, decl, states, fixed, values)
     elif terms.instance in problem.compiled.routed:  # a routed drum (std.flash, std.decanter)
         new = _flash_start(problem, unit, terms, decl, states, fixed, values)
+    elif problem.refilling and terms.model_id == SPLITTER:
+        new = parted_states(unit, states)
     elif copies := _copies(unit, terms):
         new = _copied_states(unit, copies, states)
     else:
