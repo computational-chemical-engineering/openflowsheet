@@ -4,6 +4,7 @@ design, section 7): heaters between the feed and the drum of the level loop."""
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -18,7 +19,9 @@ from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.dynamic.formula import BDF_FIXED1
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.opening import open_run
+from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.dynamic.trajectory import TrajectoryRow
 from openflowsheet.dynamic.zero_passing import Passage, zeros_passed
 
 
@@ -199,6 +202,28 @@ def test_a_step_and_a_held_solve_pass_the_zero_on() -> None:
         after.append(before)
     held = [row.x[0] for row in rows if row.order]
     assert held == pytest.approx(after, rel=1e-14)
+
+
+def test_a_record_between_two_steps_passes_the_zero_on() -> None:
+    """F7-REVIEW-B, B6: the state of the record is a held solve's too."""
+    problem = SpecProblem(
+        ["N", "z", "y"],
+        [
+            ("hold", lambda x, p: -p["k"] * x["N"], "N"),
+            ("inlet", lambda x, p: x["z"] * 1.0, None),
+            ("outlet", lambda x, p: x["y"] - x["z"] - 1e-3, None),
+        ],
+        {"k": 1.0},
+    )
+    problem.without_flow = (_passage("u", [1], [2]),)
+    given = loop_problem(problem, 2.0)
+    horizon = replace(given.spec.horizon, interval=0.25)
+    given = replace(given, spec=replace(given.spec, horizon=horizon))
+    rows: list[TrajectoryRow] = []
+    recorder = Recorder(rows.append, given.policy)
+    run(given, opened(problem, {"N": 0.5, "z": 0.0, "y": 0.0}), StepSettings(1.0), recorder)
+    assert [row.t for row in rows] == [0.25 * k for k in range(9)] and not recorder.interpolated
+    assert [row.x[2] for row in rows] == [0.0] * 9
 
 
 def test_a_specified_start_passes_the_zero_on() -> None:

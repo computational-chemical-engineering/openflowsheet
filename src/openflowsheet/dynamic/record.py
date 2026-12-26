@@ -12,6 +12,7 @@ they are interpolated too, and `Recorder.interpolated` has the time.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from math import floor
 from typing import TYPE_CHECKING, Any
 
@@ -22,6 +23,7 @@ from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.reopening import as_declared, open_rows, rendered
 from openflowsheet.dynamic.run_rows import trajectory_row
 from openflowsheet.dynamic.trajectory import TrajectoryRow
+from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import solve
 from openflowsheet.phase.types import FlashError
@@ -103,6 +105,8 @@ class Recorder:
         start = held_start(problem, x, held)
         try:
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=state.held)
+            if result.converged:  # with the inputs and the forms of `at`
+                result = replace(result, x=settled(problem, result.x))
         except (DomainError, FlashError):
             return None
         finally:
