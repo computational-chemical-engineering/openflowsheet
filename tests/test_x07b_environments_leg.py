@@ -188,6 +188,105 @@ def test_the_variables_of_the_environments_interpreters(leg: leg_script.Leg) -> 
     assert leg_script.nlp_variables(other, given)["PATH"] == "rest"
 
 
+# -- CoolProp and `lca` (G7) ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["coolprop", "lca"])
+@pytest.mark.parametrize(
+    ("suite", "problem"),
+    [
+        ('tests="3" failures="0" errors="0" skipped="0"', None),
+        ('tests="3" failures="0" errors="0" skipped="1"', "1 skipped"),
+        ('tests="3" failures="1" errors="0" skipped="0"', "1 failures"),
+    ],
+)
+def test_a_skip_or_a_failure_fails_the_coolprop_and_the_lca_step(
+    name: str,
+    suite: str,
+    problem: str | None,
+    leg: leg_script.Leg,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def call(leg: Any, log: str, command: Any, **options: Any) -> int:
+        for word in map(str, command):
+            if word.startswith("--junitxml="):
+                junit = Path(word.removeprefix("--junitxml="))
+                junit.write_text(f"<testsuites><testsuite {suite}/></testsuites>", encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(leg_script, "call", call)
+    found = leg_script.STEPS[name](leg)
+    if problem is None:
+        assert found == []
+    else:
+        assert found and all(line.endswith(f": {problem}") for line in found)
+    assert len(found) in (0, 1 if name == "lca" else len(leg_script.COOLPROP_MODULES) - 1)
+
+
+def test_coolprop_has_a_venv_of_its_own_and_is_required_there(
+    leg: leg_script.Leg, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands: dict[str, list[str]] = {}
+    seen: dict[str, str] = {}
+
+    def call(leg: Any, log: str, command: Any, *, seconds: float, environ: Any) -> int:
+        commands[log] = [str(word) for word in command]
+        seen.update(environ)
+        return 0
+
+    monkeypatch.setattr(leg_script, "call", call)
+    leg_script.coolprop(leg)
+    assert list(commands)[:4] == [
+        "coolprop-venv",
+        "coolprop-windows-lock",
+        "coolprop-base-lock",
+        "coolprop-lock",
+    ]
+    assert commands["coolprop-venv"][-1] == str(leg.work / "coolprop") != str(leg.prefix)
+    assert commands["coolprop-lock"][-3:] == [
+        "--require-hashes",
+        "-r",
+        str(REPO_ROOT / "requirements-coolprop.lock"),
+    ]
+    modules, left_out = leg_script.coolprop_selection(WINDOWS)
+    run = [command for command in commands.values() if "pytest" in command]
+    assert sorted(command[-1] for command in run) == sorted(modules)
+    assert all(f"--deselect={node}" in command for command in run for node in left_out)
+    assert seen["OPENFLOWSHEET_REQUIRE_COOLPROP"] == "1"
+    assert all(seen[name] == "1" for name in leg_script.THREAD_VARIABLES)
+
+
+#: How a test module skips without CoolProp, and the modules that do it another way, or that look
+#: for CoolProp and do not skip without it.
+COOLPROP_SKIP = re.compile(
+    r"require_coolprop\(|importorskip\([\"']CoolProp|needs_coolprop\b|COOLPROP_AVAILABLE"
+    r"|find_spec\([\"']CoolProp[\"']\) is (not )?None"
+)
+SKIPS_ANOTHER_WAY = {"tests/f6/test_equivalence_run.py", "tests/test_doc_examples.py"}
+RUNS_WITHOUT_IT = {"tests/test_s10_records.py", "tests/test_st_cli.py"}
+
+
+def test_the_leg_runs_every_module_that_skips_without_coolprop() -> None:
+    skipping = {
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in (REPO_ROOT / "tests").rglob("test_*.py")
+        if path != Path(__file__) and COOLPROP_SKIP.search(path.read_text(encoding="utf-8"))
+    }
+    assert set(leg_script.COOLPROP_MODULES) == skipping - RUNS_WITHOUT_IT | SKIPS_ANOTHER_WAY
+    assert len(leg_script.COOLPROP_MODULES) == len(set(leg_script.COOLPROP_MODULES))
+
+
+@pytest.mark.parametrize("platform_id", ["linux-x86_64", AARCH64, MACOS, WINDOWS])
+def test_what_the_coolprop_step_leaves_out_exists(platform_id: str) -> None:
+    modules, left_out = leg_script.coolprop_selection(platform_id)
+    assert (leg_script.BITWISE_MODULE in modules) == platform_id.startswith("linux-")
+    assert (leg_script.X86_64_ONLY in left_out) == (platform_id != "linux-x86_64")
+    for node in left_out:
+        module, name = node.split("::")
+        assert module in modules
+        assert f"def {name}(" in (REPO_ROOT / module).read_text(encoding="utf-8"), node
+
+
 # -- the solver on a platform that is not admitted ------------------------------------------------
 
 _ASK = """

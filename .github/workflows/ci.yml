@@ -759,7 +759,15 @@ jobs:
         timeout-minutes: 6
         run: python scripts/environments_leg.py inventory --work "$RUNNER_TEMP/e" --report environments-report
 
-      # X07B-5 (gate G7) goes here: CoolProp and its modules, then the `lca` environment and its test.
+      - name: Run the CoolProp modules (G7)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        run: python scripts/environments_leg.py coolprop --work "$RUNNER_TEMP/e" --report environments-report
+
+      - name: Build `lca` and run its test (G7)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: python scripts/environments_leg.py lca --work "$RUNNER_TEMP/e" --report environments-report
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()

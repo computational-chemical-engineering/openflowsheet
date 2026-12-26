@@ -21,7 +21,8 @@ The verdict fails on
 `compiled` is read from the installed wheel's `WHEEL` file (`Root-Is-Purelib: false`, or a tag other
 than `*-none-any`). The wheel SHA-256s are of the wheel files themselves, which an installed
 environment does not keep; `--wheels DIR` hashes the files in a directory filled by `pip download`
-(both CI architectures, W0.6's commands), and without it the record's `wheels` are empty.
+(both CI architectures, W0.6's commands), and without it the record's `wheels` are empty. The keys
+are `x86_64` and `aarch64` for Linux, `macos-arm64` and `windows-x86_64` for the others (X07b).
 
 `--extra coolprop` (S07 spec §17.3, R-624) judges the `coolprop` extra's increment over the base
 install: a distribution that is also in the closure of `[project].dependencies` (a *base member*,
@@ -83,6 +84,15 @@ ALLOWED_FOR: dict[tuple[str, str], str] = {
     "requirement, absent from a Linux or macOS closure. Allowed as a Windows-only dependency of "
     "the server extra by Frank (Decision Desk ofs-x07a-pywin32-licence, option A): R-1063",
 }
+
+
+# (record key, what a wheel's platform tag holds for it), X07b design section 4.5.
+WHEEL_PLATFORMS = (
+    ("x86_64", "linux", "x86_64"),
+    ("aarch64", "linux", "aarch64"),
+    ("macos-arm64", "macosx", "arm64"),
+    ("windows-x86_64", "win", "amd64"),
+)
 
 
 def extra_requirements(pyproject: Path, extra: str) -> list[Requirement]:
@@ -170,7 +180,8 @@ def _compiled(distribution: metadata.Distribution) -> bool:
 
 
 def _wheels(directory: Path | None, name: str, version: str) -> dict[str, dict[str, str]]:
-    """The downloaded wheels of one distribution, keyed by platform (`any`, `x86_64`, `aarch64`)."""
+    """The downloaded wheels of one distribution, keyed by platform (`any`, `x86_64` and `aarch64`
+    on Linux, `macos-arm64`, `windows-x86_64`)."""
     from packaging.utils import parse_wheel_filename  # noqa: PLC0415
 
     if directory is None:
@@ -185,7 +196,11 @@ def _wheels(directory: Path | None, name: str, version: str) -> dict[str, dict[s
             "any"
             if platforms == {"any"}
             else next(
-                (arch for arch in ("x86_64", "aarch64") if any(arch in p for p in platforms)),
+                (
+                    key
+                    for key, system, arch in WHEEL_PLATFORMS
+                    if any(system in p and arch in p for p in platforms)
+                ),
                 "other",
             )
         )

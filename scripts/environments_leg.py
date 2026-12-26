@@ -1,5 +1,5 @@
 """One leg of the CI job `environments`: the `nlp` environment built and judged on this machine
-(X07b design sections 5 to 7, gates G5 and G6).
+(X07b design sections 5 to 7, gates G5 to G7).
 
     python scripts/environments_leg.py STEP --work DIR --report DIR
 
@@ -16,7 +16,13 @@ that fails does not stop the later ones, and the exit status is 1 if any failed.
 - `runs`: NLP-1 four times on one thread, verified and bitwise equal but for the wall times (G5).
   NLP-INF is solved once for the record;
 - `inventory`: the licence record is made and written, and compared with the committed one (G6). It
-  fails on a platform without a committed record: the record it wrote is the one to review.
+  fails on a platform without a committed record: the record it wrote is the one to review;
+- `coolprop`: `requirements.lock` and `requirements-coolprop.lock` into a venv of their own (never
+  the `nlp` environment, which is inventoried), and the modules of `COOLPROP_MODULES` there, with
+  `OPENFLOWSHEET_REQUIRE_COOLPROP=1`; nothing may fail or be skipped (G7). On a platform whose
+  wheel the lock has no hash of, pip refuses it and the step fails;
+- `lca`: the `lca` environment built and `tests/test_e01_b_brightway.py` run in it, on the same
+  terms (G7).
 
 `--work` holds the environment, its downloads and the tests' folders; keep its path short, for
 Windows. `--report` holds what the job uploads: a log, a verdict per step, the JUnit files, the
@@ -74,6 +80,61 @@ UNSET: Final = frozenset({"MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"})
 #: unknown, and unknown is never an exact replay, the only one a platform outside the registered
 #: pair has. So here all three are set before the interpreter starts, as in the job `check`.
 REPLAYS: Final = frozenset({"test_opt_replay_nlp", "test_x06_solve_policies"})
+#: The modules with a test that skips without CoolProp, the slowest first. A module of which only
+#: some tests need it runs whole. `tests/test_x07b_environments_leg.py` holds the list against the
+#: skips.
+COOLPROP_MODULES: Final = (
+    "tests/f6/test_saturated_inlet.py",
+    "tests/f6/test_coverage_ci.py",
+    "tests/f4/test_convention.py",
+    "tests/w3/test_component_separator.py",
+    "tests/f5/test_f6gap_gap1.py",
+    "tests/f6/test_coverage_cases.py",
+    "tests/f4/test_bnd_boundary.py",
+    "tests/w3/test_w3_start_rules.py",
+    "tests/test_f2_amendment9.py",
+    "tests/test_doc_examples.py",
+    "tests/f6/test_vr2_reconciliation.py",
+    "tests/f6/test_equivalence_run.py",
+    "tests/f6/test_vr3_specification_check.py",
+    "tests/test_s07_near_critical.py",
+    "tests/f4/test_material_model.py",
+    "tests/test_perf5_property_cache.py",
+    "tests/test_s11_thermal_kernel.py",
+    "tests/f5/test_delegated_route.py",
+    "tests/test_s11_thermal_machines.py",
+    "tests/test_s11_bases.py",
+    "tests/test_st_operation.py",
+    "tests/test_s07_coolprop.py",
+    "tests/test_s07_broad.py",
+    "tests/f4/test_m2_bitwise.py",
+    "tests/f4/test_point_check.py",
+    "tests/f6/test_phase_enthalpies.py",
+    "tests/f6/test_route_start.py",
+    "tests/f6/test_x08_r7_saturated_point.py",
+    "tests/test_s07_packaging.py",
+    "tests/test_s07_registration.py",
+    "tests/test_s11_routing.py",
+    "tests/test_s11_thermal_binding.py",
+    "tests/test_s11_thermal_solve.py",
+    "tests/x17/test_x17_coolprop.py",
+    "tests/x17/test_x17_exposure.py",
+)
+#: Every expectation in it is bitwise, and it skips off the two Linux platforms
+#: (`bitwise_baseline`), so it is run on those alone.
+BITWISE_MODULE: Final = "tests/f6/test_x08_r7_saturated_point.py"
+#: The tests of those modules that skip for another reason than CoolProp's absence, so that the
+#: step, which allows no skip, leaves them out: the first everywhere (it is the answer without
+#: CoolProp), the second everywhere (it needs `OFS_S07_BUILD_PYTHON`), the third off x86-64.
+NEEDS_NO_COOLPROP: Final = (
+    "tests/test_st_operation.py::test_g11_an_unavailable_basis_is_unsupported_with_its_hint"
+)
+NEEDS_A_BUILD_PYTHON: Final = (
+    "tests/test_s07_registration.py::"
+    "test_a29_a_built_sdist_and_wheel_hold_no_coolprop_file_and_no_fluid_json"
+)
+X86_64_ONLY: Final = "tests/test_s07_registration.py::test_a31a_the_digests_own_machine_is_bitwise"
+LCA_MODULE: Final = "tests/test_e01_b_brightway.py"
 #: The records of the tests' optimisations that are uploaded, from the tests' own folders.
 KEPT: Final = "optimization-report.json"
 #: The folder in which a test leaves the documents it compared with committed ones.
@@ -323,6 +384,101 @@ def _infeasible(leg: Leg) -> list[str]:
     return problems
 
 
+def venv_variables(environ: Mapping[str, str]) -> dict[str, str]:
+    """The variables of the two venvs' tests: the job `check`'s one thread of each kind, the
+    checkout's package, and no skip of a module because CoolProp is absent."""
+    kept = {
+        name: value
+        for name, value in environ.items()
+        if not name.upper().startswith(("PYTHON", "PYTEST"))
+    }
+    return (
+        kept
+        | dict.fromkeys(THREAD_VARIABLES, "1")
+        | {
+            "OPENFLOWSHEET_REQUIRE_COOLPROP": "1",
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONUTF8": "1",
+            "PYTHONPATH": str(ROOT / "src"),
+        }
+    )
+
+
+def _venv_tests(
+    leg: Leg, name: str, python: str, module: str, *options: str, seconds: float
+) -> list[str]:
+    """One module in a pytest process of the venv; a failure or a skip is a problem."""
+    junit = leg.report / "junit" / f"{name}.xml"
+    junit.parent.mkdir(parents=True, exist_ok=True)
+    junit.unlink(missing_ok=True)
+    folder = leg.work / "v" / name
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    fixed = ["-q", "-rsfE", "-p", "no:cacheprovider", f"--basetemp={folder}"]
+    command = [python, "-m", "pytest", *fixed, f"--junitxml={junit}", *options, module]
+    status = call(leg, name, command, seconds=seconds, environ=venv_variables(os.environ))
+    problems = junit_problems(junit)
+    if status and not problems:
+        problems = [f"exit {status}"]
+    return [f"{name}: {problem}" for problem in problems]
+
+
+def coolprop_selection(platform_id: str) -> tuple[list[str], list[str]]:
+    """The modules run on the platform, and the tests of them that are left out."""
+    modules = list(COOLPROP_MODULES)
+    left_out = [NEEDS_NO_COOLPROP, NEEDS_A_BUILD_PYTHON]
+    if not platform_id.startswith("linux-"):
+        modules.remove(BITWISE_MODULE)
+    if platform_id != "linux-x86_64":
+        left_out.append(X86_64_ONLY)
+    return modules, left_out
+
+
+def coolprop(leg: Leg) -> list[str]:
+    prefix = leg.work / "coolprop"
+    python = str(layout.interpreter(prefix, "lca", leg.platform_id))  # a venv, as `lca`'s is
+    environ = venv_variables(os.environ)
+    install = [python, "-I", "-m", "pip", "install", "--no-deps", "--no-cache-dir"]
+    windows = ["--require-hashes", "-r", ROOT / "requirements-windows.lock"]
+    commands: list[tuple[str, Sequence[str | Path]]] = [
+        ("coolprop-venv", [sys.executable, "-I", "-m", "venv", prefix]),
+        *(
+            [("coolprop-windows-lock", [*install, *windows])]
+            if leg.platform_id.startswith("windows-")
+            else []
+        ),
+        ("coolprop-base-lock", [*install, "-r", ROOT / "requirements.lock"]),
+        (
+            "coolprop-lock",
+            [*install, "--require-hashes", "-r", ROOT / "requirements-coolprop.lock"],
+        ),
+    ]
+    for log, command in commands:
+        status = call(leg, log, command, seconds=240, environ=environ)
+        if status:
+            return [f"{log}: exit {status}"]
+    modules, left_out = coolprop_selection(leg.platform_id)
+    options = [f"--deselect={node}" for node in left_out]
+
+    def run(module: str) -> list[str]:
+        name = f"coolprop-{Path(module).stem}"
+        return _venv_tests(leg, name, python, module, *options, seconds=1200)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        found = list(pool.map(run, modules))
+    return [problem for problems in found for problem in problems]
+
+
+def lca(leg: Leg) -> list[str]:
+    prefix = leg.work / "lca"
+    problems = _environments(
+        leg, "lca-build", "build", "lca", "--prefix", prefix, "--project", "none", seconds=300
+    )
+    if problems:
+        return problems
+    python = str(layout.interpreter(prefix, "lca", leg.platform_id))
+    return _venv_tests(leg, "lca", python, LCA_MODULE, seconds=240)
+
+
 def inventory(leg: Leg) -> list[str]:
     out = leg.report / f"nlp-inventory-{leg.platform_id}.json"
     out.unlink(missing_ok=True)
@@ -336,6 +492,8 @@ STEPS: Final[Mapping[str, Callable[[Leg], list[str]]]] = {
     "tests": tests,
     "runs": runs,
     "inventory": inventory,
+    "coolprop": coolprop,
+    "lca": lca,
 }
 
 

@@ -37,9 +37,11 @@ SERVER_RECORD_SHA256 = "3052fb332fff417bd861107f71fedbacf813dd3e28ea5c5b40385c4e
 WHEEL_SHA256 = {
     "x86_64": "8ca1aefd1873b14f3e7e9122a08a32fe8c62ac03a1fc4496512a31a3bba8f611",
     "aarch64": "113fc0e97f2b64617141d453ddc0439987b32aa3f6f4a45b928b2030c68292fa",
+    "macos-arm64": "46de36f51330ce8c7f8384a7360e1058739d20604736158aac6bd2abf6ae26bd",
 }
 X86_WHEEL = "coolprop-8.0.0-cp312-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
 AARCH64_WHEEL = "coolprop-8.0.0-cp312-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
+MACOS_WHEEL = "coolprop-8.0.0-cp312-abi3-macosx_11_0_arm64.whl"
 LICENCE_SHA256 = "9bf835333ef602af4cb19338b9f9d43671e174fa029b00280e9bdba6ea4719b2"
 EXPECTED_RECORD: dict[str, Any] = {
     "format": "s07-coolprop-licences-v1",
@@ -62,6 +64,10 @@ EXPECTED_RECORD: dict[str, Any] = {
                 "aarch64": {
                     "file": AARCH64_WHEEL,
                     "sha256": WHEEL_SHA256["aarch64"],
+                },
+                "macos-arm64": {
+                    "file": MACOS_WHEEL,
+                    "sha256": WHEEL_SHA256["macos-arm64"],
                 },
             },
             "verdict": "ok",
