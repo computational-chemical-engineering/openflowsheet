@@ -129,7 +129,7 @@ BDF_FIXED1: Final = Integrator(
 
 
 def extrapolation(h: float, ages: Sequence[float]) -> tuple[float, ...]:
-    """l_j(s_new), the weights that take the polynomial through the rows of those ages to a length
+    """The weights l_j(s_new) that take the polynomial through the rows of those ages to a length
     `h` past the newest: the row of age b_j is h + b_j before the new state."""
     back = [h + age for age in ages]
     return tuple(
