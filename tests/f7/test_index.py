@@ -135,6 +135,39 @@ def test_a_vessel_of_fixed_density_is_refused() -> None:
     assert dict(refused.value.coded.params) == {"rows": "volume_row"}
 
 
+def _two_that_read_one_sum(difference: float) -> tuple[Linear, list[DifferentialPair]]:
+    """F7-REVIEW-A, A5: N' = -F, and two rows that both read N + T; F is in neither, so its index
+    is 2. The pattern is full, as a point's block always is: `F`'s entries are stored zeros."""
+    columns = ("N", "F", "T")
+    rows = ("n_hold", "first", "second")
+    entries = [[0.0, -1.0, 0.0], [1.0, 0.0, 1.0], [1.0, difference, 1.0]]
+    problem = _linear(entries, rows, columns)
+    full = tuple((row, column) for row in rows for column in columns)
+    problem.pattern = lambda: full  # type: ignore[method-assign]
+    return problem, [_amount("n_hold", "N")]
+
+
+def test_an_exactly_singular_block_is_refused() -> None:
+    """DECISION LINE08-F7-A5: the matching passes on the full pattern; the values do not."""
+    problem, pairs = _two_that_read_one_sum(0.0)
+    guard = _guard(problem, pairs)
+    guard.check_structure(())
+    assert guard.algebraic_condition(np.zeros(3)).rcond_1 is None
+    with pytest.raises(IndexRefusedError) as refused:
+        guard.check_algebraic(np.zeros(3))
+    assert refused.value.coded.code == "dae_index_unsupported"
+    assert dict(refused.value.coded.params) == {"rows": "first, second"}
+    assert refused.value.from_rank
+
+
+def test_a_nearly_singular_block_keeps_the_notice() -> None:
+    problem, pairs = _two_that_read_one_sum(1e-9)
+    found = _guard(problem, pairs).check_algebraic(np.zeros(3))
+    assert found.rcond_1 is not None and 0.0 < found.rcond_1 < 1e-8
+    assert found.limitation is not None
+    assert found.limitation.code == "dae_index_near_singular"
+
+
 def test_the_threshold_and_the_ends_of_its_band() -> None:
     assert not BlockCondition(1e-8).near_singular
     assert BlockCondition(np.nextafter(1e-8, 0.0)).near_singular
@@ -145,7 +178,7 @@ def test_the_threshold_and_the_ends_of_its_band() -> None:
     assert not BlockCondition(1.01e-7).near_threshold
     singular = BlockCondition(None)
     assert singular.near_singular and not singular.near_threshold
-    assert singular.limitation is not None and singular.limitation.params["rcond"] == "0"
+    assert singular.limitation is None  # it is refused
 
 
 # -- the tank ---------------------------------------------------------------------------------

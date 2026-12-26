@@ -6,8 +6,11 @@ With the map's rows and columns removed, A is the algebraic rows and Z the algeb
   pattern means a structural index of at most 1. Otherwise `dae_index_unsupported(<rows>)`, the rows
   that some maximum matching leaves out (Dulmage-Mendelsohn's over-determined part, which does not
   depend on the matching found).
-- **Rank** (`algebraic_condition`): K04's reciprocal condition estimate of `S_g^-1 (dg/dz) S_z` at
-  a consistent state. Below K04's 1e-8 the run carries `dae_index_near_singular` and goes on.
+- **Rank** (`check_algebraic`): K04's reciprocal condition estimate of `S_g^-1 (dg/dz) S_z` at a
+  consistent state. Below K04's 1e-8 the run carries `dae_index_near_singular` and goes on. A block
+  that is exactly singular there has no estimate, and is refused `dae_index_unsupported(<rows>)`:
+  the pattern of a state point is full whatever its values are, so the matching cannot see it
+  (DECISION LINE08-F7-A5). The rows are those that depend on each other.
 - **A steady start** (`check_steady_start`): F itself, all rows and columns, must have a perfect
   matching and an estimate of at least 1e-8. Otherwise `initial_state_undetermined(<columns>)`:
   no value of those columns is the steady one, and none is chosen.
@@ -18,7 +21,8 @@ singular vectors of the scaled Jacobian of the smallest singular value and of ev
 below 1e-8 of the largest. A column's movement is the norm of its row in them, which does not depend
 on the basis chosen; it moves when that is above 1e-8 of the largest movement. In both cases the
 differential columns among them are named, and all of them only when no differential one is: a held
-amount is what a start can give. Above K04's dimension cap for the dense decomposition none is.
+amount is what a start can give. Above K04's dimension cap for the dense decomposition none is. The
+rows of a singular algebraic block are found in the same way, from its left singular vectors.
 
 **Signatures.** A matching is found once per signature and kept, refusals included. The caller gives
 the signature at which the problem is open; the pattern is read only for a new one.
@@ -74,11 +78,11 @@ class BlockCondition:
 
     @property
     def limitation(self) -> Coded | None:
-        """What the trajectory certificate carries, beside the time, for an algebraic block."""
-        if not self.near_singular:
+        """What the trajectory certificate carries, beside the time, for an algebraic block. An
+        exactly singular one is refused instead (`IndexGuard.check_algebraic`)."""
+        if self.rcond_1 is None or not self.near_singular:
             return None
-        rcond = "0" if self.rcond_1 is None else f"{self.rcond_1:.3e}"
-        return Coded("dae_index_near_singular", {"rcond": rcond})
+        return Coded("dae_index_near_singular", {"rcond": f"{self.rcond_1:.3e}"})
 
 
 class IndexGuard:
@@ -119,11 +123,26 @@ class IndexGuard:
     # -- rank --------------------------------------------------------------------------------------
 
     def algebraic_condition(self, x: npt.NDArray[np.float64]) -> BlockCondition:
-        """Q5.R11 at the consistent state `x`."""
-        rows = [r not in self._differential_rows for r in self._problem.row_ids]
+        """Q5.R11's estimate at `x`, without a verdict."""
+        return _condition(self._block(x)[0])
+
+    def check_algebraic(self, x: npt.NDArray[np.float64]) -> BlockCondition:
+        """Q5.R11 at the consistent state `x`. Raises `IndexRefusedError`."""
+        block, rows = self._block(x)
+        condition = _condition(block)
+        if condition.rcond_1 is None:
+            found = ", ".join(rows[at] for at in _free_columns(block.T.tocsc()))
+            coded = Coded("dae_index_unsupported", {"rows": found} if found else {})
+            raise IndexRefusedError(coded, from_rank=True)
+        return condition
+
+    def _block(self, x: npt.NDArray[np.float64]) -> tuple[sp.csc_matrix, list[str]]:
+        """The scaled algebraic block at `x` and its rows."""
+        ids = self._problem.row_ids
+        rows = [k for k, r in enumerate(ids) if r not in self._differential_rows]
         columns = [c not in self._differential_columns for c in self._problem.variable_ids]
-        block = self._scaled(x).tocsr()[np.flatnonzero(rows)].tocsc()[:, np.flatnonzero(columns)]
-        return _condition(block)
+        block = self._scaled(x).tocsr()[rows].tocsc()[:, np.flatnonzero(columns)]
+        return block, [ids[k] for k in rows]
 
     def _scaled(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
         problem = self._problem
@@ -167,7 +186,8 @@ def _condition(block: sp.csc_matrix) -> BlockCondition:
 
 
 def _free_columns(matrix: sp.csc_matrix) -> list[int]:
-    """The columns that move along the free directions of `matrix` (module docstring), ascending."""
+    """The columns that move along the free directions of `matrix` (module docstring), ascending;
+    of a transposed matrix, the rows that depend on each other."""
     if matrix.shape[0] > SVD_DIMENSION_CAP:
         return []
     _, sizes, directions = np.linalg.svd(matrix.toarray())

@@ -5,7 +5,8 @@ with every row, the differential ones included; a specified start is the held so
 held columns keep their values and the rest follows. At the state where the solve ends, converged or
 not, `IndexGuard.check_structure` and, for a steady start, `check_steady_start` decide first: a
 problem that has no such state is refused by its cause, not by a solve that failed. The structural
-check holds for the signature at any state. The rank of F is that of one state: after a failed solve
+check holds for the signature at any state. `check_algebraic` judges the algebraic block at a
+converged state only. The rank of F is that of one state: after a failed solve
 it can also be low because the solve ended at a bad state, so it then decides nothing: the refusal
 is `initial_solve_not_converged`, with the solve's outcome and the rank test's columns as a possible
 cause (FINDING F7-WO5-D).
@@ -137,6 +138,7 @@ def open_run(
         guard.check_structure(signature)
         if held is None:
             steady = guard.check_steady_start(signature, x)
+        algebraic = guard.check_algebraic(x) if result.converged else guard.algebraic_condition(x)
     except IndexRefusedError as error:
         coded = error.coded
         if error.from_rank and not result.converged:
@@ -144,7 +146,6 @@ def open_run(
             coded = Coded("initial_solve_not_converged", params)
         record = OpeningRecord(kind, result.outcome, signature, absent, refusal=coded)
         raise OpeningRefusedError(coded, record) from error
-    algebraic = guard.algebraic_condition(x)
     record = OpeningRecord(kind, result.outcome, signature, absent, algebraic, steady)
     if not result.converged:
         raise OpeningFailedError(result.message, record)
