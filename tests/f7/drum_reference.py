@@ -10,12 +10,12 @@ length of the integration."""
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
 from typing import Any, Final
 
 import casadi as ca
 import CoolProp.CoolProp as CoolProp
 import numpy as np
+from drum_runs import Reference
 from scipy.optimize import brentq
 
 MASS: Final = CoolProp.PropsSI("M", "Water")
@@ -93,14 +93,6 @@ class _Saturated(ca.Callback):  # type: ignore[misc]
 
     def eval(self, arg: Any) -> Any:
         return [ca.DM(self.values(float(arg[0]) * _SCALE))]
-
-
-@dataclass
-class Reference:
-    """`events`: (time, regime after it). `end`: P, the level, the output and r at the end."""
-
-    events: list[tuple[float, str]] = field(default_factory=list)
-    end: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
 
 
 class Loop:

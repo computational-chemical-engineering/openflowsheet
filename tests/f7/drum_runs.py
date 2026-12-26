@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
@@ -32,6 +33,27 @@ PRESSURE: Final = 1.0e6
 DUTY: Final = 1709235.6579419232
 #: The documents' feed: T, K, and P, Pa.
 FEED: Final = (420.0, 2.0e6)
+
+
+@dataclass
+class Reference:
+    """`events`: (time, regime after it). `end`: P, the level, the output and r at the end."""
+
+    events: list[tuple[float, str]] = field(default_factory=list)
+    end: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+
+
+#: What `drum_reference.Loop` gives for the run of `test_drum_level.py`'s convergence. Held here
+#: because CoolProp is an extra: the convergence is judged on every platform, and the numbers are
+#: computed again wherever CoolProp is installed.
+IDAS: Final = Reference(
+    [
+        (32.663116483522565, "high"),
+        (78.72686325050263, "tracking"),
+        (166.97387015425767, "low"),
+    ],
+    (1052618.974325798, 0.23573668204395953, 0.0, 1.5318307401656897),
+)
 
 
 def drum(
