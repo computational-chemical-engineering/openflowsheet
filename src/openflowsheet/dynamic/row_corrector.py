@@ -18,7 +18,8 @@ last one happened to gain. Where a declared event reads an algebraic column that
 the event's band (2.6, "Band"), so there a settled state gets one more update with the matrix it
 has, and is judged again. The state after it is the solution: it is stored, booked and read.
 
-The bounds are those of `Corrector`, and its rule 4 comes before the row test. An amount lost to
+The bounds are those of `Corrector`, as are the exact zeros that the solution passes on; its rule 4
+comes before the row test. An amount lost to
 `amount_underflow` is +0.0 in both values.
 """
 
@@ -40,6 +41,7 @@ from openflowsheet.dynamic.corrector import (
     StepRefusedError,
     fixed_columns,
 )
+from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.numerics.linear import KeptFactorization, solve_linear_kept
 from openflowsheet.phase.types import FlashError
 
@@ -227,7 +229,11 @@ class RowCorrector(Corrector):
     def _judged(
         self, step: _Step, newton: _Newton, point: _Point, update: _Update
     ) -> tuple[Solved | None, str | None]:
-        """`point`, where the updates have settled, as the solution, or the row that is open."""
+        """`point`, where the updates have settled, as the solution with its exact zeros passed on
+        (`zero_passing`), or the row that is open."""
+        x = zeros_passed(self.problem, point.x)
+        if x is not point.x:
+            point = self._point(step, x)
         if not self._closed(point.x, point.defects, update.blocked, step.old):
             return None, None
         lost = self._lost(point.x, step.old)

@@ -1,0 +1,69 @@
+"""Where F7's rules for a run in time meet error control (`docs/TX_DECISIONS.md`, TX-MRG)."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+import pytest
+import test_zero_passing as passing  # type: ignore[import-not-found]
+from cases import tank  # type: ignore[import-not-found]
+from drum_runs import feed  # type: ignore[import-not-found]
+from flow_cases import as_controlled  # type: ignore[import-not-found]
+from loop_support import loop_problem, opened  # type: ignore[import-not-found]
+
+from openflowsheet.dynamic import row_corrector
+from openflowsheet.dynamic.checkpoint import CheckpointError
+from openflowsheet.dynamic.control import ImposedControl
+from openflowsheet.dynamic.resume import Checkpoints
+from openflowsheet.dynamic.stepper import StepSettings, run
+
+
+def _behind_a_stopped_feed(
+    monkeypatch: pytest.MonkeyPatch, listed: Sequence[str], size: float
+) -> tuple[Any, Any, np.ndarray]:
+    """The run whose feed goes to 0 at 5 s, and the flows after it."""
+    (made,) = [as_controlled(monkeypatch, passing, 1e-6)]
+    ramp = feed([1.0, 5.0, 10.0], [size, 0.0, 0.0], "piecewise_linear")
+    problem, result = passing._run(listed, ramp, 1)
+    flows = passing._flows(problem, result, listed)
+    return made[0], result, flows[[row.t > 5.0 for row in result.rows]]
+
+
+@pytest.mark.parametrize("size", [100.0, 1e-2])
+@pytest.mark.parametrize("listed", passing.CHAINS.values(), ids=passing.CHAINS)
+def test_the_exact_zero_passes_heaters_under_error_control(
+    monkeypatch: pytest.MonkeyPatch, listed: Sequence[str], size: float
+) -> None:
+    """R-1340 is a rule of every step in time, whichever corrector solves it."""
+    _, result, after = _behind_a_stopped_feed(monkeypatch, listed, size)
+    assert result.end is None and len(after) > 0
+    for name in ("feed", *listed):
+        assert passing._forms(result, name) == [(5.0, "present")]
+    assert after.tobytes() == bytes(after.nbytes)
+
+
+def test_without_the_pass_a_heater_has_what_rounding_leaves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Control."""
+    monkeypatch.setattr(row_corrector, "zeros_passed", lambda problem, x: x)
+    _, _, after = _behind_a_stopped_feed(monkeypatch, ("h2", "h1"), 1e-2)
+    assert np.any(after)
+
+
+def test_a_run_with_a_control_of_its_own_takes_no_checkpoints() -> None:
+    """What the control remembers is in no body: refused by name, before the first step."""
+    case, bodies = tank(), []
+    given = loop_problem(case.problem, 1.0, balances=case.balances)
+    start = opened(case.problem, case.start)
+    with pytest.raises(CheckpointError) as refused:
+        run(
+            given,
+            start,
+            StepSettings(1.0),
+            checkpoints=Checkpoints(bodies.append, 1),
+            control=ImposedControl([(1.0, 1)]),
+        )
+    assert refused.value.coded.params == {"field": "integrator"} and bodies == []
