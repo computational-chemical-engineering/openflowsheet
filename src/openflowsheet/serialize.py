@@ -263,8 +263,14 @@ def _check_model_version(document: Mapping[str, Any]) -> None:
         )
 
 
+#: The registered holdup kinds (ADR 0066 D3; `registry/builtin/units.json`). Built-in only: a new
+#: one needs an amendment. None is an enthalpy. Here and not beside `DifferentialPair`:
+#: `compiled.py` is in the implementation set of the `composed.*` methods.
+HOLDUP_KINDS: Final = frozenset(
+    {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
+)
 #: ADR 0066 D4: the accumulation of the row of a differential pair, by the pair's kind.
-_PAIR_ACCUMULATION: Final[Mapping[str, RowAccumulation]] = MappingProxyType(
+PAIR_ACCUMULATION: Final[Mapping[str, RowAccumulation]] = MappingProxyType(
     {"holdup": "holdup_balance", "rate_state": "state_rate"}
 )
 
@@ -276,7 +282,10 @@ def differential_map_problem(
     row_accumulation: Mapping[str, str],
 ) -> str | None:
     """The first reason why `pairs` is not a map of this problem's differential rows to their
-    columns, each once, in `equation_ids` order (ADR 0066 D4); `None` when it is one."""
+    columns, each once, in `equation_ids` order (ADR 0066 D4); `None` when it is one.
+
+    `holdup_kind`: a holdup pair names no registered kind (D3). `unpaired_row`: a `state_rate` row
+    has no pair. A `holdup_balance` row may have none: it is algebraic in a steady unit (A-3)."""
     position = {row: index for index, row in enumerate(equation_ids)}
     rows = [pair.row for pair in pairs]
     columns = [pair.column for pair in pairs]
@@ -288,9 +297,15 @@ def differential_map_problem(
         "repeated_row": len(set(rows)) != len(rows),
         "repeated_column": len(set(columns)) != len(columns),
         "order": rows != sorted(rows, key=lambda row: position.get(row, -1)),
-        "accumulation": found != [_PAIR_ACCUMULATION[pair.kind] for pair in pairs],
+        "accumulation": found != [PAIR_ACCUMULATION[pair.kind] for pair in pairs],
+        "holdup_kind": not {p.holdup_kind for p in pairs if p.kind == "holdup"} <= HOLDUP_KINDS,
+        "unpaired_row": _has_unpaired_rate(rows, row_accumulation),
     }
     return next((name for name, holds in problems.items() if holds), None)
+
+
+def _has_unpaired_rate(paired: Sequence[str], row_accumulation: Mapping[str, str]) -> bool:
+    return any(k == "state_rate" and row not in paired for row, k in row_accumulation.items())
 
 
 def differential_map_document(
@@ -310,8 +325,13 @@ def differential_map_document(
 
 def _check_differential_map(document: Mapping[str, Any]) -> None:
     """Refuse a `differential_map` with the first of its reasons that holds, and a map on a
-    problem that is not v2-compiled; no map is valid."""
+    problem that is not v2-compiled. No map is valid for a problem without a `state_rate` row."""
     if "differential_map" not in document:
+        if _has_unpaired_rate((), document["row_accumulation"]):
+            raise DocumentError(
+                "differential_map_invalid(unpaired_row): a state_rate row gives the rate of a "
+                "column, and there is no map to name it (ADR 0066 D4)"
+            )
         return
     reason = differential_map_problem(
         _pairs(document["differential_map"]),

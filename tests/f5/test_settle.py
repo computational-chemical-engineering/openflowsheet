@@ -54,7 +54,7 @@ def _q9_outlet() -> tuple[MaterialModel, str, tuple[float, ...]]:
     composition = Composition(SUBSTREAM, descriptor.id, descriptor.version, provider)
     model = MaterialModel(lock, [composition], energy_scales(POLICY))
     for point, spec in (("feed", TP), ("isen", PS_FLOW)):
-        inputs = StateInputs((f"{point}_n",), (f"{point}_a", f"{point}_b"))
+        inputs = StateInputs(((f"{point}_n",),), (f"{point}_a", f"{point}_b"))
         model.state_point(point, inputs, spec, SUBSTREAM, METHOD, OUT)
     model.open("feed", (N, T_IN, P_IN))
     feed = model.evaluate("feed", (N, T_IN, P_IN))

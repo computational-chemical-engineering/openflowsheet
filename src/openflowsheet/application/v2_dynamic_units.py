@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any
 
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
@@ -27,8 +27,6 @@ if TYPE_CHECKING:
     from openflowsheet.material.layout import ConnectionLayout, SubstreamLayout
 
 __all__ = ["DynamicUnit", "inlets_by_side", "layout_refusal", "with_manifest_forms"]
-
-_LAYOUT: Final = Coded("differential_map_invalid", {"reason": "holdup_layout"})
 
 
 def with_manifest_forms(
@@ -90,13 +88,15 @@ def layout_refusal(
     groups, are never both held). `inlets` are the inlet connections by side."""
     held = {p.column for p in contribution.differential_pairs if p.holdup_kind == "attribute"}
     expected: set[str] = set()
+    params = {"reason": "holdup_layout", "instance": instance}
+    misfit = Coded("differential_map_invalid", params)
     for volume in contribution.holdups:
         for layout, sub in _held_substreams(volume, inlets):
             amounts = _columns(instance, volume.cv, layout, sub.carried, "N")
             if amounts != volume.amounts:
-                return _LAYOUT
+                return misfit
             expected.update(_columns(instance, volume.cv, layout, sub.attributes, "A"))
-    return None if held == expected else _LAYOUT
+    return None if held == expected else misfit
 
 
 def _held_substreams(

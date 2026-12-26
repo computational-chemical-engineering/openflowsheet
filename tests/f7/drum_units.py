@@ -390,7 +390,7 @@ class Controller(_Unit):
         return ContributionV2(
             rows=(*(rate for _ in integrals), _row("pid", tracking, "dimensionless")),
             owned_variables=(
-                *(OwnedVariable(r, "integral(dimensionless)", "integral") for r in integrals),
+                *(OwnedVariable(r, "integral(dimensionless)", "rate_state") for r in integrals),
                 OwnedVariable(out, "dimensionless", "signal"),
             ),
             parameters=self._values(decl),

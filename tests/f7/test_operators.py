@@ -16,7 +16,7 @@ import scipy.sparse as sp
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from edge_states import mass  # type: ignore[import-not-found]  # noqa: E402
-from tank_support import POINT, TankCase  # type: ignore[import-not-found]  # noqa: E402
+from tank_support import POINT, THETA, TankCase  # type: ignore[import-not-found]  # noqa: E402
 from test_probe_tank import (  # type: ignore[import-not-found]  # noqa: E402
     _moved,
     _opened,
@@ -125,7 +125,17 @@ def test_the_held_rows_and_nothing_else(name: str, phases: int) -> None:
         assert np.flatnonzero(b[at]).tolist() == [column[pair.column]]
         assert b[at, column[pair.column]] == 1.0
         assert held.scaling.row[pair.row] == problem.scaling.column[pair.column]
+    # a held row is in mol or J: its tolerance is that of the balance, in mol/s or W, times theta
+    # (F7-REVIEW-A, A8); every other row keeps its own
     replaced = {pair.row for pair in pairs}
+    first, *_, energy = pairs
+    tolerance, balance = held.row_tolerance, problem.row_tolerance
+    assert (first.holdup_kind, energy.holdup_kind) == ("amount", "internal_energy")
+    for pair in (first, energy):
+        assert tolerance[pair.row] == pytest.approx(THETA * balance[pair.row], rel=1e-12)
+    assert {r: t for r, t in tolerance.items() if r not in replaced} == {
+        r: t for r, t in balance.items() if r not in replaced
+    }
     assert set(held.pattern()) == {e for e in problem.pattern() if e[0] not in replaced} | {
         (pair.row, pair.column) for pair in pairs
     }

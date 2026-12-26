@@ -85,7 +85,10 @@ def as_controlled(monkeypatch: Any, module: Any, rtol: float) -> list[Chosen]:
     here."""
     made: list[Chosen] = []
 
-    def run(given: RunProblem, opening: Any, settings: StepSettings) -> Any:
+    def run(
+        given: RunProblem, opening: Any, settings: StepSettings, checkpoints: None = None
+    ) -> Any:
+        assert checkpoints is None  # a control's memory is in no checkpoint yet (TX-WO7)
         made.append(controlled(given, opening, rtol))
         return made[-1].result
 

@@ -31,6 +31,7 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.application.policy_types import CapabilityReference, Limits, Right
 from openflowsheet.registry import default_registry, usage
+from openflowsheet.runs.registry import run_kind
 from openflowsheet.runs.submit import job_request, request_pointer
 from openflowsheet.schema_check import DocumentSchemaError
 
@@ -83,6 +84,12 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
     )
     study = json.loads((REPO_ROOT / "benchmarks/opt/requests/OPT-A2.json").read_text("utf-8"))
     made = job_request(_request("optimization", options={"request": study}))
+    null = job_request(_request("optimization", options={"request": study}, resume_from=None))
+    assert null == made and "resume_from" not in made["body"]
+    resumed = _request("optimization", options={"request": study}, resume_from=CHECKPOINT)
+    going_on = JobRequest.from_document(job_request(resumed)).body
+    assert going_on.as_document()["resume_from"] == CHECKPOINT
+    assert "resume_from" not in JobRequest.from_document(made).body.as_document()
     body = {"revision_id": "r-1", "request": study}
     assert made == {"operation": "optimize", "idempotency_key": "k-1", "body": body}
 
@@ -96,7 +103,7 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
         (_request("simulation", options={"policy_id": "x"}), "/options/policy_id"),
         (_request("simulation", options={"revision_id": "x"}), "/options/revision_id"),
         (
-            _request("optimization", {**REVISION, "economics": {"sha256": "0" * 64}}),
+            _request("optimization", {**REVISION, "economics": {"artifact_id": "a:b"}}),
             "/documents/economics",
         ),
     ],
@@ -104,6 +111,13 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
 def test_the_kinds_inputs_judge_the_request(request_: dict[str, Any], pointer: str) -> None:
     error = _refused(request_)
     assert (error.code, error.detail["pointer"]) == ("invalid_request", pointer)
+
+
+def test_a_built_kind_lists_only_documents_it_takes() -> None:
+    """F7-REVIEW-C, C-5: `optimization` listed `economics`, which was always refused."""
+    for kind in ("simulation", "optimization"):
+        inputs = run_kind(kind).payload["inputs"]
+        assert [(item["role"], item["required"]) for item in inputs] == [("revision", True)]
 
 
 def test_a_request_outside_the_schema_or_the_registry_is_refused() -> None:
@@ -125,12 +139,11 @@ CHECKPOINT: dict[str, Any] = {
 
 
 def test_a_kind_without_checkpoints_refuses_resume_from() -> None:
-    for kind in ("simulation", "optimization"):
-        error = _refused(_request(kind, resume_from=CHECKPOINT))
-        detail = {"code": "checkpoint_unsupported", "kind": kind, "pointer": "/resume_from"}
-        assert (error.code, error.detail) == ("unsupported", detail)
-        assert error.message == f"checkpoint_unsupported({kind})"
-        assert "cannot resume from a checkpoint" in str(ApplicationError(error))
+    error = _refused(_request("simulation", resume_from=CHECKPOINT))
+    detail = {"code": "checkpoint_unsupported", "kind": "simulation", "pointer": "/resume_from"}
+    assert (error.code, error.detail) == ("unsupported", detail)
+    assert error.message == "checkpoint_unsupported(simulation)"
+    assert "cannot resume from a checkpoint" in str(ApplicationError(error))
     # A declared kind is refused as unavailable first; null is no resume.
     error = _refused(_request("transient", resume_from=CHECKPOINT))
     assert error.detail["code"] == "run_kind_unavailable"

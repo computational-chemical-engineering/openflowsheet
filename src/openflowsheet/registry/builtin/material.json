@@ -122,6 +122,32 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "power_law",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "kinetics_kind",
+    "limitations": [],
+    "payload": {
+      "indices": "any_carried",
+      "writes": "source_terms"
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "kinetics:power_law"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Kinetics kind power_law (powers of partial pressure, fugacity or concentration)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "FLUID",
     "implementation": {
       "factory": null,

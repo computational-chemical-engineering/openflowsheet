@@ -1,0 +1,75 @@
+{
+ "checks": [
+  {
+   "attempt": 1,
+   "conclusion": "success",
+   "id": "s1.push_run",
+   "result": "pass",
+   "run_id": 51787632555,
+   "status": "completed"
+  },
+  {
+   "class_ratio_lines": [],
+   "conclusion": "success",
+   "id": "s1.check.x86_64",
+   "job": "check (ubuntu-latest)",
+   "log_sha256": "6e1388a1ab41585365c9145c31ac8aa4ffa643f81cf534fe8c6ab272d1d7686f",
+   "result": "pass"
+  },
+  {
+   "class_ratio_lines": [],
+   "conclusion": "success",
+   "id": "s1.check.aarch64",
+   "job": "check (ubuntu-24.04-arm)",
+   "log_sha256": "87459326aef60272b96940df460a8e4e8a56e7fd6bd8a0fef4a359d168ee9863",
+   "result": "pass"
+  },
+  {
+   "files": {
+    "junit-aarch64": {
+     "node.xml": "a45d5e3824be54271edd812fde4fcd1cb9cd7a20b93476d07930a423d14df1ae",
+     "pytest.xml": "b00514e1437354265475c0b18300852b8f014dbf079256f8e31923b165a27d84"
+    },
+    "junit-x86_64": {
+     "node.xml": "6259eeea5db8837e45b07d08af6b820d7a21fc1eeea57b3c27750713fb6f9117",
+     "pytest.xml": "9e31487cb4e4da910d2248175e9e649077318e3dc4f6013faeac8824df3ddfaa"
+    }
+   },
+   "id": "s1.junit",
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "2944a87e01bf57dda23bac44a46f7e89058be474",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": null,
+   "OMP_NUM_THREADS": null,
+   "OPENBLAS_NUM_THREADS": null
+  },
+  "tree_clean": true
+ },
+ "runs_at_c": [
+  {
+   "attempt": 1,
+   "conclusion": "success",
+   "databaseId": 51787632555,
+   "event": "push",
+   "status": "completed"
+  },
+  {
+   "attempt": 1,
+   "conclusion": "success",
+   "databaseId": 51787649989,
+   "event": "workflow_dispatch",
+   "status": "completed"
+  }
+ ],
+ "step": "ci-push-run"
+}

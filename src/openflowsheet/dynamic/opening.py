@@ -5,7 +5,8 @@ with every row, the differential ones included; a specified start is the held so
 held columns keep their values and the rest follows. At the state where the solve ends, converged or
 not, `IndexGuard.check_structure` and, for a steady start, `check_steady_start` decide first: a
 problem that has no such state is refused by its cause, not by a solve that failed. The structural
-check holds for the signature at any state. The rank of F is that of one state: after a failed solve
+check holds for the signature at any state. `check_algebraic` judges the algebraic block at a
+converged state only. The rank of F is that of one state: after a failed solve
 it can also be low because the solve ended at a bad state, so it then decides nothing: the refusal
 is `initial_solve_not_converged`, with the solve's outcome and the rank test's columns as a possible
 cause (FINDING F7-WO5-D).
@@ -19,11 +20,12 @@ refusal carries the record, so a rank answer at such a state is read with that l
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol
 
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.operators import held_operator, held_start
+from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import solve
 from openflowsheet.registry.tokens import Coded
@@ -98,15 +100,16 @@ def no_derivatives(
     problem: PointProblem, x: npt.NDArray[np.float64]
 ) -> tuple[tuple[str, str], ...]:
     """(point, component) of every column at `x` that is not the derivative, points in the
-    problem's order. A point without material has no state, and none is asked of it."""
+    problem's order. A component has one column per inlet that feeds the point, an extent its own
+    id (`StateInputs.amounts`). A point without material has no state, and none is asked of it."""
     found: list[tuple[str, str]] = []
     for point, bound in problem.compiled.points.items():
         inputs = problem.point_inputs(point, x)
-        amounts = len(bound.amounts)
-        if sum(inputs[:amounts]) == 0.0:
-            continue
         components = problem.model.point_composition(point).provider.describe().components
-        names = (*components, *bound.spec_inputs)
+        fed = bound.inlets * len(components)
+        if sum(inputs[:fed]) == 0.0:
+            continue
+        names = (*components * bound.inlets, *bound.amounts[fed:], *bound.spec_inputs)
         at = problem.model.evaluate(point, inputs).no_derivative
         found += [(point, names[position]) for position in at]
     return tuple(found)
@@ -126,6 +129,8 @@ def open_run(
     else:
         operator: CompiledProblem = held_operator(problem, pairs, held)
         result = solve(operator, held_start(problem, start, held), policy, trace=Trace())
+        if result.converged:
+            result = replace(result, x=settled(problem, result.x))
     kind = "steady_at_t0" if held is None else "specified"
     x, signature = result.x, result.signature
     if not signature:  # no point was opened: there is no state to check
@@ -137,6 +142,7 @@ def open_run(
         guard.check_structure(signature)
         if held is None:
             steady = guard.check_steady_start(signature, x)
+        algebraic = guard.check_algebraic(x) if result.converged else guard.algebraic_condition(x)
     except IndexRefusedError as error:
         coded = error.coded
         if error.from_rank and not result.converged:
@@ -144,7 +150,6 @@ def open_run(
             coded = Coded("initial_solve_not_converged", params)
         record = OpeningRecord(kind, result.outcome, signature, absent, refusal=coded)
         raise OpeningRefusedError(coded, record) from error
-    algebraic = guard.algebraic_condition(x)
     record = OpeningRecord(kind, result.outcome, signature, absent, algebraic, steady)
     if not result.converged:
         raise OpeningFailedError(result.message, record)

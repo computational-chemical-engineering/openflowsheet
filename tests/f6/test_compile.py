@@ -71,7 +71,7 @@ def _hand_written() -> ProblemSpec:
     for point, side in (("U1#inlet", a), ("U1#outlet", b)):
         found = model.state_point(
             point,
-            StateInputs((side["n"],), (side["h"], side["P"])),
+            StateInputs(((side["n"],),), (side["h"], side["P"])),
             (("h", "specific_enthalpy"), ("P", "pressure")),
             SUBSTREAM,
             PhasePolicy(("VAPOR",)),

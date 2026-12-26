@@ -210,7 +210,7 @@ def _h_water() -> float:
     model = material()
     i = probe_forms.ids(probe_forms.connection("I"))
     model.state_point(
-        "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+        "probe#tp", StateInputs(((i["n"],),), ("T", i["P"])),
         (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
         PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
     )  # fmt: skip

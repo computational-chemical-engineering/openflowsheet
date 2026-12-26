@@ -14,7 +14,9 @@ from method_runs import MethodRun, state_at
 from probe_units import SUBSTREAM
 from tank_support import composed
 
+from openflowsheet.dynamic import stepper
 from openflowsheet.dynamic.corrector import Corrector, StepRefusedError
+from openflowsheet.dynamic.formula import HistoryRow
 from openflowsheet.dynamic.stepper import RunResult, StepSettings
 from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
 from openflowsheet.units_v2.compile import material_spec
@@ -27,7 +29,9 @@ def _saturated(p: float) -> dict[str, float]:
     medium = composed(WATER)
     model = medium.model()
     model.state_point(
-        "s", StateInputs(("n",), ("h", "P")), material_spec((("h", "specific"), ("P", "specific"))),
+        "s",
+        StateInputs((("n",),), ("h", "P")),
+        material_spec((("h", "specific"), ("P", "specific"))),
         SUBSTREAM, PhasePolicy("method", "equilibrium"), OutputRequest(per_phase=("h",)),
     )  # fmt: skip
     model.open("s", (1.0, -8.5e5, p))
@@ -140,6 +144,23 @@ def test_a_gas_that_enters_a_liquid_opens_a_bubble(feed: float) -> None:
     held = result.rows[-1].x[case.problem.variable_ids.index(case.amounts[n2])]
     residence = state_residence()
     assert held == pytest.approx(5.0 * feed * (1.0 - 2.5 / residence), rel=2e-5)
+
+
+def test_a_gas_enters_after_a_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F7-REVIEW-B, B5: the same start with a row before it, as after a step of a vessel behind
+    another one. The extrapolated state is in the set before, which the new one refuses."""
+    made = stepper._Loop.__init__
+
+    def with_a_row_before(loop: Any, *args: Any) -> None:
+        made(loop, *args)
+        first = loop.state.history[0]
+        loop.state.history = [first, HistoryRow(first.s - 1.0, 0, first.x, first.own, first.q)]
+
+    alone = _entered(1e-6)[1].rows[-1].x
+    monkeypatch.setattr(stepper._Loop, "__init__", with_a_row_before)
+    _, result, _ = _entered(1e-6)
+    assert result.end is None and len(result.groups) == 1
+    assert result.rows[-1].x == pytest.approx(alone, rel=1e-10)
 
 
 def state_residence() -> float:

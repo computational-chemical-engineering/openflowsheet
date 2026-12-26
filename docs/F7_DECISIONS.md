@@ -702,3 +702,261 @@ As built the 17 differ only in the `compiler` source and `model_version`; `x_sha
 **When the branches meet.** `docs/derivations/scripts/t07_reference.py` on `wp/D08-T07` lists the later operations: `submit_run` needs its line there.
 
 **Closing run `f7wo7b`** at aecac7de7, 315 files: 7,744 passed, 6 failed, F0 PASS. Two failures came from F7-WO7a and are repaired in 3250c8f0e (`test_t07_q26.py`, `test_k01_backend_dependency.py`). Three were lists of later operations without `submit_run` (`test_m02_schemas.py`, `test_m04_study_job.py`, `test_t07_v17_c3.py`): repaired after the run and run again alone. The sixth is the pending review of `submit_run.md`. Prepush: 13 of 16 pass; `surface-tests` and `changed-tests` fail on these tests, `generators` on `t07_reference` (known).
+
+## F7-FIX-A (the findings of F7-REVIEW-A), 2026-12-26, base f67f37698
+
+- **A2, repaired.** `units_v2/manifest_holdups.py`, called by `validate_manifest`. The review's 12 documents are refused fixtures (each was accepted at the base). Every built-in manifest and valid fixture passes; five valid fixtures had wrong dimensions, corrected. The 18 `std` manifests of `wp/X13` show nothing in the new check.
+- **DECISION F7-FIX-A-1.** Two more invalid fixtures than the review's: an unregistered state kind, and a rate state without its row.
+- **A3, repaired.** Reasons `column_role` (the column's `OwnedVariable.role` is the pair's `kind`, `holdup` or `rate_state`) and `volume_amounts`.
+- **DECISION F7-FIX-A-2.** The review's rule "a column of the kind amount is never an attribute" is not taken: it refuses valid attribute amounts (`ProbeCarried`). In its place each volume's `amounts` must be the columns of its `amount` pairs in row order. Alternative: a role `attribute`. Reversible by the two reasons in `holdups.py`.
+- **DECISION F7-FIX-A-3.** The role of an integral's column is `rate_state`, the pair's own word; the test units said `integral`.
+- **FINDING F7-FIX-A-4, open.** Two attributes exchanged with each other in the pairs have equal dimensions, kinds and roles. Nothing refuses them.
+- **A4, repaired.** `serialize.differential_map_problem`: `holdup_kind`, `unpaired_row` (`state_rate` only; also in a document without a map).
+- **A5, repaired** (DECISION LINE08-F7-A5, R-1318). `IndexGuard.check_algebraic`, called by the opening when the solve converged; `dae_index_unsupported`, whose `rows` are optional now.
+  Cases logged, every estimate of a run of `tests/f7` (83): the steady starts of the valve tank, the drum, the level loop and the drum with absent components (`test_opening.py`, `test_drum_phases.py`, `test_drum_level.py`), the runs with absent components and those from nothing (`test_absent_steps.py`, `test_entering.py`), the composed and separated volumes. No algebraic block had no estimate. Four estimates were `None`: two steady matrices F, which `initial_state_undetermined` or the solve's end covers as before, and two matrices made for a test.
+- **FINDING F7-FIX-A-5, open.** A block that is singular in exact arithmetic mostly has an estimate of 1e-18 to 1e-20 after rounding (two steady matrices: 7.4e-21 and 2.6e-18). The decision catches only `None`, so such a block keeps the notice. A limit of the order of the unit roundoff would catch it. For the design lane.
+- **A7, A8, tests.** `test_a_prescribed_routing_is_not_routed_again` (one assignment that the state does not give), and the tolerance of a held row in `test_operators.py`.
+- **FINDING F7-WO6e-B, repaired** (DECISION LINE08-F7-ZERO, R-1317, closes R-1289). `dynamic/zero_crossing.py`, called at a breakpoint before the held solve.
+- **DECISION F7-FIX-A-6.** The input's value opens the state and the form only where the solve would not see the change, |flow - value| within the tolerance of the specification's row. Taken for every crossing, it moved the last digits of the 100 and 50 mol/s ramps (one attempt in place of two), a stop of the brief. Alternative: always, with those numbers re-taken.
+- **DECISION F7-FIX-A-7.** The same holds for a feed that starts: at the base a line from 0 to 1 mol/s or less ended `time_step_refused(domain)` at its first breakpoint. Not in the finding, the same cause and the same lines.
+
+| Ramp, C = 1, h = 1 s | Base | Now |
+| --- | --- | --- |
+| 100 mol/s to 0 at 5 s | form at 5 s | the same bits |
+| 10 / 1 / 0.1 to 0 | form at 6.45286 / 5.18710 / 5.00048 s | 5 s, 12 steps in 12 solves |
+| 0.01, 1e-4 to 0 | `singular` at 5 s | 5 s, 12 in 12 |
+| 0 to 50 from 1 s | form at 1 s | the same bits |
+| 0 to 1, 0.01, 1e-4 | `domain` at 1 s | form at 1 s, 12 in 12 |
+| steps to 0, to 0 and back, 100 to 1e-6 | no error | the same bits |
+
+- C = 5, 0.5 mol/s per component to 0 at 10 s: runs to 20 s, form at 10 s, ledger closed to 1e-13.
+- **FINDING F7-FIX-A-8, open.** The form of a unit downstream still comes from the solved state. Feed, `std.heater`, drum: after the ramp of 100 mol/s to 0 at 5 s the heater's form goes back at 11.0 s, at the base too. At 0.01 mol/s (`singular` at the base) it turns at 5.62 s and back at 9.95 s. The runs end normally and the feed is exactly 0. Outside the decision, not repaired.
+- **A6 note 1, repaired.** `differential_map_invalid` has `instance` and `row` (optional) and a text that says what the user can do. The repeats and the accumulation are judged per unit, so that each names its row.
+- **DECISION F7-FIX-A-9.** `HOLDUP_KINDS` is in `serialize.py`. In `compiled.py`, a file of `composed.iapws95-v1`'s implementation set, it moved that method's digest and FB-04's model version.
+
+**F7-FIX-A-PIN (taken).** `compiler_sha256` 97cd71c4 -> aaf8915b; PERF-2 F1 cold and replay 82e4e207 -> d2fbaf54, F5D 2bb4524d -> a8646ba0; F4 and `BASE_MODEL_VERSION` unmoved. The base was red already: A1 (f67f37698) had moved the digest to c4d88972 without the pin.
+Proof: with the hashes before A1 of the changed files of `COMPILER_MODULES` forced, and the new module left out, the three tests pass at the old pins; `x_sha256` is equal on all four samples. The catalogue's digest e735a03c -> f07a9834 (two `application_results` fixtures).
+
+**Tests seen to fail (scratch copy), one fault at a time.** The manifest's check (18), the role (1), the amounts (4), `unpaired_row` (1), `holdup_kind` (1), the guard's refusal (1), its call in the opening (0, then 1 with the test added), the opening of a prescribed routing (1), the held tolerance (6), the input's zero (9), the names of unit and row (17).
+
+**codehealth** against f67f37698: debt 119.60 -> 119.60. FAIL on four `repo-layers` lines: `units_v2` has no layer (F8 CI1-1's question), so each import by `holdups.py`, `manifest.py` and `manifest_holdups.py` of `registry.tokens`, `serialize` or `units` counts as one. `units_v2/points.py`, `manifest.py` and `compile.py` have such imports at the base.
+
+**Closing run** at 03516bdae, the brief's suites with PERF-2, FB-04 and the `application_results` test: 1,170 passed, 3 failed, 12 skipped, 3 xfailed. One is the known red `test_t08_w2_description_reviews` (`submit_run`). Two cases of `test_stepper.py` were a fault of item 6, repaired in c954f159b: a problem without zero-flow forms was asked for its specifications. `tests/f7` and `test_structure_v2.py` run again there: 586 passed, 4 skipped (the long runs).
+
+## F7-WO8 (trajectory, checkpoint, resume), 2026-12-26, base e8ef3e1a9
+
+New: `dynamic/trajectory.py`, `checkpoint.py`, `resume.py`, `reopening.py`, `run_rows.py`, `record.py`, `runs/time_files.py`, `studies/nlp/resume.py`; five schemas. Register: R-1319 to R-1326.
+
+**MEASURED F7-WO8-1, the deciding check.** A run and its resumption in a new process; chunks, later checkpoints, manifests, ledger and end record compared as bytes (`tests/f7/test_resume.py`, three checkpoints per case; the table is a script's, over all of them, run before `record.py` stood between the loop and the writer).
+
+| Case | Order | Checkpoints equal |
+| --- | --- | --- |
+| tank (no property kernel), h = 0.25 s, every 9 steps | 1 | 12 of 12 |
+| same | 2 | 12 of 12 |
+| drum (cubic), h = 2 s, every 10 steps | 1 | 5 of 5 |
+| same | 2 | 5 of 5 |
+
+The drum's first checkpoint is one step after liquid appears (11.352 s at order 1, 11.152 s at order 2), its last one step after it leaves (62.153 s, order 1).
+
+**Tests seen to fail.** History rows dropped, a watch's re-arm state dropped, a counter dropped: each gives other bytes (`test_what_is_dropped_from_the_body_is_seen`). The re-opening left out in the running job, in a script: 15 files of the drum differ. The tank then shows no difference: it carries nothing beside its inputs, so only the drum tests the re-opening.
+
+- **FINDING F7-WO8-2.** At order 2 the third past row is stored and read by nothing in F7's step formula. Its loss alone is not seen.
+- **DECISION F7-WO8-3.** A resumed `RunResult` lists what follows the checkpoint; `groups_before` counts the groups before it. The earlier job has their records. TX-WO6 must join them for its result.
+- **FINDING F7-WO8-4 (Q-7).** Checkpoints take 11.6 % of the running time at the default cadence of 100: drum, h = 0.2 s, 402 steps in 96.9 s, 5 checkpoints in 11.2 s. One costs 2.24 s, as much as about 10 steps, nearly all of it the re-opening. Above the 5 % of Q-7, so the default should rise, to about 250 on this case. Not changed here.
+- **MEASURED F7-WO8-5, `run` job.** With the probe kind: chunks, manifests and checkpoints are output events before the end; a run lost twice and resumed twice has the uninterrupted run's chunks byte for byte, and its manifest but for `run_id`. Another input, model or extension set: refused by field name.
+- **MEASURED F7-WO8-6, `optimize`.** OPT-A2 with 4 starts, killed after 2: Ipopt runs from starts 2 and 3 only, and the report is equal but for `wall_time_s`. A changed file of a completed start: `checkpoint_incompatible(bundle_sha256)`, nothing runs. The last checkpoint of a finished job: no start runs, the same report.
+- **DECISION F7-WO8-7.** `transient` has its `checkpoint_schema` and `partial_artifacts` and stays `declared`; its route's `factory` stays empty until TX has one.
+- `scripts/t08_b50_surface_fixture.py` cannot run in this clone: commit c7bbc98 is not in it. Its fixture is of that commit and does not depend on this work.
+- **DECISION F7-WO8-8.** A row of order 0 may have `s` above 0, the start step of D08-TX-R3 (TX design, section 7). Schema, writer and reader never required 0; a test holds it. Without a slope length such a row is written, and read back, with 0.0.
+- **F7-WO8-PIN (taken).** Served list 558eb7c8 -> d4ae6609 (c_25), nine response snapshots, the registry's digest (the `checkpoint_schema` and `partial_artifacts` of two run kinds), the catalogue's digest f07a9834 -> 7f76994f (one text completed, two added). Proof: with the seven kinds and `resume_from` taken out, the served list is 558eb7c8 again and every response its earlier snapshot. `compiler_sha256` does not move: no file of `COMPILER_MODULES` changed.
+- **DECISION F7-WO8-9.** The new schemas' digest names are in an addendum of their own, `benchmarks/f7/numerical_policy_external.yaml`, as F6's are; policy v2 keeps its bytes.
+
+**Closing run** at af5072134: `tests/f7`, `tests/test_f7_*`, `tests/test_msg_*` 886 passed, 3 failed; the schema, registry, jobs, CLI, HTTP, MCP and surface suites 5,481 passed, 4 failed. One is the known red `test_every_description_is_reviewed_by_both_lanes`. Of the other six, three tests held what this work changes (a kind without checkpoints, a kind now known, the new test's own call) and three found `ARTIFACT_KINDS` without the seven kinds of D12. Repaired after it; those files again, with the job and trajectory tests: 344 passed. Ipopt tests: 12 passed. The two wide runs were not repeated.
+**codehealth** against e8ef3e1a9: debt 49.80 -> 49.20, pass.
+
+## F7-FIX-B (three rulings on the loop), 2026-12-26, base 8f8f7bf05
+
+Rulings: TX design, end of section 7 (`git show wp/D08-TX3:docs/design/TX-design.md`). Register: R-1339 to R-1341.
+
+- **F7-FIX-A-5, repaired** (R-1339). `SINGULAR = 1e-15` in `dynamic/index.py`.
+  MEASURED F7-FIX-B-1: 40 random blocks of 4 to 37 rows with the last row a rounded combination of three others: 3 without an estimate, 37 at most 3.0e-17, all refused with the four rows named. The vessel at 1.0e-10 keeps its notice.
+  Over the 140 estimates of a run of `tests/f7` at the base the smallest of a sound start is 8.8e-8 (a feed that starts at 1e-4 mol/s; the ruling had 6.1e-7 from ten files), so 1e-15 stays 1e5 below the registered vessel.
+- **F7-FIX-A-8, repaired** (R-1340). `dynamic/zero_passing.py`; `TimedProblem.without_flow` are the units whose form is open.
+  Where: in `Corrector`, on the converged iterate before its rates (so before the watch functions, the ledger, `on_row` and the checkpoint, which `_Loop.advance` writes after the step is accepted); in `Regroup._held_solve` and in `open_run` with held columns, on the result.
+
+MEASURED F7-FIX-B-2, feed, heaters, drum, h = 1 s, 20 s, the feed ramped to 0 at 5 s (solves for the steps):
+
+| Flowsheet, order | 100 mol/s, base | now | 0.01 mol/s, base | now |
+| --- | --- | --- | --- | --- |
+| one heater, 1 | 81 for 21, 3 changes of its form | 20 for 20, 1 | 143 for 23, 5 | 20 for 20, 1 |
+| one heater, 2 | 145 for 24, 5 | 20 for 20, 1 | 113 for 22, 4 | 20 for 20, 1 |
+| two, listed with or against the flow, 1 | 81 for 21, 3 | 20 for 20, 1 | 143 for 23, 5 | 20 for 20, 1 |
+
+A feed that comes back at 10 s, as a ramp or a step, wakes both heaters at 10 s, at both orders. (The ruling's 111 solves at 0.01 mol/s are of another set-up of the drum.)
+
+- **DECISION F7-FIX-B-3.** The passes repeat in plan order until one sets nothing, as ADR 0065 D8's do. The plan order is the document's: with the heaters listed against the flow one pass leaves the second at 1e-28. Alternative: one pass. Reversible in `zeros_passed`.
+- **DECISION F7-FIX-B-4.** A unit with a holdup is left out: its outlets follow what it holds, and an outlet law that wakes would be overwritten. No unit has both a holdup and a zero-flow form today. A unit without inlets (the feed) has nothing to pass on. Alternative: every unit, as the text reads. Reversible in `passages`.
+- **FINDING F7-FIX-B-5, open.** The held solve at a breakpoint can leave the *feed's* outlet at rounding instead of its specified 0, 2.1e-25 and 2.1e-22 mol/s, and the run then ends `time_step_refused(singular)` at that instant. Base and head give the same numbers. Seen with three heaters in 2 of 16 runs (a ramp of 37 mol/s, a step from 1e-6 mol/s), in none of the runs with one or two. The rule does not reach it: the feed has no inlet, and its flow is not exactly 0. Proposal for the design lane: a column that a specification fixes at exactly 0 gets that value at the end of a held solve, before its forms are read, as `zero_crossing.py` does before the solve.
+- **FINDING F7-FIX-B-6.** In a recycle no inlet amount becomes exactly 0 by itself, so rounding that circulates is not removed. By the rule's text; no such flowsheet was run. A steady start is not a held solve and passes nothing on.
+- **F7-FIX-A-4, repaired** (R-1341). Reason `column_index`; every exchange of two of the six attributes of `ProbeCarried` is refused (15). Two exchanged amounts are now `column_index` at the pairs; `volume_amounts` stays for the volume's own list.
+- **DECISION F7-FIX-B-7, for the design lane.** The ruling's "without brackets no index" refuses a valid unit: the level loop's drum names the row of its one component `n_hold`, and its column is `~N[H2O]`. Taken: such a row may have an indexed column when it is the only pair of its holdup kind in the unit; with a second one there is something to exchange and it is refused. Alternative: rename the drum's rows, which moves its `model_version`. Isolated in `_misindexed`.
+- **FINDING F7-FIX-B-8.** Not compared, beside the volume: one attribute index in two substreams of a unit. No unit has it.
+
+**F7-FIX-B-PIN (taken).** `compiler_sha256` aaf8915b -> e20fb280 (`units_v2/holdups.py`, the only file of `COMPILER_MODULES` changed); PERF-2 F1 cold and replay d2fbaf54 -> b7e4633a, F5D a8646ba0 -> d385d81e; F4 and `BASE_MODEL_VERSION` unmoved.
+Proof: with the base's source hashes forced in a copy of the head the certificates are the old pins, and `x_sha256` and `checks_sha256` are equal on all four samples. (One test fails in that copy, by the forcing itself: it compares the digest of a copied source tree with the forced one.)
+
+**Bit equality.** Every test of `tests/f7` at the base and at the head, hashed: all runs (states, orders, ledger, groups, end, counts), all solves and refusals of the corrector, all condition estimates. 7,830 records are equal. Five tests have one record more, the call of `check_algebraic` added to the registered vessels. The resume tests pass byte for byte.
+
+**Tests seen to fail (scratch copy), one fault at a time.** The limit at 0 (2) and at 1e-8 (4); the zero not passed on in the step (15), the held solve (1), the specified start (1); one pass only (7); inlets below 1e-20 taken for 0 (2); the index not compared (2); the exception for a single row without brackets taken out (3, the drum among them).
+
+**Closing run** at 14dc2be9a: `tests/f7` 652 passed, 4 skipped; the brief's other files 323 passed, 8 skipped, 3 xfailed. ruff, mypy and `doc_pages.py --check` clean.
+**codehealth** against 8f8f7bf05: debt 5.00 -> 5.00, pass.
+
+## F7-WO9 (close-out: exits, pins, support matrix, evidence), 2026-12-26, base 7f8842924
+
+Exits of ADR 0066 ("Exit tests") as amended by Amendment 1. The cited test files were run at e30931345: 456 passed in 16 files.
+`T7` stands for `tests/f7/`, `Tt` for `tests/`; the commit is the one that added the cited test.
+
+| Exit | What it asks, after Amendment 1 | Status | Shown by | Commit |
+| --- | --- | --- | --- | --- |
+| E-F7-1 | Q1.A10: probe tank on MEA, CO2, H2O, three group and one energy holdup, classes, moments | partly | `T7 test_held_bases.py` (declarations and map on the three bases, through the v2 compiler). Open: no registered method evaluates a group basis, so no such tank is solved (`energy_state`, `volume_state` on it) | f4cb3d7f0 |
+| E-F7-2 | dynamic residual at `x' = +0.0` equals the steady variant's on every shared row, bitwise | met | `T7 test_probe_tank.py` (0 differing bits, C = 1, 2, 3 present, one and two phases) | c53f9cacc |
+| E-F7-3 | a PI integral is a `state_rate` column; M is 1.0 on the map and 0 elsewhere; absent from the ledger; no PTC mass entry | met | `T7 test_dynamic_compile.py::test_the_integral_is_a_state_rate_column_and_the_map_is_in_row_order`, `::test_m_is_one_on_the_map_and_zero_elsewhere`, `::test_pseudo_time_stepping_gives_the_integral_no_mass`; absent from the ledger: `T7 test_compiled_events.py::test_a_controller_reaches_its_limits_and_leaves_one` (a PI level loop whose ledger has exactly the amount and the energy balance) | 8845f6ed5, b24dccce7 |
+| E-F7-4 | index-1 accepted, Q5.A13 (a) to (f) | met | `T7 test_index.py::test_the_registered_vessels`, `::test_a_vessel_of_fixed_density_is_refused` | 5e05f2bd6 |
+| E-F7-5 | Q1.A11 (b) up to the drain event, on the step loop (A-10); O-10 logged (defect, T error, margins). (a), (c): X26 | partly | `T7 test_stepper.py::test_a_drained_vessel_ends_at_its_event`; O-10 below. Q1.A11's mutation control: `::test_a_vessel_without_its_watch_does_not_pass_the_drain` (F7-FIX-C). "No state point reads a label" goes to X26 with A-5 (F7-REVIEW-B, 4(d)): in F7 a run ends at the drain, so no volume is dormant. The `drain_defect` entry and the clauses after the event are X26's with the `empty` action (A-5): the defect here is the mass left at the end | b7d78b0eb |
+| E-F7-6 | Q1.A12 and its mutation control | moved to X26 | A-5 | |
+| E-F7-7 | U1/U1b: v1 assertions unchanged; a v2 `holdup_balance` of an unregistered or enthalpy kind is refused | met | `Tt test_adr_0008_transient_readiness.py::test_u1_v2_every_holdup_row_names_a_registered_kind`, `::test_u1b_v2_an_enthalpy_or_unregistered_kind_is_refused`; the file's diff against 75d96e9a9 is 60 added lines, none removed | 3b9964a07 |
+| E-F7-8 | run kinds refused at `submit_run` and `validate`; ten revisions equal to `solve`; J1 to J3, J5; old client | met | `Tt test_f7_submit_run.py`, `test_f7_run_job.py`, `test_f7_run_kinds.py` | 47c3921f6 |
+| E-F7-9 | chunks round-trip bitwise; flipped byte refused; chunks are output events before the end | met | `T7 test_trajectory.py`, `Tt test_f7_resume_job.py::test_chunks_and_checkpoints_are_events_and_another_job_goes_on` | 7e316f833 |
+| E-F7-10 | checkpoint round-trip; changed input, model, extension set refused | met | `T7 test_resume.py::test_the_envelope_comes_back`, `::test_another_run_refuses_the_checkpoint_by_field` | c7825edb4 |
+| E-F7-11 | events in (priority, id) order; integer discrete states in the attempt signature; `model_version` constant; a time input changes `constants_sha256` per segment with no recompile | partly | `T7 test_events_inputs_functionals.py::test_simultaneous_events_apply_in_priority_then_id_order`, `T7 test_dynamic_document.py::test_the_twin_is_the_pinned_problem_and_compiles_once`, `::test_an_event_is_bound_and_leaves_the_problem_alone`. Open: (i) an integer state of a unit is refused `construct_unavailable(discrete_state:<id>, X26)` (DECISION F7-WO5-5), so none is in a signature; (ii) closed by F7-FIX-C: the twin test reads `constants_sha256` per segment of a constant trajectory (for a line it changes at every step). The orchestrator had judged this exit met; see the note below | b1fd9694e, 79143394e |
+| E-F7-12 | every corpus metadata document byte-identical; `differential_map` absent for every steady problem | met (measured) | v1 dumps over F0's runs: 76 documents, 0 differing in bytes (F7-WO1 and again F7-WO2a-PIN). Tests cover one probe and one fixture only (`T7 test_dynamic_compile.py::test_a_steady_problem_has_no_map`, `test_kinds_and_map.py::test_a_steady_document_has_no_map_member`); no test compares the corpus | 3b9964a07 |
+| E-F7-13 | an event program leaves `model_version` unchanged | met | `T7 test_events_inputs_functionals.py::test_a_program_does_not_move_the_problem`, `T7 test_dynamic_document.py::test_an_event_is_bound_and_leaves_the_problem_alone` | 79143394e |
+| E-F7-14 | Q1.A13, on the step loop at order 1 | met | `T7 test_stepper.py`, `test_two_events_at_one_instant_are_one_group` to `test_a_cascade_and_its_chattering` | b7d78b0eb |
+
+**O-10, measured at e30931345** on the vessel of `test_a_drained_vessel_ends_at_its_event` (step 7 s): `|t_d - 100 s| / 100 s` =
+2.5e-13 (bound 1e-9); mass left at the end 2.5e-13 kg (bound 1e-8 kg, margin 4e4); largest `|T - 300 K|` 2.3e-13 K, 7.6e-16
+relative (exit's 1e-10, margin 1e5); both ledger closures 0.0.
+
+**For the design lane or the orchestrator (not decided here).** E-F7-11's open clause (i): A-4 keeps integer states as F1
+`discrete_state` coordinates and A-5 does not list them among X26's, while the build refuses them as X26's (F7-WO5-5).
+
+**Pins.** `generator_checks.py --affected 75d96e9a9`: 37 PASS, 1 FAIL (`t07_reference`, known; repaired on wp/D08-T07), 1 UNMET
+(`m06_w27_facts`, no archive here). No pin is stale otherwise; none was re-taken.
+
+**Hook skipped on the manifest commit.** The pre-commit WO-ledger check reports `merge without ledger row: 73af83bb` (wp/REL071 into main),
+which is main's and the orchestrator's ledger, not a file of this order; that one commit was made with `--no-verify`.
+
+## F7-FIX-D (the findings of F7-REVIEW-C), 2026-12-26, base 903d8c226
+
+- **DECISION F7-FIX-D-1 (C-1).** The role `program` of the `optimize` envelope is the SHA-256 of [`__version__`, `self_sha256` of every `.py` and compiled module of the package], `dynamic/checkpoint.py` `program_sha256()`, read from the files once per run (0.05 s measured; not cached, so no process-wide state is added to the allowlist of G20). Any change of any module refuses the checkpoint: safe, and between development builds strict. Alternative: a list of the modules that matter; it can miss one. `solver` is hashed with `greybox.ipopt_version()`, so the adapter is imported before the starts instead of after them.
+- **DECISION F7-FIX-D-2 (C-6).** `every`, `policy` and `optional` are one role, `time_files`, not three: a route may have a role `policy` of its own, which the envelope's text proposes. Reversible in `runs/time_files.py`.
+- **DECISION F7-FIX-D-3 (C-7).** The second verification's note is added to the stored detail unless the stored one has it already. A note of a first failure stays after a second verification that passes.
+- **DECISION F7-FIX-D-4 (C-9).** A document whose file has changed is `invalid_request` at submission; in the running job it is the route's error (`operation_error`), as a document no longer stored is.
+- **DECISION F7-FIX-D-5, surface links.** The text of `submit_run` is c_26 (R-1353), `{sha256}` is c_27 (R-1354). `wp/X07b` has a c_22 of its own: whoever merges second renumbers and re-takes the digests.
+- **MEASURED F7-FIX-D-6, pins.** Served list d4ae6609 -> 836c922c (C-2) -> bd1aa458 (C-10); registry ee742008 -> 131d88ef (C-5); catalogue d1cbc913 -> 9256d27a (C-4); six response snapshots (C-10). With each change undone by its strip the earlier digest comes back.
+- **MEASURED F7-FIX-D-7, faults.** Seen now: `inputs = {}` (C-3), `touching` not restored at both orders (C-15), the second note overwritten (C-7: 2 of 4 notes told).
+- **FINDING F7-FIX-D-8 (C-13, for TX).** `run_kind` is `{id, version}` in the request and `[id, version]` in the job result; `detail.package` shows plan names to users.
+- **FINDING F7-FIX-D-9 (C-16, for TX).** `JobRunHost.earlier` walks back over several jobs, but no test needs more than the first; the first route that reads chunks must have one for a chunk of the job before the last.
+
+**Closing run** at 742915cea, with the cache of `program_sha256` still in: `tests/test_f7_*`, surface chain, `test_t08_w2_*` 314 passed; `test_resume.py`, `test_trajectory.py` 42; `test_t07_*` 2368 passed, 28 skipped, 1 failed (G20, the cache; taken out after it, then those files again); messages, harvest, F1 and schemas 819, 3 xfailed; Ipopt 7. mypy (621 files), ruff and four generators' `--check` clean. F0 PASS. A project made with v0.7.1 (solve, reproduce) opens here: jobs, results and events equal, four request SHA equal, the old key replays, a new solve and a reproduce of the old bundle complete, that reproduce with the verdict `NOT_RUN`.
+**codehealth** against 903d8c226: debt 37.70 -> 37.70, pass.
+
+**Hook skipped on the manifest commit**, as in F7-WO9 and as its message allows: the ledger check reports three merges without a row (ba7c2ebe, 73af83bb, 9836dc26), all the orchestrator's, in a file this order does not own.
+
+## F7-FIX-C (the findings of F7-REVIEW-B on the run in time), 2026-12-26, base 903d8c226
+
+Authority: `docs/reviews/LINE08-F7-review-B.md`. Each item is a commit "F7-FIX-C (n)"; each reviewer's case was seen to fail before its fix.
+
+- **B1 (1), repaired.** `_written` writes the inputs at the event's instant first. MEASURED: y(2 s) 2.89 -> 2.21 with the second event present.
+- **4(b) (2), repaired** (closes FINDING F7-FIX-B-5). `zero_passing.settled`. MEASURED: 6 of 8 feeds ran, now 8 of 8, 20 steps and 20 solves, every flow +0.0 after 5 s.
+- **B5 (3), repaired.** `beyond` replaces the extrapolated guess whenever it is set. The N2 case with a row before the start ran to 5 s, its state within 1e-10 of the run without that row.
+- **B3 (4), repaired.** The guard runs after every held solve; `GroupRecord.limitation`, `RunResult.limitations` (the opening's included). MEASURED: 2.7 to 3.1 ms per held solve on the drum, 0.12 % of a run of 2.24 s with one group, 0.04 % of one of 7.2 s.
+  - **DECISION F7-FIX-C-1.** After a held solve that failed, the rank is judged only if its outcome is `LINEAR_SOLVE_FAILED`; the structure always. After another failure the end state may be a bad one, as at t0 (FINDING F7-WO5-D). Alternative: always. Reversible in `Regroup._judge`.
+  - **DECISION F7-FIX-C-7.** A deficient block ends the run, and a notice is given, only when no further group follows at the instant. MEASURED: judged at once, 6 tests of a feed that stops failed with `dae_index_unsupported(feed.feed_h)`: at exactly 0 mol/s the energy row of the flowing form is empty, and the next group opens the zero-flow form. Alternative: judge every held solve, which ends these right runs.
+  - **FINDING F7-FIX-C-2.** A resumed run lists only the notices after its checkpoint: the body has no member for them (`resume.py`, F7-FIX-D's). No job output has the notice yet.
+  - **DECISION F7-FIX-C-8, for the design lane.** After a converged held solve only an exactly singular block ends the run; an estimate below `SINGULAR` = 1e-15 gives the notice. Cause: a feed on a ramp from 0 has 1e-12 mol/s at the breakpoint, its stream's rows and columns are that small in the fixed scales, and 4 right runs of the tests ended. So a block that is dependent only after rounding carries a notice here and is refused at t0 (R-1339); and a run that *starts* at such a flow is still refused. Question: should the verdict, at t0 too, be taken on the block with its rows and columns scaled to their largest entries? Reversible in `IndexGuard.check_restart`.
+- **B4 (5), repaired.** `Locator.slide_factor` = 10 (tau_ev), a new number of the policy document. MEASURED: h = 5 s runs 40 groups to 40 s. In the two real slides the first interval is 4.2e-7 s and 1.4e-7 s, above the limit (1.3e-7 s and less), and the later ones 3.3e-10 s and 5.9e-12 s: both still end `event_chattering`, one firing later. Two tests count 5 appearances where they had 4.
+  - **DECISION F7-FIX-C-3.** The time of the last firing is not in the checkpoint's body. An entry of `slides` is dropped when no next firing could be in a row with it, and no checkpoint is written while there is one, so a stored `slides` is always empty. Alternative: a member with the time.
+- **B2 (6), repaired.** MEASURED: s = 1, 1e-2, 1e-4 to 1e-8 all end `outlet_flow_reversal(drum, vapor)` at 15.8075 s within 1e-3 s, P = 5 bar within 1e-6.
+  - **DECISION F7-FIX-C-4.** The largest flows start again at each checkpoint, from its state: the body has no member for them, and a resumed run must go on with the same bits. Behind a checkpoint with a closed outlet its limit is the floor until it flows again. Alternative: a member `largest`, in `resume.py` and the schema.
+- **B8 (7), repaired.** `Balance.closed`; above 1e-12 of the throughput (design note, work order 6a) the run ends `balance_source_unexplained(column)`, a new message of kind `bug`. An outlet booked as an inlet, or left out, ends the run at its first step.
+  - **DECISION F7-FIX-C-5.** Closed is every amount of a unit without reactions; transfers are refused at compilation (A-5). When X26 builds them, `balances_of` must ask for them too.
+- **B6 (8), repaired.** `Recorder` settles its held solve in the same way.
+- **DECISION F7-FIX-C-6, the note of 4(a) is here, not at `_misindexed`.** `units_v2/holdups.py` is in `COMPILER_MODULES`: a comment there moves `compiler_sha256` and the PERF-2 pins. Text for the next change of that file: "when X26 lets a unit have two volumes, `alone` must count per volume and kind". Alternative: write it now and re-take the pins.
+
+**Question 5's faults, those not run by the review** (ten test files of `tests/f7`, one fault at a time). `near_threshold` never set: noticed by `test_events_a_little_apart`. The slide guard off: the run of a test did not end in 1500 s, so noticed as a hang only. Not noticed by 163 tests: no stability test after a prescribed set, `_check_direction` left out, a record-only event past the group recorded at once. Each has a test now in `test_stepper.py`, seen to fail with its fault.
+
+**Bit equality.** Every test of `tests/f7` at the base and here, hashed as in F7-FIX-B: 182 tests with runs or solves. Every record is equal but those of one: `test_a_phase_that_no_step_holds_ends_typed` (B4, one firing more). 13 runs, all with a feed that ramps from 0 or a heater that wakes, differ in the new notice `dae_index_near_singular` of their group only; with it left out they are equal.
+FINDING F7-FIX-C-9: so the notice is given at each start of a feed from 0, where the block is sound. It is the same question as DECISION F7-FIX-C-8.
+
+**Closing runs.** `tests/f7` 679 passed, 4 skipped, and the three new tests of `test_stepper.py`; the long slide test passed (`OPENFLOWSHEET_F7_LONG=1`); `tests/test_f7_*.py` 85 passed (`test_f7_optimize_resume_nlp.py`: its one test is deselected here); message, schema, doc-page, PERF-2 and identity tests passed; mypy and ruff clean; `codehealth diff` debt 1.00 -> 1.00; F0 PASS (M1 to M9). No pin was re-taken; `generator_checks.py --affected` was not run to its end (left to the wide run).
+
+**The merge of F7-FIX-C and F7-FIX-D** (the orchestrator, 2026-12-26): both sections kept; the manifest's hashes of this log re-taken in the commit after it. The hook was skipped as above: this branch gets the ledger's rows with main.
+
+## F7-FIX-E (F7 rulings R4: the index guard, the checkpoint), 2026-12-26, base 2d8c52468
+
+Authority: `docs/design/F7-rulings-R4.md` with its amendment; R-1355, R-1356. Two commits, 19a294177 (1) and bcfd497ec (2).
+
+- **(1)** `dynamic/own_scales.py` (1.1, the weights on the grid of 2^-20) and `dynamic/index.py`. It closes DECISION F7-FIX-C-8 and FINDING F7-FIX-C-9.
+  - **DECISION F7-FIX-E-1.** A block without a perfect matching of its nonzero entries has no scales of its own, so the ruling's `_free_columns` has no matrix. Its rows are those that some maximum matching leaves out, as in `check_structure`. Alternative: the free rows in the fixed scales, as before; they name sound rows at a small flow. Reversible in `_dependent`.
+  - **DECISION F7-FIX-E-2.** A sound block for which the fixed scales give no estimate (the inverse is beyond the largest double) has the notice with rcond `0.000e+00`. No run or test block has it.
+  - **DECISION F7-FIX-E-3.** The test that unrounded weights hang runs on Linux only, since it depends on the last bit of log2. It computes them with `math.log2`, not numpy's, whose bits depend on the processor.
+- **(2)** `largest` and `events.notices` are required, `events.slides` and `RunState.checkpointed` are gone. It replaces DECISIONS F7-FIX-C-3 and -4 and closes FINDING F7-FIX-C-2.
+
+**MEASURED, the tests of R4.** "Before": the base, or the wrong variant named.
+
+| Test | Now | Before |
+|---|---|---|
+| R4-1 | accepted at 1e-6 to 1e-200; own estimates 3.2e-2 to 4.3e-2; at 1e-6 5.43e-8 and no notice | base refuses 1e-14 and 1e-200; largest entries give 5.2e-16 and 5.2e-202 there |
+| R4-2 | 80 blocks refused at t0 and at a restart, rows exact; estimates at most 3.3e-17, and 2.7e-17 with the row times 1e-12 | base accepts 37 of 40 at a restart |
+| R4-3 | 12, 13, 16 | base names 11 rows |
+| R4-4 | 60 of 60 not refused, each with the notice | notice by the own scales: 60 of 60 silent |
+| R4-5 | entries at most 2, matched at least 1/2, digits kept, 85 blocks | largest entries: a matched one of 4e-200 |
+| R4-6 | rcond 8.742e-16, 8.788e-13, 8.788e-10; closure at most 5.4e-15 | base refuses 1e-12; own scales give the steady case 0.91 |
+| R4-7 | 4e-7: 150 s at all three cadences; 1e-5: 112.0 s at all three | base: 150, 40.0000001 and 40.5 s; 112.0, 40.0 and 40.5 s |
+| R4-8 | equal bit for bit, bytes equal | `checkpointed` kept: 0.6706 for 0.7500; the notices before the checkpoint left out: 0 for 2; `largest` not restored: three tests fail |
+| R4-9 | refused `body`, four cases | without the comparison of the names: not refused |
+| R4-11 | six blocks refused, own estimates at most 2.9e-18 | unrounded weights: none of the six returns in 1.5 s |
+
+`own_scales` against the orchestrator's `e.py` on 8000 other blocks: no entry differs; dependent at most 4.4e-17 (41 of 4000 without a matching), sound at least 9.9e-4.
+
+**R4-10.** `tests/f7` at the base, after (1) and after (2), hashed: runs with their groups, ends, ledgers and notices, every solve and refusal of the corrector, every judgement. 10,748 records are equal, and (2) moves none that (1) has. **No run moved, and none with checkpoints and a closed outlet is among the old tests.** Two tests differ in a judgement:
+`test_an_exactly_singular_block_is_refused` asks one more, and in `test_three_heaters_behind_a_feed_that_stops[1e-06-False]` the first held solve at 5 s names `feed.feed_h, n_feed#spec` instead of eight rows (F7-FIX-E-1). A further group follows it, so its run does not show it and is equal. A resumption in a process of its own is not in the hashes; its test compares bytes.
+
+**Cost per held solve,** the drum, median of 40: 2.36 -> 3.55 ms (the feed's steps), 2.53 -> 3.72 ms (a feed of 1e-9 mol/s). The run of 17 steps with 3 of them: 1.109 -> 1.115 s.
+
+**Closing runs** at bcfd497ec: `tests/f7` 727 passed, 4 skipped; `tests/test_f7_*` 90 passed (the Ipopt one is deselected here); messages, `test_schemas_p01.py`, `test_doc_pages.py` 298 passed, 3 xfailed; the surface, `test_t08_w2_*` and `test_x06*` suites 355 passed, 1 failed; `test_t07_*` 2368 passed, 28 skipped, 1 failed. F0 PASS. mypy (622 files) and ruff clean. codehealth against 2d8c52468: PASS, debt 1.00 -> 1.00.
+
+**FINDING F7-FIX-E-4, not of this order.** The two failures are pins of the base that this work does not touch. `test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest` misses c_26 and c_27; `wp/F7-X06FIX` 21e502550 repairs it.
+`test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`: F7-FIX-C's catalogue text and F7-FIX-D's re-take met in merge 6a7bba708, so the fixtures have catalogue 9256d27a and the code gives 8e33cd0a. To be re-taken.
+
+## F7-MRG (X13 taken into F7), 2026-12-26, branch wp/F7-X13, base dfebc54eb, merged 55929000a
+
+The two sides have two merge bases (4192fc40b, d35d9593a); each side's changes below are read against their merge. Two files were changed by both sides without a conflict and needed a repair (F7-MRG-1, `tests/f7/method_runs.py` with `test_composed_events.py`).
+
+Resolved by hand, source:
+
+- `application/v2_compiled_run.py`: F7 binds an instance in its own mode, X13 binds each reaction with its rate. Now `UnitBinding` has `building.mode(...)` and `referenced_rates(...)`.
+- `application/v2_instances.py`: F7 has `with_defaults` and a `default_from` parameter, X13 the rates, nodes and `unit_ports`. Now both; the kind check (LINE08-KIND) was the same on both sides.
+- `compile/structure_v2.py`: F7 adds `units_v2/manifest_holdups.py` to the compiler's set, X13 `units_v2/nodes.py` and 17 others. Now the union.
+- `units_v2/manifest.py`: both changed `_differential_columns`. X13 left a steady unit's `holdup_balance` row unjudged; F7 moved the rules to `manifest_holdups.py`, which does the same (ADR 0066 A-3). F7's module stands, X13's index and basis rules stand beside it. `nodes_problem` runs before `differential_problem`, so an index with `node` never reaches a holdup column.
+- `messages/catalogue/{limitations,notices,refusals}.yaml`: the union, X13's entries first. No code twice.
+
+DECISION F7-MRG-1: X13's `StateInputs` has one tuple of amounts per inlet; F7's fill flash (`v2_dynamic._flashed`) and two test files pass one inlet as `(names,)`. No other reading is possible.
+DECISION F7-MRG-2: `dynamic.opening.no_derivatives` named the columns of a point by the components of one inlet. X13's points have a column per inlet and component, then the extents. It now names them so, and only the inlets' amounts say whether the point has material; a point with one inlet is read as before. Alternative: leave it, with a wrong name or an `IndexError` for a reactor point in a dynamic document. Reversible: commit 839003904.
+DECISION F7-MRG-3: `submit_run` has its row in `OPERATIONS_SINCE_C3` (R-1295, on X13's side the one list of these operations): right `execute`, commit 47c3921f6, link c_25, R-1311. F7's row in the test's own list went with that list. Reversible: commit b3eb9135d.
+
+The served chain: c_22 F7-A1, c_23 R-1166 (X13), then F7's R-1280 c_24 `90af83fe…`, R-1314 c_25 `6bde9407…`, R-1326 c_26 `111848e6…`, R-1353 c_27 `7ec33439…`, R-1354 c_28 `a6fafa0c…`. With F7's five stripped the digest is X13's `e55970a0…`; no lower link and no snapshot of a response moves. The five register entries and R-1311 say their new links. `submit_run.md` is unchanged, SHA-256 648df675…8bbe.
+
+**F7-MRG-PIN.** `compiler_sha256` e20fb280 (F7) and 3af63d52 (X13) -> ff700815: the union of the sets and of the edits. PERF-2: F1 cold and replay a98e386b, F5D d125a7c3; F4 de76bd51 unmoved.
+MEASURED: at the merged tree with X13's source hashes and set forced into `selfhash.file_sha`, the compiler digest is 3af63d52 and the samples give X13's pins (F1 27f83535, F5D 132d9c7f); with F7's forced, e20fb280 and F7's pins (F1 b7e4633a, F5D d385d81e). `x_sha256` is equal in all twelve samples (c57f3626, 297dbed2, 89227638). `BASE_MODEL_VERSION` of `tests/f6/test_template_run.py` is F7's d1346d5b: `registry/descriptor.py` is F7's alone.
+Generated again, each from the joined source: `tables.sha256`, the registry digest b4469e8e, the message pages, the support matrix (155 manifests' rows, 1516 limitations and 209 checks: 1725), two `message_entry` fixtures. 127 built-in descriptors in 9 tables.
+
+FINDING F7-MRG-A: a point of a unit with rates that gets a second phase during a run in time raises X13's `reaction_phase_ambiguous` as `V2RunRefusedError` from `V2Problem._check_opening`. The step loop (`dynamic/`) has no handler for it, so the run would end in an exception and not in a typed refusal. Read from the code, not run; no public route reaches the loop. For TX.
+FINDING F7-MRG-B: `application/v2_compiled_run.py` has 2026 lines of code and passes codehealth's 2000 (`huge_file`); each side alone is below. Not split here: a merge moves no code. Debt over touched files against dfebc54eb 730.60 -> 712.70, against 55929000a 271.10 -> 284.00 (F7's own, already logged). Paydown: the start functions.
+MEASURED: `tests/f7/test_reactor_in_time.py` (new): X13's KC1 `std.cstr` feeds F7's drum in one document. It binds with 39 variables and `quasi_steady_unit(R)`; at the state of the cstr's own steady run its rows are at most 5.8e-11 and its rate row 1.1e-14.
+
+MEASURED, closing runs (put in by the orchestrator; the engineer ended while its list was running): the engineer's list of 293 files at 8b56ca3a4: 8006 passed, 48 skipped, 24 xfailed, 6 files bad. Five of them (`test_perf5_property_cache.py` and four of `tests/f6`) had no `scripts/` on the import path; with it 80 passed, none skipped. The sixth, `test_wo_ledger.py`, read this branch's old ledger; with main merged in 23 passed. The other 115 files at 432335a75 (main efe12d4ff merged in, documents only): 3720 passed, 20 skipped, 3 xfailed; F0 PASS on nine sets.
+
+MEASURED (the engineer, after the list ended): `tests/test_perf5_property_cache.py` run alone has the same 7 failures at 55929000a and at dfebc54eb, so the missing import path is older than the merge.

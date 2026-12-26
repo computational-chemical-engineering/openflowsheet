@@ -1,0 +1,33 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/4": {
+      "id": "n_hold_2",
+      "accumulation": {
+        "kind": "holdup_balance",
+        "holdup": {
+          "cv": "vessel",
+          "kind": "amount",
+          "index": "carried"
+        }
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "statement": "dN/dt = n_in - n_out",
+      "index": "carried"
+    }
+  },
+  "rule": "one row per volume, holdup kind and index",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/4/accumulation/holdup"
+  }
+}

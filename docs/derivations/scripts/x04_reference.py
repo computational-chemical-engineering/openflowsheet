@@ -115,6 +115,8 @@ ROWS: tuple[tuple[str, str, Fraction, Fraction | str], ...] = (
     ("dimensionless", "%", F(1, 100), F(0)),
     ("mole_fraction", "%", F(1, 100), F(0)),
     ("mass_fraction", "%", F(1, 100), F(0)),
+    # ADR 0082 D5: 1000 mol/kmol over 3600 s/h; also an input row
+    ("volumetric_reaction_rate", "kmol/(m3 h)", F(5, 18), F(0)),
 )
 ROW = {(kind, unit): (a, b) for kind, unit, a, b in ROWS}
 
@@ -765,6 +767,8 @@ def sampled() -> dict[str, Any]:
 # ---------------------------------------------------------------------- the preference grammar
 
 ALL_KINDS: dict[str, tuple[str, tuple[int, ...]]] = {}  # filled from units.json in load()
+#: Kinds with input rows added after ADR 0016's table: ADR 0082 D5.
+LATER_INPUT_KINDS = {"volumetric_reaction_rate"}
 T06_KINDS: set[str] = set()  # the kinds of ADR 0016's table, filled in load()
 
 
@@ -1389,7 +1393,7 @@ def document() -> dict[str, Any]:
                 "a": f"{a.numerator}/{a.denominator}",
                 "b": b if b == GAUGE else f"{b.numerator}/{b.denominator}",
                 "direction": "output"
-                if kind not in T06_KINDS or b == GAUGE
+                if kind not in T06_KINDS | LATER_INPUT_KINDS or b == GAUGE
                 else "input and output",
                 "csv_suffix": csv_suffix(unit),
             }

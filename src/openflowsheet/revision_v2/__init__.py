@@ -19,6 +19,7 @@ from openflowsheet.revision_v2.canonical import (
     canonical_document,
     content_hash,
 )
+from openflowsheet.revision_v2.kinetics import body_refusals, is_power_law
 from openflowsheet.revision_v2.lower import (
     LegacyProvider,
     LegacyProviders,
@@ -37,6 +38,8 @@ from openflowsheet.revision_v2.validate import (
 )
 
 __all__ = [
+    "body_refusals",
+    "is_power_law",
     "CONTENT_HASH_EXCLUDED",
     "LegacyProvider",
     "LegacyProviders",

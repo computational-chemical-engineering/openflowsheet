@@ -235,7 +235,7 @@ class _Opening:
             self._registered.add(pid)
             model.state_point(
                 pid,
-                StateInputs(tuple(amounts), (f"{pid}:{spec[0]}", f"{pid}:{spec[1]}")),
+                StateInputs((tuple(amounts),), (f"{pid}:{spec[0]}", f"{pid}:{spec[1]}")),
                 ((spec[0], kinds[spec[0]]), (spec[1], kinds[spec[1]])),
                 methods,
                 PhasePolicy("method", "equilibrium"),

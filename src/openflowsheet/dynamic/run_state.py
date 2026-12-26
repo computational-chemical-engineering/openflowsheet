@@ -1,6 +1,6 @@
 """What a run in time carries from one accepted state to the next (design note F7-refresh 3.4's
-checkpoint members: history, signature, assigned states, input segments, event states, slide
-counters).
+checkpoint members: history, signature, assigned states, input segments, event states; and the
+outlets' largest flows).
 
 The rows hold s, the time since the last restart, and `t_r` the global time of that restart. The
 global time is formed from the two for each use, and serves inputs, stops, events and output only
@@ -27,6 +27,7 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     import numpy.typing as npt
 
+    from openflowsheet.dynamic.corrector import Solved
     from openflowsheet.dynamic.reader import Key, WatchReader
     from openflowsheet.dynamic.slope import Slope
     from openflowsheet.dynamic.stepper import RunProblem
@@ -36,6 +37,12 @@ __all__ = ["RunEndError", "RunState"]
 
 #: The coordinates whose groups may keep the state that was solved in the set before.
 _SETS: Final = ("phase_set", "phase_routing")
+#: A flow held on its bound against its row by more than this part of the outlet's own largest flow
+#: (of the column's scale for another column) has turned round. At the event that closes a valve it
+#: is what tau_loc leaves.
+_REVERSED: Final = 1e-6
+#: The same for an outlet that never had a flow, in the column's scale: what rounding leaves.
+_ROUNDING: Final = 1e-12
 
 
 class RunEndError(Exception):
@@ -53,21 +60,28 @@ class RunState:
         reader: WatchReader,
         first: HistoryRow,
         entries: Sequence[tuple[str, str, str]],
+        t_r: float,
     ) -> None:
+        """At the row `first`, `first.s` after the restart at `t_r`."""
         self.problem, self.spec, self.reader = given.problem, given.spec, reader
         #: The (unit, port) that each outlet amount leaves by.
         self.outlets = given.outlets
+        self._outlets = {name: self.problem.variable_ids.index(name) for name in self.outlets}
+        #: Each outlet amount's largest accepted flow in the run, that before a checkpoint included.
+        self.largest: dict[str, float] = {}
+        self.flowed(first.x)
         spec = given.spec
         self.history = [first]
         #: The slope at a restart and the start step behind its state, until the first step from
         #: there is accepted.
         self.slope: Slope | None = None
         self.start: Start | None = None
-        #: The largest closure of each balance over the accepted steps (`Ledger.closures`).
+        #: The state at t0, and the largest closure of each balance over the accepted steps
+        #: (`Ledger.closures`).
         self.opened = first.x
         self.closure: npt.NDArray[np.float64] = np.zeros(len(given.balances))
         self.stops = breakpoints(spec.time_inputs)
-        self.t_r = spec.horizon.t0
+        self.t_r = t_r
         self.stop = self._stop_after(self.t_r)
         states = spec.discrete_states
         self.assigned = Assigned(
@@ -91,11 +105,15 @@ class RunState:
         self.past: dict[str, tuple[float, ...]] = {}
         self.beyond: npt.NDArray[np.float64] | None = None
         self.steps = 0
-        #: By (coordinate, subject): firings in a row and the accepted steps at the last one.
+        #: By (coordinate, subject): firings in a row and the accepted steps at the last one, while
+        #: the next may follow it (`Regroup.stepped`), and the time of the last one. No checkpoint
+        #: is written while there is one.
         self.slides: dict[tuple[str, str], tuple[int, int]] = {}
+        self.slid: dict[tuple[str, str], float] = {}
         #: Firings by (coordinate, subject) at the present instant.
         self.fired: dict[tuple[str, str], int] = {}
-        self._touching: set[Key] = set()
+        #: Armed functions that are in their band since: a touch or an event will follow.
+        self.touching: set[Key] = set()
         self._touched: list[Key] = []
 
     def _stop_after(self, t: float) -> float:
@@ -170,6 +188,28 @@ class RunState:
         if values:
             self.problem.set_values(values)
 
+    def write_assigned(self) -> None:
+        """The parameters that are real-valued states, at their assigned values."""
+        real = {s.id for s in self.spec.discrete_states if s.values is None}
+        written = {k: v for k, v in self.assigned.parameters.items() if k in real}
+        if written:
+            self.problem.set_values(written)
+
+    def flowed(self, x: npt.NDArray[np.float64]) -> None:
+        """Keeps the largest flows, at the accepted state `x`."""
+        for name, at in self._outlets.items():
+            self.largest[name] = max(self.largest.get(name, 0.0), float(x[at]))
+
+    def turned(self, solved: Solved) -> tuple[str, ...]:
+        """The columns that `solved` holds on their bound and whose flow has turned round."""
+        return tuple(name for name, size in solved.held_back if size > self._still(name))
+
+    def _still(self, name: str) -> float:
+        if name not in self.outlets:
+            return _REVERSED
+        own = self.largest[name] / float(self.problem.scaling.column[name])
+        return max(_REVERSED * own, _ROUNDING)
+
     def reversal(self, column: str) -> RunEndError:
         """The end of the run where the flow of the outlet amount `column` turns round."""
         unit, port = self.outlets[column]
@@ -212,9 +252,9 @@ class RunState:
 
     def _note_touch(self, key: Key, old: str, new: str) -> None:
         if (old, new) == ("armed", "in_band"):
-            self._touching.add(key)
-        elif new != "in_band" and key in self._touching:
-            self._touching.remove(key)
+            self.touching.add(key)
+        elif new != "in_band" and key in self.touching:
+            self.touching.remove(key)
             if new == "armed":
                 self._touched.append(key)
 

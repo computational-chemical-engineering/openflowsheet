@@ -249,14 +249,18 @@ class OptimizeBody:
     policy_id: str = DEFAULT_SOLVE_POLICY_ID
     check_tolerances: Mapping[str, float] = field(default_factory=dict)
     max_property_calls: int | None = None
+    #: ADR 0066 Amendment 1 A-9: in the document, and so in the request's SHA, only when given.
+    resume_from: Mapping[str, Any] | None = None
 
     def as_document(self) -> dict[str, Any]:
+        resumed = {} if self.resume_from is None else {"resume_from": dict(self.resume_from)}
         return {
             "revision_id": self.revision_id,
             "request": copy.deepcopy(dict(self.request)),
             "policy_id": self.policy_id,
             "check_tolerances": dict(self.check_tolerances),
             "max_property_calls": self.max_property_calls,
+            **resumed,
         }
 
     @classmethod
@@ -267,6 +271,7 @@ class OptimizeBody:
             policy_id=document.get("policy_id", DEFAULT_SOLVE_POLICY_ID),
             check_tolerances=dict(document.get("check_tolerances", {})),
             max_property_calls=document.get("max_property_calls"),
+            resume_from=copy.deepcopy(document.get("resume_from")),
         )
 
     def solve_body(self) -> SolveBody:

@@ -36,7 +36,11 @@ from openflowsheet.application.job_requests import (
     SolveBody,
     SurrogateStudyBody,
 )
-from openflowsheet.application.jobs.run_host import stored_document
+from openflowsheet.application.jobs.run_host import (
+    CheckpointReferenceError,
+    stored_checkpoint,
+    stored_document,
+)
 from openflowsheet.application.policy_types import CapabilityReference
 from openflowsheet.application.revision_service import RevisionService
 from openflowsheet.application.service_core import ServiceCore
@@ -226,6 +230,7 @@ class ValidationService:
         self, body: OptimizeBody, request: JobRequest, caller: CapabilityReference, active: int
     ) -> EffectiveBudgets | ApiError:
         """`admit_optimize`: the optimization's budgets, or the refusal."""
+        self._check_checkpoint(body.resume_from, "/body/resume_from")
         optimize = admit_optimize(
             body, budgets=request.budgets, limits=caller.limits, active_jobs=active
         )
@@ -244,6 +249,7 @@ class ValidationService:
             admit_run_body(body.as_document())
             for role, reference in body.documents.items():
                 self._check_document(f"/documents/{role}", reference)
+            self._check_checkpoint(body.resume_from)
         except ApplicationError as refused:
             error = refused.error
             pointer = error.detail.get("pointer")
@@ -255,16 +261,23 @@ class ValidationService:
             return wall_time_s
         return EffectiveBudgets(wall_time_s=wall_time_s, max_property_calls=None)
 
+    def _check_checkpoint(
+        self, reference: Mapping[str, Any] | None, pointer: str = "/resume_from"
+    ) -> None:
+        """Raise unless `resume_from`, when given, names a checkpoint of this project."""
+        if reference is None:
+            return
+        try:
+            stored_checkpoint(self._core.store, self._core.files_root, reference)
+        except CheckpointReferenceError as error:
+            raise api_error(error.code, str(error), pointer=pointer) from None
+
     def _check_document(self, pointer: str, reference: Mapping[str, str]) -> None:
         """Raise unless the project stores the JSON document `reference` names."""
-        if "sha256" in reference:
-            raise api_error(
-                "invalid_request",
-                "this build resolves a run's document by revision_id or artifact_id only",
-                pointer=pointer,
-            )
         try:
             found = stored_document(self._core.store, self._core.files_root, reference)
+        except CheckpointReferenceError as error:
+            raise api_error(error.code, str(error), pointer=pointer) from None
         except (OSError, ValueError):
             raise api_error(
                 "invalid_request", "the artifact is not a JSON document", pointer=pointer

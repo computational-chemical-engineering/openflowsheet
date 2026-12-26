@@ -94,7 +94,7 @@ def _water(volumes: bool) -> MaterialModel:
     (key,) = material._compositions
     material.state_point(
         POINT,
-        StateInputs(("n",), ("h", "P")),
+        StateInputs((("n",),), ("h", "P")),
         material_spec((("h", "specific"), ("P", "specific"))),
         key,
         PhasePolicy("method", "equilibrium"),
@@ -125,7 +125,7 @@ def _declared(family: str, t: float, p: float) -> float:
     (key,) = material._compositions
     symbols = material.state_point(
         "declared",
-        StateInputs(("n",), ("T", "P")),
+        StateInputs((("n",),), ("T", "P")),
         material_spec((("T", "specific"), ("P", "specific"))),
         key,
         PhasePolicy((family,)),
@@ -151,7 +151,7 @@ def test_volumes_need_a_discovered_point_and_the_property() -> None:
     material = _water(False)
     (key,) = material._compositions
     request: Any = (
-        StateInputs(("n",), ("h", "P")),
+        StateInputs((("n",),), ("h", "P")),
         material_spec((("h", "specific"), ("P", "specific"))),
         key,
     )

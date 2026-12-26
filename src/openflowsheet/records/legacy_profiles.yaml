@@ -4,7 +4,8 @@
 #
 # `mapping` names D12's parameter rule for the file: `namespaced` (each parameter `p` a constant
 # entry `<profile>.p`, phase null), `critical` (critical constants, `ideal_gas_cp` with its
-# validity, formation `ig`), `wilson` (`ideal_gas_cp`, `vapour_pressure`, formation `ig`, and the
+# validity, formation `ig`), `critical_entropy` (`critical`, with `standard_entropy` as formation
+# `ig`'s `s`; ADR 0082 D7, profile `x13` only), `wilson` (`ideal_gas_cp`, `vapour_pressure`, formation `ig`, and the
 # file's `wilson_lambda` as one parameter set), `pr` (`critical` without formation, and the file's
 # `pr_kij`, when it states one, as one parameter set) or `none` (no parameters).
 #
@@ -175,3 +176,21 @@ profiles:
       critical_pressure: {origin: [measured], derivation: direct}
       acentric_factor: {origin: [measured], derivation: generated}
       ideal_gas_cp: {origin: [computed], derivation: fitted}
+
+  # X13-WO1 (ADR 0082 D7): the nine species of the reactors, with absolute entropy. The file is
+  # generated (`docs/derivations/scripts/x13_records.py`). h and s are the NASA-7 polynomials'
+  # values at 298.15 K, classified as `s10`'s H(298.15 K), with no pinned input file.
+  - profile: x13
+    file: benchmarks/x13/components.yaml
+    source: legacy.x13
+    citation: "Critical constants and acentric factor: the reference EOS of each fluid (named in its molar
+      mass note); c_p, formation enthalpy and standard entropy: NASA TM-4513 (1993) by way of
+      Cantera 3.2.0; identifiers and molar mass: chemicals 1.5.2 (MIT)"
+    mapping: critical_entropy
+    provenance:
+      molar_mass: {origin: [measured], derivation: generated}
+      critical_temperature: {origin: [measured], derivation: direct}
+      critical_pressure: {origin: [measured], derivation: direct}
+      acentric_factor: {origin: [measured], derivation: direct}
+      ideal_gas_cp: {origin: [computed], derivation: direct}
+      formation: {origin: [computed, measured], derivation: generated}

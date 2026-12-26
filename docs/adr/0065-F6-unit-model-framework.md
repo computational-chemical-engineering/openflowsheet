@@ -1223,3 +1223,26 @@ section 7). It changes no steady unit.
   `transfers` or `zero_holdup_forms` is refused `construct_unavailable(<construct>, X26)` until X26.
 - **D2.** `state_points[].amounts` gains `{holdup: <cv>}`: the volume's `~N` columns in carried order; extensive outputs of such a point are contents (J, m3).
 - **D7.** Zero-holdup forms are X26's, not TX's: F6's grammar stands, and a run in which a volume empties ends at its drain event.
+
+## Amendment 14 (Accepted, 2026-12-24, LINE08-X13): points with a conserved basis, and the index `node`
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z; ADR 0082, which has the full text, the rejected alternatives and the
+exit tests). It changes no result of an existing unit.
+
+- **D2, D6** (ADR 0082 D1). `state_points[]` gains the optional member `basis: "elements" | "references"`; omitted, nothing changes and no manifest changes a byte. Such a point
+  receives the connections of its inlet port one by one and sums them exactly.
+- **D2, D4, D6** (ADR 0082 D3). The manifest gains `nodes: {parameter, per}` and the index `node`, with ids `[<k>]` and `#<point>.<k>`; `state_points[].amounts` gains
+  `{reacted: {port, extent}}`, inlets plus stoichiometry times extents.
+- **D7** (ADR 0082 D4). `labels[].field` admits `xi` and `x`, with `variable` and the label `zero` only.
+
+### Notes to Amendment 14 (2026-12-25, D08-X13-R5; `docs/derivations/X13-rulings.md`)
+
+**Status: Accepted, 2026-12-25** (the user, card `ofs-08-x13-amendment` A, text of 24447c857): 14-1 and 14-2.
+
+- **14-1** (D7; R-1233, R-1255). A label determines a variable that dormancy leaves undetermined. A label `zero` on an owned variable `x` that a specification fixes is void in that
+  specification set: the specification stays, and the row that the label would have replaced serves the unit's next label in declaration order, also in its next form. A label on `h` or `T`
+  follows the rule C5 of D7 unchanged: there the specification's row leaves, and the unit's own row stays.
+- **14-2** (E-F6-9; R-1234). Every pattern stays judged (7-2). A failure may stand only as a **registered exception**: named by unit, pattern, specification set and failing clause in the coverage test,
+  which asserts exactly that failure; admitted only if (a) the unit's mole rows exclude the pattern at every solution, (b) the failing evaluation follows from 7-1 itself, so that no choice of
+  trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`
+  and `std.equilibrium_reactor`, clause "evaluations with a label input": the point's amounts are the inlets', and it reads the outlet's ĥ, which 7-1 labels.

@@ -39,8 +39,10 @@ from openflowsheet.thermo import iapws95
 from openflowsheet.thermo._coolprop_heos_fluids import FLUIDS
 
 SUMMARIES = REPO_ROOT / "docs" / "t08-a30"
+M01_RECORDS = "benchmarks/m01/components.yaml"
 L01_RECORDS = "benchmarks/l01/components.yaml"
 S10_RECORDS = "benchmarks/s10/records.yaml"
+X13_RECORDS = "benchmarks/x13/components.yaml"
 MACHINES = ("x86_64", "aarch64")
 
 # ADR 0006 D4 (the eight unresolved objects) and D2 (the METIS 4.x carrier's three SONAME copies),
@@ -751,10 +753,50 @@ def _w3_vetted(vetting: dict[str, Any], component: str, path: str) -> bool:
     )
 
 
+#: The fourteen equalities of X13's vetting (X13 spec §13.5, R-1175), per record.
+X13_VETTING_EQUALITIES = frozenset(
+    {
+        "name",
+        "elemental_composition",
+        "identifiers_source",
+        "inchikey_of_inchi",
+        "parameter_keys_units",
+        "critical_constants_source",
+        "molar_mass_source",
+        "molar_mass_iupac_interval",
+        "nasa7_low_range_decimal",
+        "nasa7_range_200_1000",
+        "nasa7_source_quoted",
+        "formation_enthalpy_h298",
+        "standard_entropy_s298",
+        "rights_statement",
+    }
+)
+#: Cantera 3.2.0's `nasa_gas.yaml` (rights rows L01 RC-03, S10-RC-01).
+NASA_GAS_SHA256 = "4de6199d65d2d3db782e30573720c723130953707336add59713b02d8667e4db"
+
+
+def _x13_vetted(vetting: dict[str, Any], component: str, path: str) -> bool:
+    """X13's vetting of these bytes and against these M01 and L01 records (X13 spec §13.5)."""
+    equal = vetting["retrieval"][component]["equal"]
+    return (
+        set(equal) == X13_VETTING_EQUALITIES
+        and all(flag is True for flag in equal.values())
+        and vetting["retrieval_all_equal"] is True
+        and vetting["retrieval_failures"] == []
+        and vetting["nasa7_retrieval"]["source_sha256"] == NASA_GAS_SHA256
+        and component in vetting["nasa7_retrieval"]["species"]
+        and vetting["records_sha256"] == sha256_of(REPO_ROOT / path)
+        and vetting["inputs_sha256"]
+        == {name: sha256_of(REPO_ROOT / name) for name in (M01_RECORDS, L01_RECORDS)}
+        and vetting["generator"] == "docs/derivations/scripts/x13_records_vetting.py"
+    )
+
+
 #: T08.A32's vetted record files (M01 spec §3.5, R-158; L01 spec §12.4, R-529; S10 spec §18 A5-1,
-#: R-722): the only files whose real (`synthetic: false`) records the repository may hold, each
-#: with its registered ids, the JSON that vets them and the retrieval predicate (iv). Adding a file
-#: takes a design-lane amendment that names its vetting.
+#: R-722; W3 panel §7 (a); X13 spec §13.5, R-1175): the only files whose real (`synthetic: false`)
+#: records the repository may hold, each with its registered ids, the JSON that vets them and the
+#: retrieval predicate (iv). Adding a file takes a design-lane amendment that names its vetting.
 VETTED_RECORD_FILES: dict[str, tuple[tuple[str, ...], Path, Any]] = {
     "benchmarks/m01/components.yaml": (
         ("H2", "N2", "NH3", "Ar", "CH4"),
@@ -776,6 +818,12 @@ VETTED_RECORD_FILES: dict[str, tuple[tuple[str, ...], Path, Any]] = {
         ("C2H4", "Cl2", "EDC", "VC", "HCl"),
         REPO_ROOT / "benchmarks" / "w3" / "records-vetting.json",
         _w3_vetted,
+    ),
+    # X13 spec §13.5 (R-1175)
+    X13_RECORDS: (
+        ("H2", "N2", "NH3", "CO", "CO2", "H2O", "CH4", "O2", "Ar"),
+        REPO_ROOT / "benchmarks" / "x13" / "records-vetting.json",
+        _x13_vetted,
     ),
 }
 
@@ -888,7 +936,7 @@ def _one_datum_problems(copies: dict[str, tuple[str | None, dict[str, Any]]]) ->
 
 def _vetted_conventions() -> dict[str, str | None]:
     """The reference convention of each vetted and each provider-identity file (`None` for a file
-    that states none: `benchmarks/w3/components.yaml`, whose `cubic.pr-v1` has no native one)."""
+    that states none: W3's and X13's, whose `cubic.pr-v1` has no native one)."""
     return {
         path: yaml.safe_load((REPO_ROOT / path).read_text(encoding="utf-8")).get(
             "reference_convention"
@@ -989,8 +1037,8 @@ def _a32_problems(
 
 
 def test_a32_every_component_record_is_synthetic_or_a_vetted_real_record_with_rights() -> None:
-    """T08.A32 as amended by M01 spec §3.5 (R-158), L01 spec §12.4 (R-529) and S10 spec §18 A5-1
-    (R-722): amended for real records, not relaxed.
+    """T08.A32 as amended by M01 spec §3.5 (R-158), L01 spec §12.4 (R-529), S10 spec §18 A5-1
+    (R-722) and X13 spec §13.5 (R-1175): amended for real records, not relaxed.
 
     A `synthetic: true` record keeps the v0.1 rule unchanged (it validates and states its rights).
     A `synthetic: false` record must (i) resolve, as a symlink resolves to its single copy, to a
@@ -1225,6 +1273,74 @@ def test_a32_w3_vetting_predicate_refuses_each_defect() -> None:
     del next(r for p, r in mutated_records if p == w3 and r["id"] == "VC")["identifiers"]["inchi"]
     problems, _ = _a32_problems(mutated_records, conventions)
     assert {problem.split(" ", 1)[0] for problem in problems} == {"(ii)"}, problems
+
+
+def test_a32_x13_vetting_predicate_refuses_each_defect() -> None:
+    """`_x13_vetted` (X13 spec §13.5) holds on the committed vetting and fails on each single
+    defect: a false, missing or extra equality, a recorded failure, NASA literals of another file,
+    a stale records hash, a stale or missing input hash, another generator."""
+    vetting = load_json(VETTED_RECORD_FILES[X13_RECORDS][1])
+    assert isinstance(vetting, dict)
+    assert all(_x13_vetted(vetting, c, X13_RECORDS) for c in VETTED_RECORD_FILES[X13_RECORDS][0])
+    for where, value in (
+        (("retrieval", "CO", "equal", "inchikey_of_inchi"), False),
+        (("retrieval", "CO", "equal", "standard_entropy_s298"), None),
+        (("retrieval", "CO", "equal", "another"), True),
+        (("retrieval_all_equal",), False),
+        (("retrieval_failures",), ["CO.name"]),
+        (("nasa7_retrieval", "source_sha256"), "0" * 64),
+        (("nasa7_retrieval", "species", "CO"), None),
+        (("records_sha256",), "0" * 64),
+        (("inputs_sha256", M01_RECORDS), "0" * 64),
+        (("inputs_sha256", L01_RECORDS), None),
+        (("generator",), "docs/derivations/scripts/x13_records.py"),
+    ):
+        mutated = copy.deepcopy(vetting)
+        *parents, last = where
+        holder = mutated
+        for key in parents:
+            holder = holder[key]
+        if value is None:
+            del holder[last]
+        else:
+            holder[last] = value
+        assert not _x13_vetted(mutated, "CO", X13_RECORDS), where
+
+
+def test_a32_x13_records_each_clause_has_a_control() -> None:
+    """X13 spec §13.5: each clause fails alone on its defect in X13's records. The third is the
+    defect that was there: H2's b_2 rounded before and after the product, one ulp off (v')."""
+    records, conventions = _component_records(), _vetted_conventions()
+    assert conventions[X13_RECORDS] is None
+    assert _a32_problems(records, conventions)[0] == []
+
+    def clauses(defect: Any, change: dict[str, str | None]) -> set[str]:
+        mutated = copy.deepcopy(records)
+        defect({r["id"]: r for p, r in mutated if p == X13_RECORDS})
+        problems, _ = _a32_problems(mutated, {**conventions, **change})
+        return {problem.split(" ", 1)[0] for problem in problems}
+
+    def unregistered(x13: dict[str, Any]) -> None:
+        x13["CO"]["id"] = "CarbonMonoxide"
+
+    def no_key(x13: dict[str, Any]) -> None:
+        del x13["CO"]["identifiers"]["inchikey"]
+
+    def one_ulp(x13: dict[str, Any]) -> None:
+        b_2 = x13["H2"]["parameters"]["ideal_gas_cp_b2"]
+        assert b_2["value"] == -19.478151
+        b_2["value"] = float("-1.9478151e-05") * 1000.0**2
+        assert b_2["value"] == math.nextafter(-19.478151, 0.0)
+
+    def no_provenance(x13: dict[str, Any]) -> None:
+        x13["CO"]["parameters"]["standard_entropy"]["provenance"] = " "
+
+    assert clauses(unregistered, {}) == {"(i)"}
+    assert clauses(no_key, {}) == {"(ii)"}
+    assert clauses(one_ulp, {}) == {"(v')"}
+    assert clauses(no_provenance, {}) == {"(iii)"}
+    # M01's and L01's convention is ATcT's datum: stating it makes (v) compare whole records.
+    assert "(v)" in clauses(lambda x13: None, {X13_RECORDS: "PR-C1-ref-v1"})
 
 
 def test_a32_provider_identity_predicate_refuses_each_defect() -> None:

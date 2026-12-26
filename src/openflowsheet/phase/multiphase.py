@@ -287,7 +287,7 @@ class FaceRows:
     #: outside its support +0.0; None without one (DECISION F5-W2c2-2).
     incipient: Array | None = None
     #: With `entering`: the components at zero amount whose column is not the derivative
-    #: (`phase.entering`); empty without it.
+    #: (`phase.entering`); empty without it. At a conserved basis always (`phase.reactive`).
     no_derivative: tuple[int, ...] = ()
 
 

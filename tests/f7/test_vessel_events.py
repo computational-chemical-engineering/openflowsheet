@@ -4,6 +4,7 @@ the vessel of `vessel_runs.VesselRun`, cooled for 2 s, then heated."""
 from __future__ import annotations
 
 import functools
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from loop_support import bdf, over_limit
 from vessel_runs import VesselRun
 
 from openflowsheet.dynamic.corrector import CorrectorSettings
+from openflowsheet.dynamic.ledger import Ledger
 from openflowsheet.dynamic.stepper import RunResult, StepSettings
 
 
@@ -42,6 +44,28 @@ def test_a_phase_appears_and_leaves(h: float, order: int, tolerance: float) -> N
     assert (born.attempts, gone.attempts) == (0, 1)
     for entry in result.ledger_document()["balances"]:
         assert abs(entry["closure"]) <= 1e-12 * max(entry["throughput"], 1e-300)
+
+
+@pytest.mark.parametrize("sign", [1, 0], ids=["as an inlet", "left out"])
+def test_an_outlet_booked_wrongly_ends_the_run(sign: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    """F7-REVIEW-B, B8: the closure stays 0 with either fault; the sources of an amount do not."""
+    made = Ledger.__init__
+
+    def faulty(ledger: Ledger, balances: Any, *others: Any) -> None:
+        assert all(balance.closed == (balance.kind == "amount") for balance in balances)
+        wrong = [
+            replace(
+                b, terms=tuple(replace(t, sign=t.sign if t.sign > 0 else sign) for t in b.terms)
+            )
+            for b in balances
+        ]
+        made(ledger, wrong, *others)
+
+    monkeypatch.setattr(Ledger, "__init__", faulty)
+    result = cooled_then_heated.__wrapped__(0.1, 1)
+    assert result.end is not None and result.end.code == "balance_source_unexplained"
+    assert result.end.params["column"] in {b.column for b in result.ledger.balances}
+    assert result.steps == 0
 
 
 @pytest.mark.parametrize("order", [1, 2, 3])

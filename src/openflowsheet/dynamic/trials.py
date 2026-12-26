@@ -54,7 +54,8 @@ class Trials:
     inputs: Callable[[float], None]
     read: Callable[[Any, float], Mapping[Key, Watch]]
     order: int
-    #: Where the iteration starts after an event beyond which only the new set evaluates.
+    #: Where the iteration starts after an event beyond which only the new set evaluates: before
+    #: the extrapolated state, which is of the set before (a component enters without a restart).
     beyond: npt.NDArray[np.float64] | None = None
     #: Where it starts the second time; without one at the last state.
     second: npt.NDArray[np.float64] | None = None
@@ -117,7 +118,7 @@ class Trials:
         if self.integrator.predictor is not None:
             predicted = combined(self.integrator.predictor(h, ages), [row.x for row in rows])
             start = predicted if start is None else start
-        elif len(self.history) > 1:
+        elif start is None and len(self.history) > 1:
             other = self.history[1]
             start = newest.x + h * ((newest.x - other.x) / (newest.s - other.s))
         last = newest.x if self.second is None else self.second

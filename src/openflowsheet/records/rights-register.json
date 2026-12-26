@@ -92,6 +92,16 @@
       "date": "2026-12-11"
     },
     {
+      "source_id": "legacy.x13",
+      "source_sha256": "e102c8b4f6b2e0d4004b76c535071e954301b4d5b26dfd14110cbe381e9a1baa",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": "cite NASA TM-4513",
+      "basis": "benchmarks/x13/components.yaml: v1 rights.redistribution 'permitted with conditions: cite NASA TM-4513'; TM-4513 as docs/s10-rights-check.md S10-RC-01 (the row of benchmarks/s10/nasa7-low.json); the critical constants and molar masses by the l01/m01 seed rows' reading",
+      "decided_by": "ADR 0061 D11 seed",
+      "date": "2026-12-25"
+    },
+    {
       "source_id": "legacy.s10",
       "source_sha256": "b82ab55f0d1752a162067524a1761d6405d1734ca37bccc757b12cbb66a13a71",
       "record_sha256": null,

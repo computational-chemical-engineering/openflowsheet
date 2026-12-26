@@ -856,8 +856,12 @@ STD_UNITS: Final = (
     ("openflowsheet.std.flash", "DESCRIPTOR"),
     ("openflowsheet.std.decanter", "DESCRIPTOR"),
     ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
+    ("openflowsheet.std.cstr", "DESCRIPTOR"),
     ("openflowsheet.std.component_separator", "DESCRIPTOR"),
     ("openflowsheet.std.pid", "DESCRIPTOR"),
+    ("openflowsheet.std.pfr", "DESCRIPTOR"),
+    ("openflowsheet.std.equilibrium_units", "GIBBS_DESCRIPTOR"),
+    ("openflowsheet.std.equilibrium_units", "EQUILIBRIUM_DESCRIPTOR"),
 )
 
 
@@ -1118,9 +1122,27 @@ def records_table() -> list[dict[str, Any]]:
     return _sorted(records())
 
 
+def kinetics() -> list[dict[str, Any]]:
+    """The kinetics kind `power_law` (ADR 0062 D5; ADR 0082 D6). Its body is closed by
+    `schemas/kinetics-power-law-v1.schema.json`; the kind has no modules."""
+    return [
+        _descriptor(
+            "kinetics_kind",
+            "power_law",
+            "Kinetics kind power_law (powers of partial pressure, fugacity or concentration)",
+            requires=[],
+            provides=["kinetics:power_law"],
+            modules=[],
+            factory=None,
+            payload={"writes": "source_terms", "indices": "any_carried"},
+            status=MATERIAL_STATUS,
+        )
+    ]
+
+
 def material_table() -> list[dict[str, Any]]:
     """The material table (`material.json`), sorted by (kind, id)."""
-    return _sorted(material())
+    return _sorted([*material(), *kinetics()])
 
 
 def phase_table() -> list[dict[str, Any]]:
@@ -1231,6 +1253,8 @@ def _run_kind(
     job_operation: str = "run",
     result_schema: str | None = None,
     reproducibility_class: str | None = None,
+    checkpoint_schema: str | None = None,
+    partial_artifacts: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     return {
         "problem_form": problem_form,
@@ -1240,8 +1264,8 @@ def _run_kind(
         "reproducibility_class": reproducibility_class,
         "validation_task": task,
         "job_operation": job_operation,
-        "partial_artifacts": None,
-        "checkpoint_schema": None,
+        "partial_artifacts": None if partial_artifacts is None else list(partial_artifacts),
+        "checkpoint_schema": None if checkpoint_schema is None else _schema_id(checkpoint_schema),
         "package": package,
     }
 
@@ -1275,12 +1299,14 @@ def run_kinds() -> list[dict[str, Any]]:
             "implemented",
             _run_kind(
                 "nlp",
-                _inputs("revision", "economics", optional=("economics",)),
+                _inputs("revision"),
                 ("nlp-ipopt",),
                 "optimization",
                 "OPT",
                 job_operation="optimize",
                 result_schema="optimization-report",
+                checkpoint_schema="optimization-checkpoint",
+                partial_artifacts=("run_checkpoint",),
             ),
         ),
         "transient": (
@@ -1291,6 +1317,8 @@ def run_kinds() -> list[dict[str, Any]]:
                 ("dae-bdf",),
                 "transient",
                 "TX",
+                checkpoint_schema="transient-checkpoint",
+                partial_artifacts=("trajectory_chunk", "trajectory_manifest", "run_checkpoint"),
             ),
         ),
         "synthesis": (

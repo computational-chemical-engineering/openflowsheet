@@ -8,6 +8,11 @@ is taken from its own row by the corrector, so the change of the column and the 
 integrals agree to rounding at every order and at every corrector tolerance. Booking `h f` is
 right at order 1 only.
 
+So the closure is an identity and tests no balance: it sees neither an outlet booked as an inlet nor
+one left out. `sources` does. In a unit without reactions or transfers only the connections change
+an amount (`Balance.closed`), and its sources are 0 up to rounding, `_CLOSED` of the throughput:
+`Ledger.unexplained` names a column where they are not, and the run ends there.
+
 A rate state (a controller's integral) is not conserved and has no entry.
 """
 
@@ -27,6 +32,8 @@ if TYPE_CHECKING:
 __all__ = ["LEDGER_FORMAT", "Balance", "ConnectionTerm", "Ledger"]
 
 LEDGER_FORMAT: Final = "openflowsheet-balance-ledger-v1"
+#: The limit of a closure (design note F7-refresh, work order 6a), over the throughput.
+_CLOSED: Final = 1e-12
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,14 +50,15 @@ class ConnectionTerm:
 @dataclass(frozen=True, slots=True)
 class Balance:
     """A conserved holdup column, its row, its kind (`DifferentialPair.holdup_kind`) and the terms
-    of its volume's connections. `sources(x)`: the rest of the row one by one, where one net number
-    would hide what passes (a radical that is made and consumed); they serve `Ledger.throughput`
-    only."""
+    of its volume's connections. `closed`: nothing but those connections changes the column.
+    `sources(x)`: the rest of the row one by one, where one net number would hide what passes (a
+    radical that is made and consumed); they serve `Ledger.throughput` only."""
 
     column: str
     row: str
     kind: str
     terms: tuple[ConnectionTerm, ...]
+    closed: bool = False
     sources: Callable[[npt.NDArray[np.float64]], Sequence[float]] | None = None
 
 
@@ -69,13 +77,19 @@ class Ledger:
         self.balances = tuple(balances)
         self._at = {name: at for at, name in enumerate(variable_ids)}
         self._rates = [list(rows).index(balance.row) for balance in self.balances]
-        self._columns = [self._at[balance.column] for balance in self.balances]
-        self._floor = np.zeros(len(self.balances)) if sizes is None else sizes[self._columns]
+        #: The number of columns of a state, and the balances' own.
+        self.width = len(variable_ids)
+        self.columns = [self._at[balance.column] for balance in self.balances]
+        self._floor = np.zeros(len(self.balances)) if sizes is None else sizes[self.columns]
         #: The sum of |f| h over the accepted steps: what a closure is small against.
         self.throughput = np.zeros(len(self.balances))
 
     def zero(self) -> npt.NDArray[np.float64]:
         return np.zeros((2, len(self.balances)))
+
+    def contents(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """The balances' columns at `x`."""
+        return x[self.columns]
 
     def _carried(self, x: npt.NDArray[np.float64]) -> list[list[float]]:
         at = self._at
@@ -112,11 +126,18 @@ class Ledger:
             rest = [float(rates[self._rates[k]]) - sum(terms)] if declared is None else declared(x)
             self.throughput[k] += h * (sum(map(abs, terms)) + sum(map(abs, rest)))
 
+    def unexplained(self, q: npt.NDArray[np.float64]) -> str | None:
+        """The first closed balance whose sources, of the integrals `q`, are not 0."""
+        for k, balance in enumerate(self.balances):
+            if balance.closed and abs(q[1, k]) > _CLOSED * self.throughput[k]:
+                return balance.column
+        return None
+
     def closures(self, start: npt.NDArray[np.float64], end: HistoryRow) -> npt.NDArray[np.float64]:
         """|closure| of every balance from the state `start` of the run to `end`, over what is held
         at both and what passed, which is not taken below the floor: rounding over rounding says
         nothing (`docs/design/TX-design.md` section 3, "Gross" and "Floor of gross")."""
-        before, after = start[self._columns], end.x[self._columns]
+        before, after = start[self.columns], end.x[self.columns]
         gross = np.maximum(np.abs(before) + np.abs(after) + self.throughput, self._floor)
         missed = np.abs((after - before) - end.q.sum(axis=0))
         return np.asarray(missed / np.where(gross > 0.0, gross, 1.0), dtype=np.float64)

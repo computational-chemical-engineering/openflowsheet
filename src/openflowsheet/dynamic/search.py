@@ -80,6 +80,11 @@ class StepSearch:
         self._next: tuple[float, int] | None = None
         self._before = 0
 
+    @property
+    def approaching(self) -> bool:
+        """Whether the last step stopped short of a slot that leaves (`Gone.ahead`)."""
+        return self._next is not None
+
     def step(self, h: float, end: float | None, order: int, smallest: float) -> Found:
         """The step of length at most `h` at `order`; one of exactly `h` ends at `end`, an s, when
         that is given. A refused one is not halved below `smallest`."""
@@ -113,7 +118,7 @@ class StepSearch:
         if trial is None or found.hits:
             return found
         for column in self._state.outlets:  # each location leaves only what turns round earlier
-            if column in trial.solved.reversed:
+            if column in self._state.turned(trial.solved):
                 trial, name = self._reversal(trials, trial, column), column
         if name is None:
             return found

@@ -105,6 +105,39 @@
    "not_one_phase": 0,
    "status": "VERIFIED"
   },
+  "E-F6-4 std.cstr composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "F2": 1461.22,
+    "O1": 1461.17
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.cstr composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "F2": 1647.51,
+    "O1": 1648.06
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 4380000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.cstr cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 1604.05,
+    "F2": 1604.05,
+    "O1": 1604.62
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
   "E-F6-4 std.decanter composed.coolprop-heos-v1": {
    "cp_eff": {
     "F1": 1359.79,
@@ -146,6 +179,17 @@
    },
    "energy_check": "energy_balance.overall",
    "energy_margin": 51700000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.equilibrium_reactor cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 1604.05,
+    "F2": 1604.05,
+    "O1": 1684.46
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 1670000.0,
    "not_one_phase": 0,
    "status": "VERIFIED"
   },
@@ -235,6 +279,17 @@
    },
    "energy_check": "energy_balance.overall",
    "energy_margin": 51700000.0,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.gibbs_reactor cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 1604.05,
+    "F2": 1604.05,
+    "O1": 1684.46
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 1670000.0,
    "not_one_phase": 0,
    "status": "VERIFIED"
   },
@@ -340,6 +395,39 @@
    },
    "energy_check": null,
    "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pfr composed.pr-c1-v1": {
+   "cp_eff": {
+    "F1": 1461.22,
+    "F2": 1461.22,
+    "O1": 1461.18
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pfr composed.wilson-ig-v2": {
+   "cp_eff": {
+    "F1": 1647.51,
+    "F2": 1647.51,
+    "O1": 1648.05
+   },
+   "energy_check": null,
+   "energy_margin": null,
+   "not_one_phase": 0,
+   "status": "VERIFIED"
+  },
+  "E-F6-4 std.pfr cubic.pr-v1": {
+   "cp_eff": {
+    "F1": 1604.05,
+    "F2": 1604.05,
+    "O1": 1604.62
+   },
+   "energy_check": "energy_balance.overall",
+   "energy_margin": 3330000.0,
    "not_one_phase": 0,
    "status": "VERIFIED"
   },
@@ -677,18 +765,18 @@
   "cp_eff_J_per_kg_K": {
    "max": 4392.43,
    "max_at": "E-F6-6 S11-TH-V1 elemental S1",
-   "median": 1975.2,
+   "median": 1655.76,
    "min": 793.194,
    "min_at": "E-F6-4 std.component_separator composed.coolprop-heos-v1 O1"
   },
   "energy_margin": {
-   "exact_runs": 33,
-   "min": 4380000.0,
-   "min_at": "E-F6-4 std.conversion_reactor composed.wilson-ig-v2"
+   "exact_runs": 37,
+   "min": 1670000.0,
+   "min_at": "E-F6-4 std.equilibrium_reactor cubic.pr-v1"
   },
   "not_verified": [],
-  "points": 159,
+  "points": 183,
   "points_not_one_phase": 11,
-  "runs": 64
+  "runs": 72
  }
 }

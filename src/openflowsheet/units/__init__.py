@@ -39,6 +39,7 @@ from openflowsheet.canonical import integer_binary64
 
 __all__ = [
     "CONVERSION_ROWS",
+    "LATER_CONVERSION_ROWS",
     "DIMENSION_ORDER",
     "FRACTION_PARAMETERS",
     "KIND_LOWER_BOUNDS_EXCLUSIVE",
@@ -123,6 +124,8 @@ _KIND_DIMENSIONS: Final[dict[str, Dimension]] = {
     "time": (0, 0, 1, 0, 0, 0, 0),
     "amount": (0, 0, 0, 0, 1, 0, 0),
     "energy": (2, 1, -2, 0, 0, 0, 0),
+    # ADR 0082 D5 (X13).
+    "volumetric_reaction_rate": (-3, 0, -1, 0, 1, 0, 0),
 }
 
 _KIND_SI_UNITS: Final[dict[str, str]] = {
@@ -164,6 +167,7 @@ _KIND_SI_UNITS: Final[dict[str, str]] = {
     "time": "s",
     "amount": "mol",
     "energy": "J",
+    "volumetric_reaction_rate": "mol/(m3 s)",
 }
 
 _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
@@ -205,6 +209,7 @@ _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
     "time": None,
     "amount": None,
     "energy": None,
+    "volumetric_reaction_rate": None,
 }
 
 KINDS: Final[Mapping[str, Dimension]] = MappingProxyType(_KIND_DIMENSIONS)
@@ -560,8 +565,15 @@ _ROWS: Final[dict[tuple[str, str], ConversionRow]] = {
     ),
     ("dimensionless", "%"): _row("scale", "1/100", declared=("dimensionless",), target="fraction"),
     ("mole_fraction", "%"): _row("scale", "1/100", declared=("mole_fraction",)),
+    # ADR 0082 D5: 1000 mol/kmol over 3600 s/h
+    ("volumetric_reaction_rate", "kmol/(m3 h)"): _row(
+        "scale", "5/18", declared=("volumetric_reaction_rate",)
+    ),
 }
 CONVERSION_ROWS: Final[Mapping[tuple[str, str], ConversionRow]] = MappingProxyType(_ROWS)
+#: The rows added after ADR 0016's table: ADR 0082 D5's, for a rate constant. No pin that
+#: `list_models` publishes has the kind.
+LATER_CONVERSION_ROWS: Final = frozenset({("volumetric_reaction_rate", "kmol/(m3 h)")})
 
 #: The parameters that are fractions, by name up to the first `.` (`split.C` is `split`): the only
 #: `dimensionless` targets `%` converts (ADR 0016 D3). A stoichiometric coefficient in percent is

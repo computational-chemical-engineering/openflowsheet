@@ -160,6 +160,11 @@ and their sentence in `list_models`' output schema, and the registry kind `holdu
 schemas of `list_capabilities` and `get_job_result`; the served digest moves to `F7_SERVED_SHA256`.
 With them removed first (`without_f7`, `tests/f7_schema_support.py`) the list is F6-SATB's
 `01991c15…` exactly (`test_f7s_surface_move_decomposes_onto_f6_satbs`; c_22 onto c_21).
+
+**X13 (ADR 0082 D5, R-1166) widens it once more, additively**: the quantity kind
+`volumetric_reaction_rate` and its sentence in `list_models`' output schema; the served digest moves
+to `X13_SERVED_SHA256`. With them removed first (`without_x13`, `tests/x13_schema_support.py`) the
+list is F7's `becc5077…` exactly (`test_x13s_surface_move_decomposes_onto_f7s`; c_23 onto c_22).
 """
 
 from __future__ import annotations
@@ -184,6 +189,8 @@ from f6_cycle_schema_support import (
     without_f6_cycle,
 )
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
+from f7_checkpoint_schema_support import without_f7_checkpoint
+from f7_fixd_schema_support import with_document_sha256, without_f7_text
 from f7_runs_schema_support import without_f7_runs
 from f7_schema_support import F7_KIND_NOTE, F7_KINDS, F7_MOVED_TOOLS, without_f7
 from f7_submit_schema_support import F7_SUBMIT_OPERATIONS, without_f7_submit
@@ -199,6 +206,7 @@ from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
 from x06_schema_support import X06_DESCRIPTIONS, X06_OPERATIONS, pre_x06_text, without_x06
 from x11_schema_support import X11_OPERATIONS, without_x11
+from x13_schema_support import X13_KIND, X13_KIND_NOTE, without_x13
 from x17_schema_support import X17_KIND_NOTE, X17_KINDS, X17_VOCAB_ITEMS, without_x17
 
 from openflowsheet.application.operations import OPERATIONS
@@ -322,10 +330,13 @@ F6_CYCLE_SERVED_SHA256 = "01991c1591bdef506bb55ea6476419d16721545fbf5e19fafd894a
 #: kinds, their sentence and the registry kind `holdup_kind` (`scripts/m07a_rc.py`'s `D_22`).
 #: Without them it is `F6_CYCLE_SERVED_SHA256` (c_22 onto c_21).
 F7_SERVED_SHA256 = "becc507773bb7c736656b1e3cebc62c6f5d7a1c6323a2435263e30cb8c57b9b6"
+#: X13 (ADR 0082 D5, R-1166): the served digest with the kind of a reaction rate and its sentence
+#: (`scripts/m07a_rc.py`'s `D_23`). Without them it is `F7_SERVED_SHA256` (c_23 onto c_22).
+X13_SERVED_SHA256 = "e55970a09674ba09fe369c301d1f99871a91a2afb7bfe2078eded16a3139f5c3"
 #: F7-WO7a (ADR 0066 D11): the served digest with the job operation `run`, the job result's three
-#: members and the four validation tasks and statuses (`scripts/m07a_rc.py`'s `D_23`). Without
-#: them it is `F7_SERVED_SHA256` (c_23 onto c_22).
-F7_RUNS_SERVED_SHA256 = "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a"
+#: members and the four validation tasks and statuses (`scripts/m07a_rc.py`'s `D_24`). Without
+#: them it is `X13_SERVED_SHA256` (c_24 onto c_23).
+F7_RUNS_SERVED_SHA256 = "90af83fed49a5e7a719524cff5c8aad91e87dc2b69191e5879b0fb96ca1f2f4e"
 #: The tools F7-WO7a moved, each with its moved members.
 F7_RUNS_MOVED_TOOLS = {
     "cancel_job": {"outputSchema"},
@@ -339,13 +350,26 @@ F7_RUNS_MOVED_TOOLS = {
     "wait_job": {"outputSchema"},
 }
 #: F7-WO7b (ADR 0066 D11, D12): the served digest with `submit_run` and the progress of a run in
-#: time (`scripts/m07a_rc.py`'s `D_24`). Without them it is `F7_RUNS_SERVED_SHA256`.
-F7_SUBMIT_SERVED_SHA256 = "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332"
+#: time (`scripts/m07a_rc.py`'s `D_25`). Without them it is `F7_RUNS_SERVED_SHA256`.
+F7_SUBMIT_SERVED_SHA256 = "6bde940738bf8872c0358439ce1ff4c7c1e19bf6487c417000bb45a46ccd81a1"
 #: The tools F7-WO7b moved, each with its moved members; `submit_run` is new.
 F7_SUBMIT_MOVED_TOOLS = {
     name: {"outputSchema"}
     for name in ("cancel_job", "get_job", "list_job_events", "list_jobs", "wait_job")
 } | {"submit_job": {"inputSchema", "outputSchema"}}
+#: F7-WO8 (ADR 0066 D12, D14): the served digest with D12's artifact kinds and the `optimize` body's
+#: `resume_from` (`scripts/m07a_rc.py`'s `D_26`). Without them it is `F7_SUBMIT_SERVED_SHA256`.
+F7_CHECKPOINT_SERVED_SHA256 = "111848e62ca11ccfcb4c8dae500a2dfe7b41211885193612655d940f399e682c"
+#: The tools F7-WO8 moved, each with its moved members.
+F7_CHECKPOINT_MOVED_TOOLS = {
+    name: {"outputSchema"} for name in ("cancel_job", "get_job", "list_jobs", "wait_job")
+} | {name: {"inputSchema", "outputSchema"} for name in ("submit_job", "submit_run")}
+#: F7-FIX-D (F7-REVIEW-C, C-2): the served digest with the reviewed text of `submit_run`
+#: (`scripts/m07a_rc.py`'s `D_27`). With F7-WO7b's text it is `F7_CHECKPOINT_SERVED_SHA256`.
+F7_TEXT_SERVED_SHA256 = "7ec33439c9201875bded314aa7e21ee39a36fe696d3245e5dc2b92d727c92f7a"
+#: F7-FIX-D (ADR 0066 Amendment 2, B-5): the served digest without `{sha256}` in a run's `documents`
+#: (`scripts/m07a_rc.py`'s `D_28`). With it, it is `F7_TEXT_SERVED_SHA256`.
+F7_DOCUMENTS_SERVED_SHA256 = "a6fafa0c0e549e874333a888ba7e11c8ff541bbedf5c0a8568d2ad3cb991fd17"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -381,23 +405,49 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f7_documents(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list with `{sha256}` in a run's `documents` (`with_document_sha256`)."""
+    restored = with_document_sha256(_tools(mcp))
+    assert isinstance(restored, list)
+    return restored
+
+
+def _before_f7_text(mcp: ModuleType) -> list[dict[str, Any]]:
+    """`_before_f7_documents` with F7-WO7b's text of `submit_run`, WO8's list."""
+    return without_f7_text(_before_f7_documents(mcp))
+
+
+def _before_f7_checkpoint(mcp: ModuleType) -> list[dict[str, Any]]:
+    """`_before_f7_text` without F7-WO8's additions (`without_f7_checkpoint`), F7-WO7b's list."""
+    stripped = without_f7_checkpoint(_before_f7_text(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f7_submit(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F7-WO7b's additions (`without_f7_submit`), F7-WO7a's list."""
-    stripped = without_f7_submit(_tools(mcp))
+    """`_before_f7_checkpoint` without F7-WO7b's additions (`without_f7_submit`), WO7a's list."""
+    stripped = without_f7_submit(_before_f7_checkpoint(mcp))
     assert isinstance(stripped, list)
     return stripped
 
 
 def _before_f7_runs(mcp: ModuleType) -> list[dict[str, Any]]:
-    """`_before_f7_submit` without F7-WO7a's additions (`without_f7_runs`), F7-WO1's list."""
+    """`_before_f7_submit` without F7-WO7a's additions (`without_f7_runs`), X13's list."""
     stripped = without_f7_runs(_before_f7_submit(mcp))
     assert isinstance(stripped, list)
     return stripped
 
 
+def _before_x13(mcp: ModuleType) -> list[dict[str, Any]]:
+    """`_before_f7_runs` without X13's kind (`without_x13`), F7-WO1's list."""
+    stripped = without_x13(_before_f7_runs(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f7(mcp: ModuleType) -> list[dict[str, Any]]:
-    """`_before_f7_runs` without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
-    stripped = without_f7(_before_f7_runs(mcp))
+    """`_before_x13` without F7-WO1's kinds (`without_f7`), F6-SATB's list."""
+    stripped = without_f7(_before_x13(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1150,10 +1200,10 @@ def test_f6_satbs_surface_move_decomposes_onto_x17s(mcp: ModuleType) -> None:
 
 
 def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
-    """F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): the served list is `F7_SERVED_SHA256`; without
+    """F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): its list is `F7_SERVED_SHA256`; without
     the four quantity kinds, their sentence and `holdup_kind` it is F6-SATB's (c_22 onto c_21).
     Three tools moved, in their schemas only."""
-    served = _before_f7_runs(mcp)  # WO7a's c_23 postdates F7-WO1
+    served = _before_x13(mcp)  # X13's c_23 postdates F7
     stripped = _before_f7(mcp)
     assert _digest(served) == F7_SERVED_SHA256
     assert _digest(stripped) == F6_CYCLE_SERVED_SHA256
@@ -1168,14 +1218,32 @@ def test_f7s_surface_move_decomposes_onto_f6_satbs(mcp: ModuleType) -> None:
     assert text.count('"message_entries", "holdup_kind"]') == 5
 
 
+def test_x13s_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
+    """X13 (ADR 0082 D5, R-1166): X13's list is `X13_SERVED_SHA256`; without the kind and its
+    sentence it is F7's (c_23 onto c_22). One tool moved, in its output schema only."""
+    served = _before_f7_runs(mcp)  # F7-WO7a's c_24 postdates X13
+    stripped = _before_x13(mcp)
+    assert _digest(served) == X13_SERVED_SHA256
+    assert _digest(stripped) == F7_SERVED_SHA256
+    moved = {
+        t["name"]: {key for key in t if t[key] != u[key]}
+        for t, u in zip(served, stripped, strict=True)
+        if t != u
+    }
+    assert moved == {"list_models": {"outputSchema"}}
+    text = json.dumps(served)
+    assert text.count(f'"{X13_KIND}"') == 2  # the two quantity kind enums
+    assert text.count(json.dumps(X13_KIND_NOTE)[1:-1]) == 2
+
+
 def test_f7_runs_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
     """F7-WO7a (ADR 0066 D11): the served list is `F7_RUNS_SERVED_SHA256`; without the `run`
-    operation, its job-result members and the new tasks and statuses it is F7-WO1's (c_23 onto
-    c_22). Schemas only: no tool is added and no description moves."""
-    served = _before_f7_submit(mcp)  # WO7b's c_24 postdates F7-WO7a
+    operation, its job-result members and the new tasks and statuses it is X13's (c_24 onto
+    c_23). Schemas only: no tool is added and no description moves."""
+    served = _before_f7_submit(mcp)  # WO7b's c_25 postdates F7-WO7a
     stripped = _before_f7_runs(mcp)
     assert _digest(served) == F7_RUNS_SERVED_SHA256
-    assert _digest(stripped) == F7_SERVED_SHA256
+    assert _digest(stripped) == X13_SERVED_SHA256
     moved = {t["name"]: (t, u) for t, u in zip(served, stripped, strict=True) if t != u}
     assert {
         name: {key for key in tool if tool[key] != before[key]}
@@ -1184,10 +1252,10 @@ def test_f7_runs_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
 
 
 def test_f7_submits_surface_move_decomposes_onto_f7_runs(mcp: ModuleType) -> None:
-    """F7-WO7b (ADR 0066 D11, D12): the served list is `F7_SUBMIT_SERVED_SHA256`; without
+    """F7-WO7b (ADR 0066 D11, D12): WO7b's list is `F7_SUBMIT_SERVED_SHA256`; without
     `submit_run`, the three progress members and the `run` body's changed sentence it is F7-WO7a's
-    (c_24 onto c_23). One tool is added, after `submit_job`; no other description moves."""
-    served = _tools(mcp)
+    (c_25 onto c_24). One tool is added, after `submit_job`; no other description moves."""
+    served = _before_f7_checkpoint(mcp)  # F7-WO8 postdates F7-WO7b
     stripped = _before_f7_submit(mcp)
     assert _digest(served) == F7_SUBMIT_SERVED_SHA256
     assert _digest(stripped) == F7_RUNS_SERVED_SHA256
@@ -1199,6 +1267,46 @@ def test_f7_submits_surface_move_decomposes_onto_f7_runs(mcp: ModuleType) -> Non
         name: {key for key in tool if tool[key] != before[key]}
         for name, (tool, before) in moved.items()
     } == F7_SUBMIT_MOVED_TOOLS
+
+
+def test_f7_checkpoints_surface_move_decomposes_onto_f7_submit(mcp: ModuleType) -> None:
+    """F7-WO8 (ADR 0066 D12, D14): WO8's list is `F7_CHECKPOINT_SERVED_SHA256`; without D12's
+    artifact kinds and the `optimize` body's `resume_from` it is F7-WO7b's (c_26 onto c_25). No tool
+    is added and no description moves."""
+    served, stripped = _before_f7_text(mcp), _before_f7_checkpoint(mcp)  # F7-FIX-D postdates it
+    assert _digest(served) == F7_CHECKPOINT_SERVED_SHA256
+    assert _digest(stripped) == F7_SUBMIT_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == F7_CHECKPOINT_MOVED_TOOLS
+
+
+def test_the_reviewed_submit_run_text_decomposes_onto_f7_checkpoint(mcp: ModuleType) -> None:
+    """F7-FIX-D (F7-REVIEW-C, C-2): the list before B-5 is `F7_TEXT_SERVED_SHA256`; with F7-WO7b's
+    text of `submit_run` it is F7-WO8's (c_27 onto c_26). One description moves, and no schema."""
+    served, stripped = _before_f7_documents(mcp), _before_f7_text(mcp)  # B-5 postdates it
+    assert _digest(served) == F7_TEXT_SERVED_SHA256
+    assert _digest(stripped) == F7_CHECKPOINT_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == {"submit_run": {"description"}}
+
+
+def test_the_documents_surface_move_decomposes_onto_f7_text(mcp: ModuleType) -> None:
+    """F7-FIX-D (ADR 0066 Amendment 2, B-5): the served list is `F7_DOCUMENTS_SERVED_SHA256`; with
+    `{sha256}` in a run's `documents` it is C-2's (c_28 onto c_27)."""
+    served, stripped = _tools(mcp), _before_f7_documents(mcp)
+    assert _digest(served) == F7_DOCUMENTS_SERVED_SHA256
+    assert _digest(stripped) == F7_TEXT_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == F7_CHECKPOINT_MOVED_TOOLS
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

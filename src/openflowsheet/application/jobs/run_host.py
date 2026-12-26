@@ -12,12 +12,14 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Final
 
+from openflowsheet.application.errors import ApiError, ApiErrorCode
 from openflowsheet.application.job_records import ArtifactRef
 from openflowsheet.application.job_requests import RunBody
 from openflowsheet.application.jobs.model import ARTIFACT_FILE_NAMES
 from openflowsheet.application.store import ProjectStore
 from openflowsheet.application.store_records import ArtifactRow
 from openflowsheet.canonical import file_sha256
+from openflowsheet.dynamic.checkpoint import CheckpointError
 from openflowsheet.runs.route import RunAnswer
 
 #: A `run` job's file directory under the job's, and its artifact id prefix.
@@ -50,10 +52,36 @@ class JobRunHost:
         reference = self._body.documents.get(role)
         if reference is None:
             return None
-        found = stored_document(self._store, self._root, reference)
+        try:
+            found = stored_document(self._store, self._root, reference)
+        except CheckpointReferenceError as error:
+            raise ValueError(f"the document {role!r} of {self.job_id}: {error}") from error
         if found is None:
             raise ValueError(f"the document {role!r} of {self.job_id} is no longer stored")
         return found
+
+    def checkpoint(self) -> dict[str, Any] | None:
+        reference = self._body.resume_from
+        if reference is None:
+            return None
+        return stored_checkpoint(self._store, self._root, reference)
+
+    def earlier(self, name: str) -> bytes | None:
+        body: Any = self._body
+        while isinstance(body, RunBody) and body.resume_from is not None:
+            source = self._store.artifact(body.resume_from["artifact_id"])
+            if source is None or source.job_id is None:
+                return None
+            found = self._store.artifact(f"{source.job_id}:{RUN_DIR}/{name}")
+            if found is not None:
+                return checked_bytes(self._root, found)
+            job = self._store.get_job(source.job_id)
+            body = None if job is None else job.request.body
+        return None
+
+    def events(self) -> int:
+        with self._store.reading() as connection:
+            return self._store.next_sequence(connection, self.job_id)
 
     def progress(
         self,
@@ -92,11 +120,64 @@ class JobRunHost:
         return {"result": result, "verification_status": answer.verification_status}
 
 
+class CheckpointReferenceError(Exception):
+    """`resume_from` names no checkpoint this project can resume from, or the file of a stored
+    artifact is not the registered one. `code` is an API error code."""
+
+    def __init__(self, code: ApiErrorCode, message: str) -> None:
+        super().__init__(message)
+        self.code: ApiErrorCode = code
+
+
+#: What a job that cannot resume raises.
+RESUME_ERRORS: Final = (CheckpointError, CheckpointReferenceError)
+
+
+def resume_refusal(error: CheckpointError | CheckpointReferenceError) -> ApiError:
+    """A job's error where it cannot resume: `checkpoint_incompatible` with the field that
+    differs, or the reference's."""
+    if isinstance(error, CheckpointReferenceError):
+        return ApiError(error.code, str(error), False, {"pointer": "/body/resume_from"})
+    return ApiError(
+        "unsupported",
+        str(error),
+        False,
+        {"code": error.coded.code, **error.coded.params, "pointer": "/body/resume_from"},
+    )
+
+
+def checked_bytes(root: Path, row: ArtifactRow) -> bytes:
+    """The file of `row`, inside the project and as it was registered (ADR 0020 D7). Raises
+    `CheckpointReferenceError`."""
+    path = (root / row.relpath).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise CheckpointReferenceError("invalid_request", "the artifact is outside the project")
+    if not path.is_file() or file_sha256(path) != row.sha256:
+        raise CheckpointReferenceError("invalid_request", "the artifact's file has changed")
+    return path.read_bytes()
+
+
+def stored_checkpoint(
+    store: ProjectStore, root: Path, reference: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The checkpoint that the `artifact_ref` `reference` names. Raises
+    `CheckpointReferenceError`."""
+    row = store.artifact(reference["artifact_id"])
+    if row is None:
+        raise CheckpointReferenceError("not_found", "no such artifact")
+    if row.kind != "run_checkpoint":
+        raise CheckpointReferenceError("invalid_request", f"a {row.kind} is no run_checkpoint")
+    if row.sha256 != reference["sha256"]:
+        raise CheckpointReferenceError("invalid_request", "sha256 is not the artifact's")
+    document: dict[str, Any] = json.loads(checked_bytes(root, row))
+    return document
+
+
 def stored_document(
     store: ProjectStore, root: Path, reference: Mapping[str, str]
 ) -> dict[str, Any] | None:
     """The document a `{revision_id}` or `{artifact_id}` names in the project; `None` when the
-    project has none."""
+    project has none. Raises as `checked_bytes`."""
     if "revision_id" in reference:
         with store.reading() as connection:
             revision = store.get_revision(connection, reference["revision_id"])
@@ -104,5 +185,5 @@ def stored_document(
     row = store.artifact(reference["artifact_id"])
     if row is None:
         return None
-    document: dict[str, Any] = json.loads((root / row.relpath).read_bytes())
+    document: dict[str, Any] = json.loads(checked_bytes(root, row))
     return document

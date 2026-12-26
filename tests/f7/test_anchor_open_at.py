@@ -260,7 +260,7 @@ def test_a_composition_free_method() -> None:
     material = sheet_material()
     material.state_point(
         POINT,
-        StateInputs(("a", "b", "c"), ("T", "P")),
+        StateInputs((("a", "b", "c"),), ("T", "P")),
         TP,
         next(iter(material._compositions)),
         PhasePolicy("method", "equilibrium"),

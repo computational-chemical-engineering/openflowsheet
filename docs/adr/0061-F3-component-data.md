@@ -836,3 +836,12 @@ identity and every verdict, as D6's other notices.
 `docs/derivations/PrISMa-registration.md` section 14).* Isotherm entries carry phase: null (D3's tokens do not include
 SOLID(model=<id>); registration section 14 corrects section 1.4). The core component ids gain solid_cp (constant,
 molar_heat_capacity) and solid_density (constant, mass_density), each on a phase of the s:<form> class.
+
+## Amendment X13-A1 (Accepted, 2026-12-24, LINE08-X13): absolute entropy in an import mapping
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z; ADR 0082, which has the full text, the rejected alternatives and the
+exit tests). It changes no result of an existing unit.
+
+- **D12** (ADR 0082 D7). The legacy importer gains the parameter name `standard_entropy` (`J/(mol K)`, `molar_entropy`, at 298.15 K and 1 bar, ideal gas), mapped to
+  `formation[].s`. It is read only for the new profile `x13`. Every other profile that carries it is refused as an unmapped parameter, as before, and writes
+  `s: null`. No existing record file, record SHA or lock changes.

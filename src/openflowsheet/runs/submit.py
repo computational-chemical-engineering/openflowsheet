@@ -36,6 +36,7 @@ REVISION_ROLE: Final[str] = "revision"
 _STATED: Final[Mapping[str, str]] = {
     "revision_id": f"/documents/{REVISION_ROLE}/revision_id",
     "policy_id": "/policy_id",
+    "resume_from": "/resume_from",
 }
 
 
@@ -126,6 +127,8 @@ def _revision_body(entry: Registered, body: Mapping[str, Any]) -> dict[str, Any]
                 f"/documents/{role}", f"the run kind {entry.id} takes a stored revision_id"
             )
     stated = {"policy_id": body["policy_id"]} if "policy_id" in body else {}
+    if body.get("resume_from") is not None:
+        stated["resume_from"] = body["resume_from"]
     made = {"revision_id": body["documents"][REVISION_ROLE]["revision_id"], **stated, **options}
     operation = entry.payload["job_operation"]
     try:

@@ -34,6 +34,15 @@ class RunHost(Protocol):
     def document(self, role: str) -> dict[str, Any] | None:
         """The document given for `role`; `None` when the request has none."""
 
+    def checkpoint(self) -> dict[str, Any] | None:
+        """The checkpoint that `resume_from` names; `None` when the job starts at the beginning."""
+
+    def earlier(self, name: str) -> bytes | None:
+        """The output `name` of the job that wrote the checkpoint, or of one that it resumed."""
+
+    def events(self) -> int:
+        """How many events the job has (a checkpoint's `job_sequence`)."""
+
     def check(self) -> None:
         """Raise the job's interruption once it is cancelled or past its deadline (ADR 0008)."""
 

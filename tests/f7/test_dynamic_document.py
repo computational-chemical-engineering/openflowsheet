@@ -31,7 +31,7 @@ from document_support import (  # type: ignore[import-not-found]  # noqa: E402
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.application.v2_dynamic_units import with_manifest_forms  # noqa: E402
 from openflowsheet.application.v2_scenario import DynamicRefusedError  # noqa: E402
-from openflowsheet.canonical import document_sha256  # noqa: E402
+from openflowsheet.canonical import constants_sha256, document_sha256  # noqa: E402
 from openflowsheet.compile import casadi_backend  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
 from openflowsheet.dynamic.opening import OpeningRefusedError, open_run  # noqa: E402
@@ -284,12 +284,17 @@ def test_the_twin_is_the_pinned_problem_and_compiles_once(monkeypatch: pytest.Mo
     for name in ("CasadiCompiledProblem", "ParametricTwin"):
         monkeypatch.setattr(casadi_backend, name, lambda *a, _n=name: made.append(_n))
     row = problem.row_ids.index("n_feed#spec")
-    seen = []
+    seen, constants, versions = [], [], set()
     (given,) = found.spec.time_inputs
     for segment, t in enumerate((0.0, *times)):
         problem.set_values({given.target: given.value(segment, t)})
         seen.append(x[problem.variable_ids.index("I@mixed~n[H2O]")] - problem.residual(x)[row])
+        constants.append(constants_sha256(problem.parameters, found.spec.problem.parameter_ids))
+        versions.add(problem.backend.metadata.model_version)
     assert seen == pytest.approx(trajectory["values"], rel=1e-12)
+    # E-F7-11: another digest per segment, the same for the same value, and one model version
+    assert len(set(constants)) == 4 and constants[0] == constants[4]
+    assert len(versions) == 1
     assert made == []
 
 
@@ -444,7 +449,7 @@ def test_a_volume_that_does_not_hold_what_the_inlet_carries(
         return replace(found, holdups=(replace(volume, amounts=volume.amounts * 2),))
 
     refusal = _unit_refusal(monkeypatch, twice)
-    assert refusal == ("differential_map_invalid", {"reason": "holdup_layout"})
+    assert refusal == ("differential_map_invalid", {"reason": "holdup_layout", "instance": "drum"})
 
 
 def test_the_states_a_unit_may_declare(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -460,7 +465,10 @@ def test_the_states_a_unit_may_declare(monkeypatch: pytest.MonkeyPatch) -> None:
         )
     with monkeypatch.context() as patch:
         refusal = _unit_refusal(patch, with_state(None, "drum~p[volume]", 3.0))
-        assert refusal == ("differential_map_invalid", {"reason": "discrete_state"})
+        assert refusal == (
+            "differential_map_invalid",
+            {"reason": "discrete_state", "instance": "drum"},
+        )
 
 
 def test_the_manifests_zero_holdup_form_reaches_the_volume() -> None:

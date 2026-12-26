@@ -76,7 +76,7 @@ def model() -> MaterialModel:
     count = len(w3.cubic().describe().components)
     found.state_point(
         POINT,
-        StateInputs(tuple(f"n{c}" for c in range(count)), ("h", "P")),
+        StateInputs((tuple(f"n{c}" for c in range(count)),), ("h", "P")),
         PH,
         w3.SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

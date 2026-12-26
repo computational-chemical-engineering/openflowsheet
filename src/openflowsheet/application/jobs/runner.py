@@ -119,7 +119,8 @@ from openflowsheet.application.jobs.model import (
     ARTIFACT_FILE_NAMES,
     EndingReason,
 )
-from openflowsheet.application.jobs.run_host import JobRunHost
+from openflowsheet.application.jobs.run_host import RESUME_ERRORS, JobRunHost, resume_refusal
+from openflowsheet.application.jobs.start_checkpoints import start_checkpoints
 from openflowsheet.application.jobs.worker_result import (
     WorkerResult,
     interrupted_result,
@@ -1151,6 +1152,7 @@ class _Body:
                 progress=self._optimize_progress,
                 surrogates=surrogate_resolver(store, self.context.root),
                 wall_time_remaining=remaining,
+                checkpoints=start_checkpoints(self.context, self.directory, body, self._emit_row),
             )
             for row in self._optimization_record(record_dir):
                 self._emit(output=row.as_ref())
@@ -1161,6 +1163,8 @@ class _Body:
             except _FenceLost:
                 return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
             return interrupted_result(interrupted, None)
+        except RESUME_ERRORS as error:
+            return _failed(resume_refusal(error), None)
         except _TYPED_ENDS as error:
             return _typed_end(error, None)
         except _FenceLost:
@@ -1256,6 +1260,8 @@ class _Body:
             return interrupted_result(interrupted, None)
         except ApplicationError as refused:
             return _failed(refused.error, None)
+        except RESUME_ERRORS as error:
+            return _failed(resume_refusal(error), None)
         except FactoryRefusedError as refused:
             detail = {"code": refused.reason.code, **refused.reason.params}
             return _failed(ApiError("unsupported", refused.reason.code, False, detail), None)

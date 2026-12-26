@@ -112,12 +112,13 @@ def _vessel(changes: Any, inputs: Any) -> RunResult:
 @long_run
 def test_a_liquid_drained_faster_than_it_forms_ends_the_run() -> None:
     """The liquid valve fully open under `valve` (`F7-rulings.md` 3.2): 108 mol/s leave as soon as
-    there is liquid. Neither set holds, and the slide guard ends the run at the fifth firing."""
+    there is liquid. Neither set holds, and the slide guard ends the run: the second firing is
+    4e-7 s after the first, no slide yet, and the next four are 3e-10 s apart."""
     result = _vessel([(f"{DRUM}/liquid_opening/value", 1.0)], [duty([40.0], [-1.4e4, 1.0e4])])
     assert result.end is not None and result.end.code == "event_chattering"
     assert dict(result.end.params) == {"event": f"phase_set:{POINT}"}
     appears = [r for r in _changes(result) if r.changes[0][3] == "FLUID+FLUID.2"]
-    assert len(appears) == 4
+    assert len(appears) == 5
     assert appears[0].t == pytest.approx(11.35218, abs=6e-6)
     assert result.rows[-1].t - appears[0].t < 1e-6 and len(result.rows) > 10
 

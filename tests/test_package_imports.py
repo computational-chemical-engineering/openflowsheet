@@ -34,6 +34,8 @@ LAYERS = [
     # F7's runs in time (ADR 0066): below `application`, which starts them, above `verify`, whose
     # rank estimate they read.
     "dynamic",
+    # X13's reaction equilibrium (ADR 0082): the kernel that the phase service calls.
+    "reaction",
     "application",
     # E01's assessment functionals (ADR 0052): post-solve functionals of a verified state,
     # compiled beside (never into) a `CompiledProblem`; below `studies`, which reads them.

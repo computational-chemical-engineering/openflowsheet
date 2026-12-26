@@ -12,20 +12,22 @@ the memory of the watch functions and the ledger, and ends the run.
 **Every end is typed.** `RunResult.end` is `None` at the horizon, else one of
 `event_location_failed`, `event_chattering`, `simultaneous_event_conflict`,
 `discrete_state_not_adjacent`, `holdup_dormancy_unsupported`, `reinitialisation_failed`,
-`time_step_refused`, `outlet_flow_reversal`
-or `construct_unavailable`. What was accepted before it is kept.
+`time_step_refused`, `outlet_flow_reversal`, `dae_index_unsupported`,
+`balance_source_unexplained` or `construct_unavailable`. What was accepted before it is kept.
 
-A row per accepted state is handed out; a scenario's record interval is the trajectory's (F7-WO8).
+Every accepted state is handed out (`on_row`): `record.Recorder` makes the scenario's record of
+them.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
+from openflowsheet.dynamic.checkpoint import CheckpointError, decoded
 from openflowsheet.dynamic.control import (
     ErrorControl,
     FixedControl,
@@ -43,7 +45,9 @@ from openflowsheet.dynamic.formula import (
 from openflowsheet.dynamic.ledger import Balance, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
 from openflowsheet.dynamic.regroup import GroupRecord, Regroup
+from openflowsheet.dynamic.resume import Checkpoints, restored, write_checkpoint
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
+from openflowsheet.dynamic.run_rows import first_row, read_history
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import StepSearch
 from openflowsheet.dynamic.slope import rates_at
@@ -59,7 +63,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.trials import Trial
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
 
-__all__ = ["RunProblem", "RunResult", "StepSettings", "Underflow", "run"]
+__all__ = ["RunProblem", "RunResult", "StepSettings", "Underflow", "resume", "run"]
 
 #: A step that would leave less than this part of itself before a stop goes to the stop.
 _JOIN: Final = 1e-9
@@ -117,67 +121,151 @@ class RunResult:
     notices: list[Coded] = field(default_factory=list)
     steps: int = 0
     solves: int = 0
+    #: Of a resumed run: its first row (`run_rows.first_row`), and the groups and the notices before
+    #: the checkpoint.
+    start: TrajectoryRow | None = None
+    groups_before: int = 0
+    notices_before: list[tuple[float, Coded]] = field(default_factory=list)
+    #: `dae_index_near_singular` of the opening; that of a re-initialisation is in its group.
+    opened_near_singular: Coded | None = None
+
+    @property
+    def first(self) -> TrajectoryRow:
+        return self.rows[0] if self.start is None else self.start
+
+    @property
+    def limitations(self) -> list[tuple[float, Coded]]:
+        """The notices of the run with their times, those before a resumed run's checkpoint
+        included."""
+        opened = self.opened_near_singular
+        start = [] if opened is None else [(self.first.t, opened)]
+        start = [*self.notices_before, *start]
+        return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
     def ledger_document(self) -> dict[str, Any]:
-        return self.ledger.document(self.rows[0], self.rows[-1])
+        return self.ledger.document(self.first, self.rows[-1])
 
 
 def run(
     given: RunProblem,
     opening: Opening,
     settings: StepSettings,
-    on_row: Callable[[TrajectoryRow], None] | None = None,
+    on_row: Callable[[RunState], None] | None = None,
+    checkpoints: Checkpoints | None = None,
     control: StepControl | None = None,
 ) -> RunResult:
     """The run from `opening` (`opening.open_run`) to the horizon or its typed
-    end. `on_row` sees each row when it is accepted. `control` chooses the steps; without one each
-    has the length `settings.h` and the integrator's order."""
-    control = control or FixedControl(settings.h, settings.integrator.order, settings.smallest)
-    loop = _Loop(given, opening, settings, on_row or (lambda row: None), control)
-    try:
-        loop.regroup.at_start()
-        while loop.state.t < given.spec.horizon.t_end:
-            loop.advance()
-    except RunEndError as error:
-        loop.result.end = error.coded
-    loop.result.notices += loop.state.in_band()
-    return loop.result
+    end. `on_row` sees the state at each accepted row, its `history[0]`. `control` chooses the
+    steps; without one each has the length `settings.h` and the integrator's order. A checkpoint
+    does not hold what a control remembers: `checkpoints` with a `control` raises
+    `CheckpointError("integrator")`."""
+    if checkpoints is not None and control is not None:
+        raise CheckpointError("integrator")
+    loop = _Loop(given, Beginning.at(given, opening), settings, control, on_row, checkpoints)
+    if opening.record.algebraic is not None:
+        loop.result.opened_near_singular = opening.record.algebraic.notice
+    loop.on_row(loop.state)
+    return loop.run(loop.regroup.at_start)
+
+
+def resume(
+    given: RunProblem,
+    body: Mapping[str, Any],
+    settings: StepSettings,
+    on_row: Callable[[RunState], None] | None = None,
+    checkpoints: Checkpoints | None = None,
+) -> RunResult:
+    """The rest of the run whose checkpoint has the transient `body`, bit for bit. `on_row` sees
+    the states after the checkpoint; `result.rows` begins with the checkpoint's. Raises
+    `CheckpointError`."""
+    named, used = body["integrator"], settings.integrator
+    if (named["id"], named["version"], named["order"], named["h_next"]) != (
+        used.id, used.version, used.order, settings.h,
+    ):  # fmt: skip
+        raise CheckpointError("integrator")
+    beginning = Beginning(read_history(body)[0], (), body["t_r"])
+    loop = _Loop(given, beginning, settings, None, on_row, checkpoints)
+    restored(loop.state, body)
+    if checkpoints is not None:
+        checkpoints.follow(loop.state.steps)
+    result, partial = loop.result, body["ledger"]
+    result.ledger.throughput[:] = decoded(partial["throughput"])
+    result.start = first_row(partial["t0"], decoded(partial["start"]), result.ledger)
+    loop.state.opened, loop.state.closure = result.start.x, decoded(partial["closure"])
+    result.groups_before = body["events"]["groups"]
+    result.notices_before = [
+        (float(t), Coded(code, params)) for t, code, params in body["events"]["notices"]
+    ]
+    result.steps = body["counters"]["accepted_steps"]
+    result.solves = body["counters"]["corrector_solves"]
+    return loop.run()
+
+
+@dataclass(frozen=True, slots=True)
+class Beginning:
+    """Where a loop begins: the row, `first.s` after the restart at `t_r`, and the rendered
+    signature of the solve that opened it, none where a checkpoint has it."""
+
+    first: HistoryRow
+    entries: Sequence[tuple[str, str, str]]
+    t_r: float
+
+    @classmethod
+    def at(cls, given: RunProblem, opening: Opening) -> Beginning:
+        """The start of a run at `opening`."""
+        x, names = opening.x, given.problem.variable_ids
+        own = x[[names.index(pair.column) for pair in given.spec.differential_map]]
+        first = HistoryRow(0.0, 0, x, own, np.zeros((2, len(given.balances))))
+        return cls(first, opening.record.signature, given.spec.horizon.t0)
 
 
 class _Loop:
     def __init__(
         self,
         given: RunProblem,
-        opening: Opening,
+        beginning: Beginning,
         settings: StepSettings,
-        on_row: Callable[[TrajectoryRow], None],
-        control: StepControl,
+        control: StepControl | None = None,
+        on_row: Callable[[RunState], None] | None = None,
+        checkpoints: Checkpoints | None = None,
     ) -> None:
-        problem, spec, start = given.problem, given.spec, opening.x
-        self._control, self._on_row = control, on_row
-        t0 = spec.horizon.t0
-        noise = settings.corrector.event_noise
-        reader = WatchReader(problem, spec, given.policy, given.volumes, noise, (start, t0))
+        problem, spec, first = given.problem, given.spec, beginning.first
+        fixed = FixedControl(settings.h, settings.integrator.order, settings.smallest)
+        self._settings, self._horizon, self._control = settings, spec.horizon, control or fixed
+        self.on_row = on_row or (lambda state: None)
+        self._checkpoints = checkpoints
+        noise, at = settings.corrector.event_noise, (first.x, beginning.t_r)
+        reader = WatchReader(problem, spec, given.policy, given.volumes, noise, at)
         if isinstance(settings.corrector, RowCorrectorSettings):
             reader.follow(problem.scaling.column)
-        rows = [pair.row for pair in spec.differential_map]
-        ledger = Ledger(given.balances, problem.variable_ids, rows, settings.corrector.usual_sizes)
         pairs, read = spec.differential_map, reader.reads_algebraic
+        rows = [pair.row for pair in pairs]
+        ledger = Ledger(given.balances, problem.variable_ids, rows, settings.corrector.usual_sizes)
         corrector = corrector_for(problem, pairs, settings.corrector, read)
         self._columns = corrector.columns
-        first = HistoryRow(0.0, 0, start, start[self._columns], ledger.zero())
-        entries = opening.record.signature
-        self.state = RunState(given, reader, first, entries)
-        self.result = RunResult([], [], ledger)
-        self._recorded(first)
+        self.state = RunState(given, reader, first, beginning.entries, beginning.t_r)
+        self.result = RunResult([TrajectoryRow.of(self.state.t, first)], [], ledger)
         self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
         self.search = StepSearch(
-            self.state, corrector, settings.integrator, given.policy.locator, control
+            self.state, corrector, settings.integrator, given.policy.locator, self._control
         )
+        #: The attempt at the present step, as the control proposed it.
+        self._proposed = Proposal(settings.h, settings.integrator.order, 0.0)
         self._restart: Restart | None = None
         if isinstance(control, ErrorControl):
             self._restart = Restart(self.state, ledger, control, self.search.trials, settings.start)
             self._rated()
+
+    def run(self, begin: Callable[[], None] = lambda: None) -> RunResult:
+        """`begin`, then steps to the horizon or the typed end."""
+        try:
+            begin()
+            while self.state.t < self._horizon.t_end:
+                self.advance()
+        except RunEndError as error:
+            self.result.end = error.coded
+        self.result.notices += self.state.in_band()
+        return self.result
 
     def advance(self) -> None:
         """One attempt at a step, and what happens at its end when it is accepted."""
@@ -194,12 +282,24 @@ class _Loop:
         at_break = self.state.at_break(found.trial.t)
         if found.hits or at_break:
             self.regroup.at(found.hits, at_break, found.near_threshold)
+        elif self._checkpoints is not None and self._may_stop():
+            self._checkpoints.stepped(self.state, self._body)
+
+    def _may_stop(self) -> bool:
+        unfinished = self.search.approaching or self.state.slides
+        return self.state.t < self._horizon.t_end and not unfinished
+
+    def _body(self) -> dict[str, Any]:
+        """The checkpoint's body at the accepted state. A run without a control of its own has no
+        numbers but its rows."""
+        settings = self._settings
+        return write_checkpoint(self.state, self.result, settings.integrator, settings.h)
 
     def _attempted(self) -> Found:
         stop = self.state.s_stop
         left = stop - self.state.history[0].s
         try:
-            ahead = self._ahead(left)
+            ahead = self._proposed = self._ahead(left)
             h, end = ahead.h, None
             if left <= h * (1.0 + _JOIN):
                 h, end = left, stop
@@ -224,21 +324,26 @@ class _Loop:
     def _accept(self, trial: Trial, found: Found) -> None:
         state, solved = self.state, trial.solved
         self._check_direction(solved)
-        self._started(trial)
         ledger = self.result.ledger
         q = ledger.booked(trial.formula, state.history, solved.x, solved.rates)
         ledger.passed(trial.formula.h, solved.x, solved.rates)
+        column = ledger.unexplained(q)
+        if column is not None:
+            raise RunEndError(Coded("balance_source_unexplained", {"column": column}))
+        self._started(trial)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
         self._control.accepted(trial, state.history)
         state.accept(row, solved.underflow)
         state.closure = np.maximum(state.closure, ledger.closures(state.opened, state.history[0]))
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
+        state.flowed(row.x)
         self._recorded(row)
         self.regroup.recorded(found.recorded)
         self.result.unlocated += found.unlocated
         fired = {hit.key for hit in (*found.hits, *found.recorded)}
         state.stepped(trial.watches, fired | {event.key for event in found.unlocated})
+        self.regroup.stepped(self._proposed.h, self._proposed.smallest)
         self.result.touched += state.touches(trial.t)
         state.anchor()
 
@@ -260,7 +365,7 @@ class _Loop:
         """A flow kept at 0 against its law has a row that does not hold: such a step is not
         accepted and the run ends at the state before it. An outlet's comes here only with an event
         in the same step; else `StepSearch` has gone to the instant of its reversal."""
-        back = solved.reversed
+        back = self.state.turned(solved)
         if not back:
             return
         if back[0] in self.state.outlets:
@@ -270,8 +375,11 @@ class _Loop:
 
     def _restarted(self, x: npt.NDArray[np.float64]) -> None:
         """A re-initialised state at the present instant: the history is that one row."""
+        if self._checkpoints is not None:
+            self._checkpoints.restarted()
         row = HistoryRow(0.0, 0, x, x[self._columns], self.state.history[0].q)
         self.state.restart(row)
+        self.state.flowed(x)
         if self._restart is not None:
             self._rated()
         self._recorded(row)
@@ -283,7 +391,6 @@ class _Loop:
         state.origin = replace(state.origin, rates=rates)
 
     def _recorded(self, row: HistoryRow) -> None:
-        """The newest row of the state, in the trajectory."""
-        found = TrajectoryRow.of(self.state.t, row)
-        self.result.rows.append(found)
-        self._on_row(found)
+        """The newest row of the state, in the result and to `on_row`."""
+        self.result.rows.append(TrajectoryRow.of(self.state.t, row))
+        self.on_row(self.state)
