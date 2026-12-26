@@ -803,11 +803,11 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-A.md; FINDING F7-WO6e-B'
     closes: ['A2, A3, A4, A5, A7, A8; the ramp to 0 of a small feed']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 195
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-FIX-A.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:220'
     merge: null
     note: 'before TX-WO6'
   - id: 'D08-TX-CHECK'
