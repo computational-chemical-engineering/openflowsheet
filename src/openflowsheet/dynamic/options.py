@@ -17,7 +17,6 @@ import json
 import math
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from functools import cache
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -72,7 +71,6 @@ class TransientOptions:
     checkpoint_every: int
 
 
-@cache
 def _defaults() -> dict[str, Any]:
     schema = json.loads((SCHEMA_DIR / SCHEMA).read_text(encoding="utf-8"))
     return {name: member["default"] for name, member in schema["properties"].items()}

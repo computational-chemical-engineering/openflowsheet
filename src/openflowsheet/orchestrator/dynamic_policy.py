@@ -199,12 +199,9 @@ class TransientPolicy(DynamicPolicy):
     certificate: CertificateNumbers
 
     def as_document(self) -> dict[str, Any]:
-        return {
-            **super().as_document(),
-            "integrator": asdict(self.integrator),
-            "event_noise": asdict(self.event_noise),
-            "certificate": asdict(self.certificate),
-        }
+        members = ("integrator", "event_noise", "certificate")
+        numbers = {name: asdict(getattr(self, name)) for name in members}
+        return {**super().as_document(), **numbers}
 
 
 def _dynamic_nominals(steady: Mapping[str, float]) -> dict[str, float]:
