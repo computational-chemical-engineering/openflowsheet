@@ -816,10 +816,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['close-out; E-F7-5 (a), (c) and E-F7-6 to X26']
     lane: Sonnet
-    status: open
+    status: running
     order: 210
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO9.md'
     judgment: null
     merge: null
     note: ''
