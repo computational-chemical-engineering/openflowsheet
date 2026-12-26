@@ -560,3 +560,52 @@ among the 178 with them. The same run: the replays pass on macOS and Windows (cl
 
 `docs/derivations/X07b-ruling-1.md` (R-1375, R-1376) closes both, on the reports of the two dispatches and of seven solves on the workstation. NLP-INF's starts are judged at their own decisions by closed forms, and one of them may end at
 the limit; the candidate's gradient is compared only between equal starts, and row X07a-L13 is withdrawn; the record's class is the processor kernel, not the platform. Still to build: section 8 there. Not a tolerance, a limit or a recorded file moved.
+
+## X07B-12: ruling 1 built (R-1375, R-1376)
+
+**What is where.** The comparison and its class (sections 3 to 5): `tests/m03_fixture_compare.py`, `Machine` and `of_this_machine`. B1 to B9: the new `tests/m03_nlp_assertions.py`; B10 is a floor of the comparison. B11: the fixtures' test, which writes
+the comparison made and the kernels in its JUnit properties, and `scripts/m03_nlp_check.sh`, which reads them from a file it names (`M03_NLP_COMPARISON`). The faults: `tests/test_x07b_environments_leg.py`, on `tests/fixtures/x07b/environments-run-51980807230.json`,
+the reports of NLP-1 and NLP-INF that the three platforms emitted in dispatch 2, as they are but for the `solver` block.
+
+**DECISION X07B-12-1: the fixture holds all three platforms, not Windows' alone** (75 kB), so that the acceptance "the emitted documents of all three pass" stays a test. The `solver` block is left out, since it names locks that change; the committed one's takes
+its place, as in the tests of X07B-4. The whole documents, `solver` and measurements among them, were judged once from the artifacts (table below). Reversible by: two keys of the file.
+
+**DECISION X07B-12-2: on the recorded class nothing is left out, the candidate's slope neither.** Section 4 says "on every machine" for the slope, section 5 says "the whole record, as today: nothing is left out there". The stricter reading is built; the two
+differ only if a machine of the recorded class took another start as the candidate, and none did.
+
+**DECISION X07B-12-3: `m03_nlp_check.sh` without the fixtures' test.** It fails if the test made no statement, but for a selection that names test modules and not `test_m03_nlp_greybox.py`: that prints `comparison: none`. The release needs this: its line
+`E01-G6-nlp` runs two other modules through the script, while step 14 runs them all. Alternative: fail always, which turns that line red.
+
+**FINDING X07B-12-4: `_openblas_kernels` passed over a library that names no kernel,** and two libraries of one file name were one entry. Either could have made a machine look like the recorded class. An unread kernel is now `None`, which is not the class, and
+a second library of a name is listed by its path.
+
+**FINDING X07B-12-5: numpy's licence text for aarch64** differs from x86-64's only in one block that stands there twice (lines 73 to 111); nothing is missing from either.
+
+**FINDING X07B-12-6 (a miss of the acceptance, for a ruling; nothing is relaxed): one comparison of the nlp module still fails under `Sandybridge`,** `<root>.q_f2.closest.start: 2 against 1` of `nlp-measurements.json`. The ruling keeps X07B-4-7's exception, which leaves the
+start out only where the two smallest margins agree within 1e-9. There they do not. The quantity is the same, Ipopt's final primal infeasibility, a few units of the last digit:
+
+| Kernel | `ipopt_primal_infeasibility` of starts 0, 1, 2 | Smallest margin | Its start |
+| --- | --- | --- | --- |
+| recorded; `OPENBLAS_CORETYPE` unset | 5.82e-11, 1.16e-10, 5.09e-11 | 85.90 | 1 |
+| `Nehalem` | 3.64e-11, 7.28e-11, 7.28e-11 | 137.44 | 1 (tied with 2, first in order) |
+| `Sandybridge` | 3.64e-11, 5.09e-11, 5.82e-11 | 171.80 | 2 |
+
+All are 86 times or more inside the tolerance 1e-8. The path failed there before this work order too, since on Linux x86-64 nothing was left out. The three platforms pass in dispatches 2 and 3, but another runner of one of them can fail on it.
+*What I would choose:* judge `closest` in its own report on every machine (it is the first of the least margin over that report's starts, exactly), and compare its start with the record on the recorded class only; its quantity stays compared, and its ratio stays at least the
+margin factor. It is B8's rule, and `closest` follows from numbers that are each compared already. Not built: it takes a path out of the comparison, which the ruling did not grant.
+
+**MEASURED X07B-12-7 (Linux x86-64, 2026-12-26).**
+
+| Check | Result |
+| --- | --- |
+| the nlp module, `OPENBLAS_CORETYPE` unset | 23 passed, `recorded class` (kernels Zen, Haswell, Haswell) |
+| the same, `Nehalem` | 23 passed, `elsewhere` |
+| the same, `Sandybridge` | **22 passed, 1 failed** (X07B-12-6), `elsewhere`; the fixtures' test and B1 to B9 pass |
+| the whole emitted documents of dispatches 2 and 3, three platforms (five fixtures and the measurements each) | no problem in any of the six |
+| injected faults | 42 variants, each refused by the assertion the ruling names |
+| `environments_leg.py all`, a fresh environment | exit 0, six steps pass |
+| `m03_nlp_check.sh` over all modules | exit 0, 219 passed, `comparison: recorded class`, the three inventories reproduced |
+| F0; ruff; mypy | PASS, M1 to M9; clean; 583 files, no issue; the test files on `linux`, `win32` and `darwin` give 17 errors in lines not touched here, the same on each |
+| `generator_checks.py --affected a35995539` | 28 of 29 pass; `wo_ledger` fails on 810a7315, a merge into `wp/F7` that is not in this branch |
+| `test_x07*`, `test_opt_*`, `test_m03_*` and the other files that name what changed | 798 passed, 3 xfailed |
+| the surface suites, with aarch64 admitted | 2572 passed, 28 skipped: no served digest moved |
