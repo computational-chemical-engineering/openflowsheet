@@ -5683,7 +5683,7 @@ The option atol gives a tolerance for the quantity kind pressures, which no vari
 Example:
 
 ```text
-The option atol_columns gives a tolerance for drum~x[P], which is not a variable of this flowsheet.
+The run's options give a tolerance for the variable drum~x[P], which this flowsheet does not have.
   Why:     An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
   Do:      Use the id of a variable exactly as the results show it, with its capital and small letters. For all variables of one quantity kind, use atol with the kind. Or remove drum~x[P]: a variable without a tolerance of its own gets one from rtol.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
