@@ -16,9 +16,19 @@ every row in the set before, and its state is kept without a held solve (R-1265)
 full of liquid that solve may have no answer: past the band the stability test refuses the old set,
 and the vapour of the new one is less than the least phase fraction.
 
+**The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
+signature it ended with, the rank of the algebraic block at its state. A deficient block ends the
+run `dae_index_unsupported`, also where the solve failed on the singular matrix itself; after
+another failure the state is not one to judge the rank at. It does not end the run while a further
+group follows at the instant: a feed that has just stopped is still in the form of a flow, whose
+energy row is then empty, and the next group opens the other form. `GroupRecord.limitation` has the
+notice of a block that is nearly singular.
+
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
-`slide_firings` firings in a row, each within `slide_steps` accepted steps of the last, are too
-many: `event_chattering(<event>)`.
+`slide_firings` firings in a row are too many: `event_chattering(<event>)`. In a row: within
+`slide_steps` accepted steps of the last one, and at most `slide_steps` times the smallest length or
+`slide_factor` tau_ev after it. Steps alone do not say so: at a long step each firing of a right
+cycle ends one.
 """
 
 from __future__ import annotations
@@ -33,6 +43,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
+from openflowsheet.dynamic.index import IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
@@ -40,7 +51,7 @@ from openflowsheet.dynamic.reopening import as_declared, rendered
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
 from openflowsheet.dynamic.zero_crossing import with_the_inputs
-from openflowsheet.dynamic.zero_passing import zeros_passed
+from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.material.phase_id import PhaseId, phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
 from openflowsheet.numerics.solve_record import Trace
@@ -75,7 +86,8 @@ class GroupRecord:
     """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
     (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
     `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
-    coordinate's name. `recorded`: the events had no action and nothing was re-initialised."""
+    coordinate's name. `recorded`: the events had no action and nothing was re-initialised.
+    `limitation`: `dae_index_near_singular` where the held solve's state has it."""
 
     t: float
     events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]
@@ -85,6 +97,7 @@ class GroupRecord:
     solves: tuple[tuple[str, int], ...] = ()
     recorded: bool = False
     attempts: int = 0
+    limitation: Coded | None = None
 
 
 class Regroup:
@@ -94,11 +107,18 @@ class Regroup:
         policy: DynamicPolicy,
         restarted: Callable[[npt.NDArray[np.float64]], None],
         records: list[GroupRecord],
+        lengths: tuple[float, float],
     ) -> None:
+        """`lengths`: the normal and the smallest length of a step."""
         self._state, self._policy = state, policy
         self._restarted, self._records = restarted, records
+        self._normal, self._smallest = lengths
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
+        self._index = IndexGuard(state.problem, state.spec.differential_map)
+        #: Of the last held solve: the notice, and the end of the run if no group follows.
+        self._limitation: Coded | None = None
+        self._deficient: RunEndError | None = None
 
     def at_start(self) -> None:
         """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
@@ -113,6 +133,16 @@ class Regroup:
         for hit in sorted(hits, key=lambda hit: (hit.t, hit.key)):
             events, solves = ((hit.key[1], ()),), ((hit.key[1], hit.solves),)
             self._records.append(GroupRecord(hit.t, events, solves=solves, recorded=True))
+
+    def stepped(self) -> None:
+        """After an accepted step: the firings that a next one would not follow in a row are
+        forgotten."""
+        state, numbers = self._state, self._policy.locator
+        tau_ev = numbers.group_factor * numbers.c_loc_algebraic * (abs(state.t) + self._normal)
+        soon = max(numbers.slide_steps * self._smallest, numbers.slide_factor * tau_ev)
+        for key, (_, steps) in list(state.slides.items()):
+            if state.steps - steps > numbers.slide_steps or state.t - state.slid[key] > soon:
+                del state.slides[key], state.slid[key]
 
     def reopened(self, change: Reopen) -> None:
         """A further group at the present instant: the step's first set was not right."""
@@ -162,16 +192,24 @@ class Regroup:
         self._assign(result.after, at_break)
         before = dict(state.held)
         if not at_break and all(_appears(hit) for hit in hits):
-            attempts = 0
+            attempts, self._limitation, self._deficient = 0, None, None
             further = self._kept(hits)
         else:
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
             further = self._remembered(hits)
+        limitation = None if further else self._at_the_end()
         self._seeded(hits, before)
         changes = self._changes(before)
         self._records.append(
             GroupRecord(
-                state.t, result.sequence, changes, at_break, near, solves, attempts=attempts
+                state.t,
+                result.sequence,
+                changes,
+                at_break,
+                near,
+                solves,
+                attempts=attempts,
+                limitation=limitation,
             )
         )
         return further
@@ -213,16 +251,17 @@ class Regroup:
         state, numbers, key = self._state, self._policy.locator, (coordinate, subject)
         state.fired[key] = state.fired.get(key, 0) + 1
         allowed = 1 if coordinate == "event" else _AT_ONE_INSTANT
-        firings, last = state.slides.get(key, (0, state.steps))
-        firings = firings + 1 if state.steps - last <= numbers.slide_steps else 1
-        state.slides[key] = (firings, state.steps)
+        firings = state.slides.get(key, (0, 0))[0] + 1
+        state.slides[key], state.slid[key] = (firings, state.steps), state.t
         if state.fired[key] > allowed or firings >= numbers.slide_firings:
             name = subject if coordinate == "event" else f"{coordinate}:{subject}"
             raise RunEndError(Coded("event_chattering", {"event": name}))
 
     def _written(self, names: set[str]) -> GroupResult:
-        """The writes of the declared events `names`, their values read before the group."""
+        """The writes of the declared events `names`, their values read before the group: with the
+        inputs at its instant, where the location of a later event has left them elsewhere."""
         state = self._state
+        state.write_inputs(state.t)
         events = group([(state.t, state.reader.events[name]) for name in names], 0.0)
         outputs = state.reader.outputs(state.x, state.t) if events else {}
         try:
@@ -283,11 +322,39 @@ class Regroup:
             start = _off_bounds(problem, start, set(held))
             result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
         if not result.converged:
+            self._judge(result, result.x)
+            self._at_the_end()
             turned = (
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
-        return replace(result, x=zeros_passed(problem, result.x))
+        x = settled(problem, result.x)
+        self._judge(result, x)
+        return replace(result, x=x)
+
+    def _judge(self, result: ContractResult, x: npt.NDArray[np.float64]) -> None:
+        """The index at the end `x` of a held solve: its notice, or the end of the run where the
+        algebraic block is deficient."""
+        self._limitation = self._deficient = None
+        singular = result.outcome == "LINEAR_SOLVE_FAILED"
+        try:
+            if result.signature or result.converged:  # else no point is open
+                self._index.check_structure(result.signature)
+            if singular:
+                self._index.check_algebraic(x)
+            if result.converged:
+                self._limitation = self._index.check_restart(x)
+        except IndexRefusedError as error:
+            self._deficient = RunEndError(error.coded)
+        except (DomainError, FlashError):  # the end of a failed solve need not evaluate
+            if result.converged:
+                raise
+
+    def _at_the_end(self) -> Coded | None:
+        """The notice of the last held solve; raises the end of the run that it asks for."""
+        if self._deficient is not None:
+            raise self._deficient
+        return self._limitation
 
     def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
         """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:

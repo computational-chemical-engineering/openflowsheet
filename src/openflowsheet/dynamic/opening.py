@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.operators import held_operator, held_start
-from openflowsheet.dynamic.zero_passing import zeros_passed
+from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.phase.contract import solve
 from openflowsheet.registry.tokens import Coded
@@ -129,7 +129,7 @@ def open_run(
         operator: CompiledProblem = held_operator(problem, pairs, held)
         result = solve(operator, held_start(problem, start, held), policy, trace=Trace())
         if result.converged:
-            result = replace(result, x=zeros_passed(problem, result.x))
+            result = replace(result, x=settled(problem, result.x))
     kind = "steady_at_t0" if held is None else "specified"
     x, signature = result.x, result.signature
     if not signature:  # no point was opened: there is no state to check

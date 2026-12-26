@@ -8,7 +8,7 @@ counters).
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.inputs import input_values, segments_at
@@ -20,12 +20,20 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
+    from openflowsheet.dynamic.corrector import Solved
     from openflowsheet.dynamic.formula import HistoryRow
     from openflowsheet.dynamic.reader import Key, WatchReader
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.watch import Watch
 
 __all__ = ["RunEndError", "RunState"]
+
+#: A flow held on its bound against its row by more than this part of the outlet's own largest flow
+#: (of the column's scale for another column) has turned round. At the event that closes a valve it
+#: is what tau_loc leaves.
+_REVERSED: Final = 1e-6
+#: The same for an outlet that never had a flow, in the column's scale: what rounding leaves.
+_ROUNDING: Final = 1e-12
 
 
 class RunEndError(Exception):
@@ -47,6 +55,10 @@ class RunState:
         self.problem, self.spec, self.reader = given.problem, given.spec, reader
         #: The (unit, port) that each outlet amount leaves by.
         self.outlets = given.outlets
+        self._outlets = {name: self.problem.variable_ids.index(name) for name in self.outlets}
+        #: Each outlet amount's largest accepted flow in the run (`checkpointed`).
+        self.largest: dict[str, float] = {}
+        self.flowed(first.x)
         spec = given.spec
         self.history = [first]
         states = spec.discrete_states
@@ -69,8 +81,11 @@ class RunState:
         self.past: dict[str, tuple[float, ...]] = {}
         self.beyond: npt.NDArray[np.float64] | None = None
         self.steps = 0
-        #: By (coordinate, subject): firings in a row and the accepted steps at the last one.
+        #: By (coordinate, subject): firings in a row and the accepted steps at the last one, while
+        #: the next may follow it (`Regroup.stepped`), and the time of the last one. No checkpoint
+        #: is written while there is one.
         self.slides: dict[tuple[str, str], tuple[int, int]] = {}
+        self.slid: dict[tuple[str, str], float] = {}
         #: Firings by (coordinate, subject) at the present instant.
         self.fired: dict[tuple[str, str], int] = {}
         #: Armed functions that are in their band since: a touch or an event will follow.
@@ -96,6 +111,26 @@ class RunState:
         written = {k: v for k, v in self.assigned.parameters.items() if k in real}
         if written:
             self.problem.set_values(written)
+
+    def flowed(self, x: npt.NDArray[np.float64]) -> None:
+        """Keeps the largest flows, at the accepted state `x`."""
+        for name, at in self._outlets.items():
+            self.largest[name] = max(self.largest.get(name, 0.0), float(x[at]))
+
+    def checkpointed(self) -> None:
+        """The largest flows again from the present state, all that a resumed run knows of them."""
+        self.largest = {}
+        self.flowed(self.x)
+
+    def turned(self, solved: Solved) -> tuple[str, ...]:
+        """The columns that `solved` holds on their bound and whose flow has turned round."""
+        return tuple(name for name, size in solved.held_back if size > self._still(name))
+
+    def _still(self, name: str) -> float:
+        if name not in self.outlets:
+            return _REVERSED
+        own = self.largest[name] / float(self.problem.scaling.column[name])
+        return max(_REVERSED * own, _ROUNDING)
 
     def reversal(self, column: str) -> RunEndError:
         """The end of the run where the flow of the outlet amount `column` turns round."""

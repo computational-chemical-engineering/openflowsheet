@@ -3163,6 +3163,20 @@ entries:
     examples:
       - params: {event: switch_on}
 
+  - code: balance_source_unexplained
+    family: refusal
+    kind: bug
+    complete: true
+    title: A held amount changed without a cause
+    args: [column]
+    params:
+      column: {type: text, label: held amount}
+    summary: "The amount {column!raw} changed by more than its connections carried."
+    why: "The unit has no reactions, so only the streams that enter and leave it can change what it holds. In this run the balance equation of the unit and its declared connections disagree. That is a fault in the unit model, not in the flowsheet. OpenFlowsheet stops the run and keeps the results up to that moment."
+    action: "Report the fault with the flowsheet and the scenario. Do not use the results of this unit."
+    examples:
+      - params: {column: "drum@mixed#cv~N[H2O]"}
+
   - code: outlet_flow_reversal
     family: refusal
     kind: not_supported

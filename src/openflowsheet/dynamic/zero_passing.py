@@ -10,6 +10,11 @@ however small, is left as it is and wakes by its own form.
 The passes go over the units in plan order until one sets nothing, as ADR 0065 D8's do: the plan
 order is that of the document, which need not be that of the flow.
 
+The first of those zeros is the feed's own. A held solve ends within a tolerance, and can leave a
+flow that a specification fixes at exactly 0 at 1e-25 mol/s: `settled` gives each such column its
+value before the zeros are passed on. A step needs none of that: its solve moves no column that a
+row fixes and that has its value (`corrector`).
+
 A unit with a holdup is left out: its outlets follow what it holds, not its inlets.
 """
 
@@ -23,7 +28,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import numpy.typing as npt
 
-__all__ = ["Passage", "passages", "zeros_passed"]
+__all__ = ["Passage", "passages", "settled", "zeros_passed"]
 
 
 class Passage(NamedTuple):
@@ -53,6 +58,20 @@ def _amounts(problem: Any, connections: Sequence[str]) -> npt.NDArray[np.int64]:
         slots = chain.from_iterable(sub.carried for sub in layout.substreams)
         found += [problem.variable_ids.index(layout.variable_id(layout.slots[i])) for i in slots]
     return np.array(found, dtype=np.int64)
+
+
+def settled(problem: Any, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """The state `x` of a held solve or a specified start with its exact zeros: +0.0 in each column
+    that a specification fixes at exactly 0 now, then `zeros_passed`. `problem.specified` and
+    `parameters` are `TimedProblem`'s; a problem without specifications need not have the first."""
+    specified = getattr(problem, "specified", None)
+    given = {} if specified is None else specified(problem.parameters)
+    names = [name for name, (value, _) in given.items() if value == 0.0]
+    columns = [problem.variable_ids.index(name) for name in names]
+    if np.any(x[columns]):
+        x = x.copy()
+        x[columns] = 0.0
+    return zeros_passed(problem, x)
 
 
 def zeros_passed(problem: Any, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:

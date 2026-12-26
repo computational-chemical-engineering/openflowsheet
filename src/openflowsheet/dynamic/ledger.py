@@ -8,6 +8,11 @@ is taken from its own row by the corrector, so the change of the column and the 
 integrals agree to rounding at every order and at every corrector tolerance. Booking `h f` is
 right at order 1 only.
 
+So the closure is an identity and tests no balance: it sees neither an outlet booked as an inlet nor
+one left out. `sources` does. In a unit without reactions or transfers only the connections change
+an amount (`Balance.closed`), and its sources are 0 up to rounding, `_CLOSED` of the throughput:
+`Ledger.unexplained` names a column where they are not, and the run ends there.
+
 A rate state (a controller's integral) is not conserved and has no entry.
 """
 
@@ -27,6 +32,8 @@ if TYPE_CHECKING:
 __all__ = ["LEDGER_FORMAT", "Balance", "ConnectionTerm", "Ledger"]
 
 LEDGER_FORMAT: Final = "openflowsheet-balance-ledger-v1"
+#: The limit of a closure (design note F7-refresh, work order 6a), over the throughput.
+_CLOSED: Final = 1e-12
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,12 +50,13 @@ class ConnectionTerm:
 @dataclass(frozen=True, slots=True)
 class Balance:
     """A conserved holdup column, its row, its kind (`DifferentialPair.holdup_kind`) and the terms
-    of its volume's connections."""
+    of its volume's connections. `closed`: nothing but those connections changes the column."""
 
     column: str
     row: str
     kind: str
     terms: tuple[ConnectionTerm, ...]
+    closed: bool = False
 
 
 class Ledger:
@@ -101,6 +109,13 @@ class Ledger:
         for k, terms in enumerate(self._carried(x)):
             source = float(rates[self._rates[k]]) - sum(terms)
             self.throughput[k] += h * (sum(abs(term) for term in terms) + abs(source))
+
+    def unexplained(self, q: npt.NDArray[np.float64]) -> str | None:
+        """The first closed balance whose sources, of the integrals `q`, are not 0."""
+        for k, balance in enumerate(self.balances):
+            if balance.closed and abs(q[1, k]) > _CLOSED * self.throughput[k]:
+                return balance.column
+        return None
 
     def document(self, start: HistoryRow, end: HistoryRow) -> dict[str, Any]:
         """The ledger from `start` to `end` (`schemas/balance-ledger.schema.json`)."""

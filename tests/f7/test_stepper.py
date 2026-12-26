@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -22,6 +23,7 @@ from openflowsheet.dynamic.events import Event
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
 from openflowsheet.dynamic.reader import Volume
+from openflowsheet.dynamic.search import Found, Reopen, StepSearch
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
 from openflowsheet.schema_check import validate_document
@@ -95,7 +97,7 @@ MOLAR, GAS = 0.028, 8.314462618
 SPECIFIC = GAS / MOLAR
 
 
-def test_a_drained_vessel_ends_at_its_event() -> None:
+def _drained(*volumes: Volume) -> RunResult:
     """1 kg of ideal gas at 300 K, outflow 0.01 kg/s, the duty that holds T: empty at 100 s."""
     cv, cp, t0, flow = 2.5 * SPECIFIC, 3.5 * SPECIFIC, 300.0, 0.01
     problem = SpecProblem(
@@ -111,10 +113,14 @@ def test_a_drained_vessel_ends_at_its_event() -> None:
         scales={"U": 1e5, "T": 300.0},
     )
     balances = [Balance("m", "m_hold", "amount", ()), Balance("U", "u_hold", "internal_energy", ())]
-    volume = Volume("V#cv", "V", ("m",), (1.0,))
-    given = loop_problem(problem, 200.0, volumes=[volume], balances=balances)
+    given = loop_problem(problem, 200.0, volumes=volumes, balances=balances)
     start = opened(problem, {"m": 1.0, "U": cv * t0, "T": t0})
-    result = run(given, start, StepSettings(7.0))
+    return run(given, start, StepSettings(7.0))
+
+
+def test_a_drained_vessel_ends_at_its_event() -> None:
+    t0 = 300.0
+    result = _drained(Volume("V#cv", "V", ("m",), (1.0,)))
     assert result.end is not None
     assert (result.end.code, dict(result.end.params)) == (
         "holdup_dormancy_unsupported",
@@ -134,6 +140,15 @@ def test_a_drained_vessel_ends_at_its_event() -> None:
 
 STEP, AT = 0.125, 0.95
 TAU_LOC = 1e-14 * 1.075
+
+
+def test_a_vessel_without_its_watch_does_not_pass_the_drain() -> None:
+    """Q1.A11's mutation control: without the event the step below m = 0 is not a valid trial."""
+    result = _drained()
+    assert result.end is not None
+    assert (result.end.code, result.end.params["reason"]) == ("time_step_refused", "below_bound")
+    last = result.rows[-1]
+    assert 100.0 - 1e-7 <= last.t < 100.0 and 0.0 < last.x[0] <= 1e-9
 
 
 def real(name: str, initial: float = 0.0) -> DiscreteState:
@@ -226,6 +241,167 @@ def test_a_cascade_and_its_chattering() -> None:
     ended = simultaneous(1.0, also_a=raised, more=(down, up)).end
     assert ended is not None and ended.code == "event_chattering"
     assert dict(ended.params) == {"event": "c"}
+
+
+def _ramped(*events: Event) -> RunResult:
+    """x' = 1 and y' = d from 0, with the line r = 1 + t; h = 1 s, 2 s."""
+    problem = SpecProblem(
+        ["x", "y"],
+        [
+            ("rx", lambda x, p: 1.0 + 0.0 * x["x"], "x"),
+            ("ry", lambda x, p: p["d"] + 0.0 * x["y"], "y"),
+        ],
+        {"r": 1.0, "d": 0.0},
+    )
+    given = loop_problem(
+        problem,
+        2.0,
+        events=events,
+        outputs=[
+            output("g_a", lambda x, p: x["x"] - 0.3),
+            output("g_b", lambda x, p: x["x"] - 0.7),
+            output("line", lambda x, p: p["r"]),
+        ],
+        states=[real("d")],
+        inputs=[TimeInput("r", "piecewise_linear", (0.0, 1.9), (1.0, 2.9))],
+    )
+    return run(given, opened(problem, {"x": 0.0, "y": 0.0}), StepSettings(1.0))
+
+
+def test_an_action_reads_a_line_at_its_own_instant() -> None:
+    """F7-REVIEW-B, B1: d := r at x = 0.3 is 1.3, so y(2 s) = 1.3 * 1.7. The event at 0.7 s, in the
+    same step, is located later and left the line at 1.7."""
+    writes = Event("a", "g_a", "rising", 0, (EventAction("assign", "d", "line"),))
+    for others in ((), (Event("b", "g_b", "rising", 0, ()),)):
+        result = _ramped(writes, *others)
+        assert result.end is None
+        assert result.rows[-1].x[1] == pytest.approx(2.21, abs=1e-6)
+
+
+@pytest.mark.parametrize("h", [0.1, 1.0, 5.0])
+def test_a_cycle_of_two_events_is_not_a_slide_at_any_step(h: float) -> None:
+    """F7-REVIEW-B, B4: x' = d with d := -1 at x = 1 and +1 at x = 0, from 0.5: 40 firings in 40 s,
+    1 s apart. At 5 s each one ends a step."""
+    problem = SpecProblem(["x"], [("rx", lambda x, p: p["d"] + 0.0 * x["x"], "x")], {"d": 1.0})
+    given = loop_problem(
+        problem,
+        40.0,
+        events=[
+            Event("full", "high", "rising", 0, (EventAction("assign", "d", -1.0),)),
+            Event("empty", "low", "falling", 0, (EventAction("assign", "d", 1.0),)),
+        ],
+        outputs=[output("high", lambda x, p: x["x"] - 1.0), output("low", lambda x, p: x["x"])],
+        states=[real("d", 1.0)],
+    )
+    result = run(given, opened(problem, {"x": 0.5}), StepSettings(h))
+    assert result.end is None
+    assert [record.t for record in result.groups] == pytest.approx([k + 0.5 for k in range(40)])
+
+
+def test_an_event_that_another_one_prevents_is_not_recorded() -> None:
+    """x' = v. The event at x = 0.3 stops x, so the one at 0.7, found past it in the same trial,
+    does not happen."""
+    problem = SpecProblem(["x"], [("rx", lambda x, p: p["v"] + 0.0 * x["x"], "x")], {"v": 1.0})
+    given = loop_problem(
+        problem,
+        2.0,
+        events=[
+            Event("a", "g_a", "rising", 0, (EventAction("assign", "v", 0.0),)),
+            Event("b", "g_b", "rising", 0, ()),
+        ],
+        outputs=[
+            output("g_a", lambda x, p: x["x"] - 0.3),
+            output("g_b", lambda x, p: x["x"] - 0.7),
+        ],
+        states=[real("v", 1.0)],
+    )
+    result = run(given, opened(problem, {"x": 0.0}), StepSettings(1.0))
+    assert result.end is None and sequence(result) == [["a"]]
+
+
+def test_a_bounded_column_against_its_row_ends_the_run() -> None:
+    """w = 0.5 - x with w >= 0 and x' = 1: past x = 0.5 the bound holds w, not its row.
+    No outlet and no event is there to say what happens."""
+    problem = SpecProblem(
+        ["x", "w"],
+        [
+            ("rx", lambda x, p: p["v"] + 0.0 * x["x"], "x"),
+            ("rest", lambda x, p: x["w"] + x["x"] - 0.5, None),
+        ],
+        {"v": 1.0},
+        lower={"w": 0.0},
+    )
+    given = loop_problem(problem, 2.0)
+    result = run(given, opened(problem, {"x": 0.0, "w": 0.5}), StepSettings(0.4))
+    assert result.end is not None
+    assert (result.end.code, result.end.params["reason"]) == ("time_step_refused", "below_bound")
+    assert [row.t for row in result.rows] == [0.0, 0.4]
+
+
+@pytest.mark.parametrize("witness", [None, "another phase"])
+def test_a_prescribed_set_is_tested_at_the_end_of_its_first_step(witness: str | None) -> None:
+    """With a witness the step is not made and the point opens by its flash there."""
+    model = SimpleNamespace(stability=lambda point, given: SimpleNamespace(witness=witness))
+    problem = SimpleNamespace(model=model, point_inputs=lambda point, x: (float(x[0]),))
+    state = SimpleNamespace(problem=problem, unproven={"p"})
+    search = StepSearch(cast(Any, state), cast(Any, None), bdf(1), F7_DYNAMIC_V1.locator)
+    trial = cast(Any, SimpleNamespace(solved=SimpleNamespace(x=np.array([3.0]))))
+    found = search._proven(Found(trial, 1))
+    if witness is None:
+        assert found.trial is trial and found.reopen is None
+    else:
+        assert found.trial is None and found.reopen == Reopen("kernel", {"p": (3.0,)})
+
+
+def _tied(row: Any, k: float) -> RunResult:
+    """x' = 1, y = x and `row` for z; an event writes k at x = 0.3."""
+    problem = SpecProblem(
+        ["x", "y", "z"],
+        [
+            ("rx", lambda x, p: 1.0 + 0.0 * x["x"], "x"),
+            ("same", lambda x, p: x["y"] - x["x"], None),
+            ("tie", row, None),
+        ],
+        {"k": 1.0},
+    )
+    writes = Event("a", "g_a", "rising", 0, (EventAction("assign", "k", k),))
+    given = loop_problem(
+        problem,
+        1.0,
+        events=[writes],
+        outputs=[output("g_a", lambda x, p: x["x"] - 0.3)],
+        states=[real("k", 1.0)],
+    )
+    return run(given, opened(problem, {"x": 0.0, "y": 0.0, "z": 0.0}), StepSettings(0.25))
+
+
+@pytest.mark.parametrize(
+    ("row", "named"),
+    [
+        (lambda x, p: p["k"] * (x["z"] - x["y"]), "tie"),
+        (lambda x, p: p["k"] * x["z"] - x["y"], "same, tie"),
+    ],
+    ids=["holds", "fails"],
+)
+def test_a_block_that_an_event_makes_singular_ends_the_run_by_its_cause(
+    row: Any, named: str
+) -> None:
+    """F7-REVIEW-B, B3. With k = 0 the first row holds for every z, so the held solve converges; the
+    second for none, so the solve fails on the singular matrix."""
+    result = _tied(row, 0.0)
+    assert result.end is not None
+    assert (result.end.code, dict(result.end.params)) == ("dae_index_unsupported", {"rows": named})
+    assert result.rows[-1].t == pytest.approx(0.3, abs=1e-6)
+
+
+def test_a_block_that_an_event_makes_nearly_singular_is_noted() -> None:
+    result = _tied(lambda x, p: p["k"] * (x["z"] - x["y"]), 3e-9)
+    assert result.end is None
+    ((at, notice),) = result.limitations
+    assert result.groups[0].limitation == notice and at == result.groups[0].t
+    assert notice.code == "dae_index_near_singular"
+    assert 1e-9 < float(notice.params["rcond"]) < 1e-8
+    assert _tied(lambda x, p: p["k"] * (x["z"] - x["y"]), 0.5).limitations == []
 
 
 # -- inputs ----------------------------------------------------------------------------------------

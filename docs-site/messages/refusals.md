@@ -797,6 +797,28 @@ Attribute psd of substream solid in definition slurry is declared more than once
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#attribute_redundant
 ```
 
+<a id="balance_source_unexplained"></a>
+
+## `balance_source_unexplained`: A held amount changed without a cause
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The amount &lt;column&gt; changed by more than its connections carried.
+- **Why:** The unit has no reactions, so only the streams that enter and leave it can change what it holds. In this run the balance equation of the unit and its declared connections disagree. That is a fault in the unit model, not in the flowsheet. OpenFlowsheet stops the run and keeps the results up to that moment.
+- **Do:** Report the fault with the flowsheet and the scenario. Do not use the results of this unit.
+- **Parameters:** `column` (text)
+
+Example:
+
+```text
+The amount drum@mixed#cv~N[H2O] changed by more than its connections carried.
+  Why:     The unit has no reactions, so only the streams that enter and leave it can change what it holds. In this run the balance equation of the unit and its declared connections disagree. That is a fault in the unit model, not in the flowsheet. OpenFlowsheet stops the run and keeps the results up to that moment.
+  Do:      Report the fault with the flowsheet and the scenario. Do not use the results of this unit.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    balance_source_unexplained (openflowsheet explain balance_source_unexplained)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#balance_source_unexplained
+```
+
 <a id="basis_mismatch"></a>
 
 ## `basis_mismatch`: Basis mismatch

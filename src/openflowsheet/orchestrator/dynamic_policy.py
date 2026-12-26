@@ -70,9 +70,11 @@ class Locator:
     leaving_fraction: float = 1e-10
     #: The part of the total an appearing phase opens with.
     seed_fraction: float = 1e-9
-    #: `event_chattering`: so many firings in a row, each within so many accepted steps.
+    #: `event_chattering`: so many firings in a row, each within so many accepted steps and within
+    #: so many smallest steps or `slide_factor` tau_ev of the last.
     slide_firings: int = 5
     slide_steps: int = 3
+    slide_factor: float = 10.0
 
 
 @dataclass(frozen=True)

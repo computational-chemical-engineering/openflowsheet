@@ -51,9 +51,6 @@ SMALLEST: Final = sys.float_info.min
 _LOST: Final = 1e3
 #: A flow below this part of `SMALLEST` is a remainder of rounding.
 _NO_FLOW: Final = 1e-12
-#: A flow held on its bound against its row by more than this, scaled, has turned round. At the
-#: event that closes a valve it is what tau_loc leaves.
-_REVERSED: Final = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,11 +81,6 @@ class Solved:
     iterations: int
     underflow: tuple[str, ...]
     held_back: tuple[tuple[str, float], ...] = ()
-
-    @property
-    def reversed(self) -> tuple[str, ...]:
-        """The columns of `held_back` whose flow has turned round."""
-        return tuple(name for name, size in self.held_back if size > _REVERSED)
 
 
 class Corrector:
