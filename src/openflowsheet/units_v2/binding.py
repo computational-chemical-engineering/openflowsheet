@@ -685,7 +685,10 @@ def _owned_variables(
                 found = BoundConnection(connection["id"], None, ())
                 ports.setdefault(connection[end]["port"], []).append(found)
     try:
-        unit = builder({n: parameter_value(n, e) for n, e in instance["parameters"].items()})
+        declared = {p["name"]: p["quantity_kind"] for p in manifest.get("parameters") or ()}
+        unit = builder(
+            {n: parameter_value(n, e, declared.get(n)) for n, e in instance["parameters"].items()}
+        )
         components = [entry["id"] for entry in document["component_set"]["components"]]
         binding = UnitBinding(
             instance["id"],

@@ -17,6 +17,8 @@
 # Pinned at 0.6.0's cut commit K3 as `v0.6-envelope-1`, release 0.6.0 (release procedure §7.1, R-1070); returned to the
 # working form by the first D2.4 change after the tag (release procedure §7.4, R-460).
 # Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1`, release 0.7.0 (release procedure §7.1).
+# Pinned at 0.7.1's cut commit K3 as `v0.7-envelope-2`, release 0.7.1, straight from 0.7.0's pin (a patch release on
+# its own branch, R-1200, R-1201; release procedure §17.9).
 #
 # Machine-readable source of `docs/support-matrix.md`, which `scripts/t08_support_matrix.py --emit`
 # renders and `--check` holds to this file byte for byte (T08.A23). `--check` also compares the
@@ -12530,3 +12532,21 @@ harvest:
   to:
   - L-X13-1
   note: "no empirical validation of the reactors"
+- manifest: evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/manifest.json
+  item: limitations[0]
+  sha256: b18417241ee5486ed354645f133e3e6e1b113b52c7b61a2d00a2ca78ac11fbd3
+  class: P
+  to: []
+  note: 'provenance note: REL070''s evidence class (verification at C; self-generated records are regression evidence, not validation)'
+- manifest: evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/manifest.json
+  item: limitations[1]
+  sha256: 3d54acd4263656f047946333e0920c4c2c2810b07bd8695af291cf61bccbc549
+  class: P
+  to: []
+  note: 'process note: REL070''s manifest was not harvested into v0.7-envelope-1 (RP §5.2); this harvest, at 0.7.1''s envelope, takes it'
+- manifest: evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/manifest.json
+  item: limitations[2]
+  sha256: fc5053d8a9bea4e14b202fb19710a95d08314905597db7faa19eb19f091eac50
+  class: P
+  to: []
+  note: 'release-candidate item: step 18 (release_gate.py --line 0.7 --rc C) is judged from its output in the build log (R-914, RP §6.8)'

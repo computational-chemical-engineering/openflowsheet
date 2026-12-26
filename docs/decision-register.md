@@ -22250,3 +22250,45 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Open: X13-A48-CONVERGES and X13-J2-BY-LUCK.** Two more tests that rounding decides, found by running the other rows of ruling 13 (2 and 1 of 42 runs); each has a default statement in ruling 15. Not repaired: the order's token limit.
 
 **Open: X13-TWO-NOTICES.** A failed run of such a tank also gives `steady_state_not_found(R, flowsheet)`, whose advice does not fit. Default: a small build-lane order; 0.8.0's X13 stays.
+
+## R-1200: a patch release after `main` has moved on is cut, gated and dispatched from its own branch and tag (RP amendment A-16) (2026-12-25)
+
+| | |
+| --- | --- |
+| Date | 2026-12-25 |
+| Decided by | the user, that 0.7.1 is prepared from v0.7.0 with the quantity-kind repair (Decision Desk card `ofs-08-patch-071`, choice A); the orchestrator, the route (`docs/briefs/LINE08-REL071-K3.md`, task 1) |
+| Normative text | `docs/derivations/release-procedure.md` §17.9 (A-16), pointers in §5.1 and §7.4; `docs/RELEASING.md` "Patch releases after `main` has moved on" |
+| Evidence | `docs/REL071_DECISIONS.md` |
+| Affected packages | REL071 (0.7.1); every later patch release of a line that `main` has left |
+
+**Decision.** The release branch starts at the tag of the line's last release and plays `main`'s part in RP §5.1. The dry
+run is dispatched from the branch. The tag is set on the same commit and the release workflow is dispatched from the tag.
+After the release the branch is merged into `main`, which keeps its version, its working envelope and its re-taken records.
+
+**Why.** `main` declares `0.8.0.dev0` since 0.7.0's release, so C cannot be merged into it before the dispatch, and it
+cannot stop taking D2.4 changes. The environment `pypi` admits `main` and tags `v*` only.
+
+**Rejected.** Releasing from `main` (ships unreleased work); setting `main` back for the cut; admitting release branches in
+the environment `pypi`.
+
+**What would reopen it.** A change to the environment's rules, or a workflow that starts on a pushed tag.
+
+## R-1201: 0.7.1 is a patch release on the 0.7 line with evidence package REL071; `packages` is unchanged (REL071) (2026-12-25)
+
+(2026-12-25; REL071; decided by the user that 0.7.1 is prepared, card `ofs-08-patch-071` A, and by the orchestrator for the
+line file, `docs/briefs/LINE08-REL071-K3.md` task 2. Normative text: `release/lines/0.7.json`. Evidence:
+`docs/REL071_DECISIONS.md`.)
+
+**Decision.** `covers` admits 0.7.1 and its b and rc forms besides 0.7.0's. `evidence_package`, `verdict_document` and
+`rc_record` are REL071's (RP.L11 as amended by A-14, R-1069). The envelope is `v0.7-envelope-2`, because its content differs
+from 0.7.0's. `packages`, `required_adrs`, the claim set, the clause, the gates, `rc_items` and the registered phrases are
+0.7.0's unchanged.
+
+**Why `packages` is unchanged.** The repair (a parameter's quantity is of its declared kind and dimension) is two commits and
+no work package, so it has no manifest of its own. Its evidence is `tests/f6/test_line08_kind.py`, the full suite at the
+cut, and the release manifest at C.
+
+**Rejected.** *A package with its own manifest for the repair*: RP asks for none, and X32's precedent (0.5.1) was a package
+that existed already. *Keep REL070*: RP.S22 fails, because `evidence/REL070/` holds 0.7.0's records.
+
+**What would reopen it.** A second change in 0.7.1.

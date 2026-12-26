@@ -1,8 +1,8 @@
 """RP.S17 (`docs/derivations/release-procedure.md`; RP §9.2 step 3): the ledger
 `docs/requirements.yaml` after the 0.7.0 verdicts, in the pattern of `tests/test_rel060_ledger.py`.
 
-For the seventeen gates the 0.7 line's gate set claims (`release/lines/0.7.json` in the working
-tree: REL070), read by `scripts/release_gate.py`'s own loader, the ledger's verdict equals
+For the seventeen gates the 0.7 line's gate set claims (`release/lines/0.7.json` as tagged
+`v0.7.0`), read by `scripts/release_gate.py`'s own loader, the ledger's verdict equals
 the verdict document's (`docs/reviews/REL070-verdicts.md`, read by the engine's parser as the gate
 reads it). At C2 = `60a3cd7a` that is 15 PASS, V14 FAIL (V14 (b)) and X31 FAIL (X31 (c)), as 0.6.0
 released them, so the ledger moves no verdict against 0.6.0's released ledger. Every cited manifest
@@ -31,13 +31,19 @@ C = "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d"
 #: The commit tagged `v0.6.0` (`git rev-list -n1 v0.6.0`; `tests/test_v02_main_version.py`).
 RELEASE_0_6_0_COMMIT = "a663d95108fbd2c263c23d8259d770e7c591375b"
 
+#: The commit tagged `v0.7.0` (`git rev-list -n1 v0.7.0`). The 0.7 line file is read there: 0.7.1
+#: (REL071, R-1201) names its own verdicts and RC record in the same line file.
+RELEASE_0_7_0_COMMIT = "2587057879fb7093b5ddaaed9cd6c19906836d11"
 
-def read(path: str) -> bytes | None:
-    file = REPO_ROOT / path
-    return file.read_bytes() if file.is_file() else None
+
+def read_at_0_7_0(path: str) -> bytes | None:
+    shown = subprocess.run(
+        ["git", "show", f"{RELEASE_0_7_0_COMMIT}:{path}"], cwd=REPO_ROOT, capture_output=True
+    )
+    return shown.stdout if shown.returncode == 0 else None
 
 
-GATE_SET = release_gate.load_line("0.7", read).gate_set
+GATE_SET = release_gate.load_line("0.7", read_at_0_7_0).gate_set
 VERDICTS = REPO_ROOT / GATE_SET.verdict_document
 
 
