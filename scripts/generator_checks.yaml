@@ -1359,6 +1359,7 @@ checks:
       - benchmarks/f2/numerical_policy_external.yaml
       - benchmarks/f3/numerical_policy_external.yaml
       - benchmarks/f6/numerical_policy_external.yaml
+      - benchmarks/f7/numerical_policy_external.yaml
       - benchmarks/f8/numerical_policy_external.yaml
       - benchmarks/k04/reference_values.yaml
       - benchmarks/m02/numerical_policy_external.yaml

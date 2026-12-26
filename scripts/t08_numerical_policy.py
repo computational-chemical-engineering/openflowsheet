@@ -73,6 +73,8 @@ ADDENDA: Final = (
     ROOT / "benchmarks" / "f8" / "numerical_policy_external.yaml",
     # F6 (ADR 0065 D2, D3): the v2 manifest and the unit declaration (F6 decision WO1-7).
     ROOT / "benchmarks" / "f6" / "numerical_policy_external.yaml",
+    # F7 (ADR 0066 D13, D14): the trajectory's manifest and the checkpoints (F7-WO8).
+    ROOT / "benchmarks" / "f7" / "numerical_policy_external.yaml",
 )
 #: M04: the addendum that classifies the M04 schemas' digests, beside M02's.
 SURROGATE: Final = ROOT / "benchmarks" / "m04" / "numerical_policy_surrogate.yaml"
