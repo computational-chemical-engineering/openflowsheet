@@ -266,6 +266,16 @@ ADMINISTRATION_SCALARS = frozenset(
         ("set_ambient_pressure", "value"),
     }
 )
+#: F7 (ADR 0066 D11, DECISION F7-WO7b-Q26): the declared length of the checkpoint artifact that a
+#: resumed run names, a member of the artifact reference. No kind has a checkpoint schema yet, so
+#: `resume_from` is refused `checkpoint_unsupported`; TX-WO7 builds resume and must keep the number
+#: out of every state.
+CHECKPOINT_SCALARS = frozenset(
+    {
+        ("submit_job", "body/resume_from/size_bytes"),
+        ("submit_run", "resume_from/size_bytes"),
+    }
+)
 #: F3 (ADR 0061 D7; ADR 0061, section 'F3 ruling round 2 applied: fix round 3'; R-1058): a
 #: reaction's stoichiometry, checked by `validate_record`, never solved. X06 (R-1075): a
 #: registered solve policy's `scales`, a map of registered quantity kind to a positive constant.
@@ -465,6 +475,8 @@ def test_t07_q26_no_external_state() -> None:
     operations = {operation for operation, _ in ADMINISTRATION_SCALARS}
     assert {s for s in scalars if s[0] in operations} == ADMINISTRATION_SCALARS
     scalars -= ADMINISTRATION_SCALARS
+    assert {s for s in scalars if "resume_from" in s[1]} == CHECKPOINT_SCALARS
+    scalars -= CHECKPOINT_SCALARS
     names = {path.split("/")[-1] for _, path in scalars}
     assert names == {
         "wall_time_s",  # under `budgets`

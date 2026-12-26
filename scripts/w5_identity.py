@@ -211,6 +211,10 @@ def measure_facts(root: Path, legacy: Path | None, core: Path | None) -> Facts:
     std_table = getattr(registry_builtin, "STD_TABLE", None)
     if std_table is not None:
         held["std"] = std_table
+    # F7 (ADR 0066 D10, F7-WO7a): likewise runs.json, the run kinds and solver routes.
+    runs_table = getattr(registry_builtin, "RUNS_TABLE", None)
+    if runs_table is not None:
+        held["runs"] = runs_table
     implementation: dict[str, list[str]] = {}
     for name, path in held.items():
         for row in json.loads(Path(path).read_text(encoding="utf-8")):
