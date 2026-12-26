@@ -11,11 +11,12 @@ import numpy as np
 import pytest
 from document_support import REVISION, SCENARIO, bound, changed
 from drum_runs import AMOUNT, DUTY, ENERGY, INTEGRAL, at_rest, feed
-from loop_support import bdf
+from loop_support import SpecProblem, bdf, loop_problem, opened
 
 from openflowsheet.application.v2_dynamic import TimedProblem
 from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.dynamic.formula import BDF_FIXED1
+from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.opening import open_run
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 from openflowsheet.dynamic.zero_passing import Passage, zeros_passed
@@ -150,6 +151,51 @@ def test_the_zero_goes_down_a_chain_in_any_order() -> None:
 def test_a_problem_without_forms_has_nothing_to_pass() -> None:
     x = np.array([0.0, 1e-28])
     assert zeros_passed(SimpleNamespace(), x) is x
+
+
+def test_a_step_and_a_held_solve_pass_the_zero_on() -> None:
+    """N' = f - N with a stop of f at 1 s. y = z + 1e-3 stands in for the rounding of a flow whose
+    inlet z is 0: every state after the start has y at 0, those of the steps and the re-initialised
+    one alike. The step's new N comes from the rate f - N - y with y at 0, as the ledger does."""
+    problem = SpecProblem(
+        ["N", "z", "y"],
+        [
+            ("hold", lambda x, p: p["f"] - x["N"] - x["y"], "N"),
+            ("inlet", lambda x, p: x["z"] * 1.0, None),
+            ("outlet", lambda x, p: x["y"] - x["z"] - 1e-3, None),
+        ],
+        {"f": 1.0},
+    )
+    problem.without_flow = (_passage("u", [1], [2]),)
+    stop = TimeInput("f", "piecewise_constant", (1.0,), (1.0, 0.0))
+    given = loop_problem(problem, 2.0, inputs=[stop])
+    start = opened(problem, {"N": 0.5, "z": 0.0, "y": 1e-3})
+    result = run(given, start, StepSettings(0.5))
+    assert result.end is None
+    first, *rows = result.rows
+    assert first.x[2] == 1e-3
+    assert [row.order for row in rows] == [1, 1, 0, 1, 1]
+    assert [row.x[2] for row in rows] == [0.0] * 5
+    before, after = 0.5, []
+    for f in (1.0, 1.0, 0.0, 0.0):
+        before = (before + 0.5 * (f - 1e-3)) / 1.5 + 0.5 * 1e-3
+        after.append(before)
+    held = [row.x[0] for row in rows if row.order]
+    assert held == pytest.approx(after, rel=1e-14)
+
+
+def test_a_specified_start_passes_the_zero_on() -> None:
+    """The integral stands in for an inlet at 0 and the vapour's sink for an outlet."""
+    found = bound(_revision(()), changed(SCENARIO, [("/t_end", 20.0), ("/inputs", [])]))
+    problem: Any = found.problem
+    state, at = at_rest(found), problem.variable_ids.index
+    x = np.array([state[v] for v in problem.variable_ids])
+    held = {name: state[name] for name in (AMOUNT, ENERGY, INTEGRAL)}
+    given = problem, found.spec.differential_map, found.policy.solve, x, held
+    flow = at("V@mixed~n[H2O]")
+    assert open_run(*given).x[flow] == pytest.approx(40.0)
+    problem.without_flow = (_passage("u", [at(INTEGRAL)], [flow]),)
+    assert open_run(*given).x[flow] == 0.0
 
 
 def test_which_units_pass_a_zero_on() -> None:
