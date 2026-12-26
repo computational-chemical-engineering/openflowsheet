@@ -816,10 +816,23 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
     closes: ['review of the step loop, events, ledger']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 211
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-REVIEW-B.md'
+    judgment: 'docs/LINE08_DECISIONS.md:259'
+    merge: null
+    note: 'before the merge of wp/F7'
+  - id: 'F7-FIX-C'
+    aliases: []
+    package: 'F7'
+    source: 'docs/reviews/LINE08-F7-review-B.md (wp/F7)'
+    closes: ['B1 to B6, B8 and the rulings of F7-REVIEW-B']
+    lane: Opus
+    status: briefed
+    order: 213
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-C.md'
     judgment: null
     merge: null
     note: 'before the merge of wp/F7'
@@ -1115,7 +1128,7 @@ workorders:
     source: 'docs/design/TX-design.md section 11 (R5)'
     closes: ['decides whether TX-WO2d builds S_g']
     lane: Opus
-    status: briefed
+    status: running
     order: 193
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2f.md'
