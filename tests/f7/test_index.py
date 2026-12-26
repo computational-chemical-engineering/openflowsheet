@@ -5,7 +5,7 @@ the steady start of a tank, the rule for naming free columns, and the cache by s
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final, cast
@@ -116,11 +116,11 @@ def test_the_registered_vessels(case: str) -> None:
     error = abs(found.rcond_1 / expected - 1.0)
     print(f"\n({case}) rcond1 {found.rcond_1:.12e}, off by {error:.1e}")
     assert error <= 1e-9
-    assert (found.near_singular, found.near_threshold) == (limited, flagged)
-    assert (found.limitation is not None) == limited
-    if found.limitation is not None:
-        assert found.limitation.code == "dae_index_near_singular"
-        assert float(found.limitation.params["rcond"]) == pytest.approx(expected, rel=1e-3)
+    assert (found.near_singular, found.near_threshold) == (limited, flagged) and not found.singular
+    assert (found.notice is not None) == limited
+    if found.notice is not None:
+        assert found.notice.code == "dae_index_near_singular"
+        assert float(found.notice.params["rcond"]) == pytest.approx(expected, rel=1e-3)
     assert guard.check_algebraic(np.zeros(4)) == found  # none is refused
     if alpha == 0.0:  # the closed form
         exact = kappa * S_P / (1.0 + kappa * S_P * P0 * V0 / (CP * S_T))
@@ -154,61 +154,122 @@ def test_an_exactly_singular_block_is_refused() -> None:
     guard = _guard(problem, pairs)
     guard.check_structure(())
     assert guard.algebraic_condition(np.zeros(3)).rcond_1 is None
-    with pytest.raises(IndexRefusedError) as refused:
-        guard.check_algebraic(np.zeros(3))
-    assert refused.value.coded.code == "dae_index_unsupported"
-    assert dict(refused.value.coded.params) == {"rows": "first, second"}
-    assert refused.value.from_rank
+    for check in (guard.check_algebraic, guard.check_restart):
+        with pytest.raises(IndexRefusedError) as refused:
+            check(np.zeros(3))
+        assert refused.value.coded.code == "dae_index_unsupported"
+        assert dict(refused.value.coded.params) == {"rows": "first, second"}
+        assert refused.value.from_rank
 
 
 def test_a_nearly_singular_block_keeps_the_notice() -> None:
     problem, pairs = _two_that_read_one_sum(1e-9)
     found = _guard(problem, pairs).check_algebraic(np.zeros(3))
     assert found.rcond_1 is not None and 0.0 < found.rcond_1 < 1e-8
-    assert found.limitation is not None
-    assert found.limitation.code == "dae_index_near_singular"
+    assert found.notice is not None
+    assert found.notice.code == "dae_index_near_singular"
 
 
-def test_a_dependent_row_is_refused_after_rounding() -> None:
-    """FINDING F7-FIX-A-5: a row that is a combination of others is no longer exactly so once it is
-    rounded, and most such blocks have an estimate; the smallest pivot is then only rounding."""
+def dependent_blocks(times: float = 1.0) -> Iterator[tuple[np.ndarray, set[int]]]:
+    """40 random blocks whose last row is a rounded combination of three others, `times` it, and
+    the rows that depend on each other."""
     drawn = np.random.default_rng(20261226)
-    estimates = []
     for size in (4, 9, 20, 37) * 10:
         block = drawn.uniform(-1.0, 1.0, (size, size))
         others = drawn.choice(size - 1, 3, replace=False)
-        block[-1] = drawn.uniform(-1.0, 1.0, 3) @ block[others]
-        names = [str(k) for k in range(size)]
-        guard = _guard(_linear(block, names, names), ())
-        guard.check_structure(())
-        estimates.append(guard.algebraic_condition(np.zeros(size)).rcond_1)
-        with pytest.raises(IndexRefusedError) as refused:
-            guard.check_algebraic(np.zeros(size))
-        assert refused.value.coded.code == "dae_index_unsupported" and refused.value.from_rank
-        rows = set(refused.value.coded.params["rows"].split(", "))
-        assert rows == {names[-1], *(names[k] for k in others)}
+        block[-1] = times * (drawn.uniform(-1.0, 1.0, 3) @ block[others])
+        yield block, {size - 1, *(int(k) for k in others)}
+
+
+def _judged(block: np.ndarray) -> IndexGuard:
+    """The guard of a block without differential pairs, its structure checked."""
+    names = [str(k) for k in range(len(block))]
+    guard = _guard(_linear(block, names, names), ())
+    guard.check_structure(())
+    return guard
+
+
+def _refused_rows(check: Callable[[np.ndarray], object], size: int) -> list[int]:
+    with pytest.raises(IndexRefusedError) as refused:
+        check(np.zeros(size))
+    assert refused.value.coded.code == "dae_index_unsupported" and refused.value.from_rank
+    return [int(row) for row in refused.value.coded.params["rows"].split(", ")]
+
+
+@pytest.mark.parametrize("times", [1.0, 1e-12])
+def test_a_dependent_row_is_refused_after_rounding(times: float) -> None:
+    """FINDING F7-FIX-A-5: a row that is a combination of others is no longer exactly so once it is
+    rounded, and most such blocks have an estimate; the smallest pivot is then only rounding. R4-2:
+    also where the row is small, at t0 and at a restart."""
+    estimates = []
+    for block, dependent in dependent_blocks(times):
+        guard, size = _judged(block), len(block)
+        estimates.append(guard.algebraic_condition(np.zeros(size)).own_rcond_1)
+        for check in (guard.check_algebraic, guard.check_restart):
+            assert set(_refused_rows(check, size)) == dependent
     seen = [found for found in estimates if found is not None]
     print(f"\n{len(seen)} of {len(estimates)} have an estimate, at most {max(seen):.1e}")
     assert len(seen) > 5 and 0.0 < max(seen) < 1e-16
 
 
+def flow_chain(e: float) -> np.ndarray:
+    """R4-1: four units in a row, columns (n, h, T) of each; n_i - n_(i-1), then
+    0.3 n_i + e h_i - e h_(i-1), then h_i - T_i. Lower block triangular with determinant e^4: sound
+    for every flow e > 0."""
+    block = np.zeros((12, 12))
+    for n in range(0, 12, 3):
+        block[n, n], block[n + 1, n : n + 2], block[n + 2, n + 1 : n + 3] = 1.0, [0.3, e], [1, -1]
+        if n:
+            block[n, n - 3], block[n + 1, n - 2] = -1.0, -e
+    return block
+
+
+@pytest.mark.parametrize("e", [1e-6, 1e-9, 1e-12, 1e-14, 1e-200])
+def test_a_flow_with_a_temperature_difference_is_sound(e: float) -> None:
+    """R4-1. The notice stays: the solves hardly determine the enthalpies."""
+    guard = _judged(flow_chain(e))
+    found = guard.check_algebraic(np.zeros(12))
+    print(f"\n{e:.0e}: fixed {found.rcond_1}, own {found.own_rcond_1:.2e}, {found.notice}")
+    assert found.own_rcond_1 is not None and 1e-2 <= found.own_rcond_1 <= 1e-1
+    assert guard.check_restart(np.zeros(12)) == found.notice
+    assert (found.notice is None) == (e == 1e-6)
+    if e == 1e-6:
+        assert found.rcond_1 == pytest.approx(5.43e-8, rel=1e-2)
+
+
+def test_only_the_defect_is_named() -> None:
+    """R4-3: the sound chain at a small flow beside a singular block."""
+    block = np.zeros((17, 17))
+    block[:12, :12] = flow_chain(1e-12)
+    beside = np.random.default_rng(20261226).uniform(-1.0, 1.0, (5, 5))
+    beside[-1] = 0.3 * beside[0] - 0.7 * beside[1]
+    block[12:, 12:] = beside
+    assert _refused_rows(_judged(block).check_algebraic, 17) == [12, 13, 16]
+
+
 def test_the_limit_of_a_singular_block() -> None:
-    at, below = BlockCondition(1e-15), BlockCondition(np.nextafter(1e-15, 0.0))
-    assert at.limitation is not None and not at.singular
-    assert below.singular and below.limitation is None and below.near_singular
+    """The estimate in the block's own scales decides, whatever the other one is."""
+    at, below = BlockCondition(1e-20, 1e-15), BlockCondition(1.0, np.nextafter(1e-15, 0.0))
+    assert not at.singular and at.notice is not None
+    assert below.singular and below.notice is None
+    assert BlockCondition(1e-20, None).singular and BlockCondition(1e-20, None).notice is None
+
+
+def test_a_sound_block_without_an_estimate_in_the_fixed_scales_has_the_notice() -> None:
+    notice = BlockCondition(None, 0.5).notice
+    assert notice is not None and dict(notice.params) == {"rcond": "0.000e+00"}
 
 
 def test_the_threshold_and_the_ends_of_its_band() -> None:
-    assert not BlockCondition(1e-8).near_singular
-    assert BlockCondition(np.nextafter(1e-8, 0.0)).near_singular
-    assert (
-        BlockCondition(1.0000001e-9).near_threshold and BlockCondition(0.9999999e-7).near_threshold
-    )
-    assert not BlockCondition(0.99e-9).near_threshold
-    assert not BlockCondition(1.01e-7).near_threshold
-    singular = BlockCondition(None)
-    assert singular.near_singular and not singular.near_threshold
-    assert singular.limitation is None  # it is refused
+    def fixed(rcond: float | None) -> BlockCondition:
+        return BlockCondition(rcond, 1.0)
+
+    assert not fixed(1e-8).near_singular
+    assert fixed(np.nextafter(1e-8, 0.0)).near_singular
+    assert fixed(1.0000001e-9).near_threshold and fixed(0.9999999e-7).near_threshold
+    assert not fixed(0.99e-9).near_threshold
+    assert not fixed(1.01e-7).near_threshold
+    assert fixed(None).near_singular and not fixed(None).near_threshold
 
 
 # -- the tank ---------------------------------------------------------------------------------

@@ -7,13 +7,15 @@ from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "f6")]
 
+from drum_runs import drum, drum_run, feed  # type: ignore[import-not-found]  # noqa: E402
+from loop_support import SpecProblem  # type: ignore[import-not-found]  # noqa: E402
 from tank_support import POLICY, VOLUME, TankCase  # type: ignore[import-not-found]  # noqa: E402
 from test_entering import _at, _evaluated, _model  # type: ignore[import-not-found]  # noqa: E402
 from test_index import ValveTank  # type: ignore[import-not-found]  # noqa: E402
@@ -27,6 +29,7 @@ from openflowsheet.dynamic.opening import (  # noqa: E402
     no_derivatives,
     open_run,
 )
+from openflowsheet.dynamic.stepper import StepSettings  # noqa: E402
 
 CASE = ("C5", 1)
 
@@ -170,7 +173,7 @@ def test_a_start_with_an_exactly_singular_block_is_refused(
     estimate is replaced; that the estimate and the rows are right is `test_index.py`'s."""
     case, start, state = _case(_tank(), "duty", "flow")
     held = {pair.column: state[pair.column] for pair in _pairs(case)}
-    monkeypatch.setattr(index, "_condition", lambda block: index.BlockCondition(None))
+    monkeypatch.setattr(index, "_condition", lambda block: index.BlockCondition(None, None))
     with pytest.raises(OpeningRefusedError) as refused:
         open_run(case.problem, _pairs(case), POLICY, start, held)
     assert refused.value.coded.code == "dae_index_unsupported"
@@ -198,3 +201,46 @@ def test_a_start_that_no_point_opens_at_fails() -> None:
     with pytest.raises(OpeningFailedError) as failed:
         open_run(case.problem, _pairs(case), POLICY, start)
     assert failed.value.record.outcome == "EVALUATION_ERROR"
+
+
+# -- F7 rulings R4-6: a small flow ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("flow", [1e-12, 1e-9, 1e-6])
+def test_a_start_at_a_small_flow_opens_and_runs(flow: float) -> None:
+    """The drum with its feed at `flow`, mol/s, from the first instant. The algebraic block is
+    sound; in the fixed scales its estimate is as small as the flow, and that is the notice."""
+    found = drum(0.5, [feed((2.0,), (flow, flow))], 4.0)
+    _, result = drum_run(found, StepSettings(1.0))
+    assert result.end is None and result.rows[-1].t == 4.0
+    at, notice = result.limitations[0]
+    assert (at, notice.code) == (0.0, "dae_index_near_singular")
+    assert float(notice.params["rcond"]) == pytest.approx(8.8e-4 * flow, rel=1e-2)
+    parts = [e["closure"] / e["throughput"] for e in result.ledger_document()["balances"]]
+    print(f"\n{flow:.0e} mol/s: {notice.params['rcond']}, closure {max(map(abs, parts)):.1e}")
+    assert max(map(abs, parts)) <= 1e-13
+
+
+@pytest.mark.parametrize("flow", [1e-12, 1.0])
+def test_a_steady_start_at_a_small_flow_is_undetermined(flow: float) -> None:
+    """T' = n (300 K - T) with n = `flow`, T in units of 100 K. At 1e-12 every T passes the solve's
+    tolerance, so the state would be the guess: F is judged in the fixed scales, those of the
+    solve."""
+    problem = SpecProblem(
+        ["T", "n"],
+        [
+            ("heat", lambda x, p: x["n"] * (300.0 - x["T"]), "T"),
+            ("flow", lambda x, p: x["n"] - p["flow"], None),
+        ],
+        {"flow": flow},
+        scales={"T": 100.0},
+    )
+    guard = index.IndexGuard(cast(Any, problem), problem.pairs)
+    x = np.array([300.0, flow])
+    if flow == 1.0:
+        assert not guard.check_steady_start((), x).near_singular
+        return
+    with pytest.raises(index.IndexRefusedError) as refused:
+        guard.check_steady_start((), x)
+    assert refused.value.coded.code == "initial_state_undetermined"
+    assert dict(refused.value.coded.params) == {"columns": "T"}

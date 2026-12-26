@@ -131,7 +131,7 @@ def run(
     first = HistoryRow(given.spec.horizon.t0, 0, opening.x, np.zeros((2, len(given.balances))))
     loop = _Loop(given, first, opening.record.signature, settings, on_row, checkpoints)
     if opening.record.algebraic is not None:
-        loop.result.opened_near_singular = opening.record.algebraic.limitation
+        loop.result.opened_near_singular = opening.record.algebraic.notice
     loop.on_row(loop.state)
     return loop.run(loop.regroup.at_start)
 
