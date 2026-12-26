@@ -229,12 +229,16 @@ class StepSearch:
         w = trial.watches[key]
         if w.band is None or w.value is None:
             return not w.holds
-        return self._memory(key, w).past(w.value)
+        return self._memory(key, w).past(w.value, w.band)
 
     def _memory(self, key: Key, w: Watch) -> Memory:
         """A function without a value at the opening counts as in its band there."""
         assert w.band is not None
         return self._state.memory.get(key) or Memory.first(0.0, w.band)
+
+    @staticmethod
+    def _level(memory: Memory | None, w: Watch) -> float:
+        return 0.0 if memory is None or w.band is None else memory.level(w.band)
 
     def _locate(self, trials: Trials, key: Key, trial: Trial) -> Hit:
         """The event of `key`, past its level at the end of `trial`."""
@@ -242,17 +246,21 @@ class StepSearch:
         t = self._state.t
         tau = self._state.reader.location_tolerance(key, t, trial.h)
         banded = w.band is not None and w.value is not None
-        level = self._memory(key, w).level if banded else 0.0
+        memory = self._memory(key, w) if banded else None
 
         def value(at: Watch) -> float:
-            return at.value + level if at.value is not None and banded else float(at.holds) - 0.5
+            """What falls through 0 at the event; the value and the band are of the same state."""
+            if memory is None or at.value is None or at.band is None:
+                return float(at.holds) - 0.5
+            return at.value + memory.level(at.band)
 
         def g(c: float) -> float | None:
             found = trials.tried(c)
             return None if found is None or key not in found.watches else value(found.watches[key])
 
         opening = self._state.watches.get(key)
-        ends = (value(opening) if opening is not None else level, value(w))
+        first = value(opening) if opening is not None else self._level(memory, w)
+        ends = (first, value(w))
         try:
             length, solves = two_sided(g, ends, trial.h, tau, self._numbers, secants=banded)
         except LocationFailedError:

@@ -30,7 +30,6 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 
 from openflowsheet.compile.spec import DomainError
-from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
 from openflowsheet.dynamic.found import Hit, Reopen
@@ -133,8 +132,7 @@ class Regroup:
                 self._open(point, _without(held, name))
                 changes.append(self._change("phase_set", point, held))
                 key = ("phase_set", point, f"+{name}")
-                band = watch.band(self._policy.stability_floor)
-                state.memory[key] = Memory("in_band", band, band)
+                state.memory[key] = Memory("in_band")
                 state.unproven.discard(point)
             changes += self._rerouted(before)
             self._records.append(GroupRecord(state.t, (), tuple(changes)))
@@ -521,7 +519,7 @@ def _recalled(old: Memory | None, value: float, band: float, crossing: bool) -> 
     if old is None:
         first = Memory.first(value, band)
         return first, not crossing and first.state == "below"
-    after, fires = old.grouped(value)
+    after, fires = old.grouped(value, band)
     return (old.fired(value) if fires and crossing else after), fires
 
 

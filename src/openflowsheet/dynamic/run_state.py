@@ -206,7 +206,7 @@ class RunState:
             if w.band is None or w.value is None:
                 continue
             old = before.get(key) or Memory.first(w.value, w.band)
-            new = old.fired(w.value) if key in fired else old.stepped(w.value)
+            new = old.fired(w.value) if key in fired else old.stepped(w.value, w.band)
             self.memory[key] = new
             self._note_touch(key, old.state, new.state)
 

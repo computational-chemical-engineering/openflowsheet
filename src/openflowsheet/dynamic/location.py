@@ -12,8 +12,8 @@ problem nor the step.
   length at which it is gone; the next trial is short of it by a margin, until so little is left
   that it counts as gone.
 
-`Memory` is a function's state between steps: `armed`, `in_band` or `below`, with the level above
-which it is armed again.
+`Memory` is a function's state between steps: `armed`, `in_band` or `below`, with what a firing
+adds to the level above which it is armed again.
 """
 
 from __future__ import annotations
@@ -36,41 +36,42 @@ class LocationFailedError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Memory:
+    """`counted` is the value at the last firing if that was positive: the function is not armed
+    again until it is above its band by more. The band is that of the state at which a value was
+    read, and comes with the value."""
+
     state: State
-    band: float
-    rearm: float
+    counted: float = 0.0
 
     @classmethod
     def first(cls, value: float, band: float) -> Memory:
         """The state of a function at its first value."""
-        state: State = "armed" if value > band else "in_band" if value >= -band else "below"
-        return cls(state, band, band)
+        return cls("armed" if value > band else "in_band" if value >= -band else "below")
 
-    def past(self, value: float) -> bool:
+    def past(self, value: float, band: float) -> bool:
         """Rule 2: the step that ends at `value` holds an event of this function."""
-        return self.state != "below" and value < -self.band
+        return self.state != "below" and value < -band
 
-    @property
-    def level(self) -> float:
+    def level(self, band: float) -> float:
         """The event is where the function falls below minus this: 0 from `armed`; from the band,
         where it leaves the band (rule 3)."""
-        return 0.0 if self.state == "armed" else self.band
+        return 0.0 if self.state == "armed" else band
 
-    def stepped(self, value: float) -> Memory:
+    def stepped(self, value: float, band: float) -> Memory:
         """The state at the end of a step without an event of this function."""
-        if value > self.rearm:
-            return Memory("armed", self.band, self.band)
-        return self if self.state == "below" else Memory("in_band", self.band, self.rearm)
+        if value > band + self.counted:
+            return Memory("armed")
+        return self if self.state == "below" else Memory("in_band", self.counted)
 
     def fired(self, value: float) -> Memory:
         """The state after it fired at `value`: `below` until it is above the band again, counted
         from `value` when that is positive."""
-        return Memory("below", self.band, self.band + max(0.0, value))
+        return Memory("below", max(0.0, value))
 
-    def grouped(self, value: float) -> tuple[Memory, bool]:
+    def grouped(self, value: float, band: float) -> tuple[Memory, bool]:
         """Rule 1: the state after a group, and whether the function fires as a further one."""
-        after = self.stepped(value)
-        return after, after.state == "in_band" and value < -self.band
+        after = self.stepped(value, band)
+        return after, after.state == "in_band" and value < -band
 
 
 def _between(
