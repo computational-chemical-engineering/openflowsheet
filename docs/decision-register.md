@@ -22318,3 +22318,19 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** The ruling's text as written, "without brackets no index": it refuses the drum of the level loop, whose one component's row is `n_hold`.
 
 **What would reopen it.** A unit with two volumes, or with one attribute index in two substreams: the check does not compare these.
+
+## R-1353: a checkpoint names the program that wrote it (2026-12-26)
+
+(2026-12-26; F7-FIX-D, F7-REVIEW-C C-1, C-2, C-6; `docs/F7_DECISIONS.md` "F7-FIX-D".) The inputs of an `optimize` checkpoint have the role `program`, the SHA-256 of the distribution version and the self-hash of the package's modules, and `solver` includes Ipopt's version; a run in time adds its cadence, policy and fields (`time_files`). Another value is `checkpoint_incompatible(inputs_sha256)`. The served text of `submit_run` is the reviewed one (c_26: `836c922cbf376bcdb5cb0ea4107745e3ab231ea0769da77c11b00355abee698d`).
+
+**Rejected.** The version alone: two development builds share it. A list of modules that matter: it can miss one.
+
+**What would reopen it.** A need to resume across an upgrade that changes no result.
+
+## R-1354: ADR 0066 Amendment 2, the step loop as built (2026-12-26)
+
+(2026-12-26; the user, Decision Desk `ofs-08-f7-amendment-2`, choice A; ADR 0066 Amendment 2.) B-1 linear inputs near 0, B-2 openings without the contract, B-3 routed contents, B-4 a unit's integer states wait for X26, B-5 a run's document is named by `revision_id` or `artifact_id` only (c_27: `bd1aa458d1b73086891cee745f591e281484bd58f2ed395b6a70ffaedc209e0e`).
+
+**Rejected.** Keeping `{sha256}` as a refused form: removing it after a release is a break, adding it is not.
+
+**What would reopen it.** B-4: X26. B-5: a store that finds documents by their hash.

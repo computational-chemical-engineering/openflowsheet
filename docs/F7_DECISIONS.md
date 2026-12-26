@@ -846,3 +846,15 @@ relative (exit's 1e-10, margin 1e5); both ledger closures 0.0.
 
 **Hook skipped on the manifest commit.** The pre-commit WO-ledger check reports `merge without ledger row: 73af83bb` (wp/REL071 into main),
 which is main's and the orchestrator's ledger, not a file of this order; that one commit was made with `--no-verify`.
+
+## F7-FIX-D (the findings of F7-REVIEW-C), 2026-12-26, base 903d8c226
+
+- **DECISION F7-FIX-D-1 (C-1).** The role `program` of the `optimize` envelope is the SHA-256 of [`__version__`, `self_sha256` of every `.py` and compiled module of the package], `dynamic/checkpoint.py` `program_sha256()`, read once per process. Any change of any module refuses the checkpoint: safe, and between development builds strict. Alternative: a list of the modules that matter; it can miss one. `solver` is hashed with `greybox.ipopt_version()`, so the adapter is imported before the starts instead of after them.
+- **DECISION F7-FIX-D-2 (C-6).** `every`, `policy` and `optional` are one role, `time_files`, not three: a route may have a role `policy` of its own, which the envelope's text proposes. Reversible in `runs/time_files.py`.
+- **DECISION F7-FIX-D-3 (C-7).** The second verification's note is added to the stored detail unless the stored one has it already. A note of a first failure stays after a second verification that passes.
+- **DECISION F7-FIX-D-4 (C-9).** A document whose file has changed is `invalid_request` at submission; in the running job it is the route's error (`operation_error`), as a document no longer stored is.
+- **DECISION F7-FIX-D-5, surface links.** The text of `submit_run` is c_26 (R-1353), `{sha256}` is c_27 (R-1354). `wp/X07b` has a c_22 of its own: whoever merges second renumbers and re-takes the digests.
+- **MEASURED F7-FIX-D-6, pins.** Served list d4ae6609 -> 836c922c (C-2) -> bd1aa458 (C-10); registry ee742008 -> 131d88ef (C-5); catalogue d1cbc913 -> 9256d27a (C-4); six response snapshots (C-10). With each change undone by its strip the earlier digest comes back.
+- **MEASURED F7-FIX-D-7, faults.** Seen now: `inputs = {}` (C-3), `touching` not restored at both orders (C-15), the second note overwritten (C-7: 2 of 4 notes told).
+- **FINDING F7-FIX-D-8 (C-13, for TX).** `run_kind` is `{id, version}` in the request and `[id, version]` in the job result; `detail.package` shows plan names to users.
+- **FINDING F7-FIX-D-9 (C-16, for TX).** `JobRunHost.earlier` walks back over several jobs, but no test needs more than the first; the first route that reads chunks must have one for a chunk of the job before the last.
