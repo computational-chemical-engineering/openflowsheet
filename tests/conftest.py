@@ -61,10 +61,28 @@ _TH_C1_POLICY_PATHS = (
         }
     ),
 )
+#: NLP-1's candidate is another start of three whose objectives differ by 1e-15
+#: (docs/X07b_DECISIONS.md, X07B-4-4).
+_NLP_FIXTURES_NODE = (
+    "tests/test_m03_nlp_greybox.py::test_the_nlp_fixtures_are_what_the_adapter_emits_today"
+)
+_NLP_FIXTURES_PATHS = (
+    "X07a-L13",
+    frozenset(
+        {
+            "optimization_report/valid/nlp_1_solved.json: "
+            "<root>.candidate.kkt.objective_gradient_scaled[0]"
+        }
+    ),
+)
 PLATFORM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[str, frozenset[str]]]] = {
-    ("AMD64", "Windows"): {_TH_C1_POLICY_NODE: _TH_C1_POLICY_PATHS},
+    ("AMD64", "Windows"): {
+        _TH_C1_POLICY_NODE: _TH_C1_POLICY_PATHS,
+        _NLP_FIXTURES_NODE: _NLP_FIXTURES_PATHS,
+    },
     ("arm64", "Darwin"): {
         _TH_C1_POLICY_NODE: _TH_C1_POLICY_PATHS,
+        _NLP_FIXTURES_NODE: _NLP_FIXTURES_PATHS,
         "tests/test_m03_schemas.py::test_the_fixtures_are_what_real_runs_emit_today": (
             "X07a-L3",
             frozenset(

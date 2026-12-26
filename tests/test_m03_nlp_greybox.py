@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import REPO_ROOT, load_json
+from conftest import REPO_ROOT, load_json, platform_differences
 from m03_fixture_compare import fixture_differences, measurement_differences, of_this_platform
 from m03_support import flowsheet, nlp_formulation, number, record_measurement, reference
 from test_m03_schemas import FIXTURES, REPORT, report_violations
@@ -542,23 +542,38 @@ def test_an_adapter_exception_is_a_solver_failed_start_never_a_raise(
 # -- reproducibility: the fixtures and the measurements -------------------------------------------
 
 
-def test_the_nlp_fixtures_are_what_the_adapter_emits_today() -> None:
+def _leave(folder: Path, name: str, text: str) -> None:
+    """Keep what was emitted beside the verdict: the CI job `environments` uploads this folder."""
+    target = folder / "emitted" / name
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(text, encoding="utf-8", newline="\n")
+
+
+def test_the_nlp_fixtures_are_what_the_adapter_emits_today(
+    request: pytest.FixtureRequest, tmp_path: Path
+) -> None:
     """R-015 for the audited environment's fixtures: regenerated, what the committed ones record
     under the numerical policy and M03's rules (`m03_fixture_compare`; M03 review F1 and ruling
-    Q3.3), with the measured wall times checked for kind only."""
+    Q3.3), with the measured wall times checked for kind only. On an unregistered platform the
+    paths beyond the policy are exactly its registered row (X07a ruling P3c)."""
     emitted = m03_schema_fixtures.nlp_documents()
     assert sorted(emitted) == sorted(m03_schema_fixtures.NLP_FIXTURES)
+    found = []
     for name, document in emitted.items():
         committed = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
-        fresh = json.loads(m03_schema_fixtures.serialize(document))
-        found = fixture_differences(*of_this_platform(fresh, committed))
-        assert not found, (name, found)
+        text = m03_schema_fixtures.serialize(document)
+        _leave(tmp_path, Path(name).name, text)
+        differing = fixture_differences(*of_this_platform(json.loads(text), committed))
+        found += [f"{name}: {line}" for line in differing]
+    paths = {": ".join(line.split(": ", 2)[:2]) for line in found}
+    assert paths == platform_differences(request.node.nodeid), "\n".join(found)
 
 
-def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin() -> None:
+def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin(tmp_path: Path) -> None:
     """Spec §14 Q-F2: no measured value within 10x of its registered tolerance; and the committed
     record is what the adapter measures now, for structure and margin (M03 review F1)."""
     measured = m03_nlp_measurements.measure()
+    _leave(tmp_path, "nlp-measurements.json", m03_nlp_measurements.serialize(measured))
     assert measured["q_f2"]["within_margin_factor"] == []
     assert measured["q_f2"]["closest"]["ratio"] >= m03_nlp_measurements.MARGIN_FACTOR
     committed = json.loads(m03_nlp_measurements.OUT.read_text(encoding="utf-8"))
