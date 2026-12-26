@@ -853,6 +853,16 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for F7-MRG (`docs/F7_DECISIONS.md` "F7-MRG-PIN"), the merge of X13 into F7. The tables
+#: below are the histories of the two sides since fbd0293b, F7's first. `model_version` follows
+#: `compiler_sha256` (e20fb280 (F7) and 3af63d52 (X13) -> ff700815), nothing else: with either
+#: side's source hashes and module set forced every sample keeps that side's newest pin, x_sha256
+#: equal on all four. F4 unmoved.
+F7_MRG_MOVED: Final = {
+    "F1-cold-1": "a98e386b7e973dd258566c4802f14967fe8d5e7150c3266d6d2bdb381b7a9a5a",
+    "F1-replay-1": "a98e386b7e973dd258566c4802f14967fe8d5e7150c3266d6d2bdb381b7a9a5a",
+    "F5D-cold-1": "d125a7c3f8fff1ccfbb3478644af3ea736b91d3993b5b61266a042f1623f03f9",
+}
 #: Re-taken for F7-FIX-B (`docs/F7_DECISIONS.md` "F7-FIX-B-PIN"): `model_version` follows
 #: `compiler_sha256` (aaf8915b -> e20fb280), nothing else: with the old source hashes forced every
 #: sample keeps the pin below, x_sha256 equal on all four. F4 unmoved.
@@ -1062,6 +1072,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    F7_MRG_MOVED,
     F7_FIX_B_MOVED,
     F7_FIX_A_MOVED,
     F7_WO6E_MOVED,

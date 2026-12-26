@@ -382,7 +382,25 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: "X13-WO10-PIN").
 #: -> 3af63d52 (X13-CLOSE2: `units_v2/manifest.py` accepts a steady unit's `holdup_balance` row
 #: without a holdup column, as 0.7.1 did; old 0584013d; `docs/X13_DECISIONS.md` "X13-CLOSE2-PIN").
-COMPILER_SHA256_PIN = "3af63d521962f51c01af557adeaa256c28e0febd1c19bb0ae114ab9de02eb0ba"
+#: The seven entries above are X13's from fbd0293b; F7's from fbd0293b, on wp/F7:
+#: -> 9c4954a2 (F7-WO5: `units_v2/{types,holdups}.py` and `material/model.py`; no computed bit
+#: moves; old fbd0293b; `docs/F7_DECISIONS.md` "F7-WO5-PIN").
+#: -> 1bde9fd1 (F7-WO7a: `registry/descriptor.py` gains the run-kind payload definitions; no
+#: compiler code is edited; old 9c4954a2; `docs/F7_DECISIONS.md` "F7-WO7a-PIN").
+#: -> 97cd71c4 (F7-WO6e: `units_v2/manifest.py` checks `default_from` and `separated_contents`,
+#: `units_v2/types.py` gives a discrete state its kind; no computed bit moves; old 1bde9fd1;
+#: `docs/F7_DECISIONS.md` "F7-WO6e-PIN").
+#: -> aaf8915b (F7-FIX-A: the checks of the differential map: the new `units_v2/manifest_holdups.py`
+#: joins the set; `units_v2/{manifest,holdups,compile,types}.py`, `serialize.py` and
+#: `compile/structure_v2.py`; A1 in `units_v2/manifest.py`, f67f37698, moved it to c4d88972 before;
+#: no computed bit moves; old 97cd71c4; `docs/F7_DECISIONS.md` "F7-FIX-A-PIN").
+#: -> e20fb280 (F7-FIX-B: `units_v2/holdups.py` compares the index of a holdup's row and column; no
+#: computed bit moves; old aaf8915b; `docs/F7_DECISIONS.md` "F7-FIX-B-PIN").
+#: Both -> ff700815 (merge of X13's head 55929000a into wp/F7, F7-MRG: the union of the two module
+#: sets, `units_v2/{manifest,compile,types}.py` and `material/model.py` with both sides'
+#: changes; no computed bit moves; old e20fb280 (F7) and 3af63d52 (X13); `docs/F7_DECISIONS.md`
+#: "F7-MRG-PIN").
+COMPILER_SHA256_PIN = "ff7008159798e326cb1d69884d9fcee1b421b8669a121ead9464cb511bca1584"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
