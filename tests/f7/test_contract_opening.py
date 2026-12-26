@@ -90,7 +90,7 @@ class HeldVessel:
         volumes = self.model.evaluate(POINT, self.point_inputs(POINT, x)).phase_volumes
         ordered = [n for _, n in sorted(zip(volumes, names, strict=True), reverse=True)]
         vapour, liquid = (ordered[:1], ordered[1:]) if len(ordered) > 1 else ([], ordered)
-        return Routed(assign(ROUTING, vapour, liquid, ()))
+        return Routed(assign(ROUTING, vapour, liquid, (), names))
 
     def open_routing(self, instance: str, assignment: Assignment) -> None:
         self.told.append((instance, assignment))
@@ -160,6 +160,25 @@ def test_a_prescribed_set_that_does_not_close_restarts() -> None:
     assert result.attempts[0].signature[0][2] == "FLUID"
     assert result.signature[0][2] == "FLUID+FLUID.2"
     assert result.x == pytest.approx(event[-2:], rel=1e-8)
+
+
+def test_a_prescribed_routing_is_not_routed_again() -> None:
+    """F7-REVIEW-A, A7. The two phases of C5 with their characters exchanged: the first attempt
+    opens so, though the state routes them the other way, and the closure gives the state's own."""
+    vessel, event = _two_phase(1e-2)
+    names = ("FLUID", "FLUID.2")
+    orders = (names[:1], names[1:]), (names[1:], names[:1])
+    own = _solve(vessel, event).signature[1]
+    (other,) = (
+        found
+        for vapour, liquid in orders
+        if (found := assign(ROUTING, vapour, liquid, (), names)).render() != own[2]
+    )
+    vessel, event = _two_phase(1e-2)
+    result = _solve(vessel, event, {SET: TWO, ROUTE: other})
+    assert vessel.told[0] == ("v", other)
+    assert result.attempts[0].signature[1] == (*ROUTE, other.render())
+    assert result.outcome == "CONVERGED" and result.signature[1] == own
 
 
 def test_without_an_opening_the_points_are_flashed(monkeypatch: pytest.MonkeyPatch) -> None:
