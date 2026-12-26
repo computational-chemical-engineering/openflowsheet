@@ -946,13 +946,52 @@ workorders:
     source: 'docs/TX_DECISIONS.md TX-WO2b-2 to -5 (wp/TX)'
     closes: ['rulings: restart at a jump, scale of E, phi, closure floor, three F7 findings']
     lane: architect
-    status: running
+    status: judged-pass
     order: 197
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:217'
     merge: null
     note: 'before TX-WO5 and TX-WO6; a repair order follows'
+  - id: 'D08-TX-CHECK4'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 13 (wp/D08-TX3)'
+    closes: ['check of rulings 1 to 4 of D08-TX-R3']
+    lane: derivation-checker
+    status: running
+    order: 198
+    branch: 'wp/D08-TX3'
+    brief: 'docs/briefs/LINE08-D08-TX-CHECK4.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO2c'
+  - id: 'TX-WO2c'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
+    closes: ['the start step, the scale of the band, the floor of gross; the cubic drum as built']
+    lane: Opus
+    status: briefed
+    order: 199
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO2c.md'
+    judgment: null
+    merge: null
+    note: 'needs D08-TX-CHECK4; before TX-WO5'
+  - id: 'F7-FIX-B'
+    aliases: []
+    package: 'F7'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
+    closes: ['singular block below 1e-15; the exact zero passed on; exchanged attributes refused']
+    lane: Opus
+    status: open
+    order: 201
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs F7-WO8; before the closing review of F7'
   - id: 'TX-WO3'
     aliases: []
     package: 'TX'
