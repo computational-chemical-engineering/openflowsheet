@@ -1414,11 +1414,11 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['the reactor environment on every platform']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 254
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-8.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:315'
     merge: null
     note: '0.8.0 does not wait for it'
   - id: 'X07B-9'
