@@ -61,12 +61,9 @@ server = [
 coolprop = ["CoolProp==8.0.0"]
 # M03 ADR 0032 D5: the optional general-NLP bridge. Installable only into the audited environment
 # of docs/m03-ipopt-audit.md (`python -m openflowsheet.environments build nlp`), with cyipopt from
-# conda-forge; PyPI has no cyipopt wheel for CPython 3.13. Pyomo is the trust-region study's.
-nlp = [
-    "pyomo==6.10.1",
-    "cyipopt==1.7.0",
-    "packaging==26.3",  # Pyomo detects numpy through packaging.version and does not declare it
-]
+# conda-forge; PyPI has no cyipopt wheel for CPython 3.13. The trust-region study's Pyomo is not
+# an extra: that environment installs it from trust-region.pip.lock.
+nlp = ["cyipopt==1.7.0"]
 # E01 ADR 0052 D7 (design §4.8.4): the optional offline Brightway adapter that builds frozen LCA
 # unit-score tables. Never imported by a solve, an optimization or a replay; without it every
 # adapter call is `UNSUPPORTED(LCA_ENGINE_UNAVAILABLE)`. Not bw2io, not pypardiso (§7 Q11). The

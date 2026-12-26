@@ -117,8 +117,8 @@ def framework_readiness(
                 ReadinessReason(
                     "TRUST_REGION_FRAMEWORK_UNAVAILABLE",
                     "Pyomo is not installed: the trust-region adapter exists only in the audited "
-                    "`nlp` environment of docs/m03-ipopt-audit.md, and the `nlp` extra is not "
-                    "declared for distribution until N1 (design note §7.6)",
+                    "`nlp` environment of docs/m03-ipopt-audit.md, which takes Pyomo from "
+                    "trust-region.pip.lock (`python -m openflowsheet.environments build nlp`)",
                 ),
             ),
         )

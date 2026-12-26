@@ -380,6 +380,9 @@ nlp = [
 ]
 ```
 
+**Change of 2026-12-26 (X07b).** The extra is `nlp = ["cyipopt==1.7.0"]`. Pyomo and `packaging` serve the trust-region study only; the audited environment installs them, at the same versions, from
+`src/openflowsheet/environments/locks/trust-region.pip.lock`. The adapter now runs only in an environment whose record (`share/openflowsheet/environment.json`) names the packaged locks.
+
 `packaging` is in the draft because **measured**: without it, PyNumero reports numpy unavailable
 (`DeferredImportError … No module named 'packaging'`).
 
