@@ -35,7 +35,7 @@ together about 14 % per day; about 7 cores for this line.
 7. **After X13's merge:** W3-VCKEY, X13-WO13 (with X13-TWO-NOTICES), X13-V7-TWO-OUTLETS (before 0.8.0), X13-WO1; the review's and CI's figures of the trial X13-UNITS to hub. 0.7.1 is closed.
 8. Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
-9. **Run 51982268206** (third `environments` run, wp/X07b 4d5139a4a; result and artifacts in `~/.cache/line07/x07b4-env3/`, watcher `pid` there): red in `tests` (one test) is expected until X07B-R1 is built; it gives the inventory records: none committed yet, macOS and Windows with the card's failures only.
+9. **The three inventory records** of run 51982268206 are in `~/.cache/line07/x07b4-env3/art/`: aarch64 without a failure, to be reviewed and committed with the build after X07B-R1; macOS (1) and Windows (3) fail only on the libraries of card `ofs-08-casadi-runtime`.
 
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
