@@ -1089,11 +1089,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
     closes: ['singular block below 1e-15; the exact zero passed on; exchanged attributes refused']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 201
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-FIX-B.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:239'
     merge: null
     note: 'needs F7-WO8; before the closing review of F7'
   - id: 'TX-WO3'

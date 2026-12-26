@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-26; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 106 (merged 5, judged-pass 60, running 3, briefed 1, open 24, moved 0, dropped 0, judged-miss 13); exits 14 (met 5, partly 2, open 7, moved 0); line items 6 (met 1, open 5); problems 0`
+`WO-LEDGER 0.8: wo 106 (merged 5, judged-pass 61, running 2, briefed 1, open 24, moved 0, dropped 0, judged-miss 13); exits 14 (met 5, partly 2, open 7, moved 0); line items 6 (met 1, open 5); problems 0`
 
 - **0.7.0 is released** (12-24: PyPI and GitHub, run 51584300823 `success`; LINE07_DECISIONS, last entry).
 - Register: the trial from R-1162, F7-WO5b from R-1170, D08-X13-A32 from R-1175; the trial also R-1180 to R-1189; F7-WO6a R-1190 to R-1199; REL071 R-1200 to R-1209; F7-WO6c R-1210 to R-1219; F7-WO6b R-1220 to R-1229; D08-X13-R5 R-1230 to R-1239; X13-WO7 and WO8 R-1240 to R-1249; D08-X13-R6 R-1250 to R-1254; X13-WO9 R-1255 to R-1259; D08-F7-R3 R-1260 to R-1269; F7-WO6d R-1270 to R-1279; F7-WO7a R-1280 to R-1284; F7-WO6e R-1285 to R-1289; X13-WO11 R-1290 to R-1294; D08-T07-GC19 R-1295, R-1296; D08-TX R-1297 to R-1309; F7-WO7b R-1310 to R-1316; F7-WO8 R-1319 to R-1326; TX-WO3 R-1327 to R-1330; TX-WO2c R-1331 to R-1335; D08-X13-R7 R-1336 to R-1338; F7-FIX-B R-1339 to R-1341; X13-WO12 R-1342; next free R-1343 (R-1144 to R-1148 on wp/X13, R-1149 on wp/F7). Base for new branches: `main`. `wp/REL070-after` (91c450c4e, judged PASS: 0.8.0.dev0, catalogue freeze)
@@ -23,8 +23,8 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 together about 14 % per day; about 7 cores for this line.
 
 1. **Position and running work (12-26 03:2xZ; the newest state, log and ledger are in worktree d08f7c):**
-   **Agents (limit 4):** F7-FIX-B (Opus, f7), X13-WO12 (Opus, x13); briefs `docs/briefs/LINE08-<WO>.md`. TX-WO2c PASS, TX-WO3 PASS and merged (wp/TX 9e8bd35a7); its wide run, F0 and prepush: `~/.cache/line07/txm-gate.out` (script txm_gate.sh, worktree tx-gate, remove after).
-   F7-WO8 reported (wp/F7 8f8f7bf05): judge it on `~/.cache/line07/f7wo8-gate.out` (worktree f7-wo8-gate, remove after). After F7-FIX-B: F7-WO9 and F7's review.
+   **Agents (limit 4):** X13-WO12 (Opus, x13); briefs `docs/briefs/LINE08-<WO>.md`. TX-WO2c PASS, TX-WO3 PASS and merged (wp/TX 9e8bd35a7); its wide run, F0 and prepush: `~/.cache/line07/txm-gate.out` (script txm_gate.sh, worktree tx-gate, remove after).
+   F7-WO8 reported (wp/F7 8f8f7bf05): judge it on `~/.cache/line07/f7wo8-gate.out` (worktree f7-wo8-gate, remove after). F7-FIX-B PASS (wp/F7 4b3102259). Next F7-WO9 (Sonnet, no brief yet) with the wide run and F0 at the head, then F7's review, whose brief holds the two points of DECISION LINE08-F7-REVIEW-Q.
    After D08-TX-R5: the user's card on ADR 0083 Proposed Amendment 1 (with ruling 2, the scale of E), TX-WO2d, TX-WO5. X07B-3 next (no brief yet). **No new agents until these four have reported, then the self-reset** (DECISION LINE08-DRAIN-2).
    Running shells: 2586607 watcher of the PyPI run (a); a watcher of X13's CI run 51882856708 (`codehealth` red there is informational).
    (a) **0.7.1:** cards `ofs-08-071-release` A and `ofs-08-070-notice` A VERIFIED (valid to 01-01 22:05 local). Row `V14 (b)` in (wp/REL071 02ae36ff4). REL071-H PASS. CI green; **tag v0.7.1 pushed on f6c4e32d9, release run 51872864060 dispatched 00:45Z** (https://github.com/computational-chemical-engineering/openflowsheet/actions/runs/51872864060). It waits at `pypi` since 00:47Z, hub told. Watcher: `~/.cache/line07/rel071pypi.sh completed`. After publication the warning on v0.7.0's page, `executed` on both cards, merge wp/REL071 into main (0.8.0.dev0 stays; about 11 conflicts), `tests/f6/test_line08_kind.py` and F0 there, push main.
