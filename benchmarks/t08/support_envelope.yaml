@@ -12446,3 +12446,68 @@ harvest:
   class: P
   to: []
   note: "process note: INFRA-1.FULL not met: t07_reference red at main, D08-T07-GC19"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[0]
+  sha256: 9fa0c9b8a1781727093cfe70dfe5eb54761fb3b4043bce77f4bcc5c3a2c3567d
+  class: P
+  to: []
+  note: "process note: exits of ADR 0066 partly met or moved to X26"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[1]
+  sha256: 64c4260a3996188d65056351b0eaefdad58b1f46a4d92c2bcb62a4ab71752f51
+  class: P
+  to: []
+  note: "process note: the description reviews of submit_run are open"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[2]
+  sha256: 72b71cfc70e89b54aaa36cc537a624114e3eb96042d3a2af121a0c71f988d701
+  class: P
+  to: []
+  note: "process note: ADR 0066 Amendment 2 Proposed"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[3]
+  sha256: 9bf408ce28fd0da8f586235428bc823cab58dc4912fcafb9e453918e5ac8bb3c
+  class: P
+  to: []
+  note: "open finding F7-FIX-B-5 in the internal step loop; no public route reaches it"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[4]
+  sha256: ac43103c0fbcc84ba7e48e3d62a63e9682d80c23fe8fe725ae1a202cf74e215c
+  class: P
+  to: []
+  note: "process note: F7 tested not reviewed, not pushed, CI not run"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[5]
+  sha256: db4643f91e3740508c49b88ded5cf00317afb94126ea9443cd80f49ad67470fb
+  class: E
+  to:
+  - L-F7-2
+  note: "optimize resume tests need the NLP environment"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[6]
+  sha256: 36561cb97a9e6d235475b5e8d9a5a820a8e11cbf4887bd5123a38bde100122ce
+  class: E
+  to:
+  - L-F7-1
+  note: "no dynamic simulation yet"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: checks[0]
+  check_id: F7.EXITS
+  sha256: 6dc4036645b371bc90011b60bc7fcb644003fbda34ff4b6610b3a0ce13557c6f
+  class: P
+  to: []
+  note: "process note: E-F7-1, -5, -11 partly met, E-F7-6 moved to X26"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: checks[1]
+  check_id: F7.CLOSING-RUN
+  sha256: f2c84eb17ff6cd8bb1a6469295394adb981173eb470dbc1e52a0e60a19465dc4
+  class: P
+  to: []
+  note: "process note: the closing run's one failure is the description review"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: checks[3]
+  check_id: F7.GENERATORS
+  sha256: a49cde85f9bd70b981e0ae6dfec8efa81eef3299346c072c4575236dc8173bcb
+  class: P
+  to: []
+  note: "process note: t07_reference red on wp/F7, repaired on wp/D08-T07"

@@ -1,0 +1,110 @@
+{
+  "work_package": "F7",
+  "commit": "7416112931b8d9290123aa17cbeeb74584dda5e3",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE08 F7 on wp/F7: the internals of dynamic runs (ADR 0066 with Amendment 1; orders and commits in docs/F7_DECISIONS.md)",
+    "case_hash": "16e799949bbf51d7fd2ae1edad57a9a12bc3594cd5fe852b13339b13cf90fb5b",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "the closing run of F7-WO8 at 8f8f7bf05 (quoted from docs/LINE08_DECISIONS.md 2026-12-26 07:48Z): 7839 passed, 1 failed (test_t08_w2_description_reviews), F0 PASS",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest the 16 test files that docs/F7_DECISIONS.md F7-WO9 cites -q (at e30931345): 456 passed",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/generator_checks.py --affected 75d96e9a9 --workers 1 (at e30931345): 37 PASS, 1 FAIL (t07_reference), 1 UNMET (m06_w27_facts) of 39 due",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ~/.cache/line07/light.sh python -m pytest (40 files: tests/test_t08_w2_*.py, test_s05_envelope.py, test_m07a_*.py, the evidence-manifest tests, test_msg_*.py, test_doc_*.py, test_document_hashes.py, the two test_x04 message and docs files, tests/f7/test_held_bases.py) -q (at 963ee66e4): 2049 passed, 2 failed, 61 skipped, 3 xfailed",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ~/.cache/line07/light.sh python -m pytest tests/test_t08_w2_support_envelope.py -q (on the tree of this commit): 39 passed",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check . && ruff format --check . (at 963ee66e4): clean",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check && python scripts/msg_catalogue.py check (on the tree of this commit): pages up to date; catalogue PASS",
+      "cwd": ".claude/worktrees/f7",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F7.EXITS",
+      "description": "E-F7-1 to E-F7-14 as amended: met 2, 3, 4, 7, 8, 9, 10, 12 (measured), 13, 14; partly 1, 5, 11; 6 moved to X26 (table in docs/F7_DECISIONS.md, F7-WO9)",
+      "result": "fail"
+    },
+    {
+      "id": "F7.CLOSING-RUN",
+      "description": "closing run at 8f8f7bf05: 7839 passed, 1 failed (the description review of submit_run), F0 PASS",
+      "result": "fail"
+    },
+    {
+      "id": "F7.EXIT-TESTS",
+      "description": "the 16 cited test files at e30931345: 456 passed",
+      "result": "pass"
+    },
+    {
+      "id": "F7.GENERATORS",
+      "description": "no pin stale: 37 of 39 due checks pass; t07_reference fails (known, repaired on wp/D08-T07), m06_w27_facts has no archive here",
+      "result": "fail"
+    },
+    {
+      "id": "F7.SUPPORT",
+      "description": "rows L-F7-1 and L-F7-2; U06 and U08 corrected; support envelope tests 39 passed; catalogue and pages clean",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/F7_DECISIONS.md",
+      "sha256": "a1732b19a6a10c5b70559ef03aab9abf752c528487bc47feff6284c97b7f0bc9",
+      "description": "build decisions, numbers and the exit table"
+    },
+    {
+      "path": "docs/adr/0066-F7-problem-ir-run-kinds.md",
+      "sha256": "16e799949bbf51d7fd2ae1edad57a9a12bc3594cd5fe852b13339b13cf90fb5b",
+      "description": "the decision and its exit tests"
+    },
+    {
+      "path": "docs/design/F7-refresh.md",
+      "sha256": "f3ceae2a5c204894494558f5b0eff50eb50333ddae48d6f9f33e6961ff0de952",
+      "description": "the design note"
+    },
+    {
+      "path": "docs/derivations/F7-rulings.md",
+      "sha256": "ff1a05051112f3e5116e6601a5797d809313c498763e3c997b518a10384012d2",
+      "description": "the design rulings"
+    }
+  ],
+  "limitations": [
+    "Exits not met in full: E-F7-1 (no registered method evaluates a group basis, so no such tank is solved), E-F7-5 (no test of Q1.A11's mutation control or of no state point reading a label), E-F7-11 (integer discrete states are refused construct_unavailable, so none is in an attempt signature; no test of constants_sha256 per segment). E-F7-6 and Q1.A11 (a), (c) are moved to X26 (Amendment 1, A-5). E-F7-12 rests on a measurement, no test compares the corpus.",
+    "test_t08_w2_description_reviews is red until the description of submit_run has its design-lane and human reviews.",
+    "ADR 0066 Amendment 2 is Proposed.",
+    "F7-FIX-B-5, open: a held solve can leave a feed's flow at 1e-22 for a specified 0, and the run ends time_step_refused(singular).",
+    "Status tested, not reviewed: no reviewer pass of the finished package; no human numerical or process-modelling sign-off; the branch is not pushed and CI has not run at this head.",
+    "The resume of optimization jobs is tested in tests/test_f7_optimize_resume_nlp.py, which needs the NLP environment and was not run by this close-out.",
+    "There is no dynamic simulation for a user: transient is listed and refused until TX. requirements is empty: this manifest claims evidence for no D or A requirement of the plan. Numerical verification only."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

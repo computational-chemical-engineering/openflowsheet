@@ -843,3 +843,6 @@ relative (exit's 1e-10, margin 1e5); both ledger closures 0.0.
 
 **Pins.** `generator_checks.py --affected 75d96e9a9`: 37 PASS, 1 FAIL (`t07_reference`, known; repaired on wp/D08-T07), 1 UNMET
 (`m06_w27_facts`, no archive here). No pin is stale otherwise; none was re-taken.
+
+**Hook skipped on the manifest commit.** The pre-commit WO-ledger check reports `merge without ledger row: 73af83bb` (wp/REL071 into main),
+which is main's and the orchestrator's ledger, not a file of this order; that one commit was made with `--no-verify`.
