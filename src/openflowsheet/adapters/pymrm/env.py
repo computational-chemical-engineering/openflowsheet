@@ -206,8 +206,10 @@ def _site_packages(root: Path) -> Path:
 
 
 def _run_python(python: Path, *arguments: str) -> str:
-    """Run the environment's Python; on Windows with `-B` (module docstring)."""
-    return _run([str(python), *(["-B"] if is_windows() else []), *arguments])
+    """Run the environment's Python; on Windows with `-B` (module docstring). The caller's
+    `PYTHON*` variables stay out: pip takes a distribution on `PYTHONPATH` for an installed one."""
+    variables = {name: value for name, value in os.environ.items() if name[:6] != "PYTHON"}
+    return _run([str(python), *(["-B"] if is_windows() else []), *arguments], env=variables)
 
 
 def _python_version(python: Path) -> str:

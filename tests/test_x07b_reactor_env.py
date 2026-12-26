@@ -196,7 +196,7 @@ def test_only_windows_starts_the_environments_python_with_b(
     commands: list[list[str]] = []
     monkeypatch.setattr(env, "is_windows", lambda: windows)
 
-    def record(command: list[str]) -> str:
+    def record(command: list[str], **_: Any) -> str:
         commands.append(command)
         return ""
 
@@ -208,6 +208,18 @@ def test_only_windows_starts_the_environments_python_with_b(
     monkeypatch.setattr(launcher, "is_windows", lambda: windows)
     program = launcher.ChildProgram(Path("python"), Path("child.py"), Path("root"))
     assert ("-B" in launcher.child_command(program, handshake=True)) is windows
+
+
+def test_the_callers_pythonpath_stays_out_of_the_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    metadata = tmp_path / "stray-1.0.dist-info" / "METADATA"
+    metadata.parent.mkdir()
+    metadata.write_text("Metadata-Version: 2.1\nName: stray\nVersion: 1.0\n")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    listing = "import importlib.metadata as m; print(*(d.name for d in m.distributions()))"
+    assert "stray" in env._run([sys.executable, "-c", listing]).split()  # the control
+    assert "stray" not in env._run_python(Path(sys.executable), "-c", listing).split()
 
 
 @pytest.mark.parametrize("windows", [True, False])
