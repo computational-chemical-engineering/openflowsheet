@@ -98,9 +98,9 @@ def _end(found: DynamicBinding, result: RunResult) -> tuple[str, str, str]:
 def test_the_example_runs_to_its_end(
     integrator: Integrator | None, end: tuple[str, str, str]
 ) -> None:
-    """At h = 10 s. Order 2 has the numbers F7-WO6b recorded (`docs/F7_DECISIONS.md`) with the tests'
-    own units; those of `bdf.fixed1`, of order 1, are a regression pin and come nearer to them with a
-    shorter step (0.681229 and 0.680566 for the valve at 5 s and 2.5 s)."""
+    """At h = 10 s. Order 2 has the numbers F7-WO6b recorded (`docs/F7_DECISIONS.md`) with the
+    tests' own units; those of `bdf.fixed1`, of order 1, are a regression pin and come nearer to
+    them with a shorter step (0.681229 and 0.680566 for the valve at 5 s and 2.5 s)."""
     found = bound()
     result = _run(found, 10.0, integrator)
     assert result.end is None and result.rows[-1].t == 1800.0
